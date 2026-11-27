@@ -1736,3 +1736,4 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 4. Full bin/test-js on one commit (Haiku), merge main, then the hash to BE0 (T434 has gone: next train).
 5. New ca17 t04/t05 take specs. The ca20 r8 script with the t10 rulings.
 6. Capture only after BE0's go. ca07 waits for the owner's A/B/C.
+- 18:40: ca08/ca17 dialogue review 25b170991. ca08 twin welcome fix 56e75bfb5 + c12f86f04 (generator + ink, 30 words). Voicing for ca08/ca08_defend/ca17_defend is running (Haiku, ear-check tmp/tts_comparison/ca08_ca17_new/). Rubric rows added. Build-review note: the ca08 takeover replay's "Many systems don't." reads as a fragment when shown apart from "Session dropped".
