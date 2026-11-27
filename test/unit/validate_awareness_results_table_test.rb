@@ -1,4 +1,6 @@
 require 'test_helper'
+require 'tmpdir'
+require_relative '../../scripts/validate_social'
 require_relative '../../scripts/validate_social/mail'
 require_relative '../../scripts/validate_social/awareness'
 
@@ -102,5 +104,45 @@ class ValidateAwarenessResultsTableTest < ActiveSupport::TestCase
     ch.delete('outcomes')
     issues = A.decision_checks(mfa(ch)).grep(/ERROR/)
     assert(issues.any? { |e| e.include?('outcome') }, issues.inspect)
+  end
+
+  # The ring-back answer lines must be in the scene host's ink word for word.
+  Ctx = Struct.new(:json)
+
+  def callback_call(text)
+    { 'callback' => { 'options' => [{ 'id' => 'a', 'answer' => { 'speaker' => 'ring_voice', 'text' => text } }] } }
+  end
+
+  def callback_ctx(story_path)
+    Ctx.new('rooms' => { 'r' => { 'npcs' => [
+      { 'id' => 'host', 'npcType' => 'person', 'storyPath' => story_path },
+      { 'id' => 'ring_voice', 'npcType' => 'person', 'voice' => { 'name' => 'Kore' } }
+    ] } })
+  end
+
+  test 'a callback answer line must appear in the host ink as speaker: text' do
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, 'host.ink'), "Host: Hello.\nring_voice: He is at the conference.\n")
+      ctx = callback_ctx(File.join(dir, 'host.json'))
+      assert_empty A.callback_line_checks(ctx, callback_call('He is at the conference.'), 'w').grep(/ERROR/)
+      bad = A.callback_line_checks(ctx, callback_call('He is at the conference!'), 'w')
+      assert(bad.any? { |e| e.include?('word for word') }, bad.inspect)
+    end
+  end
+
+  test 'a callback answer speaker must be a voiced room NPC' do
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, 'host.ink'), "ring_voice: Hi.\n")
+      ctx = callback_ctx(File.join(dir, 'host.json'))
+      call = callback_call('Hi.')
+      call['callback']['options'][0]['answer']['speaker'] = 'nobody'
+      File.write(File.join(dir, 'host.ink'), "nobody: Hi.\n")
+      assert(A.callback_line_checks(ctx, call, 'w').any? { |e| e.include?('not a room NPC') })
+    end
+  end
+
+  test 'an answer with no speaker needs no ink line' do
+    call = { 'callback' => { 'options' => [{ 'id' => 'a', 'answer' => { 'text' => 'Rings out.' } }] } }
+    assert_empty A.callback_line_checks(Ctx.new({ 'rooms' => {} }), call, 'w')
   end
 end

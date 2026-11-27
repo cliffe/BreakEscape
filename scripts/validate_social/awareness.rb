@@ -1587,9 +1587,46 @@ module ValidateSocial
         end
         issues.concat(claim_checks(c, w, knows, labels))
         issues.concat(call_message_checks(c, w, universe))
+        issues.concat(callback_line_checks(ctx, c, w))
       end
       issues << err('defend.calls has no genuine call; refusing every caller would win. Include a genuine (ideally awkward) caller') if calls.all? { |c| c.is_a?(Hash) && c['genuine'] == false }
       issues << err('defend.calls has no impostor call; the learner would have nothing to catch') if calls.all? { |c| c.is_a?(Hash) && c['genuine'] == true }
+      issues
+    end
+
+    REPO_ROOT = File.expand_path('../..', __dir__)
+
+    # ca03: a ring-back answer with a speaker is voiced from the scene host's ink, as a line
+    # `<speaker id>: <text>` (the clip is keyed on the text, and the server only knows the line from
+    # the ink). The validator has no ink walker, so it reads the .ink source next to each room NPC's
+    # compiled story. The speaker must also be a voiced room NPC.
+    def self.callback_line_checks(ctx, call, where)
+      cb = call['callback']
+      return [] unless cb.is_a?(Hash) && cb['options'].is_a?(Array)
+
+      answers = cb['options'].each_with_index.filter_map do |o, i|
+        a = o.is_a?(Hash) ? o['answer'] : nil
+        [a, "#{where}.callback.options[#{i}].answer"] if a.is_a?(Hash) && !Mail.blank?(a['speaker'])
+      end
+      return [] if answers.empty?
+
+      npcs = ValidateSocial.rooms(ctx.json).values.flat_map { |room| Mail.hash_list(room['npcs']) }
+      ink = npcs.filter_map { |n| n['storyPath'] }.uniq.filter_map do |sp|
+        path = File.expand_path(sp.sub(/\.json\z/, '.ink'), REPO_ROOT)
+        File.read(path) if File.exist?(path)
+      end.join("\n")
+      issues = []
+      answers.each do |a, at|
+        speaker = a['speaker']
+        rec = npcs.find { |n| n['id'] == speaker }
+        issues << err("#{at}.speaker '#{speaker}' is not a room NPC; add a hidden voice record with that id") if rec.nil?
+        issues << err("#{at}.speaker '#{speaker}' has no voice; the line could not be voiced") if rec && !rec['voice'].is_a?(Hash)
+        want = "#{speaker}: #{a['text']}"
+        next if ink.lines.any? { |l| l.strip == want }
+
+        issues << err("#{at}.text is not in the scene host's ink as a line `#{speaker}: <text>` word for word; " \
+                      'the server only voices a line it finds there')
+      end
       issues
     end
 
