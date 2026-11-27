@@ -1790,3 +1790,9 @@ Then: inklecate, dialoguelint, validator, ca03 routes, live spot-check of hold_m
 - ca11/ca16 phase 1: d25836e22, 4ec983e43, handover 5e12c6530. Sheet fits at 1280x800 (all 11 cols), notepad stacked under it, the Ring button just below the fold (vertical scroll). RE-CHECK any ca11 trailer take framing the sheet-marker panel.
 - ca11/ca16 phase 2: fresh Sonnet agent running from build_ca11_ca16_HANDOVER.md (twin edits, episodes.json Yusuf override, Payroll verify in kit, twin SAR removal, full defendIntro/mondayCard/teamBadgeTitle SAR mentions, Niamh work_fail, twin live runs, social-awareness-office-kit failure).
 - New spoken lines awaiting the dialogue review, then voicing: Tomasz full :49/:51 (+twin :30), twin Tomasz welcome, Anjali ca16 :44, Niamh work_fail, Chidi :128 (ca02 + twin), plus the ca03 rulings lines (Leila holds, Darren :46).
+
+## 21:10
+- ca11/ca16 phase 2 landed: aabf79dc5 (+ handover e106ae8f4). 191 Python OK, JS green, drift 0. Payroll verify in both carrholme set pieces; twin Yusuf override; twin SAR gone; defendIntro/mondayCard/teamBadgeTitle rewritten (accepted); Niamh work_fail "Why is nothing working?".
+- The agent guessed fix 6 wrong (it kept "catch you out"); CA0 fixed it to the accepted text: aefda8c66. Generator scratch: only the known ca12/ca15/ca16 twin post-processing diffs.
+- Running: Sonnet ca11 live runs (new ca11-failout-proof.mjs, twin Yusuf + welcome); Sonnet ca03 Authenticator close + C3 rest; Haiku Hana avatar + Nilesh.
+- NEXT: once the ca03 agent finishes, apply the ca03 dialogue rulings (515afc44c section), then ONE opus55 dialogue review over ALL new lines (ca03 Leila/Darren, ca11 Tomasz x3 + twin welcome, ca16 Anjali :44 + Niamh work_fail, Chidi :128), then voice ca03(+twin), ca11(+twin), ca16, ca02(+twin); tts:wasted 0 each.
