@@ -13,6 +13,8 @@
 //                                 play (a registered scene type, caepfix), triage or nothing
 //   guessLanded(episode, globals) whether the guess stage's landed global is true (ENG-02)
 //   playLanded(episode, globals)  whether the play stage's landed global is true (caepfix)
+//   practiceConfigOf / practicePending / practiceLaunchCopy / practiceLaunchParams / practiceRecord
+//                                 the shared `defend.practice` slot, first step of the defend stage (caepfix)
 //   unsafeBeatsOf(state)          the ids of the unsafe sandbox choices, for the play scene (caepfix)
 //   mistakeBeats(episode)         the authored consequence beats, cleaned (ENG-04)
 //   montageProps(episode, choices)  what the montage flip shows: every beat with the line for the
@@ -73,7 +75,7 @@ export const WORLD_BEAT_EVENT = 'episode_world_beat';
 export const RESUME_GRACE_MS = 4000;
 const BEAT_VIA = Object.freeze(['lookup', 'carry', 'resumed']);
 // Episode-state keys a beat's pickedKey must not shadow.
-const RESERVED_STATE_KEYS = Object.freeze(['v', 'variant', 'stage', 'done', 'sent', 'defend', 'mistakeChoices', 'drill', 'concern',
+const RESERVED_STATE_KEYS = Object.freeze(['v', 'variant', 'stage', 'done', 'sent', 'defend', 'mistakeChoices', 'drill', 'practice', 'concern',
     'privacy', 'sandbox', 'assistant', 'defendProgress', 'debriefSeen']);
 
 /** The legacy `stepAway: true` as the one post-defend beat it stands for (E3). */
@@ -277,6 +279,58 @@ export function cleanMistake(raw) {
         if (isStr(beat) && isStr(option)) out[beat] = option;
     }
     return Object.keys(out).length ? out : null;
+}
+
+// ── the practice slot (caepfix: ca11 sender task, ca17 week) ─────────────────────
+// `episode.defend.practice` is a registered scene that runs FIRST inside the defend stage, ahead of the
+// sort drill, the concern form, the privacy panel and the inbox. It is not an attack stage, so a defendOnly
+// twin runs it too. The scene reports `{ finished: true }` when the learner is through; the runner keeps
+// only `practice: { done: true }`, so a reopen or reload skips it. Closing with X keeps nothing and the
+// slot restarts. Nothing else about the practice is stored (no scores, no picks): synced state does not grow.
+
+const PRACTICE_LAUNCH = Object.freeze({
+    heading: 'Now put it into practice',
+    text: 'Before the inbox, try it yourself.',
+    button: 'Start'
+});
+
+/** The practice block when it names a scene, else null. */
+export function practiceConfigOf(episode) {
+    const p = episode?.defend?.practice;
+    return isObj(p) && isStr(p.scene) ? p : null;
+}
+
+/** The practice is still to do: the defend stage is current and no record is held. */
+export function practicePending(episode, state) {
+    return !!practiceConfigOf(episode) && state?.stage === 'defend' && state?.practice?.done !== true;
+}
+
+/** The launch panel before the practice; `defend.practice.strings.launchHeading|launchText|launchButton` replace each line. */
+export function practiceLaunchCopy(episode) {
+    const own = isObj(episode?.defend?.practice?.strings) ? episode.defend.practice.strings : {};
+    const line = (key, fallback) => (isStr(own[key]) ? own[key] : fallback);
+    return { heading: line('launchHeading', PRACTICE_LAUNCH.heading), text: line('launchText', PRACTICE_LAUNCH.text),
+        button: line('launchButton', PRACTICE_LAUNCH.button) };
+}
+
+/**
+ * The params the practice scene starts with: the block's own `params`, then `variant` ('full' or
+ * 'defendOnly'), `playLanded` (whether the play stage landed; false when there is none) and
+ * `unsafeBeats` (see unsafeBeatsOf), then the runner's `extra` (onComplete and the like).
+ */
+export function practiceLaunchParams(episode, state = null, globals = null, extra = {}) {
+    const own = isObj(episode?.defend?.practice?.params) ? episode.defend.practice.params : {};
+    return { ...own, variant: variantOf(episode), playLanded: playLanded(episode, globals), unsafeBeats: unsafeBeatsOf(state), ...extra };
+}
+
+/** The record to keep from the scene's result: `{ done: true }` on a finished result, else null (X keeps nothing). */
+export function practiceRecord(result) {
+    return isObj(result) && result.finished === true ? { done: true } : null;
+}
+
+/** The kept record: exactly `{ done: true }` or nothing. */
+function cleanPractice(raw) {
+    return isObj(raw) && raw.done === true ? { done: true } : null;
 }
 
 // ── the sort drill (ENG-11) ──────────────────────────────────────────────────────
@@ -601,6 +655,9 @@ export function readState(episode, raw) {
     // Only an episode with a sort drill carries the key, so every other state is unchanged.
     const drill = cleanDrill(src.drill);
     if (drill) state.drill = drill;
+    // The practice slot's record (caepfix): `{ done: true }` or absent.
+    const practice = cleanPractice(src.practice);
+    if (practice) state.practice = practice;
     // Likewise the concern form's record (ENG-12).
     const concern = cleanConcern(src.concern);
     if (concern) state.concern = concern;
@@ -649,6 +706,7 @@ export function completeStage(episode, state, stageId, patch = {}) {
     }
     if ('defendProgress' in patch) { const p = cleanAnswerList(patch.defendProgress); if (p) next.defendProgress = p; else delete next.defendProgress; }
     if ('drill' in patch) { const drill = cleanDrill(patch.drill); if (drill) next.drill = drill; }
+    if ('practice' in patch) { const practice = cleanPractice(patch.practice); if (practice) next.practice = practice; }
     if ('concern' in patch) { const concern = cleanConcern(patch.concern); if (concern) next.concern = concern; }
     if ('privacy' in patch) { const privacy = cleanPrivacy(patch.privacy); if (privacy) next.privacy = privacy; }
     // batch 11: the sandbox and assistant recap lists are set when their stage ends and are NOT

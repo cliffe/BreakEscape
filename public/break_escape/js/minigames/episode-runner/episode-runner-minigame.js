@@ -82,6 +82,7 @@ import {
     sentFromRecord, findSentRecord, flipEntry, measurementCtx, defendSummary,
     writeKind, worldFor, sentFromCall, callOutcomeKey, flipPage, flipCall, CALL_LANDED,
     awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap,
+    practicePending, practiceLaunchCopy, practiceLaunchParams, practiceRecord,
     drillPending, drillLaunchCopy, drillLaunchParams, drillRecord,
     concernPending, concernLaunchCopy, concernLaunchParams, concernRecord, concernRecap,
     privacyPending, privacyLaunchCopy, privacyLaunchParams, privacyRecord,
@@ -880,6 +881,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 
     /** The panel copy for a stage that opens another tool. */
     _stageCopy(stage) {
+        // caepfix: the shared practice slot runs first in the defend stage.
+        if (stage === 'defend' && practicePending(this.episode, this.state)) return practiceLaunchCopy(this.episode);
         // ENG-11: with a sort drill still to do, the defend panel opens the drill, not the inbox.
         if (stage === 'defend' && drillPending(this.episode, this.state)) return drillLaunchCopy(this.episode);
         // ENG-12: then the concern form, if the episode has one.
@@ -1184,6 +1187,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // batch 13: look back at the concern form's report (facts filed, required ones left
             // out, any conclusion left in). Null, and so not drawn, without a form record.
             concernRecap: concernRecap(this.episode, this.state.concern),
+            // caepfix: whether the defend stage's practice slot was finished (false without a slot).
+            practiceDone: this.state.practice?.done === true,
             onFinish: () => {
                 // E15/E17 B2 finding: Finish must not drop the learner straight back to the world
                 // (two toasts and a narration line were the only end signal). Completing the last
@@ -1323,6 +1328,17 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // A world-play call places the learner first, so the launch is a promise (truthy);
             // it reports its own failure.
             child = world ? this._launchWorldCall(spec.params, world) : this._launchCall(spec.params);
+        } else if (spec.kind === 'triage' && stage === 'defend' && practicePending(this.episode, this._readState())) {
+            // caepfix: the practice slot comes first in the defend stage. It keeps `{ done: true }` only on a
+            // finished result, so a reopen skips it; X (or any part-way close) keeps nothing and it restarts.
+            const practice = this.episode.defend.practice;
+            child = this.launchChild(practice.scene, socialOverlayParams(practiceLaunchParams(this.episode, this._readState(), this.globals, {
+                onComplete: (success, result) => {
+                    if (!isNormal(success, result)) return;
+                    const record = practiceRecord(result);
+                    if (record) this._saveState({ ...this._readState(), practice: record });
+                }
+            })));
         } else if (spec.kind === 'triage' && stage === 'defend' && drillPending(this.episode, this._readState())) {
             // ENG-11: the sort drill comes first in the defend stage. Its record is kept in the
             // state, so the panel then opens the inbox. A drill closed part-way keeps nothing.
@@ -1601,6 +1617,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 done: [...s.done],
                 sentHeld: !!s.sent,
                 playHeld: s.sent?.kind === 'play',
+                practiceDone: s.practice?.done === true,
                 mistakeHeld: !!s.mistakeChoices,
                 facilitated: this.facilitated,
                 paused: !!(this.pauseAfter && s.stage),

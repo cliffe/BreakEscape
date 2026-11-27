@@ -79,6 +79,7 @@ module ValidateSocial
       issues.concat(attack_checks(ctx, ep)) if full?(ep) && attack_artefact_stage?(ep)
       issues.concat(mistake_checks(ep))
       issues.concat(play_checks(ctx, ep))
+      issues.concat(practice_checks(ctx, ep))
       issues.concat(guess_checks(ctx, ep))
       issues.concat(string_checks(ctx, ep))
       issues.concat(flip_aftermath_checks(ep)) if ep.key?('flipAftermath')
@@ -819,6 +820,62 @@ module ValidateSocial
         issues << err("awarenessEpisode.play.landedGlobal '#{name}' is not declared in globalVariables; an undeclared name is not saved (declare it false)")
       elsif ctx.all_globals[name] != false
         issues << err("awarenessEpisode.play.landedGlobal '#{name}' must be declared false (it starts not landed), not #{ctx.all_globals[name].inspect}")
+      end
+    end
+
+    # ---- the shared practice slot, defend.practice (caepfix: ca11, ca17) ---------------
+
+    PRACTICE_KEYS = %w[scene params strings].freeze
+    PRACTICE_STRING_KEYS = %w[launchHeading launchText launchButton].freeze
+
+    # `defend.practice { scene, params, strings }` runs first in the defend stage (twins included).
+    def self.practice_checks(ctx, ep)
+      defend = ep['defend']
+      return [] unless defend.is_a?(Hash) && defend.key?('practice')
+
+      practice = defend['practice']
+      return [err('awarenessEpisode.defend.practice must be an object { scene, params, strings }')] unless practice.is_a?(Hash)
+
+      issues = []
+      unless Array(ep['stages']).include?('defend')
+        issues << err("awarenessEpisode.defend.practice is set but stages has no 'defend'; the practice would never run")
+      end
+      (practice.keys - PRACTICE_KEYS).reject { |k| k.start_with?('_') }.each do |k|
+        issues << err("awarenessEpisode.defend.practice.#{k} is not a known key (scene, params, strings)")
+      end
+      practice_scene_checks(ctx, practice, issues)
+      issues << err('awarenessEpisode.defend.practice.params must be an object') if practice.key?('params') && !practice['params'].is_a?(Hash)
+      practice_strings_checks(practice, issues)
+      issues
+    end
+
+    def self.practice_scene_checks(ctx, practice, issues)
+      scene = practice['scene']
+      if !scene.is_a?(String) || Mail.blank?(scene)
+        issues << err('awarenessEpisode.defend.practice.scene is empty or missing; the practice step has no scene to launch')
+        return
+      end
+      issues << err("awarenessEpisode.defend.practice.scene '#{scene}' is not registered in minigames/index.js (registerScene)") unless registered_scenes.include?(scene)
+      return unless scene == PLAY_TEST_SCENE && !ctx.json['scenario_id'].to_s.start_with?('test_')
+
+      issues << err("awarenessEpisode.defend.practice.scene '#{PLAY_TEST_SCENE}' is the test stand-in; only a test_* scenario may use it")
+    end
+
+    def self.practice_strings_checks(practice, issues)
+      return unless practice.key?('strings')
+
+      own = practice['strings']
+      return issues << err('awarenessEpisode.defend.practice.strings must be an object { launchHeading, launchText, launchButton }') unless own.is_a?(Hash)
+
+      PRACTICE_STRING_KEYS.each do |k|
+        if !own.key?(k)
+          issues << warn_("awarenessEpisode.defend.practice.strings.#{k} is missing; the launch panel shows the engine's generic line")
+        elsif !own[k].is_a?(String) || Mail.blank?(own[k])
+          issues << err("awarenessEpisode.defend.practice.strings.#{k} is empty or not a string; the launch panel would show a blank line")
+        end
+      end
+      (own.keys - PRACTICE_STRING_KEYS).reject { |k| k.start_with?('_') }.each do |k|
+        issues << err("awarenessEpisode.defend.practice.strings.#{k} is not a known line (launchHeading, launchText, launchButton)")
       end
     end
 
