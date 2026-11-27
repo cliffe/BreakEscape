@@ -432,7 +432,7 @@ VAR hub_quiet = false
 
 
 def lines_wait(n):
-    return 'That is the kiosk done. Have a look round the room, then come back to me.'
+    return "That's the kiosk done. Have a look round the room, then come back to me."
 
 
 def ink_source(header, host, done, lines, ask=None):

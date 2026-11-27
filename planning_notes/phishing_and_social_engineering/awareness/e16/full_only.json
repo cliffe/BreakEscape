@@ -206,7 +206,7 @@
     "requireNoConclusion": true,
     "factChips": [
       { "id": "fc_offer_what", "kind": "what", "required": true, "label": "An unknown contact offered payment for remote access" },
-      { "id": "fc_offer_when", "kind": "when", "label": "The message came on Tuesday evening" },
+      { "id": "fc_offer_when", "kind": "when", "label": "The message came in the evening, at 19:42" },
       { "id": "fc_offer_where", "kind": "where", "label": "Through a messaging app, from the handle 'Opportunities'" },
       { "id": "fc_offer_who", "kind": "who", "label": "It came to me, on my own phone, after hours" },
       { "id": "fc_care_what", "kind": "what", "label": "A colleague has seemed to be having a hard week" },
