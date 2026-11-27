@@ -1429,3 +1429,4 @@ Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 s
   - Next: fold reads + pass + changed answers into plans, then Sonnet builds; then ca03/ca08/ca11/ca17 trailer re-scripts.
 - ca06 R5 sell 208cd1771 (0B/0M/5m). Waiting R5 timing.
 - Resumed after reboot: ca20 R3 sell+timing, ca06 R5 timing, ca12 R3 sell+timing, ca07 r5 and ca15 r8 writers (old fable52L agents, left as they were).
+- ca20 R3 sell 13d758e38 (0B/1M carried: fixed line reads as episode claim; option C = only-lines under wordmark above name, needs CaClose option + stills; CA0 leaning C, decide after R3 timing; applies to ca11/ca17). ca06 R5 timing e1000fb4d (1M: 9:16 sticker zoom) -> ca06 r6 (Sonnet, rulings applied) running.
