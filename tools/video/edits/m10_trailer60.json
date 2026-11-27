@@ -1,6 +1,6 @@
 {
  "mission": "m10",
- "id": "m10_trailer60_v3",
+ "id": "m10_trailer60_v4",
  "title": "SAFETYNET: Licence to Hack, m10 Full Disclosure 60 s trailer",
  "fps": 30,
  "length": 60,
@@ -63,16 +63,7 @@
   "cardJoin": "glitch",
   "note": "set to 'dissolve' to render the pixel-dissolve version of the same edit; blur joins are never changed"
  },
- "vo": [
-  {
-   "id": "tess_my_turn",
-   "start": 34.65,
-   "end": 36.5,
-   "text": "Now it's my turn.",
-   "file": "/home/cliffe/video-takes-local/m10/vo/tess_my_turn.wav",
-   "gain_db": 0
-  }
- ],
+ "vo": [],
  "shots": [
   {
    "preset": "safetynet-open",
@@ -356,7 +347,7 @@
     "type": "glitch"
    },
    "text": [
-    "Disable the",
+    "Disable Their",
     "Security"
    ],
    "spoiler": {
