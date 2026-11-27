@@ -1698,3 +1698,4 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 - Rulings logged: ca15 dry runs (2bba9ec2a), ca12 t23/t24 (63cbb33a4); Yusuf bark "Could you resend those figures, properly?" (72-char cap).
 - Still running: ca08 debrief check, ca12 t23/t24 (Sonnet), ca03 C3, ca11 voicing.
 - Slip: I used rm -rf on an empty scratchpad folder (gen17). Nothing lost. Use mv to tmp/delete next time.
+- 18:00: watchdog for :3456 running (scratchpad/watch3456.sh, background task b30lkuy9x, 12 h). Restarts log to tmp/watch3456.log. BE0 has asked the other sessions not to run start_server.sh.
