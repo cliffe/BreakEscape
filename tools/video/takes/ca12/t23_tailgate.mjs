@@ -153,6 +153,9 @@ export default async (page, bridge, mark) => {
   mark('start-hold'); mark('frame:wait');
   // 1. wait for the NEXT time Jun opens the badge door (the event log replays setup-time events, so only events after this point count): the gate opens
   // a beat before his reader tap, and the courier starts walking on that opening so the door is still held when he reaches it.
+  // DRY-RUN AID ONLY (BE_T23_PREWALK=1, never for a capture): a loaded headless browser walks at a third of the real speed, so the courier cannot reach
+  // the door inside the 6 s the gate stays open. Pre-position him in the lobby, outside Yusuf's 60 px reader radius, so the last leg is short.
+  if (process.env.BE_T23_PREWALK) { await keyLegs(bridge, [['up', 84], ['left', Number(process.env.BE_T23_PREWALK) > 1 ? Number(process.env.BE_T23_PREWALK) : 400]], SPEED, mark); mark('prewalk-done', (await bridge.getState()).player); }
   const startEpoch = Date.now();
   const fresh = (e) => e.epoch >= startEpoch;
   const taps = () => ew.log.filter(e => fresh(e) && /^npc_used_object$/.test(e.label.split(':')[0]) && /jun/i.test(JSON.stringify(e.detail || '') + e.label));
@@ -165,7 +168,7 @@ export default async (page, bridge, mark) => {
   // 2. the courier follows through while the door holds: up to the door's y, then west through it (key-driven, by distance)
   const doorY = 84, studioX = 225;
   mark('courier-walk-start', { from: { x: Math.round(p0.x), y: Math.round(p0.y) } });
-  const legs = keyLegs(bridge, [['up', doorY], ['left', studioX]], SPEED, mark);
+  const legs = keyLegs(bridge, [['up', doorY], ['left', studioX]], SPEED, mark);   // with the pre-walk the 'up' leg is already done
   const mid = (async () => { await sleep(900); mark('frame:courier-mid'); })();
   await legs; await mid;
   mark('frame:at-door');
