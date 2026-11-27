@@ -1464,3 +1464,7 @@ Owner batch 2 (trailer questions) when rounds settle; owner wants summaries, not
 Running: ca16 render (bash bg; 16:9 done, 9:16 then 1:1; logs scratchpad/ca16render). Fold consistency check a1f1f0148c342460f (Opus 5.5). Baselines ca08 a257cc434e1d532d6, ca11 a22193faf37a19fea (:3456 server, CA0's; then ca16 + ca17 baselines; stop server after). ca13 R3 sell ab496a055ef57c3aa + timing a671f943ac09107e6 (Opus 5.5). ca15 R4 timing a30cda4024808cc4b (sell done b0ad59a21 1M seat_labels STAFF) -> ca15 r9 Sonnet. ca12 r7 aad81759f64677d8e, ca20 r5 adf44f408e06ba46a (Opus 5.5). ca07 r6 a8ed6a1f472933785 (Sonnet) -> then FINAL.
 Folds done: ca03 0e9f3289d, ca08 14deb249b, ca11 da6d74af0, ca16 0c5336d71, ca17 ddefc9bfe. Builds wait: consistency check + owner heard BE0 summary.
 After render: CaClose code (only_pos top + vo_caption fix + CaVo comment) Sonnet, with tests + stills; review tab on YUuy6.
+
+## Handoff #8c (27 Nov, after 14:40)
+- Landed: ca07 r6 8ce2309d2; ca20 r5 177a084b4; ca15 R4 timing 3e47c8eec (0B/1M/4m; M1 = per-shot seat_labels STAFF on red card, NOT edit-level); ca13 R3 sell 5e96edb6b (0B/0M/8m; drop owner Qs 2,5,9; v28/v29 are batch clips).
+- Running: ca16 render (9:16 pass); fold consistency check a1f1f0148c342460f; baselines ca08 a257cc434e1d532d6, ca11 a22193faf37a19fea (then ca16+ca17, stop :3456 after); ca13 R3 timing a671f943ac09107e6 (-> ca13 r5 after both); ca12 r7 aad81759f64677d8e; ca15 r9 adfc07c570bdca0cc; ca20 R4 sell a8c7280cfc994a397 + timing a0d0d4bc658449443; ca07 R5 delta (minors only) -> then ca07 FINAL.
