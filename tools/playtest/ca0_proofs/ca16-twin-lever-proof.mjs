@@ -134,9 +134,10 @@ const carryOn = async () => {
 };
 // The "episode done" popup (Return to missions / Close) shows once the debrief is finished; Close it so the room is playable.
 const closeEnd = async () => {
-  for (let i = 0; i < 30; i++) {
-    const hit = await L.page.locator('button:visible', { hasText: /^Close$/ }).first().click({ timeout: 800 }).then(() => true, () => false);
-    if (hit) { await sleep(900); return true; }
+  const blocked = () => L.page.evaluate(() => window.__test.getState?.()?.blockingUi ?? null).catch(() => null);
+  for (let i = 0; i < 12; i++) {
+    const hit = await L.page.locator('#success-screen-close:visible').first().click({ timeout: 800 }).then(() => true, () => false);
+    if (hit) { await sleep(1200); const b = await blocked(); res.steps.push({ name: 'close-end', pass: !b, blockingUi: b ? { id: b.id, text: String(b.text).slice(0, 80) } : null }); return !b; }
     await sleep(400);
   }
   return false;
@@ -399,14 +400,19 @@ await openKiosk();
 await sleep(1500);
 await shot(`${route}_19_kiosk_reopen`);
 step('4a-kiosk-reopen', null, { which: await wid(), quietBefore, body: (await bodyText()).slice(0, 400) });
+const debriefPanels = [];
 for (let i = 0; i < 40; i++) {
   const st = (await tstate()) ?? {}; const g0 = await globalsSnap();
   if (g0.episode_e16_insider_risk_defend_state?.debriefSeen === true && !(await wid())) break;
+  const pt = (await bodyText()).replace(/^.*?3 \| Debrief \|/, '').slice(0, 3500); if (pt && debriefPanels[debriefPanels.length - 1] !== pt) debriefPanels.push(pt);
   const hit = await clickBtnRe('^(continue|next|finish|done|got it|see|show|start debrief|go on)');
   if (!hit) { const e = await clickBtnRe('^close$'); if (e) await sleep(900); }
   await sleep(900);
 }
-await closeEnd(); await sleep(800); await shot(`${route}_20_debrief_end`);
+await closeAll(); await sleep(2000); await shot(`${route}_20_debrief_end`);
+step('4a3-after-runner-close', null, { blockingUi: (await L.page.evaluate(() => window.__test.getState?.()?.blockingUi ?? null)), body: (await bodyText()).slice(0, 400) });
+await closeEnd(); await sleep(800);
+step('4a2-debrief-panels', null, { debriefPanels });
 step('4b-debrief-done', null, { quietAfter: (await globalsSnap()).kit_quiet, which: await wid(), state: await stateKeys() });
 const panelBody = await bodyText();
 step('4-debrief-reached', null, { which: await wid(), body: panelBody.slice(0, 700), state: await stateKeys() });
