@@ -16,7 +16,7 @@ What the learner should be able to say afterwards:
 2. A password reset alone is not enough. A quiet password change does not undo it. A mailbox rule and an extra sign-in method stay behind, the people who got messages "from you" are never warned, and nobody goes looking for who else was caught.
 3. So: report the first odd thing, even if it was your own click and even if you are not sure. Change the password on the real site. Leave the device and the email as they are; IT will want both.
 
-The habit line and the Monday card keep their current wording (`SC:118-121`, `SC:501`).
+The habit line keeps its wording (`SC:118-121`). The Monday card (`SC:501`) changes "and leave the device as it is" to "and leave the device and the email as they are".
 
 ## 2. What the episode is today, and what goes
 
@@ -117,7 +117,7 @@ The button that matches what Hana did carries the small label "what Hana did" an
 2. In every replay the stranger makes the same picks at the same minutes until something stops them.
 3. **Tell IT now.** Hana rings at the anchor. Sign-out is five minutes later, and rule 6 of the hour applies: finished by then stands, still running is cut off, nothing later happens.
 4. **Let it go.** Hana does nothing about what she has seen up to the anchor. Every pick in the kept run plays at its own minute, so a pick that a call at the anchor cut off in the player's hour now finishes. The next sign she sees after the anchor, she rings, and rule 6 applies, which can cut a pick off again. If she never rings, the last line is "Still signed in at 15:52".
-5. **Password only.** The change takes her five minutes on the real site. At anchor plus five the stranger's session drops and an action still running is cut off. The replay shows the drop with this log line: "Quayholt's system happens to sign other sessions out when a password changes. Many don't. A session taken through a fake page can carry on after the password has changed, so telling IT is the only fix you can count on." This is wording only: the model, the tally and the guarantees below are unchanged, and the drop at anchor plus five stays in every replay.
+5. **Password only.** The change takes her five minutes on the real site. At anchor plus five the stranger's session drops and an action still running is cut off. The replay shows the drop with this log line: "15:xx Session dropped: Quayholt signs other sessions out when a password changes." The sentence under the log for the Password only replay reads: "Many systems don't. A session taken through a fake page can carry on after the password has changed, so telling IT is the only fix you can count on." This is wording only: the model, the tally and the guarantees below are unchanged, and the drop at anchor plus five stays in every replay.
    - If a sign reaches her during those five minutes, she rings there and then. The password change still lands at anchor plus five, so that is the minute the stranger is out; the desk's sign-out five minutes after her call finds nobody there, and the stranger does not come back.
    - Otherwise, if the phone had been added by anchor plus five, the stranger is back in ten minutes after the drop, through "forgot password". The picks that had not finished, starting again with the one that was cut off, run in their original order, back to back. The replay stops at the first that would not finish by 15:52. If the stranger would get back in after 15:52, the log shows that one line and nothing more. The next sign Hana sees, she rings, and rule 6 applies: a pick still running at sign-out is cut off, and a later pick is started only if it would finish by sign-out.
    - Otherwise the stranger does not come back.
@@ -155,7 +155,7 @@ With the facts Anjali acts at once ("Signing you out everywhere. There's a rule 
 
 The aftermath list is drawn only when the hour ran its length. That is the shared rule for a flip after a `play` stage, and ca08 follows it. A cut-short hour loses nothing it needs: the lead names Ayaan and gives his reason, and both aftermath items (the email in his Sent folder at 15:08, the sign-in prompt he did not start) are rows in the triage that follows. Both leads are true in every run of their kind, including the 98 where Hana rings at 15:52 as the hour ends.
 
-Then the existing triage `e8_used_account`: Ayaan's inbox, six messages, no hints, the player covering for him. Its stranger did some things Hana's did not (the locked-files page), and the debrief says so in one line. The debrief's one-line differences also gain: "A password change on its own may not sign the stranger out." (On-screen text. If the debrief line is voiced, the extra sentence would be a new clip and goes to the owner as an item.)
+Then the existing triage `e8_used_account`: Ayaan's inbox, six messages, no hints, the player covering for him. Its stranger did some things Hana's did not (the locked-files page), and the debrief says so in one line. The debrief's one-line differences also gain: "A password change on its own may not sign the stranger out." (On-screen text.)
 
 The post-defend step-away with Darren's locked screen stays, and its kiosk copy says it is optional.
 
@@ -293,6 +293,9 @@ Each item says what is asked, what the plan assumes until told otherwise, and th
 7. "The first button pressed" for Anjali's line now means the first press after the opening replay; tests added for the opening replay and for X during it. Reason: follows change 6. Source: same file.
 8. A1 raised from 2 to 3 (total 35 of 39) and owner item 7 marked done. Reason: the practitioner read is complete. Source: practitioner read.
 9. Minor 3 (rehearsal password hedge): no change, as the read advised. Source: practitioner read.
+10. Fold check ca08-1: the debrief hedge is removed; the debrief line is on-screen text. Source: `FOLD_CONSISTENCY_CHECK.md` (ca08-1).
+11. Fold check ca08-2: the Monday card (`SC:501`) changes to "leave the device and the email as they are", matching lesson 3. Source: `FOLD_CONSISTENCY_CHECK.md` (ca08-2).
+12. Fold check ca08-3: rule 5 log line cut to one short line; the rest moves to the sentence under the log for the Password only replay. Source: `FOLD_CONSISTENCY_CHECK.md` (ca08-3).
 
 ## 14. Owner answers recorded (27 Nov)
 
