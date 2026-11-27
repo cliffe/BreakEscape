@@ -85,7 +85,7 @@ export default async (page, bridge, mark) => {
       measured = true;
       const jb = await spriteBox(page, J), nb = await spriteBox(page, N);
       const fits = fitPerAspect([jb, nb], bi.box, bi.textH);
-      mark('bubble-measure', { bubble: bi, joanne: jb, niamh: nb, fits, wholeLine: bi.page === LINE && bi.pages === 1, state: await talk() });
+      mark('bubble-measure', { bubble: bi, joanne: jb, niamh: nb, fits, wholeLine: String(bi.page).replace(/\s+/g, ' ').trim() === LINE && bi.pages === 1, state: await talk() });
       mark('frame:share_line+0.15');
     }
     if (bi && measured && !bubGone && (!bi.says || !bi.visible)) { bubGone = true; mark('bubble_gone', { sinceShare: +(el / 1000).toFixed(2), says: bi.says, visible: bi.visible }); }
