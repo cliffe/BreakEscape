@@ -908,6 +908,9 @@ EPISODES = {
         'full_id': 'e16_insider_risk',
         'defend_set': 'e16_leaver_week_inbox',
         'defend_host': 'anjali',
+        # The kiosk reopens by itself on the debrief once Niamh's in-room ask is answered (kit_ca16_done).
+        'step_aways': [{'id': 'found_stick', 'after': 'defend', 'event': 'episode_step_away', 'readyGlobal': 'kit_defend_done',
+                        'doneGlobal': 'kit_ca16_done', 'pickedKey': 'stepAwayPicked', 'strings': 'stepAway', 'resumeOnDone': True}],
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Insider risk', 'Incident reporting', 'Access control', 'Security awareness']}],
         'defend': {
@@ -1129,6 +1132,10 @@ def defend_only(ekey):
         globals_['asked_one'] = False   # the host's one-question flag must sync, or the question is offered again after a reload
     host = HOSTS[cfg['defend_host']]
     ink_name = host['id']
+    if cfg.get('step_aways'):
+        # A hand-authored step-away list (plan E3), for a twin whose step-away must resume the kiosk on its own
+        # (resumeOnDone). apply_kit adds no legacy `stepAway: true` beside a `stepAways` list.
+        ep['stepAways'] = copy.deepcopy(cfg['step_aways'])
     social = {'triageSets': [s], 'awarenessEpisode': ep}
     # E14 only: the defend-only shell keeps the privacyPanel (a defend-half key), whose closesFacts
     # name se_intel_df_* facts. With no attack half there is no social.intelFacts, so declare the

@@ -161,6 +161,19 @@ test('E3: readyGlobal/doneGlobal declared, event, resumeOnDone, strings text', {
   ep(j).stepAways = [beat()];
   expectIn(lint(j), /strings\.worldBeat has no text/);
 });
+test('E3: a defendOnly twin may author a post-defend beat with resumeOnDone and a doneGlobal', { skip }, () => {
+  const j = mk(); declare(j, 'twin_done'); strs(j).stepAway = 'Look up.';
+  const e = ep(j);
+  e.variant = 'defendOnly'; e.stages = ['brief', 'defend', 'debrief'];
+  ['write', 'flip', 'attack', 'world', 'mistake'].forEach((k) => { delete e[k]; });
+  e.stepAways = [{ id: 'found_stick', after: 'defend', event: 'episode_step_away', readyGlobal: null, doneGlobal: 'twin_done', pickedKey: 'stepAwayPicked', strings: 'stepAway', resumeOnDone: true }];
+  const out = lint(j);
+  expectIn(out, /stepAways is set on a/, 0);
+  expectIn(out, /resumeOnDone is true with no doneGlobal/, 0);
+  expectIn(out, /stepAways\[0\]/, 0);
+  e.stepAways[0].doneGlobal = null;
+  expectIn(lint(j), /resumeOnDone is true with no doneGlobal/);
+});
 test('E3: a post-defend beat with no strings.stepAway does not warn (engine default copy)', { skip }, () => {
   const j = mk(); declare(j, 'b1_done'); strs(j).worldBeat = 'x'; delete strs(j).stepAway;
   ep(j).stepAways = [beat(), { id: 'b2', after: 'defend', event: 'episode_step_away', pickedKey: 'lateBeat', doneGlobal: null }];

@@ -618,7 +618,18 @@
           "mustRemoveConclusion": "Take the conclusion out before you finish. A report holds what you saw yourself, not what you think it means. Having a theory is normal; it belongs with the people whose job it is to look into it."
         }
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca16_done",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "resumeOnDone": true
+        }
+      ]
     },
     "awareness": {
       "ruleOfThumb": {

@@ -818,7 +818,18 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca16_done",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "resumeOnDone": true
+        }
+      ]
     },
     "awareness": {
       "ruleOfThumb": {
