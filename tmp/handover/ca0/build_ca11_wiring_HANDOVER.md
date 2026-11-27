@@ -152,3 +152,16 @@ No. `=== ca11_react ===` is defined at `scenarios/ca11_misdirected_data/ink/yusu
 - Parts C reload check and the D Tomasz/Yusuf checks are open.
 - No game records edited, no DB rows added, no db tasks run.
 - Load gate: runs started under load 24 or after a 20-minute wait, per the coordinator's change.
+
+## Part D unblock (r3): script gap, not a game bug
+
+Verdict: script gap. The end card (success-screen.js) opens only after no minigame has been open for 1 s (`busy()`), so it appeared AFTER the script had closed the episode window; the earlier `Close` poll ran before the card existed. Fix (script commits, tools/playtest/ca0_proofs/ca11-wiring-proof.mjs): poll for the card's Close after closing the window; add a reload check; close the card again after reload (a reload shows it once more, by design); reload-only part `r`. No engine change, no new spoken lines.
+
+Runs (server :3456, game 14037, fresh): `r3/d/` (part d), `r3/r/` (part r on the same finished game, reload only).
+- D1 inbox, forward Deleted: PASS (as before). Card closed via Close (`d2b`), room clear (`d2c`). `r3/d/d_d_02_after_inbox.png`
+- D2 Tomasz sign-off, not-reported + landed: PASS. First and second lines both match. `r3/d/d_d_03_tomasz1.png`
+- D3 second talk, no repeat: PASS (0 repeats; generic lines). `r3/d/d_d_04_tomasz2.png`
+- D4 Yusuf chat, not-reported line: PASS. `r3/d/d_d_05_yusuf.png`
+- D5 barks: PASS (bark 4 once, bark 3 none).
+- Reload check: PASS. Card shows again after reload, Close dismisses it, Tomasz gives generic lines, 0 sign-off repeats. `r3/r/r_tomasz_after_reload.png` (the d-run's own reload attempt, `r3/d/d_d_06_tomasz_after_reload.png`, shows the card still up because that script version did not close it).
+- Duplicate consecutive lines in logs (each line read twice) are the script's read loop, in C, D and Yusuf's chat alike; not a game repeat (the second talk and reload talks show different lines).
