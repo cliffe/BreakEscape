@@ -93,6 +93,6 @@ Fifteen minutes is fine. The cost is a new minigame, a new defend step, eight ne
 
 ## Cross-plan note for the orchestrator
 
-- ca11 and ca16 name their new attack stage `play`; ca08 names it `scene` and says the other plans share that name. One name needs choosing before any of them is built.
+- Stage name: settled by the batch as `play`, with ca11's block shape. For ca17 that has a consequence the R1 plan did not face: `play` is an attack stage, a defend-only shell drops attack stages (`EM:233-234`) and may only list brief, defend, debrief (`awareness.rb:27`). The R2 plan therefore changes the one shell's variant to full and keeps its ids, and offers an all-in-defend fallback to the owner.
 - ca11 and ca17 both need the generic practice step inside defend. It should be built once, by whichever lands first.
 - ca15 (shadow IT) and ca19 (malware and updates) were not read for this review. Both may cover unchecked software, which ca17's converter touches.
