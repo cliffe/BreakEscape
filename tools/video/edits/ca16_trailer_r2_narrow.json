@@ -61,12 +61,12 @@
                 "duck_music": true
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "t07 bark 1, bubble hidden | CA: spoilers not an issue (owner)"
+                "note": "t07 bark 1, bubble hidden | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "full",
@@ -143,12 +143,12 @@
                 ]
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "Definition card | CA: spoilers not an issue (owner)"
+                "note": "Definition card | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             }
         },
         {
@@ -167,12 +167,12 @@
                 "gain_db": -6
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "Reuben card, pick 0.4 s in | CA: spoilers not an issue (owner)"
+                "note": "Reuben card, pick 0.4 s in | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "attack",
@@ -213,12 +213,12 @@
                 "gain_db": -6
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "First sentence only, Continue button masked, other cards hidden in the take | CA: spoilers not an issue (owner)"
+                "note": "First sentence only, Continue button masked, other cards hidden in the take | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "attack",
@@ -272,12 +272,12 @@
                 "gain_db": -6
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "Ross card, pick 0.4 s in | CA: spoilers not an issue (owner)"
+                "note": "Ross card, pick 0.4 s in | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "attack",
@@ -318,12 +318,12 @@
                 "gain_db": -6
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "First sentence only, Continue button masked, other cards hidden in the take | CA: spoilers not an issue (owner)"
+                "note": "First sentence only, Continue button masked, other cards hidden in the take | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "attack",
@@ -377,12 +377,12 @@
                 "gain_db": -6
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "Offer card, pick 0.4 s in | CA: spoilers not an issue (owner)"
+                "note": "Offer card, pick 0.4 s in | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "attack",
@@ -423,12 +423,12 @@
                 "gain_db": -6
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "First sentence only, Continue button masked, other cards hidden in the take | CA: spoilers not an issue (owner)"
+                "note": "First sentence only, Continue button masked, other cards hidden in the take | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "attack",
@@ -482,12 +482,12 @@
                 "gain_db": -6
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "Launch panel | CA: spoilers not an issue (owner)"
+                "note": "Launch panel | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "defend",
@@ -533,12 +533,12 @@
                 ]
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "Lesson card | CA: spoilers not an issue (owner)"
+                "note": "Lesson card | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             }
         },
         {
@@ -557,12 +557,12 @@
                 "gain_db": -6
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "Two fact chips only, no colleague or conclusion chips | CA: spoilers not an issue (owner)"
+                "note": "Two fact chips only, no colleague or conclusion chips | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "defend",
@@ -603,12 +603,12 @@
                 "gain_db": -6
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "Six unread rows, nothing opened | CA: spoilers not an issue (owner)"
+                "note": "Six unread rows, nothing opened | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "defend",
@@ -651,12 +651,12 @@
                 "duck_music": true
             },
             "spoiler": {
-                "reviewed": false,
+                "reviewed": true,
                 "shows_code": false,
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "t07 Niamh asks, cut before any reply | CA: spoilers not an issue (owner)"
+                "note": "t07 Niamh asks, cut before any reply | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "full",
