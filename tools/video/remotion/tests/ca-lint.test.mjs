@@ -207,3 +207,9 @@ test('closeStages: seconds or frames, none by default', async () => {
   const { closeStages } = await import('../src/timeline.js');
   assert.equal(closeStages(undefined, 30), null); assert.deepEqual(closeStages({ split: 3.2 }, 30), { split: 96 }); assert.deepEqual(closeStages({ split_frames: 80, split: 1 }, 30), { split: 80 });
 });
+test('close card: a tagline line over 28 characters fails; the default two-line split passes', () => {
+  const e = base(); closeOf(e).ca = { ...(closeOf(e).ca || {}), tagline: 'Play the attack · Learn to stop it' };
+  let r = lint(e); assert.equal(r.code, 0, r.out);
+  const e2 = base(); closeOf(e2).ca = { ...(closeOf(e2).ca || {}), tagline: 'Play the attacker first, then learn to stop it' };
+  r = lint(e2); assert.equal(r.code, 1); assert.match(r.out, /tagline line/);
+});

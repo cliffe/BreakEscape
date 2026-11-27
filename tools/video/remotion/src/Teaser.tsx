@@ -79,15 +79,17 @@ export const Teaser: React.FC<{ edit: any; aspect: string; available: Record<str
       </>
     );
   } else if (fx?.type === 'blur') out = <BlurStreak intensity={fx.intensity} frame={frame} w={w} h={h} side={fx.side as any}>{shots}</BlurStreak>;
-  return <AbsoluteFill style={{ background: '#000' }}>{out}{edit.vo?.length ? <CaVo edit={edit} tl={tl} frame={frame} w={w} h={h} aspect={aspect} fps={fps} /> : null}</AbsoluteFill>;
+  return <AbsoluteFill style={{ background: '#000' }}><VoCtx.Provider value={edit.vo}>{out}</VoCtx.Provider>{edit.vo?.length ? <CaVo edit={edit} tl={tl} frame={frame} w={w} h={h} aspect={aspect} fps={fps} /> : null}</AbsoluteFill>;
 };
 
+/** The edit's voice-over cues, for the close card (it keeps its text clear of a burned caption). */
+const VoCtx = React.createContext<any[] | undefined>(undefined);
 const ShotView: React.FC<any> = ({ shot, w, h, aspect, fps, available, source }) => {
   const frame = useCurrentFrame();
   if (shot.type === 'title') return <TitleCard shot={shot} w={w} h={h} aspect={aspect} frame={frame} frames={shot.frames} />;
   if (shot.type === 'cta') return <CtaShot shot={shot} w={w} h={h} frame={frame} frames={shot.frames} fps={fps} aspect={aspect} />;
   if (shot.type === 'ca_open') return <CaOpen shot={shot} w={w} h={h} aspect={aspect} frame={frame} frames={shot.frames} />;
-  if (shot.type === 'ca_close') return <CaClose shot={shot} w={w} h={h} aspect={aspect} frame={frame} frames={shot.frames} fps={fps} />;
+  if (shot.type === 'ca_close') return <CaClose shot={shot} w={w} h={h} aspect={aspect} frame={frame} frames={shot.frames} fps={fps} vo={React.useContext(VoCtx)} />;
   if (shot.type === 'cc_open') return <CcOpen shot={shot} w={w} h={h} aspect={aspect} frame={frame} frames={shot.frames} />;
   if (shot.type === 'cc_close') return <CcClose shot={shot} w={w} h={h} aspect={aspect} frame={frame} frames={shot.frames} />;
   if (shot.type === 'card' && shot.style === 'cc') return <CcCard shot={shot} w={w} h={h} frame={frame} />;

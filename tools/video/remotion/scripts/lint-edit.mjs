@@ -137,6 +137,8 @@ tl.shots.forEach((s, i) => {
     for (const k of ['alsoInside', 'only', 'stages']) if (s.ca?.[k] != null && s.type !== 'ca_close') E(id, `ca.${k} is for ca_close only`);
     if (s.type === 'ca_close') {
       const c = s.ca || {};
+      if (c.tagline != null) { if (typeof c.tagline !== 'string') E(id, 'ca.tagline must be a string'); else for (const x of c.tagline.split(/ · |\n/)) if ([...x].length > 28) E(id, `ca.tagline line "${x}" is ${[...x].length} characters; the limit is 28 (break it with " · " or "\\n": the card draws one line per part)`); }
+      if (c.vo_caption != null && typeof c.vo_caption !== 'boolean') E(id, 'ca.vo_caption must be true or false');
       if (c.alsoInside != null) {
         if (!Array.isArray(c.alsoInside) || c.alsoInside.length < 1 || c.alsoInside.length > 3 || !c.alsoInside.every((x) => typeof x === 'string' && x.trim())) E(id, 'ca.alsoInside must be an array of 1 to 3 non-empty strings (the chips under "Also inside:")');
         else for (const x of c.alsoInside) if ([...x].length > 28) E(id, `ca.alsoInside chip "${x}" is ${[...x].length} characters; the limit is 28 (a chip never wraps)`);

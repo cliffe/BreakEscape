@@ -16,7 +16,7 @@ const GRID = (u: number) => `repeating-linear-gradient(0deg, transparent 0, tran
  * shot.ca.stages = { split } seconds (or { split_frames }) from the close's start: stage 1 (from the tagline time) shows only + chips, stage 2 (from split) shows the CTA plate at the foot. Chips stack one to a line on 9:16 and 1:1.
  * shot.ca = { name, tagline, hacktivity, cta?, wordmark? } (cta replaces the Hacktivity line with a plate, e.g. "Learn on Hacktivity.co.uk"). Stacked (attacker above) on 9:16 and 1:1.
  */
-export const CaClose: React.FC<{ shot: any; w: number; h: number; aspect: string; frame: number; frames: number; fps?: number }> = ({ shot, w, h, aspect, frame, frames, fps = 30 }) => {
+export const CaClose: React.FC<{ shot: any; w: number; h: number; aspect: string; frame: number; frames: number; fps?: number; vo?: any[] }> = ({ shot, w, h, aspect, frame, frames, fps = 30, vo }) => {
   const cfg = shot.ca || {}; const lay = cfg.layout?.[aspect] || {};
   const u = unit(w, h), stacked = isStacked(w, h), q = 4 * u;
   const f = frame, tf = tabFont(w, h);
@@ -26,7 +26,7 @@ export const CaClose: React.FC<{ shot: any; w: number; h: number; aspect: string
   const textFont = Math.max(16, Math.round((w * (stacked ? 0.05 : 0.027)) / 8) * 8);
   const nameSize = Math.max(32, Math.round((Math.min(w, h) * 0.075) / 16) * 16);
   const tagline = cfg.tagline ?? 'Play the attack · Learn to stop it';
-  const tagLines = stacked ? tagline.split(' · ') : [tagline]; // stacked: one clause per line so it can be larger on a phone
+  const tagLines = tagline.split(/ · |\n/); // one clause per line at every aspect (each <= 28 characters, linted): large enough for a phone, and the same break on 16:9
   const tagSize = fitSize(tagLines, VT_FONT, stacked ? [96, 80, 64, 48] : [96, 80, 64, 48], w * (stacked ? 0.92 : 0.8)); // large enough to read on a phone and on a 16:9 course page
   // wordmark: shot.ca.wordmark (array of parts, D347 "Hacktivity Cyber Aware" is ['HACKTIVITY', 'CYBER AWARE']); one line on 16:9, one part per line when stacked
   const wmParts: string[] = cfg.wordmark ?? ['CYBER AWARE'];
@@ -87,7 +87,12 @@ export const CaClose: React.FC<{ shot: any; w: number; h: number; aspect: string
   const nameH = cfg.name ? Math.round(nameFit * 1.25) : 0;
   const tagH = !st && tagIn ? tagLines.length * tagSize + 4 * u : 0;
   const blockTop = belowY + nameH + 4 * u + tagH + 6 * u;
-  const blockBottom = h - (st ? 20 * u : 20 * u + hackSize + 28 * u); // unstaged: keep clear of the foot plate
+  const capLines = (() => { // a voice-over caption drawn over this card (CaVo) takes the foot in stage 1: keep the block clear of it
+    const t0 = (shot.startSec ?? 0) + f / fps, cue = (vo || []).find((c: any) => c.text && c.caption !== false && c.onCard !== 'hide' && t0 >= c.start - 1e-6 && t0 < c.end - 1e-6);
+    return cue ? String(cue.caption ?? cue.text).split('\n').reduce((n: number, l: string) => n + Math.max(1, Math.ceil(l.length / (cue.caption ? 99 : 28))), 0) : 0;
+  })();
+  const capH = capLines && !hackIn ? Math.round(h * 0.06) + capLines * Math.max(48, Math.round((Math.min(w, h) * 0.056) / 4) * 4) + 8 * u : 0;
+  const blockBottom = h - (st ? 20 * u : 20 * u + hackSize + 28 * u) - capH; // unstaged: keep clear of the foot plate
   const padX = 4 * u, padY = 2 * u, cGap = 4 * u;
   const blockLayout = (() => {
     if (!chips.length && !onlyLines.length) return null;
