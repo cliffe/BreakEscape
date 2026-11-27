@@ -442,6 +442,8 @@ export function cleanAnswerList(raw) {
         if (a.unflagged === true) entry.unflagged = true;
         if (a.none === true) entry.none = true;
         if (a.sheetless === true) entry.sheetless = true;
+        // Ring-back: the callback options already dialled (<= the item's options), kept so a reload shows them.
+        if (Array.isArray(a.rang)) entry.rang = a.rang.filter(isStr);
         out.push(entry);
     }
     return out.length ? out : null;

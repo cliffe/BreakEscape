@@ -214,6 +214,17 @@ test('sandboxRecap: only the beats whose chosen option is not safe, with the mon
     assert.deepEqual(recap[0], { beat: 'b1', situation: 'A call for Carol', chosen: 'Tell them where she is', right: 'Take a message', reason: 'A stranger was waiting for her.' });
 });
 
+test('cleanAnswerList: rang (ring-back ids) survives, non-strings are filtered, a non-array is dropped', () => {
+    const out = cleanAnswerList([
+        { id: 'a', verdict: 'verify', flags: [], ms: 1, rang: ['caller_number', 7, 'directory'] },
+        { id: 'b', verdict: 'verify', flags: [], ms: 1, rang: 'caller_number' },
+        { id: 'c', verdict: 'verify', flags: [], ms: 1, rang: { 0: 'x' } }
+    ]);
+    assert.deepEqual(out[0].rang, ['caller_number', 'directory']);
+    assert.equal('rang' in out[1], false);
+    assert.equal('rang' in out[2], false);
+});
+
 test('cleanAnswerList: keeps valid answers, drops junk, returns null when empty', () => {
     assert.equal(cleanAnswerList(null), null);
     assert.equal(cleanAnswerList([{ no: 'id' }, { id: 'x' }]), null, 'no verdict is dropped');
