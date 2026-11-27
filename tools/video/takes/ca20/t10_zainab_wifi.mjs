@@ -66,7 +66,10 @@ export default async (page, bridge, mark) => {
   const at = async (ms, label) => { while (Date.now() < ms) await sleep(20); mark(label); };
   await at(wi, 'frame:window-in');
   await at(wi + 1900, 'frame:window-mid');
+  const barNow = () => page.evaluate(() => { const e = document.querySelector('.person-chat-dialogue-text'); return e ? e.innerText.replace(/\s+/g, ' ').slice(0, 60) : null; }).catch(() => null);
   await at(wi + WINDOW_S * 1000 - 100, 'frame:window-out');
+  // Line 4 auto-advances ~0.54 s after line 3's end; log what the bar shows at window_out and when it first changes (the window must not include line 4's subtitle).
+  mark('bar-at-window-out', { text: await barNow(), line4Started: await page.evaluate(() => (window.__voiceEvents || []).some(x => x.type === 'start' && /walk you through/.test(x.text))).catch(() => null) });
   // hold until line 3's audio has ended, +0.5 s
   const endEv = await (async () => { const t0 = Date.now(); while (Date.now() - t0 < 20000) { const e = await page.evaluate(() => (window.__voiceEvents || []).find(x => x.type === 'end' && /A screen someone reads/.test(x.text)) || null).catch(() => null); if (e) return e; await sleep(40); } return null; })();
   if (!endEv) throw new Error('line 3 audio never ended');
