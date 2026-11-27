@@ -30,7 +30,7 @@
 .smk-sheet-wrap { overflow-x: auto; border: 2px solid var(--smk-line); background: var(--smk-raised); }
 .smk-sheet-wrap:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 2px; }
 .smk-sheet { border-collapse: collapse; font-size: 16px; line-height: 20px; white-space: nowrap; }
-.smk-th, .smk-td { padding: 4px 8px; border: 2px solid var(--smk-line); text-align: left; }
+.smk-th, .smk-td { padding: 2px 4px; border: 2px solid var(--smk-line); text-align: left; }
 .smk-th { background: var(--smk-surface); font-weight: 700; }
 .smk-row-picked .smk-td { background: #e9f3ef; }
 .smk-dash { color: var(--smk-bad); }
@@ -83,3 +83,6 @@
     .smk-body { padding: 8px 10px 14px; }
     .smk-right { flex-basis: 100%; }
 }
+
+/* The 11-column export needs more width than the 720px frame (caepfix ca11). */
+.minigame-container.minigame-framed[data-minigame="sheet-marker"] > .minigame-game-container { width: min(1180px, 96vw); }

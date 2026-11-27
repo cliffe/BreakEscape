@@ -213,6 +213,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
                     li.appendChild(el('p', 'smk-line smk-ask', step.ask));
                     if (step.answered) li.appendChild(el('p', 'smk-line smk-good', S.answered));
                     else {
+                        if (step.dash && isStr(S.dashNote)) li.appendChild(el('p', 'smk-line smk-bad', S.dashNote));
                         li.appendChild(el('p', 'smk-line smk-bad', step.stall));
                         li.appendChild(el('p', 'smk-line smk-bad', S.callBack));
                     }
@@ -329,6 +330,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         wrap.appendChild(el('h3', 'smk-h', S.resultHeading));
         wrap.appendChild(el('p', 'smk-line', M.fmt(S.sentTo, { name: ev.recipient.name, address: ev.recipient.address })));
         wrap.appendChild(el('p', 'smk-line', M.fmt(S.carried, { columns: ev.kept.map((k) => M.columnLabel(sheet, k)).join(', ') })));
+        if (ev.extras.length && isStr(S.extras)) wrap.appendChild(el('p', 'smk-line smk-bad', M.fmt(S.extras, { extras: ev.extras.map((k) => M.columnLabel(sheet, k)).join(', ') })));
         if (ev.warningShown) wrap.appendChild(el('p', 'smk-line smk-warning-note', S.warningShown));
         const cols = el('div', 'smk-cols');
         const mine = el('div', 'smk-col');
@@ -336,7 +338,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         const ul = el('ul', 'smk-answers');
         for (const a of ev.answers) {
             const q = sender.questions.find((x) => x.column === a.column);
-            const li = el('li', a.answerable ? 'smk-bad' : 'smk-good');
+            const li = el('li', a.answerable && !(sender.needed || []).includes(a.column) ? 'smk-bad' : 'smk-good');
             li.textContent = `${M.columnLabel(sheet, a.column)}: ${a.line}`;
             ul.appendChild(li);
         }

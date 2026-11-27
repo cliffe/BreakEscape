@@ -103,7 +103,7 @@ export function ringPayroll(config, state) {
         let outcome = 'landed';
         for (const q of config.taker.questions) {
             const ok = s.pad.includes(q.column) && isAnswerable(row[q.column]);
-            steps.push({ column: q.column, ask: q.ask, answered: ok, stall: ok ? '' : q.stall });
+            steps.push({ column: q.column, ask: q.ask, answered: ok, stall: ok ? '' : q.stall, dash: !ok && s.pad.includes(q.column) && !isAnswerable(row[q.column]) });
             if (!ok) { outcome = 'stopped'; break; }
         }
         entry = { n, outcome, steps };
@@ -214,6 +214,7 @@ export function evaluateSend(config, state) {
         external: !!(r && r.external),
         warningShown: !!state.warningSeen && !!(r && r.external),
         kept,
+        extras: kept.filter((k) => !(sc.needed || []).includes(k) && !(sc.optional || []).includes(k)),
         neededStruck,
         answers,
         best,

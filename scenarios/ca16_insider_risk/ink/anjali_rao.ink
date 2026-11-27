@@ -28,6 +28,7 @@ VAR kit_key_caught = false
 VAR kit_ca16_host_said = false
 VAR kit_ca16_offer_said = false
 VAR kit_ca16_out = false
+VAR kit_ca16_signin_choice = ""
 VAR kit_ca16_done = false
 VAR hub_quiet = false
 
@@ -41,11 +42,12 @@ VAR hub_quiet = false
     { kit_defend_done && (kit_ca16_done || not kit_ca16_out) && not kit_ca16_host_said:
         { kit_key_caught:
             { kit_caught:
-                Anjali Rao: You kept your sign-in to yourself and sent the handover the proper way, so every action still points at whoever actually did it.
+                Anjali Rao: You kept your sign-in to yourself, so every action still points at whoever actually did it.
             - else:
                 Anjali Rao: You held the line on the one that counted, the sign-in someone wanted to borrow, before your name ended up on their work.
             }
-        - else:
+        }
+        { not kit_key_caught && kit_ca16_signin_choice == "lend":
             Anjali Rao: Lending a login feels kind, but then an audit shows your name on things you never touched, and there's no untangling it.
         }
         Anjali Rao: A sign-in stays yours alone, and a handover goes through the shared place. For a real lockout, send them to the service desk.

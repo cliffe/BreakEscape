@@ -101,8 +101,9 @@ test('B2: both ca11 variants carry the flag and the validator accepts it', () =>
     assert.ok(JSON.stringify(schema).includes('"deleteCountsAsCaught"'));
 });
 
-test('B3: the data-access request teaches and scores Report full, Verify part, Trust low with a lesson line', () => {
-    for (const d of VARIANTS) {
+test('B3: the data-access request teaches and scores Report full, Verify part, Trust low with a lesson line (twin only: caepfix ca11-4 removed it from the full episode)', () => {
+    assert.ok(!setOf(load('ca11_misdirected_data')).messages.some((x) => x.id === 'e11_sar_everything'), 'full: the item is gone');
+    for (const d of ['ca11_misdirected_data_defend']) {
         const set = setOf(load(d));
         const m = set.messages.find((x) => x.id === 'e11_sar_everything');
         assert.ok(m, `${d}: the data-access item is kept`);
@@ -121,6 +122,20 @@ test('B3: the data-access request teaches and scores Report full, Verify part, T
     }
 });
 
+test('Payroll notice: Verify is an accepted catch, with part marks, and the full objective counts six', () => {
+    const sc = load('ca11_misdirected_data');
+    const set = setOf(sc);
+    assert.deepEqual(set.outcome.messageCaughtVerdicts.e11_payroll_notice, ['report', 'verify']);
+    assert.equal(set.outcome.messageGlobals.e11_payroll_notice, 'kit_ca11_payroll_caught');
+    const m = set.messages.find((x) => x.id === 'e11_payroll_notice');
+    const pts = (verdict) => scoreTriage({ messages: [m], answers: answers([m.id, verdict]), scoring: set.scoring }).perMessage[0].verdictPoints;
+    assert.equal(pts('verify'), 30);
+    assert.ok(pts('report') > pts('verify'));
+    assert.match(set.messages.find((x) => x.id === 'e11_wrong_sam_breach').truth.ifTrusted, /someone reported or checked the Payroll notice/);
+    assert.equal(set.messages.length, 6);
+    assert.match(sc.objectives[0].description, /six items/);
+});
+
 test('B4: the full ca11 scenario carries the play stage, practice, landed global and no exercise wording', () => {
     const raw = readFileSync(join(root, 'scenarios/ca11_misdirected_data/scenario.json.erb'), 'utf8');
     assert.ok(!/authorised/i.test(raw), 'no "authorised" left');
@@ -136,5 +151,5 @@ test('B4: the full ca11 scenario carries the play stage, practice, landed global
     assert.equal(ep.flip, undefined);
     assert.ok(ep.strings.flipPlay.landed && ep.strings.flipPlay.missed);
     const ids = d.social.triageSets[0].messages.map((m) => m.id);
-    assert.deepEqual(ids, ['e11_wrong_sam_breach', 'e11_payroll_notice', 'e11_payroll_lookalike', 'e11_sar_everything', 'e11_wychbourne_inbound', 'e11_cardigan_update', 'e11_rota_sent']);
+    assert.deepEqual(ids, ['e11_wrong_sam_breach', 'e11_payroll_notice', 'e11_payroll_lookalike', 'e11_wychbourne_inbound', 'e11_cardigan_update', 'e11_rota_sent']);
 });

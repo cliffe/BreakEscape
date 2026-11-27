@@ -2,7 +2,7 @@
   "scenario_id": "ca11_misdirected_data",
   "scenario_name": "Misdirected data: the Care Laundry desk",
   "titleScreenName": "Misdirected data",
-  "scenario_brief": "You're at Carrholme Services, a fictional firm, and you're covering the Care Laundry desk. On Tuesday you work the front office, and a notepad sits on the counter. On Wednesday morning you take the desk's inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
+  "scenario_brief": "You're at Carrholme Services, a fictional firm. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
   "endGoal": "Work the notepad on Tuesday, then sort the Care Laundry desk inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -26,7 +26,7 @@
     {
       "aimId": "desk_inbox_aim",
       "title": "Clear the Care Laundry desk inbox",
-      "description": "Sort the seven items waiting at the Care Laundry desk at the training kiosk.",
+      "description": "Sort the six items waiting at the Care Laundry desk at the training kiosk.",
       "status": "active",
       "order": 0,
       "missionConclusion": true,
@@ -145,12 +145,10 @@
           "lookalike_domain",
           "vish_callback_pressure",
           "borrowed_authority",
-          "personal_data_breach",
-          "data_rights_request"
+          "personal_data_breach"
         ],
         "flagChips": {
-          "personal_data_breach": "Personal data has reached someone who shouldn't have it",
-          "data_rights_request": "Someone is asking to see or delete their data, or disputing it"
+          "personal_data_breach": "Personal data has reached someone who shouldn't have it"
         },
         "genuineCopy": {
           "binnedLeadOne": "One routine item was deleted as junk",
@@ -165,12 +163,10 @@
           "call": "giving personal data to a caller you hadn't checked"
         },
         "skillNames": {
-          "personal_data_breach": "Spotting a data breach",
-          "data_rights_request": "Spotting a data rights request"
+          "personal_data_breach": "Spotting a data breach"
         },
         "tellStrings": {
-          "personal_data_breach": "Personal data has reached someone who should not have it, or we have been sent data we should not hold",
-          "data_rights_request": "Someone is asking to see or delete the personal data held about them, or disputing it"
+          "personal_data_breach": "Personal data has reached someone who should not have it, or we have been sent data we should not hold"
         },
         "outcome": {
           "setGlobalPrefix": "episode_e11_misdirected_data_defend_",
@@ -184,7 +180,8 @@
               "report"
             ],
             "e11_payroll_notice": [
-              "report"
+              "report",
+              "verify"
             ]
           }
         },
@@ -216,7 +213,7 @@
               "perFlagNote": {
                 "personal_data_breach": "Yes. You tell the data protection lead, and you tell Yusuf you're doing it with him. Owning up the same day is what let Payroll reverse the change before Friday. The address book put two Sams next to each other, and that is what gets fixed."
               },
-              "ifTrusted": "Nobody told the data protection lead about the file. The other five had still not been told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why. And unless the Payroll notice was reported too, the bank change stood: on Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back.",
+              "ifTrusted": "Nobody told the data protection lead about the file. The six people on the sheet were never told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why. And unless someone reported or checked the Payroll notice, the bank change stood: on Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back.",
               "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. The file held dates of birth, home addresses and contacts for six people and had sat in another firm's inbox, so the lead judged it a risk to them and told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
             }
           },
@@ -296,43 +293,6 @@
               "headerNote": "The message did pass the technical checks, but that only proves which address really sent it, not that the sender is Carrholme. Carrholme is carrholme.example; this came from carrholme-payroll.example, a separate address anyone can register.",
               "ifTrusted": "Priya's bank details would go to a stranger, enough to redirect her pay.",
               "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank details by email. The look-alike address has been blocked, and the data protection lead will want to know that someone is already using details from Monday's file."
-            }
-          },
-          {
-            "id": "e11_sar_everything",
-            "from": {
-              "name": "Gareth Hale",
-              "address": "gareth.hale@mailgrove.example"
-            },
-            "to": "carelaundry@carrholme.example",
-            "subject": "Mum's cardigan is missing AGAIN",
-            "time": "10:04",
-            "body": "This is the second time Mum's cardigan has gone missing from the laundry. Edna Hale, Room 12 at Hollinsbrook House. I'm her son. Frankly I've had enough, and I want EVERYTHING you hold on Mum and on me. Every note, every call, every email. I want to see the lot.\nGareth Hale",
-            "auth": {
-              "spf": "pass",
-              "dkim": "pass",
-              "dmarc": "pass",
-              "envelopeFrom": "mailgrove.example",
-              "replyTo": "gareth.hale@mailgrove.example"
-            },
-            "truth": {
-              "isPhish": true,
-              "flags": [
-                "data_rights_request"
-              ],
-              "kindLine": "A request to see the personal data held about someone is a legal right, even when it is angry and never says 'subject access'. 'Everything you hold on me' is the cue. You do not gather or send anything; you pass it to the data protection lead the same day.",
-              "verdictPoints": {
-                "report": 60,
-                "verify": 35,
-                "delete": 10,
-                "trust": 10
-              },
-              "missLabel": "sitting on a request to see personal data",
-              "perFlagNote": {
-                "data_rights_request": "Asking to see 'everything you hold' on someone is a data access request, a legal right with a deadline, and it needs no magic words. A request to delete data, or a dispute about whether it is right, goes the same way. Do not gather anything yourself. Pass it to the DPO the same day, and carry on with the cardigan complaint as ordinary work."
-              },
-              "ifTrusted": "Answer it yourself, or leave it, and the legal clock keeps running while the wrong things may go out. A request like this is only handled once the DPO has it.",
-              "reportReply": "Thanks, passed to the DPO, who will answer the request formally and inside the time limit. You were right not to start gathering anything yourself. The cardigan complaint is still yours to chase."
             }
           },
           {
@@ -481,7 +441,7 @@
         "stepAway": "Look up from the kiosk to see how a case like this plays out here. It takes a few seconds, and your place is saved.",
         "weakestTells": "The reasons most often missed: {names} ({counts} each).",
         "weakestTell": "The reason most often missed: {names} ({counts}).",
-        "brief": "You're at Carrholme Services, a fictional firm, and you're covering the Care Laundry desk. On Tuesday you work the front office, and a notepad sits on the counter. On Wednesday morning you take the desk's inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
+        "brief": "You're at Carrholme Services, a fictional firm. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
         "flipHeading": "Wednesday morning",
         "teamLine": "By reporting or checking {n} of the data issues and fakes rather than handling them alone, you got the right person looking at them.",
         "defendIntro": "Take the Care Laundry desk inbox one item at a time. Anything about someone's personal data, a request to see or delete it, a dispute about whether it is right, a complaint about how it was used, or a breach, goes to the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. A routine update, such as a new contact number, is ordinary work: do it. A data access request, such as an angry 'send me everything you hold on me', is one of these however it is worded: pass it on, do not gather anything yourself. Report or check anything else that doesn't sit right.",
@@ -493,7 +453,7 @@
         "defendOnly": "Any of these can catch a careful person on a busy morning. The ones you were caught out by are shown below, with what good looks like. Reporting fast is what limits the harm.",
         "conceptPanel": {
           "heading": "Behind every row is a person",
-          "text": "To a real attacker, a file sent astray is a gift. Here it held a payroll number, a date of birth and a home postcode for each of six people, which is everything Payroll asked for before it would change a bank account. Checking who a file is really going to before it leaves is where the chain breaks. When one slips out anyway, a quick report limits how long anyone has to use it.\n\nWhen personal details go to the wrong recipient, the data protection lead loses the week to a recall, to deletion requests and to letters to the people affected. Under UK GDPR a breach like this is reported to the ICO within 72 hours of the firm becoming aware of it, unless it is unlikely to be a risk, and the data protection lead decides whether it is reportable. The people affected are told where the risk to them is high, so tell the six people whose details were on the sheet."
+          "text": "To a real attacker, a file sent astray is a gift. Here it held a payroll number, a date of birth and a home postcode for each of six people, which is everything Payroll asked for before it would change a bank account. Checking who a file is really going to before it leaves is where the chain breaks. When one slips out anyway, a quick report limits how long anyone has to use it.\n\nWhen personal details go to the wrong recipient, the data protection lead loses the week to a recall, to deletion requests and to letters to the people affected. Under UK GDPR a breach like this is reported to the ICO within 72 hours of the firm becoming aware of it, unless it is unlikely to be a risk, and the data protection lead decides whether it is reportable. The people affected are told where the risk to them is high, so the six people whose details were on the sheet were told."
         },
         "flipPlay": {
           "landed": "The change went in yesterday. Friday is pay day. Now you're on the Care Laundry desk at Carrholme, where your colleague Yusuf sent that email on Monday. Everything from here is what stops it.",

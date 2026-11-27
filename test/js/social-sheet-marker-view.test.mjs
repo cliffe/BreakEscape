@@ -145,4 +145,35 @@ test('sender: external send keeps the warning line; X before send is finished fa
     assert.equal(result.finished, false);
 });
 
+test('sender result: the needed answer column reads as fine, the extras line names the surplus columns', () => {
+    open({ mode: 'sender' });
+    click('[data-key="rcpt-whitaker"]');
+    click('.smk-send');
+    const lis = qa('.smk-answers li');
+    assert.equal(lis[0].className, 'smk-good', 'payroll number is needed, so it is not marked bad');
+    assert.equal(lis[1].className, 'smk-bad');
+    assert.equal(lis[2].className, 'smk-bad');
+    const extra = qa('.smk-result .smk-line').find((n) => /which Payroll did not need/.test(n.textContent));
+    assert.ok(extra, 'extras line shown');
+    assert.equal(extra.textContent, 'It also carried Department, Mobile, Start date, Date of birth, Next-of-kin phone, Home postcode, which Payroll did not need.');
+    open({ mode: 'sender' });
+    for (const k of ['department', 'mobile', 'startDate', 'dob', 'nokPhone', 'postcode']) click(`[data-key="col-${k}"]`);
+    click('[data-key="rcpt-whitaker"]');
+    click('.smk-send');
+    assert.ok(!/which Payroll did not need/.test(q('.smk-result').textContent), 'no extras line for a clean file');
+});
+
+test('taker: a jotted dash gets the dash note in the call log', () => {
+    open({ mode: 'taker' });
+    click('[data-key="row-4"]');
+    jot('payrollNumber', 'dob', 'postcode');
+    click('.smk-ring');
+    assert.ok(qa('.smk-log .smk-bad').some((n) => n.textContent === 'A dash does not answer anything.'));
+    open({ mode: 'taker' });
+    click('[data-key="row-0"]');
+    jot('payrollNumber', 'postcode');
+    click('.smk-ring');
+    assert.ok(!qa('.smk-log .smk-bad').some((n) => n.textContent === 'A dash does not answer anything.'));
+});
+
 test('no console errors', () => { assert.deepEqual(errors, []); });

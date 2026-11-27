@@ -3,24 +3,26 @@
 // sender, each merged shallowly over these). Plain data, no DOM.
 
 export const DEFAULT_SHEET = {
+    // The answer columns (payroll number, date of birth, postcode) sit away from the left edge so
+    // the first thing a player sees is not the answer.
     columns: [
         { key: 'name', label: 'Name' },
         { key: 'department', label: 'Department' },
-        { key: 'payrollNumber', label: 'Payroll number' },
-        { key: 'dob', label: 'Date of birth' },
-        { key: 'postcode', label: 'Home postcode' },
-        { key: 'mobile', label: 'Mobile' },
-        { key: 'startDate', label: 'Start date' },
         { key: 'hours', label: 'Hours' },
         { key: 'rate', label: 'Rate' },
+        { key: 'mobile', label: 'Mobile' },
+        { key: 'payrollNumber', label: 'Payroll number' },
+        { key: 'startDate', label: 'Start date' },
+        { key: 'dob', label: 'Date of birth' },
+        { key: 'manager', label: 'Manager' },
         { key: 'nokPhone', label: 'Next-of-kin phone' },
-        { key: 'manager', label: 'Manager' }
+        { key: 'postcode', label: 'Home postcode' }
     ],
     rows: [
-        { name: 'Priya Nair', department: 'Care', payrollNumber: 'CL-40217', dob: '14/03/1989', postcode: 'LS7 2QT', mobile: '07700 900114', startDate: '02/05/2022', hours: '38', rate: '13.40', nokPhone: '07700 900201', manager: 'Tomasz Kowal' },
-        { name: 'Mandla Dube', department: 'Laundry', payrollNumber: 'CL-40355', dob: '02/11/1994', postcode: 'LS11 8BA', mobile: '07700 900162', startDate: '19/09/2023', hours: '41', rate: '12.80', nokPhone: '07700 900233', manager: 'Tomasz Kowal' },
+        { name: 'Priya Nair', department: 'Care', payrollNumber: 'CL-40217', dob: '14/03/1989', postcode: 'LS7 2QT', mobile: '07700 900114', startDate: '02/05/2022', hours: '38', rate: '13.40', nokPhone: '07700 900201', manager: 'Ewa Kowal' },
+        { name: 'Mandla Dube', department: 'Laundry', payrollNumber: 'CL-40355', dob: '02/11/1994', postcode: 'LS11 8BA', mobile: '07700 900162', startDate: '19/09/2023', hours: '41', rate: '12.80', nokPhone: '07700 900233', manager: 'Ewa Kowal' },
         { name: 'Aisha Karim', department: 'Kitchen', payrollNumber: 'CL-40391', dob: '27/07/1991', postcode: 'LS6 4HN', mobile: '07700 900175', startDate: '11/01/2021', hours: '36', rate: '13.10', nokPhone: '07700 900248', manager: 'Gwen Pryce' },
-        { name: 'Luis Ortega', department: 'Care', payrollNumber: 'CL-40402', dob: '09/05/1986', postcode: 'LS9 0PL', mobile: '07700 900188', startDate: '30/06/2020', hours: '40', rate: '14.05', nokPhone: '07700 900259', manager: 'Tomasz Kowal' },
+        { name: 'Luis Ortega', department: 'Care', payrollNumber: 'CL-40402', dob: '09/05/1986', postcode: 'LS9 0PL', mobile: '07700 900188', startDate: '30/06/2020', hours: '40', rate: '14.05', nokPhone: '07700 900259', manager: 'Ewa Kowal' },
         { name: 'Callum Reid', department: 'Stores', payrollNumber: 'CL-40418', dob: '-', postcode: 'LS12 3RD', mobile: '07700 900191', startDate: '14/02/2024', hours: '32', rate: '12.60', nokPhone: '07700 900266', manager: 'Gwen Pryce' },
         { name: 'Hannah Osei', department: 'Payroll', payrollNumber: 'CL-40006', dob: '21/08/1990', postcode: 'LS8 5EW', mobile: '07700 900204', startDate: '03/03/2019', hours: '37', rate: '15.20', nokPhone: '07700 900277', manager: 'Dev Mistry' }
     ]
@@ -106,6 +108,7 @@ export const DEFAULT_SENDER = {
         resultHeading: 'Sent',
         sentTo: 'Sent to {name} ({address}).',
         carried: 'It carried: {columns}.',
+        extras: 'It also carried {extras}, which Payroll did not need.',
         warningShown: 'The warning was there. One second to read the address is the habit.',
         neededStruck: 'Payroll would send this back.',
         bestLine: "Your file answers one of Payroll's three questions, and it's the one that was never a secret.",

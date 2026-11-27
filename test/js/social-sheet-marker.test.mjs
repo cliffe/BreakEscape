@@ -186,3 +186,30 @@ test('sender: manager either way, strike toggles, state frozen after send', () =
     assert.equal(M.toggleStrike(cfg, s, 'dob'), s);
     assert.equal(M.pickRecipient(cfg, s, 'wilkes'), s);
 });
+
+test('answer columns are not the first columns of the default sheet, and the manager is Ewa Kowal', () => {
+    const keys = cfg.sheet.columns.map((c) => c.key);
+    assert.deepEqual(keys, ['name', 'department', 'hours', 'rate', 'mobile', 'payrollNumber', 'startDate', 'dob', 'manager', 'nokPhone', 'postcode']);
+    for (const k of ['payrollNumber', 'dob', 'postcode']) assert.ok(keys.indexOf(k) >= 5, k);
+    assert.ok(cfg.sheet.rows.some((r) => r.manager === 'Ewa Kowal'));
+    assert.ok(!cfg.sheet.rows.some((r) => /Tomasz/.test(r.manager)));
+});
+
+test('evaluateSend: extras are the kept columns Payroll neither needed nor allowed; empty when the file is clean', () => {
+    let s = M.pickRecipient(cfg, M.newSender(cfg), 'whitaker');
+    let ev = M.evaluateSend(cfg, M.send(cfg, s));
+    assert.deepEqual(ev.extras, ['department', 'mobile', 'startDate', 'dob', 'nokPhone', 'postcode']);
+    for (const k of ['department', 'mobile', 'startDate', 'dob', 'nokPhone', 'postcode']) s = M.toggleStrike(cfg, s, k);
+    ev = M.evaluateSend(cfg, M.send(cfg, s));
+    assert.deepEqual(ev.extras, [], 'manager is optional, so it is not an extra');
+    assert.match(cfg.sender.strings.extras, /\{extras\}/);
+});
+
+test('dash step: the stalled step says whether the jotted cell was only a dash', () => {
+    let s = M.ringPayroll(cfg, jot(start('Callum Reid'), 'payrollNumber', 'dob', 'postcode'));
+    const st = s.log[0].steps.at(-1);
+    assert.equal(st.column, 'dob');
+    assert.equal(st.dash, true);
+    s = M.ringPayroll(cfg, jot(start('Priya Nair'), 'payrollNumber', 'postcode'));
+    assert.equal(s.log[0].steps.at(-1).dash, false, 'not on the pad at all, so no dash note');
+});
