@@ -174,6 +174,10 @@ module ValidateSocial
           issues << err("#{where}.scoring.#{key} must be a number between 0 and 100")
         end
       end
+      # CA0 B2: opt-in, a boolean. false leaves a Delete out of the "caught" tally (default true).
+      if sc.key?('deleteCountsAsCaught') && ![true, false].include?(sc['deleteCountsAsCaught'])
+        issues << err("#{where}.scoring.deleteCountsAsCaught must be true or false")
+      end
       issues
     end
 

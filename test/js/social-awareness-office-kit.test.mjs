@@ -381,7 +381,8 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     const hasAsk = hasBackstop(sc);
     assert.ok(rearmBarks.length === (hasAsk ? 1 : 0) && rearmBarks.every((x) => x.m.onceOnly === true && x.m.targetKnot), where('one onceOnly game_loaded re-arm bark when there is an ask'));
     const barks = staffMaps.filter((x) => x.m.bark);
-    const barkCap = (row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0);   // every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
+    // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
+    const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0);   // every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
     assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm), found ${barks.length}`));
     for (const { m, who } of barks) {
       assert.ok(barkGateOk(m, sc), where(`${who} bark gate (ask: no kit_quiet, !done, empty choice; others: kit_quiet)`));
@@ -1080,9 +1081,10 @@ test('wave 3: ca11 walks twice off one arrival, ca11 line 2 routes through kit_c
   assert.ok(maps.filter((m) => /^npc_arrived:/.test(m.eventPattern)).length === 1, 'one npc_arrived mapping, no second arrival');
   const second = maps.find((m) => m.patrolOverride && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray');
   assert.ok(second, 'second patrolOverride listens on kit_ca11_at_tray');
-  const l2 = maps.find((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray');
+  // CA0 B1: the printout speech is four short barks; the last one (10.5 s after the tray arrival) sets kit_ca11_done
+  const l2 = maps.find((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray' && m.setGlobal);
   assert.ok(l2 && l2.setGlobal && l2.setGlobal.kit_ca11_done === true, 'line 2 sets kit_ca11_done');
-  assert.ok(l2.delayMs === 5000, `line 2 waits 5000 ms after the tray arrival (got ${l2.delayMs})`);
+  assert.ok(l2.delayMs === 10500, `the last line waits 10500 ms after the tray arrival (got ${l2.delayMs})`);
   assert.ok(maps.some((m) => m.needs === 'resume' && m.eventPattern === 'global_variable_changed:kit_ca11_done'), 'Yusuf resumes on done');
   assert.ok(sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_') && n.person).length === 1, 'Yusuf is the only kit colleague');
   assert.ok(!w3Maps(hostOf(sc)).some((m) => /kit_ca11_(at_tray|done)/.test(m.eventPattern)), 'no host reply mapping on ca11');

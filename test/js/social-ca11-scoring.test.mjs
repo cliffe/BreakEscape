@@ -1,0 +1,118 @@
+// CA0 baseline fixes for ca11 (misdirected data):
+//   B1  every ca11 bark fits one world-bubble page (Yusuf's 126-character printout bark was cut short)
+//   B2  scoring.deleteCountsAsCaught:false leaves a deleted phish out of phishCaught (opt-in)
+//   B3  the data-access request scores Report full, Verify part, Trust low, and teaches
+// Run with: bin/test-js test/js/social-ca11-scoring.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+
+for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const js = join(root, 'public/break_escape/js');
+const dom = new (await import('jsdom')).JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+window.gameState = { globalVariables: {} };
+const inert = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : inert()), apply: () => inert(), set: () => true });
+globalThis.AudioContext = window.AudioContext = function AudioContext() { return inert(); };
+const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
+const { scoreTriage } = await imp('minigames/inbox-triage/triage-scoring.js');
+const { pageLine } = await imp('systems/npc-world-bubbles.js');
+
+const VARIANTS = ['ca11_misdirected_data', 'ca11_misdirected_data_defend'];
+const load = (d) => JSON.parse(readFileSync(join(root, 'scenarios', d, 'scenario.json.erb'), 'utf8'));
+const setOf = (sc) => sc.social.triageSets.find((s) => s.id === 'e11_carrholme_desk');
+const answers = (...pairs) => pairs.map(([id, verdict]) => ({ id, verdict }));
+
+function strings(node, out = []) {
+    if (Array.isArray(node)) node.forEach((n) => strings(n, out));
+    else if (node && typeof node === 'object') {
+        for (const [k, v] of Object.entries(node)) {
+            if (/^(bark|barks|chatter|lines)$/.test(k)) {
+                const walk = (x) => (typeof x === 'string' ? out.push(x) : Array.isArray(x) ? x.forEach(walk) : x && typeof x === 'object' ? Object.values(x).forEach(walk) : null);
+                walk(v);
+            } else strings(v, out);
+        }
+    }
+    return out;
+}
+
+test('B1: every ca11 bark line fits one pageLine() page', () => {
+    for (const d of VARIANTS) {
+        const lines = strings(load(d).rooms);
+        for (const line of lines) {
+            assert.equal(pageLine(line).length, 1, `${d}: bark pages (${line.length} chars): ${line}`);
+            assert.ok(line.length <= 72, `${d}: bark too long: ${line}`);
+        }
+    }
+    const yusuf = strings(load(VARIANTS[0]).rooms);
+    assert.ok(yusuf.some((l) => l.startsWith("This printout isn't ours")), 'the printout bark is still there, split');
+});
+
+test('B1: the split printout barks stay in order and the last one still sets kit_ca11_done', () => {
+    const yusuf = Object.values(load(VARIANTS[0]).rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_yusuf_demir');
+    const ms = yusuf.eventMappings;
+    const barks = ms.filter((m) => m.bark && /kit_ca11_at_tray|kit_yusuf_demir/.test(m.eventPattern));
+    assert.equal(barks.length, 4);
+    const done = ms.findIndex((m) => m.setGlobal?.kit_ca11_done === true);
+    assert.equal(done, ms.length - 1, 'the done-setting bark is the last mapping (server keys by index)');
+    const delays = barks.slice(1).map((m) => m.delayMs).sort((a, b) => a - b);
+    assert.deepEqual(delays, [3500, 7000, 10500]);
+});
+
+test('B2: a deleted phish is not counted as caught when deleteCountsAsCaught is false', () => {
+    const set = setOf(load(VARIANTS[0]));
+    assert.equal(set.scoring.deleteCountsAsCaught, false);
+    const phish = set.messages.filter((m) => m.truth?.isPhish);
+    assert.ok(phish.length >= 2);
+    const del = phish.map((m) => [m.id, 'delete']);
+    const flagged = scoreTriage({ messages: set.messages, answers: answers(...del), scoring: set.scoring });
+    assert.equal(flagged.phishCaught, 0);
+    assert.equal(flagged.phishTotal, phish.length);
+    const mixed = scoreTriage({ messages: set.messages, answers: answers([phish[0].id, 'delete'], [phish[1].id, 'report']), scoring: set.scoring });
+    assert.equal(mixed.phishCaught, 1);
+    const ver = scoreTriage({ messages: set.messages, answers: answers([phish[0].id, 'verify']), scoring: set.scoring });
+    assert.equal(ver.phishCaught, 1);
+    assert.match(set.labels.phishCaughtLabel, /reported or checked/);
+    assert.doesNotMatch(set.labels.phishCaughtLabel, /deleted/);
+});
+
+test('B2: default unchanged: without the flag Delete still counts as caught', () => {
+    const set = setOf(load(VARIANTS[0]));
+    const phish = set.messages.filter((m) => m.truth?.isPhish);
+    const del = answers(...phish.map((m) => [m.id, 'delete']));
+    for (const scoring of [null, {}, { deleteCountsAsCaught: true }, { criticalPenalty: 5 }]) {
+        assert.equal(scoreTriage({ messages: set.messages, answers: del, scoring }).phishCaught, phish.length);
+    }
+});
+
+test('B2: both ca11 variants carry the flag and the validator accepts it', () => {
+    for (const d of VARIANTS) assert.equal(setOf(load(d)).scoring.deleteCountsAsCaught, false, d);
+    const rb = readFileSync(join(root, 'scripts/validate_social/triage.rb'), 'utf8');
+    assert.match(rb, /deleteCountsAsCaught/);
+    const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
+    assert.ok(JSON.stringify(schema).includes('"deleteCountsAsCaught"'));
+});
+
+test('B3: the data-access request teaches and scores Report full, Verify part, Trust low with a lesson line', () => {
+    for (const d of VARIANTS) {
+        const set = setOf(load(d));
+        const m = set.messages.find((x) => x.id === 'e11_sar_everything');
+        assert.ok(m, `${d}: the data-access item is kept`);
+        const pts = (verdict) => scoreTriage({ messages: [m], answers: answers([m.id, verdict]), scoring: set.scoring }).perMessage[0].verdictPoints;
+        assert.equal(pts('report'), 60, `${d}: Report is full`);
+        assert.ok(pts('verify') > pts('trust') && pts('verify') < 60, `${d}: Verify is part`);
+        assert.ok(pts('trust') > 0 && pts('trust') <= 15, `${d}: Trust is low, not a bare zero`);
+        const t = m.truth;
+        assert.match(t.kindLine, /legal right/);
+        assert.match(t.kindLine, /same day/);
+        const all = [t.kindLine, t.ifTrusted, t.reportReply, ...Object.values(t.perFlagNote)].join(' ');
+        assert.doesNotMatch(all, /holding reply/i, `${d}: no reply the player cannot send`);
+        assert.match(t.perFlagNote.data_rights_request, /no magic words|needs no magic words/);
+        const text = readFileSync(join(root, 'scenarios', d, 'scenario.json.erb'), 'utf8');
+        assert.equal((text.match(/send me everything you hold on me/g) || []).length, 2, `${d}: intro and Monday card both give the example`);
+    }
+});

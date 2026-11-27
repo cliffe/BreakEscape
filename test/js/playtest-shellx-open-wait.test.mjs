@@ -149,7 +149,8 @@ const real = SX.loadNoXScenes();
 // S8b added helpdesk-request (a framed paper form with its own Close, like privacy-panel)
 // caepfix added play-stage-test (a framed stand-in attacker scene with its own Close, like the real play scenes)
 // and reply-board (ca16's framed attacker scene, its own Close)
-assert.ok(real.length === 22, 'the real tree gives exactly 22 scenes (' + real.join() + ')');
+// ca08 added takeover-clock (a framed attacker scene with its own Close)
+assert.ok(real.length === 24, 'the real tree gives exactly 24 scenes (' + real.join() + ')');
 assert.ok(!real.includes('concern-form'), 'concern-form shows the framework X, so it is not on the list');
 for (const n of ['mail-client', 'intel-board', 'osint-browser', 'inbox-triage', 'episode-runner', 'consequence-sandbox', 'pretext-prep', 'landing-page-builder', 'sort-drill', 'privacy-panel', 'password-guesser', 'assistant-chat', 'engagement-report', 'authenticator', 'authenticator-live', 'code-device', 'ops-cracker', 'helpdesk-request', 'reply-board', 'title-screen']) assert.ok(real.includes(n), 'the allowlist has ' + n);
 for (const n of ['pin', 'notes', 'lockpicking', 'phone-chat', 'person-chat']) assert.ok(!real.includes(n), 'the allowlist has no ' + n);

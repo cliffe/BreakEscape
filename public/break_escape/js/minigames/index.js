@@ -134,6 +134,7 @@ import { PlayStageTestMinigame } from './play-stage-test/play-stage-test-minigam
 import { SheetMarkerMinigame } from './sheet-marker/sheet-marker-minigame.js';
 import { ReplyBoardMinigame } from './reply-board/reply-board-minigame.js';
 import { SharedDeskMinigame } from './shared-desk/shared-desk-minigame.js';
+import { TakeoverClockMinigame } from './takeover-clock/takeover-clock-minigame.js';
 import { OpsCrackerMinigame } from './ops-cracker/ops-cracker-minigame.js';
 import { AssistantChatMinigame } from './assistant-chat/assistant-chat-minigame.js';
 import { EngagementReportMinigame } from './engagement-report/engagement-report-minigame.js';
@@ -229,6 +230,7 @@ MinigameFramework.registerScene('play-stage-test', PlayStageTestMinigame);
 MinigameFramework.registerScene('sheet-marker', SheetMarkerMinigame);
 MinigameFramework.registerScene('reply-board', ReplyBoardMinigame);
 MinigameFramework.registerScene('shared-desk', SharedDeskMinigame);
+MinigameFramework.registerScene('takeover-clock', TakeoverClockMinigame);
 MinigameFramework.registerScene('ops-cracker', OpsCrackerMinigame);
 MinigameFramework.registerScene('assistant-chat', AssistantChatMinigame);
 MinigameFramework.registerScene('engagement-report', EngagementReportMinigame);

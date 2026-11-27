@@ -798,6 +798,76 @@ module ValidateSocial
       test_id = ctx.json['scenario_id'].to_s.start_with?('test_')
       issues << err("awarenessEpisode.play.scene '#{PLAY_TEST_SCENE}' is the test stand-in; only a test_* scenario may use it") if scene == PLAY_TEST_SCENE && !test_id
       issues << err('awarenessEpisode.play.params must be an object') if play.key?('params') && !play['params'].is_a?(Hash)
+      takeover_clock_param_checks(ctx, play, issues) if scene == 'takeover-clock' && play['params'].is_a?(Hash)
+    end
+
+    TAKEOVER_ACTIONS = %w[read rule reply reset phone copy send].freeze
+    TAKEOVER_SIGNED = %w[reply reset phone send].freeze
+    TAKEOVER_LEFT = %w[rule phone payment system contacts clients search].freeze
+    TAKEOVER_MODES = %w[tell password let].freeze
+    TAKEOVER_WORDS = %w[minutes done cutOff struck again locked tooLong pips backLog hanaSees].freeze
+    TAKEOVER_COUNT = %w[minutes messages systems records waysBack rangAt never].freeze
+    TAKEOVER_END = %w[ranLength cutShort realCases again take].freeze
+    TAKEOVER_TALLY = %w[minutes actions left search firstOut deskKnew never yes no].freeze
+    TAKEOVER_REPLAY = %w[heading prompt fixedLine hanaLabel anchorPip anchorNoPip continue].freeze
+    TAKEOVER_REPLAY_LINES = %w[ring signout drop back still].freeze
+
+    # The takeover-clock scene takes every word from play.params (ca08). The model fixes the seven action
+    # ids, the six things left behind and the three responses; the scenario supplies the wording for each.
+    def self.takeover_clock_param_checks(ctx, play, issues)
+      params = play['params']
+      response = params.fetch('responseGlobal', 'kit_ca08_response')
+      if !response.is_a?(String) || Mail.blank?(response)
+        issues << err('awarenessEpisode.play.params.responseGlobal must be a string naming a declared global')
+      elsif !ctx.all_globals.key?(response)
+        issues << err("awarenessEpisode.play.params.responseGlobal '#{response}' is not declared in globalVariables; the scene writes the first response there and an undeclared name is not saved")
+      end
+      tc = lambda do |path, keys, value = nil|
+        node = value.nil? ? params.dig(*path) : value
+        label = "awarenessEpisode.play.params.#{path.join('.')}"
+        unless node.is_a?(Hash)
+          issues << err("#{label} must be an object (takeover-clock draws every word from it)")
+          next
+        end
+        keys.each { |k| issues << err("#{label}.#{k} is empty or missing; the scene would show a blank") if Mail.blank?(node[k]) }
+      end
+      tc.call(%w[hana], %w[name initials openingLine])
+      tc.call(%w[hana status], %w[meeting back rang])
+      tc.call(%w[hana lines], %w[meeting quiet back oneSign ring])
+      tc.call(%w[words], TAKEOVER_WORDS)
+      tc.call(%w[end], TAKEOVER_END)
+      tc.call(%w[count], TAKEOVER_COUNT)
+      tc.call(%w[replay], TAKEOVER_REPLAY)
+      tc.call(%w[replay buttons], TAKEOVER_MODES)
+      tc.call(%w[replay summaries], TAKEOVER_MODES)
+      tc.call(%w[replay lines], TAKEOVER_REPLAY_LINES)
+      tc.call(%w[replay tallyLabels], TAKEOVER_TALLY)
+      actions = params['actions']
+      if actions.is_a?(Hash)
+        TAKEOVER_ACTIONS.each do |id|
+          a = actions[id]
+          unless a.is_a?(Hash)
+            issues << err("awarenessEpisode.play.params.actions.#{id} must be an object { label, log#{TAKEOVER_SIGNED.include?(id) ? ', sign' : ''} }")
+            next
+          end
+          need = %w[label log] + (TAKEOVER_SIGNED.include?(id) ? %w[sign] : [])
+          need.each { |k| issues << err("awarenessEpisode.play.params.actions.#{id}.#{k} is empty or missing") if Mail.blank?(a[k]) }
+        end
+        (actions.keys - TAKEOVER_ACTIONS).each { |k| issues << warn_("awarenessEpisode.play.params.actions.#{k} is not one of the seven action ids and is never shown") }
+      else
+        issues << err('awarenessEpisode.play.params.actions must be an object with the seven action ids (read rule reply reset phone copy send)')
+      end
+      left = params.dig('replay', 'leftBehind')
+      if left.is_a?(Hash)
+        TAKEOVER_LEFT.each do |id|
+          tc.call(['replay', 'leftBehind', id], %w[stamp still], left[id])
+        end
+      else
+        issues << err('awarenessEpisode.play.params.replay.leftBehind must be an object with the six left-behind ids and search, each { stamp, still }')
+      end
+      return unless params.key?('revealMs') && !(params['revealMs'].is_a?(Numeric) && params['revealMs'] >= 0)
+
+      issues << err('awarenessEpisode.play.params.revealMs must be a number of milliseconds, 0 or more')
     end
 
     # ---- the reply-board scene's params (caepfix, ca16) ------------------------------------------
