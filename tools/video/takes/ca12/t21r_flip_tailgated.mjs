@@ -53,12 +53,12 @@ export default async (page, bridge, mark) => {
   // Hide the second line, the tab strip and "Close with X" (visibility only, nothing moves).
   const hidden = {
     secondLine: await hideText(page, /The door held, so nobody had to say yes/),
-    tabStrip: await hideText(page, /^(5\s*Defend|6\s*Debrief)\b/i),
+    tabStrip: await page.evaluate(() => [...document.querySelectorAll('.aw-steps')].map(e => { const b = e.getBoundingClientRect(); e.style.visibility = 'hidden'; return { tag: e.tagName, cls: String(e.className).slice(0, 50), text: (e.innerText || '').trim().slice(0, 60), x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }; })),
     closeX: await hideText(page, /Close with X/i),
   };
   for (const [k, v] of Object.entries(hidden)) mark('hidden', { what: k, found: v.length, items: v });
   mark('frame:flip-clean');
-  const shown = await page.evaluate(() => { const t = document.body.innerText || ''; return { door: /door held/i.test(t), defend: /5\s*Defend/i.test(t), debrief: /6\s*Debrief/i.test(t), closeX: /Close with X/i.test(t) }; });
+  const shown = await page.evaluate(() => { const t = document.body.innerText || ''; return { door: /door held/i.test(t), defend: /5\s*Defend/i.test(t), debrief: /6\s*Debrief/i.test(t), steps14: /[1-4]\s*(Brief|Research|Write|The call)/i.test(t), closeX: /Close with X/i.test(t) }; });
   // innerText excludes visibility:hidden text, so a true here means a part escaped the hide
   mark('hide-check', shown);
   while (Date.now() - tIn < HOLD_S * 1000) await sleep(50);
