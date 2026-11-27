@@ -16,6 +16,55 @@ const hook = () => L.page.evaluate(() => { if (window.__barks) return; window.__
 const barks = () => L.page.evaluate(() => (window.__barks || []).filter(b => !b.cont));
 const clickBtn = async (re) => { const ok = await L.page.evaluate((r) => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && new RegExp(r, 'i').test((b.innerText || '').trim())); if (b) { b.click(); return (b.innerText || '').trim(); } return null; }, re); await sleep(900); return ok; };
 const reload = async (tag) => { await sleep(2500); await L.browser.close(); L = await launch(gid, port, out); step('reload-' + tag, await G()); };
+// Parts C and D helpers (inbox-triage and dialogue test bridge, same calls ca16 uses).
+const tstate = () => L.page.evaluate(() => window.MinigameFramework?.currentMinigame?.getTestState?.() ?? null).catch(() => null);
+const clickText = t => L.page.evaluate(x => window.__test.minigame.clickText(x), t).catch(e => ({ ok: false, error: String(e).slice(0, 200) }));
+const cWhich = () => L.page.evaluate(() => window.__test.minigame.which?.() ?? null).catch(() => null);
+const cClose = async () => { for (let i = 0; i < 6 && (await cWhich()); i++) { await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(900); } };
+const cDialogue = () => L.page.evaluate(() => window.__test.getState?.()?.dialogue ?? null).catch(() => null);
+// Sort the inbox: Trust the two routine items, Report the rest, except the forward (Report or Delete by mode).
+const cInbox = async mode => {
+  const t0 = await tstate();
+  const msgs = (t0?.messages ?? []).map(m => ({ id: m.id, subject: m.subject ?? null }));
+  const plan = [];
+  for (const m of msgs) {
+    const v = /cardigan|rota/.test(m.id) ? 'Trust' : (m.id === 'e11_wrong_sam_breach' && mode === 'delete') ? 'Delete' : 'Report';
+    const sub = await clickText(m.subject ?? m.id); await sleep(600);
+    const vr = await clickText(v); await sleep(900);
+    plan.push({ id: m.id, verdict: v, subjectOk: sub?.ok ?? sub, verdictOk: vr?.ok ?? vr });
+  }
+  return { msgs, plan };
+};
+// Talk to an NPC until the conversation closes. Exit on Thanks or See you, otherwise take the first non-exit choice.
+const cTalk = async npc => {
+  await L.page.evaluate(id => window.__test.moveToNear(id), npc).catch(() => {});
+  const it = await L.page.evaluate(id => window.__test.interact(id), npc).catch(e => ({ ok: false, error: String(e).slice(0, 200) }));
+  await sleep(1200);
+  const lines = []; let picks = 0;
+  for (let k = 0; k < 60; k++) {
+    const d = await cDialogue();
+    if (!d) break;
+    if (d.text) lines.push({ speaker: d.speaker ?? null, text: String(d.text).slice(0, 400) });
+    if (d.awaitingChoice) {
+      const opts = (d.choices || []).map(c => String(c.text ?? c.label ?? c));
+      const exit = opts.findIndex(o => /^\d*\.?\s*(Thanks|See you)/i.test(o));
+      const other = opts.findIndex((o, idx) => idx !== exit);
+      const pick = (picks >= 8 || other < 0) ? exit : other;
+      if (pick < 0) break;
+      const label = opts[pick].replace(/^\d+\.\s*/, '');
+      lines.push({ choice: label.slice(0, 40) });
+      await L.page.evaluate(p => window.__test.minigame.choose(p), '^' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').slice(0, 30)).catch(() => {});
+      picks++; await sleep(700);
+    } else {
+      await L.page.evaluate(() => window.__test.waitForDialogue?.({ timeoutMs: 4000 })).catch(() => {});
+      await L.page.evaluate(() => window.__test.minigame.continue?.()).catch(() => {});
+      await sleep(500);
+    }
+  }
+  await cClose();
+  return { interact: it?.ok ?? null, lines };
+};
+
 if (part === 'a') {
   await openKiosk(); step('brief', { text: await txt(), btns: await btns() }); await shot('00_brief');
   await click('.epr-start'); step('play-panel', { text: await txt() }); await shot('01_play_panel');
@@ -57,6 +106,59 @@ if (part === 'b') {
   step('kiosk-after-reload', { text: await txt(), btns: await btns(), barks: await barks() }); await shot('05_after_reload');
 }
 res.errs = L.errs; res.posts = L.posts.map((p) => p.url);
+if (part === 'c' || part === 'd') {
+  // Parts C (reported path, game 13928: inbox, debrief, Tomasz and Yusuf) and D (not-reported path on a
+  // second fresh game: play, practice, inbox with the forward deleted, Tomasz and Yusuf).
+  await hook(); await openKiosk(); await hook();
+  step(`${part}0-kiosk`, { text: await txt(), btns: await btns() });
+  if (part === 'd') {
+    await click('.epr-start'); await click('.epr-launch');
+    await click('[data-key="row-0"]');
+    for (const k of ['payrollNumber', 'dob', 'postcode']) await click(`[data-key="cell-${k}"]`);
+    await click('.smk-ring'); await click('.smk-finish'); await sleep(1500);
+    step('d1-played-landed', { g: await G() });
+    await clickBtn('^continue'); await sleep(1200);
+    await click('.epr-launch'); // Open the sheet (practice)
+    for (const k of ['dob', 'postcode', 'mobile', 'startDate', 'nokPhone']) await click(`[data-key="col-${k}"]`);
+    await click('[data-key="rcpt-whitaker"]'); await click('[data-key="send"]'); await sleep(800);
+    await clickBtn('^(done|carry on|continue|finish)'); await sleep(2500);
+    await click('.epr-launch'); // Open the inbox
+    step('d1b-inbox-open', { text: await txt() });
+  } else {
+    await click('.epr-launch').catch(() => {}); // Open the inbox
+  }
+  await sleep(1500);
+  // Inbox: the seven items. Routine two get Trust; the forward gets Report in C and Delete in D.
+  const mode = part === 'c' ? 'report' : 'delete';
+  const ib = await cInbox(mode);
+  await shot(`${part}_01_inbox_after`);
+  step(`${part}1-inbox`, { mode, count: ib.msgs.length, msgs: ib.msgs.map(m => m.id), plan: ib.plan, sevenItems: ib.msgs.length === 7, forwardPresent: ib.msgs.some(m => m.id === 'e11_wrong_sam_breach') });
+  for (let k = 0; k < 6; k++) { const b = await clickBtn('^(see result|finish|see the debrief|continue|carry on|done|next)'); if (!b) break; await sleep(900); }
+  await sleep(1200);
+  await shot(`${part}_02_after_inbox`);
+  step(`${part}2-after-inbox`, { text: await txt(), g: await G() });
+  await cClose();
+  // Tomasz: the sign-off. Expect the reported or not-reported first line, then the landed or missed second line.
+  const t1 = await cTalk('tomasz_wisniewski'); await shot(`${part}_03_tomasz1`);
+  const tl = t1.lines.map(l => l.text || '').join(' | ');
+  const exp = part === 'c'
+    ? { first: /You and Yusuf brought me that misdirected file/, second: /You got through Payroll's phone check yourself/ }
+    : { first: /Yusuf asked whether a deleted file still needed telling/, second: /You saw yourself how few details/ };
+  step(`${part}3-tomasz-signoff`, { first: exp.first.test(tl), second: exp.second.test(tl), lines: t1.lines.slice(0, 10), g: await G() });
+  const t2 = await cTalk('tomasz_wisniewski'); await shot(`${part}_04_tomasz2`);
+  const repeats = t2.lines.filter(l => exp.first.test(l.text || '')).length;
+  step(`${part}3b-tomasz-signoff-once`, { repeatsOnSecondTalk: repeats, lines: t2.lines.slice(0, 6) });
+  // Yusuf chat knot (ca11 knot, keyed on kit_key_caught).
+  const y = await cTalk('kit_yusuf_demir'); await shot(`${part}_05_yusuf`);
+  const yl = y.lines.map(l => l.text || '').join(' | ');
+  const yexp = part === 'c' ? /Telling Tomasz with me the same day/ : /I asked if a deleted file still needed telling/;
+  step(`${part}4-yusuf-chat`, { ok: yexp.test(yl), lines: y.lines.slice(0, 8) });
+  // Barks: each of Yusuf's post-defend barks should appear at most once. Bark 3 belongs to the reported path,
+  // bark 4 to the not-reported path.
+  const bk = await barks();
+  const bcount = s => bk.filter(b => b.text === s).length;
+  step(`${part}5-barks`, { barks: bk, c3: bcount('Glad we said it the same day. Payroll got there before Friday.'), c4: bcount("Sam said he'd deleted it, so it felt finished. It isn't.") });
+}
 L.save(`${part}_result.json`, res);
 console.log('ERRS', JSON.stringify(L.errs));
 await L.browser.close();
