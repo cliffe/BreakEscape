@@ -515,7 +515,7 @@ LINES = {
         'Thanks, Anjali.', 'Any time.'),
     # E11 and E15: the brief's drafted lines ran over the 30-word cap, so they are trimmed here.
     ('e11', 'defend'): (
-        "You're covering the Care Laundry desk inbox. Some is routine, some goes to the data protection lead, and one was sent to catch you out. Report anything that looks wrong.",
+        "You're covering the Care Laundry desk inbox. Some of it is routine, some needs the data protection lead, and one is a fake. Handle the routine ones yourself.",
         {'catch': ("You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told.",
                    "'He's deleted it' doesn't close it. The weak spot was a phone check anyone holding that file could pass, and Payroll now rings back."),
          'miss': ("Yusuf's message asking whether a deleted file still needed telling was the one to bring to me.",

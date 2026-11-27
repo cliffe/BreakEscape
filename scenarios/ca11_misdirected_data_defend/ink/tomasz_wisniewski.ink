@@ -33,7 +33,7 @@ VAR hub_quiet = false
             }
         }
     - else:
-        Tomasz Wiśniewski: You're covering the Care Laundry desk inbox. Some is routine, some goes to the data protection lead, and one was sent to catch you out. Report anything that looks wrong.
+        Tomasz Wiśniewski: You're covering the Care Laundry desk inbox. Some of it is routine, some needs the data protection lead, and one is a fake. Handle the routine ones yourself.
     }
 }
 + [Thanks, Tomasz.]
