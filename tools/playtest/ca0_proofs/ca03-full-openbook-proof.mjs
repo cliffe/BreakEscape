@@ -90,6 +90,13 @@ const reload = async (tag) => {
   await P().reload({ waitUntil: 'domcontentloaded', timeout: 180000 });
   await P().waitForFunction(() => window.gameScenario && window.rooms && window.__test && window.player?.body, null, { timeout: 300000 });
   await sleep(2500);
+  for (let i = 0; i < 6; i++) { // the same clean-up launch() does: title card, brief, ringer, then the fps throttle
+    const st = await ev(() => window.__test.getState?.() ?? null);
+    await ev(() => { try { window.phoneRinger?.close?.(); } catch (_) {} });
+    if (st?.blockingUi) { await ev((b) => window.__test.dismissBlockingUi(/tutorial/i.test((b.classes || '') + b.text) ? 'figure it out' : null), st.blockingUi); await sleep(700); continue; }
+    break;
+  }
+  await ev(() => window.__test.throttleFps(20));
   await installEv();
   step(`reload-${tag}`, null, { which: await which(), globals: Object.keys(await globalsSnap()).filter(k => k.startsWith('pretext_')) });
 };
