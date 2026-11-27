@@ -2,7 +2,7 @@
 
 Written 27 Nov 2026 for the owner. Builds start only after you confirm each episode's statement below.
 
-**Read this first.** The five plans are a starting point, following your direction that each episode should let the learner play the other side and then act. Two things are running now and may change the fix: a read of each plan as a Cyber Security practitioner would read it, and a pass on "watching a colleague make the wrong choice first" (your note on ca03). If either pass finds another weakness, or shows that one below is wrong, I will edit this file and tell you. Any episode those passes add will be added here too.
+**Read this first.** The five plans are a starting point, following your direction to make each one as good as possible, using minigames and game mechanics that any member of staff finds fun and engaging. Two things are running now and may change the fix: a read of each plan as a Cyber Security practitioner would read it, and a pass on "watching a colleague make the wrong choice first" (your note on ca03). If either pass finds another weakness, or shows that one below is wrong, I will edit this file and tell you. Any episode those passes add will be added here too.
 
 **On the evidence.** The plans give projected scores only ("nothing has been played"). The current episodes have no recorded score on your 13-item rubric, so where a "from" score is missing I say so. The first check for each episode is a blind playtest of today's version, to set the baseline.
 
