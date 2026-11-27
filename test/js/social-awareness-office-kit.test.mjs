@@ -369,7 +369,8 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
       const extra = Object.keys(m).filter((k) => !ALLOWED_MAPPING_FIELDS.includes(k));
       assert.deepEqual(extra, [], where(`${who} mapping on ${m.eventPattern} has fields outside the allow-list`));
       assert.ok(Object.keys(m.setGlobal || {}).every((k) => k.startsWith('kit_')), where(`${who} sets only kit_ globals`));
-      if (m.knot || m.targetKnot) assert.ok(m.bark, where('knot only beside bark'));
+      // a reaction knot (ca16_react: Darren's after-the-kiosk line, D265 style) is spoken through the dialogue, not a bark
+      if ((m.knot || m.targetKnot) && !/_react$/.test(m.targetKnot || m.knot)) assert.ok(m.bark, where('knot only beside bark'));
       if (m.setVisible !== undefined) assert.ok(who.startsWith('kit_'), where('setVisible only on a kit_ NPC'));
       assert.ok(!String(m.condition || '').includes('||'), where('no || in a condition'));
     }
@@ -765,7 +766,7 @@ test('pool exemption and ca00: a shell with no pool or a convention row carries 
 // its tile position or (Quayholt) its chatter fails here.
 const COOLER_COMPANIES = { quayholt_insurance: 7, carrholme_services: 2 };
 const NEEDS_COMPANIES = ['tarrowby_logistics', 'quayholt_insurance', 'carrholme_services'];
-const PC_HOMES = { 'ca09_passwords/kit_chidi_okeke': 'kit_ca09_pc', 'ca16_insider_risk/kit_niamh_doherty': 'kit_ca16_pc', 'ca05_signin_pages/kit_darren_price': 'kit_ca05_pc', 'ca02_cv_lures/kit_chidi_okeke': 'kit_ca02_pc', 'ca10_downloads_and_fake_checks/kit_darren_price': 'kit_ca10_pc' };
+const PC_HOMES = { 'ca09_passwords/kit_chidi_okeke': 'kit_ca09_pc', 'ca16_insider_risk/kit_niamh_doherty': 'kit_ca16_pc', 'ca16_insider_risk_defend/kit_niamh_doherty': 'kit_ca16_pc', 'ca05_signin_pages/kit_darren_price': 'kit_ca05_pc', 'ca02_cv_lures/kit_chidi_okeke': 'kit_ca02_pc', 'ca10_downloads_and_fake_checks/kit_darren_price': 'kit_ca10_pc' };
 test('kit NPCs: every Tarrowby, Quayholt and Carrholme kit NPC carries a thirst need and a coordinate needsHome', () => {
   const visited = {};
   for (const r of courseRows.filter((x) => NEEDS_COMPANIES.includes(x.company))) {
@@ -775,7 +776,7 @@ test('kit NPCs: every Tarrowby, Quayholt and Carrholme kit NPC carries a thirst 
     for (const n of npcs) {
       assert.ok(n.needs && typeof n.needs.thirst === 'object' && n.needs.thirst !== null, `${r.id}: ${n.id} has no thirst need`);
       const h = n.needsHome;
-      // Exactly five string homes (ca09, ca16, ca05, ca02, ca10). The work need (ca09, ca16) only uses an own-station PC, and the own station is a
+      // Exactly six string homes (ca09, ca16 and its twin, ca05, ca02, ca10). The work need (ca09, ca16) only uses an own-station PC, and the own station is a
       // string needsHome; with a coordinate home the PC is "another desk" and npc_use_failed never fires (WAVE4_BUILD.md 3.3).
       const pcHome = PC_HOMES[`${r.id}/${n.id}`];
       if (pcHome) { assert.equal(h, pcHome, `${r.id}: ${n.id} needsHome is its PC's id`); continue; }
@@ -887,7 +888,7 @@ const W4 = {
   ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 2, arrayWrap: true },
   ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
   ca15_shadow_it: { ep: 'ca15', company: 'tarrowby_logistics', setPiece: 'ca15_found_stick', walker: 'kit_fatima_begum', partner: 'kit_chidi_okeke', hostId: 'nilesh_solanki', there: 'kit_ca15_there', choice: 'kit_ca15_stick_choice', silent: 'leave', knot: 'ca15_stick', stub: 'fatima_begum', staffBarks: 3, verdicts: ['report', 'verify'], values: ['handin', 'lost', 'leave'], panelEntries: 3, arrayWrap: true },
-  ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 2, arrayWrap: false },
+  ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 3, arrayWrap: false },
 };
 const W34 = { ...W3, ...W4 };
 // Wave 5 (WAVE5_BUILD.md s12): ca13, ca14, ca05 and ca02 are colleague requests with a follow-through. The map is EMPTY
@@ -1319,8 +1320,11 @@ test('wave 4: each shell has its set piece, a tier E stepAway row that matches t
     // step-away, no chain globals, no moved look); every other twin stays null. The "untouched"
     // assertions below (no step-away flag, no kit_ca\d\d_(out|there|done|asked) globals, no
     // step-away line) still hold for it, since the set piece adds nothing but Darren's mapping.
-    const expectTwinSetPiece = `${name.slice(0, 4)}_defend_react`;
-    assert.ok(twin && twin.setPiece === expectTwinSetPiece && twin.stepAway === false, `${name}: twin row`);
+    // ca16 (CA0 twin lever, 27 Nov): its twin is a full lever with its own step-away and chain, so it skips the "untouched" checks.
+    const twinLever = name === 'ca16_insider_risk';
+    const expectTwinSetPiece = twinLever ? 'ca16_defend_signin' : `${name.slice(0, 4)}_defend_react`;
+    assert.ok(twin && twin.setPiece === expectTwinSetPiece && twin.stepAway === twinLever, `${name}: twin row`);
+    if (twinLever) continue;
     const tsc = w4Shell(`${name}_defend`);
     assert.ok(tsc.social.awarenessEpisode.stepAway !== true && !Object.keys(tsc.globalVariables).some((k) => /^kit_ca\d\d_(out|there|done|asked)$/.test(k)), `${name}_defend: untouched`);
     assert.ok(!Object.keys(tsc.resources || {}).some((k) => /^kit_ca\d\d_signin$/.test(k)), `${name}_defend: no sign-in resource`);
@@ -1517,10 +1521,10 @@ test('wave 4: host recap is gated until the chain ends, in every host ink', () =
   for (const [name, h] of Object.entries(hosts)) {
     const ep = ({ ...W4, ...W5, ...W6 })[name].ep;
     const ink = readFileSync(join(scenarios, name, 'ink', `${h}.ink`), 'utf8');
-    const guardRe = new RegExp(`^\\s*\\{\\s*kit_defend_done && \\(kit_${ep}_done \\|\\| not kit_${ep}_out\\) && not kit_${ep}_host_said\\s*:?`, 'm');
+    const guardRe = new RegExp(`^\\s*\\{\\s*kit_defend_done && (?:not kit_quiet && )?\\(kit_${ep}_done \\|\\| not kit_${ep}_out\\) && not kit_${ep}_host_said\\s*:?`, 'm');
     assert.ok(guardRe.test(ink), `${name}: recap guard is kit_defend_done && (done || not out) && not host_said`);
     assert.ok(new RegExp(`VAR kit_${ep}_out = false`).test(ink) && new RegExp(`VAR kit_${ep}_done = false`).test(ink), `${name}: VARs`);
-    assert.ok(!existsSync(join(scenarios, `${name}_defend`, 'ink', `${h}.ink`)) || !readFileSync(join(scenarios, `${name}_defend`, 'ink', `${h}.ink`), 'utf8').includes(`kit_${ep}_out`), `${name}_defend: host ink untouched`);
+    assert.ok(name === 'ca16_insider_risk' /* the twin lever has its own gated sign-off */ || !existsSync(join(scenarios, `${name}_defend`, 'ink', `${h}.ink`)) || !readFileSync(join(scenarios, `${name}_defend`, 'ink', `${h}.ink`), 'utf8').includes(`kit_${ep}_out`), `${name}_defend: host ink untouched`);
   }
 });
 
@@ -1653,7 +1657,7 @@ test('wave 4: kit staff patches stay inside their own set piece (no other kit sh
     if (name in W4 || name in W5 || name in W6) continue;
     const text = JSON.stringify(readShell(name));
     if (!/^ca(06|09|15|16)_/.test(name)) assert.ok(!/kit_ca(06|09|15|16)_/.test(text), `${name}: carries a wave 4 id`);
-    if (/^ca(06|09|15|16)_/.test(name) && name.endsWith('_defend')) assert.ok(!/kit_ca(06|09|15|16)_(asked|there|done|signin|note|stick)/.test(text.replace(/kit_ca\d\d_host_said/g, '')), `${name}: twin carries no chain id`);
+    if (/^ca(06|09|15|16)_/.test(name) && name.endsWith('_defend') && name !== 'ca16_insider_risk_defend') assert.ok(!/kit_ca(06|09|15|16)_(asked|there|done|signin|note|stick)/.test(text.replace(/kit_ca\d\d_host_said/g, '')), `${name}: twin carries no chain id`);
   }
 });
 
@@ -2130,7 +2134,7 @@ test('wave 6: host and speaker inks: out/done/moved VARs, the recap branches in 
     const ep = w.ep;
     const hink = readFileSync(join(scenarios, name, 'ink', `${w.hostId}.ink`), 'utf8');
     for (const v of ['out', 'done', 'moved']) assert.ok(new RegExp(`^VAR kit_${ep}_${v}\\b`, 'm').test(hink), `${name}: host ink declares kit_${ep}_${v}`);
-    assert.ok(new RegExp(`^\\s*\\{\\s*kit_defend_done && \\(kit_${ep}_done \\|\\| not kit_${ep}_out\\) && not kit_${ep}_host_said`, 'm').test(hink), `${name}: recap guard`);
+    assert.ok(new RegExp(`^\\s*\\{\\s*kit_defend_done && (?:not kit_quiet && )?\\(kit_${ep}_done \\|\\| not kit_${ep}_out\\) && not kit_${ep}_host_said`, 'm').test(hink), `${name}: recap guard`);
     let at = -1;
     for (const b of BR[ep]) { const i = hink.indexOf(b, at + 1); assert.ok(i > at, `${name}: host branch "${b}" in order`); at = i; }
     const p = w5Ink(w.partnerStub), ck = w5Ink(w.stub);
