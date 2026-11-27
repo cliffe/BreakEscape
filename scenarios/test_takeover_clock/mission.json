@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: takeover-clock scene (ca08)",
+  "description": "Fixture for the ca08 takeover-clock scene: the awareness shell with a play stage before the flip, run by the takeover-clock scene with the full fixture params. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}
