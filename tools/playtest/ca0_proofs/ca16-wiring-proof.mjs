@@ -79,12 +79,64 @@ const closeAll = async () => {
   }
 };
 
+// Close the Mission Brief notebook that reappears after every reload (intended engine behaviour).
+const closeBrief = async () => {
+  for (let i = 0; i < 6; i++) {
+    const w = await wid();
+    const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null);
+    if (!w && !st?.blockingUi) return true;
+    if (w === 'notes' || (w && /note/i.test(String(w)))) {
+      const cont = await L.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent !== null && /^continue$/i.test(x.innerText.trim())); if (b) { b.click(); return true; } return false; }).catch(() => false);
+      if (!cont) await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {});
+    } else if (st?.blockingUi) {
+      await L.page.evaluate(b => window.__test.dismissBlockingUi(null), st.blockingUi).catch(() => {});
+    } else {
+      await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {});
+    }
+    await sleep(900);
+  }
+  return !(await wid());
+};
+const stripCard = () => L.page.evaluate(() => document.body.innerText).catch(() => '');
+// Inbox triage: press Start on the brief tab (messages exist only after that), return the brief text and the messages.
+const triStart = async () => {
+  const briefText = await L.page.evaluate(() => document.querySelector('.tri-brief')?.innerText.replace(/\n+/g, ' | ') ?? '').catch(() => '');
+  const started = await clickSel('.tri-start');
+  await sleep(1200);
+  const msgs = (((await tstate())?.triage?.messages) ?? []).map(m => ({ id: m.id, kind: m.kind ?? null, subject: m.subject ?? null, who: m.who ?? null }));
+  return { briefText, started, msgs };
+};
+const triSelect = async m => {
+  await clickText(m.subject || m.who || m.id); await sleep(700);
+  return (await tstate())?.triage?.selectedId === m.id;
+};
+const triConfirm = async () => {
+  for (let i = 0; i < 3; i++) {
+    const open = (await tstate())?.triage?.sheet?.open;
+    if (!open) return true;
+    await clickSel('.tri-confirm'); await sleep(800);
+  }
+  return !(await tstate())?.triage?.sheet?.open;
+};
+// Give one message a verdict ('trust' | 'report' | 'delete'); choice cards take their first option.
+const triVerdict = async (m, verdict) => {
+  const sel = await triSelect(m);
+  if (await L.page.$('.tri-choice-option')) { await clickSel('.tri-choice-option'); await sleep(800); return { sel, how: 'choice' }; }
+  const r = await clickSel(`.tri-verdict[data-verdict="${verdict}"]`);
+  await sleep(700);
+  const conf = await triConfirm();
+  return { sel, click: r, confirmed: conf, answered: ((await tstate())?.triage?.messages ?? []).find(x => x.id === m.id)?.verdict ?? null };
+};
+const triNext = async () => { await clickSel('.tri-next', 1500); await sleep(600); };
+
 // Relaunch and keep the same game; the world comes back without any minigame open.
 const reload = async tag => {
   await sleep(2500); // let stateSync flush
   await L.browser.close();
   await boot(curGid);
-  step(`reload-${tag}`, null, { which: await wid(), episode: (await tstate())?.episode ?? null });
+  const whichBefore = await wid();
+  const closed = await closeBrief();
+  step(`reload-${tag}`, null, { whichBeforeClose: whichBefore, briefClosed: closed, whichAfterClose: await wid() });
 };
 
 // Click the runner's own buttons (sandbox choices, start, launch, continue, land) until `until()` holds.
@@ -247,9 +299,9 @@ if (onBoard) {
 }
 await reload('after-finish');
 const afterReload = await wid();
-step('1d-reload-holds', afterReload !== 'reply-board', { which: afterReload, room: await L.page.evaluate(() => window.__test?.getState?.()?.room ?? null) });
+step('1d-reload-holds', afterReload !== 'reply-board' && afterReload !== 'notes', { which: afterReload, room: await L.page.evaluate(() => window.__test?.getState?.()?.room ?? null) });
 
-// (a) Concern form: Start, facts plus a verdict chip, Check; untick the verdict, Check; Done.
+// Reopen the kiosk to enter defend. (a) Concern form first: Start, facts plus a verdict chip, Check; untick the verdict, Check; Done.
 await openKiosk();
 const onConcern = await advance(async () => (await wid()) === 'concern-form' || (await cfVisible()), 60);
 await shot('10_concern_before_start');
@@ -259,49 +311,50 @@ if (onConcern) {
   const fbLine = cf.feedbackWithVerdict.join(' | ');
   const fbLine2 = (cf.feedbackFactsOnly || []).join(' | ');
   const quotesOk = cf.feedbackQuotes1.every(q => q.straight === 0) && (cf.feedbackQuotes2 || []).every(q => q.straight === 0);
+  const curly = [...cf.feedbackQuotes1, ...(cf.feedbackQuotes2 || [])].reduce((n, q) => n + q.curly, 0);
   const stageClean = cf.stageAfterCheck1.straight === 0;
   res.dumps.concernForm = cf;
   step('2a-concern-form-feedback-no-straight-quotes', !!fbLine && quotesOk && stageClean,
-    { feedbackWithVerdict: fbLine, feedbackFactsOnly: fbLine2, feedbackStraightQuotes: quotesOk ? 0 : 'see dumps.concernForm', stageStraightQuotes: cf.stageAfterCheck1, doneClicked: cf.steps.done, picked: cf.steps.picked, stateAfter: cf.stateAfter });
+    { feedbackWithVerdict: fbLine, feedbackFactsOnly: fbLine2, straightQuotesInFeedback: quotesOk ? 0 : 'see dumps.concernForm', curlyInFeedback: curly, stageQuotes: cf.stageAfterCheck1, doneClicked: cf.steps.done, picked: cf.steps.picked, stateAfter: cf.stateAfter });
 } else {
   step('2a-concern-form-feedback-no-straight-quotes', false, { reason: 'concern form never opened', which: await wid() });
 }
 
-// (b) Triage opens after the form. Reuben: Trust, read the card. Offer: Delete.
+// (b) Triage opens after the form, on the brief tab. Press Start, then read the messages.
 const inTriage = await advance(async () => (await wid()) === 'inbox-triage', 60);
-const tB = await tstate();
+const tsB = inTriage ? await triStart() : { briefText: '', started: null, msgs: [] };
+const msgsB = tsB.msgs;
 await shot('06_triage_open');
-const msgsB = (tB?.messages ?? []).map(m => ({ id: m.id, subject: m.subject ?? null, from: m.from ?? null }));
-step('2b-triage-opens-after-form', inTriage && msgsB.length > 0, { which: await wid(), count: msgsB.length, msgs: msgsB });
-const labelOf = m => m.subject || m.from || '';
+res.dumps.fullTriageBrief = tsB.briefText;
+step('2b-triage-opens-after-form', inTriage && msgsB.length > 0, { which: await wid(), startClicked: tsB.started, count: msgsB.length, msgs: msgsB, briefText: tsB.briefText.slice(0, 500) });
 const reuben = msgsB.find(m => /two minutes/i.test(m.subject || ''));
 const offer = msgsB.find(m => m.id === 'e16_offer');
 if (reuben) {
-  await clickText(reuben.subject); await sleep(700);
-  const tr = await clickText('Trust'); await sleep(1200);
+  const v = await triVerdict(reuben, 'trust');
   await shot('07_reuben_trust');
-  const cardRaw = await L.page.evaluate(() => document.body.innerText).catch(() => '');
+  const cardRaw = await stripCard();
   const i = cardRaw.indexOf('What this request was:');
   const card = i < 0 ? null : cardRaw.slice(i, i + 1200).replace(/\n+/g, ' | ');
-  step('2c-reuben-review-card', i >= 0 && /two minutes/.test(card || ''), { clickTrust: tr?.ok ?? tr, tellsLabelShown: i >= 0, cardExcerpt: (card || '').slice(0, 600), rightCallShown: cardRaw.includes('Decline, and send him to the service desk') });
+  step('2c-reuben-review-card', i >= 0 && /two minutes/.test(card || ''), { verdictResult: v, tellsLabelShown: i >= 0, cardExcerpt: (card || '').slice(0, 600), rightCallShown: cardRaw.includes('Decline, and send him to the service desk') });
+  await triNext();
 } else {
   step('2c-reuben-review-card', false, { reason: 'no Reuben message', msgs: msgsB });
 }
 if (offer) {
-  await clickText(labelOf(offer)); await sleep(600);
-  const dl = await clickText('Delete'); await sleep(700);
-  step('2d-offer-deleted', dl?.ok ?? !!dl, { label: labelOf(offer), reply: scrub(dl) });
+  const v = await triVerdict(offer, 'delete');
+  step('2d-offer-deleted', v.answered === 'delete', { label: offer.subject || offer.who, result: v });
+  await triNext();
 }
 
 // (c) Finish the triage (Report for the rest), then find the debrief.
 for (const m of msgsB) {
   if ((reuben && m.id === reuben.id) || (offer && m.id === offer.id)) continue;
-  await clickText(labelOf(m)); await sleep(500);
-  await clickText('Report'); await sleep(600);
+  await triVerdict(m, 'report');
+  await triNext();
 }
 await sleep(1000);
 const tDone = await tstate();
-step('3a-triage-verdicts-state', null, { triage: tDone?.triage ?? null, which: await wid() });
+step('3a-triage-verdicts-state', null, { answers: (tDone?.triage?.messages ?? []).map(m => [m.id, m.verdict]), step: tDone?.triage?.step ?? null, which: await wid() });
 const dbg = await advance(async () => /Stopped but not reported/.test(await bodyText()), 70);
 await shot('08_debrief');
 const dbText = await bodyText();
@@ -335,31 +388,30 @@ console.log('FULL DONE errs', JSON.stringify(res.errs).slice(0, 400));
 // TWIN GAME
 // ════════════════════════════════════════════════════════════════════════════
 await boot(twinGid);
+await closeBrief();
 await openKiosk();
-const twForm = await advance(async () => (await wid()) === 'concern-form' || (await wid()) === 'inbox-triage' || (await cfVisible()), 60);
+await advance(async () => (await wid()) === 'concern-form' || (await wid()) === 'inbox-triage' || (await cfVisible()), 60);
 if ((await wid()) === 'concern-form' || (await cfVisible())) {
   const cfT = await runConcern('twin', ['fc_offer_what', 'fc_offer_when', 'fc_offer_where'], []);
   res.dumps.twinConcern = cfT;
 }
 const tw = await advance(async () => (await wid()) === 'inbox-triage', 60);
-const twMsgs = ((await tstate())?.messages ?? []).map(m => ({ id: m.id, subject: m.subject ?? null, from: m.from ?? null }));
+const tsT = tw ? await triStart() : { briefText: '', started: null, msgs: [] };
+const twMsgs = tsT.msgs;
 await shot('20_twin_triage');
-step('6a-twin-boots-inbox-shows', tw && twMsgs.length > 0, { which: await wid(), count: twMsgs.length, msgs: twMsgs });
+const briefCount = (tsT.briefText.match(/(\d+)\s+messages?/) || [])[1] ?? null;
+step('6a-twin-boots-inbox-shows', tw && twMsgs.length > 0, { which: await wid(), startClicked: tsT.started, count: twMsgs.length, msgs: twMsgs, briefText: tsT.briefText.slice(0, 500), briefCount });
 const twReuben = twMsgs.find(m => /two minutes/i.test(m.subject || ''));
-if (twReuben) {
-  await clickText(twReuben.subject); await sleep(600);
-  await clickText('Trust'); await sleep(1000);
-}
+if (twReuben) { await triVerdict(twReuben, 'trust'); await triNext(); }
 for (const m of twMsgs) {
   if (twReuben && m.id === twReuben.id) continue;
-  await clickText(labelOf(m)); await sleep(500);
-  await clickText(m.id === 'e16_offer' ? 'Delete' : 'Report'); await sleep(600);
+  await triVerdict(m, m.id === 'e16_offer' ? 'delete' : 'report'); await triNext();
 }
 await sleep(1000);
-await closeAll();
 const twDef = await advance(async () => (await defendDoneKeys()).length > 0, 70);
 await shot('21_twin_after_triage');
 step('6b-twin-defend-complete', twDef, { keys: await defendDoneKeys(), state: await stateKeys() });
+await closeAll();
 const tAnj = await talk('anjali_rao', 'twin');
 await shot('22_twin_anjali');
 const twinHit = tAnj.lines.some(l => l.text && l.text.includes('Even two minutes on your login'));
