@@ -1535,7 +1535,7 @@ module ValidateSocial
           issues << err("#{at}.note is missing; it explains what this volume leans on") if Mail.blank?(o['note'])
         else
           issues << err("#{at}.at is #{o['at'].inspect}; give a time as \"HH:MM\" (00:00 to 23:59) or a number") if time_key(o['at']).nil?
-          issues << err("#{at}.outcome is missing; it explains why this timing made the target approve") if Mail.blank?(o['outcome'])
+          issues << err("#{at}.outcome is missing; it explains why this timing made the target approve") if extra.include?('outcome') && Mail.blank?(o['outcome'])
         end
       end
       dupes = ids.select { |x| ids.count(x) > 1 }.uniq
