@@ -247,7 +247,7 @@
     "strings": {
       "weakestTells": "The reasons most often missed: {names} ({counts} each).",
       "weakestTell": "The reason most often missed: {names} ({counts}).",
-      "brief": "You're at Carrholme Services, a fictional firm, and you're covering the Care Laundry desk. On Tuesday you work the front office, and a notepad sits on the counter. On Wednesday morning you take the desk's inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
+      "brief": "You're at Carrholme Services, a fictional firm. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
       "flipHeading": "Wednesday morning",
       "teamLine": "By reporting or checking {n} of the data issues and fakes rather than handling them alone, you got the right person looking at them.",
       "defendIntro": "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
