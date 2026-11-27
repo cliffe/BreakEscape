@@ -1564,3 +1564,37 @@ Owner (via BE0): ca12-1, ca20-6, ca20-1, ca07-6 pending, defaults in force. ca16
 - ca03 review fixes DONE 5104f93d9 (13 spoken lines changed, none voiced yet; ca03+social 2926/2926; parity 20/20; the twin regenerates identically).
 - Held for C2, the ca03 scenario and ink: (a) the real Gordon's "number he called from" = the on-file mobile 07700 900412 but is marked onFile:false. Fix it so it doesn't teach a wrong lesson: merge it or mark it on file. (b) After the weak reply, the "Can you reset my password now?" choice stays offered and repeats the pending line; make it once-only. (c) tells.ask.refused still says "ring his desk line": change it to "ring him back on the numbers we hold".
 - ca03 Part C1 (engine: # lookup:, openBook callMode, runner steps 4-6, repeated-answer string) running (Sonnet) on a new fixture test_open_book. Row asked of BE0 ahead (27 Nov). Then C2 (Leila's led sequence + hold knots + ~4 clips' lines + the items above), then an opus55 dialogue review of the C2 lines, then an opus55 build review.
+
+## Handoff #11 (27 Nov, late). READ FIRST after compaction
+Main merged: 50ac9849f at 8976283c7. T434 hash is still held: it needs every build landed, then the full bin/test-js on ONE commit (Haiku), then merge main again, then send the hash to BE0.
+
+### Running agents (all Sonnet unless marked)
+- ca03 C1a: the `# lookup:` tag, lookupReturn re-eval, osint answer mode (phone/manager/pretext/osint files). Handover build_ca03_C1_HANDOVER.md (4dddcc56d).
+- ca03 C1b: openBook callMode runner, Ring again/Carry on, counter, flipCall string (episode-model/runner only). callModeOf already landed (891b88c4f).
+  → After both: a proof agent (Haiku) makes the scenarios/test_open_book fixture. CA0 then registers its row (BE0 yes; send BE0 the id). Live proof, plus BE0's wider default-path proof: one SAFETYNET call live, one CA call live, test_phone_calls + test_phone_call_notes counts. Then C2 (Leila's led sequence + hold knots + held items a/b/c above), then an opus55 dialogue review of the C2 lines, then an opus55 build review.
+- ca03 live proof (Haiku): mfa/push SMS/ring-back. No report yet.
+- ca08 finish: the debrief reportScoredLess fix + tests + live proof (handover build_ca08_wiring_HANDOVER.md; wiring 0104b1159). Anjali has ~17 new lines in that report (in the handover).
+- ca11 wiring: sheet-marker taker play + sender practice + Yusuf + Tomasz.
+- ca16 live proof (Haiku) after the wiring 293e92999. CA0 ruling: the rule-of-thumb per-episode rewrite is DROPPED ("Three things to keep" carries it). The twin's Anjali "two minutes" line change is accepted.
+- ca17: week-mode engine (shared-desk, engine files only; it messages CA0 when committed, then CA0 frees the e17 files) + the wiring finish from build_ca17_wiring_HANDOVER.md (7d4aac562, a0530f790). Order: the wiring finish commits → tell the week agent to wire defend.practice in e17 + regenerate + live proof.
+- Font fix (Haiku): option (a), all GNF sizes on the 8px grid in sheet-marker + takeover-clock CSS. minigame-font-16-default must pass.
+- Re-time: ca07 r8 DONE e0d59b189. Running, one agent each: ca13→r8, ca15→r11, ca20→r8 (v23 caption change, v20b tail), ca12→r10. Method in tmp/handover/ac0/ca_final5_retime_handover.md. Then a Sonnet delta review of all 5, then tell VID2. Edit lists come after the new takes.
+
+### Known test reds to clear before T434
+- ops-unchanged-validator (ca03): its snapshot of validator lines shifted because ca03 gained kit warnings. Regenerate the snapshot intentionally once ca03 C2 lands (check how the test builds its expected file).
+- validator-schema-known-keys: fixed by 891b88c4f.
+- minigame-font-16-default: font agent.
+
+### Owner answers on the trailers (BE0 relay, 27 Nov; full file in the main checkout tmp/handover/ac0/decisions_answers_2026-11-27b.md)
+- "Also inside:" chips yes. caonly: one fixed line, "you", in episode trailers.
+- Captions: narrator VO keeps the CA caption style ONE SIZE DOWN (show it on the first render). NPC speech uses the game's own burned-in subtitles only, with no trailer caption on top.
+- cainsideb: a text row; shots only where takes already exist. ctaclip: the main take is fine.
+- ca12 fast lines: keep them, with the game subtitle up for the whole shot.
+- The close line stays under the wordmark; the "only" line is optional per trailer, and each episode keeps its own close text where it fits.
+- ca20 hook: Zainab's take, with the fallback only if it fails.
+- ca07 voicemail: make the voicemail audio now, using the phone's existing recorded-message support (no new engine). It's an episode change: routes/validator/live proof/hash. NOT launched yet.
+- cafreeword: BE0 handles it (a Hacktivity edit).
+→ TODO: fold these into ca-trailer-rules.md (caption size, NPC-subtitle rule, the optional "only" line) and into the re-timed scripts' delta review; launch the ca07 voicemail job.
+
+### Voicing queue (after the dialogue reviews; TTS accepted)
+ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4 + wiring lines), ca16 (Anjali 2 + the twin line), ca17 (Nilesh 9, Fatima 2, Chidi 2 + week). Each needs an npc-dialog-review (opus55) of the new lines first.
