@@ -81,6 +81,9 @@ export default async (page, bridge, mark) => {
   mark('walk_end', { ok: m && m.ok, walkMs: Date.now() - ws, p: sp, kettleDist: Math.round(dist({ x: sp[0], y: sp[1] + 32 }, KETTLE_STAND)), jp: await npcPos(page, J), np: await npcPos(page, N) });
   const walkMs = Date.now() - ws;
 
+  // The bridge refuses a tray item that is hidden (item-off-screen under --hide-hud), as in t11: show the inventory bar (same override as t11 hudInvOn), mark it.
+  mark('hud_inv_on', { ok: await page.evaluate(() => { const e = document.getElementById('be-hide-hud'); if (!e) return false; e.textContent = e.textContent.replace('#inventory-container,', '') + '#inventory-container{justify-content:center !important}'; return true; }) });
+  await sleep(300);
   const o = await bridge.openInventoryItem('ca15_red_stick');
   if (!o || !o.ok || !o.menu) throw new Error('stick menu did not open ' + JSON.stringify(o).slice(0, 240));
   mark('menu_open'); const tMenu = Date.now();
