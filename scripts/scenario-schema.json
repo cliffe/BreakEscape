@@ -3202,6 +3202,28 @@
             "stage": {"type": ["string", "null"], "enum": ["pre", "post", null], "description": "Set on a check mission only"},
             "reportAlwaysVisible": {"type": "boolean", "description": "Reserved, not read: accepted but nothing reads it."},
             "callsFrom": {"type": "string", "description": "A social.pretextNpcs callId whose knows ids the calls' claims resolve to. Omitted: any pretextNpcs entry's knows"},
+            "practice": {
+              "type": "object",
+              "description": "caepfix: the shared practice slot (ca11 sender task, ca17 week). A registered scene that runs FIRST in the defend stage, ahead of the sort drill, concern form, privacy panel and inbox, in a defendOnly twin too. The scene reports { finished: true } when the learner is through; the runner then keeps only practice: { done: true }, so a reopen or reload skips it. X keeps nothing and the slot restarts. The scene gets `params` plus variant, playLanded and unsafeBeats. Linted by awareness.rb",
+              "required": ["scene"],
+              "properties": {
+                "scene": {"type": "string", "description": "A registered scene type (a registerScene line in minigames/index.js)"},
+                "params": {"type": "object", "description": "The scene's own configuration, handed over as its params"},
+                "strings": {
+                  "type": "object",
+                  "description": "The launch panel lines shown before the scene opens; each replaces the engine's generic line",
+                  "properties": {
+                    "launchHeading": {"type": "string", "minLength": 1},
+                    "launchText": {"type": "string", "minLength": 1},
+                    "launchButton": {"type": "string", "minLength": 1}
+                  },
+                  "patternProperties": {"^_": {}},
+                  "additionalProperties": false
+                }
+              },
+              "patternProperties": {"^_": {}},
+              "additionalProperties": false
+            },
             "calls": {
               "type": "array",
               "description": "Role swap (11 N15, P7-P): calls the learner takes as the agent. Each becomes a 'call' message in the defend set (truth.isPhish = !genuine, truth.flags = tells). Linted by awareness.rb",
