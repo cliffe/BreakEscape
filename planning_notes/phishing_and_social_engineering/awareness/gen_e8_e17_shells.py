@@ -503,7 +503,7 @@ LINES = {
         'Thanks, Anjali.', 'Any time.'),
     # E17 and E19: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e17', 'defend'): (
-        "Nilesh, service desk. Every rule here has a 'because'. Sort the cards into Allowed, Not allowed and Ask first, then a short inbox. If you're not sure, ask.",
+        "Nilesh, service desk. You start as the outsider at the dispatch desk, then take that desk for a week, then the 'can I?' cards. If you're not sure, ask.",
         "That's the lot, thanks. When you're not sure, ask first, the service desk usually answers the same day. And if you make a mistake, report it.",
         'Thanks, Nilesh.', 'Any time.'),
     ('e19', 'defend'): (
@@ -712,7 +712,7 @@ EPISODES = {
             'desc': "An awareness episode of about 16 minutes for all staff. Start as an outsider with a free file converter on a shared dispatch PC and one file to take, then sit at that desk: sort everyday 'can I?' moments against Tarrowby Logistics' own rules, a fictional haulier, and handle a short inbox. Each answer has its reason on screen, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 16,
             'defendIntro': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here.",
-            'conclusion': ('Acceptable use done', "That's the dispatch desk, the 'can I?' moments and the inbox finished. Before you go, Nilesh has time for one question: close this and talk to him if you'd like to ask it."),
+            'conclusion': ('Acceptable use done', "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you haven't asked yet, Nilesh has time for one question: close this and talk to him."),
         },
     },
     'e19': {
