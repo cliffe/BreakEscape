@@ -1455,3 +1455,4 @@ Batch clips voiced: only.mp3 4.752 s, cta.mp3 3.048 s; owner listen to cta on BE
 Owner batch 2 (trailer questions) when rounds settle; owner wants summaries, not per-item review.
 - ca15 R4 sell b0ad59a21 (1M: red card ATTACKER tab -> shot seat_labels {attack: STAFF}; m1 v44 lead 0.9; m4 pick 9b ending). Waiting R4 timing then r9 (Sonnet).
 - ca16 fold 0c5336d71 (8 changes, 0 owner items, trailer untouched).
+- ca08 fold 14deb249b (9 changes; debrief line on-screen only). ca03 fold 0e9f3289d (13 changes; ca03 clip ceiling 22->26 from owner ca03-8 yes; FYI to BE0).
