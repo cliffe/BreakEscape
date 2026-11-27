@@ -147,7 +147,8 @@ if (part === 'c' || part === 'd') {
   for (let k = 0; k < 6; k++) { const b = await clickBtn('^(see result|finish|see the debrief|continue|carry on|done|next)'); if (!b) break; await sleep(900); }
   await sleep(1200);
   // The episode-end card ("MISDIRECTED DATA: FINISHED") can cover the room; close it before the NPC talks (seen in part D r2).
-  const closedCard = await clickBtn('^close$'); if (closedCard) step(`${part}2a-closed-end-card`, { closedCard });
+  // The card appears a few seconds after the last inbox click, so poll for it.
+  for (let k = 0; k < 8; k++) { const closedCard = await clickBtn('^close$'); if (closedCard) { step(`${part}2a-closed-end-card`, { closedCard }); break; } await sleep(700); }
   await shot(`${part}_02_after_inbox`);
   step(`${part}2-after-inbox`, { text: await txt(), g: await G() });
   await cClose();
