@@ -182,7 +182,7 @@ if (part === 'c' || part === 'd' || part === 'e') {
   // Yusuf chat knot (ca11 knot, keyed on kit_key_caught).
   const y = await cTalk('kit_yusuf_demir'); await shot(`${part}_05_yusuf`);
   const yl = y.lines.map(l => l.text || '').join(' | ');
-  const yexp = part === 'c' ? /Telling Tomasz with me the same day/ : /I asked if a deleted file still needed telling/;
+  const yexp = part === 'c' ? /Telling Tomasz with me the same day/ : /Next time I won't ask/;
   step(`${part}4-yusuf-chat`, { ok: yexp.test(yl), lines: y.lines.slice(0, 8) });
   // Barks: each of Yusuf's post-defend barks should appear at most once. Bark 3 belongs to the reported path,
   // bark 4 to the not-reported path.
