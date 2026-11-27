@@ -49,7 +49,7 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
   await openKiosk(page, bridge, mark);
   await pressButton(page, /^Start$/); await sleep(900);
   await pressButton(page, /Make the choices|Make the calls|Start the choices/); await sleep(1200);
-  if (narrowed) await narrow(page, '.epr-kiosk-bezel', 520);
+  if (narrowed) await narrow(page, '.epr-kiosk-bezel,.minigame-game-container', 520); // the choice cards sit in .minigame-game-container (no bezel); the "A week later" page uses the kiosk bezel
   await page.mouse.move(1500, 1000);
   mark('c1_shown', { tabs: await tabs(page) });
   for (const c of CARDS) {
@@ -63,7 +63,7 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
     await sleep(120); mark(`frame:c${c.n}-picked`);
     const picked = await page.$$eval('.epr-sbx-picked', els => els.map(e => e.innerText.trim().slice(0, 60)));
     if (picked.length !== 1 || !c.pick.test(picked[0])) throw new Error(`card ${c.n}: picked state wrong: ${JSON.stringify(picked)}`);
-    if (c.used) mark('panel-box', { n: c.n, bezel: await box(page, '.epr-kiosk-bezel'), root: await box(page, '.epr-sbx-root'), card: await box(page, '.epr-sbx-card') });
+    if (c.used) mark('panel-box', { n: c.n, bezel: await box(page, '.epr-kiosk-bezel'), frame: await box(page, '.minigame-game-container'), root: await box(page, '.epr-sbx-root'), card: await box(page, '.epr-sbx-card') });
     await sleep(c.held * 1000);
     const last = c.n === 5;
     if (last) {
