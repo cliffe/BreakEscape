@@ -23,6 +23,7 @@ VAR episode_e11_misdirected_data_defend_complete = false
 VAR kit_defend_done = false
 VAR kit_ca11_landed = false
 VAR kit_key_caught = false
+VAR kit_ca11_payroll_caught = false
 VAR kit_ca11_host_said = false
 VAR hub_quiet = false
 
@@ -43,10 +44,18 @@ VAR hub_quiet = false
             }
         - else:
             Tomasz Wiśniewski: Yusuf asked whether a deleted file still needed telling, and that was the message to bring to me.
-            { kit_ca11_landed:
-                Tomasz Wiśniewski: Nobody did, so a bank change stood until Friday's run. You saw yourself how few details it takes, and "He's deleted it" isn't the end of it.
+            { kit_ca11_payroll_caught:
+                { kit_ca11_landed:
+                    Tomasz Wiśniewski: You flagged Payroll's notice, so that change was checked before Friday. But nobody told me about the file, and you saw how few details it takes. "He's deleted it" isn't the end of it.
+                - else:
+                    Tomasz Wiśniewski: You flagged Payroll's notice, so that change was checked before Friday. But nobody told me the file had gone to the wrong Sam, so the six people never heard. "He's deleted it" isn't the end of it.
+                }
             - else:
-                Tomasz Wiśniewski: Nobody did, so a bank change stood until Friday's run and the six people didn't know. "He's deleted it" isn't the end of it.
+                { kit_ca11_landed:
+                    Tomasz Wiśniewski: Nobody did, so a bank change stood until Friday's run. You saw yourself how few details it takes, and "He's deleted it" isn't the end of it.
+                - else:
+                    Tomasz Wiśniewski: Nobody did, so a bank change stood until Friday's run and the six people didn't know. "He's deleted it" isn't the end of it.
+                }
             }
         }
         ~ kit_ca11_host_said = true

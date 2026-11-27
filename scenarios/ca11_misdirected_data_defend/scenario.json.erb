@@ -62,7 +62,8 @@
     "kit_caught": false,
     "kit_ep": "ca11",
     "kit_ca11_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca11_payroll_caught": false
   },
   "ttsPregenerateChatter": true,
   "social": {
@@ -160,10 +161,14 @@
           "setGlobalPrefix": "episode_e11_misdirected_data_defend_defend_",
           "passPercent": 0,
           "messageGlobals": {
-            "e11_wrong_sam_breach": "kit_key_caught"
+            "e11_wrong_sam_breach": "kit_key_caught",
+            "e11_payroll_notice": "kit_ca11_payroll_caught"
           },
           "messageCaughtVerdicts": {
             "e11_wrong_sam_breach": [
+              "report"
+            ],
+            "e11_payroll_notice": [
               "report"
             ]
           }
@@ -196,7 +201,7 @@
               "perFlagNote": {
                 "personal_data_breach": "Yes. You tell the data protection lead, and you tell Yusuf you're doing it with him. Owning up the same day is what let Payroll reverse the change before Friday. The address book put two Sams next to each other, and that is what gets fixed."
               },
-              "ifTrusted": "Nobody told the data protection lead. On Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back. The other five had still not been told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why.",
+              "ifTrusted": "Nobody told the data protection lead about the file. The other five had still not been told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why. And unless the Payroll notice was reported too, the bank change stood: on Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back.",
               "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. The file held dates of birth, home addresses and contacts for six people and had sat in another firm's inbox, so the lead judged it a risk to them and told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
             }
           },
@@ -641,7 +646,7 @@
               "eventPattern": "global_variable_changed:episode_e11_misdirected_data_defend_state",
               "condition": "data.value && data.value.stage === 'defend'",
               "onceOnly": true,
-              "bark": "That Monday email was mine. Send those figures again, properly."
+              "bark": "That Monday email was mine. Could you resend those figures, properly?"
             },
             {
               "eventPattern": "global_variable_changed:episode_e11_misdirected_data_defend_state",

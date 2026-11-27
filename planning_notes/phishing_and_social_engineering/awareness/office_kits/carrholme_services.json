@@ -30,6 +30,9 @@
   },
   "setPieces": {
     "ca11_defend_react": {
+      "globals": { "kit_ca11_payroll_caught": false },
+      "messageGlobals": { "e11_payroll_notice": "kit_ca11_payroll_caught" },
+      "messageCaughtVerdicts": { "e11_payroll_notice": ["report"] },
       "_note": "D280: the ca11 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. Four inline barks (Wednesday lead-in, after the practice, reported, not reported) replace the old ca11_react knot, which the twin no longer uses. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched.",
       "staff": {
         "yusuf_demir": {
@@ -47,7 +50,7 @@
               "eventPattern": "global_variable_changed:episode_e11_misdirected_data_defend_state",
               "condition": "data.value && data.value.stage === 'defend'",
               "onceOnly": true,
-              "bark": "That Monday email was mine. Send those figures again, properly."
+              "bark": "That Monday email was mine. Could you resend those figures, properly?"
             },
             {
               "_kitKey": "chg_defend_practice_done_bark_ca11",
@@ -72,8 +75,11 @@
       "globals": {
         "kit_ca11_at_tray": false,
         "kit_ca11_done": false,
-        "kit_ca11_landed": false
+        "kit_ca11_landed": false,
+        "kit_ca11_payroll_caught": false
       },
+      "messageGlobals": { "e11_payroll_notice": "kit_ca11_payroll_caught" },
+      "messageCaughtVerdicts": { "e11_payroll_notice": ["report"] },
       "objects": [
         {
           "type": "photocopier",
@@ -201,7 +207,7 @@
               "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
               "condition": "data.value && data.value.stage === 'defend'",
               "onceOnly": true,
-              "bark": "That Monday email was mine. Send those figures again, properly."
+              "bark": "That Monday email was mine. Could you resend those figures, properly?"
             },
             {
               "_kitKey": "chg_ep_practice_done_bark_ca11",

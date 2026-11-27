@@ -369,13 +369,27 @@ def ink_source(header, host, done, lines, ask=None):
     # keyMessage (office_kit), so the ink declares it and only reads it.
     if isinstance(after, dict):
         extra_var = 'VAR kit_key_caught = false\n'
+        if after.get('miss_alt'):
+            # a second miss variant, read from a second kit global (ca11: forward missed, Payroll notice caught)
+            alt_var, alt_line = after['miss_alt']
+            extra_var += f'VAR {alt_var} = false\n'
+            miss_block = (
+                f"            {n}: {after['miss'][0]}\n"
+                f"            {{ {alt_var}:\n"
+                f"                {n}: {alt_line}\n"
+                '            - else:\n'
+                f"                {n}: {after['miss'][1]}\n"
+                '            }\n'
+            )
+        else:
+            miss_block = (f"            {n}: {after['miss'][0]}\n"
+                          f"            {n}: {after['miss'][1]}\n")
         after_block = (
             '{ kit_key_caught:\n'
             f"            {n}: {after['catch'][0]}\n"
             f"            {n}: {after['catch'][1]}\n"
             '        - else:\n'
-            f"            {n}: {after['miss'][0]}\n"
-            f"            {n}: {after['miss'][1]}\n"
+            + miss_block +
             '        }'
         )
     else:
@@ -505,7 +519,10 @@ LINES = {
         {'catch': ("You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told.",
                    "'He's deleted it' doesn't close it. The weak spot was a phone check anyone holding that file could pass, and Payroll now rings back."),
          'miss': ("Yusuf's message asking whether a deleted file still needed telling was the one to bring to me.",
-                  "Nobody told me, so a bank change stood until Friday's run and the six people didn't know. 'He's deleted it' isn't the end of it.")},
+                  "Nobody told me, so a bank change stood until Friday's run and the six people didn't know. 'He's deleted it' isn't the end of it."),
+         # ca11 only: the Payroll notice was reported (kit_ca11_payroll_caught) but Yusuf's forward was not.
+         'miss_alt': ('kit_ca11_payroll_caught',
+                      "You flagged Payroll's notice, so that change was checked before Friday. But nobody told me the file had gone to the wrong Sam, so the six people never heard. 'He's deleted it' isn't the end of it.")},
         'Thanks, Tomasz.', 'Any time.'),
     ('e15', 'defend'): (
         "Nilesh, service desk. Found sticks, 'quicker way' messages, then a board to match each shortcut to its approved swap. Ask us first, we'd rather help than clean up.",

@@ -824,6 +824,8 @@ test('ca00 convention: no kit host mapping, each kit NPC opens on a knot of its 
 
 // W2 build review R2 minor 3: the row field keyCaughtVerdicts is checked in Python; this ties each shell to it.
 // Returns the problems for rows (read from episodes.json or a scratch copy) against the shells read by readFn.
+// a set piece may add report-only verdicts for a second message (ca11's Payroll notice)
+const pieceVerdicts = (r) => (r.setPiece && readKit(`${r.company}.json`).setPieces[r.setPiece]?.messageCaughtVerdicts) || {};
 const caughtVerdictProblems = (rows, readFn) => {
   const problems = []; let visited = 0, withField = 0;
   for (const r of rows) {
@@ -833,7 +835,8 @@ const caughtVerdictProblems = (rows, readFn) => {
     const got = sc.social?.triageSets?.[0]?.outcome?.messageCaughtVerdicts;
     if (r.keyCaughtVerdicts) {
       withField++;
-      if (canon(got) !== canon({ [r.keyMessage]: r.keyCaughtVerdicts })) problems.push(`${r.id}: messageCaughtVerdicts ${canon(got)}, want ${canon({ [r.keyMessage]: r.keyCaughtVerdicts })}`);
+      const want = { [r.keyMessage]: r.keyCaughtVerdicts, ...pieceVerdicts(r) };
+      if (canon(got) !== canon(want)) problems.push(`${r.id}: messageCaughtVerdicts ${canon(got)}, want ${canon(want)}`);
     } else if (got !== undefined) problems.push(`${r.id}: has messageCaughtVerdicts ${canon(got)} but the row has no keyCaughtVerdicts`);
   }
   return { problems, visited, withField };
@@ -1157,7 +1160,7 @@ test('wave 3: verdict sets match the rows (ca03 none, ca08 report, ca11 report, 
     assert.deepEqual(row.keyCaughtVerdicts, w.verdicts, `${name}: row verdicts`);
     const oc = readShell(name).social.triageSets[0].outcome;
     if (w.verdicts === undefined) assert.ok(oc.messageCaughtVerdicts === undefined, `${name}: no caught-verdicts set (engine default)`);
-    else assert.deepEqual(oc.messageCaughtVerdicts, { [row.keyMessage]: w.verdicts }, `${name}: shell verdicts`);
+    else assert.deepEqual(oc.messageCaughtVerdicts, { [row.keyMessage]: w.verdicts, ...pieceVerdicts(row) }, `${name}: shell verdicts`);
   }
 });
 
