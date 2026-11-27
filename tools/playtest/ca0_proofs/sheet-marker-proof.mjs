@@ -1,8 +1,7 @@
 // Live proof of the sheet-marker scene on the REAL path (bootstrap, runner play stage, server sync, reload).
-//   game: tools/playtest/new-game.sh test_play_stage (a fresh game per path; no DB rows added)
+//   game: tools/playtest/new-game.sh test_sheet_marker (a fresh game per path; no DB rows added)
 //   node sheet-marker-proof.mjs <landed|x> <gameId> <port> <outDir>
-// The fixture's play block names the stand-in scene; the proof swaps it for 'sheet-marker' in the page's
-// in-memory scenario only (no game record is edited), then opens the stage through the runner as usual.
+// The scene comes from the game's own scenario (its play block names 'sheet-marker'); nothing is swapped in memory.
 import { launch, sleep } from './_pl.mjs';
 const [path, gid, port, out] = process.argv.slice(2);
 let L = await launch(gid, port, out);
@@ -11,10 +10,8 @@ const step = (n, o = {}) => { res.steps.push({ n, ...o }); console.log(n, JSON.s
 const state = () => L.page.evaluate(() => { const m = window.MinigameFramework?.currentMinigame; const s = m?.getTestState?.(); return { scene: m?._sceneType ?? null, stage: s?.episode?.stage ?? null, sm: s?.sheetMarker ?? null, landed: window.gameState?.globalVariables?.tps_landed, flip: document.querySelector('.aw-flip .aw-play')?.textContent ?? null }; });
 const click = async (sel) => { await L.page.waitForSelector(sel, { timeout: 8000 }); await L.page.click(sel); await sleep(500); };
 const open = async () => { const r = await L.page.evaluate(() => window.__test.interact('ep_kiosk')); await sleep(1500); if (!r?.ok) step('interact-failed', r); };
-const swap = () => L.page.evaluate(() => { const ep = window.gameScenario.social.awarenessEpisode; ep.play.scene = 'sheet-marker'; ep.play.params = { mode: 'taker' }; return ep.play; });
 const shot = (n) => L.shot(`${path}_${n}`);
 await open(); await click('.epr-start');
-step('swapped', await swap());
 step('play-stage', await state()); await shot('01_play_panel');
 await click('.epr-launch');
 step('scene-open', await state()); await shot('02_scene');
@@ -30,7 +27,6 @@ if (path === 'x') {
   await open();
   step('reload-after-x', await state()); await shot('06_after_reload');
   await click('.epr-start').catch(() => {});
-  await swap();
   await click('.epr-launch').catch(() => {});
   step('scene-reopened-fresh', await state());
 } else {
