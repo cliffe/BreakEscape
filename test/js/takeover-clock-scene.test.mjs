@@ -40,6 +40,7 @@ window.resumeKeyboardInput = () => {};
 const load = (rel) => import(pathToFileURL(join(dir, rel)).href);
 const { MinigameFramework: FW } = await load('minigames/framework/minigame-manager.js');
 const { TakeoverClockMinigame } = await load('minigames/takeover-clock/takeover-clock-minigame.js');
+const { replay } = await load('minigames/takeover-clock/takeover-clock-model.js');
 window.MinigameFramework = FW;
 FW.init({ input: { mouse: { enabled: true }, keyboard: { enabled: true } } });
 FW.registerScene('takeover-clock', TakeoverClockMinigame);
@@ -265,6 +266,26 @@ test('each response plays at once: stamps for the desk, still-there marks when n
     assert.equal(q('.epr-tc-summary').textContent, 'Many systems don\'t sign out.');
     assert.ok(q('[data-row^="struck:"], [data-row^="cutoff:"], [data-row^="done:"]'));
     closeX();
+});
+
+test('the hour log and the replay stamp each action with the same time', async () => {
+    for (const ids of [QUIET, LOUD]) {
+        const { scene } = await open();
+        play(ids);
+        const hour = new Map(scene._hourRows().filter((r) => r.kind === 'action' || r.kind === 'cutoff').map((r) => [`${r.id}:${r.kind === 'action' ? 'done' : 'cutoff'}`, r.at]));
+        assert.ok(hour.size >= 4);
+        for (const mode of ['tell', 'let', 'password']) {
+            const result = replay(scene.state, mode);
+            const rows = scene._replayRows(result);
+            // a replay mode can stamp an action differently (done vs cut off) from the live hour; only like-for-like rows are compared
+            const firstRun = rows.filter((x) => x.id && hour.has(`${x.id}:${x.kind}`) && (x.kind === 'done' || x.kind === 'cutoff') && !/\(again\)/.test(x.text));
+            assert.ok(firstRun.length >= 1);
+            for (const r of firstRun) {
+                assert.equal(r.at, hour.get(`${r.id}:${r.kind}`), `${mode}: ${r.id} (${r.kind}) differs between log and replay`);
+            }
+        }
+        closeX();
+    }
 });
 
 test('stamps land one at a time when revealMs is set', async () => {

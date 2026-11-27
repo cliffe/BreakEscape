@@ -362,7 +362,7 @@ export class TakeoverClockMinigame extends SocialOverlayScene {
                 : e.status === 'struck' ? this._w('struck', 'no longer happens') : '';
             const again = e.again ? ` (${this._w('again', 'again')})` : '';
             rows.push({
-                at: e.start, kind: e.status, order: 0, id: e.id,
+                at: (e.status === 'cutoff' || e.status === 'struck') ? e.start : e.end, kind: e.status, order: 0, id: e.id,
                 text: `${this._a(e.id, 'label')}${again}${word ? ` (${word})` : ''}`
             });
         }
