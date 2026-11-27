@@ -43,7 +43,7 @@ VAR ca03_rang_caller_number = false
     - else:
     { episode_e3_helpdesk_reset_defend_complete:
         Darren Price: That's the desk covered from both seats, thanks.
-        Darren Price: A name, a team, a staff number, anyone can find those online. None of them prove who's calling. A callback on the number we already hold does.
+        Darren Price: A name, a team, a staff reference, anyone can find those online. None of them prove who's calling. A callback on the number we already hold does.
         { ca03_rang_caller_number && not kit_ca03_host_said:
             Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.
         }

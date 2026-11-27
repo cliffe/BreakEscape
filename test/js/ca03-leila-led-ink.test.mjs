@@ -102,12 +102,16 @@ test('route: who, team, manager, staff reference, offer, working reason, reset g
   assert.deepEqual(c.choices(), ['One second…', "I'm in Claims."]);
   c.pick(/I'm in Claims/);
   assert.equal(last(c), "Who's your line manager?");
-  c.fill('manager'); c.pick(/One second/); c.pick(/My manager/);
+  c.fill('manager'); c.pick(/One second/);
+  assert.ok(c.out.lines.includes("Your own manager? Go on, I'll wait."), 'the manager hold line shows her waiting for the attacker to look it up');
+  c.pick(/My manager/);
   assert.equal(last(c), 'And your staff reference?');
-  c.fill('staffId'); c.pick(/One second/); c.pick(/staff reference is/);
-  assert.equal(last(c), "Last thing: I'll ring you back on your desk line, to check it's you.");
+  c.fill('staffId'); c.pick(/One second/);
+  assert.ok(c.out.lines.includes("No rush, I'll wait."));
+  c.pick(/staff reference is/);
+  assert.equal(last(c), "Last thing, I'll ring you back on your desk line to check it's you.");
   c.pick(/go on stage/);
-  assert.equal(last(c), "Of course, you'll be about to go on. We'll do it now, then.");
+  assert.equal(last(c), "Oh, the conference, of course. We'll do it now, then.");
   c.pick(/reset my password/);
   assert.match(last(c), /Your temporary password is harbour, seven, delta, forty-one/);
   assert.ok(c.ended());
@@ -170,6 +174,25 @@ test('two misses then the weak and a working reason: the ask is refused and her 
   c.pick(/rather not/); c.pick(/go on stage/); c.pick(/reset my password/);
   assert.equal(last(c), "I'm going to stop there. I'll ring you back on the numbers we hold for you.");
   assert.ok(c.ended());
+});
+
+// F5 (27 Nov): the ask can only come back pending when a check is unproven. The ink gates the offer on
+// all three answers passing, and each pass proves its fact in the judge, so a granted reset is
+// reachable after misses on every check, and her "I'll need your team" line never plays.
+test('a miss on the team and the manager, then all three right: the reset is granted, never pending', () => {
+  const c = startedCall();
+  c.pick(/locked out/);
+  c.fill('team', WRONG); c.pick(/I'm in Underwriting/);
+  c.fill('team', RIGHT); c.pick(/I'm in Claims/);
+  c.fill('manager', WRONG); c.pick(/My manager/);
+  c.fill('manager', RIGHT); c.pick(/My manager/);
+  c.fill('staffId', RIGHT); c.pick(/staff reference is/);
+  assert.equal(c.state.reported, false);
+  c.pick(/go on stage/); c.pick(/reset my password/);
+  assert.match(last(c), /^All done, I've reset it\./);
+  assert.equal(c.out.lines.some((l) => /I'll need your team/.test(l)), false);
+  assert.deepEqual(c.state.calls.filter((x) => x.startsWith('ask:')), ['ask:reset_password']);
+  for (const f of ['team', 'manager', 'staffId']) assert.ok(c.state.session.provenFacts.includes(f), `${f} proven`);
 });
 
 function startedCall() {

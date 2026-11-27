@@ -118,7 +118,7 @@ Who's your line manager?
 -> manager_menu
 
 === hold_manager ===
-Of course, I'll wait. # lookup:manager\|Who's your line manager?
+Your own manager? Go on, I'll wait. # lookup:manager\|Who's your line manager?
 -> manager_menu
 
 === manager_menu ===
@@ -146,7 +146,7 @@ And your staff reference?
 -> staff_menu
 
 === hold_staff ===
-Of course, I'll wait. # lookup:staffId\|And your staff reference?
+No rush, I'll wait. # lookup:staffId\|And your staff reference?
 -> staff_menu
 
 === staff_menu ===
@@ -181,7 +181,7 @@ Of course, I'll wait. # lookup:staffId\|And your staff reference?
 // ---- the ring-back offer, then the reset ----
 === ring_back_offer ===
 ~ offer_state = 1
-Last thing: I'll ring you back on your desk line, to check it's you.
+Last thing, I'll ring you back on your desk line to check it's you.
 -> ringback_menu
 
 === ringback_menu ===
@@ -212,7 +212,7 @@ It's how we usually do it. Is there a reason it can't be your desk line?
     -> END
 }
 ~ offer_state = 2
-Of course, you'll be about to go on. We'll do it now, then.
+Oh, the conference, of course. We'll do it now, then.
 -> ringback_menu
 
 === say_away ===
