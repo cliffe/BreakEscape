@@ -16,6 +16,7 @@ process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/shared-desk/shared-desk-model.js', 'minigames/shared-desk/shared-desk-minigame.js',
+    'minigames/shared-desk/shared-desk-week-model.js', 'minigames/shared-desk/shared-desk-week-minigame.js',
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'ui/modal-stack.js',
     'utils/pc-monitor.js', 'systems/global-writer.js',

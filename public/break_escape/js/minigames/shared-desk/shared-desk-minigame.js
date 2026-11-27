@@ -4,7 +4,7 @@
 // spend ONE send on a file, or log off with nothing. A summary says what the pick relied on, and its
 // one button finishes the visit.
 //
-// Scene 'shared-desk', launched by the episode runner's play stage (`play: { scene: 'shared-desk' }`).
+// Scene 'shared-desk' (params.mode 'week' builds the week scene instead, see shared-desk-week-minigame.js), launched by the episode runner's play stage (`play: { scene: 'shared-desk' }`).
 //
 // Params: { landedGlobal?: string      the block's play.landedGlobal
 //           unsafeBeats: string[]|null the sandbox beats chosen unsafely (unused here)
@@ -21,6 +21,7 @@ import {
     cleanLookConfig, createLookState, lookAt, canSend, sendFile, leaveEmpty,
     summaryLines, lookResult, trackerState
 } from './shared-desk-model.js';
+import { SharedDeskWeekMinigame } from './shared-desk-week-minigame.js';
 
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 
@@ -38,6 +39,8 @@ export class SharedDeskMinigame extends SocialOverlayScene {
     static framed = true;
 
     constructor(container, params) {
+        // `params.mode: 'week'` is the practice step's "Your week at that desk": the week scene is built instead.
+        if (params && params.mode === 'week') return new SharedDeskWeekMinigame(container, params);
         super(container, { title: 'Shared desk', ...(params || {}) });
         this.cfg = cleanLookConfig(this.params);
         this.look = this.cfg ? createLookState(this.cfg) : null;
