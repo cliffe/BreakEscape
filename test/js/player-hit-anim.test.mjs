@@ -21,3 +21,9 @@ test('playerResumeAnimKey returns walk when moving, idle otherwise', () => {
   assert.equal(playerResumeAnimKey(true, 'left', has), 'walk-right');
   assert.equal(playerResumeAnimKey(false, 'up', has), null);
 });
+
+test('player.js gives the mapped "hit" type a non-looping config', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../../public/break_escape/js/core/player.js', import.meta.url), 'utf8');
+  assert.match(src, /'hit':\s*\{\s*frameRate:\s*12,\s*repeat:\s*0/);
+});

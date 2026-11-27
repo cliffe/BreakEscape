@@ -608,6 +608,8 @@ function createAtlasPlayerAnimations(spriteSheet) {
         'cross-punch': { frameRate: punchFrameRate, repeat: 0, name: 'attack' },
         'lead-jab': { frameRate: punchFrameRate, repeat: 0, name: 'attack' },
         'taking-punch': { frameRate: 12, repeat: 0, name: 'hit' },
+        // animTypeMap turns 'taking-punch' into 'hit' before this lookup; without this entry the hit fell back to the looping walk config
+        'hit': { frameRate: 12, repeat: 0, name: 'hit' },
         'falling-back-death': { frameRate: 10, repeat: 0, name: 'death' }
     };
 
