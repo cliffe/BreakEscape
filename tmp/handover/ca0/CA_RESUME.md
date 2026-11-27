@@ -1783,3 +1783,10 @@ Then: inklecate, dialoguelint, validator, ca03 routes, live spot-check of hold_m
 ## Hana headshot (20:25)
 - public/break_escape/assets/characters/hana_novak_headshot.png v3 accepted (f9bffed7c; concept 1224efd1e; 2 PixelLab gens, then hand-drawn in PIL). Sheet: scratchpad/h/sheet_v3.png.
 - TODO after the ca08/ca17 fix agent commits: point ca08 erb play.params.hana.avatar (~:531) and people.hana.avatar (~:776) at assets/characters/hana_novak_headshot.png (check the twin/generator for the same avatar ref). Validator, then a live look at the play panel.
+
+## 20:50
+- ca08/ca17 fixes landed: e6cc03ca3 (takeover-clock replay stamp + test), 56cc9c480 (ca08 B/C/D), 07bbfb8b0 (ca17 E + generator), b0222a6a5 (Chidi :128), 5bce7ce67 (proof clock part). Live: 15:02 in both views (game 14086). Extra twin wording accepted.
+- Hana avatar wired: b9d4019a0. Haiku live check (avatar + Nilesh question after new ca17 end card) running.
+- ca11/ca16 phase 1: d25836e22, 4ec983e43, handover 5e12c6530. Sheet fits at 1280x800 (all 11 cols), notepad stacked under it, the Ring button just below the fold (vertical scroll). RE-CHECK any ca11 trailer take framing the sheet-marker panel.
+- ca11/ca16 phase 2: fresh Sonnet agent running from build_ca11_ca16_HANDOVER.md (twin edits, episodes.json Yusuf override, Payroll verify in kit, twin SAR removal, full defendIntro/mondayCard/teamBadgeTitle SAR mentions, Niamh work_fail, twin live runs, social-awareness-office-kit failure).
+- New spoken lines awaiting the dialogue review, then voicing: Tomasz full :49/:51 (+twin :30), twin Tomasz welcome, Anjali ca16 :44, Niamh work_fail, Chidi :128 (ca02 + twin), plus the ca03 rulings lines (Leila holds, Darren :46).
