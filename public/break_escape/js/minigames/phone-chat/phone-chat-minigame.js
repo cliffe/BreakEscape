@@ -2027,6 +2027,8 @@ export class PhoneChatMinigame extends MinigameScene {
         if (!npcId || !this.conversation || !window.eventDispatcher) return;
         // Row 10: a phone closed for a call reopens on this thread; the event fires when the player really closes it
         if (this.params?._closingForCall) return;
+        // A call paused for a look-up (open book) has not ended: the browser's returnTo reopens it, and the real close emits once
+        if (this.params?.suspended === true || this._suspendedForChild === true) return;
         window.eventDispatcher.emit(`conversation_closed:${npcId}`, {
             npcId,
             timestamp: Date.now()

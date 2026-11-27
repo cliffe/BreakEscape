@@ -280,3 +280,24 @@ test('default path: without params.answer there is no banner, no loader, and a f
     const ok = open({ answer: {}, returnTo: ret() });
     assert.equal(ok.container.querySelector('.ob-answer'), null, 'an answer with no blank is ignored');
 });
+
+// ── conversation_closed is not emitted while a call is only suspended for a look-up ──
+test('_emitConversationClosed: a look-up suspension emits nothing; the final close emits once', () => {
+    const emitted = [];
+    globalThis.window = { eventDispatcher: { emit: (name) => emitted.push(name) } };
+    const emit = lift('_emitConversationClosed', {});
+    // Suspended for the look-up: manager tears the phone down (cleanup) with params.suspended true
+    const held = { conversation: {}, params: { pretextCallId: 'helpdesk_reset', suspended: true } };
+    emit.call(held, 'leila');
+    assert.deepEqual(emitted, []);
+    held._suspendedForChild = true;
+    held.params.suspended = false;
+    emit.call(held, 'leila');
+    assert.deepEqual(emitted, [], 'the manager flag alone also suppresses it');
+    // The reopened call (returnTo clears suspended) closes for real: closeConversation then cleanup
+    const reopened = { conversation: {}, params: { pretextCallId: 'helpdesk_reset', suspended: false, lookupReturn: true } };
+    emit.call(reopened, 'leila');
+    reopened.conversation = null; // closeConversation clears it, so cleanup cannot double-emit
+    emit.call(reopened, 'leila');
+    assert.deepEqual(emitted, ['conversation_closed:leila']);
+});
