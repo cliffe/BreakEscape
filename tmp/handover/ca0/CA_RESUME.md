@@ -1520,3 +1520,6 @@ Owner batch 2 (trailer questions) after rounds settle: summary form via BE0.
 - ca03: B2 7804e678d c6289aef1 4bfdaa569 (+handover 0cc7f2072); mfa runner test d0e84373b. B3 (scenario JSON) running; then B4 = Leila retune + ink (Darren lines from B3 report) + twin; then checks + live proof; then Part C; opus55 review.
 - Episode builds RUNNING (Sonnet, common brief scratchpad/episode_build_common.md): ca08, ca11 (B1-B3), ca16, ca17. Each may hand over at 150k -> relaunch from build_<ep>_HANDOVER.md. Then opus55 build reviews.
 - CaClose layout C code agent running (no render; I run six stills from scratchpad/caclose_c/README; tell VID2 first).
+- 15:55: CaClose layout C a9d4087df + 782b46782 (115/115). SIX STILLS PASSED (CA0 by eye; scratchpad/caclose_c/out, montages m16x9.png mnarrow.png): order mark/only/name/chips, name y fixed across split, no overlap; 9:16 stage-2 empty band accepted. Layout C gate CLEARED for ca20/ca11/ca17 closes.
+- BE0: keep DB rows 284/285; NEW RULE every Mission row asked first (added to build brief). Batch 2: ca15-5 answered (leave mission.json); ca12-1, ca20-6, ca20-1, ca07-6 with owner, defaults in force; other 27 on defaults.
+- Voicing agent (Sonnet) running: unvoiced narrator lines of the 5 FINAL scripts (Sulafat), durations + gates + M17 tails; no re-time yet. Captures wait until builds' live-proof phases finish.
