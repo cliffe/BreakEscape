@@ -1819,3 +1819,5 @@ Next, in order:
 5. Trailers: ca17 t04/t05 specs, ca20 r8 script; capture only after BE0's go; ca07 waits for the owner's A/B/C.
 Waiting on the owner (BE0 relays): ear checks in ca08_ca17_new/, ca11_new/, ca16_new/, then ca11_16_02_new/.
 - 22:50 voiced ca11(+twin), ca16(+twin), ca02(+twin): 8bf9fef8a, waste 0 in all six; ear check tmp/tts_comparison/ca11_16_02_new/ (15). "Why is nothing working?" sits in ca16's shared chatter, so it was voiced for Anjali and Darren too (harmless). "See you." 0.74 s, kept.
+- 23:20 Authenticator X FIXED + proven (mouse click, game 14123): 604235fae, 6f4ebeaf1, 7fa8675a8. Sticky bar, scroll inside the panel, panel fits the frame.
+- Running: Sonnet "ca03 dialogue fixes + clean Ring again" (rulings F1–F6, refused blanks dropped on Ring again, fixture re-record, happy+refuse live); then voice ca03 + twin. opus55 R2 build reviews ca08+ca17 and ca11+ca16 (with the ca16 twin lever plan). Sonnet sync diagnosis (asked_one + kit_ca16_host_said).
