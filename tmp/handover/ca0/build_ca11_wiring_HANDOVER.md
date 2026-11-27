@@ -99,3 +99,56 @@ not reported + missed: same first line / "Nobody did, so a bank change stood unt
 Yusuf barks (appended last, onceOnly): "That Monday email was mine. Send those figures again, properly." (state stage defend) / "Whitaker and Whitlow, one line apart under Sam W. It catches us all." (practice done) / "Glad we said it the same day. Payroll got there before Friday." (kit_key_caught, 1500 ms) / "Sam said he'd deleted it, so it felt finished. It isn't." (defend done, not caught, 1500 ms)
 Yusuf chat (ink/yusuf_demir.ink): ca11 reported "That Monday email was mine, the whole HR export to the wrong Sam. Telling Tomasz with me the same day is what let Payroll undo the bank change before Friday." / not reported "That Monday email was mine, the whole HR export to the wrong Sam. I asked if a deleted file still needed telling. It did, and nobody told Tomasz in time." / ca11_react reported "Glad we said it the same day. The address book put two Sams one line apart, and that is what gets fixed." / not reported "A deleted file felt finished to me, and it wasn't. The address book put two Sams one line apart, and the slip was mine to own." / exit reply "See you." (ca11_react is not wired to any mapping; only the ca11 knot is reached via start.)
 On-screen (not voiced): covering email in taker pickRow/briefing; landedLine "Bank details changed. It'll take effect for Friday. Three columns out of eleven. Hours and rate, the reason this file was sent, were no use to you."; outOfCalls "Out of calls. These three were all it took. Hours and rate, the reason this file was sent, were never asked for."; stoppedLine "You stopped calling. These three were all it took. ..."; strings.stages.play heading "The notepad", button "Open the notepad", text "Tuesday, the front office at Hollinsbrook House. This came into the office inbox overnight. It isn't for you. Sam will deal with it later. You saw it first."; flipPlay landed/missed per plan s5; conceptPanel text rewritten (72 hours, tell the six people); kiosk observations; objective "seven items"; mission.json description.
+
+## Live proof results (parts C and D, r2)
+
+Assumption: the script's `reload` step was not used in parts C or D, so the "talk again after reload" check was done in the same session only.
+Assumption: the Tomasz "no repeat" check reads the second talk in the same session. The first talk's duplicated lines (see C) look like a script loop reading one line twice, not a game repeat. Not verified.
+Assumption: part C needs the same play and practice stage as part D (I added it), because the reported path's Tomasz line refers to landed details.
+Assumption: the server outage at 16:29 to 16:33 invalidated run d2 (game 13986). That run shows "Failed to load conversation" on Tomasz, so it is not counted.
+
+### Script commits (ca0_proofs/ca11-wiring-proof.mjs)
+- 9182a5f02: press inbox Start, read `triage.messages`, verdicts via `.tri-verdict[data-verdict]`, part C lands and practises like D.
+- b9bcaa99f: close the episode-end card (poll for `Close`).
+- 0a7ead140: close the awareness window (`.minigame-close-button`) before NPC talks.
+- ec23f3adc: poll for the end card before closing it.
+- 9e63b83d2: visibility by `getClientRects()`, because `offsetParent` is null for `position: fixed` elements.
+
+### Ink check: does anything route to ca11_react?
+No. `=== ca11_react ===` is defined at `scenarios/ca11_misdirected_data/ink/yusuf_demir.ink:32`, and nothing diverts to it. The compiled JSON has one occurrence (the definition). The ERB has no reference. The `ca11` knot (line 17 onward) already prints both variants inline with `{ kit_key_caught: ... }`, so `ca11_react` is an orphan. The chat works through `ca11`. The shared `_office_kit/ink/yusuf_demir_ambient.ink:28` has the same orphan.
+
+### Runs
+| Run | Game | Dir | Result |
+|---|---|---|---|
+| C | 13967 | `r2/c/` | Complete, EXIT 0 |
+| D (1) | 13968 | `r2/d/` | Blocked after inbox (end card and episode window) |
+| D (2) | 13986 | `r2/d2/` | Server outage at 16:29 to 16:33. Invalid |
+| D (3) | 13997 | `r2/d3/` | Blocked, same as D (1) |
+| D (4) | 14008 | `r2/d4/` | Blocked, same |
+| D (5) | 14022 | `r2/d5/` | Blocked, same |
+| D (6) | 14030 | `r2/d6/` | Blocked, same (script now uses `getClientRects`) |
+
+### Part C checks (game 13967)
+- C1 inbox, seven items, forward Reported, defend completes: PASS. `kit_defend_done` true, percent 86, reportRate 1. Screenshot `tmp/handover/ca0/ca11_proof/r2/c/c_c_01_inbox_after.png`.
+- C2 Episode finished and debrief reachable: PASS. Screenshot `tmp/handover/ca0/ca11_proof/r2/c/c_c_02_after_inbox.png`.
+- C3 Tomasz sign-off, first and second lines: PASS. Screenshot `c/c_c_03_tomasz1.png`.
+- C3b Tomasz second talk, no repeat: PASS in the same session (0 repeats). Reload not tested. Screenshot `c/c_c_04_tomasz2.png`.
+- C4 Yusuf chat knot (reported line): PASS. Screenshot `c/c_c_05_yusuf.png`.
+- C5 Barks: bark 3 fired once, count 1. Bark 4 not expected on this path, count 0. PASS.
+
+### Part D checks (game 14030, sixth run; first five similar)
+- D1 inbox, forward Deleted, defend completes: PASS (`answered: delete`, percent 81). Screenshot `r2/d6/d_d_02_after_inbox.png`.
+- D2 Tomasz sign-off: NOT TESTED. The end card "MISDIRECTED DATA: FINISHED" (Return to missions / Close) covers the room and the Tomasz talk returns no lines. Screenshot `r2/d6/d_d_03_tomasz1.png`.
+- D3 Tomasz no repeat: NOT TESTED (same block).
+- D4 Yusuf chat knot (not-reported line): NOT TESTED (same block).
+- D5 Barks: bark 4 fired once, count 1. Bark 3 count 0. PASS for the barks themselves.
+
+### Game bugs / open
+1. Part D path: after the inbox, the episode-end card and the "Security Awareness" window (Episode finished, Close with X) stay up and cover the room. The NPC talks return nothing. In part C, the room was clear at the same point. The cause is not known. The script's close steps (frame X, card Close) did not clear it. It needs a manual look at what the player is meant to press. This may be a real blocker, not a script issue. Raise with CA0.
+2. Orphan knot `ca11_react` (see above). Harmless, but dead.
+3. Possible duplicate lines in a single talk (C: Tomasz "You got through..." logged twice). Possibly a script read loop. Not verified.
+
+### Not done
+- Parts C reload check and the D Tomasz/Yusuf checks are open.
+- No game records edited, no DB rows added, no db tasks run.
+- Load gate: runs started under load 24 or after a 20-minute wait, per the coordinator's change.
