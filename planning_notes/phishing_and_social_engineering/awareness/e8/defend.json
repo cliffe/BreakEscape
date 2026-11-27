@@ -9,8 +9,8 @@
       "genuineCopy": {
         "binnedLeadOne": "One everyday item was treated as a sign of a takeover",
         "binnedLeadMany": "{n} everyday items were treated as signs of a takeover",
-        "costBoth": "Reporting when you're unsure is never wrong, but a report on an everyday item takes security's time to check, and a deleted one can leave a colleague's honest slip or a maintenance warning unseen.",
-        "costReport": "Reporting when you're unsure is never wrong, but a report on an everyday item takes security's time to check, and the real item waits.",
+        "costBoth": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and a deleted one can leave a colleague's honest slip or a maintenance warning unseen.",
+        "costReport": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and the real item waits.",
         "costBin": "Deleting an everyday item has a cost: a colleague's honest slip or a maintenance warning goes unanswered.",
         "whyBothHalves": "Both halves matter: reporting the signs of a takeover limits the damage, and answering the everyday items keeps work moving."
       },
@@ -45,7 +45,7 @@
       "_localTells": "unexpected_sent_item, unrequested_reset and ransomware_note are account-takeover and malware signs with no built equivalent, so they are scenario-local to this set (00 section 2's CHANNEL_TELLS is untouched, and no SKILL_NAMES entry is added to phish-rules.js/triage.rb). Each is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and every flagging message carries a factorStrings.<id>.redFlag sentence. Promote one to the shared library only if a 10 check item later scores it. unrequested_mfa_push and secrecy_or_bypass are shared-library tells and need no label.",
       "_playerSentAuth_note": "playerSentAuth is NOT carried in this fragment: it is erb-only (SET_ERB_ONLY_OK) and the flip-only auth read of the sent email, so it lives in full_only.json for the full erb and is kept out of the generated defend-only shell.",
       "title": "Ayaan's inbox after the click",
-      "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine and never marked down.",
+      "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
       "scoringProfile": "awareness",
       "scoring": { "criticalPenalty": 10 },
       "verifyVerdict": true,
@@ -214,10 +214,11 @@
             "replyTo": "reuben.ofori@quayholt.example"
           },
           "truth": {
+            "verdictPoints": { "report": 30 },
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "Reuben's real address, and a colleague owning up to a mistake and asking for help. Reading it and helping him is the call that fits. A report is never marked down, but it sends security a colleague's honest slip."
+              "default": "Reuben's real address, and a colleague owning up to a mistake and asking for help. Reading it and helping him is the call that fits. A report scores less here, because it sends security a colleague's honest slip. Checking with Reuben on a number you hold scores in full."
             }
           }
         },
@@ -270,15 +271,320 @@
             "replyTo": "it-servicedesk@quayholt.example"
           },
           "truth": {
+            "verdictPoints": { "report": 30 },
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "IT's real address, a planned-outage notice that is on the intranet too and asks nothing of you now. It mentions signing in again, which can read like the signs above, but it has no link and no rush. After a run of real signs it is tempting to report everything. Trusting it is the call that fits, and a report is never marked down."
+              "default": "IT's real address, a planned-outage notice that is on the intranet too and asks nothing of you now. It mentions signing in again, which can read like the signs above, but it has no link and no rush. After a run of real signs it is tempting to report everything. Trusting it is the call that fits, and a report scores less, because it sends security a notice that is already on the intranet."
             }
           }
         }
       ],
       "_criticalNote": "Only e8_sent_invoice (email) and e8_push_abroad (push) are critical misses (15 points each off the round). e8_reset_confirm is set critical:false and e8_locked_files is a page, so neither stacks a penalty. Blind run B2 saw 0% beside item scores of 100/70/30 when four critical penalties stacked."
+    },
+    {
+      "genuineCopy": {
+        "binnedLeadOne": "One everyday item was treated as a sign of a takeover",
+        "binnedLeadMany": "{n} everyday items were treated as signs of a takeover",
+        "costBoth": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and a deleted one can leave a colleague's honest slip or a maintenance warning unseen.",
+        "costReport": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and the real item waits.",
+        "costBin": "Deleting an everyday item has a cost: a colleague's honest slip or a maintenance warning goes unanswered.",
+        "whyBothHalves": "Both halves matter: reporting the signs of a takeover limits the damage, and answering the everyday items keeps work moving."
+      },
+      "bands": [
+        {
+          "min": 85,
+          "headline": "Well done: you read the signs and knew why"
+        },
+        {
+          "min": 60,
+          "headline": "Getting there: a few signs slipped past"
+        },
+        {
+          "min": 0,
+          "headline": "Worth practising: here's where to look first"
+        }
+      ],
+      "criticalWhat": {
+        "email": "treating a sign of a taken-over account as normal",
+        "push": "approving a sign-in you didn't start",
+        "page": "treating a sign of a taken-over account as normal"
+      },
+      "reportReply": "Thanks. We're looking at the account now. Please leave the device as it is.",
+      "resultCopy": {
+        "noFlags": "Next time, tick what looks off. The review cards show what each sign was telling you.",
+        "noFlagsLead": "You didn't tick anything you noticed, so there's nothing to grade skill by skill.",
+        "criticalLead": "let a problem go unreported",
+        "reportedPct": "Reported {pct}% of the signs of a taken-over account"
+      },
+      "id": "e8_used_account_b",
+      "_prefix": "Twin-only set (E8 pass 4, 27 Nov): Hana Novak's inbox after the click, six items in a different order from e8_used_account, so the defend-only twin and the full episode do not show the same inbox. The full episode keeps e8_used_account (Ayaan). Only gen_e8_e17_shells.py reads this set (defend_set); the defend-only shell sets episode_e8_after_the_click_defend_defend_ as the prefix. Not in the full erb, so the parity test does not compare it.",
+      "_localTells": "unexpected_sent_item, unrequested_reset and ransomware_note are account-takeover and malware signs with no built equivalent, so they are scenario-local to this set (00 section 2's CHANNEL_TELLS is untouched, and no SKILL_NAMES entry is added to phish-rules.js/triage.rb). Each is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and every flagging message carries a factorStrings.<id>.redFlag sentence. Promote one to the shared library only if a 10 check item later scores it. unrequested_mfa_push and secrecy_or_bypass are shared-library tells and need no label.",
+      "_playerSentAuth_note": "playerSentAuth is NOT carried in this fragment: it is erb-only (SET_ERB_ONLY_OK) and the flip-only auth read of the sent email, so it lives in full_only.json for the full erb and is kept out of the generated defend-only shell.",
+      "title": "Hana's inbox after the click",
+      "brief": "You're covering Hana's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Hana's manager on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
+      "scoringProfile": "awareness",
+      "scoring": {
+        "criticalPenalty": 10
+      },
+      "verifyVerdict": true,
+      "feedbackMode": "immediate",
+      "headerPanel": "off",
+      "glossary": "closed",
+      "channelTells": [
+        "unexpected_sent_item",
+        "unrequested_reset",
+        "unrequested_mfa_push",
+        "ransomware_note",
+        "secrecy_or_bypass"
+      ],
+      "flagChips": {
+        "unexpected_sent_item": "Something sent that you didn't write",
+        "unrequested_reset": "A change you didn't make",
+        "ransomware_note": "A demand to unlock your files"
+      },
+      "sheetNudge": "Next time, tick what made you decide, or choose Nothing looks wrong.",
+      "skillNames": {
+        "unexpected_sent_item": "Noticing a sent item you didn't send",
+        "unrequested_reset": "Noticing a change you didn't make",
+        "ransomware_note": "Recognising a ransom note"
+      },
+      "labels": {
+        "teamBadgeTitle": "Signs of a taken-over account you reported or checked this round rather than carrying on",
+        "teamBadge": "Signs reported or checked for the team: {n}",
+        "phishCaughtLabel": "Signs spotted",
+        "verdict": {
+          "report": {
+            "hint": "Something here is wrong. Send it to security."
+          }
+        }
+      },
+      "outcome": {
+        "setGlobalPrefix": "episode_e8_after_the_click_defend_",
+        "passPercent": 0
+      },
+      "messages": [
+        {
+          "id": "e8b_client_reply",
+          "_note": "Twin row 1 (critical). A real client's reply to a settlement email Hana never sent: the reply is the sign. Genuine sender address on the client's own domain, so every auth check passes. It shows someone has been writing as Hana.",
+          "from": {
+            "name": "Marsden Holloway",
+            "address": "claims-client@marsden-holloway.example"
+          },
+          "to": "hana.novak@quayholt.example",
+          "subject": "Re: Your settlement payment",
+          "time": "15:17",
+          "body": "Hello Hana,\nThanks for sorting this. I'll pay the excess first thing tomorrow, to the new account on your remittance, and I'll keep it between us as you asked.\nKind regards,\nMarsden Holloway",
+          "auth": {
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass",
+            "envelopeFrom": "marsden-holloway.example",
+            "replyTo": "claims-client@marsden-holloway.example"
+          },
+          "factorStrings": {
+            "unexpected_sent_item": {
+              "redFlag": "A reply to a message you never sent"
+            }
+          },
+          "truth": {
+            "isPhish": true,
+            "kindLine": "This reply is from a real client, but it answers an email you never wrote, so someone has been writing as you. Report it straight away.",
+            "missLabel": "letting a reply to an email you never sent go unremarked",
+            "flags": [
+              "unexpected_sent_item",
+              "secrecy_or_bypass"
+            ],
+            "perFlagNote": {
+              "unexpected_sent_item": "The client is thanking you for a settlement email you did not send, which means someone is signed in as you right now",
+              "secrecy_or_bypass": "Paying a new account and keeping it quiet is how a mailbox takeover is cashed out"
+            },
+            "ifTrusted": "If you carry on, the client pays a criminal's account and your mailbox keeps writing in your name.",
+            "reportReply": "Thanks. We've locked the account and rung the client to hold the payment. You caught it from the client's reply, which is exactly the sign.",
+            "critical": true
+          }
+        },
+        {
+          "id": "e8b_password_expiry",
+          "_note": "Twin row 2. Genuine decoy: a routine password-expiry reminder from IT's real address, which echoes the reset signs without asking for anything. No link, and it names the usual route.",
+          "from": {
+            "name": "Quayholt IT",
+            "address": "it-servicedesk@quayholt.example"
+          },
+          "to": "all-staff@quayholt.example",
+          "subject": "Your password expires in 14 days",
+          "time": "08:30",
+          "body": "Hello all,\nPasswords at Quayholt expire every 90 days, and yours runs out in 14 days. There is nothing to do today. When you are ready, change it from the usual Quayholt sign-in page, or ask at the service desk.\nQuayholt IT Service Desk",
+          "auth": {
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass",
+            "envelopeFrom": "quayholt.example",
+            "replyTo": "it-servicedesk@quayholt.example"
+          },
+          "truth": {
+            "verdictPoints": {
+              "report": 30
+            },
+            "isPhish": false,
+            "flags": [],
+            "whyFine": {
+              "default": "IT's real address, a routine expiry reminder with no link and no rush, and it names the usual way to change a password. After a run of signs it is tempting to report it. Trusting it is the call that fits, and a report scores less, because it sends security a reminder everyone gets."
+            }
+          }
+        },
+        {
+          "id": "e8b_new_phone",
+          "_note": "Twin row 3. Takeover sign from IT's genuine address: a real notice that a new phone was added to Hana's sign-in methods, which she did not do. Soft pair with the password-expiry decoy above.",
+          "from": {
+            "name": "Quayholt IT",
+            "address": "it-servicedesk@quayholt.example"
+          },
+          "to": "hana.novak@quayholt.example",
+          "subject": "A new phone was added to your sign-in methods",
+          "time": "15:11",
+          "body": "Hello,\nA new phone was added to the sign-in methods on your Quayholt account. If you added it, no action is needed.\nIf you did not, contact the service desk straight away.\nQuayholt IT Service Desk",
+          "auth": {
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass",
+            "envelopeFrom": "quayholt.example",
+            "replyTo": "it-servicedesk@quayholt.example"
+          },
+          "factorStrings": {
+            "unrequested_reset": {
+              "redFlag": "A security change you did not ask for"
+            }
+          },
+          "truth": {
+            "isPhish": true,
+            "kindLine": "This notice is genuine, but you did not add a phone, so someone else did. Report it, or ring the service desk.",
+            "missLabel": "ignoring a new sign-in method you didn't add",
+            "flags": [
+              "unrequested_reset"
+            ],
+            "perFlagNote": {
+              "unrequested_reset": "The address is really Quayholt's and the notice is genuine, but you did not add a phone, so someone else did, and it lets them back in even after a password change"
+            },
+            "ifTrusted": "If you ignore it, the stranger keeps a way back into your account.",
+            "reportReply": "Thanks. We've removed the phone and signed every session out. A notice for a change you didn't make is always worth reporting.",
+            "critical": false
+          }
+        },
+        {
+          "id": "e8b_colleague_asks",
+          "_note": "Twin row 4. A genuine colleague (Gordon McLeish, Quayholt claims manager, already built cast) asking about a message that seemed to come from Hana. The email is real and so is he; what he describes is the sign.",
+          "from": {
+            "name": "Gordon McLeish",
+            "address": "gordon.mcleish@quayholt.example"
+          },
+          "to": "hana.novak@quayholt.example",
+          "subject": "Did you send me that file?",
+          "time": "15:49",
+          "body": "Hana,\nI've just had a message from you with a file and a note saying it was urgent. It didn't sound like you, so I've not opened it. Did you send it?\nGordon",
+          "auth": {
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass",
+            "envelopeFrom": "quayholt.example",
+            "replyTo": "gordon.mcleish@quayholt.example"
+          },
+          "factorStrings": {
+            "unexpected_sent_item": {
+              "redFlag": "A message sent in your name that you didn't send"
+            }
+          },
+          "truth": {
+            "isPhish": true,
+            "kindLine": "Gordon is real and was right not to open it, but you sent no such message, so someone is writing as you. Report it, or ring him and the service desk.",
+            "missLabel": "answering a colleague's question about a message you didn't send as if it were nothing",
+            "flags": [
+              "unexpected_sent_item"
+            ],
+            "perFlagNote": {
+              "unexpected_sent_item": "A colleague has received a message in your name that you did not send, which means someone is signed in as you"
+            },
+            "ifTrusted": "If you reply that it is fine, the file goes round the office from your account.",
+            "reportReply": "Thanks. We've told Gordon to delete it and warned everyone who got the same message.",
+            "critical": false
+          }
+        },
+        {
+          "id": "e8b_client_docs",
+          "_note": "Twin row 5. Genuine decoy: an ordinary client email with an attachment, from the client's own domain, sent before the click. It asks for nothing.",
+          "from": {
+            "name": "Marsden Holloway",
+            "address": "claims-client@marsden-holloway.example"
+          },
+          "to": "hana.novak@quayholt.example",
+          "subject": "Signed claim form",
+          "time": "09:12",
+          "body": "Hello Hana,\nThanks for your call yesterday. The signed claim form is attached. There's no rush on your side.\nKind regards,\nMarsden Holloway",
+          "attachments": [
+            {
+              "id": "form",
+              "label": "Signed_claim_form.pdf",
+              "kind": "pdf"
+            }
+          ],
+          "auth": {
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass",
+            "envelopeFrom": "marsden-holloway.example",
+            "replyTo": "claims-client@marsden-holloway.example"
+          },
+          "truth": {
+            "verdictPoints": {
+              "report": 30
+            },
+            "isPhish": false,
+            "flags": [],
+            "whyFine": {
+              "default": "The client's real address, a reply to a call you made yesterday, and it asks for nothing. The attachment is the form you were expecting. After the signs above it can look suspicious, but opening it is the call that fits, and a report scores less, because it sends security a client's ordinary email."
+            }
+          }
+        },
+        {
+          "id": "e8b_reset_confirm",
+          "_note": "Twin row 6. Takeover sign from IT's genuine address: a real confirmation of a password change Hana did not make.",
+          "from": {
+            "name": "Quayholt IT",
+            "address": "it-servicedesk@quayholt.example"
+          },
+          "to": "hana.novak@quayholt.example",
+          "subject": "Your password was changed",
+          "time": "15:24",
+          "body": "Hello,\nThis confirms that the password for your Quayholt account was changed successfully. If you made this change, no action is needed.\nIf you did not make this change, contact the service desk straight away.\nQuayholt IT Service Desk",
+          "auth": {
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass",
+            "envelopeFrom": "quayholt.example",
+            "replyTo": "it-servicedesk@quayholt.example"
+          },
+          "factorStrings": {
+            "unrequested_reset": {
+              "redFlag": "A password reset or security change you did not ask for"
+            }
+          },
+          "truth": {
+            "isPhish": true,
+            "kindLine": "This confirmation is genuine, but you did not change your password, so someone else did. Report it, or ring the service desk.",
+            "missLabel": "ignoring a password change you didn't make",
+            "flags": [
+              "unrequested_reset"
+            ],
+            "perFlagNote": {
+              "unrequested_reset": "The address is really Quayholt's and this is a genuine confirmation, but you did not change your password, so someone else did"
+            },
+            "ifTrusted": "If you ignore it, the stranger keeps the new password and your access.",
+            "reportReply": "Thanks. We've reset it again to one only you control and locked the old session. A confirmation for a change you didn't make is always worth reporting.",
+            "critical": false
+          }
+        }
+      ],
+      "_criticalNote": "Only e8b_client_reply (email) is a critical miss (10 points off the round). The other three signs are critical:false, so a run of misses cannot stack penalties to 0% (the Blind run B2 lesson that e8_used_account's note records)."
     }
   ],
   "awarenessEpisode": {
@@ -326,13 +632,13 @@
         },
         {
           "heading": "The minutes that matter",
-          "text": "A report made in the first few minutes keeps a taken-over account from sending messages in a colleague's name, locking him out and reaching the shared drive; because client and claimant details sit there, under UK GDPR the breach is assessed without undue delay and, where it must be reported, the ICO is told within 72 hours, with the people affected told where the risk to them is high."
+          "text": "A report made in the first few minutes keeps a taken-over account from sending messages in a colleague's name, locking them out and reaching the shared drive; because client and claimant details sit there, under UK GDPR the breach is assessed without undue delay and, where it must be reported, the ICO is told within 72 hours, with the people affected told where the risk to them is high."
         }
       ]
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e8_after_the_click_defend), which has no OSINT, write or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). The conceptPanel array is carried over, so both concept cards show in the defend-only debrief (ENG-09b).",
-      "brief": "You're on an authorised exercise at Quayholt Insurance, a fictional company. A colleague, Ayaan, clicked a convincing email and signed in, and now his account is being used. You're covering his inbox at the kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down.",
+      "brief": "You're on an authorised exercise at Quayholt Insurance, a fictional company. A colleague, Hana, clicked a convincing email and signed in, and now her account is being used. You're covering her inbox at the kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
       "scopeNote": "Authorised exercise at Quayholt Insurance, a fictional company. In scope: the signs that follow in a colleague's inbox after a click."
     }
   }

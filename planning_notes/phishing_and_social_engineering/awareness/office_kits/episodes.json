@@ -538,7 +538,7 @@
       "setPiece": "ca08_defend_react",
       "attack": false,
       "stepAway": false,
-      "keyMessage": "e8_push_abroad",
+      "keyMessage": "e8b_client_reply",
       "keyCaughtVerdicts": ["report"],
       "hostLine": true
     },

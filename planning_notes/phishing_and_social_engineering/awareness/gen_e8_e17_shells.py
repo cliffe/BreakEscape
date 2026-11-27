@@ -419,11 +419,11 @@ LINES = {
                   "Slipping in behind a badge, a stranger gets the run of the studio floor, with client plans and screens open. A busy morning helps.")},
         'Thanks, Lorna.', 'Any time.'),
     ('e8', 'defend'): (
-        "You're covering Ayaan's inbox at the training kiosk. He clicked a convincing email, so someone else is in his account. Some signs are real, some ordinary. Report anything odd.",
-        {'catch': ('You reported that sign-in prompt fast, so we isolated the account before it could send messages, reset passwords or reach the shared drive.',
-                   'A trusted internal account is worth more to them than any outside one. Speed is what closes the gap.'),
-         'miss': ('That sign-in prompt from a PC abroad, the one you hadn\'t started, was the one to report at once.',
-                  "Unreported, the account stays open to them. They could send messages in Ayaan's name, lock him out and reach the shared drive.")},
+        "You're covering Hana's inbox at the training kiosk. She clicked a convincing email, so someone else is in her account. Some signs are real, some ordinary. Report anything odd.",
+        {'catch': ('You reported that client reply fast, so we locked the account and held the payment before any money moved.',
+                   'A reply to an email you never sent is how a takeover shows itself. Speed is what closes the gap.'),
+         'miss': ('That client reply, thanking Hana for an email she never sent, was the one to report at once.',
+                  "Unreported, the account stays open to them. They could keep writing in Hana's name and send a client's money to the wrong account.")},
         'Thanks, Anjali.', 'Any time.'),
     # E17 and E19: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e17', 'defend'): (
@@ -574,20 +574,20 @@ EPISODES = {
     'e8': {
         'frag': f'{AW}/e8/defend.json',
         'full_id': 'e8_after_the_click',
-        'defend_set': 'e8_used_account',
+        'defend_set': 'e8_used_account_b',
         'defend_host': 'anjali',
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Phishing', 'Incident reporting', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'After the click: the signs that follow',
-            'brief': "You're on an authorised exercise at Quayholt Insurance, a fictional company. A colleague, Ayaan, clicked a convincing email and signed in, and now his account is being used. You're covering his inbox at the training kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down.",
+            'brief': "You're on an authorised exercise at Quayholt Insurance, a fictional company. A colleague, Hana, clicked a convincing email and signed in, and now her account is being used. You're covering her inbox at the training kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
             'endGoal': "Sort the signs in the colleague's inbox at the training kiosk.",
             'aim': ('used_account_aim', 'Sort the signs that follow', "Work through the signs in the colleague's inbox at the training kiosk."),
             'task': ('sort_the_signs', 'Sort the signs that follow'),
             'kiosk': ("A touch-screen kiosk showing the colleague's Quayholt inbox after a click: a handful of signs to sort.",
                       "A touch-screen kiosk showing the colleague's Quayholt inbox after a click. Nothing left to do here."),
             'display': 'After the click: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sit in a colleague's seat at Quayholt Insurance, a fictional company, after they clicked a convincing email: some of what turns up in their account is a real sign that something is wrong, and some is ordinary. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sit in a colleague's seat at Quayholt Insurance, a fictional company, after they clicked a convincing email: some of what turns up in their account is a real sign that something is wrong, and some is ordinary. Each answer is explained, and reporting when you're unsure is always fine, though a report on an everyday item scores less than checking first.",
             'minutes': 8,
             'defendIntro': "Go through the signs in the colleague's inbox and decide what to do with each one. Some mean someone else is in the account, and some are ordinary, and it is not always obvious which from the first line. Take them at your own pace.",
             'conclusion': ('Signs done', "You've worked through the signs in the colleague's inbox. The debrief goes through each one. If it ever happens to you, report it straight away, change your password on the real site, and leave the device as it is."),
@@ -910,6 +910,7 @@ def defend_only(ekey):
         strings['voicePanel'] = copy.deepcopy(d['voicePanel'])
     defend = strip_private(copy.deepcopy(EP['defend']))
     defend['stage'] = None
+    defend.pop('setId')   # the shell names the set it carries (cfg['defend_set']), e.g. a twin-only set
     ep = {
         'id': ep_id,
         'role': EP['role'], 'company': EP['company'], 'brand': copy.deepcopy(EP['brand']),
@@ -918,7 +919,7 @@ def defend_only(ekey):
         'scopeNote': EP['_defendOnly']['scopeNote'],
         'stages': ['brief', 'defend', 'debrief'],
         'conclusionTaskId': d['task'][0],
-        'defend': {'setId': defend.pop('setId'), 'stage': defend.pop('stage'),
+        'defend': {'setId': cfg['defend_set'], 'stage': defend.pop('stage'),
                    'reportAlwaysVisible': defend.pop('reportAlwaysVisible', True), **defend},
         'strings': strings,
         'debrief': strip_private(copy.deepcopy(EP['debrief'])),

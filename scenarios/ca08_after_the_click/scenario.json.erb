@@ -125,8 +125,8 @@
         "genuineCopy": {
           "binnedLeadOne": "One everyday item was treated as a sign of a takeover",
           "binnedLeadMany": "{n} everyday items were treated as signs of a takeover",
-          "costBoth": "Reporting when you're unsure is never wrong, but a report on an everyday item takes security's time to check, and a deleted one can leave a colleague's honest slip or a maintenance warning unseen.",
-          "costReport": "Reporting when you're unsure is never wrong, but a report on an everyday item takes security's time to check, and the real item waits.",
+          "costBoth": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and a deleted one can leave a colleague's honest slip or a maintenance warning unseen.",
+          "costReport": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and the real item waits.",
           "costBin": "Deleting an everyday item has a cost: a colleague's honest slip or a maintenance warning goes unanswered.",
           "whyBothHalves": "Both halves matter: reporting the signs of a takeover limits the damage, and answering the everyday items keeps work moving."
         },
@@ -169,7 +169,7 @@
           }
         },
         "title": "Ayaan's inbox after the click",
-        "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine and never marked down.",
+        "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
         "scoringProfile": "awareness",
         "scoring": { "criticalPenalty": 10 },
         "verifyVerdict": true,
@@ -344,10 +344,11 @@
               "replyTo": "reuben.ofori@quayholt.example"
             },
             "truth": {
+              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "Reuben's real address, and a colleague owning up to a mistake and asking for help. Reading it and helping him is the call that fits. A report is never marked down, but it sends security a colleague's honest slip."
+                "default": "Reuben's real address, and a colleague owning up to a mistake and asking for help. Reading it and helping him is the call that fits. A report scores less here, because it sends security a colleague's honest slip. Checking with Reuben on a number you hold scores in full."
               }
             }
           },
@@ -400,10 +401,11 @@
               "replyTo": "it-servicedesk@quayholt.example"
             },
             "truth": {
+              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "IT's real address, a planned-outage notice that is on the intranet too and asks nothing of you now. It mentions signing in again, which can read like the signs above, but it has no link and no rush. After a run of real signs it is tempting to report everything. Trusting it is the call that fits, and a report is never marked down."
+                "default": "IT's real address, a planned-outage notice that is on the intranet too and asks nothing of you now. It mentions signing in again, which can read like the signs above, but it has no link and no rush. After a run of real signs it is tempting to report everything. Trusting it is the call that fits, and a report scores less, because it sends security a notice that is already on the intranet."
               }
             }
           }
