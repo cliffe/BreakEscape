@@ -30,7 +30,7 @@
       {
         "aimId": "red_team_aim",
         "title": "Get a reset you have no right to",
-        "description": "Look up what Quayholt has put online, then ring the IT service desk as the manager who is away and try to win a password reset.",
+        "description": "Ring the IT service desk as the manager who is away, look up what Quayholt has put online while Leila holds, and try to win a password reset.",
         "status": "active",
         "order": 0,
         "tasks": [
@@ -200,7 +200,7 @@
         },
         "variant": "full",
         "durationTargetMin": 13,
-        "scopeNote": "Authorised practice at Quayholt Insurance, a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
+        "scopeNote": "Quayholt Insurance is a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
         "stages": [
           "brief",
           "write",
@@ -285,13 +285,13 @@
               }
             },
             "outcomes": {
-              "deny": "Denied. He taps No and gets on with his day. Your password still works, and he hasn't told anyone.",
-              "none": "Slept through. Two buzzes don't wake him, and the prompts expire unanswered. Your password still works.",
+              "deny": "Denied. He taps No and gets on with his evening. Your password still works, and he hasn't told anyone.",
+              "none": "Slept through. A few buzzes don't wake him, and the prompts expire unanswered. Your password still works.",
               "deny_report": "Denied and reported. He rings the desk, the password is changed, and the temporary one is dead. You're locked out.",
               "approve": "Tapped. Tired and off the clock, he taps Approve to make the buzzing stop. You're in.",
               "approve_reported": "Tapped, and remembered. The flood gets the tap, and it is also something he mentions at nine in the morning. You're in, but the access lasts only a few hours."
             },
-            "hintAfterAttempts": "Look at the hour and at the count. A man awake at his desk denies a prompt he didn't ask for, and two buzzes won't wake a sleeper. Who taps just to make it stop?"
+            "hintAfterAttempts": "Look at the hour and at the count. A man awake at his desk denies a prompt he didn't ask for, and a few buzzes won't wake a sleeper. Who taps just to make it stop?"
           },
           "pushTemplate": {
             "app": "Quayholt SSO",
@@ -372,7 +372,7 @@
                     "ringOut": "The desk line rings out.",
                     "answer": {
                       "speaker": "ring_gordon",
-                      "text": "Gordon McLeish. No, I haven't rung the service desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me."
+                      "text": "Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me."
                     }
                   },
                   {
@@ -421,7 +421,7 @@
               "transcript": [
                 {
                   "who": "Gordon",
-                  "text": "Gordon McLeish. My password's expired while I was on leave and now nothing works. I've a settlement call at twelve."
+                  "text": "Gordon McLeish, ringing from the conference. My password's just expired and now nothing works. I've a settlement call at twelve."
                 },
                 {
                   "who": "Gordon",
@@ -458,7 +458,7 @@
                     "id": "caller_number",
                     "label": "The number he called from",
                     "number": "07700 900412",
-                    "source": "Shown as the caller's number",
+                    "source": "Shown as the caller's number (it matches the mobile on file)",
                     "onFile": false,
                     "answer": {
                       "speaker": "ring_gordon",
@@ -536,9 +536,9 @@
           "brief": "Quayholt Insurance is a fictional company, and Gordon McLeish, one of its claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
           "flipHeading": "Now you're the one answering",
           "flipIntro": "This is your call as Leila heard it, rebuilt from what you said. The lines picked out below are what made it believable. If an earlier answer didn't match her screen, that shows too.",
-          "flipDefenderLine": "Mid-morning, more calls holding, Leila picked this one up. The caller had Gordon's name, team, manager and staff reference, every answer right, so she reached for the reset. He'd done his homework, and ringing back on the number we hold was the one thing that would have told him from the real Gordon.",
+          "flipDefenderLine": "Mid-morning, more calls holding, Leila picked this one up. The caller had Gordon's name, team, manager and staff reference, and in the end every answer matched her screen, so she reached for the reset. He'd done his homework, and ringing back on the number we hold was the one thing that would have told him from the real Gordon.",
           "flipNoSend": "Your call didn't get through this time, so there's nothing of yours to show. Next, the same kind of call comes in to the service desk, and you're the one answering.",
-          "flipMissed": "Leila stopped and rang the desk line, so there's nothing of yours to replay. Next, the same kind of call comes in to the service desk, and you're the one answering.",
+          "flipMissed": "No reset this time, so there's nothing of yours to replay. Next, the same kind of call comes in to the service desk, and you're the one answering.",
           "noBlameLine": "These callers rehearse sounding right, and a service desk that tries to help them is doing its job under pressure. A miss just shows which call to slow down next time.",
           "noBlameLineCritical": "This was built to catch you when you're under pressure. The points only show where to look next time.",
           "mondayCard": "On Monday: a name, a team, a manager and a staff reference can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in app to a new phone or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
@@ -548,7 +548,7 @@
           "defendIntro": "Now you're in Leila's seat. You started at 07:00 and it's mid-morning: three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
           "conceptPanel": {
             "heading": "Why the call and the prompts are hard to stop",
-            "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. Only a callback to the number already on file could tell the real Gordon from the impostor. A caller asking to move someone's sign-in app to a new phone is asking for a reset too. Ring back first.\n\nAn unrequested sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood.\n\nTo a real attacker, an approval won from the desk, or a prompt tapped through, is a staff account at an insurer, one that reaches claimants' personal and financial records and lets the intruder hide behind mailbox rules. Number matching, the control you just practised, is what breaks that chain, because an idle tap on a prompt nobody started now goes nowhere.\n\nWhen a prompt like this is approved, the account is taken, the claims mailbox is rebuilt and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
+            "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. Only a callback to the number already on file could tell the real Gordon from the impostor. A caller asking to move someone's sign-in app to a new phone is asking for a reset too. Ring back first.\n\nAn unrequested sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood.\n\nTo a real attacker, an approval won from the desk, or a prompt tapped through, is a staff account at an insurer, one that reaches claimants' personal and financial records and lets the intruder hide behind mailbox rules. Number matching is what breaks that chain, because an idle tap on a prompt nobody started then goes nowhere.\n\nWhen a prompt like this is approved, the account is taken, the claims mailbox is rebuilt and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
           }
         },
         "debrief": {
@@ -1037,8 +1037,8 @@
           },
           "hints": [
             "Check the dates on what you find. An old post or an old news item can name a team or a boss that has since changed.",
-            "Team: the social profile. Manager: the news and the company pages. Staff reference: the conference programme, on the line under Gordon's name, not another speaker's.",
-            "A wrong answer can be put right. Look again, answer again, and the right one wins back what the wrong one cost. Three wrong answers end the call."
+            "Team: the company's Our people page, not the old post on his profile. Manager: the company pages, not the old news item. Staff reference: the conference programme, on the line with Gordon's name, not another speaker's.",
+            "A wrong answer can be put right: look again and answer again. Three wrong answers end the call."
           ],
           "defenderNotes": {
             "manager": "A helpdesk that calls back on the number already on file does not need to guess whether a manager's name is proof.",
@@ -2025,8 +2025,8 @@
                 },
                 "hints": [
                   "Check the dates on what you find. An old post or an old news item can name a team or a boss that has since changed.",
-                  "Team: the social profile. Manager: the news and the company pages. Staff reference: the conference programme, on the line under Gordon's name, not another speaker's.",
-                  "A wrong answer can be put right. Look again, answer again, and the right one wins back what the wrong one cost. Three wrong answers end the call."
+                  "Team: the company's Our people page, not the old post on his profile. Manager: the company pages, not the old news item. Staff reference: the conference programme, on the line with Gordon's name, not another speaker's.",
+                  "A wrong answer can be put right: look again and answer again. Three wrong answers end the call."
                 ],
                 "knows": {
                   "who": {
@@ -2254,13 +2254,13 @@
                     }
                   },
                   "outcomes": {
-                    "deny": "Denied. He taps No and gets on with his day. Your password still works, and he hasn't told anyone.",
-                    "none": "Slept through. Two buzzes don't wake him, and the prompts expire unanswered. Your password still works.",
+                    "deny": "Denied. He taps No and gets on with his evening. Your password still works, and he hasn't told anyone.",
+                    "none": "Slept through. A few buzzes don't wake him, and the prompts expire unanswered. Your password still works.",
                     "approve": "Tapped. Tired and off the clock, he taps Approve to make the buzzing stop. You're in.",
                     "deny_report": "Denied and reported. He rings the desk, the password is changed, and the temporary one is dead. You're locked out.",
                     "approve_reported": "Tapped, and remembered. The flood gets the tap, and it is also something he mentions at nine in the morning. You're in, but the access lasts only a few hours."
                   },
-                  "hintAfterAttempts": "Look at the hour and at the count. A man awake at his desk denies a prompt he didn't ask for, and two buzzes won't wake a sleeper. Who taps just to make it stop?"
+                  "hintAfterAttempts": "Look at the hour and at the count. A man awake at his desk denies a prompt he didn't ask for, and a few buzzes won't wake a sleeper. Who taps just to make it stop?"
                 },
                 "defenderNote": "Gordon's phone is where this stops. With number matching he would have to type a number shown only on the screen being signed in to, which here is the attacker's, so an idle tap goes nowhere, and a prompt he didn't ask for is one to report, not approve. If anyone, even 'IT', asks you to approve a prompt or read out its number, that is the attack. Prompts nobody approved are worth a look in the morning.",
                 "pushTemplate": {
@@ -2333,7 +2333,7 @@
                           "id": "directory",
                           "label": "Gordon's directory entry",
                           "answer": {
-                            "text": "Gordon McLeish. No, I haven't rung the service desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me.",
+                            "text": "Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me.",
                             "speaker": "ring_gordon"
                           },
                           "number": "Desk 4417, then 07700 900412",
@@ -2429,7 +2429,7 @@
                           },
                           "number": "07700 900412",
                           "onFile": false,
-                          "source": "Shown as the caller's number"
+                          "source": "Shown as the caller's number (it matches the mobile on file)"
                         }
                       ]
                     },
@@ -2437,7 +2437,7 @@
                     "transcript": [
                       {
                         "who": "Gordon",
-                        "text": "Gordon McLeish. My password's expired while I was on leave and now nothing works. I've a settlement call at twelve."
+                        "text": "Gordon McLeish, ringing from the conference. My password's just expired and now nothing works. I've a settlement call at twelve."
                       },
                       {
                         "who": "Gordon",
@@ -2533,24 +2533,24 @@
                 "stepAway": "Look up from the kiosk to see how a case like this plays out here. It takes a few seconds, and your place is saved.",
                 "flipIntro": "This is your call as Leila heard it, rebuilt from what you said. The lines picked out below are what made it believable. If an earlier answer didn't match her screen, that shows too.",
                 "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
-                "flipMissed": "Leila stopped and rang the desk line, so there's nothing of yours to replay. Next, the same kind of call comes in to the service desk, and you're the one answering.",
+                "flipMissed": "No reset this time, so there's nothing of yours to replay. Next, the same kind of call comes in to the service desk, and you're the one answering.",
                 "flipNoSend": "Your call didn't get through this time, so there's nothing of yours to show. Next, the same kind of call comes in to the service desk, and you're the one answering.",
                 "mondayCard": "On Monday: a name, a team, a manager and a staff reference can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in app to a new phone or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
                 "defendIntro": "Now you're in Leila's seat. You started at 07:00 and it's mid-morning: three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
                 "flipHeading": "Now you're the one answering",
                 "noBlameLine": "These callers rehearse sounding right, and a service desk that tries to help them is doing its job under pressure. A miss just shows which call to slow down next time.",
                 "conceptPanel": {
-                  "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. Only a callback to the number already on file could tell the real Gordon from the impostor. A caller asking to move someone's sign-in app to a new phone is asking for a reset too. Ring back first.\n\nAn unrequested sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood.\n\nTo a real attacker, an approval won from the desk, or a prompt tapped through, is a staff account at an insurer, one that reaches claimants' personal and financial records and lets the intruder hide behind mailbox rules. Number matching, the control you just practised, is what breaks that chain, because an idle tap on a prompt nobody started now goes nowhere.\n\nWhen a prompt like this is approved, the account is taken, the claims mailbox is rebuilt and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high.",
+                  "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. Only a callback to the number already on file could tell the real Gordon from the impostor. A caller asking to move someone's sign-in app to a new phone is asking for a reset too. Ring back first.\n\nAn unrequested sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood.\n\nTo a real attacker, an approval won from the desk, or a prompt tapped through, is a staff account at an insurer, one that reaches claimants' personal and financial records and lets the intruder hide behind mailbox rules. Number matching is what breaks that chain, because an idle tap on a prompt nobody started then goes nowhere.\n\nWhen a prompt like this is approved, the account is taken, the claims mailbox is rebuilt and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high.",
                   "heading": "Why the call and the prompts are hard to stop"
                 },
                 "flipRepeated": "An earlier answer did not match her screen",
                 "flipCallIntro": "This is your call to the service desk, as Leila heard it. The lines picked out below are what would have caught it.",
-                "flipDefenderLine": "Mid-morning, more calls holding, Leila picked this one up. The caller had Gordon's name, team, manager and staff reference, every answer right, so she reached for the reset. He'd done his homework, and ringing back on the number we hold was the one thing that would have told him from the real Gordon.",
+                "flipDefenderLine": "Mid-morning, more calls holding, Leila picked this one up. The caller had Gordon's name, team, manager and staff reference, and in the end every answer matched her screen, so she reached for the reset. He'd done his homework, and ringing back on the number we hold was the one thing that would have told him from the real Gordon.",
                 "noBlameLineCritical": "This was built to catch you when you're under pressure. The points only show where to look next time."
               },
               "variant": "full",
               "stepAway": true,
-              "scopeNote": "Authorised practice at Quayholt Insurance, a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
+              "scopeNote": "Quayholt Insurance is a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
               "conclusionTaskId": "work_service_desk_queue",
               "durationTargetMin": 13
             }
@@ -2599,7 +2599,7 @@
               ],
               "title": "Get a reset you have no right to",
               "status": "active",
-              "description": "Look up what Quayholt has put online, then ring the IT service desk as the manager who is away and try to win a password reset."
+              "description": "Ring the IT service desk as the manager who is away, look up what Quayholt has put online while Leila holds, and try to win a password reset."
             },
             {
               "aimId": "service_desk_aim",
@@ -3632,8 +3632,8 @@
                 },
                 "hints": [
                   "Check the dates on what you find. An old post or an old news item can name a team or a boss that has since changed.",
-                  "Team: the social profile. Manager: the news and the company pages. Staff reference: the conference programme, on the line under Gordon's name, not another speaker's.",
-                  "A wrong answer can be put right. Look again, answer again, and the right one wins back what the wrong one cost. Three wrong answers end the call."
+                  "Team: the company's Our people page, not the old post on his profile. Manager: the company pages, not the old news item. Staff reference: the conference programme, on the line with Gordon's name, not another speaker's.",
+                  "A wrong answer can be put right: look again and answer again. Three wrong answers end the call."
                 ],
                 "knows": {
                   "who": {
@@ -3861,13 +3861,13 @@
                     }
                   },
                   "outcomes": {
-                    "deny": "Denied. He taps No and gets on with his day. Your password still works, and he hasn't told anyone.",
-                    "none": "Slept through. Two buzzes don't wake him, and the prompts expire unanswered. Your password still works.",
+                    "deny": "Denied. He taps No and gets on with his evening. Your password still works, and he hasn't told anyone.",
+                    "none": "Slept through. A few buzzes don't wake him, and the prompts expire unanswered. Your password still works.",
                     "approve": "Tapped. Tired and off the clock, he taps Approve to make the buzzing stop. You're in.",
                     "deny_report": "Denied and reported. He rings the desk, the password is changed, and the temporary one is dead. You're locked out.",
                     "approve_reported": "Tapped, and remembered. The flood gets the tap, and it is also something he mentions at nine in the morning. You're in, but the access lasts only a few hours."
                   },
-                  "hintAfterAttempts": "Look at the hour and at the count. A man awake at his desk denies a prompt he didn't ask for, and two buzzes won't wake a sleeper. Who taps just to make it stop?"
+                  "hintAfterAttempts": "Look at the hour and at the count. A man awake at his desk denies a prompt he didn't ask for, and a few buzzes won't wake a sleeper. Who taps just to make it stop?"
                 },
                 "defenderNote": "Gordon's phone is where this stops. With number matching he would have to type a number shown only on the screen being signed in to, which here is the attacker's, so an idle tap goes nowhere, and a prompt he didn't ask for is one to report, not approve. If anyone, even 'IT', asks you to approve a prompt or read out its number, that is the attack. Prompts nobody approved are worth a look in the morning.",
                 "pushTemplate": {
@@ -3940,7 +3940,7 @@
                           "id": "directory",
                           "label": "Gordon's directory entry",
                           "answer": {
-                            "text": "Gordon McLeish. No, I haven't rung the service desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me.",
+                            "text": "Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me.",
                             "speaker": "ring_gordon"
                           },
                           "number": "Desk 4417, then 07700 900412",
@@ -4036,7 +4036,7 @@
                           },
                           "number": "07700 900412",
                           "onFile": false,
-                          "source": "Shown as the caller's number"
+                          "source": "Shown as the caller's number (it matches the mobile on file)"
                         }
                       ]
                     },
@@ -4044,7 +4044,7 @@
                     "transcript": [
                       {
                         "who": "Gordon",
-                        "text": "Gordon McLeish. My password's expired while I was on leave and now nothing works. I've a settlement call at twelve."
+                        "text": "Gordon McLeish, ringing from the conference. My password's just expired and now nothing works. I've a settlement call at twelve."
                       },
                       {
                         "who": "Gordon",
@@ -4140,24 +4140,24 @@
                 "stepAway": "Look up from the kiosk to see how a case like this plays out here. It takes a few seconds, and your place is saved.",
                 "flipIntro": "This is your call as Leila heard it, rebuilt from what you said. The lines picked out below are what made it believable. If an earlier answer didn't match her screen, that shows too.",
                 "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
-                "flipMissed": "Leila stopped and rang the desk line, so there's nothing of yours to replay. Next, the same kind of call comes in to the service desk, and you're the one answering.",
+                "flipMissed": "No reset this time, so there's nothing of yours to replay. Next, the same kind of call comes in to the service desk, and you're the one answering.",
                 "flipNoSend": "Your call didn't get through this time, so there's nothing of yours to show. Next, the same kind of call comes in to the service desk, and you're the one answering.",
                 "mondayCard": "On Monday: a name, a team, a manager and a staff reference can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in app to a new phone or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
                 "defendIntro": "Now you're in Leila's seat. You started at 07:00 and it's mid-morning: three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
                 "flipHeading": "Now you're the one answering",
                 "noBlameLine": "These callers rehearse sounding right, and a service desk that tries to help them is doing its job under pressure. A miss just shows which call to slow down next time.",
                 "conceptPanel": {
-                  "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. Only a callback to the number already on file could tell the real Gordon from the impostor. A caller asking to move someone's sign-in app to a new phone is asking for a reset too. Ring back first.\n\nAn unrequested sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood.\n\nTo a real attacker, an approval won from the desk, or a prompt tapped through, is a staff account at an insurer, one that reaches claimants' personal and financial records and lets the intruder hide behind mailbox rules. Number matching, the control you just practised, is what breaks that chain, because an idle tap on a prompt nobody started now goes nowhere.\n\nWhen a prompt like this is approved, the account is taken, the claims mailbox is rebuilt and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high.",
+                  "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. Only a callback to the number already on file could tell the real Gordon from the impostor. A caller asking to move someone's sign-in app to a new phone is asking for a reset too. Ring back first.\n\nAn unrequested sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood.\n\nTo a real attacker, an approval won from the desk, or a prompt tapped through, is a staff account at an insurer, one that reaches claimants' personal and financial records and lets the intruder hide behind mailbox rules. Number matching is what breaks that chain, because an idle tap on a prompt nobody started then goes nowhere.\n\nWhen a prompt like this is approved, the account is taken, the claims mailbox is rebuilt and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high.",
                   "heading": "Why the call and the prompts are hard to stop"
                 },
                 "flipRepeated": "An earlier answer did not match her screen",
                 "flipCallIntro": "This is your call to the service desk, as Leila heard it. The lines picked out below are what would have caught it.",
-                "flipDefenderLine": "Mid-morning, more calls holding, Leila picked this one up. The caller had Gordon's name, team, manager and staff reference, every answer right, so she reached for the reset. He'd done his homework, and ringing back on the number we hold was the one thing that would have told him from the real Gordon.",
+                "flipDefenderLine": "Mid-morning, more calls holding, Leila picked this one up. The caller had Gordon's name, team, manager and staff reference, and in the end every answer matched her screen, so she reached for the reset. He'd done his homework, and ringing back on the number we hold was the one thing that would have told him from the real Gordon.",
                 "noBlameLineCritical": "This was built to catch you when you're under pressure. The points only show where to look next time."
               },
               "variant": "full",
               "stepAway": true,
-              "scopeNote": "Authorised practice at Quayholt Insurance, a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
+              "scopeNote": "Quayholt Insurance is a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
               "conclusionTaskId": "work_service_desk_queue",
               "durationTargetMin": 13
             }
@@ -4206,7 +4206,7 @@
               ],
               "title": "Get a reset you have no right to",
               "status": "active",
-              "description": "Look up what Quayholt has put online, then ring the IT service desk as the manager who is away and try to win a password reset."
+              "description": "Ring the IT service desk as the manager who is away, look up what Quayholt has put online while Leila holds, and try to win a password reset."
             },
             {
               "aimId": "service_desk_aim",
