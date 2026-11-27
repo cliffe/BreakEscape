@@ -585,7 +585,7 @@ LINES = {
         'Thanks, Nilesh.', 'Any time.'),
     ('e19', 'defend'): (
         "You're covering this desk inbox. Some of it is ordinary, some of it tries to open a door. If you didn't expect it or start it, report it.",
-        {'catch': ('You reported Leo\'s locked screen straight away, so his machine came off the network before it spread.',
+        {'catch': ('You caught Leo\'s locked screen straight away, so his machine came off the network before it spread.',
                    'A locked screen with a countdown is ransomware. Report it at once, and don\'t pay or try to fix it.'),
          'miss': ('Leo\'s locked screen, with the countdown and the demand to pay, was the one to report at once.',
                   "That countdown keeps running while nobody tells us. Left alone, it keeps spreading, and claims work stops for hours.")},
