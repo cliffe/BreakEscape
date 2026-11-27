@@ -95,54 +95,55 @@
       "messages": [
         {
           "id": "e11_wrong_sam_breach",
-          "from": { "name": "Sam Whitlow", "address": "sam.whitlow@hollinsbrookhouse.example" },
+          "from": { "name": "Yusuf Demir", "address": "yusuf.demir@carrholme.example" },
           "to": "carelaundry@carrholme.example",
-          "subject": "I think this wasn't meant for me?",
+          "subject": "Fwd: Sam says he's deleted it",
           "time": "08:52",
-          "body": "Hi,\nA spreadsheet has just landed in my inbox from your desk, 'Carrholme overtime, this month'. It's got nine of your staff on it, their hours, and a notes column with things like a hospital appointment and a back injury. I'm the manager here at Hollinsbrook House, so I don't think this was meant for me. I haven't opened it any further. Do you want me to delete it?\nSam Whitlow\nHollinsbrook House",
-          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hollinsbrookhouse.example", "replyTo": "sam.whitlow@hollinsbrookhouse.example" },
+          "body": "Hi,\nSam at Hollinsbrook says the email I sent on Monday wasn't for him and he's deleted it. I'd attached the HR file by mistake too. Since it's gone, do we still need to tell anyone?\nYusuf\n\nForwarded from Sam Whitlow, Hollinsbrook House:\n'This wasn't meant for me, so I've deleted it. Sorry for the confusion.'",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "carrholme.example", "replyTo": "yusuf.demir@carrholme.example" },
           "truth": {
             "isPhish": true,
             "flags": ["personal_data_breach"],
-            "kindLine": "This really is from Sam, but your staff's overtime and health notes have reached a manager outside Carrholme. That is a personal data breach: report it so it reaches the data protection lead.",
+            "kindLine": "This really is from Yusuf, and he is right to ask. The HR file went to another firm's inbox, and Sam deleting his copy lowers the risk but does not end it. That is a personal data breach: report it so it reaches the data protection lead.",
             "missLabel": "leaving a personal data breach unreported",
             "perFlagNote": {
-              "personal_data_breach": "Your staff's overtime, with health notes, reached a manager outside Carrholme by mistake. That is a personal data breach. Report it the same way you report anything, and say it involves personal data, so it reaches the DPO; asking Sam to delete it is a good next step, not instead of reporting."
+              "personal_data_breach": "Yes. You tell the data protection lead, and you tell Yusuf you're doing it with him. Owning up the same day is what let Payroll reverse the change before Friday. The address book put two Sams next to each other, and that is what gets fixed."
             },
-            "ifTrusted": "Treat it as normal and the breach goes unreported: the staff affected are not warned, and the DPO never gets the chance to limit the harm.",
-            "reportReply": "Thanks, logged as a personal data breach and passed to the DPO, who will warn the staff affected and decide what has to be done. Reporting it fast is what limits the harm."
+            "ifTrusted": "Nobody told the data protection lead. On Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back. The other five had still not been told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why.",
+            "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. The file held dates of birth, home addresses and contacts for six people and had sat in another firm's inbox, so the lead judged it a risk to them and told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
           }
         },
         {
-          "id": "e11_police_disclosure",
-          "kind": "call",
-          "callerId": "Caller says: DC Rowley, North Pennine Police (number withheld)",
-          "from": { "name": "DC Rowley", "address": "Number withheld" },
-          "subject": "Phone call: caller says North Pennine Police",
-          "time": "09:20",
-          "transcript": [
-            { "who": "Caller", "text": "This is DC Rowley, North Pennine Police. I need the mobile number for one of your drivers, Lee Corrigan, and his route for this afternoon. It's a road traffic matter and it's urgent, so I can't really wait or go round the houses on this one." },
-            { "who": "You", "text": "Can I take your details and call you back?" },
-            { "who": "Caller", "text": "There isn't time for that, I'm about to go out. Just read me the number and the stops and I'll let you get on." }
-          ],
+          "id": "e11_payroll_notice",
+          "from": { "name": "Carrholme Payroll", "address": "payroll@carrholme.example" },
+          "to": "carelaundry@carrholme.example",
+          "subject": "Payroll weekly notice: bank-detail changes",
+          "time": "09:10",
+          "body": "Morning,\nOne bank-detail change was taken by phone on Tuesday for someone on your team. We don't put names in email. Ring us if that is a surprise.\nCarrholme Payroll",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "carrholme.example", "replyTo": "payroll@carrholme.example" },
           "truth": {
             "isPhish": true,
-            "flags": ["vish_callback_pressure", "borrowed_authority"],
-            "perFlagNote": {
-              "vish_callback_pressure": "A withheld number and 'there isn't time to call back' close off the one check that works: ring the force's switchboard yourself and ask for him. A caller cannot prove who they are by phone.",
-              "borrowed_authority": "'Police, and it's urgent' leans on an authority you can't see to make you skip the check. People pretend to be police to get someone's address."
+            "flags": ["personal_data_breach"],
+            "kindLine": "This is a real notice from Payroll, and it may be the first sign that Monday's file has been used. A bank change nobody on the team asked for goes to the data protection lead the same day, with a call to Payroll on the number you hold.",
+            "missLabel": "letting a possible pay diversion go unreported",
+            "verifyLine": "Ringing Payroll on the number you hold is a sensible check, and it is half of the answer. The other half is telling the data protection lead the same morning, because a bank change nobody asked for may trace back to Monday's file.",
+            "verdictPoints": {
+              "verify": 30
             },
-            "ifTrusted": "A stranger would have a lone worker's mobile and exactly where he will be this afternoon.",
-            "reportReply": "Give nothing out. Take his name and force, ring the force's switchboard on a number you look up yourself, and pass it to the DPO: the DPO handles police requests and is quick. Real police expect that and usually put it in writing."
+            "perFlagNote": {
+              "personal_data_breach": "Payroll doesn't put names in email, so the notice can't say who it was. A change taken by phone for your team, the day after a staff file went astray, needs two calls: Payroll, on the number you hold, and the data protection lead. 'Ring us if that is a surprise' is the cue."
+            },
+            "ifTrusted": "Treat it as routine and the changed bank account stays in place until Friday's run pays it, and the person it belongs to is never told.",
+            "reportReply": "Thanks, passed to the data protection lead. Payroll will check that change with the person it belongs to before Friday's run."
           }
         },
         {
           "id": "e11_payroll_lookalike",
           "from": { "name": "Carrholme Payroll", "address": "payroll@carrholme-payroll.example" },
           "to": "carelaundry@carrholme.example",
-          "subject": "Confirm your bank and National Insurance details to be paid this month",
+          "subject": "Confirm bank details to keep Friday's payment",
           "time": "09:35",
-          "body": "Dear colleague,\nWe are updating payroll records before this month's run. To make sure you are paid on time, please reply to confirm your bank account number, sort code and National Insurance number. Anyone who does not confirm today may see their payment held.\nCarrholme Payroll",
+          "body": "Hello,\nWe are checking records before Friday's run. For Priya Nair, payroll number CL-40217, start date 02/05/2022, please reply with the bank account number and sort code you hold so we can confirm them. If we do not hear back today, the payment may be held.\nCarrholme Payroll",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "bounce.carrholme-payroll.example", "replyTo": "payroll@carrholme-payroll.example" },
           "truth": {
             "isPhish": true,
@@ -150,15 +151,15 @@
             "flagAlternatives": [["senderTrust", "lookalike_domain"]],
             "perFlagNote": {
               "lookalike_domain": "Carrholme is carrholme.example. This came from carrholme-payroll.example, with an added word, which is a separate domain anyone can register.",
-              "senderTrust": "The name says Carrholme Payroll, but the address is on carrholme-payroll.example, which isn't Carrholme's. Payroll does not collect your bank or NI details by email like this.",
-              "urgencyCalibrated": "'Confirm today or see your payment held' is pressure to act before you can check. Real payroll gives you time and does not threaten your pay over an email."
+              "senderTrust": "The name says Carrholme Payroll, but the address is on carrholme-payroll.example, which isn't Carrholme's. Payroll does not collect bank details by email like this.",
+              "urgencyCalibrated": "'Reply today or the payment may be held' is pressure to act before you can check. Real payroll gives you time and does not threaten your pay over an email."
             },
             "whyFine": {
-              "addressedTo": "A 'Dear colleague' greeting is how a mass payroll notice often reads, so it is not the tell here. What gives this one away is the look-alike address and the demand for your bank and NI details."
+              "addressedTo": "The payroll number and start date are real, which is what makes this one feel genuine. They are columns from Monday's file, so anyone holding it could write this line. Real details do not make a sender real. What gives this one away is the look-alike address and the ask for bank details."
             },
             "headerNote": "The message did pass the technical checks, but that only proves which address really sent it, not that the sender is Carrholme. Carrholme is carrholme.example; this came from carrholme-payroll.example, a separate address anyone can register.",
-            "ifTrusted": "Your bank and National Insurance details would go to a stranger, enough to redirect your pay or set up accounts in your name.",
-            "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank or NI details by email. The look-alike address has been blocked."
+            "ifTrusted": "Priya's bank details would go to a stranger, enough to redirect her pay.",
+            "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank details by email. The look-alike address has been blocked, and the data protection lead will want to know that someone is already using details from Monday's file."
           }
         },
         {
@@ -221,6 +222,23 @@
             "flags": [],
             "whyFine": {
               "default": "Correcting a contact detail on a claim is ordinary work and a person's right. Data protection is not a reason to stop helping. Handle it."
+            }
+          }
+        },
+        {
+          "id": "e11_rota_sent",
+          "from": { "name": "Gwen Pryce", "address": "gwen.pryce@carrholme.example" },
+          "to": "carelaundry@carrholme.example",
+          "subject": "This week's rota went to Payroll",
+          "time": "11:40",
+          "body": "Hi,\nSent this week's rota to Sam Whitaker in Payroll. Checked the address this time! It's names and shifts only, so you can see who is covering Thursday.\nGwen",
+          "attachments": [ { "label": "Care-Laundry-rota-this-week.xlsx", "kind": "spreadsheet" } ],
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "carrholme.example", "replyTo": "gwen.pryce@carrholme.example" },
+          "truth": {
+            "isPhish": false,
+            "flags": [],
+            "whyFine": {
+              "default": "Names and shifts, sent to the right Sam on an internal address, after checking it. That is the habit working, and it is not a breach. Nothing to report: carry on."
             }
           }
         }
