@@ -748,13 +748,26 @@ export function callSessionOf(episode, globals) {
 }
 
 /**
- * ca03 Part C: the blanks an open-book call starts with. A saved session that holds blanks wins
- * (Ring again carries what the closed call had); otherwise only `who` is filled, from the spec's
- * canonical `knows.who` and its label. Shape { factId: { value, label } }.
+ * ca03 Part C: the blanks an open-book call starts with. A saved session that holds blanks wins.
+ * A call still open (a reload) keeps every blank it had. Ring again, on a closed call, carries
+ * `who` and the blanks the NPC accepted (the fact is in the session's provenFacts and not in
+ * openMismatches) and drops the wrong or refused ones, so the player makes that pick again.
+ * Otherwise only `who` is filled, from the spec's canonical `knows.who` and its label.
+ * Shape { factId: { value, label } }.
  */
 export function openBookBlanks(episode, social, globals) {
-    const saved = callSessionOf(episode, globals)?.blanks;
-    if (isObj(saved) && Object.keys(saved).length) return JSON.parse(JSON.stringify(saved));
+    const session = callSessionOf(episode, globals);
+    const saved = session?.blanks;
+    if (isObj(saved) && Object.keys(saved).length) {
+        const copy = JSON.parse(JSON.stringify(saved));
+        if (session.open !== false || !Array.isArray(session.provenFacts)) return copy;
+        const proven = session.provenFacts;
+        const wrong = Array.isArray(session.openMismatches) ? session.openMismatches : [];
+        for (const fact of Object.keys(copy)) {
+            if (fact !== 'who' && !(proven.includes(fact) && !wrong.includes(fact))) delete copy[fact];
+        }
+        return copy;
+    }
     const spec = callSpecOf(episode, social);
     const who = isStr(spec?.knows?.who?.value) ? spec.knows.who.value : null;
     if (!who) return {};

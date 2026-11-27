@@ -156,7 +156,14 @@ test('callModeOf, openBookBlanks, openBookLaunch', () => {
     const soc = social(ep);
     assert.deepEqual(M.openBookBlanks(ep, soc, {}), { who: { value: 'gordon_full', label: 'gordon_full' } }, 'who prefilled from knows');
     const saved = { who: { value: 'gordon_full', label: 'Gordon McLeish' }, team: { value: 'claims', label: 'Claims' } };
-    assert.deepEqual(M.openBookBlanks(ep, soc, { [stateKey]: { open: false, blanks: saved } }), saved, 'a saved session wins (Ring again)');
+    assert.deepEqual(M.openBookBlanks(ep, soc, { [stateKey]: { open: true, blanks: saved } }), saved, 'a call still open keeps every blank (reload)');
+    // Ring again (closed call): who and accepted blanks stay, refused or wrong ones go.
+    const mixed = { who: { value: 'gordon_full', label: 'Gordon McLeish' }, team: { value: 'underwriting', label: 'Underwriting' },
+        manager: { value: 'okonkwo_full', label: 'Ngozi Okonkwo' }, staffId: { value: 'imrie_staffid', label: 'QH-31204' } };
+    const closed = (extra) => ({ [stateKey]: { open: false, blanks: mixed, provenFacts: ['manager'], openMismatches: ['team'], ...extra } });
+    assert.deepEqual(M.openBookBlanks(ep, soc, closed()), { who: mixed.who, manager: mixed.manager }, 'accepted kept, refused or wrong dropped, who kept');
+    assert.deepEqual(M.openBookBlanks(ep, soc, closed({ provenFacts: ['team', 'manager'], openMismatches: ['team'] })), { who: mixed.who, manager: mixed.manager }, 'a proven fact with an open mismatch is dropped');
+    assert.deepEqual(M.openBookBlanks(ep, soc, closed({ provenFacts: [], openMismatches: [] })), { who: mixed.who }, 'who stays even when nothing was proven');
     const fresh = M.openBookLaunch(ep, soc, NPC, NPC.id, { who: { value: 'x', label: 'X' } });
     assert.equal(fresh.scene, 'phone-chat');
     assert.equal(fresh.params.startKnot, 'start');
