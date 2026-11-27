@@ -376,13 +376,13 @@ module ValidateSocial
           if rc['reportedPct'].is_a?(String) && !rc['reportedPct'].strip.empty? && !rc['reportedPct'].include?('{pct}')
             issues << warn_("#{where}.resultCopy.reportedPct has no {pct}; the line would not show the percentage")
           end
+          if rc['stoppedNotReported'].is_a?(String) && !rc['stoppedNotReported'].strip.empty? && !rc['stoppedNotReported'].include?('{n}')
+            issues << warn_("#{where}.resultCopy.stoppedNotReported has no {n}; the line would not show the count")
+          end
         else
           issues << err("#{where}.resultCopy must be an object { weakest?, noFlags?, noFlagsLead?, reportedPct?, criticalLead?, stoppedNotReported? }")
         end
       end
-          if rc['stoppedNotReported'].is_a?(String) && !rc['stoppedNotReported'].strip.empty? && !rc['stoppedNotReported'].include?('{n}')
-            issues << warn_("#{where}.resultCopy.stoppedNotReported has no {n}; the line would not show the count")
-          end
       issues << err("#{where}.reportReplyFrom must be a non-empty string") if set.key?('reportReplyFrom') && blank?(set['reportReplyFrom'])
       issues << err("#{where}.reportReply must be a non-empty string") if set.key?('reportReply') && blank?(set['reportReply'])
       %w[skillNames tellStrings].each do |key|
@@ -426,14 +426,14 @@ module ValidateSocial
       return [err("#{where}.labels must be an object")] unless labels.is_a?(Hash)
 
       issues = []
-      known = %w[kind verdict verdictFeedback callActions pushActions smsHeading callHeading callAria itemNoun next queue choice teamBadge teamBadgeTitle teamBadgeCountsChecked phishCaughtLabel scoreLine cardScore cardScoreNone]
+      known = %w[kind verdict verdictFeedback callActions pushActions smsHeading callHeading callAria itemNoun next queue choice teamBadge teamBadgeTitle teamBadgeCountsChecked phishCaughtLabel scoreLine cardScore cardScoreNone reportScoredLess]
       labels.each_key { |k| issues << err("#{where}.labels has the key '#{k}', which is not one of #{known.join(', ')}") unless known.include?(k) }
       issues << err("#{where}.labels.smsHeading is empty") if labels.key?('smsHeading') && blank?(labels['smsHeading'])
       # batch-12 item 2: a boolean; false keeps a Verify out of the team badge count.
       if labels.key?('teamBadgeCountsChecked') && ![true, false].include?(labels['teamBadgeCountsChecked'])
         issues << err("#{where}.labels.teamBadgeCountsChecked must be true or false")
       end
-      %w[teamBadge teamBadgeTitle phishCaughtLabel scoreLine cardScore cardScoreNone next].each do |key|
+      %w[teamBadge teamBadgeTitle phishCaughtLabel scoreLine cardScore cardScoreNone next reportScoredLess].each do |key|
         issues << err("#{where}.labels.#{key} must be a non-empty string") if labels.key?(key) && blank?(labels[key])
       end
       if labels.key?('itemNoun')
@@ -1091,13 +1091,13 @@ module ValidateSocial
           issues << warn_("#{mw}.truth.#{f}: '#{id}' is not a tick this set offers (a factor or an enabled channel tell), so it changes nothing")
         end
       end
-      %w[kindLine missLabel].each do |f|
-        issues << err("#{mw}.truth.#{f} is empty; leave it out to keep the phish wording") if t.key?(f) && blank?(t[f])
-        issues << warn_("#{mw}.truth.#{f} is on a real item (isPhish false); it only replaces phish wording, so it is never seen") if t.key?(f) && !t['isPhish']
-      end
       # ca16: opt-in wording that replaces a built line; empty would blank it.
       %w[rightCall tellsLabel].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; leave it out to keep the built wording") if t.key?(f) && blank?(t[f])
+      end
+      %w[kindLine missLabel].each do |f|
+        issues << err("#{mw}.truth.#{f} is empty; leave it out to keep the phish wording") if t.key?(f) && blank?(t[f])
+        issues << warn_("#{mw}.truth.#{f} is on a real item (isPhish false); it only replaces phish wording, so it is never seen") if t.key?(f) && !t['isPhish']
       end
       if t.key?('verdictPoints')
         issues.concat(verdict_points_checks(t['verdictPoints'], "#{mw}.truth.verdictPoints"))

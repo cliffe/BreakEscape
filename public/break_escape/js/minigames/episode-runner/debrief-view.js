@@ -81,6 +81,8 @@ const LINES = Object.freeze({
     real: {
         trust: 'Right call. This one was real.',
         report: "Good instinct; here is why this one was safe. Reporting when you are unsure is never wrong.",
+        // Used when the item's verdictPoints score a report below full marks (labels.reportScoredLess overrides).
+        reportScoredLess: "Reporting when you're unsure is always fine. Here, answering it or checking first scored more.",
         verify: 'Checking first is fine. This one was real.',
         // F-E13-3: the right call named for a deleted real item is Trust or Verify, so the line no
         // longer recommends reporting (which contradicted it); it names the cost of binning real mail.
@@ -152,9 +154,15 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     // and let the set override the feedback line per verdict so it does not leak "Deleting".
     const word = actionById('email', answer.action, answer.verdict, labels).label || String(answer.verdict ?? '');
     const fb = verdictFeedbackOverride(labels, answer.verdict, phish);
+    // A genuine item reported where the set scores that below full marks: "reporting is never
+    // wrong" would contradict the score beside it, so say what the score says (labels.reportScoredLess).
+    let reportLine = null;
+    if (!phish && answer.verdict === 'report' && !fb && wrongVerdict(answer, msg, 'awareness', scoring)) {
+        reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess : LINES.real.reportScoredLess;
+    }
     return { word,
         line: isStr(ownReal) ? ownReal : kindLine ? `${kindLine} Here is what to look for next time.`
-            : (fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
+            : (reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
 /**
