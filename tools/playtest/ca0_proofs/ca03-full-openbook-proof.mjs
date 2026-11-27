@@ -84,9 +84,12 @@ const epState = async () => {
   return g ? { ...g, _from: 'globals' } : null;
 };
 const reload = async (tag) => {
-  await sleep(3500); // let stateSync flush
-  await L.browser.close();
-  L = await launch(gid, port, out);
+  // A real reload (F5) on the same page: pagehide fires stateSync's keepalive flush, as for a player. (Closing the browser
+  // and relaunching skipped it: the server kept the story position from the last 30 s interval sync, a stale team knot.)
+  await sleep(1500);
+  await P().reload({ waitUntil: 'domcontentloaded', timeout: 180000 });
+  await P().waitForFunction(() => window.gameScenario && window.rooms && window.__test && window.player?.body, null, { timeout: 300000 });
+  await sleep(2500);
   await installEv();
   step(`reload-${tag}`, null, { which: await which(), globals: Object.keys(await globalsSnap()).filter(k => k.startsWith('pretext_')) });
 };
