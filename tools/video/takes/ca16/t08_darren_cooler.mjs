@@ -1,6 +1,8 @@
 // t08_darren_cooler: Darren Price's forced water trip, followed by the camera. triggerNeed(thirst, 5) at take start: he leaves his post (needsHome tile (2.5,7) = about (80,224)) for the water cooler (kit_cooler tile (8.2,5.6) = about (262,179); use point about 1.25 tiles below it), uses it 20 s, walks back.
 // The trip must be at least 120 px from his post. The camera follows out and back, then glides to the player. Never clicks in the room, never opens the kiosk.
 // Post: the settled start point (read at take start). His needsHome is tile (2.5,7). Natural trip: thirst decays 30/min from 65, so about 30 s after load. With kit_quiet true his chatter ('Just grabbing some water.') stays off, so the take is silent.
+// RE-RECORD NOTE (27 Nov): T427 (3a82ae52e, npc-needs.js) now stands the NPC with the drawn feet on the item's floor base, so the 25 Nov footage shows the old stand point (arrive was 214 px from the post, back at 32.5 s)
+// and the new `arrive` and `trip-distance` marks may differ. The take logs `legacy-flag` and `old-trip-px` to compare; it refuses if window.__needsLegacyApproach is set. NOT used by the r2 trailer script ("Not used in this cut"): record only if the owner wants the cooler cutaway.
 // NOT YET DRY-RUN (written 25 Nov, B4 survey; nothing run). The trip length is an estimate from scenario tiles: trip-distance is marked and the take throws under the minimum.
 // Entry state: fresh game, --set kit_quiet=true; kit_ca16_out must NOT be set (Look up suspends his needs, and Niamh's mappings take over).
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca16 t08_darren_cooler "--set kit_quiet=true" "--hide-hud --zoom-step 1"
@@ -68,6 +70,9 @@ export async function setup(page, bridge) {
 
 export default async (page, bridge, mark) => {
   await spriteCheck(page, mark);
+  const legacy = await page.evaluate(() => window.__needsLegacyApproach === true).catch(() => false);
+  mark('legacy-flag', { legacy });
+  if (legacy) throw new Error('window.__needsLegacyApproach is set: the old stand point would be recorded');
   const p0 = await npcPos(page, NPC);
   mark('npc-start', p0);
   const settled = await settle(page, NPC, 8000);
@@ -85,7 +90,7 @@ export default async (page, bridge, mark) => {
     if (!arr) throw new Error('Darren Price did not stop at the water cooler within 30 s');
     mark('arrive', arr);
     const trip = Math.round(dist(arr, POST));
-    mark('trip-distance', { px: trip, min: MIN_TRIP_PX });
+    mark('trip-distance', { px: trip, min: MIN_TRIP_PX, oldTripPx: 214, deltaPx: trip - 214 });
     if (trip < MIN_TRIP_PX) throw new Error(`Darren Price's trip is only ${trip} px from his post; the take needs at least ${MIN_TRIP_PX} px`);
     if (!(await waitNpcMoved(page, NPC, 24, 45000))) throw new Error('Darren Price did not walk back from the water cooler within 45 s of arriving');
     mark('return-start', await npcPos(page, NPC));
