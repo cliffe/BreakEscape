@@ -21,7 +21,7 @@
 .smk-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .smk-layout { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
-.smk-left { flex: 3 1 420px; min-width: 0; }
+.smk-left { flex: 1 1 100%; min-width: 0; }   /* the 11-column sheet takes the full row; the notepad and log sit under it */
 .smk-right { flex: 1 1 260px; min-width: 240px; border: 2px solid var(--smk-line); background: var(--smk-raised); padding: 8px 12px; box-sizing: border-box; }
 .smk-goal { margin: 0 0 6px; font-size: 16px; line-height: 26px; color: var(--smk-accent); }
 .smk-note { margin: 0 0 8px; max-width: 62ch; color: var(--smk-dim); font-size: 16px; }
@@ -31,7 +31,7 @@
 .smk-sheet-wrap:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 2px; }
 .smk-sheet { border-collapse: collapse; font-size: 16px; line-height: 20px; white-space: nowrap; }
 .smk-th, .smk-td { padding: 2px 4px; border: 2px solid var(--smk-line); text-align: left; }
-.smk-th { background: var(--smk-surface); font-weight: 700; }
+.smk-th { background: var(--smk-surface); font-weight: 700; white-space: normal; line-height: 18px; vertical-align: bottom; }
 .smk-row-picked .smk-td { background: #e9f3ef; }
 .smk-dash { color: var(--smk-bad); }
 .smk-struck { text-decoration: line-through; color: var(--smk-dim); background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,0.06) 6px 8px); }
@@ -43,8 +43,8 @@
 .smk-btn { min-height: 44px; min-width: 44px; padding: 6px 16px; color: #fff; background: var(--smk-accent); border-color: var(--smk-accent); }
 .smk-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .smk-btn:focus-visible, .smk-cell-btn:focus-visible, .smk-th-btn:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 2px; }
-.smk-cell-btn, .smk-th-btn { min-height: 32px; padding: 2px 6px; width: 100%; text-align: left; font-size: 16px; }
-.smk-th-btn { font-weight: 700; background: transparent; border-color: transparent; }
+.smk-cell-btn, .smk-th-btn { min-height: 32px; padding: 2px 3px; width: 100%; text-align: left; font-size: 16px; }
+.smk-th-btn { white-space: normal; line-height: 18px; font-weight: 700; background: transparent; border-color: transparent; }
 .smk-cell-btn[aria-pressed="true"] { border-color: var(--smk-accent); background: #dcefe7; font-weight: 700; }
 .smk-th-btn[aria-pressed="true"] { text-decoration: line-through; }
 .smk-stop { margin-top: 8px; color: var(--smk-ink); background: var(--smk-raised); border-color: var(--smk-line); }

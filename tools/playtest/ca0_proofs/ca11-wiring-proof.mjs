@@ -1,6 +1,6 @@
 // Live proof of ca11's full episode wiring (brief, notepad play stage, X, reload, flip, defend) on the REAL path.
 //   game: tools/playtest/new-game.sh ca11_misdirected_data (fresh)
-//   node ca11-wiring-proof.mjs <part> <gameId> <port> <outDir>   part = a (brief..flip) | b (defend onward) | c (forward reported) | d (neither reported) | e (forward not reported, Payroll notice reported)
+//   node ca11-wiring-proof.mjs <part> <gameId> <port> <outDir>   part = a (brief..flip) | b (defend onward) | c (forward reported) | d (neither reported) | e (forward not reported, Payroll notice reported) | v (forward not reported, Payroll notice VERIFIED: also sets kit_ca11_payroll_caught)
 import { launch, sleep } from './_pl.mjs';
 const [part, gid, port, out] = process.argv.slice(2);
 let L = await launch(gid, port, out);
@@ -32,7 +32,7 @@ const cInbox = async mode => {
   const msgs = (t0?.triage?.messages ?? []).map(m => ({ id: m.id, subject: m.subject ?? null }));
   const plan = [];
   for (const m of msgs) {
-    const v = /cardigan|rota/.test(m.id) ? 'Trust' : (m.id === 'e11_wrong_sam_breach' && (mode === 'delete' || mode === 'e')) ? 'Delete' : (m.id === 'e11_payroll_notice' && mode === 'delete') ? 'Delete' : 'Report';
+    const v = /cardigan|rota/.test(m.id) ? 'Trust' : (m.id === 'e11_wrong_sam_breach' && (mode === 'delete' || mode === 'e' || mode === 'v')) ? 'Delete' : (m.id === 'e11_payroll_notice' && mode === 'delete') ? 'Delete' : (m.id === 'e11_payroll_notice' && mode === 'v') ? 'Verify' : 'Report';
     const sub = await clickText(m.subject ?? m.id); await sleep(600);
     let how = 'verdict';
     if (await L.page.$('.tri-choice-option')) { await L.page.click('.tri-choice-option').catch(() => {}); how = 'choice'; }
@@ -123,13 +123,13 @@ if (part === 'r') { // reload check only, on a game where part d already finishe
   step('r2-tomasz-after-reload', { repeats: t3.lines.filter(l => /Yusuf asked whether a deleted file still needed telling/.test(l.text || '')).length, lines: t3.lines.slice(0, 6) });
 }
 res.errs = L.errs; res.posts = L.posts.map((p) => p.url);
-if (part === 'c' || part === 'd' || part === 'e') {
+if (['c', 'd', 'e', 'v'].includes(part)) {
   // Part E (forward deleted, Payroll notice reported: the kit_ca11_payroll_caught variant); D now deletes both.
   // Parts C (reported path, game 13928: inbox, debrief, Tomasz and Yusuf) and D (not-reported path on a
   // second fresh game: play, practice, inbox with the forward deleted, Tomasz and Yusuf).
   await hook(); await openKiosk(); await hook();
   step(`${part}0-kiosk`, { text: await txt(), btns: await btns() });
-  if (part === 'c' || part === 'd' || part === 'e') { // All parts land Priya's details and practise first; only the forward's verdict differs.
+  if (['c', 'd', 'e', 'v'].includes(part)) { // All parts land Priya's details and practise first; only the forward's verdict differs.
     await click('.epr-start'); await click('.epr-launch');
     await click('[data-key="row-0"]');
     for (const k of ['payrollNumber', 'dob', 'postcode']) await click(`[data-key="cell-${k}"]`);
@@ -147,10 +147,10 @@ if (part === 'c' || part === 'd' || part === 'e') {
   }
   await sleep(1500);
   // Inbox: the seven items. Routine two get Trust; the forward gets Report in C and Delete in D.
-  const mode = part === 'c' ? 'report' : part === 'd' ? 'delete' : 'e';
+  const mode = part === 'c' ? 'report' : part === 'd' ? 'delete' : part === 'v' ? 'v' : 'e';
   const ib = await cInbox(mode);
   await shot(`${part}_01_inbox_after`);
-  step(`${part}1-inbox`, { mode, count: ib.msgs.length, msgs: ib.msgs.map(m => m.id), plan: ib.plan, sevenItems: ib.msgs.length === 7, forwardPresent: ib.msgs.some(m => m.id === 'e11_wrong_sam_breach') });
+  step(`${part}1-inbox`, { mode, count: ib.msgs.length, msgs: ib.msgs.map(m => m.id), plan: ib.plan, sixItems: ib.msgs.length === 6, forwardPresent: ib.msgs.some(m => m.id === 'e11_wrong_sam_breach') });
   for (let k = 0; k < 6; k++) { const b = await clickBtn('^(see result|finish|see the debrief|continue|carry on|done|next)'); if (!b) break; await sleep(900); }
   await sleep(1200);
   // The episode-end card ("MISDIRECTED DATA: FINISHED") can cover the room; close it before the NPC talks (seen in part D r2).
@@ -172,7 +172,7 @@ if (part === 'c' || part === 'd' || part === 'e') {
   const tl = t1.lines.map(l => l.text || '').join(' | ');
   const exp = part === 'c'
     ? { first: /You and Yusuf brought me that misdirected file/, second: /You got through Payroll's phone check yourself/ }
-    : part === 'e'
+    : (part === 'e' || part === 'v')
       ? { first: /Yusuf asked whether a deleted file still needed telling/, second: /You flagged Payroll's notice, so that change was checked before Friday/, neg: /a bank change stood until Friday/ }
       : { first: /Yusuf asked whether a deleted file still needed telling/, second: /You saw yourself how few details/ };
   step(`${part}3-tomasz-signoff`, { first: exp.first.test(tl), second: exp.second.test(tl), noStoodLine: exp.neg ? !exp.neg.test(tl) : undefined, lines: t1.lines.slice(0, 10), g: await G() });
