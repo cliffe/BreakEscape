@@ -1821,3 +1821,11 @@ Waiting on the owner (BE0 relays): ear checks in ca08_ca17_new/, ca11_new/, ca16
 - 22:50 voiced ca11(+twin), ca16(+twin), ca02(+twin): 8bf9fef8a, waste 0 in all six; ear check tmp/tts_comparison/ca11_16_02_new/ (15). "Why is nothing working?" sits in ca16's shared chatter, so it was voiced for Anjali and Darren too (harmless). "See you." 0.74 s, kept.
 - 23:20 Authenticator X FIXED + proven (mouse click, game 14123): 604235fae, 6f4ebeaf1, 7fa8675a8. Sticky bar, scroll inside the panel, panel fits the frame.
 - Running: Sonnet "ca03 dialogue fixes + clean Ring again" (rulings F1–F6, refused blanks dropped on Ring again, fixture re-record, happy+refuse live); then voice ca03 + twin. opus55 R2 build reviews ca08+ca17 and ca11+ca16 (with the ca16 twin lever plan). Sonnet sync diagnosis (asked_one + kit_ca16_host_said).
+
+## 27 Nov late: R2 build reviews in, rulings
+- ca11+ca16 R2 (opus55): 4 minors, all accepted (Tomasz DPO line re-worded, re-voice; e11 notes SAR cleanup; ca16 Anjali gate + kit_quiet; ca16 'silent' panel split). Rubric 32 / 27 / 33 / 24. ca16 twin lever approved: stepAway on defendOnly (engine change, episode-model.js:98 + awareness.rb), Niamh in-room ask, twin Anjali lend line. Projected twin 27-28.
+  -> Sonnet "ca11/ca16 R2 fixes + twin lever" running. Next round: Sonnet delta R3 (no majors).
+- ca08+ca17 R2 (opus55): 1 MAJOR (ca08 twin Verify on client reply scored but Anjali said unreported -> keyCaughtVerdicts report+verify) + 6 minors, all accepted, plus the text-only "stranger's side" concept card for the ca08 twin. Rubric 36 / 26 (29 projected) / 34 (35).
+  -> Sonnet "ca08/ca17 R2 fixes" running. Next round: opus55 R3 (major found).
+- Voicing after both land: ca11 Tomasz line, ca17 Nilesh welcome, ca16 twin Niamh kit lines + Anjali lend line (same text, twin folder), then ca03 + twin.
+- Still running: Sonnet ca03 dialogue fixes; Sonnet sync diagnosis.
