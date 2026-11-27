@@ -15,7 +15,7 @@
 //   responseGlobal       the global that records the first button pressed after the opening replay
 //                        (default 'kit_ca08_response'); its value is 'tell' | 'password' | 'let'.
 //   heading, closeLabel, hourHeading
-//   hana { name, initials, status{meeting, back, rang}, openingLine, lines{meeting, quiet, back, oneSign, ring} }
+//   hana { name, initials, avatar (optional: assets/characters/<key>_headshot.png; initials show without it), status{meeting, back, rang}, openingLine, lines{meeting, quiet, back, oneSign, ring} }
 //   words { minutes, done, cutOff, struck, again, locked, tooLong, pips, backLog, hanaSees }
 //   actions { read|rule|reply|reset|phone|copy|send: { label, log, sign? } }
 //   end { ranLength, cutShort, realCases, again, take }
@@ -37,6 +37,8 @@ import {
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
+// An avatar is a plain assets/ image path; anything else (a scheme, a '..', a query) is not used.
+const AVATAR_RE = /^assets\/[A-Za-z0-9_\-/]+\.png$/;
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -120,8 +122,18 @@ export class TakeoverClockMinigame extends SocialOverlayScene {
 
     _hanaPanel(statusText, lineText, pips) {
         const panel = el('section', 'epr-tc-hana');
-        const badge = el('div', 'epr-tc-badge', isStr(this.hana.initials) ? this.hana.initials : '');
+        const initials = isStr(this.hana.initials) ? this.hana.initials : '';
+        const badge = el('div', 'epr-tc-badge', initials);
         badge.setAttribute('aria-hidden', 'true');
+        const avatar = this.hana.avatar;
+        if (isStr(avatar) && AVATAR_RE.test(avatar)) {
+            const img = document.createElement('img');
+            img.className = 'epr-tc-avatar';
+            img.alt = '';
+            img.addEventListener('error', () => img.remove());   // the initials show underneath
+            img.src = `/break_escape/${avatar}`;   // as person-chat resolves an assets/ path
+            badge.appendChild(img);
+        }
         panel.appendChild(badge);
         const info = el('div', 'epr-tc-hana-info');
         info.appendChild(el('div', 'epr-tc-hana-name', isStr(this.hana.name) ? this.hana.name : ''));

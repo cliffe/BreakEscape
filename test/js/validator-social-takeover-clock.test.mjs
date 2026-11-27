@@ -106,6 +106,17 @@ test('the six things left behind and the search each need a stamp and a still li
   expectIn(mutate((p) => { delete p.replay.leftBehind; }), /leftBehind must be an object with the six/);
 });
 
+test('hana.avatar is optional, a plain assets png path, and must exist under public/break_escape', { skip }, () => {
+  assert.deepEqual(mutate((p) => { delete p.hana.avatar; }), [], 'optional');
+  assert.deepEqual(mutate((p) => { p.hana.avatar = 'assets/characters/irina_volkova_headshot.png'; }), []);
+  expectIn(mutate((p) => { p.hana.avatar = ''; }), /hana\.avatar must be a non-blank/);
+  expectIn(mutate((p) => { p.hana.avatar = '   '; }), /hana\.avatar must be a non-blank/);
+  expectIn(mutate((p) => { p.hana.avatar = 7; }), /hana\.avatar must be a non-blank/);
+  expectIn(mutate((p) => { p.hana.avatar = 'https://x.test/a.png'; }), /must be a plain assets\/\.\.\.\.png path/);
+  expectIn(mutate((p) => { p.hana.avatar = 'assets/../secret.png'; }), /must be a plain assets/);
+  expectIn(mutate((p) => { p.hana.avatar = 'assets/characters/nobody_headshot.png'; }), /is not a file under public\/break_escape/);
+});
+
 test('responseGlobal must be declared (default kit_ca08_response) and revealMs a number', { skip }, () => {
   let j = episode();
   delete j.globalVariables.kit_ca08_response;

@@ -4,6 +4,7 @@
   "hana": {
     "name": "Hana Novak",
     "initials": "HN",
+    "avatar": "assets/characters/irina_volkova_headshot.png",
     "status": { "meeting": "In a claims meeting, phone face down", "back": "Back at her desk", "rang": "On the phone to the service desk" },
     "openingLine": "14:52. The sign-in page asked me twice. Odd. Late for the meeting.",
     "lines": {

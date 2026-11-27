@@ -79,6 +79,30 @@ test('opens on the hour: Hana, the pips, the clock and seven actions, with her o
     assert.equal(t.result().r.finished, false);
 });
 
+test('Hana\'s badge shows the avatar image over her initials; a failed image falls back to the initials', async () => {
+    await open();
+    const img = q('.epr-tc-badge img.epr-tc-avatar');
+    assert.ok(img, 'the avatar is an <img> inside the badge');
+    assert.equal(img.getAttribute('src'), '/break_escape/assets/characters/irina_volkova_headshot.png');
+    assert.equal(q('.epr-tc-badge').textContent, 'HN', 'the initials stay underneath');
+    img.dispatchEvent(new window.Event('error'));
+    assert.equal(q('.epr-tc-badge img'), null, 'onerror removes the image');
+    assert.equal(q('.epr-tc-badge').textContent, 'HN');
+    closeX();
+});
+
+test('no avatar, or a path that is not a plain assets png, shows initials only', async () => {
+    for (const avatar of [undefined, '', 'javascript:alert(1)', 'https://x.test/a.png', 'assets/../x.png', 'assets/a.png?x=1', 42]) {
+        const base = params();
+        const hana = { ...base.hana };
+        if (avatar === undefined) delete hana.avatar; else hana.avatar = avatar;
+        await open({ hana });
+        assert.equal(q('.epr-tc-badge img'), null, `avatar ${String(avatar)}`);
+        assert.equal(q('.epr-tc-badge').textContent, 'HN');
+        closeX();
+    }
+});
+
 test('an action moves the clock and adds a log row; reading unlocks the reply and the copy', async () => {
     await open();
     click('[data-action="read"]');
@@ -260,7 +284,7 @@ test('learner and org text goes in with textContent: markup in params is shown, 
     p.hana.name = '<img src=x onerror=alert(1)>';
     p.actions.read.label = '<b>Read</b>';
     await open({ hana: p.hana, actions: p.actions });
-    assert.equal(document.querySelectorAll('.epr-tc-root img, .epr-tc-root b').length, 0);
+    assert.equal(document.querySelectorAll('.epr-tc-root img:not(.epr-tc-avatar), .epr-tc-root b').length, 0);
     assert.equal(q('.epr-tc-hana-name').textContent, '<img src=x onerror=alert(1)>');
     closeX();
 });

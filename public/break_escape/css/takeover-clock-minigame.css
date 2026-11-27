@@ -29,6 +29,8 @@
 
 .epr-tc-hana { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 10px; background: var(--tc-panel); border: 2px solid var(--tc-line); }
 .epr-tc-badge { grid-row: 1 / 3; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--tc-bg); background: var(--tc-accent); border: 2px solid var(--tc-ink); }
+.epr-tc-badge { position: relative; overflow: hidden; }
+.epr-tc-avatar { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; border-radius: 0; background: var(--tc-bg); }
 .epr-tc-hana-name { font-size: 20px; }
 .epr-tc-hana-status { color: var(--tc-dim); }
 .epr-tc-pips { display: flex; align-items: center; gap: 6px; margin-top: 2px; }

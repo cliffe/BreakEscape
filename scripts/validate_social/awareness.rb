@@ -833,6 +833,7 @@ module ValidateSocial
       end
       tc.call(%w[hana], %w[name initials openingLine])
       tc.call(%w[hana status], %w[meeting back rang])
+      takeover_avatar_check(ctx, params.dig('hana', 'avatar'), issues) if params['hana'].is_a?(Hash) && params['hana'].key?('avatar')
       tc.call(%w[hana lines], %w[meeting quiet back oneSign ring])
       tc.call(%w[words], TAKEOVER_WORDS)
       tc.call(%w[end], TAKEOVER_END)
@@ -868,6 +869,18 @@ module ValidateSocial
       return unless params.key?('revealMs') && !(params['revealMs'].is_a?(Numeric) && params['revealMs'] >= 0)
 
       issues << err('awarenessEpisode.play.params.revealMs must be a number of milliseconds, 0 or more')
+    end
+
+    # hana.avatar is optional: an assets/ image path the scene shows in the badge (initials stay as the fallback).
+    def self.takeover_avatar_check(ctx, avatar, issues)
+      label = 'awarenessEpisode.play.params.hana.avatar'
+      if !avatar.is_a?(String) || Mail.blank?(avatar)
+        issues << err("#{label} must be a non-blank asset path such as assets/characters/<key>_headshot.png, or left out")
+      elsif !avatar.match?(%r{\Aassets/[A-Za-z0-9_\-/]+\.png\z})
+        issues << err("#{label} #{avatar.inspect} must be a plain assets/....png path (the scene ignores anything else)")
+      elsif !File.exist?(File.join(ctx.repo_root.to_s, 'public/break_escape', avatar))
+        issues << err("#{label} #{avatar.inspect} is not a file under public/break_escape/")
+      end
     end
 
     # ---- the reply-board scene's params (caepfix, ca16) ------------------------------------------
