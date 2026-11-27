@@ -1523,3 +1523,19 @@ Owner batch 2 (trailer questions) after rounds settle: summary form via BE0.
 - 15:55: CaClose layout C a9d4087df + 782b46782 (115/115). SIX STILLS PASSED (CA0 by eye; scratchpad/caclose_c/out, montages m16x9.png mnarrow.png): order mark/only/name/chips, name y fixed across split, no overlap; 9:16 stage-2 empty band accepted. Layout C gate CLEARED for ca20/ca11/ca17 closes.
 - BE0: keep DB rows 284/285; NEW RULE every Mission row asked first (added to build brief). Batch 2: ca15-5 answered (leave mission.json); ca12-1, ca20-6, ca20-1, ca07-6 with owner, defaults in force; other 27 on defaults.
 - Voicing agent (Sonnet) running: unvoiced narrator lines of the 5 FINAL scripts (Sulafat), durations + gates + M17 tails; no re-time yet. Captures wait until builds' live-proof phases finish.
+
+## Handoff #10 (27 Nov ~16:20) — READ THIS FIRST after compaction
+Lesson: Sonnet build agents burn 150k READING whole plans. Brief NARROW: read only named handover sections + files edited; one engine piece per agent.
+RUNNING (all Sonnet, worktree b-ca-trailers-next):
+- ca08 episode build (a0bd76c4566c0fb44) — wide brief; expect handover build_ca08_HANDOVER.md -> relaunch narrow.
+- ca16 episode build (a838655595707ade6) — same.
+- engine defend.practice slot (a49e2d19a630c7492) — shared by ca11+ca17; documents API in report.
+- ca11 B1/B2/B3 fixes + tests (a6ed99e50bf542fff) — B2 = opt-in scoring.deleteCountsAsCaught:false (CA0 ruling: do NOT flip global default; tell BE0 it's an option for ~69 scenarios).
+- ca11 sheet-marker scene (a370ec7fe98a5ee3b); ca17 shared-desk scene + tracker "Ways in found n of 5" (a4ee2a736efabf348).
+- ca03 B4a ink: Darren 5 ring lines + VAR + Leila retune (aeb47b38af074b14b); B4b twin fragment parity (a2aef4b739f258c36).
+- Voicing 5 FINAL trailer scripts (a1cba684c99c78e4c).
+DONE this block: ca03 B3 scenario JSON f91e734a1 + 3f44da766 (ring_* hidden records: derek_lawson/graham_reeves/hamza_iqbal/kemal_aydin; duration full 13 twin 9). ca11 handover cc89fe343; ca17 handover + score-label/shared-desk model 29c7719ad (accepted: handAuthored shell for ca17_acceptable_use_defend; tracker).
+NEXT after these land: ca11 scenario/ink wiring (practice slot + sheet-marker + Yusuf events + Tomasz), ca17 scenario wiring (handover list: fix1 S07 acceptable, fix2 truth.chips, brief, 16 min, mission.json "Acceptable use", Nilesh ink, Fatima/Chidi chatter). ca03: npc-dialog-review (opus55) of new lines -> live proof (mfa deny/Send again, ring-back + reload) -> Part C -> opus55 review. Then full bin/test-js on one commit (Haiku) -> hash to BE0 (T434). Then opus55 build reviews per episode.
+ca17 trailer takes t04/t05 break once desk precedes cards (toIntro helper) -> retake after build.
+For CA0 Hacktivity later (branch, PARALLEL_WORKERS=1, ask first): ca17-2 Refresher drills description, ca17-7 "Acceptable use" rename (3 listings, listing brief, "E17 spot-it" test name), seed comments HK:38,40,230; s2 seeds.
+Owner (via BE0): ca12-1, ca20-6, ca20-1, ca07-6 pending, defaults in force. ca16 r2 review tab live YUuy6#ca16.
