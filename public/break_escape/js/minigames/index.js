@@ -130,6 +130,7 @@ import { ConcernFormMinigame } from './concern-form/concern-form-minigame.js';
 import { HelpdeskRequestMinigame } from './helpdesk-request/helpdesk-request-minigame.js';
 import { PrivacyPanelMinigame } from './privacy-panel/privacy-panel-minigame.js';
 import { PasswordGuesserMinigame } from './password-guesser/password-guesser-minigame.js';
+import { PlayStageTestMinigame } from './play-stage-test/play-stage-test-minigame.js';
 import { OpsCrackerMinigame } from './ops-cracker/ops-cracker-minigame.js';
 import { AssistantChatMinigame } from './assistant-chat/assistant-chat-minigame.js';
 import { EngagementReportMinigame } from './engagement-report/engagement-report-minigame.js';
@@ -219,6 +220,9 @@ MinigameFramework.registerScene('concern-form', ConcernFormMinigame);
 MinigameFramework.registerScene('helpdesk-request', HelpdeskRequestMinigame);
 MinigameFramework.registerScene('privacy-panel', PrivacyPanelMinigame);
 MinigameFramework.registerScene('password-guesser', PasswordGuesserMinigame);
+// caepfix: the play stage's scenes register here, one line each (the validator reads these lines to know the
+// registered scene types). 'play-stage-test' is the test_play_stage fixtures' stand-in scene.
+MinigameFramework.registerScene('play-stage-test', PlayStageTestMinigame);
 MinigameFramework.registerScene('ops-cracker', OpsCrackerMinigame);
 MinigameFramework.registerScene('assistant-chat', AssistantChatMinigame);
 MinigameFramework.registerScene('engagement-report', EngagementReportMinigame);

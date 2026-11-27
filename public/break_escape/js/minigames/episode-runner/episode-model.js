@@ -10,8 +10,10 @@
 //   completeStage(episode, state, stageId, patch)   the state after a stage ends
 //   childLaunch(episode, stage)   what the stage opens: osint, build, mail or call, mfa,
 //                                 mistake (the consequence sandbox), guess (the password guesser),
-//                                 triage or nothing
+//                                 play (a registered scene type, caepfix), triage or nothing
 //   guessLanded(episode, globals) whether the guess stage's landed global is true (ENG-02)
+//   playLanded(episode, globals)  whether the play stage's landed global is true (caepfix)
+//   unsafeBeatsOf(state)          the ids of the unsafe sandbox choices, for the play scene (caepfix)
 //   mistakeBeats(episode)         the authored consequence beats, cleaned (ENG-04)
 //   montageProps(episode, choices)  what the montage flip shows: every beat with the line for the
 //                                 learner's option, else the unsafe option's (ENG-04)
@@ -33,8 +35,8 @@
 
 import { fieldLabel, checkHostFor } from '../landing-page-builder/landing-page-model.js';
 
-export const STAGE_IDS = Object.freeze(['brief', 'osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'flip', 'defend', 'debrief', 'check']);
-export const ATTACK_STAGES = Object.freeze(['osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'flip']);
+export const STAGE_IDS = Object.freeze(['brief', 'osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip', 'defend', 'debrief', 'check']);
+export const ATTACK_STAGES = Object.freeze(['osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip']);
 /** The pretext call's outcome that counts as landed (06 N7). */
 export const CALL_LANDED = 'got_it';
 export const DEFAULT_STAGES = Object.freeze({
@@ -257,6 +259,8 @@ function cleanSent(raw) {
     // A password-guessing stage (ENG-02): the flip needs only to know the stage ran; whether it landed
     // is read from the stage's landed global, never from this record.
     if (raw.kind === 'guess') return { kind: 'guess' };
+    // A play stage (caepfix): the stage ran. Whether it landed is read from play.landedGlobal.
+    if (raw.kind === 'play') return { kind: 'play' };
     return {
         recordId: isStr(raw.recordId) ? raw.recordId : null,
         targetId: isStr(raw.targetId) ? raw.targetId : null,
@@ -351,12 +355,18 @@ function cleanDrill(raw) {
  */
 export function cleanRecapList(raw) {
     if (!Array.isArray(raw)) return null;
-    const list = raw.filter((r) => isObj(r) && isStr(r.situation)).map((r) => ({
-        situation: r.situation,
-        chosen: isStr(r.chosen) ? r.chosen : '',
-        right: isStr(r.right) ? r.right : '',
-        reason: isStr(r.reason) ? r.reason : ''
-    }));
+    const list = raw.filter((r) => isObj(r) && isStr(r.situation)).map((r) => {
+        const entry = {
+            situation: r.situation,
+            chosen: isStr(r.chosen) ? r.chosen : '',
+            right: isStr(r.right) ? r.right : '',
+            reason: isStr(r.reason) ? r.reason : ''
+        };
+        // caepfix: the sandbox beat id, so the play stage can name the unsafe beats. Written only when
+        // it is a string, so the assistant recap (no beat) gains no empty key and synced state does not grow.
+        if (isStr(r.beat)) entry.beat = r.beat;
+        return entry;
+    });
     return list.length ? list : null;
 }
 
@@ -399,6 +409,7 @@ export function sandboxRecap(episode, choices) {
         const safe = beat.options.find((o) => o.safe) || null;
         const lines = isObj(byChoice[beat.id]) ? byChoice[beat.id] : {};
         out.push({
+            beat: beat.id,
             situation: beat.situation,
             chosen: chosen.label,
             right: safe ? safe.label : '',
@@ -692,6 +703,7 @@ export function worldFor(episode) {
  *   { kind: 'mfa', sceneType: 'authenticator', params: { pushes, approvesAt, mode } }  (from episode.mfa)
  *   { kind: 'mistake', sceneType: 'consequence-sandbox', params: { config, strings? } }  (from episode.mistake)
  *   { kind: 'guess', sceneType: 'password-guesser', params: { config, note? } }  (from episode.guess; null without it)
+ *   { kind: 'play', sceneType: play.scene, params: play.params }  (from episode.play; null without it)
  *   { kind: 'triage', options: { triageSetId, stage?, conclusionTaskId } }
  *   null for brief, flip and debrief (drawn by the runner itself)
  */
@@ -735,6 +747,12 @@ export function childLaunch(episode, stage) {
         if (isStr(episode.strings?.guessNote)) params.note = episode.strings.guessNote;
         return { kind: 'guess', sceneType: 'password-guesser', params };
     }
+    if (stage === 'play') {
+        // caepfix: the shared attacker-scene stage. `play.scene` is a registered scene type; without a
+        // block or a scene name the stage draws nothing (the validator forbids that).
+        if (!isObj(episode?.play) || !isStr(episode.play.scene)) return null;
+        return { kind: 'play', sceneType: episode.play.scene, params: isObj(episode.play.params) ? { ...episode.play.params } : {} };
+    }
     if (stage === 'write' && writeKind(episode) === 'call') {
         return { kind: 'call', sceneType: 'pretext-prep', params: { callId: attack.callId } };
     }
@@ -753,6 +771,24 @@ export function childLaunch(episode, stage) {
         return { kind: 'triage', options };
     }
     return null;
+}
+
+/**
+ * caepfix: the play stage's optional `unsafeBeats` param, from the saved sandbox recap.
+ *   no `sandbox` key (every choice safe, or no sandbox stage): []
+ *   every entry has a beat id: the list of ids
+ *   any entry without one (saved before beat ids existed): null (unknown)
+ */
+export function unsafeBeatsOf(state) {
+    const list = Array.isArray(state?.sandbox) ? state.sandbox : [];
+    if (!list.length) return [];
+    return list.every((r) => isObj(r) && isStr(r.beat)) ? list.map((r) => r.beat) : null;
+}
+
+/** Whether the play stage landed: the block's landedGlobal is true. False without a block or a global. */
+export function playLanded(episode, globals) {
+    const name = isObj(episode?.play) ? episode.play.landedGlobal : null;
+    return isStr(name) && isObj(globals) && globals[name] === true;
 }
 
 /** Whether the guess stage landed: the block's landedGlobal is true. False without a block or a global. */

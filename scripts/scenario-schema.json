@@ -3132,7 +3132,7 @@
         "stepLabels": {"type": "object", "description": "ENG-01: step-strip labels keyed by stage id; wins over strings.stepLabels", "additionalProperties": {"type": "string"}},
         "stages": {
           "type": "array",
-          "items": {"type": "string", "enum": ["brief", "osint", "build", "write", "flip", "defend", "debrief", "check", "mfa", "mistake", "guess"]}
+          "items": {"type": "string", "enum": ["brief", "osint", "build", "write", "flip", "defend", "debrief", "check", "mfa", "mistake", "guess", "play"]}
         },
         "conclusionTaskId": {"type": "string", "description": "The task the host NPC's mapping completes; passed to the triage starter"},
         "standalone": {"type": "boolean", "description": "Default true. False makes the episode one beat in a bigger mission: awareness.rb then skips the missionConclusion, host-NPC and conclusionTaskId checks"},
@@ -3352,11 +3352,18 @@
               }
             },
             "flipGuessIntroNoSpray": {"type": "string", "description": "The flip intro instead of flipGuessIntro when the guess landed but the spray never ran (guess.sprayedGlobal not set)"},
+            "flipPlay": {
+              "type": "object",
+              "description": "caepfix: the flip's lead after a play stage that ran before it. landed is shown when play.landedGlobal is true, missed otherwise; both are required when play precedes the flip",
+              "properties": {"landed": {"type": "string"}, "missed": {"type": "string"}},
+              "patternProperties": {"^_": {}},
+              "additionalProperties": false
+            },
             "guessNote": {"type": "string", "description": "ENG-02: the on-screen line in the password guesser saying nothing real is typed; wins over guess.note (default: 'No real password is typed or stored here. Every guess is made up for the exercise.')"},
             "continue": {"type": "string", "description": "The label of the Continue button"},
             "stages": {
               "type": "object",
-              "description": "Per-stage panel copy over the runner's fixed lines, keyed by stage id (brief, osint, build, write, mfa, mistake, guess, flip, defend, debrief, check)",
+              "description": "Per-stage panel copy over the runner's fixed lines, keyed by stage id (brief, osint, build, write, mfa, mistake, guess, play, flip, defend, debrief, check)",
               "additionalProperties": {
                 "type": "object",
                 "properties": {"heading": {"type": "string"}, "text": {"type": "string"}, "button": {"type": "string"}},
@@ -3368,10 +3375,10 @@
             "stepLabels": {"type": "object", "description": "Step-strip labels keyed by stage id", "additionalProperties": {"type": "string"}},
             "facilitator": {
               "type": "object",
-              "description": "Facilitator notes: one string per stage id (brief, osint, build, write, mfa, mistake, guess, flip, defend, debrief, check) plus 'pause'",
+              "description": "Facilitator notes: one string per stage id (brief, osint, build, write, mfa, mistake, guess, play, flip, defend, debrief, check) plus 'pause'",
               "properties": {
                 "brief": {"type": "string"}, "osint": {"type": "string"}, "build": {"type": "string"},
-                "write": {"type": "string"}, "mfa": {"type": "string"}, "mistake": {"type": "string"}, "guess": {"type": "string"}, "flip": {"type": "string"},
+                "write": {"type": "string"}, "mfa": {"type": "string"}, "mistake": {"type": "string"}, "guess": {"type": "string"}, "play": {"type": "string"}, "flip": {"type": "string"},
                 "defend": {"type": "string"}, "debrief": {"type": "string"}, "check": {"type": "string"}, "pause": {"type": "string"}
               },
               "patternProperties": {"^_": {}},
@@ -3407,6 +3414,18 @@
           "additionalProperties": false
         },
         "guess": {"$ref": "#/definitions/socialGuess"},
+        "play": {
+          "type": "object",
+          "description": "caepfix: the shared attacker-scene stage (ca08, ca11, ca16, ca17). `scene` is a registered scene type (a registerScene line in minigames/index.js); `params` is handed to it with landedGlobal and unsafeBeats added. landedGlobal is required, and a declared boolean (false), when `play` comes before `flip`. The stage completes only when the scene reports finished: true. Launch-panel copy is strings.stages.play, not this block. Linted by awareness.rb",
+          "required": ["scene"],
+          "properties": {
+            "scene": {"type": "string", "description": "A registered scene type"},
+            "params": {"type": "object", "description": "The scene's own configuration, handed over as its params"},
+            "landedGlobal": {"type": "string", "description": "A declared global (default false) the scene sets true when the attempt lands, in the step that reports finished; the flip reads it"}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
         "mistake": {
           "type": "object",
           "description": "ENG-04: the consequence stage of a consequence-flip episode (E11, E15, E16, E19, E20). The learner makes a few everyday choices in a sandbox (the consequence-sandbox scene), unscored; the flip then runs as a montage (flip.mode). Linted by awareness.rb: exactly one safe option per beat, flipBeat is a beat, absent on a defendOnly shell",

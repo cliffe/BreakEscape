@@ -19,6 +19,11 @@
 //            flip shows the victim's seat (flipAftermath) only when that global is true
 //   mistake  (consequence episodes, ENG-04) opens 'consequence-sandbox' with episode.mistake; the
 //            beat choices are held in the state for the montage flip (flip.mode "montage")
+//   play     (caepfix) opens the registered scene type episode.play.scene (play.params, plus landedGlobal from
+//            the block and the optional unsafeBeats) and completes only on a result with finished: true.
+//            The scene writes play.landedGlobal true when the attempt lands, in the same step that reports
+//            finished; X writes nothing and leaves the stage open. It holds sent { kind: 'play' }. Before
+//            the flip, the flip shows strings.flipPlay.landed or .missed; after it, nothing reads the record
 //   flip     drawn here with renderFlipView (P7-B): the sent email, the built page (E5) or the
 //            call (E3); flipMissed when something went but did not land. Continue clears the
 //            held ids
@@ -76,7 +81,7 @@ import {
     stagesFor, stateKey, readState, completeStage, childLaunch, variantOf,
     sentFromRecord, findSentRecord, flipEntry, measurementCtx, defendSummary,
     writeKind, worldFor, sentFromCall, callOutcomeKey, flipPage, flipCall, CALL_LANDED,
-    awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, guessLanded, sandboxRecap,
+    awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap,
     drillPending, drillLaunchCopy, drillLaunchParams, drillRecord,
     concernPending, concernLaunchCopy, concernLaunchParams, concernRecord, concernRecap,
     privacyPending, privacyLaunchCopy, privacyLaunchParams, privacyRecord,
@@ -106,6 +111,7 @@ const STAGE_COPY = Object.freeze({
     write: { heading: 'Write', text: 'Write one message using what you found. The meter gives you hints before you send. Your first Send is final.', button: 'Open the mail client' },
     mfa: { heading: 'Sign-in prompts', text: 'You have the password, but the account still wants a tap on the target\u2019s phone. Choose when to fire the sign-in prompts and how many, then see what happens. Close it when you have seen enough.', button: 'Open the phone' },
     guess: { heading: 'Guess list', text: 'Step a made-up guesser through one colleague\u2019s guess list, built from what you found. Nothing real is typed and nothing here is a real password.', button: 'Open the guesser' },
+    play: { heading: 'Play', text: 'Take the other side for a moment. Close it when you are done.', button: 'Open' },
     mistake: { heading: 'Everyday choices', text: 'Work through a few ordinary choices from a normal day. They are not scored, but the debrief comes back to any worth a second look, so choose what you would really do.', button: 'Make the choices' },
     defend: { heading: 'Defend', text: 'Now you are on the receiving end. Go through the inbox and decide what to do with each message.', button: 'Open the inbox' },
     check: { heading: 'Check', text: 'Go through these messages and decide what to do with each one. Your answers are recorded.', button: 'Start' }
@@ -998,6 +1004,14 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             const noSpray = landed && typeof sprayName === 'string' && !!sprayName && globals[sprayName] !== true;
             return { message: null, page: null, call: null, guess: landed, ...(noSpray ? { noSpray } : {}), missed: !landed, ...(aftermath ? { aftermath } : {}) };
         }
+        // caepfix: a play stage (before the flip) has no message, page or call to replay. It landed when
+        // the scene wrote play.landedGlobal; the flip then leads with strings.flipPlay.landed (and the
+        // aftermath, if the episode carries one), else strings.flipPlay.missed.
+        if (sent?.kind === 'play') {
+            const landed = playLanded(this.episode, globals);
+            const aftermath = landed ? flipAftermathFor(this.episode, { landed }) : null;
+            return { message: null, page: null, call: null, play: true, missed: !landed, ...(aftermath ? { aftermath } : {}) };
+        }
         if (sent?.kind === 'call') {
             const call = flipCall(this.episode, this.social, sent, globals);
             return { message: null, page: null, call, missed: !call };
@@ -1272,6 +1286,22 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                     // part-way stays on the stage. The scene has already written the landed global.
                     if (isNormal(success, result) && result?.finished === true) {
                         this._completeWhileAway('guess', { sent: { kind: 'guess' } });
+                    }
+                }
+            }));
+        } else if (spec.kind === 'play') {
+            // caepfix: every scene gets the optional `unsafeBeats` (ids, [] or null; see unsafeBeatsOf).
+            // The stage completes only on a finished result: the scene reports `finished: true` from its
+            // closing button, after writing landedGlobal in the same step. X (or any part-way close)
+            // writes nothing, and the stage stays open to restart.
+            const landedGlobal = this.episode.play?.landedGlobal;
+            child = this.launchChild(spec.sceneType, socialOverlayParams({
+                ...(isStr(landedGlobal) ? { landedGlobal } : {}),
+                ...spec.params,
+                unsafeBeats: unsafeBeatsOf(this._readState()),
+                onComplete: (success, result) => {
+                    if (isNormal(success, result) && result?.finished === true) {
+                        this._completeWhileAway('play', { sent: { kind: 'play' } });
                     }
                 }
             }));
@@ -1570,6 +1600,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 stage: s.stage,
                 done: [...s.done],
                 sentHeld: !!s.sent,
+                playHeld: s.sent?.kind === 'play',
                 mistakeHeld: !!s.mistakeChoices,
                 facilitated: this.facilitated,
                 paused: !!(this.pauseAfter && s.stage),
