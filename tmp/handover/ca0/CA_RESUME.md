@@ -1407,3 +1407,4 @@ Trailer state (script / latest reviews / running):
 Next rounds: writers done -> R-next reviews (Sonnet delta from R4; fable52L if a Sonnet round found a Major or design changes). Owner batch 2 (trailer questions) when rounds settle.
 Hash: after T432 lands, merge main into video/ca-trailers-15-01 and send hash to AC0 with 5438f4ded, 111bf338c, 35586c322 and today's rule/lint commits.
 Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 stale "ca_open no caption" comment.
+- caepfix owner page by AC0: https://claude.ai/artifact/GXx9CPzmL4pxiiP4MDSEGg (items tmp/handover/ac0/artifacts/caepfix_items.json). Sonnet checking items vs plans; report mismatches to AC0.
