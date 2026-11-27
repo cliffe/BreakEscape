@@ -1637,3 +1637,8 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 2. ca03 C2 (Leila led sequence, hold knots, items a–c, a lookup-tag validator check) → dialogue review → build review; update the ops-unchanged-validator snapshot.
 3. opus55 build reviews per episode.
 4. Full bin/test-js on one commit (Haiku) → merge main → hash to BE0 (T434).
+
+### Addendum to Handoff #12 (27 Nov, later)
+- R2 fixes applied: ca20 4b349d116, ca12 607b6e2fa, ca13 99237e0b9, ca15 1f8bc0eb2, ca07 b38dff2d8, R2 note 450fbf312.
+- Take batch sent to VID2; VID2 declined for now (brief is LtH + CA product trailer only; VID1's queue not handed over; captures wait on the owner's capture permission rule). Asked BE0 who owns the CA episode takes. ca17 t04/t05 and ca07 voicemail still held.
+- ca16 r3 proof run PID 1273280 still running (wait bk5ia0znv).
