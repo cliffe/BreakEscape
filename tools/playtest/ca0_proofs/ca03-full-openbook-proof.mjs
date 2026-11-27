@@ -273,12 +273,24 @@ if (mode === 'happy') {
     await waitFor(async () => !!(await P().$('.auth-approved')), 60000);
     await sleep(1500);
     await shot('15_mfa_approved');
-    for (let i = 0; i < 20 && (await which())?.id === 'authenticator'; i++) {
-      if (await P().$('.auth-carry')) await P().click('.auth-carry').catch(() => {});
-      // .first() can pick a hidden copy of the button; click the visible one (rerun 3: the approved phone did not close)
-      else await ev(() => { const x = [...document.querySelectorAll('.minigame-close-button')].find(b => b.getClientRects().length); x?.click(); });
+    // The Authenticator's own Close is the in-window `.se-overlay-close` X (mountCloseControl in .auth-bar), not `.minigame-close-button`
+    // (that class is the framework's outer X, which this scene does not show). The bar can be scrolled out of view by the
+    // approval's scrollIntoView, so list every candidate and where it sits, then use the real paths: Escape first, then a mouse click.
+    const closers = await ev(() => [...document.querySelectorAll('.se-overlay-close, .minigame-close-button, #minigame-close')].map(b => {
+      const r = b.getBoundingClientRect(); const cx = r.x + r.width / 2, cy = r.y + r.height / 2; const top = document.elementFromPoint(cx, cy);
+      return { cls: b.className, id: b.id, rect: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], visible: b.getClientRects().length > 0, inAuth: !!b.closest('.auth-root'), hit: top === b || b.contains(top), topEl: top ? (top.className || top.tagName) : null };
+    }));
+    step('close-candidates', null, { closers });
+    await P().keyboard.press('Escape'); await sleep(1500);
+    let how = 'escape';
+    for (let i = 0; i < 6 && (await which())?.id === 'authenticator'; i++) {
+      how = 'mouse';
+      if (await P().$('.auth-carry')) { await P().click('.auth-carry').catch(() => {}); await sleep(1500); continue; }
+      const box = await P().locator('.auth-root .se-overlay-close').first().boundingBox().catch(() => null);
+      if (box) await P().mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       await sleep(2000);
     }
+    step('authenticator-closes', (await which())?.id !== 'authenticator', { how, which: await which() });
   }
   await waitFor(async () => (await epState())?.stage === 'flip', 30000);
   for (let i = 0; i < 6 && (await epState())?.stage !== 'flip'; i++) {
