@@ -1,6 +1,6 @@
 // Live proof of ca11's full episode wiring (brief, notepad play stage, X, reload, flip, defend) on the REAL path.
 //   game: tools/playtest/new-game.sh ca11_misdirected_data (fresh)
-//   node ca11-wiring-proof.mjs <part> <gameId> <port> <outDir>   part = a (brief..flip) | b (defend onward)
+//   node ca11-wiring-proof.mjs <part> <gameId> <port> <outDir>   part = a (brief..flip) | b (defend onward) | c (forward reported) | d (neither reported) | e (forward not reported, Payroll notice reported)
 import { launch, sleep } from './_pl.mjs';
 const [part, gid, port, out] = process.argv.slice(2);
 let L = await launch(gid, port, out);
@@ -32,7 +32,7 @@ const cInbox = async mode => {
   const msgs = (t0?.triage?.messages ?? []).map(m => ({ id: m.id, subject: m.subject ?? null }));
   const plan = [];
   for (const m of msgs) {
-    const v = /cardigan|rota/.test(m.id) ? 'Trust' : (m.id === 'e11_wrong_sam_breach' && mode === 'delete') ? 'Delete' : 'Report';
+    const v = /cardigan|rota/.test(m.id) ? 'Trust' : (m.id === 'e11_wrong_sam_breach' && (mode === 'delete' || mode === 'e')) ? 'Delete' : (m.id === 'e11_payroll_notice' && mode === 'delete') ? 'Delete' : 'Report';
     const sub = await clickText(m.subject ?? m.id); await sleep(600);
     let how = 'verdict';
     if (await L.page.$('.tri-choice-option')) { await L.page.click('.tri-choice-option').catch(() => {}); how = 'choice'; }
@@ -123,12 +123,13 @@ if (part === 'r') { // reload check only, on a game where part d already finishe
   step('r2-tomasz-after-reload', { repeats: t3.lines.filter(l => /Yusuf asked whether a deleted file still needed telling/.test(l.text || '')).length, lines: t3.lines.slice(0, 6) });
 }
 res.errs = L.errs; res.posts = L.posts.map((p) => p.url);
-if (part === 'c' || part === 'd') {
+if (part === 'c' || part === 'd' || part === 'e') {
+  // Part E (forward deleted, Payroll notice reported: the kit_ca11_payroll_caught variant); D now deletes both.
   // Parts C (reported path, game 13928: inbox, debrief, Tomasz and Yusuf) and D (not-reported path on a
   // second fresh game: play, practice, inbox with the forward deleted, Tomasz and Yusuf).
   await hook(); await openKiosk(); await hook();
   step(`${part}0-kiosk`, { text: await txt(), btns: await btns() });
-  if (part === 'c' || part === 'd') { // Both parts land Priya's details and practise first; only the forward's verdict differs.
+  if (part === 'c' || part === 'd' || part === 'e') { // All parts land Priya's details and practise first; only the forward's verdict differs.
     await click('.epr-start'); await click('.epr-launch');
     await click('[data-key="row-0"]');
     for (const k of ['payrollNumber', 'dob', 'postcode']) await click(`[data-key="cell-${k}"]`);
@@ -146,7 +147,7 @@ if (part === 'c' || part === 'd') {
   }
   await sleep(1500);
   // Inbox: the seven items. Routine two get Trust; the forward gets Report in C and Delete in D.
-  const mode = part === 'c' ? 'report' : 'delete';
+  const mode = part === 'c' ? 'report' : part === 'd' ? 'delete' : 'e';
   const ib = await cInbox(mode);
   await shot(`${part}_01_inbox_after`);
   step(`${part}1-inbox`, { mode, count: ib.msgs.length, msgs: ib.msgs.map(m => m.id), plan: ib.plan, sevenItems: ib.msgs.length === 7, forwardPresent: ib.msgs.some(m => m.id === 'e11_wrong_sam_breach') });
@@ -171,8 +172,10 @@ if (part === 'c' || part === 'd') {
   const tl = t1.lines.map(l => l.text || '').join(' | ');
   const exp = part === 'c'
     ? { first: /You and Yusuf brought me that misdirected file/, second: /You got through Payroll's phone check yourself/ }
-    : { first: /Yusuf asked whether a deleted file still needed telling/, second: /You saw yourself how few details/ };
-  step(`${part}3-tomasz-signoff`, { first: exp.first.test(tl), second: exp.second.test(tl), lines: t1.lines.slice(0, 10), g: await G() });
+    : part === 'e'
+      ? { first: /Yusuf asked whether a deleted file still needed telling/, second: /You flagged Payroll's notice, so that change was checked before Friday/, neg: /a bank change stood until Friday/ }
+      : { first: /Yusuf asked whether a deleted file still needed telling/, second: /You saw yourself how few details/ };
+  step(`${part}3-tomasz-signoff`, { first: exp.first.test(tl), second: exp.second.test(tl), noStoodLine: exp.neg ? !exp.neg.test(tl) : undefined, lines: t1.lines.slice(0, 10), g: await G() });
   const t2 = await cTalk('tomasz_wisniewski'); await shot(`${part}_04_tomasz2`);
   const repeats = t2.lines.filter(l => exp.first.test(l.text || '')).length;
   step(`${part}3b-tomasz-signoff-once`, { repeatsOnSecondTalk: repeats, lines: t2.lines.slice(0, 6) });
