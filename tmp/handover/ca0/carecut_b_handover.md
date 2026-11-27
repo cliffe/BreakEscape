@@ -42,6 +42,13 @@ ca10:
 - No coffee machine or water cooler in ca12 (sofa only), so the needs-stand fix does not touch it.
 - Suggested thread: a stranger in a hi-vis follows a member of staff through the door, so nobody had to say yes; the defence is to ask "Can I help you find someone?" and walk them to reception.
 
+## ca12 r4 written (27 Nov, second agent)
+
+- `docs/video/scripts/ca12_trailer_script_r4.md`: first draft, one cut (tailgate only), 70.4 s, 16 beats, 12 VO lines (v1, v2, v7 reused; v20 to v26 to voice; v28, v29 shared batch). Captions, cards and chips counted by script, largest 28. All gates 0.30 s or more on the 0.57 rule. **R1 not run.**
+- Neither Delphine take (`t06r`, `t06w`) is in the cut; both stay on disk for VID2. Windows are in the script's Takes section.
+- New takes named with entry states: `t22_door_holds`, `t23_tailgate` (lobby, after a real `walked_away` desk conversation in `setup()`), `t17r_kit_bag`, `t21r_flip_tailgated`, `t12r_tailgater_card`, `t11r_colleague_card`.
+- Not checked, for R1: cuts are on a 0.1 s grid, not yet snapped to the beat grid; the hero beat leaves 0.03 s between its out and Jo's earpiece bark; whether `t21_flip_r3_tailgated` shows the old lobby behind the panel (one frame grab settles it); v7's clip was not re-measured; `lorna_easton.ink:49` and `:59` were cited from r3 and the earlier notes, not re-opened; the waiting tile in the re-dressed lobby is unpicked; Jun's loop repeating is assumed.
+
 ## Commits
 
 See the orchestrator report for the hash; the two scripts and this note are in one commit.
