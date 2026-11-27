@@ -155,6 +155,11 @@ if (part === 'c' || part === 'd') {
   // The awareness window ("Episode finished", Close with X) can stay open after the inbox and cover the room (part D, r2).
   await L.page.evaluate(() => { const x = document.querySelector('.minigame-close-button'); if (x && x.getClientRects().length) x.click(); }).catch(() => {});
   await sleep(900);
+  // The end card only opens once no minigame has been open for a second (success-screen.js busy()), so it appears AFTER the
+  // episode window is closed above, not before. Poll for it again here and press Close (the earlier loop ran too early in D).
+  for (let k = 0; k < 10; k++) { const closedCard = await clickBtn('^close$'); if (closedCard) { step(`${part}2b-closed-end-card-after-window`, { closedCard }); break; } await sleep(700); }
+  await cClose();
+  step(`${part}2c-clear`, { btns: await btns(), which: await cWhich() });
   // Tomasz: the sign-off. Expect the reported or not-reported first line, then the landed or missed second line.
   const t1 = await cTalk('tomasz_wisniewski'); await shot(`${part}_03_tomasz1`);
   const tl = t1.lines.map(l => l.text || '').join(' | ');
@@ -174,6 +179,10 @@ if (part === 'c' || part === 'd') {
   // bark 4 to the not-reported path.
   const bk = await barks();
   const bcount = s => bk.filter(b => b.text === s).length;
+  // Reload check: reload (launch closes the Mission Brief), talk to Tomasz again, no sign-off repeat.
+  await reload(`${part}-final`); await hook();
+  const t3 = await cTalk('tomasz_wisniewski'); await shot(`${part}_06_tomasz_after_reload`);
+  step(`${part}6-tomasz-after-reload`, { repeats: t3.lines.filter(l => exp.first.test(l.text || '')).length, lines: t3.lines.slice(0, 6) });
   step(`${part}5-barks`, { barks: bk, c3: bcount('Glad we said it the same day. Payroll got there before Friday.'), c4: bcount("Sam said he'd deleted it, so it felt finished. It isn't.") });
 }
 L.save(`${part}_result.json`, res);
