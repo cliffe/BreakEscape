@@ -116,6 +116,12 @@ if (part === 'b') {
   await openKiosk(); await sleep(1500); await hook();
   step('kiosk-after-reload', { text: await txt(), btns: await btns(), barks: await barks() }); await shot('05_after_reload');
 }
+if (part === 'r') { // reload check only, on a game where part d already finished (not-reported path)
+  await hook();
+  for (let k = 0; k < 10; k++) { const c = await clickBtn('^close$'); if (c) { step('r1-closed-end-card-after-reload', { c }); break; } await sleep(700); }
+  const t3 = await cTalk('tomasz_wisniewski'); await shot('r_tomasz_after_reload');
+  step('r2-tomasz-after-reload', { repeats: t3.lines.filter(l => /Yusuf asked whether a deleted file still needed telling/.test(l.text || '')).length, lines: t3.lines.slice(0, 6) });
+}
 res.errs = L.errs; res.posts = L.posts.map((p) => p.url);
 if (part === 'c' || part === 'd') {
   // Parts C (reported path, game 13928: inbox, debrief, Tomasz and Yusuf) and D (not-reported path on a
@@ -181,6 +187,8 @@ if (part === 'c' || part === 'd') {
   const bcount = s => bk.filter(b => b.text === s).length;
   // Reload check: reload (launch closes the Mission Brief), talk to Tomasz again, no sign-off repeat.
   await reload(`${part}-final`); await hook();
+  // A reload shows the end card once more (success-screen.js); close it before talking.
+  for (let k = 0; k < 10; k++) { const c = await clickBtn('^close$'); if (c) { step(`${part}6a-closed-end-card-after-reload`, { c }); break; } await sleep(700); }
   const t3 = await cTalk('tomasz_wisniewski'); await shot(`${part}_06_tomasz_after_reload`);
   step(`${part}6-tomasz-after-reload`, { repeats: t3.lines.filter(l => exp.first.test(l.text || '')).length, lines: t3.lines.slice(0, 6) });
   step(`${part}5-barks`, { barks: bk, c3: bcount('Glad we said it the same day. Payroll got there before Friday.'), c4: bcount("Sam said he'd deleted it, so it felt finished. It isn't.") });
