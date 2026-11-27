@@ -266,6 +266,23 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         }, true);
     }
 
+    /**
+     * Bring the banner (and the outcome under it) into view by scrolling the panel itself, with the
+     * banner just below the sticky bar. Element.scrollIntoView would also scroll the framed container
+     * around the panel, which carried the panel's top (and the close X in the bar) off screen.
+     */
+    _scrollBannerIntoView() {
+        try {
+            const root = this.root;
+            const banner = this.banner;
+            if (!root || !banner || typeof banner.getBoundingClientRect !== 'function') return;
+            const bar = root.querySelector?.('.auth-bar');
+            const barH = bar ? bar.getBoundingClientRect().height : 0;
+            const delta = banner.getBoundingClientRect().top - root.getBoundingClientRect().top - barH - 8;
+            if (Number.isFinite(delta)) root.scrollTop = Math.max(0, root.scrollTop + delta);
+        } catch (e) { /* scroll is a nicety */ }
+    }
+
     _playApprove(event) {
         this.approvedAt = event.at ?? null;
         this.banner.textContent = this._str('approved', APPROVED_LINE);
@@ -274,7 +291,7 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         this._renderOutcome();
         // The content can be taller than a short screen, so bring the approval and the outcome
         // (the takeaway of the stage) into view rather than leaving them below the fold (M-1).
-        try { this.banner?.scrollIntoView?.({ block: 'start' }); } catch (e) { /* scroll is a nicety */ }
+        this._scrollBannerIntoView();
         // The outcome is now on screen, so Esc/Close become a normal exit to the flip.
         if (this._removeChoiceLayer) { this._removeChoiceLayer(); this._removeChoiceLayer = null; }
     }
@@ -299,7 +316,7 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         this.banner.hidden = !this.banner.textContent;
         this._renderOutcome();
         this._renderResultActions(kind);
-        try { this.banner?.scrollIntoView?.({ block: 'start' }); } catch (e) { /* scroll is a nicety */ }
+        this._scrollBannerIntoView();
         // The outcome is on screen, so Esc and Close are a normal exit from here.
         if (this._removeChoiceLayer) { this._removeChoiceLayer(); this._removeChoiceLayer = null; }
     }

@@ -30,8 +30,7 @@
     margin: -12px -12px 8px; padding: 12px 12px 8px;
     background-color: #0f1530; border-bottom: 2px solid #2b3660;
 }
-/* scrollIntoView on the banner lands it just below the sticky bar, not under it. */
-.auth-banner { scroll-margin-top: 64px; }
+/* The scene scrolls this panel (not the frame around it) to the banner, leaving it just below the bar. */
 .auth-wordmark {
     display: inline-block; padding: 2px 10px; background: var(--auth-accent); color: #fff;
     border-radius: 0; font-weight: normal; letter-spacing: 0.14em; font-size: 16px;

@@ -24,6 +24,8 @@ test('root scrolls, bar is sticky with a solid background and no radius', () => 
     assert.doesNotMatch(bar, /border-radius:\s*[1-9]/);
 });
 
-test('banner scrolls to just below the bar', () => {
-    assert.match(css, /\.auth-banner\s*\{\s*scroll-margin-top:\s*\d+px/);
+test('the scene scrolls the panel, not the frame (no Element.scrollIntoView)', () => {
+    const js = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/minigames/authenticator/authenticator-minigame.js'), 'utf8');
+    assert.doesNotMatch(js, /\.scrollIntoView\??\./);
+    assert.match(js, /_scrollBannerIntoView\(\)/);
 });
