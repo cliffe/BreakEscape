@@ -1504,3 +1504,10 @@ RUNNING agents:
 FINAL trailer scripts: ca07 r7 b8981ac90, ca15 r10 25133ab43. ca06 r6 final (pending t13 dry run).
 Owner batch 2 (trailer questions) after rounds settle: summary form via BE0.
 - ca16 baseline b9bc3eaae 26/39 (Marcus): add-ons for ca16 build: debrief "5 of 5/90%" hides 70-pt misses; "Anonymous" not a secrecy tell; "flood of prompts" for one prompt; Reuben (genuine) right call Report/Verify with "gave them away" wording vs "not here to catch anyone"; hearsay accepted as fact + correction names no picks; habit box generic; Reuben two vs ten minutes. All baselines done: ca08 28, ca11 20, ca16 26, ca17 25.
+
+### 27 Nov ~15:00 update (after handoff #9)
+- ca12 r9 FINAL 5dc2d21b9 (chip SHE SIGNS IN; X mask "left of 1874"; no displayed toast). ca13 r6 039a45ceb -> R5 delta check (Sonnet) running.
+- ca03 Part B: 95b1d347f (ring-back card, push SMS, schema, results_table_checks) + handover 50f12d409. B2 agent (Sonnet) running items 1-7 of build_ca03_B_HANDOVER.md. Rulings: attack.callMode stays unset until Part C; validator relax OK; headshot from existing assets only.
+- ca16 1:1: re-frame 7051fa34b (panel shots scale 2). The 14:50 1:1 file is the OLD render; re-render (r1x1b.log) running. Then check, "done" to VID2 (230246.sock; VID2 is next, nothing queued), Sonnet builds the ca16 r2 tab on YUuy6 (agent reads page, encodes review copies, uploads, publishes; I check).
+- CaClose layout C + vo_caption + CaVo comment: Sonnet code only, NO render; six still commands in scratchpad/caclose_c/README; CA0 runs stills.
+- Shared play stage part 2 still running (a250fada2280f5ca1).
