@@ -1436,3 +1436,4 @@ Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 s
 - ca07 r5 26bab67f8 -> R4 delta sell+timing (Sonnet) running. ca13 r4 d9b91ba4a -> R3 sell+timing (Opus 5.5) running.
 - ca12 R3 timing c236773d7 (1M door_walk impossible -> fallback 2 main) -> ca12 r7 (Opus 5.5) running.
 - ca20 R3 timing e52b322de (2M: t08n panel width; M16) -> ca20 r5 (Opus 5.5) running. CA0 RULED option C: only-lines above episode name, new CaClose `ca.only_pos: "top"`; code after ca16 render (with the vo_caption fix). Applies to ca11/ca17 too.
+- Owner wants no per-episode confirm; sent BE0 an 8-line summary of the whole effort. Builds wait until owner has heard it. NPC_WRONG_CHOICE_PASS 7261909a6: ca03 no, ca08/ca11/ca16 adopt light (text only; fold with practitioner read), ca17 no; owner extras (watch-a-colleague beat type; ca20 attacker scene) recommended not now.
