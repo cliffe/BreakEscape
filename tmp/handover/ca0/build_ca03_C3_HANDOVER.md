@@ -42,3 +42,9 @@ Happy runs on fresh ca03 games, all with the same harness:
 Reruns used: 3 of 3 (r2, r3, r4). No further reruns without a yes from CA0.
 Not run: refuse mode (step 3), openbook-proof.mjs regression (step 4), ca03-ringback-proof.mjs regression (step 4), validator fixture re-record (step 5).
 Next step for whoever picks this up: on the r4 game (14091) or a fresh one, press Escape once the approval shows (a real key path: social-overlay _onEscape -> requestClose -> outcome shown -> exit). If Escape also leaves the phone open, that is a game bug in the Authenticator's post-outcome exit (authenticator-minigame.js requestClose / removeChoiceLayer), not a script bug, and it needs reporting with the r4 log and screenshot.
+
+## Continuation 27 Nov (live-proof run 3, COMPLETE)
+Authenticator: script bug. Its own Close is `.se-overlay-close` in `.auth-bar`, not `.minigame-close-button` (framework X, hidden in this scene). After the approval, banner.scrollIntoView pushes the bar above the fold (rect y=-1014, elementFromPoint null), so the X is off-screen until the player scrolls up. Escape closes it and the stage moves to flip (r5, game 14093). Possible small UX note for CA0: the X is not visible after the approval; Esc works.
+Second finding (real, fixed): ca03 had no strings.flipRepeated, so the flip showed "I'm in Claims." twice and no note. Added (744e0d276).
+Happy 14102: 24 steps, 0 FAIL (r6). Refuse 14105: 7 steps, 0 FAIL (r7; 14103 failed one step on a script timing race, fixed 2190d511c). openbook-proof happy 14108: 24/0. ca03-ringback-proof 14109 (defend): all PASS. Fixture re-recorded and committed 656e0baf5 (17 pass). Output under tmp/handover/ca0/ca03_full_proof/r5..r7.
+Minor, unfixed: after Ring again, session.blanks still holds the previous call's team (Underwriting); log is empty so the flip is unaffected.
