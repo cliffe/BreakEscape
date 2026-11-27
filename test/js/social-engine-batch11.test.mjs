@@ -211,7 +211,7 @@ test('sandboxRecap: only the beats whose chosen option is not safe, with the mon
     };
     const recap = sandboxRecap(episode, { b1: 'bad', b2: 'safe' });
     assert.equal(recap.length, 1, 'only the wrong, non-safe choice');
-    assert.deepEqual(recap[0], { situation: 'A call for Carol', chosen: 'Tell them where she is', right: 'Take a message', reason: 'A stranger was waiting for her.' });
+    assert.deepEqual(recap[0], { beat: 'b1', situation: 'A call for Carol', chosen: 'Tell them where she is', right: 'Take a message', reason: 'A stranger was waiting for her.' });
 });
 
 test('cleanAnswerList: keeps valid answers, drops junk, returns null when empty', () => {
