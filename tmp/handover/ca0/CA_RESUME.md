@@ -1479,3 +1479,10 @@ After render: CaClose code (only_pos top + vo_caption fix + CaVo comment) Sonnet
 
 ## Routing (owner, 27 Nov, final)
 - Fable routing is WITHDRAWN: ignore every earlier "fable52L replaces opus55" line in this file. Route by AGENTS.md "Choosing a model" only (Sonnet default; Haiku for scripted runs/lookups; opus55 on purpose for plans, reviews, design, dialogue). Memory fable52l-replaces-opus55.md moved to tmp/delete/.
+
+## Build add-ons from baselines (27 Nov)
+- ca11 build: fix delete-phish counted handled (B2) + data-access request scored 0 untaught (B3), with tests (BE0).
+- ca17 build: Ask-first never penalised = free pass; tick list shows phishing cues on AUP items; "0 of 100" tone. BASELINE_ca17 f354deb97 (25/39).
+- ca08 baseline 28/39: report-everything passes; twin identical order; compose dead end until person card clicked (fix in ca08 build).
+- ca16 baseline still running.
+- ca15 FINAL r10 25133ab43. ca16 1:1 re-frame + re-render running (panel text ~10 px failed M18); review tab after it.
