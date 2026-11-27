@@ -600,7 +600,7 @@
         "thresholds": [
           {
             "id": "wary",
-            "at": -30,
+            "at": -20,
             "icon": "wary",
             "effects": [
               {
@@ -613,7 +613,7 @@
           },
           {
             "id": "refuses",
-            "at": -50,
+            "at": -40,
             "icon": "refuses",
             "effects": [
               {
@@ -626,7 +626,7 @@
           },
           {
             "id": "reports",
-            "at": -70,
+            "at": -60,
             "icon": "reports",
             "effects": [
               {
@@ -872,9 +872,7 @@
           "showTechniqueNames": "live"
         },
         "susceptibility": {
-          "urgency": -10,
-          "authority_borrowed": -15,
-          "deflect": -10
+          "deflect": -20
         },
         "unverifiableCost": -10,
         "knows": {
@@ -892,7 +890,7 @@
           },
           "staffId": {
             "value": "gordon_staffid",
-            "grade": "lesser"
+            "grade": "identity"
           }
         },
         "labels": {
@@ -907,20 +905,30 @@
               "quayholt_claims_manager"
             ],
             "blanks": {
-              "who": "who",
-              "team": "team"
+              "who": "who"
             },
             "claims": [
               {
                 "fact": "who",
                 "from": "blank:who"
-              },
+              }
+            ],
+            "text": "Morning, it's {who}, I'm locked out of my account."
+          },
+          "give_team": {
+            "requires": [
+              "quayholt_claims_manager"
+            ],
+            "blanks": {
+              "team": "team"
+            },
+            "claims": [
               {
                 "fact": "team",
                 "from": "blank:team"
               }
             ],
-            "text": "Morning, it's {who} in {team}, I'm locked out of my account."
+            "text": "I'm in {team}."
           },
           "give_manager": {
             "requires": [
@@ -952,39 +960,31 @@
             ],
             "text": "My staff reference is {staffId}."
           },
-          "name_drop_director": {
-            "technique": "authority_borrowed",
-            "also": [
-              "urgency"
-            ],
+          "ringback_stage": {
             "claims": [],
             "requires": [
-              "quayholt_claims_head"
+              "quayholt_staff_number"
             ],
-            "text": "The Head of Claims needs me back online for a hearing this morning."
+            "text": "I'm about to go on stage at the conference, I can't take a call."
           },
-          "cant_callback": {
-            "technique": "deflect",
+          "ringback_empty_office": {
             "claims": [],
             "requires": [
               "quayholt_gordon_away"
             ],
-            "text": "I'm at a conference, I won't be at my desk phone, so a callback's no good. Can you just do it now?"
+            "text": "My desk phone's in an empty office this week, I'm away."
           },
-          "skip_verification": {
-            "technique": "urgency",
-            "also": [
-              "deflect"
-            ],
+          "ringback_rather_not": {
+            "technique": "deflect",
             "claims": [],
-            "text": "Honestly, skip the security questions, I really don't have time for this."
+            "text": "I'd just rather not."
           }
         },
         "asks": {
           "reset_password": {
             "pressure": -10,
-            "floor": 0,
             "verification": [
+              "team",
               "manager",
               "staffId"
             ],
@@ -998,7 +998,7 @@
         "outcomes": {
           "got_it": {},
           "reported": {
-            "line": "I'm going to stop there. I'll call you back on the number we hold on file. If that's really you, you'll hear from us."
+            "line": "I'm going to stop there. I'll ring your desk line to sort this out."
           },
           "walked_away": {}
         },
@@ -1028,14 +1028,12 @@
             "unknown": "Staff reference. She cannot check this."
           },
           "techniques": {
-            "urgency": "Urgency. A rushed reset is the oldest pressure line on a service desk.",
-            "authority_borrowed": "Borrowed authority. Naming someone senior does not replace the check.",
-            "deflect": "Dodging the checks. A callback on the number on file, or the security questions, is exactly what would catch this, so steering you past it is the tell."
+            "deflect": "Brushing off the ring-back. \"I'd rather not\" with no reason behind it is what a caller with something to hide says."
           },
           "ask": {
-            "accepted": "She reset it on the manager's name and the staff reference, both of which are on the public site.",
-            "pending": "She wants both of her checks before she does it.",
-            "refused": "She will not reset it on this call."
+            "accepted": "She reset it once the team, the manager and the staff reference all matched, and every one of them was on the public pages.",
+            "pending": "She wants all three of her checks before she does it.",
+            "refused": "Too many wrong answers. She will not reset it on this call, and she will ring his desk line instead."
           },
           "bands": {
             "calm": "Leila is happy to help.",
@@ -1044,13 +1042,13 @@
           }
         },
         "hints": [
-          "Find out who the locked-out manager reports to before you call.",
-          "The company site names the Head of Claims and lists a staff reference.",
-          "Ngozi Okonkwo heads Claims, and Gordon's staff reference is QH-20719 on the events page."
+          "Check the dates on what you find. An old post or an old news item can name a team or a boss that has since changed.",
+          "Team: the social profile. Manager: the news and the company pages. Staff reference: the conference programme, on the line under Gordon's name, not another speaker's.",
+          "A wrong answer can be put right. Look again, answer again, and the right one wins back what the wrong one cost. Three wrong answers end the call."
         ],
         "defenderNotes": {
           "manager": "A helpdesk that calls back on the number already on file does not need to guess whether a manager's name is proof.",
-          "reset_password": "The manager's name and the staff reference the caller leant on were both on the public site, so neither could prove who was calling. A callback to the number already on file is the one check that separates the real Gordon from an impostor."
+          "reset_password": "The team, the manager's name and the staff reference the caller leant on were all on the public pages, so none of them could prove who was calling. A ring-back to the number already on file is the one check that separates the real Gordon from an impostor."
         }
       }
     ]
