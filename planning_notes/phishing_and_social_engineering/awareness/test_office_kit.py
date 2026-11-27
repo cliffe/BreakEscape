@@ -426,7 +426,7 @@ class ReviewFixes(unittest.TestCase):
     # 1: host lookup ignores an unpositioned NPC with the same ink; kit() writes nothing until all build
     def test_host_lookup_ignores_the_unpositioned_second_story_npc(self):
         sc = json.loads(shell_text('ca03_helpdesk_reset'))
-        npcs = [n for n in sc['rooms']['training_room']['npcs'] if not n['id'].startswith('kit_')]   # the shell now carries its kit staff
+        npcs = [n for n in sc['rooms']['training_room']['npcs'] if not n['id'].startswith(('kit_', 'ring_'))]   # the shell now carries its kit staff and the hand-built ring-back callers
         self.assertEqual([('position' in n) for n in npcs], [True, False])
         self.assertEqual(ok._find_host(sc)['id'], npcs[0]['id'])
         r = row(id='ca03_helpdesk_reset', ep='ca03', stub='ca03')
