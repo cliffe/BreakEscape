@@ -1765,3 +1765,9 @@ darren_price.ink (main :46 and defend twin):
 - F8 LEAVE "Vanteq Systems": no exact real trading name found (nearest VTEQ, Vantec)
 Rubric note: reviewer's "31 of 30" is an arithmetic slip; its scores sum to 28/30 (F2, F5, F6 need a playtest).
 Then: inklecate, dialoguelint, validator, ca03 routes, live spot-check of hold_manager/hold_staff, voice ca03 + twin, tts:wasted 0.
+
+## ca08/ca17 build review (opus55, 19:50) rulings
+- Accepted 2–7, 9 -> Sonnet fix agent "ca08/ca17 build review fixes" running (takeover-clock replay times, password summary, e8b reset/colleague items, twin brief/conclusion, ca17 brief/endGoal/end card, Chidi :128 reword -> re-voice ca02 + ca02_defend after it lands).
+- 1 (Hana uses Irina Volkova's headshot): asked BE0 whether ca08-4 covers the PixelLab bust; agy concept is free, start when the art slot is free.
+- 8 dismissed (60/100 = verdict 60 + reasons 40, by design). 10 confirmed live. Chidi :97 "Microsoft's blocked it" stays (vendor behaviour, not a case).
+- Rubric (reviewer): ca08 35/39, ca08 twin 26/39 (at bar), ca17 33/39 (F4 1: staff by role only).
