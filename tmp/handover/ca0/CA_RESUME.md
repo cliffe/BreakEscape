@@ -1779,3 +1779,7 @@ Then: inklecate, dialoguelint, validator, ca03 routes, live spot-check of hold_m
 - ca16 twin 24/39 (below the 26 bar). Lever: give the twin Niamh's in-room login ask -> plan a follow-up after phase 2 (take the better mechanic).
 - Rubric (reviewer): ca11 32, ca11 twin 26, ca16 33, ca16 twin 24.
 - Re-voices queued after the review: Tomasz :49/:51/twin :30, twin welcome, ca16 ink:44, Chidi :128 (ca02 + twin), Darren :46 (ca03 + twin), Leila hold lines.
+
+## Hana headshot (20:25)
+- public/break_escape/assets/characters/hana_novak_headshot.png v3 accepted (f9bffed7c; concept 1224efd1e; 2 PixelLab gens, then hand-drawn in PIL). Sheet: scratchpad/h/sheet_v3.png.
+- TODO after the ca08/ca17 fix agent commits: point ca08 erb play.params.hana.avatar (~:531) and people.hana.avatar (~:776) at assets/characters/hana_novak_headshot.png (check the twin/generator for the same avatar ref). Validator, then a live look at the play panel.
