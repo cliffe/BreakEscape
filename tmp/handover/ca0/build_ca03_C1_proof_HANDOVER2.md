@@ -36,3 +36,16 @@ Step e (default proof), games 14003 (m01) and 14004 (ca03_helpdesk_reset), logs 
 - ca03 non-openBook call: PASS with a caveat. Prep card opens as before, call opens from the card, outcome recorded on leaving (walked_away), no osint, no hold. The script's "advance" clicked the first choice, which is the walk-away line, so the transcript stayed empty; no Ring again panel appeared. Screenshots default_m01_*.png, default_ca03_*.png.
 
 Unit tests (plain node via bin/test-js, 273 files: phone-*, person-chat-*, social-*, *pretext*, *osint*): 271 pass, 2 fail (unit.log). Failures are ca11, not this work: social-awareness-office-kit.test.mjs (ca11_misdirected_data: npcs differ from the tool's export, kit_yusuf_demir stub, 8 chain barks vs 1 to 4) and social-twin-reactions.test.mjs (ca11 twin: kit_yusuf_demir after-sort reaction bark). All phone-* , person-chat-*, pretext and osint files pass, including the adcc6116a hold test.
+
+### Proof results r2, re-runs after the mission row returned (id 315)
+Fresh games, fixed script (a69c9343c), logs happy.log, refuse.log, carry.log in r2/. Run 1 of happy started at load 31 (gate slip), the rest at <24.
+- happy (game 14009): 24 steps, 0 FAIL, 0 page errors.
+  - reload-no-duplicate-lines PASS (dupes [], missing []).
+  - hold-emits-no-conversation-closed PASS; scored run kept during and after the hold (turn 1, influence 10; blanks who -> who+team).
+  - x-with-nothing-picked PASS; Esc PASS.
+  - final-close-emits-exactly-one PASS: events after the final reset include a single conversation_closed:ob_desk, then episode_test_open_book_state changes.
+  - got-it-completes-write PASS after clicking .pretext-debrief-done: stage flip, done [brief, write].
+  - flipRepeated PASS: flip shows "Note: An earlier answer did not match her screen" above the corrected transcript (Mara Quill).
+  - Shots: happy_06_x_nothing_picked, happy_09_after_reload, happy_11b_call_debrief, happy_12_after_got_it, happy_13_flip_got_it.
+- refuse (game 14021): 10 steps, 0 FAIL. Ring again / Carry on shown; Ring again fresh; second same fail reports=2 and hands back to the runner (stage write); flip after refusals reads "Nothing to replay this time" (expected, no landed call).
+- carry (game 14028): 8 steps, 0 FAIL. Carry on completes write (stage flip, done [brief, write]).
