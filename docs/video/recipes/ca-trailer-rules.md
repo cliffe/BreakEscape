@@ -30,7 +30,9 @@ Note for reviewers: the rubric's A2 "safe takeaway" gate was being met by showin
 
 ### S3. Never claim an attacker seat the episode does not have
 
-ca11, ca17 and ca20 have no attacker to play; ca15's is a short side exercise. Their first half is "make the everyday choices, see where they led". Say that. Do not say "First, you play the attacker" or "Now the attacker's side" over them.
+ca11, ca17 and ca20 have no attacker to play. Their first half is "make the everyday choices, see where they led". Say that. Do not say "First, you play the attacker" or "Now the attacker's side" over them.
+
+ca15 is the exception (owner, 27 Nov, on the ca15 r5 script: "they play the attacker to understand the threat AND the defender"). Its USB drop is a real attacker seat: say "you play the attacker", then "you defend". Keep it short and in proportion to the episode: do not present the drop as most of the episode or make it the opening hook.
 
 Why: both reviews marked these trailers honest because they did not claim it, and review B failed ca15 r3 for overselling the USB drop.
 
@@ -42,7 +44,7 @@ Each trailer carries one line in the form of the product trailer's "The only sec
 
 Why: the owner's decision. Review B asked for it to be dropped as unprovable; the owner kept the style.
 
-Check: exactly one line that starts "The only". It makes a claim about the course, not the episode, so it stays true on episodes with no attack seat. It is not used as the topic line or the lesson. Open point for the owner: one fixed wording for all trailers, or a wording per trailer (see "Open questions").
+Check: exactly one line that starts "The only". It makes a claim about the course, not the episode, so it stays true on episodes with no attack seat. It is not used as the topic line or the lesson. Wording (AC0 default, 27 Nov, pending the owner's form item caonly): episode trailers use one fixed line, "The only security awareness training where you play the attacker first."; the product trailer keeps "your staff" (it addresses the buyer). If the late position cannot pass its gate next to the CTA, it may open the trailer instead; say so in the script's owner questions.
 
 ### S5. "Also inside:" shows the episode is wider than the one lesson
 
