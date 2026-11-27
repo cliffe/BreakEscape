@@ -87,7 +87,7 @@ Hana's lines are on-screen text, not voiced. The first is always the same and al
 
 **What it shows about the attacker.** Read first, hide second, spend third, burn the account last. The hiding comes early because it buys the hour. The mass send comes last because it is the one thing a rule cannot hide. Speed matters because the person speaking up is the only thing that ends it.
 
-**How it differs from the neighbours.** ca17 is a combination puzzle on a desktop: which things fit together, in any order, with nothing happening until the player commits. ca08 is turn by turn: order is the puzzle, every move lands at once, and a person reacts in between. ca16's reply board and ca03's call and prompt beat are untimed. ca08 is the only one with a clock that runs out, and the only one where the other person's attention is a visible meter.
+**How it differs from the neighbours.** In ca17 the player explores an outsider's view of a shared desktop, then sets a week of five calls on a strip in any order and presses Run, which plays two fixed visits. The choices are made up front and the result is watched. ca08 has no strip and no Run: the player takes one move at a time, each lands at once, order is the puzzle, and a person reacts in between. ca16's reply board and ca03's call and prompt beat are untimed. ca08 is the only one with a clock that runs out, and the only one where the other person's attention is a visible meter.
 
 Detail stays at pattern level: action names and outcomes only, no product screens, no steps.
 
