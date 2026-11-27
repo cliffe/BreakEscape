@@ -1411,3 +1411,8 @@ Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 s
 - ca15 R3 timing e8c4af123 (1B/3M) -> ca15 r8 writer (fable52L) running (staged close only ["Play the attacker,","then the defender."], card "Staff take the shortcut", hide bubbles t19/t11b, v30 caption).
 - ca02 R4 sell d6497df52 (0B/0M/8m, nothing blocks voicing). Waiting R4 timing.
 - ca20 r4 a7e4d4e01 (73.0 s; fixed line on stage 1 beside chips = owner Q1) -> R3 sell+timing (fable52L) running.
+- Owner page check: 0 mismatches (told AC0).
+- ca02 FINAL (R4 sell d6497df52 0M, R4 timing 355c6170e 0M/5m). ca10 FINAL (R4 sell 40aebbf30 0M, R4 timing 0dc76dcb1 0M/6m). Minors fold into M17 re-time after voicing. Rule M13 mark_y wording cfdc17425.
+- ca06 r5 fe4622e5d -> R5 delta sell+timing (Sonnet) running.
+- ca12 r6 b526cdd35 (74.28 s, new studio-door lesson, t24 unscouted) -> R3 sell+timing (fable52L) running.
+- Still running: ca07 r5, ca13 r4, ca15 r8 writers; ca20 R3 sell+timing; batch voicing.
