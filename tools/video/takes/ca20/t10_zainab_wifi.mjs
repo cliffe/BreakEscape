@@ -5,6 +5,7 @@
 // FRESH GAME ONLY: with kit_defend_done set she plays the done branch.
 // Entry state: fresh game, no flags, kiosk never touched.
 //   real run: tools/video/takes/run-take.sh ca20 t10_zainab_wifi "" "--hide-hud --zoom-step 1"
+// 9:16 centre: cy 0.5185 (window y 80..1040), CA0 round 2 (replaces 0.5556 / 0.528); logged as the centre-9x16 mark.
 // Marks: as t01 (start-hold, player-sprite, talk, l1_start, l2_start, l3_start), clause_start / clause_end (EST from the cached clip: l3_start + 5.793 / + 8.396; the real values come from
 //   silencedetect -40 dB on the take's audio after capture), window_in (clause_start - 0.2), window_out (window_in + 3.929), l3_audio_end (the TTS end event), bar-box (x y w h, font, text,
 //   textBox from a Range), fit (per aspect: 9:16 x 1066..1606, 1:1 x 795..1875, 16:9 x 0..1920: whole text inside?), zainab-box (name and portrait, inside y 120..1080?), frame:window-in,
@@ -24,7 +25,7 @@ export async function setup(page, bridge) {
 export default async (page, bridge, mark) => {
   const vw = await watchVoice(page, mark); const tw = watchTts2(page, mark);
   await sprite(page, mark);
-  mark('start-hold'); await sleep(600);
+  mark('start-hold'); mark('centre-9x16', { cy: 0.5185, windowY: [80, 1040], note: 'CA0 round 2: head >= 8 px clear, bar text inside' }); await sleep(600);
   await talkTo(page, bridge, mark, 'zainab_hussain', /Zainab/i);
   // CA0 ruling: hide the game's Skip [SPACE] button by CSS (visibility keeps the layout; SPACE still works), keep the subtitle bar
   await hideCss(page, '#continue-button{visibility:hidden !important}');
