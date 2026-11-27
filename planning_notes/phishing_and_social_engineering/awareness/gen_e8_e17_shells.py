@@ -534,7 +534,7 @@ LINES = {
         {'catch': ("You kept your sign-in to yourself and sent him to the service desk, so none of his actions landed under your name.",
                    'Lending a login feels kind, but it leaves you answerable for whatever is done with it.'),
          'miss': ('That ask to borrow your sign-in, from a colleague locked out and under pressure, was the one to turn down.',
-                  "Ten minutes on your login would sit in the audit under your name, and he might reach data he has no business in.")},
+                  "Even two minutes on your login would sit in the audit under your name, and he might reach data he has no business in.")},
         'Thanks, Anjali.', 'Any time.'),
     # E14: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e14', 'defend'): (

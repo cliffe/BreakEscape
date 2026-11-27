@@ -26,6 +26,7 @@ VAR kit_defend_done = false
 VAR kit_caught = false
 VAR kit_key_caught = false
 VAR kit_ca16_host_said = false
+VAR kit_ca16_offer_said = false
 VAR kit_ca16_out = false
 VAR kit_ca16_done = false
 VAR hub_quiet = false
@@ -48,13 +49,22 @@ VAR hub_quiet = false
             Anjali Rao: Lending a login feels kind, but then an audit shows your name on things you never touched, and there's no untangling it.
         }
         Anjali Rao: A sign-in stays yours alone, and a handover goes through the shared place. For a real lockout, send them to the service desk.
+        { not kit_ca16_offer_said:
+            Anjali Rao: And that offer: one of them told us. That's all it took.
+            ~ kit_ca16_offer_said = true
+        }
         ~ kit_ca16_host_said = true
     - else:
     { episode_e16_insider_risk_defend_complete:
         Anjali Rao: That's them handled. Your login is you, offers get reported, and a concern that comes to nothing is never a failure.
         Anjali Rao: Nobody's in trouble for being approached, and nobody's a suspect for having a hard week.
+        { not kit_ca16_offer_said:
+            Anjali Rao: And that offer: one of them told us. That's all it took.
+            ~ kit_ca16_offer_said = true
+        }
     - else:
         Anjali Rao: Anjali Rao, information security. Insider risk is harm from people who already have access. Mostly by accident, sometimes on purpose.
+        Anjali Rao: You'll see an accident, a careless favour and an offer from outside.
         Anjali Rao: This week someone's leaving and there's a bit of talk going round. You're not here to catch anyone.
         Anjali Rao: Keep your login yours, tell me what gets offered to you, and if something gives you pause, bring me the facts rather than a theory.
         Anjali Rao: Start at the kiosk. Make this week's calls first, then raise a concern and sort the messages.

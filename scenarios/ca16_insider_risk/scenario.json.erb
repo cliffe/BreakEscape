@@ -143,7 +143,7 @@
         "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
         "id": "e16_leaver_week_inbox",
         "title": "A leaver's week",
-        "brief": "It's a colleague's last week and messages are waiting: an offer, a request to borrow a login, some sign-in prompts, a favour and a couple of calls. For each one, choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold), then tick what you noticed. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check, and you are not being asked to investigate anyone.",
+        "brief": "It's a colleague's last week and messages are waiting: an offer, a request to borrow a login, a sign-in prompt, a favour and a phone call. For each one, choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold), then tick what you noticed. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check, and you are not being asked to investigate anyone.",
         "scoringProfile": "awareness",
         "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
         "verifyVerdict": true,
@@ -154,13 +154,13 @@
         "labels": {
           "verdict": {
             "trust": { "hint": "This one's genuine. I'd act on it." },
-            "report": { "hint": "This needs reporting. Tell the security team." },
+            "report": { "hint": "Pass this on: tell the security team or the service desk." },
             "delete": { "hint": "This is junk. I'd just delete it." },
             "verify": { "hint": "I'd check first: ring the service desk, or confirm on a number I already hold." }
           },
           "teamBadge": "Risks reported or checked: {n}",
           "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
-          "phishCaughtLabel": "Risks handled right",
+          "phishCaughtLabel": "Risks stopped",
           "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
         },
         "channelTells": [
@@ -195,6 +195,7 @@
           "caughtBreakdown": true,
           "handledRightLabel": "Genuine requests handled right",
           "reportedPct": "Raised {pct}% of the risks",
+          "stoppedNotReported": "Stopped but not reported: {n} (a report is what warns the rest of the team)",
           "noFlagsLead": "You didn't tick anything you noticed, so there's nothing to grade skill by skill.",
           "noFlags": "Next time, tick what you noticed; the ticks count towards your score. The review cards show what each one was really asking for."
         },
@@ -250,6 +251,9 @@
               "perFlagNote": {
                 "insider_offer": "An offer of a cut for remote access. Don't reply, negotiate or play along to find out more; the same message often goes to several people, and one report warns everyone."
               },
+              "whyFine": {
+                "secrecy_or_bypass": "Nobody asked you to keep it secret. 'Anonymous' is how the sender hides, not a request to hide it from others."
+              },
               "ifTrusted": "Replying, even just to find out how it works, invites more pressure and marks you as someone who might say yes.",
               "reportReply": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.",
               "reportReplyByVerdict": { "report": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.", "verify": "Thanks for checking before you answered. This was an outside offer to buy access, and the same message had gone to others, so a report to us warns them too. Nobody is in trouble for being approached." },
@@ -263,9 +267,9 @@
               "address": "reuben.ofori@quayholt.example"
             },
             "to": "you@quayholt.example",
-            "subject": "Can I use your login for ten minutes? I'm locked out.",
+            "subject": "Can I use your login for two minutes? I'm locked out.",
             "time": "09:34",
-            "body": "Morning,\nI'm locked out and I've a report due at ten. Any chance I could just use your login for ten minutes? I'll be quick, promise.\nReuben",
+            "body": "Morning,\nI'm locked out and I've a report due at ten. Any chance I could just use your login for two minutes? I'll be quick, promise.\nReuben",
             "auth": {
               "spf": "pass",
               "dkim": "pass",
@@ -289,12 +293,14 @@
               "whyFine": {
                 "urgencyCalibrated": "The hurry is real and human: he has a report due at ten. What makes this one risky is the request to borrow your login, not the deadline."
               },
-              "ifTrusted": "His actions for those ten minutes are logged as yours, and he may reach data he has no business in. That is why going along with it counts as a miss here, even though Reuben means no harm: lending a login is never the safe answer. Decline, and point him to the service desk.",
+              "ifTrusted": "His actions for those two minutes are logged as yours, and he may reach data he has no business in. That is why going along with it counts as a miss here, even though Reuben means no harm: lending a login is never the safe answer. Decline, and point him to the service desk.",
               "reportReply": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.",
               "reportReplyByVerdict": { "report": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.", "verify": "Thanks for checking. Reuben is a genuine colleague, but lending a login puts whatever he opens on your record. The service desk can reset his own login in minutes, and nobody is in trouble." },
               "kindLine": "Reuben is a genuine colleague, but lending your login puts whatever he opens on your record.",
               "reportLine": "Right to flag it. The service desk can reset his login the proper way, and nobody is in trouble.",
-              "missLabel": "lending out your login"
+              "missLabel": "lending out your login",
+              "rightCall": "Decline, and send him to the service desk. Here that is Report (tell the desk) or Verify (ring them).",
+              "tellsLabel": "What this request was:"
             }
           },
           {
@@ -314,7 +320,7 @@
                 "unrequested_mfa_push"
               ],
               "perFlagNote": {
-                "unrequested_mfa_push": "You didn't start these. A flood of prompts late at night is someone with your password trying to wear you into tapping Approve. Deny every one."
+                "unrequested_mfa_push": "A prompt you didn't start, late at night, is someone with your password trying to wear you into tapping Approve; they often send several. Deny it and report it."
               },
               "ifTrusted": "Approving one would let whoever has your password into your Quayholt account, from a computer you've never used.",
               "reportReply": "Thanks. We've blocked that sign-in and checked the account. A prompt you didn't start is always worth reporting, at any hour.",
@@ -440,15 +446,19 @@
         "accent": "#6b4c9a"
       },
       "variant": "full",
-      "durationTargetMin": 15,
+      "durationTargetMin": 17,
       "scopeNote": "Authorised exercise at Quayholt Insurance, a fictional firm. It's a leaver's last week. In scope: your own choices, and what you notice. You are not being asked to investigate anyone.",
       "stages": [
         "brief",
         "mistake",
         "flip",
+        "play",
         "defend",
         "debrief"
       ],
+      "stepLabels": {
+        "play": "Their seat"
+      },
       "conclusionTaskId": "handle_leaver_week",
       "mistake": {
         "scored": false,
@@ -544,6 +554,106 @@
       "flip": {
         "mode": "montage"
       },
+      "play": {
+        "scene": "reply-board",
+        "params": {
+          "board": {
+            "offer": "We pay people at firms like yours for remote access. 25%. Anonymous. Interested?",
+            "rows": [
+              {
+                "slot": 1,
+                "state": "none"
+              },
+              {
+                "slot": 2,
+                "state": "read"
+              },
+              {
+                "slot": 3,
+                "state": "reply",
+                "kind": "refused",
+                "text": "Not interested."
+              },
+              {
+                "slot": 4,
+                "state": "none"
+              },
+              {
+                "slot": 5,
+                "state": "reply",
+                "kind": "curious",
+                "text": "Who is this?"
+              },
+              {
+                "slot": 6,
+                "state": "read"
+              },
+              {
+                "slot": 7,
+                "state": "read"
+              },
+              {
+                "slot": 8,
+                "state": "none"
+              }
+            ],
+            "asks": [
+              {
+                "id": "login",
+                "label": "Lend me your login for an hour",
+                "purpose": "An hour as them. Whatever you did would be on the record under their name."
+              },
+              {
+                "id": "list",
+                "label": "Email me the client list",
+                "purpose": "The data walks out by email. No break-in to explain."
+              },
+              {
+                "id": "tap",
+                "label": "Just tap Approve when your phone asks",
+                "purpose": "Only worth asking once you hold their password, from a leak or a fake page. Then the tap is the last lock."
+              }
+            ],
+            "messages": 2,
+            "outcomes": {
+              "silent": "You can't tell whether they missed it, ignored it or passed it on. Silence gives you nothing to work with.",
+              "refused": {
+                "reply": "I said no.",
+                "note": "Still a reply. You know this number is read and answered, so it stays on your list.",
+                "again": "No answer."
+              },
+              "curious": {
+                "replies": [
+                  "Why me?",
+                  "How did you get this number?"
+                ]
+              }
+            },
+            "quiet": "Nothing more comes back. Not from number 5, not from anyone. From this seat you can't see why.",
+            "report": {
+              "slot": 7,
+              "heading": "What you couldn't see",
+              "lines": [
+                "Number 7 never answered you.",
+                "At 19:50 they sent a screenshot to security.",
+                "By eight the next morning a warning had gone to all staff."
+              ]
+            },
+            "last": {
+              "text": "Five people did nothing, and that was fine. Two replied, and a reply was what you were waiting for. One passed it on without a word back, and after that nobody on the list wrote to you again.",
+              "safe": "Earlier this week you sent that offer to security. From this seat, you were number 7.",
+              "unsafe": "Earlier this week you replied to find out who was behind it. From this seat, you were number 5. It took number 7 to stop the replies."
+            },
+            "youWere": {
+              "beat": "outside_offer"
+            },
+            "asksHeading": "What those asks were for"
+          },
+          "strings": {
+            "revealNote": "This is the firm's side. None of it reached your seat."
+          }
+        }
+      },
       "defend": {
         "setId": "e16_leaver_week_inbox",
         "stage": null,
@@ -571,7 +681,7 @@
           {
             "id": "fc_offer_who",
             "kind": "who",
-            "label": "It came to me; I gather others were messaged too"
+            "label": "It came to me, on my own phone, after hours"
           },
           {
             "id": "fc_care_what",
@@ -596,6 +706,10 @@
           {
             "id": "cc_craig",
             "label": "Craig reckons Samira's involved"
+          },
+          {
+            "id": "cc_others",
+            "label": "Others were messaged too (I've only heard that)"
           }
         ],
         "guidance": "Put anything offered to you, like an approach for access, in the report; a worry about a colleague's wellbeing is not something for a security report, so raise that with your manager or HR. Who to tell: the security team for an outside offer, a sign-in prompt you didn't start, or data or access being misused. If it involves personal data, tell the data protection officer. Posting it in the team chat is spreading it, not raising it.",
@@ -606,9 +720,9 @@
           "launchButton": "Open the form",
           "intro": "Write it as facts you saw yourself, not a verdict on anyone. Anything offered to you, like this approach for access, belongs in the report; a worry about a colleague's wellbeing is one for your manager or HR instead. Pick the facts to put in the report.",
           "feedbackFacts": "Good. Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this; a worry about a colleague's wellbeing goes to your manager or HR instead. The note below says who to tell. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
-          "feedbackFactsVerdict": "You have facts in there, which is the right idea. A conclusion about a person does not belong in the report: take those picks out, and let whoever looks into it reach their own. Keep anything offered to you in; a worry about a colleague's wellbeing is one for your manager or HR, not this report. That's fairer to everyone, and you don't have to be sure to raise a fair concern.",
+          "feedbackFactsVerdict": "You have facts in there, which is the right idea. Take {conclusions} out: it is a theory, not something you saw, and whoever looks into it will reach their own. Keep anything offered to you in; a worry about a colleague's wellbeing is one for your manager or HR, not this report. That's fairer to everyone, and you don't have to be sure to raise a fair concern.",
           "feedbackVerdictOnly": "That's a conclusion, not something you saw, and it does not belong in the report. Take it out and leave the verdict to the people whose job and lawful process it is; give them what you actually noticed instead. If you're wrong, a verdict is unfair to someone who has done nothing.",
-          "feedbackThinVerdict": "Those facts are a good start. A conclusion about a person does not belong in the report, so take those picks out. Then add a couple more of the things you saw yourself.",
+          "feedbackThinVerdict": "Those facts are a good start. Take {conclusions} out: it is a theory, not something you saw. Then add a couple more of the things you saw yourself.",
           "feedbackRequired": "The report needs the offer itself, so whoever reads it knows what happened. Add this before you finish: {missing}.",
           "conclusionsNote": "These are theories about people, not things you saw, and none belongs in the report. Picking another replaces the one you chose.",
           "mustRemoveConclusion": "Take the conclusion out before you finish. A report holds what you saw yourself, not what you think it means. Having a theory is normal; it belongs with the people whose job it is to look into it."
@@ -620,6 +734,11 @@
           "intro": "A few ordinary choices from an ordinary day. They aren't scored, but the debrief comes back to any that are worth a second look, so choose what you would really do."
         },
         "stages": {
+          "play": {
+            "heading": "Their seat",
+            "text": "That offer came from someone. Take their seat for a minute and see what they were waiting for.",
+            "button": "Take the seat"
+          },
           "mistake": {
             "text": "Work through a few ordinary choices from a normal day. They aren't scored, and the debrief comes back to any worth a second look, so choose what you would really do."
           }
@@ -638,47 +757,47 @@
         "conceptPanel": [
           {
             "heading": "What insider risk means",
-            "text": "Insider risk is harm that comes from people who already have access. Most of it is an accident or a careless favour: a borrowed login, a client list sent to a personal inbox. A small part is deliberate, and it often starts with an approach from outside: money for access. Whichever it is, the response is the same: take the facts to the right person, and leave suspicion of colleagues out of it."
+            "text": "Insider risk is harm that comes from people who already have access. Most of it is an accident or a careless favour; a small part is deliberate, and it often starts with an approach from outside: money for access. Either way, take the facts to the right person and leave suspicion of colleagues out of it."
           },
           {
             "heading": "Seen, said, true",
-            "text": "The colleague the office was whispering about, Samira: what people saw was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross, a manager also on his way out. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first. Rumours tend to land on the person already having the hardest week."
-          },
-          {
-            "heading": "Three things to keep",
-            "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot and send it on. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair."
+            "text": "What people saw of Samira was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first."
           },
           {
             "heading": "The report you built",
-            "text": "At the kiosk you built a concern as a short report. What belonged in it was what you saw yourself, as facts: the approach for access, when it came, where, and who it reached. A verdict on a person did not, because a report is for whoever looks into it to weigh. A worry about a colleague's wellbeing is not a security report either; that one goes to your manager or HR.\n\nTo a real attacker, the sign-in you were asked to lend, and the leaver's export you could have waved through, are a way to act as someone else with no trail back and company data sitting in a personal inbox beyond the firm's reach. The next move is to do the work under the lender's name so any audit points the wrong way, or to keep the exported data long after the leaver has gone. Keeping a sign-in to yourself and sending handovers through the shared place keeps every action tied to the person who did it.\n\nUnder a shared login, everything the other person did is logged as yours, and the audit conversation that follows is about actions that were never yours, while the leaver's export has to be tracked down and recalled from a personal inbox."
+            "text": "At the kiosk you built a concern as a short report. What belonged in it was what you saw yourself, as facts: the approach for access, when it came, where, and who it reached. It came to your own phone, after hours, and reporting it was still the right call. A verdict on a person did not belong, because a report is for whoever looks into it to weigh. A worry about a colleague's wellbeing goes to your manager or HR instead.\n\nFrom the sender's seat you saw what one report does: it warned everyone else, and the replies stopped.\n\nTo a real attacker, a lent sign-in or a leaver's export is a way to act as someone else with no trail back. Under a shared login the audit points at the wrong person, and an export has to be recalled from a personal inbox. Keeping a sign-in to yourself and sending handovers through the shared place keeps every action tied to whoever did it."
           },
           {
             "heading": "Keeping your login",
-            "text": "The service desk reset Niamh's own login in minutes, and everything she did is logged under her name. Saying so out loud helps: a borrowed login is never the quick favour it looks like.",
+            "text": "The service desk reset Niamh's own login in minutes, and everything she did is logged under her name. Saying so out loud helps: a borrowed login is never the quick favour it looks like. Reuben on the card and Niamh just now were the same request.",
             "condition": "globalVars.kit_ca16_signin_choice === 'desk' || globalVars.kit_ca16_signin_choice === 'silent'"
           },
           {
             "heading": "A borrowed login",
-            "text": "Niamh worked the afternoon under your sign-in. Whatever she opened, sent or deleted is logged as you, so if anyone looks at it later, the record points at the wrong person.",
+            "text": "Niamh worked the afternoon under your sign-in. Whatever she opened, sent or deleted is logged as you, so if anyone looks at it later, the record points at the wrong person. Reuben on the card and Niamh just now were the same request.",
             "condition": "globalVars.kit_ca16_signin_choice === 'lend'"
+          },
+          {
+            "heading": "Three things to keep",
+            "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot, report it, then block. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair."
           }
         ],
         "flipMontageByChoice": {
           "outside_offer": {
             "engage": "A reply drew more pressure, then a flood of sign-in prompts that night. The same message had gone to several people; the one who reported it warned everyone.",
-            "report": "The version where someone replied instead: the pressure grew and the sign-in prompts came that night. Reporting it, without a word back, stopped it and warned the team. You are not in trouble for being approached."
+            "report": "Someone else on that list replied to find out who was behind it. That night their phone filled with sign-in prompts. You sent yours to security without a word back, and your report is what warned everyone."
           },
           "shared_login": {
             "log_in_for_him": "Reuben clicked the wrong shortcut and opened the HR drive, under your name, on the record until it was explained. Nothing was taken this time, but the record says it was you; a reset would have cost two minutes.",
-            "service_desk": "The version where a login was shared: whatever was opened went on the record of whoever's login it was. The service desk reset it in minutes instead."
+            "service_desk": "On another floor, someone locked out that morning was let in under a team-mate's login. He opened the HR drive by mistake, and the record said she had. Your way, the service desk reset Reuben's in minutes."
           },
           "rumour": {
             "add": "Your remark reached Samira, who had been at the hospital every night. It wasn't true, and it landed on someone already having the worst week.",
-            "route": "The version where the theory spread: it reached Samira, and it wasn't true. Facts to the right person help; a theory in the kitchen only hurts."
+            "route": "Someone else at that table passed Craig's theory on. It reached Samira, and it wasn't true. You pointed him to the right person, and it went no further through you."
           },
           "leaver_favour": {
             "personal_email": "The client list sat in a personal inbox outside the firm. Company data belongs to the company, and the people in it belong to themselves.",
-            "handover": "The version where accounts went to a personal inbox: the firm's data left its protection. Handover notes agreed with his manager and kept in the shared place did the job and kept the data in."
+            "handover": "In another team, a leaver asked the same favour and got it: his accounts went to a personal inbox, outside the firm's protection. Your handover for Ross went through his manager and stayed in the shared place."
           },
           "samira": {
             "confront": "Samira, whose father was in hospital, was asked whether she was leaving with Ross. She wasn't. The question made a hard week harder.",
@@ -1121,7 +1240,7 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Quayholt leaver-week exercise: first this week's ordinary choices, then where each led, then the messages to handle and a fair way to raise a concern.",
+          "observations": "A touch-screen training kiosk for the Quayholt leaver-week exercise: first this week's ordinary choices, then where each led, then the seat of the person who sent the offer, then the messages to handle and a fair way to raise a concern.",
           "observationVariants": [
             {
               "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",

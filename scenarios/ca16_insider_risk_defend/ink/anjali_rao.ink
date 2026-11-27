@@ -25,7 +25,7 @@ VAR hub_quiet = false
             Anjali Rao: Lending a login feels kind, but it leaves you answerable for whatever is done with it.
         - else:
             Anjali Rao: That ask to borrow your sign-in, from a colleague locked out and under pressure, was the one to turn down.
-            Anjali Rao: Ten minutes on your login would sit in the audit under your name, and he might reach data he has no business in.
+            Anjali Rao: Even two minutes on your login would sit in the audit under your name, and he might reach data he has no business in.
         }
     - else:
         Anjali Rao: Anjali Rao, information security. Insider risk is harm from people who already have access. Mostly by accident, sometimes on purpose.
