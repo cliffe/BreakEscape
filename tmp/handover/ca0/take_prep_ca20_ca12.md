@@ -48,3 +48,9 @@ All five have a measured second-cue start. Audio "listen" checks: needs capture.
 1. Look at t21r_flip_clean PNG (tabs 1-4).
 2. Write and dry-run t12r, t23, t24; analyse t14's existing take frames 495/496 and bar box; record rows here; commit each script before its dry run.
 3. Assumptions: the worktree's `_dry.mjs` is episode-agnostic (copied to ca20 with only the comment renamed); I did silencedetect on cached clip files and narrator clip files because that is file analysis, not a capture; the corner chip is an edit overlay so it is "needs render"; the bar at window_out showing line 4 came from my own bar-text readback (class person-chat-dialogue-text), run twice.
+
+## CA0 rulings on the ca20 t10 findings (27 Nov)
+- **Line 4 overlap:** keep the 6-beat window (3.929 s; 5 beats leaves a tail under 0.8 s, which breaks M17). In the edit, hold the frame at window time 9.19 s (just before line 4's subtitle) for the last 0.33 s, and fade the take audio out by 9.19 s. Tail stays 1.124 s to the cut. Record the hold frame time as a mark in t10.
+- **Zainab at 9:16:** move the 9:16 centre to cy 0.528 (or whatever gives at least 8 px above her head), provided the subtitle bar region and the corner chip box still fit inside the window; if they don't, keep 0.5556 and say so.
+- **Skip button:** hide it in the take (HUD CSS, as the other takes hide HUD), not with a mask. Check that the CSS hides "Skip [SPACE]" and leaves the subtitle bar.
+- These go into the ca20 trailer script (r8) after the measurements are complete, in one CA0 edit.
