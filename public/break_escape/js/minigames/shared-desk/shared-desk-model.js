@@ -112,11 +112,19 @@ export function leaveEmpty(state) {
     return state.outcome;
 }
 
+/** The tracker strip: "Ways in found n of N", with one pip per layer (labelled once found). */
+export function trackerState(state) {
+    const layers = state.cfg.layers;
+    const pips = layers.map((l) => ({ id: l.id, label: l.label, found: state.found.includes(l.id) }));
+    return { found: pips.filter((p) => p.found).length, total: layers.length, pips };
+}
+
 /** The summary panel's lines: the pick's summary, then the shared last line and footer. */
 export function summaryLines(state) {
     if (!state.outcome) return [];
     const out = [state.outcome.summary];
     if (state.cfg.summaryLast) out.push(state.cfg.summaryLast);
+    if (state.cfg.summaryFooter) out.push(state.cfg.summaryFooter);
     return out;
 }
 
