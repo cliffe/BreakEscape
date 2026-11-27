@@ -1647,3 +1647,5 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 - ca16 r4 proof running (concern form → triage → debrief → Anjali order). Build-review notes: full brief says "authorised exercise"; twin inbox brief says 6 messages but lists 5.
 - ca11: part B PASS; C running, D next. ca11_react knot may be unreachable (no mapping route): build review.
 - Take prep: ca20 done + rulings 0e7836c2b; ca12 continuing; ca13 dry runs and ca15 scripts running. Load gate: runs wait for 1-min load < 16.
+- ca17 week-mode wired and proved live (894556f8d, 3b52f237c, CSS b2d7780e2, proofs 4637683da): three runs, Carry on, X/Esc reset to Monday, 800x600, reload after Carry on. New on-screen launch strings (unvoiced). Look-round scene not checked for the pale-intro CSS problem. Next for ca17: new t04/t05 take specs (now mine, CA0 owns the take queue), dialogue review of Nilesh/Fatima/Chidi, build review.
+- ca03 finisher running (openbook r2: X-with-nothing, reload duplicate lines, got_it write, flipRepeated, hold fix live, default path, counts).
