@@ -258,3 +258,65 @@
 /* the runner focuses the debrief band by script (tabindex -1): no browser focus ring on it, the
    same convention as .epr-heading:focus (CSL R3 m3) */
 .aw-debrief > .aw-band:focus { outline: none; }
+
+/* The reply board (caepfix, ca16): the attacker scene for the `play` stage. Same dark ui-themes
+   surface as the sandbox, 2px lines, GNF at 16px, no radius, no shadows. */
+.rb-root {
+    --aw-accent: var(--ui-accent, #ffcc44);
+    --aw-ink: var(--ui-text, #eef1f8);
+    --aw-surface: var(--ui-surface-opaque, rgb(24, 30, 48));
+    --aw-line: var(--ui-line, #4c5b80);
+    font-family: 'GNF', sans-serif;
+    font-size: 16px;
+    color: var(--ui-text, #eef1f8);
+    box-sizing: border-box;
+    max-width: 640px;
+    max-height: min(92vh, 760px);
+    overflow-y: auto;
+    margin: 2vh auto;
+    padding: 12px;
+    background: var(--ui-surface-opaque, rgb(24, 30, 48));
+    line-height: 1.5;
+}
+.rb-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 2px solid var(--ui-line, #4c5b80); }
+.rb-title { font-family: var(--ui-heading-font, 'GNF', sans-serif); font-size: 16px; line-height: 24px; font-weight: normal; color: var(--ui-accent, #ffcc44); }
+.rb-body { padding: 12px; background: var(--ui-surface-raised, rgb(38, 48, 74)); border: 2px solid var(--ui-line, #4c5b80); }
+.rb-heading { margin: 0 0 8px; padding-bottom: 4px; font-size: 16px; font-weight: normal; color: var(--ui-accent, #ffcc44); border-bottom: 2px solid var(--ui-line, #4c5b80); }
+.rb-heading:focus { outline: none; }
+.rb-subheading { margin: 12px 0 6px; font-size: 16px; font-weight: normal; color: var(--ui-accent, #ffcc44); }
+.rb-offer { margin: 0 0 12px; padding: 8px 12px; font-size: 16px; background: var(--ui-surface-opaque, rgb(24, 30, 48)); border: 2px solid var(--ui-text-faint, #6f7a94); }
+.rb-text, .rb-note { margin: 0 0 10px; font-size: 16px; max-width: 60ch; }
+.rb-note { color: var(--ui-text-dim, #a8b2c8); }
+.rb-you { color: var(--ui-accent, #ffcc44); }
+.rb-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.rb-chip, .rb-option { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 12px; font-size: 16px; border: 2px solid var(--ui-text-faint, #6f7a94); border-radius: 0; background: var(--ui-surface-opaque, rgb(24, 30, 48)); }
+.rb-chip-num { color: var(--ui-text-dim, #a8b2c8); }
+.rb-tone-reply { border-color: var(--ui-accent, #ffcc44); }
+.rb-tone-read .rb-chip-label { color: var(--ui-text-dim, #a8b2c8); }
+.rb-tone-warned { border-color: var(--ui-line, #4c5b80); }
+.rb-tone-reported { border-color: var(--ui-accent, #ffcc44); box-shadow: inset 0 0 0 2px var(--ui-accent, #ffcc44); }
+.rb-counter { margin: 0 0 6px; color: var(--ui-accent, #ffcc44); }
+.rb-pips { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
+.rb-pip { box-sizing: border-box; width: 16px; height: 16px; border: 2px solid var(--ui-accent, #ffcc44); background: var(--ui-accent, #ffcc44); }
+.rb-pip-used { background: transparent; border-color: var(--ui-text-faint, #6f7a94); }
+.rb-pips-text { margin-left: 6px; color: var(--ui-text-dim, #a8b2c8); }
+.rb-set { margin: 0 0 12px; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; }
+.rb-legend { padding: 0; margin: 0 0 6px; font-size: 16px; color: var(--ui-text, #eef1f8); }
+.rb-option { flex-wrap: nowrap; align-items: flex-start; cursor: pointer; }
+.rb-radio { appearance: none; -webkit-appearance: none; flex: none; box-sizing: border-box; width: 16px; height: 16px; margin: 4px 0 0; border: 2px solid var(--ui-text-dim, #a8b2c8); border-radius: 0; background: transparent; }
+.rb-radio:checked { border-color: var(--ui-accent, #ffcc44); background: var(--ui-accent, #ffcc44); box-shadow: inset 0 0 0 2px var(--ui-surface-opaque, rgb(24, 30, 48)); }
+.rb-radio:focus-visible { outline: 2px solid var(--ui-accent, #ffcc44); outline-offset: 2px; }
+.rb-picked { border-color: var(--ui-accent, #ffcc44); background: var(--ui-surface-raised, rgb(38, 48, 74)); box-shadow: inset 0 0 0 2px var(--ui-accent, #ffcc44); }
+.rb-root .rb-button { font-family: 'GNF', sans-serif; font-size: 16px; line-height: 24px; padding: 8px 16px; color: var(--ui-accent, #ffcc44); background: transparent; border: 2px solid var(--ui-accent, #ffcc44); border-radius: 0; cursor: pointer; }
+.rb-root .rb-button:focus-visible { outline: 2px solid var(--ui-text, #eef1f8); outline-offset: 2px; }
+.rb-root .rb-button:disabled { opacity: 1; color: var(--ui-text-dim, #a8b2c8); border-color: var(--ui-line, #4c5b80); cursor: default; }
+.rb-hint { margin: 8px 0 0; color: var(--ui-text-dim, #a8b2c8); }
+.rb-log { margin: 12px 0 0; padding: 8px 12px; border: 2px solid var(--ui-line, #4c5b80); background: var(--ui-surface-opaque, rgb(24, 30, 48)); }
+.rb-line { margin: 0 0 6px; }
+.rb-line:last-child { margin-bottom: 0; }
+.rb-you.rb-line { color: var(--ui-text-dim, #a8b2c8); }
+.rb-them { color: var(--ui-accent, #ffcc44); }
+.rb-note.rb-line, .rb-line.rb-note { color: var(--ui-text-dim, #a8b2c8); }
+.rb-asks { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.rb-ask-item { display: flex; flex-direction: column; padding: 8px 12px; border: 2px solid var(--ui-line, #4c5b80); }
+.rb-ask-label { color: var(--ui-accent, #ffcc44); }
