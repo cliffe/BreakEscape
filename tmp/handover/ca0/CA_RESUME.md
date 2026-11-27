@@ -1431,3 +1431,4 @@ Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 s
 - Resumed after reboot: ca20 R3 sell+timing, ca06 R5 timing, ca12 R3 sell+timing, ca07 r5 and ca15 r8 writers (old fable52L agents, left as they were).
 - ca20 R3 sell 13d758e38 (0B/1M carried: fixed line reads as episode claim; option C = only-lines under wordmark above name, needs CaClose option + stills; CA0 leaning C, decide after R3 timing; applies to ca11/ca17). ca06 R5 timing e1000fb4d (1M: 9:16 sticker zoom) -> ca06 r6 (Sonnet, rulings applied) running.
 - ca12 R3 sell 060823cf9 (0B/1M: Camila reply answers an unseen pick -> Fix A chip YOU POINT HER TO RECEPTION; 7m). Waiting R3 timing, then r7 (Opus 5.5 writer: design + t24 risk).
+- ca06 r6 407faf252 (+stills-line follow-up): all R5 rulings applied mechanically. Treat as FINAL pending the t13 dry run's per-aspect pass test (9:16 falls back to chip-only).
