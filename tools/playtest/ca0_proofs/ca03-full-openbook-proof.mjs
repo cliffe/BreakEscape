@@ -38,7 +38,7 @@ const waitFor = async (fn, ms = 30000) => { const end = Date.now() + ms; while (
 const installEv = () => ev(() => {
   window.__ev = []; window.__caps = [];
   if (!window.__capTimer) window.__capTimer = setInterval(() => {
-    let t = ''; try { t = (document.querySelector('#dialogue-text, .person-chat-dialogue-text, .phone-chat-dialogue-text')?.innerText || '').trim(); } catch (e) {}
+    let t = ''; try { const subs = document.querySelectorAll('.call-subtitle'); t = (subs.length ? subs[subs.length - 1].innerText : (document.querySelector('#dialogue-text, .person-chat-dialogue-text, .phone-chat-dialogue-text')?.innerText || '')).replace(/\s+/g, ' ').trim(); } catch (e) {}
     if (t && window.__caps[window.__caps.length - 1] !== t) window.__caps.push(t);
   }, 80);
   const d = window.eventDispatcher; if (!d || d.__wrapped) return;
