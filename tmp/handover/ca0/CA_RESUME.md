@@ -1511,3 +1511,12 @@ Owner batch 2 (trailer questions) after rounds settle: summary form via BE0.
 - ca16 1:1: re-frame 7051fa34b (panel shots scale 2). The 14:50 1:1 file is the OLD render; re-render (r1x1b.log) running. Then check, "done" to VID2 (230246.sock; VID2 is next, nothing queued), Sonnet builds the ca16 r2 tab on YUuy6 (agent reads page, encodes review copies, uploads, publishes; I check).
 - CaClose layout C + vo_caption + CaVo comment: Sonnet code only, NO render; six still commands in scratchpad/caclose_c/README; CA0 runs stills.
 - Shared play stage part 2 still running (a250fada2280f5ca1).
+
+### 27 Nov ~15:45 update
+- Main 121d43ae6 merged (ee026f0b6). T434 hash HELD until builds + full bin/test-js pass on one commit (merge-tested-commit rule).
+- Trailer scripts ALL FINAL: ca07 r7, ca15 r10, ca20 r7, ca12 r9 (5dc2d21b9), ca13 r7 (b5fea64f2). Owner batch 2 digest docs/video/scripts/OWNER_BATCH2_QUESTIONS.md (7289459f4): defaults in force, 5 flagged to BE0 (ca12-1, ca20-6, ca15-5, ca20-1, ca07-6).
+- ca16 r2 review tab live: YUuy6 #ca16 (feedback/ca16_r2); link sent to BE0. Page source tmp/handover/ca0/artifacts/ca_open_reviews.html (main checkout).
+- Play stage DONE + live-proven (96919379e..ca5863cfd). Agent added dev-DB Mission rows 284/285 for test fixtures: asked BE0 keep/remove. Full bin/test-js re-run still needed after its 2 fixes.
+- ca03: B2 7804e678d c6289aef1 4bfdaa569 (+handover 0cc7f2072); mfa runner test d0e84373b. B3 (scenario JSON) running; then B4 = Leila retune + ink (Darren lines from B3 report) + twin; then checks + live proof; then Part C; opus55 review.
+- Episode builds RUNNING (Sonnet, common brief scratchpad/episode_build_common.md): ca08, ca11 (B1-B3), ca16, ca17. Each may hand over at 150k -> relaunch from build_<ep>_HANDOVER.md. Then opus55 build reviews.
+- CaClose layout C code agent running (no render; I run six stills from scratchpad/caclose_c/README; tell VID2 first).
