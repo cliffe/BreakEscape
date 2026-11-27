@@ -1,0 +1,10 @@
+Make portrait for Hana Novak
+A Czech-British woman of about 37, an insurance claims handler in a UK office. Fair olive-toned skin, a friendly, open, slightly tired face with a small natural half-smile and laugh lines, warm hazel eyes, no glasses. Dark-blonde shoulder-length wavy hair with a loose side parting, tucked behind one ear. She wears a soft teal knit cardigan over a cream blouse, grey trousers, a plain dark lanyard around her neck with a blank card, and a small silver pendant. Hands relaxed at her sides. Ordinary, approachable and likeable, not stylised or glamorous. Standing alone against an empty plain light-grey backdrop, no room or furniture behind her. No text, no writing, no badges with writing and no logos anywhere.
+Body angled slightly to the side in a three-quarter turn, head turned toward the camera.
+Dialog view of character
+Dramatic lighting
+In the style of a detailed vector graphics illustration. the portrait shows the body from the hips up, including the waistline, belt, pockets and top of the trousers, against a plain background, in a game art design, realism and digital art aesthetic. Dialog character. Gritty realism.
+Slightly anime. Neutral expression.
+Square aspect ratio
+
+# Gemini via agy (tools/agy_image.sh), 2026-11-27, no reference images; candidate 2 of 3 picked. Not reframed or flipped (headshot only; no walk/talk sheet built). Headshot: PixelLab create_image_pixflux 32x32 from text, hair recoloured by hand to dark blonde.
