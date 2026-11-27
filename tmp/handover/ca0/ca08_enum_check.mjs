@@ -1,4 +1,4 @@
-import * as M from '../../public/break_escape/js/minigames/takeover-clock/takeover-clock-model.js';
+import * as M from '../../../public/break_escape/js/minigames/takeover-clock/takeover-clock-model.js';
 const runs = M.enumerate();
 const comp = new Set(runs.map(r=>r.taken.filter(e=>e.status==='done').map(e=>e.id).join(',')));
 const len = runs.filter(r=>M.ranLength(r)).length;
