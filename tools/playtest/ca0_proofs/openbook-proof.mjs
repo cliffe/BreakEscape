@@ -73,7 +73,13 @@ const startCall = async () => {
   }
   return (await which())?.id === 'phone-chat';
 };
-const epState = async () => (await mg())?.episode ?? null;
+// The episode record lives in the global episode_test_open_book_state; the runner's getState().episode only exists while the runner is open.
+const epState = async () => {
+  const live = (await mg())?.episode ?? null;
+  if (live) return live;
+  const g = (await globalsSnap())['episode_test_open_book_state'];
+  return g ? { ...g, _from: 'globals' } : null;
+};
 const reload = async (tag) => {
   await sleep(3500); // let stateSync flush
   await L.browser.close();
@@ -118,7 +124,7 @@ await shot('02_team_question');
 
 if (mode === 'happy') {
   // ── hold: tone, browser, banner ───────────────────────────────────────────
-  const gBefore = await globalsSnap(); const oBefore = await objectives(); await evClear();
+  const gBefore = await globalsSnap(); const oBefore = await objectives(); await evClear(); const sessBefore = gBefore[G('state')] ?? null;
   const op = await hold();
   await sleep(2500);
   const evHold = await evs();
@@ -126,8 +132,9 @@ if (mode === 'happy') {
   step('hold-opens-osint-with-banner-and-tone', op && /Which team are you in/.test((await banner()) ?? '') && (await tone()) === true, { which: await which(), banner: await banner(), tone: await tone() });
   await shot('03_hold_browser');
   // d: side effects of the suspend
-  step('d-suspend-events', null, { events: evHold, conversationClosedFired: evHold?.some(e => /^conversation_closed:/.test(e)) });
+  step('hold-emits-no-conversation-closed', !evHold?.some(e => /^conversation_closed:ob_desk/.test(e)), { events: evHold });
   step('d-suspend-globals-diff', null, { changed: diff(gBefore, gHold), session: gHold[G('state')] ?? null });
+  step('hold-keeps-scored-run-during-hold', sessBefore && gHold[G('state')] && gHold[G('state')].turn === sessBefore.turn && gHold.ob_orla_influence === gBefore.ob_orla_influence, { before: { turn: sessBefore?.turn, infl: gBefore.ob_orla_influence, blanks: sessBefore?.blanks }, during: { turn: gHold[G('state')]?.turn, infl: gHold.ob_orla_influence } });
   step('d-suspend-objectives', null, { before: oBefore, after: oHold, same: JSON.stringify(oBefore) === JSON.stringify(oHold) });
 
   // wrong slot: the manager fact does not answer the team question
@@ -139,6 +146,8 @@ if (mode === 'happy') {
   const back = await backOnCall();
   await sleep(2500);
   const cb = await choices();
+  const gRet = await globalsSnap();
+  step('hold-return-keeps-scored-run', sessBefore && gRet[G('state')] && gRet[G('state')].turn === sessBefore.turn && gRet.ob_orla_influence === gBefore.ob_orla_influence && Object.keys(gRet[G('state')].blanks || {}).length >= Object.keys(sessBefore.blanks || {}).length, { before: { turn: sessBefore.turn, infl: gBefore.ob_orla_influence, blanks: Object.keys(sessBefore.blanks || {}), logLen: (sessBefore.log || []).length }, after: { turn: gRet[G('state')]?.turn, infl: gRet.ob_orla_influence, blanks: Object.keys(gRet[G('state')]?.blanks || {}), logLen: (gRet[G('state')]?.log || []).length } });
   step('right-slot-pick-fills-and-returns', back && cb.some(c => /I'm in Dispatch/.test(c)) && (await tone()) === false, { last: right, choices: cb, tone: await tone(), lines: await lines() });
   step('d-lines-after-return-no-duplicates', null, { lines: await lines() });
   await shot('05_back_on_call_filled');
@@ -150,7 +159,7 @@ if (mode === 'happy') {
   // close with nothing picked (X): the blank stays empty
   await hold();
   await sleep(1500);
-  await P().locator('.ob-head .minigame-close-button').first().click().catch(() => {});
+  await P().locator('.ob-head .se-overlay-close').first().click({ timeout: 8000 }).catch((e) => res.notes.push('x-click: ' + String(e).slice(0, 120)));
   const b2 = await backOnCall();
   await sleep(2500);
   const c2 = await choices();
@@ -178,8 +187,13 @@ if (mode === 'happy') {
   await sleep(3000);
   const linesAfter = await lines();
   step('reload-mid-hold-resumes-open-session', kiosk || ['phone-chat', 'osint-browser'].includes((await which())?.id), { which: await which(), session: (await globalsSnap())[G('state')] ?? null });
-  const cnt = (re) => (linesAfter || []).filter(l => re.test(l)).length;
-  step('reload-no-duplicate-lines', cnt(/Parcel desk/) === 1 && cnt(/Dispatch, yes/) === 1 && cnt(/^YOU: One second/) === holdCount && cnt(/Of course, I'll wait|Sure, take your time/) === holdCount, { holdCount, linesAfter });
+  // Score rows move to the bottom after a return (known cosmetic), so compare the dialogue rows only, as a multiset, with the transcript just before the reload.
+  const dlgRows = (a) => (a || []).filter(l => !/^YOU: [+-]\d+ /.test(l));
+  const tally = (a) => dlgRows(a).reduce((m, l) => (m[l] = (m[l] || 0) + 1, m), {});
+  const tb = tally(linesBefore), ta = tally(linesAfter);
+  const dupes = Object.keys(ta).filter(k => ta[k] > (tb[k] || 0));
+  const missing = Object.keys(tb).filter(k => (ta[k] || 0) < tb[k]);
+  step('reload-no-duplicate-lines', dupes.length === 0 && ta['NPC: Parcel desk, Orla speaking. How can I help?'] === 1, { holdCount, dupes, missing, before: linesBefore, after: linesAfter });
   await shot('09_after_reload');
   // finish the hold on the right fact, then the decoy-free path
   if ((await which())?.id === 'phone-chat') await hold();
@@ -201,6 +215,7 @@ if (mode === 'happy') {
   await waitLine(/manager on file/);
   await waitLine(/Shall I reset it/);
   await shot('11_reset_asked');
+  await evClear();
   await clickChoice('Yes, please reset');
   await waitLine(/All done, it's reset|I'll need your team|I'm going to stop/);
   await sleep(4000);
@@ -208,6 +223,9 @@ if (mode === 'happy') {
   step('call-outcome-written', null, { lines: await lines(), outcome: gEnd[G('outcome')], reports: gEnd[G('reports')], session: gEnd[G('state')] });
   // phone may need closing by the learner; the watcher hands back to the runner
   if ((await which())?.id === 'phone-chat') await P().locator('.minigame-close-button').first().click().catch(() => {});
+  await sleep(2500);
+  const evEnd = await evs();
+  step('final-close-emits-exactly-one-conversation-closed', evEnd.filter(e => e === 'conversation_closed:ob_desk').length === 1, { events: evEnd });
   const gotRunner = await waitFor(async () => (await which())?.id === 'episode-runner' || (await epState())?.stage !== 'write', 40000);
   await sleep(2000);
   const es = await epState();
@@ -215,7 +233,9 @@ if (mode === 'happy') {
   await shot('12_after_got_it');
   if (es?.stage === 'flip') {
     // the flip: how the clerk heard it. A repeated row only appears after a Ring again, so this is the clean-call view.
-    step('flip-view-clean-call', null, { text: await ev(() => document.querySelector('.epr-panel, .epr-flip, .epr-root')?.innerText?.slice(0, 900)) });
+    const ft = await ev(() => document.querySelector('.epr-panel, .epr-root')?.innerText?.slice(0, 1400)) ?? '';
+    step('flip-after-got-it-shows-flipRepeated-for-the-corrected-manager', /An earlier answer did not match her screen/.test(ft), { text: ft, session: (await globalsSnap())[G('state')] });
+    await shot('13_flip_got_it');
   }
 }
 
@@ -278,16 +298,17 @@ if (mode === 'refuse' || mode === 'carry') {
     await P().click('.epr-carry-on').catch(() => {});
     await sleep(2500);
     await shot('07_after_second_fail');
-    // the flip: the repeated row
-    for (let i = 0; i < 8; i++) {
-      const t = await ev(() => document.querySelector('.epr-root, .epr-panel')?.innerText ?? '');
-      if (/An earlier answer did not match her screen/.test(t)) break;
+    // the flip. flipRepeated only renders when the held call LANDED (flipCall returns null otherwise), so a refusal run shows "Nothing to replay"; recorded as INFO.
+    const seen = [];
+    for (let i = 0; i < 6; i++) {
+      const t = await ev(() => document.querySelector('.epr-panel, .epr-root')?.innerText ?? '');
+      seen.push((t || '').slice(0, 500));
+      if (/Nothing to replay|An earlier answer did not match her screen/.test(t || '')) break;
       let hit = false;
-      for (const s of ['.epr-start', '.epr-launch', '.aw-continue', '.epr-flip-next', '.epr-continue']) { if (await P().$(s)) { await P().click(s).catch(() => {}); await sleep(1200); hit = true; break; } }
+      for (const sel of ['.epr-start', '.epr-launch', '.aw-continue', '.epr-flip-next', '.epr-continue']) { if (await P().$(sel)) { await P().click(sel).catch(() => {}); await sleep(1200); hit = true; break; } }
       if (!hit) break;
     }
-    const flipText = await ev(() => document.querySelector('.epr-root')?.innerText ?? '');
-    step('flip-shows-flipRepeated', /An earlier answer did not match her screen/.test(flipText ?? ''), { flipText: (flipText || '').slice(0, 1200), ep: await epState() });
+    step('flip-after-refusals-info', null, { seen, ep: await epState(), note: 'flipRepeated needs a landed call; see happy flip step' });
     await shot('08_flip');
   }
 }
