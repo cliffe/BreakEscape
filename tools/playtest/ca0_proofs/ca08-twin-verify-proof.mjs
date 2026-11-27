@@ -120,7 +120,7 @@ if (part === 'w') {
   const near = await L.page.evaluate(() => window.__test.moveToNear('anjali_rao')).catch(e => String(e).slice(0, 200)); step('w3-move', { near });
   const a = await cTalk('anjali_rao'); await shot('w02_anjali');
   const al = a.lines.map(l => l.text || '').join(' ');
-  step('w4-anjali', { interact: a.interact, caughtLine: /You reported that client reply fast/.test(al), unreportedLine: /Unreported, the account stays open/.test(al), lines: a.lines.slice(0, 8) });
+  step('w4-anjali', { interact: a.interact, caughtLine: /You caught that client reply fast/.test(al), unreportedLine: /Unreported, the account stays open/.test(al), lines: a.lines.slice(0, 8) });
 }
 res.errs = L.errs; res.posts = L.posts.map((p) => p.url);
 L.save(`${part}_result.json`, res);

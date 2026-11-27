@@ -21,7 +21,7 @@ VAR hub_quiet = false
 - else:
     { episode_e8_after_the_click_defend_defend_complete:
         { kit_key_caught:
-            Anjali Rao: You reported that client reply fast, so we locked the account and held the payment before any money moved.
+            Anjali Rao: You caught that client reply fast, so we locked the account and held the payment before any money moved.
             Anjali Rao: A reply to an email you never sent is how a takeover shows itself. Speed is what closes the gap.
         - else:
             Anjali Rao: That client reply, thanking Hana for an email she never sent, was the one to report at once.
