@@ -21,7 +21,7 @@ require_relative '../../lib/break_escape/wearable_model' unless defined?(BreakEs
 
 module ValidateSocial
   module Awareness
-    STAGES = %w[brief osint build write flip defend debrief check mfa mistake guess].freeze
+    STAGES = %w[brief osint build write flip defend debrief check mfa mistake guess play].freeze
     STAGES_BY_VARIANT = {
       'full' => %w[brief osint write flip defend debrief],
       'defendOnly' => %w[brief defend debrief],
@@ -40,6 +40,14 @@ module ValidateSocial
     # ENG-02 (E9, and E18 through ENG-02b): the attack half ends in the password guesser, with no `write`.
     # `guess` sits after `osint` and before `flip`.
     GUESS_ORDER = %w[brief osint guess flip defend debrief].freeze
+    # The shared `play` stage (caepfix: ca08, ca11, ca16, ca17): a registered scene the learner plays as the
+    # attacker. Before the flip it feeds the flip (landedGlobal); after the flip (ca16) it is a coda.
+    # It is not an attack-artefact stage, so an episode whose only attack stage is `play` needs no attack block.
+    PLAY_ORDER = %w[brief play flip defend debrief].freeze
+    PLAY_AFTER_FLIP_ORDER = %w[brief mistake flip play defend debrief].freeze
+    # The test scene stays registered in production; only test_* scenarios may name it.
+    PLAY_TEST_SCENE = 'play-stage-test'
+    PLAY_SCENE_INDEX = File.expand_path('../../public/break_escape/js/minigames/index.js', __dir__)
     # The stages that make something the attack half's checks read (the attack block).
     ATTACK_ARTEFACT_STAGES = %w[osint build write mfa guess].freeze
     FLIP_MODES = %w[montage].freeze
@@ -70,6 +78,7 @@ module ValidateSocial
       issues.concat(id_suffix_checks(ep))
       issues.concat(attack_checks(ctx, ep)) if full?(ep) && attack_artefact_stage?(ep)
       issues.concat(mistake_checks(ep))
+      issues.concat(play_checks(ctx, ep))
       issues.concat(guess_checks(ctx, ep))
       issues.concat(string_checks(ctx, ep))
       issues.concat(flip_aftermath_checks(ep)) if ep.key?('flipAftermath')
@@ -246,7 +255,7 @@ module ValidateSocial
       elsif STAGES_BY_VARIANT.key?(ep['variant'])
         want = STAGES_BY_VARIANT[ep['variant']]
         unless stage_orders(ep['variant'], want).include?(stages)
-          extra = ep['variant'] == 'full' ? " (or the same with 'build' straight after 'osint', and/or 'mfa' straight after 'write' or straight after 'flip'; or a consequence episode, #{MISTAKE_ORDER.inspect}; or a password-guessing episode, #{GUESS_ORDER.inspect})" : ''
+          extra = ep['variant'] == 'full' ? " (or the same with 'build' straight after 'osint', and/or 'mfa' straight after 'write' or straight after 'flip'; or a consequence episode, #{MISTAKE_ORDER.inspect}; or a password-guessing episode, #{GUESS_ORDER.inspect}; or a play episode, #{PLAY_ORDER.inspect} or #{PLAY_AFTER_FLIP_ORDER.inspect})" : ''
           issues << err("variant '#{ep['variant']}' has stages #{stages.inspect}; it must be #{want.inspect}#{extra}")
         end
       elsif !ep.key?('variant')
@@ -273,7 +282,7 @@ module ValidateSocial
           i = base.index(after)
           base[0..i] + ['mfa'] + base[(i + 1)..]
         end
-      end + [MISTAKE_ORDER, GUESS_ORDER]
+      end + [MISTAKE_ORDER, GUESS_ORDER, PLAY_ORDER, PLAY_AFTER_FLIP_ORDER]
     end
 
     def self.id_suffix_checks(ep)
@@ -577,7 +586,7 @@ module ValidateSocial
 
     # ---- strings ---------------------------------------------------------------------
 
-    FACILITATOR_KEYS = %w[brief osint build write mfa mistake guess flip defend debrief check pause].freeze
+    FACILITATOR_KEYS = %w[brief osint build write mfa mistake guess play flip defend debrief check pause].freeze
     # Wording that claims the learner did something a write-stage episode does not guarantee (task 4, ca debrief).
     CONCEPT_YOU_DID_RE = /\byou (?:sent|handed|asked|typed|enabled|postponed)\b/i.freeze
 
@@ -730,6 +739,87 @@ module ValidateSocial
         end
       end
       issues
+    end
+
+    # ---- the shared play stage (caepfix) ------------------------------------------------
+
+    # Scene types registered in minigames/index.js, read by regex so the validator needs no browser.
+    def self.registered_scenes
+      @registered_scenes ||= File.exist?(PLAY_SCENE_INDEX) ? File.read(PLAY_SCENE_INDEX).scan(/registerScene\(\s*'([^']+)'/).flatten : []
+    end
+
+    def self.play_checks(ctx, ep)
+      stages = Array(ep['stages'])
+      has_stage = stages.include?('play')
+      has_block = ep.key?('play')
+      return [] unless has_stage || has_block
+
+      if ep['variant'] == 'defendOnly'
+        return has_block ? [err('a defendOnly episode has an awarenessEpisode.play block; the shell drops the play stage, so remove it')] : []
+      end
+      return [err("stages lists 'play' but there is no awarenessEpisode.play block; the stage would open on nothing")] if has_stage && !has_block
+      return [warn_("awarenessEpisode.play is set but stages has no 'play'; the scene is never played")] unless has_stage
+
+      play = ep['play']
+      return [err('awarenessEpisode.play must be an object { scene, params, landedGlobal }')] unless play.is_a?(Hash)
+
+      issues = []
+      play_scene_checks(ctx, play, issues)
+      before_flip = stages.index('play') < (stages.index('flip') || stages.length)
+      strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
+      copy = strings.dig('stages', 'play')
+      if copy.is_a?(Hash)
+        %w[heading text button].each do |k|
+          issues << err("strings.stages.play.#{k} is empty or missing; the launch panel would show a blank #{k}") if Mail.blank?(copy[k])
+        end
+      end
+      if before_flip
+        play_before_flip_checks(ctx, ep, play, strings, issues)
+      else
+        name = play['landedGlobal']
+        play_landed_global_checks(ctx, name, issues) unless name.nil?
+      end
+      if (stages & ATTACK_ARTEFACT_STAGES).empty? && ep.key?('attack')
+        issues << warn_("the only attack stage is 'play', so the attack block is never read; remove it")
+      end
+      issues
+    end
+
+    def self.play_scene_checks(ctx, play, issues)
+      scene = play['scene']
+      if Mail.blank?(scene) || !scene.is_a?(String)
+        issues << err('awarenessEpisode.play.scene is empty or missing; the stage has no scene to launch')
+        return
+      end
+      issues << err("awarenessEpisode.play.scene '#{scene}' is not registered in minigames/index.js (registerScene)") unless registered_scenes.include?(scene)
+      test_id = ctx.json['scenario_id'].to_s.start_with?('test_')
+      issues << err("awarenessEpisode.play.scene '#{PLAY_TEST_SCENE}' is the test stand-in; only a test_* scenario may use it") if scene == PLAY_TEST_SCENE && !test_id
+      issues << err('awarenessEpisode.play.params must be an object') if play.key?('params') && !play['params'].is_a?(Hash)
+    end
+
+    def self.play_before_flip_checks(ctx, ep, play, strings, issues)
+      name = play['landedGlobal']
+      if Mail.blank?(name)
+        issues << err('awarenessEpisode.play.landedGlobal is missing; with play before the flip the flip could not tell whether it landed')
+      else
+        play_landed_global_checks(ctx, name, issues)
+      end
+      issues << err('awarenessEpisode.flip.mode is set on an episode that plays before the flip; the play flip has no montage') if ep['flip'].is_a?(Hash) && ep['flip'].key?('mode')
+      fp = strings['flipPlay']
+      %w[landed missed].each do |k|
+        issues << err("strings.flipPlay.#{k} is missing; the flip after the play stage needs both leads") unless fp.is_a?(Hash) && !Mail.blank?(fp[k])
+      end
+      issues << warn_("strings.flipHeading is missing; the flip heading would default to 'Your message, from the other side'") if Mail.blank?(strings['flipHeading'])
+    end
+
+    def self.play_landed_global_checks(ctx, name, issues)
+      if !name.is_a?(String)
+        issues << err('awarenessEpisode.play.landedGlobal must be a string naming a declared global')
+      elsif !ctx.all_globals.key?(name)
+        issues << err("awarenessEpisode.play.landedGlobal '#{name}' is not declared in globalVariables; an undeclared name is not saved (declare it false)")
+      elsif ctx.all_globals[name] != false
+        issues << err("awarenessEpisode.play.landedGlobal '#{name}' must be declared false (it starts not landed), not #{ctx.all_globals[name].inspect}")
+      end
     end
 
     # ---- the consequence stage (ENG-04) ----------------------------------------------
