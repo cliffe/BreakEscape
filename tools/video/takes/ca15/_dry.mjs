@@ -35,7 +35,7 @@ page.on('dialog', d => d.accept().catch(() => {}));
 const marks = []; let T0 = null; let shotN = 0;
 const result = { take: id, ok: false, marks, errors: errs };
 try {
-  await page.goto(url + (url.includes('?') ? '&' : '?') + 'skip_resume=1', { waitUntil: 'domcontentloaded' });
+  await page.goto(url + (url.includes('?') ? '&' : '?') + 'skip_resume=1', { waitUntil: 'domcontentloaded', timeout: 300000 });
   await page.waitForFunction(() => !!window.__test, null, { timeout: 120000 });
   await page.evaluate(() => window.__test.waitUntilReady({ timeoutMs: 60000 })).catch(() => {});
   if (!flag('no-throttle')) await page.evaluate(() => window.__test.throttleFps(20)).catch(() => {});
