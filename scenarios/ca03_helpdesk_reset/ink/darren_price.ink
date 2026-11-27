@@ -49,9 +49,10 @@ VAR ca03_rang_caller_number = false
         }
     - else:
         { pretext_quayholt_helpdesk_reset_outcome != "":
-            Darren Price: That's your call to the service desk done, win or lose. Now take the other seat at the kiosk and cover the queue the way real calls land.
+            Darren Price: That's your call to the service desk done, win or lose. Back to the kiosk for what comes next, then you take Leila's seat.
         - else:
-            Darren Price: Welcome to Quayholt. Start at the kiosk: read up on us, ring the service desk and try for a reset you've no right to, then take Leila's seat.
+            Darren Price: Welcome to Quayholt. Start at the kiosk: ring the service desk as Gordon, look things up while Leila holds, and try for a reset you've no right to.
+            Darren Price: Then you take Leila's seat.
         }
     }
     }
@@ -66,7 +67,7 @@ VAR ca03_rang_caller_number = false
 // here so the server can voice them for the hidden voice records (ring_*). Each line must
 // equal the matching callback.options[].answer.text in the scenario word for word.
 === ring_lines ===
-ring_gordon: Gordon McLeish. No, I haven't rung the service desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me.
+ring_gordon: Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me.
 ring_gordon: Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then.
 ring_caller: Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten.
 ring_supplier: Vanteq Systems, good morning. No, nobody here has rung Quayholt, and we've no work booked with you today.

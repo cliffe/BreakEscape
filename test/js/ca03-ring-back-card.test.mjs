@@ -120,6 +120,7 @@ test('Ring back shows two number buttons (number large, source small); tone, the
     click($(s, '.tri-start'));
     act(s, 'call_imp', 'verify_callback');
     const wrap = $(s, '.tri-callback');
+    assert.equal(wrap.getAttribute('aria-live'), 'polite', 'the callback block announces its answer (m11)');
     assert.ok(wrap);
     const btns = $$(s, '.tri-callback-btn');
     assert.deepEqual(btns.map((b) => b.dataset.option), ['onfile', 'given']);

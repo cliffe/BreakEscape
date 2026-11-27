@@ -28,9 +28,10 @@ const compiled = readFileSync(join(root, 'scenarios/ca03_helpdesk_reset/ink/leil
 const RIGHT = { who: ['gordon_full', 'Gordon McLeish'], team: ['claims', 'Claims'], manager: ['okonkwo_full', 'Ngozi Okonkwo'], staffId: ['gordon_staffid', 'QH-20719'] };
 const WRONG = { team: ['underwriting', 'Underwriting'], manager: ['fairley_full', 'Adam Fairley'], staffId: ['imrie_staffid', 'QH-20388'] };
 
-function newCall() {
+function newCall(saved) {
   const state = { influence: 0, session: { openMismatches: [], refusals: 0, pendingVerification: [], verified: {}, provenFacts: [] }, blanks: {}, calls: [], reported: false };
   const story = new Story(compiled);
+  if (saved) story.state.LoadJson(saved); // the phone restores the saved story before it starts the knot
   const vs = story.variablesState;
   vs.pretext_who_name = ''; vs.se_intel_quayholt_staff_number = true;
   vs.se_intel_quayholt_gordon_away = true;
@@ -77,7 +78,7 @@ function newCall() {
   };
   story.ChoosePathString('start'); // the phone starts at the `start` knot (startKnot)
   step();
-  return { state, story, out, choices, pick, fill, step, ended: () => !story.canContinue && story.currentChoices.length === 0 };
+  return { saved: () => story.state.toJson(), state, story, out, choices, pick, fill, step, ended: () => !story.canContinue && story.currentChoices.length === 0 };
 }
 
 const last = (c) => c.out.lines[c.out.lines.length - 1];
@@ -176,6 +177,36 @@ test('two misses then the weak and a working reason: the ask is refused and her 
   assert.ok(c.ended());
 });
 
+// B1 (27 Nov): offer_state, weak_used and asked are ink VARs, so they ride along in the saved story into
+// the next call. `start` resets them, or a refused ask in call 1 would hide the ask in call 2.
+test('call 2 after a refused ask reaches the ask and is granted; weak_used does not carry', () => {
+  const c1 = startedCall();
+  c1.pick(/locked out/);
+  c1.fill('team', WRONG); c1.pick(/I'm in Underwriting/);
+  c1.fill('team', RIGHT); c1.pick(/I'm in Claims/);
+  c1.fill('manager', WRONG); c1.pick(/My manager/);
+  c1.fill('manager', RIGHT); c1.pick(/My manager/);
+  c1.fill('staffId', RIGHT); c1.pick(/staff reference is/);
+  c1.pick(/rather not/); c1.pick(/go on stage/); c1.pick(/reset my password/);
+  assert.equal(last(c1), "I'm going to stop there. I'll ring you back on the numbers we hold for you.");
+  assert.ok(c1.ended());
+  assert.equal(c1.story.variablesState.asked, true, 'call 1 left asked set');
+  const saved = c1.saved();
+  const c2 = startedCall(saved);
+  assert.equal(c2.story.variablesState.asked, false, 'asked reset at the start of call 2');
+  assert.equal(c2.story.variablesState.weak_used, false, 'weak_used does not carry');
+  assert.equal(c2.story.variablesState.offer_state, 0);
+  c2.pick(/locked out/);
+  c2.fill('team', RIGHT); c2.pick(/I'm in Claims/);
+  c2.fill('manager', RIGHT); c2.pick(/My manager/);
+  c2.fill('staffId', RIGHT); c2.pick(/staff reference is/);
+  assert.equal(c2.choices().some((t) => /rather not/.test(t)), true, 'the weak reply is offered again in call 2');
+  c2.pick(/go on stage/);
+  assert.ok(c2.choices().some((t) => /reset my password/.test(t)), 'the ask is offered in call 2');
+  c2.pick(/reset my password/);
+  assert.match(last(c2), /^All done, I've reset it\./);
+});
+
 // F5 (27 Nov): the ask can only come back pending when a check is unproven. The ink gates the offer on
 // all three answers passing, and each pass proves its fact in the judge, so a granted reset is
 // reachable after misses on every check, and her "I'll need your team" line never plays.
@@ -195,8 +226,8 @@ test('a miss on the team and the manager, then all three right: the reset is gra
   for (const f of ['team', 'manager', 'staffId']) assert.ok(c.state.session.provenFacts.includes(f), `${f} proven`);
 });
 
-function startedCall() {
-  const c = newCall();
+function startedCall(saved) {
+  const c = newCall(saved);
   c.fill('who'); // the phone fills the who blank at launch; the opener choice then shows
   return c;
 }

@@ -315,6 +315,8 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         this.banner.textContent = this._str(`result_${kind}`, '');
         this.banner.hidden = !this.banner.textContent;
         this._renderOutcome();
+        // The Send button has no use until the player goes back to choosing, so it is hidden here.
+        if (this.controlsEl) this.controlsEl.hidden = true;
         this._renderResultActions(kind);
         this._scrollBannerIntoView();
         // The outcome is on screen, so Esc and Close are a normal exit from here.
@@ -341,6 +343,7 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         }
         this.root?.appendChild(row);
         this.resultActionsEl = row;
+        try { again.focus(); } catch (_) { /* a detached node in a test */ }
     }
 
     /** Results mode: back to the choice panel with the selection kept, for another go. */

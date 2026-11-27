@@ -1347,6 +1347,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (!cb) return;
         const wrap = el('div', 'tri-callback');
         wrap.dataset.callback = rec.id;
+        wrap.setAttribute('aria-live', 'polite');
         card.appendChild(wrap);
         this._drawCallback(wrap, rec, cb);
     }

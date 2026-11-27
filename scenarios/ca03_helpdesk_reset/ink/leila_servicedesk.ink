@@ -59,6 +59,11 @@ VAR asked = false
 ~ return 0
 
 === start ===
+// Each call starts clean: these VARs ride along in the saved story, so a refused ask in call 1
+// would otherwise leave `asked` set and hide "Can you reset my password now?" in call 2.
+~ offer_state = 0
+~ weak_used = false
+~ asked = false
 IT service desk, Leila speaking. How can I help?
 -> open_menu
 

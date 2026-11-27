@@ -5,6 +5,9 @@
 //   happy   Leila leads; team look-up with a decoy (Underwriting, refused once) then Claims; reload mid-hold on the manager
 //           look-up (restored in place, no duplicate lines); manager and staff reference by look-up; ring-back reason; reset
 //           granted; call lands -> stage mfa -> prompts -> stage flip (flipRepeated note).
+//   refusedask  B1 (27 Nov): call 1 reaches the ask (after a team and a manager miss, the weak reason and a working one) and is refused;
+//           Ring again; call 2 answers all three right, reaches "Can you reset my password now?" again and is granted
+//           (offer_state / weak_used / asked are ink VARs that ride along in the saved story; `start` resets them).
 //   refuse  three misses end the call, Ring again / Carry on shown, Ring again starts fresh and no longer offers the refused decoy (the name stays).
 import { launch, sleep } from './_pl.mjs';
 
@@ -348,6 +351,94 @@ if (mode === 'refuse') {
   // B (27 Nov): Ring again keeps who and drops the refused decoy, so the team menu no longer offers it.
   const c2 = await choices();
   step('ring-again-drops-the-refused-decoy', !c2.some(x => /Underwriting/.test(x)) && c.some(x => /Morning, it's Gordon McLeish/.test(x)), { opener: c, teamMenu: c2, blanks: gF[G('state')]?.blanks });
+}
+
+if (mode === 'refusedask') {
+  await openCall();
+  await toTeamQuestion();
+  // call 1: a team miss then the right team, a manager miss then the right one, the staff reference
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_social', 'post_old_team');
+  await backOnCall(); await sleep(2500);
+  await clickChoice("I'm in Underwriting");
+  await waitLine(/That's not what I have here/);
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_site', 'blk_claims_mgr');
+  await backOnCall(); await sleep(2500);
+  await clickChoice("I'm in Claims");
+  await waitLine(/Who's your line manager/);
+  await waitChoice(/One second/);
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_site', 'blk_old_head', 'News');
+  await backOnCall(); await sleep(2500);
+  await clickChoice("My manager's");
+  await waitLine(/And your staff reference/);
+  await waitChoice(/One second/);
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_site', 'blk_conf_bio', 'Events');
+  await backOnCall(); await sleep(2500);
+  await clickChoice('My staff reference');
+  await waitLine(/ring you back on your desk line/);
+  await waitChoice(/rather not/, 30000);
+  await clickChoice("I'd just rather not");
+  await waitChoice(/go on stage/, 30000);
+  await clickChoice("I'm about to go on stage");
+  await waitChoice(/Can you reset my password now/, 30000);
+  await shot('01_ask_offered_call1');
+  await clickChoice('Can you reset my password now');
+  await waitLine(/I'm going to stop there/, 60000);
+  await sleep(3000);
+  const g1 = await globalsSnap();
+  step('call-1-reaches-the-ask-and-is-refused', g1.leila_reset_granted !== true && /stop there/.test((await lines()).join('|')), { outcome: g1[G('outcome')], granted: g1.leila_reset_granted, lines: await lines() });
+  await shot('02_refused');
+  if ((await which())?.id === 'phone-chat') {
+    if (await P().$('.pretext-debrief-done')) await P().click('.pretext-debrief-done').catch(() => {});
+    await sleep(1000);
+    await P().locator('.minigame-close-button').first().click().catch(() => {});
+  }
+  await waitFor(async () => (await which())?.id === 'episode-runner', 40000);
+  await sleep(2000);
+  const panel = await runnerPanel();
+  step('ring-again-shown', /Ring again/.test(JSON.stringify(panel.buttons)), { panel });
+  await P().click('.epr-ring-again').catch(() => {});
+  await waitFor(async () => (await which())?.id === 'phone-chat', 40000);
+  await waitFor(async () => (await choices()).some(x => /Morning/.test(x)), 40000);
+  await sleep(500);
+  await evClear();
+  await ev(() => { window.__caps = []; });
+  // call 2: all three right by look-up, a working reason, then the ask must be offered and granted
+  await toTeamQuestion();
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_site', 'blk_claims_mgr');
+  await backOnCall(); await sleep(2500);
+  await clickChoice("I'm in Claims");
+  await waitLine(/Who's your line manager/);
+  await waitChoice(/One second/);
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_site', 'blk_claims_head');
+  await backOnCall(); await sleep(2500);
+  await clickChoice("My manager's");
+  await waitLine(/And your staff reference/);
+  await waitChoice(/One second/);
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_site', 'blk_conf_bio', 'Events');
+  await backOnCall(); await sleep(2500);
+  await clickChoice('My staff reference');
+  await waitLine(/ring you back on your desk line/);
+  const cr = await choices();
+  const reason = cr.find(c => /go on stage|empty office/.test(c));
+  step('call-2-working-reason-offered', !!reason, { choices: cr });
+  if (reason) await clickChoice(reason.slice(0, 20));
+  await waitLine(/We'll do it now, then/);
+  const askOffered = await waitChoice(/Can you reset my password now/, 30000);
+  step('call-2-the-ask-is-offered-again', askOffered, { choices: await choices() });
+  await shot('03_ask_offered_call2');
+  if (askOffered) await clickChoice('Can you reset my password now');
+  await waitLine(/All done, I've reset it/, 60000);
+  await sleep(3000);
+  const g2 = await globalsSnap();
+  step('call-2-granted', g2[G('outcome')] === 'got_it' || g2.leila_reset_granted === true, { outcome: g2[G('outcome')], granted: g2.leila_reset_granted, lines: await lines() });
+  await shot('04_granted');
 }
 
 res.errs = L.errs;

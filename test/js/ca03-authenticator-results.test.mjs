@@ -135,6 +135,9 @@ test('a denied burst ends on a result card with no approval, and Send again retu
     assert.ok(!scene.container.querySelector('.auth-outcome').textContent.includes('Number matching'), 'defender note only on a tap');
     assert.equal(scene.closeResult().finished, false, 'closing here must not complete the stage');
     assert.equal(scene.container.querySelector('.auth-carry'), null, 'no Carry on for a plain denial');
+    // m2 (27 Nov): the manual controls (Send) are hidden on a result, and the first result button has focus
+    assert.equal(scene.container.querySelector('.auth-controls').hidden, true, 'Send hidden on a no-tap result');
+    assert.equal(document.activeElement, scene.container.querySelector('.auth-again'), 'first result button focused');
     scene.container.querySelector('.auth-again').click();
     assert.equal(scene.container.querySelector('.auth-choice').hidden, false);
     assert.equal(scene.container.querySelector('.auth-outcome'), null);

@@ -145,7 +145,7 @@ EPISODES = {
             'kiosk': ("A touch-screen kiosk showing the Quayholt service desk queue. Three calls are waiting, and a phone beside it shows a sign-in prompt.",
              'A touch-screen kiosk showing the Quayholt service desk queue. Episode finished.'),
             'display': 'Help desk password resets: spot it',
-            'desc': "An awareness episode of about 9 minutes for anyone who answers a phone at work, on the defending side only. Sit in the service desk seat at Quayholt Insurance, a fictional company: three callers want password resets or changes to their sign-in, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 9 minutes for anyone who answers a phone at work, on the defending side only. Sit in the service desk seat at Quayholt Insurance, a fictional company: three callers want a password reset or remote access, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
             'minutes': 9,
             # caepfix ca03: hidden voice records for the ring-back answers (e3/defend_ring_npcs.json,
             # m09 hax_voice pattern; their lines are speaker-prefixed lines in Darren's ink) and the
@@ -156,7 +156,7 @@ EPISODES = {
                 'var': 'ca03_rang_caller_number',
                 'line': 'On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.',
                 'lines': [
-                    ('ring_gordon', "Gordon McLeish. No, I haven't rung the service desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me."),
+                    ('ring_gordon', "Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me."),
                     ('ring_gordon', "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."),
                     ('ring_caller', "Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten."),
                     ('ring_supplier', "Vanteq Systems, good morning. No, nobody here has rung Quayholt, and we've no work booked with you today."),
