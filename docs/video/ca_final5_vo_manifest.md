@@ -27,7 +27,7 @@ Gate: `max` = the script's max clip (clip must be at most max, 0.3 s clear); pac
 | v23 | The assistant asks staff to send you their contacts. | 3.144 | 5.28 | 2.86 | pass | 2.436 |  |
 | v24 | Now it's aimed at you. | 1.824 | 3.29 | 2.74 | pass | 1.766 |  |
 | v25 | The same trick lands in your inbox. | 2.448 | 4.55 | 2.86 | pass | 2.402 |  |
-| v26 | There's a line in it you can't see. | 1.8 | 4.65 | 4.44 | FAIL(pace) | 3.15 | re-rolled once, try 1 was 2.064 s (3.88 w/s) |
+| v26 | There's a line in it you can't see. | 2.304 | 4.65 | 3.47 | FAIL(pace) | 2.646 | re-rolled 27 Nov (3 takes, none under 3.0 w/s, slowest kept; 3.58 and 3.88 in spare_try3); previous 1.800 s (4.44) in spare_try2 |
 | v27 | It can't tell who's asking. Ring the number on file. | 3.984 | 5.92 | 2.51 | pass | 2.236 |  |
 
 ## ca20
@@ -38,7 +38,7 @@ Gate: `max` = the script's max clip (clip must be at most max, 0.3 s clear); pac
 | v20a | Name a network after the café. | 2.352 | 3.45 | 2.55 | pass | 1.398 |  |
 | v20b | Wait for a work password. | 2.52 | 2.96 | 1.98 | pass | 0.74 **<0.8** |  |
 | v22 | The stronger signal wins. You sign in. | 3.336 | 4.09 | 2.1 | pass | 1.054 |  |
-| v23 | It was never the café's. By mid-afternoon, someone's signed in as you. | 4.608 | 7.35 | 2.6 | pass | 3.042 |  |
+| v23 | It was never the café's. By mid-afternoon, someone's signed in as you. | 4.608 | 7.35 | 2.6 | pass | 3.042 | re-rolled 27 Nov: all 3 takes drop the 's; active kept (see transcripts) |
 | v6n | Next, spot the fake. | 1.752 | 2.77 | 2.28 | pass | 1.318 |  |
 | v25 | Two networks carry the hotel's name. One is already selected for you. | 4.872 | 8.01 | 2.46 | pass | 3.438 |  |
 | v26 | This page wants your work password. It's a fake. | 4.008 | 5.4 | 2.25 | pass | 1.692 |  |
@@ -52,11 +52,11 @@ Gate: `max` = the script's max clip (clip must be at most max, 0.3 s clear); pac
 | v19 | He badged in. You didn't. | 2.088 | 3.008 | 2.39 | pass | 1.22 |  |
 | v20 | Tailgating: a stranger follows staff through the door. | 4.08 | 5.052 | 1.96 | pass | 1.272 |  |
 | v21 | Pull on a courier's hi-vis. | 2.304 | 3.007 | 2.17 | pass | 1.003 |  |
-| v22 | Wait for someone with a badge. | 1.56 | 3.689 | 3.85 | FAIL(pace) | 2.429 | re-rolled once, try 1 was 1.872 s (3.21 w/s) |
+| v22 | Wait for someone with a badge. | 2.088 | 3.689 | 2.87 | pass | 1.901 | re-rolled 27 Nov (3 takes; only the 2.088 s take passes 3.0 w/s; 1.8 s and 1.68 s in spare_try3); previous 1.560 s (3.85) in spare_try2 |
 | v23 | Then walk in behind him. | 1.848 | 3.164 | 2.71 | pass | 1.616 | re-rolled once, try 1 was 1.56 s (3.21 w/s) |
 | v24 | You're in, among the client plans. | 2.208 | 4.371 | 2.72 | pass | 2.463 |  |
 | v25 | Watch someone try it on you. | 2.04 | 3.071 | 2.94 | pass | 1.331 | re-rolled once, try 1 was 1.632 s (3.68 w/s) |
-| v26a | Ask: can I help you find someone? | 2.04 | 4.37 | 3.43 | FAIL(pace) | 2.63 | re-rolled once, try 1 was 2.088 s (3.35 w/s) |
+| v26a | Ask: can I help you find someone? | 2.184 | 4.37 | 3.21 | FAIL(pace) | 2.486 | re-rolled 27 Nov (3 takes, none under 3.0 w/s, slowest kept; 3.35 and 3.31 in spare_try3); previous 2.040 s (3.43) in spare_try2 |
 | v26b | Walk them to reception. | 1.536 | 2.326 | 2.6 | pass | 1.09 |  |
 
 ## ca15
@@ -81,3 +81,5 @@ Gate: `max` = the script's max clip (clip must be at most max, 0.3 s clear); pac
 | v44r | Play both sides. | 1.224 | 3.43 | 2.45 | pass | 2.506 | reserve |
 
 Transcripts (gemini-3.8-flash, trimmed clips): ca07 v25, v27, v24; ca13 v27, v26; ca20 v23; ca12 v24, v23; ca15 v34. All match the text (punctuation, case and contractions aside) except ca20 v23: three transcriptions say "someone signed in as you", the script has "someone's signed in as you". No style prompt spoken in any clip.
+
+27 Nov re-roll (gemini-3.8-flash, trimmed clips): ca13 v26, ca12 v22 and ca12 v26a transcribe exactly. ca20 v23 fails again in all three new takes and in the active take ("someone signed in as you"); the active clip is kept until the script or the voicing is decided.

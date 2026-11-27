@@ -162,13 +162,13 @@
    "id": "v26",
    "text": "There's a line in it you can't see.",
    "words": 8,
-   "dur": 1.8,
+   "dur": 2.304,
    "max": 4.65,
-   "wps": 4.44,
+   "wps": 3.47,
    "gate": "FAIL(pace)",
-   "tail": 3.15,
+   "tail": 2.646,
    "tail_ok": true,
-   "note": ""
+   "note": "re-rolled 27 Nov (3 takes: 2.304 s 3.47, 2.232 s 3.58, 2.064 s 3.88); none under 3.0 w/s, slowest kept; previous 1.800 s (4.44 w/s) in spare_try2"
   },
   {
    "id": "v27",
@@ -242,7 +242,7 @@
    "gate": "pass",
    "tail": 3.042,
    "tail_ok": true,
-   "note": ""
+   "note": "re-rolled 27 Nov: 3 takes (4.584, 4.944, 4.680 s) all say 'someone signed in' (no 's); none passes the transcript gate; active kept; takes in ca20 spare_try1"
   },
   {
    "id": "v6n",
@@ -346,13 +346,13 @@
    "id": "v22",
    "text": "Wait for someone with a badge.",
    "words": 6,
-   "dur": 1.56,
+   "dur": 2.088,
    "max": 3.689,
-   "wps": 3.85,
-   "gate": "FAIL(pace)",
-   "tail": 2.429,
+   "wps": 2.87,
+   "gate": "pass",
+   "tail": 1.901,
    "tail_ok": true,
-   "note": ""
+   "note": "re-rolled 27 Nov (3 takes: 1.8 s 3.33, 1.68 s 3.57, 2.088 s 2.87); only the 2.088 s take passes 3.0 w/s; previous 1.560 s (3.85) in spare_try2"
   },
   {
    "id": "v23",
@@ -394,13 +394,13 @@
    "id": "v26a",
    "text": "Ask: can I help you find someone?",
    "words": 7,
-   "dur": 2.04,
+   "dur": 2.184,
    "max": 4.37,
-   "wps": 3.43,
+   "wps": 3.21,
    "gate": "FAIL(pace)",
-   "tail": 2.63,
+   "tail": 2.486,
    "tail_ok": true,
-   "note": ""
+   "note": "re-rolled 27 Nov (3 takes: 2.184 s 3.21, 2.088 s 3.35, 2.112 s 3.31); none under 3.0 w/s, slowest kept; previous 2.040 s (3.43) in spare_try2"
   },
   {
    "id": "v26b",
