@@ -333,7 +333,8 @@ if (mode === 'refuse') {
   await P().click('.epr-ring-again').catch(() => {});
   await waitFor(async () => (await which())?.id === 'phone-chat', 40000);
   await waitLine(/IT service desk, Leila speaking/);
-  await sleep(1500);
+  await waitFor(async () => (await choices()).some(x => /Morning/.test(x)), 20000); // the greeting plays first; the choices follow it
+  await sleep(500);
   const c = await choices(); const gF = await globalsSnap();
   step('ring-again-starts-fresh', gF[G('state')]?.turn === 0 && gF[G('state')]?.open === true && (gF[G('state')]?.log || []).length === 0 && gF.leila_influence === 0 && c.some(x => /Morning/.test(x)), { choices: c, session: gF[G('state')], influence: gF.leila_influence, lines: await lines() });
   await shot('04_ring_again');
