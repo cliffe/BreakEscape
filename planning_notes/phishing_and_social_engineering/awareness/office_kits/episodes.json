@@ -540,7 +540,7 @@
       "attack": false,
       "stepAway": false,
       "keyMessage": "e8b_client_reply",
-      "keyCaughtVerdicts": ["report"],
+      "keyCaughtVerdicts": ["report", "verify"],
       "hostLine": true
     },
     {

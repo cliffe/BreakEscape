@@ -165,9 +165,9 @@
             "address": "it-servicedesk@quayholt.example"
           },
           "to": "ayaan.warsame@quayholt.example",
-          "subject": "Your password was changed",
+          "subject": "Your claims system password was reset",
           "time": "15:05",
-          "body": "Hello,\nThis confirms that the password for your Quayholt account was changed successfully. If you made this change, no action is needed.\nIf you did not make this change, contact the service desk straight away.\nQuayholt IT Service Desk",
+          "body": "Hello,\nThe password for your claims system account was reset using 'forgot password'. If you did this, no action is needed.\nIf you did not, contact the service desk straight away.\nQuayholt IT Service Desk",
           "auth": {
             "spf": "pass",
             "dkim": "pass",
@@ -182,16 +182,16 @@
           },
           "truth": {
             "isPhish": true,
-            "kindLine": "This confirmation is genuine, but you did not change your password, so someone else did. Report it, or ring the service desk.",
-            "missLabel": "ignoring a password change you didn't make",
+            "kindLine": "This notice is genuine, but you did not reset your password, so someone else did. Report it, or ring the service desk.",
+            "missLabel": "ignoring a password reset you didn't ask for",
             "flags": [
               "unrequested_reset"
             ],
             "perFlagNote": {
-              "unrequested_reset": "The address is really Quayholt's and this is a genuine confirmation, but you did not change your password, so someone else did"
+              "unrequested_reset": "The address is really Quayholt's and this is a genuine notice, but you did not reset that password, so someone used your mailbox to do it"
             },
             "ifTrusted": "If you ignore it, the attacker keeps the new password and your access.",
-            "reportReply": "Thanks. We've reset it again to one only you control and locked the old session. A confirmation for a change you didn't make is always worth reporting.",
+            "reportReply": "Thanks. We've reset it again to one only you control and locked the old session. A notice for a reset you didn't ask for is always worth reporting.",
             "critical": false
           }
         },
@@ -286,9 +286,9 @@
       "genuineCopy": {
         "binnedLeadOne": "One everyday item was treated as a sign of a takeover",
         "binnedLeadMany": "{n} everyday items were treated as signs of a takeover",
-        "costBoth": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and a deleted one can leave a colleague's honest slip or a maintenance warning unseen.",
+        "costBoth": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and a deleted one can leave a client's signed form or a routine IT reminder unread.",
         "costReport": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and the real item waits.",
-        "costBin": "Deleting an everyday item has a cost: a colleague's honest slip or a maintenance warning goes unanswered.",
+        "costBin": "Deleting an everyday item has a cost: a client's signed form or a routine IT reminder goes unread.",
         "whyBothHalves": "Both halves matter: reporting the signs of a takeover limits the damage, and answering the everyday items keeps work moving."
       },
       "bands": [
@@ -571,7 +571,7 @@
           "truth": {
             "isPhish": true,
             "kindLine": "This notice is genuine, but you did not reset your password, so someone else did. Report it, or ring the service desk.",
-            "missLabel": "ignoring a password change you didn't make",
+            "missLabel": "ignoring a password reset you didn't ask for",
             "flags": [
               "unrequested_reset"
             ],
@@ -624,6 +624,10 @@
         {
           "heading": "First steps and recovery",
           "text": "If you clicked or signed in: report it, change the password on the real site (not through any link), then change it anywhere you used the same one, and follow the service desk. For anything on a device: leave it as it is. Do not switch it off unless you are told to, do not delete the evidence, and do not try to fix it. If the service desk asks, unplug the network cable or turn off Wi-Fi and leave it on."
+        },
+        {
+          "heading": "The same inbox, from the stranger's side",
+          "text": "Every sign you sorted was one move by whoever had Hana's password. At 15:11 they added their own phone, so a password change would not shut them out. They wrote to a client from her account with new bank details and asked for quiet, because a client trusts her name. At 15:24 they used 'forgot password' on the claims system, because the reset lands in the mailbox they already held. Just before 15:49 they sent the same sign-in email to her colleagues, because mail from a colleague gets clicked. None of it took special skill, only time before anyone reported it."
         },
         {
           "heading": "The minutes that matter",

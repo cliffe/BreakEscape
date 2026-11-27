@@ -1,4 +1,4 @@
-// t04_ayaan_inbox: the Defend panel, the six-row inbox list ("0 of 6 sorted"), then the row "Your password was changed" (real IT address, body asks nothing) open with its four
+// t04_ayaan_inbox: the Defend panel, the six-row inbox list ("0 of 6 sorted"), then the row "Your claims system password was reset" (real IT address, body asks nothing) open with its four
 // verdict buttons. Nothing is pressed. Kiosk panel only (no avatar in frame). Modelled on ca01/t04_payments_inbox.mjs.
 // Entry state (scout S7; the kiosk opens on the Defend panel):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca08_after_the_click t04_ayaan_inbox \
@@ -26,10 +26,10 @@ export async function run(page, bridge, mark, { narrow = false, px = 560 } = {})
   await waitVisible(page, '.mail-row');
   const rows = await page.$$eval('.mail-row', els => els.filter(e => e.offsetParent).map(e => e.innerText.replace(/\s+/g, ' ').trim().slice(0, 90)));
   if (rows.length !== 6) throw new Error('expected 6 inbox rows, saw ' + rows.length + ': ' + JSON.stringify(rows));
-  if (!rows.some(r => /Your password was changed/i.test(r))) throw new Error('no "Your password was changed" row: ' + JSON.stringify(rows));
+  if (!rows.some(r => /Your claims system password was reset/i.test(r))) throw new Error('no "Your claims system password was reset" row: ' + JSON.stringify(rows));
   mark('list-up', { rows }); mark('frame:list');
   await at(6.2); mark('hover-card-row');
-  await mouseClick(page, '.mail-row', /Your password was changed/i, { steps: 14, dwell: 350, click: false });
+  await mouseClick(page, '.mail-row', /Your claims system password was reset/i, { steps: 14, dwell: 350, click: false });
   await at(6.95); await page.mouse.down(); await page.mouse.up(); mark('click-card-row');
   await waitVisible(page, '.tri-verdict');
   const open = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
