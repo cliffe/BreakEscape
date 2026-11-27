@@ -88,6 +88,11 @@ const reload = async (tag) => {
   // and relaunching skipped it: the server kept the story position from the last 30 s interval sync, a stale team knot.)
   await sleep(1500);
   await P().reload({ waitUntil: 'domcontentloaded', timeout: 180000 });
+  for (let t = 0; t < 40; t++) { // a reload offers "Resume session?" first: take Resume (what a player does)
+    const b = P().getByRole('button', { name: /^Resume$/ });
+    if (await b.count().catch(() => 0)) { await b.first().click().catch(() => {}); await sleep(1500); break; }
+    await sleep(500);
+  }
   for (let t = 0; t < 360; t++) { // the title card closes on Space once its prompt shows (as launch() does)
     const shown = await ev(() => { const p = document.querySelector('.title-screen-prompt'); return !!p && getComputedStyle(p).visibility !== 'hidden'; });
     if (shown) { await P().keyboard.press('Space'); await sleep(1500); break; }
