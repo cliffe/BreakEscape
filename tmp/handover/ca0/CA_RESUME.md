@@ -1432,3 +1432,7 @@ Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 s
 - ca20 R3 sell 13d758e38 (0B/1M carried: fixed line reads as episode claim; option C = only-lines under wordmark above name, needs CaClose option + stills; CA0 leaning C, decide after R3 timing; applies to ca11/ca17). ca06 R5 timing e1000fb4d (1M: 9:16 sticker zoom) -> ca06 r6 (Sonnet, rulings applied) running.
 - ca12 R3 sell 060823cf9 (0B/1M: Camila reply answers an unseen pick -> Fix A chip YOU POINT HER TO RECEPTION; 7m). Waiting R3 timing, then r7 (Opus 5.5 writer: design + t24 risk).
 - ca06 r6 407faf252 (+stills-line follow-up): all R5 rulings applied mechanically. Treat as FINAL pending the t13 dry run's per-aspect pass test (9:16 falls back to chip-only).
+- WEAKNESSES_FOR_OWNER.md f964f381b sent to BE0 (thin evidence flagged; builds wait for owner confirm per episode).
+- ca07 r5 26bab67f8 -> R4 delta sell+timing (Sonnet) running. ca13 r4 d9b91ba4a -> R3 sell+timing (Opus 5.5) running.
+- ca12 R3 timing c236773d7 (1M door_walk impossible -> fallback 2 main) -> ca12 r7 (Opus 5.5) running.
+- ca20 R3 timing e52b322de (2M: t08n panel width; M16) -> ca20 r5 (Opus 5.5) running. CA0 RULED option C: only-lines above episode name, new CaClose `ca.only_pos: "top"`; code after ca16 render (with the vo_caption fix). Applies to ca11/ca17 too.
