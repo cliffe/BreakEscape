@@ -27,7 +27,7 @@ const mg = () => ev(() => window.__test.minigame.getState());
 const which = () => ev(() => window.__test.minigame.which?.() ?? null);
 const dlg = async () => (await mg())?.dialogue ?? null;
 const choices = async () => ((await dlg())?.choices ?? []).map(c => c.text);
-// A voiced call shows only the line being spoken (.phone-chat-dialogue-text), no transcript. installEv() polls it into window.__caps
+// A voiced call shows only the line being spoken (getState().dialogue.text), no transcript. installEv() polls it into window.__caps
 // (every change, in order, per page load), so lines() is the sequence of captions heard since the page loaded.
 const lines = () => ev(() => [...(window.__caps || [])]);
 const globalsSnap = () => ev(() => JSON.parse(JSON.stringify(window.gameState?.globalVariables ?? {}))) .then(g => g || {});
@@ -38,7 +38,7 @@ const waitFor = async (fn, ms = 30000) => { const end = Date.now() + ms; while (
 const installEv = () => ev(() => {
   window.__ev = []; window.__caps = [];
   if (!window.__capTimer) window.__capTimer = setInterval(() => {
-    const t = (document.querySelector('.phone-chat-dialogue-text')?.innerText || '').trim();
+    let t = ''; try { t = (window.__test.minigame.getState()?.dialogue?.text || '').trim(); } catch (e) {}
     if (t && window.__caps[window.__caps.length - 1] !== t) window.__caps.push(t);
   }, 80);
   const d = window.eventDispatcher; if (!d || d.__wrapped) return;
