@@ -74,7 +74,7 @@ if (path !== 'x') {
 }
 
 if (path !== 'x') {
-  await press('^Open the desk'); step('inbox-launch', { btns: await btns() }); await press('^Start$'); await sleep(900);
+  await press('^Open the inbox'); step('inbox-launch', { btns: await btns() }); await press('^Start$'); await sleep(2500); step('inbox-after-open', { btns: await btns(), text: await txt() }); await shot('10b_inbox_open');
   const rows = await L.page.$$eval('.mail-row', els => els.filter(e => e.offsetParent).map(e => (e.innerText || '').replace(/\s+/g, ' ').slice(0, 70)));
   step('inbox-rows', { rows }); await shot('11_inbox_list');
   const bad = /Roomcall|install R|Quick favour|Watch my inbox|Convert any file/i;
