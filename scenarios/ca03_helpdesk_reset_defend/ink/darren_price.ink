@@ -11,6 +11,7 @@
 VAR episode_e3_helpdesk_reset_defend_defend_complete = false
 VAR kit_key_caught = false
 VAR hub_quiet = false
+VAR ca03_rang_caller_number = false
 
 === start ===
 -> hub
@@ -27,6 +28,9 @@ VAR hub_quiet = false
             Darren Price: That sign-in prompt at two in the morning, the one Leila hadn't started, was the one to turn down.
             Darren Price: One tap on Approve and a stranger is in Leila's account, with her service desk access, from a computer she's never used.
         }
+        { ca03_rang_caller_number:
+            Darren Price: You rang the number the caller gave you first, and he vouched for himself, as he would. Ring the one we hold on file.
+        }
     - else:
         Darren Price: You're in Leila's seat this morning. Three calls are queued on the kiosk, and there's a sign-in prompt from overnight on her phone. Take your time with each one.
     }
@@ -36,3 +40,14 @@ VAR hub_quiet = false
     ~ hub_quiet = true
     #exit_conversation
     -> hub
+
+// Ring-back answers, voiced from this story. Nothing diverts here: the lines are only
+// here so the server can voice them for the hidden voice records (ring_*). Each line must
+// equal the matching callback.options[].answer.text in the scenario word for word.
+=== ring_lines ===
+ring_gordon: Gordon McLeish. No, I haven't rung the desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me.
+ring_gordon: Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then.
+ring_caller: Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten.
+ring_supplier: Vanteq Systems, good morning. No engineer of that name is booked today.
+ring_marcus: Marcus Hale, yes. Did you get the support tool installed? The window shuts at ten.
+-> END
