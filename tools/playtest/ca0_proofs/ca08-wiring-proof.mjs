@@ -15,7 +15,7 @@ const openKiosk = async () => { const r = await L.page.evaluate(() => window.__t
 const reload = async (tag) => { await sleep(2500); await L.browser.close(); L = await launch(gid, port, out); step('reload-' + tag, await G()); };
 if (part === 'play') {
   // A fresh game opens on the Mission Brief (Continue button); close it before walking to the kiosk.
-  for (let i = 0; i < 4; i++) { const ok = await L.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && /^continue$/i.test((b.innerText || '').trim())); if (!b) return false; b.click(); return true; }); if (!ok) break; await sleep(900); }
+  for (let i = 0; i < 4; i++) { const ok = await L.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && /^(continue|open the first hour)$/i.test((b.innerText || '').trim())); if (!b) return false; b.click(); return true; }); if (!ok) break; await sleep(900); }
   await openKiosk(); step('brief', { btns: await btns() }); await shot('00_brief');
   await click('.epr-start'); step('play-panel', { text: await txt() }); await shot('01_play_panel');
   await click('.epr-launch'); await sleep(600);
