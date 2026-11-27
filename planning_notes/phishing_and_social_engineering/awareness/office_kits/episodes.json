@@ -696,7 +696,7 @@
       "override": {
         "staff": {
           "fatima_begum": { "chatterLines": ["CVs stacking up again.", "Need some water.", "Dispatch's antivirus is paused again.", "Somebody left that screen unlocked."] },
-          "chidi_okeke": { "chatterLines": ["Fleet's all out today.", "Parched after that yard run.", "Who's on the shared sign-in today?", "There's a password on that monitor."] }
+          "chidi_okeke": { "chatterLines": ["Fleet's all out today.", "Parched after that yard run.", "Who's on the shared sign-in today?", "Somebody's stuck a note on that monitor."] }
         }
       }
     }
