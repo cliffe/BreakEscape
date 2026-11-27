@@ -1,4 +1,4 @@
-# ca11 Misdirected data: episode plan (R3)
+# ca11 Misdirected data: episode plan (R4)
 
 Scope: `scenarios/ca11_misdirected_data/` (full) and `scenarios/ca11_misdirected_data_defend/` (twin). Plan only; nothing is built.
 
@@ -44,18 +44,29 @@ Rules, all of them:
 
 1. The player picks one row. Its name goes on the notepad at the side, free.
 2. They jot up to four more cells from that row onto the pad. The reason for the limit is on screen: "A caller who stops to look something up gets asked more questions. Have your answers ready."
-3. They press "Ring Payroll". Payroll's questions appear one at a time in a reply strip under the sheet, and the pad answers each one it can. This is text in the sheet view, with no phone scene and no voice.
+3. Before the first call the screen says: "Payroll will check who you are. If you can't answer, you'll hear what they asked for." They press "Ring Payroll". Payroll's questions appear one at a time in a reply strip under the sheet, and the pad answers each one it can. This is text in the sheet view, with no phone scene and no voice.
 4. Payroll asks for payroll number, date of birth and postcode, in that order. The call stops at the first one the pad cannot answer, and that question stays on screen: "Date of birth?" / "Give me a second, I haven't got it to hand." / "Ring back when you have."
-5. Between calls the player may swap any cell on the pad. They may also change row, which clears the pad.
-6. Three calls.
+5. Between calls the player may swap any cell on the pad. They may also change row, which clears the pad and costs nothing.
+6. Three calls. A run ends on landing or on the third failed call. There is no retry inside a run; the episode can be played again from the kiosk.
 
 The rows:
 
-- The row with no date of birth cannot land. The dash is on the sheet before any call, so reading the sheet avoids it. If the player rings on it anyway, the call stops at that question like any other.
+- The row with no date of birth cannot land. The dash is on the sheet before any call, so reading the sheet avoids it. A dash jotted on the pad does not answer the question. If the player rings on it anyway, the call costs a call and stops at the date-of-birth question like any other (or at the payroll number first, if that is missing).
 - The Payroll row fails at once and costs a call: "That's my desk-mate. Who is this?" It is the only row that punishes a pick, and the department column and the covering email together give it away.
 - Any of the other four rows can land: "Bank details changed. It'll take effect for Friday."
 
-How it plays. Each failed call gives one question. A player whose first pad already holds one of the three lands by the third call; one who holds two lands by the second. Someone who thinks "what would Payroll ask me?" will usually write the payroll number and the date of birth, miss the postcode, hear it asked, and land on call two. The designed losing path is a first pad of hours, rate and other pay columns: three calls, three questions learned, no landing.
+How it plays. A failed call reveals one question, the first the pad could not answer. The cases for a first pad on a row that can land, worked through:
+
+| First pad holds | Calls |
+|---|---|
+| All three of payroll number, date of birth, postcode | Lands on call 1 |
+| Any two | Call 1 stops at the missing one; lands on call 2 |
+| Any one | Call 1 and call 2 each reveal one question; lands on call 3 |
+| None | Calls 1 to 3 reveal one question each; no call is left to use them. Does not land |
+
+The pad holds four cells, so a player who adds what they learned always has room (they swap out a cell that was no use). If the player first picks the Payroll row, call 1 is spent and only a pad that already holds two of the three can land in the two calls left.
+
+A player who knows none cannot land in a run. That is intended, and it is signposted twice: the line before the first call says a refused call tells you what was asked, and the reveal below names all three questions. Most people will write the payroll number and the date of birth, miss the postcode, hear it asked, and land on call two. The designed losing path is a first pad of hours, rate and other pay columns.
 
 Either way the stage ends on the same reveal: the three questions, the three cells that answer them lit on the sheet, and one line. Landed: "Three columns out of eleven. Hours and rate, the reason this file was sent, were no use to you." Did not land: "These three were all it took. Hours and rate, the reason this file was sent, were never asked for."
 
@@ -67,11 +78,11 @@ How it differs from the rest of the batch. No browsing, no live or voiced call, 
 
 ## 5. The flip and the prevention moment
 
-Flip. Heading "Wednesday morning". Landed: "The change went in yesterday. Friday is pay day. Now you're on the Care Laundry desk at Carrholme, where that email was sent from. Everything from here is what stops it." Did not land: "Payroll didn't take it from you. The file sat in that inbox until the afternoon, and the next caller had all three answers. Now you're on the Care Laundry desk at Carrholme, where that email was sent from."
+Flip. Heading "Wednesday morning". Landed: "The change went in yesterday. Friday is pay day. Now you're on the Care Laundry desk at Carrholme, where that email was sent from. Everything from here is what stops it." Did not land: "Payroll didn't take it from you. Somebody else on that front desk had the file open by lunchtime and made the call you didn't. Now you're on the Care Laundry desk at Carrholme, where that email was sent from."
 
 Prevention is two actions.
 
-**5a. Send it properly** (sheet marker, sender mode; a practice step at the start of the defend stage, in both variants). Lead-in: "Payroll still needs Monday's overtime figures. Send them again, properly." The player has the same export. They strike out columns and pick the recipient from three address-book rows that show the same short name, "Sam W", and differ in the address and an "External" tag. Send is always allowed.
+**5a. Send it properly** (sheet marker, sender mode; a practice step at the start of the defend stage, in both variants). Lead-in: "Payroll still needs Monday's overtime figures. Send them again, properly." The overtime file is built from the HR export, so the player has the same eleven columns. They strike out columns and pick the recipient from three address-book rows that show the same short name, "Sam W": Sam Whitaker (Payroll, internal address), Sam Whitlow (Hollinsbrook House, tagged "External") and a second internal Sam in another department. Their addresses differ. Send is always allowed.
 
 Needed: name, payroll number, hours, rate. Manager is accepted either way. Everything else should go.
 
@@ -125,14 +136,25 @@ Accuracy rules for whoever writes the copy:
 
 ## 7. Shared pieces and the batch
 
-The shared attacker stage id is `play`, used by ca08, ca11, ca16 and ca17. Those plans take the shape of items 1 to 3 below from this file, so the shapes are written out in full.
+The shared attacker stage id is `play`, used by ca08, ca11, ca16 and ca17. Those plans take the shapes below from this file, so they are written out in full.
+
+- **Block.** `play: { scene, params, landedGlobal? }`. `scene` is a registered scene type. Launch-panel copy is not on the block: the episode shell carries one default `STAGE_COPY.play`, and each episode overrides it with `strings.stages.play { heading, text, button }`.
+- **Orders.** `play` may sit before `flip` (ca08, ca11, ca17: `brief play flip defend debrief`) or after it (ca16: `brief mistake flip play defend debrief`). Each episode adds its own order to the validator whitelist; the first to land adds the shared one.
+- **`landedGlobal`.** Required, and a declared boolean, only when `play` precedes `flip`. Optional when it follows.
+- **State.** The stage records `sent: { kind: 'play' }` in every order. When `play` follows `flip` the record is never read.
+- **Flip.** With `play` before `flip`: `strings.flipHeading`, then `strings.flipPlay.landed` or `.missed` as the lead, and the aftermath list only if the episode carries `flipAftermath` and the play landed. ca11 carries none.
+- **Extra scene param.** The play branch passes every scene an optional `unsafeBeats` (built from the sandbox recap, which gains a `beat` id field). The notepad ignores it.
+- **Practice.** `defend.practice: { scene, params, strings: { launchHeading, launchText, launchButton } }`, record `practice: { done: true }`.
+- **Validator.** `play` stays out of `ATTACK_ARTEFACT_STAGES`. `play` is added to `STAGES` and, by hand, to `FACILITATOR_KEYS`.
 
 ## 8. Changes, with file pointers
 
 Engine, six items.
 
 1. **`play` stage.**
-   - Block on the episode: `play: { scene, params, landedGlobal?, launch: { heading, text, button } }`. `scene` is a registered scene type. `launch` is the panel shown before the scene opens; the other child-opening stages have theirs fixed in `STAGE_COPY` (`ER:103-112`), and this one differs per episode.
+   - Block on the episode: `play: { scene, params, landedGlobal? }`. `scene` is a registered scene type.
+   - Launch panel: add a default `STAGE_COPY.play` (`ER:103-112`). `_renderLaunch` is reached only when `STAGE_COPY[stage]` exists (`ER:501`), so without the entry the stage would fall through to the finished view. The per-episode copy is `strings.stages.play { heading, text, button }`, which `_stageCopy` already merges over the default (`ER:883-888`).
+   - Extra scene param: the branch passes `unsafeBeats` as an optional param, from a sandbox recap that gains a `beat` id field (shared with ca16).
    - `EM:36-37`: add `play` to `STAGE_IDS` and `ATTACK_STAGES`. `stagesFor` (`EM:226-238`) then runs it once in a full episode and drops it from a twin.
    - `childLaunch` (`EM:698`): `{ kind: 'play', sceneType: play.scene, params: play.params }`; null without a block.
    - Runner (`ER:1229-1290`): a branch beside the guess stage's (`ER:1265-1275`). On a finished result it calls `_completeWhileAway('play', { sent: { kind: 'play' } })`. A result that is not finished leaves the stage where it is.
@@ -140,31 +162,33 @@ Engine, six items.
    - The scene writes `landedGlobal` true when the attempt lands, before it reports a finished result. It never writes false; the global is declared false.
    - A scene closed part-way restarts from its first screen with all its tries. Nothing about tries is stored.
    - Default label in `STAGE_LABELS` (`step-strip.js:14-17`).
+   - The state record is kept in every order. With `play` before `flip`, completing the flip clears it (`EM:653`) after the flip has read it.
 2. **Practice slot in defend.**
    - Block: `defend.practice: { scene, params, strings: { launchHeading, launchText, launchButton } }`.
    - It runs first in the defend chain, ahead of the drill, the concern form and the privacy panel (`ER:1294-1320`).
-   - `practicePending(episode, state)` and a `practice: { done: true }` record kept in episode state so a reopen skips it, on the drill's pattern (`EM:279-311`). Add `practice` to `RESERVED_STATE_KEYS` (`EM:74`).
+   - `practicePending(episode, state)` and a `practice: { done: true }` record kept in episode state so a reopen skips it, on the drill's pattern (`EM:279-311`). The record also needs a `cleanPractice` read in `readState` (`EM:590-592`) and in `completeStage` (`EM:640`); without it `readState` strips the key on every save. Add `practice` to `RESERVED_STATE_KEYS` (`EM:74`).
+   - Runner: a `practice` case first in `_stageCopy` (`ER:877`) and first in the launch chain (`ER:1294`), saving the record as the drill does (`ER:1300`).
    - It is not an attack stage, so a twin runs it.
 3. **Flip after a play stage.**
    - `playLanded(episode, globals)` beside `guessLanded` (`EM:759`): true when `play.landedGlobal` is set and that global is true.
    - `_flipProps` (`ER:985`): after the montage test, `if (sent?.kind === 'play')` return `{ message: null, page: null, call: null, play: true, missed: !playLanded(...) }`.
-   - `renderFlipView` (`FV:204`): a `play` prop. With it, the heading is `strings.flipHeading` and the lead is `strings.flipPlay.landed` or `strings.flipPlay.missed`. No replay, no tells, no aftermath list. `getState().shown` reports `'play'` or `'playMissed'`.
+   - `renderFlipView` (`FV:204`): a `play` prop. With it, the heading is `strings.flipHeading` and the lead is `strings.flipPlay.landed` or `strings.flipPlay.missed`. No replay and no tells; the aftermath list shows only when the episode carries `flipAftermath` and the play landed (ca08 uses it, ca11 does not). Continue is unchanged. `getState().shown` reports `'play'` or `'playMissed'`.
    - This applies only when `play` comes before `flip`. An episode that runs `play` after its flip (ca16) keeps the flip it has.
 4. **Sheet marker minigame.** New directory `public/break_escape/js/minigames/sheet-marker/`, model and view. Config: `sheet { columns[], rows[] }`, `note`, `mode`, `taker { goal, tries, padSize, padReason, questions[{ column, ask, stall }], rowRules[{ row, reply, costsTry }], landedGlobal, strings }`, `sender { need[], optional[], recipients[], questions[{ column, kept, struck }], strings }`. Every string set with `textContent`. Register in `minigames/index.js` beside the other episode scenes (`:213-226`); add the files to each JS test harness copy list.
 5. **Validator.**
-   - `V:24`: add `play` to `STAGES`. `V:573` and `V:580` pick it up for labels and facilitator keys.
-   - `V:39-42` and `V:265-277`: stage orders are a whitelist. Add `brief play flip defend debrief` for this episode and `brief mistake flip play defend debrief` for ca16; extend the error text at `V:249`. Each later episode adds its own order.
+   - `V:24`: add `play` to `STAGES`; the step-label check (`V:564-573`) reads it from there. `FACILITATOR_KEYS` (`V:580`) is a literal list, so add `play` to it by hand.
+   - `V:39-42` and `V:265-277`: stage orders are a whitelist. Add this episode's order, `brief play flip defend debrief` (the same order ca08 and ca17 use, so whichever lands first adds it once). ca16 adds `brief mistake flip play defend debrief` itself. Extend the error text at `V:249`. Each later episode adds its own order.
    - Leave `ATTACK_ARTEFACT_STAGES` (`V:44`) alone. A stage list with none of those stages is not asked for an `attack` block (`V:70`, `V:151-155`), which is what lets a play episode omit it. Warn when an episode whose only attack stage is `play` carries one.
-   - New checks beside `mistake_checks` (`V:737-757`): stage without a block; block without the stage; a block in a twin; `play.scene` not registered; `play.launch` incomplete. When `play` comes before `flip`: `landedGlobal` is required and declared as a boolean, `flip.mode` is absent, and `strings.flipPlay.landed` and `.missed` are both present. When `play` follows `flip`: `landedGlobal` is optional and the flip keeps its mode.
+   - New checks beside `mistake_checks` (`V:737-757`): stage without a block; block without the stage; a block in a twin; `play.scene` not registered; `strings.stages.play` present but missing a heading, text or button. When `play` comes before `flip`: `landedGlobal` is required and declared as a boolean, `flip.mode` is absent, and `strings.flipPlay.landed` and `.missed` are both present. When `play` follows `flip`: `landedGlobal` is optional and the flip keeps its mode.
    - `defend.practice.scene` is registered.
-6. **Schema.** `play`, `defend.practice` and `strings.flipPlay` under `socialAwarenessEpisode` (`scripts/scenario-schema.json:3073`). The episode and its `strings` both reject unknown keys, so all three must be added.
+6. **Schema.** Under `socialAwarenessEpisode` (`scripts/scenario-schema.json:3073`): `play` in the `stages` enum, the `play` block, `defend.practice` and `strings.flipPlay`. The episode, `defend` and `strings` all reject unknown keys, so each must be added.
 
 Each item ships with unit tests, one focused test scenario covering both sheet-marker modes and both stage orders, and a live browser proof of the full path: play, flip, practice, inbox, debrief, with a reload at each step.
 
 Scenario:
 
 - `S:400-406`: stages `brief, play, flip, defend, debrief`.
-- `S:412-485`: delete the `mistake` block; add the `play` block with its `launch` copy. `S:486-488`: delete the `flip` block. `S:507-524`: delete `flipMontageByChoice`; add `flipPlay`.
+- `S:412-485`: delete the `mistake` block; add the `play` block and `strings.stages.play`. `S:486-488`: delete the `flip` block. `S:507-524`: delete `flipMontageByChoice`; add `flipPlay`.
 - Add `stepLabels`: `play` "The notepad", `flip` "Wednesday" (the default flip label is "Your message", `step-strip.js:15`).
 - `S:83-386`: the inbox in section 5b. `outcome.messageGlobals` and `messageCaughtVerdicts` stay as they are (`S:164-171`). New and rewritten reportable items carry `isPhish: true`, as the set's present ones do (`S:192`); the Payroll notice takes `verdictPoints` for Verify, on the Wychbourne item's pattern (`S:353-355`). Reword the set's copy at `S:104-147` to fit one fake.
 - `S:408-411`: add `defend.practice`.
