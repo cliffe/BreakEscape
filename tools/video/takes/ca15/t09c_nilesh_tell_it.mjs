@@ -34,7 +34,8 @@ export default async (page, bridge, mark) => {
   const up = waitNpcPortrait(page, bridge, mark, /Nilesh/i, 30000); up.catch(() => {});
   await interactRetry(bridge, 'nilesh_solanki', mark); mark('interact');
   await up;
-  const first = await vw.waitForLine(/shadow IT for you|That's the lot|stick/i, 30000);
+  // vw.waitForLine only returns after a line ENDS, so the bar is measured while it plays: poll the voice watcher's start events.
+  const first = await (async () => { for (let i = 0; i < 1000; i++) { const evs = await page.evaluate(() => (window.__voiceEvents || []).filter(e => e.type === 'start' && /shadow IT for you|That's the lot|stick/i.test(e.text))).catch(() => []); if (evs.length) return evs[0]; await sleep(30); } return null; })();
   if (!first) throw new Error('no first line voiced; heard: ' + JSON.stringify(vw.lines.map(l => l.text)));
   const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
   if (norm(first.text) !== LINE) throw new Error('first line is not ink :65: ' + first.text);
@@ -47,7 +48,6 @@ export default async (page, bridge, mark) => {
   for (const [a, w] of Object.entries(WIN)) { const L = info.lines; fit[a] = { textInside: L.length > 0 && L.every(l => l.left >= w.x0 && l.right <= w.x1), widestLine: L.length ? Math.max(...L.map(l => l.right - l.left)) : null, barInside: !!info.bar && info.bar.x0 >= w.x0 && info.bar.x1 <= w.x1, barOverX: info.bar ? { left: w.x0 - info.bar.x0, right: info.bar.x1 - w.x1 } : null, barYInside: !!info.bar && info.bar.y0 >= w.y0 && info.bar.y1 <= w.y1 }; }
   mark('fits', fit);
   mark('frame:line');
-  await first.endP?.catch?.(() => {});
   // line_end: the voice watcher's end for the first line
   const end = await (async () => { for (let i = 0; i < 400; i++) { const l = vw.lines.find(x => x.start === first.start); if (l && l.end) return l; await sleep(50); } return null; })();
   if (!end) throw new Error('first line never ended');
