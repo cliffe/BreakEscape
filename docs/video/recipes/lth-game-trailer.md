@@ -251,6 +251,12 @@ Renderer changes needed before the render (small, in `tools/video/remotion`): `C
 
 ## 30 s cut
 
+Plan of 27 Nov (after the main cut shipped): `docs/video/scripts/lth-game-trailer-cutdowns-script.md` has every row, cue and truth note. 29.533 s, 14 rows, Emerald Trigger from 0: title (173 frames), S01 and S02 on the first two hits, C7a and C7b voiced by VO9, seven fast cuts on the 13.4 to 17.4 stab run (S09, S11, S14, S20, S23, S28, S30), C5 with VO7, the close on the 21.525 onset with VO10, ending on the 29.536 hit. VO1, VO9, VO7 and VO10; no character line; no new voicing. Owner questions 2 and 4 in the script doc cover the opening and the 16:9 captions.
+
+Replaced: the 25 Nov plan below and its draft edit lists (`lth_game_30_v1.json`, `_v2.json`), which predate the shipped cut (old VO9 and C7b wording, the burned close line, pre-integer framing, the Architect's line cut 0.06 s short at 3.3 s). Its reasoning still holds and the new plan keeps it: the whole title so the name shows, the USP pair early with a plain cut between the cards, C5 for the help beat sound-off, the close at its full 240 frames, C4 and the help pictures left out.
+
+### 25 Nov plan (replaced)
+
 For autoplay feeds, where most people see only the first seconds with the sound off. It reuses the main cut's shots, cards and takes. Music: Emerald Trigger from its start, as the owner asked, so the first 30 s of the track; exact cuts are set at the edit stage on its measured onsets (the 0 to 30 s rows of the music grid). The title runs whole, so the game's name is on screen (the preset reveals it at 2.4 to 3.4 s), and the USP is on screen inside the first 10 s.
 
 | Order | Seconds | Content |
@@ -267,6 +273,10 @@ For autoplay feeds, where most people see only the first seconds with the sound 
 The rows sum to 30.0 s (5.8 + 3.3 + 6.4 + 1.2 + 2.0 + 1.1 + 2.2 + 8.0). C7a follows a shot and C7b leads into the flashes, so each loses one glitch join (about 0.17 s of card): C7a keeps about 3.18 s clean against 3.17 s, C7b about 2.88 s against 2.84 s. Every other row is at least as long as its card needs or its clip runs. All six beats are carried: story (S40, C7a), puzzles and gadgets (the flashes), encoding (S20), real VMs (S23, S28, C7a), flags (S30), help (C5), the USP (C7a, C7b). S31, S32 and S34 are not shown as pictures; C5 states the help beat, which is the sound-off reading. If the owner wants the field guide seen, swap the three flashes for S32 (1.2 s) and lose the puzzle beat; Q10 says so. C4 and the lone agent are left out: C7a already says "Real VMs", and the close needs its full length because the preset's key press and curtain are fixed in frames.
 
 V1 announcer for the 30 s cut, if it is made with one, uses VO9 and VO10 on the new clock (title 0 to 5.8; S40 5.8 to 9.1, its line 5.85 to 9.083; C7a 9.1 to 12.45; C7b 12.45 to 15.5; flashes to 16.7; S23 and S28 to 18.7; S30 to 19.8; C5 to 22.0; close 22.0 to 30.0). VO9 (4.239 s) starts at 10.40 and ends at 14.639, 1.32 s after the Architect's line, so "does it like this" lands on C7b and the voice ends inside the card pair, clear of the flash row. VO10 (6.097 s) starts with the close at 22.00 and ends at 28.097. No announcer cue crosses a card it should not.
+
+## 60 s cut
+
+Plan of 27 Nov: `docs/video/scripts/lth-game-trailer-cutdowns-script.md`. 58.800 s, 24 rows. Music window 45.967 to 104.767 (one continuous window, 0.15 s fade-in, the main cut's 0.6 s fade-out): the title runs its own 180 frames over the hit run and cuts out on the 51.972 bar, with a hit 5 frames into the keyhole reveal. From "Meet ENTROPY" on the 75.929 hit (29.966 in the cut) to the end, the cut is the main cut's tail unchanged. The front half: Netherton's threat line on the smooth bars, C1 with VO2, three gadget flashes and a decoding screen on the 0.8 s hits, C4 with VO5 over the VM panel and two console runs, the archive key accepted, C5, the walkthrough with VO8. Cues VO1, VO2, VO5, VO8, VO9 and VO10 (VO10 one frame later than the main cut, to keep 0.3 s after the Architect). Character lines: Netherton, Voltage, Ghost, the Architect. No new voicing. Rejected: the track from 0 (the close would sit on quiet bars, end on a fade and lose the biggest hit). Owner questions 1 and 3 cover the window and the cue set.
 
 ## Gaps (new takes needed)
 
