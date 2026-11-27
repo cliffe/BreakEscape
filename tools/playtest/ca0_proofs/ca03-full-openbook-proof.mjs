@@ -281,8 +281,11 @@ if (mode === 'happy') {
       return { cls: b.className, id: b.id, rect: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], visible: b.getClientRects().length > 0, inAuth: !!b.closest('.auth-root'), hit: top === b || b.contains(top), topEl: top ? (top.className || top.tagName) : null };
     }));
     step('close-candidates', null, { closers });
-    await P().keyboard.press('Escape'); await sleep(1500);
-    let how = 'escape';
+    const xr = closers.find(c => c.inAuth && /se-overlay-close/.test(c.cls));
+    step('close-x-visible-after-approval', !!xr && xr.rect[1] >= 0 && xr.rect[2] > 0 && xr.rect[3] > 0 && xr.hit, { xr });
+    await shot('15b_mfa_approved_x');
+    // Real path: click the X with the mouse, no Escape (the X must be reachable by itself).
+    let how = 'mouse';
     for (let i = 0; i < 6 && (await which())?.id === 'authenticator'; i++) {
       how = 'mouse';
       if (await P().$('.auth-carry')) { await P().click('.auth-carry').catch(() => {}); await sleep(1500); continue; }

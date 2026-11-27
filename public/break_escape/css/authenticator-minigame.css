@@ -21,7 +21,17 @@
     padding: 12px;
 }
 
-.auth-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+/* The bar holds the scene's only close control, so it stays pinned at the top of the scrolling root
+   (the outcome scroll would otherwise carry the X out of view). It spans the root's padding with a
+   solid dark fill and a 2px rule, the inbox-triage sticky-row look, so scrolled content never shows through. */
+.auth-bar {
+    position: sticky; top: -12px; z-index: 3;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: -12px -12px 8px; padding: 12px 12px 8px;
+    background-color: #0f1530; border-bottom: 2px solid #2b3660;
+}
+/* scrollIntoView on the banner lands it just below the sticky bar, not under it. */
+.auth-banner { scroll-margin-top: 64px; }
 .auth-wordmark {
     display: inline-block; padding: 2px 10px; background: var(--auth-accent); color: #fff;
     border-radius: 0; font-weight: normal; letter-spacing: 0.14em; font-size: 16px;
