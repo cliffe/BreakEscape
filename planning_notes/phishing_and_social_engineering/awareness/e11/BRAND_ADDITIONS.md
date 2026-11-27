@@ -25,9 +25,9 @@ Ages are bands, for the concept prompts. All fictional; every address ends `.exa
 | Shauna Campbell | Contact Centre Team Leader | 40s, white, Glasgow | `shauna.campbell@carrholme.example` | Sets the sandbox tasks (`overtime_sheet`, `redaction_send`) by chat; the handover voice. Named on screen, not a defend-set sender. |
 | Martin Fletcher | Sales Director | 50s, white, Manchester | `martin.fletcher@carrholme.example` | The marketing-export sandbox beat (`marketing_export`). Named on screen, not a defend-set sender. |
 | Sam Whitaker | Payroll Officer | 30s, British Caribbean | `sam.whitaker@carrholme.example` | The correct recipient of the overtime sheet (sandbox `overtime_sheet`). Named on screen, not a sender. |
-| Sam Whitlow | Manager, Hollinsbrook House (client care home, `hollinsbrookhouse.example`) | 50s, white, Yorkshire | `sam.whitlow@hollinsbrookhouse.example` | The wrong "Sam" the breach goes to; **genuine sender** in defend items 1 (`e11_wrong_sam_breach`) and 6 (`e11_cardigan_update`). |
-| Gareth Hale | Son of a resident (Hollinsbrook House) | 40s, white | `gareth.hale@mailgrove.example` (freemail) | **Genuine sender** of the subject access request inside a complaint, defend item 4 (`e11_sar_everything`). |
-| Wychbourne Court | Client care home (`wychbournecourt.example`) | n/a | `laundry@wychbournecourt.example` | **Genuine sender** of the misdirected care summary (inbound breach), defend item 5 (`e11_wychbourne_inbound`). |
+| Sam Whitlow | Manager, Hollinsbrook House (client care home, `hollinsbrookhouse.example`) | 50s, white, Yorkshire | `sam.whitlow@hollinsbrookhouse.example` | The wrong "Sam" the breach goes to; **genuine sender** in defend items 1 (`e11_wrong_sam_breach`) and 5 (`e11_cardigan_update`). |
+| Gareth Hale | Son of a resident (Hollinsbrook House) | 40s, white | `gareth.hale@mailgrove.example` (freemail) | **No longer a sender.** The subject access request item (`e11_sar_everything`, tell `data_rights_request`) was removed from the defend set (caepfix ca11-4); Gareth is named only inside Sam Whitlow's `e11_cardigan_update` body. |
+| Wychbourne Court | Client care home (`wychbournecourt.example`) | n/a | `laundry@wychbournecourt.example` | **Genuine sender** of the misdirected care summary (inbound breach), defend item 4 (`e11_wychbourne_inbound`). |
 
 **People named on screen only (no art, no sender address):** Edna Hale (87, Hollinsbrook House, Room 12),
 Albert Finch (Room 14, with a continence-care note), Pauline Grant (Room 9), Bernadette Lyons (Carrholme

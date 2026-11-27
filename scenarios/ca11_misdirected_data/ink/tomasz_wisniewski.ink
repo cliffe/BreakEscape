@@ -61,7 +61,7 @@ VAR hub_quiet = false
         ~ kit_ca11_host_said = true
     - else:
     { episode_e11_misdirected_data_defend_complete:
-        Tomasz Wiśniewski: That's the desk sorted. Anything about someone's personal data comes to the DPO the same day.
+        Tomasz Wiśniewski: That's the desk sorted. If personal data goes astray, bring it to me the same day, even if they say it's deleted.
         Tomasz Wiśniewski: And nobody here is ever in trouble for reporting, including their own slip.
     - else:
         Tomasz Wiśniewski: Tomasz Wiśniewski, data protection. I do a drop-in at this desk once a month, so I'm at the next chair if you need me.
