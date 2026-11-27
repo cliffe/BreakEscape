@@ -31,3 +31,14 @@ Commits (tools/playtest/ca0_proofs/ca03-full-openbook-proof.mjs only): ea20a7aeb
 - Not run: refuse mode, openbook-proof.mjs (test_open_book, mission row 315), ca03-ringback-proof.mjs (ca03 twin).
 - Old outputs under tmp/delete/ca03_full_proof_run*; throwaway diag script tmp/delete/ca03-diag.mjs.
 - Validator fixture: NOT re-recorded. Re-recording shows more than suggestion/info lines: 4 added "ring_* has no spriteVisemes" suggestions (31 -> 35 lines), 4 added "Missing recommended: npcs[4..7] has no behavior" lines (count 2 -> 6, "No NPCs with timedConversation" moves from 2 to 6), renumbering, plus sourceHash and graphMdHash/graphHtmlHash changes. Per the ruling (anything else: do not record) the fixture was restored unchanged; CA0 to decide.
+
+## Continuation 27 Nov (live-proof run 2, stopped at the rerun limit)
+Commits (tools/playtest/ca0_proofs/ca03-full-openbook-proof.mjs only): 46c642c22 (wait for .auth-approved before any close), 93f5d335e (wait for the reset choice before clicking it), 264cd04bd (close the approved phone by its visible `.minigame-close-button`).
+Happy runs on fresh ca03 games, all with the same harness:
+- 14079 (first run, before fixes): 22 steps, 2 FAIL (stage-moves-to-flip, flip-shows-the-corrected-answer-note). Cause: the script clicked Close during playback, which lockUntilOutcome turns into back-to-choosing and cancels the burst.
+- 14080 (r2): call-lands FAIL. The reset choice was on screen (r2/happy_10) but the click ran before it appeared. Fixed by 93f5d335e.
+- 14085 (r3): 22 steps, 2 FAIL at the flip. The approval plays (happy r3/happy_15), so the close loop was the problem: `.first()` on `.minigame-close-button`.
+- 14091 (r4): 22 steps, 2 FAIL at the flip, same as r3. The approval and outcome show (r4/happy_15: banner, outcome, Send another push disabled). The authenticator stays active and the stage stays `mfa`. No "Close button clicked" for the authenticator in the console. Not yet known whether the script's click missed or the game's Close control fails after the outcome.
+Reruns used: 3 of 3 (r2, r3, r4). No further reruns without a yes from CA0.
+Not run: refuse mode (step 3), openbook-proof.mjs regression (step 4), ca03-ringback-proof.mjs regression (step 4), validator fixture re-record (step 5).
+Next step for whoever picks this up: on the r4 game (14091) or a fresh one, press Escape once the approval shows (a real key path: social-overlay _onEscape -> requestClose -> outcome shown -> exit). If Escape also leaves the phone open, that is a game bug in the Authenticator's post-outcome exit (authenticator-minigame.js requestClose / removeChoiceLayer), not a script bug, and it needs reporting with the r4 log and screenshot.
