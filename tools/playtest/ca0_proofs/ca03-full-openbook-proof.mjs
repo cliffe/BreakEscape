@@ -95,6 +95,8 @@ const reload = async (tag) => {
   }
   await P().waitForFunction(() => window.gameScenario && window.rooms && window.__test && window.player?.body, null, { timeout: 300000 });
   await sleep(2500);
+  for (let i = 0; i < 12 && (await which())?.id !== 'notes'; i++) await sleep(700); // the Mission Brief opens a moment after the reload, by design
+  for (let i = 0; i < 4 && (await which())?.id === 'notes'; i++) { await P().locator('.minigame-close-button').first().click({ timeout: 3000 }).catch(() => {}); await sleep(900); if ((await which())?.id === 'notes') await ev(() => window.__test.minigame.close()); await sleep(900); }
   for (let i = 0; i < 6; i++) { // the same clean-up launch() does: title card, brief, ringer, then the fps throttle
     const st = await ev(() => window.__test.getState?.() ?? null);
     await ev(() => { try { window.phoneRinger?.close?.(); } catch (_) {} });
