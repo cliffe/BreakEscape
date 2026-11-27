@@ -1,0 +1,13 @@
+{
+  "key": "07cc53663005e671ff40776643af5412",
+  "npc": "anjali_rao",
+  "text": "Unreported, the account stays open to them. They could keep writing in Hana's name and send a client's money to the wrong account.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T18:08:16Z"
+}
