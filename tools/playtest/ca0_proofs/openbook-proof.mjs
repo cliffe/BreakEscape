@@ -178,9 +178,9 @@ if (mode === 'happy') {
   if ((await which())?.id !== 'osint-browser' && (await which())?.id !== 'phone-chat') step('esc-left-neither-open', false, { which: await which() });
 
   // reload mid-hold
+  const linesBefore = (await which())?.id === 'phone-chat' ? await lines() : null; // on the call, before the last hold
   if ((await which())?.id === 'phone-chat') await hold();
   await sleep(1500);
-  const linesBefore = await lines();
   await shot('08_before_reload_mid_hold');
   await reload('mid-hold');
   const kiosk = await startCall();
@@ -191,9 +191,11 @@ if (mode === 'happy') {
   const dlgRows = (a) => (a || []).filter(l => !/^YOU: [+-]\d+ /.test(l));
   const tally = (a) => dlgRows(a).reduce((m, l) => (m[l] = (m[l] || 0) + 1, m), {});
   const tb = tally(linesBefore), ta = tally(linesAfter);
-  const dupes = Object.keys(ta).filter(k => ta[k] > (tb[k] || 0));
+  // the last hold adds at most one 'One second' + one wait line after linesBefore
+  const extra = (k) => /^YOU: One second|^NPC: (Of course, I'll wait|Sure, take your time)/.test(k) ? 1 : 0;
+  const dupes = Object.keys(ta).filter(k => ta[k] > (tb[k] || 0) + extra(k));
   const missing = Object.keys(tb).filter(k => (ta[k] || 0) < tb[k]);
-  step('reload-no-duplicate-lines', dupes.length === 0 && ta['NPC: Parcel desk, Orla speaking. How can I help?'] === 1, { holdCount, dupes, missing, before: linesBefore, after: linesAfter });
+  step('reload-no-duplicate-lines', dupes.length === 0 && ta['NPC: Parcel desk, Orla speaking. How can I help?'] === 1 && linesBefore !== null, { holdCount, dupes, missing, before: linesBefore, after: linesAfter });
   await shot('09_after_reload');
   // finish the hold on the right fact, then the decoy-free path
   if ((await which())?.id === 'phone-chat') await hold();
@@ -222,6 +224,11 @@ if (mode === 'happy') {
   const gEnd = await globalsSnap();
   step('call-outcome-written', null, { lines: await lines(), outcome: gEnd[G('outcome')], reports: gEnd[G('reports')], session: gEnd[G('state')] });
   // phone may need closing by the learner; the watcher hands back to the runner
+  await sleep(1500);
+  const debriefUp = !!(await P().$('.pretext-debrief-done'));
+  await shot('11b_call_debrief');
+  if (debriefUp) await P().click('.pretext-debrief-done').catch(() => {});
+  await sleep(1500);
   if ((await which())?.id === 'phone-chat') await P().locator('.minigame-close-button').first().click().catch(() => {});
   await sleep(2500);
   const evEnd = await evs();
