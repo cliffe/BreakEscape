@@ -9,9 +9,10 @@
 //   silencedetect -40 dB on the take's audio after capture), window_in (clause_start - 0.2), window_out (window_in + 3.929), l3_audio_end (the TTS end event), bar-box (x y w h, font, text,
 //   textBox from a Range), fit (per aspect: 9:16 x 1066..1606, 1:1 x 795..1875, 16:9 x 0..1920: whole text inside?), zainab-box (name and portrait, inside y 120..1080?), frame:window-in,
 //   frame:window-mid, frame:window-out, frame:l3-end, tts-proof, chat-closed, end.
-import { sleep, prepare, sprite, talkTo, closeBeforeMenu, watchVoice, waitVoiceStart, watchTts2, boxOf, buttons } from './_ca20.mjs';
+import { sleep, prepare, sprite, talkTo, closeBeforeMenu, watchVoice, waitVoiceStart, watchTts2, boxOf, buttons, hideCss } from './_ca20.mjs';
 
 const CLAUSE_START_S = 5.793, CLAUSE_END_S = 8.396, LEAD_S = 0.2, WINDOW_S = 3.929;
+const HOLD_S = 9.19; // CA0 ruling: hold the last frame from here (line 4's subtitle replaces line 3's at ~9.22 s); fade the take audio out by here
 const ASPECTS = { '9:16': [1066, 1606], '1:1': [795, 1875], '16:9': [0, 1920] };
 
 export async function setup(page, bridge) {
@@ -25,6 +26,8 @@ export default async (page, bridge, mark) => {
   await sprite(page, mark);
   mark('start-hold'); await sleep(600);
   await talkTo(page, bridge, mark, 'zainab_hussain', /Zainab/i);
+  // CA0 ruling: hide the game's Skip [SPACE] button by CSS (visibility keeps the layout; SPACE still works), keep the subtitle bar
+  await hideCss(page, '#continue-button{visibility:hidden !important}');
   const l1 = await waitVoiceStart(page, /Welcome to the Tarrowby/i, 30000);
   if (!l1) throw new Error('line 1 never started; heard: ' + JSON.stringify(await page.evaluate(() => (window.__voiceEvents || []).map(e => e.text))));
   mark('l1_start', null, l1.start);
@@ -37,6 +40,7 @@ export default async (page, bridge, mark) => {
   const cs = l3.start + CLAUSE_START_S * 1000, ce = l3.start + CLAUSE_END_S * 1000, wi = cs - LEAD_S * 1000;
   mark('clause_start', { est: true, fromCachedClipS: CLAUSE_START_S }, cs); mark('clause_end', { est: true, fromCachedClipS: CLAUSE_END_S }, ce);
   mark('window_in', { est: true, leadS: LEAD_S }, wi); mark('window_out', { est: true, windowS: WINDOW_S }, wi + WINDOW_S * 1000);
+  mark('hold_frame', { holdFromWindowS: +(HOLD_S - CLAUSE_START_S + LEAD_S).toFixed(3), note: 'edit: freeze the frame here to window_out, fade audio out by here' }, l3.start + HOLD_S * 1000);
 
   // Measure the bar and Zainab at line 3 (the bar prints the whole ink line from line 3's start).
   const meas = await page.evaluate(() => {
@@ -52,6 +56,7 @@ export default async (page, bridge, mark) => {
       textBox: { x: tx, y: ty, r: tr, b: tb, w: tr - tx, h: tb - ty }, lines: new Set(rects.map(r => r.y)).size, panel, text: e.innerText.replace(/\s+/g, ' ') };
   });
   mark('bar-box', meas);
+  mark('skip-check', await page.evaluate(() => { const b = document.querySelector('#continue-button'); if (!b) return { present: false }; const r = b.getBoundingClientRect(); return { visibility: getComputedStyle(b).visibility, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }));
   if (meas) {
     const tb = meas.textBox; const pb = meas.panel;
     const fit = {};
@@ -67,6 +72,7 @@ export default async (page, bridge, mark) => {
   await at(wi, 'frame:window-in');
   await at(wi + 1900, 'frame:window-mid');
   const barNow = () => page.evaluate(() => { const e = document.querySelector('.person-chat-dialogue-text'); return e ? e.innerText.replace(/\s+/g, ' ').slice(0, 60) : null; }).catch(() => null);
+  await at(l3.start + HOLD_S * 1000 - 40, 'frame:hold-frame');
   await at(wi + WINDOW_S * 1000 - 100, 'frame:window-out');
   // Line 4 auto-advances ~0.54 s after line 3's end; log what the bar shows at window_out and when it first changes (the window must not include line 4's subtitle).
   mark('bar-at-window-out', { text: await barNow(), line4Started: await page.evaluate(() => (window.__voiceEvents || []).some(x => x.type === 'start' && /walk you through/.test(x.text))).catch(() => null) });
