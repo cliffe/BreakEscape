@@ -80,7 +80,7 @@
 .shd-leave { border-color: var(--shd-line) !important; }
 
 /* ---- Week mode ("Your week at that desk"): same frame and tokens ---- */
-.shd-week .shd-intro { margin: 0; }
+.shd-week .shd-intro { margin: 0; padding: 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); color: var(--shd-ink); }
 .shd-callcard { display: flex; flex-direction: column; gap: 4px; }
 .shd-day { margin: 0; color: var(--shd-accent); }
 .shd-options { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
@@ -118,6 +118,7 @@
 .shd-tile:not(.shd-set) .shd-tilecall { color: var(--shd-dim); }
 .shd-tileday { color: var(--shd-accent); }
 .shd-runrow { align-items: center; }
+.shd-week .shd-runhint { margin: 0; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
 .shd-run:disabled { opacity: 0.5; cursor: default; border-color: var(--shd-line); }
 .shd-run:disabled:hover { background: var(--shd-raised); color: var(--shd-ink); }
 .shd-runhint { margin: 0; }
