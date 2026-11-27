@@ -595,7 +595,7 @@
       "logoText": "QUAYHOLT",
       "accent": "#6b4c9a"
     },
-    "scopeNote": "Authorised exercise at Quayholt Insurance, a fictional company. In scope: one email to a Quayholt colleague, and the signs that follow in that colleague's inbox. Nothing you write leaves the game.",
+    "scopeNote": "Quayholt Insurance is a fictional company. Nothing you do here leaves the game.",
     "defend": {
       "setId": "e8_used_account",
       "reportAlwaysVisible": true
@@ -609,17 +609,12 @@
       "teamLine": "By reporting or checking {n} of these rather than carrying on, you got a taken-over account looked at sooner.",
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
-      "brief": "You're on an authorised exercise at Quayholt Insurance, a fictional company. First you're on the red team: look at what's public about a Quayholt colleague, then write one email, dressed up as the IT service desk, that asks them to sign in again. Then you swap seats. The colleague clicked, and now you're the one whose account is being used. Sort the signs that follow. Only that second part is scored.",
-      "flipHeading": "Now it lands on you",
-      "flipIntro": "This is your email as Ayaan met it. He is the claims handler you sent it to, and this time he signed in.",
+      "brief": "You are at Quayholt Insurance, a fictional company, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
+      "flipHeading": "Back to three o'clock",
       "flipDefenderLine": "The service desk never sends sign-in requests by email, whatever address they come from; that is the one thing that would have given it away.",
-      "flipNoSend": "Your email didn't go out this time, so there's nothing of yours to show. Next, you're the one whose account is being used, sorting the signs that follow.",
-      "flipMissed": "Ayaan didn't act on it. A detail didn't match what he'd been told, or the pressure to hurry made him stop and check, and that is how many attacks fail. The one this episode is about did land, in a better-made email. Next, you're the one whose account is being used, sorting the signs that follow.",
-      "flipMissedHeading": "Nothing to replay this time",
-      "flipLandedNoTells": "It landed clean, with nothing in it to catch this time. Next, you're the one whose account is being used, sorting the signs that follow.",
       "allRight": "You read every sign the right way. They all trace back to one email built to look like the service desk, and the real desk never asks you to sign in by email.",
       "noBlameLine": "Everyone clicks something eventually, and a colleague who reports their own slip is doing exactly the right thing. A miss here just shows where to look next time; nobody is in trouble for reporting.",
-      "mondayCard": "On Monday: if you think you have clicked, signed in or spotted something odd on your account or a colleague's, report it straight away, change your password on the real site, and leave the device as it is. Reporting fast, even your own slip, is what limits the damage, and report it using the route in the box below.",
+      "mondayCard": "On Monday: if you think you have clicked, signed in or spotted something odd on your account or a colleague's, report it straight away, change your password on the real site, and leave the device and the email as they are. Reporting fast, even your own slip, is what limits the damage, and report it using the route in the box below.",
       "defendOnly": "These signs were set off by an email built to look right, and anyone can be caught by one. Anything worth another look is shown below, with what gave each one away.",
       "conceptPanel": [
         {
@@ -638,8 +633,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e8_after_the_click_defend), which has no OSINT, write or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). The conceptPanel array is carried over, so both concept cards show in the defend-only debrief (ENG-09b).",
-      "brief": "You're on an authorised exercise at Quayholt Insurance, a fictional company. A colleague, Hana, clicked a convincing email and signed in, and now her account is being used. You're covering her inbox at the kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
-      "scopeNote": "Authorised exercise at Quayholt Insurance, a fictional company. In scope: the signs that follow in a colleague's inbox after a click."
+      "brief": "You're at Quayholt Insurance, a fictional company. A colleague, Hana, clicked a convincing email and signed in, and now her account is being used. You're covering her inbox at the kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
+      "scopeNote": "Quayholt Insurance is a fictional company. Nothing you do here leaves the game."
     }
   }
 }
