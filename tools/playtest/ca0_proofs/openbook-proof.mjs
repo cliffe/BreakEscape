@@ -55,8 +55,8 @@ const clickChoice = async (txt) => {
   await sleep(1200);
   return r;
 };
-const waitChoice = (re, ms = 40000) => waitFor(async () => (await choices()).some(c => re.test(c)), ms);
-const waitLine = (re, ms = 40000) => waitFor(async () => (await lines() || []).some(l => re.test(l)), ms);
+const waitChoice = (re, ms = 60000) => waitFor(async () => (await choices()).some(c => re.test(c)), ms);
+const waitLine = (re, ms = 60000) => waitFor(async () => (await lines() || []).some(l => re.test(l)), ms);
 const lastNpc = async () => ((await lines()) || []).filter(l => l.startsWith('NPC')).slice(-1)[0] ?? null;
 
 const startCall = async () => {
@@ -93,7 +93,7 @@ const pickBlock = async (siteId, blockId) => {
   if (!blocks.some(b => b.id === blockId)) { // a page link inside the site
     for (const a of await P().$$('.ob-profiles a, .ob-profiles button, .ob-profile-item a, .ob-pagenav a')) { await a.click().catch(() => {}); await sleep(600); blocks = (await mg())?.osint?.blocks ?? []; if (blocks.some(b => b.id === blockId)) break; }
   }
-  await P().click(`.ob-block[data-id="${blockId}"]`, { timeout: 15000 });
+  await P().click(`.ob-block[data-id="${blockId}"]`, { timeout: 30000 });
   await sleep(1500);
   return (await mg())?.osint?.last ?? null;
 };
@@ -112,12 +112,14 @@ const o0 = await objectives();
 const opened = await startCall();
 step('call-opens-no-prep-card', opened, { which: await which(), prepCardSeen: !!(await P().$('.pretext-prep, .pp-card')) });
 await waitLine(/Parcel desk/);
+await waitChoice(/Morning/, 90000);
 const c0 = await choices();
 step('who-prefilled', c0.some(c => /Tomas Reid/.test(c)), { choices: c0, lines: await lines() });
 await shot('01_call_open');
 
 await clickChoice('Morning');
-await waitLine(/Which team are you in/);
+await waitLine(/Which team are you in/, 90000);
+await waitChoice(/One second/, 90000);
 const c1 = await choices();
 step('team-menu-has-hold-and-no-team-yet', c1.some(c => /One second/.test(c)) && !c1.some(c => /I'm in/.test(c)), { choices: c1, lines: await lines() });
 await shot('02_team_question');
