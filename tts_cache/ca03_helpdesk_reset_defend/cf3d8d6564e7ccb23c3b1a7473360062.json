@@ -1,0 +1,13 @@
+{
+  "key": "cf3d8d6564e7ccb23c3b1a7473360062",
+  "npc": "ring_marcus",
+  "text": "Marcus Hale, yes. Did you get the support tool installed? The window closes at ten.",
+  "voice": "Puck",
+  "style": "Marcus Hale, a support engineer in his late 50s, glib and always slightly in a hurry. Speak with a consistent Birmingham accent throughout, do not shift to any other accent. Chatty, upbeat and pushy about the time.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T22:15:30Z"
+}

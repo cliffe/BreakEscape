@@ -1,0 +1,13 @@
+{
+  "key": "4f1138ef494387bff7eed3b326dad591",
+  "npc": "leila_servicedesk",
+  "text": "All done, I've reset it. Your temporary password is harbour, seven, delta, forty-one, and you'll need to change it when you sign in.",
+  "voice": "Laomedeia",
+  "style": "Quayholt's IT service desk agent, late 20s, British Arab. Speak with a consistent London (South-East English) accent throughout — do not shift to any other accent. Mid pitch, warm and efficient; brisk but friendly, a little busy mid-morning yet polite and helpful, never short with the caller.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T22:14:19Z"
+}

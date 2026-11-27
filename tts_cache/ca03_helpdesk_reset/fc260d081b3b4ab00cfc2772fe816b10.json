@@ -1,0 +1,13 @@
+{
+  "key": "fc260d081b3b4ab00cfc2772fe816b10",
+  "npc": "darren_price",
+  "text": "Welcome to Quayholt. Start at the kiosk: read up on us, ring the service desk and try for a reset you've no right to, then take Leila's seat.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T22:12:53Z"
+}

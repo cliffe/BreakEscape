@@ -1,0 +1,13 @@
+{
+  "key": "c29d425f65c447ebd3843fec68d76e77",
+  "npc": "darren_price",
+  "text": "That's your call to the service desk done, win or lose. Now take the other seat at the kiosk and cover the queue the way real calls land.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T22:12:48Z"
+}
