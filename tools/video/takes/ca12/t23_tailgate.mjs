@@ -48,9 +48,10 @@ async function deskCall(page, bridge, mark) {
     // screen-reader hint, so there is no such button. Click the post block (visible label "Pin"), as toCall's pressButton(/^Pin/) does.
     let cm = null; for (let i = 0; i < 25 && !cm; i++) {
       cm = await page.evaluate(() => { const b = document.querySelector('button.ob-block[data-id="post_merrin_site"]'); if (b && b.offsetParent) { b.click(); return true; } return null; });
+      if (!cm && i % 4 === 3) await clickEl(page, /Catherine Merrin/);   // open her profile so the posts list shows
       if (!cm) await sleep(300);
     }
-    if (process.env.BE_T23_DIAG) console.log('DIAG research', JSON.stringify({ fc, cm }), JSON.stringify(await page.evaluate(() => (document.querySelector('.ob-live') || {}).textContent)));
+    if (process.env.BE_T23_DIAG) console.log('DIAG research', JSON.stringify({ fc, cm }), JSON.stringify(await page.evaluate(() => ({ live: (document.querySelector('.ob-live') || {}).textContent, blocks: [...document.querySelectorAll('button.ob-block')].map(b => b.dataset.id + ':' + !!b.offsetParent), strip: [...document.querySelectorAll('.ob-site')].map(b => b.innerText.trim().slice(0, 30)), main: (document.querySelector('.ob-main') || {}).innerText && document.querySelector('.ob-main').innerText.slice(0, 200) }))));
     await sleep(800);
     await bridge.minigame.close().catch(() => {}); await sleep(1000);
   }
