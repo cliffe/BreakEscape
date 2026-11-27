@@ -226,7 +226,7 @@ export class PlayerCombat {
     // A punch thrown just before the guard went up finishes (and lands) first
     if (this.isPunching) return;
     const current = player.anims.currentAnim?.key || '';
-    if (player.anims.isPlaying && current.includes('taking-punch')) return;
+    if (player.anims.isPlaying && (current.includes('taking-punch') || current.startsWith('hit_'))) return;
     const jab = this.scene.anims.get(`lead-jab_${this.mapDirectionToCompass(player.lastDirection || 'down')}`);
     const frame = jab?.frames?.[0];
     if (!frame) return;
