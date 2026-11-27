@@ -38,7 +38,7 @@ Mechanic: **reply board** (new, section 6). The player is the contact behind the
      - the client list: "The data walks out by email. No break-in to explain."
      - the tap: "Only worth asking if you already hold their password. The tap is the last lock."
 5. **The board goes quiet.** After the second message: "Nothing more comes back. Not from number 5, not from anyone. From this seat you can't see why." One button: "See what happened".
-6. **What you couldn't see.** A card under that heading, marked as the firm's side: "Number 7 never answered you. At 19:50 they sent a screenshot to security. At 20:05 a warning went to all staff." On this card only, the eight rows show "Warned".
+6. **What you couldn't see.** A card under that heading, marked as the firm's side: "Number 7 never answered you. At 19:50 they sent a screenshot to security. By eight the next morning a warning had gone to all staff." On this card only, the eight rows show "Warned".
 7. **Last card.** "Five people did nothing, and that was fine. Two replied, and a reply was what you were waiting for. One passed it on without a word back, and after that nobody on the list wrote to you again." A player who never got a reply also sees the three "what this ask was for" lines here. Then one sentence that depends on the player's own choice earlier: "Earlier this week you sent that offer to security. From this seat, you were number 7." or "Earlier this week you replied to find out who was behind it. From this seat, you were number 5. It took number 7 to stop the replies." If the earlier choice cannot be read (section 6, item 2), the card ends before this sentence.
 
 Why it is fun. The player reads a board and makes a guess with something riding on it, and a first guess can be wrong because there are two tries. Most players expect the firm "no" to be useless and the question to be harmless; the board says otherwise. Then the board dies on them with no explanation, and the reason turns out to be the one row they could do nothing with. The last sentence turns the scene back on the choice they made ten minutes earlier. About 90 seconds. It is a small moment by design: lighter than a call or a build, and sized to the trailer's constraint.
@@ -50,7 +50,7 @@ Accuracy notes for whoever writes the copy.
 - The sender never sees the report or the warning. Steps 5 and 6 keep the two views apart: first what the seat shows, then what it could not.
 - The "tap Approve" ask must keep its sentence about the password, since a prompt only helps someone who can already start a sign-in.
 - The scene shows asks and what they are for. It shows no wording that works, no persuasion steps and nobody complying.
-- The times are the inbox's own: the offer is stamped 19:42 there (`S:238`) and in the concern form (`S:564`). They appear on the "What you couldn't see" card as plain facts. Nothing counts down.
+- The offer time is the inbox's own: 19:42 there (`S:238`) and in the concern form (`S:564`). The card adds the screenshot at 19:50 and a warning "by eight the next morning", as plain facts; nothing counts down. The warning is placed the next morning because most firms would not warn all staff within the half hour (practitioner read). If CA0 prefers the evening, the card says "That evening, the on-call security lead sent a warning to all staff", with no minute given.
 
 Distinct from the other reworked episodes: the helpdesk episode (ca03) is a live voiced call where the player looks answers up while someone holds, with a smaller beat on when to send sign-in prompts; after the click (ca08) is one move at a time against an in-story hour; misdirected data (ca11) marks cells in a sheet; acceptable use (ca17) is a desktop to explore with no order. Here the player reads replies and picks whom to chase, with a budget of two and no clock.
 
@@ -68,9 +68,18 @@ Tidy-ups that carry the thread:
 
 - Anjali's welcome gains one sentence between `INK:58` and `INK:59`: "You'll see an accident, a careless favour and an offer from outside." Lines 57 to 60 stay as written.
 - Inbox brief (`S:146` and `SD:86`): "some sign-in prompts" and "a couple of calls" become "a sign-in prompt" and "a phone call".
-- "Authorised exercise" is reworded in every place it appears: `S:5`, `S:444`, `S:629`, `SD:5`, `SD:423`, `SD:438` and `scenarios/ca16_insider_risk/mission.json:3`. Each becomes a plain statement of place ("You're at Quayholt Insurance, a fictional firm..."). The definition sentence in each stays word for word. "Audit" at `INK:48`, `SD:465` and in the twin's ink means the access log inside the story and stays.
-- Mission description (`mission.json:3`): as well as the rewording, the list of what the player does gains the scene: "...then see where each led, and take the seat of the person who sent the offer. Then you report it, sort a short set of messages...". The kiosk's observation text (`S:1124`) gains the same step and drops "exercise" ("...training kiosk for the Quayholt leaver-week...").
+- "Authorised exercise" (`S:5`, `S:444`, `S:629`, `SD:5`, `SD:423`, `SD:438`, `scenarios/ca16_insider_risk/mission.json:3`) is not reworded: the owner ruled (s3) that it may stay in the scenario where designed. It stays out of the trailer, which never shows the brief or scope note (`TS:243`). "Audit" at `INK:48`, `SD:465` and in the twin's ink means the access log inside the story and stays.
+- Mission description (`mission.json:3`): the list of what the player does gains the scene: "...then see where each led, and take the seat of the person who sent the offer. Then you report it, sort a short set of messages...". The kiosk's observation text (`S:1124`) gains the same step; its wording is otherwise unchanged.
 - Debrief cards (`S:656-664`): each of the two Niamh cards gains "Reuben on the card and Niamh just now were the same request."
+- Debrief, "The report you built" card gains one clause: "It came to their own phone, after hours. They reported it anyway." (practitioner read, minor 2: staff often think an approach on a personal phone is not work's business).
+- Debrief, "Three things to keep" (`S:648-649`): "Offers get reported: don't reply, screenshot and send it on" becomes "...don't reply, screenshot, report it, then block." (practitioner read, minor 3: blocking first loses the evidence).
+- **Safe-pick montage lines show someone who chose the other way** (`flipMontageByChoice`, `S:666-688`, safe options only; the unsafe-pick lines the trailer films stay word for word). Each becomes one sentence on what happened to a colleague who took the other route, then one on the learner's route. Text only: four montage strings in `S`, unvoiced kiosk text, no engine change, no art, nothing in the twin (it has no `mistake` stage). Drafts, for dialogue review:
+  - `outside_offer.report`: "Someone else on that list replied to find out who was behind it. That night their phone filled with sign-in prompts. You sent yours to security without a word back, and your report is what warned everyone."
+  - `shared_login.service_desk`: "On another floor, Reuben's team-mate let him in under her login. He opened the HR drive by mistake, and the record said she did. Your way, the service desk reset his in minutes."
+  - `rumour.route`: "Someone else at that table passed Craig's theory on. It reached Samira, and it wasn't true. You pointed him to the right person, and the theory stopped with you."
+  - `leaver_favour.handover`: "On his last day Ross asked someone else too, and they sent the export to his personal inbox. The client list left the firm's protection. Your handover went through his manager and stayed in the shared place."
+  - `samira.kind`: kept as it is. It already shows what good looks like, and a "someone confronted her" line would put blame on an unnamed colleague for no gain.
+  No line names Niamh, Darren or Anjali, and no colleague is called careless. The no-blame line on the montage page stays. The offer's colleague stays unnamed, which matches the board's rule that nobody who replied is named. The last card's "From this seat, you were number 5." is unchanged; dialogue review checks it reads as recognition.
 - Debrief card order: "Three things to keep" (`S:648-649`) moves to last.
 - Length: `durationTargetMin` (`S:443`) and `estimated_duration_minutes` (`mission.json:13`) go from 15 to 17, and "about 15 minutes" in the description follows. The twin is unchanged at 8.
 
@@ -126,10 +135,11 @@ Set aside: the access-log minigame, which is built round one anomaly row and rea
 Scenario:
 
 - `S:445-451`: stages `brief, mistake, flip, play, defend, debrief`; add the block `play: { scene: "reply-board", params: { ...the config in item 3... } }`, `stepLabels.play` and `strings.stages.play`.
-- `S:5`, `S:146`, `S:443`, `S:444`, `S:629`, `S:638-665`, `S:1124`: the text and number changes in section 4.
-- `SD:5`, `SD:86`, `SD:423`, `SD:438`: wording only.
-- `scenarios/ca16_insider_risk/mission.json:3`, `:13`: description wording and duration.
-- No change to `S:453-542` (choices), `S:552-616` (form), `S:141-430` (inbox rows), `S:666-688` (flip text), Niamh's mappings or the timers. No new event mappings.
+- `S:146`, `S:443`, `S:638-665`, `S:1124`: the text and number changes in section 4.
+- `SD:86`: wording only. `SD:5`, `SD:423`, `SD:438` are untouched.
+- `scenarios/ca16_insider_risk/mission.json:3`, `:13`: description (the scene added) and duration.
+- `S:666-688` (flip text): only the four safe-option strings of `flipMontageByChoice` change (section 4); the unsafe-option lines the trailer films stay word for word.
+- No change to `S:453-542` (choices), `S:552-616` (form), `S:141-430` (inbox rows), Niamh's mappings or the timers. No new event mappings.
 - Regenerate both dungeon graphs after the scenario edits.
 
 Ink:
@@ -164,7 +174,7 @@ No take changes: every take, including `t04c`, `t04d`, `t05c`, `t05d` and `t09_c
 1. **A scene between "A week later" and "Raise a concern".** The trailer cuts from the offer's outcome straight to the report panel on "Now you report that offer." In the built game the player sits in the sender's seat for 90 seconds first, then reports it. The narrator's line stays true and the scene is an addition, not a contradiction.
 2. **The step strip gains one step**, "Their seat", between the flip and "Defend". The strip is visible in the trailer's game footage with the present five steps.
 
-Not visible in the trailer, changed in the game: the brief and scope note lose "authorised exercise" (the trailer never shows the brief, `TS:243`); the inbox brief's counts; the debrief card order and added sentences (the debrief is never on screen).
+Not visible in the trailer, changed in the game: the inbox brief's counts; the debrief card order and added sentences (the debrief is never on screen); the four safe-pick montage lines. The trailer (r2, already built) films only the unsafe-pick montage lines (`TS` cites the safe line at `S:681` as "never on screen"), so the safe-pick text change leaves it untouched. "Authorised exercise" stays in the scenario and the trailer never shows it.
 
 The trailer's line "Then the same requests come back" stays true: the offer, Reuben's request and Ross's export are still rows 1, 2 and 4.
 
@@ -185,7 +195,7 @@ On-screen text to write: 3 launch panel lines, the offer, 2 first replies, 3 ask
 - A new stage and a new minigame for 90 seconds is only worth it because the stage is shared. If the shared stage is not built, this plan needs rethinking, not a private copy.
 - The `play` stage and each episode's stage order touch the same lines of `EM`, `RUN` and `VAL` as the other plans in the batch. Build the stage once, from one branch, and add each episode's order to the whitelist as it lands. Where the launch panel's copy lives (a shared default plus `strings.stages.play`, or the block) is settled in that build.
 - A player part-way through the episode when the build lands has a recap without beat ids and gets the last card without its personal sentence. A player who has passed the flip, or finished, has no `play` in their saved list and is taken through the scene once more before the inbox or debrief. Nothing breaks.
-- Insider recruitment by message is real, and the details (a percentage cut, a handle, mass sending, a warning within the half hour) need a practitioner's read before release.
+- Insider recruitment by message is real. The practitioner read (27 Nov, `ca16_PRACTITIONER_READ.md`) found the percentage cut, the handle and mass sending accurate or plausible, and the half-hour warning too fast; the card now says the next morning. If a playtest finds the board flat, one cheap variant beside "more varied rows": let one silent row's "Read" turn to "Warned" on the reveal card, so a read message can still be the one that gets reported.
 - Two lines to voice; Anjali's cached lines are untouched.
 
 ## 10. Rubric scores (projected from the plan, out of 3; nothing has been played)
@@ -202,21 +212,40 @@ On-screen text to write: 3 launch panel lines, the offer, 2 first replies, 3 ask
 | O2 reasoning | 3 | Any reply is a foothold; silence gives nothing; what each ask is for; what the sender cannot see |
 | O3 transfer | 3 | Don't reply, screenshot, report; refuse the login |
 | O4 tone | 3 | Nobody on the board is blamed or named |
-| A1 accuracy | 2 | A report warns, it does not block; pending a practitioner read |
+| A1 accuracy | 3 | A report warns, it does not block; practitioner read done (4 minor, all folded) |
 | A2 safe takeaway | 3 | Pattern only; no wording that works, nobody complies |
 | P1 practice | 3 | The offer is reported twice after the scene; Niamh's ask is unprompted, both outcomes shown |
-| Total | 32 / 39 | |
+| Total | 33 / 39 | |
 
 ## 11. Needs the owner's yes
 
-Eight decisions. Each says what the plan assumes, so a plain "yes to all" approves the plan as written. The scene itself is described in section 3; the trailer differences in section 7.
+Nine decisions. Owner answers of 27 Nov are recorded under each. Each says what the plan assumes, so a plain "yes to all" approves the plan as written. The scene itself is described in section 3; the trailer differences in section 7.
 
-1. **Build a shared "play" stage and one new minigame (the reply board)** for a 90 second scene in this episode. The stage is shared so other Cyber Aware episodes with an attacker scene can use it. Plan assumes: yes. If no, the plan has to be rethought; a private copy is not offered.
-2. **Accept two differences from the approved trailer** (section 7): a new scene between "A week later" and "Raise a concern", and one extra step ("Their seat") in the step strip. The trailer is not re-cut. Plan assumes: accept.
-3. **Remove the phrase "authorised exercise"** from the brief, the scope note, the defend-only twin and the mission description, replacing it with a plain statement that the player is at Quayholt Insurance, a fictional firm. The same phrase may appear in other Cyber Aware episodes. Say whether this is a course-wide edit or ca16 only. Plan assumes: ca16 only.
-4. **Name the sender's seat in the mission description**, the text a learner reads before starting, so the scene is no surprise. Plan assumes: keep it. The alternative is to leave the scene unannounced.
-5. **The last card says "You were number 5" or "number 7".** A player who replied to the offer earlier is told they were the opening for the sender. Plan assumes: keep it. The alternative is a neutral last card for everyone.
-6. **Three asks on the board, including "Just tap Approve when your phone asks".** It is the least intuitive and needs its password sentence. Plan assumes: keep three. The alternative is two.
-7. **The five choices stay as they are** until a later decision, so the game still matches the trailer's "Choice n of 5". Plan assumes: yes. The cost is that the muddle between them is eased, not removed.
-8. **Voice two new Anjali lines** (the welcome sentence and the sign-off, section 8), and arrange a practitioner's read of the scene before release (a percentage cut, a handle, mass sending and a warning within the half hour are the details to check). Plan assumes: yes to both.
-9. **Hacktivity seed.** `db/seeds/awareness_event.rb` (`:65`) lists ca16 in `CONSEQUENCE_EPISODES` ("no attacker to play", comment `:63-64`), and ca16 now has the sender's seat. The list changes in the same batch as the episode description (`:226-227`). Hacktivity is edited only with the owner's yes.
+1. **Build a shared "play" stage and one new minigame (the reply board)** for a 90 second scene in this episode. The stage is shared so other Cyber Aware episodes with an attacker scene can use it. Plan assumes: yes. If no, the plan has to be rethought; a private copy is not offered. **Answer (ca16-1): default accepted, yes.**
+2. **Accept two differences from the approved trailer** (section 7): a new scene between "A week later" and "Raise a concern", and one extra step ("Their seat") in the step strip. The trailer is not re-cut. Plan assumes: accept. **Answer (ca16-2): default accepted.**
+3. **The phrase "authorised exercise"** (brief, scope note, defend-only twin, mission description). Earlier draft: remove it. **Answer (s3): it is fine to keep the wording in the scenario where it is part of the design; keep it out of the trailer.** The plan therefore makes no rewording and the trailer never shows it.
+4. **Name the sender's seat in the mission description**, the text a learner reads before starting, so the scene is no surprise. Plan assumes: keep it. The alternative is to leave the scene unannounced. **Answer (ca16-4): default accepted.**
+5. **The last card says "You were number 5" or "number 7".** A player who replied to the offer earlier is told they were the opening for the sender. Plan assumes: keep it. The alternative is a neutral last card for everyone. **Answer (ca16-5): default accepted.**
+6. **Three asks on the board, including "Just tap Approve when your phone asks".** It is the least intuitive and needs its password sentence. Plan assumes: keep three. The alternative is two. **Answer (ca16-6): default accepted; the practitioner read confirmed the tap ask is accurate.**
+7. **The five choices stay as they are** until a later decision, so the game still matches the trailer's "Choice n of 5". Plan assumes: yes. The cost is that the muddle between them is eased, not removed. **Answer (ca16-7): default accepted.** The wrong-choice pass (adopted light) changes only the four safe-pick montage strings.
+8. **Voice two new Anjali lines** (the welcome sentence and the sign-off, section 8). The practitioner's read is done (owner ruling s4: read before build, by an Opus agent, no human reader; findings folded in). Plan assumes: yes. No separate answer recorded (default).
+9. **Hacktivity seed.** `db/seeds/awareness_event.rb` (`:65`) lists ca16 in `CONSEQUENCE_EPISODES` ("no attacker to play", comment `:63-64`), and ca16 now has the sender's seat. The list changes in the same batch as the episode description (`:226-227`). Hacktivity is edited only with the owner's yes. **Answer (s2): accepted. Done after the build, on a Hacktivity branch, hash to BE0 with tests (`PARALLEL_WORKERS=1`).**
+
+## 12. Changes since FINAL (27 Nov)
+
+Sources: `PR` = `caepfix/ca16_PRACTITIONER_READ.md`; `WC` = `caepfix/NPC_WRONG_CHOICE_PASS.md`; `OA` = owner answers, `tmp/handover/ac0/caepfix_answers_2026-11-27.md`.
+
+1. Section 3 step 6 and the accuracy note: the all-staff warning moves from 20:05 to "by eight the next morning". Reason: most firms would not warn staff within the half hour. Source: `PR` minor 1.
+2. Section 4: debrief card "The report you built" gains "It came to their own phone, after hours. They reported it anyway." Reason: staff often think a personal-phone approach is not work's business. Source: `PR` minor 2.
+3. Section 4: "Three things to keep" gains "report it, then block". Reason: blocking first loses the evidence. Source: `PR` minor 3.
+4. Section 4 and 6: new bullet, the four safe-pick montage strings now show a colleague who chose the other way (`samira.kind` unchanged). Reason: safe pickers otherwise see only a hypothetical. Source: `WC` ca16 (adopt light).
+5. Section 7: states that the trailer films only the unsafe-pick montage lines, so the safe-pick change leaves it untouched. Source: `WC` ca16 clashes.
+6. Sections 4, 6, 7: the "authorised exercise" rewording is removed from the plan (brief, scope note, twin, mission.json:3, S:1124 wording); the phrase stays in the scenario and out of the trailer. Reason: owner ruling. Source: `OA` s3.
+7. Section 9 and rubric: practitioner read marked done; A1 goes 2 to 3, total 33/39; the optional "Read" to "Warned" variant is logged as a playtest lever, not built. Source: `PR` mechanic proposal and minor items.
+8. Section 11: each owner item records its answer (ca16-1, 2, 4, 5, 6, 7 default; s3 changed; s2 accepted; s4 read done). Source: `OA`.
+
+Declined:
+- `PR` minor 4, the optional debrief line naming the real 2025 case. CA0 ruling: real cases shape wording only and are never named in game text. The case is cited here as a source only (BleepingComputer report of the BBC reporter approach, CISA advisory AA23-320A).
+- `PR` Q4/minor 1's alternative "that evening" wording: kept as a fallback in the accuracy note, not the main text.
+
+New owner items: none. No new voiced lines (still two, section 8).
