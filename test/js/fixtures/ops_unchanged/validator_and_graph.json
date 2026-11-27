@@ -3010,7 +3010,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "5ecf7adc0168908997416749a482592c6ade17d2fa38a776520a37a1433d1a0b",
+      "sourceHash": "6ebfe281343aab4805b0a9ef80bec34065e1e80c96e1d6a4fef60eebfcff38e1",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
