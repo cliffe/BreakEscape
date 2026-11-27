@@ -310,3 +310,15 @@ export const RESULT_WORD = Object.freeze({ pass: 'Pass', fail: 'Fail', none: 'No
 export function normaliseResult(v) {
     return v === 'pass' || v === 'fail' ? v : 'none';
 }
+
+/**
+ * The per-message score line. Default "Score for this message: N of 100". A set may soften it with
+ * `labels.cardScore` ({score} filled in) and `labels.cardScoreNone` (used when the score is 0), so a
+ * zero does not read as a mark against the learner (ca17 baseline: "0 of 100" after "Not this time").
+ */
+export function messageScoreLine(labels, score) {
+    const own = (k) => (labels && typeof labels[k] === 'string' && labels[k] ? labels[k] : null);
+    if (score === 0 && own('cardScoreNone')) return own('cardScoreNone');
+    const tpl = own('cardScore');
+    return tpl ? tpl.split('{score}').join(String(score)) : `Score for this message: ${score} of 100`;
+}

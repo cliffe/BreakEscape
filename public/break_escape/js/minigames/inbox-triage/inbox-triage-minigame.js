@@ -46,7 +46,7 @@ import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverri
 import { buildTriageMessages } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import {
-    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName
+    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
 import {
     awarenessWeakestLineFor, feedbackScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
@@ -1319,7 +1319,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (ans.unflagged === true && scorableTells) card.appendChild(el('p', 'tri-card-nudge', this._nudgeLine()));
         this._callbackBlock(card, rec, ans);
         // A score figure: hidden with the host's show_result false, as in the episode debrief.
-        if (this.showResult) card.appendChild(el('p', 'tri-card-score', `Score for this message: ${per.score} of 100`));
+        if (this.showResult) card.appendChild(el('p', 'tri-card-score', messageScoreLine(this.labels, per.score)));
         return card;
     }
 
@@ -1509,7 +1509,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             }
         }
         // A score figure: hidden with the host's show_result false, as in the episode debrief.
-        if (this.showResult) card.appendChild(el('p', 'tri-card-score', `Score for this message: ${per.score} of 100`));
+        if (this.showResult) card.appendChild(el('p', 'tri-card-score', messageScoreLine(this.labels, per.score)));
         return card;
     }
 

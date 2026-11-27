@@ -41,7 +41,7 @@
 // Every string goes in with textContent. The wording never blames the learner.
 
 import { evaluateActionCondition } from '../../utils/global-condition.js';
-import { redFlagString, skillName, chipLabel } from '../inbox-triage/triage-flags.js';
+import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
 
@@ -286,7 +286,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
             card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${truth.ifTrusted}`));
         }
     }
-    if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', `Score for this message: ${answer.score} of 100`));
+    if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', messageScoreLine(set?.labels, answer.score)));
     return card;
 }
 
