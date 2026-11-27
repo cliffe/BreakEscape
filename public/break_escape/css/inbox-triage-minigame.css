@@ -704,6 +704,8 @@
     border-radius: 0;
     font-family: var(--se-font-address, var(--se-font-readable));
     white-space: pre-wrap;
+    /* scrollIntoView clears the sticky verdict row under the card. */
+    scroll-margin-bottom: 72px;
 }
 
 /* ── CA-3 / CA-5 / CA-6 (sweep 7): triage on phones and short windows ─────────────────────────

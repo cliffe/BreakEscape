@@ -995,6 +995,8 @@ export function emailHiddenReveal(rec) {
     btn.addEventListener('click', () => {
         text.hidden = false;
         btn.setAttribute('aria-expanded', 'true');
+        // Bring the revealed line into the reading pane's view (it opens below the fold on short or narrow panes).
+        if (typeof text.scrollIntoView === 'function') text.scrollIntoView({ block: 'nearest' });
     });
     box.append(btn, text);
     return box;

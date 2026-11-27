@@ -386,7 +386,11 @@ export class MailReader {
         btn.setAttribute('aria-expanded', 'false');
         const text = el('p', 'tri-hidden-text', rec.hiddenText);
         text.hidden = true;
-        btn.addEventListener('click', () => { text.hidden = false; btn.setAttribute('aria-expanded', 'true'); });
+        btn.addEventListener('click', () => {
+            text.hidden = false;
+            btn.setAttribute('aria-expanded', 'true');
+            if (typeof text.scrollIntoView === 'function') text.scrollIntoView({ block: 'nearest' });
+        });
         box.append(btn, text);
         return box;
     }
