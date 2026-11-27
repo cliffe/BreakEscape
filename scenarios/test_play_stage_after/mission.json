@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: shared play stage, play after the flip",
+  "description": "Fixture for the shared play stage (caepfix): the awareness shell with a play stage after the flip, run by the play-stage-test scene. Stub content. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}
