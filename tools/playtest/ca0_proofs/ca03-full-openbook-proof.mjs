@@ -5,7 +5,7 @@
 //   happy   Leila leads; team look-up with a decoy (Underwriting, refused once) then Claims; reload mid-hold on the manager
 //           look-up (restored in place, no duplicate lines); manager and staff reference by look-up; ring-back reason; reset
 //           granted; call lands -> stage mfa -> prompts -> stage flip (flipRepeated note).
-//   refuse  three misses end the call, Ring again / Carry on shown, Ring again starts fresh.
+//   refuse  three misses end the call, Ring again / Carry on shown, Ring again starts fresh and no longer offers the refused decoy (the name stays).
 import { launch, sleep } from './_pl.mjs';
 
 const [mode, gid, port, out] = process.argv.slice(2);
@@ -345,6 +345,9 @@ if (mode === 'refuse') {
   await toTeamQuestion();
   step('second-call-asks-team-again', (await lines()).filter(l => /Which team are you in/.test(l)).length >= 1, { lines: await lines(), choices: await choices() });
   await shot('05_second_call');
+  // B (27 Nov): Ring again keeps who and drops the refused decoy, so the team menu no longer offers it.
+  const c2 = await choices();
+  step('ring-again-drops-the-refused-decoy', !c2.some(x => /Underwriting/.test(x)) && c.some(x => /Morning, it's Gordon McLeish/.test(x)), { opener: c, teamMenu: c2, blanks: gF[G('state')]?.blanks });
 }
 
 res.errs = L.errs;

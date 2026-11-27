@@ -500,6 +500,14 @@ export function fillPretextVars(story, blanks) {
         set(`pretext_${factId}_name`, String(chosen.label ?? ''));
         set(`pretext_${factId}_value`, String(chosen.value ?? ''));
     }
+    // A slot with no blank is empty. The ink VARs live in the NPC's saved story state, so a second
+    // call (Ring again) would otherwise keep the last call's refused answer in its choice menu.
+    try {
+        for (const name of vs._defaultGlobalVariables?.keys?.() ?? []) {
+            const m = /^pretext_(.+)_(?:name|value)$/.exec(name);
+            if (m && !(m[1] in blanks)) set(name, '');
+        }
+    } catch (e) { /* leave it */ }
 }
 
 // -------------------------------------------------------------- the debrief (N7)
