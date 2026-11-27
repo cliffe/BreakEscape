@@ -136,3 +136,7 @@ Commits (by path, tools/video/takes/ca12/): cf1174bbc, c46a744c3, 1c87535f7 (t23
 - The t24d/t24e failures "kit_defend_done is not true" (before the outage, fresh games 14057 and 14058 with identical --set) were not explained; the same list passed on 14046 earlier and on 14061/14064 after. I added the globals seen to the error message and did not chase it.
 - No BE_SPRITE, so the courier figure and sprite reading are unchecked.
 - Frame checks of Jun's/Jo's bubbles hidden and 5-tile distance are by eye on the PNGs and not done.
+
+## CA0 rulings after the fifth agent (27 Nov, 18:15)
+- t24: option (c). Drop door_walk and end the shot at chat closed (15.01 s, plus a tail of at least 0.8 s if the edit needs one). The door shuts at 5.42 s, so the walk can't show "the door she has just gone out by". Camila may stay in shot. If the edit wants the door, open the shot earlier on her entry (door open from -3.08 to 5.42 s) instead.
+- t23: setup and body are proven. The tailgate beat (courier reaches the reader while the gate is open, Yusuf's "Delivery? Studio's straight through.") is confirmed at capture, on a quiet machine at real walk speed. If it still misses at capture, slow Jun's door hold in the take, not the game. The challenge-line M11 numbers are not valid for the take line and get re-measured at capture.
