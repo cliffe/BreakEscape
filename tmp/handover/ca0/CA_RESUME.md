@@ -1417,3 +1417,15 @@ Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 s
 - ca12 r6 b526cdd35 (74.28 s, new studio-door lesson, t24 unscouted) -> R3 sell+timing (fable52L) running.
 - Still running: ca07 r5, ca13 r4, ca15 r8 writers; ca20 R3 sell+timing; batch voicing.
 - Batch clips voiced: only.mp3 4.752 s, cta.mp3 3.048 s (cta_b rejected 'Hackademia'; cta_c spare 2.880). Owner listen to cta asked via AC0. M16 updated.
+
+## 27 Nov after reboot
+- AC0 is now "LIVE BE0: Break Escape main orchestrator" (uds:/run/user/1000/cc-socks/31693.sock). VID1/VID2 gone after reboot.
+- ROUTING: fable52L suspended by owner; use AGENTS.md "Choosing a model" (Sonnet default, Haiku scripted, Opus 5.5 plans/reviews/design).
+- T432 re-running on same hash; don't merge main until BE0 says landed. ca16 render allowed now (nice 19): c3dc2f2f4 marked spoiler reviewed; render running (logs scratchpad/ca16render).
+- caepfix ANSWERED: tmp/handover/ac0/caepfix_answers_2026-11-27.md (main checkout). Owner: plans are a starting point; take better mechanics, log one-line reason; only added cost/Hacktivity back to BE0.
+  - s4: Opus 5.5 practitioner read BEFORE build (running -> caepfix/<ep>_PRACTITIONER_READ.md). ca03-1: Opus 5.5 NPC-wrong-choice pass (running -> caepfix/NPC_WRONG_CHOICE_PASS.md).
+  - Changed: ca03-8 voice them; ca03-9 headshot of a little-seen character; ca11-8 Yusuf the sender; ca17-7 'Acceptable use'; s3 trailers keep "authorised exercise" out.
+  - Hacktivity (s2, ca17-2, ca17-7 rename): after build, Hacktivity branch, PARALLEL_WORKERS=1, hash to BE0.
+  - Next: fold reads + pass + changed answers into plans, then Sonnet builds; then ca03/ca08/ca11/ca17 trailer re-scripts.
+- ca06 R5 sell 208cd1771 (0B/0M/5m). Waiting R5 timing.
+- Resumed after reboot: ca20 R3 sell+timing, ca06 R5 timing, ca12 R3 sell+timing, ca07 r5 and ca15 r8 writers (old fable52L agents, left as they were).
