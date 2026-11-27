@@ -50,3 +50,30 @@ Player-facing lines, verbatim:
 - _defendOnly.brief: "You're at Carrholme Services, a fictional firm, covering the Care Laundry desk. First you send Monday's overtime figures again, properly. Then items are waiting in the inbox: some routine, some for someone else to handle, one made to trick you. Sort them, and check or report anything that doesn't sit right."
 
 Notes for 1c/2: the twin generator's brief/defendIntro and the ERB's strings must match these for the parity test (flipHeading, mondayCard, habitLine, noBlameLine, conceptPanel exempt only for stages/flipPlay/defendIntro). `_defendOnly._use` still says the twin has "no mistake or flip stage": still true. Assumption made: the "two Sams one line apart" wording in noBlameLine is mine, from the note's suggestion; the full-ERB twin and the 1c generator should copy it.
+
+## Part 1c done (commits 4c3c2bba7 generator; faa08afa6 kit, ledger, twin scenario/mission/ink)
+
+Done: generator e11 edits (brief, endGoal, desc, 10 min, defendIntro = fragment text, four Tomasz sign-offs). Kit set piece ca11_defend_react now holds four inline Yusuf barks, each onceOnly with its own _kitKey. To keep the server's index keying (drift check), the not-reported bark reuses mapping slot 0 (event kit_defend_done), then lead-in, after-practice, reported follow. The old ca11_react knot mapping is gone from the twin (knot unused by the twin; the shared ink is part 2). Twin regenerated into scratchpad gen2, verdictPoints inline hand edit re-applied, copied in (scenario, mission.json, ink + compiled json). Kit ledger rebuilt. Only the ca11 twin was copied; gen1/gen2 also differ for ca17 (another agent's uncommitted generator hunk), not copied. No staged hunk was present at commit time, so the generator commit holds only my change.
+
+Deviation: the plan draft "When Sam said he'd deleted it, it felt finished. That fools you." paged to 2 pages in pageLine (64 chars), so it became the line below.
+
+Tests: validator on twin 0 errors, 1 warning (desk boxes legacy, pre-existing); inklecate ok; dialoguelint no findings; check_mapping_index_drift.rb main: 9 scenarios, 0 failures; social-ca11-scoring 6/6 pass (the B1 last-mapping assertion is untouched, part 2 must revise it); parity: 19 pass, 1 fail (E11) as expected. test_office_kit.py: 3 failures + 1 error, all from ca02_cv_lures ledger drift ("record no longer matches the ledger", chg_ca02_there_knot_ca02_cv) and a host-lookup test, not ca11; not touched. test_office_kit_caught_verdicts OK.
+
+Remaining parity diff (the E11 test, fragment vs full ERB), for part 2:
+- strings.brief, strings.flipHeading ("Six months later" vs "Wednesday morning"), strings.mondayCard, strings.habitLine, strings.noBlameLine differ
+- set[e11_carrholme_desk].brief differs
+- messages: e11_wrong_sam_breach and e11_payroll_lookalike content/truth differ; e11_payroll_notice and e11_rota_sent only in fragment; e11_police_disclosure only in the ERB
+
+New or changed spoken lines, verbatim.
+Yusuf barks (twin, voiced via kit set piece ca11_defend_react):
+- lead-in (state.stage === 'defend'): "That Monday email was mine. Send those figures again, properly."
+- after practice (state.practice.done === true): "Whitaker and Whitlow, one line apart under Sam W. It catches us all."
+- reported (kit_key_caught true, 1500 ms): "Glad we said it the same day. Payroll got there before Friday."
+- not reported (kit_defend_done true and not caught, 1500 ms): "Sam said he'd deleted it, so it felt finished. It isn't."
+Tomasz twin sign-offs (ink, voiced): welcome unchanged ("You're covering the Care Laundry desk inbox..." line kept in LINES).
+- catch 1: "You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told."
+- catch 2: "'He's deleted it' doesn't close it. The weak spot was a phone check anyone holding that file could pass, and Payroll now rings back."
+- miss 1: "Yusuf's message asking whether a deleted file still needed telling was the one to bring to me."
+- miss 2: "Nobody told me, so a bank change stood until Friday's run and the six people didn't know. 'He's deleted it' isn't the end of it."
+Twin player-facing text changed (not voiced): brief, endGoal, desc, defendIntro (same as fragment), practice launch strings, inbox items from the fragment.
+The Tomasz twin welcome in the generator was left as is: the plan's "Something went astray..." welcome applies to the full ink only (part 2).
