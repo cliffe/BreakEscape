@@ -1468,3 +1468,11 @@ After render: CaClose code (only_pos top + vo_caption fix + CaVo comment) Sonnet
 ## Handoff #8c (27 Nov, after 14:40)
 - Landed: ca07 r6 8ce2309d2; ca20 r5 177a084b4; ca15 R4 timing 3e47c8eec (0B/1M/4m; M1 = per-shot seat_labels STAFF on red card, NOT edit-level); ca13 R3 sell 5e96edb6b (0B/0M/8m; drop owner Qs 2,5,9; v28/v29 are batch clips).
 - Running: ca16 render (9:16 pass); fold consistency check a1f1f0148c342460f; baselines ca08 a257cc434e1d532d6, ca11 a22193faf37a19fea (then ca16+ca17, stop :3456 after); ca13 R3 timing a671f943ac09107e6 (-> ca13 r5 after both); ca12 r7 aad81759f64677d8e; ca15 r9 adfc07c570bdca0cc; ca20 R4 sell a8c7280cfc994a397 + timing a0d0d4bc658449443; ca07 R5 delta (minors only) -> then ca07 FINAL.
+
+## Handoff #8d (27 Nov, ~15:30)
+- BE0: BUILD GO for caepfix (owner heard summary). Commit per episode on this branch; send hashes; ca11 build MUST fix baseline scoring bugs (delete-phish counted handled; data-access request scored 0 untaught) with tests. T432 still running: no main merge yet.
+- Build brief: scratchpad/caepfix_build_brief.md (copy in this note if scratchpad lost: git rules, tests+live proof :3456/:147, no TTS, no art, handover at 150k).
+- Running builds: shared play stage a48519b3aadb14bb7 (THEN launch ca08, ca11, ca16, ca17 builds against its API); ca03 build a0039cba423124f9a.
+- Plans fixed 60fabc4ca; consistency check 282644c4e. Baselines: ca08 28/39 (437d9479a), ca11 20/39 (5a9b64310); ca16 a9ea8a1cf35634dba, ca17 adfae4d9426513576 running.
+- Trailers: ca07 FINAL r7 b8981ac90. ca15 r9 3efa64f10 + R5 check a8ebe7523afd5c537. ca20 r6 c0c039265 + R5 check a54f5ec876e0c70a5 (then code CaClose only_pos top = layout C gate). ca12 r8 a864a2ec18a8d5b38 (then R5). ca13 r5 c83f16aad + R4 sell a2c62d83c5d7f76e2 / timing a38774afcdea1fbb7.
+- ca16 render: 16:9 + 9:16 done, 1:1 in progress; then ffprobe/loudness/contact sheets, YUuy6 tab.
