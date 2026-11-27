@@ -573,14 +573,14 @@ LINES = {
         'Thanks, Lorna.', 'Any time.'),
     ('e8', 'defend'): (
         "You're covering Hana's inbox at the kiosk. She clicked a convincing email, so someone else is in her account. Some messages are ordinary. Report the ones that aren't her doing.",
-        {'catch': ('You reported that client reply fast, so we locked the account and held the payment before any money moved.',
+        {'catch': ('You caught that client reply fast, so we locked the account and held the payment before any money moved.',
                    'A reply to an email you never sent is how a takeover shows itself. Speed is what closes the gap.'),
          'miss': ('That client reply, thanking Hana for an email she never sent, was the one to report at once.',
                   "Unreported, the account stays open to them. They could keep writing in Hana's name and send a client's money to the wrong account.")},
         'Thanks, Anjali.', 'Any time.'),
     # E17 and E19: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e17', 'defend'): (
-        "Nilesh, service desk. You start as the outsider at the dispatch desk, then take that desk for a week, then the 'can I?' cards. If you're not sure, ask.",
+        "Nilesh, service desk. Every rule here has a 'because'. First the dispatch desk, as an outsider, then the week, then the 'can I?' cards. If you're not sure, ask.",
         "That's the lot, thanks. When you're not sure, ask first, the service desk usually answers the same day. And if you make a mistake, report it.",
         'Thanks, Nilesh.', 'Any time.'),
     ('e19', 'defend'): (

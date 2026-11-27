@@ -33,7 +33,7 @@ VAR hub_quiet = false
             }
         }
     - else:
-        Nilesh Solanki: Nilesh, service desk. You start as the outsider at the dispatch desk, then take that desk for a week, then the 'can I?' cards. If you're not sure, ask.
+        Nilesh Solanki: Nilesh, service desk. Every rule here has a 'because'. First the dispatch desk, as an outsider, then the week, then the 'can I?' cards. If you're not sure, ask.
     }
 }
 + {episode_e17_acceptable_use_defend_defend_complete and not asked_one} [Is football at lunch all right?]
