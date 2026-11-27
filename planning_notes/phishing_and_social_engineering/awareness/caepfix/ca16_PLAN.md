@@ -69,7 +69,7 @@ Tidy-ups that carry the thread:
 - Anjali's welcome gains one sentence between `INK:58` and `INK:59`: "You'll see an accident, a careless favour and an offer from outside." Lines 57 to 60 stay as written.
 - Inbox brief (`S:146` and `SD:86`): "some sign-in prompts" and "a couple of calls" become "a sign-in prompt" and "a phone call".
 - "Authorised exercise" is reworded in every place it appears: `S:5`, `S:444`, `S:629`, `SD:5`, `SD:423`, `SD:438` and `scenarios/ca16_insider_risk/mission.json:3`. Each becomes a plain statement of place ("You're at Quayholt Insurance, a fictional firm..."). The definition sentence in each stays word for word. "Audit" at `INK:48`, `SD:465` and in the twin's ink means the access log inside the story and stays.
-- Mission description (`mission.json:3`): as well as the rewording, the list of what the player does gains the scene: "...then see where each led, and take the seat of the person who sent the offer. Then you report it, sort a short set of messages...". The kiosk's observation text (`S:1124`) gains the same step.
+- Mission description (`mission.json:3`): as well as the rewording, the list of what the player does gains the scene: "...then see where each led, and take the seat of the person who sent the offer. Then you report it, sort a short set of messages...". The kiosk's observation text (`S:1124`) gains the same step and drops "exercise" ("...training kiosk for the Quayholt leaver-week...").
 - Debrief cards (`S:656-664`): each of the two Niamh cards gains "Reuben on the card and Niamh just now were the same request."
 - Debrief card order: "Three things to keep" (`S:648-649`) moves to last.
 - Length: `durationTargetMin` (`S:443`) and `estimated_duration_minutes` (`mission.json:13`) go from 15 to 17, and "about 15 minutes" in the description follows. The twin is unchanged at 8.
@@ -90,18 +90,20 @@ Engine, shared with other episodes (built once, first):
 
 1. **The `play` stage.** One id and one block shape for every reworked episode that has an attacker scene: `play: { scene, params, landedGlobal? }`, where `scene` is a registered scene type. `landedGlobal` is required when `play` comes before `flip` and optional when it follows. ca16 leaves it out: its flip has already run, so nothing downstream reads a landed flag. The work:
    - `EM:36-37`: add the id to `STAGE_IDS` and `ATTACK_STAGES`. Ids not in the list are dropped silently (`EM:233`), and the twin drops attack stages (`EM:234`). An attack stage after the flip has precedent: `mfa` may follow `flip` (`EM:32-33`, `VAL:32`).
-   - `EM:692-760` (`childLaunch`): return `{ kind: 'play', sceneType: play.scene, params: play.params }`; null without a block.
-   - `RUN:103-112` (`STAGE_COPY`): a neutral default entry for `play`. Without one the runner draws the "Episode finished" panel for the stage (`RUN:501-502`), and an episode's own `strings.stages.play` is ignored (`RUN:885-887`). ca16 sets its three lines through `strings.stages.play`. One other plan in the batch reads launch copy from the `play` block; whichever route the shared build takes, ca16 supplies the same heading, text and button.
+   - `EM:698-765` (`childLaunch`): return `{ kind: 'play', sceneType: play.scene, params: play.params }`; null without a block.
+   - `RUN:103-112` (`STAGE_COPY`): a neutral default entry for `play` (suggested wording: heading "Play", text "Take the other side for a moment. Close it when you are done.", button "Open"; no exercise or audit words). Without one the runner draws the "Episode finished" panel for the stage (`RUN:501-502`), and an episode's own `strings.stages.play` is ignored (`RUN:885-887`). ca16 sets its three lines through `strings.stages.play`. One other plan in the batch reads launch copy from the `play` block; whichever route the shared build takes, ca16 supplies the same heading, text and button.
    - `RUN:1225-1323`: a new branch in the launch chain, modelled on the choice stage's (`RUN:1276-1288`). It completes the stage only on a normal close with `result.finished === true`. It passes every scene one extra param, `unsafeBeats` (item 2).
-   - No new state key. `completeStage` adds the stage to `done` and moves `stage` on (`EM:627-630`, `EM:656`); `readState` rebuilds both on a reopen (`EM:575-578`, `EM:617`). A finished scene is therefore not replayed, and a scene closed part-way stays the current stage and restarts from its first screen, as the choice stage does.
+   - State. The `play` branch finishes with `this._completeWhileAway('play', { sent: { kind: 'play' } })`, as the `guess` branch does (`RUN:1272`). `cleanSent` (`EM:259`) gains `if (raw.kind === 'play') return { kind: 'play' };` beside the `guess` line; without it the record would be rebuilt as an empty mail record. This is the one new piece of state, one small object written once, in every stage order. When `play` follows `flip` (ca16), the flip has already cleared `sent` (`EM:652-655`), so the record stays until the end and nothing after the flip reads it (`RUN:968-996` are flip-only; `sentHeld` at `RUN:1570` is test output). When `play` precedes `flip`, the shared flip code must treat `kind: 'play'` as it treats `guess` (`RUN:992`); that is for the episode that needs it.
+   - Reopen. `completeStage` adds the stage to `done` and moves `stage` on (`EM:627-630`, `EM:656`); `readState` rebuilds both (`EM:575-578`, `EM:617`). A finished scene is therefore not replayed, and a scene closed part-way stays the current stage and restarts from its first screen, as the choice stage does. A learner who had already passed the flip before the build lands has no `play` in `done`, so `nextStage` (`EM:248-251`) sends them to the scene once before the inbox or debrief (risks).
    - `VAL:24`: add the id to `STAGES`. `VAL:39` and `VAL:266-277`: stage orders are a whitelist, so add this episode's order, `brief mistake flip play defend debrief`, and extend the error text at `VAL:249`. Each episode that uses the stage registers its own order here.
    - `VAL:580`: add the id to `FACILITATOR_KEYS`, which is its own list. The `stepLabels` check (`VAL:573`) reads `STAGES` and needs nothing.
    - Do not add the id to `ATTACK_ARTEFACT_STAGES` (`VAL:44`): that list makes an episode need an `attack` block (`VAL:155`), which a choice-stage episode must not have (`VAL:751`).
    - Block checks beside `mistake_checks` (`VAL:737-757`): stage without a block, block without the stage, a block in a defend-only episode, a scene type that is not registered, and `landedGlobal` missing when `play` comes before `flip`.
-   - `SCH:3135`: the id in the `stages` enum. A `play` definition beside `guess` and `mistake` (`SCH:3409-3410`). The description of `strings.stages` (`SCH:3359`) lists stage ids and gains this one.
+   - `SCH:3135`: the id in the `stages` enum (required: the schema's `additionalProperties: false` blocks and the enum would reject `play`). A `play` definition beside `guess` and `mistake` (`SCH:3409-3410`). The description of `strings.stages` (`SCH:3359`) lists stage ids and gains this one.
    - `step-strip.js:14-17`: a default label for the stage. ca16 sets its own with `stepLabels`: "Their seat".
 
 2. **Beat ids in the choice recap.** The recap of unsafe choices saved for the debrief (`RUN:1285`, state key `sandbox`) holds four display strings per entry and no ids (`EM:392-409`), and its cleaner keeps only those four (`EM:352-361`). Add the beat id as a fifth field, `beat`, in both places. The debrief ignores it. The `play` branch builds `unsafeBeats` from it:
+   - `cleanRecapList` also cleans the `assistant` recap (`EM:603`, `EM:646`), which has no beat. Write `beat` into an entry only when it is a string, so the assistant list gains no empty key and synced state does not grow. The unit tests that compare recap entries exactly (`test/js/social-engine-batch11.test.mjs:189` shows the shape) are updated.
    - no `sandbox` key (it is deleted when every choice was safe, `EM:645`): `[]`;
    - entries with ids: the list of ids;
    - any entry without an id (a state saved before this change): `null`.
@@ -109,7 +111,7 @@ Engine, shared with other episodes (built once, first):
 
 Engine, ca16 only:
 
-3. **Reply board minigame.** New directory `public/break_escape/js/minigames/reply-board/`, a model (pure, no DOM, no timer) and a view. Config, all from the scenario: `offer`, `rows[{slot, state: "none"|"read"|"reply", kind?: "refused"|"curious", text?}]`, `asks[{id, label, purpose}]`, `messages` (budget, 2), `outcomes{silent, refused{first, again}, curious{replies[]}}`, `quiet`, `report{slot, lines[]}`, `last{text, safe, unsafe}`, `youWere{beat: "outside_offer"}`, `strings`. The model is a short state machine: send, board, quiet, reveal, last. From `unsafeBeats` it picks the ending: the id present gives the "number 5" sentence, an array without it gives "number 7", `null` gives none. It returns `{ finished: true }` from the last card only. All text goes in with `textContent`. Register in `minigames/index.js` (imports near `:121-137`, registrations from `:197`); add both files to the JS test harness copy lists, as `test/js/social-episode-sandbox.test.mjs:21-25` does for the choice stage.
+3. **Reply board minigame.** New directory `public/break_escape/js/minigames/reply-board/`, a model (pure, no DOM, no timer) and a view. Config, all from the scenario: `offer`, `rows[{slot, state: "none"|"read"|"reply", kind?: "refused"|"curious", text?}]`, `asks[{id, label, purpose}]`, `messages` (budget, 2), `outcomes{silent, refused{first, again}, curious{replies[]}}`, `quiet`, `report{slot, lines[]}`, `last{text, safe, unsafe}`, `youWere{beat: "outside_offer"}`, `strings`. The model is a short state machine: send, board, quiet, reveal, last. From `unsafeBeats` it picks the ending: the id present gives the "number 5" sentence, an array without it gives "number 7", `null` gives none. It returns `{ finished: true }` from the last card only. All text goes in with `textContent`. Register in `minigames/index.js` (imports `:121-195`, registrations `:198-261`); add both files to the JS test harness copy lists, as `test/js/social-episode-sandbox.test.mjs:21-25` does for the choice stage.
    - Validator, for this scene's params: row slots are unique and 1 to 8; exactly one `refused` and one `curious` row; `report.slot` is a row that did not reply; every ask has a `purpose`; `youWere.beat` is a beat in the episode's `mistake` block.
 
 Tests:
@@ -133,7 +135,7 @@ Scenario:
 Ink:
 
 - `INK:58-59`: one sentence added between them.
-- After `INK:50`: one line added to the sign-off, the same for every player (section 8). `INK:42-48` are not edited.
+- The sign-off exists in two branches: the kit branch (`INK:40-51`, shared line at `INK:50`) and the standalone completion branch (`INK:53-55`), which a normal ca16 run reaches. Add the same one line after `INK:50` and after `INK:55`, the same for every player (section 8). The text is identical, so it is one voiced line. `INK:42-48` and `INK:54-55` are not edited.
 
 ## 7. The trailer
 
@@ -169,7 +171,7 @@ The trailer's line "Then the same requests come back" stays true: the offer, Reu
 ## 8. New spoken lines (2)
 
 - Anjali, welcome: "You'll see an accident, a careless favour and an offer from outside."
-- Anjali, sign-off: "And that offer: one of them told us. That's all it took."
+- Anjali, sign-off (same text in both ink branches, one audio item): "And that offer: one of them told us. That's all it took."
 
 Both are new lines; no cached line is edited. Nothing is spoken inside the attacker scene; it runs in the kiosk, where the host has no voice.
 
@@ -182,7 +184,7 @@ On-screen text to write: 3 launch panel lines, the offer, 2 first replies, 3 ask
 - The scene is small. If a playtest finds it flat, the lever is the board (more varied rows), not a clock.
 - A new stage and a new minigame for 90 seconds is only worth it because the stage is shared. If the shared stage is not built, this plan needs rethinking, not a private copy.
 - The `play` stage and each episode's stage order touch the same lines of `EM`, `RUN` and `VAL` as the other plans in the batch. Build the stage once, from one branch, and add each episode's order to the whitelist as it lands. Where the launch panel's copy lives (a shared default plus `strings.stages.play`, or the block) is settled in that build.
-- A player part-way through the episode when the build lands has a recap without beat ids and gets the last card without its personal sentence. Nothing breaks.
+- A player part-way through the episode when the build lands has a recap without beat ids and gets the last card without its personal sentence. A player who has passed the flip, or finished, has no `play` in their saved list and is taken through the scene once more before the inbox or debrief. Nothing breaks.
 - Insider recruitment by message is real, and the details (a percentage cut, a handle, mass sending, a warning within the half hour) need a practitioner's read before release.
 - Two lines to voice; Anjali's cached lines are untouched.
 
