@@ -1459,3 +1459,8 @@ Owner batch 2 (trailer questions) when rounds settle; owner wants summaries, not
 - ca11 fold da6d74af0 (15 changes; Yusuf 4 clips within ca11-8; item 10 Hacktivity seed = covered by s2 yes, tell consistency check).
 - ca17 fold ddefc9bfe (16 changes; fictional AV 'Ridgeline Shield' OK by CA0). All five folded -> Opus 5.5 consistency check running (FOLD_CONSISTENCY_CHECK.md).
 - ca07 R4 timing bb2268f7a (0B/0M/7m) -> ca07 r6 (Sonnet, mechanical: CALL ON HOLD, YOUR CALL, framing fixes). After r6: FINAL unless the diff shows a new design call.
+
+## HANDOFF #8b (27 Nov ~15:00) — supersedes the running list in #8
+Running: ca16 render (bash bg; 16:9 done, 9:16 then 1:1; logs scratchpad/ca16render). Fold consistency check a1f1f0148c342460f (Opus 5.5). Baselines ca08 a257cc434e1d532d6, ca11 a22193faf37a19fea (:3456 server, CA0's; then ca16 + ca17 baselines; stop server after). ca13 R3 sell ab496a055ef57c3aa + timing a671f943ac09107e6 (Opus 5.5). ca15 R4 timing a30cda4024808cc4b (sell done b0ad59a21 1M seat_labels STAFF) -> ca15 r9 Sonnet. ca12 r7 aad81759f64677d8e, ca20 r5 adf44f408e06ba46a (Opus 5.5). ca07 r6 a8ed6a1f472933785 (Sonnet) -> then FINAL.
+Folds done: ca03 0e9f3289d, ca08 14deb249b, ca11 da6d74af0, ca16 0c5336d71, ca17 ddefc9bfe. Builds wait: consistency check + owner heard BE0 summary.
+After render: CaClose code (only_pos top + vo_caption fix + CaVo comment) Sonnet, with tests + stills; review tab on YUuy6.
