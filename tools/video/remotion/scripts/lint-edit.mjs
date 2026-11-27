@@ -437,6 +437,11 @@ if (edit.vo != null) {
       if (c.text.length > 90) W(id, `text is ${c.text.length} characters (over 90): too long for a plate on 9:16`);
       const words = c.text.trim().split(/\s+/).length, wps = words / (c.end - c.start);
       if (wps > 3.0) W(id, `${words} words in ${(c.end - c.start).toFixed(2)} s is ${wps.toFixed(1)} words/s (over 3.0): too fast to say`);
+      // house rule M5: every narrator caption line is at most 28 characters in every aspect (CaVo draws cue.caption, else cue.text, pre-line only when caption is set)
+      if (ca && c.caption !== false && edit.vo_skin !== 'safetynet') {
+        if (c.caption != null && typeof c.caption !== 'string') E(id, 'caption must be a string or false');
+        else String(c.caption ?? c.text).split('\n').forEach((l, li) => { const n = [...l].length; if (n > 28) E(id, `caption line ${li + 1} "${l}" is ${n} characters; the limit is 28 (house rule M5: break it with "\\n" in "caption")`); });
+      }
       let fileOk = false;
       if (c.file != null) {
         const f = typeof c.file === 'string' ? (path.isAbsolute(c.file) ? c.file : path.join(takesDir || '', c.file)) : null;

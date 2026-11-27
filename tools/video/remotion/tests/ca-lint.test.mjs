@@ -213,3 +213,16 @@ test('close card: a tagline line over 28 characters fails; the default two-line 
   const e2 = base(); closeOf(e2).ca = { ...(closeOf(e2).ca || {}), tagline: 'Play the attacker first, then learn to stop it' };
   r = lint(e2); assert.equal(r.code, 1); assert.match(r.out, /tagline line/);
 });
+
+test('M5: a narrator caption line over 28 characters is an error in a CA edit', () => {
+  const mk = (cue) => { const e = base(); e.vo = [{ id: 'v1', start: 0.5, end: 3.5, ...cue }]; return e; };
+  const long = 'Nobody checks the sender address twice';
+  let r = lint(mk({ text: long })); assert.equal(r.code, 1, r.out); assert.match(r.out, /caption line 1 .* is 38 characters; the limit is 28/);
+  r = lint(mk({ text: long, caption: 'Nobody checks the sender\naddress twice' })); assert.ok(!/the limit is 28/.test(r.out), r.out);
+  r = lint(mk({ text: long, caption: 'Short line\nNobody checks the sender address' })); assert.match(r.out, /caption line 2/);
+  r = lint(mk({ text: long, caption: false })); assert.ok(!/the limit is 28/.test(r.out), r.out);
+});
+test('M5 is for CA edits only', () => {
+  const e = base(); delete e.theme; e.vo = [{ id: 'v1', start: 0.5, end: 3.5, text: 'Nobody checks the sender address twice' }];
+  assert.ok(!/the limit is 28/.test(lint(e).out));
+});
