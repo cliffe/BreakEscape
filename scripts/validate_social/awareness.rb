@@ -287,11 +287,15 @@ module ValidateSocial
       end + [MISTAKE_ORDER, GUESS_ORDER, PLAY_ORDER, PLAY_AFTER_FLIP_ORDER]
     end
 
+    # The one full episode whose id keeps the `_defend` suffix: ca17 gained an attacker half (the shared
+    # `play` stage) but kept its id so saved state and result globals survive. A named exception, not a rule.
+    FULL_DEFEND_ID_EXCEPTIONS = %w[e17_acceptable_use_defend].freeze
+
     def self.id_suffix_checks(ep)
       id = ep['id']
       if ep['variant'] == 'defendOnly' && !id.end_with?('_defend')
         [err("a defendOnly episode's id '#{id}' must end in '_defend' (the full episode's id plus the suffix), so the two never share state")]
-      elsif ep['variant'] == 'full' && id.end_with?('_defend') && !check_mission?(ep)
+      elsif ep['variant'] == 'full' && id.end_with?('_defend') && !check_mission?(ep) && !FULL_DEFEND_ID_EXCEPTIONS.include?(id)
         [err("the full episode's id '#{id}' ends in '_defend', which is the defendOnly suffix")]
       else
         []

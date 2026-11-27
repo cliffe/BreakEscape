@@ -103,6 +103,17 @@ test('ids: _defend on defendOnly, and only there', { skip }, () => {
   expectIn(lint(j), /ends in '_defend', which is the defendOnly suffix/);
 });
 
+test('ids: the named ca17 id may be full and end in _defend; any other full _defend id still fails', { skip }, () => {
+  let j = fx('clean_full.json');
+  ep(j).id = 'e17_acceptable_use_defend';
+  kiosk(j).minigameData.episodeId = 'e17_acceptable_use_defend';
+  assert.equal(hits(lint(j), /ends in '_defend', which is the defendOnly suffix/), 0);
+  j = fx('clean_full.json');
+  ep(j).id = 'e18_other_defend';
+  kiosk(j).minigameData.episodeId = 'e18_other_defend';
+  expectIn(lint(j), /ends in '_defend', which is the defendOnly suffix/);
+});
+
 test('attack: target, sites, accounts resolve; one send; unscored; reply delay 5 to 8', { skip }, () => {
   let j = fx('clean_full.json');
   ep(j).attack.target = 'nobody';
