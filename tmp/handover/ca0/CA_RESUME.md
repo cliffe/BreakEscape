@@ -1453,3 +1453,4 @@ Running agents (ids for SendMessage):
 Final scripts: ca01 r8, ca02 r4, ca10 r4, ca06 r6 (pending t13 dry-run pass test).
 Batch clips voiced: only.mp3 4.752 s, cta.mp3 3.048 s; owner listen to cta on BE0 form.
 Owner batch 2 (trailer questions) when rounds settle; owner wants summaries, not per-item review.
+- ca15 R4 sell b0ad59a21 (1M: red card ATTACKER tab -> shot seat_labels {attack: STAFF}; m1 v44 lead 0.9; m4 pick 9b ending). Waiting R4 timing then r9 (Sonnet).
