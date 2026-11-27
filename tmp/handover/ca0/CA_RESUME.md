@@ -1440,3 +1440,16 @@ Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 s
 - Keyless server :3456 started by CA0 (stop with tools/playtest/stop-keyless-server.sh 3456 when baselines done). Blind baselines (Sonnet, persona each, BE0 asked): ca08 (Priya) + ca11 (Tom) running; ca16, ca17 next when load allows. ca15 r8 635412c97 -> R4 delta sell+timing (Sonnet) running (ATTACKER tab on red card to look up).
 - ca07 R4 sell 43f7feba4 (1M: chip LATER, A LIVE CALL untrue -> THE CALL ON HOLD; m1 YOUR CALL; m3 owner Q7 default yes). Waiting R4 timing then r6.
 - Practitioner reads d566a2a6e (0B/6M/21m, all text-only, no added cost). Fold agents (Sonnet, one per plan) running for ca03/ca08/ca11/ca16/ca17 (brief scratchpad/fold_brief.txt). CA0 rulings: real cases never named in game; ca08 wording-only fix; ca17 fictional consumer AV; ca16 no real-case line. After folds: one Opus 5.5 consistency check, then builds wait for owner to hear the BE0 summary.
+
+## HANDOFF 27 Nov ~14:40 (pre-compaction #8) — START HERE
+Peer: BE0 = "LIVE BE0: Break Escape main orchestrator" uds:/run/user/1000/cc-socks/31693.sock (was AC0). Routing: AGENTS.md (Sonnet default, Haiku scripted, Opus 5.5 = subagent_type opus55 for design/reviews); fable52L suspended.
+T432 re-running; do NOT merge main until BE0 says landed; then merge main + send hash (incl. 5438f4ded 111bf338c 35586c322 + rules/lint/scripts).
+Running agents (ids for SendMessage):
+- ca16 render (bash bg, logs scratchpad/ca16render/r*.log): 16:9 then 9:16 narrow then 1:1 narrow. Then ffprobe 75.0, loudness -14±0.1 TP<-1, contact sheets, review tab on YUuy6 (https://claude.ai/artifact/YUuy6dCMgGSXWEmWttxHgb). VID1/VID2 gone after reboot.
+- Folds (Sonnet): ca03 ab8e24ca219c3d80f, ca08 a375d5ff0de2e6fbc, ca11 af24294939192ad18, ca16 a2d0af6676d2b3f1f, ca17 aa2bba3446bbebbb1. Then Opus 5.5 consistency check of all five; then builds only after owner heard BE0 summary (sent 8 lines) and didn't object; Hacktivity edits (s2, ca17-2, ca17-7 rename) after build on Hacktivity branch, PARALLEL_WORKERS=1, hash to BE0.
+- Blind baselines (Sonnet, :3456 keyless server started by CA0): ca08 a257cc434e1d532d6, ca11 a22193faf37a19fea. Next: ca16 + ca17_acceptable_use_defend (use Haiku per hook? judgement needed for rubric -> Sonnet). Stop server after: tools/playtest/stop-keyless-server.sh 3456.
+- Trailer reviews: ca07 R4 timing ac0d316f67651d9b7 (sell done 43f7feba4 1M -> chip THE CALL ON HOLD, m1 YOUR CALL, Q7 default yes) -> then ca07 r6. ca13 R3 sell ab496a055ef57c3aa + timing a671f943ac09107e6. ca15 R4 sell ae255cc43389170f1 + timing a30cda4024808cc4b.
+- Writers: ca12 r7 aad81759f64677d8e (Opus 5.5). ca20 r5 adf44f408e06ba46a (Opus 5.5; option C `ca.only_pos:"top"` needs CaClose code after render, with CaClose.tsx:91 vo_caption fix + CaVo.tsx:17 comment).
+Final scripts: ca01 r8, ca02 r4, ca10 r4, ca06 r6 (pending t13 dry-run pass test).
+Batch clips voiced: only.mp3 4.752 s, cta.mp3 3.048 s; owner listen to cta on BE0 form.
+Owner batch 2 (trailer questions) when rounds settle; owner wants summaries, not per-item review.
