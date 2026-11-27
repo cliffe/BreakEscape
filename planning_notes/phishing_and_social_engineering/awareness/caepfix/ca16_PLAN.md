@@ -103,7 +103,7 @@ Engine, shared with other episodes (built once, first):
    - `step-strip.js:14-17`: a default label for the stage. ca16 sets its own with `stepLabels`: "Their seat".
 
 2. **Beat ids in the choice recap.** The recap of unsafe choices saved for the debrief (`RUN:1285`, state key `sandbox`) holds four display strings per entry and no ids (`EM:392-409`), and its cleaner keeps only those four (`EM:352-361`). Add the beat id as a fifth field, `beat`, in both places. The debrief ignores it. The `play` branch builds `unsafeBeats` from it:
-   - `cleanRecapList` also cleans the `assistant` recap (`EM:603`, `EM:646`), which has no beat. Write `beat` into an entry only when it is a string, so the assistant list gains no empty key and synced state does not grow. The unit tests that compare recap entries exactly (`test/js/social-engine-batch11.test.mjs:189` shows the shape) are updated.
+   - `cleanRecapList` also cleans the `assistant` recap (`EM:603`, `EM:646`), which has no beat. Write `beat` into an entry only when it is a string, so the assistant list gains no empty key and synced state does not grow. The unit tests that compare recap entries exactly (`test/js/social-engine-batch11.test.mjs:213` compares one `sandboxRecap` entry with `deepEqual`) are updated.
    - no `sandbox` key (it is deleted when every choice was safe, `EM:645`): `[]`;
    - entries with ids: the list of ids;
    - any entry without an id (a state saved before this change): `null`.
@@ -135,7 +135,7 @@ Scenario:
 Ink:
 
 - `INK:58-59`: one sentence added between them.
-- The sign-off exists in two branches: the kit branch (`INK:40-51`, shared line at `INK:50`) and the standalone completion branch (`INK:53-55`), which a normal ca16 run reaches. Add the same one line after `INK:50` and after `INK:55`, the same for every player (section 8). The text is identical, so it is one voiced line. `INK:42-48` and `INK:54-55` are not edited.
+- The sign-off exists in two branches of the hub. The first (`INK:40-51`) runs when `kit_defend_done` is true, the sign-in scene is finished or never started, and `kit_ca16_host_said` is false; it sets `kit_ca16_host_said` at `INK:51`. The second (`INK:53-55`) runs in every other case once the defend round is complete: a re-talk after the first, a talk while the sign-in scene is under way (`kit_ca16_out` true, `kit_ca16_done` false), or a run where `kit_defend_done` never reached the page. A normal run therefore meets the first branch on the first talk after the kiosk and the second on any later one. Add the same one line after `INK:50` and after `INK:55`, so every route says it. The text is identical, so it is one voiced line. Guard both with a new ink-only variable, `VAR kit_ca16_offer_said = false`, set to true when the line is said (declare it in the scenario globals beside `kit_ca16_host_said`, `S:70`, too if the build finds ink-only variables are not saved), so a player who hears it in the second branch mid-scene does not hear it again in the first, and a re-talk does not repeat it. `INK:42-48` and `INK:54-55` are not edited. The ink route check (every `mXX_routes` style walk the project uses for ink edits, `maxRun` 9) runs on this file before the build is handed over.
 
 ## 7. The trailer
 
@@ -209,11 +209,13 @@ On-screen text to write: 3 launch panel lines, the offer, 2 first replies, 3 ask
 
 ## 11. Needs the owner's yes
 
-1. **The build itself:** a shared attacker-scene stage plus one new minigame, for a 90 second scene in ca16.
-2. **The game will differ from the approved trailer** in the two ways listed in section 7. The trailer is not re-cut.
-3. **"Authorised exercise" comes out** of the brief, the scope note, the twin and the mission description. Other Cyber Aware episodes may use the same phrase; say whether this is a course-wide edit.
-4. **The mission description names the sender's seat.** It is the text a learner reads before starting, so the scene is no surprise. Keep it there, or leave the scene unannounced.
-5. **"You were number 5."** The last card tells a player who chose to reply that they were the opening. Keep, or end on the neutral card for everyone.
-6. **The "tap Approve" ask.** It is the least intuitive of the three and needs its password sentence. Keep three asks, or drop to two.
-7. **Five choices stay** until a later decision, so the game matches the trailer's "Choice n of 5".
-8. **Two new Anjali lines** to voice, and a practitioner read of the scene before release.
+Eight decisions. Each says what the plan assumes, so a plain "yes to all" approves the plan as written. The scene itself is described in section 3; the trailer differences in section 7.
+
+1. **Build a shared "play" stage and one new minigame (the reply board)** for a 90 second scene in this episode. The stage is shared so other Cyber Aware episodes with an attacker scene can use it. Plan assumes: yes. If no, the plan has to be rethought; a private copy is not offered.
+2. **Accept two differences from the approved trailer** (section 7): a new scene between "A week later" and "Raise a concern", and one extra step ("Their seat") in the step strip. The trailer is not re-cut. Plan assumes: accept.
+3. **Remove the phrase "authorised exercise"** from the brief, the scope note, the defend-only twin and the mission description, replacing it with a plain statement that the player is at Quayholt Insurance, a fictional firm. The same phrase may appear in other Cyber Aware episodes. Say whether this is a course-wide edit or ca16 only. Plan assumes: ca16 only.
+4. **Name the sender's seat in the mission description**, the text a learner reads before starting, so the scene is no surprise. Plan assumes: keep it. The alternative is to leave the scene unannounced.
+5. **The last card says "You were number 5" or "number 7".** A player who replied to the offer earlier is told they were the opening for the sender. Plan assumes: keep it. The alternative is a neutral last card for everyone.
+6. **Three asks on the board, including "Just tap Approve when your phone asks".** It is the least intuitive and needs its password sentence. Plan assumes: keep three. The alternative is two.
+7. **The five choices stay as they are** until a later decision, so the game still matches the trailer's "Choice n of 5". Plan assumes: yes. The cost is that the muddle between them is eased, not removed.
+8. **Voice two new Anjali lines** (the welcome sentence and the sign-off, section 8), and arrange a practitioner's read of the scene before release (a percentage cut, a handle, mass sending and a warning within the half hour are the details to check). Plan assumes: yes to both.
