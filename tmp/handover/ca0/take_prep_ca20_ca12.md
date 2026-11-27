@@ -70,3 +70,8 @@ Commits (video/ca-trailers-15-01, by path): 90d22b206 ca20 t10 CA0 rulings; 964f
 
 Order for the next agent: (1) wait for load < 16 (check `uptime`); (2) dry-run t10 once; (3) fix t21r tabs and re-dry-run; (4) dry-run t12r, then t23 (fix the setup/walk coordinates from its output), one at a time on :3456, each with a fresh game from tools/playtest/new-game.sh and BE_DRY=1 BE_SPRITE=female_office_worker_v2 node tools/video/takes/ca12/_dry.mjs (NODE_PATH set); (5) write t24 from the notes above, commit, dry-run; (6) t14 measures; (7) fill the tables and commit this file by path.
 Assumptions: the 9:16 cy arithmetic uses the first dry run's measured numbers (head top y~92, bar text to y 1034), not a new measurement; the t23 world coordinates (door y 84, studio x 225) are guesses from t02; hiding Skip with visibility (not display) so the layout does not move.
+
+## CA0 rulings, round 2 (27 Nov)
+- ca20 9:16 centre: take cy 0.5185 (window y 80..1040), confirmed by the pixel check on the new window-in frame (head ≥ 8 px clear, bar text inside).
+- ca12 t21r: hide the whole `.aw-steps` strip (steps 1–6); keep the firm badge. Re-dry-run t21r.
+- Load gate changed: run when the 1-minute load is under 24, or after waiting 20 minutes, whichever comes first (other sessions keep the machine above 16).
