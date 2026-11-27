@@ -1476,3 +1476,6 @@ After render: CaClose code (only_pos top + vo_caption fix + CaVo comment) Sonnet
 - Plans fixed 60fabc4ca; consistency check 282644c4e. Baselines: ca08 28/39 (437d9479a), ca11 20/39 (5a9b64310); ca16 a9ea8a1cf35634dba, ca17 adfae4d9426513576 running.
 - Trailers: ca07 FINAL r7 b8981ac90. ca15 r9 3efa64f10 + R5 check a8ebe7523afd5c537. ca20 r6 c0c039265 + R5 check a54f5ec876e0c70a5 (then code CaClose only_pos top = layout C gate). ca12 r8 a864a2ec18a8d5b38 (then R5). ca13 r5 c83f16aad + R4 sell a2c62d83c5d7f76e2 / timing a38774afcdea1fbb7.
 - ca16 render: 16:9 + 9:16 done, 1:1 in progress; then ffprobe/loudness/contact sheets, YUuy6 tab.
+
+## Routing (owner, 27 Nov, final)
+- Fable routing is WITHDRAWN: ignore every earlier "fable52L replaces opus55" line in this file. Route by AGENTS.md "Choosing a model" only (Sonnet default; Haiku for scripted runs/lookups; opus55 on purpose for plans, reviews, design, dialogue). Memory fable52l-replaces-opus55.md moved to tmp/delete/.
