@@ -396,10 +396,12 @@ step('4a-anjali-talk1-signoff-once', sign1 === 1, { endPopupClosed: endClosed, s
 await reload('before-talk2');
 const gR = await globalsSnap();
 step('4b-offer-said-persists-reload', gR.kit_ca16_offer_said === true, { kit_ca16_offer_said: gR.kit_ca16_offer_said ?? null, state: await stateKeys() });
+await closeEnd();
+await closeAll();
 const a2 = await talk('anjali_rao', 'talk2');
 await shot('05_anjali_talk2_end');
 const sign2 = a2.lines.filter(l => l.text && l.text.includes('one of them told us')).length;
-step('4c-anjali-talk2-no-repeat', sign2 === 0, { signOffLinesTalk2: sign2, lines: a2.lines.slice(0, 20) });
+step('4c-anjali-talk2-no-repeat', sign2 === 0 && a2.lines.some(l => l.text), { interact: a2.interact, interactReason: a2.interactReason, moveReason: a2.moveReason, which: await wid(), signOffLinesTalk2: sign2, lines: a2.lines.slice(0, 20) });
 
 fs.writeFileSync(`${out}/ca16_full_result.json`, JSON.stringify({ res, lines: { anjali1: a1.lines, anjali2: a2.lines } }, null, 1));
 await L.browser.close();
@@ -408,6 +410,7 @@ console.log('FULL DONE errs', JSON.stringify(res.errs).slice(0, 400));
 // ════════════════════════════════════════════════════════════════════════════
 // TWIN GAME
 // ════════════════════════════════════════════════════════════════════════════
+if (process.env.SKIP_TWIN) process.exit(0);
 await boot(twinGid);
 await closeBrief();
 await openKiosk();
