@@ -99,6 +99,7 @@ const reload = async (tag) => {
     const st = await ev(() => window.__test.getState?.() ?? null);
     await ev(() => { try { window.phoneRinger?.close?.(); } catch (_) {} });
     if (st?.blockingUi) { await ev((b) => window.__test.dismissBlockingUi(/tutorial/i.test((b.classes || '') + b.text) ? 'figure it out' : null), st.blockingUi); await sleep(700); continue; }
+    if (st?.activeMinigame) { await ev(() => window.__test.minigame.close()); await sleep(700); continue; } // the Mission Brief reappears after a reload by design
     break;
   }
   await ev(() => window.__test.throttleFps(20));
