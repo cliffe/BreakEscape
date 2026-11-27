@@ -230,6 +230,8 @@ if (mode === 'happy') {
   step('a-working-ring-back-reason-is-offered', !!reason, { reason });
   if (reason) await clickChoice(reason.slice(0, 20));
   await waitLine(/We'll do it now, then/);
+  // the choice appears after the line finishes; clicking on the line alone can miss it (rerun 2 missed it, choice on screen)
+  await waitChoice(/Can you reset my password now/, 30000);
   await clickChoice('Can you reset my password now');
   await waitLine(/All done, I've reset it/, 60000);
   await sleep(3000);
