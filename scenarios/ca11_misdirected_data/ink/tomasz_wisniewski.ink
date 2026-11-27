@@ -21,7 +21,7 @@
 
 VAR episode_e11_misdirected_data_defend_complete = false
 VAR kit_defend_done = false
-VAR kit_caught = false
+VAR kit_ca11_landed = false
 VAR kit_key_caught = false
 VAR kit_ca11_host_said = false
 VAR hub_quiet = false
@@ -35,15 +35,19 @@ VAR hub_quiet = false
 - else:
     { kit_defend_done && not kit_ca11_host_said:
         { kit_key_caught:
-            { kit_caught:
-                Tomasz Wiśniewski: You brought the misdirected one to me the same day, which is all I ask, and it was contained before it spread.
+            Tomasz Wiśniewski: You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told.
+            { kit_ca11_landed:
+                Tomasz Wiśniewski: You got through Payroll's phone check yourself with three columns off that sheet. Payroll rings back now, and "He's deleted it" never closes a case.
             - else:
-                Tomasz Wiśniewski: A misdirected item means a quiet word with me that day, never a quiet delete, and you came.
+                Tomasz Wiśniewski: You didn't get through Payroll's check yourself, but whoever held that file could have. Payroll rings back now, and "He's deleted it" never closes a case.
             }
-            Tomasz Wiśniewski: To anyone who collects data like this, a stray record is a way into someone's life, and kept inside the building it is nothing to them.
         - else:
-            Tomasz Wiśniewski: Sent astray, these details put the people in them at a stranger's reach, and my week turns into recalls and letters home.
-            Tomasz Wiśniewski: To anyone who collects data like this, a stray care record is a believable way to approach the very people it names.
+            Tomasz Wiśniewski: Yusuf asked whether a deleted file still needed telling, and that was the message to bring to me.
+            { kit_ca11_landed:
+                Tomasz Wiśniewski: Nobody did, so a bank change stood until Friday's run. You saw yourself how few details it takes, and "He's deleted it" isn't the end of it.
+            - else:
+                Tomasz Wiśniewski: Nobody did, so a bank change stood until Friday's run and the six people didn't know. "He's deleted it" isn't the end of it.
+            }
         }
         ~ kit_ca11_host_said = true
     - else:
@@ -52,7 +56,8 @@ VAR hub_quiet = false
         Tomasz Wiśniewski: And nobody here is ever in trouble for reporting, including their own slip.
     - else:
         Tomasz Wiśniewski: Tomasz Wiśniewski, data protection. I do a drop-in at this desk once a month, so I'm at the next chair if you need me.
-        Tomasz Wiśniewski: Clear the queue the way you would on any morning. If something goes wrong, the only wrong move is to keep it to yourself.
+        Tomasz Wiśniewski: Something went astray from this desk on Monday. The kiosk shows you the first day and then the week after.
+        Tomasz Wiśniewski: If something goes wrong, the only wrong move is to keep it to yourself.
     }
     }
 }
