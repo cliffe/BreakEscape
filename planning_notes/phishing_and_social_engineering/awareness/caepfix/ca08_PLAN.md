@@ -1,4 +1,4 @@
-# ca08 "After the click": episode plan (R3)
+# ca08 "After the click": episode plan (R4)
 
 Status: plan only. Nothing in `scenarios/`, the ink or the engine has been changed.
 
@@ -60,26 +60,29 @@ The seven actions cost 70 minutes, and the hour has 60:
 | Copy the claims folder from the shared drive | 20 | nothing she can see (the service desk's records show it later) | Client records |
 | Send the sign-in email to her contacts, from her | 10 | a colleague comes over and asks her about it | More accounts |
 
-**The rules of the hour.** These are the whole model. The same on every run, nothing random.
+**The rules of the hour.** These seven are the whole model of the hour. The same on every run, nothing random.
 
-1. The clock starts at 14:52 and ends at 15:52. An action is offered only if it would finish by 15:52 and its unlock, if it has one, is done. Each action can be taken once.
+1. The clock starts at 14:52 and ends at 15:52. An action is offered only if it has not been taken, its unlock (if it has one) is done, and it would finish by 15:52. Reading her mail unlocks the reply and the copy. The player cannot wait.
 2. A sign lands the minute its action finishes.
 3. The mailbox rule hides an email sign only if the rule was finished before that sign landed. Mail already in the inbox stays there. It never hides the colleague.
 4. Until 15:20 Hana sees nothing. At 15:20 she sees everything unhidden that has landed. After 15:20 she sees each unhidden sign the minute it lands. A colleague who comes over while she is in the meeting catches her at 15:20.
 5. Each email sign she sees fills one pip. A colleague fills both. With one pip she lets it go, in her own words: "Probably the sign-on move. Claim first."
-6. When the second pip fills she rings the service desk. Five minutes later every session is signed out. An action that finishes at or before that minute counts; one still in progress is lost.
-7. The run ends at sign-out, or as soon as no remaining action can be offered. The player does not have to fill the hour, and cannot wait.
+6. When the second pip fills she rings the service desk that minute. Five minutes later every session is signed out, and that minute shows on the clock. An action that finishes at or before it counts. One still running is cut off: it stays in the log, marked "cut off", and gets nothing. Once she has rung, an action is offered only if it would finish by the sign-out minute.
+7. The run ends at sign-out, or as soon as no action can be offered. The hour "ran its length" when there was no sign-out before 15:52: either she never rang, or she rang at 15:52 on the last move. Otherwise it was cut short.
+
+Every action ends on a five-minute mark from 14:52, so 15:20 always falls inside an action. The clock stops there for a moment to show her coming back to her desk. It also means nothing ever lands at 15:20, so the rules need no tie-break.
 
 The pips are always visible, so a player can read the state and work the rules out. They are never explained up front. The wording says "Hana", not "people".
 
-**What the player finds.** Checked over every order of actions (442 runs that cannot be extended):
+**What the player finds.** Checked over every order of actions: 442 runs of completed actions that cannot be extended, and 545 sequences of picks once a last pick that gets cut off is counted.
 
-- Spend straight away and the signs pile up during the meeting. Read, reply and reset are done by 15:17; at 15:20 she sees two, rings, and it is over at 15:25.
+- Spend straight away and the signs pile up during the meeting. Read, reply and reset are done by 15:17; at 15:20 she sees two, rings, and it is over at 15:25, with whatever the player started at 15:17 cut off unless it was a five-minute action.
 - The rule has to be in before the second email sign. One sign is free, because her first pip costs nothing, and the five minutes feel wasted until they pay. This is the first discovery.
 - The contact send cannot be hidden. Finished before 15:20 it ends the hour at 15:25; later, five minutes after it lands. In no full run is it anywhere but last. This is the second discovery: quiet first, loud last.
 - A full hour holds six of the seven actions, never seven. With the copy (20 minutes) in, one ten-minute action has to go; without it there are ten minutes spare and nothing that fits. Which one to drop matters, because the prevention half treats them differently: the added phone is what beats a password change, the copy is the one thing nobody can take back, and the contact send is what reaches other people.
+- 230 of the 442 runs go the length of the hour: in 132 she never rings, and in 98 the contact send is the last move, lands at 15:52, and she rings as the hour ends. The other 212 are cut short.
 
-Every run reaches an end and shows the stranger's count: minutes in the account, messages sent in her name, systems reached, records copied, ways back in, and the time Hana rang the desk if she did. One line under it says that real cases often run over days of quiet reading, not one hour. "Go again" restarts the hour; "Take Hana's seat" moves on with the run on screen. That run is the one 5a, the flip wording and Anjali's line all use.
+Every run reaches an end screen and shows the stranger's count: minutes in the account, messages sent in her name, systems reached, records copied, ways back in, and the time Hana rang the desk if she did. One line under it says that real cases often run over days of quiet reading, not one hour. "Go again" restarts the hour; "Take Hana's seat" moves on with the run on screen. Both buttons are on every end screen, whether the hour ran its length or was cut short at 15:25, so no player has to land anything to move on. The run on screen is the kept run: 5a, the flip wording and Anjali's line all use it.
 
 Hana's lines are on-screen text, not voiced. The first is always the same and always there: "14:52. The sign-in page asked me twice. Odd. Late for the meeting."
 
@@ -87,32 +90,52 @@ Hana's lines are on-screen text, not voiced. The first is always the same and al
 
 **What it shows about the attacker.** Read first, hide second, spend third, burn the account last. The hiding comes early because it buys the hour. The mass send comes last because it is the one thing a rule cannot hide. Speed matters because the person speaking up is the only thing that ends it.
 
-**How it differs from the neighbours.** In ca17 the player explores an outsider's view of a shared desktop, then sets a week of five calls on a strip in any order and presses Run, which plays two fixed visits. The choices are made up front and the result is watched. ca08 has no strip and no Run: the player takes one move at a time, each lands at once, order is the puzzle, and a person reacts in between. ca16's reply board and ca03's call and prompt beat are untimed. ca08 is the only one with a clock that runs out, and the only one where the other person's attention is a visible meter.
+**How it differs from the neighbours.** In ca17 the player explores an outsider's view of a shared desktop, then sets a week of five calls on a strip in any order and presses Run, which plays two fixed visits. The choices are made up front and the result is watched. ca08 has no strip and no Run: the player takes one move at a time, each lands at once, order is the puzzle, and a person reacts in between. Its defender half is three buttons over the player's own log, one replay on screen at a time; ca17's is five tiles and a Run over two fixed visits. ca16's reply board and ca03's call and prompt beat are untimed. ca08 is the only one with a clock that runs out, and the only one where the other person's attention is a visible meter.
 
 Detail stays at pattern level: action names and outcomes only, no product screens, no steps.
 
 ## 5. The prevention moment
 
-**5a. Hana's choice (same scene, 1 to 1.5 minutes).** The seat flips: "Now you are Hana." The screen goes to one moment in the player's own run, the anchor:
+**5a. Hana's choice (same scene, 1 to 1.5 minutes).** The seat flips: "Now you are Hana." The screen keeps the log the player has just made and scrolls it to one moment, the anchor:
 
 - the minute her first pip filled; or
 - if no pip ever filled, 15:20: "Back from the meeting. Nothing odd in your inbox. But that page asked twice."
 
-Three choices:
+Three buttons:
 
 - Tell IT now.
 - Change my password and say nothing.
 - Let it go and get on with the claim.
 
-Each choice replays the player's own hour from the anchor. All three replays are worked out by the model from the kept run, so they always differ. The one that matches what Hana did in the player's hour is labelled "what Hana did in your hour".
+**What the player sees.** Pressing one plays the player's own log forward from the anchor, in a few seconds. It is the same list of time-stamped lines as the hour, and one replay is on screen at a time. Lines that no longer happen are struck through. A line that is stopped part-way is marked "cut off". New lines appear where something new happens ("15:35 Back in, through the phone you added"). When the desk is involved, its stamps land on the lines above one at a time: "rule removed", "phone removed", "client rung: nothing paid", "contacts warned", "clients told". Things nobody dealt with get a plain "still there" or "nobody told". One sentence under the log sums it up, and the stranger's count at the foot changes with it. After the first replay the other two buttons read "What if she had..." and a Continue button appears. The replay that matches what Hana did in the player's hour is labelled "what Hana did in your hour". There is no table, no side-by-side view and nothing to set up or run: three buttons, each of which plays at once.
 
-- **Tell IT now.** Five minutes after the anchor the desk signs every session out. Anything finished by then stands; nothing later happens. The desk then: removes the rule and the added phone; resets the other system; rings the client about the bank details that same afternoon ("nothing had been paid"); tells the contacts not to sign in; tells the clients whose records were copied; and, on every run, "pulls the email from every inbox and starts looking for who else used the page".
-- **Password only.** It takes her five minutes on the real site, and the stranger's session drops then ("at Quayholt a password change signs other sessions out; not every system does"). If the phone had been added by then, the stranger is back in ten minutes later through "forgot password", picks up the rest of the player's run ten minutes late, and Hana's ordinary rule carries on (she rings at the next sign she sees). If not, later actions do not happen. Either way, until she rings: the rule stays and goes on hiding replies, sent messages stand, the client pays in the morning ("the bank was asked to recall it, which does not always work"), the other system stays reached, and nobody looks for anyone else.
-- **Let it go.** She does nothing at the anchor and her ordinary rule carries on. Where the player's run has more actions after the anchor, they happen. Where it was cut short by her own call, the column shows what was done and "N more minutes in the account".
+**The rules of the replay.** All three are worked out by the model from the kept run.
 
-The player can switch between the three to compare. Under the comparison one fixed line shows whenever the anchor is later than 14:52: "And if she had rung at 14:52, when the page asked twice: the stranger gets five minutes." The first pick is recorded for Anjali's line.
+1. The kept run is the list of the player's picks with their start minutes, including a last pick that was cut off.
+2. In every replay the stranger makes the same picks at the same minutes until something stops them.
+3. **Tell IT now.** Hana rings at the anchor. Sign-out is five minutes later, and rule 6 of the hour applies: finished by then stands, still running is cut off, nothing later happens.
+4. **Let it go.** Hana does nothing about what she has seen up to the anchor. Every pick in the kept run plays, so a pick that her call cut off in the player's hour now finishes. The next sign she sees after the anchor, she rings, and rule 6 applies. If she never rings, the last line is "Still signed in at 15:52".
+5. **Password only.** The change takes her five minutes on the real site. At anchor plus five the stranger's session drops ("at Quayholt a password change signs other sessions out; not every system does") and an action still running is cut off.
+   - If a sign reaches her during those five minutes, she rings there and then. Rule 6 applies and the stranger does not come back.
+   - Otherwise, if the phone had been added by anchor plus five, the stranger is back in ten minutes after the drop, through "forgot password". The picks that had not finished, starting again with the one that was cut off, run in their original order, back to back. The replay stops at the first that would not finish by 15:52. If the stranger would get back in after 15:52, the log shows that one line and nothing more. The next sign Hana sees, she rings, and rule 6 applies.
+   - Otherwise the stranger does not come back.
+6. **The desk.** In any replay where Hana rings, at the anchor or later, the desk signs every session out and then deals with whatever was finished by sign-out: removes the rule and the added phone; resets the other system; rings the client about the bank details that same afternoon ("nothing had been paid"); tells the contacts not to sign in; tells the clients whose records were copied; and "pulls the email from every inbox and starts looking for who else used the page". Where she never rings, all of it is left: the rule goes on hiding replies, sent messages stand, the client pays in the morning ("the bank was asked to recall it, which does not always work"), the other system stays reached, and nobody looks for anyone else.
+7. **The tally.** Each replay is scored on: minutes signed in up to 15:52; each of the seven actions, done or not; each of six things left behind (rule, phone, payment going out, other system, contacts unwarned, clients untold) and whether anyone is looking for who else was caught; and the minute the desk knew.
 
-The model guarantees, by test over every run: on every count, telling IT is never worse than password only and never worse than letting it go. No order is claimed between the other two, and the screen does not imply one: a late report can beat a quiet fix, and when it does the column shows it. Only the Tell column ever carries the desk's clean-up, the warnings and the search for who else was caught.
+With these rules "Let it go" is exactly the player's hour whenever Hana did not ring at the anchor, and "Tell IT now" is exactly the player's hour when she did (both pips at once). That is what the label rests on.
+
+Under the log one fixed line always shows: "And if she had rung at 14:52, when the page asked twice: the stranger gets five minutes." The first button pressed is recorded for Anjali's line.
+
+**What the model guarantees**, by test over all 545 pick sequences:
+
+- On every item of the tally, telling IT is never worse than password only and never worse than letting it go.
+- No two of the three replays have the same tally. In 191 of the 442 runs all three show the same actions done, and what differs is what is left behind, who is still signed in and when the desk knew. Those are the runs where the difference between telling and a quiet fix is clearest.
+- The labelled replay is identical to the kept run.
+- Wherever Hana changes her password and never rings, at least one named thing is left behind as well as the missing search. The stranger gets back in through the phone in 240 of the 442 runs and does more afterwards in 59.
+
+No order is claimed between the other two, and the screen does not imply one. In 101 of the 442 runs letting it go ends in a later call and a clean-up, while the quiet fix stopped the stranger sooner and told nobody; the two logs show exactly that. With no pip at all (70 runs), telling at 15:20 cuts a six-action hour to three or four.
+
+**How the scene ends.** Continue closes the scene with a finished result. It appears after the first replay has played, on every run: an hour that ran its length and an hour cut short both finish the stage. Closing with the X before that, during the hour, on the stranger's count or on the three buttons, is a part-way close. Nothing is written, the `play` stage stays open, and opening it again starts a fresh hour.
 
 **5b. Say it to Anjali (in the room, 1.5 minutes).** A world beat after the scene. The kiosk says "Now say it out loud: Anjali Rao is over there." The player walks to her. She sets it up as a rehearsal: "I'm the service desk. You're Hana, it's the minute you noticed. Ring me." Three choices, each with a pull the other way:
 
@@ -122,12 +145,14 @@ The model guarantees, by test over every run: on every count, telling IT is neve
 
 With the facts Anjali acts at once ("Signing you out everywhere. There's a rule in your mailbox hiding replies. Gone."). With the embarrassed opening she has to ask what happened and says what the questions cost in minutes. The hedge about the password gets "Then I'll treat it as yes; that's the safe way round." The shut laptop gets a plain reason for leaving it on. If the first pick in 5a was not "Tell IT now" she has one extra line about it. Nobody is told off on any branch. Her last line sends the player back to the kiosk.
 
-**5c. The flip and the scored triage.** The flip is one screen with two wordings, chosen by whether the player's hour ran its length:
+**5c. The flip and the scored triage.** The flip is one screen with two leads, chosen by whether the player's hour ran its length (rule 7):
 
-- ran its length: "Nobody rang the desk in your hour. The same page had caught Ayaan Warsame, and nobody rang about him either."
-- cut short: "Hana rang, and that ended your hour. The desk can only sign out the accounts it knows about. The same page had caught Ayaan Warsame, and he had told no one."
+- ran its length: "You had the whole hour in Hana's account. The same page had caught Ayaan Warsame too, and he told no one. Go back to three o'clock: this is his account." The two existing aftermath items follow.
+- cut short: "Hana rang the desk, and your hour ended early. The desk can only sign out the accounts it knows about. The same page had caught Ayaan Warsame too, and he told no one: it looked like the notice IT had said was coming. Go back to three o'clock. His inbox is next, and you are covering for him." No aftermath list.
 
-Then the two existing aftermath items, on both wordings. Then the existing triage `e8_used_account`: Ayaan's inbox, six messages, no hints, the player covering for him. Its stranger did some things Hana's did not (the locked-files page), and the debrief says so in one line.
+The aftermath list is drawn only when the hour ran its length. That is the shared rule for a flip after a `play` stage, and ca08 follows it. A cut-short hour loses nothing it needs: the lead names Ayaan and gives his reason, and both aftermath items (the email in his Sent folder at 15:08, the sign-in prompt he did not start) are rows in the triage that follows. Both leads are true in every run of their kind, including the 98 where Hana rings at 15:52 as the hour ends.
+
+Then the existing triage `e8_used_account`: Ayaan's inbox, six messages, no hints, the player covering for him. Its stranger did some things Hana's did not (the locked-files page), and the debrief says so in one line.
 
 The post-defend step-away with Darren's locked screen stays, and its kiosk copy says it is optional.
 
@@ -152,21 +177,21 @@ Twin: `brief`, `defend`, `debrief`, with wording changes only. Giving the twin t
 
 Engine, shared across the reworked episodes (built once, from one branch, by whichever episode goes first):
 
-- **`play` stage.** Add `play` to `STAGE_IDS` and `ATTACK_STAGES` (`EM:36-37`), so a twin never runs it (`EM:234`). The episode carries a `play` block `{ scene, params, landedGlobal? }`; `childLaunch` (`EM:698`) returns `{ kind: 'play', sceneType, params }`. The launch panel copy is a shared `STAGE_COPY.play` default (`ER:103-112`), overridden per episode by `strings.stages.play` (`ER:884-885`); it is not read from the block. The `_launch` case (`ER:1222` onward) completes the stage only on a normal close with `result.finished === true`, as the guesser does (`ER:1271`), and records `sent: { kind: 'play' }` in state, as the shared stage does in every order; that needs a `play` case in `cleanSent` (`EM:243-266`). The shared branch passes `unsafeBeats` to every scene as an optional param; `takeover-clock` accepts it and does not use it.
-- **Flip for a play stage.** The scene writes its `landedGlobal`; the flip shows `strings.flipPlay.landed` or `.missed`, and shows the aftermath list only when the episode carries a `flipAftermath` block. ca08 carries one and needs it drawn on both wordings. Today's guess branch passes the aftermath only when landed (`ER:993-994`) and the view draws it only when not missed (`FV:331`); if the shared play branch copies that, a cut-short hour would lose the handover to Ayaan, so ca08's flip-view tests cover both.
-- **Validator and schema.** `play` in `STAGES` (`AV:24`) and in `FACILITATOR_KEYS` (`AV:580`); the shared order added beside `MISTAKE_ORDER` and `GUESS_ORDER` (`AV:39-42`, `AV:276`) if it is not there already. `play` stays out of `ATTACK_ARTEFACT_STAGES` (`AV:44`), which is what exempts the episode from the `attack` block lint (`AV:71`, `AV:151-156`). Checks: `play.scene` is registered; `landedGlobal` is declared when `play` precedes `flip`; a twin has no `play` block. In `scripts/scenario-schema.json`: `play` added to the `stages` enum, and the `play` block and `strings.flipPlay` added under the awareness episode.
+- **`play` stage.** Add `play` to `STAGE_IDS` and `ATTACK_STAGES` (`EM:36-37`), so a twin never runs it (`EM:234`). The episode carries a `play` block `{ scene, params, landedGlobal? }`; `childLaunch` (`EM:698`) returns `{ kind: 'play', sceneType, params }`. The launch panel copy is a shared `STAGE_COPY.play` default (`ER:103-112`), overridden per episode by `strings.stages.play` (`ER:884-885`); it is not read from the block. The default has to exist, because a stage with no `STAGE_COPY` entry falls through to the finished view (`ER:501`). A default label goes in `STAGE_LABELS` (`step-strip.js:14-17`). The `_launch` case (`ER:1222` onward) completes the stage only on a normal close with `result.finished === true`, as the guesser does (`ER:1271`), and records `sent: { kind: 'play' }` in state, as the shared stage does in every order; that needs a `play` case in `cleanSent` (`EM:243-266`). A finished result means the scene is over, whether or not the attempt landed: landing is carried by the global alone. The shared branch passes `unsafeBeats` to every scene as an optional param; ca08 has no `mistake` stage, so `takeover-clock` accepts it and does not use it.
+- **Flip for a play stage.** The scene writes its `landedGlobal`; the flip shows `strings.flipHeading`, then `strings.flipPlay.landed` or `.missed`, and the aftermath list only when the episode carries a `flipAftermath` block and the play landed. That is the guess branch's behaviour today (`ER:993-994`, `EM:845-846`, `FV:331`), so the shared play branch can copy it. ca08 asks for nothing more.
+- **Validator and schema.** `play` in `STAGES` (`AV:24`) and, by hand, in `FACILITATOR_KEYS` (`AV:580`); the shared order added beside `MISTAKE_ORDER` and `GUESS_ORDER` (`AV:39-42`, `AV:276`) if it is not there already. `play` stays out of `ATTACK_ARTEFACT_STAGES` (`AV:44`), which is what exempts the episode from the `attack` block lint (`AV:71`, `AV:151-156`). Checks: `play.scene` is registered; `landedGlobal` is declared as a boolean when `play` precedes `flip`; a twin has no `play` block. In `scripts/scenario-schema.json`: `play` added to the `stages` enum; the `play` block and `strings.flipPlay` added under the awareness episode; and `play` added to `strings.facilitator`, which lists stage ids and rejects unknown keys (`:3369-3378`).
 
 Engine, ca08 only:
 
-- **New scene** `M/takeover-clock/`: `takeover-clock-model.js` (pure rules: section 4's seven rules, the anchor, and the three replays of 5a) and `takeover-clock-minigame.js` on `M/framework/social-overlay.js`. Register in `M/index.js`. Pixel-art UI rules apply. All text comes from the scenario's `play.params`. On a normal close the scene writes two globals itself, the way the guesser writes its landed global (`M/password-guesser/password-guesser-minigame.js:226-233`): `kit_ca08_hour_landed` (true when the kept run reached the end of the hour without a sign-out) and `kit_ca08_response` (the first pick in 5a). Nothing else is stored: the run lives in the scene and is gone when it closes, and a scene closed part-way keeps nothing. Episode state gains only the fixed `sent` record.
-- **Tests.** Model tests over every order of actions: each reaches an end; rules 1 to 7; the facts listed under "What the player finds"; the anchor; that the three replays differ; the guarantee in 5a. A runner test for the `play` stage and for closing part-way. Flip-view tests for both wordings with the aftermath. The harness copy lists. A small test scenario, and a live browser proof of scene, world beat, flip and triage in one sitting, with a reload at each step.
+- **New scene** `M/takeover-clock/`: `takeover-clock-model.js` (pure rules: section 4's seven rules of the hour, and 5a's anchor, seven rules of the replay and tally) and `takeover-clock-minigame.js` on `M/framework/social-overlay.js`. Register in `M/index.js`. Pixel-art UI rules apply. All text comes from the scenario's `play.params`. When the player presses Continue (5a, "How the scene ends") the scene writes two globals itself, the way the guesser writes its landed global (`M/password-guesser/password-guesser-minigame.js:226-233`), and then reports `finished: true`: `kit_ca08_hour_landed` (true when the kept run ran its length by rule 7, false when it was cut short; written either way, so a second sitting cannot inherit the first one's value) and `kit_ca08_response` (the first button pressed in 5a). Nothing else is stored: the run lives in the scene and is gone when it closes, and a scene closed part-way writes nothing and keeps nothing. Episode state gains only the fixed `sent` record.
+- **Tests.** Model tests over all 545 pick sequences: each reaches an end; the seven rules of the hour; the figures listed under "What the player finds", including 442, 545 and the 230/212 split; the anchor; the seven rules of the replay; the four guarantees in 5a. Runner tests for the `play` stage: a run that ran its length completes the stage with the global true; a cut-short run completes it with the global false and the flip then shows the missed lead; an X at each of the three part-way points leaves the stage open with no global written. Flip-view tests for the landed lead with the aftermath and the missed lead without it. The harness copy lists. A small test scenario, and a live browser proof in one sitting, with a reload at each step: (1) open the scene, press X during the hour, and see the launch panel again with a fresh hour behind it; (2) play the opener, get signed out at 15:25, take Hana's seat, press one response, Continue, and see the stage complete and the flip's missed lead with no aftermath list; (3) in a second game, play a run that goes the length, and see the landed lead with the aftermath; then the world beat and the triage.
 
 World beats need no engine work: one beat per stage is supported (`EM:84-123`), a beat that resumes needs a `doneGlobal` (`EM:109`), and ca15 already runs two (`scenarios/ca15_shadow_it/scenario.json.erb:776-797`).
 
 Scenario (`SC`):
 
-- `stages` (`SC:425-432`) → `brief, play, flip, defend, debrief`; add the `play` block (`scene: "takeover-clock"`, `landedGlobal: "kit_ca08_hour_landed"`, and in `params` the actions, minutes, signs, Hana's schedule and lines, responses, outcome wording and tally labels); add `strings.stages.play`; replace `stepAway: true` (`SC:522`) with a `stepAways` list holding the rehearsal beat (`after: "play"`, `doneGlobal: "kit_ca08_reported"`, `resumeOnDone: true`) and the existing post-defend beat written out in full, as ca15 does.
-- Remove the blocks and phrases listed in section 2; rewrite the `mission.json` description, `strings.brief`, `flipHeading`; add `strings.flipPlay.landed` and `.missed`; drop the `flipIntro`, `flipNoSend` and `flipMissed` family. `flipAftermath.heading` and `intro` (`SC:457-459`) reworded for "the same page", items unchanged.
+- `stages` (`SC:425-432`) → `brief, play, flip, defend, debrief`; add the `play` block (`scene: "takeover-clock"`, `landedGlobal: "kit_ca08_hour_landed"`, and in `params` the actions, minutes, signs, Hana's schedule and lines, the three responses, the log stamps and one-sentence summaries, and the tally labels); add `strings.stages.play`; in `stepLabels` (`SC:433`) add `play` "The first hour" and `flip` "Ayaan" (the default flip label is "Your message"); replace `stepAway: true` (`SC:522`) with a `stepAways` list holding the rehearsal beat (`after: "play"`, `doneGlobal: "kit_ca08_reported"`, `resumeOnDone: true`) and the existing post-defend beat written out in full, as ca15 does.
+- Remove the blocks and phrases listed in section 2; rewrite the `mission.json` description, `strings.brief`, `flipHeading` (`SC:492`); add `strings.flipPlay.landed` and `.missed` with the wording in 5c; drop the `flipIntro`, `flipNoSend` and `flipMissed` family. `flipAftermath.heading` and `intro` (`SC:457-459`) reworded for "the same page", items unchanged.
 - `people` (`SC:524-544`): add Hana.
 - Objectives (`SC:25-66`): `red_team_aim` → "See the first hour" with task `watch_first_hour`; add task `say_it_to_anjali`. New event mappings go at the end of Anjali's list.
 - Globals (`SC:68-91`): add `kit_ca08_hour_landed`, `kit_ca08_response` and `kit_ca08_reported`; remove the unused ones.
@@ -208,7 +233,7 @@ Estimate for TTS: 15 clips, after a dialogue review of the new lines.
 |---|---|---|
 | F1 hook | 3 | Signed in as Hana and first move made inside two minutes |
 | F2 challenge | 2 | Two things to find and a real choice of what to drop; the quiet middle and the pitch for a first-timer are unproven |
-| F3 agency | 3 | Hauls differ; the three responses always replay differently on the player's own run; Anjali answers differently |
+| F3 agency | 3 | Hauls differ; no two of the three responses give the same result on any run; Anjali answers differently |
 | F4 world | 2 | Hana reacts move by move; Anjali acts on the report |
 | F5 pace | 2 | 12 to 13 minutes, under the rubric's 15 to 20 |
 | F6 replay | 2 | A lost hour invites a second go; unproven |
@@ -218,16 +243,16 @@ Estimate for TTS: 15 clips, after a dialogue review of the new lines.
 | O4 tone | 3 | Hana has a reason for every pause; no blame on any branch |
 | A1 correct | 2 | Needs the practitioner sign-off in section 10 |
 | A2 safe | 3 | Pattern level; no destructive action in the set |
-| P1 practice | 3 | Player rehearses the report, sees what each response stopped on their own run, then sorts a different person's inbox with no hints |
+| P1 practice | 3 | Player rehearses the report, watches each response play out on their own log, then sorts a different person's inbox with no hints |
 
 Total 34 of 39 (estimate). Twin: unchanged mechanics, so its scores stay as they are today.
 
 ## 12. Needs the owner's yes
 
 1. Stage id `play`, shared across the reworked episodes, with the validator and schema changes in section 8, and the shared order `brief play flip defend debrief` on the allowed list.
-2. New engine scene `takeover-clock` (model, UI, tests), and the aftermath drawn on both wordings of the shared play flip.
+2. New engine scene `takeover-clock` (model, UI, tests). It asks nothing of the shared flip beyond what the other `play` episodes already need.
 3. Hana Novak as the person in the attacker moment, so that Ayaan's flip and triage stay as they are. Alternatives: a new Quayholt claims handler (a new cast name and brand check, the same art cost, and Hana is not in trouble a third time); or Ayaan in both halves, which means rewriting the shared triage set and the twin and changes scored content.
 4. A headshot for her. None exists. Either a new concept portrait and pixel-art bust, headshot only, with no walk sprite, talk sheet or voice; or the stock silhouette, which costs nothing and weakens a screen built around her face.
 5. 15 new Anjali clips (voice Kore, already cast).
-6. Optional, not costed here: give the twin the 5a choice over a fixed, authored hour. This depends on the generic practice step inside defend that the ca11 and ca17 plans ask for, which is not built (today's slot at `EM:279-311` runs the sort drill only), and on a second mode for the scene with no attacker turn.
-7. An accuracy reviewer for the action table, the seven rules and the 5a outcomes before content is written, including the client's "first thing tomorrow" line and the payment direction noted in section 10.
+6. Optional, not costed here: give the twin the 5a choice over a fixed, authored hour. This depends on the generic practice step inside defend that the ca11 and ca17 plans ask for, which is not built: today's slot (`EM:279-311`, launched at `ER:1294-1302`) runs the sort drill only. That step needs its own `defend.practice` block and schema entry, a `practice` record with its own cleaner in `readState` and `completeStage` (`EM:590-592`, `EM:640`), and `practice` in `RESERVED_STATE_KEYS` (`EM:74`). The scene would also need a second mode with no attacker turn.
+7. An accuracy reviewer for the action table, the rules of the hour and of the replay, and the desk's actions in 5a before content is written, including the client's "first thing tomorrow" line and the payment direction noted in section 10.
