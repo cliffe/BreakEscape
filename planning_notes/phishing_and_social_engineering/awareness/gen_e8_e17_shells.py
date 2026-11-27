@@ -1047,6 +1047,8 @@ def defend_only(ekey):
     }
     if pl:
         globals_.update(copy.deepcopy(pl['globals']))
+    if cfg.get('ink_ask'):
+        globals_['asked_one'] = False   # the host's one-question flag must sync, or the question is offered again after a reload
     host = HOSTS[cfg['defend_host']]
     ink_name = host['id']
     social = {'triageSets': [s], 'awarenessEpisode': ep}
