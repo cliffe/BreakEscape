@@ -1606,3 +1606,34 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 - ca07 voicemail audio: opus48 agent running (episode change; validator, TTS, proof, hash).
 - ca11 wiring: the first agent hit 150k → handover eb04cc2c4. Part 1 (twin via fragment/generator + Yusuf barks ≤65 chars) running; part 2 (full ERB + Yusuf ca11 ink copies + proof) launches after part 1 from the same note.
 - ca17 week engine DONE ee2a8df6b (week params schema in the agent report; fixture test/js/fixtures/shared_desk_week_params.json). NEXT, after the ca17 wiring finish AND ca11 part 1 commit gen_e8_e17_shells.py: a fresh Sonnet agent wires defend.practice{scene:'shared-desk', params:{mode:'week',...}} into e17/defend.json from the fixture, regenerates, runs the validator, and does a live proof (PC-monitor frame first use in a social overlay, X, Esc, narrow window, reload).
+
+## Handoff #12 (27 Nov ~16:00). READ FIRST after compaction
+### Landed since #11
+- Trailer rules: c7aa639d7 (owner answers) + fa2b104db (M11: world bubble counts as the game subtitle if whole, held and ≥32 px).
+- Re-times plus caption pass plus delta R1 fixes: ca20 r8 (c1bf6a512, 35eab5ca6, af7aa05a3), ca12 r10 (59aab6e3b, cb1b9559e, 551e89922), ca13 r8 (5d1b251a5, 9a8eb03d4), ca15 r11 (e67237c6a, 9d3187950), ca07 r8 (e0d59b189, 6713967cf, 1a539c15c, 9b4eabaea). Delta R1 596870278 (0B 1M 23m), R2 7a29b353a (0B 1M 11m; R2 holds the 16-row VID2 retake/measure table).
+- ca03 C1 engine complete: C1b e75b3a830 (runner openBook), C1a 4c05a404b (`# lookup:` tag, hold tone, osint answer mode). The C1b commit swept the week agent's awareness.rb hunks (fine, all in HEAD).
+- ca08: 5c79d8699 (reportScoredLess), ae593516e (kit globals; stepAway text reverted to "Look up from the kiosk..."). Proof partly passed (handover build_ca08_finish_HANDOVER.md).
+- ca11: 5278410cf (inbox), be4b38447 (fragment strings + practice), 4c3c2bba7 (generator), faa08afa6 (kit barks + twin regenerated). Parity E11 fails until part 2.
+- ca17: wiring 1a27404eb, 48ac14c31, 65760ac51, 7eb91c48c (handover build_ca17_wiring_HANDOVER2.md). Landed path proved live. Week engine ee2a8df6b.
+- Fixture proofs PASS 4fdfc5f38; takeover-clock 8/8; fonts 359a511df.
+### Running agents
+- R2 trailer fixes (Sonnet), all 5 scripts. CA0 rulings: ca13 drop the injected stylesheet and the inset (the game draws 16 px); ca20 take the 6-beat hook (71.690 s). Then send VID2 the R2 retake/measure table as one batch (and ca17 t04/t05 specs, since the drill intro/labels changed).
+- ca03 test_open_book fixture + row + live proof + BE0 default-path check (Sonnet).
+- ca03 twin ring-back proof script fix (Sonnet).
+- ca08 remaining live checks: Look up return, over-report debrief line, defend reload (Haiku).
+- ca11 part 2: full ERB parity, play/practice wiring, Yusuf barks appended last + B1 test, ca11 ink copies, Tomasz, live proof (Sonnet).
+- ca17 week-mode wiring into e17 defend.practice + regenerate + live proof (Sonnet); ca17 leave/X/Nilesh/reload-after-Finish proofs (Haiku).
+- ca16 proof re-run r3 with goto timeout 180 s (Haiku). The r1 board passed; defend/debrief/Anjali still unproved.
+### Pending decisions
+- BE0: ca07 voicemails are kiosk triage cards (transcript only), not phone voicemails. Asked A (build P7-Z2 play control + 2 new voices + clone style; recommended) / B (move to phone) / C (keep text). Awaiting.
+### Gotchas
+- The :3456 Puma is the bottleneck: boots take ~100 s with several proofs in parallel. Stagger live proofs, use long goto timeouts. Display :147 does not exist; run headless with no DISPLAY.
+- Agents keep hitting 150k on ca11/ca17: brief them to read only via grep/sed ranges plus handover sections.
+- test_office_kit.py: 4 pre-existing failures from ca02 ledger drift (chg_ca02_there_knot_ca02_cv). Fix or get a ruling before T434.
+- ca16 scenario text uses straight quotes ('Opportunities'): fix in the ca16 build review.
+- ca08 flip doesn't name the chosen response (engine change); decide in the ca08 build review.
+### After the running work
+1. npc-dialog-review (opus55) of all new lines: ca03 (5104f93d9 + C2), ca08 Anjali + Darren, ca11 Yusuf 4 + Tomasz 4 (+ part 2), ca16 Anjali, ca17 Nilesh 9 / Fatima 2 / Chidi 2. Then TTS.
+2. ca03 C2 (Leila led sequence, hold knots, items a–c, a lookup-tag validator check) → dialogue review → build review; update the ops-unchanged-validator snapshot.
+3. opus55 build reviews per episode.
+4. Full bin/test-js on one commit (Haiku) → merge main → hash to BE0 (T434).
