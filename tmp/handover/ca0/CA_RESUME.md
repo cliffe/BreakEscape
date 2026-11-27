@@ -1416,3 +1416,4 @@ Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 s
 - ca06 r5 fe4622e5d -> R5 delta sell+timing (Sonnet) running.
 - ca12 r6 b526cdd35 (74.28 s, new studio-door lesson, t24 unscouted) -> R3 sell+timing (fable52L) running.
 - Still running: ca07 r5, ca13 r4, ca15 r8 writers; ca20 R3 sell+timing; batch voicing.
+- Batch clips voiced: only.mp3 4.752 s, cta.mp3 3.048 s (cta_b rejected 'Hackademia'; cta_c spare 2.880). Owner listen to cta asked via AC0. M16 updated.
