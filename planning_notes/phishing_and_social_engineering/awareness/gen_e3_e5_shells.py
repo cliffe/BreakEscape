@@ -583,7 +583,7 @@ def defend_only(ekey):
     # (a later author could otherwise wire dead copy back in). Keep noBlameLine, mondayCard,
     # defendOnly, brief and defendIntro.
     for _k in ('flipHeading', 'flipIntro', 'flipDefenderLine', 'flipNoSend',
-               'flipMissed', 'flipPageIntro', 'flipCallIntro'):
+               'flipMissed', 'flipPageIntro', 'flipCallIntro', 'flipRepeated'):
         strings.pop(_k, None)
     defend = strip_private(copy.deepcopy(EP['defend']))   # keeps E3's calls and callsFrom
     defend['stage'] = None
