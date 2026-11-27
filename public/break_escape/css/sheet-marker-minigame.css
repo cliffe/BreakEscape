@@ -45,7 +45,7 @@
 .smk-btn:focus-visible, .smk-cell-btn:focus-visible, .smk-th-btn:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 2px; }
 .smk-cell-btn, .smk-th-btn { min-height: 32px; padding: 2px 6px; width: 100%; text-align: left; font-size: 14px; }
 .smk-th-btn { font-weight: 700; background: transparent; border-color: transparent; }
-.smk-cell-btn[aria-pressed="true"] { border-color: var(--smk-accent); background: #dcefe7; }
+.smk-cell-btn[aria-pressed="true"] { border-color: var(--smk-accent); background: #dcefe7; font-weight: 700; }
 .smk-th-btn[aria-pressed="true"] { text-decoration: line-through; }
 .smk-stop { margin-top: 8px; color: var(--smk-ink); background: var(--smk-raised); border-color: var(--smk-line); }
 .smk-actions { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }

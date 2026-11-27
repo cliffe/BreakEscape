@@ -76,7 +76,8 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
     }
 
     button(cls, label, onClick, key) {
-        const b = el('button', `smk-btn ${cls || ''}`.trim(), label);
+        const plain = /smk-(cell-btn|th-btn|recipient-btn)/.test(cls || '');
+        const b = el('button', `${plain ? '' : 'smk-btn '}${cls || ''}`.trim(), label);
         b.type = 'button';
         if (key) b.dataset.key = key;
         this.addEventListener(b, 'click', (e) => { e.preventDefault?.(); this.focusKey = key || null; onClick(); });
@@ -216,7 +217,6 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
                         li.appendChild(el('p', 'smk-line smk-bad', S.callBack));
                     }
                 }
-                if (e.outcome === 'landed') li.appendChild(el('p', 'smk-line smk-good', S.landedLine));
             }
             log.appendChild(li);
         }
