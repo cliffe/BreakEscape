@@ -1539,3 +1539,4 @@ NEXT after these land: ca11 scenario/ink wiring (practice slot + sheet-marker + 
 ca17 trailer takes t04/t05 break once desk precedes cards (toIntro helper) -> retake after build.
 For CA0 Hacktivity later (branch, PARALLEL_WORKERS=1, ask first): ca17-2 Refresher drills description, ca17-7 "Acceptable use" rename (3 listings, listing brief, "E17 spot-it" test name), seed comments HK:38,40,230; s2 seeds.
 Owner (via BE0): ca12-1, ca20-6, ca20-1, ca07-6 pending, defaults in force. ca16 r2 review tab live YUuy6#ca16.
+- 16:25 ca16 handover 03d67eaba (model c865fe67a). Relaunched narrow: reply-board scene+validator params (a811f8ee871ec906c; accepted foothold counter "On your list: n of 8" + pips), engine knobs {conclusions}/truth.rightCall+tellsLabel/resultCopy.stoppedNotReported (a2659f212a65ff65c). Then ca16 scenario wiring (handover item 4; Reuben inbox "ten"->"two"; keep trailer ids listed in handover). ca08 still running wide (a0bd76c4566c0fb44).
