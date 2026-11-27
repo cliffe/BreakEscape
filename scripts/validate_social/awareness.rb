@@ -47,6 +47,7 @@ module ValidateSocial
     PLAY_AFTER_FLIP_ORDER = %w[brief mistake flip play defend debrief].freeze
     # The test scene stays registered in production; only test_* scenarios may name it.
     PLAY_TEST_SCENE = 'play-stage-test'
+    REPLY_BOARD_SCENE = 'reply-board'
     PLAY_SCENE_INDEX = File.expand_path('../../public/break_escape/js/minigames/index.js', __dir__)
     # The stages that make something the attack half's checks read (the attack block).
     ATTACK_ARTEFACT_STAGES = %w[osint build write mfa guess].freeze
@@ -766,6 +767,7 @@ module ValidateSocial
 
       issues = []
       play_scene_checks(ctx, play, issues)
+      reply_board_checks(ep, play['params'], issues) if play['scene'] == REPLY_BOARD_SCENE
       before_flip = stages.index('play') < (stages.index('flip') || stages.length)
       strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
       copy = strings.dig('stages', 'play')
@@ -796,6 +798,116 @@ module ValidateSocial
       test_id = ctx.json['scenario_id'].to_s.start_with?('test_')
       issues << err("awarenessEpisode.play.scene '#{PLAY_TEST_SCENE}' is the test stand-in; only a test_* scenario may use it") if scene == PLAY_TEST_SCENE && !test_id
       issues << err('awarenessEpisode.play.params must be an object') if play.key?('params') && !play['params'].is_a?(Hash)
+    end
+
+    # ---- the reply-board scene's params (caepfix, ca16) ------------------------------------------
+
+    RB_BOARD_KEYS = %w[offer rows asks messages outcomes quiet report last youWere asksHeading].freeze
+    RB_STRING_KEYS = %w[title sendHeading sendButton boardHeading rowsLegend asksLegend numberLabel nothing onList pips
+                        submit pickHint quietHeading seeButton revealHeading revealNote continueButton lastHeading
+                        finishButton close].freeze
+    RB_ROW_COUNT = 8
+
+    def self.reply_board_checks(ep, params, issues)
+      w = 'awarenessEpisode.play.params'
+      board = params.is_a?(Hash) ? params['board'] : nil
+      return issues << err("#{w}.board is missing or not an object; the reply board has nothing to show") unless board.is_a?(Hash)
+
+      (board.keys - RB_BOARD_KEYS).reject { |k| k.start_with?('_') }.each { |k| issues << err("#{w}.board.#{k} is not a known key (#{RB_BOARD_KEYS.join(', ')})") }
+      issues << err("#{w}.board.offer is empty or missing; the send screen shows no message") if Mail.blank?(board['offer'])
+      rb_row_checks(board, w, issues)
+      rb_ask_checks(board, w, issues)
+      if board.key?('messages') && !(board['messages'].is_a?(Integer) && board['messages'].between?(1, 5))
+        issues << err("#{w}.board.messages must be a whole number from 1 to 5 (the follow-up budget; default 2)")
+      end
+      rb_outcome_checks(board, w, issues)
+      %w[quiet].each { |k| issues << err("#{w}.board.#{k} is empty or missing; the quiet screen has no line") if Mail.blank?(board[k]) }
+      rb_report_checks(board, w, issues)
+      rb_last_checks(ep, board, w, issues)
+      own = params['strings']
+      return unless params.key?('strings')
+
+      return issues << err("#{w}.strings must be an object") unless own.is_a?(Hash)
+
+      (own.keys - RB_STRING_KEYS).reject { |k| k.start_with?('_') }.each { |k| issues << err("#{w}.strings.#{k} is not a known line (#{RB_STRING_KEYS.join(', ')})") }
+      own.each { |k, v| issues << err("#{w}.strings.#{k} is empty or not a string") if RB_STRING_KEYS.include?(k) && k != 'revealNote' && (!v.is_a?(String) || Mail.blank?(v)) }
+    end
+
+    def self.rb_row_checks(board, w, issues)
+      rows = board['rows']
+      return issues << err("#{w}.board.rows must be an array of #{RB_ROW_COUNT} rows { slot, state, kind, text }") unless rows.is_a?(Array)
+
+      slots = rows.map { |r| r.is_a?(Hash) ? r['slot'] : nil }
+      issues << err("#{w}.board.rows must have slots 1..#{RB_ROW_COUNT}, each once (got #{slots.inspect})") unless slots.sort_by(&:to_s) == (1..RB_ROW_COUNT).to_a.sort_by(&:to_s) && slots.all?(Integer)
+      kinds = []
+      rows.each_with_index do |r, i|
+        next issues << err("#{w}.board.rows[#{i}] must be an object") unless r.is_a?(Hash)
+
+        issues << err("#{w}.board.rows[#{i}].state is #{r['state'].inspect}; use none, read or reply") unless %w[none read reply].include?(r['state'])
+        next unless r['state'] == 'reply'
+
+        kinds << r['kind']
+        issues << err("#{w}.board.rows[#{i}].kind is #{r['kind'].inspect}; a reply row is refused or curious") unless %w[refused curious].include?(r['kind'])
+        issues << err("#{w}.board.rows[#{i}].text is empty; a reply row shows the reply on the board") if Mail.blank?(r['text'])
+      end
+      %w[refused curious].each do |k|
+        issues << err("#{w}.board.rows needs exactly one '#{k}' reply row (got #{kinds.count(k)})") unless kinds.count(k) == 1
+      end
+    end
+
+    def self.rb_ask_checks(board, w, issues)
+      asks = board['asks']
+      return issues << err("#{w}.board.asks must be a non-empty array of { id, label, purpose }") unless asks.is_a?(Array) && !asks.empty?
+
+      ids = asks.map { |a| a.is_a?(Hash) ? a['id'] : nil }
+      issues << err("#{w}.board.asks ids must be unique non-empty strings (got #{ids.inspect})") unless ids.all? { |i| i.is_a?(String) && !Mail.blank?(i) } && ids.uniq.length == ids.length
+      asks.each_with_index do |a, i|
+        next issues << err("#{w}.board.asks[#{i}] must be an object") unless a.is_a?(Hash)
+
+        issues << err("#{w}.board.asks[#{i}].label is empty or missing; the question has no text") if Mail.blank?(a['label'])
+        issues << err("#{w}.board.asks[#{i}].purpose is empty or missing; the last card explains each question's purpose") if Mail.blank?(a['purpose'])
+      end
+    end
+
+    def self.rb_outcome_checks(board, w, issues)
+      out = board['outcomes']
+      return issues << err("#{w}.board.outcomes must be an object { silent, refused, curious }") unless out.is_a?(Hash)
+
+      issues << err("#{w}.board.outcomes.silent is empty or missing; a message to a silent number shows no result") if Mail.blank?(out['silent'])
+      refused = out['refused'].is_a?(Hash) ? out['refused'] : {}
+      %w[reply note again].each do |k|
+        issues << err("#{w}.board.outcomes.refused.#{k} is empty or missing") if Mail.blank?(refused[k])
+      end
+      replies = out.dig('curious', 'replies')
+      return if replies.is_a?(Array) && !replies.empty? && replies.none? { |t| Mail.blank?(t) }
+
+      issues << err("#{w}.board.outcomes.curious.replies must be a non-empty array of lines (the curious row answers in turn)")
+    end
+
+    def self.rb_report_checks(board, w, issues)
+      report = board['report']
+      return issues << err("#{w}.board.report must be an object { slot, heading, lines }") unless report.is_a?(Hash)
+
+      row = Array(board['rows']).find { |r| r.is_a?(Hash) && r['slot'] == report['slot'] }
+      if row.nil? || row['state'] == 'reply'
+        issues << err("#{w}.board.report.slot #{report['slot'].inspect} must be a row that stayed silent (state none or read), the one that reported you")
+      end
+      issues << err("#{w}.board.report.heading is empty or missing") if Mail.blank?(report['heading'])
+      lines = report['lines']
+      issues << err("#{w}.board.report.lines must be a non-empty array of lines") unless lines.is_a?(Array) && !lines.empty? && lines.none? { |t| Mail.blank?(t) }
+    end
+
+    def self.rb_last_checks(ep, board, w, issues)
+      last = board['last']
+      return issues << err("#{w}.board.last must be an object { text, safe, unsafe }") unless last.is_a?(Hash)
+
+      %w[text safe unsafe].each { |k| issues << err("#{w}.board.last.#{k} is empty or missing; the last card has a blank paragraph") if Mail.blank?(last[k]) }
+      beat = board.dig('youWere', 'beat')
+      return issues << err("#{w}.board.youWere.beat is missing; the last card could not pick safe or unsafe") if Mail.blank?(beat)
+
+      ids = ep['mistake'].is_a?(Hash) ? Array(ep['mistake']['beats']).map { |b| b.is_a?(Hash) ? b['id'] : nil } : []
+      issues << err("#{w}.board.youWere.beat '#{beat}' is not a mistake beat id (#{ids.compact.join(', ')}); the ending would never be unsafe") unless ids.include?(beat)
+      issues << err("#{w}.board.asksHeading is empty or missing; the unexplained questions have no heading") if Mail.blank?(board['asksHeading'])
     end
 
     def self.play_before_flip_checks(ctx, ep, play, strings, issues)
