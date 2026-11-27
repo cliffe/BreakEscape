@@ -17,7 +17,7 @@ async function talk(tag, pick) {
     await L.page.evaluate(() => window.__test.waitForDialogue({ timeoutMs: 5000 })).catch(() => {});
     const d = await nd(); if (!d) break;
     lines.push({ text: d.text, choices: d.choices });
-    if (d.choices?.length) { const t = pick(d.choices); if (!t) break; const cr = await L.page.evaluate((x) => window.__test.minigame.clickText(x), t).catch(() => null); step(tag + '-picked', { t, cr: JSON.stringify(cr).slice(0, 80) }); }
+    if (d.choices?.length) { await L.shot('ca17_nilesh_' + tag + '_choices'); const t = pick(d.choices); if (!t) break; const cr = await L.page.evaluate((x) => window.__test.minigame.clickText(x), t).catch(() => null); step(tag + '-picked', { t, cr: JSON.stringify(cr).slice(0, 80) }); }
     else await L.page.evaluate(() => window.__test.minigame.continue?.()).catch(() => {});
     await sleep(700);
   }
