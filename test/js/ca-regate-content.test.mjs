@@ -103,8 +103,9 @@ test('ca11: teamLine has a comma after "alone"; only see/correct/delete are call
   for (const n of ['ca11_misdirected_data', 'ca11_misdirected_data_defend']) {
     const t = erb(n);
     assert.match(t, /rather than handling them alone, you got/, n);
-    assert.match(t, /A request to see or delete the personal data held about someone is a legal right with a deadline/, n);
-    assert.match(t, /A dispute about whether the data is right, or a complaint about how it was used, goes to the DPO too/, n);
+    // CA0 B3 (27 Nov): the data-access item's note was reworded; a see-it request is the legal right, delete and dispute go the same way
+    assert.match(t, /a data access request, a legal right with a deadline, and it needs no magic words/, n);
+    assert.match(t, /A request to delete data, or a dispute about whether it is right, goes the same way/, n);
     assert.ok(!/a complaint about how it was used, is a legal right/.test(t), n);
   }
 });
