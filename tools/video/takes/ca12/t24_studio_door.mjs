@@ -25,7 +25,8 @@ const SPEED = 150;
 const SILENCE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../../public/break_escape/assets/music/Silence/Silence.mp3');
 const MUTE = process.env.BE_T24_MUTE === '1';
 const pair = (s) => { if (!s) return null; const [x, y] = s.split(',').map(Number); return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null; };
-const DOOR = pair(process.env.BE_T24_DOOR), START = pair(process.env.BE_T24_START);
+// defaults from the Map-fixed probe (game 14061): gate dg.groups.s40,10 cx 320 cy 80, dir west, so the studio-side inner tile is one tile (16 px) west of the gate centre and learner-start is 160 px further west
+const DOOR = pair(process.env.BE_T24_DOOR || '304,80'), START = pair(process.env.BE_T24_START || '144,80');
 const kq = (page) => page.evaluate(() => window.gameState?.globalVariables?.kit_quiet);
 const gv = (page, k) => page.evaluate((k) => window.gameState?.globalVariables?.[k], k);
 const posOf = (page, id) => page.evaluate((nid) => { for (const room of Object.values(window.rooms || {})) { const s = room.npcs && (room.npcs[nid] || Object.values(room.npcs).find(n => n && (n.npcId === nid || n.id === nid))); if (s) return { x: Math.round(s.x), y: Math.round(s.y), room: s.roomId || null, visible: s.visible }; } return null; }, id).catch(() => null);
@@ -33,7 +34,7 @@ const posOf = (page, id) => page.evaluate((nid) => { for (const room of Object.v
 export async function setup(page, bridge, mark = () => {}) {
   await prepare(page, bridge);
   const g = (await bridge.getState()).globals || {};
-  if (g.kit_defend_done !== true) throw new Error('entry state wrong: kit_defend_done is not true; pass the --set list from the header');
+  if (g.kit_defend_done !== true) throw new Error('entry state wrong: kit_defend_done is not true; pass the --set list from the header; saw ' + JSON.stringify(Object.fromEntries(Object.entries(g).filter(([k]) => /^kit_|episode_e12/.test(k)))).slice(0, 500));
   if (g.kit_quiet !== true) throw new Error('entry state wrong: kit_quiet is not true (--set kit_quiet=true); got ' + JSON.stringify(g.kit_quiet));
   mark('kit_quiet', { reading: 1, value: g.kit_quiet });
   await openKiosk(page, bridge, () => {});
@@ -63,6 +64,13 @@ export async function setup(page, bridge, mark = () => {}) {
   }
   for (let i = 0; i < 8; i++) { if (await gv(page, 'kit_ca12_screen_done')) break; const st = await bridge.getState(); if (!st.dialogue && !st.activeMinigame) break; await bridge.minigame.close().catch(() => {}); await sleep(300); }
   if (!(await gv(page, 'kit_ca12_screen_done'))) throw new Error('kit_ca12_screen_done never set after the screen exchange');
+  // CA0 ruling: Thandiwe's "Right, that's me back. Anything I should know?" bark fires just after the exchange closes; wait it out so it is over before recording starts.
+  const said = () => page.evaluate(() => !!(window.npcWorldBubbles && window.npcWorldBubbles.says && [...window.npcWorldBubbles.says.entries()].some(([, v]) => /that's me back/i.test((v && v.pages || []).join(' ')))));
+  let tb = Date.now(), sawBark = false;
+  while (Date.now() - tb < 9000) { if (await said()) { sawBark = true; break; } await sleep(100); }
+  tb = Date.now(); while (sawBark && Date.now() - tb < 12000 && await said()) await sleep(100);
+  await sleep(sawBark ? 600 : 0);
+  mark('setup-bark-waited', { sawBark });
   const st = await bridge.getState();
   mark('setup-state', { x: Math.round(st.player.x), y: Math.round(st.player.y), room: st.player.room });
 }
