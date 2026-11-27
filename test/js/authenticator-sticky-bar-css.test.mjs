@@ -17,6 +17,7 @@ const rule = (sel) => {
 
 test('root scrolls, bar is sticky with a solid background and no radius', () => {
     assert.match(rule('.auth-root'), /overflow-y:\s*auto/);
+    assert.match(rule(".auth-root"), /calc\(100vh - 140px\)/);
     const bar = rule('.auth-bar');
     assert.match(bar, /position:\s*sticky/);
     assert.match(bar, /top:\s*-12px/);

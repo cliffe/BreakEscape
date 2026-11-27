@@ -15,7 +15,10 @@
     box-sizing: border-box;
     max-width: 420px;
     /* Fit, and scroll, on short screens (M-1): the outcome and defender note must stay reachable. */
-    max-height: min(92vh, 760px);
+    /* The framed container around the panel keeps about 140px for its own padding, hidden header and
+       the panel's margins. Fit inside that, so the container never scrolls as well and carries the
+       panel's top (the sticky bar and X) out of view. */
+    max-height: min(92vh, 760px, calc(100vh - 140px));
     overflow-y: auto;
     margin: 2vh auto;
     padding: 12px;
