@@ -1678,3 +1678,10 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 - ca03 twin ring-back proof (d09a84ecd): push SMS, ring-back both numbers, X mid-step PASS; reload loses `rang` (cleanAnswerList in episode-model.js drops it) → fix agent running (rang kept + unit test + re-run ringback proof twin7).
 - ca11 kit Yusuf JS failures fixed (253a55458: kit exports ca11 Yusuf variant; JS office-kit 90/90, twin-reactions 72/72). ca02 kit drift: owner's d2fe4ddb4 hand-edit is right → kit source updated to match + ledger rebuild + python kit tests: agent running.
 - ca13 inbox overflow fix agent and ca16 r4 / ca17 / ca11 C+D / ca08 debrief / ca12+ca20 / ca15 dry-run agents still running.
+
+## 17:20 update (27 Nov)
+- Kit tests all green: b9de19a4d (ca16 inbox brief lists all six messages, incl. "an email from IT"; e16/defend.json + both shells), c4e4cde35 (ca11 shell `stepAway` last, as the kit emits). Agent 51923fd36 rebuilt ca02 + ca08 ledgers. Python 29/29 + 154/154, JS 90/90 + 72/72.
+- ca03 open-book: all PASS (happy/refuse/carry, reload no-dup, single close, got_it, flipRepeated). e3abd4061.
+- ca16 r4: all PASS. Open note for the build review: straight apostrophes in the concern-form feedback. "authorised exercise" in the in-game brief stays (trailer-only rule).
+- ca12/ca20 part 3 (74ae441ca): t10, t21r and t12r PASS; t14 9:16 keeps the burned caption at cy 490. A Haiku agent is re-running the t23/t24 dry runs now.
+- Still running: ca03 rang fix, ca11 C+D, ca17 defend-to-finish, ca08 debrief, ca13 overflow, ca15 dry runs.
