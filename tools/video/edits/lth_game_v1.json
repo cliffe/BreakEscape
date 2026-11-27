@@ -2284,7 +2284,11 @@
       "start": 0.6,
       "end": 5.714,
       "text": "First the hospitals. Then the power.",
-      "file": "vo_VO1.mp3"
+      "file": "vo_VO1.mp3",
+      "caption_top": {
+        "9:16": 0.58,
+        "1:1": 0.45
+      }
     },
     {
       "id": "VO2",
