@@ -1818,3 +1818,4 @@ Next, in order:
 4. Full bin/test-js on one commit (Haiku), merge main, hash to BE0.
 5. Trailers: ca17 t04/t05 specs, ca20 r8 script; capture only after BE0's go; ca07 waits for the owner's A/B/C.
 Waiting on the owner (BE0 relays): ear checks in ca08_ca17_new/, ca11_new/, ca16_new/, then ca11_16_02_new/.
+- 22:50 voiced ca11(+twin), ca16(+twin), ca02(+twin): 8bf9fef8a, waste 0 in all six; ear check tmp/tts_comparison/ca11_16_02_new/ (15). "Why is nothing working?" sits in ca16's shared chatter, so it was voiced for Anjali and Darren too (harmless). "See you." 0.74 s, kept.
