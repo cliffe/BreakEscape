@@ -1259,7 +1259,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             child = this.launchChild(spec.sceneType, socialOverlayParams({
                 ...spec.params,
                 onComplete: (success, result) => {
-                    if (isNormal(success, result)) this._completeWhileAway('mfa');
+                    // A results table (ca03) can end a burst without a tap: stay on mfa until the player
+                    // has a tap, or takes a locked-out loss on. Without a table `finished` is absent.
+                    if (isNormal(success, result) && result?.finished !== false) this._completeWhileAway('mfa');
                 }
             }));
         } else if (spec.kind === 'guess') {
