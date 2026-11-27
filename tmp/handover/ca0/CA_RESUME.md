@@ -1771,3 +1771,11 @@ Then: inklecate, dialoguelint, validator, ca03 routes, live spot-check of hold_m
 - 1 (Hana uses Irina Volkova's headshot): asked BE0 whether ca08-4 covers the PixelLab bust; agy concept is free, start when the art slot is free.
 - 8 dismissed (60/100 = verdict 60 + reasons 40, by design). 10 confirmed live. Chidi :97 "Microsoft's blocked it" stays (vendor behaviour, not a case).
 - Rubric (reviewer): ca08 35/39, ca08 twin 26/39 (at bar), ca17 33/39 (F4 1: staff by role only).
+
+## ca11/ca16 build review (opus55, 20:05) rulings
+- All 15 findings accepted -> Sonnet agent "ca11/ca16 build review fixes", PHASE 1 (engine/lint/tests) now; PHASE 2 (gen_e8_e17_shells.py, fragments, episodes.json, kit) ONLY after CA0 sends "phase 2 go", i.e. after the ca08/ca17 fix agent commits (same generator/kit files).
+- Key items: sheet-marker table too wide + visible cols give the answer (widen, reorder cols); ca11 twin Yusuf plays the old kit story (episodes.json defend override); Payroll notice Verify must count; dialoguelint blind to non-ASCII speakers; Gareth SAR item to remove per ca11-4 unless the plan records keeping it.
+- "Tomasz" name: keep. If a listen hears "Thomas", Yusuf's two lines say "the DPO" instead.
+- ca16 twin 24/39 (below the 26 bar). Lever: give the twin Niamh's in-room login ask -> plan a follow-up after phase 2 (take the better mechanic).
+- Rubric (reviewer): ca11 32, ca11 twin 26, ca16 33, ca16 twin 24.
+- Re-voices queued after the review: Tomasz :49/:51/twin :30, twin welcome, ca16 ink:44, Chidi :128 (ca02 + twin), Darren :46 (ca03 + twin), Leila hold lines.
