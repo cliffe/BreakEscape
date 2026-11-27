@@ -1486,3 +1486,20 @@ After render: CaClose code (only_pos top + vo_caption fix + CaVo comment) Sonnet
 - ca08 baseline 28/39: report-everything passes; twin identical order; compose dead end until person card clicked (fix in ca08 build).
 - ca16 baseline still running.
 - ca15 FINAL r10 25133ab43. ca16 1:1 re-frame + re-render running (panel text ~10 px failed M18); review tab after it.
+
+## Handoff #9 (27 Nov ~16:15) — READ THIS FIRST after compaction
+Routing: AGENTS.md only (Fable withdrawn). Builds Sonnet; build REVIEWS opus55; R4+ trailer delta reviews Sonnet; scripted runs Haiku.
+BE0 = "LIVE BE0: Break Escape main orchestrator [87e5a7]" (uds 31693). BUILD GO given. T432 still running: no main merge until BE0 says. Send BE0 hashes per episode.
+Build brief: scratchpad/caepfix_build_brief.md (git rules, tests + live proof :3456/:147, no TTS/art, 150k handover).
+
+RUNNING agents:
+- a250fada2280f5ca1 shared play stage part 2 (validator, tests, fixtures test_play_stage{,_after}, live proof). Engine half a0cfc4975; API in tmp/handover/ca0/build_engine_HANDOVER.md. WHEN DONE -> launch ca08, ca11, ca16, ca17 episode builds (one Sonnet each; include baseline add-ons above; ca11 also BE0's two scoring bugs). Then opus55 build reviews.
+- aea45990f30f47694 ca03 part B + scenario edits (handover build_ca03_HANDOVER.md). Part C (one-day proof) = later agent.
+- a5de308dab52adf5f ca16 1:1 re-frame (panel shots to scale 2) + 1:1 re-render; THEN build ca16 r2 review tab on YUuy6 (https://claude.ai/artifact/YUuy6dCMgGSXWEmWttxHgb; read it first; Sonnet builds review copies <14MB; I check page). 16:9 + 9:16 passed (75.0 s, -14.09 LUFS, TP -1.49; sheets clean).
+- After ca16 render: Sonnet code task CaClose ca.only_pos "top" (ca20 layout C gate: gaps 24/48/32 px @1080h on line boxes, name >=1.25x only, >=16 px clearance; six stills) + CaClose.tsx:91 vo_caption fix + CaVo.tsx:17 comment.
+- a8e6481df0dca5a2c ca20 r7 FINAL (chip THE STRONGER NETWORK).
+- a16b8a44058b638b2 ca12 r8 R5 check -> then r9 FINAL minors.
+- a38774afcdea1fbb7 ca13 r5 R4 timing -> then ca13 r6 with R4 sell cc7a55eaf (3 minors: pointer rest 0.7 s/list still 1.6 s; split owner Q1 into 1a/1b; rest x1250 y reply-2 centre) -> R5 check -> final.
+- a9ea8a1cf35634dba ca16 baseline (Marcus) -> after it: stop :3456? NO — builds use :3456 for live proof now; leave it running.
+FINAL trailer scripts: ca07 r7 b8981ac90, ca15 r10 25133ab43. ca06 r6 final (pending t13 dry run).
+Owner batch 2 (trailer questions) after rounds settle: summary form via BE0.
