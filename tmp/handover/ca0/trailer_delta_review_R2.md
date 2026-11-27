@@ -115,3 +115,14 @@ Pass rules are written so a Haiku run can apply them without judgement.
 - Assumption: the 25 Nov take dates in `~/video-takes-local/ca13/takes` mean `t01` was recorded on a build with the 19 and 20 Nov GNF commits; I did not check which commit the take ran on, so the 16 px reading of the existing take is inferred from the CSS and an 18 px line box, and is on the measure list.
 - Assumption: CaInset's `at.scale` means source px to output px as the component code says; I did not run a lint or render to confirm.
 - Assumption: "bubble text at least 32 output px" in M11 applies at the source text size times the output scale; no bubble size was measured anywhere.
+
+## R2 fixes applied (27 Nov)
+
+All findings applied to the five scripts, one commit each. This consolidated table stays the VID2 list. Rows changed by the edits:
+
+- ca20 `t10_zainab_wifi`: the hook is now 6 beats (CA0 ruling): window 3.929 s, lead 0.2 s, tail 1.129 s, clause pass limit 2.92 s. The gap before "a password" must be at least 0.2 s (below that, the lead is the gap and CA0 decides). The "tail then 0.475, so CA0 decides 6-beat" clause is gone. The bar-width measure now covers 16:9 and 1:1 as well as 9:16; an aspect where the text is not whole keeps the burned caption and mask.
+- ca20 v22 stop: at or before 22.922 s (the pick is on beat 35 now, was 22.267 s on beat 34). Every ca20 time after the hook moved +0.655 s; total 71.690 s, close starts 58.941 s, split beat 102 (66.800 s), music fade out 69.190 s.
+- ca12 `t14_lorna_noblame`: in-point frame 496 (16.533 s), lead 0.046 s, take window 3.770 s plus hold 0.319 s; speech in the cut 57.974 to 60.813. 9:16 head check at cy 600 added. `t23_tailgate`: scale per aspect is conditional, scale 1 keeps the burned caption. ca12 v1 now starts 3.608 s (0.2 s lead, tail 0.822 s).
+- ca13 `t01`/`t01b`/`t02c`/`t02d`: the 16 px check replaces the inset and the stylesheet font rule. Under 16 px is a game font-grid bug, not a take fix (CA0 ruling). The `t06` retake is counted as the fourth take.
+- ca15 `t09c_nilesh_tell_it`: the 9:16 fallback now includes the mask over y 850 to 1020 (as the row already said). Close chip text is 0.9 s and 3.1 s.
+- ca07: no row changed (cue pointer only).
