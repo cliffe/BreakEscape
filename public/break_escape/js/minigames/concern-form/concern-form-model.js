@@ -196,9 +196,21 @@ export function shownTone(assess) {
     return assess?.tone === 'facts' && missing > 0 ? 'facts_missing' : assess?.tone;
 }
 
-/** The feedback line for a tone. */
-export function feedbackFor(config, tone) {
-    return concernText(TONE_KEY[tone] || TONE_KEY.empty, config, { min: config.minFacts });
+/**
+ * The feedback line for a tone. With `assess` (the assessReport result), a `{conclusions}` token in
+ * a strings.feedback* line becomes the picked conclusion labels, quoted ('A', 'B' and 'C'), so a
+ * line can say which picks to take out. Without `assess`, or in a line with no token, nothing changes.
+ */
+export function feedbackFor(config, tone, assess = null) {
+    const tokens = { min: config.minFacts };
+    if (assess && Array.isArray(assess.conclusions)) tokens.conclusions = quotedList(assess.conclusions.map((c) => c.label));
+    return concernText(TONE_KEY[tone] || TONE_KEY.empty, config, tokens);
+}
+
+/** 'A', 'A and B', 'A, B and C', each label in single curly quotes. */
+function quotedList(labels) {
+    const q = labels.map((l) => `\u2018${l}\u2019`);
+    return q.length < 2 ? q.join('') : `${q.slice(0, -1).join(', ')} and ${q[q.length - 1]}`;
 }
 
 /**

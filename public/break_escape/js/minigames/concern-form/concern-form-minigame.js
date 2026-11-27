@@ -219,7 +219,7 @@ export class ConcernFormMinigame extends SocialOverlayScene {
             const assess = assessReport(this.config, [...this.picks]);
             // batch-13 item 1: while a required fact is missing, the praise line ('facts') gives way
             // to a "not finished yet" line, so it never sits above a held-back Done.
-            p.appendChild(this._feedback(shownTone(assess)));
+            p.appendChild(this._feedback(shownTone(assess), assess));
             const heldByConclusion = this.config.requireNoConclusion && assess.conclusions.length > 0;
             // batch-12 item 15: a report missing a `required` fact cannot be finished either. Opt-in
             // per chip; with none required the list is empty and Done appears as before.
@@ -284,11 +284,11 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         return box;
     }
 
-    _feedback(tone) {
+    _feedback(tone, assess = null) {
         const fb = el('div', `cf-feedback cf-${tone}`);
         fb.setAttribute('role', 'status');
         fb.dataset.tone = tone;
-        fb.appendChild(el('p', 'cf-feedback-line', feedbackFor(this.config, tone)));
+        fb.appendChild(el('p', 'cf-feedback-line', feedbackFor(this.config, tone, assess)));
         // The guidance is on the intro already. Under the feedback it shows once, and only when it is
         // not on screen already, so it does not repeat under every check (E16 MINOR-2).
         if (this.config.guidance && !this._guidanceShown && !this.stageEl?.querySelector?.('.cf-guidance')) {
@@ -319,7 +319,7 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         if (this.step !== 'build') return;
         const assess = assessReport(this.config, [...this.picks]);
         this.checked = assess.tone;
-        this._announce(feedbackFor(this.config, shownTone(assess)));
+        this._announce(feedbackFor(this.config, shownTone(assess), assess));
         this._showStep('build');
         this.stageEl.querySelector('.cf-feedback')?.scrollIntoView?.({ block: 'nearest' });
     }

@@ -1145,6 +1145,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * that earn full verdict marks on this item, in this set's own words, at most two.
      */
     _rightCallLine(rec) {
+        // truth.rightCall (opt-in): the whole sentence, in the item's own words (e.g. for a genuine
+        // colleague where "Trust or Verify" reads wrong). Replaces the built " The right call was ...".
+        if (typeof rec.truth?.rightCall === 'string' && rec.truth.rightCall.trim()) return ` ${rec.truth.rightCall.trim()}`;
         const phish = rec.truth.isPhish === true;
         const kind = kindOf(rec);
         const override = verdictPointsOverride(rec.truth, kind, this.set?.scoring, phish);
@@ -1532,7 +1535,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const li = el('li', `tri-flag ${caught ? 'caught' : 'missed'}${soft ? ' tri-flag-soft' : ''}${gave ? ' tri-flag-gave' : ''}`);
         li.dataset.flag = id;
         li.append(icon(caught ? 'mark-tick' : (soft ? 'mark-question' : 'mark-cross')),
-            el('span', 'tri-flag-word', caught ? 'Caught:' : (gave ? 'What gave them away:' : (soft ? 'Also worth noticing:' : 'Missed:'))),
+            el('span', 'tri-flag-word', caught ? 'Caught:' : (gave ? (typeof rec.truth?.tellsLabel === 'string' && rec.truth.tellsLabel.trim() ? rec.truth.tellsLabel.trim() : 'What gave them away:') : (soft ? 'Also worth noticing:' : 'Missed:'))),
             el('span', 'tri-flag-text', this._flagRowText(rec, id, note)));
         return li;
     }
