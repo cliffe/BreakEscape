@@ -42,11 +42,11 @@
       },
       "id": "e11_carrholme_desk",
       "_prefix": "Full-episode prefix (id e11_misdirected_data). The defend-only shell (id e11_misdirected_data_defend) sets episode_e11_misdirected_data_defend_defend_ instead (the built double-suffix rule for an id already ending _defend). No stage on purpose (as E1, E4).",
-      "_order": "Teaching order (brief section 11): the genuine breach heads-up first (so the flip's misdirected sheet is met at once by the safe response), then the disclosure call, the look-alike payroll phish, the subject access request inside a complaint, the inbound breach, then the calibration item that data protection is not a reason to refuse help.",
+      "_order": "Teaching order: Yusuf's forward of Monday's misdirected email first (so the player meets the safe answer to 'he says he has deleted it' at once), then the genuine Payroll notice, the look-alike payroll message that quotes Priya Nair's real details, the subject access request inside a complaint, the inbound breach, then two routine items (a new contact number, and a rota Gwen sent to Payroll) so that data protection is not a reason to refuse ordinary work.",
       "_mirror": "Mirror pair (aw5): item 3 e11_payroll_lookalike is the normal-looking phish catchable on screen (verdict Report); item 4 e11_sar_everything is the suspicious-looking genuine request that must still be actioned (verdict Report/Verify, never Trust-and-ignore). Feedback is immediate so item 3's miss is explained before the similar item 4.",
-      "_localTells": "personal_data_breach and data_rights_request are scenario-local tells (not in the shared CHANNEL_TELLS / SKILL_NAMES and scored only by E11), declared in channelTells with flagChips labels, set-level skillNames names and tellStrings red-flag sentences. They carry the data-protection items that the built awareness scorer cannot otherwise mark on the lesson (F-E11-1, F-E11-2): items 1, 4 and 5 are genuine messages that must still be reported or routed, so they use the ENG-03a genuine-but-report vehicle (isPhish true as the scoring vehicle, with kindLine and missLabel rewording the card and result so they never say 'phish'), exactly as E8's genuine takeover signs and E16's genuine-but-report asks do. Report or Verify is then the full-marks answer; Trust scores 0 and is a critical miss, with the result line reading 'missed something that needed reporting' (every critical miss on items 1/4/5 carries a missLabel). Do not append these two to the shared library; promote only if a second set uses one.",
+      "_localTells": "personal_data_breach and data_rights_request are scenario-local tells (not in the shared CHANNEL_TELLS / SKILL_NAMES and scored only by E11), declared in channelTells with flagChips labels, set-level skillNames names and tellStrings red-flag sentences. They carry the data-protection items that the built awareness scorer cannot otherwise mark on the lesson (F-E11-1, F-E11-2): items 1, 2, 4 and 5 are genuine messages that must still be reported or routed, so they use the ENG-03a genuine-but-report vehicle (isPhish true as the scoring vehicle, with kindLine and missLabel rewording the card and result so they never say 'phish'), exactly as E8's genuine takeover signs and E16's genuine-but-report asks do. Report or Verify is then the full-marks answer; Trust scores 0 and is a critical miss, with the result line reading 'missed something that needed reporting' (every critical miss on items 1/2/4/5 carries a missLabel). Item 3 is the one fake. Do not append these two to the shared library; promote only if a second set uses one.",
       "title": "Care Laundry desk inbox",
-      "brief": "You're covering the Care Laundry desk at Carrholme Services this morning. Some items are routine, some belong with the data protection lead, and one or two were made to trick you. For each one, choose Trust, Report, Delete or Verify (ring back on a number you already hold), then tick what you noticed. Reporting or checking when you're unsure is always fine, though a real one does take a colleague's time to check.",
+      "brief": "You're covering the Care Laundry desk at Carrholme Services this morning. Some items are routine, some belong with the data protection lead, and one is a fake made to trick you. For each one, choose Trust, Report, Delete or Verify (ring back on a number you already hold), then tick what you noticed. Reporting or checking when you're unsure is always fine, though a real one does take a colleague's time to check.",
       "scoringProfile": "awareness",
       "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "deleteCountsAsCaught": false },
       "verifyVerdict": true,
@@ -250,21 +250,36 @@
     "role": "general",
     "company": "carrholme_services",
     "brand": { "name": "Carrholme Services", "logoText": "CARRHOLME", "accent": "#4a6b57" },
-    "scopeNote": "Authorised exercise at Carrholme Services, a fictional firm. In scope: your own choices at the Care Laundry desk this morning, and the desk's inbox. Nothing you do here leaves the game.",
-    "defend": { "setId": "e11_carrholme_desk", "reportAlwaysVisible": true },
+    "scopeNote": "Carrholme Services is a fictional firm. Nothing you do here leaves the game.",
+    "defend": {
+      "setId": "e11_carrholme_desk",
+      "reportAlwaysVisible": true,
+      "practice": {
+        "scene": "sheet-marker",
+        "params": {
+          "mode": "sender",
+          "sender": { "strings": { "resultIntro": "Payroll checks callers by payroll number, date of birth and postcode." } }
+        },
+        "strings": {
+          "launchHeading": "Send it properly",
+          "launchText": "Payroll still needs Monday's overtime figures. Send them again, properly.",
+          "launchButton": "Open the sheet"
+        }
+      }
+    },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
       "weakestTells": "The reasons most often missed: {names} ({counts} each).",
       "weakestTell": "The reason most often missed: {names} ({counts}).",
-      "brief": "You're on an authorised exercise at Carrholme Services, a fictional firm. You are covering the Care Laundry desk this morning, clearing the queue. First you make some of the ordinary choices anyone would make on a busy morning; then you see, six months on, where each one led. Then you take the desk's inbox one item at a time. Only the inbox is scored.",
-      "flipHeading": "Six months later",
+      "brief": "You're at Carrholme Services, a fictional firm, and you're covering the Care Laundry desk. On Tuesday you work the front office, and a notepad sits on the counter. On Wednesday morning you take the desk's inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
+      "flipHeading": "Wednesday morning",
       "teamLine": "By reporting or checking {n} of the data issues and fakes rather than handling them alone, you got the right person looking at them.",
-      "defendIntro": "Take the Care Laundry desk inbox one item at a time. Anything about someone's personal data, a request to see or delete it, a dispute about whether it is right, a complaint about how it was used, or a breach, goes to the data protection officer (the DPO, who handles personal data mistakes) the same day. A routine update, such as a new contact number, is ordinary work: do it. A data access request, such as an angry 'send me everything you hold on me', is one of these however it is worded: pass it on, do not gather anything yourself. Report or check anything else that doesn't sit right.",
-      "mondayCard": "If personal data goes somewhere it should not, or someone asks to see or delete their data (for example 'send me everything you hold on me'), disputes whether it is right, or complains about how we used it, tell your DPO the same day. Do not wait to be sure, and do not try to fix it alone. A routine update, like a new contact number, is ordinary work.",
-      "habitLine": "When personal data goes somewhere it should not, tell your data protection officer the same day rather than trying to put it right on your own.",
+      "defendIntro": "Take the Care Laundry desk inbox one item at a time. Anything about someone's personal data, a request to see or delete it, a dispute about whether it is right, a complaint about how it was used, or a breach, goes to the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. A routine update, such as a new contact number, is ordinary work: do it. A data access request, such as an angry 'send me everything you hold on me', is one of these however it is worded: pass it on, do not gather anything yourself. Report or check anything else that doesn't sit right.",
+      "mondayCard": "If personal data goes somewhere it should not, or someone asks to see or delete their data (for example 'send me everything you hold on me'), disputes whether it is right, or complains about how we used it, tell your DPO the same day, even if the other person says they have deleted it. Do not wait to be sure, and do not try to fix it alone. A routine update, like a new contact number, is ordinary work.",
+      "habitLine": "When personal data goes somewhere it should not, tell your data protection officer the same day, even if the other person says they have deleted it, rather than trying to put it right on your own.",
       "allPhishRight": "Every data issue and fake was passed on, with every reason named.",
       "allRight": "You read every one of these the right way. The habit below is the one to keep.",
-      "noBlameLine": "Mistakes with personal data happen to careful people, usually when they are busy. What turns a mistake into harm is silence. Nobody at Carrholme is in trouble for reporting, including their own slip.",
+      "noBlameLine": "Mistakes with personal data happen to careful people, usually when they are busy. The weak spot is the process, such as an address book with two Sams one line apart. What turns a mistake into harm is silence. Nobody at Carrholme is in trouble for reporting, including their own slip.",
       "defendOnly": "Any of these can catch a careful person on a busy morning. The ones you were caught out by are shown below, with what good looks like. Reporting fast is what limits the harm.",
       "conceptPanel": [
         {
@@ -273,14 +288,14 @@
         },
         {
           "heading": "If records go astray",
-          "text": "When care records go to the wrong recipient, special-category details about residents, staff and a driver end up with people who have no right to see them, and the data protection lead loses the week to a recall, to deletion requests, and to letters to the families; under UK GDPR a breach like this is reported to the ICO unless it is unlikely to be a risk, and the people affected are told only where the risk to them is high."
+          "text": "When care records go to the wrong recipient, special-category details about residents, staff and a driver end up with people who have no right to see them, and the data protection lead loses the week to a recall, to deletion requests, and to letters to the families; under UK GDPR a breach like this is reported to the ICO within 72 hours of the firm becoming aware of it, unless it is unlikely to be a risk; the data protection lead decides whether it is reportable. The people affected are told where the risk to them is high, so tell the six people whose details were on the sheet."
         }
       ]
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e11_misdirected_data_defend), which has no mistake or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (flipHeading is carried in both and simply never shown in the defend-only shell).",
-      "brief": "You're on an authorised exercise at Carrholme Services, a fictional firm, covering the Care Laundry desk this morning. Items are waiting in the inbox: some routine, some for someone else to handle, one or two made to trick you. Sort them, and check or report anything that doesn't sit right.",
-      "scopeNote": "Authorised exercise at Carrholme Services, a fictional firm. In scope: the Care Laundry desk inbox."
+      "brief": "You're at Carrholme Services, a fictional firm, covering the Care Laundry desk. First you send Monday's overtime figures again, properly. Then items are waiting in the inbox: some routine, some for someone else to handle, one made to trick you. Sort them, and check or report anything that doesn't sit right.",
+      "scopeNote": "Carrholme Services is a fictional firm. Nothing you do here leaves the game."
     }
   }
 }
