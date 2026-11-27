@@ -39,3 +39,8 @@ All seven takes ran to the end (ok:true) on fresh games. Screenshots and `<id>.d
 | t08 | card fonts (sender name, address, time, body, hidden button, hidden text) | 16px each; subject 24px; hidden button 172x54 uncut; hidden text 563x56 (2 lines y 530-566), address line at x 955-1220 y 548-566; panel x 480-1440 y 20-920 | PASS. `.aw-steps` selector matches nothing (null, harmless) |
 | t08b | same, narrow (panel x 700-1220) | all 16px, subject 24px; button 172x54 uncut; hidden text 3 lines y 924-978, address line x 752-1017 y 960-978 | M18 PASS, but LAYOUT FAIL: panel bottom is y 920, so the revealed hidden text sits outside the device frame (screenshot tmp/dry/ca13/t08b_fake_hidden_narrow_03_hidden.png) with a blank block under it. Not fixed (a design call): options are hide the attachment pill and verdict space before the press, or crop the edit at y 920 and show the reveal in an inset, or hide rows 3-6 after the card opens (collapses the list about 280 px) |
 | v22 / v26 listen | | | needs capture (audio) |
+
+## CA0 rulings on the ca13 dry runs (27 Nov)
+- t08b: the revealed hidden text spilling below the device frame is a game layout bug (the frame must wrap its content), not a take choice. A fix to the inbox triage CSS is in progress; re-dry-run t08b after it lands. No take-side hiding or crop.
+- t06 Graham bubbles: 16:9 hook G1 passes (drop its burned cue). Keep the burned cues for the 16:9 office line G2 (split over two pages) and for every 9:16 and 1:1 cue (bubble runs past the window's left edge). Rename the stale `frame:bubble-hidden` mark when t06 is next edited.
+- ca13 v22/v26 listen and "bubble up through the speech" stay as needs-capture.
