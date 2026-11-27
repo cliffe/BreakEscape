@@ -1796,3 +1796,11 @@ Then: inklecate, dialoguelint, validator, ca03 routes, live spot-check of hold_m
 - The agent guessed fix 6 wrong (it kept "catch you out"); CA0 fixed it to the accepted text: aefda8c66. Generator scratch: only the known ca12/ca15/ca16 twin post-processing diffs.
 - Running: Sonnet ca11 live runs (new ca11-failout-proof.mjs, twin Yusuf + welcome); Sonnet ca03 Authenticator close + C3 rest; Haiku Hana avatar + Nilesh.
 - NEXT: once the ca03 agent finishes, apply the ca03 dialogue rulings (515afc44c section), then ONE opus55 dialogue review over ALL new lines (ca03 Leila/Darren, ca11 Tomasz x3 + twin welcome, ca16 Anjali :44 + Niamh work_fail, Chidi :128), then voice ca03(+twin), ca11(+twin), ca16, ca02(+twin); tts:wasted 0 each.
+
+## 21:55
+- ca03 C3 PROVEN: happy 14102, refuse+Ring again 14105, openbook 14108, ringback twin 14109. 744e0d276 (flipRepeated string, real defect), 2190d511c, fixture 656e0baf5 (re-record after ca03 dialogue fixes), ae6fc082e.
+- ca11 live PROVEN: e876a594f (fail-out f/s, X part-way, twin welcome + 6 items + Yusuf own lines).
+- Hana avatar PROVEN live (86d247c0f proof). ca17 end card + Nilesh one question PROVEN; asked_one lost over reload in 1 of 2 runs -> Sonnet diagnosing state sync (don't touch sync code meanwhile).
+- Authenticator X scrolls off after approval (Esc works) -> Sonnet fixing (sticky bar), proof on ca03 happy. ca03 dialogue rulings (515afc44c section) WAIT for it, then re-record fixture.
+- Pre-voicing review of ca11/ca16/Chidi lines done; fixes accepted -> Sonnet applying: Tomasz "the bank change", twin welcome "some needs me", ca11 term sweep to DPO, ca16 anjali sign-off gates (MAJOR: lender heard "kept your sign-in"), Chidi "walks you round Microsoft's block ... switch off your protection", Niamh work_fail re-fire check.
+- Then voice: ca11(+twin), ca16, ca02(+twin); later ca03(+twin).
