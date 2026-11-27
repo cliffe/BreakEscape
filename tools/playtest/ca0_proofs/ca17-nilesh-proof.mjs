@@ -10,7 +10,7 @@ const clear = async () => { for (let i = 0; i < 8; i++) { const s = await L.page
 const nd = () => L.page.evaluate(() => { const d = window.__test.getState?.()?.dialogue ?? null; return d ? { speaker: d.speaker ?? null, text: String(d.text ?? d.currentText ?? '').slice(0, 260), choices: (d.choices ?? []).map(c => c.text ?? c.label ?? String(c)) } : null; }).catch(() => null);
 async function talk(tag, pick) {
   await clear();
-  const r = await L.page.evaluate(() => window.__test.interact('nilesh_solanki')); await sleep(1500);
+  let r; for (let k = 0; k < 3; k++) { r = await L.page.evaluate(() => window.__test.interact('nilesh_solanki')); await sleep(1500); if (r?.ok) break; await clear(); }
   step(tag + '-open', { ok: r?.ok ?? null, reason: r?.reason ?? null, globals: await globals() });
   const lines = [];
   for (let i = 0; i < 14; i++) {
