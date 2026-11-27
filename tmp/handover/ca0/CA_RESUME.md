@@ -1829,3 +1829,7 @@ Waiting on the owner (BE0 relays): ear checks in ca08_ca17_new/, ca11_new/, ca16
   -> Sonnet "ca08/ca17 R2 fixes" running. Next round: opus55 R3 (major found).
 - Voicing after both land: ca11 Tomasz line, ca17 Nilesh welcome, ca16 twin Niamh kit lines + Anjali lend line (same text, twin folder), then ca03 + twin.
 - Still running: Sonnet ca03 dialogue fixes; Sonnet sync diagnosis.
+- ca03 dialogue fixes DONE: 9cfc07e29, 1b24651d8, d97d94092, 767511ddc (fillPretextVars clears unfilled pretext VARs: real cause of the stale decoy team), 614d44cf6 (Rails mfa_bootstrap fixture). Live: happy 14126/14133, refuse+Ring again 14131 PASS. CA0 982bccdc2: flipRepeated into e3 fragment (E3 parity green).
+- Open parity: E11 strings.brief differs fragment vs erb (fold into ca11 R3 delta); E16 is the lever continuation's.
+- ca11/ca16 lever: first agent hit 150k after 817217ea1, 5391ee119, ef1d214ac (engine), ab37e0404 (WIP). Continuation Sonnet running from build_ca16_lever_HANDOVER.md. New twin Anjali lines: lend line + "That's the kiosk done. Have a look round the room, then come back to me."
+- Running: Haiku voice ca03+twin; opus55 R1 build review ca03; Sonnet ca08/ca17 R2 fixes; Sonnet ca16 lever continuation; Sonnet sync diagnosis.
