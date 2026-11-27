@@ -18,3 +18,21 @@ PASS: call opens with no prep card; who prefilled (choice "Morning, it's Tomas R
 - View at least 4 screenshots (viewed ex2 and happy_09 only).
 - test/js phone-*, person-chat-*, *pretext*, *osint*, social-* counts (not run).
 - Commit scripts by path (see below).
+
+## Proof results r2 (27 Nov, outputs in tmp/handover/ca0/openbook_proof/r2/)
+Script commits: c65997ce2, bf0cdf183, a69c9343c (tools/playtest/ca0_proofs/openbook-proof.mjs).
+BLOCKER: after the :3456 restart (about 16:33) `new-game.sh test_open_book` reports "No mission 'test_open_book'": the fixture's Mission row is gone. Not re-created (no DB rows without CA0). Happy re-run, refuse and carry re-runs are therefore NOT done. Needs CA0: restore the row (or say where the fixture now lives), then re-run happy, refuse, carry.
+
+Happy run 1 on game 13970 (script after c65997ce2; log happy_run1.log, result_happy_run1.json):
+- 1 x-with-nothing: PASS now. Script bug: the X is `.ob-head .se-overlay-close` (not .minigame-close-button, which never existed on the osint browser, so the click timed out and the browser stayed open). With the right selector: back on the call, choices ["One second..."], tone off, blank empty.
+- 2 reload-no-duplicate-lines: script bug (metric). Before-snapshot was taken while the browser was open (DOM empty) and holdCount counted hold clicks, not transcript rows. After reload the transcript has Parcel desk / Dispatch / manager lines once each, with 3 "One second" exchanges; no other row repeats. Fixed in bf0cdf183 (snapshot on the call before the last hold, allowance of one extra hold exchange, score rows excluded). NOT re-proved.
+- 3 got-it-completes-write: two script bugs. Episode record is the global `episode_test_open_book_state` (shape {v, done, sent, stage, defend, variant}); getState().episode exists only while the runner is open. Also the call ends with a "Call debrief" panel (.pretext-debrief-done "Done") that must be clicked before the runner takes over: the script never clicked it (screenshot happy_12_after_got_it.png). Both fixed; outcome got_it was recorded (pretext_ob_parcel_desk_outcome = got_it, session turn 5, provenFacts who/team/manager). Episode advance NOT re-proved.
+- 4 flip-shows-flipRepeated (refuse): not a game bug, wrong expectation. episode-model.js flipCall() returns null unless the held call LANDED, so a refusal run shows "Nothing to replay this time". flipRepeated renders only for a landed call whose log answers the same question twice (the happy path: Edgar Voss refused, then Mara Quill). Refuse step is now INFO; the check moved to the happy tail (step flip-after-got-it-shows-flipRepeated...). NOT re-proved.
+- 5 hold emits no conversation_closed:ob_desk: PASS (events [] across the hold, browser open, tone on). Scored run kept: PASS during the hold (turn 1, influence 10) and after return (turn 1, influence 10, blanks who -> who+team, log length 1). Final close emitting exactly one: NOT proven (the debrief was left open in run 1; step now clears events before the final reset, clicks Done, closes, and counts).
+- Runs 2, 3 failed on slow rendering (fixed with waits in a69c9343c) and the server outage.
+
+Step e (default proof), games 14003 (m01) and 14004 (ca03_helpdesk_reset), logs default_m01.log, default_ca03.log:
+- m01 SAFETYNET call: PASS. Opens (phone-chat "Phone", Agent HaX line), a choice advances, no osint-browser, no prep card, no hold tone, close emits exactly one conversation_closed:agent_0x99.
+- ca03 non-openBook call: PASS with a caveat. Prep card opens as before, call opens from the card, outcome recorded on leaving (walked_away), no osint, no hold. The script's "advance" clicked the first choice, which is the walk-away line, so the transcript stayed empty; no Ring again panel appeared. Screenshots default_m01_*.png, default_ca03_*.png.
+
+Unit tests (plain node via bin/test-js, 273 files: phone-*, person-chat-*, social-*, *pretext*, *osint*): 271 pass, 2 fail (unit.log). Failures are ca11, not this work: social-awareness-office-kit.test.mjs (ca11_misdirected_data: npcs differ from the tool's export, kit_yusuf_demir stub, 8 chain barks vs 1 to 4) and social-twin-reactions.test.mjs (ca11 twin: kit_yusuf_demir after-sort reaction bark). All phone-* , person-chat-*, pretext and osint files pass, including the adcc6116a hold test.
