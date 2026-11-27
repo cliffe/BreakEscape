@@ -108,3 +108,8 @@ t24 marks (unmuted run, t=0 is the recording start):
 - Door inner tile and learner-start: NOT yet known. The probe (BE_T24_PROBE=1) read window.doorGates as a plain object and got no gates. window.doorGates keeps its gates in a Map; the take now walks Maps, but that change is NOT run. Learner position at setup end: (168, 187) training_room; start-hold (161, 191). BE_T24_DOOR and BE_T24_START are NOT set as defaults.
 
 Open: t23 setup still fails at the research step (needs a look at the browser's add-to-notes path, probably the first Pin or a post click, not the profile). t24 probe re-run with the Map fix, then BE_T24_DOOR / BE_T24_START, a muted run, and the visitor-hidden check. Audio measures: needs capture.
+
+## CA0 rulings after the fourth agent (27 Nov, 18:00)
+- t24: cut Thandiwe's "Right, that's me back..." bark (0.07 to 1.92 s). The edit's in point is at 2.0 s or later. Camila arrives at 5.54 s, so the beat survives. Better still, have setup wait for that bark to finish before recording starts.
+- t24: visitor-hidden never firing only matters if the beat needs Camila gone. If the take's last mark is chat closed (15.74 s), she can stay in shot. Check the recipe beat and say which.
+- t23: a setup bug in the take (the research notes stay empty). Fix the take's add-to-notes path, not the game, unless the game's notes are actually broken for a player.
