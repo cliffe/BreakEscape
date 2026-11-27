@@ -1,4 +1,4 @@
-# ca11 Misdirected data: episode plan (R4)
+# ca11 Misdirected data: episode plan (R5)
 
 Scope: `scenarios/ca11_misdirected_data/` (full) and `scenarios/ca11_misdirected_data_defend/` (twin). Plan only; nothing is built.
 
@@ -47,7 +47,7 @@ Rules, all of them:
 3. Before the first call the screen says: "Payroll will check who you are. If you can't answer, you'll hear what they asked for." They press "Ring Payroll". Payroll's questions appear one at a time in a reply strip under the sheet, and the pad answers each one it can. This is text in the sheet view, with no phone scene and no voice.
 4. Payroll asks for payroll number, date of birth and postcode, in that order. The call stops at the first one the pad cannot answer, and that question stays on screen: "Date of birth?" / "Give me a second, I haven't got it to hand." / "Ring back when you have."
 5. Between calls the player may swap any cell on the pad. They may also change row, which clears the pad and costs nothing.
-6. Three calls. A run ends on landing or on the third failed call. There is no retry inside a run; the episode can be played again from the kiosk.
+6. Three calls, with the number left shown beside the Ring Payroll button from the start. A run ends on landing or on the third failed call. There is no retry inside a run. Whether the kiosk lets a finished episode be played again is not something the engine does today (a reopened kiosk shows the finished state), so assume one run per game (owner item 9).
 
 The rows:
 
@@ -141,7 +141,7 @@ The shared attacker stage id is `play`, used by ca08, ca11, ca16 and ca17. Those
 - **Block.** `play: { scene, params, landedGlobal? }`. `scene` is a registered scene type. Launch-panel copy is not on the block: the episode shell carries one default `STAGE_COPY.play`, and each episode overrides it with `strings.stages.play { heading, text, button }`.
 - **Orders.** `play` may sit before `flip` (ca08, ca11, ca17: `brief play flip defend debrief`) or after it (ca16: `brief mistake flip play defend debrief`). Each episode adds its own order to the validator whitelist; the first to land adds the shared one.
 - **`landedGlobal`.** Required, and a declared boolean, only when `play` precedes `flip`. Optional when it follows.
-- **State.** The stage records `sent: { kind: 'play' }` in every order. When `play` follows `flip` the record is never read.
+- **State.** The stage records `sent: { kind: 'play' }` in every order. When `play` follows `flip` the record is never read, and it stays in the state (the test bridge's `sentHeld` reads true through defend) because only the flip clears it.
 - **Flip.** With `play` before `flip`: `strings.flipHeading`, then `strings.flipPlay.landed` or `.missed` as the lead, and the aftermath list only if the episode carries `flipAftermath` and the play landed. ca11 carries none.
 - **Extra scene param.** The play branch passes every scene an optional `unsafeBeats` (built from the sandbox recap, which gains a `beat` id field). The notepad ignores it.
 - **Practice.** `defend.practice: { scene, params, strings: { launchHeading, launchText, launchButton } }`, record `practice: { done: true }`.
@@ -181,7 +181,7 @@ Engine, six items.
    - Leave `ATTACK_ARTEFACT_STAGES` (`V:44`) alone. A stage list with none of those stages is not asked for an `attack` block (`V:70`, `V:151-155`), which is what lets a play episode omit it. Warn when an episode whose only attack stage is `play` carries one.
    - New checks beside `mistake_checks` (`V:737-757`): stage without a block; block without the stage; a block in a twin; `play.scene` not registered; `strings.stages.play` present but missing a heading, text or button. When `play` comes before `flip`: `landedGlobal` is required and declared as a boolean, `flip.mode` is absent, and `strings.flipPlay.landed` and `.missed` are both present. When `play` follows `flip`: `landedGlobal` is optional and the flip keeps its mode.
    - `defend.practice.scene` is registered.
-6. **Schema.** Under `socialAwarenessEpisode` (`scripts/scenario-schema.json:3073`): `play` in the `stages` enum, the `play` block, `defend.practice` and `strings.flipPlay`. The episode, `defend` and `strings` all reject unknown keys, so each must be added.
+6. **Schema.** Under `socialAwarenessEpisode` (`scripts/scenario-schema.json:3073`): `play` in the `stages` enum, the `play` block, `defend.practice` and `strings.flipPlay`. The episode, `defend` and `strings` all reject unknown keys, so each must be added. `strings.facilitator` also lists stage ids with unknown keys rejected (`scripts/scenario-schema.json:3369-3378`), so add `play` there to match `FACILITATOR_KEYS`, and add `play` to the stage-id lists in the descriptions of `strings.stages` and `strings.facilitator`.
 
 Each item ships with unit tests, one focused test scenario covering both sheet-marker modes and both stage orders, and a live browser proof of the full path: play, flip, practice, inbox, debrief, with a reload at each step.
 
@@ -242,14 +242,17 @@ Nothing is spoken inside the kiosk. On-screen text to write: the framing and cov
 
 ## 12. Needs the owner's yes
 
-1. **A new minigame, `sheet-marker`,** and the `play` stage, practice slot and flip path in the episode shell. Nothing existing marks a table.
-2. **Who the taker is.** This plan has an unnamed person on Hollinsbrook's front desk read a shared office mailbox before Sam does, and Sam stays honest. The alternative is a what-if with a dishonest Sam, which needs the inbox rebuilt around a second, separate version of the week. Recommended: the shared mailbox.
-3. **One fake stays in the inbox,** the look-alike payroll mail, rewritten to quote details from the leaked file. The alternative is no fakes at all, with Sam's own email restored as a sixth item. Recommended: keep the fake.
-4. **Inbox items removed:** the police call and the data-request item. The episode stops covering requests for data and stays on data sent astray.
-5. **The ca11 trailer.** Takes exist from the present episode (`tools/video/takes/ca11/`, including `t03_choices_reveal`), and the trailer rules say ca11 has no attacker to play (`docs/video/recipes/ca-trailer-rules.md:33`, `:113`). Both go out of date with this rework. Should the trailer wait?
+Each item says what is asked, what the plan assumes, and what the alternative is. The plan can be built once items 1 to 4 are answered; the rest can follow.
+
+1. **New engine pieces.** A new minigame, `sheet-marker`, in which the player marks cells on a table: in "taker" mode they jot a victim's details onto a notepad and ring Payroll (section 4), and in "sender" mode they strike columns out of a file and pick a recipient (section 5a). With it come a `play` stage (the attacker step, shared with ca08, ca16 and ca17), a practice slot at the start of the defend stage, and a flip view that follows a play stage. Nothing existing marks a table. Section 8 lists the six items.
+2. **Who the taker is.** Assumed: an unnamed person on the front desk at Hollinsbrook House (a customer) reads a shared office mailbox before Sam Whitlow does, and Sam stays honest and deletes the email. The alternative is a what-if in which Sam is dishonest, which needs the inbox rebuilt around a second, separate version of the week. Recommended: the shared mailbox.
+3. **One fake stays in the inbox.** Assumed: the look-alike "Carrholme Payroll" email stays, rewritten to quote details from the leaked file. The alternative is no fakes at all, with Sam's own reply restored as a sixth item. Recommended: keep the fake.
+4. **Inbox items removed.** The police-call item (`e11_police_disclosure`) and Gareth Hale's request for his own data (`e11_sar_everything`) go. The episode then stops covering requests for data and stays on data sent to the wrong place. Say if either should stay.
+5. **The ca11 trailer.** Takes exist from the present episode (`tools/video/takes/ca11/`, including `t03_choices_reveal`), and the trailer rules say ca11 has no attacker to play (`docs/video/recipes/ca-trailer-rules.md:33`, `:113`). Both go out of date with this rework. Should the trailer wait for the build?
 6. **A practitioner read** of sections 4 and 5 and the sheet's columns before build, by someone who does data protection work: above all the two endings and the 72-hour wording.
-7. **About 11 new Tomasz clips** (existing voice).
+7. **About 11 new Tomasz clips** (existing voice), spoken only in the host's welcome and sign-off (section 9).
 8. **Optional, not costed:** make Yusuf the colleague who sent the file. He is in the room, so his own lines could carry the outcome. About 4 more clips and a change to shared kit ink; it would lift characters and practice by a point each, and it puts a named person next to the mistake.
+9. **Replaying the notepad.** Assumed: one run per game. A run that fails stays failed (the flip says so and the episode goes on), and the engine has no path to play a finished episode again; a new game starts it afresh. The alternative is a "try again" on the flip screen or the kiosk, which needs a reset of the stage state and of `landedGlobal`, and is more engine work. Recommended: no replay now; revisit after the first playtests show how often the none-known loss happens (section 11).
 
 ## 13. Rubric scores (projected, out of 3)
 
@@ -260,7 +263,7 @@ Nothing is spoken inside the kiosk. On-screen text to write: the framing and cov
 | F3 agency | 2 | 2 | Call lands or not; the player's own file is judged; the key message changes Tomasz's sign-off |
 | F4 characters | 1 | 1 | Tomasz only; the colleague is a message |
 | F5 pace | 2 | 2 | 13.5 and 10 minutes |
-| F6 replay | 2 | 1 | A second go at the notepad is likely; the twin has nothing that asks for one |
+| F6 replay | 2 | 1 | Whether a second go is offered depends on owner item 9; the twin has nothing that asks for one |
 | O1 goal and method | 3 | 2 | The player does it; the twin names the check without playing it |
 | O2 reasoning | 3 | 2 | Why those details, why not the Payroll row, why a shared inbox, why the delay |
 | O3 transfer | 3 | 3 | Strike columns, read the address, report the same day |
