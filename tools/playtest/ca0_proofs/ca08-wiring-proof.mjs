@@ -14,6 +14,8 @@ const shot = (n) => L.shot(`${part}_${n}`);
 const openKiosk = async () => { const r = await L.page.evaluate(() => window.__test.interact('training_kiosk')); await sleep(1500); if (!r?.ok) step('interact-failed', r); };
 const reload = async (tag) => { await sleep(2500); await L.browser.close(); L = await launch(gid, port, out); step('reload-' + tag, await G()); };
 if (part === 'play') {
+  // A fresh game opens on the Mission Brief (Continue button); close it before walking to the kiosk.
+  for (let i = 0; i < 4; i++) { const ok = await L.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && /^continue$/i.test((b.innerText || '').trim())); if (!b) return false; b.click(); return true; }); if (!ok) break; await sleep(900); }
   await openKiosk(); step('brief', { btns: await btns() }); await shot('00_brief');
   await click('.epr-start'); step('play-panel', { text: await txt() }); await shot('01_play_panel');
   await click('.epr-launch'); await sleep(600);
@@ -45,13 +47,51 @@ if (part === 'rest') {
     else await L.page.evaluate(() => window.__test.minigame.continue?.()).catch(() => {});
     await sleep(700);
   }
-  await sleep(9000); step('after-chat-wait', { mg: await mg(), text: await txt() }); await shot('03_after_wait');
+  // Step 1: poll every 500 ms for up to 10 s after the chat ends for an open minigame (the kiosk episode runner).
+  const chatEnd = Date.now(); let openAt = null;
+  while (Date.now() - chatEnd < 10000) { const m = await mg(); if (m.active) { openAt = Date.now() - chatEnd; break; } await sleep(500); }
+  step('after-chat-wait', { pollMs: Date.now() - chatEnd, openAtMs: openAt, mg: await mg(), text: await txt() }); await shot('03_after_wait');
   step('end', { mg: await mg(), g: await G(), text: await txt() }); await shot('03_end');
 }
 if (part === 'defend') {
   await openKiosk(); step('kiosk', { text: await txt(), btns: await btns() }); await shot('00_kiosk');
   for (const re of ['^carry on', '^continue', '^start', '^go on|^begin|^open']) { const ok = await L.page.evaluate((r) => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && new RegExp(r, 'i').test(b.innerText)); if (!b) return false; b.click(); return true; }, re); step('press ' + re, { ok }); await sleep(900); step('now', { text: (await txt()).slice(0, 300), btns: await btns() }); }
   await shot('01_defend_or_flip');
+}
+// Steps 2 and 3: drive the defend inbox (6 messages). Report the genuine item "Your password expires in 14 days" (verdictPoints.report 30),
+// reload mid-sort and check nothing repeats, answer the rest (phish -> Report, genuine "Signed claim form" -> Trust), finish, read the debrief.
+if (part === 'defendrun') {
+  // Defend inbox = main scenario's e8 items (scenarios/ca08_after_the_click/scenario.json.erb). Target: e8_colleague_slip (genuine, verdictPoints.report 30).
+  const PLAN = { 'I think I\'ve sent something to the wrong client': 'report', 'Sign-in prompt': 'report', 'Your settlement payment': 'report', 'Your password was changed': 'report', 'Your files are locked': 'report', 'Planned maintenance on the claims system, Saturday 08:00 to 12:00': 'trust' };
+  const TARGET = 'I think I\'ve sent something to the wrong client';
+  const SAY = "Reporting when you're unsure is always fine. Here, answering it or checking first scored more.";
+  const pressText = (re) => L.page.evaluate((r) => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && new RegExp(r, 'i').test((b.innerText || '').trim())); if (!b) return false; b.click(); return true; }, re);
+  const triText = () => L.page.evaluate(() => (document.querySelector('.tri-sort, .tri-items, .minigame-container')?.innerText || document.body.innerText).replace(/\n+/g, ' | ').slice(0, 1500));
+  // Exact leaf text first; then the smallest visible element containing the subject (rows can wrap it in a kind label such as "Web page").
+  const selectSubject = (s) => L.page.evaluate((subj) => { const all = [...document.querySelectorAll('body *')].filter(e => e.offsetParent); let el = all.find(e => e.children.length === 0 && (e.textContent || '').trim() === subj); if (!el) el = all.filter(e => (e.textContent || '').includes(subj) && (e.textContent || '').length < subj.length + 60).sort((a, b) => a.textContent.length - b.textContent.length)[0]; if (!el) return false; (el.closest('button,li,[role=option],[role=listitem],[role=button]') || el).click(); return true; }, s);
+  const verdict = (v) => L.page.evaluate((vv) => { const b = document.querySelector(`.tri-verdict.verdict-${vv}`); if (!b || !b.offsetParent) return false; b.click(); return true; }, v);
+  const confirmSheets = async () => { for (let i = 0; i < 3; i++) { const open = await L.page.evaluate(() => !!document.querySelector('.tri-sheet')); if (!open) return; await L.page.evaluate(() => document.querySelector('.tri-confirm')?.click()); await sleep(700); } };
+  const answer = async (s, v) => { const sel = await selectSubject(s); await sleep(500); const ok = sel && await verdict(v); await sleep(500); await confirmSheets(); await sleep(500); step('answer ' + s, { sel, ok, v }); return ok; };
+  await openKiosk(); await sleep(800);
+  for (let i = 0; i < 6; i++) { const ok = (await pressText('^continue$')) || (await pressText('^open the inbox$')) || (await pressText('^start$')); if (!ok) break; await sleep(1200); }
+  step('inbox-open', { text: (await triText()).slice(0, 400) }); await shot('defendrun_00_inbox');
+  // Step 2 part A: report the genuine target first.
+  await answer(TARGET, 'report'); await shot('defendrun_01_target_reported');
+  step('target-locked', { text: (await triText()).slice(0, 900) });
+  // Step 3: reload mid-sort.
+  await reload('mid-sort');
+  await openKiosk(); await sleep(800);
+  for (let i = 0; i < 6; i++) { const ok = (await pressText('^continue$')) || (await pressText('^open the inbox$')) || (await pressText('^start$')); if (!ok) break; await sleep(1200); }
+  step('after-reload-inbox', { text: (await triText()).slice(0, 900) }); await shot('defendrun_02_after_reload');
+  // Finish the other five.
+  for (const s of Object.keys(PLAN)) { if (s === TARGET) continue; await answer(s, PLAN[s]); }
+  await shot('defendrun_03_all_answered');
+  await L.page.evaluate(() => document.querySelector('.tri-finish')?.click()); await sleep(1500);
+  for (let i = 0; i < 6; i++) { const ok = (await pressText('^(see result|next|continue|see the result|finish)')) ; await sleep(1200); if (!ok) break; }
+  let found = false; let snippet = null;
+  for (let i = 0; i < 40 && !found; i++) { const t = await L.page.evaluate(() => document.body.innerText); if (t.includes(SAY)) { found = true; snippet = t.slice(t.indexOf(SAY) - 200, t.indexOf(SAY) + SAY.length + 80); } else { await pressText('^(see result|next|continue|see the result|finish|debrief)'); await sleep(800); } }
+  await shot('defendrun_04_debrief');
+  step('debrief', { found, snippet });
 }
 res.errs = L.errs; res.posts = L.posts.map((p) => p.url);
 L.save(`${part}_result.json`, res);
