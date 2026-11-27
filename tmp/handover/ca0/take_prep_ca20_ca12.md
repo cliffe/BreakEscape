@@ -89,3 +89,22 @@ Server :3456 died 16:29 and was restarted ~16:33; failures in that window are no
 | ca12 t14 measures | no capture needed, done on ~/video-takes-local/ca12/takes/t14_lorna_noblame.trimmed.mkv | In-point: the new line's subtitle is already in frame 494 (pts 16.467 s; frame 493 at 16.433 s still shows "...stops nearly all of this."), so frame 495 (16.500) and 496 (16.533) both show the new line: the spec's premise that 495 shows the earlier line is wrong, but in = frame 496 PASSES (no earlier line visible). Bar: text x 358..1113 (755 px, one line, y 1000..1030), bar panel from y ~940; 9:16 window x 1060..1600: text NOT whole (only 55 px of it inside; also below y 970 at cy 490) => FAIL, keep burned caption. Head at cy 600 (y 120..1080): hair top is at y ~85, so about 35 px cut => FAIL; cy 490 holds the head. Skip button (x1383..1557, y977..1037) is in frame in the old take; t14 script now hides it. Check PNGs: /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/ca20ca12/t14/ (crop916.png, bar495.png, bar496.png). |
 Open: re-dry-run t23 and t24 (one at a time, fresh game each; load gate), fix script bugs, read their marks and fill the spec measures (t23 m11 per aspect and bubble box; t24 visitor-visible V, line lag, chat-closed lag, door state at chat-closed, mute check). Then commit this file by path. ca12 close stills: needs render. Audio measures: needs capture.
 Assumption: I overwrote nothing of another agent's in the shared scratchpad except possibly a brief race on run1.sh (another agent rewrote it afterwards; mine live in scratchpad/ca20ca12/).
+
+## Fourth agent (27 Nov, t23 and t24 dry runs; stopped at the ~80-call guard)
+Runner: scratchpad/ca20ca12/run4.sh (load gate, new game with --set, _dry.mjs, no BE_SPRITE: the brief forbids it, so the courier sprite is not checked). Logs and PNGs: scratchpad/ca20ca12/t23d..t23i/, t24b/, t24c/.
+
+| Take | Dry run | Measures |
+|---|---|---|
+| ca12 t23 | FAILED in setup, NOT in the take. Setup reaches: kit bag, "Put it on" (hi-vis worn), kiosk open, research. Fixed in this pass: (a) Back to research is pressed when Open the browser is absent (the entry state ticks Research done but the notes stay empty); (b) the research steps run on both routes; (c) Friendface tab clicked first (clickEl, as toCall does); (d) Catherine Merrin clicked with clickEl retries; (e) Add to notes pressed when shown. Still failing: after (d) the profile shows "Add to notes", the notes stay empty ("You haven't found anything to use yet"), Prepare the call is never reached, then "the call never opened" (Recipient: nothing held yet). Last run: game 14043, t23i/t23_tailgate_FAIL.png. | No marks, so no m11, font, bubble-box or hold measures. Not measured. |
+| ca12 t24 | OK, ok:true on game 14045 (unmuted) and game 14046 (probe run). Setup 37.7 s, body 21.8 s | see below |
+
+t24 marks (unmuted run, t=0 is the recording start):
+- Camila's arrival line: npc_arrived 5.54 s, bubble 5.65 to 10.85 s ("Hi, I'm Camila, here for Yasmin Chaudhry..."). PASS: inside the window.
+- Visitor-go and door_gate_opened at -0.54 s (before recording). kit_quiet true at 0.02, 5.69 s. PASS.
+- Thandiwe's return bark is inside the window: "Right, that's me back. Anything I should know?" at 0.07 to 1.92 s. Needs a decision (cut the first 2 s, or accept it on camera).
+- Pick "Reception's just through there" at 12.09 s; Camila's reply 13.64 to 15.50 s; chat closed 15.74 s (lag 0.24 s from line end, 3.65 s from pick). PASS as measured.
+- door_gate_closed 8.02 s. visitor-hidden never fired within 6 s after the chat closed: Camila moved to (246, 98) at 16.9 s and stayed visible. WARN: she does not walk out of view on camera in the dry run.
+- Delphine's sign-in toast ("Pop your name in the book...") shown at the end (21.8 s). Muted run still needed (BE_T24_MUTE=1).
+- Door inner tile and learner-start: NOT yet known. The probe (BE_T24_PROBE=1) read window.doorGates as a plain object and got no gates. window.doorGates keeps its gates in a Map; the take now walks Maps, but that change is NOT run. Learner position at setup end: (168, 187) training_room; start-hold (161, 191). BE_T24_DOOR and BE_T24_START are NOT set as defaults.
+
+Open: t23 setup still fails at the research step (needs a look at the browser's add-to-notes path, probably the first Pin or a post click, not the profile). t24 probe re-run with the Map fix, then BE_T24_DOOR / BE_T24_START, a muted run, and the visitor-hidden check. Audio measures: needs capture.
