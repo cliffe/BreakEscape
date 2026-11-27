@@ -6,7 +6,7 @@ const [gid, port, out] = process.argv.slice(2);
 let L = await launch(gid, port, out);
 const step = (n, o = {}) => console.log(n, JSON.stringify(o).slice(0, 900));
 const globals = () => L.page.evaluate(() => { const g = window.gameState?.globalVariables ?? {}; return { landed: g.e17_landed ?? 'absent', complete: g.episode_e17_acceptable_use_defend_defend_complete ?? 'absent', asked: g.asked_one ?? 'absent' }; });
-const clear = async () => { for (let i = 0; i < 8; i++) { const s = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (!s?.blockingUi) break; await L.page.evaluate(b => window.__test.dismissBlockingUi?.(null), s.blockingUi).catch(() => {}); await sleep(700); } };
+const clear = async () => { for (let i = 0; i < 8; i++) { const s = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (!s?.blockingUi) break; await L.page.evaluate(b => window.__test.dismissBlockingUi?.('Close'), s.blockingUi).catch(() => {}); await sleep(700); } };
 const nd = () => L.page.evaluate(() => { const d = window.__test.getState?.()?.dialogue ?? null; return d ? { speaker: d.speaker ?? null, text: String(d.text ?? d.currentText ?? '').slice(0, 260), choices: (d.choices ?? []).map(c => c.text ?? c.label ?? String(c)) } : null; }).catch(() => null);
 async function talk(tag, pick) {
   await clear();
