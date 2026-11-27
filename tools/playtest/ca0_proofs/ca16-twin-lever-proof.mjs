@@ -353,18 +353,28 @@ if (route === 'reload') {   // reload while the ask is held (Niamh there, not ye
   const before = await stateKeys();
   await reload('held');
   const after = await stateKeys();
-  step('r1-state-before-after-reload', null, { before, after, lost: Object.keys(before).filter(k => before[k] !== after[k]) });
-  const ok = await waitG('kit_ca16_done', true, 150);
-  step('r2-ask-resolves-after-reload', ok, { state: await stateKeys(), barks: await barks() });
-  // Talk to Niamh if the ask is still open
-  const choice = (await globalsSnap()).kit_ca16_signin_choice;
-  if (choice === '' || choice === 'asked') {
+  step('r1-state-before-after-reload', null, { before, after, lost: Object.keys(before).filter(k => /^kit_/.test(k) && before[k] !== after[k]) });
+  // Give the world 20 s, watch for an ask cue / bark, then (if still open) answer Niamh by hand.
+  await sleep(20000);
+  const g20 = await globalsSnap();
+  step('r2a-20s-after-reload', null, { choice: g20.kit_ca16_signin_choice, done: g20.kit_ca16_done, asked: g20.kit_ca16_asked, barks: await barks(), cue: await L.page.evaluate(() => document.querySelectorAll('[class*=ask-cue],[class*=askcue],[class*=ask_cue]').length).catch(() => null) });
+  await shot('reload_20_after_20s');
+  if (g20.kit_ca16_signin_choice === '' || g20.kit_ca16_signin_choice === 'asked') {
     await L.page.evaluate(() => window.__test.moveToNear('kit_niamh_doherty')).catch(() => {});
     await L.page.evaluate(() => window.__test.interact('kit_niamh_doherty')).catch(() => {});
     await sleep(1500);
-    const d = await dialogue(); step('r3-niamh-dialogue', !!d, { d });
+    const ln = [];
+    for (let k = 0; k < 20; k++) {
+      const d = await dialogue(); if (!d) break;
+      if (d.text) ln.push(String(d.text).slice(0, 200));
+      if (d.awaitingChoice) { await shot('reload_21_niamh_choices'); await L.page.evaluate(() => window.__test.minigame.choose("^I can't lend mine")).catch(() => {}); await sleep(900); }
+      else { await L.page.evaluate(() => window.__test.minigame.continue?.()).catch(() => {}); await sleep(500); }
+    }
     await closeAll();
+    step('r3-niamh-answered-after-reload', (await globalsSnap()).kit_ca16_signin_choice === 'desk', { ln, state: await stateKeys() });
   }
+  const ok = await waitG('kit_ca16_done', true, 60);
+  step('r2-ask-resolves-after-reload', ok, { state: await stateKeys(), barks: await barks() });
   await closeEnd(); await closeAll();
   const a = await talk('anjali_rao', 'reload'); step('r4-anjali', null, { lines: a.lines, state: await stateKeys() });
   await fin();
@@ -404,7 +414,7 @@ const debriefPanels = [];
 for (let i = 0; i < 40; i++) {
   const st = (await tstate()) ?? {}; const g0 = await globalsSnap();
   if (g0.episode_e16_insider_risk_defend_state?.debriefSeen === true && !(await wid())) break;
-  const pt = (await bodyText()).replace(/^.*?3 \| Debrief \|/, '').slice(0, 3500); if (pt && debriefPanels[debriefPanels.length - 1] !== pt) debriefPanels.push(pt);
+  const pt = (await bodyText()).replace(/^.*?3 \| Debrief \|/, '').slice(0, 12000); if (pt && debriefPanels[debriefPanels.length - 1] !== pt) debriefPanels.push(pt);
   const hit = await clickBtnRe('^(continue|next|finish|done|got it|see|show|start debrief|go on)');
   if (!hit) { const e = await clickBtnRe('^close$'); if (e) await sleep(900); }
   await sleep(900);
@@ -412,7 +422,10 @@ for (let i = 0; i < 40; i++) {
 await closeAll(); await sleep(2000); await shot(`${route}_20_debrief_end`);
 step('4a3-after-runner-close', null, { blockingUi: (await L.page.evaluate(() => window.__test.getState?.()?.blockingUi ?? null)), body: (await bodyText()).slice(0, 400) });
 await closeEnd(); await sleep(800);
-step('4a2-debrief-panels', null, { debriefPanels });
+const allPanels = debriefPanels.join(' || ');
+const hasKeep = /Keeping your login/.test(allPanels), hasBorrowed = /A borrowed login/.test(allPanels);
+const wantPanel = { lend: hasBorrowed && !hasKeep, desk: hasKeep && /service desk reset Niamh/.test(allPanels) && !hasBorrowed, silent: hasKeep && /Niamh rang the service desk in the end/.test(allPanels) && !hasBorrowed }[route];
+step('4a2-debrief-panels', wantPanel, { hasKeep, hasBorrowed, tail: allPanels.slice(-1500), debriefPanels });
 step('4b-debrief-done', null, { quietAfter: (await globalsSnap()).kit_quiet, which: await wid(), state: await stateKeys() });
 const panelBody = await bodyText();
 step('4-debrief-reached', null, { which: await wid(), body: panelBody.slice(0, 700), state: await stateKeys() });
