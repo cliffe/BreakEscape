@@ -7,8 +7,8 @@
   "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca16_insider_risk_defend",
+  "scenario": "ca16_insider_risk",
   "source": "generate",
   "generated": "2026-11-27",
-  "recorded_at": "2026-11-27T17:25:27Z"
+  "recorded_at": "2026-11-27T17:27:04Z"
 }
