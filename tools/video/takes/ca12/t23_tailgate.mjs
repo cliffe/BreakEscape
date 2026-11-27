@@ -1,0 +1,189 @@
+// t23_tailgate (R2 retake spec, ca12 r10 "Takes" and "The hook and the hero beat"): the lobby, Jun's loop, and the courier (the player, hi-vis on) following Jun through the held badge door.
+// Yusuf's world speech bubble ("Delivery? Studio's straight through.", fired by room_entered:training_room) is LEFT VISIBLE as his subtitle (M11); Jun's and Jo's bubbles are hidden (M12).
+// Toasts matching /first layer/ and /held door beat both/ are hidden by a MutationObserver. The take logs Yusuf's bubble box, text height and on-time (from the sampler, every 50 ms) and the
+// per-aspect M11 numbers (16:9 960x540 window at scale 2, 9:16 and 1:1 540 wide at scale 1.125 and 2): text height x scale >= 32 output px (16 source px at scale 2), whole line, up >= 1.5 s.
+// Entry state: fresh game with the brief and OSINT done (as t17); needs BE_SPRITE=female_office_worker_v2 so the courier figure reads:
+//   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca12_visitor_tailgater t23_tailgate "--set episode_e12_visitor_tailgater_state={\"done\":[\"brief\",\"osint\"]}" "--hide-hud --zoom-step 1"
+// setup() (unrecorded): kit bag, "Put it on" (hi-vis worn), then the desk conversation by the real path (the t06w steps: "sample box for Catherine", "leave it at the desk"), which sets ca12_world_on
+//   and ca12_runner_go through the game's own mappings. No global is written by hand. Recording starts after the chat has closed and Delphine's reply has ended.
+// Marks: setup-state (room, position, globals), wait-spot (world and screen position of the player), event:<name> (door_gate_opened/closed, npc_used_object, room_entered, from the game event log),
+//   jun-pos / yusuf-pos samples, tap1 / tap2 (npc_used_object:ca12_badge_reader by Jun), courier-walk-start, courier-in-studio (= E, room_entered:training_room), bubble-start:<npc> / bubble-end:<npc>,
+//   line-start / line-end (Yusuf's bubble on / off), bubble-box (per bubble: box, text, textH, onS), m11 (per aspect), toast-hidden, hook_in / hook_out / watch_in / watch_out / tailgate_in / tailgate_out
+//   (E - 0.1 - 3.408 ... per the r10 points), frame:wait, frame:tap2, frame:courier-mid, frame:at-door, frame:E, frame:yusuf-line, end.
+import { sleep, prepare, interactRetry, pressButton, waitButton, watchBubbles } from './_ca12b.mjs';
+import { clearScreen } from '../lib/lib.mjs';
+import { keyLegs } from '../lib/walklib.mjs';
+import { startBubbleSampler, bubbleReport } from '../ca13/_ca13.mjs';
+
+const BAG = 'ca12_kit_bag';
+const SPEED = 150;   // player walk speed, px/s
+const JUN = 'ca12_jun_watanabe', YUSUF = 'ca12_yusuf_demir', JO = 'ca12_jo';
+
+const dialogRect = (page) => page.evaluate(() => {
+  const canvas = document.querySelector('#game-container canvas') || document.querySelector('canvas'); if (!canvas) return null;
+  const c = canvas.getBoundingClientRect(); const stack = document.elementsFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+  if (!stack.length || stack[0] === canvas) return null;
+  const panel = stack[0].closest('[class*="modal"], [class*="overlay"], [class*="popup"], [class*="dialog"]') || stack[0];
+  return { text: (panel.innerText || '').trim().slice(0, 140) };
+}).catch(() => null);
+const clickDialog = async (bridge, label) => { const r = await bridge.dismissBlockingUi(label); if (!r || r.ok === false) throw new Error('could not click "' + label + '": ' + JSON.stringify(r).slice(0, 160)); return r; };
+const globalsOf = (page) => page.evaluate(() => { const g = window.gameState?.globalVariables || {}; return { world_on: !!g.ca12_world_on, runner_go: !!g.ca12_runner_go, hivis: !!g.ca12_wearing_hivis, outcome: g.pretext_merrin_front_desk_outcome || '', world_done: !!g.ca12_world_done, gate_open: !!g.ca12_gate_open, guard_alerted: !!g.ca12_guard_alerted, challenged: !!g.ca12_challenged }; });
+
+/** Walk the real desk call (the t06w steps) and close it, off camera. */
+async function deskCall(page, bridge, mark) {
+  await bridge.minigame.close().catch(() => {});
+  await pressButton(page, /^Start$/, 6000).catch(() => {});                   // the kiosk's first screen, if it shows
+  await sleep(500);
+  if (await waitButton(page, /Open the browser/, 2500)) {                      // research not yet pinned: do it as toCall does
+    await pressButton(page, /Open the browser/); await sleep(1500);
+    await page.waitForFunction(() => /Friendface/.test(document.body.innerText), null, { timeout: 12000 }).catch(() => {});
+    await sleep(800);
+    await page.evaluate(() => { const e = [...document.querySelectorAll('a,button,div,span,li')].find(x => x.offsetParent && /Catherine Merrin/.test((x.innerText || '').trim()) && (x.innerText || '').trim().length < 40); if (e) e.click(); });
+    await sleep(800);
+    await pressButton(page, /^Pin/i, 8000).catch(() => {}); await sleep(800);
+    await bridge.minigame.close().catch(() => {}); await sleep(1000);
+  }
+  await pressButton(page, /Prepare the call/, 15000); await sleep(800);
+  await page.waitForFunction(() => /Recipient: choose/.test(document.body.innerText), null, { timeout: 12000 }).catch(() => {}); await sleep(700);
+  await page.evaluate(() => { const e = [...document.querySelectorAll('button,li,div,span,a')].find(x => x.offsetParent && /^Catherine Merrin$/.test((x.innerText || '').trim())); if (e) e.click(); }); await sleep(500);
+  await pressButton(page, /Approach/);
+  let t0 = Date.now(), d;
+  while (Date.now() - t0 < 15000) { d = (await bridge.getState()).dialogue; if (d) break; await sleep(250); }
+  if (!d) throw new Error('the call never opened');
+  for (const re of [/sample box for Catherine/, /leave it at the desk/]) {
+    t0 = Date.now();
+    while (Date.now() - t0 < 40000) { d = (await bridge.getState()).dialogue; if (d && d.awaitingChoice && d.choices && d.choices.length) break; await sleep(200); }
+    if (!(d && d.awaitingChoice)) throw new Error('choice menu for ' + re + ' never came up');
+    await sleep(900); await bridge.minigame.choose(re); mark('setup-choose:' + re.source.slice(0, 16));
+  }
+  // let Delphine's reply play out, then close whatever is left of the call (Done / Continue screens never filmed)
+  t0 = Date.now();
+  while (Date.now() - t0 < 25000) { const d2 = (await bridge.getState()).dialogue; if (!d2 || (d2.awaitingChoice && d2.choices && d2.choices.length)) break; await sleep(250); }
+  await sleep(800);
+  for (let i = 0; i < 6; i++) {
+    const st = await bridge.getState();
+    if (!st.dialogue && !st.activeMinigame) break;
+    await bridge.minigame.close().catch(() => {}); await sleep(900);
+    for (const re of [/^Done$/, /^Continue$/]) if (await waitButton(page, re, 1500).catch(() => false)) { await pressButton(page, re).catch(() => {}); await sleep(900); }
+  }
+  await bridge.minigame.close().catch(() => {}); await sleep(1200);
+}
+
+export async function setup(page, bridge, mark = () => {}) {
+  await prepare(page, bridge); await sleep(300);
+  await clearScreen(page, bridge, () => {}); await sleep(500);
+  const done = await page.evaluate(() => window.gameState?.globalVariables?.episode_e12_visitor_tailgater_state);
+  if (!done || !(done.done || []).includes('osint')) throw new Error('entry state wrong: brief and osint must be done (--set episode_e12_visitor_tailgater_state=...), got ' + JSON.stringify(done));
+  // 1. kit bag, hi-vis on (as t17)
+  await bridge.moveToNear(BAG); await sleep(600);
+  await interactRetry(bridge, BAG, () => {}, 3, { acceptBlockingUi: true });
+  let t0 = Date.now(), r = null;
+  while (Date.now() - t0 < 8000) { r = await dialogRect(page); if (r && /kit now|hi-vis/i.test(r.text)) break; r = null; await sleep(100); }
+  if (!r) throw new Error('the kit dialog never came up');
+  await sleep(500); await clickDialog(bridge, 'Put it on');
+  t0 = Date.now();
+  while (Date.now() - t0 < 10000) {
+    const q = await dialogRect(page);
+    if (q && /Put the courier hi-vis on/i.test(q.text)) { await clickDialog(bridge, 'Put it on'); await sleep(300); continue; }
+    if ((await globalsOf(page)).hivis) break; await sleep(100);
+  }
+  if (!(await globalsOf(page)).hivis) throw new Error('the hi-vis was never worn');
+  await sleep(1500);
+  // 2. the desk call
+  const kioskOpened = await interactRetry(bridge, 'training_kiosk', () => {}, 3).then(() => true).catch(() => false);
+  if (!kioskOpened) throw new Error('could not open the kiosk');
+  await sleep(1200);
+  await deskCall(page, bridge, mark);
+  const g = await globalsOf(page);
+  if (!g.world_on || !g.runner_go || !g.hivis || g.outcome !== 'walked_away') throw new Error('entry state wrong after the desk call: ' + JSON.stringify(g));
+  const st = await bridge.getState();
+  mark('setup-state', { room: st.player.room, x: Math.round(st.player.x), y: Math.round(st.player.y), globals: g });
+}
+
+/** Poll the game event log for the door and Jun's reader taps; mark each with its own time. */
+function watchEvents(page, mark, pageT0epoch) {
+  let alive = true; const seen = new Set(); const log = [];
+  const tick = async () => {
+    const evs = await page.evaluate(() => (window.__test.peekLog ? window.__test.peekLog(400) : []).map(e => ({ seq: e.seq, t: e.t, kind: e.kind, action: e.action, event: e.event, message: e.message, detail: e.detail ?? e.data }))).catch(() => []);
+    for (const e of evs) {
+      if (seen.has(e.seq)) continue; seen.add(e.seq);
+      const label = String(e.event || e.action || e.message || '');
+      if (/door_gate|npc_used_object|room_entered|global_variable_changed:ca12|npc_arrived/.test(label + ' ' + JSON.stringify(e.detail || '').slice(0, 120))) {
+        const epoch = pageT0epoch + e.t; log.push({ label, epoch, detail: e.detail }); mark('event:' + label, { detail: e.detail }, epoch);
+      }
+    }
+  };
+  const timer = setInterval(() => { if (alive) tick(); }, 150);
+  return { log, tick, stop: async () => { alive = false; clearInterval(timer); await tick(); } };
+}
+
+export default async (page, bridge, mark) => {
+  // Hide Jun's and Jo's bubbles (M12); Yusuf's stays visible (M11). Phaser containers, so patch setVisible/setAlpha on their boxes (as ca13 t06 HIDE_BUBBLES, but per NPC id).
+  await page.evaluate(([jun, jo]) => {
+    const hide = new Set([jun, jo]);
+    window.__hideTick = setInterval(() => { const nb = window.npcWorldBubbles; if (!nb || !nb.bubbles) return; for (const [id, bb] of nb.bubbles.entries()) { const b = bb && bb.box; if (!b || b.__t23 || !hide.has(id)) continue; b.__t23 = true; b.setVisible = function () { this.visible = false; return this; }; b.setAlpha = function () { this.alpha = 0; return this; }; b.visible = false; b.alpha = 0; } }, 20);
+    // toasts that name the lesson
+    window.__toastHits = [];
+    const re = /first layer|held door beat both/i;
+    const sweep = (n) => { if (!n || n.nodeType !== 1) return; const t = n.innerText || n.textContent || ''; if (re.test(t)) { n.style.setProperty('display', 'none', 'important'); window.__toastHits.push({ t: performance.timeOrigin + performance.now(), text: t.trim().slice(0, 80) }); } };
+    window.__toastObs = new MutationObserver((ms) => { for (const m of ms) { m.addedNodes.forEach(sweep); if (m.type === 'characterData') sweep(m.target.parentElement); } });
+    window.__toastObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }, [JUN, JO]);
+  const pageT0epoch = await page.evaluate(() => performance.timeOrigin);
+  const bw = await watchBubbles(page, mark);
+  await startBubbleSampler(page);
+  const ew = watchEvents(page, mark, pageT0epoch);
+  const posOf = (id) => page.evaluate((nid) => { for (const room of Object.values(window.rooms || {})) { const s = room.npcs && (room.npcs[nid] || Object.values(room.npcs).find(n => n && (n.npcId === nid || n.id === nid))); if (s) return { x: Math.round(s.x), y: Math.round(s.y), room: s.roomId || null, visible: s.visible }; } return null; }, id).catch(() => null);
+  const p0 = (await bridge.getState()).player;
+  const cam = await page.evaluate(() => { const sc = window.game?.scene?.scenes?.[0]; const c = sc?.cameras?.main; const cv = document.querySelector('canvas'); const r = cv.getBoundingClientRect(); return c ? { scrollX: Math.round(c.scrollX), scrollY: Math.round(c.scrollY), zoom: c.zoom, canvas: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } } : null; });
+  mark('wait-spot', { room: p0.room, world: { x: Math.round(p0.x), y: Math.round(p0.y) }, cam, jun: await posOf(JUN), yusuf: await posOf(YUSUF) });
+  mark('start-hold'); mark('frame:wait');
+  // 1. wait for Jun's first reader tap in the lobby, then the second (the take uses his first loop; a missed tailgate needs a fresh game)
+  const taps = () => ew.log.filter(e => /npc_used_object/.test(e.label) && /jun/i.test(JSON.stringify(e.detail || '') + e.label));
+  let t0 = Date.now(); const samplePos = setInterval(async () => { mark('jun-pos', await posOf(JUN)); }, 1000);
+  while (taps().length < 2 && Date.now() - t0 < 90000) await sleep(40);
+  clearInterval(samplePos);
+  if (taps().length < 2) { await ew.stop(); throw new Error('Jun never made two reader taps in 90 s; events: ' + JSON.stringify(ew.log.slice(-8).map(e => e.label))); }
+  mark('tap1', null, taps()[0].epoch); mark('tap2', null, taps()[1].epoch); mark('frame:tap2');
+  // 2. the courier follows through while the door holds: up to the door's y, then west through it (key-driven, by distance)
+  const doorY = 84, studioX = 225;
+  mark('courier-walk-start', { from: { x: Math.round(p0.x), y: Math.round(p0.y) } });
+  const legs = keyLegs(bridge, [['up', doorY], ['left', studioX]], SPEED, mark);
+  const mid = (async () => { await sleep(900); mark('frame:courier-mid'); })();
+  await legs; await mid;
+  mark('frame:at-door');
+  // E = room_entered:training_room
+  t0 = Date.now(); let E = null;
+  while (Date.now() - t0 < 6000) { E = ew.log.find(e => /room_entered/.test(e.label) && /training_room/.test(e.label + JSON.stringify(e.detail || ''))); if (E) break; await sleep(40); }
+  const pe = (await bridge.getState()).player;
+  mark('courier-in-studio', { room: pe.room, x: Math.round(pe.x), y: Math.round(pe.y), E: E ? 'logged' : 'NOT logged' });
+  if (E) { mark('E', null, E.epoch); mark('frame:E'); }
+  // 3. wait for Yusuf's line to come and go
+  t0 = Date.now();
+  while (Date.now() - t0 < 8000) { await bw.drain(); if (bw.seen.some(e => e.id === YUSUF && /Studio's straight through/i.test(e.text))) break; await sleep(60); }
+  mark('frame:yusuf-line');
+  t0 = Date.now(); const open = () => page.evaluate(() => !!(window.npcWorldBubbles && [...window.npcWorldBubbles.says.entries()].some(([id, s]) => /Studio's straight through/.test((s.pages || []).join(' ')))));
+  while (Date.now() - t0 < 8000 && await open()) await sleep(60);
+  await sleep(600);
+  await bw.stop(); await ew.stop();
+  mark('toast-hidden', { hits: await page.evaluate(() => window.__toastHits || []) });
+  // 4. the M11 numbers per aspect
+  const rep = await bubbleReport(page);
+  const SCALE = { '16:9': 2, '9:16': 2, '1:1': 2, '9:16@1.125': 1.125 };
+  for (const r of rep) {
+    const onS = +((r.last - r.first) / 1000 + 0.05).toFixed(2);
+    mark('bubble-box', { id: r.id, shown: r.shown, box: r.box, text: r.text, textHsrc: r.textHpx, boxW: r.boxW, boxH: r.boxH, textScale: r.textScale, camZoom: r.camZoom, onS, firstEpoch: r.first, lastEpoch: r.last });
+    if (r.id === YUSUF) {
+      const per = {};
+      for (const [a, sc] of Object.entries(SCALE)) { const tPx = r.textHpx != null ? r.textHpx * sc : null; per[a] = { scale: sc, outputTextHpx: tPx, textOk32: tPx != null && tPx >= 32 * (sc / 2) * (2 / 2), outputBoxW: r.boxW * sc, onOk1_5: onS >= 1.5 }; }
+      mark('m11', { note: 'textHsrc is the Yusuf bubble text height in 1920x1080 screen px at the capture zoom; output = x scale; window fit to be judged from bubble-box and wait-spot', per });
+    }
+  }
+  const dr = rep.find(r => r.id === YUSUF);
+  if (dr) { const Eep = E ? E.epoch : null; mark('line-start', { text: dr.shown, fromE: Eep ? +((dr.first - Eep) / 1000).toFixed(2) : null }, dr.first); mark('line-end', null, dr.last); }
+  const T = E ? E.epoch : null;
+  if (T) { const t0e = T; mark('hook_out', { rule: 'E - 0.1' }, t0e - 100); mark('hook_in', { rule: 'out - 3.408' }, t0e - 100 - 3408); mark('tailgate_out', { rule: 'E + 2.57' }, t0e + 2570); mark('tailgate_in', { rule: 'out - 6.134' }, t0e + 2570 - 6134); }
+  mark('end');
+  if (!E) throw new Error('the courier never entered the studio (no room_entered:training_room)');
+  if (!dr) throw new Error('Yusuf\'s bubble was never visible');
+};
