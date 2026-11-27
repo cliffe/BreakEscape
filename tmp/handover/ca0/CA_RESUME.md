@@ -1804,3 +1804,17 @@ Then: inklecate, dialoguelint, validator, ca03 routes, live spot-check of hold_m
 - Authenticator X scrolls off after approval (Esc works) -> Sonnet fixing (sticky bar), proof on ca03 happy. ca03 dialogue rulings (515afc44c section) WAIT for it, then re-record fixture.
 - Pre-voicing review of ca11/ca16/Chidi lines done; fixes accepted -> Sonnet applying: Tomasz "the bank change", twin welcome "some needs me", ca11 term sweep to DPO, ca16 anjali sign-off gates (MAJOR: lender heard "kept your sign-in"), Chidi "walks you round Microsoft's block ... switch off your protection", Niamh work_fail re-fire check.
 - Then voice: ca11(+twin), ca16, ca02(+twin); later ca03(+twin).
+
+## Handoff #15 (22:30) – READ FIRST after compaction
+Running agents:
+- Authenticator X sticky bar (Sonnet): commits 6f4ebeaf1, 7fa8675a8 so far; proof on ca03 happy + one other authenticator scenario; also the session.blanks stale-team check. Wait for its report.
+- asked_one reload loss diagnosis (Sonnet): ca17 asked_one lost in 1 of 2 reloads; ALSO kit_ca16_host_said read false after Anjali's sign-off (sent to the same agent). Don't touch the state-sync code until it reports.
+- Voicing (Haiku): ca11, ca11_defend, ca16, ca16_defend, ca02, ca02_defend -> ear-check tmp/tts_comparison/ca11_16_02_new/.
+Landed since 21:55: 85670de73 (ca11 Tomasz lines, twin welcome "some needs me", DPO terms), 8fa1865c9 (ca16 Anjali gates + route test), e8f7cf987 (Chidi "switch off your protection"), 385807e93 (proofs). Niamh work_fail can't re-fire (needs decay), no change.
+Next, in order:
+1. When the Authenticator agent is done: apply the ca03 dialogue rulings (section "ca03 dialogue review rulings", 515afc44c), re-record the ops-unchanged fixture for ca03, then voice ca03 + ca03_helpdesk_reset_defend (Darren :46 staff reference).
+2. Build review R2 (opus55, delta) for ca08, ca11, ca16, ca17; build review R1 for ca03. Rounds continue until zero (≥5; Sonnet delta from R4).
+3. ca16 twin below the bar (24/39): add Niamh's in-room login ask to the twin (plan, then build).
+4. Full bin/test-js on one commit (Haiku), merge main, hash to BE0.
+5. Trailers: ca17 t04/t05 specs, ca20 r8 script; capture only after BE0's go; ca07 waits for the owner's A/B/C.
+Waiting on the owner (BE0 relays): ear checks in ca08_ca17_new/, ca11_new/, ca16_new/, then ca11_16_02_new/.
