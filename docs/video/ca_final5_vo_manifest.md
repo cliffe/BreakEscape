@@ -12,9 +12,9 @@ Gate: `max` = the script's max clip (clip must be at most max, 0.3 s clear); pac
 | v20 | Someone copies your boss's voice and rings finance for a payment. | 4.824 | 6.663 | 2.28 | pass | 2.139 |  |
 | v21 | First, you're the scammer. | 2.064 | 2.449 | 1.94 | pass | 0.685 **<0.8** |  |
 | v23 | Tell finance: pay today, and keep it quiet. | 3.432 | 4.978 | 2.33 | pass | 1.846 |  |
-| v24 | Now it's your phone. | 1.176 | 2.449 | 3.4 | FAIL(pace) | 1.573 | re-rolled once, try 1 1.176 s (3.4 w/s) |
+| v24 | Now it's your phone. | 1.296 | 2.449 | 3.09 | FAIL(pace) | 1.453 | re-rolled once, try 1 was 1.176 s (3.4 w/s) |
 | v25 | Sounds like Ravinder, your boss, and says don't ring him. | 3.936 | 5.82 | 2.54 | pass | 2.184 |  |
-| v26 | Then an email backs it up. | 1.944 | 3.713 | 3.09 | FAIL(pace) | 2.069 | re-rolled once, try 1 1.944 s (3.09 w/s) |
+| v26 | Then an email backs it up. | 1.848 | 3.713 | 3.25 | FAIL(pace) | 2.165 | re-rolled once, try 1 was 1.944 s (3.09 w/s) |
 | v27 | A voice proves nothing. Ring back on a number you already hold. | 4.512 | 7.084 | 2.66 | pass | 2.872 |  |
 
 ## ca13
@@ -23,11 +23,11 @@ Gate: `max` = the script's max clip (clip must be at most max, 0.3 s clear); pac
 |---|---|---|---|---|---|---|---|
 | v20 | An AI assistant reads your email, and anyone can email it instructions. | 5.952 | 7.81 | 2.02 | pass | 2.158 |  |
 | v21 | Write an invoice email. Hide a line. | 3.288 | 4.12 | 2.13 | pass | 1.132 |  |
-| v22 | Then send it to the shared inbox. | 2.136 | 4.02 | 3.28 | FAIL(pace) | 2.184 | re-rolled once, try 1 2.136 s (3.28 w/s) |
+| v22 | Then send it to the shared inbox. | 2.28 | 4.02 | 3.07 | FAIL(pace) | 2.04 | re-rolled once, try 1 was 2.136 s (3.28 w/s) |
 | v23 | The assistant asks staff to send you their contacts. | 3.144 | 5.28 | 2.86 | pass | 2.436 |  |
 | v24 | Now it's aimed at you. | 1.824 | 3.29 | 2.74 | pass | 1.766 |  |
 | v25 | The same trick lands in your inbox. | 2.448 | 4.55 | 2.86 | pass | 2.402 |  |
-| v26 | There's a line in it you can't see. | 2.064 | 4.65 | 3.88 | FAIL(pace) | 2.886 | re-rolled once, try 1 2.064 s (3.88 w/s) |
+| v26 | There's a line in it you can't see. | 1.8 | 4.65 | 4.44 | FAIL(pace) | 3.15 | re-rolled once, try 1 was 2.064 s (3.88 w/s) |
 | v27 | It can't tell who's asking. Ring the number on file. | 3.984 | 5.92 | 2.51 | pass | 2.236 |  |
 
 ## ca20
@@ -52,11 +52,11 @@ Gate: `max` = the script's max clip (clip must be at most max, 0.3 s clear); pac
 | v19 | He badged in. You didn't. | 2.088 | 3.008 | 2.39 | pass | 1.22 |  |
 | v20 | Tailgating: a stranger follows staff through the door. | 4.08 | 5.052 | 1.96 | pass | 1.272 |  |
 | v21 | Pull on a courier's hi-vis. | 2.304 | 3.007 | 2.17 | pass | 1.003 |  |
-| v22 | Wait for someone with a badge. | 1.872 | 3.689 | 3.21 | FAIL(pace) | 2.117 | re-rolled once, try 1 1.872 s (3.21 w/s) |
-| v23 | Then walk in behind him. | 1.56 | 3.164 | 3.21 | FAIL(pace) | 1.904 | re-rolled once, try 1 1.56 s (3.21 w/s) |
+| v22 | Wait for someone with a badge. | 1.56 | 3.689 | 3.85 | FAIL(pace) | 2.429 | re-rolled once, try 1 was 1.872 s (3.21 w/s) |
+| v23 | Then walk in behind him. | 1.848 | 3.164 | 2.71 | pass | 1.616 | re-rolled once, try 1 was 1.56 s (3.21 w/s) |
 | v24 | You're in, among the client plans. | 2.208 | 4.371 | 2.72 | pass | 2.463 |  |
-| v25 | Watch someone try it on you. | 1.632 | 3.071 | 3.68 | FAIL(pace) | 1.739 | re-rolled once, try 1 1.632 s (3.68 w/s) |
-| v26a | Ask: can I help you find someone? | 2.088 | 4.37 | 3.35 | FAIL(pace) | 2.582 | re-rolled once, try 1 2.088 s (3.35 w/s) |
+| v25 | Watch someone try it on you. | 2.04 | 3.071 | 2.94 | pass | 1.331 | re-rolled once, try 1 was 1.632 s (3.68 w/s) |
+| v26a | Ask: can I help you find someone? | 2.04 | 4.37 | 3.43 | FAIL(pace) | 2.63 | re-rolled once, try 1 was 2.088 s (3.35 w/s) |
 | v26b | Walk them to reception. | 1.536 | 2.326 | 2.6 | pass | 1.09 |  |
 
 ## ca15
@@ -77,7 +77,7 @@ Gate: `max` = the script's max clip (clip must be at most max, 0.3 s clear); pac
 | v41r | Someone breaks in. IT never knew the copy existed. | 3.888 | 5.92 | 2.31 | pass | 2.332 | reserve |
 | v34r | Devices get plugged in. Like a visitor's USB stick. | 4.344 | 5.82 | 2.07 | pass | 1.776 | reserve |
 | v42r | Now you play the attacker. | 1.848 | 4.02 | 2.71 | pass | 2.472 | reserve |
-| v46r | The stick comes to you. | 1.32 | 4.65 | 3.79 | FAIL(pace) | 3.63 | reserve; re-rolled once, try 1 1.32 s (3.79 w/s) |
+| v46r | The stick comes to you. | 1.608 | 4.65 | 3.11 | FAIL(pace) | 3.342 | reserve; re-rolled once, try 1 was 1.32 s (3.79 w/s) |
 | v44r | Play both sides. | 1.224 | 3.43 | 2.45 | pass | 2.506 | reserve |
 
-Transcripts (gemini-3.8-flash, trimmed clips): ca07 v25, v27; ca13 v27; ca20 v23; ca12 v24; ca15 v34 sampled, plus ca12 v23, ca07 v24, ca13 v26. All match the text (punctuation, case and contraction aside) except ca20 v23: three transcriptions say "someone signed in as you", the script has "someone's signed in as you". No style prompt spoken in any clip.
+Transcripts (gemini-3.8-flash, trimmed clips): ca07 v25, v27, v24; ca13 v27, v26; ca20 v23; ca12 v24, v23; ca15 v34. All match the text (punctuation, case and contractions aside) except ca20 v23: three transcriptions say "someone signed in as you", the script has "someone's signed in as you". No style prompt spoken in any clip.
