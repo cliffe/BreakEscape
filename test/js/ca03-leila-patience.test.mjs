@@ -151,7 +151,7 @@ test('the weak reply alone never gets the reset: pending at every miss count, no
     assert.equal(afterWeak, before - 20, 'the weak reply costs its 20 once');
   }
   const ink = readFileSync(join(here, '../../scenarios/ca03_helpdesk_reset/ink/leila_servicedesk.ink'), 'utf8');
-  assert.match(ink, /offer_state == 2:\s*\n\s*~ asked = true\s*\n\s*-> ask_reaction\("reset_password"/);
+  assert.match(ink, /\{ offer_state != 2:[\s\S]*?-> ringback_menu\s*\n\}\s*\n~ asked = true\s*\n~ temp result = pretext_ask\("reset_password"\)/);
   assert.match(ink, /I'll still need to ring you back before I reset anything\. What's stopping the desk line\?/);
 });
 

@@ -589,6 +589,9 @@ module ValidateSocial
     ONCE_RE = /^\s*\*+(?!\s*->)/.freeze
     KNOT_RE = /^\s*={2,}\s*(?:function\s+)?(\w+)/.freeze
     REF_RE = /\bpretext_([A-Za-z0-9_]+?)_(name|value)\b/.freeze
+    # `# lookup:<blank>\|<question>` (ca03 open-book call). In ink source the pipe is written \| because
+    # inklecate rejects a bare | in a tag. LOOKUP_RE finds the tag; the rest after the blank id is checked by hand.
+    LOOKUP_RE = /#\s*lookup\s*:\s*(\w*)([^\n]*)/.freeze
 
     def self.strip_comment(line)
       line.sub(%r{\s//.*\z}, '')
@@ -604,17 +607,21 @@ module ValidateSocial
       files = ValidateSocial.ink_files(root)
       calls = [] # { kind, id (nil when not a literal), file, line, choice (text or nil), knot }
       once = []  # { file, line, knot, text } for every once-only choice
+      lookups = [] # { file, line, knot, blank, rest } for every `# lookup:` tag
       refs = Set.new
       files.each do |f|
         lines = source_lines(f)
         knot = nil
         choice = nil
         knot_calls = Hash.new(false)
+        knot_choices = Hash.new(false)
         lines.each do |no, text|
           if text =~ KNOT_RE
             knot = Regexp.last_match(1)
             choice = nil
           end
+          knot_choices[[f, knot]] = true if text =~ CHOICE_RE
+          text.scan(LOOKUP_RE) { |blank, rest| lookups << { file: f, line: no, knot: knot, blank: blank, rest: rest } }
           if text =~ CHOICE_RE
             choice = text
             once << { file: f, line: no, knot: knot, text: text.strip } if text =~ ONCE_RE
@@ -629,8 +636,14 @@ module ValidateSocial
           end
         end
         once.each { |o| o[:call_knot] = true if o[:file] == f && knot_calls[[f, o[:knot]]] }
+        lookups.each do |l|
+          next unless l[:file] == f
+
+          l[:owns_choices] = knot_choices[[f, l[:knot]]]
+          l[:calls_pretext] = knot_calls[[f, l[:knot]]]
+        end
       end
-      [files, calls, once.select { |o| o[:call_knot] }, refs]
+      [files, calls, once.select { |o| o[:call_knot] }, refs, lookups]
     end
 
     def self.ink_checks(ctx, call, where)
@@ -649,7 +662,7 @@ module ValidateSocial
       end
 
       stories.each do |chan, (label, src)|
-        files, found, once, refs = scan_story(src)
+        files, found, once, refs, lookups = scan_story(src)
         externals = ValidateSocial.ink_externals(files)
         carries = !found.empty? || externals.key?('pretext_say') || externals.key?('pretext_ask')
         next unless carries
@@ -691,6 +704,7 @@ module ValidateSocial
 
           issues << err("#{tag} uses pretext_#{fid}_name/_value but declares no VAR for it; the engine fills declared VARs only")
         end
+        issues.concat(lookup_checks(ctx, call, lookups))
         once.each do |o|
           orel = o[:file].sub("#{ctx.repo_root}/", '')
           issues << err("#{orel}:#{o[:line]}: once-only choice (`*`) in knot '#{o[:knot]}', which calls pretext_say/pretext_ask; " \
@@ -700,6 +714,43 @@ module ValidateSocial
 
       if carrying.zero?
         issues << err("#{where}: no ink story of social.characters.#{char_id} calls pretext_say or pretext_ask (or declares them EXTERNAL), so the call cannot be played")
+      end
+      issues
+    end
+
+    # `# lookup:<blank>\|<question>` tags (the call puts the caller on hold and opens the research
+    # pages). The blank must be one the call's lines declare; the pipe must be escaped as \| in ink
+    # source (a bare | does not compile); a question is expected (the pages pin it); and the knot that holds the tag
+    # must own no choices and call no pretext_say/ask, because after a look-up the phone re-runs the knot
+    # that owns the saved choices from its top, so a tag or external above them would run a second time.
+    def self.lookup_checks(ctx, call, lookups)
+      issues = []
+      blanks = hash(call['lines']).values.flat_map { |l| hash(hash(l)['blanks']).keys }.uniq
+      lookups.each do |l|
+        at = "#{l[:file].sub("#{ctx.repo_root}/", '')}:#{l[:line]}"
+        if l[:blank].empty?
+          issues << err("#{at}: `# lookup:` names no blank; write `# lookup:<blank>\\|<question>`")
+        elsif !blanks.include?(l[:blank])
+          issues << err("#{at}: `# lookup:#{l[:blank]}` but no line of social.pretextNpcs '#{call['callId']}' declares a blank '#{l[:blank]}' " \
+                        "(blanks: #{blanks.sort.join(', ')}); the pages would fill a slot the call never offers")
+        end
+        rest = l[:rest].to_s.strip
+        if rest.start_with?('|')
+          issues << err("#{at}: `# lookup:#{l[:blank]}|` has a bare |; inklecate rejects it in a tag, write \\| (a backslash then the pipe)")
+        elsif rest.start_with?('\\|')
+          issues << warn_("#{at}: `# lookup:#{l[:blank]}` has an empty question; the pages pin it across the top while she holds") if rest[2..].to_s.strip.empty?
+        elsif !rest.empty? && !rest.start_with?('#')
+          issues << err("#{at}: `# lookup:#{l[:blank]}` is followed by '#{rest[0, 20]}'; the blank id ends at \\| and the question follows it")
+        else
+          issues << warn_("#{at}: `# lookup:#{l[:blank]}` has no question; the pages pin it across the top while she holds, so add \\|<question>")
+        end
+        if l[:owns_choices]
+          issues << err("#{at}: knot '#{l[:knot]}' holds a `# lookup:` tag and also owns choices; after the look-up the phone re-runs " \
+                        'the knot that owns the choices from its top and the tag would fire again (put the tag in its own hold knot that diverts to a choices-only menu)')
+        end
+        if l[:calls_pretext]
+          issues << err("#{at}: knot '#{l[:knot]}' holds a `# lookup:` tag and calls pretext_say/pretext_ask; keep the tag in a hold knot with no calls")
+        end
       end
       issues
     end
