@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { takesDirFor } from './mission.mjs';
 import { loadEdit } from './load-edit.mjs';
 import { buildTimeline, framingAt, visibleRect, ASPECTS, JOIN_FRAMES, CA_ONLY_JOINS, CA_BANNED_JOINS, isCardLike, sourceRef, freezeSec, closeFrames, closeStages } from '../src/timeline.js';
+import { closeLayoutC, minClearance, captionLinesDuring, LAYOUT_C } from '../src/closeLayout.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../../..');
 const args = process.argv.slice(2); const final = args.includes('--final');
@@ -134,7 +135,7 @@ tl.shots.forEach((s, i) => {
       else if (typeof t !== 'object' || !keys.every((k) => typeof t[k] === 'number' && t[k] > 0)) E(id, `ca.timing needs positive numbers (seconds from the close's start): ${keys.join(', ')}`);
       else { if (!keys.every((k, i) => i === 0 || t[k] >= t[keys[i - 1]])) E(id, `ca.timing must not fall: ${keys.join(' <= ')}`); if (t.tag > s.duration + 1e-6) E(id, `ca.timing.tag ${t.tag} is past the end of the close (${s.duration} s)`); }
     }
-    for (const k of ['alsoInside', 'only', 'stages']) if (s.ca?.[k] != null && s.type !== 'ca_close') E(id, `ca.${k} is for ca_close only`);
+    for (const k of ['alsoInside', 'only', 'stages', 'only_pos']) if (s.ca?.[k] != null && s.type !== 'ca_close') E(id, `ca.${k} is for ca_close only`);
     if (s.type === 'ca_close') {
       const c = s.ca || {};
       if (c.tagline != null) { if (typeof c.tagline !== 'string') E(id, 'ca.tagline must be a string'); else for (const x of c.tagline.split(/ · |\n/)) if ([...x].length > 28) E(id, `ca.tagline line "${x}" is ${[...x].length} characters; the limit is 28 (break it with " · " or "\\n": the card draws one line per part)`); }
@@ -147,6 +148,26 @@ tl.shots.forEach((s, i) => {
         const lines = Array.isArray(c.only) ? c.only : null;
         if (!lines || !lines.length || !lines.every((x) => typeof x === 'string' && x.trim())) E(id, 'ca.only must be an array of non-empty strings (the "The only..." line, one string per line)');
         else for (const x of lines) if ([...x].length > 28) E(id, `ca.only line "${x}" is ${[...x].length} characters; the limit is 28`);
+      }
+      if (c.only_pos != null) {
+        if (c.only_pos !== 'top') E(id, `ca.only_pos must be "top" (layout C: the only lines under the wordmark) or absent (option A), got ${JSON.stringify(c.only_pos)}`);
+        else if (!Array.isArray(c.only) || !c.only.length) E(id, 'ca.only_pos "top" needs ca.only lines');
+        else if (!c.name) E(id, 'ca.only_pos "top" needs ca.name');
+        else {
+          // layout C fit, per aspect. Text widths are estimated (no fonts here: VT323 0.4 em, GNF 0.50 em per character, measured with PIL on the shipped faces), so this catches height problems and the clear misses; CaClose re-checks with real fonts and throws.
+          const est = (t, font, sz) => [...String(t)].length * sz * (font === 'gnf' ? 0.5 : font === 'pixel' ? 1 : 0.4);
+          const capLines = captionLinesDuring(c, edit.vo, s.startSec ?? 0, s.endSec ?? Infinity);
+          for (const a of Object.keys(ASPECTS)) {
+            const [aw, ah] = (edit.aspects || ASPECTS)[a];
+            const r = closeLayoutC({ w: aw, h: ah, cfg: c, measure: est, capLines });
+            if (!r.ok) E(id, `ca.only_pos "top" (layout C) does not fit at ${a}: ${r.reason}. It does not fall back to option A; change the edit (ca.layout mark_y, shorter lines or chips) or ask CA0`);
+            else {
+              for (const m of r.warnings) W(id, `${a}: ${m}`);
+              const clr = minClearance(r.elements);
+              if (clr < LAYOUT_C.minClear) E(id, `ca.only_pos "top" at ${a}: two elements are ${clr} px apart (minimum ${LAYOUT_C.minClear})`);
+            }
+          }
+        }
       }
       if (c.stages != null) {
         const g = c.stages, sec = g && typeof g === 'object' ? (g.split_frames != null ? g.split_frames / fps : g.split) : NaN;

@@ -14,7 +14,7 @@ import { closeFrames, closeStages } from '../timeline.js';
  *  - gameplay shot with a dialogue line playing: above that line's caption (9:16, 1:1, or 16:9 where the shot burns its own), or above
  *    the game's own subtitle bar (16:9, bottom 22%), never over either;
  *  - CA card shot: stacked above the CYBER AWARE plate in the bottom right, and `onCard: "hide"` suppresses the caption (audio still plays);
- *  - ca_open shots: no caption (their own text is the message); ca_close shots: captioned at the foot, above the call to action plate once it shows (cue.onCard "hide" or shot.ca.vo_caption false suppress).
+ *  - ca_open shots: captioned like any other shot, at the default foot position (cue.caption false or edit.vo_captions {aspect: false} suppress it); ca_close shots: captioned at the foot, above the call to action plate once it shows (cue.onCard "hide" or shot.ca.vo_caption false suppress).
  */
 export const voSize = (w: number, h: number) => Math.max(48, Math.round((Math.min(w, h) * 0.056) / 4) * 4);
 
