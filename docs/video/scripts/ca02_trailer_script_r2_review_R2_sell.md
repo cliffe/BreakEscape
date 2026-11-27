@@ -52,7 +52,7 @@ Evidence: script lines 39 to 40 and owner question 2 (line 195). S6 fails a shot
 Fix: let the narrator give the recruiter's reason to trust instead of the tell. The viewer then has to join it to "one more click" themselves, which is the choice. Same slot and the same gate as v25 (9 words, rate read 5.13 s, 40.41 to 45.54, gap 0.60 s; stops read 9 x 0.495 + 0.6 = 5.06 s, so the rate read governs):
 
 - v25: "Locked for privacy, it says. Two clicks open it." (9 words, 2 stops)
-- Caption: "Locked for privacy,\nit says.\nTwo clicks open it." (19, 8, 18)
+- Caption: "Locked for privacy,\nit says.\nTwo clicks open it." (19, 8, 19)
 
 Rests on att:318: "For my privacy the document is protected ... click Enable Editing and then Enable Content". Keep the pointer near Trust, as scripted. If the owner would sooner move the buttons to a harder item, the one the episode has is Darius Petrauskas's genuine Word CV (att:356-383), but that needs a new take and the buttons would no longer sit on the first-half trick (T4), so the reworded line is the cheaper answer.
 
