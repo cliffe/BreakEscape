@@ -151,6 +151,9 @@ if (part === 'c' || part === 'd') {
   await shot(`${part}_02_after_inbox`);
   step(`${part}2-after-inbox`, { text: await txt(), g: await G() });
   await cClose();
+  // The awareness window ("Episode finished", Close with X) can stay open after the inbox and cover the room (part D, r2).
+  await L.page.evaluate(() => { const x = document.querySelector('.minigame-close-button'); if (x && x.offsetParent) x.click(); }).catch(() => {});
+  await sleep(900);
   // Tomasz: the sign-off. Expect the reported or not-reported first line, then the landed or missed second line.
   const t1 = await cTalk('tomasz_wisniewski'); await shot(`${part}_03_tomasz1`);
   const tl = t1.lines.map(l => l.text || '').join(' | ');
