@@ -30,7 +30,9 @@ export const bubbleInfo = (page, npcId) => page.evaluate((npcId) => {
   const say = nb.says.get(npcId) || null, bb = nb.bubbles.get(npcId) || null;
   let box = null, textH = null, textBox = null, vis = null, alpha = null;
   if (bb && bb.box) { try { box = scr(bb.box.getBounds()); } catch (_) {} vis = bb.box.visible; alpha = bb.box.alpha; if (bb.text) { try { textH = Math.round(bb.text.displayHeight * z * Math.abs(bb.box.scaleY || 1) * 10) / 10; textBox = scr(bb.text.getBounds()); } catch (_) {} } }
-  return { says: !!say, page: say ? say.pages[say.page] : null, pages: say ? say.pages.length : 0, line: say ? say.line : null, visible: vis, alpha, box, textBox, textH, zoom: z, canvas: (() => { const c = document.querySelector('canvas'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; })() };
+  const shown = bb && bb.text && typeof bb.text.text === 'string' ? bb.text.text : null; // nb.says is empty in the live game; the bubble's own text is the truth
+  const on = !!shown && !!vis && alpha > 0;
+  return { says: !!say || on, shown, page: say ? say.pages[say.page] : shown, pages: say ? say.pages.length : (shown ? 1 : 0), line: say ? say.line : shown, visible: vis, alpha, box, textBox, textH, zoom: z, canvas: (() => { const c = document.querySelector('canvas'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; })() };
 }, npcId);
 
 /** Screen box of an NPC sprite (its getBounds in camera pixels). */
