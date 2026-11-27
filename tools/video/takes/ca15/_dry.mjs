@@ -39,9 +39,11 @@ try {
   await page.waitForFunction(() => !!window.__test, null, { timeout: 120000 });
   await page.evaluate(() => window.__test.waitUntilReady({ timeoutMs: 60000 })).catch(() => {});
   if (!flag('no-throttle')) await page.evaluate(() => window.__test.throttleFps(20)).catch(() => {});
-  for (let i = 0; i < 20; i++) {                        // pass the title with clicks, as record-take does
-    const t = await page.evaluate(() => { try { const m = window.__test.getState().activeMinigame; return !!(m && /title/i.test(String(m.id || m.type || m))); } catch (_) { return false; } }).catch(() => false);
-    if (!t) break; await page.mouse.click(960, 540); await sleep(500);
+  for (let i = 0; i < 300; i++) {                       // slow shared server: wait up to 150 s for the player, passing the title with clicks
+    const st = await page.evaluate(() => { try { const m = window.__test.getState().activeMinigame; return { title: !!(m && /title/i.test(String(m.id || m.type || m))), player: !!(window.player && window.player.texture) }; } catch (_) { return { title: false, player: false }; } }).catch(() => ({ title: false, player: false }));
+    if (st.title) await page.mouse.click(960, 540);
+    if (!st.title && st.player) break;
+    await sleep(500);
   }
   const bridge = makeBridge(page);
   const mod = await import(pathToFileURL(path.resolve(takeFile)).href);
