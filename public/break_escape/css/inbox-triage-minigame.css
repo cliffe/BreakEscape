@@ -704,9 +704,10 @@
     border-radius: 0;
     font-family: var(--se-font-address, var(--se-font-readable));
     white-space: pre-wrap;
-    /* scrollIntoView clears the sticky verdict row under the card. */
-    scroll-margin-bottom: 72px;
 }
+/* The sticky verdict row (.tri-actions-open) sits over the bottom of the reading pane, so anything scrolled into
+   view (the Show hidden text button, the revealed line) has to stop above it, not under it. */
+.triage-client .mail-read-pane { scroll-padding-bottom: 96px; }
 
 /* ── CA-3 / CA-5 / CA-6 (sweep 7): triage on phones and short windows ─────────────────────────
    The frame is the .mail-client itself. On a phone or a short window it takes the whole window
