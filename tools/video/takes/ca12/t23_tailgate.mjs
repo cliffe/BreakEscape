@@ -31,7 +31,6 @@ const globalsOf = (page) => page.evaluate(() => { const g = window.gameState?.gl
 
 /** Walk the real desk call (the t06w steps) and close it, off camera. */
 async function deskCall(page, bridge, mark) {
-  await bridge.minigame.close().catch(() => {});
   await pressButton(page, /^Start$/, 6000).catch(() => {});                   // the kiosk's first screen, if it shows
   await sleep(500);
   if (await waitButton(page, /Open the browser/, 2500)) {                      // research not yet pinned: do it as toCall does
