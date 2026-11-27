@@ -87,9 +87,13 @@ for (const [ca, [folder, person]] of Object.entries(TWINS)) {
         assert.equal(m.onceOnly, true);
         assert.ok(Number(m.delayMs) > 0, 'delayMs must let the kiosk close first');
         assert.ok(!('bark' in m), 'the line comes from the ink, not a literal bark');
-        // new mappings go last on the NPC (the server keys eventMappings by index)
+        // the server keys eventMappings by index: the reaction mapping keeps the index it had when it was added.
+        // It was the NPC's only mapping, so it is index 0; mappings added later (the ca16 lever's kit_ca16_* ones) go after it.
         const all = mappingsOf(twin, person);
-        assert.equal(all[all.length - 1].targetKnot, knot, 'the reaction mapping must be the last on the NPC');
+        const at = all.findIndex(x => x.targetKnot === knot);
+        assert.ok(at >= 0, 'the reaction mapping is on the NPC');
+        assert.ok(at === all.length - 1 || at === 0, 'the reaction mapping is last, or index 0 where later mappings were added after it');
+        assert.ok(all.slice(at + 1).every(x => x.targetKnot !== knot), 'one reaction mapping');
     });
 
     test(`${ca} reaction is twin-only: the full shell carries no kit_defend_done reaction`, () => {
