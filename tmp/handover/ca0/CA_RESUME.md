@@ -1653,3 +1653,24 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 - ca08: Look-up return PASS, defend reload PASS (669be9044). Over-report debrief line: Haiku re-run on a fresh game (13920 is dirty). Note: defend inbox shows the main scenario's e8 items, not the _defend file's e8b items (check in build review).
 - ca17: old checks stopped at the new week; Sonnet rewriting defend part of ca17-wiring-proof (leave, X, Nilesh after Finish, reload after Finish).
 - ca15 dry-run wrapper scratchpad/run1.sh: BE_SPRITE removed (it switches the shared demo user's avatar).
+
+## Handoff #13 (27 Nov ~16:45) — read this first after compaction
+**Ownership:** CA0 owns the CA episode-trailer take queue (BE0). No capture until BE0 says the capture rule (settings.local.json allow for env-up.sh / run-take.sh) is in. Dry runs (headless, no ffmpeg) are prep and allowed. ca07 waits for owner's A/B/C. Renders nice 19.
+**Server:** keyless :3456 from this worktree (restarted 16:33 after all pumas died 16:29). Load from other sessions stays 20–30: gate = start a run when 1-min load < 24 or after 20 min. One run at a time per agent. Restart: tools/playtest/start-keyless-server.sh 3456.
+**DB:** 16:28:42 a Mission re-sync pruned branch-only fixture rows; test_open_book (was 291) gone. Asked BE0 for a yes to re-add it (pending). Never add rows without that yes.
+
+**Running agents (all Sonnet unless noted):**
+- ca03 openbook finisher: r2 results in build_ca03_C1_proof_HANDOVER2.md (e04db10ef). X-with-nothing PASS, hold fix live PASS (no close on hold, scored run kept), default path m01+ca03 PASS, units 271/273 (2 fails = ca11 kit_yusuf_demir: office-kit + twin-reactions). Script fixed (c65997ce2, bf0cdf183, a69c9343c); happy/refuse/carry re-run blocked on the test_open_book row. flipRepeated shows only on the happy path (landed + same question twice) — not a bug. Still owed: reload-no-duplicate, got_it stage move (episode_test_open_book_state; click .pretext-debrief-done), final close emits one, flipRepeated on happy.
+- ca03 twin ring-back proof fix (aab9f...): still running, no report yet.
+- ca11 parts C+D re-run (Haiku): running.
+- ca11 kit_yusuf_demir unit failures (office-kit tool export mismatch, 8 chain barks vs 1–4, after-sort reaction bark): NOT yet assigned — fix after ca11 proof reports (needs kit/generator work; check if from e03a8b100 Yusuf barks).
+- ca16 r4 proof (concern form → triage Start → Reuben → delete offer → debrief → Anjali after defend): running.
+- ca17 defend-to-finish proof (week → card sort → Finish → Nilesh question once → reload): running.
+- ca08 debrief over-report line, fresh game (Haiku): running.
+- Inbox triage overflow fix (ca13 t08b revealed text below frame): running; then re-dry-run t08b.
+- Take prep ca12/ca20 part 3 (t21r strip hide, t10 cy 0.5185, t24 write, dry runs t10/t21r/t12r/t23/t24, t14 measures): running. Rulings in take_prep_ca20_ca12.md (0e7836c2b, 056d82ade).
+- Take prep ca15 dry runs (t09c, t19, t11b, t06b via scratchpad/run1.sh, no BE_SPRITE): running.
+- ca13 take prep DONE (ad9392634; rulings b31bcee1e).
+
+**Build-review notes collected:** ca16 full brief says "authorised exercise"; ca16 twin inbox brief "6 messages" lists 5; ca08 defend inbox uses main e8 items not _defend e8b; ca11 twin Yusuf uses stale shared kit ink; ca11_react knot maybe unreachable; ca17 look-round intro CSS may be pale like the week was; ca03 score rows reorder after lookup/reload, Ring again keeps old transcript; sheet-marker 11-col table scrolls horizontally (ca11); ca16 straight quotes.
+**Next after proofs:** dialogue review (opus55) of new lines → TTS; ca03 C2; opus55 build reviews per episode; ca02 test_office_kit.py failures; full bin/test-js on one commit (Haiku), merge main, hash to BE0 (T434); ca17 t04/t05 take specs; update ca20 r8 script with t10 rulings once measures done.
