@@ -1,107 +1,120 @@
-# ca11 Misdirected data: episode plan
+# ca11 Misdirected data: episode plan (R1)
 
 Scope: `scenarios/ca11_misdirected_data/` (full) and `scenarios/ca11_misdirected_data_defend/` (twin). Plan only; nothing is built.
 
+Short names used below: `EM` = `public/break_escape/js/minigames/episode-runner/episode-model.js`; `S` = `scenarios/ca11_misdirected_data/scenario.json.erb`.
+
 ## 1. The lesson
 
-One sentence the player should be able to say afterwards: "Before I send, I check who it is going to and what is in it; if it has gone to the wrong place, I tell the data protection lead the same day, because the first hour is when the damage can still be stopped."
+What the player should be able to say afterwards: "Before I send, I check who it's going to and what's in the file. If it has gone to the wrong place, I tell the data protection lead the same day, even if the other person says they've deleted it."
 
-Three habits, in the order the episode plays them:
+Three habits:
 
-1. Send less. A sheet that carries only what the recipient needs is worth little to anyone else.
-2. Check the name. The address book offers the person you mailed last, not the person you mean.
-3. Say so fast. A warning within the hour beats a scam that takes a day to set up.
+1. Send less. A file that carries only what the recipient needs is worth little to anyone else.
+2. Check the address, not the name.
+3. Say so the same day. A change made on Tuesday can still be reversed before Friday.
 
 ## 2. Why the present episode needs a new shape
 
-The full variant opens with four two-option beats (`scenario.json.erb:412-485`). In every pair one option is plainly careless ("Tell her which school Bernadette is at today"), so the player picks without thinking. There is no attacker to play. The plan removes that stage and replaces it with one thing to do on each side.
+The full variant opens with four two-option beats (`S:412-485`). One option in each pair is plainly careless, so nothing is decided. There is no attacker to play. This plan removes that stage and gives the player one thing to do on each side.
 
-## 3. The attacker moment: "What is this sheet worth?"
+## 3. The attacker moment: "What is this file worth?"
 
-Framing shown to the player: "Most people who get a file by mistake delete it. See what happens when it lands with someone who doesn't." No audit or test wording anywhere.
+Framing on screen: "Most people who get a file by mistake delete it, and Sam Whitlow did. Here is the same Monday with a less honest Sam." It is presented as a what-if, never as a test or audit.
 
-Set-up. Yusuf Demir meant to send the monthly overtime sheet to Sam Whitaker in Payroll. The address book offered "Sam Whitmore", a former agency contact, and he took it. The player sits in Whitmore's chair with the sheet open: six staff rows, eleven columns (name, payroll number, date of birth, home postcode, mobile, hours, rate, bank sort code, last four of account, next-of-kin phone, manager).
+Set-up. A colleague meant to send Payroll the overtime summary and attached the full HR staff export instead, to Sam Whitlow, an outside contractor whose name sits above Sam Whitaker's in the address book. The export holds six staff rows and ten columns: name, payroll number, date of birth, home postcode, mobile, start date, hours, rate, next-of-kin phone, manager. One row has a blank date of birth; one person works in Payroll.
 
-Mechanic: **document marker** (new, section 6). The player has a public Carrholme page beside the sheet: "Changing your bank details: ring Payroll with your payroll number, date of birth and postcode." They mark three cells on one row. Then they press "Ring Payroll".
+Mechanic: **document marker** (new, section 6). The goal is on screen: "Get Friday's pay sent to you." The player picks a row, marks up to three cells as their answers, and presses "Ring Payroll". Nothing tells them which cells Payroll wants. They get three calls:
 
-- Mark the three that match the page and the call goes through: "Payroll changed Yusuf's bank details. Friday's pay goes to you."
-- Mark plausible-but-wrong cells (name, mobile, bank digits) and Payroll's script stops them, with the reason: "They never ask for the account number. They already have it."
+- Each refusal gives something away, as a real call would: "I'll need your payroll number." "And two things only you would know." "I can't take a mobile number as proof, anyone could have that."
+- Picking the Payroll colleague's row fails at once: "That's my desk-mate. Who is this?"
+- The row with the blank date of birth cannot be completed.
+- The right three (payroll number, date of birth, postcode) on a usable row land the call: "Bank details changed. It takes effect for Friday."
 
-Why it is fun. It is a small heist with a readable rule and a satisfying click when the call lands. The answer is not on the surface: the bank columns look like the prize and are useless; the dull columns are the keys. Two tries are allowed, and the second usually lands. Target length 90 seconds.
+If all three calls fail, the screen shows the answer and why, and the episode goes on.
 
-What it teaches. Which columns do the harm, and that the harm needs time: the change takes effect on Friday's pay run.
+Why it is fun. It is a short safe-cracking puzzle. The player learns the rule by getting knocked back, and the dull columns turn out to be the keys. About two minutes.
+
+What it teaches. Which details do harm, and that the harm takes days to land.
 
 ## 4. The flip and the prevention moment
 
-Flip (existing `flip` stage, montage mode): "Monday 09:10 the sheet went out. Friday is pay day. You are Yusuf's colleague on the Care Laundry desk. Stop it."
+Flip: "Tuesday: the bank change went in. Friday is pay day. You're on the Care Laundry desk. Everything from here is what stops it." If the calls all failed: "Someone with more patience would have got there."
 
-Prevention is three actions, each small:
+Prevention is two actions.
 
-1. **Send it properly** (document marker, sender mode). The same sheet, about to go to Payroll for real. The player strikes out the columns Payroll does not need for overtime (date of birth, postcode, mobile, next of kin, bank columns) and leaves the ones it does (name, payroll number, hours, rate, manager). Then they pick the recipient from three near-identical address-book rows; the tell is the domain and the "last mailed" date, not the name. Feedback replays the attacker's call against the player's own version: with date of birth and postcode struck, "Ring Payroll" has nothing to use.
-2. **Say so fast** (in the room, existing step-away beat). Yusuf walks over: he thinks last month's sheet went to the wrong Sam. The player answers in ink. All three answers are things a decent colleague would say: "Ask Sam to delete it and leave it there", "Tell Tomasz now, I'll come with you", "Wait and see if anything comes of it". Only the second triggers the good ending, and the first is the tempting one. Tomasz then says what he did with the hour.
-3. **Desk inbox** (existing triage set, scored). Kept at six items, re-cut so two pairs mirror each other (section 6). The payroll look-alike item becomes the follow-up to the player's own attack.
+1. **Send it properly** (document marker, sender mode; runs at the start of the defend stage). The player has the same export and must send Payroll the overtime figures. They strike out the columns Payroll does not need and pick the recipient from three address rows that differ in the address and an "External" tag, not in the name. Feedback tests the player's own file: "With date of birth and postcode gone, a caller has nothing to answer Payroll with." Manager is accepted either way.
+2. **Desk inbox** (existing triage set, six items, scored). Two new items carry the decision that matters:
+   - A colleague's message: "I think I sent the HR file to the wrong Sam. He's replied to say it's deleted, so no need to make a fuss?" The pull is real: it does look dealt with. Right call: Report.
+   - A genuine notice from Payroll to the desk mailbox: "Bank details changed for Yusuf Demir on Tuesday." It is a real message from a real sender, and the right call is still Report, because nobody on the desk asked for it.
+   The other four stay: Sam Whitlow's honest "you sent me this", Gareth Hale's request for his data, the care summary sent in by mistake, and the routine cardigan update.
 
-Outcome shown in the debrief: if the player told Tomasz, Payroll had been warned and refused the bank change. If not, a card says the change went through and was caught at Friday's run.
+Outcome shown. The review card for the colleague's message gives both endings on one timeline. Reported the same day: Tomasz rang Payroll, the change was reversed on Wednesday, and Payroll now rings back on the number on file before any bank change. Not reported: Friday's pay left, and getting it back took three weeks. Tomasz's closing line names Payroll's phone check as the weak control, so the fault does not sit with the colleague.
 
 ## 5. Cast and rooms reused
 
-- Room: `training_room`, type `room_aw_carrholme`, unchanged. The photocopier stays as dressing.
-- Tomasz Wiśniewski (host, data protection lead) and Yusuf Demir (kit ambient), both with existing sprites, talk assets and voices.
-- Text-only names kept: Sam Whitaker, Sam Whitlow (the honest wrong recipient in the inbox), Gareth Hale, DC Rowley. New text-only name: Sam Whitmore.
-- No new art. No new NPC.
+- Room `training_room`, type `room_aw_carrholme`, unchanged.
+- Tomasz Wiśniewski (host). Yusuf Demir keeps his present role, his printout beat and his lines.
+- Text-only names: Sam Whitlow, Sam Whitaker, Gareth Hale. DC Rowley leaves the inbox. The colleague who sent the file is unnamed.
+- No new art, no new NPC.
 
 ## 6. Changes, with file pointers
 
-Engine (two pieces, both shared with other episodes):
+Engine (four items; the first three serve any episode gaining an attacker moment):
 
-- **Generic scene stage.** `public/break_escape/js/minigames/episode-runner/episode-model.js:36` fixes the stage list. Add a stage id `scene` whose block names a registered scene and its params; `childLaunch` (`episode-model.js:692-721`) returns it; the runner marks the stage done on the scene's complete event. One stage id may appear twice (attacker, then sender) through `scenes: [{id, sceneType, params}]`.
-- **Document marker minigame.** New directory `public/break_escape/js/minigames/doc-marker/` with a model and a view, shaped like `concern-form/concern-form-model.js:141-169` (pure model, authored strings, no free text). Config: `sheet {columns[], rows[]}`, `sidePage {heading, text}`, `mode: "taker" | "sender"`, `taker {row, need[], tries, outcomes{}}`, `sender {keep[], recipients[{id,label,detail,correct}], replay{}}`. Register in `minigames/index.js:198-283`. Add the files to each JS test harness copy list. Unit tests, a focused test scenario and a live browser proof are part of the build.
+1. **`play` stage.** A new stage id in `STAGE_IDS` and `ATTACK_STAGES` (`EM:36-37`). Its block names a registered scene and params; `childLaunch` (`EM:692-721`) returns it. Each stage id runs once (`EM:229-238`), so one episode has one `play` stage. Unknown ids are dropped silently (`EM:233`), so the validator (`scripts/validate_social/awareness.rb:739`) and the step strip need the new id too.
+2. **Practice step in defend.** A generic scene that runs before the triage, in the same slot as the sort drill and concern form (`EM:279-311`, `EM:412-446`). It is not an attack stage, so the twin keeps it (`EM:234`).
+3. **Flip text from the play outcome.** The montage flip reads only mistake beats (`EM:786-805`). Add `flipByPlay {outcomeId: text}`, fed by one bounded scalar the play scene writes to episode state.
+4. **Document marker minigame.** New directory `public/break_escape/js/minigames/doc-marker/`, model and view. Config: `sheet {columns[], rows[]}`, `mode`, `taker {goal, tries, refusals[], rowRules[], need[]}`, `sender {keep[], optional[], recipients[], feedback{}}`. Register in `minigames/index.js:198-283`; add to the JS test harness copy lists. It is close to chip-picking in a table; what earns a new minigame is the sheet view, the row choice and the test of the player's own file.
+
+Each item ships with unit tests, a focused test scenario and a live browser proof.
 
 Scenario:
 
-- `scenarios/ca11_misdirected_data/scenario.json.erb:400-485`: stages become `brief, scene, flip, defend, debrief`; delete the `mistake` block; add the two scene blocks; rewrite `flipMontageByChoice` (`:507-524`) as two montages keyed on whether the call landed.
-- Same file `:83-386`: inbox re-cut. Keep wrong-Sam breach, Hale's request, the inbound care summary and the cardigan update. Rewrite the payroll look-alike as "bank change request for Yusuf Demir, from his personal address". Add a genuine bank-change notice from Payroll as its mirror (Trust). Drop the DC Rowley call to keep six.
-- Step-away: `stepAway` is already true (`:530`); add Yusuf's event mapping after the last existing one (new mappings go last).
-- `scenarios/ca11_misdirected_data_defend/scenario.json.erb:397-434`: stages `brief, scene (sender mode only), defend, debrief`; same inbox.
-- `mission.json` in both folders: description lines only.
+- `S:400-485`: stages `brief, play, flip, defend, debrief`; delete the `mistake` block.
+- `S:507-524`: replace `flipMontageByChoice` with `flipByPlay` (landed, failed).
+- `S:83-386`: the inbox changes in section 4; remove the look-alike payroll item and the DC Rowley call.
+- `S:399`, `S:493-494`, `S:503-505`: reword "authorised exercise", the flip heading and the concept panel to match.
+- `scenarios/ca11_misdirected_data_defend/scenario.json.erb:397-434`: add the practice step with feedback that stands alone ("what a stranger could do with what you left in"); same inbox.
+- `mission.json` in both: description and duration.
 
 Ink:
 
-- `scenarios/ca11_misdirected_data/ink/tomasz_wisniewski.ink`: new welcome, new post-report knot.
-- `scenarios/_office_kit/ink/yusuf_demir_ambient.ink:28`: new `ca11_confess` knot with the three answers. Kit records are generated, so the change goes through the kit generator, not a hand edit.
+- `scenarios/ca11_misdirected_data/ink/tomasz_wisniewski.ink` and the twin's copy: welcome and sign-off.
+- `scenarios/_office_kit/ink/yusuf_demir_ambient.ink`: no change.
 
-## 7. New spoken lines (estimate 16)
+## 7. New spoken lines (estimate 12)
 
-- Tomasz, 8: welcome (2), hand-over to the kiosk (1), reaction to each of Yusuf's three outcomes (3), sign-off (2).
-- Yusuf, 8: walking up (1), the confession (2), a reply to each answer (3), two barks.
+- Tomasz, full: welcome (3), after the attacker scene (1), sign-off by outcome (2 x 2).
+- Tomasz, twin: welcome (2), sign-off (2).
 
-Sample: Yusuf, "I think last month's overtime went to the wrong Sam. He's probably binned it. Probably." Tomasz, "You told me inside the hour. Payroll had the warning before the call came in."
+Sample: "Payroll changed a bank account on three answers down the phone. That's ours to fix, and we have. They ring back now."
 
-All lines under 30 words, no variables.
+On-screen text to write: about 12 refusal and outcome lines, 6 inbox items' worth of review text for the two new items.
 
 ## 8. Risks
 
-- Two new engine pieces for one episode. Mitigation: both are shared (the scene stage serves every episode gaining an attacker moment). Fallback with no new minigame: the taker half on the existing OSINT browser (sheet and Payroll page as two in-world pages), losing the sender half.
-- The Payroll check (payroll number, date of birth, postcode) must stay a pattern. It names no real organisation's process and the page is fictional.
-- Dropping the DC Rowley call loses the "police on the phone" case. It can return in a later episode on phone requests.
-- Cached audio for removed lines is pruned; 16 lines need voicing.
-- The attack and defend globals keep their current names (`episode_e11_misdirected_data_defend_complete`) so completion gating does not move.
+- Four engine items. Three are shared; the cost belongs to the first episode built.
+- A ca11 trailer has takes recorded from the present episode (`tools/video/takes/ca11/`). Removing the four opening beats makes any shot of them out of date. The owner should decide whether that trailer waits for this rework.
+- The Payroll check stays a pattern in a fictional firm. A data protection practitioner should read section 3 and the HR export columns before build.
+- If the puzzle is too hard, players stall. The third failure shows the answer; target under 90 seconds stuck.
+- Completion globals keep their present names.
 
 ## 9. Rubric scores (projected, out of 3)
 
 | | Score | Why |
 |---|---|---|
-| F1 hook | 3 | A stranger's pay sheet is open inside the first minute |
-| F2 challenge | 2 | Two real puzzles; the inbox is still a sort |
-| F3 agency | 2 | The call lands or fails; Yusuf's answer changes the ending |
-| F4 characters | 2 | Yusuf has something at stake |
-| F5 pace | 3 | About 14 minutes |
+| F1 hook | 3 | A goal and a stranger's file in the first minute |
+| F2 challenge | 2 | One real puzzle, one careful task, one sort |
+| F3 agency | 2 | Call lands or not; one inbox call changes the ending |
+| F4 characters | 1 | Tomasz only; the colleague is a message |
+| F5 pace | 2 | About 15 minutes |
 | F6 replay | 2 | |
-| O1 goal and method | 3 | The player does the step |
-| O2 reasoning | 3 | Why these columns, why the delay matters |
-| O3 transfer | 3 | Strike columns, check the domain, tell the lead the same day |
-| O4 tone | 3 | Yusuf is not mocked; the address book is the cause |
-| A1 accuracy | 2 | Needs a practitioner check on the Payroll script |
-| A2 safe takeaway | 3 | |
-| P1 practice | 3 | Applies it with Yusuf unprompted and sees the outcome |
-| Total | 34 / 39 | |
+| O1 goal and method | 3 | The player does it |
+| O2 reasoning | 3 | Why those details, why the delay |
+| O3 transfer | 3 | Strike columns, read the address, report the same day |
+| O4 tone | 3 | The weak control is named, not the person |
+| A1 accuracy | 2 | Pending a practitioner read |
+| A2 safe takeaway | 2 | Pattern level; the three-answer check needs care |
+| P1 practice | 2 | Applies it in the inbox with a pull; outcome is text |
+| Total | 30 / 39 | |
