@@ -1,6 +1,6 @@
 # ca03 "Help-desk reset": episode plan
 
-Status: plan only. Nothing in `scenarios/`, the ink or the engine has been changed.
+Status: plan only. Nothing in `scenarios/`, the ink or the engine has been changed. Practitioner read done (27 Nov); changes folded in are listed in section 12.
 
 Scope: `scenarios/ca03_helpdesk_reset/` (full, hand-authored) and `scenarios/ca03_helpdesk_reset_defend/` (generated twin). Audience: general staff, no technical background. Target length: 13 to 14 minutes full (today 15 to 17), 8 to 9 minutes twin.
 
@@ -60,7 +60,7 @@ The hints (`S:863-867`) step forward one rung after each failed call, which the 
 | Reset ask | -10, once per call |
 | Result after the weak reply | no misses +10 granted; one miss -20 granted; two misses -50 refused |
 
-**The second beat: when to send the prompts (about 1.5 minutes).** The existing `mfa` stage stays, as pick-then-watch with no clock on the player. Its intro gains one honest sentence: the temporary password works until Gordon next signs in on his laptop and finds his own refused, and he is at a conference living on his phone, so there is probably until tomorrow morning.
+**The second beat: when to send the prompts (about 1.5 minutes).** The existing `mfa` stage stays, as pick-then-watch with no clock on the player. Its intro gains three honest sentences. The new password works until Gordon notices his own no longer does; he is at a conference living on his phone, so that could be hours, or the morning. "Quayholt's sign-in app still asks only Approve or Deny. Many firms now make you type a number shown on the sign-in screen, which a flood of taps cannot get past. A caller asking you to read that number out is the same attack."
 
 | | Two or three | A dozen | One after another (30) |
 |---|---|---|---|
@@ -68,13 +68,13 @@ The hints (`S:863-867`) step forward one rung after each failed call, which the 
 | Late evening, at the conference dinner | Denied | Tapped | Tapped, reported in the morning |
 | Early hours, asleep in the hotel | Slept through | Tapped | Tapped, reported in the morning |
 
-- Denied: he is awake and a prompt he did not ask for looks wrong. He taps No and thinks no more of it. The player can send again.
+- Denied: he is awake and a prompt he did not ask for looks wrong. The scene says: "Denied. He taps No and gets on with his evening. Your password still works, and he hasn't told anyone." The player can send again.
 - Slept through: two buzzes do not wake him and the prompts expire. The player can send again.
 - Denied and reported: he rings the desk, the password is changed, and the temporary one is dead. The scene says "You're locked out" and stops. A button offers "Try a different day", labelled as a what-if; "Carry on" takes the loss to the flip.
 - Tapped: tired and off the clock, he taps to make it stop.
 - Tapped, reported in the morning: the flood gets the tap and is also something he remembers. He mentions it at nine, and the access lasts a few hours.
 
-After two attempts without a tap the scene points at the hour and the count and says why. The existing defender note on number matching stays (`S:270`). The counts stay as coarse as they are here and every result is told from Gordon's side. This table needs a practitioner's read before build.
+After two attempts without a tap the scene points at the hour and the count and says why. The existing defender note on number matching stays (`S:270`) and gains two lines: "If anyone, even 'IT', asks you to approve a prompt or read out its number, that is the attack." and "Prompts nobody approved are worth a look in the morning." The counts stay as coarse as they are here and every result is told from Gordon's side. A practitioner's read (27 Nov) found the table right in outline and coarse enough to be safe, on the condition that the scene says the app still asks Approve or Deny, which the intro now does.
 
 **The flip.** For a call that landed, the flip is the call as Leila heard it, rebuilt from what the player said. If the player gave a wrong answer and then corrected it, the flip shows that: one line, "An earlier answer did not match her screen", above the answer that did. It doubles as a defender note, since an answer missed and the call went on.
 
@@ -93,17 +93,17 @@ New, inside the call card: when the player picks Ring back (already a verdict, `
 The impostor's call (`e3_call_gordon_impostor`, `S:277-330`). His last line changes so that he offers a number: "No sense ringing the desk, I'm not there. Ring this mobile if you must."
 
 - Number on file: the desk line rings out, then the mobile connects and Gordon answers (one voiced line). He is at the conference, has not rung the desk and is signed in fine. The call is flagged.
-- Number the caller gave: the caller answers (one voiced line, a different voice from Gordon's) and smoothly confirms everything. The card turns amber and says what just happened: you rang the number he handed you, and he vouched for himself. A button offers the directory number straight away, and that second ring plays as above.
+- Number the caller gave: the caller answers (one voiced line, a different voice from Gordon's) and smoothly confirms everything. The card turns amber and says what just happened: you rang the number he handed you, and he vouched for himself. It adds: "The number a call comes from can be faked. The ring-back works because you choose the number." A button offers the directory number straight away, and that second ring plays as above.
 
 The genuine call from Gordon (`e3_call_gordon_real`, `S:333` onward): the number on file reaches him (one voiced line: mildly put out, glad you checked). The check costs a minute.
 
-The supplier call (`e3_call_remote_access`, `S:382` onward): the supplier's number on file reaches their switchboard, which has no such engineer on today; the mobile Marcus gave reaches Marcus. Both answers are text on the card after the tone, unless the owner wants them voiced (section 11).
+The supplier call (`e3_call_remote_access`, `S:382` onward): the supplier's number on file reaches their switchboard, which has no such engineer on today; the mobile Marcus gave reaches Marcus. Both answers are voiced (owner answer, section 11 item 8), each one line, two further voices. The switchboard line states a fact only ("No engineer of that name is booked today") and passes no judgement on Marcus, so the lesson stays on the number and not the person.
 
 Picking Comply on the impostor's call shows the consequence already written for it, then offers the ring-back as "what the check would have found".
 
 Which number was rung first is recorded per call. The result card says it in words ("Rang back on the number the caller gave"). Darren says one extra line afterwards if the player rang the impostor's own number first; otherwise his lines stay as they are. The scored verdict is still Ring back. Whether a first ring to the caller's number should cost the point is an owner decision (section 11); the plan's default is that it does not, and the amber card and Darren's line carry it.
 
-The overnight prompt keeps Approve / Deny / Deny and report. The post-defend step-away with the locked-out colleagues stays as it is.
+The overnight prompt keeps Approve / Deny / Deny and report. Before the player picks, a text message shows on the card from "Quayholt IT": "We're seeing errors on your account, approve the next prompt and they'll stop." It is on-screen text only, with no voice, art or engine cost beyond a line in the existing card. It puts the pressure a tired person would feel in front of the learner, turns the three-button pick into a read, and gives Deny and report a second reason. Deny and report is still the right verdict and the scoring is unchanged. The post-defend step-away with the locked-out colleagues stays as it is.
 
 ## 5. Stage order and timing
 
@@ -121,6 +121,8 @@ Twin: `brief`, `defend` (with the ring-backs), `debrief`.
 - Anjali Rao and Niamh Doherty (office-kit ambient): unchanged, including the set piece.
 - Gordon McLeish: today text only; gains a hidden voice record for two ring-back lines.
 - The caller who is not Gordon: unnamed, a hidden voice record for one line.
+- The supplier's switchboard (unnamed) and Marcus: a hidden voice record each, one line each.
+- Headshots (owner answer): no new art. Where a call card needs a face for a heard-only voice, it borrows an existing headshot of a different character the player has seen little of. Which one is picked at build; it is not a character the player sees often, and the caller and Gordon do not share a face.
 - Ngozi Okonkwo stays off-stage.
 
 ## 7. Changes, with file pointers
@@ -133,9 +135,9 @@ Engine work comes in three parts. A and B stand on their own and do not wait for
 
 - `M/inbox-triage/inbox-triage-minigame.js` and `triage-kinds.js`: an optional `callback` block on a call message, with two entries, each holding label, number, whether it is on file, an optional ring-out first, and one answer line with a speaker id or none. After a Ring back verdict the card shows the two buttons, plays the tone with `startRingback` (`M/phone-chat/phone-dial.js:35`; the file has no imports and already has ring-out timings at `:13-15`), then shows the answer.
 - Voice on the client: the card builds a `PhoneCallVoice` (`M/phone-chat/phone-call-voice.js:158-212`) over a `TTSManager` and calls `speak(speakerId, text)`. A missing clip resolves silently, so a keyless server loses only the voice. That file imports `phone-chat-speaker.js`; both go in the harness copy lists.
-- Voice records: Gordon and the caller are two hidden person NPCs in the room's `npcs` list, in both scenarios, as m09's raid team and `hax_voice` are (`scenarios/m09_digital_archaeology/scenario.json.erb:1129-1146`): `npcType: "person"`, `behavior.initiallyHidden`, `koImmune`, a `voice` hash, a position and an existing sprite key, no `storyPath`. The server takes voices from room NPC records only (`app/models/break_escape/mission.rb:298-310`), so a record under `social.characters` would not do. A phone NPC with no story does not validate: `scripts/validate_scenario.rb:4493-4495` makes a missing `storyPath` an error on a room phone NPC, and `:4636-4637` does the same for a headless record. The schema itself (`scripts/scenario-schema.json:4606`) only requires `id`, `displayName` and `npcType`.
+- Voice records: Gordon, the caller, the supplier's switchboard and Marcus are four hidden person NPCs in the room's `npcs` list, in both scenarios, as m09's raid team and `hax_voice` are (`scenarios/m09_digital_archaeology/scenario.json.erb:1129-1146`): `npcType: "person"`, `behavior.initiallyHidden`, `koImmune`, a `voice` hash, a position and an existing sprite key, no `storyPath`. The server takes voices from room NPC records only (`app/models/break_escape/mission.rb:298-310`), so a record under `social.characters` would not do. A phone NPC with no story does not validate: `scripts/validate_scenario.rb:4493-4495` makes a missing `storyPath` an error on a room phone NPC, and `:4636-4637` does the same for a headless record. The schema itself (`scripts/scenario-schema.json:4606`) only requires `id`, `displayName` and `npcType`.
 - Voice on the server: the ring-back lines are authored as speaker-prefixed lines in a knot of the scene host's ink (Darren's story, in each scenario), the way m09's briefing carries `hax_voice:` lines. `/tts` voices a line for a story-less NPC that has a voice when the line is a bark, shared chatter, or a line it speaks in another NPC's story (`app/services/break_escape/tts_line_resolver.rb:65-69`), and the extractor indexes every host-story line under its speaker, both for the batch and for the endpoint (`app/services/break_escape/tts_line_extractor.rb:541-553`, `:559-562`). So `tts_line_extractor.rb` needs no new source. The shape has been tried on a scratch copy of this scenario: two hidden records pass the validator with no error and no warning (each adds a "has no behavior" note, and a borrowed sprite key adds suggestions about a shared sheet and missing visemes), and three prefixed lines in a knot of Darren's ink that nothing diverts to are listed by the batch under the hidden record's id, by id prefix or by display name, served for that id and refused under the other record's id and under Darren's. The walker reads the compiled story's containers and does not need the knot to be reachable. Each `callback` answer line in the scenario JSON must equal the ink line word for word (the clip is keyed on the text). Two checks keep them equal. The validator has no ink walker, so its rule reads the `.ink` source: every `callback` line with a speaker must appear there as `<speaker id>: <text>`. A Ruby test over the extractor and the resolver checks that the batch lists each line once and that the endpoint serves it for its speaker and refuses it under the other speaker's id.
-- Chatter: both scenarios have a shared chatter pool of three lines and `ttsPregenerateChatter` on (`S:101-113`), and the batch lists every shared line under every voiced room NPC that is not a phone (`tts_line_extractor.rb:131-140`). Two hidden records would add 6 clips a scenario, 12 in all, that nothing can ever play. `each_chatter_line` gains a skip for records with `behavior.initiallyHidden`, with a Ruby test. m09's hidden speakers are unaffected today because m09 has no shared pool.
+- Chatter: both scenarios have a shared chatter pool of three lines and `ttsPregenerateChatter` on (`S:101-113`), and the batch lists every shared line under every voiced room NPC that is not a phone (`tts_line_extractor.rb:131-140`). Four hidden records would add 12 clips a scenario, 24 in all, that nothing can ever play. `each_chatter_line` gains a skip for records with `behavior.initiallyHidden`, with a Ruby test. m09's hidden speakers are unaffected today because m09 has no shared pool.
 - Records: the number rung first on each call travels in the per-verdict progress the runner already saves (`inbox-triage-minigame.js:1009-1013`). One new boolean global, set when the impostor's own number is rung first, is what Darren's ink reads. Fixed size; nothing grows with play. Scoring files are not touched.
 
 **C. Open-book call (medium; proof first).** The call keeps the machinery it has. The outcome global `pretext_<callId>_outcome` is written by `finalisePretext` (`M/person-chat/person-chat-pretext.js:421-449`) and is `got_it` only when the ink's `pretext_ask` grants an ask from the scenario's line tables (`:408-412`). The flip is rebuilt from the session's log of line ids and its blanks (`episode-model.js:937-968`). So the line tables, the judge and the two externals stay, and a looked-up answer travels as a blank.
@@ -194,10 +196,10 @@ Scenario (`S`):
 - `mfa.choice` (`:214-262`): new timing labels and times, `results`, outcome text per result kind in place of per-timing outcomes.
 - `pretextNpcs` (`:487-529`, `:721-867`): kept. The line table is rewritten for the new call (today six lines; about nine after: the opener, three answers, two ring-back replies, the weak reply, the ask). Thresholds, grades and the ask's floor as in section 3, with the model test described there. Confirm nothing reads `leila_alerted` (`:519-523`), which stays set after a stopped call.
 - Research pages and `intelFacts` (`:532` onward): the three decoys.
-- `defend.calls` (`:275` onward): `callback` blocks on all three calls; the impostor's last transcript line.
-- Two hidden person records for Gordon and the caller, and their ring-back lines in Darren's ink; the new boolean global.
+- `defend.calls` (`:275` onward): `callback` blocks on all three calls; the impostor's last transcript line; the impostor review text gains the caller-ID line; the overnight prompt card gains the "Quayholt IT" text message.
+- Four hidden person records (Gordon, the caller, the supplier's switchboard and Marcus), and their ring-back lines in Darren's ink; the new boolean global.
 - Objectives (`:25-66`): "Place the vishing call" → "Get a reset you have no right to". New event mappings go last.
-- Strings: the phrases in section 2, `flipIntro`, `flipDefenderLine` (`:421`), `flipMissed` (`:423`) reworded to "Leila stopped and rang the desk line", the new repeated-answer string, the hints, concept panel trimmed so it does not repeat the defender note.
+- Strings: the phrases in section 2, `flipIntro`, `flipDefenderLine` (`:421`), `flipMissed` (`:423`) reworded to "Leila stopped and rang the desk line", the new repeated-answer string, the hints, concept panel trimmed so it does not repeat the defender note. The debrief or concept panel gains one line: "A caller asking to move someone's sign-in app to a new phone is asking for a reset too. Ring back first."
 - `mission.json` in both scenarios: the description, and `estimated_duration_minutes` (15 today) to match the new length. The CyBOK keyword "Vishing" (`:20`) stays; it is an index term, not framing.
 - Planning fragments `awareness/e3/attack.json`, `defend.json`; parity test allow-list.
 
@@ -217,11 +219,12 @@ Full episode:
 - Leila, 12: three check questions 3, hold 1, wrong answer 2, ring-back offer 1, replies to the two working reasons 2, reply to the weak one 1, "I'll ring your desk line" 1, the reset line with the temporary password read out 1. The greeting and the three acknowledgements are reused word for word (`ink/leila_servicedesk.ink:50`, `:90`, `:92`, `:100`), so they keep their clips. There is no "back from hold" line: the tone stopping and the answer appearing do that job.
 - Gordon on the number on file, 2: one line on the impostor's call, one on the genuine call.
 - The caller on his own number, 1.
+- The supplier's switchboard 1 and Marcus 1 (owner answer to item 8).
 - Darren, 3: welcome, the line after the call, the line for a first ring to the caller's number.
 
-That is 18. Twin: Gordon 2, the caller 1 and Darren's one new line again, 4 clips, because audio is cached per scenario (`app/services/break_escape/tts_service.rb:198-217`; `tts_cache/ca03_helpdesk_reset` and `tts_cache/ca03_helpdesk_reset_defend` are separate folders).
+That is 20. Twin: Gordon 2, the caller 1, the switchboard 1, Marcus 1 and Darren's one new line again, 6 clips, because audio is cached per scenario (`app/services/break_escape/tts_service.rb:198-217`; `tts_cache/ca03_helpdesk_reset` and `tts_cache/ca03_helpdesk_reset_defend` are separate folders).
 
-Estimate for TTS: 22 clips at most. The band-1 and band-2 lines ("Let's slow down a moment", "I'm going to stop there. I'll need to verify you") and the reported outcome line ("I'll call you back on the number we hold on file") already have clips in `tts_cache/ca03_helpdesk_reset`; if the dialogue review keeps them for the wrong-answer and third-miss lines, Leila's new lines fall from 12 to as few as 9 and the total to 19. Voicing the supplier ring-back would add 2 lines and two more voices (the switchboard and Marcus), 4 clips across both scenarios. Gordon and the caller need voices picked first. A dialogue review of the new lines comes before any voicing.
+Estimate for TTS: 26 clips at most. The band-1 and band-2 lines ("Let's slow down a moment", "I'm going to stop there. I'll need to verify you") and the reported outcome line ("I'll call you back on the number we hold on file") already have clips in `tts_cache/ca03_helpdesk_reset`; if the dialogue review keeps them for the wrong-answer and third-miss lines, Leila's new lines fall from 12 to as few as 9 and the total to 23. Gordon, the caller, the switchboard and Marcus need voices picked first, and Marcus must sound unlike the switchboard. A dialogue review of the new lines comes before any voicing.
 
 ## 9. Risks
 
@@ -233,11 +236,12 @@ Estimate for TTS: 22 clips at most. The band-1 and band-2 lines ("Let's slow dow
 - A ring-back to the caller's number must not read as a trick. The numbers and their sources are on the buttons, and the directory number is offered straight after.
 - Voice in the call card is new to that scene and needs the server to know the lines. If it slips, the ring-back ships with tone and text and the voices follow.
 - A hidden person record with no story is an existing shape (m09). It costs a position and a sprite key borrowed from the cast, and the ring-back text lives twice (scenario JSON and ink), kept equal by a validator rule. The chatter skip is one condition in the batch's chatter listing and changes nothing for a scenario without hidden voiced records.
-- Two new voices for three lines between them.
+- Four new voices for five lines between them.
 - A retuned patience model touches the numbers the whole call turns on. The model test and a live call with two misses are the guard.
 - Reopening the call after the pages closes is new. A forced conversation is the one exit that does not return to the call, by design.
 - New saved state is small and fixed: one result id for the prompt beat, the first number rung on at most three calls, one boolean.
-- The prompt table has not had a practitioner's read.
+- The prompt table is right only while the scene states that the app asks Approve or Deny; the intro sentence carries that. Number matching is the default on the commonest work platform, so the sentence must not be cut.
+- The "Quayholt IT" text message copies a real attack pattern in wording. It stays generic and is read by the learner as the attacker's move, not something to copy.
 
 ## 10. Rubric scores (plan-stage estimates, to be replaced by playtest evidence)
 
@@ -253,15 +257,15 @@ Estimate for TTS: 22 clips at most. The band-1 and band-2 lines ("Let's slow dow
 | O2 reasoning | 3 | The answers were public and the one real check was optional |
 | O3 transfer | 3 | "Ring back on the number I hold" |
 | O4 tone | 3 | Leila follows her procedure; the procedure is what changes |
-| A1 correct | 2 | Prompt table awaits a practitioner read |
+| A1 correct | 3 | Prompt table read by a practitioner; the scene states the Approve or Deny prompt type |
 | A2 safe | 2 | Pattern level; coarse counts; no script a caller could lift |
 | P1 practice | 3 | Player rings, picks the number unprompted, hears who answers on each, three times |
 
-Total 34 of 39 (estimate). Twin: 31 of 39 (estimate), with P1 rising from 1 to 3 through the ring-back and F4 helped by the two new voices.
+Total 35 of 39 (estimate). Twin: 31 of 39 (estimate, unchanged), with P1 rising from 1 to 3 through the ring-back and F4 helped by the two new voices.
 
 ## 11. Needs the owner's yes
 
-Eleven items. Each says what is asked, what the plan does if the answer is yes or nothing is said, and what happens otherwise. Items 1 to 3 are engine work and can be approved separately. Items 5 to 9 are choices with a default.
+Eleven items, with the owner's answers recorded where given. Each says what is asked, what the plan does if the answer is yes or nothing is said, and what happens otherwise. Items 1 to 3 are engine work and can be approved separately. Items 5 to 9 are choices with a default.
 
 1. **Engine part A: the sign-in prompt beat can be lost.**
    - Asked: a yes to changing the sign-in prompt scene so that the hour and the number of prompts decide the result, including a run that ends "You're locked out".
@@ -269,7 +273,7 @@ Eleven items. Each says what is asked, what the plan does if the answer is yes o
    - Otherwise: the beat stays as it is today, where every combination works. The episode is still shorter, but its second beat has no way to lose and no best play.
 
 2. **Engine part B: the player rings back themselves, and hears who answers.**
-   - Asked: a yes to a ring-back step inside the call card, in the full episode and the twin: pick a number, hear the tone, hear or read the answer. It needs two hidden voice-only characters per scenario (Gordon and the caller) and one small server change so their unused chatter clips are not generated.
+   - Asked: a yes to a ring-back step inside the call card, in the full episode and the twin: pick a number, hear the tone, hear or read the answer. It needs four hidden voice-only characters per scenario (Gordon, the caller, the supplier's switchboard and Marcus) and one small server change so their unused chatter clips are not generated.
    - The plan assumes: yes. Medium change, off unless a call carries a `callback` block.
    - Otherwise: Ring back stays a button and the result stays one line of text. The twin loses the only thing this plan adds to it.
 
@@ -293,27 +297,47 @@ Eleven items. Each says what is asked, what the plan does if the answer is yes o
    - The plan assumes: yes. The weak procedure is the lesson, and the defend half is where the player makes the ring-back a rule.
    - Otherwise: the ring-back stays mandatory at Quayholt, and the attack then needs another reason why Leila skips it. Without one she looks careless, which is the fault this item fixes.
 
-7. **Two new voices.**
-   - Asked: a voice each for Gordon McLeish (two lines) and the unnamed caller (one line). The caller must sound unlike Gordon, because the player is meant to hear that a different man answered.
+7. **New voices.**
+   - Asked: a voice each for Gordon McLeish (two lines) and the unnamed caller (one line); item 8 adds the switchboard and Marcus. The caller must sound unlike Gordon, because the player is meant to hear that a different man answered.
    - The plan assumes: both are voiced, and the voices are picked before any clips are made.
    - Otherwise: the ring-backs are tone and text. The episode still works; hearing the wrong voice answer is its strongest defend moment and would be lost.
 
-8. **Optional: voice the supplier ring-back as well.**
-   - Asked: whether the third call's ring-back (the supplier's switchboard, and Marcus on his own mobile) is voiced.
-   - The plan assumes: no. Both answers are text on the card after the tone.
-   - Otherwise: two more voices and 4 more clips across the two scenarios.
+8. **Voice the supplier ring-back as well.**
+   - Owner answer (27 Nov): yes, voice them.
+   - The plan does: the third call's ring-back (the supplier's switchboard, and Marcus on his own mobile) is voiced, one line each, two more voices and 4 more clips across the two scenarios. The switchboard line is a plain fact.
+   - Otherwise (if the owner reverses it): both answers return to text on the card after the tone.
 
 9. **Headshots.**
-   - Asked: nothing required. Gordon and the caller are heard and never seen.
-   - The plan assumes: no new art.
+   - Owner answer (27 Nov): no new art. Use a headshot of a different character not seen much.
+   - The plan does: no new portrait is made. Where a call card shows a face for a heard-only voice, it borrows an existing headshot of a rarely seen character, picked at build.
    - Otherwise: a headshot of Gordon on the call card, which is one new portrait.
 
-10. **New voice clips: 22 at most.**
-    - Asked: a yes to the voicing. Full episode 18 (Leila 12, Gordon 2, the caller 1, Darren 3). Twin 4 (Gordon 2, the caller 1, Darren 1), because audio is cached per scenario.
-    - The plan assumes: 22 is the ceiling, and it falls to 19 if three lines Leila already has clips for are reused. A dialogue review of the new lines comes first.
-    - Otherwise: item 8 adds 4. Without the server change in item 2 the batch would also make 12 chatter clips for the two hidden characters that the game can never play.
+10. **New voice clips: 26 at most.**
+    - Asked: a yes to the voicing. Full episode 20 (Leila 12, Gordon 2, the caller 1, the switchboard 1, Marcus 1, Darren 3). Twin 6 (Gordon 2, the caller 1, the switchboard 1, Marcus 1, Darren 1), because audio is cached per scenario.
+    - The plan assumes: 26 is the ceiling, and it falls to 23 if three lines Leila already has clips for are reused. A dialogue review of the new lines comes first. Voicing needs no further question beyond this one (owner rule from 22 Nov), and item 8 is already answered yes.
+    - Otherwise: without item 8 the ceiling is 22. Without the server change in item 2 the batch would also make 24 chatter clips for the four hidden characters that the game can never play.
 
 11. **A practitioner's read of the prompt table.**
-    - Asked: someone who knows how sign-in prompt flooding goes in practice to read the table in section 3 (which hour, how many prompts, what Gordon does) before it is built.
-    - The plan assumes: the table is right in outline and coarse enough to be safe. Accuracy is scored 2 of 3 until it has been read.
-    - Otherwise: it ships on the plan's own reasoning and the accuracy score stays at 2.
+    - Owner answer (27 Nov): read before build.
+    - Done: an Opus agent acting as a practitioner read the table with web searches. It is right in outline and coarse enough to be safe, with the changes folded into section 3.
+    - Nothing further is asked. Accuracy is scored 3 of 3.
+
+Answers recorded for the other items (27 Nov): 1 to 7 take the defaults above (ca03-1 is "No, keep the beat as today": the attack half already shows two NPCs making the wrong choices, so nothing moves to an NPC-first form; the defend half keeps the learner ringing the caller's own number themselves). Course-wide, "authorised exercise" wording may stay in a scenario where designed but stays out of trailers; this episode removes it from the player's view anyway (section 2).
+
+## 12. Changes since FINAL (27 Nov)
+
+1. Section 3 `mfa` intro: temporary-password window reworded to "hours, or the morning". Reason: "tomorrow morning" taught a safe overnight gap. Source: `ca03_PRACTITIONER_READ.md` (Major 2).
+2. Section 3 `mfa` intro: added the Approve or Deny and number-matching sentences. Reason: number matching is the default on the commonest platform, so the table is accurate only if the scene says so. Source: `ca03_PRACTITIONER_READ.md` (Major 1).
+3. Section 3 "Denied" result reworded to say the password still works. Reason: makes the lesson explicit. Source: `ca03_PRACTITIONER_READ.md` (minor 2).
+4. Section 3 defender note gains the "even IT asks" line and the "worth a look in the morning" line. Reason: covers asked-to-approve and logged-prompt points. Source: `ca03_PRACTITIONER_READ.md` (Major 1, minor 4).
+5. Section 3 table caveat replaced by the read's finding. Reason: the read is done. Source: `ca03_PRACTITIONER_READ.md` (Q1, Q2).
+6. Section 4 impostor card gains the caller-ID-can-be-faked line. Reason: the numbers on the cards invite the idea that caller ID is proof. Source: `ca03_PRACTITIONER_READ.md` (minor 3).
+7. Section 7 strings: debrief or concept line on a request to move the sign-in app to a new phone. Reason: current help-desk attacks ask for an MFA reset or new device too. Source: `ca03_PRACTITIONER_READ.md` (minor 1).
+8. Section 4 overnight prompt card gains a "Quayholt IT" text message ("approve the next prompt and they'll stop"), text only. Reason: the better mechanic: it shows the attacker's pressure to the learner, makes the pick a read, and costs no voice or art. Source: `ca03_PRACTITIONER_READ.md` (mechanic proposal); listed for the owner's call under the coordinator's text-only instruction.
+9. Supplier ring-back now voiced (switchboard and Marcus, one line each; two hidden records added; clips 22 to 26, full 20, twin 6). Reason: owner answer ca03-8. The switchboard line states a fact only. Source: `tmp/handover/ac0/caepfix_answers_2026-11-27.md`, `ca03_PRACTITIONER_READ.md` (minor 5).
+10. Headshots: no new art; borrow a rarely seen character's existing headshot where a face is needed. Reason: owner answer ca03-9. Source: `tmp/handover/ac0/caepfix_answers_2026-11-27.md`.
+11. Section 10 A1 raised from 2 to 3 (total 35; twin unchanged). Reason: Majors 1 and 2 folded in. Source: `ca03_PRACTITIONER_READ.md` (proposed edit 5).
+12. Section 11 records the owner answers (items 8, 9, 11, ca03-1, course-wide wording). Source: `tmp/handover/ac0/caepfix_answers_2026-11-27.md`.
+13. Section 9 risks updated: the unread-table risk replaced by the prompt-type and text-message risks. Source: `ca03_PRACTITIONER_READ.md`.
+
+Not applied: nothing from `NPC_WRONG_CHOICE_PASS.md`, which recommends "no" for ca03 (the attack half already shows two NPCs making the wrong choices and the defend call card is the best moment as it is). Engine rulings kept unchanged: the `play` stage, `landedGlobal` written in the finishing step, the non-landing finish, and `strings.flipHeading` where needed.
