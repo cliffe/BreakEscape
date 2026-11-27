@@ -56,8 +56,9 @@ async function deskCall(page, bridge, mark) {
     await bridge.minigame.close().catch(() => {}); await sleep(1000);
   }
   await pressButton(page, /Prepare the call/, 15000); await sleep(800);
-  await page.waitForFunction(() => /Recipient: choose/.test(document.body.innerText), null, { timeout: 12000 }).catch(() => {}); await sleep(700);
-  await page.evaluate(() => { const e = [...document.querySelectorAll('button,li,div,span,a')].find(x => x.offsetParent && /^Catherine Merrin$/.test((x.innerText || '').trim())); if (e) e.click(); }); await sleep(500);
+  // the Recipient control must be opened first (toCall's waitEl clicks it), then the option
+  let rc = null; for (let i = 0; i < 40 && !rc; i++) { rc = await clickEl(page, /Recipient: choose/); if (!rc) await sleep(300); } await sleep(700);
+  let ro = null; for (let i = 0; i < 40 && !ro; i++) { ro = await clickEl(page, /^Catherine Merrin$/); if (!ro) await sleep(300); } await sleep(500);
   await pressButton(page, /Approach/);
   let t0 = Date.now(), d;
   while (Date.now() - t0 < 15000) { d = (await bridge.getState()).dialogue; if (d) break; await sleep(250); }
