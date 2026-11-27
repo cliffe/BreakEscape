@@ -1699,3 +1699,40 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 - Still running: ca08 debrief check, ca12 t23/t24 (Sonnet), ca03 C3, ca11 voicing.
 - Slip: I used rm -rf on an empty scratchpad folder (gen17). Nothing lost. Use mv to tmp/delete next time.
 - 18:00: watchdog for :3456 running (scratchpad/watch3456.sh, background task b30lkuy9x, 12 h). Restarts log to tmp/watch3456.log. BE0 has asked the other sessions not to run start_server.sh.
+
+## Handoff #14 (27 Nov, 18:20): read this first after compaction
+**Done today (all proven live unless noted):**
+- ca03 C1 (open-book call and ring-back), with the `rang` reload fix 43b28a32c.
+- ca03 C2 9fab9bd65 (Leila led ink). Not proven live yet; C3 does that.
+- ca11 A–E. The Payroll fix 932993c1d / e68854d5f. Yusuf's bark is now "Could you resend those figures, properly?".
+- ca16 all steps. The brief lists six messages (b9de19a4d).
+- ca17 all steps. asked_one fix 6b3d52ef4 + generator 45c4b21d6.
+- ca13 t08b overflow fix e3500e350 / ad8698d9b.
+- Kit tests green: ca02/ca08 ledgers 51923fd36; ca11 key order c4e4cde35.
+- Dialogue review ca11/ca16 d8be82051. Rubric rows are in main tmp/handover/ac0/CA_RUBRIC_USEFULNESS.md.
+- **Voiced:**
+  - ca16: ca3094c6d + 0621f67ff.
+  - ca11: 7b11aefb5 + 4808a94bb. tts:wasted is 0/0 on all four folders.
+  - Ear-check: tmp/tts_comparison/ca16_new/ and ca11_new/.
+  - ca11 names to listen for: "Tomasz" was heard as "Thomas"/"Tom Ash" (3f7e54e5, 677fdeb3) and "Yusuf" as "Yousef". zz_yusuf_glad_we_said_it_RETAKE sounds like "sent it" on three takes; I kept it.
+- **Take prep:** done for ca12/ca13/ca15/ca20 as far as dry runs go. Rulings are in the take_prep_*.md handovers (cb227bec7: t24 drops door_walk; the t23 beat is checked at capture).
+- Main 29b956e29 merged at 114fd374d.
+
+**Running agents:**
+- ca03 C3 (Sonnet): callMode openBook on the full episode, proofs, regressions. Handover: build_ca03_C3_HANDOVER.md.
+- ca08 debrief re-run (Haiku): reportScoredLess line on a fresh game.
+- The :3456 watchdog: background task b30lkuy9x, until about 06:00. It logs to tmp/watch3456.log.
+
+**Next steps:**
+1. ca03 C3 lands. Then the ca03 dialogue review (opus55): Leila's 4 new lines plus 5104f93d9 lines, then voice.
+2. ca08 dialogue review (Anjali, Darren), then voice. ca17 dialogue review (Nilesh, Fatima, Chidi), then voice.
+3. opus55 build reviews per episode with the notes:
+   - ca16: "authorised exercise" in the brief is fine in-game.
+   - ca08: e8 vs e8b items.
+   - ca11: sheet-marker table scrolls sideways; twin and not-landed variants not run live.
+   - ca17: is 60/100 for Report right? Success screen not re-shown after reload and no credits.
+   - ca03: score rows reorder after a lookup; Ring again keeps the old transcript.
+   - The triage scroll change affects the narrow takes.
+4. Full bin/test-js on one commit (Haiku), merge main, then the hash to BE0 (T434 has gone: next train).
+5. New ca17 t04/t05 take specs. The ca20 r8 script with the t10 rulings.
+6. Capture only after BE0's go. ca07 waits for the owner's A/B/C.
