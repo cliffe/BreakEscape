@@ -80,6 +80,14 @@ class KeyCaughtVerdicts(unittest.TestCase):
                 r = ok.row_for(rid)
                 self.assertEqual(ok.message_caught_verdicts(r), {r['keyMessage']: v}, rid)
 
+    def test_ca11_payroll_notice_accepts_verify_and_the_breach_stays_report_only(self):
+        # Ringing Payroll back is a real check on the Payroll notice; the key breach still has to be reported.
+        for rid in ('ca11_misdirected_data', 'ca11_misdirected_data_defend'):
+            r = ok.row_for(rid)
+            self.assertEqual(ok.message_caught_verdicts(r), {'e11_wrong_sam_breach': ['report']}, rid)
+            kit = ok.load_kit(r['company'])
+            self.assertEqual(ok.piece_message_caught_verdicts(kit, r), {'e11_payroll_notice': ['report', 'verify']}, rid)
+
 
 if __name__ == '__main__':
     unittest.main()

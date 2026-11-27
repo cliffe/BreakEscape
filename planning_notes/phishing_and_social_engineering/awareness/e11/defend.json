@@ -62,14 +62,13 @@
           "verify": { "hint": "I would check first: ring back on a number I already hold." }
         },
         "teamBadge": "Items passed on for the team: {n}",
-        "teamBadgeTitle": "Data issues, requests and fakes you reported or checked this round rather than handling alone",
+        "teamBadgeTitle": "Data issues and fakes you reported or checked this round rather than handling alone",
         "phishCaughtLabel": "Data issues and fakes you reported or checked",
         "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
       },
-      "channelTells": ["lookalike_domain", "vish_callback_pressure", "borrowed_authority", "personal_data_breach", "data_rights_request"],
+      "channelTells": ["lookalike_domain", "vish_callback_pressure", "borrowed_authority", "personal_data_breach"],
       "flagChips": {
-        "personal_data_breach": "Personal data has reached someone who shouldn't have it",
-        "data_rights_request": "Someone is asking to see or delete their data, or disputing it"
+        "personal_data_breach": "Personal data has reached someone who shouldn't have it"
       },
       "genuineCopy": {
         "binnedLeadOne": "One routine item was deleted as junk",
@@ -84,12 +83,10 @@
         "call": "giving personal data to a caller you hadn't checked"
       },
       "skillNames": {
-        "personal_data_breach": "Spotting a data breach",
-        "data_rights_request": "Spotting a data rights request"
+        "personal_data_breach": "Spotting a data breach"
       },
       "tellStrings": {
-        "personal_data_breach": "Personal data has reached someone who should not have it, or we have been sent data we should not hold",
-        "data_rights_request": "Someone is asking to see or delete the personal data held about them, or disputing it"
+        "personal_data_breach": "Personal data has reached someone who should not have it, or we have been sent data we should not hold"
       },
       "outcome": { "setGlobalPrefix": "episode_e11_misdirected_data_defend_", "passPercent": 0 },
       "messages": [
@@ -109,7 +106,7 @@
             "perFlagNote": {
               "personal_data_breach": "Yes. You tell the data protection lead, and you tell Yusuf you're doing it with him. Owning up the same day is what let Payroll reverse the change before Friday. The address book put two Sams next to each other, and that is what gets fixed."
             },
-            "ifTrusted": "Nobody told the data protection lead about the file. The other five had still not been told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why. And unless the Payroll notice was reported too, the bank change stood: on Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back.",
+            "ifTrusted": "Nobody told the data protection lead about the file. The six people on the sheet were never told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why. And unless someone reported or checked the Payroll notice, the bank change stood: on Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back.",
             "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. The file held dates of birth, home addresses and contacts for six people and had sat in another firm's inbox, so the lead judged it a risk to them and told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
           }
         },
@@ -160,27 +157,6 @@
             "headerNote": "The message did pass the technical checks, but that only proves which address really sent it, not that the sender is Carrholme. Carrholme is carrholme.example; this came from carrholme-payroll.example, a separate address anyone can register.",
             "ifTrusted": "Priya's bank details would go to a stranger, enough to redirect her pay.",
             "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank details by email. The look-alike address has been blocked, and the data protection lead will want to know that someone is already using details from Monday's file."
-          }
-        },
-        {
-          "id": "e11_sar_everything",
-          "from": { "name": "Gareth Hale", "address": "gareth.hale@mailgrove.example" },
-          "to": "carelaundry@carrholme.example",
-          "subject": "Mum's cardigan is missing AGAIN",
-          "time": "10:04",
-          "body": "This is the second time Mum's cardigan has gone missing from the laundry. Edna Hale, Room 12 at Hollinsbrook House. I'm her son. Frankly I've had enough, and I want EVERYTHING you hold on Mum and on me. Every note, every call, every email. I want to see the lot.\nGareth Hale",
-          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "gareth.hale@mailgrove.example" },
-          "truth": {
-            "isPhish": true,
-            "flags": ["data_rights_request"],
-            "kindLine": "A request to see the personal data held about someone is a legal right, even when it is angry and never says 'subject access'. 'Everything you hold on me' is the cue. You do not gather or send anything; you pass it to the data protection lead the same day.",
-            "verdictPoints": { "report": 60, "verify": 35, "delete": 10, "trust": 10 },
-              "missLabel": "sitting on a request to see personal data",
-            "perFlagNote": {
-              "data_rights_request": "Asking to see 'everything you hold' on someone is a data access request, a legal right with a deadline, and it needs no magic words. A request to delete data, or a dispute about whether it is right, goes the same way. Do not gather anything yourself. Pass it to the DPO the same day, and carry on with the cardigan complaint as ordinary work."
-            },
-            "ifTrusted": "Answer it yourself, or leave it, and the legal clock keeps running while the wrong things may go out. A request like this is only handled once the DPO has it.",
-            "reportReply": "Thanks, passed to the DPO, who will answer the request formally and inside the time limit. You were right not to start gathering anything yourself. The cardigan complaint is still yours to chase."
           }
         },
         {
@@ -274,8 +250,8 @@
       "brief": "You're at Carrholme Services, a fictional firm, and you're covering the Care Laundry desk. On Tuesday you work the front office, and a notepad sits on the counter. On Wednesday morning you take the desk's inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
       "flipHeading": "Wednesday morning",
       "teamLine": "By reporting or checking {n} of the data issues and fakes rather than handling them alone, you got the right person looking at them.",
-      "defendIntro": "Take the Care Laundry desk inbox one item at a time. Anything about someone's personal data, a request to see or delete it, a dispute about whether it is right, a complaint about how it was used, or a breach, goes to the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. A routine update, such as a new contact number, is ordinary work: do it. A data access request, such as an angry 'send me everything you hold on me', is one of these however it is worded: pass it on, do not gather anything yourself. Report or check anything else that doesn't sit right.",
-      "mondayCard": "If personal data goes somewhere it should not, or someone asks to see or delete their data (for example 'send me everything you hold on me'), disputes whether it is right, or complains about how we used it, tell your DPO the same day, even if the other person says they have deleted it. Do not wait to be sure, and do not try to fix it alone. A routine update, like a new contact number, is ordinary work.",
+      "defendIntro": "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
+      "mondayCard": "If personal data goes somewhere it should not, tell your DPO the same day, even if the other person says they have deleted it. Do not wait to be sure, and do not try to fix it alone. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, like a new contact number, is ordinary work.",
       "habitLine": "When personal data goes somewhere it should not, tell your data protection officer the same day, even if the other person says they have deleted it, rather than trying to put it right on your own.",
       "allPhishRight": "Every data issue and fake was passed on, with every reason named.",
       "allRight": "You read every one of these the right way. The habit below is the one to keep.",
@@ -288,7 +264,7 @@
         },
         {
           "heading": "If records go astray",
-          "text": "When care records go to the wrong recipient, special-category details about residents, staff and a driver end up with people who have no right to see them, and the data protection lead loses the week to a recall, to deletion requests, and to letters to the families; under UK GDPR a breach like this is reported to the ICO within 72 hours of the firm becoming aware of it, unless it is unlikely to be a risk; the data protection lead decides whether it is reportable. The people affected are told where the risk to them is high, so tell the six people whose details were on the sheet."
+          "text": "When care records go to the wrong recipient, special-category details about residents, staff and a driver end up with people who have no right to see them, and the data protection lead loses the week to a recall, to deletion requests, and to letters to the families; under UK GDPR a breach like this is reported to the ICO within 72 hours of the firm becoming aware of it, unless it is unlikely to be a risk; the data protection lead decides whether it is reportable. The people affected are told where the risk to them is high, so the six people whose details were on the sheet were told."
         }
       ]
     },

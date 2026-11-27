@@ -1,7 +1,7 @@
 // CA0 baseline fixes for ca11 (misdirected data):
 //   B1  every ca11 bark fits one world-bubble page (Yusuf's 126-character printout bark was cut short)
 //   B2  scoring.deleteCountsAsCaught:false leaves a deleted phish out of phishCaught (opt-in)
-//   B3  the data-access request scores Report full, Verify part, Trust low, and teaches
+//   B3  neither variant carries the (removed) data-access request item or its wording
 // Run with: bin/test-js test/js/social-ca11-scoring.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -101,24 +101,15 @@ test('B2: both ca11 variants carry the flag and the validator accepts it', () =>
     assert.ok(JSON.stringify(schema).includes('"deleteCountsAsCaught"'));
 });
 
-test('B3: the data-access request teaches and scores Report full, Verify part, Trust low with a lesson line (twin only: caepfix ca11-4 removed it from the full episode)', () => {
-    assert.ok(!setOf(load('ca11_misdirected_data')).messages.some((x) => x.id === 'e11_sar_everything'), 'full: the item is gone');
-    for (const d of ['ca11_misdirected_data_defend']) {
-        const set = setOf(load(d));
-        const m = set.messages.find((x) => x.id === 'e11_sar_everything');
-        assert.ok(m, `${d}: the data-access item is kept`);
-        const pts = (verdict) => scoreTriage({ messages: [m], answers: answers([m.id, verdict]), scoring: set.scoring }).perMessage[0].verdictPoints;
-        assert.equal(pts('report'), 60, `${d}: Report is full`);
-        assert.ok(pts('verify') > pts('trust') && pts('verify') < 60, `${d}: Verify is part`);
-        assert.ok(pts('trust') > 0 && pts('trust') <= 15, `${d}: Trust is low, not a bare zero`);
-        const t = m.truth;
-        assert.match(t.kindLine, /legal right/);
-        assert.match(t.kindLine, /same day/);
-        const all = [t.kindLine, t.ifTrusted, t.reportReply, ...Object.values(t.perFlagNote)].join(' ');
-        assert.doesNotMatch(all, /holding reply/i, `${d}: no reply the player cannot send`);
-        assert.match(t.perFlagNote.data_rights_request, /no magic words|needs no magic words/);
+test('B3: neither variant carries the data-access item or text about requests (caepfix ca11-4 removed it from both)', () => {
+    for (const d of VARIANTS) {
+        const sc = load(d);
+        const set = setOf(sc);
+        assert.ok(!set.messages.some((x) => x.id === 'e11_sar_everything'), `${d}: the item is gone`);
+        assert.ok(!JSON.stringify(set).includes('data_rights_request'), `${d}: no dead data_rights_request entries`);
         const text = readFileSync(join(root, 'scenarios', d, 'scenario.json.erb'), 'utf8');
-        assert.equal((text.match(/send me everything you hold on me/g) || []).length, 2, `${d}: intro and Monday card both give the example`);
+        assert.ok(!/send me everything you hold on me/.test(text), `${d}: no data-request example left in the intro or Monday card`);
+        assert.ok(!/request to see or delete/.test(text), `${d}: no data-request wording left`);
     }
 });
 

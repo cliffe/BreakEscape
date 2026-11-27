@@ -32,7 +32,7 @@
     "ca11_defend_react": {
       "globals": { "kit_ca11_payroll_caught": false },
       "messageGlobals": { "e11_payroll_notice": "kit_ca11_payroll_caught" },
-      "messageCaughtVerdicts": { "e11_payroll_notice": ["report"] },
+      "messageCaughtVerdicts": { "e11_payroll_notice": ["report", "verify"] },
       "_note": "D280: the ca11 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. Four inline barks (Wednesday lead-in, after the practice, reported, not reported) replace the old ca11_react knot, which the twin no longer uses. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched.",
       "staff": {
         "yusuf_demir": {
@@ -79,7 +79,7 @@
         "kit_ca11_payroll_caught": false
       },
       "messageGlobals": { "e11_payroll_notice": "kit_ca11_payroll_caught" },
-      "messageCaughtVerdicts": { "e11_payroll_notice": ["report"] },
+      "messageCaughtVerdicts": { "e11_payroll_notice": ["report", "verify"] },
       "objects": [
         {
           "type": "photocopier",

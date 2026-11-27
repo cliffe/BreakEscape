@@ -586,7 +586,8 @@
       "stepAway": false,
       "keyMessage": "e11_wrong_sam_breach",
       "keyCaughtVerdicts": ["report"],
-      "hostLine": true
+      "hostLine": true,
+      "override": { "staff": { "yusuf_demir": { "storyPath": "scenarios/ca11_misdirected_data/ink/yusuf_demir.json" } } }
     },
     {
       "id": "ca14_social_media_defend",

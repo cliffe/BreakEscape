@@ -515,14 +515,14 @@ LINES = {
         'Thanks, Anjali.', 'Any time.'),
     # E11 and E15: the brief's drafted lines ran over the 30-word cap, so they are trimmed here.
     ('e11', 'defend'): (
-        "You're covering the Care Laundry desk inbox. Some is routine, some needs the data protection lead, and some was sent to catch you out. Report anything that looks wrong.",
+        "You're covering the Care Laundry desk inbox. Some is routine, some goes to the data protection lead, and one was sent to catch you out. Report anything that looks wrong.",
         {'catch': ("You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told.",
                    "'He's deleted it' doesn't close it. The weak spot was a phone check anyone holding that file could pass, and Payroll now rings back."),
          'miss': ("Yusuf's message asking whether a deleted file still needed telling was the one to bring to me.",
                   "Nobody told me, so a bank change stood until Friday's run and the six people didn't know. 'He's deleted it' isn't the end of it."),
          # ca11 only: the Payroll notice was reported (kit_ca11_payroll_caught) but Yusuf's forward was not.
          'miss_alt': ('kit_ca11_payroll_caught',
-                      "You flagged Payroll's notice, so that change was checked before Friday. But nobody told me the file had gone to the wrong Sam, so the six people never heard. 'He's deleted it' isn't the end of it.")},
+                      "You flagged Payroll's notice, so that change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard.")},
         'Thanks, Tomasz.', 'Any time.'),
     ('e15', 'defend'): (
         "Nilesh, service desk. Found sticks, 'quicker way' messages, then a board to match each shortcut to its approved swap. Ask us first, we'd rather help than clean up.",
@@ -777,7 +777,7 @@ EPISODES = {
             'display': 'Misdirected data: spot it',
             'desc': "An awareness episode of about 10 minutes for all staff, on the defending side only. At Carrholme Services, a fictional support-services firm, send Monday's overtime figures again, properly, then cover the Care Laundry desk inbox: some items are routine, some are requests or complaints that belong with the DPO, and one was made to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 10,
-            'defendIntro': "Take the Care Laundry desk inbox one item at a time. Anything about someone's personal data, a request to see or delete it, a dispute about whether it is right, a complaint about how it was used, or a breach, goes to the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. A routine update, such as a new contact number, is ordinary work: do it. A data access request, such as an angry 'send me everything you hold on me', is one of these however it is worded: pass it on, do not gather anything yourself. Report or check anything else that doesn't sit right.",
+            'defendIntro': "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
             'conclusion': ('Desk inbox done', "That's the Care Laundry desk inbox finished. The debrief goes through each one."),
         },
     },
