@@ -145,8 +145,13 @@ EPISODES = {
             'kiosk': ("A touch-screen kiosk showing the Quayholt service desk queue. Three calls are waiting, and a phone beside it shows a sign-in prompt.",
              'A touch-screen kiosk showing the Quayholt service desk queue. Episode finished.'),
             'display': 'Help desk password resets: spot it',
-            'desc': "An awareness episode of about 8 minutes for IT service desk staff, on the defending side only. Sit in the service desk seat at Quayholt Insurance, a fictional company: three callers want password resets or changes to their sign-in, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
-            'minutes': 8,
+            'desc': "An awareness episode of about 9 minutes for anyone who answers a phone at work, on the defending side only. Sit in the service desk seat at Quayholt Insurance, a fictional company: three callers want password resets or changes to their sign-in, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
+            'minutes': 9,
+            # caepfix ca03: hidden voice records for the ring-back answers (e3/defend_ring_npcs.json,
+            # m09 hax_voice pattern; their lines are speaker-prefixed lines in Darren's ink) and the
+            # one boolean the ink reads when the caller's own number was rung first.
+            'ring_npcs': f'{AW}/e3/defend_ring_npcs.json',
+            'extra_globals': {'ca03_rang_caller_number': False},
             'ending': ('Service desk queue done', "That's the three calls and the sign-in prompt finished. The debrief goes through each one."),
         },
         'check': {
@@ -584,6 +589,11 @@ def defend_only(ekey):
     sc = scenario(mission, d['name'], d['brief'], d['endGoal'], d['aim'], d['task'], done, globals_,
                   {'triageSets': [s], 'awarenessEpisode': ep}, host, ink_name, d['kiosk'],
                   success_screen(*d['ending']), tier=office_kit.tier_of(row), kit_row=row)
+    # caepfix ca03: ring-back voice records and their boolean come after the kit's NPCs and globals.
+    if d.get('ring_npcs'):
+        with open(d['ring_npcs']) as fh:
+            sc['rooms']['training_room']['npcs'] += json.load(fh)
+    sc['globalVariables'].update(d.get('extra_globals', {}))
     meta = {
         'display_name': d['display'],
         'description': d['desc'],
