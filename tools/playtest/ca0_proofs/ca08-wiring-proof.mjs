@@ -33,6 +33,20 @@ if (part === 'play') {
   await reload('after-continue');
   await openKiosk(); step('kiosk-after-reload', { text: await txt() }); await shot('08_kiosk_after_reload');
 }
+if (part === 'clock') {
+  // caepfix A: a mailbox rule shows the same time in the hour log and in "What Hana did".
+  for (let i = 0; i < 4; i++) { const ok = await L.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && /^(continue|open the first hour)$/i.test((b.innerText || '').trim())); if (!b) return false; b.click(); return true; }); if (!ok) break; await sleep(900); }
+  await openKiosk();
+  await L.page.getByRole('button', { name: /^open the first hour$/i }).first().click({ timeout: 8000 }).catch(() => {}); await sleep(3500);
+  await L.page.locator('.epr-start').first().click({ timeout: 3000 }).catch(() => {});
+  await L.page.locator('.epr-launch').first().click({ timeout: 3000 }).catch(() => {}); await sleep(600);
+  const rows = (sel) => L.page.evaluate((q) => [...document.querySelectorAll(q + ' li')].map((li) => li.innerText.replace(/\s+/g, ' ').trim()), sel);
+  for (const id of ['read', 'rule']) await click(`[data-action="${id}"]`);
+  const hour = await rows('.epr-tc-log'); step('hour-log', { hour }); await shot('10_hour_log');
+  for (const id of ['copy', 'reply', 'reset', 'phone']) await click(`[data-action="${id}"]`);
+  await click('.epr-tc-take'); await sleep(800);
+  for (const mode of ['tell', 'let']) { await click(`[data-mode="${mode}"]`); await sleep(1800); step('replay-' + mode, { rows: await rows('.epr-tc-replay-log') }); await shot('11_replay_' + mode); }
+}
 if (part === 'rest') {
   const mg = () => L.page.evaluate(() => { const m = window.MinigameFramework?.currentMinigame; return { cls: m?.constructor?.name, active: window.__test.getState?.()?.activeMinigame ?? null }; });
   await openKiosk(); step('kiosk', { text: await txt() }); await shot('00_kiosk');
