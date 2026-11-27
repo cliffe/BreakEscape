@@ -62,7 +62,8 @@
     "kit_caught": false,
     "kit_ep": "ca03",
     "kit_ca03_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "ca03_rang_caller_number": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -111,7 +112,9 @@
               "request": "Are you trying to sign in?",
               "account": "leila.nassar@quayholt.example",
               "location": "Unknown location, outside the UK",
-              "device": "Windows PC"
+              "device": "Windows PC",
+              "smsFrom": "Quayholt IT",
+              "sms": "We're seeing errors on your account, approve the next prompt and they'll stop."
             },
             "truth": {
               "isPhish": true,
@@ -138,8 +141,8 @@
         "accent": "#6b4c9a"
       },
       "variant": "defendOnly",
-      "durationTargetMin": 8,
-      "scopeNote": "Authorised exercise at Quayholt Insurance, a fictional company. In scope: three calls and one sign-in prompt in the service desk seat.",
+      "durationTargetMin": 9,
+      "scopeNote": "Authorised practice at Quayholt Insurance, a fictional company. In scope: three calls and one sign-in prompt in the service desk seat.",
       "stages": [
         "brief",
         "defend",
@@ -194,17 +197,47 @@
               },
               {
                 "who": "Caller",
-                "text": "No sense ringing the desk, I'm not there, I'm boarding in ten minutes. Just reset it and read me the new password."
+                "text": "No sense ringing the desk, I'm not there. Ring this mobile if you must."
               }
             ],
             "notes": {
               "perFlagNote": {
-                "vish_callback_pressure": "His name, team, manager and staff number were all right and all findable online; the tell was refusing the callback to the number on file and asking for the new password on the call",
+                "vish_callback_pressure": "His name, team, manager and staff number were all right and all findable online; the tell was steering you off the number on file and asking for the new password on the call. The number a call comes from can be faked, so caller ID proves nothing; the ring-back works because you choose the number",
                 "borrowed_authority": "Ngozi and 'the board at ten' are there to make checking feel like holding things up",
                 "secrecy_or_bypass": "'No sense ringing the desk' asks you to skip the normal route, and a reset read out over the phone is the step that hands over the account"
               },
               "ifTrusted": "The caller would have Gordon's account: his email, the claims system, and a way to ring the desk again as Gordon.",
-              "reportReply": "Thanks. We rang Gordon's mobile on file. He's at the conference and hadn't called."
+              "reportReply": "Thanks. We rang Gordon on the number on file. He's at the conference and hadn't called."
+            },
+            "callback": {
+              "prompt": "Which number do you ring?",
+              "options": [
+                {
+                  "id": "directory",
+                  "label": "Gordon's directory entry",
+                  "number": "Desk 4417, then 07700 900412",
+                  "source": "Directory: desk line and mobile on file",
+                  "onFile": true,
+                  "ringOut": "The desk line rings out.",
+                  "answer": {
+                    "speaker": "ring_gordon",
+                    "text": "Gordon McLeish. No, I haven't rung the desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me."
+                  }
+                },
+                {
+                  "id": "caller_number",
+                  "label": "The number the caller gave",
+                  "number": "07700 900356",
+                  "source": "Read out by the caller",
+                  "onFile": false,
+                  "amber": "The number a call comes from can be faked. The ring-back works because you choose the number.",
+                  "firstGlobal": "ca03_rang_caller_number",
+                  "answer": {
+                    "speaker": "ring_caller",
+                    "text": "Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten."
+                  }
+                }
+              ]
             }
           },
           {
@@ -254,6 +287,34 @@
                 "borrowed_authority": "He mentions his own meeting, not someone senior who wants the check skipped.",
                 "default": "This is the real Gordon, giving the same four facts as the earlier caller. The facts couldn't tell them apart; the callback could. Ring him back and reset it. Refusing would leave a real colleague stuck, so if you're unsure, offer the callback rather than saying no."
               }
+            },
+            "callback": {
+              "prompt": "Which number do you ring?",
+              "options": [
+                {
+                  "id": "directory",
+                  "label": "Gordon's directory entry",
+                  "number": "Desk 4417, then 07700 900412",
+                  "source": "Directory: desk line and mobile on file",
+                  "onFile": true,
+                  "ringOut": "The desk line rings out.",
+                  "answer": {
+                    "speaker": "ring_gordon",
+                    "text": "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."
+                  }
+                },
+                {
+                  "id": "caller_number",
+                  "label": "The number he called from",
+                  "number": "07700 900412",
+                  "source": "Shown as the caller's number",
+                  "onFile": false,
+                  "answer": {
+                    "speaker": "ring_gordon",
+                    "text": "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."
+                  }
+                }
+              ]
             }
           },
           {
@@ -286,12 +347,40 @@
               },
               "ifTrusted": "Installing the tool or approving the session hands the caller remote control of a Quayholt system. Genuine support and suppliers never need a cold-call remote session or a one-time code to do their job.",
               "reportReply": "Thanks. We rang the supplier back on the number on file and they had made no such call, and there's no fault on that server. Nothing was installed."
+            },
+            "callback": {
+              "prompt": "Which number do you ring?",
+              "options": [
+                {
+                  "id": "supplier_file",
+                  "label": "Vanteq Systems, supplier contact",
+                  "number": "020 7946 0188",
+                  "source": "Supplier contact on file",
+                  "onFile": true,
+                  "answer": {
+                    "speaker": "ring_supplier",
+                    "text": "Vanteq Systems, good morning. No engineer of that name is booked today."
+                  }
+                },
+                {
+                  "id": "caller_number",
+                  "label": "The mobile Marcus gave",
+                  "number": "07700 900634",
+                  "source": "Read out by the caller",
+                  "onFile": false,
+                  "amber": "The number a call comes from can be faked. The ring-back works because you choose the number.",
+                  "answer": {
+                    "speaker": "ring_marcus",
+                    "text": "Marcus Hale, yes. Did you get the support tool installed? The window shuts at ten."
+                  }
+                }
+              ]
             }
           }
         ]
       },
       "strings": {
-        "brief": "You're on an authorised exercise at Quayholt Insurance, a fictional company. You're on the IT service desk in Leila Nassar's seat. Three calls are waiting and a sign-in prompt from overnight is still on your phone. Some callers are who they say, and some are reading facts they found online. Help the real ones, and ring back or escalate anything that doesn't sit right. Ringing back when you're unsure is always fine and never marked down, though a real caller does take a colleague's time to check.",
+        "brief": "Quayholt Insurance is a fictional company. You're on the IT service desk in Leila Nassar's seat. Three calls are waiting and a sign-in prompt from overnight is still on your phone. Some callers are who they say, and some are reading facts they found online. Help the real ones, and ring back or escalate anything that doesn't sit right. Ringing back when you're unsure is always fine and never marked down, though a real caller does take a colleague's time to check.",
         "noBlameLine": "These callers rehearse sounding right, and a service desk that tries to help them is doing its job under pressure. A miss just shows which call to slow down next time.",
         "noBlameLineCritical": "This was built to catch you when you're under pressure. The points only show where to look next time.",
         "mondayCard": "On Monday: a name, a team, a manager and a staff number can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in prompts or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
@@ -300,7 +389,7 @@
         "conceptPanel": [
           {
             "heading": "Why these are hard to catch",
-            "text": "The caller had Gordon's name, team, manager and staff number, and every one of those is findable online, so on a phone call none of them proves who is really on the line. Only a callback to the number already on file tells the real Gordon from the impostor.\n\nThe overnight sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood."
+            "text": "The caller had Gordon's name, team, manager and staff number, and every one of those is findable online, so on a phone call none of them proves who is really on the line. Only a callback to the number already on file tells the real Gordon from the impostor. A caller asking to move someone's sign-in app to a new phone is asking for a reset too. Ring back first.\n\nThe overnight sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood."
           },
           {
             "heading": "If one gets approved",
@@ -540,6 +629,94 @@
               }
             }
           }
+        },
+        {
+          "_comment": "Hidden voice record for a ring-back answer (m09 hax_voice pattern). Its lines are speaker-prefixed lines in Darren's ink; no story of its own.",
+          "id": "ring_gordon",
+          "displayName": "Gordon McLeish",
+          "npcType": "person",
+          "gender": "male",
+          "position": {
+            "x": 1.5,
+            "y": 2.0
+          },
+          "spriteSheet": "derek_lawson",
+          "avatar": "assets/characters/derek_lawson_headshot.png",
+          "voice": {
+            "name": "Rasalgethi",
+            "style": "Gordon McLeish, a Claims Manager in his 50s with twenty-two years at Quayholt, at a conference and slightly put out at being rung. Speak with a consistent Edinburgh Scottish accent throughout, do not shift to any other accent. Gruff, dry and plain-spoken, a little weary.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "koImmune": true
+        },
+        {
+          "_comment": "Hidden voice record for a ring-back answer (m09 hax_voice pattern). Its lines are speaker-prefixed lines in Darren's ink; no story of its own.",
+          "id": "ring_caller",
+          "displayName": "The caller",
+          "npcType": "person",
+          "gender": "male",
+          "position": {
+            "x": 2.0,
+            "y": 2.0
+          },
+          "spriteSheet": "graham_reeves",
+          "avatar": "assets/characters/graham_reeves_headshot.png",
+          "voice": {
+            "name": "Charon",
+            "style": "A man in his early 50s who is not Gordon, doing a smooth, calm impression of a senior manager at an airport. Speak with a light Central Belt Scottish accent that is a touch too even to be natural, and never rattled. Unhurried, polite and slightly too reassuring.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "koImmune": true
+        },
+        {
+          "_comment": "Hidden voice record for a ring-back answer (m09 hax_voice pattern). Its lines are speaker-prefixed lines in Darren's ink; no story of its own.",
+          "id": "ring_supplier",
+          "displayName": "Vanteq Systems switchboard",
+          "npcType": "person",
+          "gender": "male",
+          "position": {
+            "x": 2.5,
+            "y": 2.0
+          },
+          "spriteSheet": "hamza_iqbal",
+          "avatar": "assets/characters/hamza_iqbal_headshot.png",
+          "voice": {
+            "name": "Achird",
+            "style": "A switchboard operator at Vanteq Systems in his early 30s, brisk and friendly. Speak with a consistent Bradford, West Yorkshire accent throughout, do not shift to any other accent. Matter-of-fact, answering a routine query.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "koImmune": true
+        },
+        {
+          "_comment": "Hidden voice record for a ring-back answer (m09 hax_voice pattern). Its lines are speaker-prefixed lines in Darren's ink; no story of its own.",
+          "id": "ring_marcus",
+          "displayName": "Marcus Hale",
+          "npcType": "person",
+          "gender": "male",
+          "position": {
+            "x": 3.0,
+            "y": 2.0
+          },
+          "spriteSheet": "kemal_aydin",
+          "avatar": "assets/characters/kemal_aydin_headshot.png",
+          "voice": {
+            "name": "Puck",
+            "style": "Marcus Hale, a support engineer in his late 50s, glib and always slightly in a hurry. Speak with a consistent Birmingham accent throughout, do not shift to any other accent. Chatty, upbeat and pushy about the time.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "koImmune": true
         }
       ],
       "objects": [
