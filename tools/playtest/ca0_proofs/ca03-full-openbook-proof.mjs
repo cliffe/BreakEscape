@@ -275,7 +275,8 @@ if (mode === 'happy') {
     await shot('15_mfa_approved');
     for (let i = 0; i < 20 && (await which())?.id === 'authenticator'; i++) {
       if (await P().$('.auth-carry')) await P().click('.auth-carry').catch(() => {});
-      else await P().locator('.minigame-close-button').first().click({ timeout: 2000 }).catch(() => {});
+      // .first() can pick a hidden copy of the button; click the visible one (rerun 3: the approved phone did not close)
+      else await ev(() => { const x = [...document.querySelectorAll('.minigame-close-button')].find(b => b.getClientRects().length); x?.click(); });
       await sleep(2000);
     }
   }
