@@ -1540,3 +1540,8 @@ ca17 trailer takes t04/t05 break once desk precedes cards (toIntro helper) -> re
 For CA0 Hacktivity later (branch, PARALLEL_WORKERS=1, ask first): ca17-2 Refresher drills description, ca17-7 "Acceptable use" rename (3 listings, listing brief, "E17 spot-it" test name), seed comments HK:38,40,230; s2 seeds.
 Owner (via BE0): ca12-1, ca20-6, ca20-1, ca07-6 pending, defaults in force. ca16 r2 review tab live YUuy6#ca16.
 - 16:25 ca16 handover 03d67eaba (model c865fe67a). Relaunched narrow: reply-board scene+validator params (a811f8ee871ec906c; accepted foothold counter "On your list: n of 8" + pips), engine knobs {conclusions}/truth.rightCall+tellsLabel/resultCopy.stoppedNotReported (a2659f212a65ff65c). Then ca16 scenario wiring (handover item 4; Reuben inbox "ten"->"two"; keep trailer ids listed in handover). ca08 still running wide (a0bd76c4566c0fb44).
+
+### Addendum (27 Nov, after handoff #10)
+- ca08 relaunched as two narrow agents: the takeover-clock scene (unit tests, scene, validator params, live proof) and the over-report fix, twin variation and Hana's headshot. Scenario/ink wiring for ca08 comes after both.
+- ca03 B4b DONE, 954504c7e: the e3 fragment, defend_ring_npcs.json and the generator match the committed twin; parity is 20/20. Open, sent to B4a: Darren ink word cap at darren_price.ink:52/:54, and the generator's LINES/ink_source mirror of the ring knot and VAR.
+- Known red in the shared tree, still uncommitted: the E11 parity check (ca11 agents) and the triage-scoring concern-form test. Re-check both once the ca11 agents land.
