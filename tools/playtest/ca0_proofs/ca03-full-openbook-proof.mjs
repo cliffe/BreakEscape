@@ -113,9 +113,10 @@ const reload = async (tag) => {
   await installEv();
   step(`reload-${tag}`, null, { which: await which(), globals: Object.keys(await globalsSnap()).filter(k => k.startsWith('pretext_')) });
 };
-const pickBlock = async (siteId, blockId) => {
+const pickBlock = async (siteId, blockId, pageTitle) => {
   if (siteId) { await P().click(`.ob-site[data-site="${siteId}"]`, { timeout: 15000 }).catch(() => {}); await sleep(900); }
   let blocks = (await mg())?.osint?.blocks ?? [];
+  if (pageTitle && !blocks.some(b => b.id === blockId)) { await P().getByRole('link', { name: pageTitle, exact: true }).first().click({ timeout: 8000 }).catch(() => {}); await sleep(900); blocks = (await mg())?.osint?.blocks ?? []; }
   if (!blocks.some(b => b.id === blockId)) { // a page link inside the site
     for (const a of await P().$$('.ob-profiles a, .ob-profiles button, .ob-profile-item a, .ob-pagenav a')) { await a.click().catch(() => {}); await sleep(600); blocks = (await mg())?.osint?.blocks ?? []; if (blocks.some(b => b.id === blockId)) break; }
   }
@@ -214,7 +215,7 @@ if (mode === 'happy') {
   await waitLine(/And your staff reference/);
   await waitChoice(/One second/);
   await hold(); await sleep(1500);
-  const rs = await pickBlock('quayholt_site', 'blk_conf_bio');
+  const rs = await pickBlock('quayholt_site', 'blk_conf_bio', 'Events');
   await backOnCall(); await sleep(2500);
   const cs = await choices();
   step('staff-reference-comes-back-as-a-choice', cs.some(c => /My staff reference is QH-20719/.test(c)), { last: rs, choices: cs });
