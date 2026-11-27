@@ -212,7 +212,8 @@
           "quayholt_site",
           "quayholt_social"
         ],
-        "scored": false
+        "scored": false,
+        "callMode": "openBook"
       },
       "mfa": {
         "mode": "attacker",
@@ -901,9 +902,6 @@
         },
         "lines": {
           "open_locked_out": {
-            "requires": [
-              "quayholt_claims_manager"
-            ],
             "blanks": {
               "who": "who"
             },
@@ -916,9 +914,6 @@
             "text": "Morning, it's {who}, I'm locked out of my account."
           },
           "give_team": {
-            "requires": [
-              "quayholt_claims_manager"
-            ],
             "blanks": {
               "team": "team"
             },
@@ -931,9 +926,6 @@
             "text": "I'm in {team}."
           },
           "give_manager": {
-            "requires": [
-              "quayholt_claims_head"
-            ],
             "blanks": {
               "manager": "manager"
             },
@@ -946,9 +938,6 @@
             "text": "My manager's {manager}, she'll vouch for me."
           },
           "give_staffid": {
-            "requires": [
-              "quayholt_staff_number"
-            ],
             "blanks": {
               "staffId": "staffId"
             },
