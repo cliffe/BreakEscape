@@ -19,6 +19,7 @@ if (part === 'play') {
   await openKiosk(); step('brief', { btns: await btns() }); await shot('00_brief');
   // The first-hour stage shows an "Open the first hour" button once the kiosk is open; press it before the play panel.
   await L.page.getByRole('button', { name: /^open the first hour$/i }).first().click({ timeout: 8000 }).catch((e) => step('open-first-hour-miss', { e: String(e).slice(0, 120) })); await sleep(1200);
+  await sleep(2500); step('pre-start', { cls: await L.page.evaluate(() => [...new Set([...document.querySelectorAll('body *')].filter(e => e.offsetParent && /epr|minigame|kiosk|tri-/.test(e.className?.toString() || '')).map(e => e.className.toString().slice(0, 60)))].slice(0, 30)), text: await txt() }); await shot('00b_pre_start');
   await click('.epr-start'); step('play-panel', { text: await txt() }); await shot('01_play_panel');
   await click('.epr-launch'); await sleep(600);
   step('scene', { badge: await L.page.evaluate(() => !!document.querySelector('.epr-tc-badge img.epr-tc-avatar')), btns: await btns() }); await shot('02_hour_open');
