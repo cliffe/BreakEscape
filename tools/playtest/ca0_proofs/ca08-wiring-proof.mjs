@@ -20,8 +20,8 @@ if (part === 'play') {
   // The first-hour stage shows an "Open the first hour" button once the kiosk is open; press it before the play panel.
   await L.page.getByRole('button', { name: /^open the first hour$/i }).first().click({ timeout: 8000 }).catch((e) => step('open-first-hour-miss', { e: String(e).slice(0, 120) })); await sleep(1200);
   await sleep(2500); step('pre-start', { cls: await L.page.evaluate(() => [...new Set([...document.querySelectorAll('body *')].filter(e => e.offsetParent && /epr|minigame|kiosk|tri-/.test(e.className?.toString() || '')).map(e => e.className.toString().slice(0, 60)))].slice(0, 30)), text: await txt() }); await shot('00b_pre_start');
-  await click('.epr-start'); step('play-panel', { text: await txt() }); await shot('01_play_panel');
-  await click('.epr-launch'); await sleep(600);
+  await L.page.locator('.epr-start').first().click({ timeout: 3000 }).catch(() => step('no-epr-start', {})); step('play-panel', { text: await txt() }); await shot('01_play_panel');
+  await L.page.locator('.epr-launch').first().click({ timeout: 3000 }).catch(() => step('no-epr-launch', {})); await sleep(600);
   step('scene', { badge: await L.page.evaluate(() => !!document.querySelector('.epr-tc-badge img.epr-tc-avatar')), btns: await btns() }); await shot('02_hour_open');
   for (const id of ['read', 'rule', 'copy', 'reply', 'reset', 'phone']) { await click(`[data-action="${id}"]`); if (id === 'copy') await shot('03_mid_hour'); }
   await shot('04_count'); step('count', { g: await G(), btns: await btns() });
