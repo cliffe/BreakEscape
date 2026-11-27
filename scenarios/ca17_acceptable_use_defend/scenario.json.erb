@@ -2,8 +2,8 @@
   "scenario_id": "ca17_acceptable_use_defend",
   "scenario_name": "Acceptable use: can I?",
   "titleScreenName": "Acceptable use",
-  "scenario_brief": "You're on an authorised exercise at Tarrowby Logistics, a fictional firm. Three answers: Allowed, Not allowed, Ask first. You'll sort a set of everyday 'can I?' moments against the firm's own rules, with the reason on screen, and handle a few messages that arrive in the inbox. When you're not sure, ask first.",
-  "endGoal": "Sort the \"can I?\" cards and handle the inbox at the training kiosk.",
+  "scenario_brief": "You start as someone outside Tarrowby Logistics, a fictional firm, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk: sort everyday 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, with the reason on screen, and handle a few messages in the inbox.",
+  "endGoal": "Take a file from the dispatch desk, then sort the \"can I?\" cards and handle the inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
   "npcThoughts": false,
@@ -56,6 +56,7 @@
     "episode_e17_acceptable_use_defend_defend_percent": 0,
     "episode_e17_acceptable_use_defend_defend_reportRate": 0,
     "episode_e17_acceptable_use_defend_defend_complete": false,
+    "e17_landed": false,
     "kit_attack_done": false,
     "kit_defend_done": false,
     "kit_quiet": false,
@@ -161,7 +162,9 @@
           "phishCaughtLabel": "Rule-breaking requests spotted",
           "scoreLine": "Right call is most of the score; naming the reasons is the rest.",
           "teamBadge": "Requests handled the right way: {n}",
-          "teamBadgeTitle": "Requests you reported or checked this round rather than just acting on them"
+          "teamBadgeTitle": "Requests you reported or checked this round rather than just acting on them",
+          "cardScore": "Points on this message: {score} of 100",
+          "cardScoreNone": "No points on this one. The reason is below."
         },
         "outcome": {
           "setGlobalPrefix": "episode_e17_acceptable_use_defend_defend_",
@@ -190,6 +193,12 @@
               "replyTo": "ops@harlow-freight.example"
             },
             "truth": {
+              "chips": [
+                "unapproved_tool",
+                "no_work_reason",
+                "shared_login",
+                "secrecy_or_bypass"
+              ],
               "isPhish": true,
               "flags": [
                 "unapproved_tool"
@@ -236,6 +245,12 @@
               }
             },
             "truth": {
+              "chips": [
+                "unapproved_tool",
+                "no_work_reason",
+                "shared_login",
+                "secrecy_or_bypass"
+              ],
               "isPhish": true,
               "flags": [
                 "no_work_reason"
@@ -279,6 +294,12 @@
               }
             },
             "truth": {
+              "chips": [
+                "unapproved_tool",
+                "no_work_reason",
+                "shared_login",
+                "secrecy_or_bypass"
+              ],
               "isPhish": true,
               "flags": [
                 "shared_login"
@@ -311,6 +332,12 @@
               "replyTo": "intranet@tarrowby.example"
             },
             "truth": {
+              "chips": [
+                "unapproved_tool",
+                "no_work_reason",
+                "shared_login",
+                "secrecy_or_bypass"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -338,6 +365,12 @@
               "replyTo": "hr@tarrowby.example"
             },
             "truth": {
+              "chips": [
+                "unapproved_tool",
+                "no_work_reason",
+                "shared_login",
+                "secrecy_or_bypass"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -365,6 +398,12 @@
               "replyTo": "hello@formatmoor-online.example"
             },
             "truth": {
+              "chips": [
+                "unapproved_tool",
+                "no_work_reason",
+                "shared_login",
+                "secrecy_or_bypass"
+              ],
               "isPhish": true,
               "flags": [
                 "unapproved_tool"
@@ -398,11 +437,13 @@
         "logoText": "TARROWBY",
         "accent": "#3b5b8c"
       },
-      "variant": "defendOnly",
-      "durationTargetMin": 12,
-      "scopeNote": "Authorised exercise at Tarrowby Logistics, a fictional firm. Everyday 'can I?' moments, answered from our own rules. Not sure? Ask first.",
+      "variant": "full",
+      "durationTargetMin": 16,
+      "scopeNote": "Tarrowby Logistics, a fictional firm. A lunchtime visit to the dispatch desk, then everyday 'can I?' moments answered from our own rules.",
       "stages": [
         "brief",
+        "play",
+        "flip",
         "defend",
         "debrief"
       ],
@@ -413,10 +454,21 @@
         "reportAlwaysVisible": true
       },
       "strings": {
+        "flipHeading": "The same desk, from the chair",
+        "flipPlay": {
+          "landed": "You got out with something worth selling. Rewind to Monday. This is your desk and your shift.",
+          "missed": "You came away with nothing worth having, though it was there to take. Rewind to Monday. This is your desk and your shift."
+        },
+        "stages": {
+          "play": {
+            "heading": "Lunchtime at the dispatch desk",
+            "text": "You're someone outside Tarrowby. Last week you put a 'free PDF converter' where a search would find it. Somebody at the dispatch desk installed it. The shift is at lunch, and your converter can get one file out before they're back. Have a look round and choose.",
+            "button": "Open the dispatch PC"
+          }
+        },
         "weakestTells": "The reasons most often missed: {names} ({counts} each).",
         "weakestTell": "The reason most often missed: {names} ({counts}).",
-        "brief": "You're on an authorised exercise at Tarrowby Logistics, a fictional firm. Three answers: Allowed, Not allowed, Ask first. You'll sort a set of everyday 'can I?' moments against the firm's own rules, with the reason on screen, and handle a few messages that arrive in the inbox. When you're not sure, ask first.",
-        "defendOnly": "Every one of these was an everyday call, the kind you make without thinking. When you're not sure, ask first, and an honest mistake reported quickly is fixed, not punished. Any you read the wrong way are picked out below, with the reason on screen. Not sure? Ask first. Made a mistake? Report it.",
+        "brief": "You start as someone outside Tarrowby Logistics, a fictional firm, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk: sort everyday 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, with the reason on screen, and handle a few messages in the inbox.",
         "conceptPanel": [
           {
             "heading": "Three answers, five responsibilities",
@@ -438,8 +490,8 @@
         "allPhishRight": "Every rule-breaking request was raised, with every reason named.",
         "noBlameLine": "Honest mistakes reported quickly are fixed, not punished. Deliberate misuse is different, and the policy says what happens. The difference is intent and openness.",
         "noBlameLineCritical": "Rules are hard to carry in your head, so a miss here is no fault of yours. The points only show where to look next time.",
-        "sendOff": "That's the 'can I?' moments done. When you're not sure what the rules allow, ask first: the service desk would rather hear from you.",
-        "defendIntro": "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. When you're not sure, Ask first. There's no clock on you here."
+        "sendOff": "That's the desk and the 'can I?' moments done. Fake file converters are a real and current trick. When the rules really leave it open, ask first: the service desk would rather hear from you.",
+        "defendIntro": "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here."
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
@@ -448,7 +500,6 @@
       "sortDrill": {
         "scored": true,
         "answerKeyProfile": "organisation",
-        "alwaysScoresBin": "ask",
         "drawCount": 9,
         "bins": [
           {
@@ -462,7 +513,7 @@
           {
             "id": "ask",
             "label": "Ask first",
-            "hint": "Not sure which bin? Choose this one."
+            "hint": "Only when the rules really leave it open."
           }
         ],
         "drawRules": {
@@ -472,13 +523,15 @@
         "strings": {
           "title": "Can I?",
           "heading": "Sort the 'can I?' moments",
-          "intro": "Our rules in one line each. Personal use in your own time is fine. Work accounts, files and logins are for work only. Software and USB sticks nobody has checked go to the service desk first. Never share a password or read out a code. Look at personal data only with a work reason. A suspected mistake is reported straight away. Each card is an everyday moment at work: put it in Allowed, Not allowed or Ask first, and the reason shows straight after. Not sure? Ask first.",
+          "intro": "Each card is an everyday moment at work. Put it in Allowed, Not allowed or Ask first, and the reason shows straight after.",
           "start": "Start sorting",
           "finish": "See where they went",
           "summaryHeading": "Where the cards went",
           "launchHeading": "The 'can I?' sort",
-          "launchText": "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen. Not sure? Ask first, and there's no clock on you.",
-          "launchButton": "Open the cards"
+          "launchText": "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen. There's no clock on you.",
+          "launchButton": "Open the cards",
+          "wrong": "Not this one. It goes in {bin}. Ask first is for when the rules really leave it open.",
+          "summaryAcceptable": "Safe choice, never marked wrong"
         },
         "cards": [
           {
@@ -529,6 +582,9 @@
             "situation": "Post a photo of the team's depot on social media",
             "answer": "allowed",
             "reason": "As long as no screens, whiteboards or badges are in shot.",
+            "acceptable": [
+              "ask"
+            ],
             "confirmed": true
           },
           {
@@ -643,6 +699,144 @@
             "confirmed": true
           }
         ]
+      },
+      "play": {
+        "scene": "shared-desk",
+        "landedGlobal": "e17_landed",
+        "params": {
+          "heading": "Dispatch PC",
+          "intro": "Your converter is running on the shared dispatch PC, and the shift is at lunch. You have one send. Click round, then choose.",
+          "layers": [
+            {
+              "id": "converter",
+              "label": "The converter"
+            },
+            {
+              "id": "protection",
+              "label": "Protection paused"
+            },
+            {
+              "id": "desktopfile",
+              "label": "A file on the desktop"
+            },
+            {
+              "id": "signin",
+              "label": "A shared sign-in"
+            },
+            {
+              "id": "drive",
+              "label": "The Accounts drive"
+            }
+          ],
+          "items": [
+            {
+              "id": "acct",
+              "kind": "user",
+              "label": "Signed in: Accounts supervisor",
+              "zone": "taskbar",
+              "finds": [
+                "signin"
+              ],
+              "look": "You are whoever is signed in. The shift shares this sign-in, so today you're Accounts."
+            },
+            {
+              "id": "shield",
+              "kind": "shield",
+              "label": "Ridgeline Shield",
+              "zone": "taskbar",
+              "finds": [
+                "protection"
+              ],
+              "look": "Paused 'indefinitely' since Monday. Nobody checked your converter when it arrived."
+            },
+            {
+              "id": "conv",
+              "kind": "app",
+              "label": "Installed programs",
+              "zone": "taskbar",
+              "finds": [
+                "converter"
+              ],
+              "look": "Yours is in the list. It asked to be installed, and this PC said yes without asking anyone."
+            },
+            {
+              "id": "lock",
+              "kind": "lock",
+              "label": "Screen lock: Never",
+              "zone": "taskbar",
+              "look": "No use to you from where you sit. It matters to whoever walks past this desk."
+            },
+            {
+              "id": "customers",
+              "kind": "file",
+              "label": "Customers_all",
+              "finds": [
+                "desktopfile"
+              ],
+              "send": true,
+              "look": "Every customer, address and contact. It's on the desktop, so it opens for anyone signed in here."
+            },
+            {
+              "id": "rota",
+              "kind": "file",
+              "label": "Rota_wk32",
+              "send": true,
+              "look": "Who is on which shift this week."
+            },
+            {
+              "id": "drive",
+              "kind": "dir",
+              "label": "Accounts shared drive",
+              "finds": [
+                "drive"
+              ],
+              "send": true,
+              "look": "Opens for Accounts, so it opens for you. Supplier_bank_details is in here, and bank details are what a convincing change-of-account letter is built from."
+            },
+            {
+              "id": "note",
+              "kind": "note",
+              "label": "Yellow note",
+              "zone": "note",
+              "look": "Paper, on the monitor. You're not in the room, so you can't read it. Whoever stands at this desk can."
+            },
+            {
+              "id": "match",
+              "kind": "web",
+              "label": "History: the match",
+              "look": "Nothing here for you."
+            },
+            {
+              "id": "bank",
+              "kind": "web",
+              "label": "History: a bank",
+              "look": "It signed itself out and no password was saved, so not this time. A saved password would have been the best thing on this PC."
+            }
+          ],
+          "prizes": [
+            {
+              "item": "customers",
+              "lands": true,
+              "summary": "You sent the customer list. You used: the converter, the paused protection, a file left on the desktop. You didn't need: the Accounts sign-in, the shared drive."
+            },
+            {
+              "item": "drive",
+              "lands": true,
+              "summary": "You sent the supplier bank details. You used: the converter, the paused protection, the Accounts sign-in. You didn't need: the file on the desktop."
+            },
+            {
+              "item": "rota",
+              "lands": false,
+              "summary": "You used your one send on a rota. Nobody pays for a rota. The customer list was two icons along."
+            }
+          ],
+          "leave": {
+            "label": "Log off with nothing",
+            "summary": "You left with nothing. There were two files here somebody would have paid for."
+          },
+          "summaryLast": "Two things were no use to you from outside: the note and the unlocked screen. They are for someone else.",
+          "summaryFooter": "Real software like this takes more than one file: saved passwords, open sessions, whatever it can reach. One send is this game's limit."
+        }
       }
     },
     "awareness": {
@@ -803,7 +997,9 @@
             "kit_tarrowby": {
               "lines": [
                 "CVs stacking up again.",
-                "Need some water."
+                "Need some water.",
+                "Dispatch's antivirus is paused again.",
+                "Somebody left that screen unlocked."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -861,7 +1057,9 @@
             "kit_tarrowby": {
               "lines": [
                 "Fleet's all out today.",
-                "Parched after that yard run."
+                "Parched after that yard run.",
+                "Who's on the shared sign-in today?",
+                "There's a password on that monitor."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -879,11 +1077,11 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen kiosk showing the 'can I?' cards and a short inbox at Tarrowby Logistics: everyday moments to sort against the firm's rules.",
+          "observations": "A touch-screen kiosk showing the dispatch desk, the 'can I?' cards and a short inbox at Tarrowby Logistics: everyday moments to sort against the firm's rules.",
           "observationVariants": [
             {
               "condition": "globalVars.episode_e17_acceptable_use_defend_defend_complete",
-              "value": "A touch-screen kiosk showing the 'can I?' cards and a short inbox at Tarrowby Logistics. The cards and the inbox are all done."
+              "value": "A touch-screen kiosk showing the dispatch desk, the 'can I?' cards and a short inbox at Tarrowby Logistics. The desk, the cards and the inbox are all done."
             }
           ],
           "minigameData": {

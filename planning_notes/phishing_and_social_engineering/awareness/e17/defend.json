@@ -336,8 +336,8 @@
     "strings": {
       "flipHeading": "The same desk, from the chair",
       "flipPlay": {
-        "landed": "You got out with something worth selling. Now sit in the chair: this is your desk and your shift.",
-        "missed": "You came away with nothing worth having, though it was there to take. Now sit in the chair: this is your desk and your shift."
+        "landed": "You got out with something worth selling. Rewind to Monday. This is your desk and your shift.",
+        "missed": "You came away with nothing worth having, though it was there to take. Rewind to Monday. This is your desk and your shift."
       },
       "stages": {
         "play": {
