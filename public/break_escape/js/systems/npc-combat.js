@@ -10,6 +10,24 @@ import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, ATTACK_R
 import { feetClear, playerFeet } from './interaction-walls.js';
 import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers } from './fight-styles.js';
 
+const HIT_COMPASS = {
+  'down': 'south', 'up': 'north', 'left': 'west', 'right': 'east',
+  'down-left': 'south-west', 'down-right': 'south-east',
+  'up-left': 'north-west', 'up-right': 'north-east'
+};
+
+/** The player's hit animation key for a facing ('down', 'up-left', ...): hit_south, hit_north-west, ... */
+export function playerHitAnimKey(direction) {
+  return `hit_${HIT_COMPASS[direction] || 'south'}`;
+}
+
+/** The animation to resume after a hit: walk if moving, else idle; null when neither exists. */
+export function playerResumeAnimKey(isMoving, direction, exists) {
+  const dir = direction || 'down';
+  const candidates = isMoving ? [`walk-${dir}`, `walk-${dir.replace('left', 'right')}`, `idle-${dir}`] : [`idle-${dir}`];
+  return candidates.find(exists) || null;
+}
+
 /** True when the NPC's feet and the player's feet share a room (or an open doorway) with no wall between. */
 export function npcReachesPlayer(npcSprite) {
   const bc = npcSprite?.body?.center;
@@ -390,23 +408,20 @@ export class NPCCombat {
     const isPlayer = sprite === window.player;
     
     if (isPlayer) {
-      // Player hit animations use atlas compass directions
-      const compassMap = {
-        'down': 'south',
-        'up': 'north',
-        'left': 'west',
-        'right': 'east',
-        'down-left': 'south-west',
-        'down-right': 'south-east',
-        'up-left': 'north-west',
-        'up-right': 'north-east'
-      };
-      
-      const compassDir = compassMap[direction] || 'south';
-      const hitAnimKey = `taking-punch_${compassDir}`;
-      
+      // player.js registers the atlas 'taking-punch' as 'hit_<compass>'
+      const hitAnimKey = playerHitAnimKey(direction);
+
       if (sprite.scene.anims.exists(hitAnimKey)) {
         sprite.play(hitAnimKey);
+        // The hit does not repeat: go back to walking or idle when it ends, unless
+        // something else (a KO, a punch) has taken over the sprite meanwhile.
+        sprite.once('animationcomplete', (anim) => {
+          if (anim.key !== hitAnimKey || sprite.destroyed || !sprite.anims) return;
+          if (sprite.anims.currentAnim?.key !== hitAnimKey) return;
+          const dir = sprite.direction || direction;
+          const resumeKey = playerResumeAnimKey(sprite.isMoving, dir, (k) => sprite.scene.anims.exists(k));
+          if (resumeKey) sprite.anims.play(resumeKey, true);
+        });
       }
     } else {
       // NPC hit animations

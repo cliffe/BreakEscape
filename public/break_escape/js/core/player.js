@@ -941,7 +941,7 @@ export function stopClickToMove() {
     if (player.isMoving) {
         player.isMoving = false;
         const currentAnim = player.anims?.currentAnim?.key || '';
-        if (!/punch|jab|death|taking-punch/.test(currentAnim)) {
+        if (!/punch|jab|death|taking-punch|^hit_/.test(currentAnim)) {
             try { player.anims.play(`idle-${getAnimationKey(player.direction)}`, true); } catch (e) { /* no anims */ }
         }
     }
@@ -1033,7 +1033,7 @@ export function facePlayerToward(targetX, targetY) {
     const animDir = getAnimationKey(direction);
     const currentAnim = player.anims.currentAnim?.key || '';
     if (!currentAnim.includes('punch') && !currentAnim.includes('jab') &&
-        !currentAnim.includes('death') && !currentAnim.includes('taking-punch')) {
+        !currentAnim.includes('death') && !currentAnim.includes('taking-punch') && !currentAnim.startsWith('hit_')) {
         player.anims.play(`idle-${animDir}`, true);
     }
 }
@@ -1130,7 +1130,7 @@ export function updatePlayerMovement() {
         // Don't interrupt special animations: punch, death, hit, etc.
         const currentAnim = player.anims.currentAnim?.key || '';
         if (!currentAnim.includes('punch') && !currentAnim.includes('jab') &&
-            !currentAnim.includes('death') && !currentAnim.includes('taking-punch')) {
+            !currentAnim.includes('death') && !currentAnim.includes('taking-punch') && !currentAnim.startsWith('hit_')) {
             player.anims.play(`idle-${animDir}`, true);
         }
     }
@@ -1218,7 +1218,7 @@ function updatePlayerKeyboardMovement() {
             // plays out and then returns to idle itself (player-combat.js).
             const currentAnim = player.anims.currentAnim?.key || '';
             if (!currentAnim.includes('punch') && !currentAnim.includes('jab') &&
-                !currentAnim.includes('death') && !currentAnim.includes('taking-punch')) {
+                !currentAnim.includes('death') && !currentAnim.includes('taking-punch') && !currentAnim.startsWith('hit_')) {
                 player.anims.stop();
                 player.anims.play(`idle-${animDir}`, true);
             }
@@ -1330,7 +1330,7 @@ function updatePlayerMouseMovement() {
             // Don't interrupt special animations: punch, death, hit, etc.
             const currentAnim = player.anims.currentAnim?.key || '';
             if (!currentAnim.includes('punch') && !currentAnim.includes('jab') &&
-                !currentAnim.includes('death') && !currentAnim.includes('taking-punch')) {
+                !currentAnim.includes('death') && !currentAnim.includes('taking-punch') && !currentAnim.startsWith('hit_')) {
                 player.anims.play(`idle-${player.direction}`, true);
             }
         }
@@ -1417,7 +1417,7 @@ function updatePlayerMouseMovement() {
             // plays out and then returns to idle itself (player-combat.js).
             const currentAnim = player.anims.currentAnim?.key || '';
             if (!currentAnim.includes('punch') && !currentAnim.includes('jab') &&
-                !currentAnim.includes('death') && !currentAnim.includes('taking-punch')) {
+                !currentAnim.includes('death') && !currentAnim.includes('taking-punch') && !currentAnim.startsWith('hit_')) {
                 player.anims.stop();
                 player.anims.play(`idle-${animDir}`, true);
             }
