@@ -240,8 +240,15 @@ test('E3 model: bad beats are dropped; twins, briefs and checks have none', () =
     assert.deepEqual(ids(ep([{ ...MID, pickedKey: 'stage' }, { ...POST, after: 'defend', pickedKey: 'debriefSeen' }])), []);
     assert.equal(M.stepAwayOn(ep([{ ...MID }])), false, 'a list of earlier beats leaves the defend-time behaviours off');
     assert.equal(M.hasStepAwayBeats(ep([{ ...MID }])), true);
+    // a twin (defendOnly) runs the beats whose stage it has: the list's mid-episode beat is dropped, the defend one kept
     const twin = { ...listEpisode(), variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'] };
-    assert.deepEqual(M.stepAwayBeats(twin), []);
+    assert.deepEqual(M.stepAwayBeats(twin).map((b) => b.id), ['found_stick']);
+    assert.equal(M.stepAwayOn(twin), true);
+    const twinLegacy = { ...legacyEpisode(), variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'] };
+    assert.deepEqual(M.stepAwayBeats(twinLegacy).map((b) => b.id), ['found_stick'], 'defendOnly + stepAway: true gives one beat');
+    assert.equal(M.stepAwayOn(twinLegacy), true);
+    assert.deepEqual(M.stepAwayBeats({ ...twinLegacy, stepAway: undefined }), [], 'a twin that does not author it has none');
+    assert.deepEqual(M.stepAwayBeats({ ...legacyEpisode(), variant: 'brief', stages: ['brief'] }), [], 'brief gives none');
     assert.deepEqual(M.stepAwayBeats({ id: 'c', variant: 'full', stages: ['check'], stepAways: [MID] }), []);
     assert.deepEqual(M.stepAwayBeats({ ...listEpisode(), variant: 'brief' }), []);
     assert.deepEqual(M.stepAwayBeats({ ...legacyEpisode(), stages: ['brief', 'defend'] }), [], 'no debrief after defend');

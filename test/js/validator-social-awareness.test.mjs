@@ -1192,9 +1192,13 @@ test('EC1: stepAway is a boolean, for a full episode only', { skip }, () => {
   assert.ok(hits(lint(j), /stepAway must be true or false/) === 1, String(/stepAway must be true or false/));
   j = fx('clean_defend_only.json');
   ep(j).stepAway = true;
-  assert.ok(hits(lint(j), /stepAway is true on a "defendOnly" episode/) === 1, String(/stepAway is true on a "defendOnly" episode/));
+  assert.ok(hits(lint(j), /stepAway is true on a "defendOnly" episode/) === 0, 'a twin may take the panel');
+  assert.ok(lint(j).length === 0, lint(j).join('\n'));
   ep(j).stepAway = false;
   assert.ok(lint(j).length === 0);
+  j = fx('clean_brief_only.json');
+  ep(j).stepAway = true;
+  assert.ok(hits(lint(j), /stepAway is true on a "brief" episode/) === 1, lint(j).join('\n'));
   j = fx('clean_check_pre.json');
   ep(j).stepAway = true;
   assert.ok(hits(lint(j), /stepAway is true in a check mission/) === 1, String(/stepAway is true in a check mission/));

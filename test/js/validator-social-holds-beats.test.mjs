@@ -125,8 +125,10 @@ test('E3: stepAway and stepAways together, not a list, check/non-full shells', {
   expectIn(lint(j), /stepAway and stepAways are both set/);
   const k = mk(); ep(k).stepAways = 'x';
   expectIn(lint(k), /stepAways must be a list/);
-  const d = fx('clean_defend_only.json'); ep(d).stepAways = [beat()];
-  expectIn(lint(d), /stepAways is set on a "defendOnly" episode/);
+  const d = fx('clean_brief_only.json'); ep(d).stepAways = [beat()];
+  expectIn(lint(d), /stepAways is set on a "brief" episode/);
+  const t = fx('clean_defend_only.json'); ep(t).stepAways = [beat({ after: 'brief' })];
+  assert.ok(!lint(t).some((m) => /stepAways is set on a/.test(m)), 'a twin may take stepAways');
 });
 test('E3: after, id and pickedKey rules', { skip }, () => {
   const j = mk(); declare(j, 'b1_done'); strs(j).worldBeat = 'x';

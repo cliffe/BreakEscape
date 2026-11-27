@@ -97,7 +97,7 @@ const fullEpisode = (extra = {}) => ({
     stepAway: true,
     ...extra
 });
-const twinEpisode = () => ({ ...fullEpisode(), id: 'e1_fixture_defend', variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'] });
+const twinEpisode = () => ({ ...fullEpisode(), id: 'e1_fixture_defend', variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'], stepAway: undefined });
 const checkEpisode = (extra = {}) => ({ id: 'pre_fixture', variant: 'full', stages: ['check'], conclusionTaskId: 'finish_check',
     defend: { setId: 'fixture_inbox', stage: 'pre' }, ...extra });
 const defendSet = () => ({

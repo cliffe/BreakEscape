@@ -1569,9 +1569,9 @@ module ValidateSocial
       issues
     end
 
-    # EC1 (living office): stepAway is a boolean, and only a full episode takes the panel. In a
-    # check mission, a twin (defendOnly) or a brief episode the runner ignores it, so authoring it
-    # there is a mistake.
+    # EC1 (living office): stepAway is a boolean, and only a full or defendOnly (twin) episode takes
+    # the panel. In a check mission or a brief episode the runner ignores it, so authoring it there
+    # is a mistake.
     def self.step_away_checks(ep)
       return step_aways_checks(ep) if ep.key?('stepAways')
       return [] unless ep.key?('stepAway')
@@ -1579,7 +1579,7 @@ module ValidateSocial
       return [err('stepAway must be true or false')] unless v == true || v == false
       return [] unless v == true
       return [err('stepAway is true in a check mission; only a full episode takes the step-away panel')] if check_mission?(ep)
-      return [err("stepAway is true on a #{ep['variant'].inspect} episode; only a full episode takes the step-away panel")] unless ep['variant'] == 'full'
+      return [err("stepAway is true on a #{ep['variant'].inspect} episode; only a full or defendOnly episode takes the step-away panel")] unless %w[full defendOnly].include?(ep['variant'])
       []
     end
 
@@ -1597,8 +1597,8 @@ module ValidateSocial
       if check_mission?(ep)
         return issues << err('stepAways is set in a check mission; only a full episode takes the step-away panel')
       end
-      unless ep['variant'] == 'full'
-        return issues << err("stepAways is set on a #{ep['variant'].inspect} episode; only a full episode takes the step-away panel")
+      unless %w[full defendOnly].include?(ep['variant'])
+        return issues << err("stepAways is set on a #{ep['variant'].inspect} episode; only a full or defendOnly episode takes the step-away panel")
       end
       stages = Array(ep['stages'])
       ids = {}

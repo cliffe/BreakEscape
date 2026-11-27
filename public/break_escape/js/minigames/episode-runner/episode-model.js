@@ -87,15 +87,15 @@ const LEGACY_BEAT = Object.freeze({
 /**
  * E3: the step-away beats this episode runs, cleaned, in stage order. `stepAway: true` is the
  * single post-defend beat (after defend, episode_step_away, ready on kit_defend_done, stepAwayPicked,
- * strings.stepAway); `stepAways` is the authored list (and wins when both are set). Only a full,
- * non-check episode has beats. A beat is kept when its `after` is a stage this episode runs but
+ * strings.stepAway); `stepAways` is the authored list (and wins when both are set). Only a full or
+ * defendOnly (twin) non-check episode has beats; a brief or a check mission has none. A beat is kept when its `after` is a stage this episode runs but
  * not the last, its `pickedKey` is a plain name that no state field uses, and `id`, `after` and
  * `pickedKey` are each unseen so far; the beat after defend must be followed by the debrief and
  * is the only one that may emit episode_step_away. `resumeOnDone` needs a `doneGlobal`.
  * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone }.
  */
 export function stepAwayBeats(episode) {
-    if (isCheck(episode) || variantOf(episode) !== 'full') return [];
+    if (isCheck(episode) || variantOf(episode) === 'brief') return [];
     const stages = stagesFor(episode);
     let raw = [];
     if (Array.isArray(episode?.stepAways)) raw = episode.stepAways;
@@ -149,9 +149,9 @@ export function stageFollowing(episode, after) {
 
 /**
  * EC1: whether this episode takes the post-defend step-away panel (`stepAway: true`, or a
- * `stepAways` beat after defend). Only a full episode whose debrief follows its defend stage:
- * never a twin (defendOnly), a brief or a check mission, whatever is authored. A list of only
- * earlier beats leaves the defend-time behaviours (the hold, the re-emit, debriefSeen) off.
+ * `stepAways` beat after defend). Only an episode whose debrief follows its defend stage:
+ * a full or defendOnly (twin) episode, never a brief or a check mission, whatever is authored.
+ * A list of only earlier beats leaves the defend-time behaviours (the hold, the re-emit, debriefSeen) off.
  */
 export function stepAwayOn(episode) {
     return postDefendBeat(episode) !== null;
