@@ -25,3 +25,17 @@ M18: >=16 px source font (ca13 t01/t01b/t02c/t02d/t08/t08b; under 16 = game font
 ## Assumptions
 - Bubble screen px from container.getBounds() via cam.worldView/zoom/canvas scale: unverified until a dry run.
 - Pointer-rest and 9.0 s idle in t02c follow the r8 spec text.
+
+## ca13 dry-run results (27 Nov, ca13 agent; headless, no capture; harness tools/video/takes/ca13/_dry.mjs 3302e0b3b + timeout fix; NODE_PATH = main checkout node_modules, the worktree has none)
+All seven takes ran to the end (ok:true) on fresh games. Screenshots and `<id>.dry.json` (all marks) are in tmp/dry/ca13/ (ignored folder). Two failed attempts were load/server (goto timeout, server down 16:29-16:33), not script bugs. No script edits were needed.
+
+| Take | Measure | Value | Verdict |
+|---|---|---|---|
+| t01 | hidden line font (mail composer preview, `.mail-compose-hidden-text`) | 16px, 2 lines (y 388-424), address on line 2; `.ac-hidden-text`/`.ac-reply-text` absent on this page | PASS (M18 16 px) |
+| t01b | same, narrow | 16px, 3 lines (y 430-484), address on line 3 | PASS |
+| t02c | `.ac-reply-text`, title, button, disclaimer font | all 16px; title box 122x18 uncut, button 210x62 uncut; reply box 598x36 (2 lines, y 288-324) inside window (x 632-1288, y 36-1060); idle hold 9.0 s, glide 1.9 s, click at 15.2 s | PASS. Note: `.ac-root` is 1291 px tall (hidden-but-space-taking blocks), taller than the 1040 px window; harmless while hidden stuff stays invisible, but anything scrolled shows blank space |
+| t02d | same, narrow (window x 732-1188) | all 16px; title/button not cut; reply 398x54 (3 lines, y 311-365) | PASS |
+| t06 | Graham bubble (visible, sampled box in screen px) | Verified against frame screenshot (tmp/dry/ca13/t06_graham_step_away_02_bubble_hidden.png; the frame label is stale, bubble is visible). Hook line G1 (3 lines, one page): box x 434-821, y 545-653 (387x108), text height 108 px (36 px per line out), up 4.36 to 9.85 s. Office line G2 is split into TWO pages: page 1 x 428-827 y 581-677, page 2 x 413-839 y 581-677, text height 72 each, up 9.85 to 18.6 s (about 4.3 s each page) | 16:9 (x 328-1288, y 540-1080): fits, G1 top is only 5 px inside the window; text height >= 32 PASS. 9:16 and 1:1 (x 520-1060): FAIL, bubble runs 86 px (G1) to 107 px (G2) out of the left edge. Office line is never whole on screen at once (two pages): FAIL on "whole line shown" for every aspect. So keep the burned cues for 9:16 and 1:1; 16:9 hook passes, 16:9 office fails on the two-page split. Audio "up through the speech" needs capture |
+| t08 | card fonts (sender name, address, time, body, hidden button, hidden text) | 16px each; subject 24px; hidden button 172x54 uncut; hidden text 563x56 (2 lines y 530-566), address line at x 955-1220 y 548-566; panel x 480-1440 y 20-920 | PASS. `.aw-steps` selector matches nothing (null, harmless) |
+| t08b | same, narrow (panel x 700-1220) | all 16px, subject 24px; button 172x54 uncut; hidden text 3 lines y 924-978, address line x 752-1017 y 960-978 | M18 PASS, but LAYOUT FAIL: panel bottom is y 920, so the revealed hidden text sits outside the device frame (screenshot tmp/dry/ca13/t08b_fake_hidden_narrow_03_hidden.png) with a blank block under it. Not fixed (a design call): options are hide the attachment pill and verdict space before the press, or crop the edit at y 920 and show the reveal in an inset, or hide rows 3-6 after the card opens (collapses the list about 280 px) |
+| v22 / v26 listen | | | needs capture (audio) |
