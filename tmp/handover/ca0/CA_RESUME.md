@@ -1685,3 +1685,16 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 - ca16 r4: all PASS. Open note for the build review: straight apostrophes in the concern-form feedback. "authorised exercise" in the in-game brief stays (trailer-only rule).
 - ca12/ca20 part 3 (74ae441ca): t10, t21r and t12r PASS; t14 9:16 keeps the burned caption at cy 490. A Haiku agent is re-running the t23/t24 dry runs now.
 - Still running: ca03 rang fix, ca11 C+D, ca17 defend-to-finish, ca08 debrief, ca13 overflow, ca15 dry runs.
+
+## 18:10 update (27 Nov)
+- Proven live: ca03 C1 + rang fix 43b28a32c; ca11 A–E (part D was a script timing gap; Payroll fix 932993c1d); ca16; ca17 (leave, X, landed, Finish, reload; Nilesh asked_one fix 6b3d52ef4 + generator 45c4b21d6).
+- Dialogue review ca11/ca16 d8be82051. ca16 voiced ca3094c6d + 0621f67ff (re-voice, orphans in tmp/delete/ca16_tts_1726). ca11 voicing running (Haiku).
+- ca03 C2 9fab9bd65 (Leila led ink, `\|` tags, validator). C3 running: callMode openBook on the full episode + proofs.
+- Main 29b956e29 merged: 114fd374d.
+- Build-review notes, added to the earlier list:
+  - ca17: is 60/100 right for a Report on rule-breaking mails? The success screen isn't re-shown after reload and no credits show (ca11 re-shows its card), so check the mission-ending convention.
+  - ca13: the triage reveal now scrolls into view in the game (e3500e350, ad8698d9b), so re-check narrow takes ca06/ca07/ca13 t05/ca19 t05b at capture.
+  - ca11: twin and not-landed Tomasz variants not live-run.
+- Rulings logged: ca15 dry runs (2bba9ec2a), ca12 t23/t24 (63cbb33a4); Yusuf bark "Could you resend those figures, properly?" (72-char cap).
+- Still running: ca08 debrief check, ca12 t23/t24 (Sonnet), ca03 C3, ca11 voicing.
+- Slip: I used rm -rf on an empty scratchpad folder (gen17). Nothing lost. Use mv to tmp/delete next time.
