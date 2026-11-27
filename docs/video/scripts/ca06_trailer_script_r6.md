@@ -167,7 +167,7 @@ The slide runs 0.6 s and the shrink 0.4 s, about 1.5 times faster than stock. If
 
 No other cue overlaps the close: v25 ends at 57.81 s and `choice` has no narrator, so v30 and v31 are the only cues that need the flag for it.
 
-Probe run for this script (27 Nov): a two-shot edit (`open`, then this close with the fields above and v30 and v31 unvoiced, both with `onCard: "hide"`) lints with 0 errors. A 1:1 still at close +6.0 s shows stage 1 whole: the wordmark, the name, the three "The only..." lines at a line pitch of about 32 px, the "Also inside:" label and the three chips stacked, the lowest chip ending about 50 px above the frame edge, with no band held back for a caption. The 16:9 and 9:16 stage 1 stills and all three stage 2 stills are still to take.
+Probe run for this script (27 Nov): a two-shot edit (`open`, then this close with the fields above and v30 and v31 unvoiced, both with `onCard: "hide"`) lints with 0 errors. A 1:1 still at close +6.0 s shows stage 1 whole: the wordmark, the name, the three "The only..." lines at a line pitch of about 32 px, the "Also inside:" label and the three chips stacked, the lowest chip ending about 50 px above the frame edge, with no band held back for a caption. The 16:9 and 9:16 stage 1 stills and all three stage 2 stills were taken later (commit e1000fb4d) and passed: stage 1 shows the full block with no caption band held back in each aspect, and stage 2 shows the wordmark, name, tagline and plate inside the frame with no overlap.
 
 "Also inside:" chips against the episode:
 
@@ -375,7 +375,6 @@ Two reviews of round 5: sell and truth (0 Blocker, 0 Major, 5 minor) and timing 
 
 - The inset's `src` rectangle and its position in each aspect: both come from the `t13` dry run. Whether the notice reads as "a sticker over a code" at 4x of the take frame is a judgement to make on that still; the fallback is above.
 - The Send click to result delay on the re-recorded `t02`. The `lands` window assumes 0.15 s or less and the take throws if it is more.
-- The close at 16:9 and 9:16, and stage 2 in any aspect: only the 1:1 stage 1 still has been taken.
 - How visible the black strip in the hook is at 9:16 and 1:1 (owner question 4).
 - `narrowMail(520)`: whether the phone card lays out cleanly at that width and where the status line breaks.
 - The `t13` string seed, the player's walk time, and any proximity prompt.
