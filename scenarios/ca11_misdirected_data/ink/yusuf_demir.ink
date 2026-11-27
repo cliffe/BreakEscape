@@ -14,9 +14,9 @@ Yusuf Demir: Morning. I'm Yusuf, I keep an eye on security here. Grab a water if
 
 === ca11 ===
 { kit_key_caught:
-    Yusuf Demir: That Monday email was mine, the whole HR export to the wrong Sam. Telling Tomasz with me the same day is what let Payroll undo the bank change before Friday.
+    Yusuf Demir: I'd have left it at Sam's delete. Someone at Hollinsbrook had used that file before he binned it, and telling Tomasz is what caught it. #delivery: steady, relieved
 - else:
-    Yusuf Demir: That Monday email was mine, the whole HR export to the wrong Sam. I asked if a deleted file still needed telling. It did, and nobody told Tomasz in time.
+    Yusuf Demir: Next time I won't ask. I'll walk it over to Tomasz the same day, whatever Sam says he's done. #delivery: steady, rueful
 }
 -> bye
 
@@ -28,11 +28,3 @@ Yusuf Demir: Morning. I'm Yusuf, I keep an eye on security here. Grab a water if
     Yusuf Demir: See you.
     #exit_conversation
     -> DONE
-
-=== ca11_react ===
-{ kit_key_caught:
-    Yusuf Demir: Glad we said it the same day. The address book put two Sams one line apart, and that is what gets fixed. #delivery: steady, relieved
-- else:
-    Yusuf Demir: A deleted file felt finished to me, and it wasn't. The address book put two Sams one line apart, and the slip was mine to own. #delivery: steady, rueful
-}
--> bye

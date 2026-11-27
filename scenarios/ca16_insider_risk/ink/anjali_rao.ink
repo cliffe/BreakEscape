@@ -50,7 +50,7 @@ VAR hub_quiet = false
         }
         Anjali Rao: A sign-in stays yours alone, and a handover goes through the shared place. For a real lockout, send them to the service desk.
         { not kit_ca16_offer_said:
-            Anjali Rao: And that offer: one of them told us. That's all it took.
+            Anjali Rao: And that offer went to eight people. The sender only needed one reply, and one report warned everyone else.
             ~ kit_ca16_offer_said = true
         }
         ~ kit_ca16_host_said = true
@@ -59,7 +59,7 @@ VAR hub_quiet = false
         Anjali Rao: That's them handled. Your login is you, offers get reported, and a concern that comes to nothing is never a failure.
         Anjali Rao: Nobody's in trouble for being approached, and nobody's a suspect for having a hard week.
         { not kit_ca16_offer_said:
-            Anjali Rao: And that offer: one of them told us. That's all it took.
+            Anjali Rao: And that offer went to eight people. The sender only needed one reply, and one report warned everyone else.
             ~ kit_ca16_offer_said = true
         }
     - else:

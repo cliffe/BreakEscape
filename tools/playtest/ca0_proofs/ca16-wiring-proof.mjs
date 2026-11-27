@@ -389,7 +389,7 @@ const endClosed = await closeEnd();
 await closeAll();
 const a1 = await talk('anjali_rao', 'talk1');
 await shot('04_anjali_talk1_end');
-const sign1 = a1.lines.filter(l => l.text && l.text.includes('one of them told us')).length;
+const sign1 = a1.lines.filter(l => l.text && l.text.includes('one report warned everyone else')).length;
 const g1 = await globalsSnap();
 step('4a-anjali-talk1-signoff-once', sign1 === 1, { endPopupClosed: endClosed, signOffLines: sign1, offerSaidVar: g1.kit_ca16_offer_said ?? null, lines: a1.lines.slice(0, 20) });
 
@@ -400,7 +400,7 @@ await closeEnd();
 await closeAll();
 const a2 = await talk('anjali_rao', 'talk2');
 await shot('05_anjali_talk2_end');
-const sign2 = a2.lines.filter(l => l.text && l.text.includes('one of them told us')).length;
+const sign2 = a2.lines.filter(l => l.text && l.text.includes('one report warned everyone else')).length;
 step('4c-anjali-talk2-no-repeat', sign2 === 0 && a2.lines.some(l => l.text), { interact: a2.interact, interactReason: a2.interactReason, moveReason: a2.moveReason, which: await wid(), signOffLinesTalk2: sign2, lines: a2.lines.slice(0, 20) });
 
 fs.writeFileSync(`${out}/ca16_full_result.json`, JSON.stringify({ res, lines: { anjali1: a1.lines, anjali2: a2.lines } }, null, 1));

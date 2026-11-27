@@ -39,7 +39,7 @@ VAR hub_quiet = false
             { kit_ca11_landed:
                 Tomasz Wiśniewski: You got through Payroll's phone check yourself with three columns off that sheet. Payroll rings back now, and "He's deleted it" never closes a case.
             - else:
-                Tomasz Wiśniewski: You didn't get through Payroll's check yourself, but whoever held that file could have. Payroll rings back now, and "He's deleted it" never closes a case.
+                Tomasz Wiśniewski: You didn't get past Payroll's phone check, but someone else at Hollinsbrook did. Payroll rings back now, and "He's deleted it" never closes a case.
             }
         - else:
             Tomasz Wiśniewski: Yusuf asked whether a deleted file still needed telling, and that was the message to bring to me.
@@ -56,7 +56,7 @@ VAR hub_quiet = false
         Tomasz Wiśniewski: And nobody here is ever in trouble for reporting, including their own slip.
     - else:
         Tomasz Wiśniewski: Tomasz Wiśniewski, data protection. I do a drop-in at this desk once a month, so I'm at the next chair if you need me.
-        Tomasz Wiśniewski: Something went astray from this desk on Monday. The kiosk shows you the first day and then the week after.
+        Tomasz Wiśniewski: Something went astray from this desk on Monday. The kiosk takes you through the next two days.
         Tomasz Wiśniewski: If something goes wrong, the only wrong move is to keep it to yourself.
     }
     }
