@@ -726,6 +726,11 @@ export function completeStage(episode, state, stageId, patch = {}) {
     return next;
 }
 
+/** ca03 Part C: `attack.callMode` "openBook" starts the call with no prep card (null for any other value). */
+export function callModeOf(episode) {
+    return writeKind(episode) === 'call' && episode?.attack?.callMode === 'openBook' ? 'openBook' : null;
+}
+
 /** How the write stage attacks: 'call' (a pretext call, attack.callId) or 'mail'. */
 export function writeKind(episode) {
     return isStr(episode?.attack?.callId) ? 'call' : 'mail';
@@ -812,7 +817,8 @@ export function childLaunch(episode, stage) {
         return { kind: 'play', sceneType: episode.play.scene, params: isObj(episode.play.params) ? { ...episode.play.params } : {} };
     }
     if (stage === 'write' && writeKind(episode) === 'call') {
-        return { kind: 'call', sceneType: 'pretext-prep', params: { callId: attack.callId } };
+        const mode = callModeOf(episode);
+        return { kind: 'call', sceneType: 'pretext-prep', params: { callId: attack.callId, ...(mode ? { callMode: mode } : {}) } };
     }
     if (stage === 'write') {
         const params = {
