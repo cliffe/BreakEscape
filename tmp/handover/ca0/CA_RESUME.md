@@ -1408,3 +1408,6 @@ Next rounds: writers done -> R-next reviews (Sonnet delta from R4; fable52L if a
 Hash: after T432 lands, merge main into video/ca-trailers-15-01 and send hash to AC0 with 5438f4ded, 111bf338c, 35586c322 and today's rule/lint commits.
 Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 stale "ca_open no caption" comment.
 - caepfix owner page by AC0: https://claude.ai/artifact/GXx9CPzmL4pxiiP4MDSEGg (items tmp/handover/ac0/artifacts/caepfix_items.json). Sonnet checking items vs plans; report mismatches to AC0.
+- ca15 R3 timing e8c4af123 (1B/3M) -> ca15 r8 writer (fable52L) running (staged close only ["Play the attacker,","then the defender."], card "Staff take the shortcut", hide bubbles t19/t11b, v30 caption).
+- ca02 R4 sell d6497df52 (0B/0M/8m, nothing blocks voicing). Waiting R4 timing.
+- ca20 r4 a7e4d4e01 (73.0 s; fixed line on stage 1 beside chips = owner Q1) -> R3 sell+timing (fable52L) running.
