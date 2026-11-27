@@ -629,9 +629,9 @@
         "darren_price",
         "niamh_doherty"
       ],
-      "setPiece": "ca16_defend_react",
+      "setPiece": "ca16_defend_signin",
       "attack": false,
-      "stepAway": false,
+      "stepAway": true,
       "keyMessage": "e16_shared_login_req",
       "keyCaughtVerdicts": ["report", "verify"],
       "hostLine": true

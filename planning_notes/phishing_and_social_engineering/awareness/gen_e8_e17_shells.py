@@ -360,6 +360,81 @@ VAR hub_quiet = false
 {answers}"""
 
 
+def ink_source_lever(header, host, done, lines):
+    """ca16 twin: the sign-off waits for Niamh's in-room login ask (office_kits ca16_defend_signin) to finish
+    and for the kiosk episode to end (kit_quiet), and a lender never hears that they kept their sign-in.
+    Mirrors scenarios/ca16_insider_risk/ink/anjali_rao.ink's gate."""
+    before, after, choice, reply = lines
+    n = host['displayName']
+
+    def signoff(ind):
+        pad = ' ' * ind
+        return (
+            f"{pad}{{ kit_key_caught:\n"
+            f"{pad}    {{ kit_ca16_signin_choice != \"lend\":\n"
+            f"{pad}        {n}: {after['catch'][0]}\n"
+            f"{pad}        {n}: {after['catch'][1]}\n"
+            f"{pad}    - else:\n"
+            f"{pad}        {n}: {after['lever']}\n"
+            f"{pad}    }}\n"
+            f"{pad}- else:\n"
+            f"{pad}    {n}: {after['miss'][0]}\n"
+            f"{pad}    {n}: {after['miss'][1]}\n"
+            f"{pad}}}\n")
+    return f"""// ================================================
+// {header}: {n} (person, Training Room)
+// {host['about']}
+// One welcome line; the kiosk does the rest. The record carries the mapping that
+// completes the task when {done} changes (11 S5.1), so the ink only reads that global.
+// The sign-off waits for the kiosk episode to end (kit_quiet false) and for Niamh's in-room
+// login ask to finish (kit_ca16_done, or it never started), then plays once (kit_ca16_host_said).
+// Resting point is the hub (m03 hub_quiet pattern): the goodbye parks there
+// quietly, and a re-talk re-enters it and says the line that fits the moment.
+// Written by {GEN}.
+// ================================================
+
+VAR {done} = false
+VAR kit_defend_done = false
+VAR kit_quiet = false
+VAR kit_key_caught = false
+VAR kit_ca16_out = false
+VAR kit_ca16_done = false
+VAR kit_ca16_signin_choice = ""
+VAR kit_ca16_host_said = false
+VAR hub_quiet = false
+
+=== start ===
+-> hub
+
+=== hub ===
+{{ hub_quiet:
+    ~ hub_quiet = false
+- else:
+    {{ kit_defend_done && not kit_quiet && (kit_ca16_done || not kit_ca16_out) && not kit_ca16_host_said:
+{signoff(8)}        ~ kit_ca16_host_said = true
+    - else:
+    {{ {done}:
+        {{ kit_ca16_host_said:
+{signoff(12)}        - else:
+            {n}: {lines_wait(n)}
+        }}
+    - else:
+        {n}: {before}
+    }}
+    }}
+}}
++ [{choice}]
+    {n}: {reply}
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
+"""
+
+
+def lines_wait(n):
+    return 'That is the kiosk done. Have a look round the room, then come back to me.'
+
+
 def ink_source(header, host, done, lines, ask=None):
     before, after, choice, reply = lines
     n = host['displayName']
@@ -397,6 +472,8 @@ def ink_source(header, host, done, lines, ask=None):
         after_block = f'{n}: {after}'
     if ask:
         return ink_source_ask(header, host, done, lines, ask)
+    if isinstance(after, dict) and after.get('lever'):
+        return ink_source_lever(header, host, done, lines)
     return f"""// ================================================
 // {header}: {n} (person, Training Room)
 // {host['about']}
@@ -551,7 +628,8 @@ LINES = {
         {'catch': ("You kept your sign-in to yourself and sent him to the service desk, so none of his actions landed under your name.",
                    'Lending a login feels kind, but it leaves you answerable for whatever is done with it.'),
          'miss': ('That ask to borrow your sign-in, from a colleague locked out and under pressure, was the one to turn down.',
-                  "Even two minutes on your login would sit in the audit under your name, and he might reach data he has no business in.")},
+                  "Even two minutes on your login would sit in the audit under your name, and he might reach data he has no business in."),
+         'lever': "Lending a login feels kind, but then an audit shows your name on things you never touched, and there's no untangling it."},
         'Thanks, Anjali.', 'Any time.'),
     # E14: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e14', 'defend'): (
