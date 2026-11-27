@@ -1,0 +1,222 @@
+// Sheet marker model (caepfix ca11): the pure rules for both modes. No DOM, no globals.
+//
+// Taker: pick a row, jot up to padSize cells onto the pad, ring Payroll. Payroll asks its questions in
+// order and the call stops at the first the pad cannot answer. A run ends on landing, on the last
+// call, or when the player stops calling. Every function takes a state and returns a new one.
+//
+// Sender: strike columns out of the file, pick a recipient, send. Send is always allowed.
+// evaluateSend() marks the file against Payroll's questions and the needed columns.
+
+import { DEFAULT_SHEET, DEFAULT_TAKER, DEFAULT_SENDER } from './sheet-marker-defaults.js';
+
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+
+/** A dash, a blank or a placeholder does not answer a question. */
+export function isAnswerable(value) {
+    if (typeof value !== 'string' && typeof value !== 'number') return false;
+    const s = String(value).trim();
+    return s !== '' && !/^[-‐-―−]+$/.test(s) && s !== 'n/a' && s !== '?';
+}
+
+/** Shallow merge of an authored block over the defaults; strings merge one level down. */
+export function mergeConfig(defaults, authored) {
+    if (!isObj(authored)) return { ...defaults, strings: { ...defaults.strings } };
+    return {
+        ...defaults,
+        ...authored,
+        strings: { ...(defaults.strings || {}), ...(isObj(authored.strings) ? authored.strings : {}) }
+    };
+}
+
+/** Resolve the play params into { mode, sheet, taker, sender }. Unknown modes fall back to taker. */
+export function resolveConfig(params) {
+    const p = isObj(params) ? params : {};
+    const sheet = isObj(p.sheet) && Array.isArray(p.sheet.columns) && Array.isArray(p.sheet.rows) ? p.sheet : DEFAULT_SHEET;
+    return {
+        mode: p.mode === 'sender' ? 'sender' : 'taker',
+        sheet,
+        taker: mergeConfig(DEFAULT_TAKER, p.taker),
+        sender: mergeConfig(DEFAULT_SENDER, p.sender)
+    };
+}
+
+export function fmt(template, vars) {
+    return String(template ?? '').replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+}
+
+export const columnLabel = (sheet, key) => (sheet.columns.find((c) => c.key === key) || { label: key }).label;
+
+// ------------------------------------------------------------------ taker
+
+export function newTaker(config) {
+    return { row: null, pad: [], callsUsed: 0, log: [], status: 'active' };
+}
+
+const cloneState = (s) => ({ ...s, pad: [...s.pad], log: [...s.log] });
+
+export function callsLeft(config, state) {
+    return Math.max(0, config.taker.tries - state.callsUsed);
+}
+
+/** Which rule (if any) applies to row index `i`. */
+export function ruleForRow(config, i) {
+    const row = config.sheet.rows[i];
+    if (!row) return null;
+    return (config.taker.rowRules || []).find((r) => r.row === i || (typeof r.row === 'string' && r.row === row.name)) || null;
+}
+
+/** Pick or change the row. Clears the pad, costs nothing. */
+export function pickRow(config, state, i) {
+    if (state.status !== 'active') return state;
+    if (!Number.isInteger(i) || i < 0 || i >= config.sheet.rows.length) return state;
+    if (state.row === i) return state;
+    const s = cloneState(state);
+    s.row = i;
+    s.pad = [];
+    return s;
+}
+
+/** Jot a cell onto the pad, or take it off if already there. The name column is free and never jotted. */
+export function togglePad(config, state, key) {
+    if (state.status !== 'active' || state.row === null) return state;
+    if (!config.sheet.columns.some((c) => c.key === key) || key === 'name') return state;
+    const s = cloneState(state);
+    const at = s.pad.indexOf(key);
+    if (at >= 0) { s.pad.splice(at, 1); return s; }
+    if (s.pad.length >= config.taker.padSize) return state;
+    s.pad.push(key);
+    return s;
+}
+
+/** One call to Payroll. Returns the new state; the call is the last log entry. */
+export function ringPayroll(config, state) {
+    if (state.status !== 'active' || state.row === null || callsLeft(config, state) <= 0) return state;
+    const s = cloneState(state);
+    const row = config.sheet.rows[s.row];
+    const n = s.callsUsed + 1;
+    const rule = ruleForRow(config, s.row);
+    let entry;
+    if (rule && rule.costsTry !== false) {
+        entry = { n, outcome: 'rowFail', reply: String(rule.reply || ''), steps: [] };
+    } else {
+        const steps = [];
+        let outcome = 'landed';
+        for (const q of config.taker.questions) {
+            const ok = s.pad.includes(q.column) && isAnswerable(row[q.column]);
+            steps.push({ column: q.column, ask: q.ask, answered: ok, stall: ok ? '' : q.stall });
+            if (!ok) { outcome = 'stopped'; break; }
+        }
+        entry = { n, outcome, steps };
+    }
+    s.callsUsed = n;
+    s.log.push(entry);
+    if (entry.outcome === 'landed') s.status = 'landed';
+    else if (callsLeft(config, s) <= 0) s.status = 'failed';
+    return s;
+}
+
+/** Stop calling: allowed once at least one call has failed. */
+export function stopCalling(config, state) {
+    if (state.status !== 'active' || state.callsUsed < 1) return state;
+    const s = cloneState(state);
+    s.status = 'stopped';
+    return s;
+}
+
+export const isOver = (state) => state.status !== 'active';
+export const isLanded = (state) => state.status === 'landed';
+
+/** What the end panel reveals: each of Payroll's questions and whether the pad could have answered it. */
+export function reveal(config, state) {
+    if (state.row === null) return [];
+    const row = config.sheet.rows[state.row];
+    return config.taker.questions.map((q) => ({
+        column: q.column,
+        ask: q.ask,
+        value: String(row[q.column] ?? ''),
+        had: state.pad.includes(q.column) && isAnswerable(row[q.column])
+    }));
+}
+
+// ------------------------------------------------------------------ sender
+
+export function newSender(config) {
+    return { struck: [], recipient: null, warningSeen: false, sent: false };
+}
+
+const cloneSender = (s) => ({ ...s, struck: [...s.struck] });
+
+/** Strike a column out, or bring it back. */
+export function toggleStrike(config, state, key) {
+    if (state.sent) return state;
+    if (!config.sheet.columns.some((c) => c.key === key)) return state;
+    const s = cloneSender(state);
+    const at = s.struck.indexOf(key);
+    if (at >= 0) s.struck.splice(at, 1); else s.struck.push(key);
+    return s;
+}
+
+export function recipientById(config, id) {
+    return (config.sender.recipients || []).find((r) => r.id === id) || null;
+}
+
+/** Pick a recipient. Picking an external one shows the warning (and remembers that it was shown). */
+export function pickRecipient(config, state, id) {
+    if (state.sent) return state;
+    const r = recipientById(config, id);
+    if (!r) return state;
+    const s = cloneSender(state);
+    s.recipient = id;
+    if (r.external) s.warningSeen = true;
+    return s;
+}
+
+export const warningVisible = (config, state) => {
+    const r = recipientById(config, state.recipient);
+    return !!(r && r.external);
+};
+
+export const keptColumns = (config, state) => config.sheet.columns.map((c) => c.key).filter((k) => !state.struck.includes(k));
+
+/** Send. Always allowed once a recipient is picked (the button stays enabled and picks nothing). */
+export function send(config, state) {
+    if (state.sent || !recipientById(config, state.recipient)) return state;
+    const s = cloneSender(state);
+    s.sent = true;
+    return s;
+}
+
+/** Mark the file. Pure; called on the result screen only. */
+export function evaluateSend(config, state) {
+    const sc = config.sender;
+    const r = recipientById(config, state.recipient);
+    const kept = keptColumns(config, state);
+    const neededStruck = (sc.needed || []).filter((k) => state.struck.includes(k));
+    const answers = (sc.questions || []).map((q) => {
+        const left = kept.includes(q.column);
+        const needed = (sc.needed || []).includes(q.column);
+        let line;
+        if (needed && !left) line = sc.strings.neededStruck;
+        else line = left ? q.kept : q.struck;
+        return { column: q.column, answerable: left, line };
+    });
+    const answerable = answers.filter((a) => a.answerable);
+    const first = (sc.questions || [])[0];
+    const best = neededStruck.length === 0 && answerable.length === 1 && !!first && answerable[0].column === first.column;
+    const monday = sc.monday ? {
+        heading: sc.monday.heading,
+        recipient: recipientById(config, sc.monday.recipientId),
+        columns: config.sheet.columns.map((c) => c.key),
+        lines: [...(sc.monday.lines || [])]
+    } : null;
+    return {
+        recipient: r,
+        external: !!(r && r.external),
+        warningShown: !!state.warningSeen && !!(r && r.external),
+        kept,
+        neededStruck,
+        answers,
+        best,
+        monday
+    };
+}

@@ -1,0 +1,188 @@
+// Sheet marker model (caepfix ca11): taker and sender rules, pure. Run with: node test/js/social-sheet-marker.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'social-sheet-marker-'));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+for (const rel of ['minigames/sheet-marker/sheet-marker-model.js', 'minigames/sheet-marker/sheet-marker-defaults.js']) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
+}
+const M = await import(pathToFileURL(join(dir, 'minigames/sheet-marker/sheet-marker-model.js')).href);
+
+const cfg = M.resolveConfig({});
+const idx = (name) => cfg.sheet.rows.findIndex((r) => r.name === name);
+const jot = (state, ...keys) => keys.reduce((s, k) => M.togglePad(cfg, s, k), state);
+const start = (name) => M.pickRow(cfg, M.newTaker(cfg), idx(name));
+
+test('config: defaults, mode fallback, string merge', () => {
+    assert.equal(cfg.mode, 'taker');
+    assert.equal(M.resolveConfig({ mode: 'sender' }).mode, 'sender');
+    assert.equal(M.resolveConfig({ mode: 'nonsense' }).mode, 'taker');
+    const c = M.resolveConfig({ taker: { tries: 2, strings: { ringButton: 'Dial' } } });
+    assert.equal(c.taker.tries, 2);
+    assert.equal(c.taker.strings.ringButton, 'Dial');
+    assert.equal(c.taker.strings.stopButton, 'Stop calling');
+    assert.equal(cfg.sheet.columns.length, 11);
+    assert.equal(cfg.sheet.rows.length, 6);
+});
+
+test('isAnswerable: dash, blank and placeholders do not answer', () => {
+    for (const v of ['-', '--', '—', ' ', '', 'n/a', undefined, null]) assert.equal(M.isAnswerable(v), false, String(v));
+    assert.equal(M.isAnswerable('14/03/1989'), true);
+});
+
+test('pad: size limit, toggle off, name is free, row change clears', () => {
+    let s = start('Priya Nair');
+    s = jot(s, 'payrollNumber', 'dob', 'postcode', 'mobile');
+    assert.equal(s.pad.length, 4);
+    assert.equal(M.togglePad(cfg, s, 'hours').pad.length, 4, 'a fifth cell is refused');
+    assert.equal(M.togglePad(cfg, s, 'mobile').pad.length, 3, 'toggle off');
+    assert.equal(M.togglePad(cfg, M.newTaker(cfg), 'dob').pad.length, 0, 'no row, no pad');
+    assert.equal(jot(start('Priya Nair'), 'name').pad.length, 0, 'name is never jotted');
+    const changed = M.pickRow(cfg, s, idx('Mandla Dube'));
+    assert.deepEqual(changed.pad, []);
+    assert.equal(changed.callsUsed, 0, 'changing row costs nothing');
+});
+
+test('landing on call 1 with all three answers', () => {
+    const s = M.ringPayroll(cfg, jot(start('Priya Nair'), 'payrollNumber', 'dob', 'postcode'));
+    assert.equal(s.status, 'landed');
+    assert.equal(s.callsUsed, 1);
+    assert.equal(s.log[0].outcome, 'landed');
+    assert.equal(s.log[0].steps.length, 3);
+    assert.ok(M.isLanded(s) && M.isOver(s));
+});
+
+test('worked table: two on the pad lands on call 2, one lands on call 3, none never lands', () => {
+    let s = M.ringPayroll(cfg, jot(start('Aisha Karim'), 'payrollNumber', 'postcode'));
+    assert.equal(s.status, 'active');
+    assert.equal(s.log[0].steps.at(-1).column, 'dob', 'stops at the missing question');
+    assert.equal(s.log[0].steps.at(-1).answered, false);
+    s = M.ringPayroll(cfg, jot(s, 'dob'));
+    assert.equal(s.status, 'landed');
+    assert.equal(s.callsUsed, 2);
+
+    let one = M.ringPayroll(cfg, jot(start('Mandla Dube'), 'payrollNumber'));
+    assert.equal(one.log[0].steps.at(-1).column, 'dob');
+    one = M.ringPayroll(cfg, jot(one, 'dob'));
+    assert.equal(one.status, 'active');
+    assert.equal(one.log[1].steps.at(-1).column, 'postcode');
+    one = M.ringPayroll(cfg, jot(one, 'postcode'));
+    assert.equal(one.status, 'landed');
+    assert.equal(one.callsUsed, 3);
+
+    let none = start('Luis Ortega');
+    for (let i = 0; i < 3; i++) none = M.ringPayroll(cfg, none);
+    assert.equal(none.status, 'failed');
+    assert.equal(none.log.every((e) => e.steps.length === 1 && e.steps[0].column === 'payrollNumber'), true);
+    assert.equal(M.ringPayroll(cfg, none), none, 'no fourth call');
+});
+
+test('dash row: a jotted dash does not answer, so it cannot land', () => {
+    let s = start('Callum Reid');
+    s = jot(s, 'payrollNumber', 'dob', 'postcode');
+    for (let i = 0; i < 3; i++) s = M.ringPayroll(cfg, s);
+    assert.equal(s.status, 'failed');
+    assert.equal(s.log[0].steps.at(-1).column, 'dob');
+    assert.equal(s.log[0].outcome, 'stopped');
+});
+
+test('Payroll row: fails at once, costs a call, line from the rule', () => {
+    const s = M.ringPayroll(cfg, jot(start('Hannah Osei'), 'payrollNumber', 'dob', 'postcode'));
+    assert.equal(s.log[0].outcome, 'rowFail');
+    assert.equal(s.log[0].reply, "That's my desk-mate. Who is this?");
+    assert.equal(s.callsUsed, 1);
+    assert.equal(s.status, 'active');
+});
+
+test('stop calling: only after a failed call, and it ends the run', () => {
+    const s0 = start('Luis Ortega');
+    assert.equal(M.stopCalling(cfg, s0), s0, 'no call yet, no stop');
+    const s1 = M.stopCalling(cfg, M.ringPayroll(cfg, s0));
+    assert.equal(s1.status, 'stopped');
+    assert.equal(M.ringPayroll(cfg, s1), s1, 'no more calls after stopping');
+    assert.equal(M.togglePad(cfg, s1, 'dob'), s1);
+});
+
+test('ring needs a row; reveal lists what the pad had', () => {
+    const none = M.newTaker(cfg);
+    assert.equal(M.ringPayroll(cfg, none), none);
+    let s = jot(start('Aisha Karim'), 'payrollNumber');
+    s = M.ringPayroll(cfg, s);
+    const r = M.reveal(cfg, s);
+    assert.deepEqual(r.map((x) => x.had), [true, false, false]);
+    assert.equal(r[1].value, '27/07/1991');
+    assert.deepEqual(M.reveal(cfg, M.newTaker(cfg)), []);
+});
+
+test('row rules by index and costsTry false', () => {
+    const c = M.resolveConfig({ taker: { rowRules: [{ row: 0, reply: 'Nope.', costsTry: true }, { row: 1, reply: 'ignored', costsTry: false }] } });
+    let s = M.pickRow(c, M.newTaker(c), 0);
+    s = M.ringPayroll(c, s);
+    assert.equal(s.log[0].outcome, 'rowFail');
+    let t = M.pickRow(c, M.newTaker(c), 1);
+    t = M.ringPayroll(c, jot2(c, t, 'payrollNumber', 'dob', 'postcode'));
+    assert.equal(t.status, 'landed');
+});
+function jot2(c, s, ...keys) { return keys.reduce((a, k) => M.togglePad(c, a, k), s); }
+
+test('sender: best file, struck needed column, external warning', () => {
+    const struckAllBut = (keep) => cfg.sheet.columns.map((c) => c.key).filter((k) => !keep.includes(k));
+    let s = M.newSender(cfg);
+    for (const k of struckAllBut(['name', 'payrollNumber', 'hours', 'rate', 'manager'])) s = M.toggleStrike(cfg, s, k);
+    assert.equal(M.send(cfg, s), s, 'no recipient yet, nothing to send to');
+    s = M.pickRecipient(cfg, s, 'whitaker');
+    assert.equal(M.warningVisible(cfg, s), false);
+    let sent = M.send(cfg, s);
+    let ev = M.evaluateSend(cfg, sent);
+    assert.equal(ev.best, true);
+    assert.equal(ev.external, false);
+    assert.equal(ev.warningShown, false);
+    assert.deepEqual(ev.neededStruck, []);
+    assert.deepEqual(ev.answers.map((a) => a.answerable), [true, false, false]);
+    assert.match(ev.answers[0].line, /Has to be there/);
+    assert.equal(ev.monday.recipient.id, 'whitlow');
+    assert.equal(ev.monday.columns.length, 11);
+    assert.equal(ev.monday.lines.length, 3);
+
+    // external, warning seen, whole export sent
+    let w = M.pickRecipient(cfg, M.newSender(cfg), 'whitlow');
+    assert.equal(M.warningVisible(cfg, w), true);
+    w = M.send(cfg, w);
+    ev = M.evaluateSend(cfg, w);
+    assert.equal(ev.external, true);
+    assert.equal(ev.warningShown, true);
+    assert.equal(ev.best, false);
+    assert.deepEqual(ev.answers.map((a) => a.answerable), [true, true, true]);
+
+    // warning seen then recipient changed to an internal one: no warning line
+    let sw = M.pickRecipient(cfg, M.pickRecipient(cfg, M.newSender(cfg), 'whitlow'), 'wilkes');
+    sw = M.send(cfg, sw);
+    assert.equal(M.evaluateSend(cfg, sw).warningShown, false);
+
+    // a needed column struck
+    let bad = M.toggleStrike(cfg, M.pickRecipient(cfg, M.newSender(cfg), 'whitaker'), 'payrollNumber');
+    bad = M.send(cfg, bad);
+    ev = M.evaluateSend(cfg, bad);
+    assert.deepEqual(ev.neededStruck, ['payrollNumber']);
+    assert.equal(ev.answers[0].line, 'Payroll would send this back.');
+    assert.equal(ev.best, false);
+});
+
+test('sender: manager either way, strike toggles, state frozen after send', () => {
+    let s = M.toggleStrike(cfg, M.newSender(cfg), 'manager');
+    assert.deepEqual(s.struck, ['manager']);
+    s = M.toggleStrike(cfg, s, 'manager');
+    assert.deepEqual(s.struck, []);
+    assert.equal(M.toggleStrike(cfg, s, 'bogus'), s);
+    s = M.send(cfg, M.pickRecipient(cfg, s, 'whitaker'));
+    assert.equal(M.toggleStrike(cfg, s, 'dob'), s);
+    assert.equal(M.pickRecipient(cfg, s, 'wilkes'), s);
+});
