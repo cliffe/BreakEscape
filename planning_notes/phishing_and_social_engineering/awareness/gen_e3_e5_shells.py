@@ -152,6 +152,17 @@ EPISODES = {
             # one boolean the ink reads when the caller's own number was rung first.
             'ring_npcs': f'{AW}/e3/defend_ring_npcs.json',
             'extra_globals': {'ca03_rang_caller_number': False},
+            'ring': {
+                'var': 'ca03_rang_caller_number',
+                'line': 'You rang the number the caller gave you first, and he vouched for himself, as he would. Ring the one we hold on file.',
+                'lines': [
+                    ('ring_gordon', "Gordon McLeish. No, I haven't rung the desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me."),
+                    ('ring_gordon', "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."),
+                    ('ring_caller', "Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten."),
+                    ('ring_supplier', 'Vanteq Systems, good morning. No engineer of that name is booked today.'),
+                    ('ring_marcus', 'Marcus Hale, yes. Did you get the support tool installed? The window shuts at ten.'),
+                ],
+            },
             'ending': ('Service desk queue done', "That's the three calls and the sign-in prompt finished. The debrief goes through each one."),
         },
         'check': {
@@ -486,7 +497,7 @@ def scenario(mission, name, brief, end_goal, aim, task, done, globals_, social, 
     return sc
 
 
-def ink_source(header, host, done, lines):
+def ink_source(header, host, done, lines, ring=None):
     before, after, choice, reply = lines
     n = host['displayName']
     # `after` is normally one line. When it is a {'catch': (c1, c2), 'miss': (m1, m2)} dict
@@ -507,6 +518,21 @@ def ink_source(header, host, done, lines):
     else:
         extra_var = ''
         after_block = f'{n}: {after}'
+    # caepfix ca03: one boolean the ink reads, one extra line after the done lines, and a knot of
+    # speaker-prefixed ring-back lines that nothing diverts to (voiced for the hidden ring_* records).
+    ring_var = ring_knot = ''
+    if ring:
+        ring_var = f"VAR {ring['var']} = false\n"
+        after_block += (f"\n        {{ {ring['var']}:\n"
+                        f"            {n}: {ring['line']}\n"
+                        '        }')
+        ring_knot = (
+            '\n// Ring-back answers, voiced from this story. Nothing diverts here: the lines are only\n'
+            '// here so the server can voice them for the hidden voice records (ring_*). Each line must\n'
+            '// equal the matching callback.options[].answer.text in the scenario word for word.\n'
+            '=== ring_lines ===\n'
+            + ''.join(f'{spk}: {txt}\n' for spk, txt in ring['lines'])
+            + '-> END\n')
     return f"""// ================================================
 // {header}: {n} (person, Training Room)
 // {host['about']}
@@ -519,7 +545,7 @@ def ink_source(header, host, done, lines):
 
 VAR {done} = false
 {extra_var}VAR hub_quiet = false
-
+{ring_var}
 === start ===
 -> hub
 
@@ -538,7 +564,7 @@ VAR {done} = false
     ~ hub_quiet = true
     #exit_conversation
     -> hub
-"""
+{ring_knot}"""
 
 
 def defend_only(ekey):
@@ -606,7 +632,7 @@ def defend_only(ekey):
         'cybok': cfg['cybok'],
     }
     header = f"Awareness {ekey.upper()}, defend only"
-    ink = ink_source(header, host, done, LINES[(ekey, 'defend')])
+    ink = ink_source(header, host, done, LINES[(ekey, 'defend')], d.get('ring'))
     return mission, sc, meta, ink_name, ink
 
 

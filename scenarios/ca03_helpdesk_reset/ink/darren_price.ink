@@ -49,9 +49,9 @@ VAR ca03_rang_caller_number = false
         }
     - else:
         { pretext_quayholt_helpdesk_reset_outcome != "":
-            Darren Price: That's your call to the service desk done, whichever way it went. Now take the other seat at the kiosk and cover the queue the way those calls land in real life.
+            Darren Price: That's your call to the service desk done, however it went. Now take the other seat at the kiosk and cover the queue the way real calls land.
         - else:
-            Darren Price: Welcome to Quayholt. Start at the kiosk: read up on us, ring the service desk and try to get a reset you've no right to, then take the other seat and cover the queue yourself.
+            Darren Price: Welcome to Quayholt. Start at the kiosk: read up on us, ring the service desk and try for a reset you've no right to, then swap seats.
         }
     }
     }
