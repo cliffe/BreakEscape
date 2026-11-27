@@ -1,7 +1,7 @@
 {
-  "key": "35e159583af70ac8ea928a8defaac5c6",
+  "key": "22c9662efb3f95f1e8b990a9f88fea0a",
   "npc": "anjali_rao",
-  "text": "You reported that client reply fast, so we locked the account and held the payment before any money moved.",
+  "text": "You caught that client reply fast, so we locked the account and held the payment before any money moved.",
   "voice": "Kore",
   "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "ca08_after_the_click_defend",
   "source": "generate",
   "generated": "2026-11-27",
-  "recorded_at": "2026-11-27T18:17:34Z"
+  "recorded_at": "2026-11-27T22:39:24Z"
 }
