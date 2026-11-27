@@ -1,0 +1,13 @@
+{
+  "key": "22a1587e046478d082c67d8990e234fd",
+  "npc": "kit_yusuf_demir",
+  "text": "See you.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T17:47:07Z"
+}
