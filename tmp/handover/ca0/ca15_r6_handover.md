@@ -1,46 +1,37 @@
-# ca15 trailer script r6: handover (27 Nov)
+# ca15 trailer script r6: handover 2 (27 Nov)
 
-Stopped at the 150k context guard. Branch `video/ca-trailers-15-01`, worktree `.claude/worktrees/b-ca-trailers-next`.
+Stopped at the 150k context guard, after finishing the script and before review round R1. Branch `video/ca-trailers-15-01`, worktree `.claude/worktrees/b-ca-trailers-next`.
 
-## Done
+## Done (commit a8163d84c)
 
-- `docs/video/scripts/ca15_trailer_script_r6.md` exists as a DRAFT (banner at the top). Sections 1 to 3, 8, 10, 11, 12 and Sources are newly written for the attacker/defender framing. Sections 4 to 7 and 9 are copied from r5 unedited.
-- Episode facts checked for the draft (line numbers verified in `scenarios/ca15_shadow_it/scenario.json.erb` and `ink/nilesh_solanki.ink`): erb :323, :360, :410, :433, :445, :560, :578, :588, :594-:600, :616, :629, :652, :657, :660, :664, :665, :667, :671, :675, :691, :699, :764, :1583, :1596; ink :48, :61, :65, :68, :86, :87, :89, :92, :93. The attacker step is `stepAways` `red_stick`, `after: "mistake"`, and the brief says "you can try" (optional).
-- No narrator clip exists for any id from v30 up (`~/video-takes-local/ca15/vo/`), so the changed lines took new ids v40 to v44. Cached v11 re-measured 5.760 s. Product clip VO9 is 4.608 s.
+`docs/video/scripts/ca15_trailer_script_r6.md` is a finished standalone script: DRAFT banner gone, sections 4 to 7 and 9 edited, sections 10 to 12 rewritten, no old line ids or review references left. Checked against `docs/video/recipes/ca-trailer-rules.md` at 111bf338c.
 
-## Draft's changed lines (all clear both gate reads on paper)
+Decisions taken in it:
 
-| Beat | Line | Words | Gate | Worst | Slack |
-|---|---|---|---|---|---|
-| 2 | v40 "The only security training where you play the attacker first." | 10 | 5.92 | 5.70 | 0.22 |
-| 6 | v41 "An attacker breaks in. IT never knew the copy existed." | 10 | 5.92 | 5.70 | 0.22 |
-| 9a | v42 "Now you play the attacker." | 5 | 3.39 | 2.85 | 0.54 |
-| 10 | v43 "Now you defend." | 3 | 2.13 | 1.71 | 0.42 |
-| 13 | v44 "Play the attacker, then the defender. Learn on Hacktivity.co.uk." | 9 | 6.55 | 5.76 | 0.79 |
+- **S4 line at the open** (beat 2, v40, the fixed 11-word line). Late beside the CTA it is 14 words, rate read 7.98 s against gate 6.55; a 14-beat close would push v41, v34 and v46 to their reserves. At the open it needs 11 beats, so the hook is 6 beats (3.79 s) and the open 11. Beats 1 to 3 still total 28, so the music drop stays on the red card. Replaces cached v1 (W4), as S4 allows. Owner question 2.
+- **v38 replaced by v46** "This time, a stick arrives in your post." (8 words, gate 5.28, worst 4.56, slack 0.72). The old line listed two inbox items; "a free upload site" was never set up (T3, T8), and the new line states the T4 mirror. Reserve v46r "A stick arrives in your post."
+- **v30r added** as a reserve for v30 (M4).
+- **House rule on answers rewritten for S7/W7**: the trick, why it works and the lesson may be shown and said. The draft's owner questions on the lesson exception, the two attacker chips as tells and v38 naming risky items are dropped as moot. Question 2 (you / your staff) dropped as answered.
+- **caauth**: one line (owner question 9). t17 hides the Brief's first sentence; every take asserts `/authoris|exercise|audit|\btest\b|\bscope\b|red.team|pen.?test/i` does not show.
+- **T1** (definition over a brief panel) is kept as owner question 3, with a card alternative, because the orchestrator said to keep the t17 hide.
+- S6 reasons for the two choice cards and the T3 thread sentence added to section 1.
 
-On-screen: 9a chip `NO LABEL, NO NOTE`; tab `YOUR TURN` to `DEFENDER`; blue card "Now you defend"; close card "Play the attacker ·" over "Then the defender"; "Also inside:" row `PERSONAL GROUP CHATS`, `FREE APPS`, `THE APPROVED WAYS`.
+Counts were made by script: `/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/check.py` (not in the repo; it parses the beat table, VO table, reserves and every counted caption, and greps leftovers). Last run: 116 beats, 73.263 s, 85 narrator words, all eleven lines clear both reads, no caption line over 28. Its one remaining FAIL is a regex false positive on the "Forced line breaks" paragraph. Re-create it if needed; the logic is: gate = window - lead - 0.3; stops read = words x 0.495 + 0.3 per internal stop; rate read = words x 0.57.
+
+VO table as it stands (id, beat, words, gate, worst, slack): v40 b2 11w 6.55 / 6.27 / 0.28; v30 b3 11w 6.55 / 6.27 / 0.28; v31 b4 4w 2.76 / 2.28 / 0.48; v32 b5 7w 4.55 / 3.99 / 0.56; v41 b6 10w 5.92 / 5.70 / 0.22; v34 b7 10w 5.82 / 5.70 / 0.12; v35 b8 7w 4.55 / 3.99 / 0.56; v42 b9a 5w 3.39 / 2.85 / 0.54; v43 b10 3w 2.13 / 1.71 / 0.42; v46 b11 8w 5.28 / 4.56 / 0.72; v44 b13 9w 6.55 / 5.76 / 0.79.
 
 ## Not done
 
-1. **Check against `docs/video/recipes/ca-trailer-rules.md` (5438f4ded). I read only its headings and the ca15 lines.** Known clashes with the draft:
-   - **S3** (line 33): ca15's attacker seat is "a short side exercise"; "Do not say 'First, you play the attacker' or 'Now the attacker's side'". The draft's v42 "Now you play the attacker.", v40 and v44 all break this, and the rules table (line 215) also counts the `ATTACKER` tab as an S2/S3 break. This clashes with the r6 brief itself ("the viewer plays the attacker ... then plays the defender"). The orchestrator has to say which wins before the lines are rewritten. A middle wording to consider: the choices half told as "see what each shortcut hands an attacker", and 9a as "Then try the attacker's side."
-   - **S4**: one "The only..." line, spoken once, late, about the course. The draft has it at the open (beat 2). At the close it will not fit with the CTA in a 6.95 s window (12 words, rate read 6.84 against gate 6.55), so either the close line becomes the "The only..." line in 8 words or fewer plus the CTA, or beat 12/13 timings are reopened. Rules open question 1 (line 223) asks "you" or "your staff".
-   - **S2**: also bans "scope" and "booked test"; add to the draft's banned list. Its note (line 29) matches the draft's A2 wording.
-   - **S5**: the rules table suggests "Personal group chats", "Free apps and tools", "Approved alternatives" with its own line cites; compare with the draft's three chips.
-   - T5 to T7 and M9 not read.
-2. **Edit the carried-over sections of r6:**
-   - Section 4: remove "confirmed by the R2 timing review".
-   - Section 5: row 3 (t17: hide the Brief's first sentence "You're on an authorised exercise ...", owner question 11); row 9a (v42 at fixed lead 0.1, drop the v36c "found" placement text); row 10 card "Now you defend"; row 13 close card text and the "Also inside:" row; add the audit wording to "Never on screen".
-   - Section 6: remove "(R5 m3: ...)" and "R5 m2" in t19; t17 hide + assert; add to all six takes the assert that no visible text matches `/authorised|exercise|audit|\btest\b/i`.
-   - Section 9: remove "(checked in R3)".
-   - Grep the whole file for `R[1-5]\b`, "review", "v36c", "v33", "v37", "v11b", "YOUR TURN", "AUTHORISED" and clear every leftover.
-3. Verify caption character counts and the beat sum by script (counts in the draft were done by hand).
-4. Review round R1, two files: `ca15_trailer_script_r6_review_R1_sell.md` and `_timing.md`; apply fixes; remove the DRAFT banner.
-5. Final commit and report (hashes, 10-line framing summary, changed lines, open questions).
+1. **Review round R1**, two separate passes in two files, then apply fixes into r6:
+   - `docs/video/scripts/ca15_trailer_script_r6_review_R1_sell.md`: is the attacker/defender framing clear to a general viewer, and is every claim true of `scenarios/ca15_*`? Plan was an independent reviewer (fable52L), given the script, the rules doc and the scenario and ink files, not my conclusions.
+   - `docs/video/scripts/ca15_trailer_script_r6_review_R1_timing.md`: gates (0.57 s/word, or 0.495 s/word + 0.3 s per internal stop), captions, every rule. Plan was Sonnet.
+   - Points I would want each reviewer to test, without leading them: S3 proportion (the attacker is named at the open, in 9a and at the close, while the seat is 6.9 s and optional in the episode); S2's check for "two narrator lines in the imperative or first person from the attacker's side" (v42 is second person, v44 imperative, and ca15's first half is the shortcuts); whether v46's "This time" reads clearly after the blue card; whether the hook at 3.79 s still works.
+2. Final report to the orchestrator: hash, 10-line framing summary, changed VO lines with gates, takes that change, open owner questions. Section 12 of the script holds the changed lines and takes; section 10 the nine owner questions.
 
 ## Gotchas
 
-- "authorised exercise" opens the brief in 40 CA scenario files; the draft raises it as owner questions 11 and 12, and the rules doc raises the same point as its open question 2.
-- `tmp/` is gitignored; this note was added with `git add -f` on its explicit path.
-- Scratchpad parts (head.md, sec8.md, tail.md) are already assembled into the draft; nothing else lives outside the repo.
+- `tmp/` is gitignored; this note is added with `git add -f` on its explicit path.
+- A standalone script: the review files may cite it, but fixes go into r6 with no "R1" tags or disposition tables.
+- Line ids: v45 is Variant A's line; v46 is the inbox line. Any further rewritten line takes v47 up.
+- v40's wording is fixed by S4; it cannot be shortened. Its only reserve is the cached v1, and that case goes back to the owner.
 - Nothing was voiced, captured or rendered.
