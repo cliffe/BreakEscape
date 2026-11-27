@@ -19,10 +19,11 @@ const KEPT = 'You kept your sign-in to yourself';
 const HELD = 'You held the line on the one that counted';
 const LEND = 'Lending a login feels kind';
 
-function signoff({ keyCaught, choice, caught }) {
+function signoff({ keyCaught, choice, caught, quiet = false }) {
   const story = new Story(compiled);
   const vs = story.variablesState;
   vs.kit_defend_done = true;
+  vs.kit_quiet = quiet;
   vs.kit_key_caught = keyCaught;
   vs.kit_caught = caught;
   vs.kit_ca16_signin_choice = choice;
@@ -62,5 +63,15 @@ test('a lender who caught the request hears neither the kept nor the held line',
     assert.ok(text.includes(LEND));
     assert.ok(!text.includes(KEPT));
     assert.ok(!text.includes(HELD));
+  }
+});
+
+test('no sign-in sign-off while the kiosk episode is still running (kit_quiet)', () => {
+  for (const choice of ['', 'lend', 'desk', 'silent']) {
+    for (const keyCaught of [true, false]) {
+      const text = signoff({ keyCaught, choice, caught: true, quiet: true });
+      for (const l of [KEPT, HELD, LEND]) assert.ok(!text.includes(l), `quiet choice="${choice}" key=${keyCaught}`);
+      assert.ok(!text.includes('A sign-in stays yours alone'), 'sign-off paragraph held back');
+    }
   }
 });

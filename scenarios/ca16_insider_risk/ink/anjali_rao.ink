@@ -23,6 +23,7 @@
 
 VAR episode_e16_insider_risk_defend_complete = false
 VAR kit_defend_done = false
+VAR kit_quiet = false
 VAR kit_caught = false
 VAR kit_key_caught = false
 VAR kit_ca16_host_said = false
@@ -39,7 +40,7 @@ VAR hub_quiet = false
 { hub_quiet:
     ~ hub_quiet = false
 - else:
-    { kit_defend_done && (kit_ca16_done || not kit_ca16_out) && not kit_ca16_host_said:
+    { kit_defend_done && not kit_quiet && (kit_ca16_done || not kit_ca16_out) && not kit_ca16_host_said:
         { kit_key_caught && kit_ca16_signin_choice != "lend":
             { kit_caught:
                 Anjali Rao: You kept your sign-in to yourself, so every action still points at whoever actually did it.
