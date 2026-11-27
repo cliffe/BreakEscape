@@ -58,7 +58,11 @@ test('B1: the split printout barks stay in order and the last one still sets kit
     const barks = ms.filter((m) => m.bark && /kit_ca11_at_tray|kit_yusuf_demir/.test(m.eventPattern));
     assert.equal(barks.length, 4);
     const done = ms.findIndex((m) => m.setGlobal?.kit_ca11_done === true);
-    assert.equal(done, ms.length - 1, 'the done-setting bark is the last mapping (server keys by index)');
+    const lastPrintout = Math.max(...ms.map((m, i) => (m.bark && /kit_ca11_at_tray|kit_yusuf_demir/.test(m.eventPattern) ? i : -1)));
+    assert.equal(done, lastPrintout, 'the done-setting bark is last among the printout barks (server keys by index)');
+    const tail = ms.slice(done + 1);
+    assert.equal(tail.length, 4, 'Yusuf\'s four episode barks are appended after it');
+    assert.ok(tail.every((m) => m.bark && m.onceOnly === true), 'each appended bark fires once');
     const delays = barks.slice(1).map((m) => m.delayMs).sort((a, b) => a - b);
     assert.deepEqual(delays, [3500, 7000, 10500]);
 });
@@ -115,4 +119,22 @@ test('B3: the data-access request teaches and scores Report full, Verify part, T
         const text = readFileSync(join(root, 'scenarios', d, 'scenario.json.erb'), 'utf8');
         assert.equal((text.match(/send me everything you hold on me/g) || []).length, 2, `${d}: intro and Monday card both give the example`);
     }
+});
+
+test('B4: the full ca11 scenario carries the play stage, practice, landed global and no exercise wording', () => {
+    const raw = readFileSync(join(root, 'scenarios/ca11_misdirected_data/scenario.json.erb'), 'utf8');
+    assert.ok(!/authorised/i.test(raw), 'no "authorised" left');
+    const d = JSON.parse(raw);
+    const ep = d.social.awarenessEpisode;
+    assert.deepEqual(ep.stages, ['brief', 'play', 'flip', 'defend', 'debrief']);
+    assert.equal(ep.play.scene, 'sheet-marker');
+    assert.equal(ep.play.params.mode, 'taker');
+    assert.equal(ep.play.landedGlobal, 'kit_ca11_landed');
+    assert.equal(d.globalVariables.kit_ca11_landed, false);
+    assert.equal(ep.defend.practice.params.mode, 'sender');
+    assert.equal(ep.mistake, undefined);
+    assert.equal(ep.flip, undefined);
+    assert.ok(ep.strings.flipPlay.landed && ep.strings.flipPlay.missed);
+    const ids = d.social.triageSets[0].messages.map((m) => m.id);
+    assert.deepEqual(ids, ['e11_wrong_sam_breach', 'e11_payroll_notice', 'e11_payroll_lookalike', 'e11_sar_everything', 'e11_wychbourne_inbound', 'e11_cardigan_update', 'e11_rota_sent']);
 });
