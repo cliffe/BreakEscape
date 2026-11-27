@@ -146,6 +146,8 @@ if (part === 'c' || part === 'd') {
   step(`${part}1-inbox`, { mode, count: ib.msgs.length, msgs: ib.msgs.map(m => m.id), plan: ib.plan, sevenItems: ib.msgs.length === 7, forwardPresent: ib.msgs.some(m => m.id === 'e11_wrong_sam_breach') });
   for (let k = 0; k < 6; k++) { const b = await clickBtn('^(see result|finish|see the debrief|continue|carry on|done|next)'); if (!b) break; await sleep(900); }
   await sleep(1200);
+  // The episode-end card ("MISDIRECTED DATA: FINISHED") can cover the room; close it before the NPC talks (seen in part D r2).
+  const closedCard = await clickBtn('^close$'); if (closedCard) step(`${part}2a-closed-end-card`, { closedCard });
   await shot(`${part}_02_after_inbox`);
   step(`${part}2-after-inbox`, { text: await txt(), g: await G() });
   await cClose();
