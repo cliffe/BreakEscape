@@ -1598,3 +1598,11 @@ Main merged: 50ac9849f at 8976283c7. T434 hash is still held: it needs every bui
 
 ### Voicing queue (after the dialogue reviews; TTS accepted)
 ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4 + wiring lines), ca16 (Anjali 2 + the twin line), ca17 (Nilesh 9, Fatima 2, Chidi 2 + week). Each needs an npc-dialog-review (opus55) of the new lines first.
+
+### Handoff #11 addendum (27 Nov, later)
+- Landed: fixture proofs PASS (4fdfc5f38); takeover-clock 8/8 live PASS; font grid 359a511df; trailer rules owner answers c7aa639d7; ca08 debrief reportScoredLess 5c79d8699 (finish agent still running).
+- Re-times done: ca20 r8 c1bf6a512+35eab5ca6, ca12 r10 59aab6e3b+cb1b9559e, ca13 r8 5d1b251a5, ca15 r11 e67237c6a. ca07 r8 caption pass running. Sonnet delta review running → tmp/handover/ca0/trailer_delta_review_R_retime.md. Retakes so far: ca13 t06 (Graham, subtitles on), ca12 tailgate (Yusuf, record with bark visible) + door_reply frame checks, ca15 Joanne hook/9b, ca17 t04/t05, ca20 9:16 hook re-centre (crop cuts the bar). Send VID2 one batch after the review.
+- ca03 ringback proof FAILED in its script, not the engine (beb82022a). Twin-only fix running (Sonnet). Full variant waits for C1.
+- ca07 voicemail audio: opus48 agent running (episode change; validator, TTS, proof, hash).
+- ca11 wiring: the first agent hit 150k → handover eb04cc2c4. Part 1 (twin via fragment/generator + Yusuf barks ≤65 chars) running; part 2 (full ERB + Yusuf ca11 ink copies + proof) launches after part 1 from the same note.
+- ca17 week engine DONE ee2a8df6b (week params schema in the agent report; fixture test/js/fixtures/shared_desk_week_params.json). NEXT, after the ca17 wiring finish AND ca11 part 1 commit gen_e8_e17_shells.py: a fresh Sonnet agent wires defend.practice{scene:'shared-desk', params:{mode:'week',...}} into e17/defend.json from the fixture, regenerates, runs the validator, and does a live proof (PC-monitor frame first use in a social overlay, X, Esc, narrow window, reload).
