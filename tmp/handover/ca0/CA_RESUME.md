@@ -1751,3 +1751,17 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
   - ca17 Chidi "Microsoft's blocked it. He's sent steps..." (heard "He sent", "around")
   - ca08 Anjali "the stranger's chair" (may sound "strangers")
 - For the ca17 build review (opus55): both Chidi lines are shared office-kit ink (scenarios/_office_kit/ink/chidi_okeke_ambient.ink:97,128; ca02 barks too). "talks you round Office's block" reads awkwardly; "Microsoft" named in game text vs the real-names rule (vendor, not a case). A reword re-voices every scenario using the kit line.
+
+## ca03 dialogue review rulings (opus55, 19:40) – apply AFTER the C3 proof agent finishes
+leila_servicedesk.ink:
+- F1 ACCEPT :121 hold_manager -> "Your own manager? Go on, I'll wait. # lookup:manager\|Who's your line manager?" (attacker-reasoning tell; O2)
+- F2 ACCEPT :149 hold_staff -> "No rush, I'll wait. # lookup:staffId\|And your staff reference?"; :93 unchanged
+- F3 ACCEPT :184 colon -> "Last thing, I'll ring you back on your desk line to check it's you." (same key)
+- F4 ACCEPT :215 -> "Oh, the conference, of course. We'll do it now, then." only if say_stage's excuse IS the conference; else keep
+- F5 CHECK: can pretext_ask("reset_password") return 2 after all three checks pass? If yes, fix the ink path, not the line
+- F7 LEAVE: no hold before the name (name is known before dialling)
+darren_price.ink (main :46 and defend twin):
+- F6 ACCEPT: one term "staff reference" everywhere: Darren :46 (re-voice, OK), flipDefenderLine, mondayCard, perFlagNote
+- F8 LEAVE "Vanteq Systems": no exact real trading name found (nearest VTEQ, Vantec)
+Rubric note: reviewer's "31 of 30" is an arithmetic slip; its scores sum to 28/30 (F2, F5, F6 need a playtest).
+Then: inklecate, dialoguelint, validator, ca03 routes, live spot-check of hold_manager/hold_staff, voice ca03 + twin, tts:wasted 0.
