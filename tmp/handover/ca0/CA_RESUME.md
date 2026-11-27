@@ -1740,3 +1740,14 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 - 18:50: ca03 C3 scenario switch 4f3eeb98e (callMode openBook, prep-card requires removed). Its proof was partial (open, prefill, hold, decoy, team choice PASS). The first agent was stopped at the context limit. A Sonnet finisher is running: caption poller fix, full happy/reload/refuse, both regressions, and the ops-unchanged-validator ca03 fixture re-record (only if the diff is just the ring_* lines). Handover: build_ca03_C3_HANDOVER.md.
 - Running now: the ca03 C3 finisher (Sonnet), ca08/ca17 voicing (Haiku), the ca08 debrief re-run (Haiku), and the :3456 watchdog.
 - After ca03 C3: the ca03 dialogue review (Leila's 4 new C2 lines plus anything since 5104f93d9), then voice ca03. Then the build reviews (opus55, per episode, notes in handoff #14), full test-js, and the hash to BE0.
+
+## 19:30 update
+- ca08 debrief reportScoredLess: PASS live (6aa7133e0, game 14062). defendrun part's gate regex lacks "Look up"; the new debrief part covers it.
+- ca08 / ca08_defend / ca17_defend voiced: 322fee521, tts:wasted 0/80, 0/60, 0/68. Ear-check tmp/tts_comparison/ca08_ca17_new/.
+- Owner ear-check list (transcript differs after 2 retakes, latest take committed):
+  - ca08 "We use both to find everyone else that page caught" (heard "used", "Paige")
+  - ca08_defend "You reported that client reply fast" (heard "really fast")
+  - ca17 Chidi "...talks you round Office's block..." (heard "officers block")
+  - ca17 Chidi "Microsoft's blocked it. He's sent steps..." (heard "He sent", "around")
+  - ca08 Anjali "the stranger's chair" (may sound "strangers")
+- For the ca17 build review (opus55): both Chidi lines are shared office-kit ink (scenarios/_office_kit/ink/chidi_okeke_ambient.ink:97,128; ca02 barks too). "talks you round Office's block" reads awkwardly; "Microsoft" named in game text vs the real-names rule (vendor, not a case). A reword re-voices every scenario using the kit line.
