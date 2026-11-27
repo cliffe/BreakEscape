@@ -21,3 +21,13 @@ None new or changed beyond C2's four (Which team are you in? / Who's your line m
 ## Gotchas
 - pkill -f matches your own bash command line and kills the shell: use the PID file.
 - Never rm: move to tmp/delete/.
+
+## Continuation 27 Nov (live-proof agent, stopped at the context limit)
+Commits (tools/playtest/ca0_proofs/ca03-full-openbook-proof.mjs only): ea20a7aeb poll `.call-subtitle` for captions, then follow-ups (real page reload, close title card, Mission Brief, take Resume, open Events page). `git log --oneline -8 -- tools/playtest/ca0_proofs/ca03-full-openbook-proof.mjs`.
+- Killed the old run's PID 1809894 (game 14069).
+- Caption poller was the bug: voiced calls append `.call-subtitle` rows to the messages container; fixed. Happy steps through team look-up PASS (hold opens pages with question and tone, no conversation_closed, decoy refused with "That's not what I have here.", Claims accepted, manager look-up comes back as a choice).
+- Reload mid-hold: harness closed the browser, so no pagehide flush; the server kept the story at team_menu (stale) and the call came back showing the team choices (diag: local storyState manager_menu before, team_menu after). A real page.reload() fixes that (pagehide flush), so it is a harness artefact, not a confirmed game bug. Note: stateSync interval is 30 s; a hard kill within that window loses the latest phone story position (existing behaviour, unproven as a player issue).
+- Run 11 PASS through reload-restores-the-open-call-in-place, reload-no-duplicate-lines (0 repeated captions, log 3/3, turn 3/3) and manager-comes-back-as-a-choice. Last happy run (game 14079, PID in /tmp/happy.pid, out tmp/handover/ca0/ca03_full_proof/happy.log) was in flight with the Events-page fix for the staff reference (blk_conf_bio sits on the "Events" page). Check its log: staff, ring-back reason, reset, call-lands, mfa, flip still unproven.
+- Not run: refuse mode, openbook-proof.mjs (test_open_book, mission row 315), ca03-ringback-proof.mjs (ca03 twin).
+- Old outputs under tmp/delete/ca03_full_proof_run*; throwaway diag script tmp/delete/ca03-diag.mjs.
+- Validator fixture: NOT re-recorded. Re-recording shows more than suggestion/info lines: 4 added "ring_* has no spriteVisemes" suggestions (31 -> 35 lines), 4 added "Missing recommended: npcs[4..7] has no behavior" lines (count 2 -> 6, "No NPCs with timedConversation" moves from 2 to 6), renumbering, plus sourceHash and graphMdHash/graphHtmlHash changes. Per the ruling (anything else: do not record) the fixture was restored unchanged; CA0 to decide.
