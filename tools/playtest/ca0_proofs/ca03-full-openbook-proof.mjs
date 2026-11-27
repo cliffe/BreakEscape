@@ -266,7 +266,10 @@ if (mode === 'happy') {
     await P().click('input.auth-choice-radio[value="night"]').catch(() => {});
     await P().click('input.auth-choice-radio[value="many"]').catch(() => {});
     await P().click('.auth-confirm').catch(() => {});
-    await sleep(8000);
+    // Close before the approval is on screen sends the phone back to choosing and cancels the burst (lockUntilOutcome),
+    // so wait for the approval to play (root gets .auth-approved) before any close.
+    await waitFor(async () => !!(await P().$('.auth-approved')), 60000);
+    await sleep(1500);
     await shot('15_mfa_approved');
     for (let i = 0; i < 20 && (await which())?.id === 'authenticator'; i++) {
       if (await P().$('.auth-carry')) await P().click('.auth-carry').catch(() => {});
