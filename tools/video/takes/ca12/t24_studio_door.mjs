@@ -53,14 +53,15 @@ export async function setup(page, bridge, mark = () => {}) {
   if (!d) throw new Error('the screen question (Thandiwe) never opened');
   // answer: first choice each time until the chat ends
   for (let i = 0; i < 6; i++) {
-    const c = await awaitChoice(bridge, 20000).catch(() => null);
+    if (await gv(page, 'kit_ca12_screen_done')) break;   // the chat closed: recording must start now (the visitor is sent in 3 s later)
+    const c = await awaitChoice(bridge, 6000).catch(() => null);
     if (!c) break;
     const label = (c.choices && c.choices[0] && (c.choices[0].text || c.choices[0])) || '';
     mark('setup:answer', { label: String(label).slice(0, 60) });
     await sleep(700); await bridge.minigame.choose(new RegExp('^' + String(label).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').slice(0, 25)));
     await sleep(2500);
   }
-  for (let i = 0; i < 8; i++) { const st = await bridge.getState(); if (!st.dialogue && !st.activeMinigame) break; await bridge.minigame.close().catch(() => {}); await sleep(900); }
+  for (let i = 0; i < 8; i++) { if (await gv(page, 'kit_ca12_screen_done')) break; const st = await bridge.getState(); if (!st.dialogue && !st.activeMinigame) break; await bridge.minigame.close().catch(() => {}); await sleep(300); }
   if (!(await gv(page, 'kit_ca12_screen_done'))) throw new Error('kit_ca12_screen_done never set after the screen exchange');
   const st = await bridge.getState();
   mark('setup-state', { x: Math.round(st.player.x), y: Math.round(st.player.y), room: st.player.room });
