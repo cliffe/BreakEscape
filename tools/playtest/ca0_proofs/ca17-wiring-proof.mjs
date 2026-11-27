@@ -40,6 +40,7 @@ if (path !== 'x') {
 
 if (path !== 'x') {
   await press('^Continue'); step('defend-launch', { text: await txt(), ...(await state()) }); await shot('06_defend_launch');
+  await press('^Open the desk'); // "Your week at that desk" (scenario stage launchButton is "Open the desk"); "Open the cards" comes next
   await press('Open the cards'); step('drill-intro', { text: await txt() }); await shot('07_drill_intro');
   await press('Start sorting');
   const bank = JSON.parse(process.env.BANK || '{}'); const seen = [];
@@ -59,7 +60,7 @@ if (path !== 'x') {
 }
 
 if (path !== 'x') {
-  await press('Open the inbox'); step('inbox-launch', { btns: await btns() }); await press('^Start$'); await sleep(900);
+  await press('^Open the desk'); step('inbox-launch', { btns: await btns() }); // the inbox opens from the desk with "Open the desk" too await press('^Start$'); await sleep(900);
   const rows = await L.page.$$eval('.mail-row', els => els.filter(e => e.offsetParent).map(e => (e.innerText || '').replace(/\s+/g, ' ').slice(0, 70)));
   step('inbox-rows', { rows }); await shot('11_inbox_list');
   const bad = /Roomcall|install R|Quick favour|Watch my inbox|Convert any file/i;
@@ -92,8 +93,63 @@ if (path !== 'x') {
     await press('^' + next.split('\n')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     step('after-' + next.split('\n')[0], { btns: await btns(), text: await txt() }); await shot('18_after_' + i);
   }
-  await reload('debrief');
+  // Nilesh after Finish. His offer lines read episode_..._defend_complete, which only the whole kiosk sets (the play-stage Finish is not enough).
+  const nd = () => L.page.evaluate(() => { const d = window.__test.getState?.()?.dialogue ?? null; return d ? { speaker: d.speaker ?? null, text: String(d.text ?? d.currentText ?? '').slice(0, 260), choices: (d.choices ?? []).map(c => c.text ?? c.label ?? String(c)) } : null; }).catch(() => null);
+  const nGlobals = () => L.page.evaluate(() => { const g = window.gameState?.globalVariables ?? {}; return { landed: g.e17_landed ?? 'absent', complete: g.episode_e17_acceptable_use_defend_defend_complete ?? 'absent', asked: g.asked_one ?? 'absent' }; }).catch(() => null);
+  async function talkNilesh(tag, pick) {
+    const r = await L.page.evaluate(() => window.__test.interact('nilesh_solanki')); await sleep(1500);
+    step(tag + '-open', { ok: r?.ok ?? null, reason: r?.reason ?? null, globals: await nGlobals() });
+    const lines = [];
+    for (let i = 0; i < 14; i++) {
+      await L.page.evaluate(() => window.__test.waitForDialogue({ timeoutMs: 5000 })).catch(() => {});
+      const d = await nd(); if (!d) break;
+      lines.push({ speaker: d.speaker, text: d.text, choices: d.choices });
+      if (d.choices?.length) {
+        const t = pick(d.choices); if (!t) break;
+        const cr = await L.page.evaluate((x) => window.__test.minigame.clickText(x), t).catch(() => null);
+        step(tag + '-picked', { t, r: JSON.stringify(cr).slice(0, 80) });
+      } else await L.page.evaluate(() => window.__test.minigame.continue?.()).catch(() => {});
+      await sleep(700);
+    }
+    step(tag + '-lines', { lines, globals: await nGlobals() }); await shot('20_' + tag);
+  }
+  await L.page.evaluate(() => window.MinigameFramework?.currentMinigame?.requestClose?.()); await sleep(900);
+  step('nilesh-pre', { text: await txt(), globals: await nGlobals() });
+  await talkNilesh('talk1', (ch) => ch.find(c => /football/i.test(c)) ?? ch.find(c => /^thanks/i.test(c)) ?? null); // offer line, then one question
+  await talkNilesh('talk2', (ch) => ch.find(c => /^thanks/i.test(c)) ?? null); // re-talk: expect only the close line, no question choice
+
+  // Diagnostic reload: no launch() wait (it timed out before). Reload the current page, poll for the game's ready globals, record what shows.
+  const errsBefore = L.errs.length, logBefore = L.log.length;
+  const pre = { url: L.page.url(), text: (await txt()).slice(0, 400) };
+  step('pre-reload-debrief', pre); await shot('19_before_reload');
+  await L.page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 }).catch((e) => step('reload-error', { e: String(e).slice(0, 200) }));
+  const t0 = Date.now(); let ready = null;
+  while (Date.now() - t0 < 120000) {
+    ready = await L.page.evaluate(() => ({ gameScenario: !!window.gameScenario, rooms: !!window.rooms, test: !!window.__test, player: !!window.player?.body })).catch(() => null);
+    if (ready?.gameScenario && ready?.rooms && ready?.test && ready?.player) break;
+    await sleep(1000);
+  }
+  const snap = await L.page.evaluate(() => {
+    const vis = [...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.children.length === 0 && (e.innerText || '').trim()).map(e => (e.innerText || '').trim()).slice(0, 25);
+    const overlays = [...document.querySelectorAll('[class*="credit"],[class*="ending"],[class*="overlay"],[id*="credit"],[id*="ending"],[id*="overlay"]')].filter(e => e.offsetParent).map(e => `${e.tagName}#${e.id}.${String(e.className).slice(0, 80)}`).slice(0, 12);
+    return { href: location.href, title: document.title, bodyText: document.body.innerText.replace(/\n+/g, ' | ').slice(0, 600), visibleLeaves: vis, overlays, gs: window.gameState?.globalVariables?.episode_e17_acceptable_use_defend_defend_complete ?? null };
+  }).catch((e) => ({ evalError: String(e).slice(0, 200) }));
+  step('reload-debrief-diag', { waitedMs: Date.now() - t0, ready, ...snap, newErrs: L.errs.slice(errsBefore), newLog: L.log.slice(logBefore).filter(x => /error|warn|fail|fetch|500|404/i.test(x)).slice(0, 20) });
   await shot('19_reload_debrief');
+  // The plain reload shows the Resume dialog (the game rewrote the URL and dropped skip_resume). Reopen with skip_resume=1 as launch() does, then talk.
+  const base = L.page.url().split('?')[0];
+  await L.page.goto(base + '?skip_resume=1', { waitUntil: 'domcontentloaded', timeout: 120000 }).catch((e) => step('goto-error', { e: String(e).slice(0, 150) }));
+  for (let t = 0; t < 120; t++) {
+    const shown = await L.page.evaluate(() => { const p = document.querySelector('.title-screen-prompt'); return !!p && getComputedStyle(p).visibility !== 'hidden'; }).catch(() => false);
+    if (shown) { await L.page.keyboard.press('Space'); await sleep(1500); break; }
+    await sleep(500);
+  }
+  const ready2 = await L.page.waitForFunction(() => window.gameScenario && window.rooms && window.__test && window.player?.body, null, { timeout: 120000 }).then(() => true).catch(() => false);
+  step('ready-after-skip-resume', { ready2, href: L.page.url() });
+  for (let i = 0; i < 6; i++) { const s = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (s?.blockingUi) await L.page.evaluate(b => window.__test.dismissBlocking?.(b), s.blockingUi).catch(() => {}); await sleep(500); }
+  await shot('21_after_skip_resume');
+  if (ready2) { await sleep(1500); await talkNilesh('talk3-reload', (ch) => ch.find(c => /^thanks/i.test(c)) ?? null); } // asked_one should hold: no question choice
+  else step('talk3-skipped', { reason: 'page not ready after reload' });
 }
 res.errs = L.errs; res.posts = L.posts.map((p) => p.url);
 L.save(`ca17_${path}_result.json`, res);
