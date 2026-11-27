@@ -195,6 +195,7 @@
     "scopeNote": "Tarrowby Logistics, a fictional firm. A lunchtime visit to the dispatch desk, then everyday 'can I?' moments answered from our own rules.",
     "defend": { "setId": "e17_acceptable_use_inbox", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
+    "stepLabels": { "play": "The desk", "flip": "Your desk" },
     "play": {
       "scene": "shared-desk",
       "landedGlobal": "e17_landed",

@@ -680,7 +680,7 @@ EPISODES = {
             'keep_strings': ['flipHeading', 'flipPlay'],
             'keep_stages': ['play'],
             'drop_strings': ['defendOnly'],
-            'episode_keys': ['play'],
+            'episode_keys': ['play', 'stepLabels'],
             'globals': {'e17_landed': False},
         },
         'defend': {
