@@ -27,13 +27,13 @@ VAR hub_quiet = false
         - else:
             Tomasz Wiśniewski: Yusuf's message asking whether a deleted file still needed telling was the one to bring to me.
             { kit_ca11_payroll_caught:
-                Tomasz Wiśniewski: You flagged Payroll's notice, so that change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard.
+                Tomasz Wiśniewski: You flagged Payroll's notice, so the bank change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard.
             - else:
                 Tomasz Wiśniewski: Nobody told me, so a bank change stood until Friday's run and the six people didn't know. 'He's deleted it' isn't the end of it.
             }
         }
     - else:
-        Tomasz Wiśniewski: You're covering the Care Laundry desk inbox. Some of it is routine, some needs the data protection lead, and one is a fake. Handle the routine ones yourself.
+        Tomasz Wiśniewski: You're covering the Care Laundry desk inbox. Most of it is routine and yours to handle, some needs me, and one is a fake.
     }
 }
 + [Thanks, Tomasz.]

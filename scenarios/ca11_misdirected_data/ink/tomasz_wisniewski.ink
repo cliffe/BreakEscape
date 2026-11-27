@@ -46,9 +46,9 @@ VAR hub_quiet = false
             Tomasz Wiśniewski: Yusuf asked whether a deleted file still needed telling, and that was the message to bring to me.
             { kit_ca11_payroll_caught:
                 { kit_ca11_landed:
-                    Tomasz Wiśniewski: You flagged Payroll's notice, so that change was checked before Friday. Nobody told me about the file, though, and you saw how little it takes.
+                    Tomasz Wiśniewski: You flagged Payroll's notice, so the bank change was checked before Friday. Nobody told me about the file, though, and you saw how few details it takes.
                 - else:
-                    Tomasz Wiśniewski: You flagged Payroll's notice, so that change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard.
+                    Tomasz Wiśniewski: You flagged Payroll's notice, so the bank change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard.
                 }
             - else:
                 { kit_ca11_landed:
