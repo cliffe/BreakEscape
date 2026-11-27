@@ -6,7 +6,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } fro
 import { fileURLToPath } from 'node:url';
 import { takesDirFor } from './mission.mjs';
 import { loadEdit } from './load-edit.mjs';
-import { buildTimeline, framingAt, visibleRect, ASPECTS, JOIN_FRAMES, CA_ONLY_JOINS, CA_BANNED_JOINS, isCardLike, sourceRef, freezeSec } from '../src/timeline.js';
+import { buildTimeline, framingAt, visibleRect, ASPECTS, JOIN_FRAMES, CA_ONLY_JOINS, CA_BANNED_JOINS, isCardLike, sourceRef, freezeSec, closeFrames, closeStages } from '../src/timeline.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../../..');
 const args = process.argv.slice(2); const final = args.includes('--final');
@@ -156,6 +156,12 @@ tl.shots.forEach((s, i) => {
           if (sec < 1.5) W(id, `ca.stages split ${sec.toFixed(2)} s: stage 1 has little time to read`);
           if (s.duration - sec < 1) W(id, `ca.stages: stage 2 (the call to action) lasts ${(s.duration - sec).toFixed(2)} s, under 1 s`);
           if (c.timing && sec <= c.timing.tag) E(id, `ca.stages split ${sec} must be after ca.timing.tag ${c.timing.tag} (stage 1 starts at the tagline time)`);
+          // M13: stage 1 is f >= tag && f < split (CaClose); the default timing stretches the tag to 64/90 of the close, so a split without timing usually leaves stage 1 empty
+          if (ca) {
+            const tagF = closeFrames(c.timing, s.endFrame - s.startFrame, fps).tag, splitF = closeStages(g, fps).split;
+            if (!c.timing) E(id, `ca.stages.split without ca.timing: the default timing puts the tag at ${(tagF / fps).toFixed(2)} s, split is ${(splitF / fps).toFixed(2)} s, and stage 1 (chips, only) can never show (rule M13: give an explicit ca.timing)`);
+            else if (tagF >= splitF) E(id, `ca.stages split (${(splitF / fps).toFixed(2)} s) is at or before the tag time (${(tagF / fps).toFixed(2)} s): stage 1 never shows (rule M13)`);
+          }
           if (!c.cta) W(id, 'ca.stages without ca.cta: stage 2 shows only the plain Hacktivity line');
           if (!c.alsoInside && !c.only) W(id, 'ca.stages without alsoInside or only: stage 1 is empty');
         }
@@ -456,6 +462,13 @@ if (edit.vo != null) {
     });
     const sorted = [...okCues].sort((a, b) => a.start - b.start);
     for (let i = 1; i < sorted.length; i++) if (sorted[i].start < sorted[i - 1].end - 1e-6) E(`vo ${sorted[i].id}`, `overlaps vo ${sorted[i - 1].id} (${sorted[i - 1].start}-${sorted[i - 1].end} s): one narrator, one plate at a time`);
+    // M13: a visible caption over a close's stage 1 covers the "Also inside:" chips at 1:1 (use ca.only + onCard "hide")
+    if (ca) for (const s of tl.shots) {
+      if (s.type !== 'ca_close' || !s.ca?.stages || !Array.isArray(s.ca.alsoInside) || !s.ca.alsoInside.length || s.ca.vo_caption === false) continue;
+      const cf = closeFrames(s.ca.timing, s.frames, fps), st = closeStages(s.ca.stages, fps);
+      const w0 = s.startSec + cf.tag / fps, w1 = s.startSec + st.split / fps;
+      for (const c of okCues) if (c.caption !== false && c.onCard !== 'hide' && Math.min(c.end, w1) - Math.max(c.start, w0) > 1e-6) E(`vo ${c.id}`, `caption overlaps ${s.id}'s stage 1 (${w0.toFixed(2)}-${w1.toFixed(2)} s) while the close has alsoInside chips: the caption covers them at 1:1 (rule M13: use ca.only and onCard "hide" on this cue)`);
+    }
     // narrator talking over a character: any dialogue line overlapped by more than 0.3 s
     for (const c of okCues) for (const s of tl.shots) {
       if (!s.dialogue || s.type !== 'gameplay') continue;

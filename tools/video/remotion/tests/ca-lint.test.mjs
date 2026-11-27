@@ -192,7 +192,7 @@ test('title_plate: text required, window inside the shot, no Break Escape', () =
 // close card: "Also inside:" chips, "The only..." lines, two-stage close
 const closeOf = (e) => e.shots.find((s) => s.type === 'ca_close' || s.preset === 'ca-close');
 test('close card: chips and stages lint clean', () => {
-  const e = base(); const c = closeOf(e); c.duration = 6; c.ca = { ...(c.ca || {}), cta: 'Learn on Hacktivity.co.uk', alsoInside: ['Fake fire inspectors', 'Unlocked screens', 'Unescorted visitors'], only: ['The only security awareness', 'training where you play', 'the attacker first.'], stages: { split: 4 } };
+  const e = base(); const c = closeOf(e); c.duration = 6; c.ca = { ...(c.ca || {}), cta: 'Learn on Hacktivity.co.uk', alsoInside: ['Fake fire inspectors', 'Unlocked screens', 'Unescorted visitors'], only: ['The only security awareness', 'training where you play', 'the attacker first.'], stages: { split: 4 }, timing: { slide_end: 0.4, shrink_end: 0.8, text: 0.8, url: 0.9, tag: 1.0 } };
   const r = lint(e); assert.equal(r.code, 0, r.out);
 });
 test('close card: a chip over 28 characters fails, as do four chips and a late split', () => {
@@ -200,7 +200,7 @@ test('close card: a chip over 28 characters fails, as do four chips and a late s
   let r = lint(e); assert.equal(r.code, 1); assert.match(r.out, /29 characters; the limit is 28/);
   const e2 = base(); closeOf(e2).ca = { ...(closeOf(e2).ca || {}), alsoInside: ['a', 'b', 'c', 'd'] };
   r = lint(e2); assert.equal(r.code, 1); assert.match(r.out, /1 to 3/);
-  const e3 = base(); closeOf(e3).ca = { ...(closeOf(e3).ca || {}), stages: { split: 99 } };
+  const e3 = base(); closeOf(e3).ca = { ...(closeOf(e3).ca || {}), stages: { split: 99 }, timing: { slide_end: 0.4, shrink_end: 0.8, text: 0.8, url: 0.9, tag: 1.0 } };
   r = lint(e3); assert.equal(r.code, 1); assert.match(r.out, /not before the end/);
 });
 test('closeStages: seconds or frames, none by default', async () => {
@@ -225,4 +225,20 @@ test('M5: a narrator caption line over 28 characters is an error in a CA edit', 
 test('M5 is for CA edits only', () => {
   const e = base(); delete e.theme; e.vo = [{ id: 'v1', start: 0.5, end: 3.5, text: 'Nobody checks the sender address twice' }];
   assert.ok(!/the limit is 28/.test(lint(e).out));
+});
+
+// M13 close card checks
+const T13 = { slide_end: 0.4, shrink_end: 0.8, text: 0.8, url: 0.9, tag: 1.0 };
+const close13 = (ca) => { const e = base(); const c = closeOf(e); c.duration = 6; c.ca = { ...(c.ca || {}), cta: 'Learn on Hacktivity.co.uk', alsoInside: ['Fake fire inspectors', 'Unlocked screens'], only: ['The only security awareness', 'training where you play', 'the attacker first.'], ...ca }; return e; };
+test('M13: stages.split without ca.timing is an error; with timing it passes', () => {
+  let r = lint(close13({ stages: { split: 4 } })); assert.equal(r.code, 1); assert.match(r.out, /split without ca\.timing/);
+  r = lint(close13({ stages: { split: 4 }, timing: T13 })); assert.equal(r.code, 0, r.out);
+});
+test('M13: a split at or before the tag time is an error', () => {
+  const r = lint(close13({ stages: { split: 0.9 }, timing: T13 })); assert.equal(r.code, 1); assert.match(r.out, /stage 1 never shows/);
+});
+test('M13: a visible caption over stage 1 with chips is an error; onCard hide, caption false, vo_caption false or no chips pass', () => {
+  const mk = (ca, cue) => { const e = close13({ stages: { split: 4 }, timing: T13, ...ca }); const c = closeOf(e), i = e.shots.indexOf(c); const start = e.shots.slice(0, i).reduce((a, s) => a + (s.duration || 0), 0); e.vo = [{ id: 'v1', start: start + 1.5, end: start + 3.5, text: 'The only training', ...cue }]; return e; };
+  const r = lint(mk({}, {})); assert.equal(r.code, 1, r.out); assert.match(r.out, /M13: use ca\.only and onCard "hide"/);
+  for (const [ca, cue] of [[{}, { onCard: 'hide' }], [{}, { caption: false }], [{ vo_caption: false }, {}], [{ alsoInside: undefined }, {}]]) { const r2 = lint(mk(ca, cue)); assert.ok(!/covers them at 1:1/.test(r2.out), JSON.stringify([ca, cue]) + r2.out); }
 });
