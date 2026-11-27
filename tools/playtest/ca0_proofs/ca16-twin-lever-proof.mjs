@@ -309,6 +309,31 @@ const barks = () => L.page.evaluate(() => (window.__barks || []).filter(b => !b.
 const clickBtnRe = re => L.page.evaluate(r => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent !== null && new RegExp(r, 'i').test(x.innerText.trim())); if (b) { b.click(); return b.innerText.trim(); } return null; }, re).catch(() => null);
 const waitG = async (k, v, secs) => { for (let i = 0; i < secs * 2; i++) { const g = await globalsSnap(); if (g[k] === v) return true; await sleep(500); } return false; };
 
+// resumeOnDone: after the ask resolves the kiosk reopens itself on the debrief (no kiosk click). Wait for it, then click the debrief through.
+const autoDebrief = async (tag) => {
+  let auto = false;
+  const t0 = Date.now();
+  for (let i = 0; i < 60 && !auto; i++) { if ((await wid()) === 'episode-runner') auto = true; else await sleep(1000); }
+  const secs = Math.round((Date.now() - t0) / 1000);
+  await sleep(1500);
+  const first = (await bodyText()).slice(0, 400);
+  await shot(`${tag}_19_auto_open`);
+  const g1 = await globalsSnap();
+  step(`4a-debrief-auto-open-${tag}`, auto, { secs, which: await wid(), first, via: g1.episode_e16_insider_risk_defend_state?.stepAwayPickedVia ?? null, quiet: g1.kit_quiet });
+  if (!auto) { await openKiosk(); await sleep(1500); }
+  const panels = [];
+  for (let i = 0; i < 40; i++) {
+    const g0 = await globalsSnap();
+    if (g0.episode_e16_insider_risk_defend_state?.debriefSeen === true && !(await wid())) break;
+    const pt = (await bodyText()).replace(/^.*?3 \| Debrief \|/, '').slice(0, 12000); if (pt && panels[panels.length - 1] !== pt) panels.push(pt);
+    const hit = await clickBtnRe('^(continue|next|finish|done|got it|see|show|start debrief|go on)');
+    if (!hit) { const e = await clickBtnRe('^close$'); if (e) await sleep(900); }
+    await sleep(900);
+  }
+  await closeAll(); await sleep(2000); await shot(`${tag}_20_debrief_end`);
+  return { auto, panels };
+};
+
 const route = process.env.ROUTE || 'lend';
 const FULL = process.env.FULL === '1';
 const fin = async () => { fs.writeFileSync(`${out}/ca16_${FULL ? 'full' : 'twin'}_${route}_result.json`, JSON.stringify({ res, barks: await barks().catch(() => []) }, null, 1)); await L.browser.close(); console.log('DONE', route, 'errs', JSON.stringify(res.errs).slice(0, 300)); process.exit(0); };
@@ -391,6 +416,8 @@ if (route === 'reload') {   // reload while the ask is held (Niamh there, not ye
   }
   const ok = await waitG('kit_ca16_done', true, 60);
   step('r2-ask-resolves-after-reload', ok, { state: await stateKeys(), barks: await barks() });
+  const adr = await autoDebrief('reload');
+  step('r2b-debrief-after-reload', /Keeping your login/.test(adr.panels.join(' ')), { n: adr.panels.length });
   await closeEnd(); await closeAll();
   const a = await talk('anjali_rao', 'reload'); step('r4-anjali', null, { lines: a.lines, state: await stateKeys() });
   await fin();
@@ -420,22 +447,9 @@ step('3-answered', g.kit_ca16_signin_choice === route, { lines, state: await sta
 const done = await waitG('kit_ca16_done', true, 120);
 step('3b-done', done, { state: await stateKeys() });
 await closeAll(); await sleep(2000);
-// The step-away beat does not resume by itself: the learner reopens the kiosk to reach the debrief.
 const quietBefore = (await globalsSnap()).kit_quiet;
-await openKiosk();
-await sleep(1500);
-await shot(`${route}_19_kiosk_reopen`);
-step('4a-kiosk-reopen', null, { which: await wid(), quietBefore, body: (await bodyText()).slice(0, 400) });
-const debriefPanels = [];
-for (let i = 0; i < 40; i++) {
-  const st = (await tstate()) ?? {}; const g0 = await globalsSnap();
-  if (g0.episode_e16_insider_risk_defend_state?.debriefSeen === true && !(await wid())) break;
-  const pt = (await bodyText()).replace(/^.*?3 \| Debrief \|/, '').slice(0, 12000); if (pt && debriefPanels[debriefPanels.length - 1] !== pt) debriefPanels.push(pt);
-  const hit = await clickBtnRe('^(continue|next|finish|done|got it|see|show|start debrief|go on)');
-  if (!hit) { const e = await clickBtnRe('^close$'); if (e) await sleep(900); }
-  await sleep(900);
-}
-await closeAll(); await sleep(2000); await shot(`${route}_20_debrief_end`);
+const ad = await autoDebrief(route);
+const debriefPanels = ad.panels;
 step('4a3-after-runner-close', null, { blockingUi: (await L.page.evaluate(() => window.__test.getState?.()?.blockingUi ?? null)), body: (await bodyText()).slice(0, 400) });
 await closeEnd(); await sleep(800);
 const allPanels = debriefPanels.join(' || ');
