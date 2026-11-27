@@ -300,7 +300,67 @@ def scenario(mission, name, brief, end_goal, aim, task, done, globals_, social, 
     return sc
 
 
-def ink_source(header, host, done, lines):
+def ink_source_ask(header, host, done, lines, ask):
+    """caepfix ca17: the hub with one optional question once the episode is done. `ask` holds the global
+    that says whether the player got something out of the desk (`landedGlobal`), the two offer lines
+    (`offerLanded`, `offerMissed`), `choices` ([(label, [line, line])]) and one `close` line. The welcome
+    line (`before`) is untouched. The question is offered until it has been asked; then the plain finished
+    line (`after`) returns."""
+    before, after, choice, reply = lines
+    n = host['displayName']
+    landed = ask['landedGlobal']
+    qs = ''.join(f"+ {{{done} and not asked_one}} [{label}]\n    -> answer_{i}\n" for i, (label, _) in enumerate(ask['choices'], 1))
+    answers = ''.join(
+        f"\n=== answer_{i} ===\n{n}: {ls[0]}\n{n}: {ls[1]}\n{n}: {ask['close']}\n"
+        "~ asked_one = true\n~ hub_quiet = true\n#exit_conversation\n-> hub\n"
+        for i, (_, ls) in enumerate(ask['choices'], 1))
+    return f"""// ================================================
+// {header}: {n} (person, Training Room)
+// {host['about']}
+// One welcome line; the kiosk does the rest. The record carries the mapping that
+// completes the task when {done} changes (11 S5.1), so the ink only reads that global.
+// Resting point is the hub (m03 hub_quiet pattern): the goodbye parks there
+// quietly, and a re-talk re-enters it and says the line that fits the moment.
+// After the kiosk is finished he has time for one question (ca17), offered until it is asked.
+// {landed} is the play stage's landed global; it only changes which offer line he says.
+// Written by {GEN}.
+// ================================================
+
+VAR {done} = false
+VAR {landed} = false
+VAR asked_one = false
+VAR hub_quiet = false
+
+=== start ===
+-> hub
+
+=== hub ===
+{{ hub_quiet:
+    ~ hub_quiet = false
+- else:
+    {{ {done}:
+        {{ asked_one:
+            {n}: {after}
+        - else:
+            {{ {landed}:
+                {n}: {ask['offerLanded']}
+            - else:
+                {n}: {ask['offerMissed']}
+            }}
+        }}
+    - else:
+        {n}: {before}
+    }}
+}}
+{qs}+ [{choice}]
+    {n}: {reply}
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
+{answers}"""
+
+
+def ink_source(header, host, done, lines, ask=None):
     before, after, choice, reply = lines
     n = host['displayName']
     # `after` is normally one line. When it is a {'catch': (c1, c2), 'miss': (m1, m2)} dict
@@ -321,6 +381,8 @@ def ink_source(header, host, done, lines):
     else:
         extra_var = ''
         after_block = f'{n}: {after}'
+    if ask:
+        return ink_source_ask(header, host, done, lines, ask)
     return f"""// ================================================
 // {header}: {n} (person, Training Room)
 // {host['about']}
@@ -600,18 +662,39 @@ EPISODES = {
         'defend_host': 'nilesh',
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Acceptable use', 'Security policy', 'Monitoring', 'Security awareness']}],
+        # caepfix ca17: a full shell (the shared play stage before the flip) that keeps its `_defend` id.
+        'ink_ask': {
+            'landedGlobal': 'e17_landed',
+            'offerLanded': "I'm off to the yard, but you've got me for one question. You've seen what that desk gave away, so ask me whatever's left.",
+            'offerMissed': "I'm off to the yard, but you've got me for one question. Go on, ask me anything about the rules.",
+            'choices': [
+                ("Is football at lunch all right?", ["Yes. Personal use in your own time is fine.", "It's in the rules. Next time, ask me the one that isn't."]),
+                ("Can I use a colleague's sign-in to cover?", ["No. A shared sign-in hides who did what.", "It's in the rules too. Ask the desk for access in your own name, and it takes about ten minutes."]),
+                ("Can I take my work laptop abroad?", ["Tell me where, for how long, and what's on it.", "Fine, that's all I needed. Yes, and it only took a minute."]),
+            ],
+            'close': "Right, the yard. Thanks for asking.",
+        },
+        'play_shell': {
+            'variant': 'full',
+            'stages': ['brief', 'play', 'flip', 'defend', 'debrief'],
+            'keep_strings': ['flipHeading', 'flipPlay'],
+            'keep_stages': ['play'],
+            'drop_strings': ['defendOnly'],
+            'episode_keys': ['play'],
+            'globals': {'e17_landed': False},
+        },
         'defend': {
             'name': 'Acceptable use: can I?',
-            'brief': "You're on an authorised exercise at Tarrowby Logistics, a fictional firm. Three answers: Allowed, Not allowed, Ask first. You'll sort a set of everyday 'can I?' moments against the firm's own rules, with the reason on screen, and handle a few messages that arrive in the inbox. When you're not sure, ask first.",
-            'endGoal': 'Sort the "can I?" cards and handle the inbox at the training kiosk.',
+            'brief': "You start as someone outside Tarrowby Logistics, a fictional firm, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk: sort everyday 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, with the reason on screen, and handle a few messages in the inbox.",
+            'endGoal': 'Take a file from the dispatch desk, then sort the "can I?" cards and handle the inbox at the training kiosk.',
             'aim': ('acceptable_use_aim', 'Sort the everyday moments', 'Sort the "can I?" cards and handle the inbox at the training kiosk.'),
             'task': ('sort_can_i', 'Sort the everyday moments'),
-            'kiosk': ("A touch-screen kiosk showing the 'can I?' cards and a short inbox at Tarrowby Logistics: everyday moments to sort against the firm's rules.",
-                      "A touch-screen kiosk showing the 'can I?' cards and a short inbox at Tarrowby Logistics. The cards and the inbox are all done."),
-            'display': 'Acceptable use: spot it',
-            'desc': "An awareness episode of about 12 minutes for all staff. Sort everyday 'can I?' moments against Tarrowby Logistics' own rules, a fictional haulier, and handle a short inbox. Each answer has its reason on screen, Ask first is never the wrong answer, and reporting when you're unsure is always fine and never marked down.",
-            'minutes': 12,
-            'defendIntro': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. When you're not sure, Ask first. There's no clock on you here.",
+            'kiosk': ("A touch-screen kiosk showing the dispatch desk, the 'can I?' cards and a short inbox at Tarrowby Logistics: everyday moments to sort against the firm's rules.",
+                      "A touch-screen kiosk showing the dispatch desk, the 'can I?' cards and a short inbox at Tarrowby Logistics. The desk, the cards and the inbox are all done."),
+            'display': 'Acceptable use',
+            'desc': "An awareness episode of about 16 minutes for all staff. Start as an outsider with a free file converter on a shared dispatch PC and one file to take, then sit at that desk: sort everyday 'can I?' moments against Tarrowby Logistics' own rules, a fictional haulier, and handle a short inbox. Each answer has its reason on screen, and reporting when you're unsure is always fine and never marked down.",
+            'minutes': 16,
+            'defendIntro': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here.",
             'conclusion': ('Acceptable use done', "That's the 'can I?' moments and the inbox finished. The debrief goes through each one."),
         },
     },
@@ -897,13 +980,21 @@ def defend_only(ekey):
     # so drop every flip* string by prefix (not a fixed list; the runner never reads them) and drop
     # any strings.stages.<id> for a stage this shell doesn't have (E18 carried a dead stages.osint).
     # Keep noBlameLine, defendOnly, mondayCard, brief, conceptPanel, defendIntro.
-    for _flip_key in [k for k in strings if k.startswith('flip')]:
+    # caepfix ca17: an episode may name `play_shell`, the one per-episode override: a full variant (the
+    # shared `play` stage before the flip) that keeps its `_defend` id. It lists the stage order, the
+    # flip strings and stage copy it keeps, the strings it drops, the episode keys it takes from the
+    # fragment (`play`) and the extra globals it declares. Absent, nothing below changes.
+    pl = cfg.get('play_shell')
+    keep_flip = set(pl['keep_strings']) if pl else set()
+    for _flip_key in [k for k in strings if k.startswith('flip') and k not in keep_flip]:
         strings.pop(_flip_key, None)
     if isinstance(strings.get('stages'), dict):
-        strings['stages'] = {k: v for k, v in strings['stages'].items()
-                             if k in ('brief', 'defend', 'debrief')}
+        keep_stages = ('brief', 'defend', 'debrief') + (tuple(pl['keep_stages']) if pl else ())
+        strings['stages'] = {k: v for k, v in strings['stages'].items() if k in keep_stages}
         if not strings['stages']:
             strings.pop('stages', None)
+    for _drop in (pl['drop_strings'] if pl else ()):
+        strings.pop(_drop, None)
     strings['brief'] = EP['_defendOnly']['brief']
     strings['defendIntro'] = d['defendIntro']
     if 'voicePanel' in d:
@@ -914,10 +1005,10 @@ def defend_only(ekey):
     ep = {
         'id': ep_id,
         'role': EP['role'], 'company': EP['company'], 'brand': copy.deepcopy(EP['brand']),
-        'variant': 'defendOnly',
+        'variant': pl['variant'] if pl else 'defendOnly',
         'durationTargetMin': d['minutes'],
         'scopeNote': EP['_defendOnly']['scopeNote'],
-        'stages': ['brief', 'defend', 'debrief'],
+        'stages': list(pl['stages']) if pl else ['brief', 'defend', 'debrief'],
         'conclusionTaskId': d['task'][0],
         'defend': {'setId': cfg['defend_set'], 'stage': defend.pop('stage'),
                    'reportAlwaysVisible': defend.pop('reportAlwaysVisible', True), **defend},
@@ -928,6 +1019,8 @@ def defend_only(ekey):
     # They are read from the episode's full_only.json (or an explicit EPISODES 'full_only' path), never
     # from defend.json. mistake, flip, flipMontageByChoice, flipAftermath, guess and world stay out.
     ep.update(defend_half_keys(cfg, EP))
+    for _k in (pl['episode_keys'] if pl else ()):
+        ep[_k] = strip_private(copy.deepcopy(EP[_k]))
     globals_ = {
         f'episode_{ep_id}_state': {},
         'se_awareness_records': [],
@@ -935,6 +1028,8 @@ def defend_only(ekey):
         f'{prefix}reportRate': 0,
         done: False,
     }
+    if pl:
+        globals_.update(copy.deepcopy(pl['globals']))
     host = HOSTS[cfg['defend_host']]
     ink_name = host['id']
     social = {'triageSets': [s], 'awarenessEpisode': ep}
@@ -961,7 +1056,7 @@ def defend_only(ekey):
         sc = {k2: v2 for k, v in sc.items() for k2, v2 in
               (((k, v), ('resumeSpawn', copy.deepcopy(cfg['resumeSpawn']))) if k == 'startPosition' else ((k, v),))}
     meta = meta_for(d['display'], d['desc'], d['minutes'], cfg['cybok'])
-    ink = ink_source(f"Awareness {ekey.upper()}, defend only", host, done, LINES[(ekey, 'defend')])
+    ink = ink_source(f"Awareness {ekey.upper()}, defend only", host, done, LINES[(ekey, 'defend')], ask=cfg.get('ink_ask'))
     return mission, sc, meta, ink_name, ink
 
 
