@@ -23,15 +23,26 @@ const cWhich = () => L.page.evaluate(() => window.__test.minigame.which?.() ?? n
 const cClose = async () => { for (let i = 0; i < 6 && (await cWhich()); i++) { await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(900); } };
 const cDialogue = () => L.page.evaluate(() => window.__test.getState?.()?.dialogue ?? null).catch(() => null);
 // Sort the inbox: Trust the two routine items, Report the rest, except the forward (Report or Delete by mode).
+// Press Start on the brief tab first (messages exist only after it, as ca16's triStart does). The engine keeps the
+// messages at triage.messages in test state. Verdict buttons are .tri-verdict[data-verdict]; a sheet with
+// "What made you say that?" chips opens for some verdicts, so tick one chip if present, then Confirm.
 const cInbox = async mode => {
+  await L.page.click('.tri-start', { timeout: 8000 }).catch(() => {}); await sleep(1200);
   const t0 = await tstate();
-  const msgs = (t0?.messages ?? []).map(m => ({ id: m.id, subject: m.subject ?? null }));
+  const msgs = (t0?.triage?.messages ?? []).map(m => ({ id: m.id, subject: m.subject ?? null }));
   const plan = [];
   for (const m of msgs) {
     const v = /cardigan|rota/.test(m.id) ? 'Trust' : (m.id === 'e11_wrong_sam_breach' && mode === 'delete') ? 'Delete' : 'Report';
     const sub = await clickText(m.subject ?? m.id); await sleep(600);
-    const vr = await clickText(v); await sleep(900);
-    plan.push({ id: m.id, verdict: v, subjectOk: sub?.ok ?? sub, verdictOk: vr?.ok ?? vr });
+    let how = 'verdict';
+    if (await L.page.$('.tri-choice-option')) { await L.page.click('.tri-choice-option').catch(() => {}); how = 'choice'; }
+    else { await L.page.click(`.tri-verdict[data-verdict="${v.toLowerCase()}"]`, { timeout: 4000 }).catch(() => {}); }
+    await sleep(700);
+    const ticked = await L.page.evaluate(() => { const c = document.querySelector('.tri-chips input[type=checkbox]'); if (c) { c.click(); return true; } return false; }).catch(() => false);
+    for (let i = 0; i < 3 && await L.page.$('.tri-confirm'); i++) { await L.page.click('.tri-confirm').catch(() => {}); await sleep(800); }
+    const after = ((await tstate())?.triage?.messages ?? []).find(x => x.id === m.id)?.verdict ?? null;
+    plan.push({ id: m.id, verdict: v, how, subjectOk: sub?.ok ?? sub, ticked, answered: after });
+    if (await L.page.$('.tri-next')) { await L.page.click('.tri-next').catch(() => {}); await sleep(600); }
   }
   return { msgs, plan };
 };
@@ -111,7 +122,7 @@ if (part === 'c' || part === 'd') {
   // second fresh game: play, practice, inbox with the forward deleted, Tomasz and Yusuf).
   await hook(); await openKiosk(); await hook();
   step(`${part}0-kiosk`, { text: await txt(), btns: await btns() });
-  if (part === 'd') {
+  if (part === 'c' || part === 'd') { // Both parts land Priya's details and practise first; only the forward's verdict differs.
     await click('.epr-start'); await click('.epr-launch');
     await click('[data-key="row-0"]');
     for (const k of ['payrollNumber', 'dob', 'postcode']) await click(`[data-key="cell-${k}"]`);
