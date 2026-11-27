@@ -96,6 +96,29 @@ if (part === 'defendrun') {
   await shot('defendrun_04_debrief');
   step('debrief', { found, snippet });
 }
+// Debrief part (added): defendrun stopped at the "Before the debrief" gate, whose buttons are "Look up" and "Carry on".
+// Reopens the kiosk on the same game (answers persist), presses the gate, and records the debrief text and whether SAY shows.
+if (part === 'debrief') {
+  const SAY = "Reporting when you're unsure is always fine. Here, answering it or checking first scored more.";
+  const pressExact = (re) => L.page.evaluate((r) => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && new RegExp(r, 'i').test((b.innerText || '').trim())); if (!b) return false; b.click(); return true; }, re);
+  await openKiosk(); await sleep(800);
+  step('kiosk-debrief', { text: (await txt()).slice(0, 600) }); await shot('debrief_00_kiosk');
+  let found = false; let snippet = null;
+  // Each pass: answer an open dialogue (Anjali's Look-up chat), press a gate button, or reopen the kiosk if nothing is open.
+  for (let i = 0; i < 60 && !found; i++) {
+    const t = await L.page.evaluate(() => document.body.innerText);
+    if (t.includes(SAY)) { found = true; snippet = t.slice(Math.max(0, t.indexOf(SAY) - 300), t.indexOf(SAY) + SAY.length + 120); break; }
+    const st = await L.page.evaluate(() => { const s = window.__test.getState?.() ?? {}; return { mg: window.MinigameFramework?.currentMinigame?.constructor?.name ?? null, dlg: s.dialogue ? { choices: (s.dialogue.choices ?? []).map(c => c.text ?? c.label ?? String(c)) } : null }; }).catch(() => ({}));
+    if (st.dlg?.choices?.length) { await L.page.evaluate((c) => window.__test.minigame.clickText(c), st.dlg.choices[0]).catch(() => null); }
+    else if (st.dlg) { await L.page.evaluate(() => window.__test.minigame.continue?.()).catch(() => {}); }
+    else if (!(await pressExact('^(look up|see result|see the result|next|continue|finish|debrief)$')) && !st.mg) { await openKiosk(); }
+    if (i % 5 === 0) step('pass' + i, { mg: st.mg, dlg: !!st.dlg, text: (await txt()).slice(0, 200) });
+    await sleep(1500);
+  }
+  await shot('debrief_01_result');
+  step('debrief-text', { text: (await L.page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | ').slice(0, 2000) });
+  step('debrief', { found, snippet });
+}
 res.errs = L.errs; res.posts = L.posts.map((p) => p.url);
 L.save(`${part}_result.json`, res);
 console.log('ERRS', JSON.stringify(L.errs));
