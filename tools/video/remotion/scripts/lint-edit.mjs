@@ -407,6 +407,12 @@ if (edit.vo != null) {
       if (!(c.start < c.end)) { E(id, 'start must be < end'); return; }
       if (c.onCard != null && c.onCard !== 'hide') E(id, `onCard must be "hide" (or left out), got ${JSON.stringify(c.onCard)}`);
       if (c.gain_db != null && !num(c.gain_db)) E(id, 'gain_db must be a number');
+      if (c.caption_top != null) {
+        const ct = c.caption_top, ok = ct && typeof ct === 'object' && !Array.isArray(ct) && Object.keys(ct).length > 0
+          && Object.entries(ct).every(([a, v]) => ['16:9', '9:16', '1:1'].includes(a) && num(v) && v >= 0.4 && v <= 0.78);
+        if (!ok) E(id, 'caption_top must be {aspect: fraction between 0.4 and 0.78}, aspects 16:9, 9:16 or 1:1');
+        else if (edit.vo_skin !== 'safetynet') W(id, 'caption_top only moves the SAFETYNET announcer plate (vo_skin "safetynet"); ignored here');
+      }
       if (c.text.length > 90) W(id, `text is ${c.text.length} characters (over 90): too long for a plate on 9:16`);
       const words = c.text.trim().split(/\s+/).length, wps = words / (c.end - c.start);
       if (wps > 3.0) W(id, `${words} words in ${(c.end - c.start).toFixed(2)} s is ${wps.toFixed(1)} words/s (over 3.0): too fast to say`);
