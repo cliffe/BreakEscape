@@ -1503,3 +1503,4 @@ RUNNING agents:
 - a9ea8a1cf35634dba ca16 baseline (Marcus) -> after it: stop :3456? NO — builds use :3456 for live proof now; leave it running.
 FINAL trailer scripts: ca07 r7 b8981ac90, ca15 r10 25133ab43. ca06 r6 final (pending t13 dry run).
 Owner batch 2 (trailer questions) after rounds settle: summary form via BE0.
+- ca16 baseline b9bc3eaae 26/39 (Marcus): add-ons for ca16 build: debrief "5 of 5/90%" hides 70-pt misses; "Anonymous" not a secrecy tell; "flood of prompts" for one prompt; Reuben (genuine) right call Report/Verify with "gave them away" wording vs "not here to catch anyone"; hearsay accepted as fact + correction names no picks; habit box generic; Reuben two vs ten minutes. All baselines done: ca08 28, ca11 20, ca16 26, ca17 25.
