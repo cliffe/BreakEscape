@@ -371,6 +371,15 @@ module ValidateSocial
         end
       end
 
+      # ca03 Part C: attack.callMode "openBook" skips the prep card and needs a call to ring.
+      if atk.key?('callMode')
+        if atk['callMode'] != 'openBook'
+          issues << err("attack.callMode '#{atk['callMode']}' is not a known mode; the only one is \"openBook\"")
+        elsif !atk.key?('callId')
+          issues << err('attack.callMode "openBook" needs attack.callId; there is no call to open without the prep card')
+        end
+      end
+
       page_id = atk['landingPageId']
       if stages.include?('build') && !atk.key?('landingPageId')
         issues << err("stages lists 'build' but attack.landingPageId is missing; the builder would open on no page")
@@ -803,6 +812,7 @@ module ValidateSocial
       issues << err("awarenessEpisode.play.scene '#{PLAY_TEST_SCENE}' is the test stand-in; only a test_* scenario may use it") if scene == PLAY_TEST_SCENE && !test_id
       issues << err('awarenessEpisode.play.params must be an object') if play.key?('params') && !play['params'].is_a?(Hash)
       takeover_clock_param_checks(ctx, play, issues) if scene == 'takeover-clock' && play['params'].is_a?(Hash)
+      shared_desk_look_checks(ctx.json.dig('social', 'awarenessEpisode'), play['params'], issues) if scene == SHARED_DESK_SCENE
     end
 
     TAKEOVER_ACTIONS = %w[read rule reply reset phone copy send].freeze
@@ -1055,6 +1065,7 @@ module ValidateSocial
         return
       end
       issues << err("awarenessEpisode.defend.practice.scene '#{scene}' is not registered in minigames/index.js (registerScene)") unless registered_scenes.include?(scene)
+      shared_desk_week_checks(practice['params'], issues) if scene == SHARED_DESK_SCENE && practice['params'].is_a?(Hash)
       return unless scene == PLAY_TEST_SCENE && !ctx.json['scenario_id'].to_s.start_with?('test_')
 
       issues << err("awarenessEpisode.defend.practice.scene '#{PLAY_TEST_SCENE}' is the test stand-in; only a test_* scenario may use it")
@@ -1075,6 +1086,260 @@ module ValidateSocial
       end
       (own.keys - PRACTICE_STRING_KEYS).reject { |k| k.start_with?('_') }.each do |k|
         issues << err("awarenessEpisode.defend.practice.strings.#{k} is not a known line (launchHeading, launchText, launchButton)")
+      end
+    end
+
+    # ---- the shared-desk scene's config (caepfix ca17: look-round in play, week in defend.practice) ----
+
+    SHARED_DESK_SCENE = 'shared-desk'
+    SD_FIND_KINDS = %w[oneSlip bothStopped visitThrough].freeze
+    SD_TEXT_KEYS = %w[heading intro unsetLabel stripLabel runLabel runHint carryLabel carryHint repliesLabel visitsLabel findsLabel
+                      pointsLabel stillLabel earliestLabel stateOpen stateStopped statePassed].freeze
+    SD_WEEK_KEYS = (%w[mode week visits finds minRuns points] + SD_TEXT_KEYS).freeze
+    SD_MAX_CALLS = 10
+
+    def self.sd_str?(value)
+      value.is_a?(String) && !Mail.blank?(value)
+    end
+
+    # The week's layers (call.layer, default the call id), or nil when the episode has no week.
+    def self.sd_week_layers(ep)
+      params = ep.is_a?(Hash) ? ep.dig('defend', 'practice', 'params') : nil
+      return nil unless params.is_a?(Hash) && params['mode'] == 'week' && params['week'].is_a?(Array)
+
+      params['week'].select { |c| c.is_a?(Hash) }.map { |c| c['layer'] || c['id'] }.select { |l| l.is_a?(String) }
+    end
+
+    # Look-round (the play stage): prizes name real items, one lands and one does not, `relies` entries are layers the week has.
+    def self.shared_desk_look_checks(ep, params, issues)
+      return unless params.is_a?(Hash) && params['mode'] != 'week'
+
+      w = 'awarenessEpisode.play.params'
+      items = params['items'].is_a?(Array) ? params['items'].select { |i| i.is_a?(Hash) }.map { |i| i['id'] } : []
+      prizes = params['prizes']
+      return issues << err("#{w}.prizes must be a non-empty array of { item, lands, relies, summary }") unless prizes.is_a?(Array) && !prizes.empty?
+
+      known = sd_week_layers(ep) || (params['layers'].is_a?(Array) ? params['layers'].select { |l| l.is_a?(Hash) }.map { |l| l['id'] } : nil)
+      prizes.each_with_index do |pr, i|
+        next issues << err("#{w}.prizes[#{i}] must be an object") unless pr.is_a?(Hash)
+
+        issues << err("#{w}.prizes[#{i}].item #{pr['item'].inspect} is not an item id in #{w}.items") unless items.include?(pr['item'])
+        sd_relies_checks(pr, "#{w}.prizes[#{i}]", known, issues)
+      end
+      lands = prizes.select { |pr| pr.is_a?(Hash) }.partition { |pr| pr['lands'] == true }
+      issues << err("#{w}.prizes: at least one prize must land (lands: true); the player would have no way to get a file out") if lands[0].empty?
+      issues << err("#{w}.prizes: at least one prize must not land; every pick would be the right one") if lands[1].empty?
+    end
+
+    def self.sd_relies_checks(prize, label, known, issues)
+      return unless prize.key?('relies')
+
+      relies = prize['relies']
+      return issues << err("#{label}.relies must be an array of layer ids") unless relies.is_a?(Array) && relies.all? { |r| r.is_a?(String) }
+      return if known.nil?
+
+      relies.reject { |r| known.include?(r) }.each do |r|
+        issues << err("#{label}.relies names '#{r}', which is not a layer the week has (#{known.join(', ')})")
+      end
+    end
+
+    # Week (defend.practice): schema, then the design invariants over every set of held calls.
+    def self.shared_desk_week_checks(params, issues)
+      w = 'awarenessEpisode.defend.practice.params'
+      return issues << err("#{w}.mode must be 'week'; the practice step runs the week, not the look-round") unless params['mode'] == 'week'
+
+      (params.keys - SD_WEEK_KEYS).reject { |k| k.start_with?('_') }.each { |k| issues << err("#{w}.#{k} is not a known key") }
+      SD_TEXT_KEYS.each { |k| issues << err("#{w}.#{k} is empty or not a string") if params.key?(k) && !sd_str?(params[k]) }
+      issues << err("#{w}.minRuns must be a whole number of 1 or more") if params.key?('minRuns') && !(params['minRuns'].is_a?(Integer) && params['minRuns'] >= 1)
+      if params.key?('points') && !(params['points'].is_a?(Array) && params['points'].all? { |pt| sd_str?(pt) })
+        issues << err("#{w}.points must be an array of non-empty strings")
+      end
+      calls = sd_calls_checks(params['week'], w, issues)
+      return if calls.nil?
+
+      layers = calls.map { |c| c['layer'] || c['id'] }
+      visits = sd_visits_checks(params['visits'], layers, w, issues)
+      return if visits.nil?
+
+      sd_invariants(visits, layers, w, issues)
+      sd_finds_checks(params['finds'], visits, layers, w, issues)
+    end
+
+    # Record an error and return false, so callers can write `ok = sd_bad(issues, msg)`.
+    def self.sd_bad(issues, message)
+      issues << err(message)
+      false
+    end
+
+    def self.sd_calls_checks(calls, w, issues)
+      unless calls.is_a?(Array) && !calls.empty?
+        sd_bad(issues, "#{w}.week must be an array of the week's calls")
+        return nil
+      end
+      if calls.size > SD_MAX_CALLS
+        sd_bad(issues, "#{w}.week has #{calls.size} calls; the strip tries every held/slipped set, so at most #{SD_MAX_CALLS}")
+        return nil
+      end
+
+      ok = true
+      calls.each_with_index do |c, i|
+        label = "#{w}.week[#{i}]"
+        next ok = sd_bad(issues, "#{label} must be an object") unless c.is_a?(Hash)
+
+        %w[id day prompt].each { |k| ok = sd_bad(issues, "#{label}.#{k} is empty or missing") unless sd_str?(c[k]) }
+        ok = false unless sd_options_checks(c['options'], label, issues)
+      end
+      return nil unless ok
+
+      ids = calls.map { |c| c['layer'] || c['id'] }
+      return calls if ids.uniq.size == ids.size && ids.all? { |l| sd_str?(l) }
+
+      sd_bad(issues, "#{w}.week layers must be unique non-empty strings (got #{ids.inspect})")
+      nil
+    end
+
+    def self.sd_options_checks(options, label, issues)
+      return sd_bad(issues, "#{label}.options must be an array of { id, label, holds, reply? }") unless options.is_a?(Array)
+
+      ok = true
+      options.each_with_index do |o, j|
+        ol = "#{label}.options[#{j}]"
+        next ok = sd_bad(issues, "#{ol} must be an object") unless o.is_a?(Hash)
+
+        %w[id label].each { |k| ok = sd_bad(issues, "#{ol}.#{k} is empty or missing") unless sd_str?(o[k]) }
+        ok = sd_bad(issues, "#{ol}.holds must be true or false") unless [true, false].include?(o['holds'])
+        next unless o.key?('reply')
+
+        ok = sd_bad(issues, "#{ol}.reply is empty or not a plain string") unless sd_str?(o['reply'])
+        ok = sd_bad(issues, "#{ol}.reply is on an option that slips; the desk only answers a call held by asking") unless o['holds'] == true
+      end
+      return false unless ok
+
+      ids = options.map { |o| o['id'] }
+      ok = sd_bad(issues, "#{label}.options ids must be unique") unless ids.uniq.size == ids.size
+      ok = sd_bad(issues, "#{label} needs at least one option that holds and one that slips") unless options.any? { |o| o['holds'] } && options.any? { |o| !o['holds'] }
+      ok
+    end
+
+    def self.sd_visits_checks(visits, layers, w, issues)
+      unless visits.is_a?(Array) && !visits.empty?
+        sd_bad(issues, "#{w}.visits must be a non-empty array of { id, title, through, needs, lines }")
+        return nil
+      end
+
+      ok = true
+      visits.each_with_index do |v, i|
+        label = "#{w}.visits[#{i}]"
+        next ok = sd_bad(issues, "#{label} must be an object") unless v.is_a?(Hash)
+
+        %w[id title through].each { |k| ok = sd_bad(issues, "#{label}.#{k} is empty or missing") unless sd_str?(v[k]) }
+        ok = false unless sd_needs_checks(v, layers, label, issues)
+        ok = false unless sd_lines_checks(v, layers, label, issues)
+      end
+      return nil unless ok
+
+      ids = visits.map { |v| v['id'] }
+      return nil unless ids.uniq.size == ids.size || sd_bad(issues, "#{w}.visits ids must be unique")
+
+      (layers - visits.flat_map { |v| v['needs'].flatten }).each { |l| issues << err("#{w}: layer '#{l}' is needed by no visit; its call would change nothing") }
+      visits
+    end
+
+    def self.sd_needs_checks(visit, layers, label, issues)
+      needs = visit['needs']
+      groups = needs.is_a?(Array) ? needs.select { |n| n.is_a?(Array) } : []
+      shape = needs.is_a?(Array) && !needs.empty? && groups.size <= 1 &&
+              needs.all? { |n| n.is_a?(String) || (n.is_a?(Array) && n.size >= 2 && n.all?(String)) }
+      return sd_bad(issues, "#{label}.needs must be a list of layer ids with at most one either-or group (an array of two or more)") unless shape
+
+      unknown = needs.flatten - layers
+      unknown.empty? || sd_bad(issues, "#{label}.needs names '#{unknown.first}', which is not a layer the week has (#{layers.join(', ')})")
+    end
+
+    def self.sd_lines_checks(visit, layers, label, issues)
+      lines = visit['lines']
+      return sd_bad(issues, "#{label}.lines must be a non-empty array of { layer, open, stopped, passed?, still? }") unless lines.is_a?(Array) && !lines.empty?
+
+      ok = true
+      group = visit['needs'].is_a?(Array) ? (visit['needs'].find { |n| n.is_a?(Array) } || []) : []
+      lines.each_with_index do |l, j|
+        ll = "#{label}.lines[#{j}]"
+        next ok = sd_bad(issues, "#{ll} must be an object") unless l.is_a?(Hash)
+
+        ok = sd_bad(issues, "#{ll}.layer #{l['layer'].inspect} is not a layer the week has") unless layers.include?(l['layer'])
+        %w[open stopped].each { |k| ok = sd_bad(issues, "#{ll}.#{k} is empty or missing") unless sd_str?(l[k]) }
+        ok = sd_bad(issues, "#{ll}.passed is empty or missing; a sign-in or file line can be held and passed") if group.include?(l['layer']) && !sd_str?(l['passed'])
+        ok = sd_bad(issues, "#{ll}.passed is empty or not a string") if l.key?('passed') && !sd_str?(l['passed'])
+        ok = false unless sd_still_checks(l, layers, ll, issues)
+      end
+      return false unless ok
+
+      missing = visit['needs'].flatten - lines.map { |l| l['layer'] }
+      missing.empty? || sd_bad(issues, "#{label}.lines has no line for needed layer '#{missing.first}'")
+    end
+
+    def self.sd_still_checks(line, layers, label, issues)
+      return true unless line.key?('still')
+
+      still = line['still']
+      still.is_a?(Array) && still.all? { |s| s.is_a?(Hash) && layers.include?(s['layer']) && sd_str?(s['text']) } ||
+        sd_bad(issues, "#{label}.still must be an array of { layer, text } naming layers the week has")
+    end
+
+    def self.sd_through?(visit, slipped)
+      visit['needs'].all? { |n| n.is_a?(Array) ? n.any? { |l| slipped.include?(l) } : slipped.include?(n) }
+    end
+
+    # Every set of held layers (2^n) as arrays.
+    def self.sd_held_sets(layers)
+      (0...(1 << layers.size)).map { |m| layers.each_index.select { |i| m[i] == 1 }.map { |i| layers[i] } }
+    end
+
+    def self.sd_invariants(visits, layers, w, issues)
+      stops_all = ->(held) { visits.none? { |v| sd_through?(v, layers - held) } }
+      layers.each do |l|
+        issues << err("#{w}: holding only '#{l}' stops every visit; no single held call may do that") if stops_all.call([l])
+        visits.select { |v| sd_through?(v, [l]) }.each do |v|
+          issues << err("#{w}: slipping only '#{l}' completes visit '#{v['id']}'; no single slip may let a visit through")
+        end
+      end
+      issues << err("#{w}: no set of held calls stops every visit; the week has no safe strip") unless sd_held_sets(layers).any? { |h| stops_all.call(h) }
+    end
+
+    def self.sd_finds_checks(finds, visits, layers, w, issues)
+      return issues << err("#{w}.finds must be an array of { id, ask, shown, near?, test }") unless finds.is_a?(Array)
+
+      visit_ids = visits.map { |v| v['id'] }
+      finds.each_with_index do |f, i|
+        label = "#{w}.finds[#{i}]"
+        next issues << err("#{label} must be an object") unless f.is_a?(Hash)
+
+        %w[id ask shown].each { |k| issues << err("#{label}.#{k} is empty or missing") unless sd_str?(f[k]) }
+        issues << err("#{label}.near is empty or not a string") if f.key?('near') && !sd_str?(f['near'])
+        test = f['test']
+        next issues << err("#{label}.test must be one of { kind: #{SD_FIND_KINDS.join(' | ')} }") unless test.is_a?(Hash) && SD_FIND_KINDS.include?(test['kind'])
+        next issues << err("#{label}.test.visit #{test['visit'].inspect} is not a visit id (#{visit_ids.join(', ')})") if test['kind'] == 'visitThrough' && !visit_ids.include?(test['visit'])
+        next issues << err("#{label}.test needs a whole number #{test['kind'] == 'bothStopped' ? 'held' : 'slips'}") unless sd_find_count(test)
+
+        fits = sd_held_sets(layers).count { |h| sd_find_fits?(test, visits, layers, h) }
+        issues << err("#{label} is satisfied by #{fits} set(s) of held calls; it needs at least two, counted by held calls") if fits < 2
+      end
+    end
+
+    def self.sd_find_count(test)
+      case test['kind']
+      when 'bothStopped' then test['held'].is_a?(Integer) && test['held'] >= 0
+      when 'visitThrough' then test['slips'].is_a?(Integer) && test['slips'] >= 0
+      else true
+      end
+    end
+
+    def self.sd_find_fits?(test, visits, layers, held)
+      slipped = layers - held
+      case test['kind']
+      when 'oneSlip' then slipped.size == 1
+      when 'bothStopped' then visits.none? { |v| sd_through?(v, slipped) } && held.size == test['held']
+      else visits.any? { |v| v['id'] == test['visit'] && sd_through?(v, slipped) } && slipped.size == test['slips']
       end
     end
 

@@ -731,6 +731,75 @@ export function callModeOf(episode) {
     return writeKind(episode) === 'call' && episode?.attack?.callMode === 'openBook' ? 'openBook' : null;
 }
 
+/** The pretext call spec behind an episode's attack.callId, or null. */
+function callSpecOf(episode, social) {
+    const id = episode?.attack?.callId;
+    const calls = Array.isArray(social?.pretextNpcs) ? social.pretextNpcs : [];
+    return calls.find((c) => isObj(c) && c.callId === id) || null;
+}
+
+/** The pretext session record the call keeps in globals (`pretext_<callId>_state`), or null. */
+export function callSessionOf(episode, globals) {
+    const id = episode?.attack?.callId;
+    const rec = id ? globals?.[`pretext_${id}_state`] : null;
+    return isObj(rec) ? rec : null;
+}
+
+/**
+ * ca03 Part C: the blanks an open-book call starts with. A saved session that holds blanks wins
+ * (Ring again carries what the closed call had); otherwise only `who` is filled, from the spec's
+ * canonical `knows.who` and its label. Shape { factId: { value, label } }.
+ */
+export function openBookBlanks(episode, social, globals) {
+    const saved = callSessionOf(episode, globals)?.blanks;
+    if (isObj(saved) && Object.keys(saved).length) return JSON.parse(JSON.stringify(saved));
+    const spec = callSpecOf(episode, social);
+    const who = isStr(spec?.knows?.who?.value) ? spec.knows.who.value : null;
+    if (!who) return {};
+    const labels = isObj(spec.labels) ? spec.labels : {};
+    return { who: { value: who, label: isStr(labels[who]) ? labels[who] : who } };
+}
+
+/**
+ * ca03 Part C: what an open-book call opens, mirroring pretext-card.js callLaunch but with no
+ * prep card. `npc` is the NPC record (npcType decides phone-chat or person-chat). With
+ * `resume` the startKnot is left out so a call that is still open carries on where it was.
+ * `lookupSites` hands the chat the research site ids for the look-up. null without an npc id.
+ * @returns {{ scene: string, params: object }|null}
+ */
+export function openBookLaunch(episode, social, npc, npcId, blanks, { resume = false } = {}) {
+    if (!npc || !isStr(npcId)) return null;
+    const spec = callSpecOf(episode, social);
+    const scene = npc.npcType === 'phone' ? 'phone-chat' : 'person-chat';
+    const params = {
+        npcId,
+        pretextCallId: isStr(episode?.attack?.callId) ? episode.attack.callId : null,
+        blanks: isObj(blanks) ? blanks : {},
+        requiresKeyboardInput: true,
+        lookupSites: Array.isArray(episode?.attack?.siteIds) ? [...episode.attack.siteIds] : []
+    };
+    if (!resume) params.startKnot = isStr(spec?.startKnot) ? spec.startKnot : (isStr(npc.currentKnot) ? npc.currentKnot : 'start');
+    if (isStr(npc.displayName)) params.title = npc.displayName;
+    if (scene === 'phone-chat' && npc.voiced === true) params.voiced = true;
+    return { scene, params };
+}
+
+/**
+ * ca03 Part C: what the write stage of an open-book call shows.
+ *   'resume'  the call is still open (a reload, a forced conversation): relaunch and carry on in place
+ *   'panel'   the call ended without landing and its record says closed: Ring again / Carry on
+ *   null      anything else (a first call, a missing record, a landed call): the usual launch card
+ * A missing session record is never "closed".
+ */
+export function callPanelState(episode, state, globals) {
+    if (callModeOf(episode) !== 'openBook' || state?.stage !== 'write') return null;
+    const session = callSessionOf(episode, globals);
+    if (session?.open === true) return 'resume';
+    const outcome = globals?.[`pretext_${episode.attack.callId}_outcome`];
+    if (isStr(outcome) && outcome !== CALL_LANDED && session?.open === false) return 'panel';
+    return null;
+}
+
 /** How the write stage attacks: 'call' (a pretext call, attack.callId) or 'mail'. */
 export function writeKind(episode) {
     return isStr(episode?.attack?.callId) ? 'call' : 'mail';
@@ -1034,7 +1103,7 @@ const spaced = (id) => {
  * filled with the label the learner picked. `claims` are those blanks. `notes` are the call
  * spec's defenderNotes: what would have caught it.
  */
-export function flipCall(episode, social, sent, globals = {}) {
+export function flipCall(episode, social, sent, globals = {}, strings = null) {
     if (!isObj(sent) || sent.kind !== 'call' || sent.outcome !== CALL_LANDED) return null;
     const calls = Array.isArray(social?.pretextNpcs) ? social.pretextNpcs : [];
     const spec = calls.find((c) => isObj(c) && c.callId === sent.callId) || {};
@@ -1043,7 +1112,20 @@ export function flipCall(episode, social, sent, globals = {}) {
     const blanks = isObj(session.blanks) ? session.blanks : {};
     const lines = isObj(spec.lines) ? spec.lines : {};
     const transcript = [];
-    for (const row of Array.isArray(session.log) ? session.log : []) {
+    // ca03 Part C: a call that answered the same question twice keeps the last answer in order and
+    // says so once (strings.flipRepeated). Only when the episode supplies that string; otherwise unchanged.
+    const rawLog = Array.isArray(session.log) ? session.log : [];
+    const repeatNote = isObj(strings) && isStr(strings.flipRepeated) ? strings.flipRepeated : null;
+    let log = rawLog;
+    let repeated = false;
+    if (repeatNote) {
+        const lastAt = new Map();
+        rawLog.forEach((row, i) => { if (isObj(row) && isStr(row.id)) lastAt.set(`${row.kind}:${row.id}`, i); });
+        log = rawLog.filter((row, i) => !(isObj(row) && isStr(row.id)) || lastAt.get(`${row.kind}:${row.id}`) === i);
+        repeated = log.length < rawLog.length;
+    }
+    if (repeated) transcript.push({ who: 'Note', text: repeatNote });
+    for (const row of log) {
         if (!isObj(row) || !isStr(row.id)) continue;
         if (row.kind === 'say' && isObj(lines[row.id]) && isStr(lines[row.id].text)) {
             const map = isObj(lines[row.id].blanks) ? lines[row.id].blanks : {};
