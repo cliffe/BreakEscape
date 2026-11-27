@@ -37,3 +37,11 @@ Sources (awareness folder planning_notes/phishing_and_social_engineering/awarene
 
 ## NOT done
 - ALL live runs. Note: the twin has no play stage or flip (stages brief, defend, debrief; practice is the sender sheet), so "twin fail-out then flip shows missed" can only apply to the FULL ca11 (taker notepad: 3 failed rings, or one fail then .smk-stop "Stop calling", then flip). Plan: write tools/playtest/ca0_proofs/ca11-failout-proof.mjs on the pattern of ca11-wiring-proof.mjs part a (row-0, cell-hours, .smk-ring; requestClose for X; reload helper). Also a twin game (PLAYTEST_PORT=3456 tools/playtest/new-game.sh ca11_misdirected_data_defend): sort inbox, then talk to kit_yusuf_demir; expect "Next time I won't ask..." / "I'd have left it at Sam's delete..." (episode story) and not the old kit "Handovers go out fast..." / "Good catch on Sam's email...". Load must be under 24; headless, port 3456, one browser at a time.
+
+## Live proofs run (27 Nov, third agent)
+Scripts: tools/playtest/ca0_proofs/ca11-failout-proof.mjs (f|s|x), ca11-twin-proof.mjs, ca11-twin-yusuf-proof.mjs. Shots and logs: /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/shots/failout.
+- Full fail-out, three failed rings (game 14098): PASS; flip variant "Payroll didn't take it from you...", state holds after reload, no ring/launch offered.
+- Full fail-out, Stop calling (game 14100): PASS, same.
+- Full X after one ring (game 14101): PASS; X returns to the kiosk, reopen offers Open the notepad, a fresh scene, then landing and flip work; no page errors.
+- Twin (games 14106; 14104 was a script-flow dry run): Tomasz welcome exact, six items, no send-everything item, Yusuf says "Next time I won't ask..." and no old kit lines: PASS.
+- Payroll verify (item 3): not re-run, proven earlier on game 14090.
