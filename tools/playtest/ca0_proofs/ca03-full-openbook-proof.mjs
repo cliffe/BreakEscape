@@ -226,6 +226,7 @@ if (mode === 'happy') {
   await clickChoice('My staff reference');
   await waitLine(/reference matches our record/);
   await waitLine(/ring you back on your desk line/);
+  await waitChoice(/go on stage|empty office/, 40000); // the choices follow the line; read too early under load they are empty
   const cr = await choices();
   step('ring-back-offer-choices', null, { choices: cr, intel: Object.fromEntries(Object.entries(await globalsSnap()).filter(([k]) => /^se_intel/.test(k))) });
   await shot('09_ring_back_offer');
@@ -242,10 +243,11 @@ if (mode === 'happy') {
   step('call-lands', gEnd[G('outcome')] === 'got_it' || gEnd.leila_reset_granted === true, { outcome: gEnd[G('outcome')], granted: gEnd.leila_reset_granted, reports: gEnd[G('reports')], lines: await lines() });
   await shot('10_reset_granted');
   await evClear();
-  if (await P().$('.pretext-debrief-done')) { await shot('11_call_debrief'); await P().click('.pretext-debrief-done').catch(() => {}); }
-  await sleep(1500);
-  if ((await which())?.id === 'phone-chat') await P().locator('.minigame-close-button').first().click().catch(() => {});
-  await waitFor(async () => (await which())?.id === 'episode-runner' || (await which())?.id === 'authenticator', 40000);
+  for (let i = 0; i < 40 && !['episode-runner', 'authenticator'].includes((await which())?.id); i++) { // slow under load: the call closes itself, else debrief, then close
+    if (await P().$('.pretext-debrief-done')) { await shot('11_call_debrief'); await P().click('.pretext-debrief-done').catch(() => {}); }
+    else if (i > 8 && (await which())?.id === 'phone-chat') await P().locator('.minigame-close-button').first().click().catch(() => {});
+    await sleep(2500);
+  }
   await sleep(2500);
   let es = await epState();
   step('stage-moves-to-mfa', es?.stage === 'mfa' && es?.done?.includes('write'), { ep: es, which: await which(), events: await evs() });
@@ -267,6 +269,8 @@ if (mode === 'happy') {
     await waitFor(async () => !!(await P().$('.auth-again')), 60000);
     await shot('14_mfa_denied_result');
     step('a-denied-burst-ends-on-a-result-card', !!(await P().$('.auth-again')), { text: await ev(() => document.querySelector('.auth-outcome, .auth-banner')?.innerText ?? null) });
+    // m2 (27 Nov): Send is hidden on a no-tap result and the first result button has focus
+    step('no-tap-result-hides-send-and-focuses-again', await ev(() => { const c = document.querySelector('.auth-controls'); const hidden = !c || c.hidden || getComputedStyle(c).display === 'none'; return hidden && document.activeElement?.classList.contains('auth-again'); }), { sendVisible: await ev(() => { const b = document.querySelector('.auth-send'); return !!b && b.getClientRects().length > 0; }), active: await ev(() => document.activeElement?.className ?? null) });
     await P().click('.auth-again').catch(() => {}); await sleep(1000);
     await P().click('input.auth-choice-radio[value="night"]').catch(() => {});
     await P().click('input.auth-choice-radio[value="many"]').catch(() => {});
@@ -319,19 +323,18 @@ if (mode === 'refuse') {
   step('decoy-team-filled', (await choices()).some(c => /I'm in Underwriting/.test(c)), { choices: await choices() });
   let n = 0;
   for (; n < 5; n++) {
-    if (!(await choices()).some(c => /I'm in Underwriting/.test(c))) break;
+    if (!(await waitChoice(/I'm in Underwriting/, 25000))) break; // slow under load: give the choice time to come back
     await clickChoice("I'm in Underwriting");
     await sleep(3500);
   }
   const g1 = await globalsSnap();
   step('three-misses-end-the-call', g1[G('outcome')] === 'reported' || g1[G('outcome')] === 'walked_away' || g1[G('reports')] >= 1, { answers: n, outcome: g1[G('outcome')], reports: g1[G('reports')], influence: g1.leila_influence, lines: await lines(), which: await which() });
   await shot('02_refused');
-  if ((await which())?.id === 'phone-chat') {
+  for (let i = 0; i < 40 && (await which())?.id !== 'episode-runner'; i++) {
     if (await P().$('.pretext-debrief-done')) await P().click('.pretext-debrief-done').catch(() => {});
-    await sleep(1000);
-    await P().locator('.minigame-close-button').first().click().catch(() => {});
+    else if (i > 8 && (await which())?.id === 'phone-chat') await P().locator('.minigame-close-button').first().click().catch(() => {});
+    await sleep(2500);
   }
-  await waitFor(async () => (await which())?.id === 'episode-runner', 40000);
   await sleep(2000);
   const panel = await runnerPanel();
   step('ring-again-and-carry-on-shown', /Ring again/.test(JSON.stringify(panel.buttons)) && /Carry on/.test(JSON.stringify(panel.buttons)), { panel, ep: await epState() });
@@ -372,6 +375,12 @@ if (mode === 'refusedask') {
   await pickBlock('quayholt_site', 'blk_old_head', 'News');
   await backOnCall(); await sleep(2500);
   await clickChoice("My manager's");
+  await waitLine(/That's not what I have here/);
+  await waitChoice(/One second/);
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_site', 'blk_claims_head');
+  await backOnCall(); await sleep(2500);
+  await clickChoice("My manager's");
   await waitLine(/And your staff reference/);
   await waitChoice(/One second/);
   await hold(); await sleep(1500);
@@ -391,12 +400,11 @@ if (mode === 'refusedask') {
   const g1 = await globalsSnap();
   step('call-1-reaches-the-ask-and-is-refused', g1.leila_reset_granted !== true && /stop there/.test((await lines()).join('|')), { outcome: g1[G('outcome')], granted: g1.leila_reset_granted, lines: await lines() });
   await shot('02_refused');
-  if ((await which())?.id === 'phone-chat') {
+  for (let i = 0; i < 40 && (await which())?.id !== 'episode-runner'; i++) { // the call closes itself after the refusal; else take the debrief, then close
     if (await P().$('.pretext-debrief-done')) await P().click('.pretext-debrief-done').catch(() => {});
-    await sleep(1000);
-    await P().locator('.minigame-close-button').first().click().catch(() => {});
+    else if (i > 8 && (await which())?.id === 'phone-chat') await P().locator('.minigame-close-button').first().click().catch(() => {});
+    await sleep(2500);
   }
-  await waitFor(async () => (await which())?.id === 'episode-runner', 40000);
   await sleep(2000);
   const panel = await runnerPanel();
   step('ring-again-shown', /Ring again/.test(JSON.stringify(panel.buttons)), { panel });
@@ -425,6 +433,7 @@ if (mode === 'refusedask') {
   await backOnCall(); await sleep(2500);
   await clickChoice('My staff reference');
   await waitLine(/ring you back on your desk line/);
+  await waitChoice(/go on stage|empty office/, 40000);
   const cr = await choices();
   const reason = cr.find(c => /go on stage|empty office/.test(c));
   step('call-2-working-reason-offered', !!reason, { choices: cr });
