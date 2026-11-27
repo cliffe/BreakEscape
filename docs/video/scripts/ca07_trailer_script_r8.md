@@ -11,6 +11,8 @@ Re-timed to the measured narrator clips (`docs/video/ca_final5_vo_measured.json`
 - **Lesson card**: `reveal.at` is 2.3 s (measured: "nothing" ends at 1.513 s in the clip, "Ring back" starts at 2.136 s, plus the 0.2 s lead).
 - **Close**: stage 1 stays 17 beats (`stages.split` 7.163); the plate is 10 beats; the whole close is 27 beats, 11.376 s. The `cta` ceiling is 3.813 s.
 - **Music**: `music.length` and `length` 72.472; the track's audible end is now 3.0 s clear of the trailer's end.
+- **Cast lines (M5, M11, M12)**: the cast lines are G1 (hook), G2a to G2d (office) and Graham's reply (pick). Each is captioned by the game's own subtitle layer in the take, so every burned cast caption, the `caption_breaks` flag and the hide of the game's text (the speech bubble in `t01r`, the subtitle bar in `t06`/`t06b`) is dropped, and the game's text stays up for the whole shot. The `.srt` still carries all six cues. Narrator captions (v1 to `cta`) keep the CA caption, one size step down, set on the first render (no size is changed here). Timing is unchanged. Framing flags (the bubble's and the bar's position in each crop, and whether each stays up for the whole shot) are under "Framing per aspect".
+- **Close (S4, S5)**: the fixed "The only..." line stays under the wordmark on the close card, and the episode's own close text ("Cloned voices") stays with it; "Also inside" is a text row, not chips.
 - **Accepted fast takes (M3)**: v24 (3.09 words a second) and v26 (3.25) stay as voiced. Both are inside the 3.5 limit.
 - Open question 8 (first-seat balance) is answered by the beats: the scammer's seat has 13.1 s of 72.5.
 
@@ -30,7 +32,7 @@ A scammer copies the boss's voice and rings finance for a payment, so the voice 
 - The scammer's half is short: write the email in the boss's name, then watch finance reply "I'll release it now and keep it quiet".
 - The defender's half shows two arrivals, each with a chip: a voicemail that sounds like the boss and says not to ring him, and the email that backs it. Then Graham, whose call from the boss is still on the line from the opening, asks his question.
 - Graham asks "Go ahead?". The two answers are shown at a size that can be read, the cursor rests on the tempting wrong one, the right one is picked, and Graham says it aloud. The narrator then gives the principle.
-- Close: the "The only..." line and an "Also inside" row on the card, then "Learn on Hacktivity.co.uk".
+- Close: the "The only..." line under the wordmark and an "Also inside" text row on the card, then "Learn on Hacktivity.co.uk".
 
 The learner plays the scammer and then the defender. Nothing in the cut frames either seat as an audit or an authorised test.
 
@@ -42,7 +44,7 @@ Beat grid: 142.4 bpm, `beat.period` **0.42135** (60 / 142.4; the shipped r1 edit
 
 | # | Beats | Time (s) | Dur (s) | Shot | On screen | How it serves the thread | Narrator | Game voice |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 0–7 | 0.000–2.949 | 2.949 | hook | `t01r_graham_call` (retake, speech bubble hidden). In = G1 speech start minus 0.3 s. Graham at his desk, the call on hold. Burned caption. Chip `THE BOSS IS CALLING` | the call arrives, and the viewer learns who Ravinder is | none | Graham: "Ravinder's on the line, from his mobile." |
+| 1 | 0–7 | 0.000–2.949 | 2.949 | hook | `t01r_graham_call` (retake, speech bubble left on). In = G1 speech start minus 0.3 s. Graham at his desk, the call on hold. **Cast line: the game's own subtitle (Graham's speech bubble) is the caption** (M11, M12): no burned caption, no mask, and it stays up for the whole shot. Chip `THE BOSS IS CALLING` | the call arrives, and the viewer learns who Ravinder is | none | Graham: "Ravinder's on the line, from his mobile." |
 | 2 | 7–22 | 2.949–9.270 | 6.320 | open | `ca-open`: Cloned voices / Brightwell Foods | title | **v1** | none |
 | 3 | 22–36 | 9.270–15.169 | 5.899 | topic | New take `t04c_finance_line_listonly_narrow`: the finance phone's list, five rows, the count and step tabs hidden. At 2.0 s the cursor moves onto the row "07700 900771 (not in your contacts)" and rests there, the row's hover state showing. Nothing is clicked. Chip `FINANCE OFFICE` | names the threat over the calls themselves, and points at the one that is the copy | **v20** | none |
 | 4 | 36–44 | 15.169–18.539 | 3.371 | red_card | Chapter card, attack colour, title only: "You're the scammer" | seat change | **v21** | none |
@@ -51,10 +53,10 @@ Beat grid: 142.4 bpm, `beat.period` **0.42135** (60 / 142.4; the shipped r1 edit
 | 7 | 67–74 | 28.230–31.180 | 2.949 | blue_card | Chapter card, defend colour, title only: "Now it's your phone" | seat change | **v24** | none |
 | 8 | 74–87 | 31.180–36.657 | 5.478 | voicemail | New take `t05_cloned_card`: the voicemail from "07700 900771 (not in your contacts)" opened, the row the cursor rested on in beat 3; header, waveform and the transcript's first line only ("Hi, it's Ravinder. I'm on a borrowed phone, mine's died, so don't bother trying my mobile."). Verdict buttons hidden. Chip `A VOICEMAIL` | the copied voice, and the scammer blocking the ring-back | **v25** | none |
 | 9 | 87–96 | 36.657–40.450 | 3.792 | email | Same take: the email "Need this paid today" opened; subject and From line only, body hidden. Chip `THEN AN EMAIL` | the same trick as beat 5, now arriving | **v26** | none |
-| 10 | 96–113 | 40.450–47.613 | 7.163 | office | `t01r_graham_call`, bubble hidden. In = G2 speech start minus 0.3 s. Graham turns with the question. Four burned captions. Chip `STILL ON THE LINE`, on from the first frame | the call from the opening, still live, now with a question | none | Graham: "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?" |
-| 11 | 113–131 | 47.613–55.197 | 7.584 | pick | New takes `t06_graham_pick` (16:9) and `t06b_graham_pick_narrow` (9:16, 1:1), subtitle bar hidden: the two answers in frame from the first frame, at 32 output px in every aspect (a scale-2 inset at 16:9 and 1:1). The cursor rests on "Go ahead. It's his own mobile on the screen, so it's him." from 0.4 s to 3.2 s, moves up and clicks "Hang up. Ring Ravinder on his saved mobile, and Ashcarr on the number on file." at 3.7 s. Graham's reply, burned caption. Chip `HIS VOICE. HIS NUMBER.` | the viewer reads the trap, then plays the answer | none | Graham: "You're right. I'll hang up and ring them both myself." |
+| 10 | 96–113 | 40.450–47.613 | 7.163 | office | `t01r_graham_call`, bubble left on. In = G2 speech start minus 0.3 s. Graham turns with the question. **Cast line: the game's own subtitle is the caption** (M11, M12): no burned captions, no mask, and the bubble stays up for the whole shot. Chip `STILL ON THE LINE`, on from the first frame | the call from the opening, still live, now with a question | none | Graham: "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?" |
+| 11 | 113–131 | 47.613–55.197 | 7.584 | pick | New takes `t06_graham_pick` (16:9) and `t06b_graham_pick_narrow` (9:16, 1:1), game subtitle bar left on: the two answers in frame from the first frame, at 32 output px in every aspect (a scale-2 inset at 16:9 and 1:1). The cursor rests on "Go ahead. It's his own mobile on the screen, so it's him." from 0.4 s to 3.2 s, moves up and clicks "Hang up. Ring Ravinder on his saved mobile, and Ashcarr on the number on file." at 3.7 s. Graham's reply is captioned by the game's own subtitle bar (M11, M12): no burned caption, no mask, bar on for the whole shot. Chip `HIS VOICE. HIS NUMBER.` | the viewer reads the trap, then plays the answer | none | Graham: "You're right. I'll hang up and ring them both myself." |
 | 12 | 131–145 | 55.197–61.096 | 5.899 | lesson | Chapter card, defend colour: "A voice proves nothing", then the body "Ring back on a number / you already hold" | the principle behind the pick | **v27** (the lesson) | none |
-| 13 | 145–162 | 61.096–68.259 | 7.163 | also | `ca-close`, stage 1: Cloned voices / the "The only..." line / "Also inside:" and three chips | the course claim, and breadth | **only** (batch clip) | none |
+| 13 | 145–162 | 61.096–68.259 | 7.163 | also | `ca-close`, stage 1: Cloned voices / the "The only..." line under the wordmark / "Also inside:" text row (three topics) | the course claim, and breadth | **only** (batch clip) | none |
 | 14 | 162–172 | 68.259–72.472 | 4.213 | close | `ca-close`, stage 2: plate "Learn on Hacktivity.co.uk" | CTA | **cta** (batch clip) | none |
 
 Total 172 beats = 72.472 s (7 + 15 + 14 + 8 + 11 + 12 + 7 + 13 + 9 + 17 + 18 + 14 + 17 + 10). The ceiling is 177 beats (74.579 s, M10); 70.365 s (167 beats) is the floor. Lands has 12 beats and the pick 18; close stage 1 has 17 and the plate 10, because the voiced CTA clip needs its lead, 3.048 s and a 0.8 s tail. Hook 2.949 s (limit 5.0). No shot over 4 s is without a narrator or cast line (S1).
@@ -155,7 +157,7 @@ Sources (T11):
 
 ## Burned captions
 
-Every voiced line, narrator and cast, has a burned caption in all three aspects (M5, M12) unless a card already shows the same words. Each line is at most 28 characters; counts in brackets.
+Every narrator line has a burned caption in all three aspects (M5) unless a card already shows the same words. Cast lines have none: the game's own subtitle is their caption (M11, M12). Caption size is one step down from the current CA caption size, set on the first render (M5). Each line is at most 28 characters; counts in brackets.
 
 Narrator captions go in `vo[].caption`:
 
@@ -171,24 +173,24 @@ Narrator captions go in `vo[].caption`:
 - `only`: "The only security awareness\ntraining where you play\nthe attacker first." (27, 23, 19). `onCard: "hide"` in all three aspects: the same three lines are on the close card as `ca.only`; keep the `.srt` cue
 - `cta`: "Learn on Hacktivity.co.uk." (26). `onCard: "hide"`; the plate shows it; keep the `.srt` cue
 
-Cast captions go in `lines[].text` with `"caption_breaks": true` on the shot and no `speaker` (M6). The game's own text layer is hidden in each take, so there is one subtitle layer (M11): `t01r` hides Graham's speech bubble, and `t06`/`t06b` hide the chat's subtitle bar by stylesheet. Times are seconds into the shot.
+Cast lines (M11, M12) have no burned caption, no `caption_breaks`, no `speaker` and no mask. The game's own text layer is the caption and stays on for the whole shot: Graham's speech bubble in `t01r` (hook and office) and the chat's subtitle bar in `t06`/`t06b` (pick). The takes no longer hide either. The cues below are for the `.srt` only (times are seconds into the shot, from the speech measured on the new takes); the burned-caption "Off" times are void.
 
 | Shot | Cue | Lines (characters) | On | Off | Note |
 |---|---|---|---|---|---|
-| hook (2.949) | G1 | "Ravinder's on the line,\nfrom his mobile." (23, 16) | 0.30 | 2.90 | speech ends 2.49; held to 2.90 so 39 characters get 2.6 s |
-| office (7.163) | G2a | "Sounds just like him." (21) | 0.30 | 1.55 | speech 0.30–1.43 |
-| office | G2b | "Ashcarr Haulage\nhave changed bank," (15, 18) | 1.59 | 4.10 | speech to 3.99 |
-| office | G2c | "and he wants them\npaid today." (17, 11) | 4.18 | 5.85 | speech to 5.37; ends before G2d |
-| office | G2d | "Go ahead?" (9) | 5.89 | 7.163 (the cut) | speech 5.89–6.44; the question stands alone and holds to the cut, 1.27 s |
-| pick (7.584) | reply | "You're right. I'll hang up\nand ring them both myself." (26, 26) | 4.01 | 7.28 | speech 4.01–6.95; on at the click plus 0.31 s, off 0.3 s before the cut. The answers are gone by then, so the caption covers nothing that must be read |
+| hook (2.949) | G1 | "Ravinder's on the line,\nfrom his mobile." (23, 16) | 0.30 | 2.90 | `.srt` only; speech ends 2.49 |
+| office (7.163) | G2a | "Sounds just like him." (21) | 0.30 | 1.55 | `.srt` only; speech 0.30–1.43 |
+| office | G2b | "Ashcarr Haulage\nhave changed bank," (15, 18) | 1.59 | 4.10 | `.srt` only; speech to 3.99 |
+| office | G2c | "and he wants them\npaid today." (17, 11) | 4.18 | 5.85 | `.srt` only; speech to 5.37 |
+| office | G2d | "Go ahead?" (9) | 5.89 | 7.163 (the cut) | `.srt` only; speech 5.89–6.44 |
+| pick (7.584) | reply | "You're right. I'll hang up\nand ring them both myself." (26, 26) | 4.01 | 7.28 | `.srt` only; speech 4.01–6.95 |
 
 All six are re-set from speech measured on the new takes; the offsets from each speech start stay as above (G2: +0.00, +1.29, +3.88, +5.59).
 
-With the bubble gone nothing on screen points at the speaker, and M6 forbids a speaker prefix. Graham is the centre of the frame at 9:16 and 1:1, and left of centre with his desk at 16:9 (see the framing table); check by frame that he is the figure a first-time viewer looks at.
+The game's bubble sits over Graham, so it points at the speaker; M6 still forbids a speaker prefix. Graham is the centre of the frame at 9:16 and 1:1, and left of centre with his desk at 16:9 (see the framing table). Assumption: the bubble counts as the game's own subtitle for the world-view shots. The dry run must show it carries each line in full and stays on for the whole shot (hook 2.949 s, office 7.163 s). A shot where it does not keeps a burned caption until retaken (M12).
 
-`.srt`: 17 cues. Eleven narrator cues (v1 to `cta`, including the five whose burned caption is hidden) and six cast cues (G1, G2a, G2b, G2c, G2d, the reply).
+`.srt`: 17 cues. Eleven narrator cues (v1 to `cta`, including the five whose burned caption is hidden) and six cast cues (G1, G2a, G2b, G2c, G2d, the reply), which are in the `.srt` only, not burned.
 
-Caption size is set in the edit layer, not here.
+Narrator caption size is one step down (M5), set in the edit layer on the first render, not here.
 
 ## Cards and chips
 
@@ -217,7 +219,7 @@ The close, written out as the edit list needs it (rule M13):
 ```
 
 - `timing` is in seconds from the close's start, and is the block already checked in stills in all three aspects for the shared close. With a split set and no timing the default stretch puts the tag after the split and stage 1 never shows.
-- 0.0–1.0 s: the halves slide in, meet and shrink (0.4 s each), then the text. 1.0–7.163 s, stage 1: the three `only` lines (27, 23, 19), "Also inside:" (12) and the chips (23, 23, 21), stacked one to a line in 9:16 and 1:1; 6.16 s on screen. From 7.163 s (68.259 s), stage 2: the plate "Learn on Hacktivity.co.uk" (25). No `tagline`, so stage 2 shows the plate alone.
+- 0.0–1.0 s: the halves slide in, meet and shrink (0.4 s each), then the text. 1.0–7.163 s, stage 1: the three `only` lines (27, 23, 19), "Also inside:" (12) and the "Also inside" text row (23, 23, 21), stacked one to a line in 9:16 and 1:1; 6.16 s on screen. From 7.163 s (68.259 s), stage 2: the plate "Learn on Hacktivity.co.uk" (25). No `tagline`, so stage 2 shows the plate alone.
 - `only` starts at 1.0 s into the close, as its words appear, and carries `onCard: "hide"`, as does `cta`. No caption sits at the foot, so the 1:1 chip stack has the room the caption would have taken. The muted viewer reads the line from the card. The voice ends at 5.752 s; the 1.41 s before the split is the chips' reading time.
 - Lint and still, 27 Nov: a one-shot probe edit with this block, the 10.955 s duration (the close is now 11.376 s; the stage-1 frame is unchanged) and both batch clips went through `tools/video/remotion/scripts/lint-edit.mjs`. Result: only the two errors any one-shot probe gives (no `ca_open`; a seam on the first shot), no warnings. One still was rendered at 1:1 in stage 1 (frame 120, 4.0 s) with a 7.584 s split; the split has since moved to 7.163 s, which does not change the stage-1 frame. The wordmark, "Cloned voices", the three `only` lines, "Also inside:" and all three chips fit with no overlap; the last chip ends about 50 px above the frame's foot. Still due before the render: 16:9 and 9:16 in stage 1, and all three aspects in stage 2.
 
@@ -233,12 +235,12 @@ Caption footprint (M18), for every panel shot: a three-line narrator caption cov
 
 | Shot | 16:9 | 9:16 | 1:1 | Take per aspect | Window and text size |
 |---|---|---|---|---|---|
-| hook, office | 2, centre x 768 (`cx` 0.4), `cy` 0.66667 | 1.125, `cx` 0.30625 (centre x 588), `cy` default 0.5 (y 60–1020) | 2, `cx` 0.30625 (centre x 588), `cy` 0.66667 | `t01r` in all three | In the 23 Nov take the game canvas is x 288–1248 of a 1920-wide frame and Graham stands at x 548–628, about y 640. 16:9 at 2 is a 960 x 540 window on the room's full width (x 288–1248), so its centre is x 768, not Graham; he is left of centre with his desk. 9:16 at 1.125 is a 540 x 960 window, x 318–858: Graham in the middle with the whole desk. 1:1 at 2 is 540 x 540, x 318–858. Vertical centre at 16:9 and 1:1: y 720, so `cy` 0.66667 (720 / 1080; an unset `cy` is 0.5, y 540, which would cut the desk), window y 450–990, which puts the two standing colleagues (y 270–450) out of frame instead of cutting them through the body, and keeps Graham above the caption. Choose it on the retake so each bystander is whole or out, and re-derive every number from the retake's canvas position. No must-read game text in these shots |
+| hook, office | 2, centre x 768 (`cx` 0.4), `cy` 0.66667 | 1.125, `cx` 0.30625 (centre x 588), `cy` default 0.5 (y 60–1020) | 2, `cx` 0.30625 (centre x 588), `cy` 0.66667 | `t01r` in all three | In the 23 Nov take the game canvas is x 288–1248 of a 1920-wide frame and Graham stands at x 548–628, about y 640. 16:9 at 2 is a 960 x 540 window on the room's full width (x 288–1248), so its centre is x 768, not Graham; he is left of centre with his desk. 9:16 at 1.125 is a 540 x 960 window, x 318–858: Graham in the middle with the whole desk. 1:1 at 2 is 540 x 540, x 318–858. Vertical centre at 16:9 and 1:1: y 720, so `cy` 0.66667 (720 / 1080; an unset `cy` is 0.5, y 540, which would cut the desk), window y 450–990, which puts the two standing colleagues (y 270–450) out of frame instead of cutting them through the body, and keeps Graham above the caption. Choose it on the retake so each bystander is whole or out, and re-derive every number from the retake's canvas position. The game's speech bubble is the cast caption (M11, M12) and must be in the crop: source x 358–818, y 455–545 in the 23 Nov take, to be re-measured on `t01r`. **Flag**: 16:9 and 1:1 windows start at source y 450, so the bubble top is 5 px inside the edge (it will touch the corner chip row or the edge if the retake moves it up by 5 px); 16:9 (x 288–1248) and 9:16 (x 318–858, y 60–1020) hold it with margin. Not changed here: re-derive `cy` on the retake so the whole bubble is in with a margin. No other must-read game text in these shots |
 | topic | 2, `cy` 0.26852 | 1.125, `cy` 0.46296 | 2, `cy` 0.26852 | `t04c` (narrow) in all three | The five rows are 496 x 293 source pixels. The kiosk frame sits at y 20–1060 of the 1080-px take and the top and bottom 20 px are black, so the window never starts above y 20. With the tabs and count hidden the list box is about y 79–377 (the dry run reports its top and the rendered window). 16:9 at 2 (960 x 540): window y 20–560 (centre 290, `cy` 0.26852), rows at output y about 118–714, above the v20 caption (from about y 800) and 72% of 1080 (y 777), no black strip. 1:1 at 2 (540 x 540): the same window y 20–560, rows at output y 118–714. 9:16 at 1.125 (540 x 960): window y 20–980 (centre 500, `cy` 0.46296), rows at output y about 118–714 of 1920, the caption from about y 1420; the rows sit in the upper part and the lower window shows the empty panel, which is accepted. Horizontal centre as the default (0.5, the list box is 496 wide). Row text is at twice source size; the dry run reports its height (16 source px or more gives 32) |
 | build | 2, `cx` 0.5 (x 960), `cy` 0.26852 (y 290) | 1.125, `cx` 0.5, `cy` 0.46296 (y 500) | 2, `cx` 0.5, `cy` 0.26852 | `t02c` / `t02d` / `t02d` | Output scale = max(outW/sw, outH/sh) x zoom, as the topic row: 16:9 and 1:1 at 2 give a 960 x 540 and a 540 x 540 window, 9:16 at 1.125 gives 540 x 960, so output scale 2 in all three. Source rectangle: 16:9 x 480–1440, y 20–560; 1:1 x 690–1230, y 20–560; 9:16 x 690–1230, y 20–980. The kiosk frame's top 20 px are black, so no window starts above y 20. The 72% line in source px is y 20 + 0.72 x 540 = 409 (16:9, 1:1) and y 20 + 0.72 x 960 = 711 (9:16); the From name and address end above it. "Send as" line hidden in the take, so no crop depends on it. From name and address above the two-line v4 caption. Text is 16 source px at output scale 2, so 32 px; the dry run reports the From text's measured height and re-sets `cx` to the From row's measured centre |
 | lands | 2, `cx` 0.5 (x 960), `cy` 0.26852 (y 290) | 1.125, `cx` 0.5, `cy` 0.46296 (y 500) | 2, `cx` 0.5, `cy` 0.26852 | `t02c` / `t02d` / `t02d` | Same windows and arithmetic as build: source rectangle x 480–1440 y 20–560 (16:9), x 690–1230 y 20–560 (1:1), x 690–1230 y 20–980 (9:16); 72% line y 409 (16:9, 1:1) and y 711 (9:16). Sender, subject and Tom's line end above it; inbox list out of the window if the reply opens beside it. Text 16 source px, 32 output px; the dry run reports the line's measured height and the reply's measured centre, and `cx` and `cy` are re-set to it |
 | voicemail, email | 2, `cx` 0.5 (x 960), `cy` 0.26852 (y 290) | 1.125, `cx` 0.5, `cy` 0.46296 (y 500) | 2, `cx` 0.5, `cy` 0.26852 | `t05` / `t05b` / `t05b` | Starting windows as build: source rectangle x 480–1440 y 20–560 (16:9), x 690–1230 y 20–560 (1:1), x 690–1230 y 20–980 (9:16), output scale 2; 72% line y 409 (16:9, 1:1) and y 711 (9:16). Then set the window from the take's card marks so that the header, waveform and the transcript's first line (voicemail) or the subject and From line (email) all end above that line; the hidden remainder leaves the lower part empty under the caption. The waveform inside the crop in every aspect. Text 16 source px, 32 output px; the dry run reports the transcript text's measured height and the marks' centre, and `cx` and `cy` are re-set to it |
-| pick | 1, plus a scale-2 inset of the two answers | 1.125, `cx` on the answer column's measured centre (starting estimate x 1330, 0.69271), `cy` 0.53704 (centre y 580, window y 100–1060) | 1, plus the same scale-2 inset, `cx` as 9:16 | `t06` / `t06b` / `t06b` | See below. Answer text 32 output px in all three |
+| pick | 1, plus a scale-2 inset of the two answers | 1.125, `cx` on the answer column's measured centre (starting estimate x 1330, 0.69271), `cy` 0.53704 (centre y 580, window y 100–1060) | 1, plus the same scale-2 inset, `cx` as 9:16 | `t06` / `t06b` / `t06b` | See below. Answer text 32 output px in all three. The game's subtitle bar (about y 890–1080 in the wide chat view) is the reply's caption and must be in frame. **Flags**: 16:9 at 1 shows the whole frame, so it is in; 9:16 window y 100–1060 drops the bar's last 20 px (the black strip, so likely harmless) and its x range must fall within x 1060–1600; 1:1 at 1 shows the full height, so it is in if its x falls within x 790–1870. The bar's x extent, whether it is on before the reply, and its overlap with the answer column (to about y 1040) are unmeasured, so confirm on the dry run; where it is cropped, the pick keeps a burned reply caption until retaken |
 
 Pick, per aspect. The game draws each answer in 16 px text, in a column that in the wide chat view is up to 576 px wide at about x 984–1560 and reaches about y 1040.
 
@@ -259,7 +261,7 @@ Every existing ca07 take was recorded on 23 Nov, before the needs-stand change (
 
 **`t01r_graham_call`** (replaces `t01_graham_call`; feeds hook and office). The old take predates the stand fix and shows the coffee station and two colleagues who may now stand elsewhere.
 
-- Script: `tools/video/takes/ca07/t01_graham_call.mjs`, with one change: the injected stylesheet hides Graham's world speech bubble (460 x 90 source pixels at x 358–818, y 455–545 in the old take). The dry run finds the bubble's selector. The take asserts the bubble is not visible at any mark and that both lines' audio still plays.
+- Script: `tools/video/takes/ca07/t01_graham_call.mjs`, with no hide: Graham's world speech bubble (460 x 90 source pixels at x 358–818, y 455–545 in the old take) is the game's own subtitle and stays on (M11, M12), so no stylesheet is injected for it. The dry run records the bubble's selector and box. The take asserts the bubble is visible at every mark from each window's in to its out, shows each line in full, and that both lines' audio plays.
 - Entry state (step-away flags): `--set episode_e7_voice_ceo_state={"done":["brief","osint","write","flip","defend"]} --set episode_e7_voice_ceo_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set episode_e7_voice_ceo_defend_percent=60 --set kit_quiet=true`, with `--hide-hud --zoom-step 1`, `BE_SPRITE=female_office_worker_v2`. Keep the percent under 85.
 - After recording: run `silencedetect` at -40 dB and set both windows from speech start, as in the cast table. Check the office out-point by frame: no "!" cue, no menu. Record the canvas position, Graham's box and each bystander's box for the framing table.
 
@@ -300,7 +302,7 @@ The voicemail's first line is the tell and is shown on purpose (S7). The rest of
 **`t06_graham_pick` and `t06b_graham_pick_narrow`** (pick). New script beside `t01_graham_call.mjs`, using its helpers plus `talkTo`, and a narrow twin that runs the same steps and timings.
 
 - Entry state: the step-away flags, exactly as `t01r`.
-- Injected stylesheet, both takes: hide the chat's subtitle bar text (the burned caption carries Graham's reply) and "[Say nothing]" if it can be hidden without moving the two answers. The take asserts the bar's text is not visible after the pick. The reply's audio must still play.
+- Injected stylesheet, both takes: hide "[Say nothing]" if it can be hidden without moving the two answers. The chat's subtitle bar is left on (M11, M12): it is Graham's reply caption, so there is no burned caption. The take asserts the bar is visible, with the reply's text, from the pick plus 0.31 s to the end of the window, and records the bar's box. The reply's audio must play.
 - Extra in `t06b` only: narrow the chat's text column (`.person-chat-caption-content`, 1200 px by default) to 520 px and place it under Graham's portrait, so the two answers stack full-width inside a 540 px window with his face above them. The take asserts the answer column is 540 px wide or less and records the portrait's box and the column's centre.
 - Kiosk, Look up, let G1 and G2 play. When G2's audio ends, talk to Graham. Wait for the two answers, then:
   - +0.0 s: both answers on screen, cursor away from them;
@@ -311,7 +313,7 @@ The voicemail's first line is the tell and is shown on purpose (S7). The rest of
 - Answer within 45 s of G2, or a timer answers for you.
 - Marks: `chat-open`, `choices` (texts and both buttons' boxes), `rest` (cursor on the wrong answer), `pick`, `audio-start`/`audio-end`, `tts`, `end`.
 - Window: `pick` minus 3.7 s, for 7.584 s (it starts 0.6 s after the answers appear). The answers are on screen from the first frame and for 3.7 s before the click; the cursor rests on the wrong answer from 0.4 s to 3.2 s. Measure the reply's speech with `silencedetect`.
-- Dry run first: whether the chat repeats the G2 line before the answers (the cut starts after it either way); whether the cursor and the hover state are visible in the capture (if no cursor is drawn, the hover highlight alone must show which answer is under it); whether the subtitle bar hides cleanly in both takes; whether "[Say nothing]" can be hidden or must be cropped; where Graham's portrait sits; the answer column's width and the answer text's height in each take.
+- Dry run first: whether the chat repeats the G2 line before the answers (the cut starts after it either way); whether the cursor and the hover state are visible in the capture (if no cursor is drawn, the hover highlight alone must show which answer is under it); whether the subtitle bar is on for the whole 7.584 s window, or appears only with the reply (record when it comes on, and whether it overlaps the answer column, which reaches about y 1040 while the bar sits at about y 890–1080 in the wide chat view); whether "[Say nothing]" can be hidden or must be cropped; where Graham's portrait sits; the answer column's width and the answer text's height in each take.
 
 ### Not used
 
@@ -322,14 +324,14 @@ The voicemail's first line is the tell and is shown on purpose (S7). The rest of
 - `beat.period` 0.42135.
 - The lesson card follows Graham's "ring them both myself" with no gap.
 - `also` and `close` are one `ca-close` shot in two stages, with the `ca` block above; `stages.split` 7.163.
-- Hook, office and pick: `lines[]` from the cue table, `"caption_breaks": true`, no `speaker`.
+- Hook, office and pick: cast lines (M11, M12). `lines[]` from the cue table feeds the `.srt` only: no burned caption, no `caption_breaks`, no `speaker`, no mask.
 - Pick, 16:9 and 1:1: `insets[0]` as in the framing section, with an `at` entry for each; none for 9:16.
 - `onCard: "hide"` on v21, v24, v27, `only` and `cta`.
 - `only` and `cta` take their `file` from `~/video-takes-local/ca_batch/vo/Sulafat_v2/trim/`.
 - Every `vo[].end` is its shot's cut minus 0.1 s (the table's last timing column).
 - Voicing and the re-time are done (VO section); the edit list uses the lengths in the beat table.
 - Before the render: the remaining close stills (16:9 and 9:16 in stage 1; all three in stage 2), one still per aspect of each room shot and of every panel shot, checked against the 72% rule and the 32 px text size.
-- Never on screen: the brief and scope panels; the seeded inbox email and its sender; the learner's mail account name and its address; the ask template text; the email body in either half; "It landed. They acted on it.", "Their reply is on its way..." and "In real life a reply..."; a verdict or feedback; a count or tally; the step tabs; "[Say nothing]"; Graham's speech bubble; the chat subtitle bar's text; the debrief.
+- Never on screen: the brief and scope panels; the seeded inbox email and its sender; the learner's mail account name and its address; the ask template text; the email body in either half; "It landed. They acted on it.", "Their reply is on its way..." and "In real life a reply..."; a verdict or feedback; a count or tally; the step tabs; "[Say nothing]"; the debrief. Graham's speech bubble and the chat subtitle bar's text are on screen: they are the game's own subtitles for the cast lines.
 - With the sound off, the copied voice is marked twice before the lesson: the cursor resting on the stranger's number in beat 3, and that same row opened as the voicemail in beat 8.
 
 ## Owner questions
@@ -343,7 +345,7 @@ The voicemail's first line is the tell and is shown on purpose (S7). The rest of
 7. **The wrong pick's cost, after voicing.** If the re-time frees about 3 s, show a flash of the wrong answer and Graham's "There we are. Paid." Default: yes. Record the second pick take (the wrong answer, from the same entry state) with the first batch of takes, and decide in the re-time whether it fits; it costs a take, not voicing.
 8. **First-seat balance.** The first 16 s show the target's side (the hook and the finance list) and the scammer's seat gets 13.1 s of the 72.5 (beats 4 to 6). The shot order follows the episode and v21, v4 and v23 are in the scammer's terms. Default: leave as is. The re-time left five beats unused; if the owner wants more scammer time, they go to the build shot and lands.
 
-Closed: captions on Graham's three shots (burned captions, bubble and subtitle bar hidden); the pick beat (in, with the cursor rest on the wrong answer); the third chip (`STILL ON THE LINE`: the call from the opening, not a new arrival).
+Closed: captions on Graham's three shots (the game's own subtitle, 27 Nov ruling; no burned captions, no mask); the pick beat (in, with the cursor rest on the wrong answer); the third chip (`STILL ON THE LINE`: the call from the opening, not a new arrival).
 
 ## Episode text changes requested
 
