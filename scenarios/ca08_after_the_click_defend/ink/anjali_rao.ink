@@ -28,7 +28,7 @@ VAR hub_quiet = false
             Anjali Rao: Unreported, the account stays open to them. They could keep writing in Hana's name and send a client's money to the wrong account.
         }
     - else:
-        Anjali Rao: You're covering Hana's inbox at the training kiosk. She clicked a convincing email, so someone else is in her account. Some signs are real, some ordinary. Report anything odd.
+        Anjali Rao: You're covering Hana's inbox at the training kiosk. She clicked a convincing email, so someone else is in her account. Some messages are ordinary. Report the ones that aren't her doing.
     }
 }
 + [Thanks, Anjali.]
