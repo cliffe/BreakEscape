@@ -151,13 +151,17 @@ export default async (page, bridge, mark) => {
   const cam = await page.evaluate(() => { const sc = window.game?.scene?.scenes?.[0]; const c = sc?.cameras?.main; const cv = document.querySelector('canvas'); const r = cv.getBoundingClientRect(); return c ? { scrollX: Math.round(c.scrollX), scrollY: Math.round(c.scrollY), zoom: c.zoom, canvas: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } } : null; });
   mark('wait-spot', { room: p0.room, world: { x: Math.round(p0.x), y: Math.round(p0.y) }, cam, jun: await posOf(JUN), yusuf: await posOf(YUSUF) });
   mark('start-hold'); mark('frame:wait');
-  // 1. wait for Jun's first reader tap in the lobby, then the second (the take uses his first loop; a missed tailgate needs a fresh game)
-  const taps = () => ew.log.filter(e => /npc_used_object/.test(e.label) && /jun/i.test(JSON.stringify(e.detail || '') + e.label));
+  // 1. wait for the NEXT time Jun opens the badge door (the event log replays setup-time events, so only events after this point count): the gate opens
+  // a beat before his reader tap, and the courier starts walking on that opening so the door is still held when he reaches it.
+  const startEpoch = Date.now();
+  const fresh = (e) => e.epoch >= startEpoch;
+  const taps = () => ew.log.filter(e => fresh(e) && /^npc_used_object$/.test(e.label.split(':')[0]) && /jun/i.test(JSON.stringify(e.detail || '') + e.label));
+  const opens = () => ew.log.filter(e => fresh(e) && /door_gate_opened/.test(e.label));
   let t0 = Date.now(); const samplePos = setInterval(async () => { mark('jun-pos', await posOf(JUN)); }, 1000);
-  while (taps().length < 2 && Date.now() - t0 < 90000) await sleep(40);
+  while (!opens().length && Date.now() - t0 < 60000) await sleep(40);
   clearInterval(samplePos);
-  if (taps().length < 2) { await ew.stop(); throw new Error('Jun never made two reader taps in 90 s; events: ' + JSON.stringify(ew.log.slice(-8).map(e => e.label))); }
-  mark('tap1', null, taps()[0].epoch); mark('tap2', null, taps()[1].epoch); mark('frame:tap2');
+  if (!opens().length) { await ew.stop(); throw new Error('Jun never opened the badge door in 60 s; events: ' + JSON.stringify(ew.log.slice(-8).map(e => e.label))); }
+  mark('gate-open', null, opens()[0].epoch); mark('frame:tap2');
   // 2. the courier follows through while the door holds: up to the door's y, then west through it (key-driven, by distance)
   const doorY = 84, studioX = 225;
   mark('courier-walk-start', { from: { x: Math.round(p0.x), y: Math.round(p0.y) } });
@@ -167,7 +171,8 @@ export default async (page, bridge, mark) => {
   mark('frame:at-door');
   // E = room_entered:training_room
   t0 = Date.now(); let E = null;
-  while (Date.now() - t0 < 6000) { E = ew.log.find(e => /room_entered/.test(e.label) && /training_room/.test(e.label + JSON.stringify(e.detail || ''))); if (E) break; await sleep(40); }
+  while (Date.now() - t0 < 6000) { E = ew.log.find(e => fresh(e) && /room_entered/.test(e.label) && /training_room/.test(e.label + JSON.stringify(e.detail || ''))); if (E) break; await sleep(40); }
+  if (taps().length) { mark('tap1', null, taps()[0].epoch); if (taps()[1]) mark('tap2', null, taps()[1].epoch); }
   const pe = (await bridge.getState()).player;
   mark('courier-in-studio', { room: pe.room, x: Math.round(pe.x), y: Math.round(pe.y), E: E ? 'logged' : 'NOT logged' });
   if (E) { mark('E', null, E.epoch); mark('frame:E'); }
