@@ -40,7 +40,21 @@ if (path !== 'x') {
 
 if (path !== 'x') {
   await press('^Continue'); step('defend-launch', { text: await txt(), ...(await state()) }); await shot('06_defend_launch');
-  await press('^Open the desk'); // "Your week at that desk" (scenario stage launchButton is "Open the desk"); "Open the cards" comes next
+  // The shared-desk week (defend.practice), driven as in ca17-week-proof.mjs
+  await click('.epr-launch');
+  const wk = () => L.page.evaluate(() => { const m = window.MinigameFramework?.currentMinigame; const s = m?.getTestState?.(); return { open: !!m, scene: m?._sceneType ?? null, week: s?.sharedDeskWeek ?? null, carry: !!document.querySelector('.shd-carry') }; });
+  step('week-open', await wk()); await shot('06b_week_open');
+  const setAll = async (pick) => {
+    const ids = await L.page.evaluate(() => [...document.querySelectorAll('.shd-tile')].map(t => t.dataset.callId));
+    for (let i = 0; i < ids.length; i++) { await click(`.shd-tile[data-call-id="${ids[i]}"]`); await L.page.evaluate((k) => document.querySelectorAll('.shd-opt')[k]?.click(), pick(i)); await sleep(400); }
+  };
+  for (let run = 1; run <= 4; run++) {
+    await setAll((i) => (run === 1 ? 0 : 1));
+    await click('.shd-run'); step('week-run' + run, await wk()); await shot('06c_week_run' + run);
+    if ((await wk()).carry) break;
+  }
+  await click('.shd-carry'); await sleep(1500);
+  step('after-carry', { text: await txt(), ...(await state()) }); await shot('06d_after_carry');
   await press('Open the cards'); step('drill-intro', { text: await txt() }); await shot('07_drill_intro');
   await press('Start sorting');
   const bank = JSON.parse(process.env.BANK || '{}'); const seen = [];
@@ -60,7 +74,7 @@ if (path !== 'x') {
 }
 
 if (path !== 'x') {
-  await press('^Open the desk'); step('inbox-launch', { btns: await btns() }); // the inbox opens from the desk with "Open the desk" too await press('^Start$'); await sleep(900);
+  await press('^Open the desk'); step('inbox-launch', { btns: await btns() }); await press('^Start$'); await sleep(900);
   const rows = await L.page.$$eval('.mail-row', els => els.filter(e => e.offsetParent).map(e => (e.innerText || '').replace(/\s+/g, ' ').slice(0, 70)));
   step('inbox-rows', { rows }); await shot('11_inbox_list');
   const bad = /Roomcall|install R|Quick favour|Watch my inbox|Convert any file/i;
