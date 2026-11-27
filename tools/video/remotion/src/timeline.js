@@ -131,6 +131,18 @@ export const closeFrames = (timing, frames, fps) => {
   const slideEnd = Math.max(1, F(timing.slide_end)), shrinkEnd = Math.max(slideEnd + 1, F(timing.shrink_end));
   return { slideEnd, flashEnd: slideEnd + Math.max(1, Math.round(0.05 * fps)), shrinkStart: slideEnd, shrinkLen: shrinkEnd - slideEnd, text: F(timing.text), url: F(timing.url), tag: F(timing.tag) };
 };
+/** Limits for the close card's "Also inside:" chips and "The only..." lines (ca-trailer-rules S5): enforced by lint-edit, never wrapped. */
+export const CLOSE_TEXT_MAX = 28, CLOSE_CHIPS_MAX = 3;
+/**
+ * Two-stage close: shot.ca.stages = { split } (seconds from the close's start) or { split_frames } (frames, wins).
+ * Returns null (single stage, the original card) or { split } in frames. Stage 1 (before split): the "The only..." lines and the chips;
+ * stage 2 (from split): the call to action plate (shot.ca.cta) at the foot, with the mark and logo kept.
+ */
+export const closeStages = (stages, fps) => {
+  if (!stages) return null;
+  const split = stages.split_frames != null ? Math.round(stages.split_frames) : Math.round(stages.split * fps);
+  return { split: Math.max(1, split) };
+};
 /** Lines of a title_plate "card" title: its own \n breaks, else (stacked frames) one line per half of the words, else one line. */
 export const stackedTitleLines = (text, stacked) => {
   if (String(text).includes('\n')) return String(text).split('\n');

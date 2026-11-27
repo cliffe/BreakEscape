@@ -134,6 +134,31 @@ tl.shots.forEach((s, i) => {
       else if (typeof t !== 'object' || !keys.every((k) => typeof t[k] === 'number' && t[k] > 0)) E(id, `ca.timing needs positive numbers (seconds from the close's start): ${keys.join(', ')}`);
       else { if (!keys.every((k, i) => i === 0 || t[k] >= t[keys[i - 1]])) E(id, `ca.timing must not fall: ${keys.join(' <= ')}`); if (t.tag > s.duration + 1e-6) E(id, `ca.timing.tag ${t.tag} is past the end of the close (${s.duration} s)`); }
     }
+    for (const k of ['alsoInside', 'only', 'stages']) if (s.ca?.[k] != null && s.type !== 'ca_close') E(id, `ca.${k} is for ca_close only`);
+    if (s.type === 'ca_close') {
+      const c = s.ca || {};
+      if (c.alsoInside != null) {
+        if (!Array.isArray(c.alsoInside) || c.alsoInside.length < 1 || c.alsoInside.length > 3 || !c.alsoInside.every((x) => typeof x === 'string' && x.trim())) E(id, 'ca.alsoInside must be an array of 1 to 3 non-empty strings (the chips under "Also inside:")');
+        else for (const x of c.alsoInside) if ([...x].length > 28) E(id, `ca.alsoInside chip "${x}" is ${[...x].length} characters; the limit is 28 (a chip never wraps)`);
+      }
+      if (c.only != null) {
+        const lines = Array.isArray(c.only) ? c.only : null;
+        if (!lines || !lines.length || !lines.every((x) => typeof x === 'string' && x.trim())) E(id, 'ca.only must be an array of non-empty strings (the "The only..." line, one string per line)');
+        else for (const x of lines) if ([...x].length > 28) E(id, `ca.only line "${x}" is ${[...x].length} characters; the limit is 28`);
+      }
+      if (c.stages != null) {
+        const g = c.stages, sec = g && typeof g === 'object' ? (g.split_frames != null ? g.split_frames / fps : g.split) : NaN;
+        if (!g || typeof g !== 'object' || !(typeof sec === 'number' && sec > 0)) E(id, 'ca.stages needs split (seconds from the close\'s start) or split_frames (positive)');
+        else {
+          if (sec >= s.duration) E(id, `ca.stages split ${sec.toFixed(2)} s is not before the end of the close (${s.duration} s): stage 2 would never show`);
+          if (sec < 1.5) W(id, `ca.stages split ${sec.toFixed(2)} s: stage 1 has little time to read`);
+          if (s.duration - sec < 1) W(id, `ca.stages: stage 2 (the call to action) lasts ${(s.duration - sec).toFixed(2)} s, under 1 s`);
+          if (c.timing && sec <= c.timing.tag) E(id, `ca.stages split ${sec} must be after ca.timing.tag ${c.timing.tag} (stage 1 starts at the tagline time)`);
+          if (!c.cta) W(id, 'ca.stages without ca.cta: stage 2 shows only the plain Hacktivity line');
+          if (!c.alsoInside && !c.only) W(id, 'ca.stages without alsoInside or only: stage 1 is empty');
+        }
+      }
+    }
     if (s.type === 'ca_close' && s.duration < 2.5) W(id, 'ca_close under 2.5 s: the halves, mark, Hacktivity line and tagline will not all land');
     if (s.type === 'ca_open' && s.duration < 1.5) W(id, 'ca_open under 1.5 s: the title card has no time to read');
   } else if (s.type === 'card') {

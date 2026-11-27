@@ -2,7 +2,7 @@ import React from 'react';
 import { Img, staticFile } from 'remotion';
 import { CA, CaTab, unit, stepped, snapTo, easeOut, isStacked, tabFont, textWidth, fitSize, crisp } from '../ca';
 import { GNF_FONT, VT_FONT, PIXEL_FONT } from '../fonts';
-import { closeFrames } from '../timeline.js';
+import { closeFrames, closeStages } from '../timeline.js';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const GRID = (u: number) => `repeating-linear-gradient(0deg, transparent 0, transparent ${7 * u}px, rgba(0,0,0,0.12) ${7 * u}px, rgba(0,0,0,0.12) ${8 * u}px), repeating-linear-gradient(90deg, transparent 0, transparent ${7 * u}px, rgba(0,0,0,0.12) ${7 * u}px, rgba(0,0,0,0.12) ${8 * u}px)`;
@@ -12,6 +12,8 @@ const GRID = (u: number) => `repeating-linear-gradient(0deg, transparent 0, tran
  * edges and meet at the seam (frames 0-24, a flash on the seam when they touch), hold a beat, then shrink in stepped moves
  * into the two overlapped squares of the Cyber Aware mark (30-52) on the ca-surface frame. Then CYBER AWARE, the episode
  * name, the small Hacktivity line at the foot (from 56) and the tagline (default "Play the attack · Learn to stop it"; the owner dropped "15 minutes, in your browser · No installs", 2026-11-22) (from 64).
+ * Optional (existing edits render unchanged): shot.ca.alsoInside = up to 3 chips (<= 28 chars) under an "Also inside:" label; shot.ca.only = the "The only..." line(s) (array, <= 28 chars each);
+ * shot.ca.stages = { split } seconds (or { split_frames }) from the close's start: stage 1 (from the tagline time) shows only + chips, stage 2 (from split) shows the CTA plate at the foot. Chips stack one to a line on 9:16 and 1:1.
  * shot.ca = { name, tagline, hacktivity, cta?, wordmark? } (cta replaces the Hacktivity line with a plate, e.g. "Learn on Hacktivity.co.uk"). Stacked (attacker above) on 9:16 and 1:1.
  */
 export const CaClose: React.FC<{ shot: any; w: number; h: number; aspect: string; frame: number; frames: number; fps?: number }> = ({ shot, w, h, aspect, frame, frames, fps = 30 }) => {
@@ -63,7 +65,12 @@ export const CaClose: React.FC<{ shot: any; w: number; h: number; aspect: string
   const touch = f >= cf.slideEnd && f < cf.flashEnd; // flash on the seam as they meet
   const showTabs = tShrink < 0.35;
   const textIn = f >= cf.text;
-  const hackIn = f >= cf.url, tagIn = f >= cf.tag;
+  const st = closeStages(cfg.stages, fps); // null: the original single-stage card
+  const chips: string[] = Array.isArray(cfg.alsoInside) ? cfg.alsoInside.slice(0, 3) : [];
+  const onlyLines: string[] = Array.isArray(cfg.only) ? cfg.only : typeof cfg.only === 'string' ? cfg.only.split('\n') : [];
+  const stage1 = f >= cf.tag && (!st || f < st.split);
+  const hackIn = st ? f >= st.split : f >= cf.url;
+  const tagIn = f >= cf.tag && (!st || (f >= st.split && typeof cfg.tagline === 'string')); // staged: the tagline only shows in stage 2, and only when the edit asks for it
   const hackW = Math.round(w * 0.18);
   const hackSize = Math.max(32, Math.round((hackW / 5.2) / 16) * 16);
   const gnfW = textWidth('Hacktivity', GNF_FONT, hackSize);
@@ -76,6 +83,27 @@ export const CaClose: React.FC<{ shot: any; w: number; h: number; aspect: string
   const nameFit = cfg.name ? fitSize([cfg.name], GNF_FONT, [nameSize, ...[0.85, 0.7, 0.6, 0.5].map((k) => Math.max(24, Math.round((nameSize * k) / 8) * 8))], w * 0.9) : nameSize;
   const belowY = stacked ? ty + wmH + (logo ? Math.round(mS * 0.4) : 6 * u * 2) : gy + gw + Math.round(mS * 0.45);
   void groupW;
+  // stage-1 / chips block: "The only..." lines, "Also inside:" label, chips. Biggest VT323 size (multiple of 8) at which it fits the width and the height left.
+  const nameH = cfg.name ? Math.round(nameFit * 1.25) : 0;
+  const tagH = !st && tagIn ? tagLines.length * tagSize + 4 * u : 0;
+  const blockTop = belowY + nameH + 4 * u + tagH + 6 * u;
+  const blockBottom = h - (st ? 20 * u : 20 * u + hackSize + 28 * u); // unstaged: keep clear of the foot plate
+  const padX = 4 * u, padY = 2 * u, cGap = 4 * u;
+  const blockLayout = (() => {
+    if (!chips.length && !onlyLines.length) return null;
+    const sizes = [56, 48, 40, 32, 24];
+    for (const sz of sizes) {
+      const chipH = sz + 2 * padY + 4 * u, widths = chips.map((c) => Math.ceil(textWidth(c, VT_FONT, sz)) + 2 * padX + 4 * u);
+      const rowW = widths.reduce((a, b) => a + b, 0) + cGap * Math.max(0, widths.length - 1);
+      const chipsW = stacked ? Math.max(0, ...widths) : rowW, chipsH = !chips.length ? 0 : stacked ? chips.length * chipH + (chips.length - 1) * cGap : chipH;
+      const onlyW = Math.max(0, ...onlyLines.map((l) => textWidth(l, VT_FONT, sz)));
+      const onlyH = onlyLines.length * sz, labelH = chips.length ? sz + cGap : 0;
+      const total = onlyH + (onlyH && chips.length ? 4 * u : 0) + labelH + chipsH;
+      if (Math.max(chipsW, onlyW) <= w * 0.9 && blockTop + total <= blockBottom) return { sz, chipH, widths, total, onlyH };
+    }
+    const sz = sizes[sizes.length - 1], chipH = sz + 2 * padY + 4 * u;
+    return { sz, chipH, widths: chips.map((c) => Math.ceil(textWidth(c, VT_FONT, sz)) + 2 * padX + 4 * u), total: 0, onlyH: onlyLines.length * sz };
+  })();
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: P.surface }}>
       {/* the two halves: moving blocks that become the mark's squares */}
@@ -90,6 +118,17 @@ export const CaClose: React.FC<{ shot: any; w: number; h: number; aspect: string
       {textIn && !logo ? <div style={{ position: 'absolute', left: tx, top: ty, fontFamily: PIXEL_FONT, fontSize: textFont, lineHeight: 1, color: CA.mark, whiteSpace: 'nowrap', textAlign: stacked ? 'center' : 'left', width: stacked ? cwWord : undefined, ...crisp }}>{wmLines.map((l, i) => <div key={i} style={{ marginTop: i ? wmLead - textFont : 0 }}>{l}</div>)}</div> : null}
       {textIn && cfg.name ? <div style={{ position: 'absolute', left: 0, right: 0, top: belowY, textAlign: 'center', fontFamily: GNF_FONT, fontSize: nameFit, lineHeight: 1.1, color: P.ink, whiteSpace: 'nowrap', ...crisp }}>{cfg.name}</div> : null}
       {tagIn ? <div style={{ position: 'absolute', left: 0, right: 0, top: belowY + (cfg.name ? Math.round(nameFit * 1.25) : 0) + 4 * u, textAlign: 'center', fontFamily: VT_FONT, fontSize: tagSize, lineHeight: 1, color: P.ink, whiteSpace: 'nowrap', ...crisp }}>{tagLines.map((l, i) => <div key={i}>{l}</div>)}</div> : null}
+      {stage1 && blockLayout ? (
+        <div style={{ position: 'absolute', left: 0, right: 0, top: blockTop, display: 'flex', flexDirection: 'column', alignItems: 'center', fontFamily: VT_FONT, fontSize: blockLayout.sz, lineHeight: 1, color: P.ink, whiteSpace: 'nowrap', ...crisp }}>
+          {onlyLines.map((l, i) => <div key={i}>{l}</div>)}
+          {chips.length ? <div style={{ marginTop: onlyLines.length ? 4 * u : 0, marginBottom: cGap }}>Also inside:</div> : null}
+          {chips.length ? (
+            <div style={{ display: 'flex', flexDirection: stacked ? 'column' : 'row', alignItems: 'center', gap: cGap }}>
+              {chips.map((c, i) => <div key={i} style={{ boxSizing: 'border-box', height: blockLayout.chipH, width: stacked ? undefined : blockLayout.widths[i], padding: `${padY}px ${padX}px`, display: 'flex', alignItems: 'center', justifyContent: 'center', background: dark ? '#23262d' : '#fff', border: `${2 * u}px solid ${P.ink}`, ...crisp }}>{c}</div>)}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       {hackIn ? (
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 18 * u, display: 'flex', flexDirection: 'column', alignItems: 'center', ...crisp }}>
           <div style={{ width: Math.round(w * (stacked ? 0.5 : 0.36)), height: 2 * u, background: P.line, marginBottom: 6 * u }} />

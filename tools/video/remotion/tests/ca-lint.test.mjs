@@ -188,3 +188,22 @@ test('title_plate: text required, window inside the shot, no Break Escape', () =
   const e3 = base(); shot(e3, 'research').title_plate = { text: 'X', from: 0, to: 99 }; assert.match(lint(e3).out, /title_plate from\/to must satisfy/);
   const e4 = base(); shot(e4, 'research').title_plate = { text: 'Break Escape' }; assert.match(lint(e4).out, /must not name Break Escape/);
 });
+
+// close card: "Also inside:" chips, "The only..." lines, two-stage close
+const closeOf = (e) => e.shots.find((s) => s.type === 'ca_close' || s.preset === 'ca-close');
+test('close card: chips and stages lint clean', () => {
+  const e = base(); const c = closeOf(e); c.duration = 6; c.ca = { ...(c.ca || {}), cta: 'Learn on Hacktivity.co.uk', alsoInside: ['Fake fire inspectors', 'Unlocked screens', 'Unescorted visitors'], only: ['The only security awareness', 'training where you play', 'the attacker first.'], stages: { split: 4 } };
+  const r = lint(e); assert.equal(r.code, 0, r.out);
+});
+test('close card: a chip over 28 characters fails, as do four chips and a late split', () => {
+  const e = base(); closeOf(e).ca = { ...(closeOf(e).ca || {}), alsoInside: ['x'.repeat(29)] };
+  let r = lint(e); assert.equal(r.code, 1); assert.match(r.out, /29 characters; the limit is 28/);
+  const e2 = base(); closeOf(e2).ca = { ...(closeOf(e2).ca || {}), alsoInside: ['a', 'b', 'c', 'd'] };
+  r = lint(e2); assert.equal(r.code, 1); assert.match(r.out, /1 to 3/);
+  const e3 = base(); closeOf(e3).ca = { ...(closeOf(e3).ca || {}), stages: { split: 99 } };
+  r = lint(e3); assert.equal(r.code, 1); assert.match(r.out, /not before the end/);
+});
+test('closeStages: seconds or frames, none by default', async () => {
+  const { closeStages } = await import('../src/timeline.js');
+  assert.equal(closeStages(undefined, 30), null); assert.deepEqual(closeStages({ split: 3.2 }, 30), { split: 96 }); assert.deepEqual(closeStages({ split_frames: 80, split: 1 }, 30), { split: 80 });
+});
