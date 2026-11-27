@@ -1,13 +1,13 @@
 {
-  "key": "bbec67ed604f2754d00f299caad0012a",
+  "key": "69892c5f77dcb7b6d64dad1ae33c9e92",
   "npc": "tomasz_wisniewski",
-  "text": "You're covering the Care Laundry desk inbox. Some is routine, some needs the data protection lead, and some was sent to catch you out. Report anything that looks wrong.",
+  "text": "You flagged Payroll's notice, so the bank change was checked before Friday. Nobody told me about the file, though, and you saw how few details it takes.",
   "voice": "Algieba",
   "style": "Carrholme's Data Protection Officer, in his 50s, careful and reassuring; in the UK 25 years. Speak with a consistent, lightly Polish-accented English, softened by long years in the UK, throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca11_misdirected_data_defend",
+  "scenario": "ca11_misdirected_data",
   "source": "generate",
-  "generated": "2026-11-01",
-  "recorded_at": "2026-11-01T06:19:36Z"
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T21:29:12Z"
 }
