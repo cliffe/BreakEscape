@@ -61,7 +61,23 @@ for (const [ca, [folder, person]] of Object.entries(TWINS)) {
     const shell = `scenarios/${folder}/scenario.json.erb`;
     const knot = `${ca}_react`;
 
-    test(`${ca} twin: kit_${person} fires the after-sort reaction bark from ${knot}`, () => {
+    // ca11 (CA0 B1, 27 Nov): the twin's Yusuf speaks four inline barks (the kit set piece ca11_defend_react) instead of a
+    // knot, so the ca11_react knot checks below stay on the shared ink but the mapping shape is the inline one.
+    if (ca === 'ca11') test('ca11 twin: kit_yusuf_demir fires inline barks, the after-sort one on kit_defend_done and not caught', () => {
+        const mine = reactMappings(twin);
+        assert.equal(mine.length, 1, 'exactly one kit_defend_done mapping in the twin');
+        assert.equal(mine[0].npc, `kit_${person}`);
+        const m = mine[0].m;
+        assert.equal(m.condition, 'value === true && globalVars.kit_key_caught !== true');
+        assert.equal(m.onceOnly, true);
+        assert.ok(Number(m.delayMs) > 0, 'delayMs must let the kiosk close first');
+        assert.ok(typeof m.bark === 'string' && m.bark.length > 0 && !('targetKnot' in m), 'an inline bark, no knot');
+        const all = mappingsOf(twin, person);
+        assert.equal(all.length, 4, 'lead-in, practice done, reported and not reported barks');
+        assert.ok(all.every(x => x.onceOnly === true && typeof x.bark === 'string'));
+        assert.ok(all.some(x => x.eventPattern === 'global_variable_changed:kit_key_caught' && x.condition === 'value === true'), 'the reported bark');
+    });
+    else test(`${ca} twin: kit_${person} fires the after-sort reaction bark from ${knot}`, () => {
         const mine = reactMappings(twin);
         assert.equal(mine.length, 1, 'exactly one kit_defend_done mapping in the twin');
         assert.equal(mine[0].npc, `kit_${person}`);

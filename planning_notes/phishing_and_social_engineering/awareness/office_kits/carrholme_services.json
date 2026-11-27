@@ -71,7 +71,8 @@
     "ca11_stray_printout": {
       "globals": {
         "kit_ca11_at_tray": false,
-        "kit_ca11_done": false
+        "kit_ca11_done": false,
+        "kit_ca11_landed": false
       },
       "objects": [
         {
@@ -194,6 +195,36 @@
                 "kit_ca11_done": true
               },
               "bark": "Addresses and all, in the wrong hands, handed over for free."
+            },
+            {
+              "_kitKey": "chg_ep_lead_in_bark_ca11",
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+              "condition": "data.value && data.value.stage === 'defend'",
+              "onceOnly": true,
+              "bark": "That Monday email was mine. Send those figures again, properly."
+            },
+            {
+              "_kitKey": "chg_ep_practice_done_bark_ca11",
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+              "condition": "data.value && data.value.practice && data.value.practice.done === true",
+              "onceOnly": true,
+              "bark": "Whitaker and Whitlow, one line apart under Sam W. It catches us all."
+            },
+            {
+              "_kitKey": "chg_ep_reported_bark_ca11",
+              "eventPattern": "global_variable_changed:kit_key_caught",
+              "condition": "value === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Glad we said it the same day. Payroll got there before Friday."
+            },
+            {
+              "_kitKey": "chg_ep_not_reported_bark_ca11",
+              "eventPattern": "global_variable_changed:kit_defend_done",
+              "condition": "value === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Sam said he'd deleted it, so it felt finished. It isn't."
             }
           ]
         }

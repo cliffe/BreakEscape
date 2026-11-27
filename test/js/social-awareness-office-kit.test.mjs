@@ -265,7 +265,7 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
         if (key.startsWith('kit_')) assert.ok(JSON.stringify(pool.requireGlobal) === gate, where(`${n.id} pool ${key} gate`));
         for (const l of pool.lines) assert.ok(l.length <= 40 && !/[{}]/.test(l), where(`${n.id} line "${l}"`));
       }
-      assert.ok(n.currentKnot === (convention ? row.stub : 'start') && n.storyPath.startsWith('scenarios/_office_kit/ink/'), where(`${n.id} stub`));
+      assert.ok(n.currentKnot === (convention ? row.stub : 'start') && (n.storyPath.startsWith('scenarios/_office_kit/ink/') || n.storyPath === row?.override?.staff?.[n.person]?.storyPath), where(`${n.id} stub`));   // a row may point one colleague at the episode's own ink (ca11's Yusuf) through its override
       assert.ok(existsSync(join(root, n.storyPath)), where(`${n.id} storyPath exists`));
     }
     // the pool is spoken through the coffee topic, capacity 2
@@ -380,7 +380,10 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // (a shell with an ask has exactly one; ca03 has no ask and no re-arm)
     const hasAsk = hasBackstop(sc);
     assert.ok(rearmBarks.length === (hasAsk ? 1 : 0) && rearmBarks.every((x) => x.m.onceOnly === true && x.m.targetKnot), where('one onceOnly game_loaded re-arm bark when there is an ask'));
-    const barks = staffMaps.filter((x) => x.m.bark);
+    // ca11's Yusuf also has four episode barks (defend lead-in, practice done, reported, not reported): they follow the
+    // episode state and the kit verdict globals, not the printout chain, so they are not chain barks
+    const episodeBark = (x) => name === 'ca11_misdirected_data' && /^global_variable_changed:(episode_e11_misdirected_data_state|kit_key_caught|kit_defend_done)$/.test(x.m.eventPattern);
+    const barks = staffMaps.filter((x) => x.m.bark && !episodeBark(x));
     // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
     const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0);   // every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
     assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm), found ${barks.length}`));
@@ -394,7 +397,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     assert.deepEqual(Object.keys(steps[0].m.setGlobal), [outG], where('step-away sets only the out global'));
     // every staff mapping listens on the out global, a kit_ global, or a chain event, with the out global in its condition
     const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+)/;
-    for (const { m, who } of staffMaps) {
+    for (const { m, who } of staffMaps.filter((x) => !episodeBark(x))) {
       const ev = m.eventPattern;
       if (ev === `global_variable_changed:${outG}` || /^global_variable_changed:kit_/.test(ev)) continue;
       assert.ok(chainEvents.test(ev), where(`${who} mapping event ${ev} is not a chain event`));
@@ -441,7 +444,8 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     assert.match(conceptPanelTexts(readShell('ca01_invoice_fraud').social.awarenessEpisode.strings.conceptPanel).join('\n'), /Before you leave, take a look around the office and have a word with Adaeze\.$/, 'the fallback shell keeps the layer 1 pointer');
     if (row && row.attack) assert.ok(/To a real attacker/.test(deb), where('layer 0 passage in the debrief'));
     // no ambient displayName (full or first name) in the social block
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName)) {
+    // (ca11's story is Yusuf's own forwarded email, so his name is in its social text on purpose: CA0 B1 plan, 27 Nov)
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data')) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
