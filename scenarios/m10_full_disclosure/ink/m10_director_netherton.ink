@@ -122,7 +122,7 @@ agent_0x99: Our former chief strategist. He trained me, and half the field. He w
 // Both modes of the Publication, both lines of his sheet, and the one line on
 // full disclosure (D-02).
 === briefing_stakes ===
-Director Magnus Netherton: At six he publishes everything we ever catalogued. Every flaw, with working detail, free, to anyone.
+Director Magnus Netherton: At six he publishes every vulnerability we ever catalogued. Each one, with working detail, free, to anyone.
 Director Magnus Netherton: City by city from six. Or everywhere in the same minute, if someone presses his key.
 Director Magnus Netherton: The cells get it at four, two hours early, as pay for stealing our database.
 {m08_completed and not neth_vector_present():
