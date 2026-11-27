@@ -1649,3 +1649,7 @@ ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4
 - Take prep: ca20 done + rulings 0e7836c2b; ca12 continuing; ca13 dry runs and ca15 scripts running. Load gate: runs wait for 1-min load < 16.
 - ca17 week-mode wired and proved live (894556f8d, 3b52f237c, CSS b2d7780e2, proofs 4637683da): three runs, Carry on, X/Esc reset to Monday, 800x600, reload after Carry on. New on-screen launch strings (unvoiced). Look-round scene not checked for the pale-intro CSS problem. Next for ca17: new t04/t05 take specs (now mine, CA0 owns the take queue), dialogue review of Nilesh/Fatima/Chidi, build review.
 - ca03 finisher running (openbook r2: X-with-nothing, reload duplicate lines, got_it write, flipRepeated, hold fix live, default path, counts).
+- 16:29 the :3456 server died silently (log kept at tmp/keyless-3456.died-1629.log); restarted 16:33 with tools/playtest/start-keyless-server.sh 3456. All running agents told to re-run failed runs on fresh games.
+- ca08: Look-up return PASS, defend reload PASS (669be9044). Over-report debrief line: Haiku re-run on a fresh game (13920 is dirty). Note: defend inbox shows the main scenario's e8 items, not the _defend file's e8b items (check in build review).
+- ca17: old checks stopped at the new week; Sonnet rewriting defend part of ca17-wiring-proof (leave, X, Nilesh after Finish, reload after Finish).
+- ca15 dry-run wrapper scratchpad/run1.sh: BE_SPRITE removed (it switches the shared demo user's avatar).
