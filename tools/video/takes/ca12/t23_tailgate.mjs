@@ -10,7 +10,7 @@
 //   jun-pos / yusuf-pos samples, tap1 / tap2 (npc_used_object:ca12_badge_reader by Jun), courier-walk-start, courier-in-studio (= E, room_entered:training_room), bubble-start:<npc> / bubble-end:<npc>,
 //   line-start / line-end (Yusuf's bubble on / off), bubble-box (per bubble: box, text, textH, onS), m11 (per aspect), toast-hidden, hook_in / hook_out / watch_in / watch_out / tailgate_in / tailgate_out
 //   (E - 0.1 - 3.408 ... per the r10 points), frame:wait, frame:tap2, frame:courier-mid, frame:at-door, frame:E, frame:yusuf-line, end.
-import { sleep, prepare, interactRetry, pressButton, waitButton, watchBubbles } from './_ca12b.mjs';
+import { sleep, prepare, interactRetry, pressButton, waitButton, watchBubbles, clickEl } from './_ca12b.mjs';
 import { clearScreen } from '../lib/lib.mjs';
 import { keyLegs } from '../lib/walklib.mjs';
 import { startBubbleSampler, bubbleReport } from '../ca13/_ca13.mjs';
@@ -33,13 +33,23 @@ const globalsOf = (page) => page.evaluate(() => { const g = window.gameState?.gl
 async function deskCall(page, bridge, mark) {
   await pressButton(page, /^Start$/, 6000).catch(() => {});                   // the kiosk's first screen, if it shows
   await sleep(500);
-  if (await waitButton(page, /Open the browser/, 2500)) {                      // research not yet pinned: do it as toCall does
-    await pressButton(page, /Open the browser/); await sleep(1500);
+  if (process.env.BE_T23_DIAG) console.log('DIAG kiosk-after-start', JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('button,a,div,span,li,p')].filter(e => e.offsetParent && (e.innerText || '').trim().length > 0 && (e.innerText || '').trim().length < 60).map(e => e.innerText.trim()).slice(0, 60))));
+  // Research is ticked done by the entry state but the notes are empty (the call shows "nothing held yet"). Either the kiosk offers
+  // "Open the browser", or it is on the call screen with "Back to research", which opens the browser on the studio page. Both
+  // routes then walk the research as toCall does: Friendface tab, Catherine Merrin, Pin, close the browser.
+  let research = false;
+  if (await waitButton(page, /Open the browser/, 3000)) { await pressButton(page, /Open the browser/); await sleep(1500); research = true; }
+  else if (await waitButton(page, /Back to research/, 1500)) { await pressButton(page, /Back to research/); await sleep(1200); research = true; }
+  if (research) {
     await page.waitForFunction(() => /Friendface/.test(document.body.innerText), null, { timeout: 12000 }).catch(() => {});
     await sleep(800);
-    await page.evaluate(() => { const e = [...document.querySelectorAll('a,button,div,span,li')].find(x => x.offsetParent && /Catherine Merrin/.test((x.innerText || '').trim()) && (x.innerText || '').trim().length < 40); if (e) e.click(); });
+    const fc = await clickEl(page, /^Friendface/); await sleep(800);
+    let cm = null; for (let i = 0; i < 20 && !cm; i++) { cm = await clickEl(page, /^Catherine Merrin$/); if (!cm) await sleep(300); }
+    if (process.env.BE_T23_DIAG) console.log('DIAG research', JSON.stringify({ fc, cm }), JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('div,span,p,li,a,button,h1,h2,h3')].filter(e => e.offsetParent && (e.innerText || '').trim().length > 0 && (e.innerText || '').trim().length < 60).map(e => e.innerText.trim()).slice(0, 80))));
     await sleep(800);
-    await pressButton(page, /^Pin/i, 8000).catch(() => {}); await sleep(800);
+    if (await waitButton(page, /Add to notes/, 3000)) { await pressButton(page, /Add to notes/); await sleep(800); }   // the profile's own button adds Catherine to the notes
+    else await pressButton(page, /^Pin/i, 8000).catch(() => {});
+    await sleep(800);
     await bridge.minigame.close().catch(() => {}); await sleep(1000);
   }
   await pressButton(page, /Prepare the call/, 15000); await sleep(800);
