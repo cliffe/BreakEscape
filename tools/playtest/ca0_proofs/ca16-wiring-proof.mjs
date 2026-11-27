@@ -127,6 +127,15 @@ const triVerdict = async (m, verdict) => {
   const conf = await triConfirm();
   return { sel, click: r, confirmed: conf, answered: ((await tstate())?.triage?.messages ?? []).find(x => x.id === m.id)?.verdict ?? null };
 };
+// The "Before the debrief" gate (Look up / Carry on): Carry on continues straight into the debrief.
+const carryOn = async () => {
+  for (let i = 0; i < 20; i++) {
+    const hit = await L.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent !== null && /^carry on$/i.test(x.innerText.trim())); if (b) { b.click(); return true; } return false; }).catch(() => false);
+    if (hit) { await sleep(1200); return true; }
+    await sleep(700);
+  }
+  return false;
+};
 const triNext = async () => { await clickSel('.tri-next', 1500); await sleep(600); };
 
 // Relaunch and keep the same game; the world comes back without any minigame open.
@@ -203,7 +212,7 @@ const talk = async (npc, tag) => {
   for (let k = 0; k < 60; k++) {
     const d = await dialogue();
     if (!d) break;
-    if (d.text) lines.push({ speaker: d.speaker ?? null, text: String(d.text).slice(0, 400) });
+    if (d.text && lines[lines.length - 1]?.text !== String(d.text).slice(0, 400)) lines.push({ speaker: d.speaker ?? null, text: String(d.text).slice(0, 400) });
     if (d.awaitingChoice) {
       const opts = (d.choices || []).map(c => String(c.text ?? c.label ?? c));
       const exit = opts.findIndex(o => /^\d*\.?\s*Thanks/i.test(o));
@@ -222,7 +231,7 @@ const talk = async (npc, tag) => {
     }
   }
   await closeAll();
-  return { moveTo: mv?.ok ?? null, interact: it?.ok ?? null, interactReason: it?.reason ?? null, lines };
+  return { moveTo: mv?.ok ?? null, moveReason: mv?.reason ?? mv?.error ?? null, interact: it?.ok ?? null, interactReason: it?.reason ?? null, lines };
 };
 
 
@@ -355,11 +364,12 @@ for (const m of msgsB) {
 await sleep(1000);
 const tDone = await tstate();
 step('3a-triage-verdicts-state', null, { answers: (tDone?.triage?.messages ?? []).map(m => [m.id, m.verdict]), step: tDone?.triage?.step ?? null, which: await wid() });
+const carried = await carryOn();
 const dbg = await advance(async () => /Stopped but not reported/.test(await bodyText()), 70);
 await shot('08_debrief');
 const dbText = await bodyText();
 const stopM = dbText.match(/Stopped but not reported[^|]*/);
-step('3c-stopped-not-reported-line', dbg && !!stopM && /: 1\b/.test(stopM[0]), { line: stopM ? stopM[0] : null, expectedFor: 'offer deleted, not reported (n=1)', debriefHasStoppedNotReported: dbg });
+step('3c-stopped-not-reported-line', dbg && !!stopM && /: 1\b/.test(stopM[0]), { carriedOn: carried, line: stopM ? stopM[0] : null, expectedFor: 'offer deleted, not reported (n=1)', debriefHasStoppedNotReported: dbg });
 
 // (d) After defend completes: Anjali talk, reload, Anjali talk again.
 const defDone = await advance(async () => (await defendDoneKeys()).length > 0, 60);
@@ -408,6 +418,9 @@ for (const m of twMsgs) {
   await triVerdict(m, m.id === 'e16_offer' ? 'delete' : 'report'); await triNext();
 }
 await sleep(1000);
+const twCarried = await carryOn();
+const twDeb = await advance(async () => /Stopped but not reported/.test(await bodyText()), 60);
+res.dumps.twinDebriefStopped = (await bodyText()).match(/Stopped but not reported[^|]*/)?.[0] ?? null;
 const twDef = await advance(async () => (await defendDoneKeys()).length > 0, 70);
 await shot('21_twin_after_triage');
 step('6b-twin-defend-complete', twDef, { keys: await defendDoneKeys(), state: await stateKeys() });
@@ -415,7 +428,7 @@ await closeAll();
 const tAnj = await talk('anjali_rao', 'twin');
 await shot('22_twin_anjali');
 const twinHit = tAnj.lines.some(l => l.text && l.text.includes('Even two minutes on your login'));
-step('6c-twin-anjali-two-minutes-line', twinHit, { interact: tAnj.interact, state: await stateKeys(), lines: tAnj.lines.slice(0, 20) });
+step('6c-twin-anjali-two-minutes-line', twinHit, { interact: tAnj.interact, interactReason: tAnj.interactReason, moveTo: tAnj.moveTo, moveReason: tAnj.moveReason, twinDebriefStopped: res.dumps.twinDebriefStopped, state: await stateKeys(), lines: tAnj.lines.slice(0, 20) });
 
 fs.writeFileSync(`${out}/ca16_twin_result.json`, JSON.stringify({ res: { steps: res.steps.filter(s => s.name.startsWith('6')), dumps: res.dumps }, lines: tAnj.lines }, null, 1));
 await L.browser.close();
