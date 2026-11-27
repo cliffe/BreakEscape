@@ -152,9 +152,17 @@ const reload = async tag => {
   for (let i = 0; i < 120; i++) { await sleep(3000); if (i % 4 === 3) await L.page.keyboard.press('Space').catch(() => {}); if (await L.page.evaluate(() => !!(window.gameScenario && window.rooms && window.__test && window.player?.body)).catch(() => false)) break; }
   await sleep(2500);
   await L.page.evaluate(f => window.__test.throttleFps(f), 20).catch(() => {});
+  // The "Resume session?" prompt sits over the world after a reload: take Resume (never Start over).
+  let resumed = false;
+  for (let i = 0; i < 12; i++) {
+    if ((await wid()) !== 'title-screen') { resumed = i > 0 || null; break; }
+    await L.page.mouse.click(433, 322).catch(() => {});   // Resume button (never Start over)
+    resumed = true; await sleep(2500);
+  }
+  await sleep(2500);
   await hook();
   const closed = await closeBrief();
-  step(`reload-${tag}`, null, { secs: Math.round((Date.now() - t0) / 1000), briefClosed: closed, which: await wid() });
+  step(`reload-${tag}`, null, { resumed, secs: Math.round((Date.now() - t0) / 1000), briefClosed: closed, which: await wid() });
 };
 
 // Click the runner's own buttons (sandbox choices, start, launch, continue, land) until `until()` holds.
@@ -332,8 +340,16 @@ if (route === 'carry') {
   step('carry-clicked', c, { state: await stateKeys() });
   await sleep(3000);
   step('carry-not-out', (await globalsSnap()).kit_ca16_out !== true, { state: await stateKeys(), which: await wid() });
-  await advance(async () => { const b = await bodyText(); return /debrief|Monday|Anjali|Done|Close/i.test(b) && false; }, 6);
-  await closeEnd(); await closeAll(); await shot('carry_02_debrief');
+  const dp = [];
+  for (let i = 0; i < 40; i++) {
+    const pt = (await bodyText()).replace(/^.*?3 \| Debrief \|/, '').slice(0, 12000); if (pt && dp[dp.length - 1] !== pt) dp.push(pt);
+    const hit = await clickBtnRe('^(continue|next|finish|done|got it|see|show|start debrief|go on)');
+    if (!hit) { const e = await clickBtnRe('^close$'); if (e) await sleep(900); }
+    await sleep(900);
+  }
+  step('carry-debrief-panels', null, { hasKeep: /Keeping your login|A borrowed login/.test(dp.join(' ')), n: dp.length, tail: dp.join(' || ').slice(-900) });
+  await closeAll(); await sleep(2000); await shot('carry_02_debrief');
+  await closeEnd(); await sleep(800);
   const a = await talk('anjali_rao', 'carry'); step('carry-anjali', null, { lines: a.lines, state: await stateKeys() });
   await fin();
 }
