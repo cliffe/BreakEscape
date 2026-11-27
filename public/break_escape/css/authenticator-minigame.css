@@ -120,3 +120,5 @@
 @media (prefers-reduced-motion: reduce) {
     .auth-card { animation: none; }
 }
+.auth-result-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.auth-again, .auth-carry { padding: 8px 18px; font: inherit; font-weight: 700; }

@@ -36,7 +36,7 @@
 // The default schedule is setTimeout. Tests pass a no-op scheduler and call advance() directly.
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
-import { buildTimeline } from './authenticator-model.js';
+import { buildTimeline, resolveResult, isApproveKind } from './authenticator-model.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
@@ -94,6 +94,10 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         this.chosenCount = 0;   // the authored prompt count behind the chosen bucket
         this.outcomeLines = []; // why-it-worked + defender control, shown after the approval
         this._removeChoiceLayer = null; // Esc/Close route to "back to choosing" until the outcome shows
+        // results mode (choice.results): the burst may end without a tap
+        this.resultKind = null;  // the kind the table gave for the chosen hour and count
+        this.attempts = 0;       // bursts sent that ended without a tap
+        this.carried = false;    // true once the learner takes a locked-out loss on ("Carry on")
     }
 
     /** An authored string from params.strings, else the default. */
@@ -239,6 +243,7 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         this.cursor += 1;
         if (event.type === 'approve') this._playApprove(event);
         else if (event.type === 'summary') this._appendSummary(event.more);
+        else if (event.type === 'result') this._playResult(event.kind);
         else this._playPush(event);
         this.played.push(event.id);
         this._updateControls();
@@ -272,6 +277,65 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         try { this.banner?.scrollIntoView?.({ block: 'start' }); } catch (e) { /* scroll is a nicety */ }
         // The outcome is now on screen, so Esc/Close become a normal exit to the flip.
         if (this._removeChoiceLayer) { this._removeChoiceLayer(); this._removeChoiceLayer = null; }
+    }
+
+    /** Results mode: the outcome text for a kind, from choice.outcomes, then the count note, then the defender note. */
+    _resultLines(kind, timing, count) {
+        const outcomes = isObj(this.choice.outcomes) ? this.choice.outcomes : {};
+        const lines = [outcomes[kind], count.note];
+        if (isApproveKind(kind)) lines.push(this.defenderNote);
+        return lines.filter(isStr);
+    }
+
+    /** Results mode, a burst that ended without a tap: show the outcome and the way on. */
+    _playResult(kind) {
+        this.resultKind = kind;
+        this.attempts += 1;
+        const lines = [...this.outcomeLines];
+        const hint = this.choice?.hintAfterAttempts;
+        if (kind !== 'deny_report' && this.attempts >= 2 && isStr(hint)) lines.push(hint);
+        this.outcomeLines = lines;
+        this.banner.textContent = this._str(`result_${kind}`, '');
+        this.banner.hidden = !this.banner.textContent;
+        this._renderOutcome();
+        this._renderResultActions(kind);
+        try { this.banner?.scrollIntoView?.({ block: 'start' }); } catch (e) { /* scroll is a nicety */ }
+        // The outcome is on screen, so Esc and Close are a normal exit from here.
+        if (this._removeChoiceLayer) { this._removeChoiceLayer(); this._removeChoiceLayer = null; }
+    }
+
+    _renderResultActions(kind) {
+        if (this.resultActionsEl) { this.resultActionsEl.remove(); this.resultActionsEl = null; }
+        const row = el('div', 'auth-result-actions');
+        const again = el('button', 'auth-again minigame-button',
+            kind === 'deny_report' ? this._str('retryLoss', 'Try a different day') : this._str('retry', 'Send again'));
+        again.type = 'button';
+        this.addEventListener(again, 'click', (e) => { e.preventDefault?.(); this._retry(); });
+        row.appendChild(again);
+        if (kind === 'deny_report') {
+            const carry = el('button', 'auth-carry minigame-button', this._str('carryOn', 'Carry on'));
+            carry.type = 'button';
+            this.addEventListener(carry, 'click', (e) => {
+                e.preventDefault?.();
+                this.carried = true;
+                super.requestClose();
+            });
+            row.appendChild(carry);
+        }
+        this.root?.appendChild(row);
+        this.resultActionsEl = row;
+    }
+
+    /** Results mode: back to the choice panel with the selection kept, for another go. */
+    _retry() {
+        if (!this.choice) return;
+        if (this.resultActionsEl) { this.resultActionsEl.remove(); this.resultActionsEl = null; }
+        const attempts = this.attempts;
+        this._backToChoosing();
+        this.attempts = attempts;
+        // the choice layer was dropped when the outcome showed; put it back for this attempt
+        if (!this._removeChoiceLayer) this._removeChoiceLayer = this.pushLayer(
+            () => (this.lockUntilOutcome ? this._backToChoosing() : this.requestClose()), 'mfa-decision');
     }
 
     /** The collapsed tail of a large burst ("…and N more"). */
@@ -371,12 +435,20 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         const events = [];
         for (let i = 0; i < shown; i++) events.push(card(i));
         if (n > shown) events.push({ type: 'summary', id: 'summary', more: n - shown });
-        events.push({ type: 'approve', id: 'approve', at, display: isStr(at) ? at : '' });
+        const kind = resolveResult(this.choice, this.selection.timing, this.selection.count);
+        this.resultKind = kind;
+        if (kind === null || isApproveKind(kind)) {
+            events.push({ type: 'approve', id: 'approve', at, display: isStr(at) ? at : '' });
+        } else {
+            events.push({ type: 'result', id: 'result', kind });
+        }
         events.forEach((e, i) => { e.order = i; });
         this.timeline = { events, pushCount: shown };
         this.cursor = 0;
 
-        this.outcomeLines = [timing.outcome, count.note, this.defenderNote].filter(isStr);
+        this.outcomeLines = kind === null
+            ? [timing.outcome, count.note, this.defenderNote].filter(isStr)
+            : this._resultLines(kind, timing, count);
 
         this.decided = true;
         if (this.choicePanel) this.choicePanel.hidden = true;
@@ -402,6 +474,8 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         this.decided = false;
         this.chosenCount = 0;
         this.outcomeLines = [];
+        this.resultKind = null;
+        if (this.resultActionsEl) { this.resultActionsEl.remove(); this.resultActionsEl = null; }
         if (this.feed) { while (this.feed.firstChild) this.feed.removeChild(this.feed.firstChild); }
         if (this.banner) { this.banner.hidden = true; this.banner.textContent = ''; }
         this.root?.classList.remove('auth-approved');
@@ -446,7 +520,9 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
     requestClose() {
         // Before the outcome is on screen, Close and Esc mean "back to choosing", never a skip (m-1).
         // With lockUntilOutcome: false the player may leave instead.
-        if (this.lockUntilOutcome && this.choice && this.approvedAt === null) { this._backToChoosing(); return; }
+        // In results mode the outcome can also be a denial, so the lock lifts once an outcome is on screen.
+        const outcomeShown = this.approvedAt !== null || !!this.outcomeEl;
+        if (this.lockUntilOutcome && this.choice && !outcomeShown) { this._backToChoosing(); return; }
         super.requestClose();
     }
 
@@ -455,6 +531,13 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
         if (this.choice) {
             result.timing = this.selection.timing;
             result.count = this.selection.count;
+            // `result` and `finished` are written only when the episode gave a results table, so the
+            // result of an episode without one is unchanged. `finished` is false for a burst that
+            // ended without a tap (unless the loss was taken on with Carry on).
+            if (this.params.choice?.results !== undefined) {
+                result.result = this.resultKind;
+                result.finished = this.resultKind === null || isApproveKind(this.resultKind) || this.carried;
+            }
         }
         return result;
     }
@@ -473,7 +556,9 @@ export class AuthenticatorMinigame extends SocialOverlayScene {
                 timing: this.selection.timing,
                 count: this.selection.count,
                 chosenCount: this.chosenCount,
-                outcomeShown: !!this.outcomeEl
+                outcomeShown: !!this.outcomeEl,
+                result: this.resultKind,
+                attempts: this.attempts
             };
         }
         return { ...super.getTestState(), authenticator: auth };
