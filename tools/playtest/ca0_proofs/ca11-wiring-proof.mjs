@@ -14,7 +14,7 @@ const shot = (n) => L.shot(`${part}_${n}`);
 const openKiosk = async () => { const r = await L.page.evaluate(() => window.__test.interact('training_kiosk')); await sleep(1500); if (!r?.ok) step('interact-failed', r); };
 const hook = () => L.page.evaluate(() => { if (window.__barks) return; window.__barks = []; const bs = window.barkSystem, orig = bs.showBark.bind(bs); bs.showBark = (p) => { window.__barks.push({ t: Math.round(performance.now()), npc: p?.npcId, text: (p?.message || p?.text || '').slice(0, 90), cont: !!p?.continuation }); return orig(p); }; });
 const barks = () => L.page.evaluate(() => (window.__barks || []).filter(b => !b.cont));
-const clickBtn = async (re) => { const ok = await L.page.evaluate((r) => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && new RegExp(r, 'i').test((b.innerText || '').trim())); if (b) { b.click(); return (b.innerText || '').trim(); } return null; }, re); await sleep(900); return ok; };
+const clickBtn = async (re) => { const ok = await L.page.evaluate((r) => { const b = [...document.querySelectorAll('button')].find(b => b.getClientRects().length && new RegExp(r, 'i').test((b.innerText || '').trim())); if (b) { b.click(); return (b.innerText || '').trim(); } return null; }, re); await sleep(900); return ok; };
 const reload = async (tag) => { await sleep(2500); await L.browser.close(); L = await launch(gid, port, out); step('reload-' + tag, await G()); };
 // Parts C and D helpers (inbox-triage and dialogue test bridge, same calls ca16 uses).
 const tstate = () => L.page.evaluate(() => window.MinigameFramework?.currentMinigame?.getTestState?.() ?? null).catch(() => null);
@@ -153,7 +153,7 @@ if (part === 'c' || part === 'd') {
   step(`${part}2-after-inbox`, { text: await txt(), g: await G() });
   await cClose();
   // The awareness window ("Episode finished", Close with X) can stay open after the inbox and cover the room (part D, r2).
-  await L.page.evaluate(() => { const x = document.querySelector('.minigame-close-button'); if (x && x.offsetParent) x.click(); }).catch(() => {});
+  await L.page.evaluate(() => { const x = document.querySelector('.minigame-close-button'); if (x && x.getClientRects().length) x.click(); }).catch(() => {});
   await sleep(900);
   // Tomasz: the sign-off. Expect the reported or not-reported first line, then the landed or missed second line.
   const t1 = await cTalk('tomasz_wisniewski'); await shot(`${part}_03_tomasz1`);
