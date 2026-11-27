@@ -102,7 +102,7 @@
                  "type":"",
                  "visible":true,
                  "width":25,
-                 "x":252,
+                 "x":228,
                  "y":46
                 }, 
                 {
@@ -126,7 +126,7 @@
                  "type":"",
                  "visible":true,
                  "width":64,
-                 "x":128,
+                 "x":112,
                  "y":40
                 }, 
                 {
@@ -150,8 +150,8 @@
                  "type":"",
                  "visible":true,
                  "width":26,
-                 "x":36,
-                 "y":36
+                 "x":74,
+                 "y":28
                 }, 
                 {
                  "gid":850,
@@ -163,7 +163,7 @@
                  "visible":true,
                  "width":34,
                  "x":70,
-                 "y":52
+                 "y":57
                 }, 
                 {
                  "gid":1169,
@@ -174,7 +174,7 @@
                  "type":"",
                  "visible":true,
                  "width":40,
-                 "x":200,
+                 "x":184,
                  "y":50
                 }, 
                 {
@@ -258,7 +258,7 @@
                  "type":"",
                  "visible":true,
                  "width":32,
-                 "x":246,
+                 "x":218,
                  "y":112
                 }, 
                 {
@@ -296,6 +296,30 @@
                  "width":32,
                  "x":40,
                  "y":300
+                }, 
+                {
+                 "gid":886,
+                 "height":18,
+                 "id":43,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":12,
+                 "y":32
+                }, 
+                {
+                 "gid":126,
+                 "height":19,
+                 "id":44,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":18,
+                 "x":120,
+                 "y":228
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -360,7 +384,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":43,
+ "nextobjectid":45,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
