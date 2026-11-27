@@ -136,6 +136,15 @@ const carryOn = async () => {
   }
   return false;
 };
+// The "episode done" popup (Return to missions / Close) shows once the debrief is finished; Close it so the room is playable.
+const closeEnd = async () => {
+  for (let i = 0; i < 8; i++) {
+    const hit = await L.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent !== null && /^close$/i.test(x.innerText.trim())); if (b) { b.click(); return true; } return false; }).catch(() => false);
+    if (hit) { await sleep(900); return true; }
+    await sleep(500);
+  }
+  return false;
+};
 const triNext = async () => { await clickSel('.tri-next', 1500); await sleep(600); };
 
 // Relaunch and keep the same game; the world comes back without any minigame open.
@@ -376,11 +385,13 @@ const defDone = await advance(async () => (await defendDoneKeys()).length > 0, 6
 const defKeys = await defendDoneKeys();
 step('4-defend-complete-flag', defDone, { keys: defKeys });
 await closeAll();
+const endClosed = await closeEnd();
+await closeAll();
 const a1 = await talk('anjali_rao', 'talk1');
 await shot('04_anjali_talk1_end');
 const sign1 = a1.lines.filter(l => l.text && l.text.includes('one of them told us')).length;
 const g1 = await globalsSnap();
-step('4a-anjali-talk1-signoff-once', sign1 === 1, { signOffLines: sign1, offerSaidVar: g1.kit_ca16_offer_said ?? null, lines: a1.lines.slice(0, 20) });
+step('4a-anjali-talk1-signoff-once', sign1 === 1, { endPopupClosed: endClosed, signOffLines: sign1, offerSaidVar: g1.kit_ca16_offer_said ?? null, lines: a1.lines.slice(0, 20) });
 
 await reload('before-talk2');
 const gR = await globalsSnap();
@@ -424,6 +435,8 @@ res.dumps.twinDebriefStopped = (await bodyText()).match(/Stopped but not reporte
 const twDef = await advance(async () => (await defendDoneKeys()).length > 0, 70);
 await shot('21_twin_after_triage');
 step('6b-twin-defend-complete', twDef, { keys: await defendDoneKeys(), state: await stateKeys() });
+await closeAll();
+await closeEnd();
 await closeAll();
 const tAnj = await talk('anjali_rao', 'twin');
 await shot('22_twin_anjali');
