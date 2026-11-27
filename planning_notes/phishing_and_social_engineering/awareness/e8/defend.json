@@ -479,9 +479,9 @@
             "address": "gordon.mcleish@quayholt.example"
           },
           "to": "hana.novak@quayholt.example",
-          "subject": "Did you send me that file?",
+          "subject": "Did you send me that email?",
           "time": "15:49",
-          "body": "Hana,\nI've just had a message from you with a file and a note saying it was urgent. It didn't sound like you, so I've not opened it. Did you send it?\nGordon",
+          "body": "Hana,\nI've just had an email from you asking me to sign in to something, marked urgent. It didn't sound like you, so I've not clicked it. Did you send it?\nGordon",
           "auth": {
             "spf": "pass",
             "dkim": "pass",
@@ -496,15 +496,15 @@
           },
           "truth": {
             "isPhish": true,
-            "kindLine": "Gordon is real and was right not to open it, but you sent no such message, so someone is writing as you. Report it, or ring him and the service desk.",
-            "missLabel": "answering a colleague's question about a message you didn't send as if it were nothing",
+            "kindLine": "Gordon is real and was right not to click it, but you sent no such email, so someone is writing as you. Report it, or ring him and the service desk.",
+            "missLabel": "answering a colleague's question about an email you didn't send as if it were nothing",
             "flags": [
               "unexpected_sent_item"
             ],
             "perFlagNote": {
-              "unexpected_sent_item": "A colleague has received a message in your name that you did not send, which means someone is signed in as you"
+              "unexpected_sent_item": "A colleague has received an email in your name that you did not send, which means someone is signed in as you"
             },
-            "ifTrusted": "If you reply that it is fine, the file goes round the office from your account.",
+            "ifTrusted": "If you reply that it is fine, the sign-in link goes round the office from your account.",
             "reportReply": "Thanks. We've told Gordon to delete it and warned everyone who got the same message.",
             "critical": false
           }
@@ -553,9 +553,9 @@
             "address": "it-servicedesk@quayholt.example"
           },
           "to": "hana.novak@quayholt.example",
-          "subject": "Your password was changed",
+          "subject": "Your claims system password was reset",
           "time": "15:24",
-          "body": "Hello,\nThis confirms that the password for your Quayholt account was changed successfully. If you made this change, no action is needed.\nIf you did not make this change, contact the service desk straight away.\nQuayholt IT Service Desk",
+          "body": "Hello,\nThe password for your claims system account was reset using 'forgot password'. If you did this, no action is needed.\nIf you did not, contact the service desk straight away.\nQuayholt IT Service Desk",
           "auth": {
             "spf": "pass",
             "dkim": "pass",
@@ -570,16 +570,16 @@
           },
           "truth": {
             "isPhish": true,
-            "kindLine": "This confirmation is genuine, but you did not change your password, so someone else did. Report it, or ring the service desk.",
+            "kindLine": "This notice is genuine, but you did not reset your password, so someone else did. Report it, or ring the service desk.",
             "missLabel": "ignoring a password change you didn't make",
             "flags": [
               "unrequested_reset"
             ],
             "perFlagNote": {
-              "unrequested_reset": "The address is really Quayholt's and this is a genuine confirmation, but you did not change your password, so someone else did"
+              "unrequested_reset": "The address is really Quayholt's and this is a genuine notice, but you did not reset that password, so someone used your mailbox to do it"
             },
             "ifTrusted": "If you ignore it, the stranger keeps the new password and your access.",
-            "reportReply": "Thanks. We've reset it again to one only you control and locked the old session. A confirmation for a change you didn't make is always worth reporting.",
+            "reportReply": "Thanks. We've reset it again to one only you control and locked the old session. A notice for a reset you didn't ask for is always worth reporting.",
             "critical": false
           }
         }
