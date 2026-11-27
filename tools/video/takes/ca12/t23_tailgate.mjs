@@ -44,11 +44,13 @@ async function deskCall(page, bridge, mark) {
     await page.waitForFunction(() => /Friendface/.test(document.body.innerText), null, { timeout: 12000 }).catch(() => {});
     await sleep(800);
     const fc = await clickEl(page, /^Friendface/); await sleep(800);
-    let cm = null; for (let i = 0; i < 20 && !cm; i++) { cm = await clickEl(page, /^Catherine Merrin$/); if (!cm) await sleep(300); }
-    if (process.env.BE_T23_DIAG) console.log('DIAG research', JSON.stringify({ fc, cm }), JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('div,span,p,li,a,button,h1,h2,h3')].filter(e => e.offsetParent && (e.innerText || '').trim().length > 0 && (e.innerText || '').trim().length < 60).map(e => e.innerText.trim()).slice(0, 80))));
-    await sleep(800);
-    if (await waitButton(page, /Add to notes/, 3000)) { await pressButton(page, /Add to notes/); await sleep(800); }   // the profile's own button adds Catherine to the notes
-    else await pressButton(page, /^Pin/i, 8000).catch(() => {});
+    // The fact is the post block itself (Catherine's "On site all week again..." post, data-id post_merrin_site); "Add to notes" is only a hidden
+    // screen-reader hint, so there is no such button. Click the post block (visible label "Pin"), as toCall's pressButton(/^Pin/) does.
+    let cm = null; for (let i = 0; i < 25 && !cm; i++) {
+      cm = await page.evaluate(() => { const b = document.querySelector('button.ob-block[data-id="post_merrin_site"]'); if (b && b.offsetParent) { b.click(); return true; } return null; });
+      if (!cm) await sleep(300);
+    }
+    if (process.env.BE_T23_DIAG) console.log('DIAG research', JSON.stringify({ fc, cm }), JSON.stringify(await page.evaluate(() => (document.querySelector('.ob-live') || {}).textContent)));
     await sleep(800);
     await bridge.minigame.close().catch(() => {}); await sleep(1000);
   }
