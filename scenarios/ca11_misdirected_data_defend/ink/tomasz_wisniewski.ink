@@ -21,11 +21,11 @@ VAR hub_quiet = false
 - else:
     { episode_e11_misdirected_data_defend_defend_complete:
         { kit_key_caught:
-            Tomasz Wiśniewski: You reported Sam's email about our overtime sheet the same day, so I could warn the staff on it and get it deleted.
-            Tomasz Wiśniewski: A misdirected item is a same-day word with me, never a quiet delete. That's what keeps it containable.
+            Tomasz Wiśniewski: You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told.
+            Tomasz Wiśniewski: 'He's deleted it' doesn't close it. The weak spot was a phone check anyone holding that file could pass, and Payroll now rings back.
         - else:
-            Tomasz Wiśniewski: Sam's email about our overtime sheet, with staff health notes on it, was the one to report to me.
-            Tomasz Wiśniewski: Nine staff, with their hours and health notes, are on that sheet. Until it reaches me they can't be warned, and my week goes on a recall and letters.
+            Tomasz Wiśniewski: Yusuf's message asking whether a deleted file still needed telling was the one to bring to me.
+            Tomasz Wiśniewski: Nobody told me, so a bank change stood until Friday's run and the six people didn't know. 'He's deleted it' isn't the end of it.
         }
     - else:
         Tomasz Wiśniewski: You're covering the Care Laundry desk inbox. Some is routine, some needs the data protection lead, and some was sent to catch you out. Report anything that looks wrong.

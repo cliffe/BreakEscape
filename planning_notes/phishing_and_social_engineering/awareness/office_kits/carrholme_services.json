@@ -30,17 +30,39 @@
   },
   "setPieces": {
     "ca11_defend_react": {
-      "_note": "D280: the ca11 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. targetKnot (no literal bark) makes the engine speak ca11_react's first line via TTS; the knot branches on kit_key_caught and is true on every path. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched.",
+      "_note": "D280: the ca11 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. Four inline barks (Wednesday lead-in, after the practice, reported, not reported) replace the old ca11_react knot, which the twin no longer uses. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched.",
       "staff": {
         "yusuf_demir": {
           "eventMappings": [
             {
-              "_kitKey": "chg_defend_done_knot_ca11_react",
+              "_kitKey": "chg_defend_not_reported_bark_ca11",
               "eventPattern": "global_variable_changed:kit_defend_done",
+              "condition": "value === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Sam said he'd deleted it, so it felt finished. It isn't."
+            },
+            {
+              "_kitKey": "chg_defend_lead_in_bark_ca11",
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_defend_state",
+              "condition": "data.value && data.value.stage === 'defend'",
+              "onceOnly": true,
+              "bark": "That Monday email was mine. Send those figures again, properly."
+            },
+            {
+              "_kitKey": "chg_defend_practice_done_bark_ca11",
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_defend_state",
+              "condition": "data.value && data.value.practice && data.value.practice.done === true",
+              "onceOnly": true,
+              "bark": "Whitaker and Whitlow, one line apart under Sam W. It catches us all."
+            },
+            {
+              "_kitKey": "chg_defend_reported_bark_ca11",
+              "eventPattern": "global_variable_changed:kit_key_caught",
               "condition": "value === true",
               "onceOnly": true,
               "delayMs": 1500,
-              "targetKnot": "ca11_react"
+              "bark": "Glad we said it the same day. Payroll got there before Friday."
             }
           ]
         }
