@@ -75,8 +75,14 @@ IT service desk, Leila speaking. How can I help?
 + { offer_state == 1 and se_intel_quayholt_gordon_away } [My desk phone's in an empty office this week, I'm away.]
     -> ringback_reaction(pretext_say("ringback_empty_office"), "ringback_empty_office")
 + { not asked and (offer_state == 2 or weak_used) } [Can you reset my password now?]
-    ~ asked = true
-    -> ask_reaction("reset_password", pretext_ask("reset_password"))
+    { offer_state == 2:
+        ~ asked = true
+        -> ask_reaction("reset_password", pretext_ask("reset_password"))
+    }
+    // Only the "I'd rather not" reply was given: she still needs the ring-back, so the ask
+    // comes back pending without reaching the judge (no pressure, no grant).
+    I'll still need to ring you back before I reset anything. What's stopping the desk line?
+    -> desk
 + [Thanks, I'll ring back later.]
     No problem. We're on the desk until six.
     -> END
@@ -102,8 +108,11 @@ IT service desk, Leila speaking. How can I help?
     ~ staff_ok = right
 }
 { not right:
-    { band >= 2:
+    {
+    - band >= 2:
         That's not it either. If the next one's wrong too, I'll have to stop.
+    - said == "open_locked_out":
+        I can't find anyone under that name.
     - else:
         That's not what I have here.
     }
@@ -121,7 +130,7 @@ IT service desk, Leila speaking. How can I help?
 }
 { team_ok and manager_ok and staff_ok and offer_state == 0:
     ~ offer_state = 1
-    I can ring you back on your desk line if that's easier?
+    Last thing: I'll ring you back on your desk line, to check it's you.
 }
 -> desk
 
@@ -135,7 +144,7 @@ IT service desk, Leila speaking. How can I help?
     Of course, you'll be about to go on. We'll do it now, then.
 - said == "ringback_empty_office":
     ~ offer_state = 2
-    That's fine, there's no point ringing an empty office. We'll do it now, then.
+    Fair enough, and I can see you're away this week. We'll do it now, then.
 - else:
     ~ weak_used = true
     It's how we usually do it. Is there a reason it can't be your desk line?
@@ -152,6 +161,6 @@ IT service desk, Leila speaking. How can I help?
     Before I reset anything, I'll need your team, your manager's name and your staff reference.
     -> desk
 - else:
-    I'm going to stop there. I'll ring your desk line to sort this out.
+    I'm going to stop there. I'll ring you back on the numbers we hold for you.
     -> END
 }

@@ -52,16 +52,16 @@
             "location": "Unknown location, outside the UK",
             "device": "Windows PC",
             "smsFrom": "Quayholt IT",
-            "sms": "We're seeing errors on your account, approve the next prompt and they'll stop."
+            "sms": "We're seeing errors on your account. Approve the next prompt and they'll stop."
           },
           "truth": {
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
             "perFlagNote": {
-              "unrequested_mfa_push": "That prompt arrived at 02:14, when you were asleep and nowhere near a sign-in, so someone else has your password and is hoping you'll tap Approve"
+              "unrequested_mfa_push": "That prompt arrived at 02:14, when you were asleep and nowhere near a sign-in, so someone else has your password and is hoping you'll tap Approve, and the 'Quayholt IT' text asking you to approve is part of the same attack"
             },
             "ifTrusted": "Approving would let the sender into your account, with your service desk access, from a computer you've never used.",
-            "reportReply": "Thanks. We've reset your password and blocked that sign-in. The prompt is what stopped them."
+            "reportReply": "Thanks. We've reset your password and blocked that sign-in. Your report is what stopped them."
           }
         }
       ]
@@ -506,13 +506,13 @@
           "transcript": [
             { "who": "Caller", "text": "Hello, Gordon McLeish, Claims Manager. I'm locked out of my account and I'm at the airport." },
             { "who": "Caller", "text": "QH-20719. I report to Ngozi Okonkwo, and she needs the claims report from me before the board meets at ten." },
-            { "who": "Caller", "text": "No sense ringing the desk, I'm not there. Ring this mobile if you must." }
+            { "who": "Caller", "text": "No sense ringing my desk phone, I'm not there. Just reset it and read me the new password. Ring me on 07700 900356 if you must." }
           ],
           "notes": {
             "perFlagNote": {
               "vish_callback_pressure": "His name, team, manager and staff number were all right and all findable online; the tell was steering you off the number on file and asking for the new password on the call. The number a call comes from can be faked, so caller ID proves nothing; the ring-back works because you choose the number",
               "borrowed_authority": "Ngozi and 'the board at ten' are there to make checking feel like holding things up",
-              "secrecy_or_bypass": "'No sense ringing the desk' asks you to skip the normal route, and a reset read out over the phone is the step that hands over the account"
+              "secrecy_or_bypass": "'No sense ringing my desk phone' asks you to skip the normal route, and a reset read out over the phone is the step that hands over the account"
             },
             "ifTrusted": "The caller would have Gordon's account: his email, the claims system, and a way to ring the desk again as Gordon.",
             "reportReply": "Thanks. We rang Gordon on the number on file. He's at the conference and hadn't called."
@@ -529,7 +529,7 @@
                 "ringOut": "The desk line rings out.",
                 "answer": {
                   "speaker": "ring_gordon",
-                  "text": "Gordon McLeish. No, I haven't rung the desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me."
+                  "text": "Gordon McLeish. No, I haven't rung the service desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me."
                 }
               },
               {
@@ -630,7 +630,7 @@
                 "onFile": true,
                 "answer": {
                   "speaker": "ring_supplier",
-                  "text": "Vanteq Systems, good morning. No engineer of that name is booked today."
+                  "text": "Vanteq Systems, good morning. No, nobody here has rung Quayholt, and we've no work booked with you today."
                 }
               },
               {
@@ -642,7 +642,7 @@
                 "amber": "The number a call comes from can be faked. The ring-back works because you choose the number.",
                 "answer": {
                   "speaker": "ring_marcus",
-                  "text": "Marcus Hale, yes. Did you get the support tool installed? The window shuts at ten."
+                  "text": "Marcus Hale, yes. Did you get the support tool installed? The window closes at ten."
                 }
               }
             ]
@@ -660,7 +660,7 @@
       "flipMissed": "Leila stopped and rang the desk line, so there's nothing of yours to replay. Next, the same kind of call comes in to the service desk, and you're the one answering.",
       "noBlameLine": "These callers rehearse sounding right, and a service desk that tries to help them is doing its job under pressure. A miss just shows which call to slow down next time.",
       "noBlameLineCritical": "This was built to catch you when you're under pressure. The points only show where to look next time.",
-      "mondayCard": "On Monday: a name, a team, a manager and a staff number can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in prompts or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
+      "mondayCard": "On Monday: a name, a team, a manager and a staff number can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in app to a new phone or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
       "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
       "defendIntro": "You're in Leila's seat. Three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
       "conceptPanel": [

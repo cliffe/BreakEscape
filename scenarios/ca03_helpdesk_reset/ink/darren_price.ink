@@ -37,7 +37,7 @@ VAR ca03_rang_caller_number = false
             Darren Price: A prompt you didn't start is one to report, not approve. Number matching stops a careless tap cold.
         }
         { ca03_rang_caller_number:
-            Darren Price: You rang the number the caller gave you first, and he vouched for himself, as he would. Ring the one we hold on file.
+            Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.
         }
         ~ kit_ca03_host_said = true
     - else:
@@ -45,13 +45,13 @@ VAR ca03_rang_caller_number = false
         Darren Price: That's the desk covered from both seats, thanks.
         Darren Price: A name, a team, a staff number, anyone can find those online. None of them prove who's calling. A callback on the number we already hold does.
         { ca03_rang_caller_number && not kit_ca03_host_said:
-            Darren Price: You rang the number the caller gave you first, and he vouched for himself, as he would. Ring the one we hold on file.
+            Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.
         }
     - else:
         { pretext_quayholt_helpdesk_reset_outcome != "":
             Darren Price: That's your call to the service desk done, win or lose. Now take the other seat at the kiosk and cover the queue the way real calls land.
         - else:
-            Darren Price: Welcome to Quayholt. Start at the kiosk: read up on us, ring the service desk and try for a reset you've no right to, then swap seats.
+            Darren Price: Welcome to Quayholt. Start at the kiosk: read up on us, ring the service desk and try for a reset you've no right to, then take Leila's seat.
         }
     }
     }
@@ -66,9 +66,9 @@ VAR ca03_rang_caller_number = false
 // here so the server can voice them for the hidden voice records (ring_*). Each line must
 // equal the matching callback.options[].answer.text in the scenario word for word.
 === ring_lines ===
-ring_gordon: Gordon McLeish. No, I haven't rung the desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me.
+ring_gordon: Gordon McLeish. No, I haven't rung the service desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me.
 ring_gordon: Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then.
 ring_caller: Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten.
-ring_supplier: Vanteq Systems, good morning. No engineer of that name is booked today.
-ring_marcus: Marcus Hale, yes. Did you get the support tool installed? The window shuts at ten.
+ring_supplier: Vanteq Systems, good morning. No, nobody here has rung Quayholt, and we've no work booked with you today.
+ring_marcus: Marcus Hale, yes. Did you get the support tool installed? The window closes at ten.
 -> END

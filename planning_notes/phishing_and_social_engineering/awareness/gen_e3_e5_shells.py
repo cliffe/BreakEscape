@@ -154,13 +154,13 @@ EPISODES = {
             'extra_globals': {'ca03_rang_caller_number': False},
             'ring': {
                 'var': 'ca03_rang_caller_number',
-                'line': 'You rang the number the caller gave you first, and he vouched for himself, as he would. Ring the one we hold on file.',
+                'line': 'On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.',
                 'lines': [
-                    ('ring_gordon', "Gordon McLeish. No, I haven't rung the desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me."),
+                    ('ring_gordon', "Gordon McLeish. No, I haven't rung the service desk. I'm at the conference and my sign-in's fine. Whoever that was, you were right to ring me."),
                     ('ring_gordon', "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."),
                     ('ring_caller', "Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten."),
-                    ('ring_supplier', 'Vanteq Systems, good morning. No engineer of that name is booked today.'),
-                    ('ring_marcus', 'Marcus Hale, yes. Did you get the support tool installed? The window shuts at ten.'),
+                    ('ring_supplier', "Vanteq Systems, good morning. No, nobody here has rung Quayholt, and we've no work booked with you today."),
+                    ('ring_marcus', 'Marcus Hale, yes. Did you get the support tool installed? The window closes at ten.'),
                 ],
             },
             'ending': ('Service desk queue done', "That's the three calls and the sign-in prompt finished. The debrief goes through each one."),

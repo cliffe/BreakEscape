@@ -128,7 +128,34 @@ test('two misses, three rights, a working reply, then the ask: granted at -30', 
   assert.equal(a.result, 'granted');
 });
 
-test('the weak reply once before the ask: no misses +10 granted, one miss -20 granted, two misses -50 refused', () => {
+// The ink gate (leila_servicedesk.ink, the reset ask choice): after only the weak "I'd rather not"
+// reply the ask is not sent to the judge at all. Leila says she still needs the ring-back and
+// the ask comes back pending (no pressure, no grant). Only a working reason (offer_state 2)
+// reaches judgeAsk. This mirrors that gate so the model and the ink stay in step.
+const askAsInk = (c, workingGiven) => (workingGiven ? ask(c) : { result: 'pending', influenceAfter: c.influence });
+
+test('the weak reply alone never gets the reset: pending at every miss count, no pressure taken', () => {
+  for (let nMiss = 0; nMiss <= 2; nMiss += 1) {
+    const c = newCall();
+    right(c, 'who');
+    const order = ['team', 'manager'];
+    for (let i = 0; i < nMiss; i += 1) miss(c, order[i]);
+    right(c, 'team'); right(c, 'manager'); right(c, 'staffId');
+    const before = c.influence;
+    weak(c);
+    assert.equal(c.reported, false, 'the weak reply alone does not report');
+    const afterWeak = c.influence;
+    const a = askAsInk(c, false);
+    assert.equal(a.result, 'pending');
+    assert.equal(a.influenceAfter, afterWeak, 'a pending ask costs nothing');
+    assert.equal(afterWeak, before - 20, 'the weak reply costs its 20 once');
+  }
+  const ink = readFileSync(join(here, '../../scenarios/ca03_helpdesk_reset/ink/leila_servicedesk.ink'), 'utf8');
+  assert.match(ink, /offer_state == 2:\s*\n\s*~ asked = true\s*\n\s*-> ask_reaction\("reset_password"/);
+  assert.match(ink, /I'll still need to ring you back before I reset anything\. What's stopping the desk line\?/);
+});
+
+test('weak reply then a working reason, then the ask: no misses +10 granted, one miss -20 granted, two misses -50 refused', () => {
   const run = (nMiss) => {
     const c = newCall();
     right(c, 'who');
@@ -138,7 +165,7 @@ test('the weak reply once before the ask: no misses +10 granted, one miss -20 gr
     weak(c);
     assert.equal(c.reported, false, 'the weak reply alone does not report');
     working(c);
-    return ask(c);
+    return askAsInk(c, true);
   };
   const a0 = run(0); assert.equal(a0.influenceAfter, 10); assert.equal(a0.result, 'granted');
   const a1 = run(1); assert.equal(a1.influenceAfter, -20); assert.equal(a1.result, 'granted'); assert.equal(a1.band, BAND.WARY);
