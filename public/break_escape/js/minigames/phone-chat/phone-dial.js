@@ -90,3 +90,70 @@ export function startRingback(win = (typeof window !== 'undefined' ? window : nu
         return none;
     }
 }
+
+/**
+ * The hold tone: a soft two-note chime every few seconds while the caller is on hold (an open-book
+ * call, ca03). Returns `{ stop }`; with no audio it is a no-op. Quieter than the ring-back.
+ * @param {Object} [win] - window (for tests): AudioContext, musicController, soundManager
+ */
+export const HOLD_NOTES = Object.freeze([523, 659]);
+export const HOLD_PERIOD = 3.2;
+
+export function startHoldTone(win = (typeof window !== 'undefined' ? window : null)) {
+    const none = { stop() {}, gain: 0 };
+    if (!win) return none;
+    let ctx = null;
+    let ownsCtx = false;
+    try {
+        ctx = win.musicController?.context || null;
+        if (!ctx) {
+            const Ctor = win.AudioContext || win.webkitAudioContext;
+            if (!Ctor) return none;
+            ctx = new Ctor();
+            ownsCtx = true;
+        }
+        const level = ringbackGain(win.soundManager) * 0.6;
+        if (level <= 0) return none;
+        if (ctx.state === 'suspended') ctx.resume?.();
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        gain.connect(ctx.destination);
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.connect(gain);
+        osc.start();
+        const t0 = ctx.currentTime + 0.05;
+        for (let i = 0; i < 40; i++) {
+            const t = t0 + i * HOLD_PERIOD;
+            HOLD_NOTES.forEach((f, n) => {
+                const at = t + n * 0.35;
+                osc.frequency.setValueAtTime(f, at);
+                gain.gain.setValueAtTime(level, at);
+                gain.gain.linearRampToValueAtTime(0, at + 0.3);
+            });
+        }
+        let stopped = false;
+        return {
+            gain: level,
+            stop() {
+                if (stopped) return;
+                stopped = true;
+                try {
+                    gain.gain.cancelScheduledValues(ctx.currentTime);
+                    gain.gain.setValueAtTime(0, ctx.currentTime);
+                    try { osc.stop(); } catch (e) { /* already stopped */ }
+                    gain.disconnect();
+                    if (ownsCtx) ctx.close?.();
+                } catch (e) { /* the tone is only a sound */ }
+            },
+        };
+    } catch (e) {
+        return none;
+    }
+}
+
+/** Stop and forget the page's hold tone (window.__beHoldTone), if any. Safe to call anywhere. */
+export function stopHoldTone(win = (typeof window !== 'undefined' ? window : null)) {
+    try { win?.__beHoldTone?.stop?.(); } catch (e) { /* a sound only */ }
+    if (win) win.__beHoldTone = null;
+}

@@ -29,6 +29,22 @@ import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
 import { placeCallFromTags } from './phone-ring-config.js';
 import { startRingback, DIAL_MS, RING_OUT_MS, NO_ANSWER_BEAT_MS } from './phone-dial.js';
 
+// (kept in this file, not phone-ring-config: the phone tests rebuild this file with a fixed import list)
+/**
+ * `# lookup:<blank>|<question>` among a step's tags (ca03 open-book call): the call puts the
+ * caller on hold and opens the research browser to find `blank`. The question is optional and
+ * may contain colons (the pipe, not the colon, ends the blank id). `{ found, blank, question }`.
+ */
+export function lookupFromTags(tags) {
+    for (const raw of (Array.isArray(tags) ? tags : [])) {
+        const t = String(raw ?? '').trim();
+        const m = t.match(/^lookup\s*:\s*([A-Za-z0-9_]+)\s*(?:\|\s*([\s\S]*))?$/i);
+        if (m) return { found: true, blank: m[1], question: (m[2] || '').trim() };
+    }
+    return { found: false, blank: null, question: '' };
+}
+
+
 /** How long a ringer call's screen holds on "Call ended m:ss" before it closes (plan 2.5). */
 const CALL_ENDED_BEAT_MS = 900;
 /** Sweep item 10: while a terminal-look call's last clip is still playing, poll this often, up to the cap. */
@@ -702,7 +718,11 @@ export class PhoneChatMinigame extends MinigameScene {
             // and never fires for them; force it for a fresh call so the choices re-bake with
             // the filled VARs. A mid-call reload (resuming) saved its choices with the VARs
             // already filled, so it needs no force.
-            const forcePretextRebake = !!(this._pretext && !this._pretext.resuming);
+            // A look-up return (params.lookupReturn, set by the browser's returnTo) forces it too:
+            // the knot's choices read the blank the look-up just wrote. Off for every other call.
+            const forcePretextRebake = !!(this._pretext && !this._pretext.resuming)
+                || (this.params?.lookupReturn === true && !!this._pretext);
+            if (this.params?.lookupReturn === true) this._holdTone(false);
             const reopen = this.conversation.reopenWithCurrentGlobals(story => {
                 window.npcConversationStateManager?.syncGlobalVariablesToStory(story);
                 window.npcConversationStateManager?.applyEngineVariables?.(npcId, story, { channel: 'phone-chat' });
@@ -955,7 +975,7 @@ export class PhoneChatMinigame extends MinigameScene {
             // already run, line by line
         } else if (accumulatedTags.length > 0) {
             console.log('✅ Processing tags:', accumulatedTags);
-            processGameActionTags(accumulatedTags, this.ui, this._tagOptions(this.currentNPCId, this.conversation));
+            processGameActionTags(accumulatedTags.filter(t => !/^\s*lookup\s*:/i.test(String(t))), this.ui, this._tagOptions(this.currentNPCId, this.conversation));
         } else {
             console.log('⚠️ No tags to process');
         }
@@ -977,6 +997,9 @@ export class PhoneChatMinigame extends MinigameScene {
 
         // #place_call: the thread dials (after the lines, before the exit and story-end checks)
         if (this._placeCallFromTags?.(accumulatedTags)) return;
+
+        // `# lookup:<blank>|<question>` (pretext calls only): hold, research, come back
+        if (this._startLookup?.(accumulatedTags)) return;
 
         // A ringer call that ends on #exit_conversation before any choice closes now, as on the
         // after-choice path, not through the story-end branch two seconds later (plan 2.5)
@@ -1458,6 +1481,9 @@ export class PhoneChatMinigame extends MinigameScene {
         // #place_call: the thread dials (after the lines, before the exit and story-end checks)
         if (this._placeCallFromTags?.(accumulatedTags)) return;
 
+        // `# lookup:<blank>|<question>` (pretext calls only): hold, research, come back
+        if (this._startLookup?.(accumulatedTags)) return;
+
         // Check if the story output contains the exit_conversation tag
         const shouldExit = accumulatedTags.some(tag => tag.includes('exit_conversation'));
 
@@ -1644,6 +1670,51 @@ export class PhoneChatMinigame extends MinigameScene {
         return true;
     }
 
+    /**
+     * `# lookup:<blank>|<question>` (ca03 open-book call), once the step's lines have shown: the
+     * caller is on hold, the research browser opens over the call in answer mode and, when the
+     * player picks a fact that fills `blank`, the call comes back with it written into
+     * `blanks[blank]`. Only a pretext call acts on the tag (anything else ignores it). The phone
+     * is suspended, not closed: its story is saved on the choices, and the browser's returnTo
+     * reopens the call with `lookupReturn: true`, which re-runs the knot that owns those choices.
+     * Returns true when the browser is open and the caller must stop (no choices shown).
+     */
+    _startLookup(tags) {
+        const { found, blank, question } = lookupFromTags(tags);
+        if (!found || !this._pretext || !this.params?.pretextCallId) return false;
+        const fw = window.MinigameFramework;
+        if (!fw?.startMinigame || !this._sceneType || this.params.suspended === true) return false;
+        this._pendingNpcMessages = [];
+        this.saveStoryState();
+        this._holdTone(true);
+        this.params.suspended = true;
+        const child = fw.startMinigame('osint-browser', null, {
+            siteIds: Array.isArray(this.params.lookupSites) && this.params.lookupSites.length ? this.params.lookupSites : undefined,
+            answer: { blank, question, callId: this.params.pretextCallId },
+            returnTo: { sceneType: this._sceneType, params: { startKnot: undefined, blanks: {}, lookupReturn: true } }
+        });
+        if (!child) {
+            this.params.suspended = false;
+            this._holdTone(false);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * The hold tone while a look-up is open (window.__beHoldTone). phone-dial is loaded on demand,
+     * so no static import joins this file; `on` false stops any tone, whoever started it.
+     */
+    _holdTone(on) {
+        try { window.__beHoldTone?.stop?.(); } catch (e) { /* a sound only */ }
+        window.__beHoldTone = null;
+        if (!on) return;
+        import('./phone-dial.js').then((dial) => {
+            // Only if the look-up is still open by the time the module arrives
+            if (this.params?.suspended === true && !window.__beHoldTone) window.__beHoldTone = dial.startHoldTone(window);
+        }).catch(() => { /* a sound only */ });
+    }
+
     _notifyConversationEnded() {
         if (this.params?.ringerCall) return;
         this.ui.showNotification('Conversation ended', 'info');
@@ -1827,7 +1898,8 @@ export class PhoneChatMinigame extends MinigameScene {
     _applyLineTags(tags, npcId, conversation) {
         if (!tags || tags.length === 0) return;
         const ui = this.conversation === conversation ? this.ui : null;
-        const { fast, slow } = partitionSlowTags(tags);
+        // `# lookup:` is read by _startLookup, never run as a game action tag
+        const { fast, slow } = partitionSlowTags(tags.filter(t => !/^\s*lookup\s*:/i.test(String(t))));
         try {
             if (fast.length > 0) {
                 Promise.resolve(processGameActionTags(fast, ui, this._tagOptions(npcId, conversation)))

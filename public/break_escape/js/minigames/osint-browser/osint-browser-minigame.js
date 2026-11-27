@@ -16,6 +16,11 @@
 //             (default: the saved place, else the first site)
 //   social, osint   fixtures
 //   returnTo  set by the framework when this was opened as a child
+//   answer    { blank, question, callId }: answer mode, opened by a phone call's `# lookup:` tag.
+//             A pinned banner shows the question; picking a block whose fact fills `blank` writes
+//             returnTo.params.blanks = { [blank]: { value, label } } and closes normally, so the call
+//             comes back with it. A fact for another slot says so and the browser stays open.
+//             Absent: nothing here changes.
 //
 // Close and Esc are a normal exit (complete(true)), so a close never logs minigame_failed.
 // Scenarios drive tasks off the se_intel_* globals, never off this scene's event.
@@ -145,9 +150,21 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         return (this.social.people || []).find((p) => p?.id === id) || null;
     }
 
+    /** The answer-mode params ({ blank, question, callId }) or null. */
+    _answerSpec() {
+        const a = this.params?.answer;
+        return a && typeof a === 'object' && typeof a.blank === 'string' && a.blank ? a : null;
+    }
+
     // ── lifecycle ─────────────────────────────────────────────────────────
     init() {
         super.init();
+        if (this._answerSpec()) {
+            // Loaded only in answer mode, so no other use of the browser pulls them in
+            this._answerLibP = Promise.all([import('../pretext-prep/pretext-card.js'), import('../mail-client/mail-composer.js')])
+                .then(([card, composer]) => { this._answerLib = { blankSlot: card.blankSlot, optionsForSlot: composer.optionsForSlot, heldProvides: composer.heldProvides }; })
+                .catch((err) => { console.warn('[osint] answer mode could not load its slot helpers:', err?.message); });
+        }
         this.gameContainer.classList.add('osint-browser-game-container');
         this.container.classList.add('osint-browser-container');
         this._sites = listSites(this.osint, { siteIds: this.params.siteIds, profile: this.profile });
@@ -216,9 +233,13 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this.main = h('main', { class: 'ob-main', tabindex: '-1' });
         this.live = h('div', { class: 'ob-live', role: 'status', 'aria-live': 'polite' });
         const hint = h('span', { id: HINT_ID, class: 'ob-sr', text: 'Add to notes' });
+        const answer = this._answerSpec();
+        // Pinned while a call is on hold (textContent: the question is authored text)
+        const banner = answer ? h('div', { class: 'ob-answer', role: 'note', 'data-answer-blank': answer.blank,
+            text: answer.question || `On hold: find the ${answer.blank}.` }) : null;
 
         this.root = h('div', { class: 'ob-root', tabindex: '-1' },
-            h('header', { class: 'ob-head' }, title, buttons), address, this.strip, this.main, this.live, hint);
+            h('header', { class: 'ob-head' }, title, buttons), banner, address, this.strip, this.main, this.live, hint);
         this.gameContainer.appendChild(this.root);
     }
 
@@ -921,7 +942,45 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this._liveText = text;
         this.live.textContent = text;
         this._renderMain();
+        if (fact && outcome !== 'nothing' && this._answerSpec()) this._checkAnswer(block, fact);
         return this._last;
+    }
+
+    /**
+     * Answer mode: does the fact just picked fill the call's blank? The slot comes from the call
+     * spec (blankSlot) and the options from THIS fact's `provides` alone (not every held fact), so
+     * the decoy and the real fact give different values. A match writes the blank into the
+     * returnTo params and closes normally; anything else leaves the browser open.
+     */
+    _checkAnswer(block, fact) {
+        const run = () => {
+            const answer = this._answerSpec();
+            const lib = this._answerLib;
+            if (!answer || !lib || this._answered) return;
+            const social = this.social;
+            const specs = Array.isArray(social.pretextNpcs) ? social.pretextNpcs : [];
+            const spec = answer.spec || specs.find((c) => c && c.callId === answer.callId) || null;
+            const slot = spec ? lib.blankSlot(answer.blank, spec, social.intelFacts) : null;
+            const held = lib.heldProvides([fact], social.intelFacts);
+            const options = slot ? lib.optionsForSlot({ type: slot.type, about: slot.about }, { entries: held, people: social.people }) : [];
+            if (!options.length) {
+                const text = 'That doesn\'t answer her question.';
+                this._feedback.set(block.id, { outcome: 'info', text });
+                this._last = { ...this._last, answer: 'wrong' };
+                this._liveText = text;
+                if (this.live) this.live.textContent = text;
+                if (this.main) this._renderMain();
+                return;
+            }
+            const pick = options[0];
+            this._answered = true;
+            this._last = { ...this._last, answer: 'right', blank: answer.blank, value: pick.value };
+            const back = this.params?.returnTo?.params;
+            if (back && typeof back === 'object') back.blanks = { [answer.blank]: { value: pick.value, label: pick.label } };
+            this.complete(true);
+        };
+        if (this._answerLib) run();
+        else (this._answerLibP || Promise.resolve()).then(run);
     }
 
     // ── case file and exit ────────────────────────────────────────────────
@@ -1007,6 +1066,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         }
         this._dropReactionNames();
         this._dropProps = null;
+        // A call's hold tone ends with the look-up, unless the browser only stepped aside for
+        // the case file (the phone also stops it when the call comes back)
+        if (this._answerSpec() && this.params.suspended !== true) { try { window.__beHoldTone?.stop?.(); window.__beHoldTone = null; } catch (e) { /* a sound only */ } }
         this.root = null;
         this.main = null;
         super.cleanup();

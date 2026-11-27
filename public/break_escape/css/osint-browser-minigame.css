@@ -87,6 +87,15 @@
     cursor: pointer;
 }
 
+.ob-answer {
+    margin: 8px 14px 0;
+    padding: 6px 10px;
+    background: var(--ui-bg-raised, #1b2236);
+    border: 2px solid var(--ui-accent, #e8b84a);
+    color: var(--ui-text, #e6ebf5);
+    font-family: var(--se-font-readable, inherit);
+}
+
 .ob-address {
     display: flex;
     align-items: center;
