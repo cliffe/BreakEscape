@@ -47,3 +47,10 @@ All seven takes ran to the end (ok:true) on fresh games. Screenshots and `<id>.d
 - t08b: the revealed hidden text spilling below the device frame is a game layout bug (the frame must wrap its content), not a take choice. A fix to the inbox triage CSS is in progress; re-dry-run t08b after it lands. No take-side hiding or crop.
 - t06 Graham bubbles: 16:9 hook G1 passes (drop its burned cue). Keep the burned cues for the 16:9 office line G2 (split over two pages) and for every 9:16 and 1:1 cue (bubble runs past the window's left edge). Rename the stale `frame:bubble-hidden` mark when t06 is next edited.
 - ca13 v22/v26 listen and "bubble up through the speech" stay as needs-capture.
+
+## CA0 rulings on the ca15 dry runs (27 Nov, 17:40)
+- t09c: 16:9 uses the bar. 9:16 and 1:1 keep the burned caption (same as ca12 t14).
+- t19 and t11b: the bubble replaces the caption in 16:9 and 1:1 (48 px out). 9:16 prints 27 px, under M12's 32 px, so 9:16 keeps the burned caption and the bubble is just picture.
+- t11b stick: check at capture. Take a frame at 9b +0.0 to +1.0 s and confirm the stick is in hand or on the desk. If it isn't, fix the take before the edit. Check the inventory bar sits clear of the 9:16 foot.
+- Edit: clamp every crop window to x >= 0 (t19 and t11b go negative).
+- t06b: the Expo row is accepted. Measure its narrow windows from the capture.
