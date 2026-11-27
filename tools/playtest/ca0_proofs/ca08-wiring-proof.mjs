@@ -23,6 +23,8 @@ if (part === 'play') {
   await L.page.locator('.epr-start').first().click({ timeout: 3000 }).catch(() => step('no-epr-start', {})); step('play-panel', { text: await txt() }); await shot('01_play_panel');
   await L.page.locator('.epr-launch').first().click({ timeout: 3000 }).catch(() => step('no-epr-launch', {})); await sleep(600);
   step('scene', { badge: await L.page.evaluate(() => !!document.querySelector('.epr-tc-badge img.epr-tc-avatar')), btns: await btns() }); await shot('02_hour_open');
+  // Hana's avatar: the DOM img(s) for her and the network status of their character requests.
+  step('hana-avatar', { imgs: await L.page.evaluate(() => [...document.querySelectorAll('img')].filter(i => /hana/i.test(i.src)).map(i => ({ src: i.src.replace(/^https?:\/\/[^/]+/, ''), complete: i.complete, naturalWidth: i.naturalWidth }))), responses: L.imgs.filter(i => /hana/i.test(i.url)) });
   for (const id of ['read', 'rule', 'copy', 'reply', 'reset', 'phone']) { await click(`[data-action="${id}"]`); if (id === 'copy') await shot('03_mid_hour'); }
   await shot('04_count'); step('count', { g: await G(), btns: await btns() });
   await click('.epr-tc-take'); await sleep(800); await shot('05_seat');
