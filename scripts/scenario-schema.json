@@ -2495,6 +2495,44 @@
           "additionalProperties": false
         },
         "callerId": {"type": "string", "description": "call: the caller id line"},
+        "callback": {
+          "description": "call (ca03): the ring-back step in the review card. After the verdict the card offers each number (number large, source small), plays the ring-back tone, then shows and voices who answered. An answer line with a speaker must appear word for word as '<speaker id>: <text>' in the scene host's ink (the validator checks it) and the speaker must be a hidden voiced person NPC",
+          "type": "object",
+          "required": ["options"],
+          "properties": {
+            "prompt": {"type": "string"},
+            "ringMs": {"type": "integer", "minimum": 0},
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["id", "number"],
+                "properties": {
+                  "id": {"type": "string"},
+                  "label": {"type": "string"},
+                  "number": {"type": "string"},
+                  "source": {"type": "string"},
+                  "onFile": {"type": "boolean", "description": "true for the directory number, false for the one the caller gave"},
+                  "ringOut": {"type": "string"},
+                  "answer": {
+                    "type": "object",
+                    "required": ["text"],
+                    "properties": {"speaker": {"type": "string"}, "text": {"type": "string"}},
+                    "patternProperties": {"^_": {}},
+                    "additionalProperties": false
+                  },
+                  "amber": {"type": "string"},
+                  "firstGlobal": {"type": "string", "description": "A boolean global set true when this option is the first one rung"}
+                },
+                "patternProperties": {"^_": {}},
+                "additionalProperties": false
+              }
+            }
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
         "videoLabel": {"type": "string", "description": "call (ENG-07): the meeting-tool name shown on a video-call card (e.g. 'Brightwell Meet'). Absent, the card has no meeting-tool line"},
         "participantTag": {"type": "string", "description": "call (ENG-07): a participant tag shown beside the meeting-tool name (e.g. 'External')"},
         "hiddenText": {"type": "string", "description": "email (ENG-06): a white-text line hidden in the email (a 'note for AI assistants'), shown by a 'show hidden text' reveal on the email surface. Absent, the email card is unchanged"},
@@ -2580,7 +2618,9 @@
             "request": {"type": "string"},
             "account": {"type": "string"},
             "location": {"type": "string"},
-            "device": {"type": "string"}
+            "device": {"type": "string"},
+            "sms": {"type": "string", "description": "ca03: a text message that arrived with the prompt, shown on the card as plain text"},
+            "smsFrom": {"type": "string", "description": "ca03: who the text message says it is from"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -3146,6 +3186,7 @@
             "defaultAccount": {"type": "string"},
             "landingPageId": {"type": "string", "description": "A social.landingPages id whose targets lists attack.target. Launched by the 'build' stage (osint, build, write)"},
             "callId": {"type": "string", "description": "A social.pretextNpcs callId. The write stage then places this pretext call instead of sending mail, so accountIds and defaultAccount are not needed"},
+            "callMode": {"type": "string", "enum": ["openBook"], "description": "ca03: the call starts straight away with no prep card, and the player looks answers up while the other person holds (engine part C)"},
             "layout": {"type": "string", "enum": ["phone"], "description": "Passed to the mail client: puts its narrow layout in a phone frame on any viewport"},
             "showRedFlagMeter": {"type": "boolean", "description": "Reserved, not read: accepted but nothing reads it."},
             "maxMessages": {"type": "integer", "minimum": 1, "description": "Reserved, not read: the runtime does not read it (the validator still wants 1 on a mail attack)"},
@@ -3196,6 +3237,7 @@
                       "additionalProperties": false
                     }
                   },
+                  "callback": {"$ref": "#/definitions/socialTriageMessage/properties/callback"},
                   "notes": {"$ref": "#/definitions/socialTriageMessage/properties/notes"}
                 },
                 "patternProperties": {"^_": {}},
@@ -3504,6 +3546,19 @@
               "properties": {
                 "intro": {"type": "string"},
                 "confirm": {"type": "string"},
+                "results": {
+                  "type": "object",
+                  "description": "ca03: timing id -> count id -> result kind (approve, approve_reported, deny, deny_report, none). Without it every combination ends in an approval. With it, timing options need no outcome and choice.outcomes holds the text for each kind",
+                  "additionalProperties": {"type": "object", "additionalProperties": {"type": "string", "enum": ["approve", "approve_reported", "deny", "deny_report", "none"]}}
+                },
+                "outcomes": {
+                  "type": "object",
+                  "description": "ca03: the outcome text for each result kind in the results table",
+                  "properties": {"approve": {"type": "string"}, "approve_reported": {"type": "string"}, "deny": {"type": "string"}, "deny_report": {"type": "string"}, "none": {"type": "string"}},
+                  "patternProperties": {"^_": {}},
+                  "additionalProperties": false
+                },
+                "hintAfterAttempts": {"type": "string", "description": "ca03: shown from the second attempt that ended without a tap (not after deny_report): points at the hour and the count"},
                 "timing": {
                   "type": "object",
                   "required": ["options"],
@@ -3513,12 +3568,12 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "required": ["id", "label", "at", "outcome"],
+                        "required": ["id", "label", "at"],
                         "properties": {
                           "id": {"type": "string"},
                           "label": {"type": "string"},
                           "at": {"description": "'HH:MM' or a number: the time on every prompt and the approval", "type": ["string", "number"]},
-                          "outcome": {"description": "Why this timing made the target approve", "type": "string"}
+                          "outcome": {"description": "Why this timing made the target approve (not needed when choice.results is set)", "type": "string"}
                         },
                         "patternProperties": {"^_": {}},
                         "additionalProperties": false

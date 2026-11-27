@@ -53,6 +53,7 @@ import {
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
+import { normaliseCallback, rungIds, offeredOptions, ringSummary } from './triage-callback.js';
 import { buildStepItems, applyStepStates } from '../helpers/step-stepper.js';
 
 const ICON = '/break_escape/assets/icons/';
@@ -335,6 +336,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             if (a.unflagged === true) answer.unflagged = true;
             if (a.none === true) answer.none = true;
             if (a.sheetless === true) answer.sheetless = true;
+            if (Array.isArray(a.rang)) answer.rang = a.rang.filter(isStr);
             this.answers.set(a.id, answer);
             byId.get(a.id).read = true;
             restored += 1;
@@ -372,6 +374,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     cleanup() {
         this._closeSheet(false);
         clearKindTimers();
+        this._stopCallbacks();
         this.reader?.destroy?.();
         this.reader = null;
         super.cleanup();
@@ -1314,9 +1317,167 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // answer, so it is suppressed.
         const scorableTells = truth.isPhish === true && Array.isArray(per.units) && per.units.length > 0;
         if (ans.unflagged === true && scorableTells) card.appendChild(el('p', 'tri-card-nudge', this._nudgeLine()));
+        this._callbackBlock(card, rec, ans);
         // A score figure: hidden with the host's show_result false, as in the episode debrief.
         if (this.showResult) card.appendChild(el('p', 'tri-card-score', `Score for this message: ${per.score} of 100`));
         return card;
+    }
+
+    // ── ring-back in a call card (ca03 part B) ───────────────────────────────
+
+    /** The normalised callback block of a call message, cached per message id. */
+    _callbackOf(rec) {
+        if (kindOf(rec) !== 'call' || !isObj(rec.callback)) return null;
+        this._cbCache = this._cbCache || new Map();
+        if (!this._cbCache.has(rec.id)) this._cbCache.set(rec.id, normaliseCallback(rec.callback));
+        return this._cbCache.get(rec.id);
+    }
+
+    /**
+     * After the verdict on a call that carries a `callback` block: which number do you ring, the
+     * tone, then who answers. Any verdict gets it; a verdict other than Ring back is told this is
+     * what the check would have found. State is `ans.rang` (ids rung, in order), saved through
+     * params.onProgress, so a reload shows the same rungs again without tone or voice.
+     */
+    _callbackBlock(card, rec, ans) {
+        const cb = this._callbackOf(rec);
+        if (!cb) return;
+        const wrap = el('div', 'tri-callback');
+        wrap.dataset.callback = rec.id;
+        card.appendChild(wrap);
+        this._drawCallback(wrap, rec, cb);
+    }
+
+    _drawCallback(wrap, rec, cb) {
+        const ans = this.answers.get(rec.id);
+        if (!ans) return;
+        const st = (this._cbState = this._cbState || new Map()).get(rec.id) || {};
+        wrap.textContent = '';
+        wrap.classList.remove('tri-callback-amber');
+        const rung = rungIds(ans);
+        const byId = new Map(cb.options.map((o) => [o.id, o]));
+        const lead = ans.verdict === 'verify' ? cb.prompt : `What the check would have found. ${cb.prompt}`;
+        wrap.appendChild(el('p', 'tri-callback-lead', lead));
+        rung.forEach((id, i) => {
+            const o = byId.get(id);
+            if (!o) return;
+            const live = st.ringing === id && i === rung.length - 1;
+            const row = el('div', 'tri-callback-ring');
+            row.dataset.option = id;
+            row.appendChild(el('p', 'tri-callback-dialled', `${o.label}: ${o.number}`));
+            if (live) {
+                const p = el('p', 'tri-callback-ringing', 'Ringing...');
+                p.setAttribute('role', 'status');
+                row.appendChild(p);
+            } else {
+                if (o.ringOut) row.appendChild(el('p', 'tri-callback-ringout', o.ringOut));
+                if (o.answer) row.appendChild(el('p', 'tri-callback-answer', `\u201c${o.answer.text}\u201d`));
+                if (o.amber) {
+                    row.classList.add('tri-callback-amber');
+                    wrap.classList.add('tri-callback-amber');
+                    row.appendChild(el('p', 'tri-callback-note', o.amber));
+                }
+            }
+            wrap.appendChild(row);
+        });
+        if (!st.ringing) {
+            const sum = ringSummary(cb, ans);
+            if (sum) wrap.appendChild(el('p', 'tri-callback-summary', sum));
+            const offered = offeredOptions(cb, ans);
+            if (offered.length) {
+                const group = el('div', 'tri-callback-options');
+                group.setAttribute('role', 'group');
+                group.setAttribute('aria-label', cb.prompt);
+                for (const o of offered) {
+                    const b = el('button', 'tri-callback-btn minigame-button');
+                    b.type = 'button';
+                    b.dataset.option = o.id;
+                    b.append(el('span', 'tri-callback-number', o.number), el('span', 'tri-callback-source', o.source || o.label));
+                    b.addEventListener('click', () => this._ring(rec, cb, o));
+                    group.appendChild(b);
+                }
+                wrap.appendChild(group);
+            }
+        }
+    }
+
+    _redrawCallback(recId) {
+        const rec = this.messages.find((m) => m.id === recId);
+        const cb = rec && this._callbackOf(rec);
+        const wrap = cb && this.stageEl?.querySelector?.(`.tri-callback[data-callback="${recId}"]`);
+        if (wrap) this._drawCallback(wrap, rec, cb);
+    }
+
+    /** Tests inject params.callbackDeps { schedule, tone, voice, writeGlobal }. */
+    _cbDeps() { return this.params?.callbackDeps || {}; }
+
+    _ring(rec, cb, opt) {
+        const ans = this.answers.get(rec.id);
+        if (!ans || this._cbState?.get(rec.id)?.ringing) return;
+        const first = rungIds(ans).length === 0;
+        ans.rang = [...rungIds(ans), opt.id];
+        (this._cbState = this._cbState || new Map()).set(rec.id, { ringing: opt.id });
+        if (typeof this.params?.onProgress === 'function') {
+            try { this.params.onProgress([...this.answers.values()]); } catch (e) { /* save is best-effort */ }
+        }
+        if (first && opt.firstGlobal) this._cbWriteGlobal(opt.firstGlobal);
+        this._redrawCallback(rec.id);
+        this._cbStartTone();
+        const done = () => {
+            this._cbTimer = null;
+            this._cbStopTone();
+            this._cbState.set(rec.id, {});
+            this._redrawCallback(rec.id);
+            if (opt.answer?.speaker) this._cbSpeak(opt.answer.speaker, opt.answer.text);
+        };
+        const schedule = this._cbDeps().schedule || ((fn, ms) => setTimeout(fn, ms));
+        this._cbTimer = schedule(done, cb.ringMs);
+    }
+
+    async _cbWriteGlobal(name) {
+        try {
+            const dep = this._cbDeps().writeGlobal;
+            if (dep) { dep(name, true, { openChat: false }); return; }
+            const mod = await import('../../systems/global-writer.js');
+            mod.writeGlobal(name, true, { openChat: false });
+        } catch (e) { /* the global is a nicety for Darren's line */ }
+    }
+
+    async _cbStartTone() {
+        try {
+            const dep = this._cbDeps().tone;
+            if (dep) { this._cbTone = dep(); return; }
+            const mod = await import('../phone-chat/phone-dial.js');
+            const tone = mod.startRingback();
+            if (this._cbTimer === null || this._cbDestroyed) tone.stop?.(); else this._cbTone = tone;
+        } catch (e) { /* the tone is optional */ }
+    }
+
+    _cbStopTone() {
+        try { this._cbTone?.stop?.(); } catch (e) { /* ignore */ }
+        this._cbTone = null;
+    }
+
+    async _cbSpeak(speaker, text) {
+        try {
+            const dep = this._cbDeps().voice;
+            if (dep) { dep(speaker, text); return; }
+            if (!this._cbVoice) {
+                const [v, t] = await Promise.all([import('../phone-chat/phone-call-voice.js'), import('../../systems/tts-manager.js')]);
+                if (this._cbDestroyed) return;
+                this._cbVoice = new v.PhoneCallVoice(new t.default());
+            }
+            await this._cbVoice.speak(speaker, text);
+        } catch (e) { /* a missing clip only loses the voice */ }
+    }
+
+    _stopCallbacks() {
+        this._cbDestroyed = true;
+        if (this._cbTimer !== null && this._cbTimer !== undefined) { try { clearTimeout(this._cbTimer); } catch (e) { /* ignore */ } }
+        this._cbTimer = null;
+        this._cbStopTone();
+        try { this._cbVoice?.destroy?.(); } catch (e) { /* ignore */ }
+        this._cbVoice = null;
     }
 
     /**
@@ -1566,6 +1727,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (a.none === true) out.none = true;
                 // D227 A3: a Trust with no sheet, so the debrief names its tells neutrally.
                 if (a.sheetless === true) out.sheetless = true;
+                if (Array.isArray(a.rang) && a.rang.length) out.rang = [...a.rang];
                 return out;
             })
         };

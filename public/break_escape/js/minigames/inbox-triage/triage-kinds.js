@@ -954,6 +954,14 @@ function push(rec) {
     add('Device', p.device);
     box.appendChild(dl);
     if (isStr(rec.body)) box.appendChild(el('p', 'tri-push-body', rec.body));
+    // Optional text message that arrived with the prompt (ca03: "Quayholt IT"). Text only.
+    if (isStr(p.sms)) {
+        const sms = el('div', 'tri-push-sms');
+        sms.setAttribute('role', 'note');
+        sms.append(el('span', 'tri-push-sms-from', isStr(p.smsFrom) ? p.smsFrom : 'Text message'),
+            el('span', 'tri-push-sms-text', p.sms));
+        box.appendChild(sms);
+    }
     return box;
 }
 

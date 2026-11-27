@@ -1442,8 +1442,10 @@ module ValidateSocial
       choice = mfa['choice']
       return issues << err('awarenessEpisode.mfa.choice must be an object { timing, count }') unless choice.is_a?(Hash)
 
-      issues.concat(choice_group_checks(choice['timing'], 'timing', %w[at outcome]))
+      has_results = choice.key?('results')
+      issues.concat(choice_group_checks(choice['timing'], 'timing', has_results ? %w[at] : %w[at outcome]))
       issues.concat(choice_group_checks(choice['count'], 'count', %w[n note]))
+      issues.concat(results_table_checks(choice)) if has_results
 
       tmpl = mfa['pushTemplate']
       if !tmpl.is_a?(Hash)
@@ -1453,6 +1455,55 @@ module ValidateSocial
       end
 
       issues << err('awarenessEpisode.mfa.defenderNote is missing; a decision must name the defender\'s control (number matching, report, rate limit)') if Mail.blank?(mfa['defenderNote'])
+      issues
+    end
+
+    RESULT_KINDS = %w[approve approve_reported deny deny_report none].freeze
+    APPROVE_RESULT_KINDS = %w[approve approve_reported].freeze
+
+    # ca03: choice.results is a timing id -> count id -> result kind table. Every timing x count
+    # cell needs a known kind, at least one cell must end in an approval (or the stage cannot be
+    # won), and choice.outcomes must carry text for every kind the table uses.
+    def self.results_table_checks(choice)
+      w = 'awarenessEpisode.mfa.choice.results'
+      table = choice['results']
+      return [err("#{w} must be an object { timingId: { countId: kind } }")] unless table.is_a?(Hash)
+
+      issues = []
+      ids = lambda do |group|
+        opts = group.is_a?(Hash) ? group['options'] : nil
+        opts.is_a?(Array) ? opts.filter_map { |o| o['id'] if o.is_a?(Hash) && o['id'].is_a?(String) } : []
+      end
+      timings = ids.call(choice['timing'])
+      counts = ids.call(choice['count'])
+      used = []
+      timings.each do |t|
+        row = table[t]
+        unless row.is_a?(Hash)
+          issues << err("#{w}.#{t} is missing; give a result for every count under this timing")
+          next
+        end
+        counts.each do |c|
+          kind = row[c]
+          if kind.nil?
+            issues << err("#{w}.#{t}.#{c} is missing")
+          elsif !RESULT_KINDS.include?(kind)
+            issues << err("#{w}.#{t}.#{c} is #{kind.inspect}; use one of #{RESULT_KINDS.join(', ')}")
+          else
+            used << kind
+          end
+        end
+      end
+      (table.keys - timings).each { |k| issues << err("#{w}.#{k} is not a timing id") }
+      issues << err("#{w} has no cell that ends in an approval (#{APPROVE_RESULT_KINDS.join(' or ')}); the stage could not be won") if (used & APPROVE_RESULT_KINDS).empty? && issues.empty?
+      outcomes = choice['outcomes']
+      if !outcomes.is_a?(Hash)
+        issues << err('awarenessEpisode.mfa.choice.outcomes must be an object { kind: text } when results is set')
+      else
+        used.uniq.each do |k|
+          issues << err("awarenessEpisode.mfa.choice.outcomes.#{k} is missing; the scene needs text for every result the table can give") if Mail.blank?(outcomes[k])
+        end
+      end
       issues
     end
 
