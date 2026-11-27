@@ -22,13 +22,13 @@ The full variant opens with four two-option beats (`S:412-485`). One option in e
 
 Everything in the episode happens in a single week and a single version of events.
 
-- **Monday, late afternoon.** Someone on the Care Laundry desk at Carrholme means to send Sam Whitaker in Payroll the overtime figures. They pick "Sam Whitlow", one line above in the address book, and attach the HR staff export instead of the overtime file. The Sam Whitlow entry is the front-office mailbox at Hollinsbrook House, a customer: `office@hollinsbrook.example`. Whoever is on the front desk there reads it.
+- **Monday, late afternoon.** Yusuf Demir on the Care Laundry desk at Carrholme means to send Sam Whitaker in Payroll the overtime figures. The address book lists two "Sam W" entries one line apart, and he picks "Sam Whitlow", and attaches the HR staff export instead of the overtime file. The Sam Whitlow entry is the front-office mailbox at Hollinsbrook House, a customer: `office@hollinsbrook.example`. Whoever is on the front desk there reads it.
 - **Tuesday morning.** Someone on that front desk opens it before Sam does. The player is that person. (Section 4.)
 - **Tuesday afternoon.** Sam Whitlow sees the email, deletes it and replies to say so. He is honest throughout and is never anything else.
 - **Wednesday morning.** The player is on the Care Laundry desk at Carrholme. (Section 5.)
 - **Friday.** Pay day.
 
-Sam's reply is true and the file has still been used. That is the case for habit 3, and no named person is made a criminal: the taker has no name, no face and no lines beyond the notepad.
+Sam's reply is true and the file has still been used. That is the case for habit 3. The taker has no name, no face and no lines beyond the notepad, and Yusuf is a colleague who made an ordinary slip in a badly laid-out address book, never the cause. The episode says so in its own words (section 5).
 
 ## 4. The attacker moment: "The notepad"
 
@@ -78,11 +78,11 @@ How it differs from the rest of the batch. No browsing, no live or voiced call, 
 
 ## 5. The flip and the prevention moment
 
-Flip. Heading "Wednesday morning". Landed: "The change went in yesterday. Friday is pay day. Now you're on the Care Laundry desk at Carrholme, where that email was sent from. Everything from here is what stops it." Did not land: "Payroll didn't take it from you. Somebody else on that front desk had the file open by lunchtime and made the call you didn't. Now you're on the Care Laundry desk at Carrholme, where that email was sent from."
+Flip. Heading "Wednesday morning". Landed: "The change went in yesterday. Friday is pay day. Now you're on the Care Laundry desk at Carrholme, where Yusuf sent that email from on Monday. Everything from here is what stops it." Did not land: "Payroll didn't take it from you. Somebody else on that front desk had the file open by lunchtime and made the call you didn't. Now you're on the Care Laundry desk at Carrholme, where Yusuf sent that email from on Monday."
 
 Prevention is two actions.
 
-**5a. Send it properly** (sheet marker, sender mode; a practice step at the start of the defend stage, in both variants). Lead-in: "Payroll still needs Monday's overtime figures. Send them again, properly." The overtime file is built from the HR export, so the player has the same eleven columns. They strike out columns and pick the recipient from three address-book rows that show the same short name, "Sam W": Sam Whitaker (Payroll, internal address), Sam Whitlow (Hollinsbrook House, tagged "External") and a second internal Sam in another department. Their addresses differ. Send is always allowed.
+**5a. Send it properly** (sheet marker, sender mode; a practice step at the start of the defend stage, in both variants). Lead-in: "Payroll still needs Monday's overtime figures. Send them again, properly." The overtime file is built from the HR export, so the player has the same eleven columns. They strike out columns and pick the recipient from three address-book rows that show the same short name, "Sam W": Sam Whitaker (Payroll, internal address), Sam Whitlow (Hollinsbrook House, tagged "External") and a second internal Sam in another department. Their addresses differ. Send is always allowed. Before it goes, picking the external Sam shows the warning a real mail system would give: "This recipient is outside Carrholme." The player can carry on anyway. It is on-screen text only, with no art or voice.
 
 Needed: name, payroll number, hours, rate. Manager is accepted either way. Everything else should go.
 
@@ -92,7 +92,8 @@ The result screen tests the player's own file against Payroll's three questions:
 - Date of birth and postcode, each: gone, "A caller holding this file can't answer that one"; left in, "A caller holding this file can."
 - Best result: "Your file answers one of Payroll's three questions, and it's the one that was never a secret."
 - A needed column struck: "Payroll would send this back."
-- Sent to the outside address: where it went and what it carried.
+- Sent to the outside address: where it went and what it carried. If the warning was shown: "The warning was there. One second to read the address is the habit."
+- Beside the player's file, a second column headed "Monday, Yusuf": the same address book with "Sam Whitlow (Hollinsbrook House, External)" picked, and the same eleven columns with none struck, because he attached the HR export and not the overtime file. Under it, three lines that put the cause on the address book: "Two 'Sam W' entries, one line apart." / "The only difference was a small 'External' tag, easy to miss at the end of a day." / "The whole export went, not the overtime file." The column is read-only and appears only on the result screen, never before the player sends, so it cannot give away the trap. Both variants show it.
 
 The twin shows the same screen with one extra line first, since its player has not seen the notepad: "Payroll checks callers by payroll number, date of birth and postcode."
 
@@ -100,7 +101,7 @@ The twin shows the same screen with one extra line first, since its player has n
 
 | Item | Status | Right call |
 |---|---|---|
-| A desk colleague, forwarding Sam Whitlow's reply: "Sam at Hollinsbrook says Monday's email wasn't for him and he's deleted it. I'd attached the HR file by mistake as well. Since it's gone, no need to make a fuss?" (`e11_wrong_sam_breach`, id kept) | Rewritten. The key message. The pull is real: it does look dealt with | Report. Only Report counts |
+| Yusuf Demir (the colleague who sent it, with his headshot), forwarding Sam Whitlow's reply: "Sam at Hollinsbrook says it wasn't for him and he's deleted it. I'd attached the HR file by mistake too. Since it's gone, do we still need to tell anyone?" (`e11_wrong_sam_breach`, id kept) | Rewritten. The key message. The pull is real: it does look dealt with | Report. Only Report counts; the review text for Report is below |
 | Payroll's weekly notice to the desk mailbox: "One bank-detail change was taken by phone on Tuesday for someone on your team. We don't put names in email. Ring us if that is a surprise." | New. A real message from a real sender | Report; part marks for Verify |
 | "Carrholme Payroll" from a look-alike address, asking the desk to confirm bank details, and quoting a real payroll number and start date (`e11_payroll_lookalike`, id kept) | Rewritten. The inbox's one fake. Its true details came from Monday's file | Report |
 | Wychbourne Court's care summary sent in by mistake (`e11_wychbourne_inbound`) | Kept | Report |
@@ -109,28 +110,30 @@ The twin shows the same screen with one extra line first, since its player has n
 
 Removed: the police call (`e11_police_disclosure`) and Gareth Hale's request for his data (`e11_sar_everything`).
 
+Review text for Report: "Yes. You tell the data protection lead, and you tell Yusuf you're doing it with him. Owning up the same day is what let Payroll reverse the change before Friday. The address book put two Sams next to each other, and that is what gets fixed." Reporting is shown as doing it with Yusuf, never as reporting him.
+
 The Payroll notice names nobody because the player may have landed any of four rows, and because Payroll would not put a name and a bank change in one email.
 
 Outcome shown. The key message has two endings in its own fields (`ifTrusted` and `reportReply`, `S:201-202`):
 
-- Reported: "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. Because their details had been used, Carrholme told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
-- Not reported: "Nobody told the data protection lead. On Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back. The other five had still not been told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew."
+- Reported: "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. The file held dates of birth, home addresses and contacts for six people and had sat in another firm's inbox, so the lead judged it a risk to them and told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
+- Not reported: "Nobody told the data protection lead. On Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back. The other five had still not been told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why."
 
-The set already writes `kit_key_caught` for this message id, counting Report only (`S:164-171`), and Tomasz's sign-off already branches on it (`ink/tomasz_wisniewski.ink:36-48`). No new message global is needed. His line names Payroll's phone check as the weak control, so the fault does not sit with the colleague.
+The set already writes `kit_key_caught` for this message id, counting Report only (`S:164-171`), and Tomasz's sign-off already branches on it (`ink/tomasz_wisniewski.ink:36-48`). No new message global is needed. His line names Payroll's phone check as the weak control, so the fault does not sit with Yusuf, and in the reported branch it thanks Yusuf for owning up and the player for reporting with him.
 
 Accuracy rules for whoever writes the copy:
 
 - The 72 hours run from when the organisation knows, and it knew when the colleague did. Never write that the player has 72 hours.
-- Not every misdirected email goes to the regulator. The data protection lead decides; staff bring it to them and do not make that call. Here the details were used, so it does.
+- Not every misdirected email goes to the regulator. The data protection lead decides; staff bring it to them and do not make that call. Here the file held enough to pass Payroll's check, so the lead reports it. That would be true even if nobody had used it.
 - "He says it's deleted" lowers the risk. The breach is still recorded and the lead still decides.
 - Telling the people on the sheet is part of the good ending every time it is described.
-- "Report" in this inbox means "pass to the data protection lead".
+- "Report" in this inbox means "pass to the data protection lead". Nothing in the copy reports Yusuf, calls him careless or puts the cause on him; the cause is the address book and a check that can be passed by phone.
 
 ## 6. Cast and rooms reused
 
 - Room `training_room`, type `room_aw_carrholme`, unchanged.
-- Tomasz Wiśniewski (host). Yusuf Demir keeps his present role, the printout step-away and his lines.
-- Text-only names: Sam Whitlow (Hollinsbrook House), Sam Whitaker (Payroll), Wychbourne Court. The colleague who sent the file and the person at Hollinsbrook's front desk are unnamed. Yusuf is not a row on the sheet.
+- Tomasz Wiśniewski (host). Yusuf Demir keeps his present role, the printout step-away and his lines, and is now the colleague who sent the file (owner answer ca11-8). He is in the room and speaks four new lines (section 9).
+- Text-only names: Sam Whitlow (Hollinsbrook House), Sam Whitaker (Payroll), Wychbourne Court. The person at Hollinsbrook's front desk is unnamed. Yusuf is not a row on the sheet.
 - No new art, no new NPC.
 - New on-screen copy says "data protection lead". Existing copy and Tomasz's kept lines say "the DPO" and stay; the defend intro already glosses the term (`S:496`).
 
@@ -204,13 +207,16 @@ Scenario:
 Ink:
 
 - `scenarios/ca11_misdirected_data/ink/tomasz_wisniewski.ink` and the twin's copy: welcome and sign-off. The sign-off keeps its `kit_key_caught` branch (`:36-48`); the full copy adds `VAR kit_ca11_landed` and a second branch on it. The pair of lines after the sign-off (`:51-53`) stays.
-- `scenarios/_office_kit/ink/yusuf_demir_ambient.ink`: no change.
+- Yusuf's four lines (section 9) go in a ca11-only knot guarded by a ca11 variable, in each ca11 folder's ink, so the shared `scenarios/_office_kit/ink/yusuf_demir_ambient.ink` stays as it is and the other episodes are untouched. If that proves awkward at build, the shared kit file takes the change instead and the other episodes' routes are re-run.
+- Scenario copy for Yusuf as the sender: the key message sender and headshot (`S:83-386`), the "Monday, Yusuf" column and the external warning on the sender mode's result screen (`sender` config in the sheet marker, section 8 item 4), and the flip lines naming him.
 - Run every ca11 ink route before a hash is sent.
 
-## 9. New spoken lines (estimate 11)
+## 9. New spoken lines (estimate 15: 11 Tomasz, 4 Yusuf)
 
 - Tomasz, full: welcome (3), sign-off by whether the key message was reported and whether the call landed (4).
 - Tomasz, twin: welcome (2), sign-off by whether the key message was reported (2).
+- Yusuf, both variants (4, owner answer ca11-8; drafts for dialogue review): after the player's send, "The address book had both Sams under 'Sam W', one line apart. It does that to everyone."; at the inbox, the key message's two outcomes, reported "Glad we said it the same day. Payroll got there before Friday." and not reported "When Sam said he'd deleted it, it felt finished. That's the part that fools you."; and a lead-in before the send, "That Monday email was mine. Payroll still needs the figures, so go on, send them again." None of the four blames him, and none reveals the trap before the player sends.
+- Tomasz's reported sign-off thanks Yusuf by name (one of the four sign-off variants, re-voiced in the same count).
 
 Existing voice. Samples:
 
@@ -245,18 +251,20 @@ Nothing is spoken inside the kiosk. On-screen text to write: the framing and cov
 
 ## 12. Needs the owner's yes
 
+Owner answers of 27 Nov are recorded on each item. Items 1 to 5 and 9 took their defaults, item 8 was changed (Yusuf is the sender), item 6 is done (s4), item 7 is the shared clip total (s5, default accepted). Item 10 has no recorded answer and stays open. Shared: s3, "authorised exercise" wording can stay in the scenario where designed but stays out of trailers (it goes from ca11's scenario here as planned in section 8, so it is not in play); s4, practitioner read before build, done (`ca11_PRACTITIONER_READ.md`).
+
 Each item says what is asked, what the plan assumes, and what the alternative is. The plan can be built once items 1 to 4 are answered; the rest can follow.
 
-1. **New engine pieces.** A new minigame, `sheet-marker`, in which the player marks cells on a table: in "taker" mode they jot a victim's details onto a notepad and ring Payroll (section 4), and in "sender" mode they strike columns out of a file and pick a recipient (section 5a). With it come a `play` stage (the attacker step, shared with ca08, ca16 and ca17), a practice slot at the start of the defend stage, and a flip view that follows a play stage. Nothing existing marks a table. Section 8 lists the six items.
-2. **Who the taker is.** Assumed: an unnamed person on the front desk at Hollinsbrook House (a customer) reads a shared office mailbox before Sam Whitlow does, and Sam stays honest and deletes the email. The alternative is a what-if in which Sam is dishonest, which needs the inbox rebuilt around a second, separate version of the week. Recommended: the shared mailbox.
-3. **One fake stays in the inbox.** Assumed: the look-alike "Carrholme Payroll" email stays, rewritten to quote details from the leaked file. The alternative is no fakes at all, with Sam's own reply restored as a sixth item. Recommended: keep the fake.
-4. **Inbox items removed.** The police-call item (`e11_police_disclosure`) and Gareth Hale's request for his own data (`e11_sar_everything`) go. The episode then stops covering requests for data and stays on data sent to the wrong place. Say if either should stay.
-5. **The ca11 trailer.** Takes exist from the present episode (`tools/video/takes/ca11/`, including `t03_choices_reveal`), and the trailer rules say ca11 has no attacker to play (`docs/video/recipes/ca-trailer-rules.md:33`, `:113`). Both go out of date with this rework. Should the trailer wait for the build?
-6. **A practitioner read** of sections 4 and 5 and the sheet's columns before build, by someone who does data protection work: above all the two endings and the 72-hour wording.
-7. **About 11 new Tomasz clips** (existing voice), spoken only in the host's welcome and sign-off (section 9).
-8. **Optional, not costed:** make Yusuf the colleague who sent the file. He is in the room, so his own lines could carry the outcome. About 4 more clips and a change to shared kit ink; it would lift characters and practice by a point each, and it puts a named person next to the mistake.
-9. **Replaying the notepad.** Assumed: one run per game. A run that fails stays failed (the flip says so and the episode goes on), and the engine has no path to play a finished episode again; a new game starts it afresh. The alternative is a "try again" on the flip screen or the kiosk, which needs a reset of the stage state and of `landedGlobal`, and is more engine work. Recommended: no replay now; revisit after the first playtests show how often the none-known loss happens (section 11).
-10. **Hacktivity seed.** `db/seeds/awareness_event.rb` (`:65`) lists ca11 in `CONSEQUENCE_EPISODES` ("no attacker to play", comment `:63-64`), and ca11 now has an attacker scene. The list changes in the same batch as the episode description (`:226-227`). Hacktivity is edited only with the owner's yes.
+1. **New engine pieces** (answer ca11-1: default, yes). A new minigame, `sheet-marker`, in which the player marks cells on a table: in "taker" mode they jot a victim's details onto a notepad and ring Payroll (section 4), and in "sender" mode they strike columns out of a file and pick a recipient (section 5a). With it come a `play` stage (the attacker step, shared with ca08, ca16 and ca17), a practice slot at the start of the defend stage, and a flip view that follows a play stage. Nothing existing marks a table. Section 8 lists the six items.
+2. **Who the taker is** (ca11-2: default). Assumed: an unnamed person on the front desk at Hollinsbrook House (a customer) reads a shared office mailbox before Sam Whitlow does, and Sam stays honest and deletes the email. The alternative is a what-if in which Sam is dishonest, which needs the inbox rebuilt around a second, separate version of the week. Recommended: the shared mailbox.
+3. **One fake stays in the inbox** (ca11-3: default). Assumed: the look-alike "Carrholme Payroll" email stays, rewritten to quote details from the leaked file. The alternative is no fakes at all, with Sam's own reply restored as a sixth item. Recommended: keep the fake.
+4. **Inbox items removed** (ca11-4: default). The police-call item (`e11_police_disclosure`) and Gareth Hale's request for his own data (`e11_sar_everything`) go. The episode then stops covering requests for data and stays on data sent to the wrong place. Say if either should stay.
+5. **The ca11 trailer** (ca11-5: default). Takes exist from the present episode (`tools/video/takes/ca11/`, including `t03_choices_reveal`), and the trailer rules say ca11 has no attacker to play (`docs/video/recipes/ca-trailer-rules.md:33`, `:113`). Both go out of date with this rework. Should the trailer wait for the build?
+6. **A practitioner read** (done, s4, no human reader: an Opus agent as a data protection practitioner, `ca11_PRACTITIONER_READ.md`: 0 Blocker, 2 Major, 4 minor, all folded in). It covered sections 4 and 5, the sheet's columns, the two endings and the 72-hour wording.
+7. **About 11 new Tomasz clips** (existing voice), spoken only in the host's welcome and sign-off (section 9). Covered by the shared total (s5, default accepted).
+8. **Decided (ca11-8, changed from default): Yusuf is the sender.** He is in the room, so his own lines carry the outcome. About 4 more clips (section 9); it lifts characters and practice by a point each, and it puts a named person next to the mistake, which is why the copy keeps the cause on the address book and reporting is shown as done with him.
+9. **Replaying the notepad** (ca11-9: default, no replay). Assumed: one run per game. A run that fails stays failed (the flip says so and the episode goes on), and the engine has no path to play a finished episode again; a new game starts it afresh. The alternative is a "try again" on the flip screen or the kiosk, which needs a reset of the stage state and of `landedGlobal`, and is more engine work. Recommended: no replay now; revisit after the first playtests show how often the none-known loss happens (section 11).
+10. **Hacktivity seed** (no answer recorded; still open). `db/seeds/awareness_event.rb` (`:65`) lists ca11 in `CONSEQUENCE_EPISODES` ("no attacker to play", comment `:63-64`), and ca11 now has an attacker scene. The list changes in the same batch as the episode description (`:226-227`). Hacktivity is edited only with the owner's yes.
 
 ## 13. Rubric scores (projected, out of 3)
 
@@ -265,14 +273,32 @@ Each item says what is asked, what the plan assumes, and what the alternative is
 | F1 hook | 3 | 2 | A goal and a stranger's file in the first minute; the twin opens on a send task |
 | F2 challenge | 2 | 2 | One deduction, one careful task, one sort with two pulls and a fake |
 | F3 agency | 2 | 2 | Call lands or not; the player's own file is judged; the key message changes Tomasz's sign-off |
-| F4 characters | 1 | 1 | Tomasz only; the colleague is a message |
+| F4 characters | 2 | 2 | Tomasz, and Yusuf as the colleague who sent the file, with four lines |
 | F5 pace | 2 | 2 | 13.5 and 10 minutes |
 | F6 replay | 2 | 1 | Whether a second go is offered depends on owner item 9; the twin has nothing that asks for one |
 | O1 goal and method | 3 | 2 | The player does it; the twin names the check without playing it |
 | O2 reasoning | 3 | 2 | Why those details, why not the Payroll row, why a shared inbox, why the delay |
 | O3 transfer | 3 | 3 | Strike columns, read the address, report the same day |
 | O4 tone | 3 | 3 | The weak control is named; Sam and the colleague are both treated as decent |
-| A1 accuracy | 2 | 2 | Pending the practitioner read |
+| A1 accuracy | 3 | 3 | Practitioner read folded in: the ICO trigger is likely risk, not later misuse; the late report is still owed |
 | A2 safe takeaway | 2 | 2 | Pattern level; two routine items guard against "report everything" |
-| P1 practice | 2 | 2 | The sender task tests the player's own file; the outcome is review text and a spoken line, not a scene |
-| Total | 30 / 39 | 26 / 39 | Release bar is 26 |
+| P1 practice | 3 | 3 | The sender task tests the player's own file, the external warning is a real habit, and Yusuf's Monday column shows the same slip beside it |
+| Total | 33 / 39 | 29 / 39 | Release bar is 26 |
+
+## 14. Changes since FINAL (27 Nov)
+
+1. Section 3: Yusuf Demir is the Monday sender, and the address book's two "Sam W" entries are named as the cause. Reason: owner answer ca11-8 (`tmp/handover/ac0/caepfix_answers_2026-11-27.md`) and the practitioner's Major 2 (`ca11_PRACTITIONER_READ.md`).
+2. Sections 5 and 5b: flip wording says "where Yusuf sent that email from on Monday" in both versions. Reason: the wrong-choice pass for ca11 (`NPC_WRONG_CHOICE_PASS.md`).
+3. Section 5b key message rewritten as Yusuf's line ("do we still need to tell anyone?"), with his headshot. Reason: practitioner Major 2, so Report reads as telling someone with Yusuf and not reporting him.
+4. Section 5b: review text for Report added ("you tell Yusuf you're doing it with him", the address book is what gets fixed). Reason: practitioner Major 2, with the cause on the address book at the owner's direction.
+5. Section 5b reported ending: the ICO is told because the file held dates of birth, addresses and contacts and sat in another firm's inbox, not because details "had been used". Reason: practitioner Major 1.
+6. Section 5b not-reported ending: added "Carrholme still had to tell the ICO, late, and explain why." Reason: practitioner minor 1.
+7. Section 5b accuracy rules: "Here the details were used" replaced with the likely-risk wording, plus a rule that nothing reports Yusuf or blames him. Reason: practitioner Major 1 and Major 2.
+8. Section 5b: Tomasz's sign-off thanks Yusuf by name in the reported branch, inside the existing four sign-off clips. Reason: practitioner Major 2.
+9. Section 5a: the external-recipient warning ("This recipient is outside Carrholme") shows before Send and can be clicked past, with a result line about it. Reason: practitioner mechanic proposal, a better and cheaper teach than the result lines alone; text only.
+10. Section 5a: result screen adds a read-only "Monday, Yusuf" column after the player sends, never before. Reason: wrong-choice pass "adopt light". Taken over the pass's two lines: its second line, "One line up in the address book.", is expanded to three lines that put the cause on the address book, and the "External tag is easy to miss" line is added, because the owner asked for the cause to sit on the address book and not on him.
+11. Section 6: Yusuf is now the sender, not "an unnamed colleague"; the front desk person at Hollinsbrook stays unnamed. Reason: ca11-8.
+12. Sections 8 and 9: four Yusuf clips added (about 15 total with Tomasz's 11), in a ca11-only ink knot so the shared kit ink is untouched. Reason: ca11-8 allows about 4 clips; the address-book line is the practitioner's request that Yusuf name the design as the cause. Not voiced yet; all four go to dialogue review first.
+13. Section 12: owner answers recorded per item, item 6 marked done, item 8 marked decided; item 10 flagged as having no recorded answer. Reason: owner answers file, s3 and s4.
+14. Section 13: F4 to 2 and P1 to 3 (both variants), A1 to 3, totals 33 and 29. Reason: item 8's own note on characters and practice, and the practitioner's note that A1 reaches 3 once the Major fixes are in.
+15. Declined: practitioner minors 2 to 4 (telling the six people, the deletion step, "We don't put names in email") needed no change, as the read says. The "authorised exercise" wording needs no change here because section 8 already removes it from this episode (s3).
