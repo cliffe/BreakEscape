@@ -62,7 +62,7 @@ if (part === 'defend') {
 // reload mid-sort and check nothing repeats, answer the rest (phish -> Report, genuine "Signed claim form" -> Trust), finish, read the debrief.
 if (part === 'defendrun') {
   // Defend inbox = main scenario's e8 items (scenarios/ca08_after_the_click/scenario.json.erb). Target: e8_colleague_slip (genuine, verdictPoints.report 30).
-  const PLAN = { 'I think I\'ve sent something to the wrong client': 'report', 'Sign-in prompt': 'report', 'Your settlement payment': 'report', 'Your password was changed': 'report', 'Your files are locked': 'report', 'Planned maintenance on the claims system, Saturday 08:00 to 12:00': 'trust' };
+  const PLAN = { 'I think I\'ve sent something to the wrong client': 'report', 'Sign-in prompt': 'report', 'Your settlement payment': 'report', 'Your password was changed': 'report', 'Your files are locked': 'report', 'Planned maintenance on the claims system, Saturday 08:00 to 12:00': 'report' };
   const TARGET = 'I think I\'ve sent something to the wrong client';
   const SAY = "Reporting when you're unsure is always fine. Here, answering it or checking first scored more.";
   const pressText = (re) => L.page.evaluate((r) => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && new RegExp(r, 'i').test((b.innerText || '').trim())); if (!b) return false; b.click(); return true; }, re);
