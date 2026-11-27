@@ -67,8 +67,9 @@ VAR hub_quiet = false
 === rehearsal ===
 Anjali Rao: Let's say it out loud. I'm the service desk, you're Hana, and it's the minute you noticed. Ring me.
 - (open)
-+ ["I signed in on an email's page around ten to three. It asked twice."]
-    Anjali Rao: Signing you out everywhere now. There's a rule in your mailbox hiding replies. Gone.
++ ["At ten to three I signed in through an email link. It asked twice."]
+    Anjali Rao: That's all I need to start. Resetting your password and signing you out everywhere now.
+    -> since
 + ["I think I've done something stupid. My email's being weird."]
     Anjali Rao: Okay. What happened, exactly, and when? What did you click?
     Anjali Rao: Every one of those questions is a minute or two that somebody else still has your account, so start with what you clicked and when.
@@ -77,8 +78,8 @@ Anjali Rao: Did you type your password into it?
 + ["Yes, I did."]
     Anjali Rao: Thank you. That tells me to reset it and sign everything out now.
 + ["I don't think so."]
-    Anjali Rao: Then I'll treat it as yes; that's the safe way round.
--
+    Anjali Rao: Then I'll treat it as a yes. That's the safe way round.
+- (since)
 Anjali Rao: And since then, what have you done?
 + ["Nothing. It's as it was."]
     Anjali Rao: Good. Leave it just like that.
@@ -88,7 +89,7 @@ Anjali Rao: And since then, what have you done?
 { kit_ca08_response != "tell":
     Anjali Rao: Your first move as Hana wasn't to ring, and for most people it isn't. Nobody's in trouble for that. Ringing at the first sign is what ends the hour early.
 }
-Anjali Rao: That's what a good report sounds like: what you saw, when, and what you've done since. Now back to the kiosk. Ayaan's account is next.
+Anjali Rao: A good report says what you saw, when, and what you've done since. Now back to the kiosk. Ayaan's account is next.
 ~ kit_ca08_reported = true
 ~ hub_quiet = true
 #exit_conversation

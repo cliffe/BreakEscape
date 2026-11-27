@@ -687,7 +687,7 @@ EPISODES = {
             'choices': [
                 ("Is football at lunch all right?", ["Yes. Personal use in your own time is fine.", "It's in the rules. Next time, ask me the one that isn't."]),
                 ("Can I use a colleague's sign-in to cover?", ["No. A shared sign-in hides who did what.", "It's in the rules too. Ask the desk for access in your own name, and it takes about ten minutes."]),
-                ("Can I take my work laptop abroad?", ["Tell me where, for how long, and what's on it.", "Fine, that's all I needed. Yes, and it only took a minute."]),
+                ("Can I take my work laptop abroad?", ["That one's an ask first. Tell your manager, then tell us where you're going, for how long and what's on it.", "Most trips get a quick yes. Some countries and some data need extra care, and asking is how we catch those."]),
             ],
             'close': "Right, the yard. Thanks for asking.",
         },

@@ -67,8 +67,8 @@ Nilesh Solanki: Right, the yard. Thanks for asking.
 -> hub
 
 === answer_3 ===
-Nilesh Solanki: Tell me where, for how long, and what's on it.
-Nilesh Solanki: Fine, that's all I needed. Yes, and it only took a minute.
+Nilesh Solanki: That one's an ask first. Tell your manager, then tell us where you're going, for how long and what's on it.
+Nilesh Solanki: Most trips get a quick yes. Some countries and some data need extra care, and asking is how we catch those.
 Nilesh Solanki: Right, the yard. Thanks for asking.
 ~ asked_one = true
 ~ hub_quiet = true
