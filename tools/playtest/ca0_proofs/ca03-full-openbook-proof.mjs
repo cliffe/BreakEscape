@@ -88,6 +88,11 @@ const reload = async (tag) => {
   // and relaunching skipped it: the server kept the story position from the last 30 s interval sync, a stale team knot.)
   await sleep(1500);
   await P().reload({ waitUntil: 'domcontentloaded', timeout: 180000 });
+  for (let t = 0; t < 360; t++) { // the title card closes on Space once its prompt shows (as launch() does)
+    const shown = await ev(() => { const p = document.querySelector('.title-screen-prompt'); return !!p && getComputedStyle(p).visibility !== 'hidden'; });
+    if (shown) { await P().keyboard.press('Space'); await sleep(1500); break; }
+    await sleep(500);
+  }
   await P().waitForFunction(() => window.gameScenario && window.rooms && window.__test && window.player?.body, null, { timeout: 300000 });
   await sleep(2500);
   for (let i = 0; i < 6; i++) { // the same clean-up launch() does: title card, brief, ringer, then the fps throttle
