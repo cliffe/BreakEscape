@@ -1,4 +1,4 @@
-# ca03 "Help-desk reset": episode plan (R2)
+# ca03 "Help-desk reset": episode plan (R3)
 
 Status: plan only. Nothing in `scenarios/`, the ink or the engine has been changed.
 
@@ -20,7 +20,7 @@ The habit line and Monday card keep their current wording (`S:129`, `S:426`).
 
 ## 2. What the episode is today, and what goes
 
-Today the player handles the same four facts three times: collect them on the research pages, fill them into a prep card, then say them on the call (`stages` at `S:194-202`). The sign-in prompt beat lets the player pick a time and a count, but every combination works (`M/authenticator/authenticator-minigame.js:12-17`, `:374`). In the defend queue Ring back is a button, and what the ring-back found is one line of text (`reportReply`, `S:329`). On the call, Leila says a callback "is how I confirm it's really you" and then resets the password without one (`ink/leila_servicedesk.ink:98`, `:105`), which makes her look careless.
+Today the player handles the same four facts three times: collect them on the research pages, fill them into a prep card, then say them on the call (`stages` at `S:194-202`). The sign-in prompt beat lets the player pick a time and a count, but every combination works (`M/authenticator/authenticator-minigame.js:354-387`). In the defend queue Ring back is a button, and what the ring-back found is one line of text (`reportReply`, `S:329`). On the call, Leila says a callback "is how I confirm it's really you" and then resets the password without one (`ink/leila_servicedesk.ink:96`, `:107`), which makes her look careless.
 
 Changes in outline:
 
@@ -32,21 +32,23 @@ Changes in outline:
 
 ## 3. The attacker moment: "Open book"
 
-**Mechanic: a live, voiced call where you look the answers up while the other person holds.** No other episode has a spoken conversation the player has to keep up with. (ca11 has a "Ring Payroll" button that returns a line of text; this is a different thing and the two should not be described alike.)
+**Mechanic: a live, voiced call where you look the answers up while the other person holds.** No other episode has a spoken conversation the player has to keep up with. ca11 also has a desk asking questions that the player answers from a source, but there it is text in a strip under a spreadsheet. What is ca03's own: a voice on the line, a hold, and sources that are partly out of date.
 
-The phone rings out to the Quayholt service desk in the first minute. Leila Nassar answers and runs her checks one at a time: which team and who is your manager, then your staff number. The player does not know the answers. Each question offers "One second…" beside any answers already found. Picking it puts Leila on hold (a soft synthesised hold tone, no countdown) and opens the company's public pages with her question pinned across the top. The next fact the player clicks is the answer they give when the call comes back. Close or Esc on the pages returns to the call with nothing picked, and Leila waits.
+The phone rings out to the Quayholt service desk in the first minute. Leila Nassar answers and runs three checks, one fact each: which team are you in, who is your line manager, what is your staff number. The player does not know the answers. Each question offers "One second…" beside any answer already found. Picking it puts Leila on hold (a soft synthesised hold tone, no countdown) and opens the company's public pages with her question pinned across the top. The next fact the player clicks is the answer they will be offered when the call comes back. Close, the X or Esc on the pages returns to the call with nothing picked, and Leila waits. Nothing on this call is timed.
 
-**The pages are a reading task.** Today they hold five facts and one candidate per question (`intelFacts`, `S:532-599`; pages from `S:600`). Three decoys are added, each wrong for a reason a careful reader can see:
+**The pages are a reading task.** Today they hold five facts and one candidate per question (`intelFacts`, `S:532-599`; pages from `S:600`). Three decoys are added, one per question, each wrong for a reason a careful reader can see:
 
-- an old news item naming the previous Head of Claims;
-- a second speaker on the same conference programme, with their own staff reference on the next line;
-- an out-of-date line on the social profile that puts Gordon in Underwriting.
+- team: an out-of-date line on the social profile that puts Gordon in Underwriting;
+- manager: an old news item naming the previous Head of Claims;
+- staff number: a second speaker on the same conference programme, with their own staff reference on the next line.
 
 The staff reference stays a line of text on the events page. No new art.
 
-**Leila's patience.** A wrong answer gets "That's not what I have here." and moves her one step along the three thresholds she already has (wary, refuses, reports; `S:487-529`), shown with the existing band icons. On the third she says she will ring the desk line herself and ends the call. The kiosk then offers two buttons: "Ring again" or "Carry on". Ringing again is a fresh call from the greeting, with answers already found offered as choices. Nothing connects the two calls, and the flip says so, because that is how it goes for real callers too. Carrying on goes to the flip without the prompt beat, and the flip shows the call Leila stopped: her ring-back is what beat you.
+**Leila's patience.** A wrong answer gets "That's not what I have here." and moves her one step along the three thresholds she already has (wary, refuses, reports; `S:487-529`), shown with the existing band icons. The player can look again and correct it. On the third miss she says she will ring the desk line herself and ends the call. The call's own summary panel shows as it does today, then the kiosk offers two buttons: "Ring again" or "Carry on". Ringing again is a fresh call from the greeting with her patience reset, and answers already found are offered as choices. Nothing connects the two calls, and the flip says so, because that is how it goes for real callers too. Carrying on goes to the flip without the prompt beat. For a call that did not land the flip is one paragraph with no transcript: Leila stopped and rang the desk line, and her ring-back is what beat you.
 
-**The ring-back offer.** With both checks passed, Leila offers: "I can ring you back on your desk line if that's easier?" The player picks a reply. Two work, each built from something on the events and social pages (he is at the conference and about to go on stage; his desk phone is in an empty office this week), and Leila answers each differently. A third with nothing behind it ("I'd just rather not") moves her a step. She resets the password and reads out a temporary one.
+The hints (`S:863-867`) step forward one rung after each failed call, which the engine already does. They are rewritten for that: after one failed call, a pointer to dates on the pages; after two, which page each answer is on.
+
+**The ring-back offer.** With all three checks passed, Leila offers: "I can ring you back on your desk line if that's easier?" The player picks a reply. Two work, each built from something on the events and social pages (he is at the conference and about to go on stage; his desk phone is in an empty office this week), and Leila answers each differently. A third with nothing behind it ("I'd just rather not") moves her a step. She resets the password and reads out a temporary one.
 
 **The second beat: when to send the prompts (about 1.5 minutes).** The existing `mfa` stage stays, as pick-then-watch with no clock on the player. Its intro gains one honest sentence: the temporary password works until Gordon next signs in on his laptop and finds his own refused, and he is at a conference living on his phone, so there is probably until tomorrow morning.
 
@@ -62,7 +64,9 @@ The staff reference stays a line of text on the events page. No new art.
 - Tapped: tired and off the clock, he taps to make it stop.
 - Tapped, reported in the morning: the flood gets the tap and is also something he remembers. He mentions it at nine, and the access lasts a few hours.
 
-After two attempts without a tap the scene points at the hour and the count and says why. The existing defender note on number matching stays (`S:270`). This table needs a practitioner's read before build.
+After two attempts without a tap the scene points at the hour and the count and says why. The existing defender note on number matching stays (`S:270`). The counts stay as coarse as they are here and every result is told from Gordon's side. This table needs a practitioner's read before build.
+
+**The flip.** For a call that landed, the flip is the call as Leila heard it, rebuilt from what the player said. If the player gave a wrong answer and then corrected it, the flip shows that: one line, "An earlier answer did not match her screen", above the answer that did. It doubles as a defender note, since an answer missed and the call went on.
 
 **Why it is fun.** It is an open-book test where the book is the company's own website, some of it out of date, taken with a real voice waiting on the line. Finding the right staff number while Leila holds is the joke and the lesson together. The prompt beat has a best play (a dozen, off the clock) that has to be found, and a way to lose.
 
@@ -78,8 +82,8 @@ New, inside the call card: when the player picks Ring back (already a verdict, `
 
 The impostor's call (`e3_call_gordon_impostor`, `S:277-330`). His last line changes so that he offers a number: "No sense ringing the desk, I'm not there. Ring this mobile if you must."
 
-- Number on file: the desk line rings out, then the mobile connects and Gordon answers (voiced). He is at the conference, has not rung the desk and is signed in fine. The call is flagged.
-- Number the caller gave: the caller answers (voiced, a different voice from Gordon's) and smoothly confirms everything. The card turns amber and says what just happened: you rang the number he handed you, and he vouched for himself. A button offers the directory number straight away, and that second ring plays as above.
+- Number on file: the desk line rings out, then the mobile connects and Gordon answers (one voiced line). He is at the conference, has not rung the desk and is signed in fine. The call is flagged.
+- Number the caller gave: the caller answers (one voiced line, a different voice from Gordon's) and smoothly confirms everything. The card turns amber and says what just happened: you rang the number he handed you, and he vouched for himself. A button offers the directory number straight away, and that second ring plays as above.
 
 The genuine call from Gordon (`e3_call_gordon_real`, `S:333` onward): the number on file reaches him (one voiced line: mildly put out, glad you checked). The check costs a minute.
 
@@ -87,15 +91,15 @@ The supplier call (`e3_call_remote_access`, `S:382` onward): the supplier's numb
 
 Picking Comply on the impostor's call shows the consequence already written for it, then offers the ring-back as "what the check would have found".
 
-Which number was rung first is recorded per call. The result card says it in words ("Rang back on the number the caller gave"), and Darren's closing line has two versions. The scored verdict is still Ring back. Whether a first ring to the caller's number should cost the point is an owner decision (section 11); the plan's default is that it does not, and the amber card and Darren's line carry it.
+Which number was rung first is recorded per call. The result card says it in words ("Rang back on the number the caller gave"). Darren says one extra line afterwards if the player rang the impostor's own number first; otherwise his lines stay as they are. The scored verdict is still Ring back. Whether a first ring to the caller's number should cost the point is an owner decision (section 11); the plan's default is that it does not, and the amber card and Darren's line carry it.
 
 The overnight prompt keeps Approve / Deny / Deny and report. The post-defend step-away with the locked-out colleagues stays as it is.
 
 ## 5. Stage order and timing
 
-`brief` (1 min) → `write` (the open-book call, 3 to 4) → `mfa` (1.5) → `flip` (0.5, the call as Leila heard it) → `defend` (6, with the ring-backs) → optional step-away → `debrief` (1). About 13 to 14 minutes.
+`brief` (1 min) → `write` (the open-book call, 3 to 4) → `mfa` (1.5) → `flip` (0.5) → `defend` (6, with the ring-backs) → optional step-away → `debrief` (1). About 13 to 14 minutes.
 
-This order is already legal: research may be dropped and `mfa` may follow `write` (`scripts/validate_social/awareness.rb:261-276`). The flip stays because every accepted order contains it.
+This order is already legal: research may be dropped and `mfa` may follow `write` (`scripts/validate_social/awareness.rb:260-276`). The flip stays because every accepted order contains it. No new stage id is added.
 
 Twin: `brief`, `defend` (with the ring-backs), `debrief`.
 
@@ -105,8 +109,8 @@ Twin: `brief`, `defend` (with the ring-backs), `debrief`.
 - Darren Price (host, voice Orus): briefs and closes.
 - Leila Nassar (`leila_servicedesk`, phone NPC, voice Laomedeia, `S:1030-1042`): answers the player's call.
 - Anjali Rao and Niamh Doherty (office-kit ambient): unchanged, including the set piece.
-- Gordon McLeish: today text only; gains a voice for three short ring-back lines.
-- The caller who is not Gordon: unnamed, a second voice for two lines.
+- Gordon McLeish: today text only; gains a voice for two ring-back lines.
+- The caller who is not Gordon: unnamed, a second voice for one line.
 - Ngozi Okonkwo stays off-stage.
 
 ## 7. Changes, with file pointers
@@ -117,78 +121,104 @@ Engine work comes in three parts. A and B stand on their own and do not wait for
 
 **B. Ring-back in the call card (medium).**
 
-- `M/inbox-triage/inbox-triage-minigame.js` and `triage-kinds.js`: an optional `callback` block on a call message, with two entries, each holding label, number, whether it is on file, an optional ring-out first, and answer lines with a speaker id or none. After a Ring back verdict the card shows the two buttons, plays the tone with `startRingback` (`M/phone-chat/phone-dial.js:35`; the file has no imports and already has ring-out timings at `:13-15`), then shows the answer lines.
-- Voice on the client: the card builds a `PhoneCallVoice` (`M/phone-chat/phone-call-voice.js:158-212`) over a `TTSManager` and calls `speak(speakerId, text)` per line. That file imports `phone-chat-speaker.js`; both go in the harness copy lists.
-- Voice on the server: `/tts` only voices a line it can find for that NPC in the scenario (`app/services/break_escape/tts_line_resolver.rb:45-69`). `app/services/break_escape/tts_line_extractor.rb` gains a source for `callback` answer lines, with a Ruby test, so the batch generates them and the endpoint accepts them. Gordon and the caller need voice-bearing NPC records in both scenarios. To check at build: the lightest record that gives a voice without adding a contact to the player's phone.
-- Records: the first number rung per call goes into the per-verdict progress the runner already saves (`inbox-triage-minigame.js:1009-1013`) and into one global, a map of at most three call ids to `file` or `given`. Fixed size; nothing grows with play. Scoring files are not touched.
+- `M/inbox-triage/inbox-triage-minigame.js` and `triage-kinds.js`: an optional `callback` block on a call message, with two entries, each holding label, number, whether it is on file, an optional ring-out first, and one answer line with a speaker id or none. After a Ring back verdict the card shows the two buttons, plays the tone with `startRingback` (`M/phone-chat/phone-dial.js:35`; the file has no imports and already has ring-out timings at `:13-15`), then shows the answer.
+- Voice on the client: the card builds a `PhoneCallVoice` (`M/phone-chat/phone-call-voice.js:158-212`) over a `TTSManager` and calls `speak(speakerId, text)`. A missing clip resolves silently, so a keyless server loses only the voice. That file imports `phone-chat-speaker.js`; both go in the harness copy lists.
+- Voice records: Gordon and the caller each get an entry in the room's `npcs` list, in both scenarios, with `id`, `displayName`, `npcType: "phone"`, a `voice` hash, a `phoneId` that no phone in the scenario uses, and no `storyPath`. The server takes voices from room NPC records only (`app/models/break_escape/mission.rb:298-310`), so a record under `social.characters` would not do. The phone lists contacts by exact `phoneId` (`public/break_escape/js/systems/npc-manager.js:821-824`), so these never show as contacts; the engine's own mail-only records use the same device (`app/models/break_escape/game.rb:5656-5658`). First half-hour of part B: confirm the validator, the schema and the client's NPC registration accept a phone NPC with no story. If they do not, use a hidden person NPC as m09's `hax_voice` does (`scenarios/m09_digital_archaeology/scenario.json.erb:1129-1146`), which costs a sprite and a position.
+- Voice on the server: `/tts` voices a line only if it can find it for that NPC (`app/services/break_escape/tts_line_resolver.rb:45-72`). A story-less record with a voice is checked against its barks, shared chatter, and lines the extractor indexes under its id (`:65-69`). The batch lists barks for person NPCs only and chatter for non-phone NPCs only (`app/services/break_escape/tts_line_extractor.rb:119-139`), so `tts_line_extractor.rb` gains a source for `callback` answer lines that feeds both the batch entries and the endpoint's line index (`:475-486`). Ruby tests: the batch lists each ring-back line once; the endpoint's chain serves it for its speaker and refuses it under the other speaker's id.
+- Records: the number rung first on each call travels in the per-verdict progress the runner already saves (`inbox-triage-minigame.js:1009-1013`). One new boolean global, set when the impostor's own number is rung first, is what Darren's ink reads. Fixed size; nothing grows with play. Scoring files are not touched.
 
 **C. Open-book call (medium; proof first).** The call keeps the machinery it has. The outcome global `pretext_<callId>_outcome` is written by `finalisePretext` (`M/person-chat/person-chat-pretext.js:421-449`) and is `got_it` only when the ink's `pretext_ask` grants an ask from the scenario's line tables (`:408-412`). The flip is rebuilt from the session's log of line ids and its blanks (`episode-model.js:937-968`). So the line tables, the judge and the two externals stay, and a looked-up answer travels as a blank.
 
 Pieces that already exist and are reused:
 
-- The manager pauses any scene whose `params.suspended` is true, without running its `onComplete`, and reopens it through the child's `returnTo` (`M/framework/minigame-manager.js:69-76`, `:540-563`, `:616-636`).
+- The manager pauses any scene whose `params.suspended` is true, without running its `onComplete`, and reopens it through the child's `returnTo` after a normal exit (`M/framework/minigame-manager.js:69-76`, `:540-563`, `:612-636`).
 - Phone teardown does not finalise the pretext session (`M/phone-chat/phone-chat-minigame.js:2204-2240`), so the session stays open.
-- A reopen with `pretextCallId` resumes an open session and merges new `blanks` over the saved ones (`person-chat-pretext.js:697-711`); the phone re-asserts them on the restored story (`phone-chat-minigame.js:696-712`). Reopening without `startKnot` resumes in place, as the notes hand-back does (`:2247-2277`).
+- A reopen with `pretextCallId` resumes an open session, merges new `blanks` over the saved ones and leaves Leila's patience where it was (`person-chat-pretext.js:697-725`). The phone re-asserts the blanks on the restored story (`phone-chat-minigame.js:696-712`). Reopening without `startKnot` resumes in place, as the notes hand-back does (`:2247-2277`).
+- Each new call resets Leila to her starting patience (`person-chat-pretext.js:719-725`), and each failed call adds one to `pretext_<callId>_reports` (`:452-457`).
 
 The work:
 
-1. `phone-chat-minigame.js`: on an ink tag `# lookup:<blank>`, start the hold tone, set `params.suspended`, and start `osint-browser` with `answer: { blank, question }` and a `returnTo` naming the phone with the call's own params minus `startKnot`.
-2. `M/osint-browser/osint-browser-minigame.js`: answer mode. The question is pinned at the top; the next fact clicked is turned into a blank value with the prep card's option rules (`M/pretext-prep/pretext-card.js`, `optionsForFact`), written into `returnTo.params.blanks`, and the pages close. Close and Esc are a normal exit with no blank written, because the manager only reopens a parent after a normal exit (`minigame-manager.js:612-620`). Without the `answer` param, behaviour is unchanged.
-3. `episode-model.js` `childLaunch` (call branch, `:738-740`) and the runner's call launch (`M/episode-runner/episode-runner-minigame.js:1405`): when `attack.callMode` is `"openBook"`, start the call directly with the params `callLaunch` builds (`pretext-card.js:287-304`) and the `who` blank pre-filled, as the prep card's `begin()` does (`M/pretext-prep/pretext-prep-minigame.js:350-356`). No prep card.
-4. Runner, after a call that did not land: today the watcher completes `write` on any outcome and skips `mfa` (`episode-runner-minigame.js:93-96`, `:1636-1653`). In open-book mode it returns to the `write` panel with "Ring again" and "Carry on". Carry on takes the existing path.
+1. `phone-chat-minigame.js`:
+   - on an ink tag `# lookup:<blank>`, let the hold line finish, start the hold tone, set `params.suspended`, and start `osint-browser` with `answer: { blank, question }` and a `returnTo` naming the phone with the call's own params minus `startKnot`;
+   - on a reopen that carried new blanks, force the choices to be re-evaluated. Today that is forced only for a fresh call (`:705`), so without this the answer just found would not be offered;
+   - the re-run must not act on the `# lookup` tag a second time.
+2. `M/osint-browser/osint-browser-minigame.js`: answer mode. The question is pinned at the top; the next fact clicked is turned into a blank value with the prep card's option rules (`M/pretext-prep/pretext-card.js`, `optionsForFact`), written into `returnTo.params.blanks`, and the pages close. Close, the X and Esc are a normal exit with no blank written; today Esc is an abort (`M/framework/social-overlay.js:146-149`) and the manager would not reopen the call after one. Without the `answer` param, behaviour is unchanged.
+3. `episode-model.js` `childLaunch` (call branch, `:738-740`) and the runner's `_launchCall` (`M/episode-runner/episode-runner-minigame.js:1391-1423`): when `attack.callMode` is `"openBook"`, start the call directly with the params `callLaunch` builds (`pretext-card.js:287-304`) and the `who` blank pre-filled, as the prep card's `begin()` does (`M/pretext-prep/pretext-prep-minigame.js:350-356`). No prep card. Two additions:
+   - when the saved session for the call is still open (a reload mid-call), leave `startKnot` out so the thread is restored in place and the greeting is not run again;
+   - the launch passes an `onComplete` that reopens the call in place when the pages were closed by something other than the player (`{ aborted: true, viaChild: true }`, `minigame-manager.js:641-651`). Every way out of the pages leads back to the call.
+4. Runner, after a call that did not land. Today the watcher completes `write` on any outcome and skips `mfa` (`episode-runner-minigame.js:93-96`, `:1636-1653`). In open-book mode it leaves `write` open and reopens the kiosk on a panel with "Ring again" and "Carry on". The panel needs no new saved state: an outcome that is not `got_it` with the stage still at `write` is enough to draw it after a reload. Carry on takes the existing path.
+5. Watcher: a call counts as ended when the outcome differs from the one at launch, or a change event is heard, or `pretext_<callId>_reports` has risen since launch. Without the third test a second failed call with the same outcome as the first writes an unchanged value, emits nothing (`public/break_escape/js/systems/global-writer.js:18-19`), and the kiosk never reopens.
+6. `flipCall` (`episode-model.js:937-968`): when a line id appears more than once in the log, keep the last occurrence and show the earlier ones as one fixed string from the episode's strings. Log rows hold ids and no values (`person-chat-pretext.js:287`), so without this a corrected answer is shown as the right answer twice.
 
-Proof, one day, on a throwaway test scenario with one voiced question, one look-up and one resume, live in a browser. It must show:
+Proof, one day with a hard stop, on a throwaway test scenario with two voiced questions, two look-ups and one reload, live in a browser. It must show:
 
 - lines already heard are not spoken again when the call comes back;
 - the dial animation does not replay;
+- the answer just picked is offered as a choice with its text filled in;
+- the look-up tag does not fire again on return or after a reload;
+- Leila's patience band is the same after a look-up as before it;
+- a second look-up in the same call works;
+- Close, the X and Esc each return to the call with nothing picked, and a forced close of the pages also ends back in the call;
+- the hold line finishes or is cut cleanly as the pages open;
 - the conversation-closed event the phone emits on teardown (`phone-chat-minigame.js:2211`) fires no mapping and does not end the watcher;
-- Esc on the pages returns to the call;
-- a page reload during the look-up lands back in the call.
+- a call with a look-up in it hands back to the kiosk when it ends;
+- a page reload during the look-up lands back in the call, restored in place, with one copy of each line in the session log.
 
-**Fallback, if the proof is not clean in a day.** Keep a two-minute `osint` stage with the decoys, drop the prep card (step 3 only), and have Leila's questions offer every fact the player noted as answer choices. Each choice is its own line id with fixed text, so no blanks are needed and the flip still rebuilds from the log; its claims list is empty unless `flipCall` learns to read fixed claims from a line. No phone or research-page changes. This keeps the shorter length and the voiced call and loses the look-up under hold, which is the part that makes the episode its own. Section 4 is unaffected either way.
+Steps 4 to 6 do not depend on the proof and are tested on their own: node tests for the watcher (two failed calls with the same outcome both hand back), for the panel after a reload, and for `flipCall` with a repeated line.
+
+**Fallback, if the proof is not clean in a day.** Keep a two-minute `osint` stage with the decoys, drop the prep card (step 3 only), and have Leila's questions offer every fact the player noted as answer choices. Each choice is its own line id with fixed text, so no blanks are needed and the flip still rebuilds from the log; its claims list is empty unless `flipCall` learns to read fixed claims from a line. No phone or research-page changes. Steps 4 to 6 are still built. This keeps the shorter length and the voiced call and loses the look-up under hold, which is the part that makes the episode its own. Section 4 is unaffected either way.
 
 Schema, `scripts/validate_social/`, node tests for each part, the harness copy lists, and one small test scenario with live proof for each of A, B and C.
+
+Sibling plans ca08, ca11 and ca16 add a branch to the runner's stage launch chain in the same file as steps 3 to 5. The functions differ; agree a build order before starting.
 
 Scenario (`S`):
 
 - `stages` (`:194-202`) → `brief, write, mfa, flip, defend, debrief`; `attack.callMode`.
 - `mfa.choice` (`:214-262`): new timing labels and times, `results`, outcome text per result kind in place of per-timing outcomes.
-- `pretextNpcs` (`:487-529`, `:721-867`): kept. Line list trimmed to the lines the new call uses, two ring-back replies and one weak reply added, thresholds retuned so three wrong answers reach the third.
+- `pretextNpcs` (`:487-529`, `:721-867`): kept. The line table is rewritten for the new call (today six lines; about nine after: the opener, three answers, two ring-back replies, the weak reply, the ask). Thresholds retuned so three wrong answers reach the third, with a model test that two wrong answers followed by three right ones still gets the reset. Confirm nothing reads `leila_alerted` (`:519-523`), which stays set after a stopped call.
 - Research pages and `intelFacts` (`:532` onward): the three decoys.
 - `defend.calls` (`:275` onward): `callback` blocks on all three calls; the impostor's last transcript line.
-- NPC records for Gordon and the caller.
+- Room NPC records for Gordon and the caller; the new boolean global.
 - Objectives (`:25-66`): "Place the vishing call" → "Get a reset you have no right to". New event mappings go last.
-- Strings: the phrases in section 2, `flipIntro`, `flipDefenderLine` (`:421`), `flipMissed` (`:423`) reworded to "Leila stopped and rang the desk line", concept panel trimmed so it does not repeat the defender note.
+- Strings: the phrases in section 2, `flipIntro`, `flipDefenderLine` (`:421`), `flipMissed` (`:423`) reworded to "Leila stopped and rang the desk line", the new repeated-answer string, the hints, concept panel trimmed so it does not repeat the defender note.
 - `mission.json` in both scenarios.
 - Planning fragments `awareness/e3/attack.json`, `defend.json`; parity test allow-list.
 
 Ink:
 
-- `ink/leila_servicedesk.ink` rewritten as a led sequence (greeting, two checks with hold knots, ring-back offer, reset), still calling `pretext_say` and `pretext_ask` with ids from the tables. The line at `:98` goes; her offer is a courtesy.
-- `ink/darren_price.ink`: brief hub reworded (`:22-51`), two closing variants.
+- `ink/leila_servicedesk.ink` rewritten as a led sequence (greeting, three checks each with a hold knot, ring-back offer, reset), still calling `pretext_say` and `pretext_ask` with ids from the tables. The line at `:96` goes; her offer is a courtesy.
+- `ink/darren_price.ink`: the welcome (`:47`) reworded; the line after the call (`:45`) reworded so it is true of a call Leila stopped as well as one that landed; one new line for a first ring to the caller's number. His closing at `:42` stays word for word.
+- Twin `ink/darren_price.ink`: the same one new line.
 - Every route run before a hash is sent.
 
-Twin: `callback` blocks, the two NPC records and wording, through `gen_e3_e5_shells.py` and `e3/defend.json`, regenerated to scratch and copied in.
+Twin: `callback` blocks, the two NPC records, the global and wording, through `gen_e3_e5_shells.py` and `e3/defend.json`, regenerated to scratch and copied in.
 
 ## 8. New spoken lines
 
-- Leila, the call: two check questions 2, hold 1, back from hold 1, wrong answer 2, ring-back offer 1, replies to the two working reasons 2, reply to the weak one 1, "I'll ring your desk line" 1. That is 11, plus 1 spare for a line that will not survive word for word. The greeting, the two acknowledgements and the reset line are reused as they stand.
-- Gordon on the number on file: 2 (impostor's call), 1 (genuine call).
-- The caller on his own number: 2.
-- Darren: brief hub 4 reworded, 2 closing variants.
+Full episode:
 
-Full episode: 23 clips. Twin: the 5 ring-back lines again, because audio is cached per scenario (`app/services/break_escape/tts_service.rb:198-217`; `tts_cache/ca03_helpdesk_reset` and `tts_cache/ca03_helpdesk_reset_defend` are separate folders). Estimate for TTS: 28 clips. Voicing the supplier ring-back would add 2 lines and a third voice, 4 clips across both scenarios. Gordon and the caller need voices picked first. A dialogue review of the new lines comes before any voicing.
+- Leila, 12: three check questions 3, hold 1, wrong answer 2, ring-back offer 1, replies to the two working reasons 2, reply to the weak one 1, "I'll ring your desk line" 1, the reset line with the temporary password read out 1. The greeting and the three acknowledgements are reused word for word (`ink/leila_servicedesk.ink:90`, `:92`, `:100`), so they keep their clips. There is no "back from hold" line: the tone stopping and the answer appearing do that job.
+- Gordon on the number on file, 2: one line on the impostor's call, one on the genuine call.
+- The caller on his own number, 1.
+- Darren, 3: welcome, the line after the call, the line for a first ring to the caller's number.
+
+That is 18. Twin: Gordon 2, the caller 1 and Darren's one new line again, 4 clips, because audio is cached per scenario (`app/services/break_escape/tts_service.rb:198-217`; `tts_cache/ca03_helpdesk_reset` and `tts_cache/ca03_helpdesk_reset_defend` are separate folders).
+
+Estimate for TTS: 22 clips. Voicing the supplier ring-back would add 2 lines and two more voices (the switchboard and Marcus), 4 clips across both scenarios. Gordon and the caller need voices picked first. A dialogue review of the new lines comes before any voicing.
 
 ## 9. Risks
 
-- Part C touches the phone scene, which every mission uses. The change is one tag handler, off unless the tag is present, proved on a test scenario first, with a fallback that needs none of it.
+- Part C touches the phone scene, which every mission uses. The changes are a tag handler and a forced re-evaluation, both off unless the tag or new blanks are present, proved on a test scenario first, with a fallback that needs neither.
+- The watcher change (step 5) runs for every episode with a call. It only adds a way for a call to count as ended, and the counter it reads rises only when a call has been finalised.
 - The look-up is call, pages, call. If it feels stop-start, the hold tone and the pinned question carry it; a playtest decides.
-- The decoys must be fair. Each is wrong for a reason visible on the page (a date, a different name on the same line), and a wrong answer costs one step, never the call.
+- The decoys must be fair. Each is wrong for a reason visible on the page (a date, a different name on the same line), and a wrong answer can be corrected.
 - The prompt beat can now be lost. A loss is explained in Gordon's terms, and "Try a different day" is one click.
 - A ring-back to the caller's number must not read as a trick. The numbers and their sources are on the buttons, and the directory number is offered straight after.
 - Voice in the call card is new to that scene and needs the server to know the lines. If it slips, the ring-back ships with tone and text and the voices follow.
-- Two new voices for five lines between them.
-- New saved state is small and fixed: one result id for the prompt beat, at most three entries for the ring-backs.
+- A phone NPC with no story is a new shape of record. It is checked first, with a known heavier alternative.
+- Two new voices for three lines between them.
+- New saved state is small and fixed: one result id for the prompt beat, the first number rung on at most three calls, one boolean.
 - The prompt table has not had a practitioner's read.
 
 ## 10. Rubric scores (plan-stage estimates, to be replaced by playtest evidence)
@@ -196,7 +226,7 @@ Full episode: 23 clips. Twin: the 5 ring-back lines again, because audio is cach
 | | Score | Why |
 |---|---|---|
 | F1 hook | 3 | The phone is ringing inside the first minute |
-| F2 challenge | 2 | Read past three decoys with someone holding; a prompt puzzle with a best play. 3 needs a playtest |
+| F2 challenge | 2 | Three questions, each with a decoy, read with someone holding; a prompt puzzle with a best play. 3 needs a playtest with no stall over 90 seconds |
 | F3 agency | 3 | Two working replies heard differently; five kinds of prompt result; which number to ring, with a different voice answering |
 | F4 world | 3 | Leila, Gordon, and the caller who is not Gordon |
 | F5 pace | 2 | 13 to 14 minutes |
@@ -206,21 +236,21 @@ Full episode: 23 clips. Twin: the 5 ring-back lines again, because audio is cach
 | O3 transfer | 3 | "Ring back on the number I hold" |
 | O4 tone | 3 | Leila follows her procedure; the procedure is what changes |
 | A1 correct | 2 | Prompt table awaits a practitioner read |
-| A2 safe | 2 | Pattern level; no script a caller could lift |
+| A2 safe | 2 | Pattern level; coarse counts; no script a caller could lift |
 | P1 practice | 3 | Player rings, picks the number unprompted, hears who answers on each, three times |
 
-Total 34 of 39 (estimate). Twin: gains the ring-back, so P1 rises from 1 to 3; other scores as today.
+Total 34 of 39 (estimate). Twin: 31 of 39 (estimate), with P1 rising from 1 to 3 through the ring-back and F4 helped by the two new voices.
 
 ## 11. Needs the owner's yes
 
 1. Engine part A: results table in the sign-in prompt scene, including a run that ends locked out.
-2. Engine part B: ring-back inside the call card (full episode and twin), with the server-side voice work.
-3. Engine part C: look-up from inside the phone call, answer mode in the research pages, direct call launch and "Ring again" in the runner. One-day proof first; the fallback in section 7 if it is not clean.
+2. Engine part B: ring-back inside the call card (full episode and twin), with the server-side voice work and two voice-only NPC records per scenario.
+3. Engine part C: look-up from inside the phone call, answer mode in the research pages, direct call launch, "Ring again" in the runner, and the watcher and flip changes that go with it. One-day proof first; the fallback in section 7 if it is not clean.
 4. No new stage ids. One new episode field, `attack.callMode`.
 5. Scoring: should a first ring-back to the number the caller gave cost the point? Default in this plan: no, it shows amber and is recorded.
 6. Quayholt's procedure is rewritten so the ring-back is optional on the attack side. Leila no longer says it is how she confirms a caller.
 7. Voices: Gordon McLeish, and the unnamed caller (must sound unlike Gordon).
-8. Optional: voice the supplier ring-back (a third voice, 4 more clips).
+8. Optional: voice the supplier ring-back (two more voices, 4 more clips).
 9. Headshots: none required. Optional: Gordon on the call card.
-10. About 28 new clips (Leila 12, Gordon 3, caller 2, Darren 6, twin repeats 5).
+10. About 22 new clips (full: Leila 12, Gordon 2, caller 1, Darren 3; twin: Gordon 2, caller 1, Darren 1).
 11. A practitioner's read of the prompt table in section 3.
