@@ -29,3 +29,7 @@ No BE_SPRITE, keyless :3456, real runs via real.sh under flock on ../ca0_browser
 - The browser queue was ~25 min per slot on 28 Nov; dry chains waited 20 to 40 min for the lock.
 - Foreground waits above 180 s get backgrounded; use tail --pid with timeout 175.
 - t09 mark hover colours: both replies read yellow text at their hover mark; hover border is transparent (not #4a9eff as the script text says): record that finding in takes_ca13.md.
+
+## Update (agent 2, 28 Nov, late)
+DONE: real chain 1 (t02c, t02d, t08, t08b, t06 all pass, drop <0.5%), frames viewed, sidecars _draft:false, rows/marks/fits/avatar ranges/t08b frame check/hover-colour ruling in docs/video/takes_ca13.md (commit acdcaa581). Captures are in /home/cliffe/video-takes-local/ca13/takes/. Helper scripts: SCRATCH/tm.py <trimmed.markers.json> (marks list), strip.sh, side.py (sidecar writer).
+OPEN: real chain 2 (PID 182750: t09, t09b) is still waiting on the ca0_browser lock behind ca07/ca11 proofs. When done: read real_t09*.log, check drop <1%, view frames at click/hover/reply, confirm /tts 200 audio/mpeg in the tts marks, measure fits (t09 box 520 column, x700-1220 y645-1040: fits all three aspects), write sidecars (copy side.py INFO pattern), add rows to takes_ca13.md, commit by path, then env-down 160: VIDEO_STATE_DIR=SCRATCH tools/video/capture/env-down.sh 160.
