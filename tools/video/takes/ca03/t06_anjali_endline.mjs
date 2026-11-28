@@ -4,10 +4,11 @@
 // Take CSS: .pretext-tell, .ib-infl-change, .se-chat-header, #continue-button (the Skip [SPACE] button) and .person-chat-choice-button are visibility:hidden. Nothing sets a game global; BE_SPRITE is never set.
 // Entry state (fresh game, kiosk never touched; kit_key_caught unset):
 //   FOOTAGE_ROOT=~/video-takes-local BE_PORT=3456 BE_DISPLAY=<n> tools/video/takes/run-take.sh ca03_helpdesk_reset t06_anjali_endline "--set kit_defend_done=true --set kit_attack_done=true" "--hide-hud --zoom-step 1"
-// Marks: world_view_start, player_sprite, walk-start, leg:*, walk_end, portrait_up, vs (= voice start), speech_start (= vs, the voice event), sentence1_end (est vs + 3.44), line2_start (est vs + 3.92),
+// Marks: cam-lift, world_view_start, player_sprite, walk-start, leg:*, walk_end, frame:npc-portrait-up (= portrait up), vs (= voice start), speech_start (= vs, the voice event), sentence1_end (est vs + 3.44), line2_start (est vs + 3.92),
 //   bar-box / anjali-box / npc-icons (measured at the chat's first frames), tts-response, line_end, chat-closed, end; frame:* at world start, arrival, portrait up, +1.0, +3.4 and after the line.
 import { sleep, prepare, spriteCheck, walkToNpc, talkTo, closeBeforeMenu, watchSubtitles, watchTts2 as watchTts, addCss } from './_ca03.mjs';
 import { watchVoice } from '../lib/lib.mjs';
+import { stopFollow, camState } from '../lib/camlib.mjs';
 import { waitVoiceStart } from '../ca16/_ca16.mjs';
 
 const CSS = '.pretext-tell, .ib-infl-change, .se-chat-header, #continue-button, .person-chat-choice-button { visibility: hidden !important; }';
@@ -41,13 +42,19 @@ export default async (page, bridge, mark) => {
   const vw = await watchVoice(page, mark); const tw = watchTts(page, mark);
   const sw = await watchSubtitles(page, mark, [{ name: 'sub-start', re: /callers pushing/i }, { name: 'sub-any', re: /./ }]);
   await spriteCheck(page, mark);
+  // Framing: the room's top wall decor was cut off at y0. Freeze the camera and lift it (BE_CAM_UP px, default 40) so the whole room shows; the walk stays inside the room.
+  const camUp = Number(process.env.BE_CAM_UP || 40);
+  await stopFollow(page);
+  const cam0 = await camState(page);
+  const cam1 = await page.evaluate((up) => { const g = window.game; const sc = (g && g.cameras && g.cameras.main) ? g : g.scene.scenes[0]; const c = sc.cameras.main; if (c.removeBounds) c.removeBounds(); c.scrollY -= up; return { scrollX: c.scrollX, scrollY: c.scrollY }; }, camUp);
+  mark('cam-lift', { camUp, before: cam0 && { x: cam0.scrollX, y: cam0.scrollY }, after: cam1 });
   mark('world_view_start'); mark('frame:world_start');
   mark('player_sprite'); await sleep(1700); // Anjali in view for 1.5 to 2.0 s before the walk
   mark('frame:world_pre_walk', { npcIcons: await boxes(page, '[class*=ambient], [class*=thought], [class*=bubble]') });
   await walkToNpc(bridge, 'kit_anjali_rao', mark); mark('walk_end'); mark('frame:world_arrived');
   await addCss(page, CSS); // before the chat opens, so no Skip or choice button shows in any frame
   await talkTo(page, bridge, mark, 'kit_anjali_rao', /Anjali/i);
-  mark('portrait_up'); mark('frame:portrait_up');
+  // portrait_up = the 'frame:npc-portrait-up' mark talkTo already made (the portrait replacing the player's), not a later call.
   const l = await waitVoiceStart(page, /./, 20000);
   if (!l) throw new Error('no line voiced');
   if (!/callers pushing/i.test(l.text)) throw new Error('wrong first line: ' + l.text);
