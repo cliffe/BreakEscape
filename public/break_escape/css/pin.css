@@ -650,7 +650,7 @@
     color: #e8dcae;
     border: 2px solid #b8a66a;
     font-family: 'Press Start 2P', monospace;
-    font-size: 16px;   /* was 8px: two whole steps of the font's 8px grid */
+    font-size: 24px;   /* was 8px: three whole steps of the 8px grid; the theme sets GNF on buttons */
     line-height: 24px;
     max-width: 100%;
     box-sizing: border-box;

@@ -17,10 +17,10 @@ const rule = (css, sel) => {
     return css.slice(i, css.indexOf('}', i));
 };
 
-test('DUST KEYPAD label is Press Start 2P at 16px (2 x its 8px grid)', () => {
+test('DUST KEYPAD label is a pixel font at 24px (3 x the 8px grid)', () => {
     const r = rule(pinCss, '.pin-minigame-dust-button');
     assert.match(r, /Press Start 2P/);
-    assert.match(r, /font-size: 16px/);
+    assert.match(r, /font-size: 24px/);
     assert.doesNotMatch(r, /border-radius/);
 });
 
