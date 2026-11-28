@@ -144,7 +144,7 @@
             "whyFine": {
               "vish_callback_pressure": "She asks you to ring her, on the mobile number already in your contacts.",
               "secrecy_or_bypass": "A diary move is an ordinary PA job. Nothing is kept from anyone and no step is skipped.",
-              "default": "The same voice as the last voicemail, and that's the point: the voice proved nothing either time. This one comes from her number in your contacts, asks for something you'd do anyway, and invites a call back. If you wanted to be sure, ringing her mobile would be a fine Verify."
+              "default": "The same voice as the last voicemail. It proved nothing either time. This one comes from her number in your contacts, asks for something you'd do anyway, and invites a call back. If you wanted to be sure, ringing her mobile would be a fine Verify."
             }
           }
         },

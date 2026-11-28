@@ -3,7 +3,7 @@
 // Tarrowby's IT service desk analyst, 30s, Gujarati-British, grew up in
 // Leicester (BRAND_SET.md, E6 additions; built Tarrowby cast, renamed from
 // "Dev Mistry" in an earlier draft: keep the built spelling Nilesh Solanki).
-// Quick, kind, funny; asking him is always the easiest move, which is the point.
+// Quick, kind, funny; asking him is always the easiest move.
 // He frames the exercise; the kiosk runs it (brief, the Friday shortcuts, the
 // "six months later" montage, then the scored sort and the Swap Shop drill).
 // His record in the erb carries the eventMappings that complete sort_shortcuts

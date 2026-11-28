@@ -141,7 +141,7 @@ Chidi Okeke: Microsoft's blocked it. He's sent steps to get round it. Do I?
 { kit_key_caught:
     Chidi Okeke: Good call. Posted in or dropped in a car park, it's the same bait, left hoping someone plugs it in for a look. #delivery: easy-going, approving
 - else:
-    Chidi Okeke: A stick that turns up, posted or found, is a tempting thing, and that's the whole point of it. It goes to IT, never into your PC. #delivery: easy-going, matter-of-fact
+    Chidi Okeke: A stick that turns up, posted or found, is bait, left to tempt someone. It goes to IT, never into your PC. #delivery: easy-going, matter-of-fact
 }
 -> bye
 
