@@ -496,11 +496,117 @@ function sms(rec, h, labels) {
     return box;
 }
 
+// ── Voicemail audio (P7-Z2) ───────────────────────────────────────────────────
+// A voicemail with `audio.voiceId` plays through the game's own TTS route: POST /tts for the
+// scenario object with that id, whose `voice` is the card's transcript read straight through
+// and whose `ttsVoice` is the caller's voice. The server voices its own line and never the
+// request's text, so the control sends only a line the scenario already holds. Nothing is
+// stored: no play count, no player_state. At most one voicemail plays at a time, and leaving a
+// card (a new surface, closing the minigame) stops it.
+
+const VM_UNAVAILABLE = 'No audio is available here. The transcript below has the words.';
+
+/** The id of the scenario object that voices this card, or null (the card is transcript-only). */
+export function voicemailVoiceId(rec) {
+    return isObj(rec) && isObj(rec.audio) && isStr(rec.audio.voiceId) && rec.audio.voiceId ? rec.audio.voiceId : null;
+}
+
+/** The text the card asks the server to voice: the transcript's lines read straight through. */
+export function voicemailText(rec) {
+    if (!isObj(rec) || !Array.isArray(rec.transcript)) return '';
+    return rec.transcript.filter((l) => isObj(l) && isStr(l.text)).map((l) => l.text.trim()).join(' ');
+}
+
+let vmDeps = null;      // tests inject { createPlayer }; the game loads the shared TTS manager on first use
+let vmPlayer = null;    // one TTSManager (one audio element) for every voicemail card
+let vmActive = null;    // { stop } of the card now loading or playing
+
+/** Replace the player factory (tests). Passing null restores the game's own. */
+export function setVoicemailDeps(deps) {
+    vmDeps = deps || null;
+    vmPlayer = null;
+}
+
+async function loadVoicemailPlayer() {
+    if (vmPlayer) return vmPlayer;
+    if (vmDeps?.createPlayer) {
+        vmPlayer = await vmDeps.createPlayer();
+    } else {
+        const mod = await import('../../systems/tts-manager.js');
+        vmPlayer = new mod.default();
+    }
+    return vmPlayer;
+}
+
+/** Stop whichever voicemail is loading or playing. Safe to call at any time. */
+export function stopVoicemailAudio() {
+    const active = vmActive;
+    vmActive = null;
+    try { active?.stop(); } catch (e) { /* a stop that fails leaves the card idle */ }
+}
+
+function voicemailControl(rec, box) {
+    const voiceId = voicemailVoiceId(rec);
+    const text = voicemailText(rec);
+    if (!voiceId || !text) return null;
+    const who = senderName(rec) || 'the caller';
+    const wrap = el('div', 'tri-vm-player');
+    const button = el('button', 'tri-vm-play minigame-button', 'Play voicemail');
+    button.type = 'button';
+    button.setAttribute('aria-label', `Play voicemail from ${who}`);
+    button.setAttribute('aria-pressed', 'false');
+    const status = el('p', 'tri-vm-status');
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    wrap.append(button, status);
+
+    let state = 'idle';
+    let token = 0;
+    const show = (next, note = '') => {
+        state = next;
+        box.dataset.vmState = next;
+        box.classList.toggle('tri-vm-playing', next === 'playing');
+        button.setAttribute('aria-pressed', next === 'playing' ? 'true' : 'false');
+        button.setAttribute('aria-busy', next === 'loading' ? 'true' : 'false');
+        button.textContent = next === 'idle' ? 'Play voicemail' : (next === 'loading' ? 'Loading, press to cancel' : 'Stop');
+        button.setAttribute('aria-label', next === 'idle' ? `Play voicemail from ${who}` : `Stop voicemail from ${who}`);
+        status.textContent = note;
+    };
+    const me = { stop() { token += 1; try { vmPlayer?.stop(); } catch (e) { /* idle either way */ } show('idle'); } };
+    show('idle');
+
+    button.addEventListener('click', async () => {
+        if (state !== 'idle') { if (vmActive === me) vmActive = null; me.stop(); return; }
+        stopVoicemailAudio();
+        const mine = ++token;
+        vmActive = me;
+        show('loading', 'Loading the voicemail.');
+        const giveUp = (note) => {
+            if (mine !== token) return;
+            if (vmActive === me) vmActive = null;
+            show('idle', note);
+        };
+        try {
+            const player = await loadVoicemailPlayer();
+            if (mine !== token) return;
+            player.onEnded(() => giveUp(''));
+            const ms = await player.play(voiceId, text, { cancelled: () => mine !== token });
+            if (mine !== token) return;
+            if (ms === null || ms === undefined) giveUp(VM_UNAVAILABLE);
+            else show('playing', 'Playing.');
+        } catch (e) {
+            giveUp(VM_UNAVAILABLE);
+        }
+    });
+    return wrap;
+}
+
 function voicemail(rec) {
     const box = el('section', 'tri-kind tri-kind-voicemail');
     box.setAttribute('aria-label', 'Voicemail');
-    // 11 N12: `audio: { clipId }` is reserved for the voicemail player (N12-audio). It draws
-    // nothing yet; the card stays transcript-only. The id is kept on the card for content checks.
+    // 11 N12: `audio: { clipId, voiceId }`. The clip id is kept on the card for content checks.
+    // With a `voiceId` (a scenario object that holds the voiced text and its voice) the card
+    // gets a play control (P7-Z2); without one it stays transcript-only.
     if (isObj(rec.audio) && isStr(rec.audio.clipId)) box.dataset.audioClip = rec.audio.clipId;
     box.appendChild(el('p', 'tri-kind-label', 'Voicemail'));
     box.appendChild(heading(senderName(rec) || 'Unknown caller'));
@@ -519,6 +625,8 @@ function voicemail(rec) {
         wave.appendChild(bar);
     }
     box.appendChild(wave);
+    const control = voicemailControl(rec, box);
+    if (control) box.appendChild(control);
     box.appendChild(el('h3', 'tri-vm-heading', 'Transcript'));
     if (Array.isArray(rec.transcript) && rec.transcript.length) {
         box.appendChild(transcriptList(rec.transcript, 'tri-transcript'));
@@ -779,6 +887,7 @@ const alarmHintTimers = new Set();
 export function clearKindTimers() {
     for (const t of alarmHintTimers) clearTimeout(t);
     alarmHintTimers.clear();
+    stopVoicemailAudio();
 }
 
 function stateFullScreenAlarm(box, rec, p) {
