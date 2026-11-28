@@ -157,6 +157,8 @@ export default async (page, bridge, mark) => {
   // the door inside the 6 s the gate stays open. Pre-position him in the lobby, outside Yusuf's 60 px reader radius, so the last leg is short.
   if (process.env.BE_T23_PREWALK) { await keyLegs(bridge, [['up', 84], ['left', Number(process.env.BE_T23_PREWALK) > 1 ? Number(process.env.BE_T23_PREWALK) : 400]], SPEED, mark); mark('prewalk-done', (await bridge.getState()).player); }
   const startEpoch = Date.now();
+  // R10 retake (28 Nov): Jun greets Yusuf at the reader and holds the doorway ~5 s, so the door closed before the courier got past. Slow his hold: the door stays open 6 s after the last openFor NPC leaves (take-only runtime patch, scenario untouched; t22 does not use this).
+  mark('gate-hold', await page.evaluate(() => { const g = window.doorGates; const gs = g && (g.groups instanceof Map ? [...g.groups.values()] : Object.values(g.groups || {})); const out = []; for (const x of gs || []) { if (x && x.cfg) { out.push(x.cfg.holdMs); x.cfg.holdMs = 6000; } } return out; }));
   const fresh = (e) => e.epoch >= startEpoch;
   const taps = () => ew.log.filter(e => fresh(e) && /^npc_used_object$/.test(e.label.split(':')[0]) && /jun/i.test(JSON.stringify(e.detail || '') + e.label));
   const opens = () => ew.log.filter(e => fresh(e) && /door_gate_opened/.test(e.label));
@@ -172,6 +174,8 @@ export default async (page, bridge, mark) => {
   const mid = (async () => { await sleep(900); mark('frame:courier-mid'); })();
   await legs; await mid;
   mark('frame:at-door');
+  // The courier queues behind Jun in the doorway, so the timed legs can run out while he is blocked: keep nudging west until he is through (up to 8 s).
+  { const tn = Date.now(); while (Date.now() - tn < 8000 && !ew.log.find(e => fresh(e) && /room_entered/.test(e.label) && /training_room/.test(e.label + JSON.stringify(e.detail || '')))) await keyLegs(bridge, [['left', 80]], SPEED, () => {}); }
   // E = room_entered:training_room
   t0 = Date.now(); let E = null;
   while (Date.now() - t0 < 6000) { E = ew.log.find(e => fresh(e) && /room_entered/.test(e.label) && /training_room/.test(e.label + JSON.stringify(e.detail || ''))); if (E) break; await sleep(40); }

@@ -9,7 +9,8 @@
 import { sleep, pressButton, waitButton, clickEl, buttons, prepare, openKiosk } from './_ca12b.mjs';
 
 const WINDOW_S = 4.771, IN_OFFSET_S = 0.3, HOLD_S = 5.8, NEED_S = IN_OFFSET_S + WINDOW_S + 0.1;
-const COLUMN = `.mail-client, .triage-client { width: 520px !important; max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; }`;
+const COLUMN = `.mail-client, .triage-client { width: 520px !important; max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; }
+.mail-client *, .triage-client * { overflow-x: hidden !important; }`; // overflow-x: no thin scrollbar under the right pane (as ca20 t08n)
 
 const hideText = (page, re) => page.evaluate(([src, fl]) => {
   const r = new RegExp(src, fl); const out = [];

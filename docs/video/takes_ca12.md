@@ -64,3 +64,24 @@ Voice: t14 both lines play (`tts-test.mjs`, game 14259 on :3456): Lorna line 1 2
 
 1. t11r: the game's own width (960) is the capture. The 520 column squeezes the verdict buttons to 48 px wide and clips the hints (same as ca20 t09n), so it is not used. For 9:16 and 1:1 crop the card from this take: the card is 960 px wide natively and 1.125 would need 1080, so **0.5625 is the only house zoom with a 16 px margin** (540 px wide, small: the 16 px button text becomes 9 px). If a larger card is wanted in 9:16, the 1.125 crop touches both edges (0 margin) and the border art would clip; ask the edit stage to accept that or to use 16:9 for this card.
 2. t17r (not t11r) is the one shot where the default avatar shows. The player is `cliffe_schreuders` until "Put it on", then `male_telecom_v2`: the frame at 10.4 shows a yellow hi-vis jacket and dark cap, which reads as a courier. Before the click the default avatar is a small figure at the kit bag; it reads as a generic player, not a courier or visitor.
+3. t11r (CA0, 28 Nov): 9:16 does not show the whole t11r card. At edit time, crop the button area at 1.125 or use t12r in its place. (0.5625 makes the button text about 9 px, too small for 9:16.) t11r is not re-taken.
+
+### Job C captures (28 Nov): t22, t24 pass; t23 failed
+
+| take | trimmed s | drop % | A/V offset ms | check | notes |
+|---|---|---|---|---|---|
+| t22_door_holds | 42.47 | 0.22 | -93 / -83 | pass, fullFrame | static studio door. The usable pass is at the start: topic window in 1.32, out 6.78; Jun through 2.15, door shut 5.16 (margin 1.62 s, needs 0.5). The script's own window-check reads the second cycle (shut 40.09) and reports a false fail; ignore it. Tail 8 to 42 s waits on a second Jun pass, cut at edit time. Jun bark hidden (jun-barks empty). Courier (hi-vis) waits at the desk end, 261 px from the reader |
+| t24_studio_door | 21.14 | 0.43 | -108 / -80 | pass, fullFrame | portrait chat opens 5.81, pick "Reception's just through there" 10.47, Camila reply 12.30 to 14.24, chat-closed 14.59 (use as the end; the tail to 20.7 is Delphine's toast and spare). Warn "Camila never became hidden within 6 s" is in the tail, irrelevant |
+| t23_tailgate | 44.7 | 0.22 | n/a | FAIL (1 slate, no trim) | script threw: courier never entered the studio. Retake in progress, see below |
+
+TTS (t24, from the tts-status marks): Camila "Hi, I'm Camila..." 200, Camila "Oh, of course. I'll do that." 200, Delphine "Pop your name in the book..." 200. Frames viewed: contact sheet, 0.8 and 14.8 s; t22 at 0.4 to 6.7 and 33.5 to 40.8 s.
+
+Aspect fits: t22 and t24 are static full frames: 16:9 fits; 9:16 and 1:1 need a crop at edit time (t22: the door and reader column around x700-1100; t24: the portrait chat is full frame, so crop to the speaker at 1.125, and the studio wide to the Camila/learner area).
+
+Avatar (default `cliffe_schreuders`, bearded man, glasses, brown blazer): in t24 he is the staff member answering Camila, not the visitor. World view 0 to 3.3 s and 14.0 to 20.7 s (small figure beside Camila at the chairs, frame 0.8 s and 14.8 s); his bust shows as speaker "playtest" at about 9.7 to 11.8 s. He reads as office staff, which fits the role. In t23 the player is the courier after Put it on (male_telecom_v2: yellow hi-vis, dark cap), which reads as a courier (frame 25 s of the failed take, and the t22 lobby corner); t22 shows the same hi-vis figure waiting bottom right the whole take.
+
+t23 failure cause: Jun greets Yusuf at the reader and stands in the doorway for about 5 s; the courier queues behind him, the timed key legs run out while he is blocked (x stuck at 361), and the door shuts at 28.7 s. Fixes in the script (take only): the gate holdMs is raised to 6000 at runtime, and after the legs the courier keeps nudging west until room_entered:training_room (up to 8 s). Needs a dry and one capture.
+
+### t12r scrollbar fix (28 Nov)
+
+The 520 px narrow version showed a thin horizontal scrollbar under the right pane. Fix, as ca20 t08n: `.mail-client *, .triage-client * { overflow-x: hidden !important; }` added to the COLUMN style in the take script only. Re-capture queued behind the browser lock.
