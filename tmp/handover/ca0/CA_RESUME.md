@@ -1892,3 +1892,10 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - **ca03 R5 (Sonnet delta): clean, B0 M0 m1 (cosmetic person-channel leave-again, n/a to ca03).** validator 0 errors both; dialoguelint 0; wasted 0/76 and 0/47; node 44/44; rubric 37 / twin ~31. ca03 phase DONE.
 - ca07: voicemail play sends no POST /tts (loading → idle, empty note). Suspect clearKindTimers → stopVoicemailAudio on re-render bumps the token. Sonnet fix agent running.
 - Running: ca07 fix, ca11 gate proof, ca20 wrap-up, ca12 captures. VID2 renders finished.
+- Main de5edf249 merged as 31008e564 (clean, no CA files; CA tts_cache 4360 files intact). T439 (60356f9ee, m08 only) not merged yet: merge before the hash. Our hash rides T440.
+- ca20 captures DONE (61d823340; t08n scrollbar fixed, :147 down).
+- ca13 captures DONE: 7/7 first time, drop ≤0.44%, rows acdcaa581 + e801b8ee6. Edit notes: cut from window-open not kiosk-open; t08b select from 11.1 s; mask addr line 2; t09 window must run to ≥40.2 s for Graham's reply; t06 bubble fits 16:9 only (1:1/9:16 keep burned captions).
+- ca12: continuation agent running (job B queued; NO BE_SPRITE; t11r at game width, crop for 9:16; t24 ends at chat-closed).
+- ca15: capture agent launched.
+- Owner Q via BE0: default avatar cliffe_schreuders in CA trailers. Carry on with (a) keep it + list visible shots, until answered.
+- ca11 proof: all failures were script (success screen + resume overlay). Final F/T runs queued (pF6/pT4 logs, script 64f924bcf); watcher bhzr4c5bz. Then ca11/16 R5 Sonnet delta.
