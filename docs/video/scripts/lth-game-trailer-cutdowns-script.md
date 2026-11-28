@@ -1,6 +1,6 @@
 # Script: SAFETYNET: Licence to Hack game trailer, 30 s and 60 s cuts
 
-Status: plan, 28 Nov 2026. Edit lists not yet rebuilt from this plan (`tools/video/edits/lth_game_30_v3.json` and `lth_game_60_v1.json` hold the previous cuts; the next build replaces them). Stills only, no render or TTS. Main cut: `lth-game-trailer-script.md` and `tools/video/edits/lth_game_v1.json` (104.767 s, signed off, V1 announcer). Recipe sections "30 s cut" and "60 s cut" in `docs/video/recipes/lth-game-trailer.md` point here. 16:9 first; 9:16 and 1:1 after the owner's yes.
+Status: built, 28 Nov 2026 (R7): `tools/video/edits/lth_game_30_v4.json` (886 frames) and `lth_game_60_v2.json` (1764 frames) replace `lth_game_30_v3.json` and `lth_game_60_v1.json`; both lint with 0 errors; 16:9 stills checked (`tmp/handover/vid2/cutdowns/stills_r7b/`). No full render and no TTS yet. Main cut: `lth-game-trailer-script.md` and `tools/video/edits/lth_game_v1.json` (104.767 s, signed off, V1 announcer). Recipe sections "30 s cut" and "60 s cut" in `docs/video/recipes/lth-game-trailer.md` point here. 16:9 first; 9:16 and 1:1 after the owner's yes.
 
 ## The brief
 
@@ -8,7 +8,7 @@ From the owner, for both cuts: enter the title clip late, after its first few se
 
 ## Sources and rules
 
-- Shots are main-cut shot ids with the main cut's window or a sub-window of it, so framings, masks and audio settings carry over. Three new shots are added (below); everything else is from `lth_game_v1.json`. A sub-window is given in the rows where it differs from the main cut's. Two windows run past the main cut's and say so in their rows: S30 by one frame and S37 by 0.317 s.
+- Shots are main-cut shot ids with the main cut's window or a sub-window of it, so framings, masks and audio settings carry over. Three new shots are added (below); everything else is from `lth_game_v1.json`. A sub-window is given in the rows where it differs from the main cut's. Three windows run past the main cut's and say so in their rows: S30 by one frame, S37 by 0.317 s and (60 s only) S41, which takes 0.3 to 2.3 against the main cut's 0.3 to 1.136 and is reframed (see Picture notes).
 - The announcer never talks over a character line and keeps at least 0.3 s clear of one on each side; at least 0.3 s between announcer cues; no answers, codes or flag values; no tool, exploit or technique names; UK English.
 - Reading need for cards, captions and in-game text is 0.34 s a word plus 0.5 s, plus 0.1 s for each glitch join on its edges (the 6-frame glitch is centred on the cut). Plain cuts cost nothing.
 - Joins: cards glitch in and the shot after a card glitches in; shot to shot is a plain cut; the close preset glitches in. Where a row's join differs from the shot's join in `lth_game_v1.json`, the edit needs an override (listed per cut).
@@ -106,8 +106,8 @@ For autoplay feeds, sound-off first. Length 29.533 s (886 frames). Music: `music
 | 3 | 4.967 | 5.767 | 24 | cut | quiet | W1_reception | 2.0 to 2.8 | agent walks up to the desk | VO2 |
 | 4 | 5.767 | 6.967 | 36 | cut | 5.753 (0.93), first impact | S18c_fight | 102.3 to 103.5 | arm out at 6.367 on the 6.362 hit (1.35), the blow at 6.467, flash and "4" from 6.567 | VO2 |
 | 5 | 6.967 | 7.733 | 23 | cut | 6.978 (1.22) | S09 lockpick | 6.4 to 7.1667 | | VO2 ends |
-| 6 | 7.733 | 8.533 | 24 | cut | beat 7.735 | S11 badge emulate | 5.9 to 6.7 | | |
-| 7 | 8.533 | 10.733 | 66 | glitch | beat 8.535 | C4 | | Real VMs. / Real Hacking. | VO5 |
+| 6 | 7.733 | 8.533 | 24 | cut | half-beat 7.735 | S11 badge emulate | 5.9 to 6.7 | | |
+| 7 | 8.533 | 10.733 | 66 | glitch | half-beat 8.535 | C4 | | Real VMs. / Real Hacking. | VO5 |
 | 8 | 10.733 | 11.333 | 18 | glitch | beat 10.734 | S23 VM panel in the game | 9.5 to 10.1, login note masked | | VO5 |
 | 9 | 11.333 | 12.233 | 27 | cut | quiet | S28 console session | 1.11 to 2.01, no caption over it | | VO5 |
 | 10 | 12.233 | 15.467 | 97 | cut | 12.243 (0.61) | S30 archive key accepted | 18.5 to 21.7333 (one frame past the main cut's, to the take's end) | Agent HaX's toast: ENTROPY archive decryption key confirmed; VO5's caption | VO5 ends |
@@ -146,7 +146,7 @@ Captions: burned in all three aspects for sound-off feeds, through caption-only 
 | VO5_cap | none (caption only) | 12.2333 | 15.4667 | | S30 | "Then log in. Real machines. Real hacking challenges.", all aspects |
 | VO10 | vo_VO10.mp3 | 22.9333 | 29.030 | 28.977 | close | none (the close shows the name) |
 
-Caption-only cues follow the shipped precedent (`VO1_hold` in `lth_game_30_v3.json`): no `file`, plays nothing, does not duck; pass `--ids` to `narrate.rb` so they are not voiced.
+Caption-only cues follow the shipped precedent (`VO1_hold` in `lth_game_30_v3.json`): no `file`, plays nothing, does not duck; pass `--ids` to `narrate.rb` so they are not voiced. Unlike `VO1_hold`, which starts where VO1 ends, VO2_cap and VO5_cap run under their voiced cue (which has `caption: false`). Two changes made that work: `lint-edit.mjs` (c6290548d) now checks narrator overlap per voice and per plate, so a caption-only cue may overlap a voiced cue whose caption is off, and `CaVo.tsx` now draws the active cue that has a caption instead of the first active cue (the old `find` met the voiced `caption: false` cue first and drew nothing; seen in the first stills and fixed). VO2_cap ends at 6.9667, before "enemy" finishes in the audio at 7.99; left as is (the plate comes off at the fight's last frame, as planned; the word is still heard over S09).
 
 VO2 starts 1.8 s after the title clip's sound ends (2.3 s). VO5 starts on C4's first frame, so "Then log in" and the card arrive together, "Real machines" comes over the end of C4 and the VM panel's glitch (about 10.4 to 10.8), and "Real hacking challenges" starts as S30 does, over the key being accepted. Gaps between cues: VO2 to VO5 0.397 s; VO5 to VO10 7.76 s.
 
@@ -155,7 +155,7 @@ VO2 starts 1.8 s after the title clip's sound ends (2.3 s). VO5 starts on C4's f
 | Cue | Character line before (ends) | Gap (s) | Character line after (starts) | Gap (s) |
 |---|---|---|---|---|
 | VO2 | none | | Voltage, S37 (15.527) | 7.39 |
-| VO5 | none | | Voltage, S37 (15.527) | 0.354 on the span, 0.490 on speech |
+| VO5 | none | | Voltage, S37 (15.527; 45 dB onset 15.485, source 65.02) | 0.312 on the span at the 45 dB onset (0.354 to the line's stated start), 0.490 on speech |
 | VO10 | Voltage, S37 (19.387) | 3.546 | none | |
 
 Voltage's line runs 15.527 to 19.387 ("I didn't bring a bomb, agent. I brought a maintenance schedule."), from source 65.06, 0.06 s after his shot starts; the end is the later of two measures (source 68.87 and 68.92). His shot's audio lead (0.1 s) starts at 15.367, 0.19 s after VO5's span; the lead is room tone, not speech.
@@ -235,7 +235,7 @@ Picture notes:
 - Ghost follows "Meet ENTROPY" with the withheld call as his lead-in, as in the main cut. His shot keeps its 0.85 s audio tail, which runs over the first 0.85 s of the biometric door; no announcer is near.
 - The four minigames after Ghost (biometric, keypad, prints brushed, prints matched) fill the track's quieter passage and end on the 85.937 onset, where the USP cards start.
 - The fight, the reception walk and the lone agent form the run to the close, the space the Architect had in the main cut. The fight opens on Terry's alert mark (101.9), and its flash and "4" land on the 93.530 hit.
-- S41: from about 2.1 the camera drifts down and a black strip opens along the top and bottom of the room at zoom 1, for the last six frames of the window. The agent stays in frame and nothing else intrudes; it is kept.
+- S41 (m07 generator hall, take `m07_t29b_walk_genhall`): the camera drift is worse than first noted. The take has a black strip about 6% deep at the foot to 1.63 s, then the camera drifts down (the content's bottom edge goes from 0.94 to 0.63 of the height by 2.267) and the top wall crops. Option (a), chosen and built: zoom 2, cx 0.5, cy 0.35, window 0.3 to 2.3 (a window of y 0.10 to 0.60, inside the content throughout and below the 6% top bar). Judged from 16:9 stills at the shot's first, middle, 1.63 s drift point and 1.87 s frames (60 s frames 1465, 1493, 1503, 1510, 1516): no black at any of them; the lone agent stands beside a generator in the empty hall at the start and walks down toward the camera, boots in frame throughout; the last frames (1521 and on) are the close's glitch. The cost is that the hall's width is lost at zoom 2. Option (b), not needed: end S41 by about 1.63 s at zoom 1, keep 1764 frames and the onsets by giving W1 up to 2 frames or moving the 93.931 cut.
 - S13 (35.6 to 36.2) is a sub-window of the main cut's (35.6 to 36.3) at the same zoom-1 framing. The kit's panel names the card's owner ("Card 1" and the matched print) in its small font, a few pixels high at zoom 1 and unreadable, as reviewed for the main cut. As for S14, it is the print's owner, not a code, culprit or typed answer. No mask.
 - Captions as the main cut: none in 16:9, burned in 9:16 and 1:1.
 
@@ -255,13 +255,13 @@ Gaps between cues: 0.697, 2.593, 12.480, 4.160 s. VO9 is placed as in the main c
 
 | Cue | Character line before (ends) | Gap (s) | Character line after (starts) | Gap (s) |
 |---|---|---|---|---|
-| VO2 | Netherton (12.547) | 0.320 | Ghost (32.257) | 15.35 |
-| VO5 | Netherton (12.547) | 5.05 | Ghost (32.257) | 8.02 |
-| VO8 | Netherton (12.547) | 14.29 | Ghost (32.257) | 2.504 |
+| VO2 | Netherton (12.517) | 0.350 | Ghost (32.257) | 15.35 |
+| VO5 | Netherton (12.517) | 5.083 | Ghost (32.257) | 8.02 |
+| VO8 | Netherton (12.517) | 14.316 | Ghost (32.257) | 2.504 |
 | VO9 | Ghost (37.037; audio tail to 37.117) | 5.12 | none | |
 | VO10 | Ghost (37.037) | 13.00 | none | |
 
-Character lines: Netherton 7.055 to 12.547 ("ENTROPY used to steal. Now they break the things people can't live without."; his end is source 10.33, the first point 45 dB below peak, with silence from 10.35), Ghost 32.257 to 37.037 ("Money is simply a means to hasten your inevitable end.").
+Character lines: Netherton 7.055 to 12.517 ("ENTROPY used to steal. Now they break the things people can't live without."; his end is source 10.30, the first point 45 dB below peak, with silence from 10.35; earlier drafts used 10.33 and 12.547), Ghost 32.257 to 37.037 ("Money is simply a means to hasten your inevitable end.").
 
 ### The cut in short
 
@@ -312,13 +312,14 @@ None.
 
 On 28 Nov 2026, against the takes in `video_out/lth_game/takes/` and the music:
 - Frame chains re-summed: 30 s 14 rows to 886, 60 s 31 rows to 1764; every row's in is the previous out.
-- Every boundary checked against the flux peaks (table "Lands on"); every cue start is a whole frame; every gap between cues is at least 0.3 s; every clearance above holds on the span and on speech (VO2 to Netherton 0.320 s on the 45 dB end; VO5 to Voltage 0.354 s on the span).
+- Every boundary checked against the flux peaks (table "Lands on"); every cue start is a whole frame; every gap between cues is at least 0.3 s; every clearance above holds on the span and on speech (VO2 to Netherton 0.350 s at the 45 dB end, source 10.30; VO5 to Voltage 0.312 s at the 45 dB onset, source 65.02, 0.354 s to the stated start).
 - Reading holds as listed, by the 0.34 s a word rule.
 - 16:9 frame grabs from the takes at the planned framings: W1_reception 1.8 to 2.9667 (icon first at 2.9000); S18c_fight 101.8 to 103.5 at zoom 2 and zoom 3, both cys (alert mark, arm, blow, flash, "4", black area, feet against the VO2 plate top); S06 1.6 to 2.267 (figures above the VO2 plate); S37 65.0 to 69.333 (bar up throughout); S14 5.0 to 6.2667 and S13 35.6 to 36.2 (names unreadable at zoom 1, no mask); S30 21.6667 and 21.7 (identical content, no archive contents; take ends at 21.7333).
 - Caption plate geometry from `Caption.tsx` (16:9 at 1920: 66 px font, 23 characters a line, 105.6 px a line, top 0.78 lifted to end above 0.97): VO2 two lines, y 0.693 to 0.97; VO5 three lines, y 0.595 to 0.97. S28 and S25 content bands measured as pixel rows, no text read.
 
-Still to do by the builder, on the built edit lists:
-- `node scripts/lint-edit.mjs` on both lists (expect 30 s: 14 shots, 29.53 s; 60 s: 31 shots, 58.80 s; 0 errors). Until the renderer change lands, the lint will not know `clip.in`.
-- 16:9 stills of every new or changed window with `scripts/stills.mjs --edges`, plus: W1 under the VO2 plate (5.0 to 5.75 s); the fight at the new framing in both cuts; S30 under the VO5 plate; S41 at 49.5, 50.2 and 50.73 s (last clean frame, not a glitch frame); S25 in the 60 s.
-- After the renderer change: the title at frames 0, 24, 54 and the last frame in both cuts; the tests and unchanged proof above.
+Done by the builder (R7): both lists linted (30 s: 14 shots, 29.53 s, 886 frames, 0 errors, 15 warnings; 60 s: 31 shots, 58.80 s, 1764 frames, 0 errors, 31 warnings; the warnings are unreviewed spoiler flags and S25/S28 clips without `placeholder: true`); 16:9 stills of the title (frame 0 and the 1.8 s settle), every new shot at in, middle and out, VO2_cap over S06, W1 and the fight, VO5_cap over S30, Voltage's first and last frames, S41 and one frame of each other shot, in `tmp/handover/vid2/cutdowns/stills_r7b/`.
+
+Still to do:
+- Black on one side of S06, W1 and the fight (a take's map edge, about 7 to 16% of the width, as in the main cut's windows) and the S30 picture sitting in black are inherited framings; the owner may want a crop or a different cx.
+- After the renderer change: the title at the last frame in both cuts; 9:16 and 1:1 stills; the full renders.
 - 9:16 and 1:1 framings of S18c_fight and the walks after the owner's yes.
