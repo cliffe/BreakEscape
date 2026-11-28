@@ -16,11 +16,15 @@ import { setup as setup08, default as run08 } from './t08_dispatch_desk.mjs';
 export const NARROW_DESK_CSS = (w = 940, h = 1000, top = 40) => `
 .pc-monitor { left: ${Math.round((1920 - w) / 2)}px !important; width: ${w}px !important; top: ${top}px !important; height: ${h}px !important; }
 .pc-monitor-screen { width: ${w - 44}px !important; height: ${h - 86}px !important; }
+.shd-desk { gap: 4px !important; }
+.shd-icons { flex: 1 1 100% !important; gap: 4px !important; }
+.shd-notes { flex: 1 1 100% !important; flex-direction: row !important; flex-wrap: wrap !important; gap: 4px !important; }
+.shd-root { gap: 4px !important; }
 `;
 
 export async function setup(page, bridge) {
   await setup08(page, bridge);
-  await addCss(page, NARROW_DESK_CSS(940, 1000, 40));
+  await addCss(page, NARROW_DESK_CSS(940, 1040, 20));
   await sleep(300);
 }
 export default async (page, bridge, mark) => {
