@@ -50,7 +50,7 @@ For the course owner. Built work is taken from commits on `main`; plans are used
 
 **Attacker half now:** You are on a customer's front desk and read the overtime sheet that Yusuf sent to the wrong "Sam W". You pick one row and jot up to four cells. You ring Payroll, who ask payroll number, date of birth and postcode, and the call stops at the first one your pad cannot answer.
 
-**Defender half now:** On Wednesday you send the file properly: strike columns, pick the right Sam from three near-identical entries. Sending outside shows a warning. Your file is checked against Payroll's three questions and set beside Yusuf's Monday slip.
+**Defender half now:** On Wednesday you send the file properly: strike columns, pick the right Sam from three near-identical entries. Sending outside shows a warning. Your file is checked against Payroll's three questions and set beside Yusuf's Monday slip. Then the desk inbox: six items, among them Sam's "I've deleted it" forward (still report it), a Payroll lookalike asking Priya to confirm her bank details using what leaked, and a genuine rota and supplier update to trust. A look-up step lets you check a sender before you decide.
 
 **Mechanics:** sheet marker (taker and sender modes); Payroll notice reported separately; Tomasz's sign-off gated on the debrief with a waiting line.
 
