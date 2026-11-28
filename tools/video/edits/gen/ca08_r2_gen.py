@@ -73,12 +73,12 @@ def build(narrow):
     add({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":3.274,"join":{"type":"seam"},"text":["You are Ayaan"],"spoiler":sp("Defend chapter card, title only")})
     # triage
     if narrow:
-        lst=("t04b_inbox_narrow.trimmed.mkv",2.2); lfr={"16:9":fr(.510417,.412037,2),"9:16":fr(.453125,.555556,1.125),"1:1":fr(.442708,.403704,2)}
-        crd=("t04d_settlement_narrow.trimmed.mkv",5.35); cfr={"16:9":fr(.578125,.324074,3),"9:16":fr(.453125,.555556,1.125),"1:1":fr(.552,.407,2)}
+        lst=("t04b_inbox_narrow.trimmed.mkv",2.2); lfr={"16:9":fr(.510417,.365,2),"9:16":fr(.453125,.555556,1.125),"1:1":fr(.442708,.403704,2)}
+        crd=("t04d_settlement_narrow.trimmed.mkv",5.35); cfr={"16:9":fr(.578125,.30,3),"9:16":fr(.453125,.555556,1.125),"1:1":fr(.552,.407,2)}
         cm=[mk(1112,379,188,22,"#242c48"),mk(862,403,446,482,"#242c48")]
     else:
-        lst=("t04_ayaan_inbox.trimmed.mkv",1.80); lfr={"16:9":fr(.510417,.412037,2),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.5,1)}
-        crd=("t04c_settlement.trimmed.mkv",5.32); cfr={"16:9":fr(.578125,.324074,3),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.5,1)}
+        lst=("t04_ayaan_inbox.trimmed.mkv",1.80); lfr={"16:9":fr(.510417,.365,2),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.5,1)}
+        crd=("t04c_settlement.trimmed.mkv",5.32); cfr={"16:9":fr(.578125,.30,3),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.5,1)}
         cm=[mk(1081,374,319,24,"#242c48"),mk(830,398,570,162,"#242c48")]
     s=gp("triage_list",3.929,lst[0],lst[1],"AYAAN'S INBOX","defend",lfr,"t04 six inbox rows, nothing opened")
     if narrow: s["masks"]=[mk(606,114,394,34,"#151c35")]

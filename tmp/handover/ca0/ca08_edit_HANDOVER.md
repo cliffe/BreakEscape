@@ -31,3 +31,9 @@ No flip into a card: blue_card join must be `seam` (departure from script, which
 2. Stills of every card/join/patch/inset/caption band per aspect (under the flock), adjust.
 3. Renders under the flock, one at a time; ffprobe 74.61 s; ebur128 -14 (13.9-14.1), TP < -1; contact sheets; .srt; look for checker frames.
 4. Add the takes_ca08.md fold-in rows (inset fit numbers, departures); commit by explicit path.
+
+## Update (second agent)
+- Generator written, linted (--final, takes synced: 0 errors, 1 warn n5 3.1 words/s accepted), committed 6677bdb53; later tweak: triage_list cy .365, triage_card cy .30 (subject was clipped at top) in gen, uncommitted until stills confirm.
+- t06 in-point 18.29 confirmed (speech onset 18.485 on silencedetect, shot 0.2). Lesson in 17.316 (out 19.936, no freeze); check the first frame for a Darren bubble remnant (ends take 17.35).
+- 16:9 stills viewed OK: hook (X patched, bar masked), topic/hour insets, landed patches, Anjali band (A1-A3 clear, Skip hidden), office, lesson. Office 16:9 has a dark strip at the right (world edge), accepted unless changed.
+- Stills script: scratchpad r08/stills.sh <edit> <aspect> <tag> frames... (run under flock). Narrow 9:16 stills queued (tag n), 1:1 not yet done. Not yet done: renders, loudness, end-card >=32 px check per aspect (CA0 note), contact sheets.
