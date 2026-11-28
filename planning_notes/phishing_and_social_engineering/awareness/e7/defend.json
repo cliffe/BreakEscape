@@ -203,7 +203,7 @@
       "noBlameLine": true
     },
     "strings": {
-      "_attack": "The brief and flip lines mirror the shipped full erb (scenarios/ca07_voice_ceo): the red-team beat is writing the email that rides with a cloned-voice call to accounts payable (no score on the red-team beat, never judged on audio realism). Kept in sync with the full erb per DIALOGUE_REVIEW_C3 C3-1.",
+      "_attack": "The brief and flip lines mirror the shipped full erb (scenarios/ca07_voice_ceo): the scammer beat is writing the email that rides with a cloned-voice call to accounts payable (no score on the scammer beat, never judged on audio realism). Kept in sync with the full erb per DIALOGUE_REVIEW_C3 C3-1.",
       "brief": "Your target is Brightwell Foods, a fictional company. First you play the scammer: write an email in the name of Brightwell's chief executive, Ravinder Sandhu, asking for something he would never ask for. It's the message that would land alongside a cloned-voice call to accounts payable. Then you swap seats: you're Tom Reilly in accounts payable, covering the finance office's phone and inbox, with three voicemails and two emails waiting. Only the second part is scored.",
       "flipHeading": "Now it lands on you",
       "flipIntro": "This is the message you wrote, as Tom in the finance office would find it. The lines picked out below are what make it believable.",
