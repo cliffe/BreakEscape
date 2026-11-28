@@ -6,7 +6,7 @@
   "style": "Brightwell Foods' chilled-unit supervisor, a Black South African woman in her early 30s, brisk, friendly and a little rushed. Mid pitch, quick but clear pace. Speak with a consistent South African English accent, natural and not exaggerated, throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca07_voice_ceo_defend",
+  "scenario": "ca07_voice_ceo",
   "source": "generate",
   "generated": "2026-11-28",
   "recorded_at": "2026-11-28T01:07:11Z"

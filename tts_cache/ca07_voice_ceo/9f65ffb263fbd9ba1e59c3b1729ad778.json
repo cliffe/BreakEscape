@@ -6,7 +6,7 @@
   "style": "Brightwell Foods' chief executive, a man in his early 60s, warm, steady and unhurried, used to being listened to. Medium-low pitch, relaxed pace. This is a copy of his voice made by software: the same man and still fluent and human, but noticeably flatter than the real one, with a narrow pitch range, an even steady rhythm and little warmth in the emphasis. Speak with a consistent British English accent, with only the faintest Punjabi-heritage inflection and nothing exaggerated, throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca07_voice_ceo_defend",
+  "scenario": "ca07_voice_ceo",
   "source": "generate",
   "generated": "2026-11-28",
   "recorded_at": "2026-11-28T01:07:04Z"
