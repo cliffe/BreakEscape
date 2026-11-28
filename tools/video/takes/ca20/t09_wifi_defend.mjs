@@ -14,6 +14,7 @@ span.tri-verdict-hint, .tri-actions { visibility: hidden !important; }
 .mail-row, .mail-row:focus, .mail-row:focus-visible, .mail-row.selected { outline: none !important; box-shadow: none !important; }
 .mail-row:focus, .mail-row:focus-visible { background: transparent !important; }
 .mail-row.selected { border-color: rgba(0,0,0,0) !important; }
+.mail-client :focus, .mail-client :focus-visible { outline: none !important; box-shadow: none !important; }
 `;
 const ITEMS = [
   { id: 'hotel', re: /Haverbridge Lodge: the Wi-Fi list/i, holdMs: 9300, mid: 4300 },
@@ -26,7 +27,8 @@ export async function setup(page, bridge) { await prepare(page, bridge); await p
 export async function run(page, bridge, mark, { narrowed = false } = {}) {
   await page.evaluate(() => { window.__hideTimers = window.__hideTimers || []; window.__hideTimers.push(setInterval(() => {
     for (const b of document.querySelectorAll('.mail-client button')) if (/^(Trust|Report|Delete|Verify|Reply|Pass|Safe|Fake|Unsafe|Real)\b/.test((b.innerText || '').trim())) b.style.setProperty('visibility', 'hidden', 'important');
-    for (const e of document.querySelectorAll('.mail-client *')) if (e.children.length === 0 && /tarrowby/i.test(e.textContent || '')) e.style.setProperty('visibility', 'hidden', 'important');
+    // the fake page's address text: transparent (the bar and "Not secure" stay), only elements whose whole text is the address
+    for (const e of document.querySelectorAll('.mail-client *')) if (/^\s*https?:\/\/tarrowby/i.test(e.textContent || '') && (e.textContent || '').trim().length < 60) { e.style.setProperty('color', 'transparent', 'important'); e.style.setProperty('text-shadow', 'none', 'important'); }
   }, 50)); });
   await openKiosk(page, bridge, mark); mark('kiosk-open');
   if (!(await waitButton(page, /Open the pages/, 10000))) throw new Error('launch panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
@@ -48,7 +50,7 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
     const lines = await page.evaluate(() => [...document.querySelectorAll('.mail-client *')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && e.children.length === 0 && (e.innerText || '').trim()).map(e => { const r = e.getBoundingClientRect(); return String(e.className).slice(0, 30) + ' | ' + e.innerText.trim().slice(0, 90) + ' | ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','); }));
     mark(it.id + '_card-lines', lines);
     const txt = lines.join(' || ');
-    if (/tarrowby/i.test(txt)) throw new Error(it.id + ': "tarrowby" visible: ' + txt);
+    if (/tarrowby/i.test(txt.replace(/\|\| *[^|]*tarrowby[^|]*\| [\d,]+/gi, m => it.id === 'fake' ? '' : m))) throw new Error(it.id + ': "tarrowby" in text: ' + txt);
     if (/exercise|break escape/i.test(txt)) throw new Error(it.id + ': forbidden word visible');
     if (it.id === 'fake') mark('fake_addr-box', await page.evaluate(() => { const e = [...document.querySelectorAll('.mail-client *')].find(x => x.children.length === 0 && /tarrowby-wifi/i.test(x.textContent || '')); if (!e) return null; const r = e.getBoundingClientRect(); return { box: [r.x, r.y, r.width, r.height].map(Math.round), vis: getComputedStyle(e).visibility, cls: String(e.className) }; }));
     const st = await page.evaluate(() => ({ visBtn: [...document.querySelectorAll('.mail-client button')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden').map(e => e.innerText.trim().slice(0, 30)), actions: [...document.querySelectorAll('.tri-actions')].map(e => getComputedStyle(e).visibility), hint: [...document.querySelectorAll('span.tri-verdict-hint')].map(e => getComputedStyle(e).visibility), hovered: [...document.querySelectorAll('.mail-row')].filter(e => e.matches(':hover')).length }));

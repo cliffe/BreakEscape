@@ -70,3 +70,11 @@ Open items: none of the drops is near 1%. The t01 check flags the `interact:zain
 ## Open decision: v1b drop (taken by default, 25 Nov)
 
 The script keeps v1b ("Two days on the road.") with v1c; its only fallback is to drop v1b if the voiced take runs long. Default taken: keep v1b. This affects only the narration, not any take: t02_brief (1 to 7.9 s) serves either wording, so no take script changes. Revisit at the edit if v1b + v1c overruns the 6.9 s topic shot.
+
+## t10_zainab_wifi (recorded 28 Nov 2026, display :147, keyless :3456, no BE_SPRITE)
+
+File `~/video-takes-local/ca20/takes/t10_zainab_wifi.trimmed.mkv` (31.40 s), contact sheet `.contact.jpg` beside it. Check pass, fullFrame true, drop 0.30% (dup 2, drop 1, max gap 34 ms), constant A/V offset -70 ms corrected, residual +8 / -8 ms. TTS 200 audio/mpeg x4 (lines 1 to 4 plus the chat close line).
+Marks (trimmed clock): l1 8.078, l2 15.098, l3_start 20.563, window_in (est) 26.156, hold_frame (est) 29.753, line 4 line-start 29.713, l3_audio_end 29.198. From silencedetect on the take: "minute," ends 26.061, clause_start 26.337 (gap 0.276 s, passes 0.2), clause_end 28.944 (2.607 s, passes 2.92). Real in = 26.137, out = 30.066.
+Finding 1 (line 4): its subtitle replaces line 3's at frame 29.700 (last line-3 frame 29.667 = l3_start + 9.10 s, not 9.19); line 4's voice onset is 29.940. Hold frame must be at or before 29.667 (window +3.53 s); tail clause_end to 29.667 is 0.72 s (below 0.8 s, covered by the freeze). Fade take audio out by 29.75 (before 29.94); the window end 30.066 otherwise holds 0.13 s of line 4's voice.
+Finding 2 (9:16 centre): hijab top is at y 84 in this recording (constant over the window), not 92. cy 0.5185 (window y 80..1040) leaves 4 px: FAIL the 8 px rule. cy 0.514815 (window y 76..1036) gives 8 px clear and keeps the bar text (glyph bottom y 1033) inside with 3 px spare.
+Fits: 16:9 bar text whole (x 360..1286, 926 px): PASS, drop burned caption and mask. 1:1 (x 795..1875) and 9:16 (x 1066..1606): text not whole: keep burned caption and the y 890-1080 mask. Skip button hidden (visibility hidden, bar kept): PASS. 9:16 window cuts her right arm (accepted earlier).
