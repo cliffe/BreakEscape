@@ -18,8 +18,10 @@ const compiled = readFileSync(join(root, 'scenarios/ca16_insider_risk/ink/anjali
 const KEPT = 'You kept your sign-in to yourself';
 const HELD = 'You held the line on the one that counted';
 const LEND = 'Lending a login feels kind';
+const WAIT = "That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it.";
+const HANDLED = "That's them handled.";
 
-function signoff({ keyCaught, choice, caught, quiet = false }) {
+function signoff({ keyCaught, choice, caught, quiet = false, complete = false, hostSaid = false }) {
   const story = new Story(compiled);
   const vs = story.variablesState;
   vs.kit_defend_done = true;
@@ -29,6 +31,8 @@ function signoff({ keyCaught, choice, caught, quiet = false }) {
   vs.kit_ca16_signin_choice = choice;
   vs.kit_ca16_done = choice !== '';
   vs.kit_ca16_out = choice !== '';
+  vs.episode_e16_insider_risk_defend_complete = complete;
+  vs.kit_ca16_host_said = hostSaid;
   story.ChoosePathString('hub');
   const lines = [];
   while (story.canContinue) lines.push(story.Continue().trim());
@@ -74,4 +78,19 @@ test('no sign-in sign-off while the kiosk episode is still running (kit_quiet)',
       assert.ok(!text.includes('A sign-in stays yours alone'), 'sign-off paragraph held back');
     }
   }
+});
+
+test('after the episode completes, the waiting line plays before host_said, the old lines only after', () => {
+  for (const quiet of [false, true]) {
+    const before = signoff({ keyCaught: true, choice: 'desk', caught: true, quiet, complete: true, hostSaid: false });
+    if (quiet) {
+      assert.ok(before.includes(WAIT), 'waiting line after X (kit_quiet)');
+      assert.ok(!before.includes(HANDLED), 'old lines held back before host_said');
+    }
+    const after = signoff({ keyCaught: true, choice: 'desk', caught: true, quiet, complete: true, hostSaid: true });
+    assert.ok(after.includes(HANDLED), 'old lines after host_said');
+    assert.ok(!after.includes(WAIT), 'no waiting line after host_said');
+  }
+});
+  assert.ok(noX.includes(WAIT) && !noX.includes(HANDLED));
 });

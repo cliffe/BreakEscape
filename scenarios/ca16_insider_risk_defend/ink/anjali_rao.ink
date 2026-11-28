@@ -55,7 +55,7 @@ VAR hub_quiet = false
                 Anjali Rao: Even two minutes on your login would sit in the audit under your name, and he might reach data he has no business in.
             }
         - else:
-            Anjali Rao: That's the kiosk done. Have a look round the room, then come back to me.
+            Anjali Rao: That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it.
         }
     - else:
         Anjali Rao: Anjali Rao, information security. Insider risk is harm from people who already have access. Mostly by accident, sometimes on purpose.

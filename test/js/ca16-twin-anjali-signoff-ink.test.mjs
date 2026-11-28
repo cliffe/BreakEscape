@@ -18,7 +18,7 @@ const compiled = readFileSync(join(root, 'scenarios/ca16_insider_risk_defend/ink
 const KEPT = 'You kept your sign-in to yourself';
 const LEND = 'Lending a login feels kind, but then an audit';
 const MISSED = 'That ask to borrow your sign-in';
-const WAIT = "That's the kiosk done. Have a look round the room, then come back to me.";
+const WAIT = "That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it.";
 const WELCOME = 'Anjali Rao, information security.';
 
 function talk(init, story = new Story(compiled)) {
