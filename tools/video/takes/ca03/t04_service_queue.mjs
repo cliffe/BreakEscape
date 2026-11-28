@@ -21,7 +21,7 @@ export async function run(page, bridge, mark, { narrow = false } = {}) {
   mark('start_click'); await pressButton(page, /^Start$/);
   await waitVisible(page, 'button.mail-row');
   await addCss(page, HIDE);
-  if (narrow) await narrowPanel(page, '.mail-client.triage-client', 560);
+  if (narrow) { await narrowPanel(page, '.mail-client.triage-client', 640); mark('narrow_px', { px: Number(process.env.BE_NARROW_PX) || 640 }); } // r6: 560 clipped the claims (Gordon McLeis/h, staff reference QH-/20719); BE_NARROW_PX overrides
   await page.mouse.move(1700, 900); await sleep(600);
   mark('list'); mark('frame:list'); await sleep(1500); await measure(page, mark, 'list');
   await sleep(4400); mark('list_hold_end'); // list held clean 5.9 s from the first list frame (spec: at least 5.5 s)
