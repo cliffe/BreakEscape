@@ -60,6 +60,10 @@ Recorded 25 Nov 2026 on display :147, keyless server :3456, BE_SPRITE=female_off
 | t05n_inbox_list | 15.34 | 0.58 | +2 / -3 | none | pass |
 | t06_room | 20.87 | 0.14 | -6 / +5 | none | pass, sprite female_office_worker_v2 |
 | t07_chidi_end | 8.57 | 0.31 | +7 / -7 | 200 (audio/mpeg) | pass, sprite female_office_worker_v2 |
+| t08_wifi_choice | 41.44 | 0.08 | -50 / -55 | not checked | pass, wide; led window from 33.7 s |
+| t09_wifi_defend | 27.64 | 0.11 | -35 / -30 | none | pass, wide 960 px; source for 9:16 and 1:1 |
+| t09n_wifi_defend | 27.87 | 0.11 | -38 / -75 | none | pass, 560 px; hotel card only, if used |
+| t08n_wifi_choice | 40.44 | 0.16 | -30 / -90 | not checked | pass, 520 px; re-record, scrollbar gone |
 
 Open items: none of the drops is near 1%. The t01 check flags the `interact:zainab_hussain` mark (informational, not a failure). The t01 hook bar prints the full line, so the caption and crop rule in the t01 row still applies. The t03 and t05 pick and list cards are unmasked: the t03 safe option names the tablet and the t05 card shows the page text, which the edit should accept or crop.
 
@@ -88,3 +92,10 @@ Fits: 16:9 bar text whole (x 360..1286, 926 px): PASS, drop burned caption and m
 ### t09 and t09n dry runs (28 Nov, display-less, :3456)
 
 Both pass (games 14206, 14207). Fake card: the address text is transparent (bar and "Not secure" kept), no focus outline on the hotel, fake or genuine card, hotel card shows both network rows and "Already selected for you", no tell text. The card-pane check is now tight: the "tarrowby" / "exercise" assertions cover the card pane only (x >= pane left edge, 825 wide, 940 narrow), because the row list (out of frame at the 836..1358 crop) lists `tarrowby-wifi.example` and "Tarrowby IT Service Desk". The narrow panel (560) lays out cleanly (card pane x 940, hotel card wraps to a taller card). The fake page's own button "Try your password manager" is on screen (page element, not a verdict button).
+
+### CA0 rulings on t08, t08n, t09, t09n (28 Nov)
+
+1. t09n stays at 560 px. At 520 the card pane wraps, scrolls and breaks the address bar (genuine page's address bar goes one letter per line; fake page's becomes a large empty box). 9:16 and 1:1 crop from the wide t09 take (cy crop, card pane 522 px). t09n is used for the hotel card only, if at all.
+2. t08n stays at 520 px, because it fits. Its horizontal scrollbar was removed by `overflow-x: hidden` on the minigame container; the re-record (40.44 s, drop 0.16%) shows no scrollbar at the picked frame (28.00 s).
+3. t08: the led window opens at 33.7 s or later, because all five cards show from 33.14 to 33.66 s. Use 33.7 s to the end (40.97 s).
+4. t08 text hold (10.6 s) and unpicked hold (2.9 s) are short of target by 0.1 to 0.2 s. The edit's freeze covers it.
