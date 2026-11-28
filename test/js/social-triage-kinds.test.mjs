@@ -27,6 +27,7 @@ for (const rel of [
     'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/inbox-triage/header-panel.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',
+    'minigames/episode-runner/flip-view.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/phish-rules.js',
     'systems/global-writer.js', 'systems/social-influence.js', 'ui/influence-bar.js'
@@ -568,7 +569,7 @@ test('voicemail control: present only with a voiceId and a transcript, as a nati
     assert.ok(b);
     assert.equal(b.tagName, 'BUTTON');
     assert.equal(b.type, 'button');
-    assert.equal(b.getAttribute('aria-pressed'), 'false');
+    assert.equal(b.hasAttribute('aria-pressed'), false, 'the label change carries the state, not aria-pressed');
     assert.match(b.getAttribute('aria-label'), /^Play voicemail from Dana Okafor/);
     assert.equal(b.tabIndex, 0);
     assert.equal($(s, '.tri-vm-status').getAttribute('role'), 'status');
@@ -606,9 +607,12 @@ test('voicemail play: requests the voiceId with the joined transcript, shows pla
     await tick();
     assert.deepEqual([fp.calls.play[0].id, fp.calls.play[0].text], ['vm_voice_test', 'First line. Second line.']);
     assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'playing');
-    assert.equal(vmBtn(s).getAttribute('aria-pressed'), 'true');
+    assert.equal(vmBtn(s).hasAttribute('aria-pressed'), false);
+    assert.match(vmBtn(s).getAttribute('aria-label'), /^Stop voicemail from Dana Okafor/);
+    assert.equal($(s, '.tri-vm-status').textContent, 'Playing.');
     fp.end();
     assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'idle');
+    assert.equal($(s, '.tri-vm-status').textContent, 'Finished.');
     click(vmBtn(s));
     await tick();
     assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'playing');
@@ -702,4 +706,222 @@ test('voicemail play: caller names are text only and the answers carry no audio 
     act(s, 'vm_ceo', 'delete');
     const ans = JSON.stringify(state(s).answers || {});
     assert.ok(!/voiceId|clipId|audio/.test(ans));
+});
+
+// ── R1 fixes (CA07 voicemail build review): back, double-click, step change, re-render, errors, names ──
+// A fake player that keeps every `ended` callback (the real one has one slot, which hides stale ends)
+// and carries an audio element stand-in that takes error and pause events.
+function multiPlayer({ hold = false } = {}) {
+    const calls = { play: [], stop: 0, made: 0 };
+    const ends = [];
+    const audio = new EventTarget();
+    audio.ended = false;
+    const releases = [];
+    const p = {
+        calls, ends, audio, releases,
+        async play(id, text, opts) {
+            calls.play.push({ id, text, opts });
+            if (hold) await new Promise((r) => releases.push(r));
+            return 3000;
+        },
+        stop() { calls.stop += 1; },
+        onEnded(cb) { ends.push(cb); },
+        endAt(i) { ends[i]?.(); }
+    };
+    return p;
+}
+const vmState = (s) => $(s, '.tri-kind-voicemail').dataset.vmState;
+const vmOpen = async (fp, extra) => {
+    kinds.setVoicemailDeps({ createPlayer: async () => fp });
+    const s = open(vmSet(extra));
+    click($(s, '.tri-start'));
+    pick(s, 'vm_ceo');
+    return s;
+};
+
+test('M1: Back to list and a dropped selection stop the voicemail', async () => {
+    const fp = multiPlayer();
+    const s = await vmOpen(fp);
+    click(vmBtn(s));
+    await tick();
+    assert.equal(vmState(s), 'playing');
+    const opts = fp.calls.play[0].opts;
+    const before = fp.calls.stop;
+    s.reader.back();
+    assert.equal(opts.cancelled(), true, 'Back to list cancels the play');
+    assert.ok(fp.calls.stop > before, 'and stops the player');
+    pick(s, 'vm_ceo');
+    click(vmBtn(s));
+    await tick();
+    const opts2 = fp.calls.play[1].opts;
+    s.reader.setMessages(s.reader.records.filter((r) => r.id !== 'vm_ceo'));
+    assert.equal(opts2.cancelled(), true, 'a selection dropped by setMessages stops it too');
+    kinds.setVoicemailDeps(null);
+});
+
+test('M2: a double-click plays (the second press does not cancel the first); a keyboard press still toggles', async () => {
+    const fp = multiPlayer();
+    const s = await vmOpen(fp);
+    const dbl = (n, detail) => n.dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail }));
+    dbl(vmBtn(s), 1);
+    dbl(vmBtn(s), 2);
+    assert.equal(vmState(s), 'loading');
+    await tick();
+    assert.equal(vmState(s), 'playing');
+    assert.equal(fp.calls.play.length, 1);
+    click(vmBtn(s)); // detail 0, as Enter or Space send
+    assert.equal(vmState(s), 'idle', 'a keyboard press stops it');
+    kinds.setVoicemailDeps(null);
+});
+
+test('m1: leaving the Sort step (to review or result) stops the voicemail', async () => {
+    const fp = multiPlayer();
+    const s = await vmOpen(fp);
+    click(vmBtn(s));
+    await tick();
+    const opts = fp.calls.play[0].opts;
+    s._showStep('result');
+    assert.equal(opts.cancelled(), true);
+    kinds.setVoicemailDeps(null);
+});
+
+test('m2: a same-card re-render keeps the play and binds the new control to it; another card does not', async () => {
+    const fp = multiPlayer();
+    const s = await vmOpen(fp);
+    click(vmBtn(s));
+    await tick();
+    const opts = fp.calls.play[0].opts;
+    s.reader.render();
+    assert.equal(opts.cancelled(), false, 'same card redrawn: still playing');
+    assert.equal(vmState(s), 'playing');
+    assert.equal($(s, '.tri-vm-play').textContent, 'Stop');
+    fp.endAt(0);
+    assert.equal(vmState(s), 'idle', 'and the end reaches the new control');
+    assert.equal($(s, '.tri-vm-status').textContent, 'Finished.');
+    click(vmBtn(s));
+    await tick();
+    const o2 = fp.calls.play[1].opts;
+    pick(s, 'sms_parcel');
+    assert.equal(o2.cancelled(), true);
+    kinds.setVoicemailDeps(null);
+});
+
+test('m3: a media error or an outside pause ends the clip; the natural pause before ended does not double-fire', async () => {
+    for (const type of ['error', 'pause']) {
+        const fp = multiPlayer();
+        const s = await vmOpen(fp);
+        click(vmBtn(s));
+        await tick();
+        assert.equal(vmState(s), 'playing');
+        fp.audio.dispatchEvent(new Event(type));
+        assert.equal(vmState(s), 'idle', `${type} returns the card to idle`);
+        if (type === 'error') assert.match($(s, '.tri-vm-status').textContent, /No audio is available/);
+        click(vmBtn(s));
+        await tick();
+        assert.equal(vmState(s), 'playing', 'and it can be played again');
+    }
+    const fp = multiPlayer();
+    const s = await vmOpen(fp);
+    click(vmBtn(s));
+    await tick();
+    fp.audio.ended = true;
+    fp.audio.dispatchEvent(new Event('pause')); // a clip that ran out pauses just before 'ended'
+    assert.equal(vmState(s), 'playing');
+    fp.endAt(0);
+    assert.equal(vmState(s), 'idle');
+    assert.equal($(s, '.tri-vm-status').textContent, 'Finished.');
+    kinds.setVoicemailDeps(null);
+});
+
+test('m4: two quick first presses build one player', async () => {
+    let made = 0;
+    const fp = multiPlayer();
+    kinds.setVoicemailDeps({ createPlayer: async () => { made += 1; await tick(); return fp; } });
+    const s = open(vmSet());
+    click($(s, '.tri-start'));
+    pick(s, 'vm_ceo');
+    click(vmBtn(s));
+    click(vmBtn(s)); // cancel while the player is loading
+    click(vmBtn(s));
+    await tick(); await tick();
+    assert.equal(made, 1);
+    kinds.setVoicemailDeps(null);
+});
+
+test('m5: the accessible name starts with the visible text in every state; no aria-pressed or aria-busy', async () => {
+    const fp = multiPlayer({ hold: true });
+    const s = await vmOpen(fp);
+    const check = () => {
+        const b = vmBtn(s);
+        assert.ok(b.getAttribute('aria-label').toLowerCase().startsWith(b.textContent.toLowerCase()), `${b.getAttribute('aria-label')} vs ${b.textContent}`);
+        assert.equal(b.hasAttribute('aria-pressed'), false);
+        assert.equal(b.hasAttribute('aria-busy'), false);
+    };
+    check();
+    click(vmBtn(s));
+    check();
+    assert.equal($(s, '.tri-vm-status').textContent, 'Loading the voicemail.');
+    await tick(); await tick();
+    fp.releases[0]();
+    await tick();
+    check();
+    assert.equal(vmState(s), 'playing');
+    fp.endAt(0);
+    check();
+    assert.equal($(s, '.tri-vm-status').textContent, 'Finished.');
+    kinds.setVoicemailDeps(null);
+});
+
+test('m11 items 1 and 2: cancel while loading, then replay: the late first result is ignored and the second plays', async () => {
+    const fp = multiPlayer({ hold: true });
+    const s = await vmOpen(fp);
+    click(vmBtn(s));            // play 1
+    await tick(); await tick();
+    click(vmBtn(s));            // cancel while loading
+    assert.equal(vmState(s), 'idle');
+    click(vmBtn(s));            // play 2
+    await tick(); await tick();
+    assert.equal(fp.calls.play.length, 2);
+    fp.releases[1]();           // the second resolves first
+    await tick();
+    assert.equal(vmState(s), 'playing');
+    fp.releases[0]();           // the first resolves last
+    await tick();
+    assert.equal(vmState(s), 'playing', 'a late first answer does not touch the card');
+    kinds.setVoicemailDeps(null);
+});
+
+test('m11 item 5: a stale ended from an earlier play does not reset the newer play', async () => {
+    const fp = multiPlayer();
+    const s = await vmOpen(fp);
+    click(vmBtn(s));
+    await tick();
+    click(vmBtn(s));            // stop play 1
+    click(vmBtn(s));            // play 2
+    await tick();
+    assert.equal(vmState(s), 'playing');
+    fp.endAt(0);                // play 1's callback fires late
+    assert.equal(vmState(s), 'playing');
+    fp.endAt(1);
+    assert.equal(vmState(s), 'idle');
+    kinds.setVoicemailDeps(null);
+});
+
+test('flip-view: destroying the flip stops a voicemail it started', async () => {
+    const fp = multiPlayer();
+    kinds.setVoicemailDeps({ createPlayer: async () => fp });
+    const flip = await mod('minigames/episode-runner/flip-view.js');
+    const rec = { id: 'fv', kind: 'voicemail', from: { name: 'Caller' }, audio: { voiceId: 'v' }, transcript: [{ text: 'Hi.' }] };
+    const host = window.document.createElement('div');
+    window.document.body.appendChild(host);
+    const surface = kinds.renderKindSurface(rec, { showNote() {}, showLink() {}, bodyNode: () => window.document.createElement('div') });
+    host.appendChild(surface);
+    click(host.querySelector('.tri-vm-play'));
+    await tick();
+    const opts = fp.calls.play[0].opts;
+    assert.equal(opts.cancelled(), false);
+    const view = flip.renderFlipView(window.document.createElement('div'), { montage: true, beats: [], strings: {} });
+    view.destroy();
+    assert.equal(opts.cancelled(), true);
+    kinds.setVoicemailDeps(null);
 });

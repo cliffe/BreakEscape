@@ -519,23 +519,25 @@ export function voicemailText(rec) {
 
 let vmDeps = null;      // tests inject { createPlayer }; the game loads the shared TTS manager on first use
 let vmPlayer = null;    // one TTSManager (one audio element) for every voicemail card
-let vmActive = null;    // { stop } of the card now loading or playing
+let vmPlayerPromise = null; // the load in flight, so two quick first presses build one manager
+let vmActive = null;    // the session of the card now loading or playing: { recId, state, cancelled, ui, stop }
 
 /** Replace the player factory (tests). Passing null restores the game's own. */
 export function setVoicemailDeps(deps) {
     vmDeps = deps || null;
     vmPlayer = null;
+    vmPlayerPromise = null;
 }
 
-async function loadVoicemailPlayer() {
-    if (vmPlayer) return vmPlayer;
-    if (vmDeps?.createPlayer) {
-        vmPlayer = await vmDeps.createPlayer();
-    } else {
-        const mod = await import('../../systems/tts-manager.js');
-        vmPlayer = new mod.default();
+function loadVoicemailPlayer() {
+    if (vmPlayer) return Promise.resolve(vmPlayer);
+    if (!vmPlayerPromise) {
+        const made = vmDeps?.createPlayer
+            ? Promise.resolve(vmDeps.createPlayer())
+            : import('../../systems/tts-manager.js').then((mod) => new mod.default());
+        vmPlayerPromise = made.then((p) => { vmPlayer = p; return p; }, (e) => { vmPlayerPromise = null; throw e; });
     }
-    return vmPlayer;
+    return vmPlayerPromise;
 }
 
 /** Stop whichever voicemail is loading or playing. Safe to call at any time. */
@@ -543,6 +545,19 @@ export function stopVoicemailAudio() {
     const active = vmActive;
     vmActive = null;
     try { active?.stop(); } catch (e) { /* a stop that fails leaves the card idle */ }
+}
+
+// The words a control shows and announces in each state. The accessible name starts with the
+// visible text (WCAG 2.5.3, label in name). The state is announced once, by the status line.
+function paintVoicemail(ui, who, state, note = '') {
+    const { box, button, status } = ui;
+    box.dataset.vmState = state;
+    box.classList.toggle('tri-vm-playing', state === 'playing');
+    const word = state === 'idle' ? 'Play voicemail' : (state === 'loading' ? 'Loading, press to cancel' : 'Stop');
+    button.textContent = word;
+    button.setAttribute('aria-label', state === 'idle' ? `Play voicemail from ${who}`
+        : (state === 'loading' ? `${word}: voicemail from ${who}` : `Stop voicemail from ${who}`));
+    status.textContent = note;
 }
 
 function voicemailControl(rec, box) {
@@ -553,49 +568,66 @@ function voicemailControl(rec, box) {
     const wrap = el('div', 'tri-vm-player');
     const button = el('button', 'tri-vm-play minigame-button', 'Play voicemail');
     button.type = 'button';
-    button.setAttribute('aria-label', `Play voicemail from ${who}`);
-    button.setAttribute('aria-pressed', 'false');
     const status = el('p', 'tri-vm-status');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     wrap.append(button, status);
+    const ui = { box, button, status };
 
-    let state = 'idle';
-    let token = 0;
-    const show = (next, note = '') => {
-        state = next;
-        box.dataset.vmState = next;
-        box.classList.toggle('tri-vm-playing', next === 'playing');
-        button.setAttribute('aria-pressed', next === 'playing' ? 'true' : 'false');
-        button.setAttribute('aria-busy', next === 'loading' ? 'true' : 'false');
-        button.textContent = next === 'idle' ? 'Play voicemail' : (next === 'loading' ? 'Loading, press to cancel' : 'Stop');
-        button.setAttribute('aria-label', next === 'idle' ? `Play voicemail from ${who}` : `Stop voicemail from ${who}`);
-        status.textContent = note;
-    };
-    const me = { stop() { token += 1; try { vmPlayer?.stop(); } catch (e) { /* idle either way */ } show('idle'); } };
-    show('idle');
+    // A re-render of the card that is playing (glossary or explain toggle, verdict lock) keeps the
+    // play: the new control is bound to the running session. Anything else starts idle.
+    const running = vmActive && !vmActive.cancelled && vmActive.recId === rec.id && vmActive.voiceId === voiceId ? vmActive : null;
+    if (running) { running.ui = ui; paintVoicemail(ui, who, running.state, running.note); }
+    else paintVoicemail(ui, who, 'idle');
 
-    button.addEventListener('click', async () => {
-        if (state !== 'idle') { if (vmActive === me) vmActive = null; me.stop(); return; }
+    button.addEventListener('click', async (e) => {
+        // The second click of a double-click must not cancel the play the first one started.
+        if (e.detail > 1) return;
+        if (vmActive && vmActive.recId === rec.id && vmActive.voiceId === voiceId) { stopVoicemailAudio(); return; }
         stopVoicemailAudio();
-        const mine = ++token;
-        vmActive = me;
-        show('loading', 'Loading the voicemail.');
-        const giveUp = (note) => {
-            if (mine !== token) return;
-            if (vmActive === me) vmActive = null;
-            show('idle', note);
+        const me = { recId: rec.id, voiceId, state: 'loading', note: 'Loading the voicemail.', cancelled: false, ui, listeners: null };
+        const paint = (state, note = '') => { me.state = state; me.note = note; paintVoicemail(me.ui, who, state, note); };
+        const unhook = () => { if (me.listeners) { for (const [t, type, fn] of me.listeners) t.removeEventListener(type, fn); me.listeners = null; } };
+        me.stop = () => {
+            me.cancelled = true;
+            unhook();
+            try { vmPlayer?.stop(); } catch (err) { /* idle either way */ }
+            paint('idle');
         };
+        // The clip is over (ended, errored or paused from outside): back to idle, unless this card was already left.
+        const finish = (note) => {
+            if (me.cancelled) return;
+            me.cancelled = true;
+            unhook();
+            if (vmActive === me) vmActive = null;
+            paint('idle', note);
+        };
+        vmActive = me;
+        paint('loading', 'Loading the voicemail.');
         try {
             const player = await loadVoicemailPlayer();
-            if (mine !== token) return;
-            player.onEnded(() => giveUp(''));
-            const ms = await player.play(voiceId, text, { cancelled: () => mine !== token });
-            if (mine !== token) return;
-            if (ms === null || ms === undefined) giveUp(VM_UNAVAILABLE);
-            else show('playing', 'Playing.');
-        } catch (e) {
-            giveUp(VM_UNAVAILABLE);
+            if (me.cancelled) return;
+            player.onEnded(() => finish('Finished.'));
+            const ms = await player.play(voiceId, text, { cancelled: () => me.cancelled });
+            if (me.cancelled) return;
+            if (ms === null || ms === undefined) { finish(VM_UNAVAILABLE); return; }
+            paint('playing', 'Playing.');
+            // A media error or a pause from outside (a headset button, the OS) ends the clip as well.
+            const audio = player.audio;
+            if (audio && typeof audio.addEventListener === 'function') {
+                const list = [];
+                for (const type of ['error', 'pause']) {
+                    const fn = () => {
+                        if (type === 'pause' && audio.ended) return; // a clip that ran out pauses just before 'ended'
+                        finish(type === 'error' ? VM_UNAVAILABLE : 'Finished.');
+                    };
+                    audio.addEventListener(type, fn);
+                    list.push([audio, type, fn]);
+                }
+                me.listeners = list;
+            }
+        } catch (err) {
+            finish(VM_UNAVAILABLE);
         }
     });
     return wrap;
@@ -621,7 +653,10 @@ function voicemail(rec) {
     wave.setAttribute('aria-hidden', 'true');
     for (const n of waveBars(rec.id)) {
         const bar = el('span', 'tri-vm-bar');
-        bar.style.height = `${n * 3}px`;
+        // Even whole pixels, so a bar centres on a whole pixel; --h is the height the beat animation steps from.
+        const h = Math.round((n * 3) / 2) * 2;
+        bar.style.height = `${h}px`;
+        bar.style.setProperty('--h', `${h}px`);
         wave.appendChild(bar);
     }
     box.appendChild(wave);
@@ -890,6 +925,17 @@ export function clearKindTimers() {
     stopVoicemailAudio();
 }
 
+/**
+ * Call before a reading pane is redrawn for `rec` (or for nothing, when rec is null): clears the
+ * timers and stops audio, except when the pane is redrawn for the voicemail already playing (a
+ * glossary or explain toggle, a verdict lock), which keeps its play.
+ */
+export function leaveKindSurface(rec = null) {
+    const keep = vmActive && isObj(rec) && vmActive.recId === rec.id && kindOf(rec) === 'voicemail';
+    if (keep) { for (const t of alarmHintTimers) clearTimeout(t); alarmHintTimers.clear(); return; }
+    clearKindTimers();
+}
+
 function stateFullScreenAlarm(box, rec, p) {
     // A full-screen overlay: no address bar, silent, always a visible way out.
     const alarm = el('div', 'tri-alarm');
@@ -1119,7 +1165,7 @@ export function emailHiddenReveal(rec) {
 export function renderKindSurface(rec, h, labels = null) {
     const fn = SURFACES[kindOf(rec)];
     if (!fn) return null;
-    clearKindTimers();
+    leaveKindSurface(rec);
     const node = fn(rec, h, labels);
     node.dataset.kindSurface = kindOf(rec);
     return node;

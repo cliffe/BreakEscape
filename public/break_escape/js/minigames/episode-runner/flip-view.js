@@ -48,7 +48,7 @@
 
 import { MailReader } from '../mail-client/mail-reader.js';
 import { redFlagString } from '../inbox-triage/triage-flags.js';
-import { renderKindSurface, isNonEmail } from '../inbox-triage/triage-kinds.js';
+import { renderKindSurface, isNonEmail, clearKindTimers } from '../inbox-triage/triage-kinds.js';
 import { renderLandingPage } from '../landing-page-builder/landing-page-render.js';
 
 const DEFAULTS = Object.freeze({
@@ -200,7 +200,7 @@ function renderMontage(root, container, { beats, flipBeat, strings, onContinue }
     container.appendChild(root);
     const ids = ordered.map((b) => b.id);
     return {
-        destroy() { root.remove(); },
+        destroy() { clearKindTimers(); root.remove(); },
         getState() { return { shown: 'montage', parts: ['montage'], tells: [], beats: [...ids] }; }
     };
 }
@@ -401,7 +401,7 @@ export function renderFlipView(container, { message = null, page = null, call = 
     container.appendChild(root);
 
     return {
-        destroy() { reader?.destroy?.(); root.remove(); },
+        destroy() { clearKindTimers(); reader?.destroy?.(); root.remove(); },
         getState() { return { shown: parts[0], parts: [...parts], tells: [...tells] }; }
     };
 }

@@ -49,7 +49,7 @@ import {
     FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
 import {
-    awarenessWeakestLineFor, feedbackScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
+    awarenessWeakestLineFor, feedbackScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
@@ -277,12 +277,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             detailsRenderer: (rec) => this._headerPanel(rec),
             afterBody: (rec, pane) => this._afterBody(rec, pane),
             // Non-email kinds (05 N1, N10) draw their own surface; email keeps the reader's layout.
-            paneRenderer: (rec, h) => {
-                if (isNonEmail(rec)) return renderKindSurface(rec, h, this.labels);
-                // An email has no kind surface, but leaving a voicemail card for it still stops the audio.
-                clearKindTimers();
-                return null;
-            },
+            paneRenderer: (rec, h) => (isNonEmail(rec) ? renderKindSurface(rec, h, this.labels) : null),
+            // Runs before every pane redraw, including Back to list and a dropped selection, so a
+            // voicemail never plays on after its card has gone. The same card redrawn keeps playing.
+            beforePane: (rec) => leaveKindSurface(rec),
             // The kind tag, unless the row's subject already opens with it ("Voicemail (0:24)"
             // read "Voicemail Voicemail (0:24)", P3 N-16).
             rowTag: (rec) => {
@@ -419,6 +417,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     _showStep(step) {
+        // Leaving the Sort step (to the result, say) must not leave a voicemail talking.
+        clearKindTimers();
         this.step = step;
         this.briefEl.hidden = step !== 'brief';
         this.sortEl.hidden = step !== 'sort';
