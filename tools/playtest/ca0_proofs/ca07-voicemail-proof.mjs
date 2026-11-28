@@ -23,7 +23,7 @@ const tstate = () => L.page.evaluate(() => window.MinigameFramework?.currentMini
 const openKiosk = async () => {
   for (let i = 0; i < 3; i++) { const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (st?.blockingUi) { await L.page.evaluate(() => window.__test.dismissBlockingUi(null)).catch(() => {}); await sleep(800); } else break; }
   const r = await L.page.evaluate(() => window.__test.interact('training_kiosk')); await sleep(1500);
-  await L.page.click('.tri-start', { timeout: 8000 }).catch(() => {}); await sleep(1500);
+  for (let k = 0; k < 6 && !(await L.page.$('.mail-row')); k++) { await L.page.getByRole('button', { name: /^(Start|Open the voicemail)$/ }).first().click({ timeout: 8000 }).catch(() => {}); await sleep(1500); }
   return r;
 };
 // Select a message by id: click its inbox row (.mail-row[data-id]).
@@ -59,6 +59,7 @@ try {
   step('kiosk opened', !!r?.ok, r);
   const st = await tstate();
   const msgIds = (st?.triage?.messages ?? []).map(m => m.id);
+  if (!msgIds.length) step('dom dump', true, { cls: await L.page.evaluate(() => [...new Set([...document.querySelectorAll('body *')].map(e => e.className).filter(c => typeof c === 'string' && /^(tri-|mail-|epr-)/.test(c)))].slice(0, 40)) });
   step('voicemail ids present', ids.every(i => msgIds.includes(i)), { msgIds });
   await hiddenCheck('in kiosk');
   await L.shot(`${label}_00_kiosk`);
@@ -74,6 +75,7 @@ try {
     const call = tts.slice(n0).find(c => /audio\/mpeg/.test(c.type)) || tts[tts.length - 1];
     step(`${id}: POST /tts 200 audio/mpeg`, !!call && call.status === 200 && /audio\/mpeg/.test(call.type), call || {});
     step(`${id}: tts body names the voice id`, !!call && call.body.includes(voiceOf[id]), { body: call?.body });
+    if (pl?.state !== 'playing') step(`${id}: console tail`, true, { log: L.log.slice(-12), errs: L.errs });
     step(`${id}: playing state`, pl?.state === 'playing' && pl.pressed === 'true', pl);
     await sleep(800);
     step(`${id}: audio element running`, await audioPlaying());
@@ -101,7 +103,7 @@ try {
   await L.shot(`${label}_room`);
   // Reload, then play one card again on the real path.
   await L.page.reload({ waitUntil: 'domcontentloaded' });
-  for (let t = 0; t < 120; t++) { if (await L.page.evaluate(() => !!(window.gameScenario && window.rooms && window.__test && window.player?.body)).catch(() => false)) break; const sh = await L.page.evaluate(() => { const p = document.querySelector('.title-screen-prompt'); return !!p && getComputedStyle(p).visibility !== 'hidden'; }).catch(() => false); if (sh) await L.page.keyboard.press('Space'); await sleep(1000); }
+  for (let t = 0; t < 120; t++) { if (await L.page.evaluate(() => !!(window.gameScenario && window.rooms && window.__test && window.player?.body) && !window.__test.getState?.()?.activeMinigame).catch(() => false)) break; const sh = await L.page.evaluate(() => { const p = document.querySelector('.title-screen-prompt'); return !!p && getComputedStyle(p).visibility !== 'hidden'; }).catch(() => false); if (sh) await L.page.keyboard.press('Space'); await sleep(1000); }
   await sleep(3000);
   await L.page.evaluate(() => window.phoneRinger?.close?.()).catch(() => {});
   await L.page.evaluate(() => window.__test.throttleFps(20)).catch(() => {});
