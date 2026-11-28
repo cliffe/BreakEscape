@@ -2004,3 +2004,11 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - ca08: r3 78747b8b8 (74.61 s, music 41.31, Anjali out 9.76 with burned cues A1–A4 all aspects, counters 16 px heading-only inset in 9:16/1:1). R2 on opus55 running (ae29d8a30ddc826d1) → R3+ Sonnet deltas unless majors.
 - ca03: R1 done (sell cc3ba4408 M6 m12; timing e3c2b0249 M6 m9; probe 65e5b1c09). r3 writer running (af1306e1d7f12c7e7) with CA0 rulings (ring-back answer in if ≤ 75 s). Follow-up probe items 3–6 running (af796514909f57d6f) → R2 after r3.
 - Review-page flag: ca03 and ca17 share Gently Decaying.
+
+## Handoff #26 (28 Nov, after 2nd compaction)
+- T441 = 94e2b8533 at BE0, no reply yet. BE0 earlier: next hash = 531194f68 onwards + ca07 R2 minors (all on main via T441 batch).
+- ca03: r4 FINAL-ish b495f6e58; R3 c6299ba4c (B0 M2 m9) ruled (M1 scale 3 topic/lesson; M2 hide #continue-button/.person-chat-choice-button, mask line 2 x352–668 y996–1038, 1:1 fallback x800–1880; minors all). r5 writer Sonnet (ac3c6f594bed6d641) → ca03_trailer_script_r5.md. Next: R4 Sonnet delta, R5 Sonnet delta, voice v14/v15/v16a/v16b/v16r (+reserves v14r/v15r), takes t02_call, t04/t04b re-take (card 2 hold ≥7 s), t06_anjali_endline.
+- ca08: r4 068ac021c + VO dee70a38c (all tails pass). R3 opus55 (aba8402e5de95683a) → ca08_trailer_r4_review_R3.md. Then r5 (figure updates), R4/R5 Sonnet deltas, takes t02_first_hour, t06_anjali_inside, t04c, t04d, t04b re-take.
+- ca11: script FINAL r5 71e26be17, voiced. Capture agents: t01b+t09 (a6faa7e8c05bfd76b), t03n (a2ff06200cfa9226a), t06+t06b (a10464e0e6122e7dd). Review-page ear check v5/v7/v8 (fast reads).
+- ca17: FINAL r7; t04/t04b/t05/t08 captured; agent a834106560b8b3e0e checks frames, folds scratchpad/ca17_takes_foldin_r7.md into takes_ca17.md, captures t09, env-down 147. Edit: apply r6 +0.2 s shift + inbox split to tools/video/edits/ca17_trailer_r1.json and VO manifest.
+- ca07: takes done; edit/render next.
