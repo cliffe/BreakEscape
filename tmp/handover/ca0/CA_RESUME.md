@@ -1934,3 +1934,22 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - Running: an opus55 trailer re-plan (ca07 beat 8 shows the Play control and the clone audio, giving r9; ca17 hook and format beat for the new Nilesh welcome, with t04/t05 marked to capture); Sonnet takes for ca08 t04 re-record, ca17 t01 re-take and the ca11 re-check.
 - After the re-plan: script review rounds (an opus55 sell/truth review and a Sonnet silent/timing review), narrator re-voice if lines changed, then captures of the ca07 beat 8 take and ca17 t04/t05.
 - ca07 trailer **r10** (92e7c3771): option A only (B was rejected: with the sound off, "in your contacts" teaches the wrong cue). Beat 8 is 18 beats, in = V − 1.264 s, cut at clip 6.320, chip `HIS VOICE, COPIED`, 18 srt cues. No narrator voicing needed. Reviews: sell 41961f665, timing cb3a0d07a. L (press to speech) is unmeasured; r10 accepts L ≤ 0.864 s. CA0 ruling for the capture brief: if 0.864 < L ≤ 1.064, accept the press showing at ≥ 0.2 s; above that, retake. Next: an R2 delta review of r10 (Sonnet), then capture t05c/t05d after the R2 code fixes land (the waveform fix commit).
+
+## Handoff #22 (28 Nov, late)
+- **T440** = 5da599720 at BE0 (landing ff-only when green). Next train candidates: 531194f68 onwards.
+- **ca07 voicemail code:** R2 fixes 6d98d4ca6, bd0fb5be4, e0d7f3897 (proof 0 FAIL, test-js 1172/1172). R3 (93f634345): B0 M0 m2. m-1 (400 ms pointer guard) accepted; take scripts must wait 450 ms between Play and Stop or use el.click(). m-2 (spaced `# set_global:` ink tag) is fixed by CA0 in scripts/validate_social/pretext.rb plus a test in validator-social-triage-voicemail-voice.test.mjs (12/12, rubocop clean). It is UNCOMMITTED until the background check bh6iurvpr finishes: social validator tests plus validation of demo_access_tour, lab_physical_pentest and test_ink_email. Then commit and run R4 (Sonnet delta) and R5.
+- **ca07 trailer script r10:** R2 to R5 done (R4 zero, R5 m5). A Sonnet agent is applying the R5 minors, after which the script is CLOSED. No narrator voicing needed. Next: capture t05c/t05d (defend flags, tree ≥ 6d98d4ca6; L band ≤ 1.064 s; /tts delay in dry run only).
+- **ca17 trailer:** r3 c44aca4b7; reviews: sell dfa8f81f7 (0B 3M 4m), timing 2899c425b (0B 9M 8m). CA0 rulings:
+  - drop the shield click;
+  - Send as mousedown, 0.2 s hold, mouseup;
+  - chip YOUR WEEK;
+  - v12 "Your converter's on the dispatch PC. What can it reach?";
+  - week text is texture;
+  - red card 3.4 s;
+  - hook gap exception, cut at 4.92;
+  - music Gently Decaying @66.314 (not ca13's block);
+  - room first to give time;
+  - total 70–75 s.
+  A Sonnet agent is writing r4. Then delta review rounds (R2 opus55 if a major remains, else Sonnet), then voice v11, v12 and v13 (the narrator, accepted without asking after review), then captures t08, t09, t04 and t05.
+- **Takes agent** (Sonnet, still running): ca08 t04 re-record, ca17 t01 re-take (r3 requirements sent), ca11 re-check.
+- **ca12** captures all done (t23 6f08e0616).
