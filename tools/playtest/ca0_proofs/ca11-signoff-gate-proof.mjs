@@ -170,10 +170,10 @@ if (part === 'T') {
   await click('.epr-launch'); await sleep(1500);
   const ib = await cInbox('report');
   step('T1-inbox', { plan: ib.plan.map(p => `${p.id}:${p.answered}`) });
-  for (let k = 0; k < 6; k++) { const b = await clickBtn('^(see result|finish|see the debrief|next)'); if (!b) break; await sleep(900); }
+  for (let k = 0; k < 6; k++) { const b = await clickBtn('^(see result|see the debrief|next)'); if (!b) break; await sleep(900); }
   await sleep(1500);
   step('T2-after-inbox', { text: (await txt()).slice(0, 300), btns: await btns(), g: await G() });
-  await cClose(); await sleep(800);
+  await shot('T_01_pre_debrief'); await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(1200); await cClose(); await sleep(800);
   const g1 = await G(); step('T2b-globals', { defend_done: g1.kit_defend_done, quiet: g1.kit_quiet });
   const w1 = await tomasz('1_kiosk_closed_before_debrief');
   step('T3-tomasz-waits', { pass: w1.waits && !w1.outcome && !w1.lesson, ...w1 });
