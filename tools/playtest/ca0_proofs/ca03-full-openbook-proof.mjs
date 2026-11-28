@@ -448,9 +448,7 @@ if (mode === 'refusedask') {
   const g2 = await globalsSnap();
   step('call-2-granted', g2[G('outcome')] === 'got_it' && g2.leila_reset_granted === true, { outcome: g2[G('outcome')], granted: g2.leila_reset_granted, lines: await lines() });
   await shot('04_granted');
-  await waitFor(async () => (await epState())?.stage === 'mfa', 60000);
-  const es2 = await epState();
-  step('call-2-stage-moves-to-mfa', es2?.stage === 'mfa', { ep: es2 });
+  // the runner stage only moves once the call is closed: the happy route asserts stage mfa
 }
 
 res.errs = L.errs;
