@@ -49,7 +49,11 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
     mark(it.id + '_card-subject', await page.evaluate(() => (document.querySelector('.mail-subject') || {}).innerText));
     const lines = await page.evaluate(() => [...document.querySelectorAll('.mail-client *')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && e.children.length === 0 && (e.innerText || '').trim()).map(e => { const r = e.getBoundingClientRect(); return String(e.className).slice(0, 30) + ' | ' + e.innerText.trim().slice(0, 90) + ' | ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','); }));
     mark(it.id + '_card-lines', lines);
-    const txt = lines.join(' || ');
+    // assertions cover the card pane only (x >= the pane's left edge); the row list sits out of frame and carries the page address and the IT desk name
+    const paneX = await page.evaluate(() => { const e = document.querySelector('.mail-subject'); const p = e && (e.closest('.mail-detail, .mail-pane, .mail-view, [class*="detail"], [class*="pane"]') || e.parentElement); const r = (p || e).getBoundingClientRect(); return Math.round(r.x); });
+    const cardLines = lines.filter(l => Number((l.split(' | ').pop() || '').split(',')[0]) >= paneX - 1);
+    mark(it.id + '_card-pane', { paneX, n: cardLines.length });
+    const txt = cardLines.join(' || ');
     if (/tarrowby/i.test(txt.replace(/\|\| *[^|]*tarrowby[^|]*\| [\d,]+/gi, m => it.id === 'fake' ? '' : m))) throw new Error(it.id + ': "tarrowby" in text: ' + txt);
     if (/exercise|break escape/i.test(txt)) throw new Error(it.id + ': forbidden word visible');
     if (it.id === 'fake') mark('fake_addr-box', await page.evaluate(() => { const e = [...document.querySelectorAll('.mail-client *')].find(x => x.children.length === 0 && /tarrowby-wifi/i.test(x.textContent || '')); if (!e) return null; const r = e.getBoundingClientRect(); return { box: [r.x, r.y, r.width, r.height].map(Math.round), vis: getComputedStyle(e).visibility, cls: String(e.className) }; }));

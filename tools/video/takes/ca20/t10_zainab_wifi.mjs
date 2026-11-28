@@ -5,7 +5,7 @@
 // FRESH GAME ONLY: with kit_defend_done set she plays the done branch.
 // Entry state: fresh game, no flags, kiosk never touched.
 //   real run: tools/video/takes/run-take.sh ca20 t10_zainab_wifi "" "--hide-hud --zoom-step 1"
-// 9:16 centre: cy 0.5185 (window y 80..1040), CA0 round 2 (replaces 0.5556 / 0.528); logged as the centre-9x16 mark.
+// 9:16 centre: cy 0.514815 (window y 76..1036), CA0 ruling 28 Nov (replaces 0.5185 / 0.5278); logged as the centre-9x16 mark.
 // Marks: as t01 (start-hold, player-sprite, talk, l1_start, l2_start, l3_start), clause_start / clause_end (EST from the cached clip: l3_start + 5.793 / + 8.396; the real values come from
 //   silencedetect -40 dB on the take's audio after capture), window_in (clause_start - 0.2), window_out (window_in + 3.929), l3_audio_end (the TTS end event), bar-box (x y w h, font, text,
 //   textBox from a Range), fit (per aspect: 9:16 x 1066..1606, 1:1 x 795..1875, 16:9 x 0..1920: whole text inside?), zainab-box (name and portrait, inside y 120..1080?), frame:window-in,
@@ -13,7 +13,7 @@
 import { sleep, prepare, sprite, talkTo, closeBeforeMenu, watchVoice, waitVoiceStart, watchTts2, boxOf, buttons, hideCss } from './_ca20.mjs';
 
 const CLAUSE_START_S = 5.793, CLAUSE_END_S = 8.396, LEAD_S = 0.2, WINDOW_S = 3.929;
-const HOLD_S = 9.19; // CA0 ruling: hold the last frame from here (line 4's subtitle replaces line 3's at ~9.22 s); fade the take audio out by here
+const HOLD_S = 9.10; // estimate only (CA0 ruling 28 Nov: hold at or before the measured last line-3 frame, window +3.53 s). The real hold mark is `l3_last_frame`, measured from the subtitle swap each run (it varies ~0.1 s)
 const ASPECTS = { '9:16': [1066, 1606], '1:1': [795, 1875], '16:9': [0, 1920] };
 
 export async function setup(page, bridge) {
@@ -25,7 +25,7 @@ export async function setup(page, bridge) {
 export default async (page, bridge, mark) => {
   const vw = await watchVoice(page, mark); const tw = watchTts2(page, mark);
   await sprite(page, mark);
-  mark('start-hold'); mark('centre-9x16', { cy: 0.5185, windowY: [80, 1040], note: 'CA0 round 2: head >= 8 px clear, bar text inside' }); await sleep(600);
+  mark('start-hold'); mark('centre-9x16', { cy: 0.514815, windowY: [76, 1036], note: 'CA0 28 Nov: head >= 8 px clear (head top y 84), bar text inside' }); await sleep(600);
   await talkTo(page, bridge, mark, 'zainab_hussain', /Zainab/i);
   // CA0 ruling: hide the game's Skip [SPACE] button by CSS (visibility keeps the layout; SPACE still works), keep the subtitle bar
   await hideCss(page, '#continue-button{visibility:hidden !important}');
@@ -41,7 +41,6 @@ export default async (page, bridge, mark) => {
   const cs = l3.start + CLAUSE_START_S * 1000, ce = l3.start + CLAUSE_END_S * 1000, wi = cs - LEAD_S * 1000;
   mark('clause_start', { est: true, fromCachedClipS: CLAUSE_START_S }, cs); mark('clause_end', { est: true, fromCachedClipS: CLAUSE_END_S }, ce);
   mark('window_in', { est: true, leadS: LEAD_S }, wi); mark('window_out', { est: true, windowS: WINDOW_S }, wi + WINDOW_S * 1000);
-  mark('hold_frame', { holdFromWindowS: +(HOLD_S - CLAUSE_START_S + LEAD_S).toFixed(3), note: 'edit: freeze the frame here to window_out, fade audio out by here' }, l3.start + HOLD_S * 1000);
 
   // Measure the bar and Zainab at line 3 (the bar prints the whole ink line from line 3's start).
   const meas = await page.evaluate(() => {
@@ -73,7 +72,10 @@ export default async (page, bridge, mark) => {
   await at(wi, 'frame:window-in');
   await at(wi + 1900, 'frame:window-mid');
   const barNow = () => page.evaluate(() => { const e = document.querySelector('.person-chat-dialogue-text'); return e ? e.innerText.replace(/\s+/g, ' ').slice(0, 60) : null; }).catch(() => null);
-  await at(l3.start + HOLD_S * 1000 - 40, 'frame:hold-frame');
+  // Measured hold point: poll the bar until line 4's subtitle replaces line 3's; the last line-3 frame is one frame (33 ms) before the swap.
+  const swapT = await (async () => { const t0 = Date.now(); while (Date.now() - t0 < 6000) { const t = await page.evaluate(() => { const e = document.querySelector('.person-chat-dialogue-text'); return e ? e.innerText : ''; }).catch(() => ''); if (/walk you through/.test(t)) return Date.now(); await sleep(10); } return null; })();
+  if (swapT) { mark('l3_last_frame', { measured: true, sinceL3StartS: +((swapT - 33 - l3.start) / 1000).toFixed(3), note: 'hold at or before this (CA0 28 Nov)' }, swapT - 33); mark('hold_frame', { measured: true, note: 'freeze here to the window end; fade take audio out by here + 0.08' }, swapT - 33); }
+  else mark('l3_last_frame', { measured: false, note: 'subtitle swap not seen; measure from the trimmed frames' });
   await at(wi + WINDOW_S * 1000 - 100, 'frame:window-out');
   // Line 4 auto-advances ~0.54 s after line 3's end; log what the bar shows at window_out and when it first changes (the window must not include line 4's subtitle).
   mark('bar-at-window-out', { text: await barNow(), line4Started: await page.evaluate(() => (window.__voiceEvents || []).some(x => x.type === 'start' && /walk you through/.test(x.text))).catch(() => null) });

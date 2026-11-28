@@ -78,3 +78,13 @@ Marks (trimmed clock): l1 8.078, l2 15.098, l3_start 20.563, window_in (est) 26.
 Finding 1 (line 4): its subtitle replaces line 3's at frame 29.700 (last line-3 frame 29.667 = l3_start + 9.10 s, not 9.19); line 4's voice onset is 29.940. Hold frame must be at or before 29.667 (window +3.53 s); tail clause_end to 29.667 is 0.72 s (below 0.8 s, covered by the freeze). Fade take audio out by 29.75 (before 29.94); the window end 30.066 otherwise holds 0.13 s of line 4's voice.
 Finding 2 (9:16 centre): hijab top is at y 84 in this recording (constant over the window), not 92. cy 0.5185 (window y 80..1040) leaves 4 px: FAIL the 8 px rule. cy 0.514815 (window y 76..1036) gives 8 px clear and keeps the bar text (glyph bottom y 1033) inside with 3 px spare.
 Fits: 16:9 bar text whole (x 360..1286, 926 px): PASS, drop burned caption and mask. 1:1 (x 795..1875) and 9:16 (x 1066..1606): text not whole: keep burned caption and the y 890-1080 mask. Skip button hidden (visibility hidden, bar kept): PASS. 9:16 window cuts her right arm (accepted earlier).
+
+### CA0 rulings on t10 (28 Nov, recorded by the take agent)
+
+1. Line-4 hold: hold the picture at or before the last line-3 frame, trimmed 29.667 s (window +3.53 s). The freeze covers the rest of the window; the take audio fades out by 29.75 s (line 4's voice starts 29.940). The hold point is a mark computed from the measured subtitle swap (`l3_last_frame` / `hold_frame` in `t10_zainab_wifi.mjs`, one frame before line 4's subtitle replaces line 3's), not a fixed offset: it moves by about 0.1 s between runs. The recorded take's trimmed markers carry the measured values (`hold_frame` 29.667, `l3_last_frame`, `window_in_measured` 26.137, `clause_start_measured` 26.337, `clause_end_measured` 28.944, `window_out_measured` 30.066, `audio_fade_out_by` 29.75).
+2. 9:16 centre for t10: cy 0.514815 (window y 76..1036). Supersedes 0.5185 and 0.5278. Script mark `centre-9x16` and the trimmed markers updated.
+3. t08, t08n, t09, t09n are in scope.
+
+### t09 and t09n dry runs (28 Nov, display-less, :3456)
+
+Both pass (games 14206, 14207). Fake card: the address text is transparent (bar and "Not secure" kept), no focus outline on the hotel, fake or genuine card, hotel card shows both network rows and "Already selected for you", no tell text. The card-pane check is now tight: the "tarrowby" / "exercise" assertions cover the card pane only (x >= pane left edge, 825 wide, 940 narrow), because the row list (out of frame at the 836..1358 crop) lists `tarrowby-wifi.example` and "Tarrowby IT Service Desk". The narrow panel (560) lays out cleanly (card pane x 940, hotel card wraps to a taller card). The fake page's own button "Try your password manager" is on screen (page element, not a verdict button).
