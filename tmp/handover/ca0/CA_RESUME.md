@@ -2014,3 +2014,7 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - ca07: takes done; edit/render next.
 - (later) CORRECTION: ca07 was NOT edit-ready. r10 needs 6 uncaptured takes with no scripts: t01r_graham_call, t04c_finance_line_listonly_narrow, t02c_attack_reply, t02d_attack_reply_narrow, t06_graham_pick, t06b_graham_pick_narrow (only t05c/t05d + cards + VO exist). Two Sonnet capture agents running: A (t01r, t06, t06b; scratch cap07a) and B (t02c, t02d, t04c; scratch cap07b). Then re-task the edit (tools/video/edits/ca07_trailer_r2.json, renders r2).
 - ca03 r5 88a958b06 done. R4 Sonnet delta running → tmp/handover/ca0/ca03_trailer_r5_review_R4.md. Voicing v14/v15/v16a/v16b/v16r + v14r/v15r running (Sonnet).
+- (later) ca17 takes ALL DONE adc1925de (t04, t04b, t05, t08, t09; :147 torn down). t09 inset re-fit needed (span 388×111 take px → ≈776×222 at scale 2). ca17 edit+render agent running (Sonnet) → ca17_trailer_r2.json, renders r2. ca17_captures_HANDOVER.md is stale ("do not capture t09").
+- ca11 t01b + t09 DONE bcf1e479a (Yusuf seated, no bubble; default avatar in frame, OK by CA0). t03n and t06/t06b still running.
+- ca03: VO 07082578e (all inside gates; v15/v16b ~3.6 w/s → ear-check). R4 a0ba5ea59 B0 M1 m4 ruled; r6 writer Sonnet running → ca03_trailer_script_r6.md; R5 on opus55 (Sonnet round found M).
+- ca08: R3 d5d035f66 B0 M2 m7 ruled (all as proposed + figure updates); r5 writer Sonnet running → ca08_trailer_script_r5.md; then R4/R5 Sonnet delta.
