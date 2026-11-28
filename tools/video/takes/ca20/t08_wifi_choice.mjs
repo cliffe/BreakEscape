@@ -29,8 +29,8 @@ body.be-c4.be-c4-opts .epr-sbx-options { visibility: visible !important; }
 body.be-c4 label.epr-sbx-option.be-safe { display: none !important; }
 body.be-c4 .epr-sbx-hint { visibility: hidden !important; }
 body.be-c4 button.epr-sbx-confirm { opacity: 0 !important; }
-${narrowed ? `body.be-c4 .epr-sbx-root, body .epr-sbx-root { width: 520px !important; max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; }
-body .minigame-game-container { max-width: 560px !important; }` : ''}
+${narrowed ? `body.be-c4 .epr-sbx-root, body .epr-sbx-root { width: 480px !important; max-width: 480px !important; margin-left: auto !important; margin-right: auto !important; }
+body .minigame-game-container { max-width: 520px !important; overflow-x: hidden !important; }` : ''}
 ` });
   mark('c1_shown', { tabs: await tabs(page), b: await buttons(page) });
   for (let i = 0; i < 3; i++) {
@@ -92,9 +92,10 @@ body .minigame-game-container { max-width: 560px !important; }` : ''}
     for (const e of document.querySelectorAll('.aw-montage-headline')) if (c.kind !== 'headline') e.style.setProperty('display', 'none', 'important');
     for (const e of document.querySelectorAll('li.aw-montage-beat')) if (e.dataset.beat !== 'cafe_wifi') e.style.setProperty('display', 'none', 'important'); // the headline wraps (or overlays) the cafe_wifi li: both stay
   }, carrier);
+  await page.evaluate(() => { for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; });
   await sleep(500);
   const solo = await page.evaluate(() => { const b = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); };
-    const shown = [...document.querySelectorAll('.aw-montage-headline')].filter(e => e.offsetParent && getComputedStyle(e).display !== 'none'); const lis = [...document.querySelectorAll('li.aw-montage-beat')].filter(e => e.offsetParent && getComputedStyle(e).display !== 'none').map(e => e.dataset.beat);
+    const vis = (e) => e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none'; const shown = [...document.querySelectorAll('.aw-montage-headline')].filter(vis); const lis = [...document.querySelectorAll('li.aw-montage-beat')].filter(vis).map(e => e.dataset.beat);
     return { count: shown.length, visibleBeats: lis, boxes: shown.map(e => ({ cls: e.className, beat: e.dataset.beat || null, box: b(e), txt: (e.innerText || '').replace(/\s+/g, ' ').slice(0, 400) })) }; });
   mark('solo:cafe_wifi', solo); mark('layout-card-y', { y: solo.boxes[0] && solo.boxes[0].box });
   if (solo.count !== 1 || solo.visibleBeats.length > 1 || (solo.visibleBeats[0] && solo.visibleBeats[0] !== 'cafe_wifi')) throw new Error('visible cards: ' + solo.count);
