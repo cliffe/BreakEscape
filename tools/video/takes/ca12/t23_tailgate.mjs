@@ -168,14 +168,20 @@ export default async (page, bridge, mark) => {
   if (!opens().length) { await ew.stop(); throw new Error('Jun never opened the badge door in 60 s; events: ' + JSON.stringify(ew.log.slice(-8).map(e => e.label))); }
   mark('gate-open', null, opens()[0].epoch); mark('frame:tap2');
   // 2. the courier follows through while the door holds: up to the door's y, then west through it (key-driven, by distance)
-  const doorY = 84, studioX = 225;
+  // The door opening is at y ~54 (Jun walks through at y 54; the first dry stood at y 83 against the wall beside it and never passed), so go up to the gate cy minus 26 (the player body sits low in the sprite; at y 69 to 94 it stays below the door tile and presses on the wall).
+  const gcy = await page.evaluate(() => { const g = window.doorGates; const gs = g && (g.groups instanceof Map ? [...g.groups.values()] : Object.values(g.groups || {})); const x = gs && gs[0]; return x && x.cy != null ? { cx: x.cx, cy: x.cy } : null; }).catch(() => null);
+  mark('gate-geom', gcy);
+  const doorY = gcy ? Math.round(gcy.cy) - 26 : 54, studioX = 225;
   mark('courier-walk-start', { from: { x: Math.round(p0.x), y: Math.round(p0.y) } });
+  const gsamp = setInterval(async () => { mark('gate-state', await page.evaluate(() => { const st = (window.doorGates.state('training_room') || [])[0] || {}; const p = window.player; const b = p && p.body; return { open: st.open, bodyOff: st.bodyOff, hold: st.playerHoldUntil > Date.now(), p: p ? { x: Math.round(p.x), y: Math.round(p.y), bl: b && b.blocked ? { l: b.blocked.left, r: b.blocked.right } : null, vx: b ? Math.round(b.velocity.x) : null } : null, hivis: !!window.gameState?.globalVariables?.ca12_wearing_hivis }; }).catch(() => null)); }, 700);
   const legs = keyLegs(bridge, [['up', doorY], ['left', studioX]], SPEED, mark);   // with the pre-walk the 'up' leg is already done
   const mid = (async () => { await sleep(900); mark('frame:courier-mid'); })();
   await legs; await mid;
   mark('frame:at-door');
-  // The courier queues behind Jun in the doorway, so the timed legs can run out while he is blocked: keep nudging west until he is through (up to 8 s).
-  { const tn = Date.now(); while (Date.now() - tn < 8000 && !ew.log.find(e => fresh(e) && /room_entered/.test(e.label) && /training_room/.test(e.label + JSON.stringify(e.detail || '')))) await keyLegs(bridge, [['left', 80]], SPEED, () => {}); }
+  const stopSamp = () => clearInterval(gsamp);
+  // The courier queues behind Jun in the doorway, so the timed legs can run out while he is blocked: keep nudging west until he is through (up to 30 s, across gate cycles).
+  { const tn = Date.now(); while (Date.now() - tn < 30000 && !ew.log.find(e => fresh(e) && /room_entered/.test(e.label) && /training_room/.test(e.label + JSON.stringify(e.detail || '')))) await keyLegs(bridge, [['up', doorY], ['left', 80]], SPEED, () => {}); }
+  stopSamp();
   // E = room_entered:training_room
   t0 = Date.now(); let E = null;
   while (Date.now() - t0 < 6000) { E = ew.log.find(e => fresh(e) && /room_entered/.test(e.label) && /training_room/.test(e.label + JSON.stringify(e.detail || ''))); if (E) break; await sleep(40); }
