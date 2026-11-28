@@ -1852,3 +1852,13 @@ Waiting on the owner (BE0 relays): ear checks in ca08_ca17_new/, ca11_new/, ca16
 - ca03 R1 fixes DONE a7eb3c3eb, b59a422b7, dfc88fb6b, 2220fb134 (live 14160 refused->Ring again->granted, 14173 happy, 14176 refuse). Rails network_ops_unchanged_test timed out under load: re-run in the full-suite step. opus55 R2 ca03 running (blocker in R1).
 - ca16 resumeOnDone e51553069 (full + twin), 081eb5f5b. Live job runall.sh (scratchpad) running: twin lend/desk/silent/reload/carry + full X (new driver ca16-full-x-proof.mjs, untested, uncommitted). Results tools/playtest/ca0_proofs/out/ca16resume/.
 - bin/test-js at c293a0fb3: 5 FAIL to sort before the hash: ask-cue (11 vs 12), ca-regate-content (ca11 teamLine wording), engine-fixes-round4 (m06 phone typing), social-twin-reactions (fixed by 054f0f7b7?), fragment-erb parity (flaky mid-edit).
+
+## Handoff #16 (28 Nov, before compaction): READ THIS FIRST
+Running:
+1. opus55 "Build review R2 ca03" (report only). Next: rule on it; R3 opus55 if any blocker or major, else a Sonnet delta. ca03 is at R2 of at least 5.
+2. Background job scratchpad/runall.sh (PID 2627066, from the agent that went quiet), with a waiter shell watching it. It runs the ca16 twin lend/desk/silent/reload/carry routes, then the full X check (ca16-full-x-proof.mjs, uncommitted, untested). Check out/ca16resume/<route>/*_result.json: 4a-debrief-auto-open (via=resumed), 4a2-debrief-panels, the sign-off step, and r2b for reload. If the full driver fails, a fresh Sonnet fixes it.
+3. Sonnet "Diagnose 4 test-js failures" (ask-cue, ca-regate-content, engine-fixes-round4/m06, social-twin-reactions, parity), then a full bin/test-js.
+Rounds: ca08/ca17 closed (5 rounds). ca11/ca16: R2 done; R3 Sonnet delta due after the ca16 proofs (covers 817217ea1..e51553069 and 3061e17ec). ca19 fixed.
+Then: Rails network_ops_unchanged_test (Haiku, low load); the full suites on one commit; merge main; send the hash to BE0.
+Owner flags at BE0: ca03 "Quayholt" heard as "Quay Halt", Leila's password digits, ca19 clip 3bbafdf0 "caught" heard as "got". Send BE0 only flagged clips, each with its reason.
+Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t04 re-record (new reset subject); ca11 takes re-check. No capture until BE0 says go. ca07 waits for the owner's A/B/C.
