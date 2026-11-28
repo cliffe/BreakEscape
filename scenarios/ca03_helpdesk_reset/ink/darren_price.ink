@@ -33,7 +33,7 @@ VAR ca03_rang_caller_number = false
             }
             Darren Price: A prompt you didn't start is one to report, not approve. Number matching stops a careless tap cold.
         - else:
-            Darren Price: That approval went through, so the attacker was inside a claims account, reading records and setting mailbox rules to stay hidden.
+            Darren Price: That approval went through, so a stranger was in your account, with your service desk access, from a computer you've never used.
             Darren Price: A prompt you didn't start is one to report, not approve. Number matching stops a careless tap cold.
         }
         { ca03_rang_caller_number:

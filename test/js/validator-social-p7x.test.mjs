@@ -303,3 +303,16 @@ test('schema: mfa, the mfa stage and defend.calls are accepted; bad shapes fail 
     assert.ok(social.some((e) => re.test(e)), `${name}: no matching error\n${social.join('\n')}`);
   });
 });
+
+test('schema: a callback ring-back option accepts an optional string `summary`, and rejects other types', () => {
+  const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
+  let found = null;
+  (function walk(n) {
+    if (!n || typeof n !== 'object' || found) return;
+    if (n.properties && n.properties.ringOut && n.properties.onFile) { found = n; return; }
+    Object.values(n).forEach(walk);
+  })(schema);
+  assert.ok(found, 'callback option schema found');
+  assert.equal(found.properties.summary.type, 'string');
+  assert.ok(!(found.required || []).includes('summary'));
+});

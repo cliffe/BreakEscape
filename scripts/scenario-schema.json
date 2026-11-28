@@ -2517,6 +2517,7 @@
                   "source": {"type": "string"},
                   "onFile": {"type": "boolean", "description": "true for the directory number, false for the one the caller gave"},
                   "ringOut": {"type": "string"},
+                  "summary": {"type": "string", "description": "optional result-card line after a ring to this number; replaces the default wording"},
                   "answer": {
                     "type": "object",
                     "required": ["text"],

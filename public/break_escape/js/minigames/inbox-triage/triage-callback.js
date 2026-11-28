@@ -10,6 +10,7 @@
 //     options: [{
 //       id, label, number, source,           // what the button shows (number large, source small)
 //       onFile: true|false,                  // the directory number, or the one the caller gave
+//       summary: string,                     // optional: the result-card ring-back line (replaces the default)
 //       ringOut?: "The desk line rings out.", // shown first, before the answer (an unanswered ring)
 //       answer?: { speaker?, text },         // one line; a speaker id gets it voiced
 //       amber?: "text",                      // card turns amber with this note (the number the caller gave)
@@ -41,6 +42,7 @@ export function normaliseCallback(raw) {
             onFile: o.onFile === true
         };
         if (isStr(o.ringOut)) opt.ringOut = o.ringOut;
+        if (isStr(o.summary)) opt.summary = o.summary;
         if (isObj(o.answer) && isStr(o.answer.text)) {
             opt.answer = { text: o.answer.text };
             if (isStr(o.answer.speaker)) opt.answer.speaker = o.answer.speaker;
@@ -84,5 +86,6 @@ export function firstRung(cb, ans) {
 export function ringSummary(cb, ans) {
     const first = firstRung(cb, ans);
     if (!first) return '';
+    if (isStr(first.summary)) return first.summary;
     return first.onFile ? 'Rang back on the number on file' : 'Rang back on the number the caller gave';
 }

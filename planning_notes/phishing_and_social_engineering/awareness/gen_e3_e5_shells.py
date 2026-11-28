@@ -65,7 +65,7 @@ HOSTS = {
 LINES = {
     ('e3', 'defend'): (
         "You're in Leila's seat this morning. Three calls are queued on the kiosk, and there's a sign-in prompt from overnight on her phone. Take your time with each one.",
-        {'catch': ("You turned down that overnight sign-in prompt Leila hadn't started, so no claims account was handed to a stranger.",
+        {'catch': ("You turned down that overnight sign-in prompt Leila hadn't started, so no stranger got into her account or her service desk access.",
                    'A prompt you didn\'t start means someone has your password. Deny it and report it, whatever the hour.'),
          'miss': ("That sign-in prompt at two in the morning, the one Leila hadn't started, was the one to turn down.",
                   "One tap on Approve and a stranger is in Leila's account, with her service desk access, from a computer she's never used.")},

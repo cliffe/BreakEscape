@@ -22,7 +22,7 @@ VAR ca03_rang_caller_number = false
 - else:
     { episode_e3_helpdesk_reset_defend_defend_complete:
         { kit_key_caught:
-            Darren Price: You turned down that overnight sign-in prompt Leila hadn't started, so no claims account was handed to a stranger.
+            Darren Price: You turned down that overnight sign-in prompt Leila hadn't started, so no stranger got into her account or her service desk access.
             Darren Price: A prompt you didn't start means someone has your password. Deny it and report it, whatever the hour.
         - else:
             Darren Price: That sign-in prompt at two in the morning, the one Leila hadn't started, was the one to turn down.

@@ -114,6 +114,17 @@ test('pure helpers: normalise, offered options after each ring, summary', () => 
     assert.equal(cbmod.ringSummary(cb, { rang: ['onfile'] }), 'Rang back on the number on file');
 });
 
+test('ringSummary uses an option summary string when given, else the onFile wording', () => {
+    const raw = callback();
+    raw.options[0].summary = 'Rang back on the number he called from';
+    raw.options[1].summary = 42;
+    const cb = cbmod.normaliseCallback(raw);
+    assert.equal(cb.options[0].summary, 'Rang back on the number he called from');
+    assert.equal(cb.options[1].summary, undefined);
+    assert.equal(cbmod.ringSummary(cb, { rang: ['onfile'] }), 'Rang back on the number he called from');
+    assert.equal(cbmod.ringSummary(cb, { rang: ['given'] }), 'Rang back on the number the caller gave');
+});
+
 test('Ring back shows two number buttons (number large, source small); tone, then answer and voice', () => {
     const d = deps();
     const s = open({ callbackDeps: d.callbackDeps, onProgress: d.onProgress });

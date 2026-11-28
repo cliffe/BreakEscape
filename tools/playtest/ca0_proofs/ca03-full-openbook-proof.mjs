@@ -238,9 +238,9 @@ if (mode === 'happy') {
   await waitChoice(/Can you reset my password now/, 30000);
   await clickChoice('Can you reset my password now');
   await waitLine(/All done, I've reset it/, 60000);
-  await sleep(3000);
+  await waitFor(async () => (await globalsSnap())[G('outcome')] === 'got_it', 30000);
   const gEnd = await globalsSnap();
-  step('call-lands', gEnd[G('outcome')] === 'got_it' || gEnd.leila_reset_granted === true, { outcome: gEnd[G('outcome')], granted: gEnd.leila_reset_granted, reports: gEnd[G('reports')], lines: await lines() });
+  step('call-lands', gEnd[G('outcome')] === 'got_it' && gEnd.leila_reset_granted === true, { outcome: gEnd[G('outcome')], granted: gEnd.leila_reset_granted, reports: gEnd[G('reports')], lines: await lines() });
   await shot('10_reset_granted');
   await evClear();
   for (let i = 0; i < 40 && !['episode-runner', 'authenticator'].includes((await which())?.id); i++) { // slow under load: the call closes itself, else debrief, then close
@@ -444,10 +444,13 @@ if (mode === 'refusedask') {
   await shot('03_ask_offered_call2');
   if (askOffered) await clickChoice('Can you reset my password now');
   await waitLine(/All done, I've reset it/, 60000);
-  await sleep(3000);
+  await waitFor(async () => (await globalsSnap())[G('outcome')] === 'got_it', 30000);
   const g2 = await globalsSnap();
-  step('call-2-granted', g2[G('outcome')] === 'got_it' || g2.leila_reset_granted === true, { outcome: g2[G('outcome')], granted: g2.leila_reset_granted, lines: await lines() });
+  step('call-2-granted', g2[G('outcome')] === 'got_it' && g2.leila_reset_granted === true, { outcome: g2[G('outcome')], granted: g2.leila_reset_granted, lines: await lines() });
   await shot('04_granted');
+  await waitFor(async () => (await epState())?.stage === 'mfa', 60000);
+  const es2 = await epState();
+  step('call-2-stage-moves-to-mfa', es2?.stage === 'mfa', { ep: es2 });
 }
 
 res.errs = L.errs;

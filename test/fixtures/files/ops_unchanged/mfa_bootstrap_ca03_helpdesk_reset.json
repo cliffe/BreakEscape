@@ -458,7 +458,8 @@
                     "id": "caller_number",
                     "label": "The number he called from",
                     "number": "07700 900412",
-                    "source": "Shown as the caller's number (it matches the mobile on file)",
+                    "source": "Shown on the incoming call. Caller ID can be faked; this one happens to match his mobile on file.",
+                    "summary": "Rang back on the number he called from",
                     "onFile": false,
                     "answer": {
                       "speaker": "ring_gordon",
@@ -2429,7 +2430,8 @@
                           },
                           "number": "07700 900412",
                           "onFile": false,
-                          "source": "Shown as the caller's number (it matches the mobile on file)"
+                          "source": "Shown on the incoming call. Caller ID can be faked; this one happens to match his mobile on file.",
+                          "summary": "Rang back on the number he called from"
                         }
                       ]
                     },
@@ -4036,7 +4038,8 @@
                           },
                           "number": "07700 900412",
                           "onFile": false,
-                          "source": "Shown as the caller's number (it matches the mobile on file)"
+                          "source": "Shown on the incoming call. Caller ID can be faked; this one happens to match his mobile on file.",
+                          "summary": "Rang back on the number he called from"
                         }
                       ]
                     },
