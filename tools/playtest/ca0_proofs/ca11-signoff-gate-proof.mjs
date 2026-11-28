@@ -103,7 +103,7 @@ const WAIT = { F: "Your place at the kiosk is saved. Go back when you're ready, 
 const OUTCOME = /Payroll undid the bank change|Yusuf asked whether|Yusuf's message asking|Nobody did, so a bank change|You flagged Payroll|isn't the end of it|never closes a case|doesn't close it/;
 const LESSON = /bring it to me the same day/;
 const heard = (t) => t.lines.map(l => l.text || '').join(' | ');
-const tomasz = async (tag) => { const t = await cTalk('tomasz_wisniewski'); await shot(`tomasz_${tag}`); const h = heard(t); return { h, waits: h.includes(WAIT), outcome: OUTCOME.test(h), lesson: LESSON.test(h), lines: t.lines.slice(0, 8) }; };
+const tomasz = async (tag) => { const t = await cTalk('tomasz_wisniewski'); await shot(`tomasz_${tag}`); const h = heard(t); const st = await L.page.evaluate(() => { const s = window.__test.getState?.() ?? {}; return { blockingUi: s.blockingUi ?? null, mg: s.activeMinigame ?? null, dlg: !!s.dialogue }; }).catch(() => null); return { interact: t.interact, st, h, waits: h.includes(WAIT), outcome: OUTCOME.test(h), lesson: LESSON.test(h), lines: t.lines.slice(0, 8) }; };
 const debrief = async () => {
   // The debrief view has a Finish button (debrief-view.js); Finish completes the stage and shows the "Episode finished" panel, then the bar's Close.
   for (let i = 0; i < 40; i++) {
