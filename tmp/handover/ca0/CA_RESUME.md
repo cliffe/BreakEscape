@@ -2077,3 +2077,11 @@ Agents overflow ~150k: brief at 110k guard, generator first. Agents waiting on l
 - Minor for page: ca08 1:1 triage email title "Your settlement payment" partly under the seat chips (in-game UI, left as is).
 - 28 Nov ~21:10: Review page r2 LIVE https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK (v4). Source tmp/handover/ca0/artifacts/ca_trailers_r2_review.html, REBUILT by scratchpad/b/build.py (+tmpl.html) from tmp/handover/ca0/CA_EPISODE_CHANGES.md (owner asked for the episode-changes summary on the page). Feedback doc feedback/ca_trailers_r2 (read with ArtifactData when owner says done). Form save/load read by eye, not browser-tested.
 - Suites running on ae53f9ad1 (log scratchpad/suites_ae53f9ad1.log). When JS_EXIT/DRIFT_EXIT/RAILS_EXIT all 0 -> send ae53f9ad1 to BE0 (later commits are tmp/handover only, next train).
+
+## 28 Nov: owner answers, r2 page (LDSHVzc9V2m44SAWkGpdoK, pasted Copy answers)
+- ca08 SHIP. ca03/ca07/ca11/ca17 REVISE. Ear checks q1-q3 fine; q4 keep both music; q5 accept; q6 bottom; q7 accept.
+- ca03: no message_sent sound on call-screen choices (text threads keep it) -> engine fix ca68ff48c + test/js/phone-call-no-sent-sound.test.mjs; suites running (scratchpad/suites_ca68ff48c.log); Sonnet live proof running; BE0 wants it as its own hash with proof. No re-render needed unless takes carry the sound (check the v-shots on call screen; re-take later if audible).
+- ca07: "playtest" username -> "Player"; hide "Your call" inset at the 0:51 cut back -> Sonnet agent (r3).
+- ca11: notepad at 0:10 clarity -> opus55 UX review writing tmp/handover/ca0/ca11_notepad_ux_plan.md; then Sonnet build, re-take, re-render.
+- ca17: v12 -> "Someone installed your free app on a work PC. What can it reach?" (owner's "You install your own software" would put the viewer in the employee seat right after "You play the attacker first"; my call, tell owner); mute NPC chatter ~0:50 -> Sonnet agent (r3).
+- ae53f9ad1 sent to BE0, T442 running on it.
