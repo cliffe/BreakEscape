@@ -143,11 +143,11 @@ try {
   }
   step('R2 wave: every sampled bar height is a whole, even px value', whole && heights.size > 1, { distinct: [...heights].slice(0, 12) });
   await L.shot(`${label}_wave_playing`);
-  const a0 = (await tstate())?.triage?.answers;
+  const a0 = (await tstate())?.triage?.answered ?? 0;
   const verdictBtn = await L.page.$('.tri-verdict');
   if (verdictBtn) { await verdictBtn.click({ timeout: 5000 }).catch(() => {}); await sleep(500); const cf = await L.page.$('.tri-confirm'); if (cf && await cf.isVisible().catch(() => false)) { await cf.click({ timeout: 5000 }).catch(() => {}); await sleep(900); } }
-  const a1 = (await tstate())?.triage?.answers;
-  const locked = (Array.isArray(a1) ? a1.length : Object.keys(a1 || {}).length) > (Array.isArray(a0) ? a0.length : Object.keys(a0 || {}).length);
+  const a1 = (await tstate())?.triage?.answered ?? 0;
+  const locked = a1 > a0;
   const afterLock = await vmState();
   step('R2 verdict lock: the verdict locked', locked, { before: a0, after: a1 });
   step('R2 verdict lock: audio keeps playing and the control still shows Stop', afterLock?.state === 'playing' && /^Stop/.test(afterLock.btn || '') && await audioPlaying(), afterLock);
