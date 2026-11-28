@@ -2052,3 +2052,17 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - (later) ca07 r2 16:9 RENDERED + CHECKED: 74.567 s, −14.07 LUFS, TP −1.50; CA0 viewed contact sheet: clean (cards, seat labels, voicemail, Graham pick, end card stages, no checker, no BE). 9:16/1:1 renders queued (r07/render.sh). ca08 agent a120a51445f6943d7 keeps stopping early: office cx .458→.38 (ab4a3c0b3), stills queued in r08 (both.sh, job2.sh); CA0 to view them and queue ca08 renders itself once the queue drains.
 - (later) ca03 r2 16:9 RENDERED + CHECKED by CA0: 74.967 s, −14.0 LUFS, TP −1.3 dBTP; contact sheet clean (call shots are the script's 2× phone on black, by design; topic/lesson/research/end card fine). ca03 stills all clean (aac690019edd875b5; captions default lower band). 9:16/1:1 queued (r03/render.sh). Then measure + view.
 - (later) ca07 r2 9:16 RENDERED + CHECKED by CA0: 74.567 s, −14.0 LUFS, TP −1.50 (loudnorm). Contact sheet clean. Review-page question: 9:16 topic (inbox list) leaves the panel's lower half empty. 1:1 render queued.
+
+## HANDOFF #27 (28 Nov, before compaction)
+All five trailer scripts FINAL; ALL captures DONE. r2 edits built for all five. Renders run one at a time under `flock <scratchpad>/ca0_render.lock` (sync-assets wipes remotion/public/takes per mission; never render unlocked).
+Render status (~/video-takes-local/<ep>/renders/):
+- ca07: 16:9 + 9:16 PASS (CA0 viewed). 1:1 queued (r07/render.sh, PID 2274576). Agent ac40e0bd162ce701e may self-resume.
+- ca03: 16:9 PASS (CA0 viewed). 9:16 + 1:1 queued (r03/render.sh). Agent finished; CA0 checks them.
+- ca11: renders running/queued (agent af5eb27770434207b, waiting on its bg).
+- ca17: chain PID 2377116 (r17/chain.sh) queued; agent finished; CA0 checks; end card layout C (new on all aspects) unseen → look at frames ~2060/2200.
+- ca08: NO renders yet. Stills queued (r08/both.sh PID 2421011, r08/job2.sh PID 2426747). Agent a120a51445f6943d7 done. CA0: view r08 stills (s_, n2_, w2_, h_ tags; checks in ca08_edit_HANDOVER.md "Update 2" + a120 report: 1:1 band y789, hour X patch x1225–1278 y159–198 switches ~f614/f712, triage 1500/1620, end card ≥32, lesson frame no Darren bubble, office reframe cx .38 and lesson cx .397 for dark world-edge strip), fix via gen/ca08_r2_gen.py + lint --final --takes-dir, then queue renders like r07/render.sh (env r07/env.sh pattern, BE_TAKES_DIR ca08).
+- Background bt05tml4o: fires when the lock queue is empty, then lists all r2 mp4s.
+Check per render: ffprobe vs edit total ±1 frame; ebur128 −14 LUFS (13.9–14.1); TP < −1; CA0 reads contact sheet.
+Totals: ca03 74.967, ca07 74.567, ca08 74.607, ca11 74.113, ca17 ~74.95.
+Then: video-review page (all five, ear checks ca11 v5/v7/v8, ca03 v15/v16b; shared music flag ca03/ca17; review question ca07 9:16 topic empty lower half; ca17 1:1 captions over Send/title briefly), full suites on one hash (lint-edit.mjs change by ca07 agent needs bin/test-js), merge main, send hash to BE0.
+Agents overflow ~150k: brief at 110k guard, generator first. Agents waiting on locks re-report repeatedly; ignore duplicates, don't TaskStop (kills their render children).
