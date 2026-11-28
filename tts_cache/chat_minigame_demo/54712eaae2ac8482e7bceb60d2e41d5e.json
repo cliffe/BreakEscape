@@ -1,0 +1,13 @@
+{
+  "key": "54712eaae2ac8482e7bceb60d2e41d5e",
+  "npc": "vega",
+  "text": "Anything else?",
+  "voice": "Kore",
+  "style": "Calm, friendly colleague giving a quick tour. Clear and unhurried.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "chat_minigame_demo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:50:18Z"
+}

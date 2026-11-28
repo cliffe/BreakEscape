@@ -1,0 +1,13 @@
+{
+  "key": "8171f85c8dd7445d056d3ea4a14290f9",
+  "npc": "eleanor_vance",
+  "text": "You've reviewed all three evidence packets. Come back to me when you're ready to go through the warranty positions — I need your assessment of each one.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:49:22Z"
+}
