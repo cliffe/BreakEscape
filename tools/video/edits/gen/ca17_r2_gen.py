@@ -19,7 +19,7 @@ def build(narrow):
         add(s); return s
     # hook/format framing
     hf={"16:9":fr(.5,.5,1),"9:16":fr(1373/1920,.462963,1.125),"1:1":fr(1330/1920,.5,1)}
-    bar=[{"x":0,"y":850,"w":1920,"h":230,"color":"#000000"}]
+    bar=[{"x":0,"y":850,"w":1920,"h":230,"color":"#000000"},{"x":1871,"y":13,"w":40,"h":7,"color":"#000000"},{"x":1871,"y":20,"w":40,"h":30,"color":"#434d54"}]  # last two: kiosk close X (button x1873-1907, y16-47) over letterbox black and panel grey
     dlg={"gain_db":0,"dialogue":True,"duck_music":True}
     capall={"16:9":True,"9:16":True,"1:1":True}
     gp("hook",4.91,"t01_nilesh_talk.trimmed.mkv",9.173,"SERVICE DESK","full",hf,"t01 Nilesh welcome sentences 1-2, game bar masked, burned captions","cut",0,{"audio":dlg,"masks":bar,"dialogue":True,"caption_breaks":True,"caption":capall,
@@ -45,8 +45,11 @@ def build(narrow):
       "lines":[{"start":0.11,"end":2.72,"text":"First the dispatch desk,\nas an outsider,"},{"start":2.72,"end":3.66,"text":"then the week,"},{"start":3.66,"end":5.21,"text":"then the 'can I?' cards."}]})
     add({"id":"red_card","type":"card","style":"ca","chapter":"attack","duration":3.2,"join":{"type":"seam"},"text":["You planted a free converter"],"spoiler":sp("Attack chapter card, title only")})
     # desk
-    dk=cxy(412,143,1080,790)[0]
-    gp("desk",7.0,"t08_dispatch_desk.trimmed.mkv",3.907,"THE DESK","attack",{"16:9":fr(.5,.5,1),"9:16":fr(dk,.5,.5625),"1:1":fr(dk,.5,1)},"t08 outsider at the dispatch PC, Customers_all line, Send hover, cut on mouseup before the summary","seam" if False else "cut")
+    if narrow:
+        gp("desk",7.0,"t08b_dispatch_desk_narrow.trimmed.mkv",3.867,"THE DESK","attack",{"16:9":fr(.5,.5,1),"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)},"t08b outsider at the dispatch PC, Customers_all line, Send hover, cut on mouseup (send-up 10.867) before the summary")
+    else:
+        dk=cxy(412,143,1080,790)[0]
+        gp("desk",7.0,"t08_dispatch_desk.trimmed.mkv",3.907,"THE DESK","attack",{"16:9":fr(.5,.5,1),"9:16":fr(dk,.5,.5625),"1:1":fr(dk,.5,1)},"t08 outsider at the dispatch PC, Customers_all line, Send hover, cut on mouseup before the summary","cut")
     add({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":3.0,"join":{"type":"seam"},"text":["You sit at the same desk"],"spoiler":sp("Defend chapter card, title only")})
     s=gp("week",4.10,"t09_week_desk.trimmed.mkv",2.92,"YOUR WEEK","defend",{"16:9":fr(.5,.5,1),"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)},"t09 Tuesday selected, call card, five-day strip all Not set; inset of Tuesday's sentence","cut")
     s["insets"]=[{"src":{"x":424,"y":430,"w":404,"h":152},"label":"TUESDAY","from":0.2,"to":4.10,"at":{"16:9":{"x":556,"y":300,"scale":2},"9:16":{"x":136,"y":560,"scale":2},"1:1":{"x":136,"y":300,"scale":2}}}]
@@ -58,14 +61,15 @@ def build(narrow):
     card("card_b",3.40,11.7,11.75,0,pwb,pn,"S09 chatbot card, bins patched",{"voPos":top3})
     card("card_c",3.00,22.15,22.35,0,pw,pn1,"S12 holiday laptop card, bins patched",{"voPos":top3})
     # inbox
-    TT=6.633
     if narrow:
+        TT=6.667; src="t05b_inbox_narrow.trimmed.mkv"
         inf={"16:9":fr(.5,.5,2),"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)}
-        inc=inf
+        inc={"16:9":fr(.5,.5,2),"9:16":fr(1114/1920,.5,1.125),"1:1":fr(1114/1920,370/1080,2)}
     else:
+        TT=6.633; src="t05_inbox.trimmed.mkv"
         inf={"16:9":fr(.5,370/1080,2),"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)}; inc=inf
-    gp("inbox_list",4.40,"t05_inbox.trimmed.mkv",round(TT-4.40,3),"INBOX","defend",inf,"t05 six unread rows, nothing opened")
-    gp("inbox_card",3.10,"t05_inbox.trimmed.mkv",TT,"INBOX","defend",inc,"t05 Formatmoor card opened, no verb buttons in frame")
+    gp("inbox_list",4.40,src,round(TT-4.40,3),"INBOX","defend",inf,"inbox six unread rows, nothing opened")
+    gp("inbox_card",3.10,src,TT,"INBOX","defend",inc,"inbox Formatmoor card opened, no verb buttons in frame")
     gp("room_end",5.33,"t06_room_end.trimmed.mkv",25.48,"TRAINING ROOM","full",{"16:9":fr(.4,.661111,2),"9:16":fr(.47,.555556,1.125),"1:1":fr(.49,.731481,2)},"t06 Fatima joins Chidi at the machine, speech burned as caption","cut",0,
        {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":capall,"lines":[{"start":3.83,"end":5.03,"text":"Depot's heaving today."}]})
     add({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Acceptable use","tagline":"Make the calls · Learn where the line sits","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","layout":{"1:1":{"mark_y":0.14}},"wordmark":["HACKTIVITY","CYBER AWARE"],

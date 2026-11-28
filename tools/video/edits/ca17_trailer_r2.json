@@ -94,6 +94,20 @@
                     "w": 1920,
                     "h": 230,
                     "color": "#000000"
+                },
+                {
+                    "x": 1871,
+                    "y": 13,
+                    "w": 40,
+                    "h": 7,
+                    "color": "#000000"
+                },
+                {
+                    "x": 1871,
+                    "y": 20,
+                    "w": 40,
+                    "h": 30,
+                    "color": "#434d54"
                 }
             ],
             "dialogue": true,
@@ -284,6 +298,20 @@
                     "w": 1920,
                     "h": 230,
                     "color": "#000000"
+                },
+                {
+                    "x": 1871,
+                    "y": 13,
+                    "w": 40,
+                    "h": 7,
+                    "color": "#000000"
+                },
+                {
+                    "x": 1871,
+                    "y": 20,
+                    "w": 40,
+                    "h": 30,
+                    "color": "#434d54"
                 }
             ],
             "dialogue": true,
@@ -722,7 +750,7 @@
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "t05 six unread rows, nothing opened | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+                "note": "inbox six unread rows, nothing opened | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "defend",
@@ -768,7 +796,7 @@
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "t05 Formatmoor card opened, no verb buttons in frame | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+                "note": "inbox Formatmoor card opened, no verb buttons in frame | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
             },
             "seat": {
                 "seat": "defend",
