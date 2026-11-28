@@ -92,5 +92,3 @@ test('after the episode completes, the waiting line plays before host_said, the 
     assert.ok(!after.includes(WAIT), 'no waiting line after host_said');
   }
 });
-  assert.ok(noX.includes(WAIT) && !noX.includes(HANDLED));
-});
