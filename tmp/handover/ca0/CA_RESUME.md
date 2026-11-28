@@ -1885,3 +1885,10 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - ca20 wrap-up (Haiku afecc25…): t08n scrollbar re-record check, sidecars, the takes_ca20.md rows, env-down :147.
 **ca20 takes:** t10, t09, t09n (560), t08 and t08n (520) are captured in ~/video-takes-local/ca20/takes/. Rulings: t10 hold at the measured last line-3 frame with audio fade by 29.75; 9:16 cy 0.514815; narrow t09 crops come from the wide t09; t08 led window from ≥33.7 s.
 **Next:** ca12 → ca13 → ca15 captures (prep in take_prep_ca20_ca12.md and take_prep_ca13_ca15.md; scripts r10, r8 and r11), then ca17 t01/t04/t05 and ca08 t04, and ca07 beat 8 re-plan (show the play control). ca03 R5, ca11/ca16 R5. Then full bin/test-js and the Rails ops test on one commit, merge main (5809f7a04+, no overlap with T437), and send the hash to BE0.
+
+## 28 Nov update (after handoff #18)
+- Main 5d941ee2c merged as 3fbad8c52 (remotion package.json + lint-edit.mjs conflicts: both sides kept; remotion tests 125/0; MAPDRIFT 13/0). Hash goes on T439 after ca07 fix, ca11 proof, ca11/16 R5, full suites.
+- Person-chat reload check (258590c41): no bug; person channel restarts at the hub with choices; lab_social_engineering is phone-channel, already covered by 2334c57e9. BE0 told.
+- **ca03 R5 (Sonnet delta): clean, B0 M0 m1 (cosmetic person-channel leave-again, n/a to ca03).** validator 0 errors both; dialoguelint 0; wasted 0/76 and 0/47; node 44/44; rubric 37 / twin ~31. ca03 phase DONE.
+- ca07: voicemail play sends no POST /tts (loading → idle, empty note). Suspect clearKindTimers → stopVoicemailAudio on re-render bumps the token. Sonnet fix agent running.
+- Running: ca07 fix, ca11 gate proof, ca20 wrap-up, ca12 captures. VID2 renders finished.
