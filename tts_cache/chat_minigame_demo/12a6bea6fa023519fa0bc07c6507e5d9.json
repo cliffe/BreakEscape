@@ -1,0 +1,13 @@
+{
+  "key": "12a6bea6fa023519fa0bc07c6507e5d9",
+  "npc": "cipher",
+  "text": "And we're live. This is the video-call view.",
+  "voice": "Charon",
+  "style": "Cool, confident remote contact on a video link. Faintly amused.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "chat_minigame_demo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:50:29Z"
+}

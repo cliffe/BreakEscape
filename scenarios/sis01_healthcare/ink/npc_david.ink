@@ -85,7 +85,7 @@ David Osei: HC-007 says decisions that affect patients are made by IT and clinic
     David Osei: IT security looked at it. Clinical safety didn't. That's half a governance process.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: It needs both. That's the whole point.
+    David Osei: It needs both.
     -> hub
 * [The attack was spreading. There wasn't time.]
     David Osei: There's always time for a phone call. If the process is too slow for a live incident, we fix the process. We don't skip it.

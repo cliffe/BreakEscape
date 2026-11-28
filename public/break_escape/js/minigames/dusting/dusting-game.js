@@ -704,7 +704,7 @@ export class DustingMinigame extends MinigameScene {
                 : t === 'broad' ? ['Feather', { x: ' brush' }, ` (${key})`, { s: ', feather brush' }]
                 : [{ x: 'Magnetic ' }, { v: ['wand', 'Wand'] }, ` (${key})`, { s: ', magnetic wand' }];
             return `<button class="dusting-btn dusting-tool" data-action="tool" data-tool="${t}" aria-pressed="${this.tool === t}" title="${lblPlain(parts)}">
-                <span data-slot="${slot}" data-scale="1"></span> ${lblSpan(parts)}</button>`;
+                <span data-slot="${slot}" data-scale="2"></span> ${lblSpan(parts)}</button>`;
         }).join('');
     }
 
@@ -741,7 +741,7 @@ export class DustingMinigame extends MinigameScene {
             </div>
             <p class="dusting-feedback" data-dyn="feedback"></p>
             <div class="dusting-buttons">
-                <button class="dusting-btn dusting-primary" data-action="peel" title="Peel and mount (P)"><span data-slot="tape-roll" data-scale="1"></span> ${lblSpan([{ x: 'Peel and ' }, { v: ['mount', 'Mount'] }, ' (P)', { s: ', peel and mount' }])}</button>
+                <button class="dusting-btn dusting-primary" data-action="peel" title="Peel and mount (P)"><span data-slot="tape-roll" data-scale="2"></span> ${lblSpan([{ x: 'Peel and ' }, { v: ['mount', 'Mount'] }, ' (P)', { s: ', peel and mount' }])}</button>
                 <button class="dusting-btn" data-action="back-dust" title="Back to dusting">${lblSpan(['Back', { x: ' to dusting' }, { s: ', back to dusting' }])}</button>
             </div>
             </div>`;

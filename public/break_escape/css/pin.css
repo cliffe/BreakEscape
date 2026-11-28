@@ -637,21 +637,24 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    max-width: 320px;
+    max-width: 360px;
     margin: 0 auto;
 }
 
 .pin-minigame-dust-button {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: 12px;
+    padding: 8px 12px;
     background: #2c3e50;
     color: #e8dcae;
     border: 2px solid #b8a66a;
     font-family: 'Press Start 2P', monospace;
-    font-size: 8px;
-    line-height: 16px;
+    font-size: 24px;   /* was 8px: three whole steps of the 8px grid; the theme sets GNF on buttons */
+    line-height: 24px;
+    max-width: 100%;
+    box-sizing: border-box;
+    text-align: left;
     cursor: pointer;
     box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
 }
@@ -667,17 +670,18 @@
 }
 
 .pin-minigame-dust-icon {
-    /* fingerprint_kit.png is 10x24: native aspect, whole-number scale (1x), never stretched */
+    /* fingerprint_kit.png is 10x24: native aspect, whole-number scale (2x = 48px, was 1x), never stretched */
     width: auto;
-    height: 24px;
+    height: 48px;
+    flex: 0 0 auto;
     image-rendering: pixelated;
 }
 
 .pin-minigame-dust-note {
     min-height: 14px;
     font-family: 'VT323', monospace;
-    font-size: 20px;
-    line-height: 20px;
+    font-size: 24px;
+    line-height: 24px;
     text-align: center;
     color: #e8dcae;
 }

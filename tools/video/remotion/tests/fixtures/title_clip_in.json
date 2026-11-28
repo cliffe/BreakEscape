@@ -1,0 +1,88 @@
+{
+ "mission": "lth_game",
+ "id": "title_clip_in_fixture",
+ "title": "title clip.in test fixture",
+ "fps": 30,
+ "vo_skin": "safetynet",
+ "caption_top": {
+  "9:16": 0.78
+ },
+ "length": 4.267,
+ "status": "v3 (27 Nov 2026): built from docs/video/scripts/lth-game-trailer-cutdowns-script.md (30 s cut, R3 minors applied); 16:9 first, not rendered. Announcer captions burned in all aspects; VO1_hold is a caption-only cue (no file). S28 is a clip source and plays silent in the mixer. spoiler.reviewed false on every shot until frame-checked.",
+ "music": {
+  "track": "SpyAction/Emerald Trigger.mp3",
+  "analysis": "emerald_trigger_60.json",
+  "start": 0,
+  "length": 4.267,
+  "gain_db": 0,
+  "fade_in": 0,
+  "fade_out": 0.6
+ },
+ "beat": {
+  "bpm": 150.01,
+  "period": 0.39996,
+  "offset": 0.335,
+  "note": "working grid beat = 0.335 + 0.39996 k; cuts sit on measured onsets, so snap is false on every shot; deliberate holds S23 45.872, S32 64.236, C7b 88.935"
+ },
+ "duck": {
+  "db": -10,
+  "attack": 0.12,
+  "release": 0.3
+ },
+ "audio": {
+  "fade_ms": 8,
+  "target_lufs": -14,
+  "true_peak": -1.5
+ },
+ "spoiler_rules": [
+  "no code, PIN, password, flag value or answer on screen; mask the m03 VM login note (S23) in every aspect",
+  "no tool, exploit or technique named anywhere",
+  "no Break Escape on screen; never m10 story, WREN, m08 mole, m05 insider, m09 choice, Derek"
+ ],
+ "aspects": {
+  "16:9": [
+   1920,
+   1080
+  ],
+  "9:16": [
+   1080,
+   1920
+  ],
+  "1:1": [
+   1080,
+   1080
+  ]
+ },
+ "source_size": [
+  1920,
+  1080
+ ],
+ "effects": {
+  "cardJoin": "glitch",
+  "note": "set to dissolve for the alternative render"
+ },
+ "shots": [
+  {
+   "preset": "safetynet-open",
+   "snap": false,
+   "duration": 4.2667,
+   "join": {
+    "type": "cut"
+   },
+   "clip": {
+    "file": "spy_into_frame.mp4",
+    "frames": 117,
+    "in": 1.6,
+    "audio": {
+     "gain_db": -4
+    }
+   }
+  }
+ ],
+ "vo": [],
+ "vo_captions": {
+  "16:9": true,
+  "9:16": true,
+  "1:1": true
+ }
+}

@@ -103,7 +103,7 @@ You turned me down. Why?
     // Regression fix pass n-1: m02's offer went unanswered; this is his first ring tonight.
     You left my last offer on the table. Don't leave this one.
 - else:
-    You don't know me. That's rather the point.
+    You don't know me. Better that way.
 }
 Two hours' head start on everything in that bunker. Five buyers. One of them wants the hospitals.
 It's my leaving fee. After tonight there's nobody here to find.

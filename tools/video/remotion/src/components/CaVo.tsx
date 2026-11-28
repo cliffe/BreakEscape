@@ -20,7 +20,9 @@ export const voSize = (w: number, h: number) => Math.max(48, Math.round((Math.mi
 
 export const CaVo: React.FC<{ edit: any; tl: any; frame: number; w: number; h: number; aspect: string; fps: number }> = ({ edit, tl, frame, w, h, aspect, fps }) => {
   const t = frame / fps;
-  const cue = (edit.vo || []).find((c: any) => t >= c.start - 1e-6 && t < c.end - 1e-6);
+  // a caption-only cue may run under a voiced cue that has caption: false (the lint allows it); take the one that is meant to be drawn
+  const live = (edit.vo || []).filter((c: any) => t >= c.start - 1e-6 && t < c.end - 1e-6);
+  const cue = live.find((c: any) => c.caption !== false) ?? live[0];
   if (!cue || !cue.text) return null;
   // edit-level vo_captions {aspect: false}: no burned announcer text in that aspect (audio still plays; the .srt keeps the cue)
   if (edit.vo_captions?.[aspect] === false) return null;

@@ -23,6 +23,15 @@ test('vo: window, order, overlap, ids', () => {
   e.vo = [cue('a', 1, 2, 'x', { onCard: 'show' })]; assert.match(lint(e).out, /onCard must be "hide"/);
   e.vo = [cue('a', 1, 99)]; assert.match(lint(e).out, /outside the trailer/);
 });
+test('vo: a caption-only cue may run under a voiced cue whose own caption is off; two voices or two plates may not overlap', () => {
+  const e = base();
+  e.vo = [cue('v', 1, 5, 'Ten missions. One enemy.', { file: 'v.mp3', caption: false }), cue('v_cap', 1.2, 3, 'Ten missions. One enemy.')];
+  let r = lint(e); assert.doesNotMatch(r.out, /overlaps vo/, r.out);
+  e.vo = [cue('v', 1, 5, 'One line.', { file: 'v.mp3', caption: false }), cue('w', 3, 6, 'Another line.', { file: 'w.mp3', caption: false })];
+  r = lint(e); assert.equal(r.code, 1); assert.match(r.out, /vo w: overlaps vo v .*one voice at a time/);
+  e.vo = [cue('v', 1, 5, 'One line.', { file: 'v.mp3' }), cue('v_cap', 2, 3, 'One line.')];
+  r = lint(e); assert.equal(r.code, 1); assert.match(r.out, /vo v_cap: overlaps vo v .*one plate at a time/);
+});
 test('vo: text length and words per second warn', () => {
   const e = base(); e.vo = [cue('long', 1, 8, 'word '.repeat(19).trim())]; assert.match(lint(e).out, /over 90/);
   e.vo = [cue('fast', 1, 2, 'one two three four five')]; assert.match(lint(e).out, /5\.0 words\/s \(over 3\.0\)/);
@@ -87,4 +96,14 @@ test('a vo cue with caption:false lints clean and stays in the .srt', () => {
   const out = path.join(tmp, 'cf.srt');
   const s = spawnSync('node', [path.join(root, 'scripts/make-srt.mjs'), write(e), out, '--takes-dir', tmp], { encoding: 'utf8' }); assert.equal(s.status, 0, s.stderr);
   assert.match(fs.readFileSync(out, 'utf8'), /Title line, spoken only\./);
+});
+
+test('make-srt keeps one subtitle when a caption-only plate repeats a voiced cue', () => {
+  const e = base(); e.mission = 'ca12';
+  e.vo = [cue('v', 1, 5, 'Ten missions. One enemy.', { file: 'v.mp3', caption: false }), cue('v_cap', 1.2, 3, 'Ten missions. One enemy.'), cue('other', 6, 7, 'A plate of its own.')];
+  const out = path.join(tmp, 'dup.srt');
+  const r = spawnSync('node', [path.join(root, 'scripts/make-srt.mjs'), write(e), out, '--takes-dir', tmp], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
+  const blocks = fs.readFileSync(out, 'utf8').trim().split('\n\n').map((x) => x.split('\n'));
+  assert.deepEqual(blocks.map((b) => b[2]), ['Ten missions. One enemy.', 'A plate of its own.']);
+  assert.equal(blocks[0][1], '00:00:01,000 --> 00:00:05,000');
 });

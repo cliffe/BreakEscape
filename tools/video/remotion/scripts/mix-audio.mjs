@@ -70,8 +70,12 @@ for (const c of voCues) {
 }
 parts.push(`${mixIn.join('')}amix=inputs=${mixIn.length}:normalize=0:duration=longest,atrim=0:${total},alimiter=limit=0.95[out]`);
 const script = parts.join(';\n');
-const sf = out + '.filter.txt'; fs.writeFileSync(sf, script);
 console.error(`mix: music + ${used.length} take audio shot(s)${used.length ? ' (' + used.join(', ') + ')' : ''}`);
-if (a.includes('--dry')) { console.log(script); process.exit(0); }
+if (a.includes('--dry')) {
+  // --dry writes nothing (no filter file beside <out>): stderr lists each ffmpeg input with its seek (the -ss before it, else 0), stdout is the filter script
+  let ss = 0, k = 0; for (let i = 0; i < inputs.length; i++) { if (inputs[i] === '-ss') ss = inputs[i + 1]; if (inputs[i] === '-i') { console.error(`input ${k++}: ${inputs[i + 1]} ss=${ss}`); ss = 0; } }
+  console.log(script); process.exit(0);
+}
+const sf = out + '.filter.txt'; fs.writeFileSync(sf, script);
 const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex_script', sf, '-map', '[out]', '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', out], { stdio: 'inherit' });
 process.exit(r.status ?? 1);

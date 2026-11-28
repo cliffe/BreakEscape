@@ -101,7 +101,7 @@ ENTROPY Operative 'Cipher': I'm not walking. Not tonight.
 -> DONE
 
 === cipher_doubt ===
-ENTROPY Operative 'Cipher': Nobody's in the halls at night. That's the whole point of doing it at night.
+ENTROPY Operative 'Cipher': Nobody's in the halls at night. It's why we do it then.
 
 Narrator: He says it too fast.
 

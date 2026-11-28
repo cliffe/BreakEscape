@@ -208,7 +208,7 @@ Graham Reeves: Someone with no standing spends the night explaining themselves i
 
 * [You've stood here all night being helpful, after you'd sabotaged me.]
     Graham Reeves: Yes.
-    Graham Reeves: I've been helpful to this entire hospital all night. You're the first person who's noticed that's the point.
+    Graham Reeves: I've been helpful to this entire hospital all night. You're the first person who's noticed it was deliberate.
     -> confrontation_why
 
 * {bernie_vouched} [It didn't work. Bernie put her own name against mine.]

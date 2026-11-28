@@ -15,7 +15,7 @@ VAR m07_team_redirected = false  // Imported (read-only) from m07 team_redirecte
 === start ===
 Narrator: SAFETYNET headquarters, the Citadel. Every badge reader blinks red. Nobody looks at the person at the next desk.
 
-ATHENA: Welcome back, Agent 0x00. Security posture is Level Red. I have logged your entry, your route, and the precise time you crossed the threshold. Everyone's, actually. It's rather the point.
+ATHENA: Welcome back, Agent 0x00. Security posture is Level Red. I have logged your entry, your route, and the precise time you crossed the threshold. Everyone's, actually. Nobody is exempt.
 
 ATHENA: I have also logged your kit. One pick set, one RFID cloner, one fingerprint kit.
 ATHENA: The PIN device you are thinking of is still signed out to Agent 0x47, Nightshade, as it has been since St. Catherine's.

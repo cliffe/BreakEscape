@@ -1,0 +1,13 @@
+{
+  "key": "0a9fe7190e13abf787665b2557077e0a",
+  "npc": "vega",
+  "text": "Exactly. Portrait for me, caption for you.",
+  "voice": "Kore",
+  "style": "Calm, friendly colleague giving a quick tour. Clear and unhurried.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "chat_minigame_demo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:50:22Z"
+}

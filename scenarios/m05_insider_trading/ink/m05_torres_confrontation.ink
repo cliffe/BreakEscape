@@ -492,7 +492,7 @@ Narrator: You step over him. He doesn't move.
 
 David Torres: You'd burn all of it. The Recruiter, the placements. Me.
 
-David Torres: The others she's working on... they'd be warned. That's the point, isn't it.
+David Torres: The others she's working on... they'd be warned. Isn't that what you want?
 
 David Torres: And me? My family?
 
