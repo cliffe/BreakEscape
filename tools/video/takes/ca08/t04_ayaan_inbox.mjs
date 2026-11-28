@@ -2,7 +2,7 @@
 // verdict buttons. Nothing is pressed. Kiosk panel only (no avatar in frame). Modelled on ca01/t04_payments_inbox.mjs.
 // Entry state (scout S7; the kiosk opens on the Defend panel):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca08_after_the_click t04_ayaan_inbox \
-//     "--set episode_e8_after_the_click_state={\"done\":[\"brief\",\"osint\",\"write\",\"flip\"]} --set phish_takeover_victim_attempts=1" "--hide-hud --zoom-step 1"
+//     "--set episode_e8_after_the_click_state={\"done\":[\"brief\",\"play\",\"flip\"]} --set phish_takeover_victim_attempts=1" "--hide-hud --zoom-step 1"
 // setup() (off camera): prepare, kiosk, wait for "Open the inbox".
 // Timeline from the take start (script shots: topic = take 1 to 7 s on the list; triage = take 5.5 to 16 s, list held then the card open and the verdicts hovered):
 //   0.4 s Open the inbox, +0.9 s Start, list on screen about 1.7 s (held to 6 s), row hovered about 6.2 s and clicked so the card opens at about 7 s, then Trust (+1.5),
