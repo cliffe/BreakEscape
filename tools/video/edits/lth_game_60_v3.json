@@ -1,0 +1,1379 @@
+{
+  "mission": "lth_game",
+  "id": "lth_game_60_v3",
+  "title": "SAFETYNET: Licence to Hack, whole-game trailer, 60 s cut (v3)",
+  "fps": 30,
+  "vo_skin": "safetynet",
+  "caption_top": {
+    "9:16": 0.78
+  },
+  "length": 58.0,
+  "status": "v3 (28 Nov 2026): round 6 owner notes applied: title 0.8 s shorter with the music 0.8 s later (46.767-104.767; every later cut keeps its onset), VO5 trimmed to \"Real machines. Real hacking challenges.\" (vo_VO5_r3.mp3, 1.2 s into C4), S30 flag shot replaced by the main cut's console windows S25-S28, withheld call S36 cut (C6 holds its 0.6 s), C7b cut (C7a holds 6.0 s under VO9); 16:9 only. spoiler.reviewed false until frame-checked. Title reveal_start 60 (preset 72): the name starts 0.4 s earlier, during the walk-in, so it settles at 1.4 s and stays readable for the 0.8 s trim.",
+  "music": {
+    "track": "SpyAction/Emerald Trigger.mp3",
+    "analysis": "emerald_trigger_60.json",
+    "start": 46.767,
+    "length": 58.0,
+    "gain_db": 0,
+    "fade_in": 0.15,
+    "fade_out": 0.6
+  },
+  "beat": {
+    "bpm": 150.01,
+    "period": 0.39996,
+    "offset": 0.335,
+    "note": "working grid beat = 0.335 + 0.39996 k; cuts sit on measured onsets, so snap is false on every shot; deliberate holds S23 45.872, S32 64.236, C7b 88.935"
+  },
+  "duck": {
+    "db": -10,
+    "attack": 0.12,
+    "release": 0.3
+  },
+  "audio": {
+    "fade_ms": 8,
+    "target_lufs": -14,
+    "true_peak": -1.5
+  },
+  "spoiler_rules": [
+    "no code, PIN, password, flag value or answer on screen; mask the m03 VM login note (S23) in every aspect",
+    "no tool, exploit or technique named anywhere",
+    "no Break Escape on screen; never m10 story, WREN, m08 mole, m05 insider, m09 choice, Derek"
+  ],
+  "aspects": {
+    "16:9": [
+      1920,
+      1080
+    ],
+    "9:16": [
+      1080,
+      1920
+    ],
+    "1:1": [
+      1080,
+      1080
+    ]
+  },
+  "source_size": [
+    1920,
+    1080
+  ],
+  "effects": {
+    "cardJoin": "glitch",
+    "note": "set to dissolve for the alternative render"
+  },
+  "shots": [
+    {
+      "preset": "safetynet-open",
+      "snap": false,
+      "duration": 3.3667,
+      "join": {
+        "type": "cut"
+      },
+      "clip": {
+        "file": "spy_into_frame.mp4",
+        "frames": 117,
+        "in": 1.6,
+        "audio": {
+          "gain_db": -4
+        }
+      },
+      "title": {
+        "art": "brand/c1_keyhole_hookpick6.png",
+        "svg": "brand/safetynet_licence_to_hack.svg",
+        "scale": {
+          "16:9": 12,
+          "9:16": 16,
+          "1:1": 15
+        },
+        "reveal_start": 60,
+        "reveal_frames": 30,
+        "pos": {
+          "x": 0.583,
+          "y": 0.5
+        }
+      }
+    },
+    {
+      "id": "S06_loc_checkpoint",
+      "type": "gameplay",
+      "duration": 0.6,
+      "snap": false,
+      "join": {
+        "type": "glitch"
+      },
+      "source": {
+        "file": "m06_t11_checkpoint_walk.trimmed.mkv",
+        "in": 1.6,
+        "out": 2.2
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.56,
+          "cy": 0.58,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.56,
+          "cy": 0.58,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.56,
+          "cy": 0.58,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "reviewed against recipe; frame check pending"
+      }
+    },
+    {
+      "id": "W2_staffroom",
+      "type": "gameplay",
+      "duration": 1.0,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m02_t26_walk_room.trimmed.mkv",
+        "in": 1.9,
+        "out": 2.9
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.481,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.56,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.56,
+          "cy": 0.5,
+          "zoom": 2.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "walking shot, no text; frame-checked"
+      },
+      "note": "m02 hospital staff room: a staff member walks past alone, the agent enters at about 2.3 and crosses towards two chatting NPCs. Zoom 2 keeps the chatter marker (top edge from 2.9) out of frame."
+    },
+    {
+      "id": "S01_hospital_alert",
+      "type": "gameplay",
+      "duration": 0.6,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m02_t02_lights.trimmed.mkv",
+        "in": 0.5,
+        "out": 1.1
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.42,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.45,
+          "zoom": 2.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "hospital lobby under red alert; own framing, map fills only x 0.25-0.75; frame-check skull and both figures in every aspect (plan check table)"
+      },
+      "note": "hospital lobby under red alert; own framing, map fills only x 0.25-0.75; frame-check skull and both figures in every aspect (plan check table)"
+    },
+    {
+      "id": "S02_lights_plant",
+      "type": "gameplay",
+      "duration": 0.6,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m04_t02_drop.trimmed.mkv",
+        "in": 3.4,
+        "out": 4.0
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.66,
+          "cy": 0.6,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.66,
+          "cy": 0.55,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.66,
+          "cy": 0.52,
+          "zoom": 2.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "frame-check: slide the window onto the light strike (take 4.1-4.5) if one falls near it"
+      },
+      "note": "frame-check: slide the window onto the light strike (take 4.1-4.5) if one falls near it"
+    },
+    {
+      "id": "S03_netherton_threat",
+      "type": "gameplay",
+      "duration": 5.8,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m04_t01c_briefing.trimmed.mkv",
+        "in": 4.75,
+        "out": 10.55
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.58,
+          "cy": 0.4,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.69,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.69,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true,
+        "pre": 0,
+        "post": 0
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "frame-check the picture from 4.75; cy 0.40 keeps the game bar and top-right close button out; caption leaves out 'Agent 0x00.' (spoken before the shot)"
+      },
+      "dialogue": true,
+      "lines": [
+        {
+          "speaker": "Director Magnus Netherton",
+          "text": "ENTROPY used to steal. Now they break the things people can't live without.",
+          "start": 0.088,
+          "end": 5.528
+        }
+      ],
+      "caption": {
+        "16:9": false,
+        "9:16": true,
+        "1:1": true
+      },
+      "note": "frame-check the picture from 4.75; cy 0.40 keeps the game bar and top-right close button out; caption leaves out 'Agent 0x00.' (spoken before the shot)"
+    },
+    {
+      "id": "C1_card_missions",
+      "type": "card",
+      "duration": 2.2,
+      "snap": false,
+      "join": {
+        "type": "glitch"
+      },
+      "text": [
+        "Ten Missions",
+        "One Enemy"
+      ],
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "card text only"
+      }
+    },
+    {
+      "id": "S09_g_lockpick",
+      "type": "gameplay",
+      "duration": 0.6,
+      "snap": false,
+      "join": {
+        "type": "glitch"
+      },
+      "source": {
+        "file": "m01_t04_lockpick.trimmed.mkv",
+        "in": 6.4,
+        "out": 7.0
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.492,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "reviewed against recipe; frame check pending"
+      }
+    },
+    {
+      "id": "S11_g_rfid_emulate",
+      "type": "gameplay",
+      "duration": 0.8,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m03_t20_rfid_emulate.trimmed.mkv",
+        "in": 5.9,
+        "out": 6.7
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2.0
+        }
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "reviewed against recipe; frame check pending"
+      }
+    },
+    {
+      "id": "S21_c_vigenere",
+      "type": "gameplay",
+      "duration": 1.2,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "lth_gap4_rot13.trimmed.mkv",
+        "in": 15.2,
+        "out": 16.4
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.4896,
+          "cy": 0.3889,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.677,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.677,
+          "cy": 0.611,
+          "zoom": 2.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "GAP-4 real take: Vigenere decode (neutral sample), result lands 15.30 s; crop starts right of the recipe pane (round 3: crop on recipe name + Input pane)"
+      },
+      "placeholder": false,
+      "note": "GAP-4 real take: Vigenere decode (neutral sample), result lands 15.30 s; crop starts right of the recipe pane (round 3: crop on recipe name + Input pane)"
+    },
+    {
+      "id": "C4_card_real",
+      "type": "card",
+      "duration": 2.2,
+      "snap": false,
+      "join": {
+        "type": "glitch"
+      },
+      "text": [
+        "Real VMs.",
+        "Real Hacking."
+      ],
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "card text only"
+      }
+    },
+    {
+      "id": "S23_vm_in_game",
+      "type": "gameplay",
+      "duration": 0.6,
+      "snap": false,
+      "join": {
+        "type": "glitch"
+      },
+      "source": {
+        "file": "m03_t02_vm_approach.trimmed.mkv",
+        "in": 9.5,
+        "out": 10.1
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.265,
+          "cy": 0.43,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.265,
+          "cy": 0.45,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.265,
+          "cy": 0.4,
+          "zoom": 2.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "VM panel open in game, desktop drawn from 9.5 s; panel fills left 53% of the frame so crop to it; if the crop fails use GAP-5; deliberate hold (45.872) off any onset"
+      },
+      "masks": [
+        {
+          "x": 40,
+          "y": 780,
+          "w": 620,
+          "h": 220,
+          "note": "PROVISIONAL: login sticky note, bottom left outside the panel; set exact box on the frame check, all aspects"
+        }
+      ],
+      "note": "VM panel open in game, desktop drawn from 9.5 s; panel fills left 53% of the frame so crop to it; if the crop fails use GAP-5; deliberate hold (45.872) off any onset"
+    },
+    {
+      "id": "S25_con_settings",
+      "type": "gameplay",
+      "duration": 0.8,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "type": "clip",
+        "file": "m03_console_msfuse_clip.mp4",
+        "in": 0.9,
+        "out": 1.7
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.281,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.281,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "reviewed against recipe; frame check pending"
+      },
+      "placeholder": false
+    },
+    {
+      "id": "S26_con_run",
+      "type": "gameplay",
+      "duration": 0.8,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "type": "clip",
+        "file": "m09_console_msfrun_clip.mp4",
+        "in": 0.9,
+        "out": 1.7
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.281,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.281,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "reviewed against recipe; frame check pending"
+      },
+      "placeholder": false
+    },
+    {
+      "id": "S27_con_script_list",
+      "type": "gameplay",
+      "duration": 0.8,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "type": "clip",
+        "file": "m07_console_script_clip.mp4",
+        "in": 0.6,
+        "out": 1.4
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "wide clip, centred in 9:16 and 1:1"
+      },
+      "note": "wide clip, centred in 9:16 and 1:1",
+      "placeholder": false
+    },
+    {
+      "id": "S28_con_session",
+      "type": "gameplay",
+      "duration": 1.6,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "type": "clip",
+        "file": "m08_console_shell_clip.mp4",
+        "in": 0.4,
+        "out": 2.0
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.281,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.281,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "session output lands 0.9 s into the shot"
+      },
+      "note": "session output lands 0.9 s into the shot",
+      "placeholder": false
+    },
+    {
+      "id": "C5_card_help",
+      "type": "card",
+      "duration": 2.4,
+      "snap": false,
+      "join": {
+        "type": "glitch"
+      },
+      "text": [
+        "Stuck?",
+        "Hints. Guides.",
+        "Walkthroughs."
+      ],
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "card text only"
+      }
+    },
+    {
+      "id": "S34_walkthrough",
+      "type": "gameplay",
+      "duration": 3.2,
+      "snap": false,
+      "join": {
+        "type": "glitch"
+      },
+      "source": {
+        "file": "lth_gap1_walkthrough.trimmed.mkv",
+        "in": 8.0,
+        "out": 11.2
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.495,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.495,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "GAP-1 real take: getting-started section (window starts after the Purpose list, which names ciphers); crop excludes the Contents sidebar; window ends before the page's 'Break Escape' list item and Derek lines (about 6 s)"
+      },
+      "placeholder": false,
+      "note": "GAP-1 real take: getting-started section (window starts after the Purpose list, which names ciphers); crop excludes the Contents sidebar; window ends before the page's 'Break Escape' list item and Derek lines (about 6 s)"
+    },
+    {
+      "id": "C6_card_entropy",
+      "type": "card",
+      "duration": 2.2,
+      "snap": false,
+      "join": {
+        "type": "glitch"
+      },
+      "text": [
+        "Meet",
+        "ENTROPY"
+      ],
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "card text only"
+      }
+    },
+    {
+      "id": "S35_ghost_line",
+      "type": "gameplay",
+      "duration": 4.1,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m02_t17_ghost_call_fx.trimmed.mkv",
+        "in": 19.1,
+        "out": 23.2
+      },
+      "note": "v5: audio from t17_ghost_call_fx.trimmed.mkv, built by tools/video/takes/m02/ghost_voice_fx.sh take (same picture, stream copy; the Money line rebuilt from the clean TTS clip with the owner recipe of 2026-11-24, placed at the clip's own position in t17, 4 ms rubberband latency). Window, pre, post and the line tail unchanged from v4; gain 6 -> 6.5 matches the v4 line's momentary max (-15.1 v4, -15.7 fx at equal integrated level). v3: the whole Money line. Voice in t17 18.4-22.55 (measured, pause 19.0-19.4); picture 19.1-22.43 (the map comes back at about 22.5), audio from 18.4 (pre 0.7 under the reveal's last frames) and 0.25 s past the cut under the closing clip. Alt close 'No name tonight...' kept below. Round 4: now the last villain shot; speech ends at about 23.96 in the take, covered by the 0.85 s post tail under C7a (no speech there until VO9).",
+      "alt_close": {
+        "file": "t17_ghost_call.trimmed.mkv",
+        "in": 13.73,
+        "out": 16.5,
+        "line": "No name tonight, no face. You get a person."
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.69,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.69,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": 6.5,
+        "dialogue": true,
+        "duck_music": true,
+        "pre": 0.1,
+        "post": 0.85
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "m02 trailer ghost_close; line tail (post 0.85) runs into the muted Voltage flash"
+      },
+      "dialogue": true,
+      "lines": [
+        {
+          "speaker": "Ghost",
+          "text": "Money is simply a means to hasten your inevitable end.",
+          "start": 0.09,
+          "end": 4.87
+        }
+      ],
+      "caption": {
+        "16:9": false,
+        "9:16": true,
+        "1:1": true
+      }
+    },
+    {
+      "id": "S14_g_biometric",
+      "type": "gameplay",
+      "duration": 1.3,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m04_t16_biometric_door.trimmed.mkv",
+        "in": 5.0,
+        "out": 6.3
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "reviewed against recipe; frame check pending"
+      }
+    },
+    {
+      "id": "S15_g_keypad",
+      "type": "gameplay",
+      "duration": 1.0,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m02_t06_keypad.trimmed.mkv",
+        "in": 3.3,
+        "out": 4.3
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.45,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.45,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": true,
+        "note": "digits at 3.3, 4.1, 4.5 s: shows one, two, three digits (256_); never the whole code; verify each aspect crop"
+      },
+      "note": "digits at 3.3, 4.1, 4.5 s: shows one, two, three digits (256_); never the whole code; verify each aspect crop"
+    },
+    {
+      "id": "S12_g_dust_brush",
+      "type": "gameplay",
+      "duration": 0.8,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m04_t14_dust_print.trimmed.mkv",
+        "in": 15.0,
+        "out": 15.8
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "reviewed against recipe; frame check pending"
+      }
+    },
+    {
+      "id": "S13_g_dust_match",
+      "type": "gameplay",
+      "duration": 0.6,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m04_t14_dust_print.trimmed.mkv",
+        "in": 35.6,
+        "out": 36.2
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "name in the panel stays unreadable as in m04"
+      },
+      "note": "name in the panel stays unreadable as in m04"
+    },
+    {
+      "id": "C7a_card_usp1",
+      "type": "card",
+      "duration": 6.0,
+      "snap": false,
+      "join": {
+        "type": "glitch"
+      },
+      "text": [
+        "Real VMs and CTF",
+        "In a Spy Story"
+      ],
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "card text only"
+      }
+    },
+    {
+      "id": "F1_f_briefcase",
+      "type": "gameplay",
+      "duration": 0.4,
+      "snap": false,
+      "join": {
+        "type": "glitch"
+      },
+      "source": {
+        "file": "m01_t19_minigames.trimmed.mkv",
+        "in": 2.9,
+        "out": 3.3
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -10
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "the one crescendo flash (Q4: m10 alarm panel alternative)"
+      },
+      "note": "the one crescendo flash (Q4: m10 alarm panel alternative)"
+    },
+    {
+      "id": "S18c_fight",
+      "type": "gameplay",
+      "duration": 1.6,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m03_t17b_guard.trimmed.mkv",
+        "in": 101.9,
+        "out": 103.5
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.395,
+          "cy": 0.535,
+          "zoom": 3
+        },
+        "9:16": {
+          "cx": 0.47,
+          "cy": 0.52,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.47,
+          "cy": 0.52,
+          "zoom": 2.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "no code or name on screen; frame-checked at in, mid, out"
+      },
+      "note": "Terry Mott (m03 night guard) strikes the agent: alert mark at 101.9, arm out at 102.9, blow 103.0, red flash and '4' from 103.1. Muted. Zoom 3; 9:16 and 1:1 as S18b (check after the owner's yes)."
+    },
+    {
+      "id": "W1_reception",
+      "type": "gameplay",
+      "duration": 0.8,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m01_t16_walk_sarah.trimmed.mkv",
+        "in": 2.0,
+        "out": 2.8
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.544,
+          "cy": 0.51,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "walking shot, no text; frame-checked"
+      },
+      "note": "m01 reception: the agent walks from the waiting chairs to the receptionist's desk. Window 2.0 to 2.8: the talk icon first shows at 2.9, before 1.8 a different sprite frame shows."
+    },
+    {
+      "id": "S41_lone_agent",
+      "type": "gameplay",
+      "duration": 2.0,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "m07_t29b_walk_genhall.trimmed.mkv",
+        "in": 0.3,
+        "out": 2.3
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.35,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0
+        }
+      },
+      "audio": {
+        "gain_db": -120
+      },
+      "spoiler": {
+        "reviewed": false,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "lone agent in the empty lit generator hall; silent; take audio muted. Alt t29c_walk_genhall"
+      },
+      "note": "lone agent in the empty lit generator hall; silent; take audio muted. Alt t29c_walk_genhall"
+    },
+    {
+      "preset": "hacktivity-close",
+      "snap": false,
+      "note": "owner r2: game title (pixel SVG, integer scale, black outline) above Play now on the red card; no title text over the close; music fade 0.6 s from 104.168",
+      "layout": {
+        "16:9": {
+          "clip": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1
+          },
+          "logo": {
+            "cx": 0.735,
+            "cy": 0.5,
+            "w": 0.38
+          },
+          "play": {
+            "cx": 0.5,
+            "cy": 0.6,
+            "size": 0.058
+          },
+          "url": {
+            "cx": 0.5,
+            "cy": 0.72,
+            "size": 0.033
+          }
+        },
+        "9:16": {
+          "clip": {
+            "cx": 0.34,
+            "cy": 0.5,
+            "zoom": 1
+          },
+          "logo": {
+            "cx": 0.5,
+            "cy": 0.095,
+            "w": 0.8
+          },
+          "play": {
+            "cx": 0.5,
+            "cy": 0.52,
+            "size": 0.096
+          },
+          "url": {
+            "cx": 0.5,
+            "cy": 0.61,
+            "size": 0.052
+          }
+        },
+        "1:1": {
+          "clip": {
+            "cx": 0.34,
+            "cy": 0.5,
+            "zoom": 1
+          },
+          "logo": {
+            "cx": 0.5,
+            "cy": 0.093,
+            "w": 0.5
+          },
+          "play": {
+            "cx": 0.5,
+            "cy": 0.62,
+            "size": 0.096
+          },
+          "url": {
+            "cx": 0.5,
+            "cy": 0.76,
+            "size": 0.052
+          }
+        }
+      },
+      "cta_title": {
+        "scale": {
+          "16:9": 12,
+          "9:16": 14,
+          "1:1": 12
+        },
+        "cy": {
+          "16:9": 0.32,
+          "9:16": 0.36,
+          "1:1": 0.33
+        }
+      },
+      "join": {
+        "type": "glitch"
+      },
+      "duration": 8.0333
+    }
+  ],
+  "vo": [
+    {
+      "id": "VO2",
+      "start": 12.0667,
+      "end": 16.103,
+      "text": "Ten missions. One enemy.",
+      "file": "vo_VO2.mp3",
+      "caption": false
+    },
+    {
+      "id": "VO5",
+      "start": 18.0,
+      "end": 23.24,
+      "text": "Real machines. Real hacking challenges.",
+      "file": "vo_VO5_r3.mp3",
+      "onCard": "hide"
+    },
+    {
+      "id": "VO8",
+      "start": 26.0333,
+      "end": 28.953,
+      "text": "Walkthroughs for everyone.",
+      "file": "vo_VO8_r2.mp3"
+    },
+    {
+      "id": "VO9",
+      "start": 41.4333,
+      "end": 45.073,
+      "text": "Nothing else plays like this.",
+      "file": "vo_VO9_r2.mp3",
+      "caption": false
+    },
+    {
+      "id": "VO10",
+      "start": 49.2333,
+      "end": 55.33,
+      "text": "SAFETYNET: Licence to Hack. Play now.",
+      "file": "vo_VO10.mp3",
+      "caption": false
+    }
+  ],
+  "vo_captions": {
+    "16:9": false
+  }
+}

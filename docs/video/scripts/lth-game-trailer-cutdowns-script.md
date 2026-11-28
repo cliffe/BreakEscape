@@ -323,3 +323,25 @@ Still to do:
 - Black on one side of S06, W1 and the fight (a take's map edge, about 7 to 16% of the width, as in the main cut's windows) and the S30 picture sitting in black are inherited framings; the owner may want a crop or a different cx.
 - After the renderer change: the title at the last frame in both cuts; 9:16 and 1:1 stills; the full renders.
 - 9:16 and 1:1 framings of S18c_fight and the walks after the owner's yes.
+
+## Round 7 deltas (owner's round 6 notes, 28 Nov)
+
+The owner's notes: trim out "Then log in"; trim the extra second of stillness after the agent walks in; replace the flag-submission gameplay with a few more seconds of the CTF console footage; remove the "Nothing else plays like this" card and hold "Real VMs and CTF" longer; cut the withheld call in the 60 s. Intro entry stays at 1.6 s. Nothing to hide. Added for the main cut: remove the same card there too, hold C7a in its place, and keep the beat grid.
+
+Edit lists: `lth_game_30_v5.json` (28.733 s), `lth_game_60_v3.json` (58.000 s), `lth_game_v3.json` (main, 104.767 s). The earlier lists stay as they were.
+
+| Change | 30 s v5 | 60 s v3 | Main v3 |
+|---|---|---|---|
+| Title | 104 frames (was 128) | 101 frames (was 125) | unchanged |
+| Music start | 0.8 (was 0) | 46.767 (was 45.967) | unchanged |
+| Name reveal | reveal_start 60: settles at 1.4 s, 2.07 s to read | the same, 1.97 s to read | unchanged |
+| VO5 | "Real machines. Real hacking challenges." (`vo_VO5_r3.mp3`: r2 from 1.6 s, in the pause after "Then log in."), 8.933-14.173, 1.2 s into C4; no burned plate (the `.srt` keeps the line) | the same file, 18.000-23.240, 1.2 s into C4 | unchanged (owner note was for the short cuts) |
+| Flag shot S30 | replaced by S25 1.0, S26 0.8, S27 0.8, S28 1.533 (124 frames, as before) | S25, S26, S27 0.8 each, S28 1.6 (120 frames, as before) | unchanged |
+| Withheld call S36 | not in this cut | cut; C6 holds 2.2 s | unchanged |
+| C7b | not in this cut | cut; C7a holds 6.0 s under VO9 | cut; C7a holds 5.7666 s under VO9 |
+
+Why the music moves: the title loses 0.8 s (two beats), and the music starts 0.8 s later to match, so every cut after the title plays at the same music time as in round 6 (Voltage at track 15.467, Ghost at 78.134). The music still ends at the same point; each short cut is 0.8 s shorter. A 1.2 s trim would leave the name less than its reading time.
+
+The console windows are the main cut's signed-off windows (S24-S28 in `lth_game_v1`), with the same framing; none runs outside them. In the 30 s, VO5 has no burned plate because the console text fills the frame where the plate would sit; C4 ("Real VMs. Real Hacking.") carries the point for silent viewers.
+
+VO9 ("Nothing else plays like this.") is still spoken over the held C7a in the 60 s and the main cut. Only the card was cut. The round 7 page asks whether to keep the line.
