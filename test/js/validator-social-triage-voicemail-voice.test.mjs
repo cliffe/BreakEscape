@@ -81,6 +81,13 @@ test('voiceId naming an object without voice or ttsVoice is an error', { skip },
   assert.match(errors(lintJson(base('vo', [{ ...good, voice: undefined }])))[0] || '', /string `voice` and a `ttsVoice`/);
 });
 
+test('R5 m1: a ttsVoice without a non-empty name or style (or a blank language) is an error', { skip }, () => {
+  for (const tv of [{}, { style: 's', language: 'en-GB' }, { name: ' ', style: 's' }, { name: 'Charon' }, { name: 'Charon', style: 's', language: '' }]) {
+    assert.match(errors(lintJson(base('vo', [{ ...good, ttsVoice: tv }])))[0] || '', /string `voice` and a `ttsVoice`/, JSON.stringify(tv));
+  }
+  assert.deepEqual(errors(lintJson(base('vo', [{ ...good, ttsVoice: { name: 'Charon', style: 's' } }]))), []);
+});
+
 test('voiceId whose object voice differs from the joined transcript is an error', { skip }, () => {
   assert.match(errors(lintJson(base('vo', [{ ...good, voice: 'Hello there.  Call me back.' }])))[0] || '', /must equal the transcript lines joined by one space/);
 });

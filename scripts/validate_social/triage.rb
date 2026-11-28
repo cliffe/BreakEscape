@@ -585,6 +585,14 @@ module ValidateSocial
       issues
     end
 
+    # The /tts route reads name and style from ttsVoice; language is optional but must be a string when given.
+    def self.tts_voice_ok?(tv)
+      return false unless tv.is_a?(Hash)
+
+      present = ->(v) { v.is_a?(String) && !v.strip.empty? }
+      present.call(tv['name']) && present.call(tv['style']) && (!tv.key?('language') || present.call(tv['language']))
+    end
+
     # audio.voiceId (P7-Z2): the card's Play voicemail button asks POST /tts for a scenario room
     # object with that id. The object must hold the card's transcript (lines joined by one space)
     # as its `voice` and a `ttsVoice`, or the button would voice nothing (or the wrong words).
@@ -598,7 +606,7 @@ module ValidateSocial
       obj = ValidateSocial.rooms(ctx.json).each_value.flat_map { |r| Array(r['objects']) }
                           .find { |o| o.is_a?(Hash) && o['id'] == vid }
       return [err("#{mw}.audio.voiceId '#{vid}' is not the id of any room object; add a hidden object with `voice` and `ttsVoice`")] unless obj
-      return [err("#{mw}.audio.voiceId '#{vid}': the object needs a string `voice` and a `ttsVoice` {name, style, language}")] unless obj['voice'].is_a?(String) && obj['ttsVoice'].is_a?(Hash)
+      return [err("#{mw}.audio.voiceId '#{vid}': the object needs a string `voice` and a `ttsVoice` {name, style, language}")] unless obj['voice'].is_a?(String) && tts_voice_ok?(obj['ttsVoice'])
 
       # The same lines the client sends: transcript rows with a string `text`, trimmed (an empty
       # or text-less row is skipped on both sides, so no double space).
