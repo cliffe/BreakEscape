@@ -48,9 +48,9 @@ export default async (page, bridge, mark) => {
   if (await page.evaluate(() => !!document.querySelector('.shd-summary'))) throw new Error('summary already up');
   await at(2600);
   mark('move:customers');
-  const N1 = 8;
-  for (let i = 1; i <= N1; i++) { await page.mouse.move(40 + (pc.customers.cx - 40) * i / N1, 40 + (pc.customers.cy - 40) * i / N1); if (i < N1) await sleep(50); }
-  await at(3000);
+  const N1 = 6; // 6 steps x 40 ms: the 8 x 50 ms loop ran to t=3.1 on its own (28 Nov), so the click came late whatever `at` said
+  for (let i = 1; i <= N1; i++) { await page.mouse.move(40 + (pc.customers.cx - 40) * i / N1, 40 + (pc.customers.cy - 40) * i / N1); if (i < N1) await sleep(40); }
+  await at(2900); // the click reaches the picture ~60 ms later (28 Nov), so the line shows at about t=3.0
   await page.mouse.click(pc.customers.cx, pc.customers.cy);
   mark('click:customers', { sinceT0: Date.now() - t0 });
   await waitVisible(page, '.shd-line', /Every customer/);
