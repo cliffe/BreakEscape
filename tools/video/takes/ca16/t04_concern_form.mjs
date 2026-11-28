@@ -4,7 +4,7 @@
 // The flip shot is the launch panel itself (seeded, not reached by pressing Continue from the montage); t03 never goes past the montage, so no extra click is needed there.
 // Entry state (kiosk opens on the Defend launch panel; confirmed, buttons "Open the form"):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca16_insider_risk t04_concern_form \
-//     "--set episode_e16_insider_risk_state={\"done\":[\"brief\",\"mistake\",\"flip\"]}" "--hide-hud --zoom-step 1"
+//     "--set episode_e16_insider_risk_state={\"done\":[\"brief\",\"mistake\",\"flip\",\"play\"]}" "--hide-hud --zoom-step 1"
 // Marks: kiosk-open, launch-boxes, frame:launch (mid-hold), launch-end (Open the form pressed), intro, form-open, build-boxes, frame:build (mid-hold), end. Nothing is ever picked or checked.
 // Take timeline: launch panel 0 to ~3.2 s (the shot uses 0 to 2.6), Build step visible from about 5 s (the shot uses 4 to 9.5 s of the script's plan: use build-start..+5.5).
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, narrow, tabs } from './_ca16.mjs';

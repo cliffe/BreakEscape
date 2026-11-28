@@ -3,7 +3,7 @@
 // verdict hints and buttons hidden, the pointer parked off the panel, focus blurred, row 1's background matched to row 2's. Nothing is opened; no row is clicked; no verdict button is shown.
 // Entry state: as t05 (kiosk opens on the Raise a concern launch; setup() completes the form off camera by chip id, then the kiosk is on the inbox launch panel):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca16_insider_risk t05c_inbox_same \
-//     "--set episode_e16_insider_risk_state={\"done\":[\"brief\",\"mistake\",\"flip\"]}" "--hide-hud --zoom-step 1"
+//     "--set episode_e16_insider_risk_state={\"done\":[\"brief\",\"mistake\",\"flip\",\"play\"]}" "--hide-hud --zoom-step 1"
 //   9:16 and 1:1: t05d_inbox_same_narrow (.mail-client capped at 560 px, as t05b).
 // setup(): Open the form, Start, picks the four fact chips by data-chip id (fc_offer_what/when/where/who; t05 matched chip text, and "Tuesday evening" no longer exists: the chip reads "in the evening, at 19:42"), Check my report, Done.
 // Body: Open the inbox, Start, wait for six rows, park pointer, blur, fix row 1 background if needed, hold 4.5 s, end.

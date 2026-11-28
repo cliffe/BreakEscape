@@ -3,7 +3,7 @@
 // inside the card and Reuben's email is never opened.
 // Entry state (kiosk opens on the Raise a concern launch; setup() completes the form off camera, then the kiosk is on the inbox launch panel):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca16_insider_risk t05_inbox_list \
-//     "--set episode_e16_insider_risk_state={\"done\":[\"brief\",\"mistake\",\"flip\"]}" "--hide-hud --zoom-step 1"
+//     "--set episode_e16_insider_risk_state={\"done\":[\"brief\",\"mistake\",\"flip\",\"play\"]}" "--hide-hud --zoom-step 1"
 // setup(): Open the form, Start, picks the four fact chips (what, when, where, who), Check my report, Done. Body: Open the inbox, Start, hold the list, click the Hana row (found by text), hold.
 // Marks: kiosk-buttons, list (row texts), row_boxes, frame:list (mid-hold), row_hana, card-box, card-text (first 200 chars), frame:card (mid-hold), end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, narrow, hideText } from './_ca16.mjs';

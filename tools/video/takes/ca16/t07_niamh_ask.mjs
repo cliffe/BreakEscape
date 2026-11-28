@@ -3,7 +3,7 @@
 // Her world bubble is hidden (the edit burns captions); nothing is pressed after Look up and Niamh is never talked to.
 // Entry state (step-away flags; kit_quiet by --set because events do not fire on a seed):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca16_insider_risk t07_niamh_ask \
-//     "--set episode_e16_insider_risk_state={\"done\":[\"brief\",\"mistake\",\"flip\",\"defend\"]} --set episode_e16_insider_risk_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set kit_quiet=true --set episode_e16_insider_risk_defend_percent=60" "--hide-hud --zoom-step 1"
+//     "--set episode_e16_insider_risk_state={\"done\":[\"brief\",\"mistake\",\"flip\",\"play\",\"defend\"]} --set episode_e16_insider_risk_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set kit_quiet=true --set episode_e16_insider_risk_defend_percent=60" "--hide-hud --zoom-step 1"
 // Marks: player-sprite, kiosk-open, look_up, bark1_start (+N from press), arrival (kit_ca16_there), ask_start (bubble start; the edit's in = audio start - 1.3 s), ask_audio_start,
 //   ask_end, frame:t+N every 2 s, end. The take holds to look_up + 16 s (the slow case is about +14 s).
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, spriteCheck, watchBarkAudio, watchTts2 } from './_ca16.mjs';
