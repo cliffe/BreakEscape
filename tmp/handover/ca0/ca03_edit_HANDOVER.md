@@ -1,0 +1,17 @@
+# ca03 trailer r2 edit: handover (28 Nov, edit agent, stopped at ~155k tokens)
+
+State: generator and both JSONs written, lint --final 0 errors (16:9 file: 5 warnings, 3 are 9:16 non-integer scale because that file carries no 9:16 framings, harmless; v15/v16b speed warnings are known ear-check items). NOT stilled, NOT rendered.
+Files: tools/video/edits/gen/ca03_r2_gen.py -> ca03_trailer_r2.json (16:9) and ca03_trailer_r2_narrow.json (9:16, 1:1). Lint: cd tools/video/remotion; node scripts/lint-edit.mjs ../edits/<f>.json --final --takes-dir ~/video-takes-local/ca03/takes.
+Render/stills env per ca07 handover (BE_TAKES_DIR=~/video-takes-local/ca03/takes, BE_RENDER_DIR=~/video-takes-local/ca03/renders, scratch under scratchpad/r03/scr). CA0 URGENT: wrap every sync-assets/stills/render.sh call in `flock .../scratchpad/ca0_render.lock <cmd>`. CA0 also: check end card text >= 32 px at full res in each aspect (closeLayout layoutC shrinks chips); fix by generator (ca.layout mark_y, fewer chips, drop `only` on narrow), never the component.
+
+Decisions and departures (all to be checked on stills):
+- Blue card join is seam, not flip: lint forbids flip into a card (gameplay to gameplay only). So zero flips.
+- Anjali's bar in t06 wraps as line 1 "...this week. Worth" / line 2 "a second look." (script assumed line 1 exact). 16:9 masks: "Worth" x1273-1372 y955-992 and line 2 x352-592 y996-1038, fill #18191a, from shot 1.5 s (bar up ~1.58). Narrow: whole bar masked from 1.5 s, burned 3-line caption.
+- Close-X in t01/t06 (x1877-1903 y17-43) patched in 16:9 by two masks; 9:16 windows exclude it; 1:1 hook/office windows moved to x792-1872 (script said 820-1900/800-1880) to exclude it.
+- t04b narrow windows (my choice, scale 3 = zoom 1.6875 for 9:16, zoom 3 for 1:1; list 1:1 scale 2): topic/lesson 9:16 x870-1230 y200-840 with mask x870-1230 y582-840 #242c48 over the squeezed buttons; 1:1 x870-1230 y225-585 (stops above 585, label "Incoming call" partly cropped; keeps staff ref above the 1:1 caption band top at y~464). Scrollbar at x~1232 excluded. List 9:16 x672-1032 y190-830; 1:1 x672-1212 y190-730. Scale 2 at 9:16 was impossible (window y clamps to <=120 so the tally at y128-181 shows).
+- Take times: topic in = card1_open+0.5 (t04 13.23; t04b 13.26), lesson in = card2_open+0.5 (21.55; 21.61), list in 8.0. Call shots per CA0 rulings (hold 51.823, research 55.356, accept 59.64, dodge 64.28, lands 76.671). Office in 4.068 (onset 6.23 + 3.29 - 5.452).
+- Cast lines[] have no burned caption except hook (all aspects) and office narrow; srt carries them.
+Open: stills per aspect (esp. voPos "top" for v14 over the 16:9 topic crop and v15 over research, v16 over lesson; 1:1 topic caption collision), hook mask over Niamh's jacket, close layout, then renders 16:9, 9:16, 1:1 one at a time under flock, ffprobe 74.98 +-1 frame, ebur128 -14 (13.9-14.1) TP < -1, contact sheets, .srt. Check hold line end (3.17) vs gate, narration v1 etc. file lengths.
+
+## Update (stills done, renders queued)
+Stills all three aspects checked (scratchpad r03/st): no generator changes needed. Captions: default position everywhere (v14/v15/v16 and 1:1 topic clear of caller line, Gordon McLeish, QH-20719). Hook mask invisible. End card: no layout-C <32 px warning; measured 1:1 32 px, 16:9 40, 9:16 56. Renders launched by scratchpad/r03/render.sh (flock each), logs r03/render_*.log and r03/render_all.log; outputs ~/video-takes-local/ca03/renders/ca03_trailer_r2_*. STILL TO DO: ffprobe 74.97 s, ebur128 -14, TP < -1, read contact sheets.

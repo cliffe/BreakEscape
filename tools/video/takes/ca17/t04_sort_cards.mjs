@@ -1,10 +1,10 @@
 // t04_sort_cards: the montage take. One sort round of nine cards, shown one at a time with the after-pick feedback, reason, board and counter hidden (SORT_HIDE_CSS); the intro (the rules) is
 // pressed through in setup() before the recording starts, so the first card is up at 0 s. The draw is the game's own (Math.random at the click that opens the drill); setup() reads the drill,
-// searches (in the page, offline, with the game's drawCards) for a dice seed whose draw holds the seven wanted cards, and opens the drill again with Math.random seeded for that one click
+// searches (in the page, offline, with the game's drawCards) for a dice seed whose draw holds the five wanted cards (S11 S03 S01 S09 S12), and opens the drill again with Math.random seeded for that one click
 // only, then restores it. If no seed gives all seven, the best draw is used and the marks say which wanted cards are missing (change the VO for them: v3 to v6b).
-// Entry state: fresh game, no flags. Run without kit_quiet (nothing in this take waits for a bark; Fatima's and Chidi's barks may play under it: the take is silent footage, the edit mutes it).
-//   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca17 t04_sort_cards "" "--hide-hud --zoom-step 1"
-// Per card the take marks `card:<n>` (id, situation) and, for a wanted one, `<shot>_start` / `<shot>_end` (topic, bins, card_1 to card_5) with a frame. A wanted card is held (HOLD, 3.8 to 4.2 s), a
+// Entry state (r6, 28 Nov): the kiosk enters through the episode state global, the play and flip stages done, the practice week done: the launch must read "The 'can I?' sort".
+//   tools/video/takes/run-take.sh ca17_acceptable_use_defend t04_sort_cards '--set episode_e17_acceptable_use_defend_state={"done":["brief","play","flip"],"practice":{"done":true}}' "--hide-hud --zoom-step 1"
+// Per card the take marks `card:<n>` (id, situation) and, for a wanted one, `<shot>_start` / `<shot>_end` (topic, bins, card_a, card_b, card_c) with a frame. A wanted card is held (HOLD, topic 5.0 s, others 4.2 s), a
 // filler card 0.5 s. The bins shot (S03): the pointer sweeps Allowed, Not allowed, Ask first with equal dwell (marks bins_sweep_start, bin:<label>, bins_sweep_end), nothing pressed.
 // A pick is the keyboard key 1/2/3 (the pointer stays off the card), then the Next button is clicked by DOM (no pointer), so the card is never held after a pick. Picks are arbitrary and unseen.
 // The last card ends on the summary panel, which is never held: the take stops at the last pick (mark `summary-up`, hidden by CSS and not recorded past `end`).
@@ -46,7 +46,7 @@ export const makeRun = (narrow) => async (page, bridge, mark) => {
       if (shot === 'bins') {
         await sleep(600);
         mark('bins_sweep_start');
-        const labels = await hoverEach(page, '.sd-bin-btn', { steps: 12, dwell: 900 });
+        const labels = await hoverEach(page, '.sd-bin-btn', { steps: 4, dwell: 640 });
         mark('bins_sweep_end', { labels });
         await page.mouse.move(40, 40); await sleep(400);
       } else await sleep(HOLD[shot]);

@@ -96,3 +96,57 @@ Stage ids are now brief, play, flip, defend, debrief (the old `mistake` is gone)
 | t08_yusuf_cooler | still valid | dry run ok (34.2 s): post (100,185), trip 171 px to (271,197), back at 32.2 s, camera follows. The 25 Nov capture stands unless Yusuf's routine changed; not re-captured |
 
 Takes not re-recorded in this pass; the dry-run items above are for CA0 to schedule.
+
+## Captures 28 Nov (script r5): t01b and t09
+
+Recorded on display :161 (since torn down), server :3456, fresh game each, no flags, no BE_SPRITE (player is the default avatar, key `cliffe_schreuders`; he stands right of Yusuf in frame, report to CA0). Both are bridge-write takes (`window.stateSync.writeGlobal`), shared body `tools/video/takes/ca11/_yusuf_room.mjs`. Files in `ca11/takes/` (`.trimmed.mkv` is the one to use). Nothing replaced, so nothing moved to `old_r3/`.
+
+| take | trimmed length | dropped | residual A/V (start / end) | write since load | marks (trimmed clock) | result |
+|---|---|---|---|---|---|---|
+| t01b_yusuf_monday_bark | 9.67 s | 0.85% | +13 / -14 ms | 1.63 s | state_set 2.04, bark_start 2.354, s1_end 4.144, s2_start 4.854, yusuf_pos (write +3.5) seated at (100,185), end 9.18 | pass: audio onset measured 2.344 s (mark 2.354); bubble hidden, Yusuf seated, camera static (-128, 18.4); `/tts` 200 audio/mpeg "That Monday email was mine. Could you resend those figures, properly?", dur 5.52 s |
+| t09_yusuf_finished | 16.70 s | 0.53% | +8 / -9 ms | 1.58 s | global_set 2.025, audio_start 3.815 (+1.79 after write), s1_end 6.985, s2_start 7.785, speech_end 8.165, audio-end 8.551, yusuf_pos at write +8 / +10 / +12.7 all (100,185), end 16.22 (14.19 s after write) | pass: audio onset measured 3.816 s (mark 3.815); stills at write +12.9 s and +14 s show Yusuf still seated, so t08 fallback not needed; `/tts` 200 "Sam said he'd deleted it, so it felt finished. It isn't." dur 4.72 s |
+| t03n_notepad_run | 32.77 s | 0.29% | -73 / -62 ms (constant offset corrected, drift 11 ms) | n/a | first_screen 4.007, row_pick 14.942, jot_1..4 15.556 / 16.218 / 16.760 / 17.406, ring_1 18.963, scroll_set 152 at 19.213, scroll_set 60 at 22.648, swap_off 22.930, swap_on 23.631, ring_2 24.276, landed 24.302 (swap_off + 1.372 s, limit 2.1), landed_top 424, finish_click 28.561, flip_shown 29.318, end 32.319 | pass: stills at 4.2, 19.5, 22.7, 24.9 s show the pinned bezel, the call log with the three stall lines, the land swap and the landed block; wait-until offsets within 0.07 s of the table; "Stop calling" never pressed |
+
+Note: the mark times above are from the trimmed marker files; the dry run showed the s1/s2 offsets as scripted from bark start. The silence detector puts the sentence gap of t01b at 4.21 to 4.84 s (marks s1_end 4.14, s2_start 4.85), so s1_end is about 0.07 s early against the audio; cut on the audio if it matters. Dry runs are not throttled (`--no-throttle`).
+
+
+## t03n_notepad_run: dry-run values (28 Nov, 1920x1080, bezel pinned at y 20, game :3456)
+
+Take-page styles: `.minigame-container{justify-content:flex-start}` plus `.minigame-container .minigame-game-container{margin-top:20px}` (the container is a column flex, so `align-items`/`padding-top` do nothing; the first dry run left the bezel centred at y 131, then 91, then 40) and `.smk-end-line,.smk-reveal{max-width:520px}`.
+
+- Bezel x 370 w 1180, y 20 in every state (h 838 first screen, 918 with four jotted, 1040 after call 1). Pinned y values: Priya row y 294-326 (cells and cursor), sheet y 248-520, pad y 582-738 (five lines), Ring Payroll y 826 with four jotted (746 on the first screen), goal line y 110-128, title y 59-86.
+- Call shot: `ring()` does not scroll after call 1 (scrollTop 0 at +0.14 s); the take writes the bottom, 152. Then sheet y 96-368, pad y 430-586, Ring 674, Stop calling 726-770, log y 780-1002 with the stall lines at y 921-991 (Home postcode? 119 wide, Give me a second... 309 wide, Ring back... 187 wide: all 540 or less).
+- Land swap: scrollTop 60 gives Priya row y 234-266, Rate cell x 682-731, Home postcode cell x 1408-1496, Ring y 766 (738 while Rate is un-jotted, 28 px less pad), Stop calling 818. Un-jotting Rate drops `scrollHeight` 1084 to 1056 but `scrollTop` stays 60 (no clamp); the re-render at swap_off and swap_on does not reset `scrollTop`, so no re-apply is needed.
+- Landed: `ring()` scrolls itself to the bottom, `landed_top` = 424 (stable 4 s later, no second write). Landed paragraph x 430-945, y 773-839 (515 wide, three lines, inside the 520 cap), "What Payroll asked" y 853, rows y 881-939 (<= 281 wide), See what happened y 958-1002. The sheet is off the top (y -176 to 24).
+- table_fit (window x 412-1492): title text rect x 412 (first dark glyph pixel x 413 on the recorded frame, so the T is not clipped; the fallback 408-1488 is not needed), goal x 416, Name cell text x 429, Home postcode header x 1393-1462, values max right 1461 (all inside, 31 px to spare on the right; the earlier x 1476 figure does not hold at this width). The Home postcode cell frame (x 1408-1496) is clipped by 4 px at x 1492 as the script accepts.
+- Timeline hit: row_pick = first_screen + 10.935 (plan 10.915), ring_1 = row_pick + 4.021 (plan 3.955, click latency), scroll 60 at ring_1 + 3.685 (plan 3.655), swap_off = ring_1 + 3.967 (plan 3.955), ring_2 = swap_off + 1.346 (plan 1.3), landed = swap_off + 1.372 (limit 2.1), hold after landed 4.2 s.
+- Caption clearance: Priya row at y 234-266 (centre 250) at scrollTop 60, as the script assumes; it clears the top caption only if v6 is two lines (about y 190). Not checked against a caption render.
+- Cursor: the capture draws none (-draw_mouse 0), so the cursor travel to the Priya row and the hover on the Rate and postcode cells are invisible; only the row pick, the jotted frames and the log lines show. The goal shot (k33) that says the cursor travels to the row therefore shows a still panel until the pick at 0.3 s of the pad shot.
+- Below the bezel (y 858 on the first screen, 938 at pad) the dimmed game world shows through in the 9:16 and 1:1 crops (visible at y 858-1080 on the first screen).
+
+## Captures 28 Nov (script r5): t06 and t06b (inbox list, two clicks)
+
+Display :161, server :3456 (keyless, no TTS), fresh game each, no flags beyond the take's own state, no BE_SPRITE. Stale r3/r4 files moved to `ca11/takes/old_r3/` (t06 r4 as `t06_inbox_list.r4stale.*`). Use the `.trimmed.mkv`. Body t=0 is rec_start (pre-roll, Open the inbox and Start, is in setup, bark quiet 4.06 s). No bark audio exists on this keyless server (bark_end null), so the Yusuf bark under the list was not proven here. The capture draws no cursor; the hover highlight appears one frame before each click. Tally, "0 of 6 sorted", verb buttons and focus ring are hidden.
+
+| take | trimmed length | dropped | residual A/V (start / end) | marks (trimmed clock) | boxes (source px, 1920x1080) | result |
+|---|---|---|---|---|---|---|
+| t06_inbox_list (client 960 wide at x480 y20) | 15.64 s | 0.56% | -83 / -92 ms (constant offset corrected) | rec_start 0.424, list 0.569, click_0852 5.619, card_0852 5.800, line_tell_anyone_box 5.825, click_0935 10.932 (dt 5.313), card_0935 11.099, priya_line_box 11.106, from_box 11.133, end 15.148 | rows x522 w285 h52, y 180/236/292/348/404/460; read pane x825 y170 w583 h718; tell-anyone line x835 y341 w556 h42 (2 lines, line 1 starts x1250); Priya line x835 y317 w525 h42; From x881 y220 w428 h18 (one line); "Forwarded from Sam Whitlow, Hollinsbrook House: 'This wasn't meant for me...'" block on the 08:52 card approx x835-1370 y437-477 (read off the frame, not measured in the DOM) | pass: list frame shows six unread rows, "Select a message to read it.", no selection; 08:52 card shown with the Forwarded block (not in the r5 script quote, so quote the game text); 09:35 card with the Priya Nair line; no focus ring |
+| t06b_inbox_list_narrow (client capped at 920 wide at x500 y20) | 15.60 s | 0.56% | -92 / -87 ms (constant offset corrected) | rec_start 0.425, list 0.624, click_0852 5.619, card_0852 5.784, line_tell_anyone_box 5.819, click_0935 10.932 (dt 5.313), card_0935 11.091, priya_line_box 11.113, from_box 11.139, end 15.159 | rows x542 w271 h52, same y; read pane x831 y170 w557 h718; tell-anyone line x841 y341 w520 h42 (2 lines, line 1 starts x1289); Priya line x841 y317 w525 h42 (marker box; the dry run read 516, so allow 525); From x887 y220 w428 h18 (one line); Forwarded block about 6 px right of t06's, same y | pass: all three frames clean, no truncation of the title, From on one line; cap 920 px (CA0 accepted, 520 gave a 228 px read pane); at scale 2 the tell-anyone inset is 1040 px wide and the Priya inset 1050, both inside 1080 |
+
+Timing: click_0852 to click_0935 is 5.313 s in both takes against the spec 5.274 (+39 ms, about 1.2 frames, after the 72 ms click-lag correction). Cut the 09:35 card on the card_0935 mark, not on the click, if the 0.04 s matters.
+
+## r2 edit: departures from the r5 script
+
+Edit lists `tools/video/edits/ca11_trailer_r2.json` (16:9, t06) and `ca11_trailer_r2_narrow.json` (9:16 and 1:1, t06b), written by `tools/video/edits/gen/ca11_r2_gen.py`. Length 74.113 s. Music: Quietly Cinematic from 26.992 s, so film 0.19 s lands on beat 41 (27.182 s, the downbeat per `quietly_cinematic_75.json`).
+
+| item | departure | reason |
+|---|---|---|
+| blue card join | `seam`, not `flip` | lint allows flip only between gameplay shots |
+| insets | no label | CA0 ruling |
+| t06b framing | 9:16 zoom 0.5625, 1:1 zoom 1 (client 920 wide); key, fake and list text read from scale-2 insets | CA0 ruling; 16:9 key/fake use t06 zoom 2 (window y170-710), no inset |
+| t03n goal inset source x | 408 / 422 | first glyph clipped at 416 / 430 |
+| take audio | -60 dB under notepad, list, key, fake shots | CA0 ruling |
+| land caption (v6) | bottom at 16:9, top at 9:16 and 1:1 | at 16:9 the top plate clipped the right of the Priya row; the bottom plate clips the "What Payroll asked" answers instead, which the landed-block inset already shows |
+| 1:1 end card | `mark_y` 0.04 (was 0.14) | tagline, "Also inside" and chips were 22-24 px; now about 32 px |
+| source ins | t01b 2.144, topic 4.094, goal 10.027, pad 14.642, call 18.663, land 22.65, list 0.805, key 5.419, fake 10.732, end t09 3.615 | |
+| pace warnings | v5, v7, v8 (3.0 to 3.4 words/s) | accepted by r5 |

@@ -1,4 +1,4 @@
-// t04_concern_form: (a) the flip shot, the Defend launch panel right after the montage (strip ticked to 4 Defend, heading "Raise a concern", the "Open the form" button; the paragraph under
+// t04_concern_form: (a) the flip shot, the Defend launch panel right after the montage (strip ticked to 5 Defend, six steps with "Their seat", heading "Raise a concern", the "Open the form" button; the paragraph under
 // the heading, which names Samira, is hidden), then (b) Open the form, Start, and the Build step with NOTHING picked: What / When / Where / Who groups of fact chips, "Your report: Nothing
 // picked yet.", Check my report. The conclusion group (.cf-conclusions: Ross / Samira / Craig theories) is display:none and the intro guidance (.cf-guidance) hidden, so nothing is spoiled.
 // The flip shot is the launch panel itself (seeded, not reached by pressing Continue from the montage); t03 never goes past the montage, so no extra click is needed there.
