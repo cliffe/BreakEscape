@@ -2073,3 +2073,5 @@ Agents overflow ~150k: brief at 110k guard, generator first. Agents waiting on l
 - ca17: 9:16 + 1:1 pass (74.967, -14.0, -1.2). 16:9 end card FAILED (CTA plate covered "Learn where the line sits"); fixed 43fb8c6f8 (16:9 mark_y 0.12); re-render queued (scratchpad r17/rend_fix_16x9.log, PID 2876762). Check frame at 74.5 s.
 - ca08: stills passed all checklist items except 1:1 landed inset clipped at the top; fixed 43fb8c6f8 (inset y 40->90). Queue r08/chain.sh (PID 2886999): still fx_1000 then 16:9, 9:16, 1:1 renders. Check fx_1000 + 74.607 s.
 - Then: review page for all five, full suites on one hash, merge main, hash to BE0.
+- 28 Nov 21:00: ALL 15 r2 CUTS PASS (CA0 viewed every contact sheet). ca17 16:9 re-render 74.967/-14.0/-1.4, end card clear. ca08 x3 74.600/-14.0/-1.2, fx_1000 inset whole. Review copies in scratchpad/review/. Next: suites on this hash -> BE0; review page (Sonnet build, CA0 checks).
+- Minor for page: ca08 1:1 triage email title "Your settlement payment" partly under the seat chips (in-game UI, left as is).
