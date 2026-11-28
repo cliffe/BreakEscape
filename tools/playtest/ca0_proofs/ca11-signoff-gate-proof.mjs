@@ -99,12 +99,14 @@ const reload = async (tag) => {
   }
   step('reload-' + tag, await G());
 };
+const dismissUi = async () => { for (let i = 0; i < 4; i++) { const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (!st?.blockingUi) break; await L.page.evaluate(() => window.__test.dismissBlockingUi(null)).catch(() => {}); await sleep(800); } };
 const WAIT = { F: "Your place at the kiosk is saved. Go back when you're ready, and we'll talk after.", T: "There's a little left at the kiosk. Finish that first, then come and find me." }[part];
 const OUTCOME = /Payroll undid the bank change|Yusuf asked whether|Yusuf's message asking|Nobody did, so a bank change|You flagged Payroll|isn't the end of it|never closes a case|doesn't close it/;
 const LESSON = /bring it to me the same day/;
 const heard = (t) => t.lines.map(l => l.text || '').join(' | ');
-const tomasz = async (tag) => { const t = await cTalk('tomasz_wisniewski'); await shot(`tomasz_${tag}`); const h = heard(t); const st = await L.page.evaluate(() => { const s = window.__test.getState?.() ?? {}; return { blockingUi: s.blockingUi ?? null, mg: s.activeMinigame ?? null, dlg: !!s.dialogue }; }).catch(() => null); return { interact: t.interact, st, h, waits: h.includes(WAIT), outcome: OUTCOME.test(h), lesson: LESSON.test(h), lines: t.lines.slice(0, 8) }; };
+const tomasz = async (tag) => { await dismissUi(); const t = await cTalk('tomasz_wisniewski'); await shot(`tomasz_${tag}`); const h = heard(t); const st = await L.page.evaluate(() => { const s = window.__test.getState?.() ?? {}; return { blockingUi: s.blockingUi ?? null, mg: s.activeMinigame ?? null, dlg: !!s.dialogue }; }).catch(() => null); return { interact: t.interact, st, h, waits: h.includes(WAIT), outcome: OUTCOME.test(h), lesson: LESSON.test(h), lines: t.lines.slice(0, 8) }; };
 const debrief = async () => {
+  await dismissUi();
   // The debrief view has a Finish button (debrief-view.js); Finish completes the stage and shows the "Episode finished" panel, then the bar's Close.
   for (let i = 0; i < 40; i++) {
     const g = await G();
@@ -149,7 +151,7 @@ if (part === 'F') {
   await cClose(); await sleep(800);
   const w2 = await tomasz('2_after_beat_before_debrief');
   step('F6-tomasz-after-beat-still-waits', { pass: w2.waits && !w2.outcome && !w2.lesson, ...w2 });
-  await openKiosk(); await sleep(1200); step('F7-kiosk-reopen', { text: (await txt()).slice(0, 300), btns: await btns() });
+  await dismissUi(); await openKiosk(); await sleep(1200); step('F7-kiosk-reopen', { text: (await txt()).slice(0, 300), btns: await btns() });
   await debrief();
   const g2 = await G(); step('F8-after-debrief', { quiet: g2.kit_quiet, host_said: g2.kit_ca11_host_said, st: String(g2.episode_e11_misdirected_data_state).slice(0, 200) });
   const s1 = await tomasz('3_signoff');
@@ -177,7 +179,7 @@ if (part === 'T') {
   const g1 = await G(); step('T2b-globals', { defend_done: g1.kit_defend_done, quiet: g1.kit_quiet });
   const w1 = await tomasz('1_kiosk_closed_before_debrief');
   step('T3-tomasz-waits', { pass: w1.waits && !w1.outcome && !w1.lesson, ...w1 });
-  await openKiosk(); await sleep(1200); step('T4-kiosk-reopen', { text: (await txt()).slice(0, 300), btns: await btns() });
+  await dismissUi(); await openKiosk(); await sleep(1200); step('T4-kiosk-reopen', { text: (await txt()).slice(0, 300), btns: await btns() });
   await debrief();
   const g2 = await G(); step('T5-after-debrief', { quiet: g2.kit_quiet });
   const s1 = await tomasz('2_signoff');
