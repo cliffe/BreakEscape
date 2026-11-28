@@ -9,7 +9,7 @@ CONNECTION ESTABLISHED.
 This is the terminal theme.
 Same phone-chat engine. Green phosphor, typewriter output.
 + [Who are you?]
-    Unknown. That is rather the point.
+    Unknown. Deliberately.
     Read the video console when you are done here.
     #exit_conversation
     -> DONE

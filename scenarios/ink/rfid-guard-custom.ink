@@ -97,7 +97,7 @@ You'd need to run a proper attack to get this one. Can't just quick-clone it.
   # speaker:player
   You're right - I was trying to clone it. But it's encrypted.
   # speaker:npc
-  Yeah, that's the point of custom keys.
+  Yeah. Custom keys are built to stop exactly that.
 
   You'd need to be close for about 30 seconds to run a Darkside attack.
 

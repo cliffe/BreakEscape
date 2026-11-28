@@ -41,7 +41,7 @@
     box-shadow: none;   /* pixel-art UI: no soft glow */
     color: var(--d-text);
     font-family: 'VT323', 'GNF', monospace;
-    font-size: 20px;
+    font-size: 24px;
     padding: 12px 16px;
     box-sizing: border-box;
 }
@@ -55,18 +55,18 @@
 
 /* padding-right keeps the title clear of the X in the frame's corner (critique A14) */
 .dusting-title { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; padding-right: 44px; }
-.dusting-title h2 { font-family: 'Press Start 2P', monospace; font-size: 16px; line-height: 24px; margin: 0; color: var(--d-accent); font-weight: normal; }
+.dusting-title h2 { font-family: 'Press Start 2P', monospace; font-size: 24px; line-height: 32px; margin: 0; color: var(--d-accent); font-weight: normal; }
 .dusting-object { color: var(--d-dim); }
 
 .dusting-steps { list-style: none; display: flex; gap: 4px; margin: 0 0 10px; padding: 0; flex-wrap: wrap; }
 .dusting-steps li {
     flex: 1 1 90px; text-align: center; padding: 4px 6px; border: 2px solid var(--d-line);
-    color: var(--d-dim); font-size: 18px; background: var(--d-panel);
+    color: var(--d-dim); font-size: 24px; background: var(--d-panel);
 }
 .dusting-steps li.done { color: var(--d-text); border-color: #2f6b43; }
 .dusting-steps li.done::after { content: ' \2713'; }
 .dusting-steps li.active { color: #000; background: var(--d-accent); border-color: var(--d-accent); }
-.dusting-step-num { font-family: 'Press Start 2P', monospace; font-size: 8px; margin-right: 4px; }
+.dusting-step-num { font-family: 'Press Start 2P', monospace; font-size: 16px; margin-right: 4px; }
 
 .dusting-main { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .dusting-stage { flex: 0 0 auto; }
@@ -76,7 +76,7 @@
 }
 .dusting-canvas:focus-visible { border-color: var(--d-accent); box-shadow: 0 0 0 2px var(--d-accent); }
 .dusting-panel { flex: 1 1 280px; min-width: 260px; }
-.dusting-panel h3 { font-family: 'Press Start 2P', monospace; font-size: 8px; margin: 0 0 10px; color: var(--d-accent); font-weight: normal; line-height: 16px; }
+.dusting-panel h3 { font-family: 'Press Start 2P', monospace; font-size: 16px; margin: 0 0 10px; color: var(--d-accent); font-weight: normal; line-height: 24px; }
 .dusting-panel p { margin: 0 0 8px; line-height: 1.2; }
 .dusting-note, .dusting-dim { color: var(--d-dim); }
 /* A long item text (m08's base64 USB stick) made the panel taller than a
@@ -93,8 +93,8 @@
 
 .dusting-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .dusting-btn, .dusting-jar, .dusting-pattern, .dusting-ref {
-    font-family: inherit; font-size: 16px; color: var(--d-text); background: var(--d-panel);
-    border: 2px solid var(--d-line); border-radius: 0; cursor: pointer; min-height: 40px; padding: 6px 12px; text-align: left;
+    font-family: inherit; font-size: 24px; color: var(--d-text); background: var(--d-panel);
+    border: 2px solid var(--d-line); border-radius: 0; cursor: pointer; min-height: 48px; padding: 6px 12px; text-align: left;
 }
 .dusting-btn:hover:not(:disabled), .dusting-jar:hover, .dusting-pattern:hover, .dusting-ref:hover:not(:disabled) { border-color: var(--d-accent); }
 .dusting-btn:focus-visible, .dusting-jar:focus-visible, .dusting-pattern:focus-visible, .dusting-ref:focus-visible,
@@ -113,7 +113,7 @@
 .dusting-tool { display: inline-flex; align-items: center; gap: 6px; }
 .dusting-art { image-rendering: pixelated; display: block; }
 /* Tool icons are drawn at their own pixel size (32x64 canvas, shown 1:1). Halving them with CSS threw pixels away. */
-.dusting-tool { min-height: 72px; }
+.dusting-tool { min-height: 136px; }   /* icons now 2x (64x128), so the button is as tall as they are */
 .dusting-btn [data-slot] { vertical-align: middle; flex: 0 0 auto; }
 .dusting-btn:has([data-slot]) { display: inline-flex; align-items: center; gap: 6px; }
 [data-slot] { display: inline-block; line-height: 0; }
@@ -125,7 +125,7 @@
 .dusting-hint { animation: dusting-pulse 1.1s ease-in-out infinite; }
 /* Hint nudge (D183): a 2px solid frame plus the words "Stuck? Try Hint" above it; never colour alone */
 .dusting-btn.dusting-nudged { border: 2px solid var(--d-accent); outline: 2px solid var(--d-accent); outline-offset: 2px; }
-.dusting-nudge { margin: 4px 0; color: var(--d-accent); font-family: 'VT323', monospace; font-size: 20px; min-height: 0; }
+.dusting-nudge { margin: 4px 0; color: var(--d-accent); font-family: 'VT323', monospace; font-size: 24px; min-height: 0; }
 .dusting-nudge:empty { display: none; }
 @keyframes dusting-pulse { 50% { box-shadow: 0 0 0 4px rgba(0, 255, 65, 0.4); } }
 
@@ -139,7 +139,7 @@
 
 .dusting-patterns { display: grid; gap: 8px; }
 .dusting-pattern { display: flex; gap: 12px; align-items: center; width: 100%; line-height: 1.15; }
-.dusting-pattern-art svg { width: 48px; height: 48px; color: var(--d-accent); display: block; }
+.dusting-pattern-art svg { width: 64px; height: 64px; color: var(--d-accent); display: block; }
 
 .dusting-refs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
 .dusting-ref { display: flex; flex-direction: column; gap: 4px; padding: 6px; max-width: 100%; }
@@ -155,9 +155,9 @@
 .dusting-refs[data-count="4"] .dusting-ref { flex: 1 1 auto; align-items: center; text-align: center; }
 .dusting-refs[data-count="4"] .dusting-ref-canvas { margin: 0 auto; }
 
-.dusting-forensic { margin: 10px 0 4px; color: var(--d-dim); font-size: 18px; line-height: 1.15; border-top: 2px solid var(--d-line); padding-top: 8px; }
-.dusting-status { min-height: 1.2em; color: var(--d-text); font-size: 18px; }
-.dusting-options { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; font-size: 18px; color: var(--d-dim); }
+.dusting-forensic { margin: 10px 0 4px; color: var(--d-dim); font-size: 24px; line-height: 1.15; border-top: 2px solid var(--d-line); padding-top: 8px; }
+.dusting-status { min-height: 1.2em; color: var(--d-text); font-size: 24px; }
+.dusting-options { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; font-size: 24px; color: var(--d-dim); }
 .dusting-options label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; }
 .dusting-options input { width: 20px; height: 20px; accent-color: var(--d-accent); }
 /* Pixel checkboxes (critique A17): a 2px square box, a filled square when ticked */
@@ -192,7 +192,7 @@
 .dusting-reduced-motion .dusting-hint { animation: none; outline: 3px dashed var(--d-accent); }
 
 @media (max-width: 760px) {
-    .dusting-root { font-size: 18px; padding: 8px; }
+    .dusting-root { font-size: 20px; padding: 8px; }
     .dusting-main { flex-direction: column; align-items: center; }
     .dusting-panel { width: 100%; }
 }
@@ -215,7 +215,7 @@
 .dusting-ref-tag[data-state="match"] { color: var(--d-accent); }
 /* Cards in one row share the tallest card's height, so a wrapped label never leaves its View button lower than the rest */
 .dusting-refs:not([data-count="4"]) .dusting-ref { flex: 1 1 auto; }
-.dusting-view { font-size: 16px; padding: 3px 8px; overflow-wrap: anywhere; }
+.dusting-view { font-size: 24px; padding: 3px 8px; overflow-wrap: anywhere; }
 .dusting-view[aria-pressed="true"] { border-color: var(--d-accent); }
 .dusting-ref[data-viewing] { border-color: var(--d-accent); outline: 2px solid var(--d-accent); }
 .dusting-canvas[hidden] { display: none; }
