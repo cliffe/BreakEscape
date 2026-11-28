@@ -5,7 +5,9 @@
 // Marks: panel-queue, click:Open the queue, frame:brief-screen, click:Start, frame:list, click:<row>, frame:card3, card-rect, buttons-rect, text-leaves, font:*, hidden, collapsed, hide-check, hover:<label>, hold-check, frame:card-clean, end.
 import { sleep, pressButton, waitButton, clickEl, buttons, prepare, openKiosk } from './_ca12b.mjs';
 
-const COLUMN = `.mail-client, .triage-client { width: 520px !important; max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; }`;
+// CA0 spec: a 520 px column. The 27/28 Nov dry run showed it breaks this card (the verdict buttons squeeze to 48 px wide with one word per line), so the default is the game's own width; BE_T11R_COL=520 forces the column.
+const COL = Number(process.env.BE_T11R_COL || 0);
+const COLUMN = COL ? `.mail-client, .triage-client { width: ${COL}px !important; max-width: ${COL}px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; }` : '';
 const HOLD_S = 4.5, IN_OFFSET_S = 0.3, WINDOW_S = 3.408;
 const hideText = (page, re) => page.evaluate(([src, fl]) => {
   const r = new RegExp(src, fl); const out = [];
@@ -29,7 +31,7 @@ export async function setup(page, bridge) {
   await openKiosk(page, bridge);
   if (await waitButton(page, /^Continue$/, 3000)) await pressButton(page, /^Continue$/);
   if (!(await waitButton(page, /Open the queue/, 10000))) throw new Error('Take the calls panel never showed; check the --set state in the header');
-  await page.addStyleTag({ content: COLUMN });
+  if (COLUMN) await page.addStyleTag({ content: COLUMN });
   await sleep(500);
 }
 
@@ -55,13 +57,10 @@ export default async (page, bridge, mark) => {
   const hidden = { sorted: await hideText(page, /^\d+\s+of\s+\d+\s+sorted$/i), teamBadge: await hideText(page, /Visitors reported or checked for the team/i) };
   for (const [k, v] of Object.entries(hidden)) mark('hidden', { what: k, found: v.length, items: v });
   const collapsed = await page.evaluate(() => {
-    const root = document.querySelector('.triage-client'); const out = [];
-    if (!root) return out;
-    for (const e of root.querySelectorAll('*')) {
-      if (!e.offsetParent || [...e.children].some(c => c.offsetParent && (c.innerText || '').trim())) continue;
-      const t = (e.innerText || '').trim();
-      if (!t || e.tagName === 'BUTTON' || e.closest('button') || /Colleague|^\d+:\d+/.test(t) && t.length < 40) continue;
-      if (/^(\u201c|"|Caller|Visitor|Staff|Today)/i.test(t) || /["\u201c]/.test(t)) { const b = e.getBoundingClientRect(); out.push({ cls: String(e.className).slice(0, 40), text: t.replace(/\s+/g, ' ').slice(0, 60), h: Math.round(b.height) }); e.style.display = 'none'; }
+    const out = [];
+    for (const e of document.querySelectorAll('.tri-line-who, .tri-line-text')) {   // the transcript rows (who + text): collapse the row, keep the heading and the call meta
+      const row = e.parentElement; if (!row || row.__col) continue; row.__col = true;
+      const b = row.getBoundingClientRect(); out.push({ cls: String(row.className).slice(0, 40), text: (row.innerText || '').replace(/\s+/g, ' ').slice(0, 60), h: Math.round(b.height) }); row.style.setProperty('display', 'none', 'important');
     }
     return out;
   });
@@ -72,8 +71,9 @@ export default async (page, bridge, mark) => {
   mark('card-rect', card);
   const boxes = await btnBoxes(page);
   mark('buttons-rect', boxes);
+  mark('panes-rect', await page.evaluate(() => { const g = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }; return { list: g('.mail-list, .tri-list'), card: g('.mail-subject'), meta: g('.tri-call-meta'), heading: g('.tri-kind-title') }; }));
   const px = (l) => l ? parseFloat(l.fontSize) : null;
-  const prose = lv.filter(l => !VERDICTS.test(l.text));
+  const prose = lv.filter(l => /tri-kind-title|mail-subject/.test(l.cls));
   mark('font:heading', { text: prose[0]?.text, px: px(prose[0]), ok16: px(prose[0]) >= 16 });
   for (const b of lv.filter(l => VERDICTS.test(l.text))) mark('font:button', { text: b.text, px: px(b), ok16: px(b) >= 16 });
   mark('frame:card-clean');
