@@ -113,3 +113,22 @@ Marks (take clock; t05c / t05d): card-open:cloned 8.158 / 8.287; cursor-on-play 
 
 Frames viewed (crops, not the full frame): idle at in point, press, loading (two frames each take), playing at V + 0.2, and the cut point (Stop and Playing, transcript line 1 only with "Ravinder"). The email frames were viewed in the dry run (same CSS): subject, From, To, Time only, body hidden. The cursor is not drawn in the capture; the control's hover state and the change of label show the press. The chip is an edit overlay, so its moment is the in point. Sidecars finished (`_draft` false).
 
+
+## t01r_graham_call, t06_graham_pick and t06b_graham_pick_narrow (r10 beats 1, 10, 11), captured 28 Nov
+
+Scripts `tools/video/takes/ca07/t01r_graham_call.mjs`, `t06_graham_pick.mjs`, `t06b_graham_pick_narrow.mjs` (35b2e05ad). Entry: defend flags plus `kit_attack_done`, `kit_defend_done`, `kit_quiet`, `--hide-hud --zoom-step 1`, BE_SPRITE not set (the default brown-jacket avatar stands right of the kiosk, x about 930 to 990, y about 470 to 620: inside the 16:9 window x 288 to 1248, outside the 9:16 and 1:1 window x 318 to 858), keyless :3456. Footage `~/video-takes-local/ca07/takes/`. Dry run first (POST /tts delayed by pathname only).
+
+| take | pass | fullFrame | drop % | A/V start / end (ms) | trimmed (s) | V: speech start (s) | in | window length (s) | out |
+|---|---|---|---|---|---|---|---|---|---|
+| t01r hook | yes | true | 0.45 | -77 / -70 | 20.07 | G1 6.180 | 5.880 | 2.949 | 8.829 |
+| t01r office | (same take) | | | | | G2 11.776 | 11.476 | 7.163 | 18.639 |
+| t06_graham_pick | yes | true | 0.24 | -110 / -102 | 39.54 | pick 32.211 | 28.511 | 7.584 | 36.095 |
+| t06b_graham_pick_narrow | yes | true | 0.24 | -60 / -63 | 39.47 | pick 32.150 | 28.450 | 7.584 | 36.034 |
+
+t01r: G1 speech 6.180 to 8.366 (bubble up from 5.712, 0.47 s before speech; the in point is 0.3 s before speech, so the bubble is already on at the first frame). G2 speech 11.776 to 17.907 (bubble up from 11.266); out 18.639 leaves 0.73 s after the last word. FINDING: G2 is a two-page bubble ("Sounds just like him. Ashcarr / Haulage have changed bank," then "and he wants them paid today. / Go ahead?"), never the whole line at once; `bubble-check:g2` FAIL (pages 2) is that, not a missing bubble. G1 check: 0 bad of 60 samples, one page. Loudness -14.5 LUFS (whole take).
+
+t06 and t06b: chat opens with the G2 line voiced again (take 20.2 to 27.0); answers in frame at once, 16 px source (32 output px at 2), Say nothing hidden, hover on "Go ahead" at 28.9 (colour rgb(255,204,68)) to 32.1, pick 32.211 / 32.150. t06b column 520 px wide (<= 540), centre x 960 = portrait centre x 960. Reply bar text arrives 1.55 s (t06) and 1.61 s (t06b) after the pick; reply speech (silencedetect) starts 34.397 / 34.409 (L from pick 2.19 / 2.26 s) and ends 37.335 / 37.343. The bar shows the answers until the reply arrives (CA0 ruling: bar on from the reply). Loudness -14.4 / -14.3 LUFS.
+
+FINDING (window): with the 1.5 s reply delay the reply speech ends 1.24 s (t06) and 1.31 s (t06b) after the spec window's out (pick + 3.884). To keep the reply whole with 0.8 s of air the window out must be about 38.14, so a length of about 9.63 s from in 28.511 (about 2.05 s more) or an in of about pick - 1.65 s at 7.584.
+
+Frames viewed: t01r at hook in (bubble G1 whole, Graham seated, two colleagues, player right), G2 page 1 and page 2; t06 and t06b at the hover (answers, wrong one yellow) and at the reply (subtitle bar, Graham). Sidecars finished (`_draft` false).
