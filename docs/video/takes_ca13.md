@@ -176,3 +176,19 @@ Revealed-text frame: `/home/cliffe/video-takes-local/ca13/takes/t08b_fake_hidden
 
 At both hover marks the reply text is yellow and the border is transparent (not `#4a9eff`). The r8 script's "#4a9eff" is out of date; the script file was not edited.
 
+### t09 and t09b real captures (28 Nov)
+
+| take | length | drop % | A/V offset start / end (ms) | TTS | status |
+|---|---|---|---|---|---|
+| t09_graham_reply | 40.80 | 0.23 | -58 / -78 | 200 audio/mpeg x4 (G1 36309 B at 5.33, G2 68157 B at 10.86, G2 again 21.13, "Fair enough" reply 43413 B at 38.76) | pass |
+| t09b_graham_reply_narrow | 40.67 | 0.23 | -93 / -87 | 200 audio/mpeg x4 (same four) | pass |
+
+Marks (t09): kiosk-open 2.81, look_up 3.61, G1 bubble 5.27 (audio 5.55 to 10.22), G2 bubble 10.80 (audio 11.11 to 19.67), talk 22.72, chat-open 30.61, choices-shown 30.67, frame:list 30.95, hover2 33.62 to 34.70, hover 34.70 to 37.11, choice-click 37.14, player-echo 38.70, reply-line-shown 38.76, frame:after-click 40.24, end 40.29. Window per the handover: out = choice-click + 1.0 = 38.14... the reply line shows at 38.76, so the window must run to at least 40.2 (Graham's reply on screen) for the reply to appear; the 6.316 length from the handover ends 0.9 s before the reply line and should be checked against the edit's need. Frames viewed (t09 and t09b): list with name, question and three replies in one column (x700 to 1220, name label x700 w520 y645, stack y645 to 1040, 395 px, none outside); Skip box zero-area and hidden; hover on reply 2, then reply 1; Graham's reply "Fair enough. I'll ring them on the number on file, and report the email to Gwen." with no player echo frame in the viewed range at 40.2 s.
+
+Hover colour (CA0 ruling 2): measured at both hover marks, text colour rgb(255,204,68) (yellow) and border rgba(0,0,0,0) (transparent), in both takes. The hovered reply also shows a thin light outline in the frame (a box-shadow or outline, not the border). The r8 script's "#4a9eff" is out of date; the script file is untouched.
+
+Fits: the reply column x700 to 1220 (520 wide) y645 to 1040 fits 16:9, 1:1 (x420 to 1500) and 9:16 (x656 to 1264, 44 px each side). The full-width dark bar (y625 to 1060) is wider than any window; the crop clips it, which is expected.
+
+Player avatar (default `cliffe_schreuders`): visible 0 to 0.65 s (room, before the kiosk card) and from about 3.6 s (look_up) to about 21.0 s (the bark phase, room view); not visible in the chat (21.1 s onward, portrait view and replies). Same ranges in t09b.
+
+Contact sheets: `<id>.contact.jpg` beside each trimmed take in `/home/cliffe/video-takes-local/ca13/takes/` (24 tiles each); the aspect-fit tables above are computed from container and bubble marks. Display :160 taken down (`env-down.sh 160`).
