@@ -32,3 +32,35 @@ Lorna's portrait sheets were mirrored (commit 0f9fb5843), so t13 and t14 were re
 
 In-game live proof (read-only `page.evaluate` at +0.4 s and +1.5 s into the line, via a temporary wrapper take, same server, same flags, not committed): `portraitRenderer.visemeSheet.image.src` = `http://127.0.0.1:3456/break_escape/assets/characters/lorna_easton_visemes.png`, natural size 896x128 (7 columns of 128 px); `ttsManager.lipSync.timeline` set (41 entries, `lipSync.text` equals the spoken line); `portraitRenderer.flipped` = true (engine flips per speaker, as the portrait convention says). Note: `visemeSheet` is a plain object `{image, frameSize, columns, columnFor}`, so the src is under `.image`.
 Probe values for Lorna (t13): `npc` lorna_easton, src `.../lorna_easton_visemes.png`, 896x128, timeline 41 entries, flipped true. The engine flips per speaker, so the sheet orientation fixed in 0f9fb5843 decides which way she faces.
+
+
+## R10 retakes (28 Nov)
+
+Captured on display :151, keyless :3456 (worktree b-ca-trailers-next), `--hide-hud --zoom-step 1`, 1920x1080 full frame, 30 fps. **No BE_SPRITE** (CA0 ruling 1: it rewrites the shared demo avatar in the database), so the player is the default avatar (sprite `cliffe_schreuders`). Footage in `~/video-takes-local/ca12/takes/` (not committed). Sidecars finished (`_draft:false`).
+
+| take | trimmed s | drop % | A/V offset start/end ms | check | notes |
+|---|---|---|---|---|---|
+| t11r_colleague_card | 11.13 | 0.75 | -77 / -87 | pass, fullFrame | game's own width (CA0 ruling 2); card 960x900 at x480,y20; marks: queue open 1.94, brief 3.33, list 4.90, card up (frame:card3) 5.86, card-clean 6.06, hover Let them in 6.76 / Turn away 7.54 / Check first 8.38, hold-check pass (4.81 s from card up), end 10.67 |
+| t17r_kit_bag | 12.80 | 0.67 | -97 / -73 | pass, fullFrame | walk 1.76 to 3.11, kit dialog up 5.53 (840x519 at x540,y281), click Put it on 9.23, wear-confirmed 10.04, sprite cliffe_schreuders to male_telecom_v2 10.07, end 12.34. Toast "Added Authorisation letter to your notes" hidden (1 hit) |
+| t12r_tailgater_card | 12.24 | 0.70 | -85 / -95 | pass, fullFrame | 520 px column, card 520x900 at x700,y20; card up 5.89, clean 6.00, hold-check pass (5.85 s vs 5.17 needed), end 11.74. Thin horizontal scrollbar under the right pane (finding) |
+| t21r_flip_tailgated | 10.10 | 0.27 | -62 / -30 | pass, fullFrame | flip panel 520x186 at x700,y500 up 3.67, clean 3.82, hold 6.0 s (window 3.408 + 0.1 needed, pass), end 9.67; second line, tabs and Close hidden by design (frames at 4.0, 5.0, 6.5, 8.5 show heading and Continue only) |
+| t14_lorna_noblame | 23.37 | 0.39 | -107 / -80 | pass, fullFrame | Skip hidden at source. Line 1 "That's the desk done..." 10.14 to 17.13, L5 "Nobody's in trouble..." 18.03 to 21.28 (3.25 s), chat closed 21.93, end 22.93. Portrait up 9.73. Lorna on the right, facing left. Replaces the 24 Nov take (marks +2 s later) |
+
+Frames checked: t11r at 6.1 and 10.5 (heading over four buttons, "Check first" highlighted at 10.5), t17r at 6.0 (dialog) and 10.4 (hi-vis courier at the kit bag), t12r at 7.0, t21r at 4.0 to 8.5, t14 at 3.0 and 14.0 (the t14 3.0 frame is the studio wide before the portrait).
+
+Voice: t14 both lines play (`tts-test.mjs`, game 14259 on :3456): Lorna line 1 200 audio/mpeg 7.06 s, L5 200 audio/mpeg 3.29 s, control line refused 403. t11r, t17r, t12r and t21r are silent shots (no voiced lines).
+
+### Aspect fits (card in capture px, house integer zooms 0.5625 / 1.125 / 1.6875, 16 px margin means width at most 1048 in 1080)
+
+| take | native card | 16:9 (1.0) | 9:16 (1080x1920) | 1:1 (1080x1080) |
+|---|---|---|---|---|
+| t11r | 960x900 | fits (margin 90 top and bottom) | 0.5625 only: 540x506. 1.125 gives 1080 wide, no margin | 0.5625: 540x506 |
+| t17r | 840x519 | fits | 1.125: 945x584 (margin 67 each side) | 1.125: 945x584 |
+| t12r | 520x900 | fits | 1.6875: 878x1519 (margin 101 each side) | 1.125: 585x1012 (height margin 34) |
+| t21r | 520x186 | fits | 1.6875: 878x314 | 1.6875: 878x314 |
+| t14 | full frame chat | fits | crop the right half (Lorna and subtitle) at 1.125, 960 wide | same crop |
+
+### CA0 rulings (28 Nov)
+
+1. t11r: the game's own width (960) is the capture. The 520 column squeezes the verdict buttons to 48 px wide and clips the hints (same as ca20 t09n), so it is not used. For 9:16 and 1:1 crop the card from this take: the card is 960 px wide natively and 1.125 would need 1080, so **0.5625 is the only house zoom with a 16 px margin** (540 px wide, small: the 16 px button text becomes 9 px). If a larger card is wanted in 9:16, the 1.125 crop touches both edges (0 margin) and the border art would clip; ask the edit stage to accept that or to use 16:9 for this card.
+2. t17r (not t11r) is the one shot where the default avatar shows. The player is `cliffe_schreuders` until "Put it on", then `male_telecom_v2`: the frame at 10.4 shows a yellow hi-vis jacket and dark cap, which reads as a courier. Before the click the default avatar is a small figure at the kit bag; it reads as a generic player, not a courier or visitor.

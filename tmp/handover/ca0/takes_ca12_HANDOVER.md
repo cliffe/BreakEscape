@@ -15,3 +15,10 @@ dry t22_door_holds; dry t23_tailgate; then real: t11r_colleague_card t17r_kit_ba
 - flock queue was 20+ min deep; dry A (t11r + t17r) waited ~25 min.
 - Dry-run screenshots are async (a frame: PNG can be a few hundred ms late).
 - No BE_SPRITE (brief), so courier figure/hi-vis sprite reading is unchecked.
+
+# handover 2 (28 Nov, take-capture agent 2)
+SCRATCH as above. DONE: job B passed all five (t11r 0.75%, t17r 0.67%, t12r 0.70%, t21r 0.27%, t14 0.39%); sidecars finished via $SCRATCH/sidecar.mjs + spec1.json (_draft:false); docs/video/takes_ca12.md has the "R10 retakes (28 Nov)" section (rows, aspect fits, rulings 1-2) for those five; TTS for t14 Lorna lines and t23 Yusuf line proven 200 audio/mpeg via tools/video/scout/tts-test.mjs (game 14259).
+Fixed (commit 4ba286326): t22/t23 posOf now reads window.npcManager.getNPC(id)._sprite (window.rooms[].npcs was empty, so Jun/Yusuf were never found); t24 DOOR default removed (no door_walk).
+t22 dry PASS (game 14274): window-check pass, margin 2.22 s, wait-spot 261 px from reader, Yusuf rect 481,29 80x80. t23 dry failed only because the loaded browser walks too slowly (courier reached the door after it shut); not re-dried, real run is the test.
+IN PROGRESS: job C (PID in $SCRATCH/jobC.pid, out jobC.out) = dry t22 (done) then `flock real.sh t22_door_holds t23_tailgate t24_studio_door` queued behind other sessions. Do NOT start duplicates.
+STILL TO DO: after job C, per take read marks ($SCRATCH/marks.sh <take>), view contact sheet, frames at marks, set sidecars (copy the spec1.json pattern), add rows/aspect fits/rulings to takes_ca12.md for t22,t23,t24; t24 TTS status from tts-status marks (need Camila/Delphine ids); report whether the default avatar (cliffe_schreuders) reads as visitor/courier in t23/t24 (t17r after Put it on = male_telecom_v2 hi-vis, reads as courier); retake once any take >1% drop; then `VIDEO_STATE_DIR=$SCRATCH tools/video/capture/env-down.sh 151`.
