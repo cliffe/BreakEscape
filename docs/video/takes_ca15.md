@@ -49,3 +49,64 @@ The owner reworded two Nilesh lines (ink and TTS in 484691b52): the opener is no
 | t09b_nilesh_noblame | 20.44 | 0.44 | lot_start 9.23 (to 14.98), portrait up 9.25, **noblame_start 15.70, noblame_end 18.39** (2.69 s), chat-closed 18.97, end 19.97 | in 15.60 (noblame_start - 0.1), out 18.69 (noblame_end + 0.3), 3.09 s; the first line ends 0.6 s before the cut |
 
 `tools/video/edits/ca15_trailer_r3.json` (75.23 s; r2 untouched): v1b is now `v1b_r3.mp3` "A deadline, and the official way is slow." (3.05 s, old clip kept), cues retimed as ca15_retime.js does (shot-relative start kept, 0.25 s gap, end = clip length), music length 75.22. Captions: v1b has a two-line caption, v3 is reflowed to "Email the pack to / your personal address."; the Nilesh dialogue captions use no-break spaces ("clean up.", "told off for asking.") so no last line is a single word (the burned dialogue caption has no line-break override). Stills: scratchpad `ca15r3stills`.
+
+
+## Real captures 28 Nov (r11)
+
+Display :165, keyless server :3456, default avatar `cliffe_schreuders` (no BE_SPRITE; `player-sprite` mark), `--hide-hud --zoom-step 1`. Files in `/home/cliffe/video-takes-local/ca15/takes/` (`<id>.trimmed.mkv`, `.contact.jpg`, `.take.json` with `_draft:false`, `.trimmed.markers.json`). Scripts in `tools/video/takes/ca15/` (t16 new; `watchTts` marks added to t09c, t11b, t19 in e44a993b7). Marks are trimmed-clock seconds. All five passed `check` (exit 0, constant A/V offset corrected, no problems). t09c, t11b and t19 are the TTS re-takes (pass 1 kept in `takes_pass1/`); the re-takes passed, so they replace pass 1.
+
+| take | length | drop % | A/V offset start / end (ms) | TTS (POST /tts) | status |
+|---|---|---|---|---|---|
+| t06b_inbox_list | 9.80 | 0.84 | -63 / -83 | none | pass |
+| t09c_nilesh_tell_it | 12.87 | 0.67 | -85 / -83 | 200 audio/mpeg x2 (57261 B, 23037 B) | pass |
+| t11b_drop | 52.57 | 0.18 | -102 / -87 | 200 audio/mpeg x5 (Nilesh 51573, 51813, 40797 B; Joanne find 25557 B, pc 17397 B) | pass |
+| t16_shortcuts | 42.77 | 0.22 | -62 / -90 | none | pass |
+| t19_kettle_hook | 20.67 | 0.44 | -95 / -90 | 200 audio/mpeg (Joanne, 14949 B) | pass |
+
+The `tts` mark lists `bytes: 0` and the body size as `contentLength`; the status and `audio/mpeg` type are what show the line was voiced.
+
+### Marks (measured) and frames viewed
+
+- **t06b**: take-begin 0.42; the inbox intro page is up at about 1.0 s and the list from about 1.7 s with row 1 focused; `list_shown` 3.04 is the focus move to the Expo row, which is highlighted in the frame at 3.2 (viewed); frame:list_shown+0.1 3.20, +3.0 6.10, end 9.32. Edit window per spec in = 3.14, out = 7.56. Row choice `expo`: both the envelope row ("A padded envelope came in for…") and the Expo row ("Great to meet you at the Expo, …") are cut with an ellipsis in the 285 px row, the envelope row before "you", so the Expo row is highlighted. Rows 285 x 52 at x522 (Expo y292 to 344), subject cell x552 y318 w247 h18, 16 px for subject, sender and time; focus outline 3 px, rgb(255,204,68), offset 2 px. Panel (client) x480 y20 w960 h900; list x512 y170 w305 h718; stage x512 y104 w896 h784. `hidden-check`: bad [], verbs [], intro button not visible, reading pane "Select a message to read it." Frame 3.2 viewed: no verb row, no "0 of 6 sorted", no "Break Escape"; a few faintly lighter rectangles show in the header strip above the list (hidden-box remnants, low contrast).
+- **t09c**: player-sprite 0.49, walk and start-hold 0.55, portrait up 3.07, **line_start 3.37, line_end 10.77 (durMs 7393)**, second line "And nobody gets told off for asking." starts 11.51, held mark 11.67 (8.3 s after line_start), chat-closed 11.86, end 12.37. `tts` 200 at 3.13 and 11.33. Frame 5.4 viewed: Nilesh whole in the portrait, game's own subtitle bar, no "Break Escape". Skip button box x1380 y974 w180 h66 and the frame shows "Skip (Enter)" in the bar's right end: the script allows it to stay in 16:9 (not masked).
+- **t11b**: player-sprite 0.57, Nilesh lines: L1 3.62 to 9.98, L2 10.81 to 16.65, L3 (line87) 18.10 to 23.29 (5.194 s); toast "Received: Unlabelled USB stick" is on screen about 17.95 to 19.8 s over L3's start; choice then the player's line "On it." shown with the speaker label **"playtest"** (dev text) about 25.9 to 27.9 s; walk and doorway 28 s on; needs_forced 26.66, door_through 31.36, walk_start 33.92, walk_end 37.21 (3.2 s walk, kettle distance 54), menu_open 37.71 with header "UNLABELLED USB STICK" (Drop here / Examine, frame 37.7 viewed), drop_click 38.45, drop_land 38.55 (stick on the floor in the frame at 38.7), find_line 42.86 (bubble "Someone's dropped a memory stick. Whose is this?", TTS 200 at 43.04), picked_up 42.95, pc_line 47.88 (bubble "I'll just plug it in and see whose it is.", TTS 200 at 47.96), frame:pc_line+0.5 48.54, stick-check null (the script cannot find the stick as ground item or desk item), end 52.12.
+- **t16**: kiosk panel opens at about 1.0 s (the marks `interact:training_kiosk` 2.35 and `kiosk-open` 2.99 are confirmation marks placed late, as in ca13 t02c; the panel is on screen at 1.0 s), c1_shown 6.15, c1_pick 9.02, c2_pick 14.42, c3_shown 16.49, c3_pick 21.03, c4_pick 25.75, stepaway_dismissed 27.75, **reveal_email 28.74**, **reveal_stick 36.22**, end 42.28. Frames viewed: reveal_email (one item: "The share has crawled to a halt… IT had never known the copy was there…", neutral left border, no tag) and reveal_stick (one item: "…copied the folders it could reach…"). M18: option 1 x708 y661 w461 h24, option 3 x708 y544 w367 h24 (16 px); reveal 1 key sentence x704 y614 w303 h18, item x608 y499 w704 h172; reveal 3 key sentence x865 y602 w255 h18, item x608 y511 w704 h148 (16 px). The 704 px item box lies inside the 756 px panel.
+- **t19**: player-sprite 0.49 (sprite hidden by the script), setup-spot 0.60, needs_forced 1.46, pair-formed 6.14, **share_line 10.19** (Joanne's TTS 200 at 10.33), bubble-measure 10.57, frame:share_line+0.5 11.01, chat0 13.25, bubble-hidden request 13.32, bubble_gone confirmation 14.11, end 20.20. Neither moved after share_line (jMoved 0, nMoved 0; positions log 0.2 to 20 s).
+
+### Rulings applied (CA0, 28 Nov)
+
+1. **t09c line over the limit.** Nilesh's line is 7.393 s here (7.363 s in pass 1) against the 7.08 s limit. Edit decision: **beat 12 borrows 0.3 s from the neighbouring beat at edit; 9:16 and 1:1 keep the burned caption.** No re-voice, no re-take.
+2. **t19 Niamh at pair-formed.** The pair-formed mark has Niamh 82 px from the learner (77 px in pass 1; script wanted 96 or more). It is the instant she is still walking in: frame 6.3 shows her a body-width from Joanne at the kettle, and by share_line both stand at the kettle (Joanne 778,206; Niamh 806,210; learner 640,178, so 169 px for Niamh) side by side with a visible gap, Niamh facing Joanne, no overlap and not stuck together (frames 6.3, 10.7, 13.4 viewed). Accepted as a pair at the kettle.
+3. **t11b stick.** Frames at pc_line +0, +0.5, +1.0 (47.9, 48.4, 48.9; crop viewed): **the stick is not in the learner's hand**; the learner stands empty-handed in the middle of the room. It is in Joanne's hand as she walks to her PC (dark grey stick held at hip height), with her bubble above. The stick on the floor is seen at 38.7 after the drop. Frame path (scratch): `.../ca15-takes/f/t11b_crop_48.4.png`. `stick-check` null stays unexplained by marks; the frames settle it.
+4. **t16 framing.** Panel 756 x 500 (x582 to 1338, y290 to 790), under 540 tall, so beats 6 and 8 use **16:9 zoom 2 (cx 960, cy 540), not the inset**.
+5. **TTS.** Re-take passed (200 audio/mpeg for every voiced line), so its files replace pass 1; `tts-test.mjs` was not needed.
+
+### Aspect fits (box against a centred window, 1920x1080 source px)
+
+16:9 zoom 2 window x480 to 1440, y270 to 810 (960 x 540); 1:1 at 1 is x420 to 1500; 9:16 at 0.5625 shows the full 1920 width.
+
+| take | box | 16:9 | 1:1 | 9:16 |
+|---|---|---|---|---|
+| t16 panel | x582 y290 w756 h500 | fits zoom 2 (102 px left and right, 20 px above and below) | fits (162 px each side) | fits at 0.5625 (full width) |
+| t16 items | reveal1 x608 y499 w704 h172; reveal3 x608 y511 w704 h148 | inside window | inside | inside |
+| t06b panel | client x480 y20 w960 h900 | fits full frame | fits crop x420 to 1500 (60 px each side) | fits at 0.5625 (full width) |
+| t06b Expo row | x522 y292 w285 h52, subject cell x552 y318 w247 h18 | inside | inside crop | inside |
+| t09c bar text | bar x0 y900 w1920 h160, text x360 y950 to x1360 (widest line 952) | fits (full frame) | no: text outside 1:1 window x698 to 1778 (360 left of 698) | no: window x958 to 1498 is 540 wide |
+| t19, t11b bubbles | printed text 48 px (16:9 and 1:1), 27 px (9:16) | whole | whole | burned caption kept (27 px text) |
+
+The t06b panel is 900 tall, so the band above it (20 px) is under the 224 px the beat-11 inset needs: beat 11 takes the fallback in the script (no inset above the panel).
+
+### Avatar visible (default sprite `cliffe_schreuders`)
+
+- t06b: not in shot (panel only); a dim room under the panel at 0 s.
+- t09c: 0.0 to about 3.0 s (before the portrait), then the chat view; back in the room from 12.0 s (chat closed).
+- t11b: about 2.0 to 3.0 s (room before Nilesh's portrait) and 28.0 to 52.57 s; the player's own portrait and "playtest" label are up about 25.9 to 27.9 s (keep out of the edit).
+- t16: 0.0 to about 1.0 s (kiosk); not visible once the panel opens.
+- t19: not visible (sprite hidden).
+
+### Findings
+
+- **t19 bubble hide lags.** The bubble-hidden request is at 13.32 but the bubble is still in the frame until about 13.97 (frame 13.4 viewed with it up; pixel test: bubble present to 13.93, gone from 13.98). `bubble_gone` 14.11 is the late confirmation. Beat 2's in-point (share_line + 2.79 = 12.98) is inside the bubble: cut beat 2 from 13.98 or later (to share_line + 9.11 = 19.30 is still inside the take, which ends 20.20), or ask for a re-take that hides earlier.
+- **t11b dev text and toast.** Speaker label "playtest" about 25.9 to 27.9 s; toast "Received: Unlabelled USB stick" about 17.95 to 19.8 s over Nilesh's line 3.
+- **t09c Skip** shows in the bar at x1380 to 1560 (allowed by the script in 16:9). It lies inside the 1:1 window; in 9:16 the window ends at x1498.
+- **t06b subject cut.** Neither the envelope subject nor the Expo subject reads whole in the 285 px row; the highlighted row reads "Great to meet you at the Expo, ..." (no "USB" visible).
