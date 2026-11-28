@@ -121,7 +121,7 @@ export default async (page, bridge, mark) => {
 
   // 4. the dodge menu: cursor on the conference reply 0.15 s after it appears, click 1.9 s after
   const dm = await waitMenu(page, /go on stage/, 25000); mark('menu_dodge', { t: dm.t, x: Math.round(dm.x), y: Math.round(dm.y), w: Math.round(dm.w), h: Math.round(dm.h) }, dm.at);
-  await move(dm.x, dm.y); mark('cursor_on_dodge', { dt_ms: Date.now() - dm.at }); mark('frame:dodge_menu');
+  await page.mouse.move(dm.x, dm.y, { steps: 3 }); mark('cursor_on_dodge', { dt_ms: Date.now() - dm.at }); mark('frame:dodge_menu');
   await until(dm.at + 1900); const dk = await click('dodge_click'); const rvs = await lat('dodge', dk); mark('reply_vs', null, rvs);
 
   // 5. the ask
