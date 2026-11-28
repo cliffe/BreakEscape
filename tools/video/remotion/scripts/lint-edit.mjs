@@ -440,8 +440,14 @@ if (edit.vo != null) {
       } else W(id, 'not voiced yet (caption only)');
       okCues.push(c);
     });
-    const sorted = [...okCues].sort((a, b) => a.start - b.start);
-    for (let i = 1; i < sorted.length; i++) if (sorted[i].start < sorted[i - 1].end - 1e-6) E(`vo ${sorted[i].id}`, `overlaps vo ${sorted[i - 1].id} (${sorted[i - 1].start}-${sorted[i - 1].end} s): one narrator, one plate at a time`);
+    // one narrator voice at a time (cues with a file) and one plate at a time (cues whose caption shows); a voiced cue with
+    // caption:false may run under a caption-only cue (no file) that carries its words on a shorter plate
+    const overlapCheck = (cues, what) => {
+      const sorted = [...cues].sort((a, b) => a.start - b.start);
+      for (let i = 1; i < sorted.length; i++) if (sorted[i].start < sorted[i - 1].end - 1e-6) E(`vo ${sorted[i].id}`, `overlaps vo ${sorted[i - 1].id} (${sorted[i - 1].start}-${sorted[i - 1].end} s): ${what}`);
+    };
+    overlapCheck(okCues.filter((c) => c.file), 'one narrator, one voice at a time');
+    overlapCheck(okCues.filter((c) => c.caption !== false), 'one narrator, one plate at a time');
     // narrator talking over a character: any dialogue line overlapped by more than 0.3 s
     for (const c of okCues) for (const s of tl.shots) {
       if (!s.dialogue || s.type !== 'gameplay') continue;

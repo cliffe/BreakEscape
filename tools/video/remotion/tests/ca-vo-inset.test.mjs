@@ -23,6 +23,15 @@ test('vo: window, order, overlap, ids', () => {
   e.vo = [cue('a', 1, 2, 'x', { onCard: 'show' })]; assert.match(lint(e).out, /onCard must be "hide"/);
   e.vo = [cue('a', 1, 99)]; assert.match(lint(e).out, /outside the trailer/);
 });
+test('vo: a caption-only cue may run under a voiced cue whose own caption is off; two voices or two plates may not overlap', () => {
+  const e = base();
+  e.vo = [cue('v', 1, 5, 'Ten missions. One enemy.', { file: 'v.mp3', caption: false }), cue('v_cap', 1.2, 3, 'Ten missions. One enemy.')];
+  let r = lint(e); assert.doesNotMatch(r.out, /overlaps vo/, r.out);
+  e.vo = [cue('v', 1, 5, 'One line.', { file: 'v.mp3', caption: false }), cue('w', 3, 6, 'Another line.', { file: 'w.mp3', caption: false })];
+  r = lint(e); assert.equal(r.code, 1); assert.match(r.out, /vo w: overlaps vo v .*one voice at a time/);
+  e.vo = [cue('v', 1, 5, 'One line.', { file: 'v.mp3' }), cue('v_cap', 2, 3, 'One line.')];
+  r = lint(e); assert.equal(r.code, 1); assert.match(r.out, /vo v_cap: overlaps vo v .*one plate at a time/);
+});
 test('vo: text length and words per second warn', () => {
   const e = base(); e.vo = [cue('long', 1, 8, 'word '.repeat(19).trim())]; assert.match(lint(e).out, /over 90/);
   e.vo = [cue('fast', 1, 2, 'one two three four five')]; assert.match(lint(e).out, /5\.0 words\/s \(over 3\.0\)/);
