@@ -1918,3 +1918,10 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - ca08 t04 re-record.
 - ca11 takes re-check.
 - ca07 beat 8 re-plan (show the play control).
+
+## Handoff #20 (28 Nov, later)
+- **ca11/ca16 R5 clean** (B0 M0 m2: kit_ca16_offer_said ink-local, but person-chat restores NPC vars, so no action; hub_quiet is the known pattern). ca11 proof live: F4, F6, F9, F10, T3 and T6 PASS on 14290/14291 (script 3319bf755). F11 holds by persisted global (code read). **ca03, ca11 and ca16 phases DONE.**
+- ca15 captures DONE (1e43ab918). Edit notes: t19 beat 2 in ≥13.98; t11b avoid 25.9–27.9 ("playtest" label); t09c Skip button inside 1:1 (mask or crop); t06b beat 11 takes the fallback.
+- bin/test-js on 1e43ab918: 1172/1172. bin/rails test running under tmp/tests.lock (log scratchpad/rails_test_hash.log).
+- Open before the hash: the ca07 reload reruns (run8 and run9, watcher brrpj8jrz); the ca12 jobF (t23 and t12r, watcher bd72dkfaz); merge main (T439 60356f9ee or later); re-run both suites on the final merged commit (merge-tested-commit rule); then send the hash to BE0 for T440.
+- After the hash: the ca07 build review (opus55); ca17 t01/t04/t05 and format beat; ca08 t04; ca11 takes re-check; ca07 beat 8 re-plan.
