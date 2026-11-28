@@ -103,24 +103,17 @@ test('ca11: teamLine has a comma after "alone"; only see/correct/delete are call
   for (const n of ['ca11_misdirected_data', 'ca11_misdirected_data_defend']) {
     const t = erb(n);
     assert.match(t, /rather than handling them alone, you got/, n);
-    // CA0 B3 (27 Nov): the data-access item's note was reworded; a see-it request is the legal right, delete and dispute go the same way
-    assert.match(t, /a data access request, a legal right with a deadline, and it needs no magic words/, n);
-    assert.match(t, /A request to delete data, or a dispute about whether it is right, goes the same way/, n);
+    // aabf79dc5 (27 Nov): the see-everything-you-hold item and its note were removed on purpose, so nothing may call a request to delete or dispute a legal right any more
+    assert.ok(!/data_rights_request|a data access request/.test(t), n);
     assert.ok(!/a complaint about how it was used, is a legal right/.test(t), n);
   }
 });
 
-test('ca11: the choice-2 verdict agrees with the inbox breach and the debrief, for both picks', () => {
+test('ca11: the debrief agrees with the inbox breach', () => {
   const t = erb('ca11_misdirected_data');
-  const safe = t.match(/"check_then_send": "([^"]*)"/)[1];
-  const unsafe = t.match(/"send_wrong_sam": "([^"]*)"/)[1];
   const panel = t.match(/"conceptPanel": \{[^}]*?"text": "([^"]*)"/)[1];
-  // Safe pick: the learner's sheet stayed in; the inbox sheet is named as someone else's send.
-  assert.match(safe, /your sheet stayed inside/);
-  assert.match(safe, /different send, by someone else/);
-  // Unsafe pick: no "three days unnoticed" claim, since the inbox has Sam writing in at once.
-  assert.ok(!/three days/.test(unsafe), 'unsafe line still says three days');
-  assert.match(unsafe, /today's inbox/);
+  // e03a8b100 (27 Nov): the choice-2 verdict lines (check_then_send, send_wrong_sam) went when the episode became a sheet-marker play stage, so only the debrief and inbox checks remain.
+  assert.ok(!/check_then_send|send_wrong_sam/.test(t), 'old choice-2 verdict keys are back');
   // Debrief does not say details never leave, against the inbox breach.
   assert.ok(!/never leave the building/.test(panel), 'debrief still says details never leave');
   assert.match(panel, /slips out anyway/);
