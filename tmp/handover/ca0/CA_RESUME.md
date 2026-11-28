@@ -1926,3 +1926,10 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - Open before the hash: the ca07 reload reruns (run8 and run9, watcher brrpj8jrz); the ca12 jobF (t23 and t12r, watcher bd72dkfaz); merge main (T439 60356f9ee or later); re-run both suites on the final merged commit (merge-tested-commit rule); then send the hash to BE0 for T440.
 - After the hash: the ca07 build review (opus55); ca17 t01/t04/t05 and format beat; ca08 t04; ca11 takes re-check; ca07 beat 8 re-plan.
 - ca07 reload reruns green (run8 and run9, 40 PASS each). Build review R1: 73eb6d5aa (B0, M2, m11); a Sonnet agent is fixing all except m8. The clone/genuine ear check is closed: the owner already picked "keep both" on the round 2 form (same md5), so no re-voice. Holding the T440 hash until the R1 fixes land, then merge main and run both suites once. ca12: t12r done; t23 fix agent running.
+
+## Handoff #21 (28 Nov, evening)
+- **T440 hash sent: 5da599720** (main 60356f9ee merged in). test-js 1172/1172; Rails 6572 runs 0F 0E 5S; MAPDRIFT 13/0. BE0 is running the train (merge 48bee4e06) and will land it ff-only. Schema fix 2cfccb430 (params x-id-map false) is in it.
+- ca07 voicemail: R1 fixes landed (d97717d27, 648f366a2, c28b7122e, 2bad7a804, 8fb1a64dd), all in the hash. R2 (531194f68): B0 M0 m5. A Sonnet agent is fixing the R2 minors; next is R3 as a Sonnet delta review. These ride the next train with 531194f68.
+- ca12 captures all 8 DONE (t23 6f08e0616: lines are banners in the subtitle lane, not bubbles; cut the first 20 s idle).
+- Running: an opus55 trailer re-plan (ca07 beat 8 shows the Play control and the clone audio, giving r9; ca17 hook and format beat for the new Nilesh welcome, with t04/t05 marked to capture); Sonnet takes for ca08 t04 re-record, ca17 t01 re-take and the ca11 re-check.
+- After the re-plan: script review rounds (an opus55 sell/truth review and a Sonnet silent/timing review), narrator re-voice if lines changed, then captures of the ca07 beat 8 take and ca17 t04/t05.
