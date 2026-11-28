@@ -2018,3 +2018,8 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - ca11 t01b + t09 DONE bcf1e479a (Yusuf seated, no bubble; default avatar in frame, OK by CA0). t03n and t06/t06b still running.
 - ca03: VO 07082578e (all inside gates; v15/v16b ~3.6 w/s → ear-check). R4 a0ba5ea59 B0 M1 m4 ruled; r6 writer Sonnet running → ca03_trailer_script_r6.md; R5 on opus55 (Sonnet round found M).
 - ca08: R3 d5d035f66 B0 M2 m7 ruled (all as proposed + figure updates); r5 writer Sonnet running → ca08_trailer_script_r5.md; then R4/R5 Sonnet delta.
+- (later) ca03 R5 8546bc1a5 B0 M1 m3 (hold re-anchored on click; gap = hold clip length ≈1.53 s; DOM pages_open selector named). r7 writer Sonnet running → ca03_trailer_script_r7.md; then one Sonnet delta check R6; then t02_call capture. Parallel capture agent (Sonnet) on t04, t04b re-takes + t06_anjali_endline (scratch cap03a).
+- ca08: R4 6409507af B0 M0 m5 → r6 91c253df5; R5 Sonnet delta running (check 9:16 band top "843 = 990 − 293/2" formula) → ca08_trailer_r6_review_R5.md. Then captures.
+- ca11: t03n DONE f347886e8 (flags for edit: cursor not drawn; dimmed world below bezel in narrow crops; X half clipped; caption clearance of row y250 unverified). t06/t06b agent still running. Then ca11 edit.
+- ca17 edit: first agent overflowed in research → handover 1fc10223b; rulings all accepted (t09 in 2.85–3.0, inset padded 404×127 @2, 1:1 window x790–1870, topic bin patch, inbox cut at T); resume agent running.
+- ca07 caps: A (t01r/t06/t06b) running; B overflowed (scripts 1264786a8, t02c dry run failed: result panel covers Tom's reply → press Done); B resume running (hide "Red flags 3", t04c 16:9 per r10).
