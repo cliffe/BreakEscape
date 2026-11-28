@@ -89,7 +89,7 @@ export const DEFAULT_TAKER = {
         answered: 'Answered from the pad.',
         noAnswer: 'Not on the pad.',
         dashNote: 'A dash does not answer anything.',
-        landedLine: "Bank details changed. It'll take effect for Friday.",
+        landedLine: "Bank details changed.",
         outOfCalls: 'Out of calls. Payroll did not take it from you.',
         stoppedLine: 'You stopped calling.',
         revealHeading: 'What Payroll asked',

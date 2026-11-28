@@ -178,10 +178,13 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         const left = el('div', 'smk-left');
         left.appendChild(el('p', 'smk-goal', taker.goal));
         if (isStr(taker.plan)) left.appendChild(el('p', 'smk-plan', taker.plan));
+        // the email and the three steps share a row (steps stacked beside the email) so the pad and the call fit the frame
+        const top = el('div', 'smk-top');
         const email = this.renderEmail();
-        if (email) left.appendChild(email);
-        left.appendChild(this.renderSteps());
-        left.appendChild(el('h3', 'smk-h', S.sheetLabel));
+        if (email) top.appendChild(email);
+        top.appendChild(this.renderSteps());
+        left.appendChild(top);
+        left.appendChild(el('h3', 'smk-h smk-sr', S.sheetLabel));   // the email already says "Attached: HR export (the sheet below)"; kept for screen readers
         left.appendChild(this.buildTable({
             pickRow: over ? null : (i) => this.doPickRow(i),
             padToggle: over ? null : (key) => this.doToggle(key),
@@ -299,7 +302,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         if (!this.padNote) note.hidden = true;
         right.appendChild(note);
         if (st.pad.length === 0 && st.row !== null) right.appendChild(el('p', 'smk-note', S.padEmpty));
-        right.appendChild(el('p', 'smk-note', taker.padReason));
+        if (!over) right.appendChild(el('p', 'smk-note', taker.padReason));
 
         if (!over) {
             const left_ = M.callsLeft(this.config, st);
@@ -308,9 +311,9 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             if (st.row === null || animating) ring.disabled = true;
             actions.appendChild(ring);
             const reason = st.row === null ? S.pickFirst : M.fmt(left_ === 1 && isStr(S.callsLeftOne) ? S.callsLeftOne : S.callsLeft, { n: left_ });
-            actions.appendChild(el('span', 'smk-calls-left', reason));
+            if (st.callsUsed >= 1 && !animating) actions.appendChild(this.button('smk-stop', S.stopButton, () => this.stop(), 'stop'));
             right.appendChild(actions);
-            if (st.callsUsed >= 1 && !animating) right.appendChild(this.button('smk-stop', S.stopButton, () => this.stop(), 'stop'));
+            right.appendChild(el('p', 'smk-calls-left', reason));
         }
         return right;
     }
