@@ -8,6 +8,9 @@
 //   refusedask  B1 (27 Nov): call 1 reaches the ask (after a team and a manager miss, the weak reason and a working one) and is refused;
 //           Ring again; call 2 answers all three right, reaches "Can you reset my password now?" again and is granted
 //           (offer_state / weak_used / asked are ink VARs that ride along in the saved story; `start` resets them).
+//   reloadaftergrant  (28 Nov, R3 minor) the call reaches Leila's "All done, I've reset it" (grant persisted, session still open),
+//           the page is reloaded BEFORE the call closes, the open call resumes in place, is closed, and the outcome is got_it,
+//           leila_reset_granted true and the runner stage mfa; no blank panel, no duplicate closing line.
 //   refuse  three misses end the call, Ring again / Carry on shown, Ring again starts fresh and no longer offers the refused decoy (the name stays).
 import { launch, sleep } from './_pl.mjs';
 
@@ -449,6 +452,64 @@ if (mode === 'refusedask') {
   step('call-2-granted', g2[G('outcome')] === 'got_it' && g2.leila_reset_granted === true, { outcome: g2[G('outcome')], granted: g2.leila_reset_granted, lines: await lines() });
   await shot('04_granted');
   // the runner stage only moves once the call is closed: the happy route asserts stage mfa
+}
+
+if (mode === 'reloadaftergrant') {
+  await openCall();
+  await toTeamQuestion();
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_site', 'blk_claims_mgr');
+  await backOnCall(); await sleep(2500);
+  await clickChoice("I'm in Claims");
+  await waitLine(/Who's your line manager/);
+  await waitChoice(/One second/);
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_site', 'blk_claims_head');
+  await backOnCall(); await sleep(2500);
+  await clickChoice("My manager's");
+  await waitLine(/And your staff reference/);
+  await waitChoice(/One second/);
+  await hold(); await sleep(1500);
+  await pickBlock('quayholt_site', 'blk_conf_bio', 'Events');
+  await backOnCall(); await sleep(2500);
+  await clickChoice('My staff reference');
+  await waitLine(/ring you back on your desk line/);
+  await waitChoice(/go on stage|empty office/, 40000);
+  const reason = (await choices()).find(c => /go on stage|empty office/.test(c));
+  if (reason) await clickChoice(reason.slice(0, 20));
+  await waitLine(/We'll do it now, then/);
+  await waitChoice(/Can you reset my password now/, 30000);
+  await clickChoice('Can you reset my password now');
+  // reload the moment the grant is stored and before the call closes
+  const reached = await waitFor(async () => (await globalsSnap()).leila_reset_granted === true, 60000);
+  const gPre = await globalsSnap();
+  const sPre = gPre[G('state')];
+  step('grant-stored-while-call-open', reached && sPre?.open === true && gPre[G('outcome')] !== 'got_it', { granted: gPre.leila_reset_granted, open: sPre?.open, turn: sPre?.turn, grantedAsks: sPre?.grantedAsks, outcome: gPre[G('outcome')], which: await which(), lines: await lines() });
+  await shot('01_before_reload');
+  await reload('after-grant');
+  await shot('02_after_reload');
+  const g0 = await globalsSnap();
+  const ep0 = await epState();
+  step('after-reload-state', null, { granted: g0.leila_reset_granted, outcome: g0[G('outcome')], session: g0[G('state')] && { open: g0[G('state')].open, turn: g0[G('state')].turn, grantedAsks: g0[G('state')].grantedAsks }, ep: ep0 });
+  const reopened = await startCall();
+  await sleep(3500);
+  const linesAfter = await lines();
+  await shot('03_after_reload_call');
+  const w1 = await which();
+  step('reload-resumes-the-open-call', reopened && w1?.id === 'phone-chat', { which: w1, lines: linesAfter, panel: await runnerPanel() });
+  step('resume-no-duplicate-greeting-or-grant-line', linesAfter.filter(l => /Leila speaking/.test(l)).length === 0 && linesAfter.filter(l => /All done, I've reset it/.test(l)).length <= 1 && !linesAfter.some((l, i) => i && l === linesAfter[i - 1]), { lines: linesAfter });
+  // close the call as a player would: the debrief button when the call ends itself, else the X
+  for (let i = 0; i < 40 && !['episode-runner', 'authenticator'].includes((await which())?.id); i++) {
+    if (await P().$('.pretext-debrief-done')) { await shot('04_call_debrief'); await P().click('.pretext-debrief-done').catch(() => {}); }
+    else if (i > 3 && (await which())?.id === 'phone-chat') await P().locator('.minigame-close-button').first().click().catch(() => {});
+    await sleep(2500);
+  }
+  await sleep(2500);
+  const gEnd = await globalsSnap();
+  step('call-lands-got-it', gEnd[G('outcome')] === 'got_it' && gEnd.leila_reset_granted === true && gEnd[G('state')]?.open === false, { outcome: gEnd[G('outcome')], granted: gEnd.leila_reset_granted, open: gEnd[G('state')]?.open, reports: gEnd[G('reports')] });
+  const es = await epState();
+  step('stage-moves-to-mfa', es?.stage === 'mfa' && es?.done?.includes('write'), { ep: es, which: await which(), panel: await runnerPanel() });
+  await shot('05_mfa_end');
 }
 
 res.errs = L.errs;

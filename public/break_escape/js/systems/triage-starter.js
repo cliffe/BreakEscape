@@ -296,6 +296,11 @@ async function saveRound(result, ctx, d) {
     if (passPercent > 0) writes.push([n.pass, globals[n.pass] === true || percent >= passPercent]);
     // outcome.messageGlobals: one boolean per listed message, before complete in the same batch.
     // True once caught in any round and never cleared by a later, lower one (as pass is not).
+    // Sticky is safe for ca03 (checked 28 Nov; other sets that name a global here were not): its triage
+    // round runs once. nextStage() (episode-model.js) never offers a stage already in `done`, a triage with
+    // passPercent 0 has result.pass true so no "Try again" button (inbox-triage-minigame.js, tri-again),
+    // and a reload mid-round restores the verdicts already given (restoreAnswers), so a message that was
+    // caught cannot be answered a second time. If a set ever allows a replay, the latest verdict must decide.
     for (const [messageId, name] of messageGlobalPairs(ctx.set)) {
         writes.push([name, globals[name] === true || messageCaught(result, messageId, ctx.set)]);
     }
