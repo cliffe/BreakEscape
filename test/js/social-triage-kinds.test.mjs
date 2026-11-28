@@ -639,6 +639,29 @@ test('voicemail play: moving to another message stops it and a late answer is ig
     kinds.setVoicemailDeps(null);
 });
 
+test('voicemail play: opening an email (no kind surface) stops it too (live proof 28 Nov: the audio kept playing)', async () => {
+    let release;
+    const fp = fakePlayer();
+    fp.play = async (id, text, opts) => { fp.calls.play.push({ id, text, opts }); await new Promise((r) => { release = r; }); return 3000; };
+    kinds.setVoicemailDeps({ createPlayer: async () => fp });
+    const s = open(vmSet());
+    click($(s, '.tri-start'));
+    pick(s, 'vm_ceo');
+    click(vmBtn(s));
+    await tick();
+    const opts = fp.calls.play[0].opts;
+    const before = fp.calls.stop;
+    assert.equal(opts.cancelled(), false);
+    pick(s, 'mail_real');
+    assert.equal(opts.cancelled(), true, 'leaving the card for an email cancels the request');
+    assert.ok(fp.calls.stop > before, 'and stops the player');
+    release();
+    await tick();
+    pick(s, 'vm_ceo');
+    assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'idle');
+    kinds.setVoicemailDeps(null);
+});
+
 test('voicemail play: closing the minigame stops the audio', async () => {
     const fp = fakePlayer();
     kinds.setVoicemailDeps({ createPlayer: async () => fp });

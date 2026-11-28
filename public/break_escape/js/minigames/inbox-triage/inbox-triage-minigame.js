@@ -277,7 +277,12 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             detailsRenderer: (rec) => this._headerPanel(rec),
             afterBody: (rec, pane) => this._afterBody(rec, pane),
             // Non-email kinds (05 N1, N10) draw their own surface; email keeps the reader's layout.
-            paneRenderer: (rec, h) => (isNonEmail(rec) ? renderKindSurface(rec, h, this.labels) : null),
+            paneRenderer: (rec, h) => {
+                if (isNonEmail(rec)) return renderKindSurface(rec, h, this.labels);
+                // An email has no kind surface, but leaving a voicemail card for it still stops the audio.
+                clearKindTimers();
+                return null;
+            },
             // The kind tag, unless the row's subject already opens with it ("Voicemail (0:24)"
             // read "Voicemail Voicemail (0:24)", P3 N-16).
             rowTag: (rec) => {

@@ -24,6 +24,8 @@ const openKiosk = async () => {
   for (let i = 0; i < 3; i++) { const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (st?.blockingUi) { await L.page.evaluate(() => window.__test.dismissBlockingUi(null)).catch(() => {}); await sleep(800); } else break; }
   const r = await L.page.evaluate(() => window.__test.interact('training_kiosk')); await sleep(1500);
   for (let k = 0; k < 6 && !(await L.page.$('.mail-row')); k++) { await L.page.getByRole('button', { name: /^(Start|Open the voicemail)$/ }).first().click({ timeout: 8000 }).catch(() => {}); await sleep(1500); }
+  // The reader renders its rows behind the Brief step: press Start (.tri-start) so the Sort step shows the message pane.
+  for (let k = 0; k < 4; k++) { const st = await L.page.$('.tri-start'); if (!st || !(await st.isVisible().catch(() => false))) break; await st.click({ timeout: 5000 }).catch(() => {}); await sleep(900); }
   return r;
 };
 // Select a message by id: click its inbox row (.mail-row[data-id]).
@@ -35,7 +37,7 @@ const vmState = () => L.page.evaluate(() => { const b = document.querySelector('
 const hookAudio = () => { window.__aud = window.__aud || []; if (window.__audHooked) return; window.__audHooked = true; const o = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (!window.__aud.includes(this)) window.__aud.push(this); return o.apply(this, arguments); }; };
 await L.page.addInitScript(hookAudio); await L.page.evaluate(hookAudio);
 const audioPlaying = () => L.page.evaluate(() => (window.__aud || []).some(a => !a.paused && !a.ended && a.currentTime >= 0 && a.src));
-const press = async () => { await L.page.click('.tri-vm-play', { timeout: 5000 }).catch(() => {}); };
+const press = async () => { try { await L.page.click('.tri-vm-play', { timeout: 5000 }); return true; } catch (e) { step('press: click failed', false, { e: String(e).slice(0, 200) }); return false; } };
 const waitState = async (want, ms = 15000) => { const t0 = Date.now(); let s; while (Date.now() - t0 < ms) { s = await vmState(); if (s?.state === want) return s; await sleep(250); } return s; };
 const hiddenCheck = async tag => {
   const r = await L.page.evaluate(() => {
@@ -75,7 +77,7 @@ try {
     const call = tts.slice(n0).find(c => /audio\/mpeg/.test(c.type)) || tts[tts.length - 1];
     step(`${id}: POST /tts 200 audio/mpeg`, !!call && call.status === 200 && /audio\/mpeg/.test(call.type), call || {});
     step(`${id}: tts body names the voice id`, !!call && call.body.includes(voiceOf[id]), { body: call?.body });
-    if (pl?.state !== 'playing') step(`${id}: console tail`, true, { log: L.log.slice(-12), errs: L.errs });
+    if (pl?.state !== 'playing') step(`${id}: console tail`, true, { log: L.log.filter(l => /VMDBG/.test(l)).slice(-8), errs: L.errs });
     step(`${id}: playing state`, pl?.state === 'playing' && pl.pressed === 'true', pl);
     await sleep(800);
     step(`${id}: audio element running`, await audioPlaying());
@@ -107,12 +109,14 @@ try {
   await sleep(3000);
   await L.page.evaluate(() => window.phoneRinger?.close?.()).catch(() => {});
   await L.page.evaluate(() => window.__test.throttleFps(20)).catch(() => {});
+  // The Mission Brief popup reappears after a reload (intended): close it before using the kiosk.
+  for (let k = 0; k < 5; k++) { const am = await L.page.evaluate(() => window.__test.getState?.()?.activeMinigame?.id ?? null).catch(() => null); if (!am) break; await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(900); }
   await hiddenCheck('after reload, room');
   const r2 = await openKiosk(); step('after reload: kiosk opened', !!r2?.ok, r2);
   const cand = ids[2];
   await select(cand);
   const n1 = tts.length; await press(); const pl2 = await waitState('playing');
-  const c2 = tts.slice(n1).find(c => /audio\/mpeg/.test(c.type)) || tts[tts.length - 1];
+  const c2 = tts.slice(n1).find(c => /audio\/mpeg/.test(c.type));
   step('after reload: POST /tts 200 audio/mpeg', !!c2 && c2.status === 200 && /audio\/mpeg/.test(c2.type), c2 || {});
   step('after reload: playing state', pl2?.state === 'playing', pl2);
   await L.shot(`${label}_reload_playing`);
