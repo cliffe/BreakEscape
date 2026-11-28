@@ -1,0 +1,11 @@
+{
+  "globals": { "kp_creds_captured": true, "kp_signed_in": true, "kp_usb_foothold": true, "kp_store_picked": true, "kp_records_cloned": true },
+  "steps": [
+    { "note": "A player who files at once still hears the close and completes the task" },
+    { "talk": "debrief", "picks": ["Walk me through it", "File it"] },
+    { "said": ["No side-findings beyond the core today", "The fixes go in whether you proved each one", "one badge one person", "and you kept it clean"], "notSaid": ["A screen lock is no defence"] },
+    { "tasks": { "closing_debrief": true } },
+    { "expect": { "engagement_closed": true } },
+    { "maxRun": 9 }
+  ]
+}
