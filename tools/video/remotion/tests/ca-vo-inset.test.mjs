@@ -97,3 +97,13 @@ test('a vo cue with caption:false lints clean and stays in the .srt', () => {
   const s = spawnSync('node', [path.join(root, 'scripts/make-srt.mjs'), write(e), out, '--takes-dir', tmp], { encoding: 'utf8' }); assert.equal(s.status, 0, s.stderr);
   assert.match(fs.readFileSync(out, 'utf8'), /Title line, spoken only\./);
 });
+
+test('make-srt keeps one subtitle when a caption-only plate repeats a voiced cue', () => {
+  const e = base(); e.mission = 'ca12';
+  e.vo = [cue('v', 1, 5, 'Ten missions. One enemy.', { file: 'v.mp3', caption: false }), cue('v_cap', 1.2, 3, 'Ten missions. One enemy.'), cue('other', 6, 7, 'A plate of its own.')];
+  const out = path.join(tmp, 'dup.srt');
+  const r = spawnSync('node', [path.join(root, 'scripts/make-srt.mjs'), write(e), out, '--takes-dir', tmp], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
+  const blocks = fs.readFileSync(out, 'utf8').trim().split('\n\n').map((x) => x.split('\n'));
+  assert.deepEqual(blocks.map((b) => b[2]), ['Ten missions. One enemy.', 'A plate of its own.']);
+  assert.equal(blocks[0][1], '00:00:01,000 --> 00:00:05,000');
+});
