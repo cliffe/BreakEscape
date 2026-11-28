@@ -536,3 +536,147 @@ test('email hidden reveal: opening the line scrolls it into view (nearest), once
     assert.equal(calls[0].hiddenAtCall, false, 'called after the line is shown');
     assert.deepEqual(calls[0].opts, { block: 'nearest' });
 });
+
+// ── voicemail play control (P7-Z2): audio.voiceId plays the card's transcript through the TTS route ──
+function fakePlayer(result = 4000) {
+    const calls = { play: [], stop: 0 };
+    let endCb = null;
+    const p = {
+        calls,
+        async play(id, text, opts) { calls.play.push({ id, text, opts }); if (result instanceof Error) throw result; return result; },
+        stop() { calls.stop += 1; },
+        onEnded(cb) { endCb = cb; },
+        end() { endCb?.(); }
+    };
+    return p;
+}
+const vmSet = (extra = {}) => {
+    const set = makeSet();
+    set.messages = set.messages.map((m) => (m.id === 'vm_ceo' ? {
+        ...m, audio: { clipId: 'VO6', voiceId: 'vm_voice_test' },
+        transcript: [{ speaker: 'Dana', text: 'First line.' }, { speaker: 'Dana', text: ' Second line. ' }], ...extra } : m));
+    return set;
+};
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const vmBtn = (s) => $(s, '.tri-kind-voicemail .tri-vm-play');
+
+test('voicemail control: present only with a voiceId and a transcript, as a native labelled button', () => {
+    const s = open(vmSet());
+    click($(s, '.tri-start'));
+    pick(s, 'vm_ceo');
+    const b = vmBtn(s);
+    assert.ok(b);
+    assert.equal(b.tagName, 'BUTTON');
+    assert.equal(b.type, 'button');
+    assert.equal(b.getAttribute('aria-pressed'), 'false');
+    assert.match(b.getAttribute('aria-label'), /^Play voicemail from Dana Okafor/);
+    assert.equal(b.tabIndex, 0);
+    assert.equal($(s, '.tri-vm-status').getAttribute('role'), 'status');
+    const noVoice = vmSet();
+    noVoice.messages.find((m) => m.id === 'vm_ceo').audio = { clipId: 'VO6' };
+    const s2 = open(noVoice);
+    click($(s2, '.tri-start'));
+    pick(s2, 'vm_ceo');
+    assert.equal(vmBtn(s2), null);
+    const noText = vmSet();
+    delete noText.messages.find((m) => m.id === 'vm_ceo').transcript;
+    const s3 = open(noText);
+    click($(s3, '.tri-start'));
+    pick(s3, 'vm_ceo');
+    assert.equal(vmBtn(s3), null, 'no transcript, nothing to voice');
+});
+
+test('voicemail helpers: voiceId and the joined, trimmed transcript', () => {
+    assert.equal(kinds.voicemailVoiceId({ audio: { voiceId: 'x' } }), 'x');
+    assert.equal(kinds.voicemailVoiceId({ audio: { voiceId: '' } }), null);
+    assert.equal(kinds.voicemailVoiceId({ audio: { voiceId: 7 } }), null);
+    assert.equal(kinds.voicemailVoiceId(null), null);
+    assert.equal(kinds.voicemailText({ transcript: [{ text: ' a. ' }, { text: 'b.' }, { nope: 1 }] }), 'a. b.');
+    assert.equal(kinds.voicemailText({}), '');
+});
+
+test('voicemail play: requests the voiceId with the joined transcript, shows playing, idle on end, second press stops', async () => {
+    const fp = fakePlayer();
+    kinds.setVoicemailDeps({ createPlayer: async () => fp });
+    const s = open(vmSet());
+    click($(s, '.tri-start'));
+    pick(s, 'vm_ceo');
+    click(vmBtn(s));
+    assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'loading');
+    await tick();
+    assert.deepEqual([fp.calls.play[0].id, fp.calls.play[0].text], ['vm_voice_test', 'First line. Second line.']);
+    assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'playing');
+    assert.equal(vmBtn(s).getAttribute('aria-pressed'), 'true');
+    fp.end();
+    assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'idle');
+    click(vmBtn(s));
+    await tick();
+    assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'playing');
+    click(vmBtn(s));
+    assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'idle');
+    assert.ok(fp.calls.stop >= 1);
+    kinds.setVoicemailDeps(null);
+});
+
+test('voicemail play: moving to another message stops it and a late answer is ignored', async () => {
+    let release;
+    const fp = fakePlayer();
+    fp.play = async (id, text, opts) => { fp.calls.play.push({ id, text, opts }); await new Promise((r) => { release = r; }); return 3000; };
+    kinds.setVoicemailDeps({ createPlayer: async () => fp });
+    const s = open(vmSet());
+    click($(s, '.tri-start'));
+    pick(s, 'vm_ceo');
+    click(vmBtn(s));
+    await tick();
+    const opts = fp.calls.play[0].opts;
+    assert.equal(opts.cancelled(), false);
+    pick(s, 'sms_parcel');
+    assert.equal(opts.cancelled(), true, 'leaving the card cancels the request');
+    release();
+    await tick();
+    pick(s, 'vm_ceo');
+    assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'idle', 'a fresh card never shows a stale playing state');
+    kinds.setVoicemailDeps(null);
+});
+
+test('voicemail play: closing the minigame stops the audio', async () => {
+    const fp = fakePlayer();
+    kinds.setVoicemailDeps({ createPlayer: async () => fp });
+    const s = open(vmSet());
+    click($(s, '.tri-start'));
+    pick(s, 'vm_ceo');
+    click(vmBtn(s));
+    await tick();
+    const before = fp.calls.stop;
+    s.cleanup();
+    assert.ok(fp.calls.stop > before);
+    kinds.setVoicemailDeps(null);
+});
+
+test('voicemail play: no audio (null) or a throw shows the transcript-has-the-words status and stays idle', async () => {
+    for (const result of [null, new Error('boom')]) {
+        kinds.setVoicemailDeps({ createPlayer: async () => fakePlayer(result) });
+        const s = open(vmSet());
+        click($(s, '.tri-start'));
+        pick(s, 'vm_ceo');
+        click(vmBtn(s));
+        await tick();
+        assert.equal($(s, '.tri-kind-voicemail').dataset.vmState, 'idle');
+        assert.match($(s, '.tri-vm-status').textContent, /No audio is available here/);
+    }
+    kinds.setVoicemailDeps(null);
+});
+
+test('voicemail play: caller names are text only and the answers carry no audio fields', () => {
+    const set = vmSet();
+    const m = set.messages.find((x) => x.id === 'vm_ceo');
+    m.from = { name: '<b>Bold</b> Caller', address: '+44 1' };
+    const s = open(set);
+    click($(s, '.tri-start'));
+    pick(s, 'vm_ceo');
+    assert.equal($$(s, '.tri-kind-voicemail b').length, 0);
+    assert.match(vmBtn(s).getAttribute('aria-label'), /Bold.*Caller/);
+    act(s, 'vm_ceo', 'delete');
+    const ans = JSON.stringify(state(s).answers || {});
+    assert.ok(!/voiceId|clipId|audio/.test(ans));
+});
