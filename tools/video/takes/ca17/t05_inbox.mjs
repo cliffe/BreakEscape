@@ -1,29 +1,17 @@
-// t05_inbox: the inbox shots, one take (a second window for the opened card is cut from the same take). Setup (off camera, not recorded) proves the route from the sort: kiosk, "Open the cards",
-// "Start sorting", nine picks (keyboard keys, Next by DOM click), the summary's Done, then the inbox launch is up. Body: "Open the inbox", Start, the six-row list held 5.5 s (pointer parked at
-// 40,40, off every row), then the genuine "What we monitor and why" row (Tarrowby intranet, 08:30) clicked and held 5.5 s on From, subject and body; no verb pressed. INBOX_HIDE_CSS hides the tally,
-// brief, flags, verdict hint words and selected-row ring. The take asserts no visible text names a verb button, no "N of 6 sorted" is wrong ("0 of 6 sorted" may show), no team badge.
-// Entry state: fresh game, no flags.
-//   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca17 t05_inbox "" "--hide-hud --zoom-step 1"
-// Marks: kiosk-open (body), launch-panel, inbox-open, start, list-up (rows), rect:list, list-end, row-click (the row text), card-open, rect:*, card-state, card-end, end; frame:list-up, frame:card.
-import { sleep, prepare, toIntro, pressButton, waitButton, buttons, waitVisible, mouseClick, addCss, textShowing, chain, checkSprite, INBOX_HIDE_CSS, NARROW_INBOX_CSS } from './_ca17.mjs';
+// t05_inbox (r6, 28 Nov): ONE continuous take that the edit cuts into two shots, `inbox_list` and `inbox_card`, with contiguous source and a `cut` join on the `card-open` frame.
+// Entry state (the kiosk enters through the episode state global; the sort drill is already done): the launch must offer "Open the inbox".
+//   tools/video/takes/run-take.sh ca17_acceptable_use_defend t05_inbox '--set episode_e17_acceptable_use_defend_state={"done":["brief","play","flip"],"practice":{"done":true},"drill":{"done":true,"total":9,"placed":9}}' "--hide-hud --zoom-step 1"
+// Body: "Open the inbox", Start. The six-row list is up with the cursor parked at 40,40 (off every row) and nothing opened. List clock T0 = the mark `list-up` (rows visible; the mark lags the picture a little,
+// so the cut points are checked on frames). The cursor leaves its park spot at T0 + 4.0 s and travels to the last row (Formatmoor, row 6 of 6, `e17_free_tool`) in 8 steps over 0.4 s, and clicks it at T0 + 4.4 s.
+// The opened card is then held 3.4 s (the spec is at least 3.1 s after `card-open`); nothing is pressed. INBOX_HIDE_CSS hides the tally, brief, flags, verdict hint words, verdict buttons and the selected-row ring.
+// Marks: kiosk-open, launch-panel, inbox-open, start, list-up (rows, panel), list-park, move-start, row-click, card-open, card-state (boxes), card-end, end; frame:list-up, frame:card.
+import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, waitVisible, addCss, textShowing, chain, checkSprite, INBOX_HIDE_CSS, NARROW_INBOX_CSS } from './_ca17.mjs';
 
 export const makeSetup = (narrow) => async (page, bridge) => {
   await prepare(page, bridge);
-  await toIntro(page, bridge, () => {});
-  await pressButton(page, /Start sorting/); await sleep(700);
-  let picks = 0, done = false;
-  for (let i = 0; i < 40 && !done; i++) {
-    const bs = await buttons(page);
-    if (bs.some(b => /^Open the inbox/.test(b))) { done = true; break; }
-    if (bs.some(b => /^Done$/.test(b))) { await pressButton(page, /^Done$/); await sleep(1000); continue; }
-    const next = await page.evaluate(() => { const b = document.querySelector('.sd-next'); if (b && b.offsetParent) { b.click(); return true; } return false; });
-    if (next) { await sleep(400); continue; }
-    const placed = await page.evaluate(() => { const b = [...document.querySelectorAll('.sd-bin-btn')].find(e => e.offsetParent && !e.disabled); if (!b) return false; b.click(); return true; });
-    if (placed) { picks++; await sleep(500); continue; }
-    await sleep(400);
-  }
-  console.log('sort route: picks', picks, 'buttons now', JSON.stringify(await buttons(page)));
-  if (!(await waitButton(page, /Open the inbox/, 10000))) throw new Error('inbox launch never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  await openKiosk(page, bridge, () => {});
+  const bs = await buttons(page);
+  if (!bs.some(b => /^Open the inbox/.test(b))) throw new Error('entry state wrong: no "Open the inbox"; buttons: ' + JSON.stringify(bs));
   await addCss(page, INBOX_HIDE_CSS);
   if (narrow) await addCss(page, NARROW_INBOX_CSS(760));
   await sleep(500);
@@ -38,32 +26,45 @@ export const makeRun = (narrow) => async (page, bridge, mark) => {
   await pressButton(page, /^Start$/); mark('start');
   await waitVisible(page, '.mail-row');
   await page.mouse.move(40, 40);
+  const t0 = Date.now(); mark('list-up');
   const rows = await page.$$eval('.mail-row', els => els.filter(e => e.offsetParent).map(e => e.innerText.replace(/\s+/g, ' ').trim().slice(0, 140)));
-  mark('list-up', { n: rows.length, rows, panel: await page.$eval('.mail-client', R) });
+  mark('list-rows', { n: rows.length, rows, panel: await page.$eval('.mail-client', R) });
   mark('chain', { chain: await chain(page, '.mail-row') });
   if (rows.length !== 6) throw new Error('expected 6 rows, saw ' + rows.length);
+  if (!/convert any file|formatmoor/i.test(rows[5])) throw new Error('Formatmoor is not row 6 of 6: ' + JSON.stringify(rows));
   if (await textShowing(page, /Requests handled the right way|Fakes stopped|[1-9]\d* of 6 sorted/)) throw new Error('badge or non-zero tally showing');
-  mark('frame:list-up'); await sleep(5500); mark('list-end');
-  const target = /What we monitor and why/i;
-  const hovered = await mouseClick(page, '.mail-row', target, { steps: 16, dwell: 450, click: true });
-  mark('row-click', { at: hovered });
-  await waitVisible(page, '.mail-subject'); await sleep(700);
+  if (await page.evaluate(() => !!document.querySelector('.mail-subject') && !!document.querySelector('.mail-subject').offsetParent)) throw new Error('a card is already open in the list shot');
+  mark('frame:list-up');
+  const pt = await page.evaluate(() => {
+    const e = [...document.querySelectorAll('.mail-row')].filter(x => x.offsetParent)[5]; e.scrollIntoView({ block: 'nearest' });
+    const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  });
+  // wait out the 4.0 s since list-up, then 8 steps of 50 ms (0.4 s), click at the end (T0 + 4.4 s)
+  const wait = 4000 - (Date.now() - t0); if (wait > 0) await sleep(wait);
+  mark('list-park', { heldMs: Date.now() - t0 });
+  mark('move-start');
+  const N = 8;
+  for (let i = 1; i <= N; i++) { await page.mouse.move(40 + (pt.x - 40) * i / N, 40 + (pt.y - 40) * i / N); if (i < N) await sleep(50); }
+  mark('list-end', { sinceListUpMs: Date.now() - t0 });
+  await page.mouse.click(pt.x, pt.y);
+  mark('row-click', { at: pt, sinceListUpMs: Date.now() - t0 });
+  await waitVisible(page, '.mail-subject');
   mark('card-open');
+  const tOpen = Date.now();
   const m = await page.evaluate(() => {
     const R = (r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), b: Math.round(r.bottom) });
     const subj = document.querySelector('.mail-subject'), body = document.querySelector('.mail-body'), hdr = document.querySelector('.mail-headers');
-    const verbs = [...document.querySelectorAll('.tri-verdicts button, .tri-verdicts .minigame-button')].filter(e => e.offsetParent).map(e => ({ t: e.innerText.trim(), r: R(e.getBoundingClientRect()) }));
+    const verbs = [...document.querySelectorAll('.tri-verdicts button, .tri-verdicts .minigame-button')].filter(e => e.offsetParent).map(e => ({ t: e.innerText.trim(), v: getComputedStyle(e.closest('.tri-verdicts') || e).visibility, r: R(e.getBoundingClientRect()) }));
     const hint = [...document.querySelectorAll('span.tri-verdict-hint')].map(e => getComputedStyle(e).visibility);
-    const hovered = [...document.querySelectorAll('.mail-row')].filter(e => e.matches(':hover')).map(e => e.innerText.replace(/\s+/g, ' ').slice(0, 40));
-    return { subj: subj && R(subj.getBoundingClientRect()), hdr: hdr && R(hdr.getBoundingClientRect()), body: body && R(body.getBoundingClientRect()), bodyText: body && body.innerText.replace(/\s+/g, ' ').slice(0, 160), subjText: subj && subj.innerText, hdrText: hdr && hdr.innerText.replace(/\s+/g, ' ').slice(0, 100), verbs, hint, hovered, panel: R(document.querySelector('.mail-client').getBoundingClientRect()) };
+    return { subj: subj && R(subj.getBoundingClientRect()), hdr: hdr && R(hdr.getBoundingClientRect()), body: body && R(body.getBoundingClientRect()), bodyText: body && body.innerText.replace(/\s+/g, ' ').slice(0, 200), subjText: subj && subj.innerText, hdrText: hdr && hdr.innerText.replace(/\s+/g, ' ').slice(0, 100), verbs, hint, panel: R(document.querySelector('.mail-client').getBoundingClientRect()) };
   });
   mark('card-state', m);
-  mark('rect:frame', { x: m.panel.x, y: m.subj ? m.subj.y : null, w: m.panel.w, h: m.body && m.subj ? m.body.b - m.subj.y : null, verbsTop: m.verbs.length ? Math.min(...m.verbs.map(v => v.r.y)) : null });
-  if (!/monitor/i.test(m.subjText || '')) throw new Error('wrong card opened: ' + m.subjText);
+  if (!/formatmoor|convert|free/i.test((m.subjText || '') + (m.bodyText || ''))) throw new Error('wrong card opened: ' + m.subjText);
   if (m.hint.some(v => v !== 'hidden')) throw new Error('verdict hint words not hidden');
   if (await textShowing(page, /Requests handled the right way|Fakes stopped/)) throw new Error('badge showing');
-  mark('frame:card'); await sleep(5500); mark('card-end');
-  mark('end');
+  mark('frame:card');
+  const left = 3400 - (Date.now() - tOpen); if (left > 0) await sleep(left);
+  mark('card-end'); mark('end');
 };
 export const setup = makeSetup(false);
 export default makeRun(false);
