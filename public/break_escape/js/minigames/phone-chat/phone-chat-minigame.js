@@ -1190,6 +1190,10 @@ export class PhoneChatMinigame extends MinigameScene {
         if (reopen.renavigated) {
             this._presentReopened(reopen);
         } else if (npc.restartOnRetalk !== false && !onlyPreloaded &&
+            // A pretext call that is still open (a reload after its last line but before it closed)
+            // is not a thread to re-talk: restarting would replay the greeting over a granted call.
+            // Fall through to showCurrentChoices, which reads the END and closes the call.
+            !this._pretext?.resuming &&
             (this.conversation.getCurrentState().hasEnded || this.conversation.restoredStoryHasOnlyTheEnd()) &&
             this.conversation.restartAfterEnd()) {
             console.log(`🔁 Previous conversation had ended - restarting ${npcId} at knot: ${npc.currentKnot}`);

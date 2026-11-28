@@ -224,6 +224,25 @@ test('phone: _showRestoredThread restarts such a thread instead of ending it', a
     assert.deepEqual(calls, ['showCurrentChoices']);
 });
 
+test('phone: a resuming pretext call at its END is finished, not restarted (ca03 reload after the grant)', async () => {
+    const npc = { id: 'fatima_begum', currentKnot: 'start', lastEnteredKnot: 'start' };
+    for (const resuming of [true, false]) {
+        const conv = await conversation(fatimaJson, npc.id, npc);
+        conv.restoreState(await savedBeforeTheTagIsRead(fatimaJson, npc.id, npc));
+        const calls = [];
+        const mg = Object.create(PhoneChatMinigame.prototype);
+        Object.assign(mg, {
+            conversation: conv,
+            continueStory: () => calls.push('continueStory'),
+            showCurrentChoices: () => calls.push('showCurrentChoices'),
+            _presentReopened: () => calls.push('presented'),
+            params: {}, _pretext: { resuming }
+        });
+        mg._showRestoredThread(npc, npc.id, [{ type: 'npc', text: 'Sorry, I am busy.' }], { renavigated: false });
+        assert.deepEqual(calls, [resuming ? 'showCurrentChoices' : 'continueStory'], `resuming=${resuming}`);
+    }
+});
+
 // R3 minors: the probe stubs every bound external except the pure getters, the stubs return a
 // number (not void), and a probe that provoked an ink error leaves the story steppable.
 test('probe: value-using external is stubbed, errors cleared, real step calls it once', async () => {
