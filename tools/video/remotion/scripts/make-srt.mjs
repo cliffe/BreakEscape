@@ -42,7 +42,10 @@ for (const s of tl.shots) {
   }
 }
 // voice-over cues: plain text, no speaker prefix; merged with the dialogue cues in time order (stable for equal starts)
-for (const c of edit.vo || []) if (c.text && c.end > c.start) cues.push({ t0: c.start, t1: c.end, text: c.text });
+// a caption-only plate (no file) that repeats an overlapping voiced cue's text is a burned-in copy: the voiced cue's timing wins
+const voList = edit.vo || [];
+const dupPlate = (c) => !c.file && voList.some((v) => v !== c && v.file && v.text === c.text && v.start < c.end && c.start < v.end);
+for (const c of voList) if (c.text && c.end > c.start && !dupPlate(c)) cues.push({ t0: c.start, t1: c.end, text: c.text });
 cues.sort((a, b) => a.t0 - b.t0 || a.t1 - b.t1);
 fs.writeFileSync(out, cues.map((c, i) => `${i + 1}\n${ts(c.t0)} --> ${ts(c.t1)}\n${c.text}\n`).join('\n'));
 console.error(`srt: ${cues.length} cue(s) -> ${out}`);
