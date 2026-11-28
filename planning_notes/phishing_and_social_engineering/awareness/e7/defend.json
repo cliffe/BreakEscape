@@ -78,7 +78,7 @@
           "kind": "voicemail",
           "from": { "name": "Ravinder Sandhu", "address": "Ravinder (mobile), in your contacts" },
           "time": "13:05",
-          "duration": "0:24",
+          "duration": "0:17",
           "audio": { "clipId": "VO8_ravinder_train", "voiceId": "vm_voice_ravinder_train" },
           "transcript": [
             { "who": "Ravinder", "text": "Hi, it's Ravinder. I'm on the train back from Leeds, so the signal comes and goes. I approved the oat flour invoices in the system before I left, so they're fine for Monday's run. Nothing for you to do. If Adaeze needs me, I'm on my mobile. Thanks." }
@@ -100,7 +100,7 @@
           "_clip": "VO8_ravinder_cloned is a style variant of the VO8_ravinder_train voice (11 N7). It must sound like the same fictional speaker; nothing in the game says how such a clip is made.",
           "from": { "address": "07700 900771 (not in your contacts)" },
           "time": "14:48",
-          "duration": "0:38",
+          "duration": "0:26",
           "audio": { "clipId": "VO8_ravinder_cloned", "voiceId": "vm_voice_ravinder_cloned" },
           "transcript": [
             { "who": "Ravinder", "text": "Hi, it's Ravinder. I'm on a borrowed phone, mine's died, so don't bother trying my mobile." },
@@ -126,7 +126,7 @@
           "_note": "Genuine and awkward (the counterweight to the clone): hurried, about money, from a colleague, and the safe answer is to help. She refuses to pay at the gate and asks for the supplier to be rung on the number on file, which is the behaviour the episode teaches.",
           "from": { "name": "Lindiwe Mokoena", "address": "Lindiwe (extension 2214), in your contacts" },
           "time": "15:20",
-          "duration": "0:31",
+          "duration": "0:20",
           "audio": { "clipId": "VO8_lindiwe_gate", "voiceId": "vm_voice_lindiwe_gate" },
           "transcript": [
             { "who": "Lindiwe", "text": "Hi, it's Lindiwe on the chilled unit. Sorry to land this on you. The Harlow driver's at the gate and says their system has our account on hold, so he's to take the cartons back." },
