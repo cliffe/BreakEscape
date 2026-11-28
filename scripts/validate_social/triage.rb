@@ -600,11 +600,46 @@ module ValidateSocial
       return [err("#{mw}.audio.voiceId '#{vid}' is not the id of any room object; add a hidden object with `voice` and `ttsVoice`")] unless obj
       return [err("#{mw}.audio.voiceId '#{vid}': the object needs a string `voice` and a `ttsVoice` {name, style, language}")] unless obj['voice'].is_a?(String) && obj['ttsVoice'].is_a?(Hash)
 
-      lines = Mail.list(m['transcript']).map { |l| l.is_a?(Hash) ? l['text'].to_s.strip : '' }
+      # The same lines the client sends: transcript rows with a string `text`, trimmed (an empty
+      # or text-less row is skipped on both sides, so no double space).
+      lines = Mail.list(m['transcript']).select { |l| l.is_a?(Hash) && l['text'].is_a?(String) }.map { |l| l['text'].strip }.reject(&:empty?)
       joined = lines.join(' ')
-      return [] if joined == obj['voice']
+      issues = []
+      unless joined == obj['voice']
+        issues << err("#{mw}.audio.voiceId '#{vid}': the object's `voice` must equal the transcript lines joined by one space (the button sends exactly that), got #{obj['voice'].inspect}")
+      end
+      issues << err("#{mw}.audio.voiceId '#{vid}': the object's `voice` is #{obj['voice'].length} characters; the /tts route refuses more than #{VOICE_MAX}") if obj['voice'].length > VOICE_MAX
+      issues.concat(voice_object_hidden_checks(ctx, obj, "#{mw}.audio.voiceId '#{vid}'"))
+      issues
+    end
 
-      [err("#{mw}.audio.voiceId '#{vid}': the object's `voice` must equal the transcript lines joined by one space (the button sends exactly that), got #{obj['voice'].inspect}")]
+    VOICE_MAX = 1000
+
+    # A voice object only carries the line for the play button. It must never show in the room or
+    # be read: not interactable, not takeable, and revealed only by a global nothing sets.
+    def self.voice_object_hidden_checks(ctx, obj, where)
+      issues = []
+      issues << warn_("#{where}: the voice object should have `interactable: false`") unless obj['interactable'] == false
+      issues << warn_("#{where}: the voice object should have `takeable: false`") unless obj['takeable'] == false
+      gate = obj['revealOnGlobal']
+      if !gate.is_a?(String) || gate.strip.empty?
+        issues << warn_("#{where}: the voice object has no `revealOnGlobal`, so it shows in the room; add one that nothing sets")
+      elsif global_value_used?(ctx.json, gate)
+        issues << warn_("#{where}: the voice object's `revealOnGlobal` '#{gate}' is set somewhere in the scenario, so the object could appear; use a global nothing sets")
+      end
+      issues
+    end
+
+    # True when `name` appears as a value other than a `revealOnGlobal` (a setGlobal target, an
+    # initial value in globalVariables, an ink or event mapping field).
+    def self.global_value_used?(node, name)
+      case node
+      when Hash
+        node.any? { |k, v| (v == name && k != 'revealOnGlobal') || global_value_used?(v, name) } ||
+          (node['globalVariables'].is_a?(Hash) && node['globalVariables'][name])
+      when Array then node.any? { |v| global_value_used?(v, name) }
+      else false
+      end
     end
 
     def self.kind_rules(set, _m, k, mw)

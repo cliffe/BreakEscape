@@ -59,7 +59,8 @@ const base = (voiceId, objects = []) => ({
 });
 
 const errors = (out) => out.filter((s) => s.startsWith('\u274c'));
-const good = { type: 'notes', id: 'vo', voice: 'Hello there. Call me back.', ttsVoice: { name: 'Charon', style: 's', language: 'en-GB' } };
+const good = { type: 'notes', id: 'vo', takeable: false, interactable: false, revealOnGlobal: 'vm_never', voice: 'Hello there. Call me back.', ttsVoice: { name: 'Charon', style: 's', language: 'en-GB' } };
+const warnings = (out) => out.filter((s) => s.startsWith('\u26a0') && /voice object/.test(s));
 
 test('voiceId naming a hidden object with the joined transcript and a ttsVoice is accepted', { skip }, () => {
   assert.deepEqual(errors(lintJson(base('vo', [good]))), []);
@@ -85,4 +86,27 @@ test('voiceId whose object voice differs from the joined transcript is an error'
 test('an empty or non-string voiceId is an error', { skip }, () => {
   assert.match(errors(lintJson(base('', [good])))[0] || '', /non-empty string/);
   assert.match(errors(lintJson(base(7, [good])))[0] || '', /non-empty string/);
+});
+
+test('a voice object that is not hidden draws warnings; a long voice is an error', { skip }, () => {
+  assert.deepEqual(warnings(lintJson(base('vo', [good]))), []);
+  const bare = { ...good, interactable: undefined, takeable: undefined, revealOnGlobal: undefined };
+  const w = warnings(lintJson(base('vo', [bare]))).join('\n');
+  assert.match(w, /interactable: false/);
+  assert.match(w, /takeable: false/);
+  assert.match(w, /no `revealOnGlobal`/);
+  const settable = base('vo', [good]);
+  settable.rooms.r.objects.push({ type: 'phone', id: 'p', setsGlobal: 'vm_never' });
+  assert.match(warnings(lintJson(settable)).join('\n'), /is set somewhere/);
+  const long = 'Word. '.repeat(200).trim();
+  const out = lintJson((() => { const j = base('vo', [{ ...good, voice: long }]); j.social.triageSets[0].messages[2].transcript = [{ who: 'C', text: long }]; return j; })());
+  assert.match(errors(out)[0] || '', /refuses more than 1000/);
+});
+
+test('an empty transcript row is skipped on both sides (no double space)', { skip }, () => {
+  const j = base('vo', [good]);
+  j.social.triageSets[0].messages[2].transcript = [{ who: 'C', text: 'Hello there.' }, { who: 'C', text: '  ' }, { who: 'C', text: 'Call me back.' }];
+  // The empty row has its own error (a transcript row needs text); the voice rule adds no mismatch on top.
+  const out = errors(lintJson(j));
+  assert.ok(out.every((e) => !/must equal the transcript lines/.test(e)), out.join('\n'));
 });

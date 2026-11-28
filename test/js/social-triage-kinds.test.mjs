@@ -593,6 +593,7 @@ test('voicemail helpers: voiceId and the joined, trimmed transcript', () => {
     assert.equal(kinds.voicemailVoiceId({ audio: { voiceId: 7 } }), null);
     assert.equal(kinds.voicemailVoiceId(null), null);
     assert.equal(kinds.voicemailText({ transcript: [{ text: ' a. ' }, { text: 'b.' }, { nope: 1 }] }), 'a. b.');
+    assert.equal(kinds.voicemailText({ transcript: [{ text: 'a.' }, { text: '  ' }, { text: '' }, { text: 'b.' }] }), 'a. b.', 'empty rows are skipped (the validator agrees)');
     assert.equal(kinds.voicemailText({}), '');
 });
 

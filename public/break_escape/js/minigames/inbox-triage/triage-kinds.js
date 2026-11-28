@@ -514,7 +514,7 @@ export function voicemailVoiceId(rec) {
 /** The text the card asks the server to voice: the transcript's lines read straight through. */
 export function voicemailText(rec) {
     if (!isObj(rec) || !Array.isArray(rec.transcript)) return '';
-    return rec.transcript.filter((l) => isObj(l) && isStr(l.text)).map((l) => l.text.trim()).join(' ');
+    return rec.transcript.filter((l) => isObj(l) && isStr(l.text)).map((l) => l.text.trim()).filter(Boolean).join(' ');
 }
 
 let vmDeps = null;      // tests inject { createPlayer }; the game loads the shared TTS manager on first use
