@@ -1979,3 +1979,15 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - ca03 r2 6a1b1f28a (74.36 s; NEW v14–v16). Rulings: MFA cut; payoff to "forty-one,"; end line Anjali "We've had a few callers pushing for password resets this week." (new take) if cached; Darren out; t04 re-take; music Gently Decaying (flag shared with ca17 on review page). R1 running: sell opus55, timing Sonnet, probes Sonnet (ca03_probe_HANDOVER.md).
 - Routing: next rounds of ca03/ca08/ca11 go Sonnet delta unless the R1/R2 Opus round found B/M (then Opus once more).
 - (later) ca17 v1c 3.792 s / v9 2.520 s voiced ed034683c (one re-roll each). GOTCHA for any re-voice: trim_vo.py reuses an existing Sulafat/trim/<id>.mp3 as in/out points; move the stale trim aside first (brief every voicing agent). ca17 R3 delta running on opus55 → ca17_trailer_r5_review_R3.md; R4+ go Sonnet delta.
+
+## Handoff #24 (28 Nov, night) — read this first after compaction
+**Hash:** test-js + MAPDRIFT + Rails running on 94e2b8533 (bg task bc9yfwly3; logs scratchpad/t441_js.log, t441_map.log, t441_rails.log). Output ends with `git diff --stat 94e2b8533 HEAD`. If green and the later commits are docs/take scripts/tmp only, send 94e2b8533 to BE0 (uds:/run/user/1000/cc-socks/31693.sock) as T441, listing: ca07 voicemail R2–R5 fixes (closed, last 3a7d4165d), validator set_global fixes, ca07 scammer-terms text 0b93d27bc/b52301c3b/94e2b8533, ca17 r4 + VO manifest, takes rows.
+**Trailer streams (all my creative calls; TTS narration accepted after review):**
+- ca17: r5 059879890 (74.95 s); v1c/v9 voiced ed034683c. R3 opus55 delta running → ca17_trailer_r5_review_R3.md. Then R4/R5 Sonnet delta, then captures t09 (Tuesday tile), t05 (merged inbox, Formatmoor), t08, t04/t04b.
+- ca11: r3 7f033e75d (74.11 s; 11 narrator lines to voice after review). Accepted exceptions: hook off-grid, bubbles hidden, v1 tail, no tagline. R2 opus55 delta running → ca11_trailer_r3_review_R2.md. Then R3+ Sonnet delta (unless majors), voice, takes t01b, t03n, t03n_narrow, t06/t06b, t09.
+- ca08: r2 e9ced648f. R1 running: sell opus55 (ca08_trailer_r2_review_sell.md), timing Sonnet (…_timing.md), probes Sonnet (ca08_probe_HANDOVER.md). Then one r3 writer with rulings.
+- ca03: r2 6a1b1f28a. R1 running: sell opus55, timing Sonnet, probes Sonnet (ca03_probe_HANDOVER.md). Then r3 writer.
+- ca16: takes done (re-takes 7d44e4982). ca07 r10 closed; t05c/t05d capture still to do (L band ≤ 1.064 s; dry-run-only /tts delay; tree ≥ 6d98d4ca6, now has scammer-terms text, so the seeded email on screen reads "The crew").
+- ca08 t04b re-take + t05 entry state: wait for ca08 r3 take list.
+**Phases closed:** ca03, ca07 voicemail, ca11, ca16 episodes; ca07 text pass.
+**Gotchas:** trim_vo.py reuses old trims (move aside first). Takes marks lag picture (cut on picture). Never BE_SPRITE.
