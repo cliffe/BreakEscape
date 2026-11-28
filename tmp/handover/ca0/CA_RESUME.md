@@ -2026,3 +2026,7 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - (later) SCRIPTS: ca03 FINAL r7 91ff4fb10 (R6 minors applied by CA0); ca08 FINAL r6 29ec0043f (R5 minors applied by CA0: 9:16 band ~820 via CaVo formula, hook masks 892, 1:1 mask to 1920). All five trailer scripts now final (ca03 r7, ca07 r10, ca08 r6, ca11 r5, ca17 r7).
 - Captures running: ca03 t04/t04b/t06 (cap03a) + t02_call (cap03b); ca08 t02+t06 (cap08a) + t04b/t04c/t04d (cap08b); ca07 A resume t01r/t06/t06b (reply ~1.5 s after pick accepted) + B resume t02c/t02d/t04c; ca11 t06/t06b; ca17 narrow re-takes t05b/t08b (cap17n; 9:16/1:1 text <32 px otherwise).
 - ca17 edit: r2 JSONs lint-clean e84a223aa (generator tools/video/edits/gen/ca17_r2_gen.py); 16:9 render+checks agent running; narrow render waits for t05b/t08b.
+- (later) T441 landed as main bea8609ed; main merged 294e68d0a. Next hash: later commits (docs, take scripts, scripts) after full suites.
+- Agents keep overflowing ~150k while reading: brief resumes with a tight reading list and a 120k guard.
+- ca08 t02/t06: scripts 146671b18; first agent told to stop; resume agent running (check BE_DRY isn't dry-only behaviour on real takes).
+- ca11 t06/t06b: scripts f1b2deadf; t06 needs re-record; t06b record queued (pid 1954564). Rulings: t06b cap 920 px; 9:16/1:1 tell-anyone (≈520×42) and Priya (≈516×42) lines as scale-2 insets from t06b; t06 556 px OK in 16:9; note the 08:52 "Forwarded from" block for the edit. Resume agent running; tears down :161.
