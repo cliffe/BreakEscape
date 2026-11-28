@@ -2,7 +2,7 @@
   "scenario_id": "ca07_voice_ceo",
   "scenario_name": "Voice and the CEO: both sides",
   "titleScreenName": "Cloned voices and the CEO",
-  "scenario_brief": "Awareness episode E7, the cross-role finale. You're on an authorised exercise at Brightwell Foods, a fictional food manufacturer. First you're on the red team: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.",
+  "scenario_brief": "Awareness episode E7, the cross-role finale. Your target is Brightwell Foods, a fictional food manufacturer. First you play the scammer: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.",
   "endGoal": "Write the message in the CEO's name, then cover the finance line at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -358,7 +358,7 @@
       },
       "variant": "full",
       "durationTargetMin": 16,
-      "scopeNote": "Authorised exercise at Brightwell Foods, a fictional company. In scope: one practice message written in the name of a fictional chief executive, and three voicemails and two emails on the finance office's line. No real person's voice is used, and nothing you write leaves the game.",
+      "scopeNote": "Brightwell Foods is a fictional company. You write one message in the name of a fictional chief executive, then cover three voicemails and two emails on the finance office's line. No real person's voice is used, and nothing you write leaves the game.",
       "stages": [
         "brief",
         "osint",
@@ -389,7 +389,7 @@
       },
       "strings": {
         "stepAway": "Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.",
-        "brief": "You're on an authorised exercise at Brightwell Foods, a fictional company. First you're on the red team: write an email in the name of Brightwell's chief executive, Ravinder Sandhu, asking for something he would never ask for. It's the message that would land alongside a cloned-voice call to accounts payable. Then you swap seats: you're Tom Reilly in accounts payable, covering the finance office's phone and inbox, with three voicemails and two emails waiting. Only the second part is scored.",
+        "brief": "Your target is Brightwell Foods, a fictional company. First you play the scammer: write an email in the name of Brightwell's chief executive, Ravinder Sandhu, asking for something he would never ask for. It's the message that would land alongside a cloned-voice call to accounts payable. Then you swap seats: you're Tom Reilly in accounts payable, covering the finance office's phone and inbox, with three voicemails and two emails waiting. Only the second part is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the message you wrote, as Tom in the finance office would find it. The lines picked out below are what make it believable.",
         "flipDefenderLine": "It reached Tom just after nine on a Friday, in the chief executive's name, right after a voicemail in a voice just like his. By the end of the message the payment was half set up. A name and a voice you know are hard to argue with, and copying them is the whole trick; acting on it is no lapse of sense.",
@@ -563,7 +563,7 @@
         {
           "id": "analyst",
           "address": "analyst@brightwellfoods.example",
-          "displayName": "Red-team analyst",
+          "displayName": "Your account",
           "kind": "given",
           "person": null,
           "mailbox": "analyst",
@@ -593,13 +593,13 @@
           "id": "brief",
           "mailbox": "analyst",
           "from": {
-            "name": "Red team lead",
+            "name": "The crew",
             "address": "lead@redteam.example",
             "avatar": "npc_neutral"
           },
           "to": "analyst@brightwellfoods.example",
-          "subject": "Authorised exercise: Brightwell Foods (finale)",
-          "body": "Hello,\n\nThis is the Brightwell Foods finale. In scope: this inbox and the people on it. Research what's public about the chief executive, then write one short message: the email in his name that would go with a cloned-voice call. No real person is used, nothing leaves this account, and you are not scored on how convincing it is.\n\nRed team lead",
+          "subject": "The Brightwell job",
+          "body": "Hello,\n\nThis is the Brightwell job. Work from this inbox and the people on it. Research what's public about the chief executive, then write one short message: the email in his name that would go with a cloned-voice call. No real person is used, nothing leaves this account, and you are not scored on how convincing it is.\n\nThe crew",
           "time": "09:04",
           "unread": true,
           "folder": "inbox"
@@ -1184,7 +1184,7 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Brightwell Foods finale: first the red-team brief and research, then the finance office's phone and inbox.",
+          "observations": "A touch-screen training kiosk for the Brightwell Foods finale: first the scammer's brief and research, then the finance office's phone and inbox.",
           "observationVariants": [
             {
               "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
