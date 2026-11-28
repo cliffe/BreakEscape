@@ -31,13 +31,13 @@ def build(narrow):
     gp("topic",5.933,N,4.094,HB,"full",nf,"t03n first screen, scrollTop 0, nothing picked",-60)
     add({"id":"red_card","type":"card","style":"ca","chapter":"attack","duration":3.296,"join":{"type":"seam"},"text":["An email that isn't yours"],"spoiler":sp("Attack chapter card, title only")})
     gp("goal",4.615,N,10.027,HB,"attack",nf,"t03n goal line, inset on the goal text",-60,
-       {"insets":[ins({"x":416,"y":104,"w":540,"h":30},0.3,4.615,{"16:9":(420,540),"9:16":(0,180),"1:1":(0,540)})]})
+       {"insets":[ins({"x":408,"y":104,"w":540,"h":30},0.3,4.615,{"16:9":(420,540),"9:16":(0,180),"1:1":(0,540)})]})
     gp("pad",3.955,N,14.642,HB,"attack",nf,"t03n Priya row picked at 0.3 s, four cells jotted, inset on the pad",-60,
-       {"insets":[ins({"x":430,"y":590,"w":540,"h":150},0.9,3.955,{"16:9":(420,530),"9:16":(0,60),"1:1":(0,530)})]})
+       {"insets":[ins({"x":422,"y":590,"w":540,"h":150},0.9,3.955,{"16:9":(420,530),"9:16":(0,60),"1:1":(0,530)})]})
     gp("call",3.955,N,18.663,HB,"attack",nf,"t03n Ring Payroll, call log shows the stall, scrollTop 152, inset on the three stall lines",-60,
-       {"voPos":TOP,"insets":[ins({"x":430,"y":915,"w":540,"h":90},0.8,3.955,{"16:9":(760,430),"9:16":(0,1560),"1:1":(0,300)})]})
+       {"voPos":TOP,"insets":[ins({"x":422,"y":915,"w":540,"h":90},0.8,3.955,{"16:9":(760,430),"9:16":(0,1560),"1:1":(0,300)})]})
     gp("land",5.274,N,22.65,HB,"attack",nf,"t03n scrollTop 60, Rate un-jotted, postcode jotted, second call, landed block, inset on the landed paragraph",-60,
-       {"voPos":TOP,"insets":[ins({"x":430,"y":765,"w":540,"h":84},1.75,5.274,{"16:9":(420,320),"9:16":(0,1560),"1:1":(0,300)})]})
+       {"voPos":TOP,"insets":[ins({"x":422,"y":765,"w":540,"h":84},1.75,5.274,{"16:9":(420,320),"9:16":(0,1560),"1:1":(0,300)})]})
     add({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":3.955,"join":{"type":"seam"},"text":["Wednesday: the sender's desk"],"spoiler":sp("Defend chapter card, title only")})
     CL="CARE LAUNDRY DESK"
     if narrow:
