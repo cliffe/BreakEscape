@@ -101,6 +101,18 @@ tl.shots.forEach((s, i) => {
     for (const [a, v] of Object.entries(t.scale || {})) if (!Number.isInteger(v) || v < 1) E(id, `title.scale.${a} must be an integer >= 1, got ${v}`);
     if (s.source) W(id, 'title has a source (ignored)');
     if (s.clip) { if (!clipFiles.has(s.clip.file)) E(id, `title clip not found: ${s.clip.file}`); if (s.clip.audio && typeof s.clip.audio.gain_db !== 'number') E(id, 'clip.audio.gain_db missing'); }
+    // clip.in: seconds into the clip where the title enters (picture and sound). A whole frame, inside the clip; the name must still have time to read once it settles.
+    if (s.clip?.in != null) {
+      const cin = s.clip.in, cfr = s.clip.frames ?? 117, inF = cin * fps; // frames default to 117, as the renderer does
+      if (typeof cin !== 'number' || !Number.isFinite(cin)) E(id, `title clip.in must be a number of seconds, got ${cin}`);
+      else if (cin < 0) E(id, `title clip.in must not be negative, got ${cin}`);
+      else if (Math.abs(inF - Math.round(inF)) > 1e-6) E(id, `title clip.in ${cin} s is not a whole frame at ${fps} fps`);
+      else if (Math.round(inF) >= cfr) E(id, `title clip.in ${cin} s is frame ${Math.round(inF)}, at or past the clip's last frame (${cfr} frames)`);
+      else {
+        const settle = ((t.reveal_start ?? 3) + (t.reveal_frames ?? 30) - Math.round(inF)) / fps; // seconds into the shot when the name settles
+        if (s.duration - settle < 1.96) W(id, `title name settles ${settle.toFixed(2)} s in, leaving ${(s.duration - settle).toFixed(2)} s to read it (4 words and a glitch out need 1.96 s)`);
+      }
+    }
   } else if (s.type === 'cta') {
     if (!s.clip?.file || !clipFiles.has(s.clip.file)) E(id, `cta needs clip.file in tools/video/assets/clips (${s.clip?.file})`);
     if (!s.phases?.length) E(id, 'cta needs phases[]');
