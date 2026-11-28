@@ -110,6 +110,7 @@ try {
   await L.page.evaluate(() => window.phoneRinger?.close?.()).catch(() => {});
   await L.page.evaluate(() => window.__test.throttleFps(20)).catch(() => {});
   // The Mission Brief popup reappears after a reload (intended): close it before using the kiosk.
+  for (let k = 0; k < 6; k++) { const ov = await L.page.$('#session-resume-overlay'); if (!ov) break; await L.page.getByRole('button', { name: /^Resume$/ }).first().click({ timeout: 4000 }).catch(() => {}); await sleep(1500); }
   for (let k = 0; k < 5; k++) { const am = await L.page.evaluate(() => window.__test.getState?.()?.activeMinigame?.id ?? null).catch(() => null); if (!am) break; await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(900); }
   await hiddenCheck('after reload, room');
   const r2 = await openKiosk(); step('after reload: kiosk opened', !!r2?.ok, r2);
