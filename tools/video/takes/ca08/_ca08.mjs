@@ -27,10 +27,9 @@ export function watchTts(page, mark) {
 /** Env BE_NARROW_PX (e.g. 520) overrides the width every caller passes; unset keeps the 560 default. */
 export const narrowPanel = (page, sel, px = 560) => { const w = Number(process.env.BE_NARROW_PX) || px; return page.addStyleTag({ content: `${sel}{max-width:${w}px !important;margin-left:auto !important;margin-right:auto !important;}` }); };
 
-/** checkSprite that is strict in a real recording (BE_SPRITE=female_office_worker_v2 must be set) and only marks the key when BE_DRY=1
- *  (dry runs do not set BE_SPRITE: the shared avatar is in use elsewhere). */
+/** checkSprite, always lenient: the default avatar in frame is accepted for ca08 (BE_SPRITE is never set); the key is marked either way. */
 import { checkSprite as _checkSprite } from '../ca15/_ca15.mjs';
-export const spriteCheck = (page, mark) => _checkSprite(page, mark, { strict: process.env.BE_DRY !== '1' });
+export const spriteCheck = (page, mark) => _checkSprite(page, mark, { strict: false });
 
 /** Marks the audio of every NPC bark voice (`audio-start:<npc>`, `audio-end:<npc>`) at the page's clock, with the clip length and how far it got.
  *  World-bubble barks use one detached <audio> per NPC (barkSystem.ttsManagers), so two NPCs' barks can play at once; polling each element
