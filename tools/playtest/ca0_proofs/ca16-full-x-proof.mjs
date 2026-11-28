@@ -333,6 +333,9 @@ const out0 = (await globalsSnap()).kit_ca16_out;
 step('1b-no-lockout-started', out0 !== true, { out: out0 });
 // Anjali while held: her sign-off must stay held (kit_quiet true, debrief not seen).
 const a0 = await talk('anjali_rao', 'fx_anj_after_x');
+const WAIT_LINE = "That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it.";
+{ const t = a0.lines.map(l => l.text || l.choice).join(' | '); const g = await globalsSnap();
+  step('2a-waiting-line-after-x', t.includes(WAIT_LINE) && !t.includes("That's them handled") && g.kit_ca16_host_said !== true, { sawWait: t.includes(WAIT_LINE), sawOld: t.includes("That's them handled"), host_said: g.kit_ca16_host_said ?? null }); }
 step('2-anjali-after-x', null, { kit_quiet: (await globalsSnap()).kit_quiet, lines: a0.lines.map(l => l.text || l.choice), state: await stateKeys() });
 // Wait 40 s in the room: nothing should open by itself and Niamh should not start the ask.
 await sleep(40000);
