@@ -85,7 +85,7 @@ def build(narrow):
     s=gp("triage_card",4.584,crd[0],crd[1],"AYAAN'S INBOX","defend",cfr,"t04c settlement email opened; body after first sentence and verdict cards patched, nothing pressed")
     s["masks"]=cm+([mk(606,114,394,34,"#151c35")] if narrow else [])
     # office, lesson
-    off={"16:9":fr(.458333,.462963,2),"9:16":fr(.390625,.537037,1.125),"1:1":fr(.348958,.472222,2)}
+    off={"16:9":fr(.38,.462963,2),"9:16":fr(.390625,.537037,1.125),"1:1":fr(.348958,.472222,2)}
     gp("office",4.584,"t05_machine_out.trimmed.mkv",7.116,"TRAINING ROOM","full",off,"t05 Darren walks to Anjali, bubble is the caption","cut",0,
        {"audio":dlg,"dialogue":True,"caption":{"16:9":False,"9:16":False,"1:1":False},"lines":[{"start":0.88,"end":4.37,"text":"My screen's locked me out and a shared folder won't open."}]})
     lsf={"16:9":fr(.396875,.37037,2),"9:16":fr(.40625,.5,.5625),"1:1":fr(.40625,.5,1)}
