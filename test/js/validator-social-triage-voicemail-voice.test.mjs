@@ -127,6 +127,17 @@ test('R2 m4: an ink #set_global tag that sets the gate draws the warning', { ski
   assert.deepEqual(warnings(lintJson(quiet, repo)), []);
 });
 
+test('R3 m-2: the spaced ink tag form sets the gate; a longer name with the same start does not', { skip }, () => {
+  const repo = mkdtempSync(join(tmpdir(), 'vm-gate-sp-'));
+  mkdirSync(join(repo, 'ink'));
+  const j = base('vo', [good]);
+  j.social.someHost = { storyPath: 'ink/story' };
+  writeFileSync(join(repo, 'ink/story.ink'), '=== start ===\nHello. # set_global:vm_never\n-> END\n');
+  assert.match(warnings(lintJson(j, repo)).join('\n'), /is set somewhere/);
+  writeFileSync(join(repo, 'ink/story.ink'), '=== start ===\nHello. #set_global:vm_never_other:true\n-> END\n');
+  assert.deepEqual(warnings(lintJson(j, repo)), []);
+});
+
 test('R2 m4: a gate that starts true warns; an unrelated string equal to the name does not', { skip }, () => {
   const on = base('vo', [good]);
   on.globalVariables.vm_never = true;

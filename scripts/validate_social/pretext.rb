@@ -577,8 +577,10 @@ module ValidateSocial
       walk.call(ctx.json)
       return true if found
 
+      # `#set_global:name`, `# set_global:name` or `#set_global:name:value`; never a longer name that starts the same
+      tag = /#\s*set_global\s*:\s*#{Regexp.escape(name)}(?![\w])/
       ValidateSocial.social_story_roots(ctx).any? do |root|
-        ValidateSocial.ink_files(root).any? { |f| File.read(f, encoding: 'UTF-8').include?("#set_global:#{name}") }
+        ValidateSocial.ink_files(root).any? { |f| File.read(f, encoding: 'UTF-8').match?(tag) }
       end
     end
 
