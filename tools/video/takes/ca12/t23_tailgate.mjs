@@ -114,7 +114,7 @@ export async function setup(page, bridge, mark = () => {}) {
 }
 
 /** Poll the game event log for the door and Jun's reader taps; mark each with its own time. */
-function watchEvents(page, mark, pageT0epoch) {
+export function watchEvents(page, mark, pageT0epoch) {
   let alive = true; const seen = new Set(); const log = [];
   const tick = async () => {
     const evs = await page.evaluate(() => (window.__test.peekLog ? window.__test.peekLog(400) : []).map(e => ({ seq: e.seq, t: e.t, kind: e.kind, action: e.action, event: e.event, message: e.message, detail: e.detail ?? e.data }))).catch(() => []);
