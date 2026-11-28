@@ -73,7 +73,7 @@ def build(narrow):
     gp("inbox_card",3.10,src,TT,"INBOX","defend",inc,"inbox Formatmoor card opened, no verb buttons in frame",extra=({"voPos":{"1:1":"top"}} if narrow else None))
     gp("room_end",5.33,"t06_room_end.trimmed.mkv",25.48,"TRAINING ROOM","full",{"16:9":fr(.4,.661111,2),"9:16":fr(.47,.555556,1.125),"1:1":fr(.49,.731481,2)},"t06 Fatima joins Chidi at the machine, speech burned as caption","cut",0,
        {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":capall,"lines":[{"start":3.83,"end":5.03,"text":"Depot's heaving today."}]})
-    add({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Acceptable use","tagline":"Make the calls · Learn where the line sits","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","layout":{"1:1":{"mark_y":0.14}},"wordmark":["HACKTIVITY","CYBER AWARE"],
+    add({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Acceptable use","tagline":"Make the calls · Learn where the line sits","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","only_pos":"top","layout":{"1:1":{"mark_y":0.05}},"wordmark":["HACKTIVITY","CYBER AWARE"],
       "only":["The only security awareness","training where you play","the attacker first."],"alsoInside":["'Log in as me'","Passwords on sticky notes","What work monitors"],
       "stages":{"split":6.3},"timing":{"slide_end":0.4,"shrink_end":0.8,"text":0.8,"url":0.9,"tag":1.0}},"duration":9.9})
     for s in shots: s.pop('start_plan',None)

@@ -894,9 +894,10 @@
                 "tagline": "Make the calls · Learn where the line sits",
                 "hacktivity": "Hacktivity",
                 "cta": "Learn on Hacktivity.co.uk",
+                "only_pos": "top",
                 "layout": {
                     "1:1": {
-                        "mark_y": 0.14
+                        "mark_y": 0.05
                     }
                 },
                 "wordmark": [
