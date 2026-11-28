@@ -169,7 +169,7 @@ Whoever's on the other end put it where a first-year would find it. They've done
 === assessments_reaction ===
 ~ assessments_discussed = true
 That's how they pick everything. They look for whoever can least afford to say no.
-One of those files is probably you. I can't tell which, and that's the point.
+One of those files is probably you. They've made sure I can't tell which.
 ~ parked = true
 -> hub
 
