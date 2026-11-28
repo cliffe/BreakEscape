@@ -1,6 +1,6 @@
 # ca11 trailer script r5 (Misdirected data): the notepad, then the desk that sent it
 
-Status: script, 28 Nov 2026, against the reworked episode (stages `brief, play, flip, defend, debrief`; `scenarios/ca11_misdirected_data/scenario.json.erb:412-418`). Not captured, not voiced (eleven new narrator lines), not rendered. Length **74.11 s**. It supersedes `ca11_trailer_script_r4.md`. The takes named below were checked in dry runs on 28 Nov (bridge barks, notepad, inbox); every figure marked "measured" comes from those runs or from `ffprobe` on the cached clips.
+Status: script, 28 Nov 2026, against the reworked episode (stages `brief, play, flip, defend, debrief`; `scenarios/ca11_misdirected_data/scenario.json.erb:412-418`). **FINAL: voiced 28 Nov 2026 (v1b to v11, Sulafat), ready to capture.** Not captured, not rendered. Length **74.11 s**. It supersedes `ca11_trailer_script_r4.md`. The takes named below were checked in dry runs on 28 Nov (bridge barks, notepad, inbox); every figure marked "measured" comes from those runs or from `ffprobe` on the cached clips.
 
 ## Owner rules in force
 
@@ -32,7 +32,7 @@ Take status: **NEW** = new take; **CHANGED** = existing take script, new entry s
 | 8.100–14.033 | k21 | topic | **t03n_notepad_run (NEW)** · HOLLINSBROOK HOUSE · first screen, `.smk-body` scrollTop 0, bezel top pinned at y 20: the covering email above the six-row, eleven-column sheet, empty pad, "Jotted: 0 of 4", "Calls left: 3"; nothing picked. Whole panel only, no inset (9:16 and 1:1: the 1080 px window, see Framing). Marks `first_screen`, `panel_box` | **v1b** cue 8.30 | none |
 | 14.033–17.329 | k26 | red_card | attack chapter card, title only: "An email that isn't yours" (3.30 s), seat ATTACKER | **v2** cue 14.23 | none |
 | 17.329–21.944 | k33 | goal | t03n · scrollTop 0 · the goal line "Get someone's Friday pay sent to you." with an inset at 2 on `goal_box` (540 px rect of the text); the cursor travels to the Priya Nair row and rests on it (no click yet) | **v3** cue 17.53 | none |
-| 21.944–25.899 | k39 | pad | t03n · scrollTop 0 · Priya Nair's row picked at 0.3 s (her name goes on the pad free), then four cells jotted about 0.6 s apart: Payroll number, Date of birth, Hours, Rate; inset at 2 on `pad_box` (540 px rect of the pad text) from 0.9 s as the list fills, placed clear of the cells being jotted (placement under Caption footprint)| **v4** cue 22.14 | none |
+| 21.944–25.899 | k39 | pad | t03n · scrollTop 0 · Priya Nair's row picked at 0.3 s (her name goes on the pad free), then four cells jotted about 0.6 s apart: Payroll number, Date of birth, Hours, Rate; inset at 2 on `pad_box` (540 px rect of the pad text) from 0.9 s as the list fills, placed clear of the cells being jotted (placement under Caption footprint) | **v4** cue 22.14 | none |
 | 25.899–29.854 | k45 | call | t03n · Ring Payroll pressed at 0.3 s; `.smk-body` scrollTop set to the bottom value (about 152 measured) so the sheet, Ring button and the whole call log are in frame; `voPos: "top"`; inset at 2 on `log1_box` from 0.8 s, the same three stall lines in every aspect ("Home postcode? / Give me a second, I haven't got it to hand. / Ring back when you have."; about 190 px tall at 2 in the 16:9 and 1:1 frames, fitting the 420 px band in 9:16); placement under Caption footprint | **v5** cue 26.10 | none |
 | 29.854–35.128 | k53 | land | t03n · scrollTop set to about 60 at the start of the shot (`ring_1` + 3.655) for the swap (Priya's row at y about 250, Ring Payroll about 788; row y 250 clears the top caption only because v6's caption is two lines, about y 190, not the full 26% band at y 281; the dry run checks by still at 1.0 s and later): Rate cell un-jotted at `swap_off` (0.3 s), Home postcode cell jotted (0.9 s), Ring Payroll (1.6 s), after which `ring()` scrolls to the bottom; `landed` mark at **2.4 s or earlier**; then the panel sits at `landed_top` (one value, see the scroll plan); `voPos: "top"`; inset at 2 on `landed_box` from 2.5 s of the shot (the `landed` mark plus about 0.1 s): "Bank details changed. It'll take effect for Friday. Three columns out of eleven. Hours and rate, the reason this file was sent, were no use to you." held to the cut. Never press "Stop calling" or "See what happened" | **v6** cue 30.85 | none |
 | 35.128–39.083 | k59 | blue_card | flip join land to blue card (12 to 16 frames, 0.40–0.53 s), then the defend chapter card, title only: "Wednesday: the sender's desk", seat DEFENDER (card on screen about 3.4 s) | **v7** cue 35.73 (after the join) | none |
@@ -49,56 +49,43 @@ The notepad itself (topic to land, without the red card) is 23.7 s of the 74.11.
 
 ## VO table
 
-Kept as voiced: **v1** (5.112 s, `Sulafat_v2`), **only** and **cta** (batch clips: `~/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3` 4.752 s, `cta.mp3` 3.048 s; spares `only_b` 4.896 s, `cta_c` 2.880 s). Everything else is NEW. Estimates: plain lines 0.42 s a word; v1b is a colon definition at 0.57 a word; v2 and v7 from their measured twins (ca07 "First, you're the scammer." 2.064 s; ca13 "Then send it to the shared inbox." 2.28 s). Gate = cut − cue − 0.30 s (the longest clip that still clears).
+Voiced: **v1** (5.112 s, `Sulafat_v2`), **only** and **cta** (batch clips: `~/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3` 4.752 s, `cta.mp3` 3.048 s; spares `only_b` 4.896 s, `cta_c` 2.880 s). v1b to v11 were voiced on 28 Nov 2026 (Sulafat; `docs/video/ca_final5_vo_manifest.md`, `ca_final5_vo_measured.json`) and the table carries the measured durations (29.54 s in all). The earlier estimates (0.42 s a word for plain lines, 0.47 for lines with a stop, 0.57 for the colon definition) are history: measured plain lines ran well under 0.42 (v3 0.40, v7 0.29, v8 0.30 s a word). Gate = cut − cue − 0.30 s (the longest clip that still clears).
 
-| Line | Text | Words | Stops | Est. / measured | Cue | Cut | Gate | Est. tail |
+| Line | Text | Words | Stops | Measured | Cue | Cut | Gate | Tail to cut |
 |---|---|---|---|---|---|---|---|---|
 | v1 | Hacktivity Cyber Aware: Security awareness training you can play. | 9 | 1 | **5.112 measured** | 2.50 | 8.100 | 5.30 | 0.49 (accepted) |
-| v1b NEW | Misdirected data: details sent to the wrong person. | 8 | 1 | 4.56 (colon, rate read) | 8.30 | 14.033 | 5.43 | 1.17 |
-| v2 NEW | First, you're the stranger. | 4 | 1 | 2.10 | 14.23 | 17.329 | 2.80 | 1.00 |
-| v3 NEW | Get someone's Friday pay sent to you. | 7 | 0 | 2.94 | 17.53 | 21.944 | 4.11 | 1.48 |
-| v4 NEW | Pick four details. Then ring Payroll. | 6 | 1 | 2.82 (0.47 a word) | 22.14 | 25.899 | 3.46 | 0.94 |
-| v5 NEW | Miss one, they tell you which. | 6 | 1 | 2.82 (0.47 a word) | 26.10 | 29.854 | 3.45 | 0.93 |
-| v6 NEW | Three details. Friday's pay comes to you. | 7 | 1 | 3.29 (0.47 a word) | 30.85 | 35.128 | 3.98 | 0.99 |
-| v7 NEW | Then work the desk that sent it. | 7 | 0 | 2.40 | 35.73 | 39.083 | 3.05 | 0.95 |
-| v8 NEW | Now you know what that file's worth. | 7 | 0 | 2.94 | 39.28 | 43.697 | 4.12 | 1.47 |
-| v9 NEW | Sam says he's deleted it. Still tell anyone? | 8 | 1 | 3.76 (0.47 a word) | 44.20 | 48.971 | 4.47 | 1.01 |
-| v10 NEW | Her real details. A fake sender. | 6 | 1 | 2.82 (0.47 a word) | 49.27 | 52.926 | 3.36 | 0.84 |
-| v11 NEW | Tell your data protection officer the same day. | 8 | 0 | 3.36 | 58.50 | 63.473 | 4.67 | 1.61 |
+| v1b | Misdirected data: details sent to the wrong person. | 8 | 1 | **3.672 measured** | 8.30 | 14.033 | 5.43 | 2.06 |
+| v2 | First, you're the stranger. | 4 | 1 | **1.680 measured** | 14.23 | 17.329 | 2.80 | 1.42 |
+| v3 | Get someone's Friday pay sent to you. | 7 | 0 | **2.832 measured** | 17.53 | 21.944 | 4.11 | 1.58 |
+| v4 | Pick four details. Then ring Payroll. | 6 | 1 | **2.976 measured** | 22.14 | 25.899 | 3.46 | **0.78** (accepted) |
+| v5 | Miss one, they tell you which. | 6 | 1 | **1.968 measured** | 26.10 | 29.854 | 3.45 | 1.79 |
+| v6 | Three details. Friday's pay comes to you. | 7 | 1 | **3.264 measured** | 30.85 | 35.128 | 3.98 | 1.01 |
+| v7 | Then work the desk that sent it. | 7 | 0 | **2.040 measured** | 35.73 | 39.083 | 3.05 | 1.31 |
+| v8 | Now you know what that file's worth. | 7 | 0 | **2.088 measured** | 39.28 | 43.697 | 4.12 | 2.33 |
+| v9 | Sam says he's deleted it. Still tell anyone? | 8 | 1 | **3.144 measured** | 44.20 | 48.971 | 4.47 | 1.63 |
+| v10 | Her real details. A fake sender. | 6 | 1 | **3.072 measured** | 49.27 | 52.926 | 3.36 | **0.58** (accepted) |
+| v11 | Tell your data protection officer the same day. | 8 | 0 | **2.808 measured** | 58.50 | 63.473 | 4.67 | 2.17 |
 | only | The only security awareness training where you play the attacker first. | 11 | 0 | **4.752 measured** | 64.47 | 70.063 | 5.29 | 0.84 |
 | cta | Learn on Hacktivity.co.uk. | 3 | 0 | **3.048 measured** | 70.26 | 74.113 | 3.55 | 0.80 |
 
-Pace: v7 is seven monosyllables at 2.40 s (2.9 words a second, inside the 3.0 estimate limit); if a real take comes out faster than 3.5 words a second or sounds hurried, re-roll it or use its reserve.
+Pace: v7 is 2.040 s (3.43 words a second), inside the 3.5 limit; v8 (3.35) and v5 (3.05) are also inside it. The manifest marks all three FAIL(pace) on the older 3.0 convention. If a take sounds hurried, re-roll it or use its reserve.
 
-Worst case against the gate, from measured Sulafat analogues (lines with a stop or a question run 0.44 to 0.54 s a word; colon definitions about 0.45 to 0.5):
+Measured slack against the gate (gate minus read) and tail to the cut: v1b 1.76 / 2.06; v2 1.12 / 1.42; v3 1.35 / 1.58; v4 0.48 / 0.78; v5 1.48 / 1.79; v6 0.72 / 1.01; v7 1.01 / 1.31; v8 1.82 / 2.33; v9 1.33 / 1.63; v10 0.29 / 0.58; v11 1.86 / 2.17. Every line fits its gate; v10 (slack 0.29) and v4 (0.48) come closest. No clip overlaps a cast line, and the smallest clearance to a cast line is v10 to Yusuf, 0.78 s. The accepted-tails list (Exceptions, item 3) now carries every measured tail under 0.8 s.
 
-| Line | Predicted read | Gate | Worst slack | Worst tail to the cut |
-|---|---|---|---|---|
-| v1b | 3.8 to 4.4 | 5.43 | 1.03 | 1.33 |
-| v2 | 2.0 to 2.2 | 2.80 | 0.60 | 0.90 |
-| v4 | 2.5 to 3.2 | 3.46 | 0.26 | 0.56 |
-| v5 | 2.6 to 3.2 | 3.45 | 0.25 | 0.55 |
-| v6 | 3.0 to 3.4 | 3.98 | 0.58 | 0.88 |
-| v9 | 3.4 to 4.3 | 4.47 | 0.17 | 0.47 |
-| v10 | 2.6 to 3.2 | 3.36 | 0.16 | 0.46 |
-| v11 | 3.2 to 3.8 | 4.67 | 0.87 | 1.17 |
-
-Every line fits its gate at the slow end; v9 (0.17 s) and v10 (0.16 s) come closest. The v9 reserve is written for that reason (plus v1b and v11 for length). The accepted-tails list (Exceptions, item 3) is extended after voicing: any measured tail under 0.8 s is added then.
-
-**Reserves** (voice only if a read misses its gate; M4: a long clip is swapped, never trimmed or given a neighbour's time):
+**Reserves** (none voiced: every read fits its gate, so all are spare; voice only if a read is re-rolled or misses its gate; M4: a long clip is swapped, never trimmed or given a neighbour's time):
 
 | Line | Reserve | Words | Est. | Purpose |
 |---|---|---|---|---|
-| v1b | "Misdirected data: sent to the wrong person." | 7 | 3.99 | length (colon definition, the longest new read) |
-| v11 | "Tell your data protection officer today." | 6 | 2.52 | length and pace (13 syllables in one breath) |
-| v5 | "Miss one, and they tell you which." | 7 | 3.29 (0.47 a word); tail 0.46 | wording fallback if the six-word primary reads flat; longer, so a tail under 0.8 s that is accepted only if this reserve is the one voiced |
-| v9 | "Sam says it's gone. Still tell anyone?" | 7 | 3.29 (0.47 a word); tail 1.48 | length: the primary comes within 0.17 s of its gate at the slow end |
+| v1b | "Misdirected data: sent to the wrong person." | 7 | 3.99 | length: moot (slack 1.76), spare |
+| v11 | "Tell your data protection officer today." | 6 | 2.52 | length and pace: moot (slack 1.86), spare |
+| v5 | "Miss one, and they tell you which." | 7 | 3.29 (0.47 a word); tail 0.46 | wording fallback if the six-word primary reads flat; hypothetical: the primary was voiced (tail 1.79), so this stays spare |
+| v9 | "Sam says it's gone. Still tell anyone?" | 7 | 3.29 (0.47 a word); tail 1.48 | moot: the primary measured 3.144 s (slack 1.33), spare |
 | v6 | "Three details. Her pay is redirected." | 6 | 2.52 | wording fallback: "is yours" would claim the money has already moved; on Tuesday the change is only booked |
-| v7 | "Then take the sender's desk." | 5 | 2.10 | pace fallback, matches the blue card |
+| v7 | "Then take the sender's desk." | 5 | 2.10 | pace fallback only (v7 measured 3.43 w/s, inside 3.5), matches the blue card |
 | only | `only_b` 4.896 s | | | fits the 5.29 gate |
 | cta | `cta_c` 2.880 s | | | fits the 3.55 gate |
 
-**Clearances around cast lines.** Hook: Yusuf's sentence 1 ends at 1.99 s of the shot (0.20 lead + 1.79); the cut is at 2.30 and v1 starts 2.50 (0.51 s clear). End: v10 ends at about 52.09 on the estimate (52.47 at the slowest predicted read); Yusuf's audio starts 53.126, so 1.0 s clear (0.66 s at the slowest read). His speech ends at 57.47 (53.126 + 4.35); v11 starts 58.50 (1.03 s clear). No narrator line sits over verdict buttons: they are hidden in list, key and fake, and the notepad has none.
+**Clearances around cast lines.** Hook: Yusuf's sentence 1 ends at 1.99 s of the shot (0.20 lead + 1.79); the cut is at 2.30 and v1 starts 2.50 (0.51 s clear). End: v10 ends at 52.342 (measured); Yusuf's audio starts 53.126, so 0.78 s clear. His speech ends at 57.47 (53.126 + 4.35); v11 starts 58.50 (1.02 s clear). No narrator line sits over verdict buttons: they are hidden in list, key and fake, and the notepad has none.
 
 ## Burned captions
 
@@ -132,7 +119,7 @@ v7's cue sits after the flip join (35.73 against a join that ends at 35.66), so 
 
 | Shot | 16:9 | 9:16 | 1:1 |
 |---|---|---|---|
-| goal (caption at the foot) | inset x 420–1500, y 540–600 on the first screen (it covers the "Notepad" heading and the hint line; clear of the row where the cursor rests, y about 310) | inset in the 420 px band above the panel | as 16:9 with x 0–1080 |
+| goal (caption at the foot) | inset x 420–1500, y 540–600 on the first screen (it covers the "Notepad" heading and the hint line, and may also cover "Jotted: 0 of 4"; the dry run confirms, nothing needed is hidden: the counter reads 0 and the topic shot shows it; clear of the row where the cursor rests, y about 310) | inset in the 420 px band above the panel | as 16:9 with x 0–1080 |
 | pad (caption at the foot) | inset x 420–1500, y 530–830, from 0.9 s (below the sheet, above Ring, above the foot caption, clear of every jotted cell; at 16:9 and 1:1 it hides the "Jotted: 4 of 4" counter, accepted) | inset in the 420 px band above the panel | as 16:9 with x 0–1080 |
 | call (caption at the top) | three-line stall crop at x 760–1840, y 320–764 (the log text ends at x 739, the buttons at x 557, "Calls left" at x 655: clear of Ring Payroll and Stop calling) | inset in the 420 px band below the panel | the stall crop at y 300–490, x 0–1080 |
 | land (caption at the top) | inset x 420–1500, y 320–520 | inset in the 420 px band below the panel | inset x 0–1080, y 300–500 |
@@ -243,7 +230,7 @@ Exceptions recorded:
 
 1. **Hook cut, off the grid.** The hook is cut at 2.30 s, 0.13 s after beat 3 (2.167 s) and 0.53 s before beat 4 (2.826 s). Sentence 1 ends at 1.99 s in the shot; 0.30 s of clearance and the next sentence's start at 2.70 s leave the cut between 2.29 and 2.40 s, and no beat falls there. The hook is cut by voice, as in the ca17 trailer.
 2. **Hook and end bubbles hidden** (an exception to using the game's own subtitle as the caption), reasons under Bubble above.
-3. **Tails under 0.8 s:** v1 0.49 s (the open card; the same accepted case as the other CA trailers) and Yusuf's end line 0.73 s after speech (gate 0.3 s), both accepted (CA0 rulings used, below); the v5 reserve 0.46 s if it is the one voiced; everything else is 0.80 s or more on the estimate. The accepted-tails list is extended after voicing with every measured tail under 0.8 s.
+3. **Tails under 0.8 s:** v1 0.49 s (the open card; the same accepted case as the other CA trailers) and Yusuf's end line 0.73 s after speech (gate 0.3 s), v4 0.78 s and v10 0.58 s (measured, CA0 accepts these tails), all accepted (CA0 rulings used, below); everything else is 0.80 s or more on the measure (next lowest: cta 0.805, only 0.84).
 4. **Landed paragraph.** It is 26 words on screen for about 2.9 s after the 2.4 s mark. Only "Bank details changed. It'll take effect for Friday." is meant to be read in that time; v6 carries the rest ("Three details", the columns). The inset holds the whole paragraph because it is one block of the game's own text.
 
 ## Notes for the edit
@@ -275,7 +262,7 @@ Exceptions recorded:
 
 ## CA0 rulings used
 
-- Sub-0.8 s tails are accepted on v1 (0.49 s) and on Yusuf's end line (0.73 s after speech, gate 0.3 s).
+- Sub-0.8 s tails are accepted on v1 (0.49 s), on Yusuf's end line (0.73 s after speech, gate 0.3 s), on v4 (0.78 s) and on v10 (0.58 s).
 - The three-line stall crop is the call inset in all three aspects; the land swap holds at scrollTop about 60.
 - The 4 px clip of the Home postcode cell frame in the 1080 px notepad window is accepted.
 - v5 is "Miss one, they tell you which." (6 words, tail 0.93 s); the seven-word line is the reserve.
@@ -283,7 +270,7 @@ Exceptions recorded:
 ## Owner questions
 
 1. **Close without a tagline.** Stage 2 is the plate alone and the tagline "Play the attack · Learn to stop it" is dropped, as in ca07 and ca17. The alternative keeps it on stage 2 with the episode name moved there, at about 75 characters in 4.05 s.
-2. **Eleven new narrator lines** (v1b to v11) need voicing; about 33 s of audio on the estimates. Three length reserves (v1b, v9, v11) and five others (v5, v6, v7, only, cta) are written but only voiced if a read misses.
+2. **Eleven new narrator lines** (v1b to v11) are voiced: 29.54 s measured, all inside their gates. The reserves (v1b, v9, v11, v5, v6, v7, only, cta) are not needed and stay spare.
 3. **Three new takes and two changed** (t01b, t03n, t09 new; t06 and t06b changed). One fewer than before: the notepad has no narrow twin.
 
 ## Episode text changes requested
