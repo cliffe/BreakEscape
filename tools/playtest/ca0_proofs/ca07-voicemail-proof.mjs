@@ -20,7 +20,9 @@ const watch = () => L.page.on('response', async r => {
 });
 watch();
 const tstate = () => L.page.evaluate(() => window.MinigameFramework?.currentMinigame?.getTestState?.() ?? null).catch(() => null);
+const resumeOverlay = async () => { for (let k = 0; k < 6; k++) { const ok = await L.page.evaluate(() => { const ov = document.querySelector('#session-resume-overlay'); if (!ov) return false; const b = [...ov.querySelectorAll('button, [role=button], a, div')].find(e => /^\s*Resume\s*$/i.test(e.textContent || '') && e.children.length === 0); if (b) b.click(); return true; }).catch(() => false); if (!ok) break; await sleep(1500); } };
 const openKiosk = async () => {
+  await resumeOverlay();
   for (let i = 0; i < 3; i++) { const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (st?.blockingUi) { await L.page.evaluate(() => window.__test.dismissBlockingUi(null)).catch(() => {}); await sleep(800); } else break; }
   const r = await L.page.evaluate(() => window.__test.interact('training_kiosk')); await sleep(1500);
   for (let k = 0; k < 6 && !(await L.page.$('.mail-row')); k++) { await L.page.getByRole('button', { name: /^(Start|Open the voicemail)$/ }).first().click({ timeout: 8000 }).catch(() => {}); await sleep(1500); }
