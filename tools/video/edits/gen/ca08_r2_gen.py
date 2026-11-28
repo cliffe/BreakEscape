@@ -60,7 +60,7 @@ def build(narrow):
     lf={"16:9":fr(.5,.5102,2),"9:16":fr(.53125,.5,.5625),"1:1":fr(.5,.5,1)}
     s=gp("landed",4.584,T,27.72,"THE FIRST HOUR","attack",lf,"t02 end panel, counters, buttons and X patched")
     s["masks"]=[mk(648,668,622,56,"#1d2e3d"),mk(1240,344,38,39,PANEL)]
-    if narrow: s["insets"]=[ins({"x":646,"y":395,"w":540,"h":42},0.2,4.584,None,{"x":0,"y":140,"scale":2},{"x":0,"y":40,"scale":2})]
+    if narrow: s["insets"]=[ins({"x":646,"y":395,"w":540,"h":42},0.2,4.584,None,{"x":0,"y":140,"scale":2},{"x":0,"y":90,"scale":2})]
     # anjali
     af={"16:9":fr(.5,.5,1),"9:16":fr(.7135,.472222,1.125),"1:1":fr(.53125,.5,1)}
     am=[mk(0,789,1920,271,"#171919")]
