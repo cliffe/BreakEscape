@@ -3,14 +3,14 @@
 ## Changes since r9
 
 - **Option B (a genuine voicemail before the cloned one) is gone, and so is owner question 9.** It was rejected because, with the sound off, the two cards differ only by "in your contacts", which teaches the wrong cue, and because it breached three reviewed floors.
-- **The 19-beat late-load branch is gone.** Beat 8 is always 18 beats and lands stays at 12. The in-point is now V minus 1.264 s, so the speech clears the cut by 0.301 s. A load time L over 0.864 s means retake (see Cast lines).
+- **The 19-beat late-load branch is gone.** Beat 8 is always 18 beats and lands stays at 12. The in-point is now V minus 1.264 s, so the speech clears the cut by 0.301 s. A load time L over 1.064 s means retake; 0.864 to 1.064 s is accepted by CA0 ruling (see Cast lines).
 - **Beat 8 chip is `HIS VOICE, COPIED`** (was `A VOICEMAIL`), so a viewer with the sound off is told the voice is a copy.
 - **Beat 8 shows the loading state** ("Loading, press to cancel", "Loading the voicemail.") before "Stop"; the dry run checks the longer label does not wrap the status line.
 - **The take asserts reduced motion is off** and that a waveform bar's height changes during play. `vm-block` includes the "Ravinder" speaker label.
 - **Stale figures re-derived from the beat table** (0.42135 s a beat, 177 beats, 74.579 s): music end 166.009 s, spare 0.91 s, close split 70.365 s, fade out from 72.079 s, lesson body at 59.604 s, no spare beats, the voicemail line is 16 words at 2.66 words a second, owner questions 7 and 8.
 - **v25 is retired** in the reserve table and the sources, and its caption must never be reused over beat 8 (M9).
 - **The voicemail `.srt` cue is split in two**, so the `.srt` has 18 cues.
-- R2 fixes (28 Nov)
+- **R2 fixes (28 Nov).** Load band 0.864 to 1.064 s accepted (press at 0.2 to 0.4 s, cursor may already rest on the control); `vm-block` is the union of the idle, loading and playing boxes, with a dry-run-only POST /tts delay of about 0.5 s to catch the loading label; a wrapped status is measured and sent to CA0 as stills, not restyled; shot-level `"dialogue": true` on the voicemail; option B leftovers removed from the takes doc.
 
 Beat 8 plays the voicemail card's Play control (feature f2fd9db66, minors 6d98d4ca6, 28 Nov): the card opens idle, the cursor goes to "Play voicemail", the press shows the loading state and then "Stop" with "Playing." and the waveform steps, and the viewer hears the copied voice say the transcript's first line: "Hi, it's Ravinder. I'm on a borrowed phone, mine's died, so don't bother trying my mobile." The card's own transcript line is the caption (M11, M12). The cut falls in the clip's pause before "The Leeds site", so the deposit and the amount are never heard. The voice says both halves of the scammer's move itself, and M9 forbids a narrator over a cast line, so v25 ("Sounds like Ravinder, your boss, and says don't ring him.") is dropped: no new narrator line, nothing needs voicing.
 
