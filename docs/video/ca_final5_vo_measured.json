@@ -890,5 +890,91 @@
    "tail_ok": true,
    "note": "ca08 script r4 gate: slot - 0.5 s; time gate passes"
   }
+ ],
+ "ca03": [
+  {
+   "id": "v14",
+   "text": "A stranger rings IT as you to reset your password.",
+   "words": 10,
+   "dur": 4.152,
+   "max": 4.95,
+   "wps": 2.41,
+   "gate": "pass",
+   "tail": 1.098,
+   "tail_ok": true,
+   "note": "ca03 script r5 gate: slot - 0.5 s; time gate passes"
+  },
+  {
+   "id": "v15",
+   "text": "Look it up while she holds.",
+   "words": 6,
+   "dur": 1.656,
+   "max": 2.91,
+   "wps": 3.62,
+   "gate": "FAIL(pace)",
+   "tail": 1.554,
+   "tail_ok": true,
+   "note": "ca03 script r5 gate: slot - 0.5 s; time gate passes"
+  },
+  {
+   "id": "v16a",
+   "text": "One is. Anyone could find these online.",
+   "words": 7,
+   "dur": 2.976,
+   "max": 3.4,
+   "wps": 2.35,
+   "gate": "pass",
+   "tail": 1.336,
+   "tail_ok": true,
+   "note": "r5 gate: v16a + 0.25 s + v16b at most 5.63 (together 4.594 s, passes); own 3.4 s gate passes; tail is v16b's to the 59.30 cut"
+  },
+  {
+   "id": "v16b",
+   "text": "Ring the number on file.",
+   "words": 5,
+   "dur": 1.368,
+   "max": 5.63,
+   "wps": 3.65,
+   "gate": "FAIL(pace)",
+   "tail": 1.336,
+   "tail_ok": true,
+   "note": "r5 gate: v16a + 0.25 s + v16b at most 5.63 (together 4.594 s); tail to the 59.30 cut"
+  },
+  {
+   "id": "v16r",
+   "text": "Facts online prove nothing. Ring the number on file.",
+   "words": 9,
+   "dur": 4.2,
+   "max": 5.63,
+   "wps": 2.14,
+   "gate": "pass",
+   "tail": 1.73,
+   "tail_ok": true,
+   "note": "ca03 script r5 gate: slot - 0.5 s, same slot as v16a + v16b; time gate passes (reserve, not needed)"
+  },
+  {
+   "id": "v14r",
+   "text": "A stranger rings IT as you, wanting a reset.",
+   "words": 9,
+   "dur": 3.984,
+   "max": 4.95,
+   "wps": 2.26,
+   "gate": "pass",
+   "tail": 1.266,
+   "tail_ok": true,
+   "note": "ca03 script r5 gate: slot - 0.5 s; time gate passes (reserve, not needed)"
+  },
+  {
+   "id": "v15r",
+   "text": "Look it up. She waits.",
+   "words": 5,
+   "dur": 2.376,
+   "max": 2.91,
+   "wps": 2.1,
+   "gate": "pass",
+   "tail": 0.834,
+   "tail_ok": true,
+   "note": "ca03 script r5 gate: slot - 0.5 s; time gate passes (reserve, not needed)"
+  }
  ]
 }

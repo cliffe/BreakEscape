@@ -146,3 +146,20 @@ Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw
 | n6 | Report it straight away. | 1.464 | 2.12 | 2.73 | pass | 0.956 | 0.00 to 1.46 (no stop in the text, none detected) |
 
 Listen-proxy only (no transcribe check): durations and pause positions match the word count and punctuation. n5 reads at 3.09 words a second (under the script's 3.5 limit), so it stays; its reserve "Ayaan was caught too." is the script's fallback if the owner finds it hurried. Every tail is 0.95 s or more, so there are no new accepted-tail exceptions (the script already accepts n6 at an estimated 0.62 s; its measured tail is better).
+
+
+## ca03 (voiced 28 Nov 2026; script r5 v14, v15, v16a, v16b, v16r and reserves v14r, v15r)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw `~/video-takes-local/ca03/vo/Sulafat/<id>.mp3`, trimmed `ca03/vo/Sulafat_v2/trim/<id>.mp3` (-15 LUFS, no `--preroll`; no earlier trim existed for these ids, so nothing was moved aside). Texts are exactly as in the r5 VO table and reserves list. `max` is the r5 gate (slot - 0.5 s): v14 4.95, v15 2.91, v16a 3.4 on its own; v16a + 0.25 s + v16b together at most 5.63 (4.594 s measured); v16r 5.63 (same slot). v14r 4.95 and v15r 2.91 are the primaries' gates. Tail = max + 0.3 - duration (v16a and v16b share the tail to the 59.30 cut: 5.63 + 0.3 - 4.594 = 1.336). Every clip is inside its time gate, so the reserves were not needed and nothing was re-rolled; the reserves were voiced anyway (v16r by the r5 instruction, v14r and v15r for a swap without a round).
+
+| id | text | dur (s) | max (s) | words/s | gate | tail (s) | speech edges at -40 dB (s) |
+|---|---|---|---|---|---|---|---|
+| v14 | A stranger rings IT as you to reset your password. | 4.152 | 4.95 | 2.41 | pass | 1.098 | 0.00 to 4.15 (0.23 s pause at 2.46 to 2.69) |
+| v15 | Look it up while she holds. | 1.656 | 2.91 | 3.62 | FAIL(pace) | 1.554 | 0.00 to 1.66 (no stop in the text, none detected) |
+| v16a | One is. Anyone could find these online. | 2.976 | 3.4 | 2.35 | pass | 1.336 | 0.00 to 2.98 (0.27 s pause at 0.56 to 0.83) |
+| v16b | Ring the number on file. | 1.368 | 5.63 (with v16a) | 3.65 | FAIL(pace) | 1.336 | 0.00 to 1.37 (no stop in the text, none detected) |
+| v16r | Facts online prove nothing. Ring the number on file. | 4.200 | 5.63 | 2.14 | pass | 1.730 | 0.00 to 4.20 (0.46 s pause at 2.20 to 2.66) |
+| v14r | A stranger rings IT as you, wanting a reset. | 3.984 | 4.95 | 2.26 | pass | 1.266 | 0.00 to 3.98 (0.32 s pause at 2.60 to 2.92) |
+| v15r | Look it up. She waits. | 2.376 | 2.91 | 2.10 | pass | 0.834 | 0.00 to 2.38 (0.72 s pause at 0.95 to 1.67) |
+
+Listen-proxy only (no transcribe check; the repo has no Gemini transcription script): durations and pause positions match the word count and punctuation. v15 (3.62 words a second) and v16b (3.65) read fast, a little over the script's 3.5 limit; both are short phrases with long tails, the time gates pass, and no re-roll was made because the brief re-rolls only for a gate miss or transcript mismatch. Their reserves are v15r (2.10 w/s) and v16r (one clip in place of v16a + v16b, 2.14 w/s) if the owner finds them hurried. v16a has a trailing -40 dB dip at 2.60 to 2.91 (end of "online"), not a pause. Every tail is 0.83 s or more, so no new accepted-tail exceptions beyond v15r at 0.834.
