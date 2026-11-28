@@ -458,7 +458,7 @@
                 }
             },
             "voPos": {
-                "16:9": "top",
+                "16:9": "bottom",
                 "9:16": "top",
                 "1:1": "top"
             },
@@ -824,7 +824,7 @@
                 "cta": "Learn on Hacktivity.co.uk",
                 "layout": {
                     "1:1": {
-                        "mark_y": 0.14
+                        "mark_y": 0.04
                     }
                 },
                 "wordmark": [

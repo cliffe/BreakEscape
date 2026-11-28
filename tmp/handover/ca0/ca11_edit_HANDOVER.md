@@ -18,3 +18,6 @@ Stills for 9:16/1:1 are unreliable: many came out as PLACEHOLDER takes (checker 
 2. Render one at a time: cd tools/video/remotion; FOOTAGE_ROOT=~/video-takes-local BE_TAKES_DIR=~/video-takes-local/ca11/takes BE_RENDER_DIR=~/video-takes-local/ca11/renders BE_VIDEO_SCRATCH=<scratchpad>/r11/render nice -n 19 ./render.sh ../edits/ca11_trailer_r2.json 16:9 (then ..._narrow.json 9:16, 1:1). Env per ca17 handover: FOOTAGE_ROOT set explicitly.
 3. ffprobe ~74.113; ebur128 -14 (13.9-14.1), TP < -1; read contact sheets; check land caption vs Priya row (move caption/voPos if clash), no "Break Escape" on screen, text >= 32 px.
 4. Add departures row to docs/video/takes_ca11.md; commit by explicit path.
+
+## Update 28 Nov: r2 rendered
+Renders in ~/video-takes-local/ca11/renders/ca11_trailer_r2_{16x9,narrow_9x16,narrow_1x1}.mp4 (+contact sheets, .srt). 74.100 s, -14.0 LUFS, TP -1.4. Land caption bottom at 16:9; 1:1 end card mark_y 0.04 (text ~32 px). Departures recorded in docs/video/takes_ca11.md. Music start 26.992 confirmed on beat 41 downbeat (27.182). Not done: individual 9:16/1:1 inset stills (checked via contact sheets only).

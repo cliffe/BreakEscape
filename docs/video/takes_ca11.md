@@ -134,3 +134,19 @@ Display :161, server :3456 (keyless, no TTS), fresh game each, no flags beyond t
 | t06b_inbox_list_narrow (client capped at 920 wide at x500 y20) | 15.60 s | 0.56% | -92 / -87 ms (constant offset corrected) | rec_start 0.425, list 0.624, click_0852 5.619, card_0852 5.784, line_tell_anyone_box 5.819, click_0935 10.932 (dt 5.313), card_0935 11.091, priya_line_box 11.113, from_box 11.139, end 15.159 | rows x542 w271 h52, same y; read pane x831 y170 w557 h718; tell-anyone line x841 y341 w520 h42 (2 lines, line 1 starts x1289); Priya line x841 y317 w525 h42 (marker box; the dry run read 516, so allow 525); From x887 y220 w428 h18 (one line); Forwarded block about 6 px right of t06's, same y | pass: all three frames clean, no truncation of the title, From on one line; cap 920 px (CA0 accepted, 520 gave a 228 px read pane); at scale 2 the tell-anyone inset is 1040 px wide and the Priya inset 1050, both inside 1080 |
 
 Timing: click_0852 to click_0935 is 5.313 s in both takes against the spec 5.274 (+39 ms, about 1.2 frames, after the 72 ms click-lag correction). Cut the 09:35 card on the card_0935 mark, not on the click, if the 0.04 s matters.
+
+## r2 edit: departures from the r5 script
+
+Edit lists `tools/video/edits/ca11_trailer_r2.json` (16:9, t06) and `ca11_trailer_r2_narrow.json` (9:16 and 1:1, t06b), written by `tools/video/edits/gen/ca11_r2_gen.py`. Length 74.113 s. Music: Quietly Cinematic from 26.992 s, so film 0.19 s lands on beat 41 (27.182 s, the downbeat per `quietly_cinematic_75.json`).
+
+| item | departure | reason |
+|---|---|---|
+| blue card join | `seam`, not `flip` | lint allows flip only between gameplay shots |
+| insets | no label | CA0 ruling |
+| t06b framing | 9:16 zoom 0.5625, 1:1 zoom 1 (client 920 wide); key, fake and list text read from scale-2 insets | CA0 ruling; 16:9 key/fake use t06 zoom 2 (window y170-710), no inset |
+| t03n goal inset source x | 408 / 422 | first glyph clipped at 416 / 430 |
+| take audio | -60 dB under notepad, list, key, fake shots | CA0 ruling |
+| land caption (v6) | bottom at 16:9, top at 9:16 and 1:1 | at 16:9 the top plate clipped the right of the Priya row; the bottom plate clips the "What Payroll asked" answers instead, which the landed-block inset already shows |
+| 1:1 end card | `mark_y` 0.04 (was 0.14) | tagline, "Also inside" and chips were 22-24 px; now about 32 px |
+| source ins | t01b 2.144, topic 4.094, goal 10.027, pad 14.642, call 18.663, land 22.65, list 0.805, key 5.419, fake 10.732, end t09 3.615 | |
+| pace warnings | v5, v7, v8 (3.0 to 3.4 words/s) | accepted by r5 |

@@ -37,7 +37,7 @@ def build(narrow):
     gp("call",3.955,N,18.663,HB,"attack",nf,"t03n Ring Payroll, call log shows the stall, scrollTop 152, inset on the three stall lines",-60,
        {"voPos":TOP,"insets":[ins({"x":422,"y":915,"w":540,"h":90},0.8,3.955,{"16:9":(760,430),"9:16":(0,1560),"1:1":(0,300)})]})
     gp("land",5.274,N,22.65,HB,"attack",nf,"t03n scrollTop 60, Rate un-jotted, postcode jotted, second call, landed block, inset on the landed paragraph",-60,
-       {"voPos":TOP,"insets":[ins({"x":422,"y":765,"w":540,"h":84},1.75,5.274,{"16:9":(420,320),"9:16":(0,1560),"1:1":(0,300)})]})
+       {"voPos":{"16:9":"bottom","9:16":"top","1:1":"top"},"insets":[ins({"x":422,"y":765,"w":540,"h":84},1.75,5.274,{"16:9":(420,320),"9:16":(0,1560),"1:1":(0,300)})]})
     add({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":3.955,"join":{"type":"seam"},"text":["Wednesday: the sender's desk"],"spoiler":sp("Defend chapter card, title only")})
     CL="CARE LAUNDRY DESK"
     if narrow:
@@ -63,7 +63,7 @@ def build(narrow):
     gp("fake",3.955,T,10.732,CL,"defend",kf,"t06 09:35 look-alike quoting Priya's row, From address",-60,{"insets":fake} if fake else None)
     gp("end",10.547,"t09_yusuf_finished.trimmed.mkv",3.615,"CARRHOLME SERVICES","full",rf,"t09 Yusuf seated: 'Sam said he'd deleted it, so it felt finished. It isn't.' then principle; bubble hidden, burned captions",0,
        {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":CAP3,"lines":[{"start":0.20,"end":4.10,"text":"Sam said he'd deleted it,\nso it felt finished."},{"start":4.10,"end":5.25,"text":"It isn't."}]})
-    add({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Misdirected data","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","layout":{"1:1":{"mark_y":0.14}},"wordmark":["HACKTIVITY","CYBER AWARE"],
+    add({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Misdirected data","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","layout":{"1:1":{"mark_y":0.04}},"wordmark":["HACKTIVITY","CYBER AWARE"],
       "only":["The only security awareness","training where you play","the attacker first."],"alsoInside":["Send only what's needed","Same name, wrong address","Bank-change notices"],
       "stages":{"split":6.59},"timing":{"slide_end":0.4,"shrink_end":0.8,"text":0.8,"url":0.9,"tag":1.0}},"duration":10.64})
     def v(id,start,dur,text,cap,f,**k):
