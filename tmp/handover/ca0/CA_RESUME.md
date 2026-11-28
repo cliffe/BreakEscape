@@ -1991,3 +1991,5 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - ca08 t04b re-take + t05 entry state: wait for ca08 r3 take list.
 **Phases closed:** ca03, ca07 voicemail, ca11, ca16 episodes; ca07 text pass.
 **Gotchas:** trim_vo.py reuses old trims (move aside first). Takes marks lag picture (cut on picture). Never BE_SPRITE.
+- (later) ca08 sell R1 28a744578: B0 M3 m11. Rulings: M1 settlement email framed to subject/From/To/15:08 + ≤1st sentence (stated bottom edge per aspect); M2 lesson shot scale 2/1.125/2 or inset, state Darren's bubble; M3 red card "You're in Hana's account" everywhere; t1 → "One fake sign-in page hands a stranger her account."; t1 reserve "A fake sign-in page hands over her account."; n4 → "And nobody rang IT."; n5 true (same page caught Ayaan); crop end-panel buttons keep caveat; chip "Reporting your own slip"; m4 writer's choice; m8–m11 apply. Waiting on ca08 timing R1 + probe, then one r3 writer (Sonnet).
+- ca07 t05c/t05d capture agent running (Sonnet).
