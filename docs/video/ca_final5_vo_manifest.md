@@ -83,3 +83,15 @@ Gate: `max` = the script's max clip (clip must be at most max, 0.3 s clear); pac
 Transcripts (gemini-3.8-flash, trimmed clips): ca07 v25, v27, v24; ca13 v27, v26; ca20 v23; ca12 v24, v23; ca15 v34. All match the text (punctuation, case and contractions aside) except ca20 v23: three transcriptions say "someone signed in as you", the script has "someone's signed in as you". No style prompt spoken in any clip.
 
 27 Nov re-roll (gemini-3.8-flash, trimmed clips): ca13 v26, ca12 v22 and ca12 v26a transcribe exactly. ca20 v23 fails again in all three new takes and in the active take ("someone signed in as you"); the active clip is kept until the script or the voicing is decided.
+
+## ca17 (voiced 28 Nov 2026; script r4 v11, v12, v13)
+
+Same voice, model and style as v1 to v10 (Sulafat, gemini-3.8-flash-tts, en-GB). Raw: `~/video-takes-local/ca17/vo/Sulafat/<id>.mp3`; trimmed: `ca17/vo/Sulafat_v2/trim/<id>.mp3` (-15 LUFS). `max` here is the slot from the r4 cue start to the next cut (v12: to the Send mousedown at 33.46), not a gated maximum; tail = slot - duration.
+
+| id | text | dur (s) | slot (s) | words/s | tail (s) | speech edges at -40 dB (s) |
+|---|---|---|---|---|---|---|
+| v11 | You play the attacker first. | 2.160 | 3.20 | 2.31 | 1.04 | 0.00 to 2.16 |
+| v12 | Your converter's on the dispatch PC. What can it reach? | 3.816 | 6.60 | 2.62 | 2.78 | 0.00 to 3.82 (0.42 s pause at 2.52 to 2.93) |
+| v13 | Set five calls, then see what held. | 3.072 | 4.30 | 2.28 | 1.23 | 0.00 to 3.07 (0.40 s pause at 1.44 to 1.83) |
+
+First takes, none re-rolled. Transcribed (gemini-3.5-flash): all three match the text (v12 "converters" for "converter's", apostrophe dropped). No style prompt spoken. v13 reads 0.57 s longer than the script's 2.5 s estimate (still under the M3 rate read of 3.99 s); v11 and v12 are inside their estimates.

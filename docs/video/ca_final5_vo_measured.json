@@ -608,5 +608,43 @@
    "tail_ok": true,
    "note": "reserve"
   }
+ ],
+ "ca17": [
+  {
+   "id": "v11",
+   "text": "You play the attacker first.",
+   "words": 5,
+   "dur": 2.16,
+   "max": 3.2,
+   "wps": 2.31,
+   "gate": "pass",
+   "tail": 1.04,
+   "tail_ok": true,
+   "note": "ca17 script r4 slot: next cut/mousedown minus cue start; max is slot length, not the script's gate max"
+  },
+  {
+   "id": "v12",
+   "text": "Your converter's on the dispatch PC. What can it reach?",
+   "words": 10,
+   "dur": 3.816,
+   "max": 6.6,
+   "wps": 2.62,
+   "gate": "pass",
+   "tail": 2.78,
+   "tail_ok": true,
+   "note": "ca17 script r4 slot: next cut/mousedown minus cue start; max is slot length, not the script's gate max"
+  },
+  {
+   "id": "v13",
+   "text": "Set five calls, then see what held.",
+   "words": 7,
+   "dur": 3.072,
+   "max": 4.3,
+   "wps": 2.28,
+   "gate": "pass",
+   "tail": 1.23,
+   "tail_ok": true,
+   "note": "ca17 script r4 slot: next cut/mousedown minus cue start; max is slot length, not the script's gate max"
+  }
  ]
 }
