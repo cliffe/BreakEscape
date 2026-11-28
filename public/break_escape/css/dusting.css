@@ -198,7 +198,7 @@
 }
 
 /* F26: legend for the marked minutiae on the lift and the reference cards */
-.dusting-legend { font-size: 24px; line-height: 1.2; }
+.dusting-legend { font-size: 16px; line-height: 1.2; }
 /* The mark key glyphs are 7 x 7 canvases drawn from markGlyph, shown at a whole-number 2x with no smoothing */
 .dusting-key-glyph { display: inline-block; width: 14px; height: 14px; image-rendering: pixelated; vertical-align: -2px; margin: 0 2px; }
 /* F26 follow-up: each card has a separate View large button; the card on show in the big frame is outlined */
