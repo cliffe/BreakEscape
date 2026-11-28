@@ -27,7 +27,7 @@
 
     { "note": "The fixes topic, then the exit" },
     { "talk": "debrief", "picks": ["What goes in the fixes"] },
-    { "said": ["So the report writes itself", "one morning's picture"] },
+    { "said": ["Mostly three habits", "one morning's picture"] },
     { "choices": { "last": "File it", "count": 6 } },
     { "tasks": { "closing_debrief": false } },
     { "expect": { "engagement_closed": false } },
