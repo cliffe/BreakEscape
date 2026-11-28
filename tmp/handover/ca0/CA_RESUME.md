@@ -1964,3 +1964,5 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - (later) **ca07 voicemail code CLOSED**: R5 8195bf212 B0 M0 m1; m1 fixed 3a7d4165d (ttsVoice name/style non-empty, 13/13).
 - ca17 v11–v13 voiced 5a3a1c896 (2.160 / 3.816 / 3.072 s; v11 "style spoken" flag judged false: exact transcript). R2 opus55 delta review running → tmp/handover/ca0/ca17_trailer_r4_review_R2.md.
 - Running: ca11 trailer re-plan r2 (opus55) → docs/video/scripts/ca11_trailer_script_r2.md; drift audit of ca03/08/16/19/20 trailers (Sonnet, read-only); opus48 ca07 text changes.
+- (later) Drift audit: ca03 + ca08 attack halves stale (osint/build/landed gone; ca03 open-book call, ca08 takeover-clock Hana hour) → opus55 re-plan running (ca03_trailer_script_r2.md, ca08_trailer_script_r2.md). ca16 minor: add "play" to done lists (9 take scripts + _ca16.mjs) → Sonnet fix + dry runs running. ca19, ca20: no drift.
+- ca07 scammer-terms text 0b93d27bc + CA0 address fix b52301c3b (crew@brightwell-job.example); opus48 content review R1 running → CA07_SCAMMER_TERMS_REVIEW_R1.md. Hash waits for its fixes; 8122f58b4 suite run is an early signal only (tree moved during it).
