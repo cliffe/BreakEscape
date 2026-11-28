@@ -1862,3 +1862,10 @@ Rounds: ca08/ca17 closed (5 rounds). ca11/ca16: R2 done; R3 Sonnet delta due aft
 Then: Rails network_ops_unchanged_test (Haiku, low load); the full suites on one commit; merge main; send the hash to BE0.
 Owner flags at BE0: ca03 "Quayholt" heard as "Quay Halt", Leila's password digits, ca19 clip 3bbafdf0 "caught" heard as "got". Send BE0 only flagged clips, each with its reason.
 Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t04 re-record (new reset subject); ca11 takes re-check. No capture until BE0 says go. ca07 waits for the owner's A/B/C.
+
+## Handoff #17 (28 Nov, after compaction): READ THIS FIRST
+- **ca16 proofs all pass.** Twin runall: lend, desk, silent, reload and carry, all via=resumed. Full X check on 14166. Driver 7aa61527c.
+- **ca03 R2** (opus55): no blockers or majors. I accepted all five minors (F1–F5, plus a `summary` override in triage-callback.js for the ring-back card). Sonnet agent "ca03 R2 fixes + revoice" is running. **Next: ca03 R3 as a Sonnet delta review.**
+- **ca11/ca16 R3** (Sonnet delta): no blockers or majors on ca11, the ca11 twin, ca16 or the ca16 twin. The two minors are taken. One new waiting line goes in both ca16 Anjali inks: "That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it." The full gates it on `kit_ca16_host_said`. Sonnet agent "ca16 R3 waiting-line fixes" is running and voices the line. Rubric: ca16 twin 27, ca11 32, ca11 twin 27. **Next: R4 (Sonnet), then R5.**
+- Sonnet "Diagnose 4 test-js failures" is still running (first commit 409f98c13).
+- After all rounds: full bin/test-js and the Rails ops test on one commit, merge main, then send the hash to BE0. Trailers wait for BE0's capture go. ca07 waits for the owner's A/B/C.
