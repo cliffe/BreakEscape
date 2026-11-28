@@ -1,0 +1,124 @@
+// Live proof (CA0 ca07): the voicemail play control on the kiosk triage card.
+// For each of the 3 voicemail cards: select the card, press play, POST /tts must return 200 audio/mpeg, the card shows
+// playing, a second press stops it, selecting another message stops it, closing the minigame stops it.
+// Then page.reload() and one card plays again. The 3 hidden vm_voice_* objects must not show in the room or in any UI.
+//   game: tools/playtest/new-game.sh ca07_voice_ceo_defend   (or ca07_voice_ceo; the full one needs the red-team phase done first)
+//   node ca07-voicemail-proof.mjs <label> <gameId> <port> <outDir>
+import { launch, sleep } from './_pl.mjs';
+const [label, gid, port, out] = process.argv.slice(2);
+let L = await launch(gid, port, out);
+const res = { label, gid, steps: [] };
+let fails = 0;
+const step = (n, ok, o = {}) => { if (!ok) fails++; res.steps.push({ n, ok, ...o }); console.log(ok ? 'PASS' : 'FAIL', n, JSON.stringify(o).slice(0, 500)); };
+const ids = ['e7_vm_ravinder_train', 'e7_vm_ravinder_cloned', 'e7_vm_lindiwe_gate'];
+const voiceOf = { e7_vm_ravinder_train: 'vm_voice_ravinder_train', e7_vm_ravinder_cloned: 'vm_voice_ravinder_cloned', e7_vm_lindiwe_gate: 'vm_voice_lindiwe_gate' };
+const tts = []; // every /tts response seen
+const watch = () => L.page.on('response', async r => {
+  if (!/\/tts(\?|$|\/)/.test(new URL(r.url()).pathname) && !/\/tts$/.test(r.url())) return;
+  if (r.request().method() !== 'POST') return;
+  tts.push({ t: Date.now(), status: r.status(), type: r.headers()['content-type'] || '', body: (r.request().postData() || '').slice(0, 120) });
+});
+watch();
+const tstate = () => L.page.evaluate(() => window.MinigameFramework?.currentMinigame?.getTestState?.() ?? null).catch(() => null);
+const openKiosk = async () => {
+  for (let i = 0; i < 3; i++) { const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (st?.blockingUi) { await L.page.evaluate(() => window.__test.dismissBlockingUi(null)).catch(() => {}); await sleep(800); } else break; }
+  const r = await L.page.evaluate(() => window.__test.interact('training_kiosk')); await sleep(1500);
+  await L.page.click('.tri-start', { timeout: 8000 }).catch(() => {}); await sleep(1500);
+  return r;
+};
+// Select a message by id: click its inbox row (.mail-row[data-id]).
+const select = async id => {
+  const ok = await L.page.evaluate(i => { const el = document.querySelector(`.mail-row[data-id="${i}"]`); if (el) { el.click(); return true; } return false; }, id);
+  await sleep(700); return ok;
+};
+const vmState = () => L.page.evaluate(() => { const b = document.querySelector('.tri-kind-voicemail'); const btn = document.querySelector('.tri-vm-play'); return b ? { state: b.dataset.vmState || 'idle', btn: btn?.textContent, pressed: btn?.getAttribute('aria-pressed'), status: document.querySelector('.tri-vm-status')?.textContent } : null; });
+const hookAudio = () => { window.__aud = window.__aud || []; if (window.__audHooked) return; window.__audHooked = true; const o = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (!window.__aud.includes(this)) window.__aud.push(this); return o.apply(this, arguments); }; };
+await L.page.addInitScript(hookAudio); await L.page.evaluate(hookAudio);
+const audioPlaying = () => L.page.evaluate(() => (window.__aud || []).some(a => !a.paused && !a.ended && a.currentTime >= 0 && a.src));
+const press = async () => { await L.page.click('.tri-vm-play', { timeout: 5000 }).catch(() => {}); };
+const waitState = async (want, ms = 15000) => { const t0 = Date.now(); let s; while (Date.now() - t0 < ms) { s = await vmState(); if (s?.state === want) return s; await sleep(250); } return s; };
+const hiddenCheck = async tag => {
+  const r = await L.page.evaluate(() => {
+    const out = { sprites: [], dom: false };
+    for (const [rid, room] of Object.entries(window.rooms || {})) {
+      for (const [k, o] of Object.entries(room.objects || {})) {
+        const sid = o?.scenarioId || o?.objectId || o?.name || o?.scenarioObject?.id || k;
+        const nm = o?.scenarioObject?.id || o?.scenarioObject?.name || '';
+        if (/vm_voice/.test(String(sid)) || /vm_voice/.test(String(nm)) || /Voicemail audio/.test(String(o?.scenarioObject?.name || ''))) out.sprites.push({ room: rid, key: k, sid: String(sid), visible: !!o.visible, active: o.active !== false, alpha: o.alpha });
+      }
+    }
+    const txt = document.body.innerText || '';
+    out.dom = /vm_voice|Voicemail audio/.test(txt);
+    out.inventory = (window.gameState?.inventory?.items || window.inventory?.items || []).map(i => i?.scenarioObject?.id || i?.id || '').filter(x => /vm_voice/.test(x));
+    return out;
+  });
+  step(`${tag}: hidden objects not visible`, r.sprites.every(s => !s.visible) && !r.dom && !r.inventory.length, r);
+};
+try {
+  const r = await openKiosk();
+  step('kiosk opened', !!r?.ok, r);
+  const st = await tstate();
+  const msgIds = (st?.triage?.messages ?? []).map(m => m.id);
+  step('voicemail ids present', ids.every(i => msgIds.includes(i)), { msgIds });
+  await hiddenCheck('in kiosk');
+  await L.shot(`${label}_00_kiosk`);
+  for (const id of ids) {
+    const how = await select(id);
+    step(`${id}: selected`, !!how, { how });
+    const idle = await vmState();
+    step(`${id}: card idle with control`, idle?.state === 'idle' && /Play voicemail/.test(idle.btn || ''), idle);
+    await L.shot(`${label}_${id}_idle`);
+    const n0 = tts.length;
+    await press();
+    const pl = await waitState('playing');
+    const call = tts.slice(n0).find(c => /audio\/mpeg/.test(c.type)) || tts[tts.length - 1];
+    step(`${id}: POST /tts 200 audio/mpeg`, !!call && call.status === 200 && /audio\/mpeg/.test(call.type), call || {});
+    step(`${id}: tts body names the voice id`, !!call && call.body.includes(voiceOf[id]), { body: call?.body });
+    step(`${id}: playing state`, pl?.state === 'playing' && pl.pressed === 'true', pl);
+    await sleep(800);
+    step(`${id}: audio element running`, await audioPlaying());
+    await L.shot(`${label}_${id}_playing`);
+    await press(); await sleep(600);
+    const stp = await vmState();
+    step(`${id}: second press stops`, stp?.state === 'idle' && !(await audioPlaying()), stp);
+    // select another message stops it
+    await press(); await waitState('playing');
+    const other = msgIds.find(m => m !== id && !ids.includes(m)) || msgIds.find(m => m !== id);
+    await select(other); await sleep(800);
+    step(`${id}: selecting another message stops audio`, !(await audioPlaying()), { other });
+    await select(id); await sleep(600);
+    const back = await vmState();
+    step(`${id}: card idle again after returning`, back?.state === 'idle', back);
+    // closing the minigame stops it
+    await press(); await waitState('playing');
+    await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(900);
+    step(`${id}: closing minigame stops audio`, !(await audioPlaying()));
+    await openKiosk(); await sleep(500);
+  }
+  await hiddenCheck('after plays, kiosk open');
+  await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(800);
+  await hiddenCheck('room (kiosk closed)');
+  await L.shot(`${label}_room`);
+  // Reload, then play one card again on the real path.
+  await L.page.reload({ waitUntil: 'domcontentloaded' });
+  for (let t = 0; t < 120; t++) { if (await L.page.evaluate(() => !!(window.gameScenario && window.rooms && window.__test && window.player?.body)).catch(() => false)) break; const sh = await L.page.evaluate(() => { const p = document.querySelector('.title-screen-prompt'); return !!p && getComputedStyle(p).visibility !== 'hidden'; }).catch(() => false); if (sh) await L.page.keyboard.press('Space'); await sleep(1000); }
+  await sleep(3000);
+  await L.page.evaluate(() => window.phoneRinger?.close?.()).catch(() => {});
+  await L.page.evaluate(() => window.__test.throttleFps(20)).catch(() => {});
+  await hiddenCheck('after reload, room');
+  const r2 = await openKiosk(); step('after reload: kiosk opened', !!r2?.ok, r2);
+  const cand = ids[2];
+  await select(cand);
+  const n1 = tts.length; await press(); const pl2 = await waitState('playing');
+  const c2 = tts.slice(n1).find(c => /audio\/mpeg/.test(c.type)) || tts[tts.length - 1];
+  step('after reload: POST /tts 200 audio/mpeg', !!c2 && c2.status === 200 && /audio\/mpeg/.test(c2.type), c2 || {});
+  step('after reload: playing state', pl2?.state === 'playing', pl2);
+  await L.shot(`${label}_reload_playing`);
+  await press(); await sleep(500);
+  step('after reload: stops', (await vmState())?.state === 'idle');
+} catch (e) { step('script error', false, { e: String(e).slice(0, 400) }); }
+res.tts = tts; res.errs = L.errs.slice(0, 10); res.fails = fails;
+L.save(`${label}_result.json`, res);
+console.log('FAILS', fails, 'TTS', JSON.stringify(tts.map(t => [t.status, t.type])));
+await L.browser.close();
+process.exit(fails ? 1 : 0);
