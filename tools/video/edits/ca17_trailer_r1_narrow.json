@@ -62,7 +62,7 @@
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "t01: whole four-sentence line prints in the game bar from the first frame (text y 850-1060); every aspect crops above y 850 (16:9 z1.35 y25-825, 9:16 z1.32 y21-839, 1:1 z1.3 y20-851); same frame serves hook and format; speech 10.453-11.645, 12.73-14.05, out 14.13 in the gap | CA: spoilers not an issue (owner)"
+                "note": "t01: whole four-sentence line prints in the game bar from the first frame (text y 850-1060); every aspect crops above y 850 (16:9 z1.35 y25-825, 9:16 z1.32 y21-839, 1:1 z1.3 y20-851); same frame serves hook and format; speech 10.453-11.645, 12.73-14.05, out 14.13 in the gap | CA: spoilers not an issue (owner) | STALE 27 Nov: Nilesh welcome changed; pending new t01 take and format-beat re-plan; do not render"
             },
             "seat": {
                 "seat": "full",
@@ -274,7 +274,7 @@
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "t01: whole four-sentence line prints in the game bar from the first frame (text y 850-1060); every aspect crops above y 850 (16:9 z1.35 y25-825, 9:16 z1.32 y21-839, 1:1 z1.3 y20-851); same frame serves hook and format; sentence 3 speech 14.206-20.11; split by pauses, confirm by ear | CA: spoilers not an issue (owner)"
+                "note": "t01: whole four-sentence line prints in the game bar from the first frame (text y 850-1060); every aspect crops above y 850 (16:9 z1.35 y25-825, 9:16 z1.32 y21-839, 1:1 z1.3 y20-851); same frame serves hook and format; sentence 3 speech 14.206-20.11; split by pauses, confirm by ear | CA: spoilers not an issue (owner) | STALE 27 Nov: Nilesh welcome changed; pending new t01 take and format-beat re-plan; do not render"
             },
             "seat": {
                 "seat": "full",

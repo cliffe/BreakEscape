@@ -307,6 +307,7 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
     const perFactor = {};
     const falseByFactor = {};
     const unanswered = [];
+    const deleteNotCaught = isObj(scoring) && scoring.deleteCountsAsCaught === false;
     let phishTotal = 0, phishCaught = 0, reportCount = 0, verifyCount = 0, falseAlarms = 0;
     let flagsCaught = 0, flagsAuthored = 0;
     const criticalMisses = [];
@@ -389,7 +390,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             // Verify (or a verify-style action, such as Ring back) catches the phish: it scores
             // like Report and the card calls it sound. It is not a report, so reportCount stays
             // Report only (05 "Extensions for the awareness episodes").
-            if (isCaughtVerdict(verdict)) phishCaught += 1;
+            // CA0 B2: scoring.deleteCountsAsCaught === false (opt-in) leaves Delete out of the caught tally.
+            if (isCaughtVerdict(verdict) && !(deleteNotCaught && verdict === 'delete')) phishCaught += 1;
             if (verdict === 'report') reportCount += 1;
             if (verdict === 'verify') phishVerified += 1;
             flagsCaught += caughtUnits;

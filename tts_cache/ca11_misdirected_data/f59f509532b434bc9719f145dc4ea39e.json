@@ -1,0 +1,13 @@
+{
+  "key": "f59f509532b434bc9719f145dc4ea39e",
+  "npc": "tomasz_wisniewski",
+  "text": "You got through Payroll's phone check yourself with three columns off that sheet. Payroll rings back now, and \"He's deleted it\" never closes a case.",
+  "voice": "Algieba",
+  "style": "Carrholme's Data Protection Officer, in his 50s, careful and reassuring; in the UK 25 years. Speak with a consistent, lightly Polish-accented English, softened by long years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T17:46:14Z"
+}

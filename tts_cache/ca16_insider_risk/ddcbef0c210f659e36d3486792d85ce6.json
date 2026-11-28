@@ -1,0 +1,13 @@
+{
+  "key": "ddcbef0c210f659e36d3486792d85ce6",
+  "npc": "kit_niamh_doherty",
+  "text": "Why is nothing working?",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T21:33:21Z"
+}

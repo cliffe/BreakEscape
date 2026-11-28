@@ -318,7 +318,8 @@
       "stepAway": true,
       "keyMessage": "e11_wrong_sam_breach",
       "keyCaughtVerdicts": ["report"],
-      "hostLine": true
+      "hostLine": true,
+      "override": { "staff": { "yusuf_demir": { "storyPath": "scenarios/ca11_misdirected_data/ink/yusuf_demir.json" } } }
     },
     {
       "id": "ca13_ai_assistant",
@@ -538,8 +539,8 @@
       "setPiece": "ca08_defend_react",
       "attack": false,
       "stepAway": false,
-      "keyMessage": "e8_push_abroad",
-      "keyCaughtVerdicts": ["report"],
+      "keyMessage": "e8b_client_reply",
+      "keyCaughtVerdicts": ["report", "verify"],
       "hostLine": true
     },
     {
@@ -585,7 +586,8 @@
       "stepAway": false,
       "keyMessage": "e11_wrong_sam_breach",
       "keyCaughtVerdicts": ["report"],
-      "hostLine": true
+      "hostLine": true,
+      "override": { "staff": { "yusuf_demir": { "storyPath": "scenarios/ca11_misdirected_data/ink/yusuf_demir.json" } } }
     },
     {
       "id": "ca14_social_media_defend",
@@ -627,9 +629,9 @@
         "darren_price",
         "niamh_doherty"
       ],
-      "setPiece": "ca16_defend_react",
+      "setPiece": "ca16_defend_signin",
       "attack": false,
-      "stepAway": false,
+      "stepAway": true,
       "keyMessage": "e16_shared_login_req",
       "keyCaughtVerdicts": ["report", "verify"],
       "hostLine": true
@@ -692,7 +694,13 @@
       "setPiece": "ca17_defend_react",
       "attack": false,
       "stepAway": false,
-      "keyMessage": "e17_meeting_app"
+      "keyMessage": "e17_meeting_app",
+      "override": {
+        "staff": {
+          "fatima_begum": { "chatterLines": ["CVs stacking up again.", "Need some water.", "Dispatch's antivirus is paused again.", "Somebody left that screen unlocked."] },
+          "chidi_okeke": { "chatterLines": ["Fleet's all out today.", "Parched after that yard run.", "Who's on the shared sign-in today?", "Somebody's stuck a note on that monitor."] }
+        }
+      }
     }
   ]
 }

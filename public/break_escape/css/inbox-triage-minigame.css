@@ -426,6 +426,20 @@
 .tri-vm-wave { display: flex; align-items: center; gap: 2px; height: 32px; margin: 6px 0 10px; }
 .tri-vm-bar { display: block; width: 4px; background: #8f7cf0; }
 .tri-vm-heading { margin: 4px 0; font-size: 16px; }
+.tri-vm-player { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 10px; }
+/* The play control: a square pixel button (2px border, no radius), a pixel font from the minigame
+   button, always at least 44px tall so it is easy to hit on a touch kiosk. */
+.tri-vm-play { min-height: 44px; min-width: 132px; padding: 4px 14px; border: 2px solid var(--ui-line, #4c5b80); border-radius: 0; cursor: pointer; }
+.tri-vm-play:focus-visible { outline: 2px solid var(--ui-accent, #ffcc44); outline-offset: 2px; }
+.tri-kind-voicemail[data-vm-state="playing"] .tri-vm-play { border-color: var(--ui-accent, #ffcc44); }
+.tri-vm-status { margin: 0; min-height: 20px; font-size: 16px; color: var(--ui-text-dim, #a8b2c8); }
+/* While it plays the bars step up and down in whole pixels (no smooth tweening). */
+.tri-vm-playing .tri-vm-bar { animation: tri-vm-beat 0.6s steps(3, end) infinite; }
+.tri-vm-playing .tri-vm-bar:nth-child(3n) { animation-delay: -0.2s; }
+.tri-vm-playing .tri-vm-bar:nth-child(3n+1) { animation-delay: -0.4s; }
+/* Height steps in whole, even pixels (no scaling, so no blurred half-pixel bar ends). */
+@keyframes tri-vm-beat { 0% { height: var(--h, 16px); } 50% { height: max(4px, calc(var(--h, 16px) - 8px)); } 100% { height: var(--h, 16px); } }
+@media (prefers-reduced-motion: reduce) { .tri-vm-playing .tri-vm-bar { animation: none; } }
 .tri-vm-text { margin: 0; white-space: pre-wrap; font-style: italic; }
 
 /* Transcripts (voicemail and call) */
@@ -705,6 +719,9 @@
     font-family: var(--se-font-address, var(--se-font-readable));
     white-space: pre-wrap;
 }
+/* The sticky verdict row (.tri-actions-open) sits over the bottom of the reading pane, so anything scrolled into
+   view (the Show hidden text button, the revealed line) has to stop above it, not under it. */
+.triage-client .mail-read-pane { scroll-padding-bottom: 96px; }
 
 /* ── CA-3 / CA-5 / CA-6 (sweep 7): triage on phones and short windows ─────────────────────────
    The frame is the .mail-client itself. On a phone or a short window it takes the whole window
@@ -745,3 +762,19 @@
     .tri-result .tri-finish { min-height: 44px; padding-top: 0; padding-bottom: 0; margin-top: 6px; }
     .tri-result .tri-score { margin: 0 0 4px; }
 }
+
+/* Ring-back inside a call card (ca03 part B) */
+.tri-callback { margin: 10px 0; padding: 8px 10px; background: #10152a; border: 2px solid var(--ui-line, #4c5b80); border-left: 6px solid var(--ui-accent, #ffcc44); }
+.tri-callback-amber, .tri-callback-ring.tri-callback-amber { border-color: #ff9d2e; background: rgba(255, 157, 46, 0.1); }
+.tri-callback-lead { margin: 0 0 6px; }
+.tri-callback-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.tri-callback-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; text-align: left; }
+.tri-callback-number { font-size: 24px; line-height: 32px; }
+.tri-callback-source { font-size: 16px; line-height: 20px; color: var(--ui-text-dim, #a8b2c8); }
+.tri-callback-ring { margin: 6px 0; padding: 4px 0; }
+.tri-callback-dialled, .tri-callback-ringing, .tri-callback-ringout, .tri-callback-answer, .tri-callback-note, .tri-callback-summary { margin: 2px 0; }
+.tri-callback-answer { font-style: normal; }
+.tri-callback-note { color: #ffb85c; }
+.tri-push-sms { display: block; margin: 10px 0 0; padding: 6px 8px; background: #10152a; border: 2px solid var(--ui-line, #4c5b80); }
+.tri-push-sms-from { display: block; color: var(--ui-text-dim, #a8b2c8); }
+.tri-push-sms-text { display: block; }

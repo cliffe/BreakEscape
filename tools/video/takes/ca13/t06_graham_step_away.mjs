@@ -10,7 +10,7 @@
 // The world bubble is hidden for the whole take (HIDE_BUBBLES, Phaser container patched); the edit burns captions (G1 sentence 1 only, G2 in full). Mark `bubble-hidden-check` logs visible/alpha per bubble.
 // Marks: player-sprite, kiosk-open, globals-before-look-up, look_up, bubble-start/end:kit_graham_whitfield (text), bark1_start, bark2_start, bark2_end,
 //   cam-before-freeze, cam-freeze, aside-start, aside-end (player x/y px, camera scroll, atS = seconds after Look up; must be < 1.4), frame:aside, audio-start/end:<npc> (clip length and how far it got), tts (each POST /tts: status, bytes), person-chat-opened (only if the ask opens a chat), frame:t+N, end, globals-end.
-import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles, checkSprite, watchTts, watchBarkAudio } from './_ca13.mjs';
+import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles, checkSprite, watchTts, watchBarkAudio, startBubbleSampler, bubbleReport } from './_ca13.mjs';
 import { keyLegs } from '../lib/walklib.mjs';
 import { SPEED } from '../ca01/_ca01.mjs';
 import { stopFollow, camState } from '../lib/camlib.mjs';
@@ -43,7 +43,9 @@ export default async (page, bridge, mark) => {
   const aw = await watchBarkAudio(page, mark);
   const tw = watchTts(page, mark);
   await checkSprite(page, mark);
-  if (!(await page.evaluate(HIDE_BUBBLES))) throw new Error('npcWorldBubbles not ready: cannot hide the bubble');
+  // M11 retake (27 Nov): Graham's bubble stays VISIBLE (it is the subtitle); CA13_HIDE_BUBBLES=1 restores the 25 Nov hidden-bubble take. The sampler logs box, text bounds and on-time per bubble text.
+  if (process.env.CA13_HIDE_BUBBLES) { if (!(await page.evaluate(HIDE_BUBBLES))) throw new Error('npcWorldBubbles not ready: cannot hide the bubble'); }
+  await startBubbleSampler(page);
   const cam0 = await camState(page); mark('cam-before-freeze', { scrollX: Math.round(cam0.scrollX), scrollY: Math.round(cam0.scrollY), zoom: cam0.zoom, player: cam0.player });
   mark('cam-freeze', await stopFollow(page));
   await openKiosk(page, bridge, mark); mark('kiosk-open');
@@ -71,13 +73,14 @@ export default async (page, bridge, mark) => {
     if (b2 && !b2end && !(await open())) { b2end = true; mark('bark2_end'); break; }
     const st = await bridge.getState();
     if (!chat && (st.dialogue || st.interactionMenu || st.activeMinigame)) { chat = true; mark('person-chat-opened', { dialogue: !!st.dialogue, menu: !!st.interactionMenu, minigame: !!st.activeMinigame }); }
-    if (b1 && !hid1) { hid1 = true; mark('bubble-hidden-check', await page.evaluate(() => [...window.npcWorldBubbles.bubbles.entries()].map(([id, bb]) => ({ id, visible: bb.box.visible, alpha: bb.box.alpha, patched: !!bb.box.__ca13 })))); mark('frame:bubble-hidden'); }
+    if (b1 && !hid1) { hid1 = true; mark('bubble-state-check', await page.evaluate(() => [...window.npcWorldBubbles.bubbles.entries()].map(([id, bb]) => ({ id, visible: bb.box.visible, alpha: bb.box.alpha, patched: !!bb.box.__ca13 })))); mark('frame:bubble-hidden'); }
     if (el >= next) { mark('frame:t+' + next); next += 2; }
     await sleep(100);
   }
   await bw.drain();
   if (!b1 || !b2end) { await bw.stop(); await aw.stop(); tw.stop(); throw new Error('barks missing: bark1 ' + b1 + ' bark2 ' + b2 + ' bark2_end ' + b2end); }
   await sleep(400); mark('frame:end'); mark('end');
+  for (const r of await bubbleReport(page)) mark('bubble-box', r);
   const g1 = (await bridge.getState()).globals || {};
   mark('globals-end', { kit_quiet: g1.kit_quiet, kit_ca13_out: g1.kit_ca13_out, kit_ca13_there: g1.kit_ca13_there, asked: g1.kit_ca13_asked, send_choice: g1.kit_ca13_send_choice });
   await aw.stop(); await bw.stop(); tw.stop();

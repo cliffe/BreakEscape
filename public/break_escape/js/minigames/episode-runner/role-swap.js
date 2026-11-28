@@ -72,6 +72,8 @@ export function callToMessage(call, labels = {}) {
     };
     if (isStr(call.callerId)) msg.callerId = call.callerId;
     if (isStr(call.time)) msg.time = call.time;
+    // ca03: an optional ring-back block (which number to ring, who answers); drawn by the triage card.
+    if (isObj(call.callback)) msg.callback = JSON.parse(JSON.stringify(call.callback));
     return msg;
 }
 

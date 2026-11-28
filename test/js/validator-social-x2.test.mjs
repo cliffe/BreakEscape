@@ -130,6 +130,18 @@ test('attack.callId: a pretextNpcs callId; no mail account, send cap or target n
   expectIn(lint(j), /maxMessages is nil; it must be 1/);
 });
 
+test('attack.callMode: only \"openBook\", and only on a call attack (ca03 Part C)', { skip }, () => {
+  let j = e3();
+  atk(j).callMode = 'openBook';
+  assert.deepEqual(lint(j), []);
+  j = e3();
+  atk(j).callMode = 'closedBook';
+  expectIn(lint(j), /attack\.callMode 'closedBook' is not a known mode/);
+  j = fx('clean_full.json');
+  atk(j).callMode = 'openBook';
+  expectIn(lint(j), /attack\.callMode "openBook" needs attack\.callId/);
+});
+
 test('an unscored attack passes the full-episode lint as it is (E7 script attack needs no relaxation)', { skip }, () => {
   const j = fx('clean_full.json');
   assert.equal(atk(j).scored, false);

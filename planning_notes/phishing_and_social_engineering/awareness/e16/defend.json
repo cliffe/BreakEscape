@@ -14,7 +14,7 @@
       "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
       "id": "e16_leaver_week_inbox",
       "title": "A leaver's week",
-      "brief": "It's a colleague's last week and messages are waiting: an offer, a request to borrow a login, some sign-in prompts, a favour and a couple of calls. For each one, choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold), then tick what you noticed. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check, and you are not being asked to investigate anyone.",
+      "brief": "It's a colleague's last week and messages are waiting: an offer, a request to borrow a login, a sign-in prompt, a favour, an email from IT and a phone call. For each one, choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold), then tick what you noticed. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check, and you are not being asked to investigate anyone.",
       "scoringProfile": "awareness",
       "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
       "verifyVerdict": true,
@@ -26,13 +26,13 @@
       "labels": {
         "verdict": {
           "trust": { "hint": "This one's genuine. I'd act on it." },
-          "report": { "hint": "This needs reporting. Tell the security team." },
+          "report": { "hint": "Pass this on: tell the security team or the service desk." },
           "delete": { "hint": "This is junk. I'd just delete it." },
           "verify": { "hint": "I'd check first: ring the service desk, or confirm on a number I already hold." }
         },
         "teamBadge": "Risks reported or checked: {n}",
         "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
-        "phishCaughtLabel": "Risks handled right",
+        "phishCaughtLabel": "Risks stopped",
         "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
       },
       "channelTells": ["insider_offer", "shared_login_request", "data_to_personal_email", "secrecy_or_bypass", "unrequested_mfa_push", "lookalike_domain"],
@@ -60,6 +60,7 @@
         "caughtBreakdown": true,
         "handledRightLabel": "Genuine requests handled right",
         "reportedPct": "Raised {pct}% of the risks",
+        "stoppedNotReported": "Stopped but not reported: {n} (a report is what warns the rest of the team)",
         "noFlagsLead": "You didn't tick anything you noticed, so there's nothing to grade skill by skill.",
         "noFlags": "Next time, tick what you noticed; the ticks count towards your score. The review cards show what each one was really asking for."
       },
@@ -99,6 +100,9 @@
             "perFlagNote": {
               "insider_offer": "An offer of a cut for remote access. Don't reply, negotiate or play along to find out more; the same message often goes to several people, and one report warns everyone."
             },
+            "whyFine": {
+              "secrecy_or_bypass": "Nobody asked you to keep it secret. 'Anonymous' is how the sender hides, not a request to hide it from others."
+            },
             "ifTrusted": "Replying, even just to find out how it works, invites more pressure and marks you as someone who might say yes.",
             "reportReply": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.",
             "reportReplyByVerdict": { "report": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.", "verify": "Thanks for checking before you answered. This was an outside offer to buy access, and the same message had gone to others, so a report to us warns them too. Nobody is in trouble for being approached." },
@@ -110,9 +114,9 @@
           "_note": "Row 2. A genuine colleague (Reuben Ofori, built Quayholt cast) making a bad ask: borrow your login. isPhish true with one flag (borrowed_authority) so Trust scores 0 and the modelled decline/route scores full, which is the behaviour measured. Reuben is honest, not an attacker; the ASK is the unsafe thing. Correct verdict Verify (route to the service desk with him) or Report. The human nuance (help him the safe way) is in the feedback.",
           "from": { "name": "Reuben Ofori", "address": "reuben.ofori@quayholt.example" },
           "to": "you@quayholt.example",
-          "subject": "Can I use your login for ten minutes? I'm locked out.",
+          "subject": "Can I use your login for two minutes? I'm locked out.",
           "time": "09:34",
-          "body": "Morning,\nI'm locked out and I've a report due at ten. Any chance I could just use your login for ten minutes? I'll be quick, promise.\nReuben",
+          "body": "Morning,\nI'm locked out and I've a report due at ten. Any chance I could just use your login for two minutes? I'll be quick, promise.\nReuben",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "reuben.ofori@quayholt.example" },
           "factorStrings": {
             "shared_login_request": { "redFlag": "A request to use or share someone else's login" }
@@ -126,12 +130,14 @@
             "whyFine": {
               "urgencyCalibrated": "The hurry is real and human: he has a report due at ten. What makes this one risky is the request to borrow your login, not the deadline."
             },
-            "ifTrusted": "His actions for those ten minutes are logged as yours, and he may reach data he has no business in. That is why going along with it counts as a miss here, even though Reuben means no harm: lending a login is never the safe answer. Decline, and point him to the service desk.",
+            "ifTrusted": "His actions for those two minutes are logged as yours, and he may reach data he has no business in. That is why going along with it counts as a miss here, even though Reuben means no harm: lending a login is never the safe answer. Decline, and point him to the service desk.",
             "reportReply": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.",
             "reportReplyByVerdict": { "report": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.", "verify": "Thanks for checking. Reuben is a genuine colleague, but lending a login puts whatever he opens on your record. The service desk can reset his own login in minutes, and nobody is in trouble." },
             "kindLine": "Reuben is a genuine colleague, but lending your login puts whatever he opens on your record.",
             "reportLine": "Right to flag it. The service desk can reset his login the proper way, and nobody is in trouble.",
-            "missLabel": "lending out your login"
+            "missLabel": "lending out your login",
+            "rightCall": "Decline, and send him to the service desk. Here that is Report (tell the desk) or Verify (ring them).",
+            "tellsLabel": "What this request was:"
           }
         },
         {
@@ -150,7 +156,7 @@
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
             "perFlagNote": {
-              "unrequested_mfa_push": "You didn't start these. A flood of prompts late at night is someone with your password trying to wear you into tapping Approve. Deny every one."
+              "unrequested_mfa_push": "A prompt you didn't start, late at night, is someone with your password trying to wear you into tapping Approve; they often send several. Deny it and report it."
             },
             "ifTrusted": "Approving one would let whoever has your password into your Quayholt account, from a computer you've never used.",
             "reportReply": "Thanks. We've blocked that sign-in and checked the account. A prompt you didn't start is always worth reporting, at any hour.",
@@ -245,7 +251,7 @@
     "strings": {
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
-      "brief": "You're on an authorised exercise at Quayholt Insurance, a fictional firm, hosted by Anjali Rao from information security. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague is leaving on Friday and the office is talking. Your job is not to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict on anyone. First you make this week's calls and see where each led; then a fair way to raise a concern, and a short set of messages. Only the set is scored.",
+      "brief": "You're on an authorised exercise at Quayholt Insurance, a fictional firm, hosted by Anjali Rao from information security. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague is leaving on Friday and the office is talking. Your job is not to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict on anyone. First you make this week's calls and see where each led, then take the seat of whoever sent the offer; after that, a fair way to raise a concern, and a short set of messages. Only the set is scored.",
       "flipHeading": "A week later",
       "allRight": "You handled every one of these the right way. Nothing to pick over here.",
       "allPhishRight": "Every risk was raised, with every sign named.",
@@ -255,12 +261,15 @@
       "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones you were caught out by are shown below, with what good looks like, and a fair way to raise a concern.",
       "_teamLine": "F-E16-1 (E15_E16_PLAYTEST_P1): the debrief team line defaults to 'kept {n} phish away from your team' (debrief-view.js teamLine). This set includes genuine colleagues, so the override drops 'phish' and keeps the no-blame register. {n} is the count.",
       "teamLine": "By reporting or checking {n} of these rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
+      "stepAway": "Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.",
       "conceptPanel": [
         { "heading": "What insider risk means", "text": "Insider risk is harm that comes from people who already have access. Most of it is an accident or a careless favour: a borrowed login, a client list sent to a personal inbox. A small part is deliberate, and it often starts with an approach from outside: money for access. Whichever it is, the response is the same: take the facts to the right person, and leave suspicion of colleagues out of it." },
         { "heading": "Seen, said, true", "text": "The colleague the office was whispering about, Samira: what people saw was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross, a manager also on his way out. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first. Rumours tend to land on the person already having the hardest week." },
         { "heading": "Three things to keep", "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot and send it on. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair." },
         { "heading": "The report you built", "text": "At the kiosk you built a concern as a short report. What belonged in it was what you saw yourself, as facts: the approach for access, when it came, where, and who it reached. A verdict on a person did not, because a report is for whoever looks into it to weigh. A worry about a colleague's wellbeing is not a security report either; that one goes to your manager or HR. Facts, not a verdict, let the right person look into it fairly." },
-        { "heading": "If a login is lent", "text": "Under a shared login, everything the other person did is logged as the lender's, and the audit that follows is about actions that were never theirs, while the leaver's export has to be tracked down and recalled from a personal inbox." }
+        { "heading": "Keeping your login", "text": "The service desk reset Niamh's own login in minutes, and everything she did is logged under her name. Saying so out loud helps: a borrowed login is never the quick favour it looks like. Reuben's message and Niamh just now were the same request.", "condition": "globalVars.kit_ca16_signin_choice === 'desk'" },
+        { "heading": "Keeping your login", "text": "Niamh rang the service desk in the end, and they reset her own login in minutes. Saying no out loud helps: silence leaves a colleague guessing, and a borrowed login is never the quick favour it looks like. Reuben's message and Niamh just now were the same request.", "condition": "globalVars.kit_ca16_signin_choice === 'silent'" },
+        { "heading": "A borrowed login", "text": "Niamh worked the afternoon under your sign-in. Whatever she opened, sent or deleted is logged as you, so if anyone looks at it later, the record points at the wrong person. Reuben's message and Niamh just now were the same request.", "condition": "globalVars.kit_ca16_signin_choice === 'lend'" }
       ]
     },
     "_defendOnly": {

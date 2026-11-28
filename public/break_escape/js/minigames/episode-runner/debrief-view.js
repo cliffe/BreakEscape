@@ -41,7 +41,7 @@
 // Every string goes in with textContent. The wording never blames the learner.
 
 import { evaluateActionCondition } from '../../utils/global-condition.js';
-import { redFlagString, skillName, chipLabel } from '../inbox-triage/triage-flags.js';
+import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
 
@@ -81,6 +81,8 @@ const LINES = Object.freeze({
     real: {
         trust: 'Right call. This one was real.',
         report: "Good instinct; here is why this one was safe. Reporting when you are unsure is never wrong.",
+        // Used when the item's verdictPoints score a report below full marks (labels.reportScoredLess overrides).
+        reportScoredLess: "Reporting when you're unsure is always fine. Here, answering it or checking first scored more.",
         verify: 'Checking first is fine. This one was real.',
         // F-E13-3: the right call named for a deleted real item is Trust or Verify, so the line no
         // longer recommends reporting (which contradicted it); it names the cost of binning real mail.
@@ -152,9 +154,15 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     // and let the set override the feedback line per verdict so it does not leak "Deleting".
     const word = actionById('email', answer.action, answer.verdict, labels).label || String(answer.verdict ?? '');
     const fb = verdictFeedbackOverride(labels, answer.verdict, phish);
+    // A genuine item reported where the set scores that below full marks: "reporting is never
+    // wrong" would contradict the score beside it, so say what the score says (labels.reportScoredLess).
+    let reportLine = null;
+    if (!phish && answer.verdict === 'report' && !fb && wrongVerdict(answer, msg, 'awareness', scoring)) {
+        reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess : LINES.real.reportScoredLess;
+    }
     return { word,
         line: isStr(ownReal) ? ownReal : kindLine ? `${kindLine} Here is what to look for next time.`
-            : (fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
+            : (reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
 /**
@@ -228,7 +236,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
             const sentence = redFlagString(id, msg, set);
             // D227 A3: a risky item the learner let in with no tick sheet names its tells as
             // "What gave them away:", as the removed result card did.
-            const missWord = answer.sheetless === true && wrongVerdict(answer, msg, 'awareness', set?.scoring) ? 'What gave them away: ' : 'Look for: ';
+            const missWord = answer.sheetless === true && wrongVerdict(answer, msg, 'awareness', set?.scoring) ? (isStr(truth.tellsLabel) && truth.tellsLabel.trim() ? `${truth.tellsLabel.trim()} ` : 'What gave them away: ') : 'Look for: ';
             li.append(el('span', 'aw-flag-word', caught ? 'Spotted: ' : missWord),
                 el('span', 'aw-flag-text', typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence));
             ul.appendChild(li);
@@ -286,7 +294,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
             card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${truth.ifTrusted}`));
         }
     }
-    if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', `Score for this message: ${answer.score} of 100`));
+    if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', messageScoreLine(set?.labels, answer.score)));
     return card;
 }
 
@@ -497,6 +505,12 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         // grid does, so a non-phishing set ("Requests handled") reads the same in the debrief.
         const caughtLabel = isObj(set?.labels) && isStr(set.labels.phishCaughtLabel) ? set.labels.phishCaughtLabel : 'Phish caught';
         bits.push(`${caughtLabel}: ${result.phishCaught} of ${total}${how.length ? ` (${how.join(', ')})` : ''}`);
+        // resultCopy.stoppedNotReported (opt-in, {n}): the phish stopped but not reported or checked
+        // (the deletes and denies worth fewer marks), so a "5 of 5" headline shows the gap.
+        const reportedN = Number.isFinite(result.reportCount) ? result.reportCount : Math.round((result.reportRate || 0) * total);
+        const stopped = Number(result.phishCaught) - reportedN - (Number(result.phishVerified) || 0);
+        const stoppedTmpl = isObj(set?.resultCopy) && isStr(set.resultCopy.stoppedNotReported) && set.resultCopy.stoppedNotReported.trim() ? set.resultCopy.stoppedNotReported : null;
+        if (stoppedTmpl && stopped > 0) bits.push(stoppedTmpl.replace(/\{n\}/g, String(stopped)));
     } else if (!(Number.isFinite(total) && total === 0)) {
         // batch-6 C3: "Reported N% of the phish" is overridable (strings.reportedPct, {pct}) and
         // hidden entirely when the set has no phish at all (total 0), where the line is meaningless.

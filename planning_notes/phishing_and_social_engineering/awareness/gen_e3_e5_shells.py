@@ -65,7 +65,7 @@ HOSTS = {
 LINES = {
     ('e3', 'defend'): (
         "You're in Leila's seat this morning. Three calls are queued on the kiosk, and there's a sign-in prompt from overnight on her phone. Take your time with each one.",
-        {'catch': ("You turned down that overnight sign-in prompt Leila hadn't started, so no claims account was handed to a stranger.",
+        {'catch': ("You turned down that overnight sign-in prompt Leila hadn't started, so no stranger got into her account or her service desk access.",
                    'A prompt you didn\'t start means someone has your password. Deny it and report it, whatever the hour.'),
          'miss': ("That sign-in prompt at two in the morning, the one Leila hadn't started, was the one to turn down.",
                   "One tap on Approve and a stranger is in Leila's account, with her service desk access, from a computer she's never used.")},
@@ -145,8 +145,24 @@ EPISODES = {
             'kiosk': ("A touch-screen kiosk showing the Quayholt service desk queue. Three calls are waiting, and a phone beside it shows a sign-in prompt.",
              'A touch-screen kiosk showing the Quayholt service desk queue. Episode finished.'),
             'display': 'Help desk password resets: spot it',
-            'desc': "An awareness episode of about 8 minutes for IT service desk staff, on the defending side only. Sit in the service desk seat at Quayholt Insurance, a fictional company: three callers want password resets or changes to their sign-in, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
-            'minutes': 8,
+            'desc': "An awareness episode of about 9 minutes for anyone who answers a phone at work, on the defending side only. Sit in the service desk seat at Quayholt Insurance, a fictional company: three callers want a password reset or remote access, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
+            'minutes': 9,
+            # caepfix ca03: hidden voice records for the ring-back answers (e3/defend_ring_npcs.json,
+            # m09 hax_voice pattern; their lines are speaker-prefixed lines in Darren's ink) and the
+            # one boolean the ink reads when the caller's own number was rung first.
+            'ring_npcs': f'{AW}/e3/defend_ring_npcs.json',
+            'extra_globals': {'ca03_rang_caller_number': False},
+            'ring': {
+                'var': 'ca03_rang_caller_number',
+                'line': 'On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.',
+                'lines': [
+                    ('ring_gordon', "Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me."),
+                    ('ring_gordon', "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."),
+                    ('ring_caller', "Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten."),
+                    ('ring_supplier', "Vanteq Systems, good morning. No, nobody here has rung Quayholt, and we've no work booked with you today."),
+                    ('ring_marcus', 'Marcus Hale, yes. Did you get the support tool installed? The window closes at ten.'),
+                ],
+            },
             'ending': ('Service desk queue done', "That's the three calls and the sign-in prompt finished. The debrief goes through each one."),
         },
         'check': {
@@ -481,7 +497,7 @@ def scenario(mission, name, brief, end_goal, aim, task, done, globals_, social, 
     return sc
 
 
-def ink_source(header, host, done, lines):
+def ink_source(header, host, done, lines, ring=None):
     before, after, choice, reply = lines
     n = host['displayName']
     # `after` is normally one line. When it is a {'catch': (c1, c2), 'miss': (m1, m2)} dict
@@ -502,6 +518,21 @@ def ink_source(header, host, done, lines):
     else:
         extra_var = ''
         after_block = f'{n}: {after}'
+    # caepfix ca03: one boolean the ink reads, one extra line after the done lines, and a knot of
+    # speaker-prefixed ring-back lines that nothing diverts to (voiced for the hidden ring_* records).
+    ring_var = ring_knot = ''
+    if ring:
+        ring_var = f"VAR {ring['var']} = false\n"
+        after_block += (f"\n        {{ {ring['var']}:\n"
+                        f"            {n}: {ring['line']}\n"
+                        '        }')
+        ring_knot = (
+            '\n// Ring-back answers, voiced from this story. Nothing diverts here: the lines are only\n'
+            '// here so the server can voice them for the hidden voice records (ring_*). Each line must\n'
+            '// equal the matching callback.options[].answer.text in the scenario word for word.\n'
+            '=== ring_lines ===\n'
+            + ''.join(f'{spk}: {txt}\n' for spk, txt in ring['lines'])
+            + '-> END\n')
     return f"""// ================================================
 // {header}: {n} (person, Training Room)
 // {host['about']}
@@ -514,7 +545,7 @@ def ink_source(header, host, done, lines):
 
 VAR {done} = false
 {extra_var}VAR hub_quiet = false
-
+{ring_var}
 === start ===
 -> hub
 
@@ -533,7 +564,7 @@ VAR {done} = false
     ~ hub_quiet = true
     #exit_conversation
     -> hub
-"""
+{ring_knot}"""
 
 
 def defend_only(ekey):
@@ -552,7 +583,7 @@ def defend_only(ekey):
     # (a later author could otherwise wire dead copy back in). Keep noBlameLine, mondayCard,
     # defendOnly, brief and defendIntro.
     for _k in ('flipHeading', 'flipIntro', 'flipDefenderLine', 'flipNoSend',
-               'flipMissed', 'flipPageIntro', 'flipCallIntro'):
+               'flipMissed', 'flipPageIntro', 'flipCallIntro', 'flipRepeated'):
         strings.pop(_k, None)
     defend = strip_private(copy.deepcopy(EP['defend']))   # keeps E3's calls and callsFrom
     defend['stage'] = None
@@ -584,6 +615,11 @@ def defend_only(ekey):
     sc = scenario(mission, d['name'], d['brief'], d['endGoal'], d['aim'], d['task'], done, globals_,
                   {'triageSets': [s], 'awarenessEpisode': ep}, host, ink_name, d['kiosk'],
                   success_screen(*d['ending']), tier=office_kit.tier_of(row), kit_row=row)
+    # caepfix ca03: ring-back voice records and their boolean come after the kit's NPCs and globals.
+    if d.get('ring_npcs'):
+        with open(d['ring_npcs']) as fh:
+            sc['rooms']['training_room']['npcs'] += json.load(fh)
+    sc['globalVariables'].update(d.get('extra_globals', {}))
     meta = {
         'display_name': d['display'],
         'description': d['desc'],
@@ -596,7 +632,7 @@ def defend_only(ekey):
         'cybok': cfg['cybok'],
     }
     header = f"Awareness {ekey.upper()}, defend only"
-    ink = ink_source(header, host, done, LINES[(ekey, 'defend')])
+    ink = ink_source(header, host, done, LINES[(ekey, 'defend')], d.get('ring'))
     return mission, sc, meta, ink_name, ink
 
 

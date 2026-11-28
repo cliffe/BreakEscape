@@ -32,7 +32,7 @@ for (const rel of [
     'systems/awareness-measure.js', 'systems/global-writer.js',
     'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/header-panel.js',
     'minigames/inbox-triage/triage-comparison.js',
-    'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js',
+    'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js',
     'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
     'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'systems/phish-rules.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',

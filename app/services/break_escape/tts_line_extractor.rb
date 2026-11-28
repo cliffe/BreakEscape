@@ -133,6 +133,9 @@ module BreakEscape
       each_room_npc do |npc|
         next unless npc['voice'].is_a?(Hash) && npc['id']
         next if npc['npcType'] == 'phone'
+        # A hidden voice-only record (m09's raid team, ca03's ring-back voices) is never on the
+        # floor to chatter, so its shared-pool clips could never play.
+        next if npc.dig('behavior', 'initiallyHidden') == true
 
         ScenarioBarkValidator.chatter_texts(npc['chatter']).each { |t| yield npc['id'], t, 'npc.chatter' }
         shared.each { |t| yield npc['id'], t, 'scenario.chatter' }

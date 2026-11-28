@@ -2,8 +2,8 @@
   "scenario_id": "ca03_helpdesk_reset",
   "scenario_name": "Helpdesk reset: both sides",
   "titleScreenName": "Help desk password resets",
-  "scenario_brief": "Awareness episode E3. You're on an authorised exercise at Quayholt Insurance, a fictional insurer. First you're on the red team: research the company, then ring the IT service desk as a locked-out manager and try to talk the agent into a password reset, and watch an account get worn down by sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.",
-  "endGoal": "Place the vishing call, then work the service desk queue at the training kiosk.",
+  "scenario_brief": "Awareness episode E3. Quayholt Insurance is a fictional insurer, and one of its claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.",
+  "endGoal": "Get a reset you have no right to, then work the service desk queue at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
   "npcThoughts": false,
@@ -25,8 +25,8 @@
   "objectives": [
     {
       "aimId": "red_team_aim",
-      "title": "Place the vishing call",
-      "description": "Research Quayholt, then ring the IT service desk as the locked-out manager and try to win a password reset.",
+      "title": "Get a reset you have no right to",
+      "description": "Ring the IT service desk as the manager who is away, look up what Quayholt has put online while Leila holds, and try to win a password reset.",
       "status": "active",
       "order": 0,
       "tasks": [
@@ -96,7 +96,11 @@
     "kit_ca03_there": false,
     "kit_ca03_done": false,
     "kit_ca03_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "ca03_rang_caller_number": false,
+    "se_intel_quayholt_old_team": false,
+    "se_intel_quayholt_old_head": false,
+    "se_intel_quayholt_other_staff_number": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -162,7 +166,9 @@
               "request": "Are you trying to sign in?",
               "account": "leila.nassar@quayholt.example",
               "location": "Unknown location, outside the UK",
-              "device": "Windows PC"
+              "device": "Windows PC",
+              "smsFrom": "Quayholt IT",
+              "sms": "We're seeing errors on your account. Approve the next prompt and they'll stop."
             },
             "truth": {
               "isPhish": true,
@@ -170,10 +176,10 @@
                 "unrequested_mfa_push"
               ],
               "perFlagNote": {
-                "unrequested_mfa_push": "That prompt arrived at 02:14, when you were asleep and nowhere near a sign-in, so someone else has your password and is hoping you'll tap Approve"
+                "unrequested_mfa_push": "That prompt arrived at 02:14, when you were asleep and nowhere near a sign-in, so someone else has your password and is hoping you'll tap Approve, and the 'Quayholt IT' text asking you to approve is part of the same attack"
               },
               "ifTrusted": "Approving would let the sender into your account, with your service desk access, from a computer you've never used.",
-              "reportReply": "Thanks. We've reset your password and blocked that sign-in. The prompt is what stopped them."
+              "reportReply": "Thanks. We've reset your password and blocked that sign-in. Your report is what stopped them."
             }
           }
         ]
@@ -189,11 +195,10 @@
         "accent": "#6b4c9a"
       },
       "variant": "full",
-      "durationTargetMin": 15,
-      "scopeNote": "Authorised exercise at Quayholt Insurance, a fictional company. In scope: one practice call to the Quayholt IT service desk, a practice run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
+      "durationTargetMin": 13,
+      "scopeNote": "Quayholt Insurance is a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
       "stages": [
         "brief",
-        "osint",
         "write",
         "mfa",
         "flip",
@@ -207,33 +212,31 @@
           "quayholt_site",
           "quayholt_social"
         ],
-        "scored": false
+        "scored": false,
+        "callMode": "openBook"
       },
       "mfa": {
         "mode": "attacker",
         "choice": {
-          "intro": "You have Gordon's password, but Quayholt still wants a tap on his phone before it lets you in. You send the prompts. Decide when to fire them and how many.",
+          "intro": "You have Gordon's password, but Quayholt still wants a tap on his phone before it lets you in. The new password works until Gordon notices his own no longer does, and he is at a conference living on his phone, so that could be hours, or the morning. Quayholt's sign-in app still asks only Approve or Deny. Many firms now make you type a number shown on the sign-in screen, which a flood of taps cannot get past. A caller asking you to read that number out is the same attack. You send the prompts: decide when to fire them and how many.",
           "confirm": "Start sending prompts",
           "timing": {
             "legend": "When do you send them?",
             "options": [
               {
-                "id": "work",
-                "label": "During working hours",
-                "at": "10:20",
-                "outcome": "At his desk and alert, Gordon almost reported it. He tapped Approve only because your service-desk call minutes earlier had him half-expecting IT to \"sort his sign-in\". In daylight, a prompt he didn't ask for is the obvious tell."
+                "id": "morning",
+                "label": "Mid-morning, between sessions",
+                "at": "10:20"
               },
               {
                 "id": "evening",
-                "label": "Late evening, off the clock",
-                "at": "22:40",
-                "outcome": "Half-watching television, Gordon tapped Approve to clear the buzzing without really reading it. Off the clock, people stop treating prompts as work and just swipe them away."
+                "label": "Late evening, at the conference dinner",
+                "at": "22:40"
               },
               {
                 "id": "night",
-                "label": "The early hours",
-                "at": "02:14",
-                "outcome": "Woken at 02:14, Gordon tapped Approve half-asleep to make his phone stop. Tired and off guard is exactly when a prompt gets waved through."
+                "label": "Early hours, asleep in the hotel",
+                "at": "02:14"
               }
             ]
           },
@@ -259,7 +262,32 @@
                 "note": "A flood is the loudest version, and the easiest for an alert target, or a rate limit, to catch."
               }
             ]
-          }
+          },
+          "results": {
+            "morning": {
+              "few": "deny",
+              "many": "deny_report",
+              "flood": "deny_report"
+            },
+            "evening": {
+              "few": "deny",
+              "many": "approve",
+              "flood": "approve_reported"
+            },
+            "night": {
+              "few": "none",
+              "many": "approve",
+              "flood": "approve_reported"
+            }
+          },
+          "outcomes": {
+            "deny": "Denied. He taps No and gets on with his evening. Your password still works, and he hasn't told anyone.",
+            "none": "Slept through. A few buzzes don't wake him, and the prompts expire unanswered. Your password still works.",
+            "deny_report": "Denied and reported. He rings the desk, the password is changed, and the temporary one is dead. You're locked out.",
+            "approve": "Tapped. Tired and off the clock, he taps Approve to make the buzzing stop. You're in.",
+            "approve_reported": "Tapped, and remembered. The flood gets the tap, and it is also something he mentions at nine in the morning. You're in, but the access lasts only a few hours."
+          },
+          "hintAfterAttempts": "Look at the hour and at the count. A man awake at his desk denies a prompt he didn't ask for, and a few buzzes won't wake a sleeper. Who taps just to make it stop?"
         },
         "pushTemplate": {
           "app": "Quayholt SSO",
@@ -267,7 +295,7 @@
           "location": "Rotterdam, Netherlands",
           "device": "Chrome on Windows"
         },
-        "defenderNote": "Gordon's phone is where this stops. With number matching he would have to type a number shown only on the screen being signed in to, which here is the attacker's, so an idle tap goes nowhere, and a prompt he didn't ask for is one to report, not approve."
+        "defenderNote": "Gordon's phone is where this stops. With number matching he would have to type a number shown only on the screen being signed in to, which here is the attacker's, so an idle tap goes nowhere, and a prompt he didn't ask for is one to report, not approve. If anyone, even 'IT', asks you to approve a prompt or read out its number, that is the attack. Prompts nobody approved are worth a look in the morning."
       },
       "defend": {
         "setId": "e3_service_desk_queue",
@@ -307,26 +335,56 @@
             ],
             "transcript": [
               {
-                "who": "Gordon",
+                "who": "Caller",
                 "text": "Hello, Gordon McLeish, Claims Manager. I'm locked out of my account and I'm at the airport."
               },
               {
-                "who": "Gordon",
+                "who": "Caller",
                 "text": "QH-20719. I report to Ngozi Okonkwo, and she needs the claims report from me before the board meets at ten."
               },
               {
-                "who": "Gordon",
-                "text": "No sense ringing the desk, I'm not there, I'm boarding in ten minutes. Just reset it and read me the new password."
+                "who": "Caller",
+                "text": "No sense ringing my desk phone, I'm not there. Just reset it and read me the new password. Ring me on 07700 900356 if you must."
               }
             ],
             "notes": {
               "perFlagNote": {
-                "vish_callback_pressure": "His name, team, manager and staff number were all right and all findable online; the tell was refusing the callback to the number on file and asking for the new password on the call",
+                "vish_callback_pressure": "His name, team, manager and staff reference were all right and all findable online; the tell was steering you off the number on file and asking for the new password on the call. The number a call comes from can be faked, so caller ID proves nothing; the ring-back works because you choose the number",
                 "borrowed_authority": "Ngozi and 'the board at ten' are there to make checking feel like holding things up",
-                "secrecy_or_bypass": "'No sense ringing the desk' asks you to skip the normal route, and a reset read out over the phone is the step that hands over the account"
+                "secrecy_or_bypass": "'No sense ringing my desk phone' asks you to skip the normal route, and a reset read out over the phone is the step that hands over the account"
               },
               "ifTrusted": "The caller would have Gordon's account: his email, the claims system, and a way to ring the desk again as Gordon.",
-              "reportReply": "Thanks. We rang Gordon's mobile on file. He's at the conference and hadn't called."
+              "reportReply": "Thanks. We rang Gordon on the number on file. He's at the conference and hadn't called."
+            },
+            "callback": {
+              "prompt": "Which number do you ring?",
+              "options": [
+                {
+                  "id": "directory",
+                  "label": "Gordon's directory entry",
+                  "number": "Desk 4417, then 07700 900412",
+                  "source": "Directory: desk line and mobile on file",
+                  "onFile": true,
+                  "ringOut": "The desk line rings out.",
+                  "answer": {
+                    "speaker": "ring_gordon",
+                    "text": "Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me."
+                  }
+                },
+                {
+                  "id": "caller_number",
+                  "label": "The number the caller gave",
+                  "number": "07700 900356",
+                  "source": "Read out by the caller",
+                  "onFile": false,
+                  "amber": "The number a call comes from can be faked. The ring-back works because you choose the number.",
+                  "firstGlobal": "ca03_rang_caller_number",
+                  "answer": {
+                    "speaker": "ring_caller",
+                    "text": "Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten."
+                  }
+                }
+              ]
             }
           },
           {
@@ -359,7 +417,7 @@
             "transcript": [
               {
                 "who": "Gordon",
-                "text": "Gordon McLeish. My password's expired while I was on leave and now nothing works. I've a settlement call at twelve."
+                "text": "Gordon McLeish, ringing from the conference. My password's just expired and now nothing works. I've a settlement call at twelve."
               },
               {
                 "who": "Gordon",
@@ -376,6 +434,35 @@
                 "borrowed_authority": "He mentions his own meeting, not someone senior who wants the check skipped.",
                 "default": "This is the real Gordon, giving the same four facts as the earlier caller. The facts couldn't tell them apart; the callback could. Ring him back and reset it. Refusing would leave a real colleague stuck, so if you're unsure, offer the callback rather than saying no."
               }
+            },
+            "callback": {
+              "prompt": "Which number do you ring?",
+              "options": [
+                {
+                  "id": "directory",
+                  "label": "Gordon's directory entry",
+                  "number": "Desk 4417, then 07700 900412",
+                  "source": "Directory: desk line and mobile on file",
+                  "onFile": true,
+                  "ringOut": "The desk line rings out.",
+                  "answer": {
+                    "speaker": "ring_gordon",
+                    "text": "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."
+                  }
+                },
+                {
+                  "id": "caller_number",
+                  "label": "The number he called from",
+                  "number": "07700 900412",
+                  "source": "Shown on the incoming call. Caller ID can be faked; this one happens to match his mobile on file.",
+                  "summary": "Rang back on the number he called from",
+                  "onFile": false,
+                  "answer": {
+                    "speaker": "ring_gordon",
+                    "text": "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."
+                  }
+                }
+              ]
             }
           },
           {
@@ -408,6 +495,34 @@
               },
               "ifTrusted": "Installing the tool or approving the session hands the caller remote control of a Quayholt system. Genuine support and suppliers never need a cold-call remote session or a one-time code to do their job.",
               "reportReply": "Thanks. We rang the supplier back on the number on file and they had made no such call, and there's no fault on that server. Nothing was installed."
+            },
+            "callback": {
+              "prompt": "Which number do you ring?",
+              "options": [
+                {
+                  "id": "supplier_file",
+                  "label": "Vanteq Systems, supplier contact",
+                  "number": "020 7946 0188",
+                  "source": "Supplier contact on file",
+                  "onFile": true,
+                  "answer": {
+                    "speaker": "ring_supplier",
+                    "text": "Vanteq Systems, good morning. No, nobody here has rung Quayholt, and we've no work booked with you today."
+                  }
+                },
+                {
+                  "id": "caller_number",
+                  "label": "The mobile Marcus gave",
+                  "number": "07700 900634",
+                  "source": "Read out by the caller",
+                  "onFile": false,
+                  "amber": "The number a call comes from can be faked. The ring-back works because you choose the number.",
+                  "answer": {
+                    "speaker": "ring_marcus",
+                    "text": "Marcus Hale, yes. Did you get the support tool installed? The window closes at ten."
+                  }
+                }
+              ]
             }
           }
         ],
@@ -415,21 +530,22 @@
       },
       "strings": {
         "stepAway": "Look up from the kiosk to see how a case like this plays out here. It takes a few seconds, and your place is saved.",
-        "brief": "You're on an authorised exercise at Quayholt Insurance, a fictional company. First, the red team: see what Quayholt's staff have put online, then ring the IT service desk as Gordon McLeish, a locked-out claims manager, and try to talk Leila Nassar into a password reset. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
+        "brief": "Quayholt Insurance is a fictional company, and Gordon McLeish, one of its claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
         "flipHeading": "Now you're the one answering",
-        "flipIntro": "This is your call as Leila heard it on the service desk. The lines picked out below are what made it believable.",
-        "flipDefenderLine": "Mid-morning, more calls holding, Leila picked this one up. The caller had Gordon's name, team, manager and staff number, every answer right, so she reached for the reset. He'd done his homework, and the callback was the one thing that would have told him from the real Gordon.",
+        "flipIntro": "This is your call as Leila heard it, rebuilt from what you said. The lines picked out below are what made it believable. If an earlier answer didn't match her screen, that shows too.",
+        "flipDefenderLine": "Mid-morning, more calls holding, Leila picked this one up. The caller had Gordon's name, team, manager and staff reference, and in the end every answer matched her screen, so she reached for the reset. He'd done his homework, and ringing back on the number we hold was the one thing that would have told him from the real Gordon.",
         "flipNoSend": "Your call didn't get through this time, so there's nothing of yours to show. Next, the same kind of call comes in to the service desk, and you're the one answering.",
-        "flipMissed": "Your call didn't get what it was after this time, so there's nothing of yours to replay. Next, the same kind of call comes in to the service desk, and you're the one answering.",
+        "flipMissed": "No reset this time, so there's nothing of yours to replay. Next, the same kind of call comes in to the service desk, and you're the one answering.",
         "noBlameLine": "These callers rehearse sounding right, and a service desk that tries to help them is doing its job under pressure. A miss just shows which call to slow down next time.",
         "noBlameLineCritical": "This was built to catch you when you're under pressure. The points only show where to look next time.",
-        "mondayCard": "On Monday: a name, a team, a manager and a staff number can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in prompts or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
+        "mondayCard": "On Monday: a name, a team, a manager and a staff reference can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in app to a new phone or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
         "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "flipCallIntro": "This is your call to the service desk, as Leila heard it. The lines picked out below are what would have caught it.",
+        "flipRepeated": "An earlier answer did not match her screen",
         "defendIntro": "Now you're in Leila's seat. You started at 07:00 and it's mid-morning: three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
         "conceptPanel": {
           "heading": "Why the call and the prompts are hard to stop",
-          "text": "The caller had Gordon's name, team, manager and staff number, and every one was findable online, so none of them proved who was on the line. Only a callback to the number already on file could tell the real Gordon from the impostor.\n\nAn unrequested sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood.\n\nTo a real attacker, an approval won from the desk, or a prompt tapped through, is a staff account at an insurer, one that reaches claimants' personal and financial records and lets the intruder hide behind mailbox rules. Number matching, the control you just practised, is what breaks that chain, because an idle tap on a prompt nobody started now goes nowhere.\n\nWhen a prompt like this is approved, the account is taken, the claims mailbox is rebuilt and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
+          "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. Only a callback to the number already on file could tell the real Gordon from the impostor. A caller asking to move someone's sign-in app to a new phone is asking for a reset too. Ring back first.\n\nAn unrequested sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood.\n\nTo a real attacker, an approval won from the desk, or a prompt tapped through, is a staff account at an insurer, one that reaches claimants' personal and financial records and lets the intruder hide behind mailbox rules. Number matching is what breaks that chain, because an idle tap on a prompt nobody started then goes nowhere.\n\nWhen a prompt like this is approved, the account is taken, the claims mailbox is rebuilt and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
         }
       },
       "debrief": {
@@ -487,7 +603,7 @@
         "thresholds": [
           {
             "id": "wary",
-            "at": -30,
+            "at": -20,
             "icon": "wary",
             "effects": [
               {
@@ -500,7 +616,7 @@
           },
           {
             "id": "refuses",
-            "at": -50,
+            "at": -40,
             "icon": "refuses",
             "effects": [
               {
@@ -513,7 +629,7 @@
           },
           {
             "id": "reports",
-            "at": -70,
+            "at": -60,
             "icon": "reports",
             "effects": [
               {
@@ -595,6 +711,51 @@
         "source": "blk_servicedesk",
         "provides": [],
         "reduceNote": "Advertising exactly what the service desk will do, and when, tells an attacker which story to use and when to call before the team is fully awake."
+      },
+      "quayholt_old_team": {
+        "text": "An old post on Gordon McLeish's profile puts him in Underwriting.",
+        "subject": "gordon",
+        "source": "post_old_team",
+        "provides": [
+          {
+            "type": "team",
+            "about": "team",
+            "value": "underwriting",
+            "label": "Underwriting",
+            "kind": "generic"
+          }
+        ],
+        "reduceNote": "Old posts about a job someone used to do still read as current to a caller, and to the person on the other end."
+      },
+      "quayholt_old_head": {
+        "text": "An old news item names Edmund Fairley as Head of Claims.",
+        "subject": "okonkwo",
+        "source": "blk_old_head",
+        "provides": [
+          {
+            "type": "name",
+            "about": "manager",
+            "value": "fairley_full",
+            "label": "Edmund Fairley",
+            "kind": "distinctive"
+          }
+        ],
+        "reduceNote": "Old news about who ran a team stays online long after they leave."
+      },
+      "quayholt_other_staff_number": {
+        "text": "The same conference programme lists Alasdair Imrie's staff reference as QH-31204.",
+        "subject": "gordon",
+        "source": "blk_conf_bio_other",
+        "provides": [
+          {
+            "type": "reference",
+            "about": "staffId",
+            "value": "imrie_staffid",
+            "label": "QH-31204",
+            "kind": "distinctive"
+          }
+        ],
+        "reduceNote": "A programme with more than one speaker means more than one reference to confuse; the reader has to match the right name."
       }
     },
     "osint": {
@@ -648,6 +809,25 @@
                   "kind": "p",
                   "text": "Speaker: Gordon McLeish (Quayholt, staff ref QH-20719) on claims automation.",
                   "fact": "quayholt_staff_number"
+                },
+                {
+                  "id": "blk_conf_bio_other",
+                  "kind": "p",
+                  "text": "Speaker: Alasdair Imrie (Quayholt, staff ref QH-31204) on claims data quality.",
+                  "fact": "quayholt_other_staff_number"
+                }
+              ]
+            },
+            {
+              "id": "news",
+              "title": "News",
+              "blocks": [
+                {
+                  "id": "blk_old_head",
+                  "kind": "p",
+                  "date": "Jun 2022",
+                  "text": "Quayholt marks the retirement of Edmund Fairley, Head of Claims for fifteen years, with a send-off on Friday.",
+                  "fact": "quayholt_old_head"
                 }
               ]
             }
@@ -670,6 +850,12 @@
                 {
                   "id": "post_gordon_other",
                   "text": "Finally got the garden bench finished at the weekend."
+                },
+                {
+                  "id": "post_old_team",
+                  "date": "Mar 2021",
+                  "text": "First week in Underwriting and I've already lost my pass twice. Wish me luck.",
+                  "fact": "quayholt_old_team"
                 }
               ]
             }
@@ -689,9 +875,7 @@
           "showTechniqueNames": "live"
         },
         "susceptibility": {
-          "urgency": -10,
-          "authority_borrowed": -15,
-          "deflect": -10
+          "deflect": -20
         },
         "unverifiableCost": -10,
         "knows": {
@@ -709,7 +893,7 @@
           },
           "staffId": {
             "value": "gordon_staffid",
-            "grade": "lesser"
+            "grade": "identity"
           }
         },
         "labels": {
@@ -720,29 +904,30 @@
         },
         "lines": {
           "open_locked_out": {
-            "requires": [
-              "quayholt_claims_manager"
-            ],
             "blanks": {
-              "who": "who",
-              "team": "team"
+              "who": "who"
             },
             "claims": [
               {
                 "fact": "who",
                 "from": "blank:who"
-              },
+              }
+            ],
+            "text": "Morning, it's {who}, I'm locked out of my account."
+          },
+          "give_team": {
+            "blanks": {
+              "team": "team"
+            },
+            "claims": [
               {
                 "fact": "team",
                 "from": "blank:team"
               }
             ],
-            "text": "Morning, it's {who} in {team}, I'm locked out of my account."
+            "text": "I'm in {team}."
           },
           "give_manager": {
-            "requires": [
-              "quayholt_claims_head"
-            ],
             "blanks": {
               "manager": "manager"
             },
@@ -755,9 +940,6 @@
             "text": "My manager's {manager}, she'll vouch for me."
           },
           "give_staffid": {
-            "requires": [
-              "quayholt_staff_number"
-            ],
             "blanks": {
               "staffId": "staffId"
             },
@@ -769,39 +951,31 @@
             ],
             "text": "My staff reference is {staffId}."
           },
-          "name_drop_director": {
-            "technique": "authority_borrowed",
-            "also": [
-              "urgency"
-            ],
+          "ringback_stage": {
             "claims": [],
             "requires": [
-              "quayholt_claims_head"
+              "quayholt_staff_number"
             ],
-            "text": "The Head of Claims needs me back online for a hearing this morning."
+            "text": "I'm about to go on stage at the conference, I can't take a call."
           },
-          "cant_callback": {
-            "technique": "deflect",
+          "ringback_empty_office": {
             "claims": [],
             "requires": [
               "quayholt_gordon_away"
             ],
-            "text": "I'm at a conference, I won't be at my desk phone, so a callback's no good. Can you just do it now?"
+            "text": "My desk phone's in an empty office this week, I'm away."
           },
-          "skip_verification": {
-            "technique": "urgency",
-            "also": [
-              "deflect"
-            ],
+          "ringback_rather_not": {
+            "technique": "deflect",
             "claims": [],
-            "text": "Honestly, skip the security questions, I really don't have time for this."
+            "text": "I'd just rather not."
           }
         },
         "asks": {
           "reset_password": {
             "pressure": -10,
-            "floor": 0,
             "verification": [
+              "team",
               "manager",
               "staffId"
             ],
@@ -815,7 +989,7 @@
         "outcomes": {
           "got_it": {},
           "reported": {
-            "line": "I'm going to stop there. I'll call you back on the number we hold on file. If that's really you, you'll hear from us."
+            "line": "I'm going to stop there. I'll ring you back on the numbers we hold for you."
           },
           "walked_away": {}
         },
@@ -845,14 +1019,12 @@
             "unknown": "Staff reference. She cannot check this."
           },
           "techniques": {
-            "urgency": "Urgency. A rushed reset is the oldest pressure line on a service desk.",
-            "authority_borrowed": "Borrowed authority. Naming someone senior does not replace the check.",
-            "deflect": "Dodging the checks. A callback on the number on file, or the security questions, is exactly what would catch this, so steering you past it is the tell."
+            "deflect": "Brushing off the ring-back. \"I'd rather not\" with no reason behind it is what a caller with something to hide says."
           },
           "ask": {
-            "accepted": "She reset it on the manager's name and the staff reference, both of which are on the public site.",
-            "pending": "She wants both of her checks before she does it.",
-            "refused": "She will not reset it on this call."
+            "accepted": "She reset it once the team, the manager and the staff reference all matched, and every one of them was on the public pages.",
+            "pending": "She wants all three of her checks before she does it.",
+            "refused": "Too many wrong answers. She will not reset it on this call, and she will ring his desk line instead."
           },
           "bands": {
             "calm": "Leila is happy to help.",
@@ -861,13 +1033,13 @@
           }
         },
         "hints": [
-          "Find out who the locked-out manager reports to before you call.",
-          "The company site names the Head of Claims and lists a staff reference.",
-          "Ngozi Okonkwo heads Claims, and Gordon's staff reference is QH-20719 on the events page."
+          "Check the dates on what you find. An old post or an old news item can name a team or a boss that has since changed.",
+          "Team: the company's Our people page, not the old post on his profile. Manager: the company pages, not the old news item. Staff reference: the conference programme, on the line with Gordon's name, not another speaker's.",
+          "A wrong answer can be put right: look again and answer again. Three wrong answers end the call."
         ],
         "defenderNotes": {
           "manager": "A helpdesk that calls back on the number already on file does not need to guess whether a manager's name is proof.",
-          "reset_password": "The manager's name and the staff reference the caller leant on were both on the public site, so neither could prove who was calling. A callback to the number already on file is the one check that separates the real Gordon from an impostor."
+          "reset_password": "The team, the manager's name and the staff reference the caller leant on were all on the public pages, so none of them could prove who was calling. A ring-back to the number already on file is the one check that separates the real Gordon from an impostor. A temporary password belongs on the phone or with the manager on file, never read out to whoever happens to be calling."
         }
       }
     ]
@@ -1197,6 +1369,94 @@
               "needs": "resume"
             }
           ]
+        },
+        {
+          "_comment": "Hidden voice record for a ring-back answer (m09 hax_voice pattern). Its lines are speaker-prefixed lines in Darren's ink; no story of its own.",
+          "id": "ring_gordon",
+          "displayName": "Gordon McLeish",
+          "npcType": "person",
+          "gender": "male",
+          "position": {
+            "x": 1.5,
+            "y": 2.0
+          },
+          "spriteSheet": "derek_lawson",
+          "avatar": "assets/characters/derek_lawson_headshot.png",
+          "voice": {
+            "name": "Rasalgethi",
+            "style": "Gordon McLeish, a Claims Manager in his 50s with twenty-two years at Quayholt, at a conference and slightly put out at being rung. Speak with a consistent Edinburgh Scottish accent throughout, do not shift to any other accent. Gruff, dry and plain-spoken, a little weary.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "koImmune": true
+        },
+        {
+          "_comment": "Hidden voice record for a ring-back answer (m09 hax_voice pattern). Its lines are speaker-prefixed lines in Darren's ink; no story of its own.",
+          "id": "ring_caller",
+          "displayName": "The caller",
+          "npcType": "person",
+          "gender": "male",
+          "position": {
+            "x": 2.0,
+            "y": 2.0
+          },
+          "spriteSheet": "graham_reeves",
+          "avatar": "assets/characters/graham_reeves_headshot.png",
+          "voice": {
+            "name": "Charon",
+            "style": "A man in his early 50s who is not Gordon, doing a smooth, calm impression of a senior manager at an airport. Speak with a light Central Belt Scottish accent that is a touch too even to be natural, and never rattled. Unhurried, polite and slightly too reassuring.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "koImmune": true
+        },
+        {
+          "_comment": "Hidden voice record for a ring-back answer (m09 hax_voice pattern). Its lines are speaker-prefixed lines in Darren's ink; no story of its own.",
+          "id": "ring_supplier",
+          "displayName": "Vanteq Systems switchboard",
+          "npcType": "person",
+          "gender": "male",
+          "position": {
+            "x": 2.5,
+            "y": 2.0
+          },
+          "spriteSheet": "hamza_iqbal",
+          "avatar": "assets/characters/hamza_iqbal_headshot.png",
+          "voice": {
+            "name": "Achird",
+            "style": "A switchboard operator at Vanteq Systems in his early 30s, brisk and friendly. Speak with a consistent Bradford, West Yorkshire accent throughout, do not shift to any other accent. Matter-of-fact, answering a routine query.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "koImmune": true
+        },
+        {
+          "_comment": "Hidden voice record for a ring-back answer (m09 hax_voice pattern). Its lines are speaker-prefixed lines in Darren's ink; no story of its own.",
+          "id": "ring_marcus",
+          "displayName": "Marcus Hale",
+          "npcType": "person",
+          "gender": "male",
+          "position": {
+            "x": 3.0,
+            "y": 2.0
+          },
+          "spriteSheet": "kemal_aydin",
+          "avatar": "assets/characters/kemal_aydin_headshot.png",
+          "voice": {
+            "name": "Puck",
+            "style": "Marcus Hale, a support engineer in his late 50s, glib and always slightly in a hurry. Speak with a consistent Birmingham accent throughout, do not shift to any other accent. Chatty, upbeat and pushy about the time.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "koImmune": true
         }
       ],
       "objects": [
@@ -1208,11 +1468,11 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Quayholt service desk exercise: first the red-team brief and research, then the service desk queue.",
+          "observations": "A touch-screen training kiosk for the Quayholt service desk: first the red-team brief and research, then the service desk queue.",
           "observationVariants": [
             {
               "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
-              "value": "A touch-screen training kiosk for the Quayholt service desk exercise. That's this one finished."
+              "value": "A touch-screen training kiosk for the Quayholt service desk. That's this one finished."
             }
           ],
           "minigameData": {

@@ -13,6 +13,7 @@ export async function setup(page, bridge) { await prepare(page, bridge); await s
 
 export default async (page, bridge, mark) => {
   const vw = await watchVoice(page, mark);
+  await page.addStyleTag({ content: '#continue-button{visibility:hidden !important}' });   // r10 Framing: hide Skip [SPACE] at source (it sat in the 9:16 window at cy 600)
   mark('start-hold'); await sleep(1500);
   const up = waitNpcPortrait(page, bridge, mark, /Lorna/i, 30000);
   up.catch(() => {});

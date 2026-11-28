@@ -1,0 +1,14 @@
+{
+  "key": "5439a9552ba34f12a4f0da96051a02e3",
+  "npc": "kit_chidi_okeke",
+  "text": "A real CV just opens. One that walks you round Microsoft's block is asking you to switch off your protection.",
+  "delivery": "easy-going, matter-of-fact",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca09_passwords",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:35:24Z"
+}

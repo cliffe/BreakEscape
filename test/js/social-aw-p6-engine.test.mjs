@@ -23,7 +23,7 @@ for (const rel of ['systems/phish-rules.js',
     'minigames/mail-client/mail-composer.js', 'minigames/mail-client/mail-bridge.js', 'systems/captures.js',
     'minigames/landing-page-builder/landing-page-model.js',
     'systems/global-writer.js', 'systems/social-influence.js', 'ui/influence-bar.js',
-    'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-flags.js']) {
+    'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/inbox-triage/triage-flags.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }

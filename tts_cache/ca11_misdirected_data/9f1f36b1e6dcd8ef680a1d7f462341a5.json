@@ -1,0 +1,13 @@
+{
+  "key": "9f1f36b1e6dcd8ef680a1d7f462341a5",
+  "npc": "kit_yusuf_demir",
+  "text": "Sam said he'd deleted it, so it felt finished. It isn't.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T17:47:39Z"
+}

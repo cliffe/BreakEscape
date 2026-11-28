@@ -265,7 +265,7 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
         if (key.startsWith('kit_')) assert.ok(JSON.stringify(pool.requireGlobal) === gate, where(`${n.id} pool ${key} gate`));
         for (const l of pool.lines) assert.ok(l.length <= 40 && !/[{}]/.test(l), where(`${n.id} line "${l}"`));
       }
-      assert.ok(n.currentKnot === (convention ? row.stub : 'start') && n.storyPath.startsWith('scenarios/_office_kit/ink/'), where(`${n.id} stub`));
+      assert.ok(n.currentKnot === (convention ? row.stub : 'start') && (n.storyPath.startsWith('scenarios/_office_kit/ink/') || n.storyPath === row?.override?.staff?.[n.person]?.storyPath), where(`${n.id} stub`));   // a row may point one colleague at the episode's own ink (ca11's Yusuf) through its override
       assert.ok(existsSync(join(root, n.storyPath)), where(`${n.id} storyPath exists`));
     }
     // the pool is spoken through the coffee topic, capacity 2
@@ -369,7 +369,8 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
       const extra = Object.keys(m).filter((k) => !ALLOWED_MAPPING_FIELDS.includes(k));
       assert.deepEqual(extra, [], where(`${who} mapping on ${m.eventPattern} has fields outside the allow-list`));
       assert.ok(Object.keys(m.setGlobal || {}).every((k) => k.startsWith('kit_')), where(`${who} sets only kit_ globals`));
-      if (m.knot || m.targetKnot) assert.ok(m.bark, where('knot only beside bark'));
+      // a reaction knot (ca16_react: Darren's after-the-kiosk line, D265 style) is spoken through the dialogue, not a bark
+      if ((m.knot || m.targetKnot) && !/_react$/.test(m.targetKnot || m.knot)) assert.ok(m.bark, where('knot only beside bark'));
       if (m.setVisible !== undefined) assert.ok(who.startsWith('kit_'), where('setVisible only on a kit_ NPC'));
       assert.ok(!String(m.condition || '').includes('||'), where('no || in a condition'));
     }
@@ -380,8 +381,12 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // (a shell with an ask has exactly one; ca03 has no ask and no re-arm)
     const hasAsk = hasBackstop(sc);
     assert.ok(rearmBarks.length === (hasAsk ? 1 : 0) && rearmBarks.every((x) => x.m.onceOnly === true && x.m.targetKnot), where('one onceOnly game_loaded re-arm bark when there is an ask'));
-    const barks = staffMaps.filter((x) => x.m.bark);
-    const barkCap = (row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0);   // every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
+    // ca11's Yusuf also has four episode barks (defend lead-in, practice done, reported, not reported): they follow the
+    // episode state and the kit verdict globals, not the printout chain, so they are not chain barks
+    const episodeBark = (x) => name === 'ca11_misdirected_data' && /^global_variable_changed:(episode_e11_misdirected_data_state|kit_key_caught|kit_defend_done)$/.test(x.m.eventPattern);
+    const barks = staffMaps.filter((x) => x.m.bark && !episodeBark(x));
+    // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
+    const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0);   // every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
     assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm), found ${barks.length}`));
     for (const { m, who } of barks) {
       assert.ok(barkGateOk(m, sc), where(`${who} bark gate (ask: no kit_quiet, !done, empty choice; others: kit_quiet)`));
@@ -393,7 +398,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     assert.deepEqual(Object.keys(steps[0].m.setGlobal), [outG], where('step-away sets only the out global'));
     // every staff mapping listens on the out global, a kit_ global, or a chain event, with the out global in its condition
     const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+)/;
-    for (const { m, who } of staffMaps) {
+    for (const { m, who } of staffMaps.filter((x) => !episodeBark(x))) {
       const ev = m.eventPattern;
       if (ev === `global_variable_changed:${outG}` || /^global_variable_changed:kit_/.test(ev)) continue;
       assert.ok(chainEvents.test(ev), where(`${who} mapping event ${ev} is not a chain event`));
@@ -440,7 +445,8 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     assert.match(conceptPanelTexts(readShell('ca01_invoice_fraud').social.awarenessEpisode.strings.conceptPanel).join('\n'), /Before you leave, take a look around the office and have a word with Adaeze\.$/, 'the fallback shell keeps the layer 1 pointer');
     if (row && row.attack) assert.ok(/To a real attacker/.test(deb), where('layer 0 passage in the debrief'));
     // no ambient displayName (full or first name) in the social block
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName)) {
+    // (ca11's story is Yusuf's own forwarded email, so his name is in its social text on purpose: CA0 B1 plan, 27 Nov)
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data')) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
@@ -760,7 +766,7 @@ test('pool exemption and ca00: a shell with no pool or a convention row carries 
 // its tile position or (Quayholt) its chatter fails here.
 const COOLER_COMPANIES = { quayholt_insurance: 7, carrholme_services: 2 };
 const NEEDS_COMPANIES = ['tarrowby_logistics', 'quayholt_insurance', 'carrholme_services'];
-const PC_HOMES = { 'ca09_passwords/kit_chidi_okeke': 'kit_ca09_pc', 'ca16_insider_risk/kit_niamh_doherty': 'kit_ca16_pc', 'ca05_signin_pages/kit_darren_price': 'kit_ca05_pc', 'ca02_cv_lures/kit_chidi_okeke': 'kit_ca02_pc', 'ca10_downloads_and_fake_checks/kit_darren_price': 'kit_ca10_pc' };
+const PC_HOMES = { 'ca09_passwords/kit_chidi_okeke': 'kit_ca09_pc', 'ca16_insider_risk/kit_niamh_doherty': 'kit_ca16_pc', 'ca16_insider_risk_defend/kit_niamh_doherty': 'kit_ca16_pc', 'ca05_signin_pages/kit_darren_price': 'kit_ca05_pc', 'ca02_cv_lures/kit_chidi_okeke': 'kit_ca02_pc', 'ca10_downloads_and_fake_checks/kit_darren_price': 'kit_ca10_pc' };
 test('kit NPCs: every Tarrowby, Quayholt and Carrholme kit NPC carries a thirst need and a coordinate needsHome', () => {
   const visited = {};
   for (const r of courseRows.filter((x) => NEEDS_COMPANIES.includes(x.company))) {
@@ -770,7 +776,7 @@ test('kit NPCs: every Tarrowby, Quayholt and Carrholme kit NPC carries a thirst 
     for (const n of npcs) {
       assert.ok(n.needs && typeof n.needs.thirst === 'object' && n.needs.thirst !== null, `${r.id}: ${n.id} has no thirst need`);
       const h = n.needsHome;
-      // Exactly five string homes (ca09, ca16, ca05, ca02, ca10). The work need (ca09, ca16) only uses an own-station PC, and the own station is a
+      // Exactly six string homes (ca09, ca16 and its twin, ca05, ca02, ca10). The work need (ca09, ca16) only uses an own-station PC, and the own station is a
       // string needsHome; with a coordinate home the PC is "another desk" and npc_use_failed never fires (WAVE4_BUILD.md 3.3).
       const pcHome = PC_HOMES[`${r.id}/${n.id}`];
       if (pcHome) { assert.equal(h, pcHome, `${r.id}: ${n.id} needsHome is its PC's id`); continue; }
@@ -819,6 +825,8 @@ test('ca00 convention: no kit host mapping, each kit NPC opens on a knot of its 
 
 // W2 build review R2 minor 3: the row field keyCaughtVerdicts is checked in Python; this ties each shell to it.
 // Returns the problems for rows (read from episodes.json or a scratch copy) against the shells read by readFn.
+// a set piece may add report-only verdicts for a second message (ca11's Payroll notice)
+const pieceVerdicts = (r) => (r.setPiece && readKit(`${r.company}.json`).setPieces[r.setPiece]?.messageCaughtVerdicts) || {};
 const caughtVerdictProblems = (rows, readFn) => {
   const problems = []; let visited = 0, withField = 0;
   for (const r of rows) {
@@ -828,7 +836,8 @@ const caughtVerdictProblems = (rows, readFn) => {
     const got = sc.social?.triageSets?.[0]?.outcome?.messageCaughtVerdicts;
     if (r.keyCaughtVerdicts) {
       withField++;
-      if (canon(got) !== canon({ [r.keyMessage]: r.keyCaughtVerdicts })) problems.push(`${r.id}: messageCaughtVerdicts ${canon(got)}, want ${canon({ [r.keyMessage]: r.keyCaughtVerdicts })}`);
+      const want = { [r.keyMessage]: r.keyCaughtVerdicts, ...pieceVerdicts(r) };
+      if (canon(got) !== canon(want)) problems.push(`${r.id}: messageCaughtVerdicts ${canon(got)}, want ${canon(want)}`);
     } else if (got !== undefined) problems.push(`${r.id}: has messageCaughtVerdicts ${canon(got)} but the row has no keyCaughtVerdicts`);
   }
   return { problems, visited, withField };
@@ -879,7 +888,7 @@ const W4 = {
   ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 2, arrayWrap: true },
   ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
   ca15_shadow_it: { ep: 'ca15', company: 'tarrowby_logistics', setPiece: 'ca15_found_stick', walker: 'kit_fatima_begum', partner: 'kit_chidi_okeke', hostId: 'nilesh_solanki', there: 'kit_ca15_there', choice: 'kit_ca15_stick_choice', silent: 'leave', knot: 'ca15_stick', stub: 'fatima_begum', staffBarks: 3, verdicts: ['report', 'verify'], values: ['handin', 'lost', 'leave'], panelEntries: 3, arrayWrap: true },
-  ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 2, arrayWrap: false },
+  ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 3, arrayWrap: false },
 };
 const W34 = { ...W3, ...W4 };
 // Wave 5 (WAVE5_BUILD.md s12): ca13, ca14, ca05 and ca02 are colleague requests with a follow-through. The map is EMPTY
@@ -1080,9 +1089,10 @@ test('wave 3: ca11 walks twice off one arrival, ca11 line 2 routes through kit_c
   assert.ok(maps.filter((m) => /^npc_arrived:/.test(m.eventPattern)).length === 1, 'one npc_arrived mapping, no second arrival');
   const second = maps.find((m) => m.patrolOverride && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray');
   assert.ok(second, 'second patrolOverride listens on kit_ca11_at_tray');
-  const l2 = maps.find((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray');
+  // CA0 B1: the printout speech is four short barks; the last one (10.5 s after the tray arrival) sets kit_ca11_done
+  const l2 = maps.find((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray' && m.setGlobal);
   assert.ok(l2 && l2.setGlobal && l2.setGlobal.kit_ca11_done === true, 'line 2 sets kit_ca11_done');
-  assert.ok(l2.delayMs === 5000, `line 2 waits 5000 ms after the tray arrival (got ${l2.delayMs})`);
+  assert.ok(l2.delayMs === 10500, `the last line waits 10500 ms after the tray arrival (got ${l2.delayMs})`);
   assert.ok(maps.some((m) => m.needs === 'resume' && m.eventPattern === 'global_variable_changed:kit_ca11_done'), 'Yusuf resumes on done');
   assert.ok(sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_') && n.person).length === 1, 'Yusuf is the only kit colleague');
   assert.ok(!w3Maps(hostOf(sc)).some((m) => /kit_ca11_(at_tray|done)/.test(m.eventPattern)), 'no host reply mapping on ca11');
@@ -1151,7 +1161,7 @@ test('wave 3: verdict sets match the rows (ca03 none, ca08 report, ca11 report, 
     assert.deepEqual(row.keyCaughtVerdicts, w.verdicts, `${name}: row verdicts`);
     const oc = readShell(name).social.triageSets[0].outcome;
     if (w.verdicts === undefined) assert.ok(oc.messageCaughtVerdicts === undefined, `${name}: no caught-verdicts set (engine default)`);
-    else assert.deepEqual(oc.messageCaughtVerdicts, { [row.keyMessage]: w.verdicts }, `${name}: shell verdicts`);
+    else assert.deepEqual(oc.messageCaughtVerdicts, { [row.keyMessage]: w.verdicts, ...pieceVerdicts(row) }, `${name}: shell verdicts`);
   }
 });
 
@@ -1310,8 +1320,11 @@ test('wave 4: each shell has its set piece, a tier E stepAway row that matches t
     // step-away, no chain globals, no moved look); every other twin stays null. The "untouched"
     // assertions below (no step-away flag, no kit_ca\d\d_(out|there|done|asked) globals, no
     // step-away line) still hold for it, since the set piece adds nothing but Darren's mapping.
-    const expectTwinSetPiece = `${name.slice(0, 4)}_defend_react`;
-    assert.ok(twin && twin.setPiece === expectTwinSetPiece && twin.stepAway === false, `${name}: twin row`);
+    // ca16 (CA0 twin lever, 27 Nov): its twin is a full lever with its own step-away and chain, so it skips the "untouched" checks.
+    const twinLever = name === 'ca16_insider_risk';
+    const expectTwinSetPiece = twinLever ? 'ca16_defend_signin' : `${name.slice(0, 4)}_defend_react`;
+    assert.ok(twin && twin.setPiece === expectTwinSetPiece && twin.stepAway === twinLever, `${name}: twin row`);
+    if (twinLever) continue;
     const tsc = w4Shell(`${name}_defend`);
     assert.ok(tsc.social.awarenessEpisode.stepAway !== true && !Object.keys(tsc.globalVariables).some((k) => /^kit_ca\d\d_(out|there|done|asked)$/.test(k)), `${name}_defend: untouched`);
     assert.ok(!Object.keys(tsc.resources || {}).some((k) => /^kit_ca\d\d_signin$/.test(k)), `${name}_defend: no sign-in resource`);
@@ -1508,10 +1521,10 @@ test('wave 4: host recap is gated until the chain ends, in every host ink', () =
   for (const [name, h] of Object.entries(hosts)) {
     const ep = ({ ...W4, ...W5, ...W6 })[name].ep;
     const ink = readFileSync(join(scenarios, name, 'ink', `${h}.ink`), 'utf8');
-    const guardRe = new RegExp(`^\\s*\\{\\s*kit_defend_done && \\(kit_${ep}_done \\|\\| not kit_${ep}_out\\) && not kit_${ep}_host_said\\s*:?`, 'm');
+    const guardRe = new RegExp(`^\\s*\\{\\s*kit_defend_done && (?:not kit_quiet && )?\\(kit_${ep}_done \\|\\| not kit_${ep}_out\\) && not kit_${ep}_host_said\\s*:?`, 'm');
     assert.ok(guardRe.test(ink), `${name}: recap guard is kit_defend_done && (done || not out) && not host_said`);
     assert.ok(new RegExp(`VAR kit_${ep}_out = false`).test(ink) && new RegExp(`VAR kit_${ep}_done = false`).test(ink), `${name}: VARs`);
-    assert.ok(!existsSync(join(scenarios, `${name}_defend`, 'ink', `${h}.ink`)) || !readFileSync(join(scenarios, `${name}_defend`, 'ink', `${h}.ink`), 'utf8').includes(`kit_${ep}_out`), `${name}_defend: host ink untouched`);
+    assert.ok(name === 'ca16_insider_risk' /* the twin lever has its own gated sign-off */ || !existsSync(join(scenarios, `${name}_defend`, 'ink', `${h}.ink`)) || !readFileSync(join(scenarios, `${name}_defend`, 'ink', `${h}.ink`), 'utf8').includes(`kit_${ep}_out`), `${name}_defend: host ink untouched`);
   }
 });
 
@@ -1644,7 +1657,7 @@ test('wave 4: kit staff patches stay inside their own set piece (no other kit sh
     if (name in W4 || name in W5 || name in W6) continue;
     const text = JSON.stringify(readShell(name));
     if (!/^ca(06|09|15|16)_/.test(name)) assert.ok(!/kit_ca(06|09|15|16)_/.test(text), `${name}: carries a wave 4 id`);
-    if (/^ca(06|09|15|16)_/.test(name) && name.endsWith('_defend')) assert.ok(!/kit_ca(06|09|15|16)_(asked|there|done|signin|note|stick)/.test(text.replace(/kit_ca\d\d_host_said/g, '')), `${name}: twin carries no chain id`);
+    if (/^ca(06|09|15|16)_/.test(name) && name.endsWith('_defend') && name !== 'ca16_insider_risk_defend') assert.ok(!/kit_ca(06|09|15|16)_(asked|there|done|signin|note|stick)/.test(text.replace(/kit_ca\d\d_host_said/g, '')), `${name}: twin carries no chain id`);
   }
 });
 
@@ -2121,7 +2134,7 @@ test('wave 6: host and speaker inks: out/done/moved VARs, the recap branches in 
     const ep = w.ep;
     const hink = readFileSync(join(scenarios, name, 'ink', `${w.hostId}.ink`), 'utf8');
     for (const v of ['out', 'done', 'moved']) assert.ok(new RegExp(`^VAR kit_${ep}_${v}\\b`, 'm').test(hink), `${name}: host ink declares kit_${ep}_${v}`);
-    assert.ok(new RegExp(`^\\s*\\{\\s*kit_defend_done && \\(kit_${ep}_done \\|\\| not kit_${ep}_out\\) && not kit_${ep}_host_said`, 'm').test(hink), `${name}: recap guard`);
+    assert.ok(new RegExp(`^\\s*\\{\\s*kit_defend_done && (?:not kit_quiet && )?\\(kit_${ep}_done \\|\\| not kit_${ep}_out\\) && not kit_${ep}_host_said`, 'm').test(hink), `${name}: recap guard`);
     let at = -1;
     for (const b of BR[ep]) { const i = hink.indexOf(b, at + 1); assert.ok(i > at, `${name}: host branch "${b}" in order`); at = i; }
     const p = w5Ink(w.partnerStub), ck = w5Ink(w.stub);

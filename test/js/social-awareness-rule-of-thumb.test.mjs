@@ -60,7 +60,7 @@ const CHECK_ROLES = [
 const STANDALONE_SHELLS = [
   'ca00_first_play',
   'ca_annual_2027_defend',
-  // E17 is defend-only: one shell, no full twin, listed in both courses.
+  // E17 ships one shell and no full twin: a full-variant episode (play stage before the flip) that keeps its _defend id by a named validator exception, listed in both courses.
   'ca17_acceptable_use_defend',
 ];
 const registered = [

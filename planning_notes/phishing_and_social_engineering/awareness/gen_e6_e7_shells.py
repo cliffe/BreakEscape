@@ -566,12 +566,17 @@ def defend_only(ekey):
     }
     host = HOSTS[cfg['defend_host']]
     ink_name = host['id']
+    voice_objects = json.load(open(cfg['frag'])).get('voiceObjects', [])   # hidden voicemail voices (P7-Z2)
     row = office_kit.row_for(mission)   # None: tier 'none', no kit
     if row and row.get('handAuthored'):
         row = None   # only apply_training_room.py --kit touches a hand-authored shell
     sc = scenario(mission, d['name'], d['brief'], d['endGoal'], d['aim'], d['task'], done, globals_,
                   {'triageSets': [s], 'awarenessEpisode': ep}, host, ink_name, d['kiosk'], d['conclusion'],
                   tier=office_kit.tier_of(row), kit_row=row)
+    if voice_objects:
+        objs = sc['rooms']['training_room']['objects']
+        at = next(i for i, o in enumerate(objs) if o.get('id') == 'training_kiosk') + 1
+        objs[at:at] = copy.deepcopy(voice_objects)
     meta = meta_for(d['display'], d['desc'], d['minutes'], cfg['cybok'])
     ink = ink_source(f"Awareness {ekey.upper()}, defend only", host, done, LINES[(ekey, 'defend')])
     return mission, sc, meta, ink_name, ink

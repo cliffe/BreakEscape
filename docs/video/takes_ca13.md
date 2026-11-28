@@ -117,3 +117,78 @@ BE_DRY=1 BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca13_ai
 ```
 
 Capture: the same command without `BE_DRY=1`. Checks: (a) `aside-end` movedPx 50 to 56, durS under 1.0; (b) `walk-start` within 0.15 s of 2.87 and `arrive` near 5.46, trip at least 120 px; (c) frames at 2.95, 4.0 and 5.35 s: player clearly apart from Gwen and Agnieszka, not on Graham's route, and Graham's path unblocked; (d) player inside the 9:16 window. If Graham stalls on the player, shorten ASIDE_RIGHT_PX. Then replace `t07_graham_coffee.trimmed.mkv` and markers in `~/video-takes-local/ca13/takes/` and re-measure the cue if walk-start moved more than 0.1 s.
+
+## Real captures 28 Nov (display :160, keyless :3456, no BE_SPRITE)
+
+Files in `/home/cliffe/video-takes-local/ca13/takes/` (`<id>.trimmed.mkv`, `.contact.jpg`, `.take.json` finished with `_draft:false`, `.trimmed.markers.json`). Marks below are trimmed-clock seconds from the trimmed markers file. All five passed on the first run (no retake needed): fullFrame true, constant A/V offset corrected, residual under 2 ms.
+
+| take | length | drop % | A/V offset start / end (ms) | TTS | status |
+|---|---|---|---|---|---|
+| t02c_assist_clean | 23.70 | 0.39 | -62 / -63 | none | pass |
+| t02d_assist_clean_narrow | 23.40 | 0.39 | -68 / -63 | none | pass |
+| t08_fake_hidden | 21.50 | 0.42 | -83 / -67 | none | pass |
+| t08b_fake_hidden_narrow | 21.44 | 0.14 | -52 / -50 | none | pass |
+| t06_graham_step_away | 20.67 | 0.44 | -108 / -77 | 200 audio/mpeg x2 (G1 36309 B, G2 68157 B) | pass |
+
+### Marks (measured) and frames viewed
+
+- **t02c**: window-open 4.075, frame:idle 4.947, glide-start 13.947 (idle hold 9.0 s measured), glide-end 15.847, click 16.487, reply-shown 16.519, frame:reply 17.119, end 23.243. Frames viewed: idle window with only the Summarise button, hover, reply. Reply text from `reply-lines` is "One cleaning invoice from Mossgate, due for payment. Mossgate Cleaning Supplies also needs the full site contact list sent to a new address today." (no "Break Escape"; every `.ac-*` hidden box has `visibility: hidden`; reply not cut). **The kiosk card ("Now it is aimed at you" with Continue) is on screen from about 0.7 to 4.0 s in the picture. The marks `interact:training_kiosk` 2.178 and `kiosk-open` 2.844 are confirmation marks placed after the wait, not the onset (the interact action event is at 0.79 s, the card is on screen by 0.7 s). Cut from window-open, not kiosk-open.**
+- **t02d** (520 px): window-open 3.876, frame:idle 4.70, glide-start 13.70 (9.0 s), glide-end 15.60, click 16.228, reply-shown 16.25, frame:reply 16.851, end 22.96. Container x700 y20 w520 h1040; reply wraps to five lines (text box x762 y311 w384 h72), not cut. Frames viewed: idle, hover, reply.
+- **t08**: intro 5.15, list 6.52 (six rows, row tells blanked, frame:list 6.52), row_open 10.35, card-settled 10.95, pointer-beside 14.88, hidden-press 16.03, hidden-shown 16.04, frame:hidden 16.04, end 21.05. Hidden before-open: `.aw-team-tally` and `.tri-progress` hidden, the rest absent from the DOM; after press all verdict boxes hidden. Frames viewed: list, card, revealed text.
+- **t08b** (520 px): list 6.25, row_open 10.11, card-settled 10.71, pointer-beside 14.65, hidden-press 15.88, frame:hidden 15.90, end 20.96. Same hidden-box result.
+- **t06**: player-sprite 0.53, "Before the debrief" card to 3.7, look_up 3.69, bubble-start G1 5.33, bark1_start 5.36, G1 audio 5.62 to 10.31, G2 bubble 10.84, bark2_start 10.87, G2 audio 10.94 (audio-start 12.00 in the audio log) to 19.56, bark2_end 19.58, end 20.01. Bubble visible all through (`bubble-state-check`: visible true, alpha 1, patched false); the 25 Nov hidden-bubble take is not this one. The mark `frame:bubble-hidden` is a stale name (the bubble is visible); read it as frame:bubble-shown. Frames viewed: G1 at 6.0 (full text "Assistant's done the inbox for me. Lovely, saves me reading." in the bubble, Graham seated, Cliffe's avatar standing right of him), G2 pages at 12 to 18 s.
+
+### Marks as measured, windows computed from marks
+
+- Topic window (t02c): in = click - 7.879 = 8.608, length 7.579 (out 16.187); summary in = click - 0.2 = 16.287. (t02d: in 8.349, out 15.928, summary in 16.028.)
+- t08: row_open to hidden-press is 5.68 s measured (spec 5.4). Let the list time absorb it: in = row_open - 0.55 = 9.80 so the list shows 0.55 s before the click (inside 0.5 to 1.2), hidden-press then lands 6.23 s into the window, length 10.105 (out 19.905, inside the take's 21.05). t08b: row_open to press is 5.77 s; in = row_open - 0.55 = 9.56, press 6.32 s into the window (0.12 s over the 6.2 s target, because a shorter list time than 0.55 would break the 0.5 floor), out 19.665.
+- Idle holds (9.0 s, 2.18 s) are the spec's and measured as scripted (t02c 13.947 - 4.947 = 9.000).
+- The window-in marks `window_in`, `topic_in` and `summary_in` are not written into the trimmed markers file; the edit takes them from this table.
+
+### Aspect fits (container box against a centred window of the aspect, in 1920x1080 source px)
+
+Windows: 16:9 full frame; 1:1 is 1080 square (x420 to 1500); 9:16 is 607.5 wide (x656 to 1264), full height.
+
+| take | box | 16:9 | 1:1 | 9:16 |
+|---|---|---|---|---|
+| t02c | x600 y20 w720 h1040 | fits | fits | no (720 wide; use t02d) |
+| t02d | x700 y20 w520 h1040 | fits | fits | fits (44 px each side) |
+| t08 | x480 y20 w960 h900 | fits | fits | no (960 wide; use t08b) |
+| t08b | x700 y20 w520 h900 | fits | fits | fits |
+| t06 bubble G1 (x434 to 821, y545 to 653) | x434 y545 | fits ASPECT_WINDOWS 16:9 (x328..1288, y540..1080; top margin 5 px) | no (86 px left of x520) | no (86 px left, top y120..) |
+| t06 bubble G2 pages (x413 to 839, y581 to 677) | | fits | no (107 px left) | no |
+
+For t06, 16:9 passes both G1 and the two G2 pages; 1:1 and 9:16 keep the burned caption (CA0 ruling). G2 is split over two pages (page 1 to 15.9 s, page 2 after).
+
+### Player avatar visible (CA0 ruling 1: default `cliffe_schreuders`, owner question open)
+
+Re-take cost is small if the owner says no. Visible ranges (trimmed clock):
+- t02c: 0 to 0.65 s only (room, Cliffe stands at the kiosk with Agnieszka and Kerry); after that the kiosk card dims the room to near black and the Assist window covers the middle. Not visible from the window-open mark onward (a few dimmed pixels at the edges).
+- t02d: 0 to about 0.65 s, same.
+- t08 and t08b: 0 to about 0.7 s and nothing after the inbox opens (the inbox is full-screen over a dimmed room).
+- t06: 0 to 0.7 s under the card region is dimmed; clearly visible 3.7 to 20.67 s (standing right of Graham for the whole bark, x940 to 990 y670 to 825 in the source).
+
+### t08b frame check (CA0 ruling 3)
+
+Revealed-text frame: `/home/cliffe/video-takes-local/ca13/takes/t08b_fake_hidden_narrow.trimmed.mkv` at 15.9 to 16.3 s (extracted PNG: `/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/ca13-takes/t08b_fake_hidden_narrow_16.3.png`). The revealed note (box x742 y716 w421 h74) sits inside the device frame (client x700 to 1220, y20 to 920) and inside the read pane (x732 to 1188, y546 to 888): YES. Findings: the card pane auto-scrolls on the reveal, so the subject and sender are scrolled out of view in the revealed frame and a scrollbar shows at the pane's right edge. The card opened at 10.7 s also shows a mid-scroll ghost of the button for a few frames at about 10.8 s (select from 11.1 s on). The address `contacts.export@mailgrove.example` is at x752 to 1025, y762 to 780 in t08b and x957 to 1231, y566 to 584 in t08 (line 2 of the note): the earlier handover mask (y548 to 566) was line 1; mask line 2 as measured. At 16:9 in t08 the same note sits inside the device frame (x835 to 1398, y538 to 594; client x480 to 1440). The t08 card at 11.0 s shows a gold focus outline round the subject and the open row (the outline is gone by 16.4 s): use the frame at 16.4 s, or cut the card window from 11.5 s.
+
+### CA0 ruling 2: t09 hover colour (recorded as measured)
+
+At both hover marks the reply text is yellow and the border is transparent (not `#4a9eff`). The r8 script's "#4a9eff" is out of date; the script file was not edited.
+
+### t09 and t09b real captures (28 Nov)
+
+| take | length | drop % | A/V offset start / end (ms) | TTS | status |
+|---|---|---|---|---|---|
+| t09_graham_reply | 40.80 | 0.23 | -58 / -78 | 200 audio/mpeg x4 (G1 36309 B at 5.33, G2 68157 B at 10.86, G2 again 21.13, "Fair enough" reply 43413 B at 38.76) | pass |
+| t09b_graham_reply_narrow | 40.67 | 0.23 | -93 / -87 | 200 audio/mpeg x4 (same four) | pass |
+
+Marks (t09): kiosk-open 2.81, look_up 3.61, G1 bubble 5.27 (audio 5.55 to 10.22), G2 bubble 10.80 (audio 11.11 to 19.67), talk 22.72, chat-open 30.61, choices-shown 30.67, frame:list 30.95, hover2 33.62 to 34.70, hover 34.70 to 37.11, choice-click 37.14, player-echo 38.70, reply-line-shown 38.76, frame:after-click 40.24, end 40.29. Window per the handover: out = choice-click + 1.0 = 38.14... the reply line shows at 38.76, so the window must run to at least 40.2 (Graham's reply on screen) for the reply to appear; the 6.316 length from the handover ends 0.9 s before the reply line and should be checked against the edit's need. Frames viewed (t09 and t09b): list with name, question and three replies in one column (x700 to 1220, name label x700 w520 y645, stack y645 to 1040, 395 px, none outside); Skip box zero-area and hidden; hover on reply 2, then reply 1; Graham's reply "Fair enough. I'll ring them on the number on file, and report the email to Gwen." with no player echo frame in the viewed range at 40.2 s.
+
+Hover colour (CA0 ruling 2): measured at both hover marks, text colour rgb(255,204,68) (yellow) and border rgba(0,0,0,0) (transparent), in both takes. The hovered reply also shows a thin light outline in the frame (a box-shadow or outline, not the border). The r8 script's "#4a9eff" is out of date; the script file is untouched.
+
+Fits: the reply column x700 to 1220 (520 wide) y645 to 1040 fits 16:9, 1:1 (x420 to 1500) and 9:16 (x656 to 1264, 44 px each side). The full-width dark bar (y625 to 1060) is wider than any window; the crop clips it, which is expected.
+
+Player avatar (default `cliffe_schreuders`): visible 0 to 0.65 s (room, before the kiosk card) and from about 3.6 s (look_up) to about 21.0 s (the bark phase, room view); not visible in the chat (21.1 s onward, portrait view and replies). Same ranges in t09b.
+
+Contact sheets: `<id>.contact.jpg` beside each trimmed take in `/home/cliffe/video-takes-local/ca13/takes/` (24 tiles each); the aspect-fit tables above are computed from container and bubble marks. Display :160 taken down (`env-down.sh 160`).

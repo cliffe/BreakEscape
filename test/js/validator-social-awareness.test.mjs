@@ -103,6 +103,17 @@ test('ids: _defend on defendOnly, and only there', { skip }, () => {
   expectIn(lint(j), /ends in '_defend', which is the defendOnly suffix/);
 });
 
+test('ids: the named ca17 id may be full and end in _defend; any other full _defend id still fails', { skip }, () => {
+  let j = fx('clean_full.json');
+  ep(j).id = 'e17_acceptable_use_defend';
+  kiosk(j).minigameData.episodeId = 'e17_acceptable_use_defend';
+  assert.equal(hits(lint(j), /ends in '_defend', which is the defendOnly suffix/), 0);
+  j = fx('clean_full.json');
+  ep(j).id = 'e18_other_defend';
+  kiosk(j).minigameData.episodeId = 'e18_other_defend';
+  expectIn(lint(j), /ends in '_defend', which is the defendOnly suffix/);
+});
+
 test('attack: target, sites, accounts resolve; one send; unscored; reply delay 5 to 8', { skip }, () => {
   let j = fx('clean_full.json');
   ep(j).attack.target = 'nobody';
@@ -1181,9 +1192,13 @@ test('EC1: stepAway is a boolean, for a full episode only', { skip }, () => {
   assert.ok(hits(lint(j), /stepAway must be true or false/) === 1, String(/stepAway must be true or false/));
   j = fx('clean_defend_only.json');
   ep(j).stepAway = true;
-  assert.ok(hits(lint(j), /stepAway is true on a "defendOnly" episode/) === 1, String(/stepAway is true on a "defendOnly" episode/));
+  assert.ok(hits(lint(j), /stepAway is true on a "defendOnly" episode/) === 0, 'a twin may take the panel');
+  assert.ok(lint(j).length === 0, lint(j).join('\n'));
   ep(j).stepAway = false;
   assert.ok(lint(j).length === 0);
+  j = fx('clean_brief_only.json');
+  ep(j).stepAway = true;
+  assert.ok(hits(lint(j), /stepAway is true on a "brief" episode/) === 1, lint(j).join('\n'));
   j = fx('clean_check_pre.json');
   ep(j).stepAway = true;
   assert.ok(hits(lint(j), /stepAway is true in a check mission/) === 1, String(/stepAway is true in a check mission/));

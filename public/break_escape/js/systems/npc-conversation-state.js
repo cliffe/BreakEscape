@@ -630,6 +630,11 @@ class NPCConversationStateManager {
                     name: variableName,
                     value: unwrappedValue
                 });
+
+                // Save soon, as an eventMapping setGlobal does: otherwise an ink-set
+                // global waits for the 30 s tick or the pagehide flush and a hard close
+                // loses it. Debounced, and sync() sends deltas only.
+                window.stateSync?.requestSoon?.();
             }
         };
     }

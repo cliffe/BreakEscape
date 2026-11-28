@@ -25,7 +25,7 @@ for (const rel of [
     'minigames/episode-runner/step-strip.js', 'minigames/episode-runner/flip-view.js',
     'utils/global-condition.js', 'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/role-swap.js', 'systems/episode-starter.js',
     'systems/awareness-measure.js', 'systems/global-writer.js', 'systems/triage-starter.js',
-    'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
+    'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
     'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'systems/phish-rules.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',
     'ui/influence-bar.js', 'systems/social-influence.js',
@@ -240,8 +240,15 @@ test('E3 model: bad beats are dropped; twins, briefs and checks have none', () =
     assert.deepEqual(ids(ep([{ ...MID, pickedKey: 'stage' }, { ...POST, after: 'defend', pickedKey: 'debriefSeen' }])), []);
     assert.equal(M.stepAwayOn(ep([{ ...MID }])), false, 'a list of earlier beats leaves the defend-time behaviours off');
     assert.equal(M.hasStepAwayBeats(ep([{ ...MID }])), true);
+    // a twin (defendOnly) runs the beats whose stage it has: the list's mid-episode beat is dropped, the defend one kept
     const twin = { ...listEpisode(), variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'] };
-    assert.deepEqual(M.stepAwayBeats(twin), []);
+    assert.deepEqual(M.stepAwayBeats(twin).map((b) => b.id), ['found_stick']);
+    assert.equal(M.stepAwayOn(twin), true);
+    const twinLegacy = { ...legacyEpisode(), variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'] };
+    assert.deepEqual(M.stepAwayBeats(twinLegacy).map((b) => b.id), ['found_stick'], 'defendOnly + stepAway: true gives one beat');
+    assert.equal(M.stepAwayOn(twinLegacy), true);
+    assert.deepEqual(M.stepAwayBeats({ ...twinLegacy, stepAway: undefined }), [], 'a twin that does not author it has none');
+    assert.deepEqual(M.stepAwayBeats({ ...legacyEpisode(), variant: 'brief', stages: ['brief'] }), [], 'brief gives none');
     assert.deepEqual(M.stepAwayBeats({ id: 'c', variant: 'full', stages: ['check'], stepAways: [MID] }), []);
     assert.deepEqual(M.stepAwayBeats({ ...listEpisode(), variant: 'brief' }), []);
     assert.deepEqual(M.stepAwayBeats({ ...legacyEpisode(), stages: ['brief', 'defend'] }), [], 'no debrief after defend');
@@ -547,6 +554,93 @@ test('E3 watcher: no spot is touched when no Look up recorded one', () => {
     while (FW.currentMinigame) FW.forceCloseMinigame();
     open(listEpisode());
     assert.equal(calls.clears, 0);
+});
+
+// ── a defendOnly twin whose post-defend beat is resumeOnDone (ca16 twin) ────
+
+const POST_RESUME = { ...POST, doneGlobal: 'kit_ca16_done', resumeOnDone: true };
+const twinResumeEpisode = () => ({ ...listEpisode({ id: 'e1_fixture_defend', stepAways: [{ ...POST_RESUME }] }),
+    variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'] });
+const TWIN_AT_DEFEND = { v: 1, done: ['brief'] };
+
+test('E3 twin: a defendOnly episode keeps a post-defend beat with resumeOnDone and its doneGlobal', () => {
+    const beats = M.stepAwayBeats(twinResumeEpisode());
+    assert.deepEqual(beats.map((b) => [b.id, b.after, b.resumeOnDone, b.doneGlobal]), [['found_stick', 'defend', true, 'kit_ca16_done']]);
+    assert.deepEqual(M.stepAwayBeats({ ...twinResumeEpisode(), stepAways: [{ ...POST_RESUME, doneGlobal: null }] }), [], 'still needs a doneGlobal');
+});
+
+function twinLookUp(globals = {}) {
+    const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false, ...globals }, structuredClone(TWIN_AT_DEFEND));
+    open(ep);
+    assert.equal(epState().stage, 'defend');
+    click('.epr-launch');
+    cur().gameResult = { setId: 'fixture_inbox', percent: 50, reportRate: 0.5, verifyCount: 0, answers: ANSWERS.map((a) => ({ ...a })) };
+    cur().complete(true);
+    assert.equal(epState().stepAwayPanel, true, 'the twin shows the step-away panel');
+    click('.epr-look-up');
+    assert.equal(cur(), null, 'Look up closes the kiosk');
+}
+
+test('E3 twin: Look up on the twin starts the watcher; kit_ca16_done then reopens the debrief with no kiosk click', async () => {
+    twinLookUp();
+    assert.equal(named('episode_step_away').length, 1);
+    assert.equal(stored('e1_fixture_defend').stepAwayPickedVia, 'lookup');
+    assert.equal(pendingTimers(), 1, 'the watcher is running');
+    tick(); tick();
+    assert.equal(cur(), null, 'the ask is not answered yet');
+    window.gameState.globalVariables.kit_ca16_done = true;
+    tick(); tick(3000); tick(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'debrief');
+    assert.equal(epState().stepAwayPanel, false, 'the debrief, not the panel');
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered');
+    assert.equal(stored('e1_fixture_defend').stepAwayPickedVia, 'resumed');
+});
+
+test('E3 twin: a reload while the ask is held restarts the watcher; the debrief resumes after the answer', async () => {
+    const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false },
+        { v: 1, done: ['brief', 'defend'], stage: 'debrief', stepAwayPicked: true, stepAwayPickedVia: 'lookup' });
+    const { watchStepAway } = await load('minigames/episode-runner/episode-runner-minigame.js');
+    const beat = await startStepAwayWatchFromState(window, (opts) => watchStepAway({ ...opts, schedule: deps.schedule, clearScheduled: deps.clearScheduled, now: deps.now }));
+    assert.equal(beat.id, 'found_stick');
+    assert.equal(pendingTimers(), 1);
+    tick(); tick();
+    assert.equal(cur(), null);
+    window.gameState.globalVariables.kit_ca16_done = true;
+    tick(); tick(4000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'debrief');
+    assert.equal(calls.returns, 0, 'a reload has no spot to return to');
+});
+
+test('E3 twin: Carry on on a resumeOnDone twin beat starts no watcher', () => {
+    const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true }, structuredClone(TWIN_AT_DEFEND));
+    open(ep);
+    click('.epr-launch');
+    cur().gameResult = { setId: 'fixture_inbox', percent: 50, reportRate: 0.5, verifyCount: 0, answers: ANSWERS.map((a) => ({ ...a })) };
+    cur().complete(true);
+    click('.epr-carry-on');
+    assert.equal(pendingTimers(), 0);
+    assert.equal(calls.debrief.length, 1);
+});
+
+test('E3 twin: the shipped ca16 full and twin both end their step-away with a resumeOnDone beat on kit_ca16_done', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    for (const name of ['ca16_insider_risk', 'ca16_insider_risk_defend']) {
+        const sc = JSON.parse(readFileSync(fileURLToPath(new URL(`../../scenarios/${name}/scenario.json.erb`, import.meta.url)), 'utf8'));
+        const epi = sc.social.awarenessEpisode;
+        assert.equal('stepAway' in epi, false, `${name}: no legacy stepAway beside the list`);
+        const beats = M.stepAwayBeats(epi);
+        assert.deepEqual(beats.map((b) => [b.after, b.event, b.readyGlobal, b.doneGlobal, b.resumeOnDone]),
+            [['defend', 'episode_step_away', 'kit_defend_done', 'kit_ca16_done', true]], name);
+        assert.ok(sc.globalVariables.kit_ca16_done === false, `${name}: the done global is declared`);
+    }
 });
 
 // ── the reload start ─────────────────────────────────────────────────────────

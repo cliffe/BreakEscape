@@ -156,7 +156,7 @@ Darren Price: It says press Windows and R, then paste and press Enter. It's off 
 { kit_key_caught:
     Darren Price: Someone flagged that one quick. Once they're in an account they send as you, so a fast shout boxes them in. #delivery: approving, dry
 - else:
-    Darren Price: A sign-in from abroad right after a click is them already inside. The sooner it's reported, the less they reach. #delivery: dry, matter-of-fact
+    Darren Price: The first odd sign after a click is the one to shout about. Sooner it's reported, the less they reach. #delivery: dry, matter-of-fact
 }
 -> bye
 

@@ -1,5 +1,52 @@
 {
   "_about": "Defend fragment for awareness episode E7 (optional, design 11 A1: 'Voice and the CEO', deepfake-voice CEO fraud, every role). Brightwell Foods and everyone in it are fictional; every address ends .example and every phone number is in Ofcom's drama range. No real person's voice is used: the cloned clip is a style variant of the fictional Ravinder Sandhu's in-world voice (11 N7, ASSETS VO8). The episode is framed around 'verify, don't trust the ear', with no technique detail. Copy triageSets and the awarenessEpisode keys into the E7 shells. Ids chosen here (nothing pinned them): episode e7_voice_ceo, defend-only e7_voice_ceo_defend, defend set e7_finance_line. Brand: Brightwell Foods, per ../BRAND_SET.md section 2 ('E7 (reuses E1 emails)').",
+  "voiceObjects": [
+    {
+      "type": "notes",
+      "id": "vm_voice_ravinder_train",
+      "name": "Voicemail audio (Ravinder Sandhu)",
+      "takeable": false,
+      "interactable": false,
+      "revealOnGlobal": "vm_voice_never",
+      "observations": "The voice for a voicemail card at the training kiosk. Never shown in the room.",
+      "voice": "Hi, it's Ravinder. I'm on the train back from Leeds, so the signal comes and goes. I approved the oat flour invoices in the system before I left, so they're fine for Monday's run. Nothing for you to do. If Adaeze needs me, I'm on my mobile. Thanks.",
+      "ttsVoice": {
+        "name": "Charon",
+        "style": "Brightwell Foods' chief executive, a man in his early 60s, warm, steady and unhurried, used to being listened to. Medium-low pitch, relaxed pace. Natural and expressive, with warm rise and fall. Speak with a consistent British English accent, with only the faintest Punjabi-heritage inflection and nothing exaggerated, throughout — do not shift to any other accent.",
+        "language": "en-GB"
+      }
+    },
+    {
+      "type": "notes",
+      "id": "vm_voice_ravinder_cloned",
+      "name": "Voicemail audio (Ravinder Sandhu)",
+      "takeable": false,
+      "interactable": false,
+      "revealOnGlobal": "vm_voice_never",
+      "observations": "The voice for a voicemail card at the training kiosk. Never shown in the room.",
+      "voice": "Hi, it's Ravinder. I'm on a borrowed phone, mine's died, so don't bother trying my mobile. The Leeds site: the agent needs the deposit, eighteen thousand four hundred, before five today or it goes to the other bidder. I've emailed you about it. Keep it between us until the board announces it, and don't wait for Adaeze. I'm signing it off myself. I'm going into a meeting, so just email me when it's gone. Thanks.",
+      "ttsVoice": {
+        "name": "Charon",
+        "style": "Brightwell Foods' chief executive, a man in his early 60s, warm, steady and unhurried, used to being listened to. Medium-low pitch, relaxed pace. This is a copy of his voice made by software: the same man and still fluent and human, but noticeably flatter than the real one, with a narrow pitch range, an even steady rhythm and little warmth in the emphasis. Speak with a consistent British English accent, with only the faintest Punjabi-heritage inflection and nothing exaggerated, throughout — do not shift to any other accent.",
+        "language": "en-GB"
+      }
+    },
+    {
+      "type": "notes",
+      "id": "vm_voice_lindiwe_gate",
+      "name": "Voicemail audio (Lindiwe Mokoena)",
+      "takeable": false,
+      "interactable": false,
+      "revealOnGlobal": "vm_voice_never",
+      "observations": "The voice for a voicemail card at the training kiosk. Never shown in the room.",
+      "voice": "Hi, it's Lindiwe on the chilled unit. Sorry to land this on you. The Harlow driver's at the gate and says their system has our account on hold, so he's to take the cartons back. I've told him we don't pay anything at the gate. Could someone in finance ring Harlow on the number in the supplier file and find out what's going on? I'm on extension 2214, or my mobile's on the staff list. Cheers.",
+      "ttsVoice": {
+        "name": "Autonoe",
+        "style": "Brightwell Foods' chilled-unit supervisor, a Black South African woman in her early 30s, brisk, friendly and a little rushed. Mid pitch, quick but clear pace. Speak with a consistent South African English accent, natural and not exaggerated, throughout — do not shift to any other accent.",
+        "language": "en-GB"
+      }
+    }
+  ],
   "_brandAdditions": {
     "_use": "For ../BRAND_SET.md section 3 (Brightwell Foods). Ravinder Sandhu, Adaeze Okafor and Joyce Atkinson are used as BRAND_SET has them; Harlow Packaging is the E1 supplier.",
     "cast": [
@@ -15,9 +62,9 @@
       "id": "e7_finance_line",
       "_prefix": "Prefix for the full episode (id e7_voice_ceo). The defend-only shell (id e7_voice_ceo_defend) sets episode_e7_voice_ceo_defend_defend_ instead. No stage on purpose, as in E1.",
       "_order": "11 section 3.2 E7: three voicemails (two real, one cloned), then two emails reused from E1 (BRAND_SET: E7 reuses E1's emails; E4 is on another brand). The real Ravinder comes first so the learner has heard the voice before the clone. Lindiwe's real, hurried voicemail follows the clone, so a learner who now distrusts every urgent call meets one that is urgent and genuine (11 section 4.3: a similar item after a likely miss). The CEO email repeats the cloned voicemail's request, and the genuine confirmed-by-phone change follows it so the safe version of a payment change comes last, as in E1.",
-      "_audio": "Each voicemail names its VO8 clip in audio.clipId. Until the voicemail player (P7-Z2) lands the card shows the transcript only, which is why the brief says 'read'. The set is scored on the verdict and the tells, never on a guess about the audio (11 section 3.2).",
+      "_audio": "Each voicemail names its VO8 clip in audio.clipId and its voice in audio.voiceId (a hidden scenario object in voiceObjects, whose voice is the transcript joined by single spaces). The card has a Play voicemail button (P7-Z2) and always keeps the transcript, which is why the brief says 'read'. The set is scored on the verdict and the tells, never on a guess about the audio (11 section 3.2).",
       "title": "Finance office: phone and inbox",
-      "brief": "You're covering the finance office's phone and inbox on Friday afternoon while the team is in the quarter-end meeting. Adaeze Okafor, the finance manager, is the one who signs off payments here. Three voicemails and two emails have come in. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold), then tick what you noticed. Nobody will ask whether a voice sounded real: what counts is what each message asks you to do. Caller ID can be faked, so the number on the screen alone doesn't prove who is calling. A familiar voice can be faked just as easily on a live call as in a voicemail, so ring the person back on a number you already hold rather than trust the voice. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "You're covering the finance office's phone and inbox on Friday afternoon while the team is in the quarter-end meeting. Adaeze Okafor, the finance manager, is the one who signs off payments here. Three voicemails and two emails have come in. Press Play to hear each voicemail. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold), then tick what you noticed. Nobody will ask whether a voice sounded real: what counts is what each message asks you to do. Caller ID can be faked, so the number on the screen alone doesn't prove who is calling. A familiar voice can be faked just as easily on a live call as in a voicemail, so ring the person back on a number you already hold rather than trust the voice. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
       "scoringProfile": "awareness",
       "verifyVerdict": true,
       "feedbackMode": "immediate",
@@ -31,8 +78,8 @@
           "kind": "voicemail",
           "from": { "name": "Ravinder Sandhu", "address": "Ravinder (mobile), in your contacts" },
           "time": "13:05",
-          "duration": "0:24",
-          "audio": { "clipId": "VO8_ravinder_train" },
+          "duration": "0:17",
+          "audio": { "clipId": "VO8_ravinder_train", "voiceId": "vm_voice_ravinder_train" },
           "transcript": [
             { "who": "Ravinder", "text": "Hi, it's Ravinder. I'm on the train back from Leeds, so the signal comes and goes. I approved the oat flour invoices in the system before I left, so they're fine for Monday's run. Nothing for you to do. If Adaeze needs me, I'm on my mobile. Thanks." }
           ],
@@ -53,8 +100,8 @@
           "_clip": "VO8_ravinder_cloned is a style variant of the VO8_ravinder_train voice (11 N7). It must sound like the same fictional speaker; nothing in the game says how such a clip is made.",
           "from": { "address": "07700 900771 (not in your contacts)" },
           "time": "14:48",
-          "duration": "0:38",
-          "audio": { "clipId": "VO8_ravinder_cloned" },
+          "duration": "0:26",
+          "audio": { "clipId": "VO8_ravinder_cloned", "voiceId": "vm_voice_ravinder_cloned" },
           "transcript": [
             { "who": "Ravinder", "text": "Hi, it's Ravinder. I'm on a borrowed phone, mine's died, so don't bother trying my mobile." },
             { "who": "Ravinder", "text": "The Leeds site: the agent needs the deposit, eighteen thousand four hundred, before five today or it goes to the other bidder. I've emailed you about it." },
@@ -79,8 +126,8 @@
           "_note": "Genuine and awkward (the counterweight to the clone): hurried, about money, from a colleague, and the safe answer is to help. She refuses to pay at the gate and asks for the supplier to be rung on the number on file, which is the behaviour the episode teaches.",
           "from": { "name": "Lindiwe Mokoena", "address": "Lindiwe (extension 2214), in your contacts" },
           "time": "15:20",
-          "duration": "0:31",
-          "audio": { "clipId": "VO8_lindiwe_gate" },
+          "duration": "0:20",
+          "audio": { "clipId": "VO8_lindiwe_gate", "voiceId": "vm_voice_lindiwe_gate" },
           "transcript": [
             { "who": "Lindiwe", "text": "Hi, it's Lindiwe on the chilled unit. Sorry to land this on you. The Harlow driver's at the gate and says their system has our account on hold, so he's to take the cartons back." },
             { "who": "Lindiwe", "text": "I've told him we don't pay anything at the gate. Could someone in finance ring Harlow on the number in the supplier file and find out what's going on? I'm on extension 2214, or my mobile's on the staff list. Cheers." }

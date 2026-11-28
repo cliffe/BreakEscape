@@ -60,6 +60,10 @@ Recorded 25 Nov 2026 on display :147, keyless server :3456, BE_SPRITE=female_off
 | t05n_inbox_list | 15.34 | 0.58 | +2 / -3 | none | pass |
 | t06_room | 20.87 | 0.14 | -6 / +5 | none | pass, sprite female_office_worker_v2 |
 | t07_chidi_end | 8.57 | 0.31 | +7 / -7 | 200 (audio/mpeg) | pass, sprite female_office_worker_v2 |
+| t08_wifi_choice | 41.44 | 0.08 | -50 / -55 | not checked | pass, wide; led window from 33.7 s |
+| t09_wifi_defend | 27.64 | 0.11 | -35 / -30 | none | pass, wide 960 px; source for 9:16 and 1:1 |
+| t09n_wifi_defend | 27.87 | 0.11 | -38 / -75 | none | pass, 560 px; hotel card only, if used |
+| t08n_wifi_choice | 40.44 | 0.16 | -30 / -90 | not checked | pass, 520 px; re-record, scrollbar gone |
 
 Open items: none of the drops is near 1%. The t01 check flags the `interact:zainab_hussain` mark (informational, not a failure). The t01 hook bar prints the full line, so the caption and crop rule in the t01 row still applies. The t03 and t05 pick and list cards are unmasked: the t03 safe option names the tablet and the t05 card shows the page text, which the edit should accept or crop.
 
@@ -70,3 +74,28 @@ Open items: none of the drops is near 1%. The t01 check flags the `interact:zain
 ## Open decision: v1b drop (taken by default, 25 Nov)
 
 The script keeps v1b ("Two days on the road.") with v1c; its only fallback is to drop v1b if the voiced take runs long. Default taken: keep v1b. This affects only the narration, not any take: t02_brief (1 to 7.9 s) serves either wording, so no take script changes. Revisit at the edit if v1b + v1c overruns the 6.9 s topic shot.
+
+## t10_zainab_wifi (recorded 28 Nov 2026, display :147, keyless :3456, no BE_SPRITE)
+
+File `~/video-takes-local/ca20/takes/t10_zainab_wifi.trimmed.mkv` (31.40 s), contact sheet `.contact.jpg` beside it. Check pass, fullFrame true, drop 0.30% (dup 2, drop 1, max gap 34 ms), constant A/V offset -70 ms corrected, residual +8 / -8 ms. TTS 200 audio/mpeg x4 (lines 1 to 4 plus the chat close line).
+Marks (trimmed clock): l1 8.078, l2 15.098, l3_start 20.563, window_in (est) 26.156, hold_frame (est) 29.753, line 4 line-start 29.713, l3_audio_end 29.198. From silencedetect on the take: "minute," ends 26.061, clause_start 26.337 (gap 0.276 s, passes 0.2), clause_end 28.944 (2.607 s, passes 2.92). Real in = 26.137, out = 30.066.
+Finding 1 (line 4): its subtitle replaces line 3's at frame 29.700 (last line-3 frame 29.667 = l3_start + 9.10 s, not 9.19); line 4's voice onset is 29.940. Hold frame must be at or before 29.667 (window +3.53 s); tail clause_end to 29.667 is 0.72 s (below 0.8 s, covered by the freeze). Fade take audio out by 29.75 (before 29.94); the window end 30.066 otherwise holds 0.13 s of line 4's voice.
+Finding 2 (9:16 centre): hijab top is at y 84 in this recording (constant over the window), not 92. cy 0.5185 (window y 80..1040) leaves 4 px: FAIL the 8 px rule. cy 0.514815 (window y 76..1036) gives 8 px clear and keeps the bar text (glyph bottom y 1033) inside with 3 px spare.
+Fits: 16:9 bar text whole (x 360..1286, 926 px): PASS, drop burned caption and mask. 1:1 (x 795..1875) and 9:16 (x 1066..1606): text not whole: keep burned caption and the y 890-1080 mask. Skip button hidden (visibility hidden, bar kept): PASS. 9:16 window cuts her right arm (accepted earlier).
+
+### CA0 rulings on t10 (28 Nov, recorded by the take agent)
+
+1. Line-4 hold: hold the picture at or before the last line-3 frame, trimmed 29.667 s (window +3.53 s). The freeze covers the rest of the window; the take audio fades out by 29.75 s (line 4's voice starts 29.940). The hold point is a mark computed from the measured subtitle swap (`l3_last_frame` / `hold_frame` in `t10_zainab_wifi.mjs`, one frame before line 4's subtitle replaces line 3's), not a fixed offset: it moves by about 0.1 s between runs. The recorded take's trimmed markers carry the measured values (`hold_frame` 29.667, `l3_last_frame`, `window_in_measured` 26.137, `clause_start_measured` 26.337, `clause_end_measured` 28.944, `window_out_measured` 30.066, `audio_fade_out_by` 29.75).
+2. 9:16 centre for t10: cy 0.514815 (window y 76..1036). Supersedes 0.5185 and 0.5278. Script mark `centre-9x16` and the trimmed markers updated.
+3. t08, t08n, t09, t09n are in scope.
+
+### t09 and t09n dry runs (28 Nov, display-less, :3456)
+
+Both pass (games 14206, 14207). Fake card: the address text is transparent (bar and "Not secure" kept), no focus outline on the hotel, fake or genuine card, hotel card shows both network rows and "Already selected for you", no tell text. The card-pane check is now tight: the "tarrowby" / "exercise" assertions cover the card pane only (x >= pane left edge, 825 wide, 940 narrow), because the row list (out of frame at the 836..1358 crop) lists `tarrowby-wifi.example` and "Tarrowby IT Service Desk". The narrow panel (560) lays out cleanly (card pane x 940, hotel card wraps to a taller card). The fake page's own button "Try your password manager" is on screen (page element, not a verdict button).
+
+### CA0 rulings on t08, t08n, t09, t09n (28 Nov)
+
+1. t09n stays at 560 px. At 520 the card pane wraps, scrolls and breaks the address bar (genuine page's address bar goes one letter per line; fake page's becomes a large empty box). 9:16 and 1:1 crop from the wide t09 take (cy crop, card pane 522 px). t09n is used for the hotel card only, if at all.
+2. t08n stays at 520 px, because it fits. Its horizontal scrollbar was removed by `overflow-x: hidden` on the minigame container; the re-record (40.44 s, drop 0.16%) shows no scrollbar at the picked frame (28.00 s).
+3. t08: the led window opens at 33.7 s or later, because all five cards show from 33.14 to 33.66 s. Use 33.7 s to the end (40.97 s).
+4. t08 text hold (10.6 s) and unpicked hold (2.9 s) are short of target by 0.1 to 0.2 s. The edit's freeze covers it.

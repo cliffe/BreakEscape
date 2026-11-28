@@ -23,6 +23,10 @@
 //            strings.flipGuessIntro, then the aftermath; with `missed` it is ignored.
 //   noSpray  true when the guess landed but its spray never ran (no staff list was built): the view
 //            then uses strings.flipGuessIntroNoSpray and strings.flipDefenderLineNoSpray when authored.
+//   play     caepfix: true after a play stage (a registered attacker scene, before the flip). There is
+//            nothing to replay. The lead is strings.flipPlay.landed, or strings.flipPlay.missed when
+//            `missed` is true, under strings.flipHeading; the aftermath follows only when landed.
+//            No tells and no defender line.
 // A page may come with a message (E5 sends the email that links to it). With none of them,
 // the view shows flipMissed when `missed` is true (something was sent but did not land, so
 // there is nothing to replay), flipLandedNoTells when `landedNoTells` is true (it landed but
@@ -38,13 +42,13 @@
 // (marked .aw-montage-headline) and the rest in authored order, each a situation and the line for the
 // option shown. A learner's own option is marked .aw-montage-taken. The framing ("Your choice", "the
 // version where it was taken instead") is in the authored lines. flipDefenderLine is shown only when authored.
-// getState() -> { shown: 'message' | 'page' | 'call' | 'guess' | 'missed' | 'landedNoTells' | 'noSend' | 'montage', parts,
+// getState() -> { shown: 'message' | 'page' | 'call' | 'guess' | 'play' | 'playMissed' | 'missed' | 'landedNoTells' | 'noSend' | 'montage', parts,
 // tells } (`shown` is the first part shown; `parts` lists every part; `tells` the sentences on screen).
 // Every string goes in with textContent.
 
 import { MailReader } from '../mail-client/mail-reader.js';
 import { redFlagString } from '../inbox-triage/triage-flags.js';
-import { renderKindSurface, isNonEmail } from '../inbox-triage/triage-kinds.js';
+import { renderKindSurface, isNonEmail, clearKindTimers } from '../inbox-triage/triage-kinds.js';
 import { renderLandingPage } from '../landing-page-builder/landing-page-render.js';
 
 const DEFAULTS = Object.freeze({
@@ -196,12 +200,12 @@ function renderMontage(root, container, { beats, flipBeat, strings, onContinue }
     container.appendChild(root);
     const ids = ordered.map((b) => b.id);
     return {
-        destroy() { root.remove(); },
+        destroy() { clearKindTimers(); root.remove(); },
         getState() { return { shown: 'montage', parts: ['montage'], tells: [], beats: [...ids] }; }
     };
 }
 
-export function renderFlipView(container, { message = null, page = null, call = null, aftermath = null, guess = false, noSpray = false, missed = false, landedNoTells = false, templateId = null, globals = null, montage = false, beats = null, flipBeat = null, strings = {}, onContinue } = {}) {
+export function renderFlipView(container, { message = null, page = null, call = null, aftermath = null, guess = false, play = false, noSpray = false, missed = false, landedNoTells = false, templateId = null, globals = null, montage = false, beats = null, flipBeat = null, strings = {}, onContinue } = {}) {
     const root = el('section', 'aw-flip');
     if (montage === true) {
         const own = isStr(strings?.flipHeading) ? strings.flipHeading : DEFAULTS.flipMontageHeading;
@@ -211,6 +215,7 @@ export function renderFlipView(container, { message = null, page = null, call = 
         return renderMontage(root, container, { beats, flipBeat, strings, onContinue });
     }
     const hasGuess = guess === true && !missed;
+    const hasPlay = play === true;
     const heading = el('h2', 'aw-heading', hasGuess && !isStr(strings?.flipHeading) ? DEFAULTS.flipGuessHeading : str(strings, 'flipHeading'));
     heading.tabIndex = -1;
     root.appendChild(heading);
@@ -243,6 +248,15 @@ export function renderFlipView(container, { message = null, page = null, call = 
     if (hasGuess) {
         parts.push('guess');
         root.appendChild(el('p', 'aw-lead', noSpray === true && isStr(strings?.flipGuessIntroNoSpray) ? strings.flipGuessIntroNoSpray : str(strings, 'flipGuessIntro')));
+    }
+
+    // caepfix: a play stage has nothing to replay; its lead is the landed or missed line, and the
+    // aftermath below follows only when it landed.
+    if (hasPlay) {
+        const flipPlay = isObj(strings?.flipPlay) ? strings.flipPlay : {};
+        const line = missed ? flipPlay.missed : flipPlay.landed;
+        parts.push(missed ? 'playMissed' : 'play');
+        if (isStr(line)) root.appendChild(el('p', `aw-lead aw-play${missed ? ' aw-missed' : ''}`, line));
     }
 
     if (hasMessage) {
@@ -328,7 +342,7 @@ export function renderFlipView(container, { message = null, page = null, call = 
 
     // ENG-01: the victim's seat, after the replay and before the defender line. Only with
     // something replayed from a landed attack (a missed or no-send flip never reaches it).
-    const aftermathList = (hasMessage || hasPage || hasGuess) && !missed && !landedNoTells ? aftermathItems(aftermath) : [];
+    const aftermathList = (hasMessage || hasPage || hasGuess || hasPlay) && !missed && !landedNoTells ? aftermathItems(aftermath) : [];
     if (aftermathList.length) {
         parts.push('aftermath');
         const sec = el('section', 'aw-flip-aftermath');
@@ -358,7 +372,9 @@ export function renderFlipView(container, { message = null, page = null, call = 
         root.appendChild(sec);
     }
 
-    if (parts.length) {
+    if (hasPlay) {
+        // No defender line: it speaks of a message or page the learner made.
+    } else if (parts.length) {
         root.appendChild(el('p', 'aw-defender-line', defenderLine(strings, templateId, hasGuess && noSpray, hasPage ? page.hostId : null, globals)));
     } else if (missed || landedNoTells) {
         const landed = !missed && landedNoTells;
@@ -385,7 +401,7 @@ export function renderFlipView(container, { message = null, page = null, call = 
     container.appendChild(root);
 
     return {
-        destroy() { reader?.destroy?.(); root.remove(); },
+        destroy() { clearKindTimers(); reader?.destroy?.(); root.remove(); },
         getState() { return { shown: parts[0], parts: [...parts], tells: [...tells] }; }
     };
 }

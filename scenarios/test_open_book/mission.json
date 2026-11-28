@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: open-book call",
+  "description": "Fixture for attack.callMode openBook (ca03 Part C): a call with no prep card, a hold and look-up in the research browser, Ring again / Carry on. Stub content, not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

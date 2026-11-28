@@ -1,0 +1,13 @@
+{
+  "key": "9f65ffb263fbd9ba1e59c3b1729ad778",
+  "npc": "vm_voice_ravinder_cloned",
+  "text": "Hi, it's Ravinder. I'm on a borrowed phone, mine's died, so don't bother trying my mobile. The Leeds site: the agent needs the deposit, eighteen thousand four hundred, before five today or it goes to the other bidder. I've emailed you about it. Keep it between us until the board announces it, and don't wait for Adaeze. I'm signing it off myself. I'm going into a meeting, so just email me when it's gone. Thanks.",
+  "voice": "Charon",
+  "style": "Brightwell Foods' chief executive, a man in his early 60s, warm, steady and unhurried, used to being listened to. Medium-low pitch, relaxed pace. This is a copy of his voice made by software: the same man and still fluent and human, but noticeably flatter than the real one, with a narrow pitch range, an even steady rhythm and little warmth in the emphasis. Speak with a consistent British English accent, with only the faintest Punjabi-heritage inflection and nothing exaggerated, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T01:07:04Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "b1bc2dfd327a7ad18822ebd111238346",
+  "npc": "vm_voice_lindiwe_gate",
+  "text": "Hi, it's Lindiwe on the chilled unit. Sorry to land this on you. The Harlow driver's at the gate and says their system has our account on hold, so he's to take the cartons back. I've told him we don't pay anything at the gate. Could someone in finance ring Harlow on the number in the supplier file and find out what's going on? I'm on extension 2214, or my mobile's on the staff list. Cheers.",
+  "voice": "Autonoe",
+  "style": "Brightwell Foods' chilled-unit supervisor, a Black South African woman in her early 30s, brisk, friendly and a little rushed. Mid pitch, quick but clear pace. Speak with a consistent South African English accent, natural and not exaggerated, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T01:07:11Z"
+}

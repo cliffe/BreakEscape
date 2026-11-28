@@ -30,17 +30,42 @@
   },
   "setPieces": {
     "ca11_defend_react": {
-      "_note": "D280: the ca11 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. targetKnot (no literal bark) makes the engine speak ca11_react's first line via TTS; the knot branches on kit_key_caught and is true on every path. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched.",
+      "globals": { "kit_ca11_payroll_caught": false },
+      "messageGlobals": { "e11_payroll_notice": "kit_ca11_payroll_caught" },
+      "messageCaughtVerdicts": { "e11_payroll_notice": ["report", "verify"] },
+      "_note": "D280: the ca11 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. Four inline barks (Wednesday lead-in, after the practice, reported, not reported) replace the old ca11_react knot, which the twin no longer uses. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched.",
       "staff": {
         "yusuf_demir": {
           "eventMappings": [
             {
-              "_kitKey": "chg_defend_done_knot_ca11_react",
+              "_kitKey": "chg_defend_not_reported_bark_ca11",
               "eventPattern": "global_variable_changed:kit_defend_done",
+              "condition": "value === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Sam said he'd deleted it, so it felt finished. It isn't."
+            },
+            {
+              "_kitKey": "chg_defend_lead_in_bark_ca11",
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_defend_state",
+              "condition": "data.value && data.value.stage === 'defend'",
+              "onceOnly": true,
+              "bark": "That Monday email was mine. Could you resend those figures, properly?"
+            },
+            {
+              "_kitKey": "chg_defend_practice_done_bark_ca11",
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_defend_state",
+              "condition": "data.value && data.value.practice && data.value.practice.done === true",
+              "onceOnly": true,
+              "bark": "Whitaker and Whitlow, one line apart under Sam W. It catches us all."
+            },
+            {
+              "_kitKey": "chg_defend_reported_bark_ca11",
+              "eventPattern": "global_variable_changed:kit_key_caught",
               "condition": "value === true",
               "onceOnly": true,
               "delayMs": 1500,
-              "targetKnot": "ca11_react"
+              "bark": "Glad we said it the same day. Payroll got there before Friday."
             }
           ]
         }
@@ -49,8 +74,12 @@
     "ca11_stray_printout": {
       "globals": {
         "kit_ca11_at_tray": false,
-        "kit_ca11_done": false
+        "kit_ca11_done": false,
+        "kit_ca11_landed": false,
+        "kit_ca11_payroll_caught": false
       },
+      "messageGlobals": { "e11_payroll_notice": "kit_ca11_payroll_caught" },
+      "messageCaughtVerdicts": { "e11_payroll_notice": ["report", "verify"] },
       "objects": [
         {
           "type": "photocopier",
@@ -123,7 +152,7 @@
               "setGlobal": {
                 "kit_ca11_at_tray": true
               },
-              "bark": "This printout isn't ours. It's a care home's resident list, with health notes on it. Someone sent it here by mistake."
+              "bark": "This printout isn't ours. It's a care home's resident list."
             },
             {
               "_kitKey": "chg_ca11_at_tray",
@@ -144,11 +173,8 @@
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
               "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
-              "delayMs": 5000,
-              "setGlobal": {
-                "kit_ca11_done": true
-              },
-              "bark": "You'll want this today. In the wrong hands it's a shortlist of vulnerable people, with their addresses, handed over for free."
+              "delayMs": 7000,
+              "bark": "You'll want this today. It's a shortlist of vulnerable people."
             },
             {
               "_kitKey": "chg_ca11_done",
@@ -156,6 +182,55 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_ca11_at_tray_second_bark",
+              "eventPattern": "global_variable_changed:kit_ca11_at_tray",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "bark": "It has health notes on it. Someone sent it here by mistake."
+            },
+            {
+              "_kitKey": "chg_ca11_at_tray_sets_ca11_done_last_bark",
+              "eventPattern": "global_variable_changed:kit_ca11_at_tray",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "delayMs": 10500,
+              "setGlobal": {
+                "kit_ca11_done": true
+              },
+              "bark": "Addresses and all, in the wrong hands, handed over for free."
+            },
+            {
+              "_kitKey": "chg_ep_lead_in_bark_ca11",
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+              "condition": "data.value && data.value.stage === 'defend'",
+              "onceOnly": true,
+              "bark": "That Monday email was mine. Could you resend those figures, properly?"
+            },
+            {
+              "_kitKey": "chg_ep_practice_done_bark_ca11",
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+              "condition": "data.value && data.value.practice && data.value.practice.done === true",
+              "onceOnly": true,
+              "bark": "Whitaker and Whitlow, one line apart under Sam W. It catches us all."
+            },
+            {
+              "_kitKey": "chg_ep_reported_bark_ca11",
+              "eventPattern": "global_variable_changed:kit_key_caught",
+              "condition": "value === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Glad we said it the same day. Payroll got there before Friday."
+            },
+            {
+              "_kitKey": "chg_ep_not_reported_bark_ca11",
+              "eventPattern": "global_variable_changed:kit_defend_done",
+              "condition": "value === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Sam said he'd deleted it, so it felt finished. It isn't."
             }
           ]
         }

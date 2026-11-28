@@ -1,0 +1,13 @@
+{
+  "key": "3b55178a981ac69c08b21eb579db0c17",
+  "npc": "anjali_rao",
+  "text": "Tell me what gets offered to you, and if something gives you pause, bring me the facts rather than a theory.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:24:38Z"
+}

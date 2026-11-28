@@ -125,7 +125,7 @@ Chidi Okeke: Microsoft's blocked it. He's sent steps to get round it. Do I?
 { kit_key_caught:
     Chidi Okeke: Good spot. That blocked CV was the whole trick. Follow his steps and you run whatever's tucked inside. #delivery: easy-going, approving
 - else:
-    Chidi Okeke: A real CV just opens. One that talks you round Office's block wants you to take that one step and let it loose. #delivery: easy-going, matter-of-fact
+    Chidi Okeke: A real CV just opens. One that walks you round Microsoft's block is asking you to switch off your protection. #delivery: easy-going, matter-of-fact
 }
 -> bye
 
@@ -141,7 +141,7 @@ Chidi Okeke: Microsoft's blocked it. He's sent steps to get round it. Do I?
 { kit_key_caught:
     Chidi Okeke: Good call. Posted in or dropped in a car park, it's the same bait, left hoping someone plugs it in for a look. #delivery: easy-going, approving
 - else:
-    Chidi Okeke: A stick that turns up, posted or found, is a tempting thing, and that's the whole point of it. It goes to IT, never into your PC. #delivery: easy-going, matter-of-fact
+    Chidi Okeke: A stick that turns up, posted or found, is bait, left to tempt someone. It goes to IT, never into your PC. #delivery: easy-going, matter-of-fact
 }
 -> bye
 

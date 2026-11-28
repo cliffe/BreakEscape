@@ -6,8 +6,8 @@ export { sleep, buttons, clickText, pressButton, waitButton, prepare, openKiosk,
 /** Click the deepest visible element whose text matches `re` (choice options are elements, not buttons). */
 export const pressEl = async (page, re, timeoutMs = 12000) => waitEl(page, re, timeoutMs);
 
-/** The player's sprite texture key; marks it and throws if it is the hooded hacker (expect female_office_worker_v2). */
-export async function checkSprite(page, mark, { strict = true } = {}) {
+/** The player's sprite texture key; marks it. Throws on the hooded hacker only if BE_SPRITE is set (CA0 ruling 28 Nov: no BE_SPRITE, the default avatar is accepted). */
+export async function checkSprite(page, mark, { strict = !!process.env.BE_SPRITE } = {}) {
   const key = await page.evaluate(() => { const p = window.player; return p && p.texture && p.texture.key; }).catch(() => null);
   mark('player-sprite', { key });
   if (strict && key && !/female_office_worker_v2/.test(key)) throw new Error('player sprite is ' + key + ', expected female_office_worker_v2 (set BE_SPRITE)');
@@ -44,4 +44,17 @@ export async function toWorldBeatPanel(page, bridge, mark = () => {}) {
   if (!(await waitButton(page, /^Look up/, 8000))) throw new Error('Look up button never showed; buttons ' + JSON.stringify(await buttons(page)));
   const h = await page.evaluate(() => /One from the red-team kit|Try the attacker's side/i.test(document.body.innerText));
   if (!h) throw new Error('"One from the red-team kit" heading not visible');
+}
+
+/** Marks 'tts' (status, bytes, content-type, text) for every POST /tts answer, including world barks the voice watcher does not see. Same as ca10's. */
+export function watchTts(page, mark) {
+  const h = async (r) => {
+    try {
+      const u = new URL(r.url()); if (!/\/tts$/.test(u.pathname) || r.request().method() !== 'POST') return;
+      const body = await r.body().catch(() => Buffer.alloc(0));
+      mark('tts', { status: r.status(), bytes: body.length, contentLength: Number(r.headers()['content-length'] || 0), type: r.headers()['content-type'] || '', text: String(r.request().postData() || '').slice(0, 160) });
+    } catch (_) {}
+  };
+  page.on('response', h);
+  return h;
 }

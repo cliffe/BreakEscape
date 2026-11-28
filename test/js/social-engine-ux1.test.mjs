@@ -25,7 +25,7 @@ for (const rel of [
     'minigames/helpers/step-stepper.js',
     'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-flags.js',
-    'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-comparison.js',
+    'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/inbox-triage/header-panel.js',
     'utils/global-condition.js', 'minigames/episode-runner/debrief-view.js',
     'minigames/concern-form/concern-form-minigame.js', 'minigames/concern-form/concern-form-model.js',

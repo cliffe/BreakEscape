@@ -289,3 +289,35 @@ test('P3 N9: lines[].requires names held intel facts; an unknown id or a non-arr
   one(lint('sp_clean', { mutate: (j) => { call(j).lines[first(j)].requires = ['no_such_fact'] } }), /requires 'no_such_fact' is not a social\.intelFacts id/);
   one(lint('sp_clean', { mutate: (j) => { call(j).lines[first(j)].requires = 'org_chart' } }), /requires must be an array/);
 });
+
+// ---- `# lookup:<blank>\|<question>` tags (ca03 Part C2) ----
+// Each case copies the clean fixture's ink into a scratch repo root and appends the knots under test.
+function lintWithInk(extra) {
+  const repo = scratchRoot({ phone: { required: [], optional: ['callId'] } });
+  try {
+    const f = join(repo, fixtureRel, 'scenarios/sp_clean/ink/dev_desk.ink');
+    writeFileSync(f, `${readFileSync(f, 'utf8')}\n${extra}\n`);
+    return lint('sp_clean', { repo });
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+}
+
+test('lookup tag: a hold knot with an escaped pipe and a question raises nothing', { skip }, () => {
+  assert.deepEqual(lintWithInk('=== hold_team ===\nHold on. # lookup:team\\|Which team are you in?\n-> buddy'), []);
+});
+
+test('lookup tag: a blank no line declares is an error', { skip }, () => {
+  const issues = lintWithInk('=== hold_x ===\nHold on. # lookup:staffId\\|Which?\n-> buddy');
+  one(issues, /❌.*`# lookup:staffId` but no line .* declares a blank 'staffId'/);
+});
+
+test('lookup tag: a bare pipe is an error; a missing question is a warning', { skip }, () => {
+  one(lintWithInk('=== hold_x ===\nHold on. # lookup:team|Which team?\n-> buddy'), /❌.*has a bare \|/);
+  const issues = lintWithInk('=== hold_x ===\nHold on. # lookup:team\n-> buddy');
+  one(issues, /⚠️.*`# lookup:team` has no question/);
+  none(issues, /❌/);
+});
+
+test('lookup tag: a knot that owns choices, or calls pretext_say, may not hold the tag', { skip }, () => {
+  one(lintWithInk('=== ask_x ===\nWhich team? # lookup:team\\|Which team?\n+ [One second]\n    -> ask_x\n+ [Back]\n    -> buddy'), /❌.*also owns choices/);
+  one(lintWithInk('=== hold_x ===\nHold on. # lookup:team\\|Which team?\n~ temp b = pretext_say("urgent_payslip")\n-> buddy'), /❌.*calls pretext_say\/pretext_ask/);
+});

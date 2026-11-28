@@ -300,7 +300,143 @@ def scenario(mission, name, brief, end_goal, aim, task, done, globals_, social, 
     return sc
 
 
-def ink_source(header, host, done, lines):
+def ink_source_ask(header, host, done, lines, ask):
+    """caepfix ca17: the hub with one optional question once the episode is done. `ask` holds the global
+    that says whether the player got something out of the desk (`landedGlobal`), the two offer lines
+    (`offerLanded`, `offerMissed`), `choices` ([(label, [line, line])]) and one `close` line. The welcome
+    line (`before`) is untouched. The question is offered until it has been asked; then the plain finished
+    line (`after`) returns."""
+    before, after, choice, reply = lines
+    n = host['displayName']
+    landed = ask['landedGlobal']
+    qs = ''.join(f"+ {{{done} and not asked_one}} [{label}]\n    -> answer_{i}\n" for i, (label, _) in enumerate(ask['choices'], 1))
+    answers = ''.join(
+        f"\n=== answer_{i} ===\n{n}: {ls[0]}\n{n}: {ls[1]}\n{n}: {ask['close']}\n"
+        "~ asked_one = true\n~ hub_quiet = true\n#exit_conversation\n-> hub\n"
+        for i, (_, ls) in enumerate(ask['choices'], 1))
+    return f"""// ================================================
+// {header}: {n} (person, Training Room)
+// {host['about']}
+// One welcome line; the kiosk does the rest. The record carries the mapping that
+// completes the task when {done} changes (11 S5.1), so the ink only reads that global.
+// Resting point is the hub (m03 hub_quiet pattern): the goodbye parks there
+// quietly, and a re-talk re-enters it and says the line that fits the moment.
+// After the kiosk is finished he has time for one question (ca17), offered until it is asked.
+// {landed} is the play stage's landed global; it only changes which offer line he says.
+// Written by {GEN}.
+// ================================================
+
+VAR {done} = false
+VAR {landed} = false
+VAR asked_one = false
+VAR hub_quiet = false
+
+=== start ===
+-> hub
+
+=== hub ===
+{{ hub_quiet:
+    ~ hub_quiet = false
+- else:
+    {{ {done}:
+        {{ asked_one:
+            {n}: {after}
+        - else:
+            {{ {landed}:
+                {n}: {ask['offerLanded']}
+            - else:
+                {n}: {ask['offerMissed']}
+            }}
+        }}
+    - else:
+        {n}: {before}
+    }}
+}}
+{qs}+ [{choice}]
+    {n}: {reply}
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
+{answers}"""
+
+
+def ink_source_lever(header, host, done, lines):
+    """ca16 twin: the sign-off waits for Niamh's in-room login ask (office_kits ca16_defend_signin) to finish
+    and for the kiosk episode to end (kit_quiet), and a lender never hears that they kept their sign-in.
+    Mirrors scenarios/ca16_insider_risk/ink/anjali_rao.ink's gate."""
+    before, after, choice, reply = lines
+    n = host['displayName']
+
+    def signoff(ind):
+        pad = ' ' * ind
+        return (
+            f"{pad}{{ kit_key_caught:\n"
+            f"{pad}    {{ kit_ca16_signin_choice != \"lend\":\n"
+            f"{pad}        {n}: {after['catch'][0]}\n"
+            f"{pad}        {n}: {after['catch'][1]}\n"
+            f"{pad}    - else:\n"
+            f"{pad}        {n}: {after['lever']}\n"
+            f"{pad}    }}\n"
+            f"{pad}- else:\n"
+            f"{pad}    {n}: {after['miss'][0]}\n"
+            f"{pad}    {n}: {after['miss'][1]}\n"
+            f"{pad}}}\n")
+    return f"""// ================================================
+// {header}: {n} (person, Training Room)
+// {host['about']}
+// One welcome line; the kiosk does the rest. The record carries the mapping that
+// completes the task when {done} changes (11 S5.1), so the ink only reads that global.
+// The sign-off waits for the kiosk episode to end (kit_quiet false) and for Niamh's in-room
+// login ask to finish (kit_ca16_done, or it never started), then plays once (kit_ca16_host_said).
+// Resting point is the hub (m03 hub_quiet pattern): the goodbye parks there
+// quietly, and a re-talk re-enters it and says the line that fits the moment.
+// Written by {GEN}.
+// ================================================
+
+VAR {done} = false
+VAR kit_defend_done = false
+VAR kit_quiet = false
+VAR kit_key_caught = false
+VAR kit_ca16_out = false
+VAR kit_ca16_done = false
+VAR kit_ca16_signin_choice = ""
+VAR kit_ca16_host_said = false
+VAR hub_quiet = false
+
+=== start ===
+-> hub
+
+=== hub ===
+{{ hub_quiet:
+    ~ hub_quiet = false
+- else:
+    {{ kit_defend_done && not kit_quiet && (kit_ca16_done || not kit_ca16_out) && not kit_ca16_host_said:
+{signoff(8)}        ~ kit_ca16_host_said = true
+    - else:
+    {{ {done}:
+        {{ kit_ca16_host_said:
+            {n}: That's us done. Any time something gives you pause, bring it to me.
+        - else:
+            {n}: {lines_wait(n)}
+        }}
+    - else:
+        {n}: {before}
+    }}
+    }}
+}}
++ [{choice}]
+    {n}: {reply}
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
+"""
+
+
+def lines_wait(n):
+    return "That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it."
+
+
+def ink_source(header, host, done, lines, ask=None):
     before, after, choice, reply = lines
     n = host['displayName']
     # `after` is normally one line. When it is a {'catch': (c1, c2), 'miss': (m1, m2)} dict
@@ -309,18 +445,48 @@ def ink_source(header, host, done, lines):
     # keyMessage (office_kit), so the ink declares it and only reads it.
     if isinstance(after, dict):
         extra_var = 'VAR kit_key_caught = false\n'
+        if after.get('miss_alt'):
+            # a second miss variant, read from a second kit global (ca11: forward missed, Payroll notice caught)
+            alt_var, alt_line = after['miss_alt']
+            extra_var += f'VAR {alt_var} = false\n'
+            miss_block = (
+                f"            {n}: {after['miss'][0]}\n"
+                f"            {{ {alt_var}:\n"
+                f"                {n}: {alt_line}\n"
+                '            - else:\n'
+                f"                {n}: {after['miss'][1]}\n"
+                '            }\n'
+            )
+        else:
+            miss_block = (f"            {n}: {after['miss'][0]}\n"
+                          f"            {n}: {after['miss'][1]}\n")
         after_block = (
             '{ kit_key_caught:\n'
             f"            {n}: {after['catch'][0]}\n"
             f"            {n}: {after['catch'][1]}\n"
             '        - else:\n'
-            f"            {n}: {after['miss'][0]}\n"
-            f"            {n}: {after['miss'][1]}\n"
+            + miss_block +
             '        }'
         )
     else:
         extra_var = ''
         after_block = f'{n}: {after}'
+    # ca11 only (round 4): the sign-off waits for the debrief (kit_quiet false), like ca16; before
+    # that the host says one waiting line that carries no outcome and no lesson.
+    quiet_wait = after.get('quiet_wait') if isinstance(after, dict) else None
+    if quiet_wait:
+        extra_var += 'VAR kit_defend_done = false\nVAR kit_quiet = false\n'
+        after_block = (
+            '{ kit_defend_done && not kit_quiet:\n'
+            '            ' + after_block.replace('\n', '\n    ') + '\n'
+            '        - else:\n'
+            f'            {n}: {quiet_wait}\n'
+            '        }'
+        )
+    if ask:
+        return ink_source_ask(header, host, done, lines, ask)
+    if isinstance(after, dict) and after.get('lever'):
+        return ink_source_lever(header, host, done, lines)
     return f"""// ================================================
 // {header}: {n} (person, Training Room)
 // {host['about']}
@@ -419,31 +585,35 @@ LINES = {
                   "Slipping in behind a badge, a stranger gets the run of the studio floor, with client plans and screens open. A busy morning helps.")},
         'Thanks, Lorna.', 'Any time.'),
     ('e8', 'defend'): (
-        "You're covering Ayaan's inbox at the training kiosk. He clicked a convincing email, so someone else is in his account. Some signs are real, some ordinary. Report anything odd.",
-        {'catch': ('You reported that sign-in prompt fast, so we isolated the account before it could send messages, reset passwords or reach the shared drive.',
-                   'A trusted internal account is worth more to them than any outside one. Speed is what closes the gap.'),
-         'miss': ('That sign-in prompt from a PC abroad, the one you hadn\'t started, was the one to report at once.',
-                  "Unreported, the account stays open to them. They could send messages in Ayaan's name, lock him out and reach the shared drive.")},
+        "You're covering Hana's inbox at the kiosk. She clicked a convincing email, so someone else is in her account. Some messages are ordinary. Report the ones that aren't her doing.",
+        {'catch': ('You caught that client reply fast, so we locked the account and held the payment before any money moved.',
+                   'A reply to an email you never sent is how a takeover shows itself. Speed is what closes the gap.'),
+         'miss': ('That client reply, thanking Hana for an email she never sent, was the one to report at once.',
+                  "Unreported, the account stays open to them. They could keep writing in Hana's name and send a client's money to the wrong account.")},
         'Thanks, Anjali.', 'Any time.'),
     # E17 and E19: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e17', 'defend'): (
-        "Nilesh, service desk. Every rule here has a 'because'. Sort the cards into Allowed, Not allowed and Ask first, then a short inbox. If you're not sure, ask.",
+        "Nilesh, service desk. Every rule here has a 'because'. First the dispatch desk, as an outsider, then the week, then the 'can I?' cards. If you're not sure, ask.",
         "That's the lot, thanks. When you're not sure, ask first, the service desk usually answers the same day. And if you make a mistake, report it.",
         'Thanks, Nilesh.', 'Any time.'),
     ('e19', 'defend'): (
         "You're covering this desk inbox. Some of it is ordinary, some of it tries to open a door. If you didn't expect it or start it, report it.",
-        {'catch': ('You reported Leo\'s locked screen straight away, so his machine came off the network before it spread.',
+        {'catch': ('You caught Leo\'s locked screen straight away, so his machine came off the network before it spread.',
                    'A locked screen with a countdown is ransomware. Report it at once, and don\'t pay or try to fix it.'),
          'miss': ('Leo\'s locked screen, with the countdown and the demand to pay, was the one to report at once.',
                   "That countdown keeps running while nobody tells us. Left alone, it keeps spreading, and claims work stops for hours.")},
         'Thanks, Anjali.', 'Any time.'),
     # E11 and E15: the brief's drafted lines ran over the 30-word cap, so they are trimmed here.
     ('e11', 'defend'): (
-        "You're covering the Care Laundry desk inbox. Some is routine, some needs the data protection lead, and some was sent to catch you out. Report anything that looks wrong.",
-        {'catch': ("You reported Sam's email about our overtime sheet the same day, so I could warn the staff on it and get it deleted.",
-                   "A misdirected item is a same-day word with me, never a quiet delete. That's what keeps it containable."),
-         'miss': ("Sam's email about our overtime sheet, with staff health notes on it, was the one to report to me.",
-                  "Nine staff, with their hours and health notes, are on that sheet. Until it reaches me they can't be warned, and my week goes on a recall and letters.")},
+        "You're covering the Care Laundry desk inbox. Most of it is routine and yours to handle, some needs me, and one is a fake.",
+        {'catch': ("You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told.",
+                   "\"He's deleted it\" doesn't close it. The weak spot was a phone check anyone holding that file could pass, and Payroll now rings back."),
+         'miss': ("Yusuf's message asking whether a deleted file still needed telling was the one to bring to me.",
+                  "Nobody told me, so a bank change stood until Friday's run and the six people didn't know. \"He's deleted it\" isn't the end of it."),
+         # ca11 only: the Payroll notice was reported (kit_ca11_payroll_caught) but Yusuf's forward was not.
+         'miss_alt': ('kit_ca11_payroll_caught',
+                      "You flagged Payroll's notice, so the bank change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard."),
+         'quiet_wait': "There's a little left at the kiosk. Finish that first, then come and find me."},
         'Thanks, Tomasz.', 'Any time.'),
     ('e15', 'defend'): (
         "Nilesh, service desk. Found sticks, 'quicker way' messages, then a board to match each shortcut to its approved swap. Ask us first, we'd rather help than clean up.",
@@ -472,7 +642,8 @@ LINES = {
         {'catch': ("You kept your sign-in to yourself and sent him to the service desk, so none of his actions landed under your name.",
                    'Lending a login feels kind, but it leaves you answerable for whatever is done with it.'),
          'miss': ('That ask to borrow your sign-in, from a colleague locked out and under pressure, was the one to turn down.',
-                  "Ten minutes on your login would sit in the audit under your name, and he might reach data he has no business in.")},
+                  "Even two minutes on your login would sit in the audit under your name, and he might reach data he has no business in."),
+         'lever': "Lending a login feels kind, but then an audit shows your name on things you never touched, and there's no untangling it."},
         'Thanks, Anjali.', 'Any time.'),
     # E14: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e14', 'defend'): (
@@ -574,23 +745,23 @@ EPISODES = {
     'e8': {
         'frag': f'{AW}/e8/defend.json',
         'full_id': 'e8_after_the_click',
-        'defend_set': 'e8_used_account',
+        'defend_set': 'e8_used_account_b',
         'defend_host': 'anjali',
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Phishing', 'Incident reporting', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'After the click: the signs that follow',
-            'brief': "You're on an authorised exercise at Quayholt Insurance, a fictional company. A colleague, Ayaan, clicked a convincing email and signed in, and now his account is being used. You're covering his inbox at the training kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down.",
+            'brief': "You're at Quayholt Insurance, a fictional company. A colleague, Hana, clicked a convincing email and signed in, and now her account is being used. You're covering her inbox at the training kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
             'endGoal': "Sort the signs in the colleague's inbox at the training kiosk.",
             'aim': ('used_account_aim', 'Sort the signs that follow', "Work through the signs in the colleague's inbox at the training kiosk."),
             'task': ('sort_the_signs', 'Sort the signs that follow'),
             'kiosk': ("A touch-screen kiosk showing the colleague's Quayholt inbox after a click: a handful of signs to sort.",
                       "A touch-screen kiosk showing the colleague's Quayholt inbox after a click. Nothing left to do here."),
             'display': 'After the click: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sit in a colleague's seat at Quayholt Insurance, a fictional company, after they clicked a convincing email: some of what turns up in their account is a real sign that something is wrong, and some is ordinary. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sit in a colleague's seat at Quayholt Insurance, a fictional company, after they clicked a convincing email: some of what turns up in their account is a real sign that something is wrong, and some is ordinary. Each answer is explained, and reporting when you're unsure is always fine, though a report on an everyday item scores less than checking first.",
             'minutes': 8,
             'defendIntro': "Go through the signs in the colleague's inbox and decide what to do with each one. Some mean someone else is in the account, and some are ordinary, and it is not always obvious which from the first line. Take them at your own pace.",
-            'conclusion': ('Signs done', "You've worked through the signs in the colleague's inbox. The debrief goes through each one. If it ever happens to you, report it straight away, change your password on the real site, and leave the device as it is."),
+            'conclusion': ('Signs done', "You've worked through the signs in the colleague's inbox. The debrief goes through each one. If it ever happens to you, report it straight away, change your password on the real site, and leave the device and the email as they are."),
         },
     },
     'e17': {
@@ -600,19 +771,40 @@ EPISODES = {
         'defend_host': 'nilesh',
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Acceptable use', 'Security policy', 'Monitoring', 'Security awareness']}],
+        # caepfix ca17: a full shell (the shared play stage before the flip) that keeps its `_defend` id.
+        'ink_ask': {
+            'landedGlobal': 'e17_landed',
+            'offerLanded': "I'm off to the yard, but you've got me for one question. You've seen what that desk gave away, so ask me whatever's left.",
+            'offerMissed': "I'm off to the yard, but you've got me for one question. Go on, ask me anything about the rules.",
+            'choices': [
+                ("Is football at lunch all right?", ["Yes. Personal use in your own time is fine.", "It's in the rules. Next time, ask me the one that isn't."]),
+                ("Can I use a colleague's sign-in to cover?", ["No. A shared sign-in hides who did what.", "It's in the rules too. Ask the desk for access in your own name, and it takes about ten minutes."]),
+                ("Can I take my work laptop abroad?", ["That one's an ask first. Tell your manager, then tell us where you're going, for how long and what's on it.", "Most trips get a quick yes. Some countries and some data need extra care, and asking is how we catch those."]),
+            ],
+            'close': "Right, the yard. Thanks for asking.",
+        },
+        'play_shell': {
+            'variant': 'full',
+            'stages': ['brief', 'play', 'flip', 'defend', 'debrief'],
+            'keep_strings': ['flipHeading', 'flipPlay'],
+            'keep_stages': ['play'],
+            'drop_strings': ['defendOnly'],
+            'episode_keys': ['play', 'stepLabels'],
+            'globals': {'e17_landed': False},
+        },
         'defend': {
             'name': 'Acceptable use: can I?',
-            'brief': "You're on an authorised exercise at Tarrowby Logistics, a fictional firm. Three answers: Allowed, Not allowed, Ask first. You'll sort a set of everyday 'can I?' moments against the firm's own rules, with the reason on screen, and handle a few messages that arrive in the inbox. When you're not sure, ask first.",
-            'endGoal': 'Sort the "can I?" cards and handle the inbox at the training kiosk.',
+            'brief': "You start as someone outside Tarrowby Logistics, a fictional firm, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, and handle a short inbox.",
+            'endGoal': "Look round the dispatch desk, set your week there, then sort the 'can I?' cards and handle the inbox at the training kiosk.",
             'aim': ('acceptable_use_aim', 'Sort the everyday moments', 'Sort the "can I?" cards and handle the inbox at the training kiosk.'),
             'task': ('sort_can_i', 'Sort the everyday moments'),
-            'kiosk': ("A touch-screen kiosk showing the 'can I?' cards and a short inbox at Tarrowby Logistics: everyday moments to sort against the firm's rules.",
-                      "A touch-screen kiosk showing the 'can I?' cards and a short inbox at Tarrowby Logistics. The cards and the inbox are all done."),
-            'display': 'Acceptable use: spot it',
-            'desc': "An awareness episode of about 12 minutes for all staff. Sort everyday 'can I?' moments against Tarrowby Logistics' own rules, a fictional haulier, and handle a short inbox. Each answer has its reason on screen, Ask first is never the wrong answer, and reporting when you're unsure is always fine and never marked down.",
-            'minutes': 12,
-            'defendIntro': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. When you're not sure, Ask first. There's no clock on you here.",
-            'conclusion': ('Acceptable use done', "That's the 'can I?' moments and the inbox finished. The debrief goes through each one."),
+            'kiosk': ("A touch-screen kiosk showing the dispatch desk, the 'can I?' cards and a short inbox at Tarrowby Logistics: everyday moments to sort against the firm's rules.",
+                      "A touch-screen kiosk showing the dispatch desk, the 'can I?' cards and a short inbox at Tarrowby Logistics. The desk, the cards and the inbox are all done."),
+            'display': 'Acceptable use',
+            'desc': "An awareness episode of about 16 minutes for all staff. Start as an outsider with a free file converter on a shared dispatch PC and one file to take, then sit at that desk: sort everyday 'can I?' moments against Tarrowby Logistics' own rules, a fictional haulier, and handle a short inbox. Each answer has its reason on screen, and reporting when you're unsure is always fine and never marked down.",
+            'minutes': 16,
+            'defendIntro': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here.",
+            'conclusion': ('Acceptable use done', "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you haven't asked yet, Nilesh has time for one question: close this and talk to him."),
         },
     },
     'e19': {
@@ -668,16 +860,16 @@ EPISODES = {
                    'keywords': ['Data protection', 'Information handling', 'Incident reporting', 'Security awareness']}],
         'defend': {
             'name': 'Misdirected data: the Care Laundry desk inbox',
-            'brief': "You're on an authorised exercise at Carrholme Services, a fictional firm, covering the Care Laundry desk this morning. Items are waiting in the inbox: some routine, some for someone else to handle, one or two made to trick you. Sort them, and check or report anything that doesn't sit right.",
-            'endGoal': 'Sort the Care Laundry desk inbox at the training kiosk.',
+            'brief': "You're at Carrholme Services, a fictional firm, covering the Care Laundry desk. First you send Monday's overtime figures again, properly. Then items are waiting in the inbox: some routine, some for someone else to handle, one made to trick you. Sort them, and check or report anything that doesn't sit right.",
+            'endGoal': "Sort the Care Laundry desk inbox at the training kiosk, after sending Monday's figures again.",
             'aim': ('desk_inbox_aim', 'Clear the Care Laundry desk inbox', 'Sort the items waiting at the Care Laundry desk at the training kiosk.'),
             'task': ('sort_desk_inbox', 'Sort the Care Laundry desk inbox'),
             'kiosk': ("A touch-screen kiosk showing the Care Laundry desk inbox at Carrholme Services: a handful of items to sort.",
                       "A touch-screen kiosk showing the Care Laundry desk inbox at Carrholme Services. Episode finished."),
             'display': 'Misdirected data: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Cover the Care Laundry desk inbox at Carrholme Services, a fictional support-services firm: some items are routine, some are requests or complaints that belong with the DPO, and one or two were made to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
-            'minutes': 8,
-            'defendIntro': "Take the Care Laundry desk inbox one item at a time. Anything about someone's personal data, a request to see or delete it, a dispute about whether it is right, a complaint about how it was used, or a breach, goes to the data protection officer (the DPO, who handles personal data mistakes) the same day. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
+            'desc': "An awareness episode of about 10 minutes for all staff, on the defending side only. At Carrholme Services, a fictional support-services firm, send Monday's overtime figures again, properly, then cover the Care Laundry desk inbox: some items are routine, some are requests or complaints that belong with the DPO, and one was made to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'minutes': 10,
+            'defendIntro': "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
             'conclusion': ('Desk inbox done', "That's the Care Laundry desk inbox finished. The debrief goes through each one."),
         },
     },
@@ -730,6 +922,9 @@ EPISODES = {
         'full_id': 'e16_insider_risk',
         'defend_set': 'e16_leaver_week_inbox',
         'defend_host': 'anjali',
+        # The kiosk reopens by itself on the debrief once Niamh's in-room ask is answered (kit_ca16_done).
+        'step_aways': [{'id': 'found_stick', 'after': 'defend', 'event': 'episode_step_away', 'readyGlobal': 'kit_defend_done',
+                        'doneGlobal': 'kit_ca16_done', 'pickedKey': 'stepAwayPicked', 'strings': 'stepAway', 'resumeOnDone': True}],
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Insider risk', 'Incident reporting', 'Access control', 'Security awareness']}],
         'defend': {
@@ -897,28 +1092,37 @@ def defend_only(ekey):
     # so drop every flip* string by prefix (not a fixed list; the runner never reads them) and drop
     # any strings.stages.<id> for a stage this shell doesn't have (E18 carried a dead stages.osint).
     # Keep noBlameLine, defendOnly, mondayCard, brief, conceptPanel, defendIntro.
-    for _flip_key in [k for k in strings if k.startswith('flip')]:
+    # caepfix ca17: an episode may name `play_shell`, the one per-episode override: a full variant (the
+    # shared `play` stage before the flip) that keeps its `_defend` id. It lists the stage order, the
+    # flip strings and stage copy it keeps, the strings it drops, the episode keys it takes from the
+    # fragment (`play`) and the extra globals it declares. Absent, nothing below changes.
+    pl = cfg.get('play_shell')
+    keep_flip = set(pl['keep_strings']) if pl else set()
+    for _flip_key in [k for k in strings if k.startswith('flip') and k not in keep_flip]:
         strings.pop(_flip_key, None)
     if isinstance(strings.get('stages'), dict):
-        strings['stages'] = {k: v for k, v in strings['stages'].items()
-                             if k in ('brief', 'defend', 'debrief')}
+        keep_stages = ('brief', 'defend', 'debrief') + (tuple(pl['keep_stages']) if pl else ())
+        strings['stages'] = {k: v for k, v in strings['stages'].items() if k in keep_stages}
         if not strings['stages']:
             strings.pop('stages', None)
+    for _drop in (pl['drop_strings'] if pl else ()):
+        strings.pop(_drop, None)
     strings['brief'] = EP['_defendOnly']['brief']
     strings['defendIntro'] = d['defendIntro']
     if 'voicePanel' in d:
         strings['voicePanel'] = copy.deepcopy(d['voicePanel'])
     defend = strip_private(copy.deepcopy(EP['defend']))
     defend['stage'] = None
+    defend.pop('setId')   # the shell names the set it carries (cfg['defend_set']), e.g. a twin-only set
     ep = {
         'id': ep_id,
         'role': EP['role'], 'company': EP['company'], 'brand': copy.deepcopy(EP['brand']),
-        'variant': 'defendOnly',
+        'variant': pl['variant'] if pl else 'defendOnly',
         'durationTargetMin': d['minutes'],
         'scopeNote': EP['_defendOnly']['scopeNote'],
-        'stages': ['brief', 'defend', 'debrief'],
+        'stages': list(pl['stages']) if pl else ['brief', 'defend', 'debrief'],
         'conclusionTaskId': d['task'][0],
-        'defend': {'setId': defend.pop('setId'), 'stage': defend.pop('stage'),
+        'defend': {'setId': cfg['defend_set'], 'stage': defend.pop('stage'),
                    'reportAlwaysVisible': defend.pop('reportAlwaysVisible', True), **defend},
         'strings': strings,
         'debrief': strip_private(copy.deepcopy(EP['debrief'])),
@@ -927,6 +1131,8 @@ def defend_only(ekey):
     # They are read from the episode's full_only.json (or an explicit EPISODES 'full_only' path), never
     # from defend.json. mistake, flip, flipMontageByChoice, flipAftermath, guess and world stay out.
     ep.update(defend_half_keys(cfg, EP))
+    for _k in (pl['episode_keys'] if pl else ()):
+        ep[_k] = strip_private(copy.deepcopy(EP[_k]))
     globals_ = {
         f'episode_{ep_id}_state': {},
         'se_awareness_records': [],
@@ -934,8 +1140,16 @@ def defend_only(ekey):
         f'{prefix}reportRate': 0,
         done: False,
     }
+    if pl:
+        globals_.update(copy.deepcopy(pl['globals']))
+    if cfg.get('ink_ask'):
+        globals_['asked_one'] = False   # the host's one-question flag must sync, or the question is offered again after a reload
     host = HOSTS[cfg['defend_host']]
     ink_name = host['id']
+    if cfg.get('step_aways'):
+        # A hand-authored step-away list (plan E3), for a twin whose step-away must resume the kiosk on its own
+        # (resumeOnDone). apply_kit adds no legacy `stepAway: true` beside a `stepAways` list.
+        ep['stepAways'] = copy.deepcopy(cfg['step_aways'])
     social = {'triageSets': [s], 'awarenessEpisode': ep}
     # E14 only: the defend-only shell keeps the privacyPanel (a defend-half key), whose closesFacts
     # name se_intel_df_* facts. With no attack half there is no social.intelFacts, so declare the
@@ -960,7 +1174,7 @@ def defend_only(ekey):
         sc = {k2: v2 for k, v in sc.items() for k2, v2 in
               (((k, v), ('resumeSpawn', copy.deepcopy(cfg['resumeSpawn']))) if k == 'startPosition' else ((k, v),))}
     meta = meta_for(d['display'], d['desc'], d['minutes'], cfg['cybok'])
-    ink = ink_source(f"Awareness {ekey.upper()}, defend only", host, done, LINES[(ekey, 'defend')])
+    ink = ink_source(f"Awareness {ekey.upper()}, defend only", host, done, LINES[(ekey, 'defend')], ask=cfg.get('ink_ask'))
     return mission, sc, meta, ink_name, ink
 
 

@@ -1,0 +1,514 @@
+{
+  "scenario_id": "test_takeover_clock",
+  "scenario_name": "Test: takeover-clock scene (ca08)",
+  "scenario_brief": "Fixture for the ca08 takeover-clock scene: the awareness shell with a play stage before the flip, run by the takeover-clock scene with the full fixture params. Not a mission.",
+  "endGoal": "None. Fixture only.",
+  "version": "1.0",
+  "disableAttacks": true,
+  "startRoom": "ep_room",
+  "player": {
+    "id": "player",
+    "displayName": "Operator",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 12
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "finish_episode_aim",
+      "title": "Finish the episode",
+      "description": "Run the episode at the kiosk.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {
+        "globals": [
+          "episode_tps_before_defend_complete"
+        ]
+      },
+      "tasks": [
+        {
+          "taskId": "finish_episode",
+          "title": "Finish the episode",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "globalVariables": {
+    "episode_tps_before_state": {},
+    "se_awareness_records": [],
+    "episode_tps_before_defend_percent": 0,
+    "episode_tps_before_defend_reportRate": 0,
+    "episode_tps_before_defend_complete": false,
+    "kit_defend_done": false,
+    "kit_quiet": false,
+    "kit_e1_out": false,
+    "landedGlobal": false,
+    "kit_ca08_response": ""
+  },
+  "social": {
+    "triageSets": [
+      {
+        "id": "tps_before_inbox",
+        "title": "Payments inbox",
+        "brief": "Decide what each message is.",
+        "scoringProfile": "awareness",
+        "feedbackMode": "immediate",
+        "headerPanel": "collapsed",
+        "glossary": "closed",
+        "channelTells": [
+          "lookalike_domain",
+          "changed_bank_details"
+        ],
+        "outcome": {
+          "setGlobalPrefix": "episode_tps_before_defend_",
+          "passPercent": 0
+        },
+        "messages": [
+          {
+            "id": "ep_bank",
+            "from": {
+              "name": "Supplier Accounts",
+              "address": "accounts@halden-supply.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "New bank details",
+            "time": "09:10",
+            "body": "Please pay invoice 4471 to our new account. Details attached.",
+            "auth": {
+              "spf": "fail",
+              "dkim": "fail",
+              "dmarc": "fail"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "changed_bank_details"
+              ],
+              "perFlagNote": {
+                "changed_bank_details": "New bank details by email, with a payment due."
+              },
+              "ifTrusted": "The payment would go to an account the sender controls.",
+              "reportReply": "Thanks. Confirmed as a phish."
+            }
+          },
+          {
+            "id": "ep_laptop",
+            "from": {
+              "name": "Brightwell IT",
+              "address": "it@brightwell.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Your new laptop",
+            "time": "08:30",
+            "body": "Your laptop is ready to collect from the IT desk.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "The address is IT's real one and you were expecting a laptop."
+              }
+            }
+          },
+          {
+            "id": "ep_lookalike",
+            "from": {
+              "name": "Supplier Accounts",
+              "address": "billing@haldn-supply.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Invoice reminder",
+            "time": "09:10",
+            "body": "Invoice 4472 is overdue. Pay today.",
+            "auth": {
+              "spf": "fail",
+              "dkim": "fail",
+              "dmarc": "fail"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "lookalike_domain"
+              ],
+              "perFlagNote": {
+                "lookalike_domain": "The domain is one letter off the supplier's real one."
+              },
+              "ifTrusted": "The payment would go to an account the sender controls.",
+              "reportReply": "Thanks. Confirmed as a phish."
+            }
+          },
+          {
+            "id": "ep_rota",
+            "from": {
+              "name": "Brightwell IT",
+              "address": "it@brightwell.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Rota for next week",
+            "time": "08:30",
+            "body": "Next week's rota is on the shared drive.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "It comes from the usual sender and asks for nothing unusual."
+              }
+            }
+          },
+          {
+            "id": "ep_phone",
+            "from": {
+              "name": "Brightwell IT",
+              "address": "it@brightwell.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Supplier call back",
+            "time": "08:30",
+            "body": "Halden rang about invoice 4470. I called them back on the number we hold and it is fine.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "The call was checked on the number already on file."
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "awarenessEpisode": {
+      "id": "tps_before",
+      "role": "finance",
+      "company": "brightwell_foods",
+      "brand": {
+        "name": "Brightwell Foods",
+        "logoText": "BRIGHTWELL",
+        "accent": "#2f6f5e"
+      },
+      "variant": "full",
+      "durationTargetMin": 13,
+      "scopeNote": "Authorised exercise at fictional Brightwell Foods. In scope: this inbox.",
+      "stages": [
+        "brief",
+        "play",
+        "flip",
+        "defend",
+        "debrief"
+      ],
+      "conclusionTaskId": "finish_episode",
+      "defend": {
+        "setId": "tps_before_inbox",
+        "stage": null,
+        "reportAlwaysVisible": true
+      },
+      "strings": {
+        "brief": "Stub brief.",
+        "flipDefenderLine": "Here is what a careful reader would notice.",
+        "noBlameLine": "Anyone can miss one of these.",
+        "mondayCard": "Next time, check bank changes by phone.",
+        "defendOnly": "This version skips the attack.",
+        "flipHeading": "What the attempt did",
+        "flipPlay": {
+          "landed": "It landed. Nobody noticed until the Monday.",
+          "missed": "It did not land this time."
+        },
+        "stages": {
+          "play": {
+            "heading": "The attempt",
+            "text": "Take the other side for a moment. Land it or miss it, then close it.",
+            "button": "Open the test scene"
+          }
+        }
+      },
+      "debrief": {
+        "mondayCard": "slot:customer_report_route",
+        "noBlameLine": true
+      },
+      "play": {
+        "scene": "takeover-clock",
+        "landedGlobal": "landedGlobal",
+        "params": {
+          "heading": "The first hour",
+          "closeLabel": "Close",
+          "hana": {
+            "name": "Hana Novak",
+            "initials": "HN",
+            "avatar": "assets/characters/irina_volkova_headshot.png",
+            "status": {
+              "meeting": "In a claims meeting, phone face down",
+              "back": "Back at her desk",
+              "rang": "On the phone to the service desk"
+            },
+            "openingLine": "14:52. The sign-in page asked me twice. Odd. Late for the meeting.",
+            "lines": {
+              "meeting": "Still in the meeting.",
+              "quiet": "Nothing odd in my inbox.",
+              "back": "Back at my desk.",
+              "oneSign": "Probably the sign-on move. Claim first.",
+              "ring": "That is not me. Ringing the service desk."
+            }
+          },
+          "words": {
+            "minutes": "min",
+            "done": "done",
+            "cutOff": "cut off",
+            "struck": "no longer happens",
+            "again": "again",
+            "locked": "locked",
+            "tooLong": "too long",
+            "pips": "Hana's attention",
+            "backLog": "Hana is back at her desk.",
+            "hanaSees": "Hana sees"
+          },
+          "actions": {
+            "read": {
+              "label": "Read her recent mail",
+              "log": "Two more things to do."
+            },
+            "rule": {
+              "label": "Add a mailbox rule",
+              "log": "Replies skip the inbox."
+            },
+            "reply": {
+              "label": "Reply in the settlement thread",
+              "log": "New bank details sent.",
+              "sign": "The client's reply"
+            },
+            "reset": {
+              "label": "Reset a password elsewhere",
+              "log": "A second system.",
+              "sign": "A reset confirmation"
+            },
+            "phone": {
+              "label": "Add your own phone",
+              "log": "A way back in.",
+              "sign": "A security notice"
+            },
+            "copy": {
+              "label": "Copy the claims folder",
+              "log": "Client records."
+            },
+            "send": {
+              "label": "Send the sign-in email to her contacts",
+              "log": "More accounts.",
+              "sign": "A colleague asks about the email"
+            }
+          },
+          "end": {
+            "ranLength": "You had the whole hour",
+            "cutShort": "Hana rang the desk",
+            "realCases": "Real cases often run over days.",
+            "again": "Go again",
+            "take": "Take Hana's seat"
+          },
+          "count": {
+            "minutes": "Minutes in the account",
+            "messages": "Messages sent in her name",
+            "systems": "Systems reached",
+            "records": "Records copied",
+            "waysBack": "Ways back in",
+            "rangAt": "Hana rang the desk at",
+            "never": "never"
+          },
+          "replay": {
+            "heading": "What Hana did",
+            "prompt": "Your turn. It's the same minute. What would you do?",
+            "fixedLine": "And if she had rung at 14:52, the stranger gets five minutes.",
+            "hanaLabel": "what Hana did",
+            "anchorPip": "The first sign reaches Hana.",
+            "anchorNoPip": "Back from the meeting. Nothing odd in your inbox.",
+            "buttons": {
+              "tell": "Tell IT now",
+              "password": "Change my password and say nothing",
+              "let": "Let it go and get on with the claim"
+            },
+            "summaries": {
+              "tell": "IT signed everything out.",
+              "password": "Many systems don't sign out.",
+              "let": "Nobody was told."
+            },
+            "continue": "Continue",
+            "lines": {
+              "ring": "Hana rings the service desk.",
+              "signout": "Every session signed out.",
+              "drop": "Session dropped.",
+              "back": "Back in, through the phone.",
+              "still": "Still signed in at 15:52."
+            },
+            "tallyLabels": {
+              "minutes": "Minutes signed in",
+              "actions": "Actions done",
+              "left": "Things left behind",
+              "search": "Anyone looking for who else",
+              "firstOut": "First signed out",
+              "deskKnew": "Desk knew at",
+              "never": "never",
+              "yes": "yes",
+              "no": "no"
+            },
+            "leftBehind": {
+              "rule": {
+                "stamp": "Rule removed",
+                "still": "Rule still there"
+              },
+              "phone": {
+                "stamp": "Phone removed",
+                "still": "Phone still there"
+              },
+              "payment": {
+                "stamp": "Client rung: nothing paid",
+                "still": "Payment still going out"
+              },
+              "system": {
+                "stamp": "Other system reset",
+                "still": "Other system still reached"
+              },
+              "contacts": {
+                "stamp": "Contacts warned",
+                "still": "Contacts not told"
+              },
+              "clients": {
+                "stamp": "Clients told",
+                "still": "Clients not told"
+              },
+              "search": {
+                "stamp": "Looking for who else used the page",
+                "still": "Nobody is looking"
+              }
+            }
+          }
+        }
+      },
+      "flipAftermath": {
+        "heading": "What followed",
+        "items": [
+          {
+            "id": "tps_after_sent",
+            "kind": "email",
+            "folder": "sent",
+            "from": "a@brightwell.example",
+            "to": "b@brightwell.example",
+            "subject": "Re: invoice",
+            "time": "15:08"
+          }
+        ]
+      }
+    }
+  },
+  "rooms": {
+    "ep_room": {
+      "type": "room_office",
+      "door_sign": "Training Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "ep_host",
+          "displayName": "Host",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:episode_tps_before_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "finish_episode"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_tps_before_state",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_tps_before_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_defend_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_tps_before_state",
+              "condition": "data.value.done.includes('debrief')",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_tps_before_state",
+              "condition": "data.value.debriefSeen === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_e1_out": true
+              },
+              "bark": "Have you got a minute? Someone in finance just took a call like that one."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "kiosk",
+          "id": "ep_kiosk",
+          "name": "Training Kiosk",
+          "position": {
+            "x": 6,
+            "y": 2
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A training kiosk. It runs the episode.",
+          "minigameData": {
+            "episodeId": "tps_before"
+          },
+          "observationVariants": [
+            {
+              "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
+              "value": "A training kiosk. Episode finished."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

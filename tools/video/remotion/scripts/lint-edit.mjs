@@ -6,7 +6,8 @@ import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } fro
 import { fileURLToPath } from 'node:url';
 import { takesDirFor } from './mission.mjs';
 import { loadEdit } from './load-edit.mjs';
-import { buildTimeline, framingAt, visibleRect, ASPECTS, JOIN_FRAMES, CA_ONLY_JOINS, CA_BANNED_JOINS, isCardLike, sourceRef, freezeSec } from '../src/timeline.js';
+import { buildTimeline, framingAt, visibleRect, ASPECTS, JOIN_FRAMES, CA_ONLY_JOINS, CA_BANNED_JOINS, isCardLike, sourceRef, freezeSec, closeFrames, closeStages } from '../src/timeline.js';
+import { closeLayoutC, minClearance, captionLinesDuring, LAYOUT_C } from '../src/closeLayout.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../../..');
 const args = process.argv.slice(2); const final = args.includes('--final');
@@ -145,6 +146,59 @@ tl.shots.forEach((s, i) => {
       if (s.type !== 'ca_close') E(id, 'ca.timing is for ca_close only');
       else if (typeof t !== 'object' || !keys.every((k) => typeof t[k] === 'number' && t[k] > 0)) E(id, `ca.timing needs positive numbers (seconds from the close's start): ${keys.join(', ')}`);
       else { if (!keys.every((k, i) => i === 0 || t[k] >= t[keys[i - 1]])) E(id, `ca.timing must not fall: ${keys.join(' <= ')}`); if (t.tag > s.duration + 1e-6) E(id, `ca.timing.tag ${t.tag} is past the end of the close (${s.duration} s)`); }
+    }
+    for (const k of ['alsoInside', 'only', 'stages', 'only_pos']) if (s.ca?.[k] != null && s.type !== 'ca_close') E(id, `ca.${k} is for ca_close only`);
+    if (s.type === 'ca_close') {
+      const c = s.ca || {};
+      if (c.tagline != null) { if (typeof c.tagline !== 'string') E(id, 'ca.tagline must be a string'); else for (const x of c.tagline.split(/ · |\n/)) if ([...x].length > 28) E(id, `ca.tagline line "${x}" is ${[...x].length} characters; the limit is 28 (break it with " · " or "\\n": the card draws one line per part)`); }
+      if (c.vo_caption != null && typeof c.vo_caption !== 'boolean') E(id, 'ca.vo_caption must be true or false');
+      if (c.alsoInside != null) {
+        if (!Array.isArray(c.alsoInside) || c.alsoInside.length < 1 || c.alsoInside.length > 3 || !c.alsoInside.every((x) => typeof x === 'string' && x.trim())) E(id, 'ca.alsoInside must be an array of 1 to 3 non-empty strings (the chips under "Also inside:")');
+        else for (const x of c.alsoInside) if ([...x].length > 28) E(id, `ca.alsoInside chip "${x}" is ${[...x].length} characters; the limit is 28 (a chip never wraps)`);
+      }
+      if (c.only != null) {
+        const lines = Array.isArray(c.only) ? c.only : null;
+        if (!lines || !lines.length || !lines.every((x) => typeof x === 'string' && x.trim())) E(id, 'ca.only must be an array of non-empty strings (the "The only..." line, one string per line)');
+        else for (const x of lines) if ([...x].length > 28) E(id, `ca.only line "${x}" is ${[...x].length} characters; the limit is 28`);
+      }
+      if (c.only_pos != null) {
+        if (c.only_pos !== 'top') E(id, `ca.only_pos must be "top" (layout C: the only lines under the wordmark) or absent (option A), got ${JSON.stringify(c.only_pos)}`);
+        else if (!Array.isArray(c.only) || !c.only.length) E(id, 'ca.only_pos "top" needs ca.only lines');
+        else if (!c.name) E(id, 'ca.only_pos "top" needs ca.name');
+        else {
+          // layout C fit, per aspect. Text widths are estimated (no fonts here: VT323 0.4 em, GNF 0.50 em per character, measured with PIL on the shipped faces), so this catches height problems and the clear misses; CaClose re-checks with real fonts and throws.
+          const est = (t, font, sz) => [...String(t)].length * sz * (font === 'gnf' ? 0.5 : font === 'pixel' ? 1 : 0.4);
+          const capLines = captionLinesDuring(c, edit.vo, s.startSec ?? 0, s.endSec ?? Infinity);
+          for (const a of Object.keys(ASPECTS)) {
+            const [aw, ah] = (edit.aspects || ASPECTS)[a];
+            const r = closeLayoutC({ w: aw, h: ah, cfg: c, measure: est, capLines });
+            if (!r.ok) E(id, `ca.only_pos "top" (layout C) does not fit at ${a}: ${r.reason}. It does not fall back to option A; change the edit (ca.layout mark_y, shorter lines or chips) or ask CA0`);
+            else {
+              for (const m of r.warnings) W(id, `${a}: ${m}`);
+              const clr = minClearance(r.elements);
+              if (clr < LAYOUT_C.minClear) E(id, `ca.only_pos "top" at ${a}: two elements are ${clr} px apart (minimum ${LAYOUT_C.minClear})`);
+            }
+          }
+        }
+      }
+      if (c.stages != null) {
+        const g = c.stages, sec = g && typeof g === 'object' ? (g.split_frames != null ? g.split_frames / fps : g.split) : NaN;
+        if (!g || typeof g !== 'object' || !(typeof sec === 'number' && sec > 0)) E(id, 'ca.stages needs split (seconds from the close\'s start) or split_frames (positive)');
+        else {
+          if (sec >= s.duration) E(id, `ca.stages split ${sec.toFixed(2)} s is not before the end of the close (${s.duration} s): stage 2 would never show`);
+          if (sec < 1.5) W(id, `ca.stages split ${sec.toFixed(2)} s: stage 1 has little time to read`);
+          if (s.duration - sec < 1) W(id, `ca.stages: stage 2 (the call to action) lasts ${(s.duration - sec).toFixed(2)} s, under 1 s`);
+          if (c.timing && sec <= c.timing.tag) E(id, `ca.stages split ${sec} must be after ca.timing.tag ${c.timing.tag} (stage 1 starts at the tagline time)`);
+          // M13: stage 1 is f >= tag && f < split (CaClose); the default timing stretches the tag to 64/90 of the close, so a split without timing usually leaves stage 1 empty
+          if (ca) {
+            const tagF = closeFrames(c.timing, s.endFrame - s.startFrame, fps).tag, splitF = closeStages(g, fps).split;
+            if (!c.timing) E(id, `ca.stages.split without ca.timing: the default timing puts the tag at ${(tagF / fps).toFixed(2)} s, split is ${(splitF / fps).toFixed(2)} s, and stage 1 (chips, only) can never show (rule M13: give an explicit ca.timing)`);
+            else if (tagF >= splitF) E(id, `ca.stages split (${(splitF / fps).toFixed(2)} s) is at or before the tag time (${(tagF / fps).toFixed(2)} s): stage 1 never shows (rule M13)`);
+          }
+          if (!c.cta) W(id, 'ca.stages without ca.cta: stage 2 shows only the plain Hacktivity line');
+          if (!c.alsoInside && !c.only) W(id, 'ca.stages without alsoInside or only: stage 1 is empty');
+        }
+      }
     }
     if (s.type === 'ca_close' && s.duration < 2.5) W(id, 'ca_close under 2.5 s: the halves, mark, Hacktivity line and tagline will not all land');
     if (s.type === 'ca_open' && s.duration < 1.5) W(id, 'ca_open under 1.5 s: the title card has no time to read');
@@ -428,6 +482,11 @@ if (edit.vo != null) {
       if (c.text.length > 90) W(id, `text is ${c.text.length} characters (over 90): too long for a plate on 9:16`);
       const words = c.text.trim().split(/\s+/).length, wps = words / (c.end - c.start);
       if (wps > 3.0) W(id, `${words} words in ${(c.end - c.start).toFixed(2)} s is ${wps.toFixed(1)} words/s (over 3.0): too fast to say`);
+      // house rule M5: every narrator caption line is at most 28 characters in every aspect (CaVo draws cue.caption, else cue.text, pre-line only when caption is set)
+      if (ca && c.caption !== false && edit.vo_skin !== 'safetynet') {
+        if (c.caption != null && typeof c.caption !== 'string') E(id, 'caption must be a string or false');
+        else String(c.caption ?? c.text).split('\n').forEach((l, li) => { const n = [...l].length; if (n > 28) E(id, `caption line ${li + 1} "${l}" is ${n} characters; the limit is 28 (house rule M5: break it with "\\n" in "caption")`); });
+      }
       let fileOk = false;
       if (c.file != null) {
         const f = typeof c.file === 'string' ? (path.isAbsolute(c.file) ? c.file : path.join(takesDir || '', c.file)) : null;
@@ -448,6 +507,13 @@ if (edit.vo != null) {
     };
     overlapCheck(okCues.filter((c) => c.file), 'one narrator, one voice at a time');
     overlapCheck(okCues.filter((c) => c.caption !== false), 'one narrator, one plate at a time');
+    // M13: a visible caption over a close's stage 1 covers the "Also inside:" chips at 1:1 (use ca.only + onCard "hide")
+    if (ca) for (const s of tl.shots) {
+      if (s.type !== 'ca_close' || !s.ca?.stages || !Array.isArray(s.ca.alsoInside) || !s.ca.alsoInside.length || s.ca.vo_caption === false) continue;
+      const cf = closeFrames(s.ca.timing, s.frames, fps), st = closeStages(s.ca.stages, fps);
+      const w0 = s.startSec + cf.tag / fps, w1 = s.startSec + st.split / fps;
+      for (const c of okCues) if (c.caption !== false && c.onCard !== 'hide' && Math.min(c.end, w1) - Math.max(c.start, w0) > 1e-6) E(`vo ${c.id}`, `caption overlaps ${s.id}'s stage 1 (${w0.toFixed(2)}-${w1.toFixed(2)} s) while the close has alsoInside chips: the caption covers them at 1:1 (rule M13: use ca.only and onCard "hide" on this cue)`);
+    }
     // narrator talking over a character: any dialogue line overlapped by more than 0.3 s
     for (const c of okCues) for (const s of tl.shots) {
       if (!s.dialogue || s.type !== 'gameplay') continue;

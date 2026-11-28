@@ -1,0 +1,1928 @@
+# CA living office: resume note (21 Nov, very late)
+
+AC0 is at uds:/run/user/1000/cc-socks/3710521.sock. Owner decisions go there, never to AskUserQuestion.
+Standing rule (user): merge main into every branch before each hash and after each landing. Never commit on main.
+Commit rules: `git add -- <path>`, check `git diff --cached --stat`, then `git commit -m ... -- <paths>`. Never use add -A, globs, amend, stash or reset. Never rm; move to tmp/delete/.
+Never touch ports :3000, :3001 or :3006. Never run any db task.
+
+## State now
+- **MAIN e9a04cc45** (T305 landed). Every D254 fix is on main: triage, ca00-minors, defend-reopen, debrief-paths, early-click, bubble-cut and the W5 host-recap.
+- **Plan branch** docs/ca-living-office-plan (worktree p-ca-living-office) at fe40e76bc, merged with main. The HANDOVER.md entry is 6d44a74e1.
+- **W6** feat/ca-w6-build (b-ca-w6-build) at e9df70d65, merged with e9a04cc45.
+  - The host-recap-choice test add/add conflict was resolved by taking W6's copy (a superset that adds the ca10 row). The four W5 host inks are identical on both sides.
+  - Focused tests 153/153. Full test-js 981/981 and proof5 0 on e9df70d65 (green).
+  - W6 contains: ca10 step 3, the ca07 twin text, the W5 re-time, the ca10 host-recap fix and the ca10 early-click divert (live PASS in games 11696, 11698 and 11699).
+  - HELD for D258–D261 (ca07 step 4, ca18 step 5, voicing of the 15 clips).
+- Live proofs and RESULTS for ca10: scratchpad/w6_live/ca10/.
+
+## Open owner items (with AC0)
+- D258–D261: the W6 questions.
+- D265: the ca05 twin colleague reaction.
+- D267: the ca00 "never used for discipline" line. AC0 recommends wording that says what we record. It's a one-line change once answered.
+- D268: re-voice card v2, 20 lines (tmp/handover/ac0/CA_REVOICE_CARD_v2.md). On a yes: edit the generator strings (ca01 is hand ink), rebuild, recompile, run dialoguelint, voice, ear-check.
+- Ear-checks: D250, D252 and D256.
+
+## AC0 asks now (21 Nov)
+1. **Plan a re-gate** (planning text only, don't launch until W6 lands).
+   - One blind Sonnet persona each, with the rubric, on ca13, ca14, ca05, ca02, ca11, both twins (ca05_defend and ca13_defend), plus the W6 shells.
+   - Base it on GATE_D254_PREP.md (plan branch, living_office/; §3 common block, §4 personas, §6 bars). Write it as living_office/REGATE_PREP.md on the plan branch.
+2. **Facilitator guide outline:** TODO.md:7 says "one facilitator guide, written last" for the awareness product. The status block is in planning_notes/phishing_and_social_engineering/awareness/HANDOVER.md. This is planning text only, on the plan branch. It is the last release blocker.
+
+## Running (launched 21 Nov, very late)
+- DONE: REGATE_PREP.md at 69ca4acd6 (10 Sonnet personas G1–G10, ports 3410–3419, worktree x-regate at the post-W6 main; ~1.1M tokens, ~2 h). Preflight checks that every fix hash is an ancestor. Not yet sent to AC0.
+- DONE + SENT: the facilitator outline (6837f373d) with 9 owner questions, and REGATE_PREP. NEW for the user: ca00 card 4 understates what the organiser sees (email, student ID, report rate, attempts, timestamps). I recommend widening it with D267.
+- W6 test-js/proof5: byz835zat.
+- AC0: the re-gate is APPROVED (launch when W6 lands). The guide questions are now D269 (the ca00 privacy card scope), D270 (c, d, g, h, i) and D271 (discipline policy). The release set is all episodes (D255).
+- DONE: the §4b refresh is b04409fe7, and CHECK_PAIRS_AND_PATHWAYS.md is c3355569c (5 pathways, 49–63 min). The original `general` pair is retired in favour of general_v2. ca12 has no check pair. Stale text is left in 02 §4 (~line 400) and §5, in 04_BUILT_SO_FAR:42 ("six roles") and in the outline at :153; fix it with a small follow-up. Not yet sent to AC0; send it with the seed audit.
+- SENT to AC0 (msg dd550843): b04409fe7, c3355569c, the stale-text fixes cea24037f and cc013da2d, and SEED_REFRESH_SCOPE 476ec844c, with the seed summary and owner questions (seed the 4 role pairs a/b/c? seed the pathways? annual roll to 2028? when does prod seed run?). The plan head is cc013da2d. Nothing is running. Waiting on AC0/the owner.
+- AC0 carded D272 (role pairs a/b/c), D273 (pathways), D274 (annual year), D275 (prod seed timing). 7e988dc39 (plan head) holds the 02 line 5 wording, outline open items 10–13 and the Foundations backlog entry; SENT. No Hacktivity edits until D272 is answered and AC0 asks the user.
+- **OWNER ANSWERS IN (21 Nov, latest).**
+  - W6: D258 yes, D259 softened to NCSC wording, D260 three random words, D261 voice the 15 clips.
+  - Voicing and the ca05 twin: D268 yes (all 20 lines); D265 yes (ca05 only, then a proposal for the other twins, voicing back to AC0).
+  - Gate bar: D264 ca00 exempt from F3/O1/P1; D262 no zeros, ≥26/39, accuracy 3, and a justified low score goes to the user.
+  - D263 yes (Close hint, reread link). D267 cut the line. D269 name/email/progress/results plus the privacy notice.
+  - Guide: D270 AC0 picks (text requested). D271 organiser tells staff beforehand. D273 pathways are guide recipes.
+  - Seed: D272 yes (Hacktivity branch, not main). D274 keep the id, title only. D275 seed at the release deploy, after a dev dry run and a backup.
+  - RUNNING, 7 agents, each branch from main e9a04cc45:
+
+    | # | Work | Branch (worktree) | Model |
+    |---|---|---|---|
+    | 1 | W6 finish | feat/ca-w6-build (b-ca-w6-build) | Sonnet; ports 3420/3421; scratch w6_finish/ |
+    | 2 | D268 re-voice | fix/ca-revoice-d268 (b-ca-revoice) | Sonnet; scratch revoice_d268/ |
+    | 3 | D265 | feat/ca05-twin-reaction (b-ca05-twin) | opus48; port 3422; scratch ca05_twin/ |
+    | 4 | D263 | feat/ca-debrief-reread (b-ca-reread) | Sonnet; port 3423; scratch ca_reread/ |
+    | 5 | D267/D269/D274 | fix/ca00-privacy-card (b-ca00-privacy) | Sonnet; port 3424; scratch ca00_privacy/ |
+    | 6 | D272 | Hacktivity feat/ca-seed-role-pairs (Hacktivity/.claude/worktrees/h-ca-seed, from b077d8ca) | Sonnet; scratch h_seed/ |
+    | 7 | Plan docs (D262/D264, guide answers) | p-ca-living-office | Sonnet |
+
+  - On each report: review, merge main, send the hash to AC0.
+  - The re-gate runs after W6, D263 and D265 land.
+  - D274 CORRECTED: no title change now; change the title text only when 2028 comes, never the id. All three agents (ca00, Hacktivity, plan) have been told. The plan agent records the at-ship note.
+  - D270 exact text has been sent to the plan agent.
+- **LATEST:**
+  - Main is 78a709c85 (T306: ca00 card). T307 is running with D263 04f9f25fd and D268 9b0f8eb5c.
+  - D272 Hacktivity b6ea73b9 is HELD for D277.
+  - Plan branch at 3819581fc (main merged). RELEASE_CHECKLIST f17e73a0f.
+  - W6:
+    - Live proof is B0/M0/m5, and Gwen's spawn is left as it is (kit-wide).
+    - Voicing agent running (scratch w6_voice/).
+    - After it finishes: merge main (78a709c85, and T307 if landed; the episode-runner-minigame.js conflict with D263 is possible), run test-js, proof5 and drift, then send the hash.
+  - D265:
+    - Review is PASS (2 lines, no edits). The proposal is in scratch ca05_twin/OTHER_TWINS_PROPOSAL.md (first batch ca08/10/16/19 + ca03, 10 lines). The "reuse = 0 lines" option is doubtful.
+    - Live-proof agent running; it merges main itself.
+    - Then send AC0 the hash, VOICING_CARD and the proposal.
+- **W6 voiced:** 053da8975 (15 clips copied across 21 scenario folders, 69 mp3s; tts:wasted 0; test-js 981).
+  - Ear-check: b-ca-w6-build/tmp/tts_comparison/ca_w6_voice/ 01–15. Listen first to 03 "Pasted" (heard "Posted"), 07/10 Ashcarr, 15 Fenlow.
+  - Merged main 78a709c85 cleanly. Checks running (bg bba51hdpk: test-js, proof5, drift).
+  - On green: send AC0 the W6 hash with proof B0/M0/m5 (w6_live/RESULTS.md, walks/WALKS.md), the voicing summary and the ear checks. Gwen's spawn is kept (kit-wide Brightwell).
+  - If T307 lands first: merge again (possible episode-runner-minigame.js conflict with D263).
+  - **MAIN 266686062** (T307: D263 + D268). T308 = W6 is running; D278 = W6 ear checks with the user. The plan branch is merged (b1440b56f).
+  - **D265 branch** feat/ca05-twin-reaction:
+    - The agent's 0f41796f3 (main merged) had a live bug: a knot bark read the ink default for kit_key_caught.
+    - The agent added InkEngine.syncGlobals. I REPLACED it in 165eeca4e with window.npcConversationStateManager?.syncGlobalVariablesToStory(inkEngine.story), which syncs scenario globals only, the same as a conversation start. The test is 4/4.
+    - Running: test-js + proof5 (bg b6b2u8r0j) and a Haiku re-run of cases a, b and f (ace71965533ffbd6c, port 3422).
+    - On green, send AC0:
+      - the hash;
+      - the proof (a, b, c, f PASS);
+      - m: d (a reload with the kiosk open at the end loses the line; the old click line is still reachable);
+      - m: e (clicking Darren repeats the react line);
+      - the VOICING_CARD (2 Darren lines, review PASS) for a yes;
+      - OTHER_TWINS_PROPOSAL (first batch ca08/10/16/19 + ca03 = 10 lines; "reuse = 0 lines" is doubtful).
+    - Then the re-gate, once T308 and D265 land.
+  - **SENT:** W6 hash 1c8b435b3 (main 78a709c85; 981/0, proof5 0, drift 0). After W6, D263 and D265 land, launch the re-gate (REGATE_PREP.md, D262 bar).
+- (old) Running: a Sonnet agent refreshing §4b of 02_COMPLIANCE_MAPPING and writing CHECK_PAIRS_AND_PATHWAYS.md, and a Sonnet agent doing a read-only Hacktivity seed audit into SEED_REFRESH_SCOPE.md. Both are on the plan branch; send their hashes to AC0.
+
+## NOW (latest; read this block first)
+- MAIN ee08764c4 (T310 = D279 clips; ear check D283 with user). Plan branch merged 56baf1b01. MERGE MAIN into b-ca-twin-react (after beif1xoox + my 3 minor edits), b-ca-stepaway (after live-proof agent), b-ca-regate-fix (after round-2 fixer). b-ca05-twin is landed (wt-clean later).
+- Running agents: step-away live proof + follow-through (b-ca-stepaway, port 3415); content round-2 fixer (b-ca-regate-fix). Background: beif1xoox (twin checks), bz2b80pc5 (content checks, noisy, ignore).
+- (prev) MAIN 7208ed5bb. AC0 decisions in: D279/D280 yes; D281 (ca11 DPO scope a) and D282 (step-away cue shape) carded, keep building.
+- Branches:
+  | Branch (worktree) | HEAD | State |
+  |---|---|---|
+  | feat/ca05-twin-reaction (b-ca05-twin) | bbc57c772 | D279 voiced; SENT to AC0; await train + ear check |
+  | fix/ca-regate-content (b-ca-regate-fix) | e6101c7ae | items 1-9 done; review R1: 0B 2M 4m (ca18 names-no-pattern wording; ca10 look-alike flip "bookmark"; ca18 "morning's spray"; ca07 next-card/attribution; validator lint hosts + Ruby test + exemption; ca11 comma/rights). Round-2 Sonnet fixer running → then delta review R2 (Sonnet), hash |
+  | fix/ca-stepaway-cue (b-ca-stepaway) | 8e0ee3715+ | built, 984/0, proof5 0; live-proof+Anjali follow-through agent running (port 3415, stepaway_fix/LIVE.md); then Opus review, hash |
+  | feat/ca-twin-reactions (b-ca-twin-react) | 4a95169fb | 18 twins wired; REVIEWED knots swapped in by me (commit before merge; 9 lines; all 18 verified = FINAL_KNOTS.ink), main merged. Checks beif1xoox running. Delta review 0B/0M; TAKE 3 minors after beif1xoox: ca03 caught "that reset push"→"that late-night sign-in prompt"; ca09 caught drop "Good one. "; ca15 not-caught "It goes to IT, lid never opened."→"It goes to IT, never into your PC." (ca19 kept). Recompile anjali/chidi, commit. Next: voice 36 lines (scoped runner like ca05_voice/gen.rb); live proof per company; hash |
+- After content + step-away land: fresh persona re-runs G2, G3, G4, G5, G8, G9, G10 (x-regate new worktree at that main). ca18 Lorna reset panels say "the morning's spray" in no-spray branch (residual, step-away owner).
+- Results so far: G1 28, G2 27, G3 26, G4 26 (A1 2), G5 26 (A1 2), G6 28 PASS, G7 30 PASS, G8 28, G9 27, G10 16 (bug).
+
+## D279/D280 (AC0, 21 Nov late)
+- D279 yes: voice both ca05 twin Darren lines. Sonnet voicing agent on b-ca05-twin (scratch ca05_voice/). Then send hash; AC0 puts clips on the page.
+- D280 yes: reactions for ALL 19 twins (38 lines). Worktree b-ca-twin-react (feat/ca-twin-reactions from 15a7c4704).
+  - opus48 drafting → scratch twin_react/LINES.md (+ self-review).
+  - Sonnet wiring (generators, kits, episodes.json, tests) on b-ca-twin-react; inserts knots from LINES.md if ready.
+  - Then: separate npc-dialog-review on new lines only (0B/0M, no asserting player actions, no blame), voice approved, live proof (Haiku per shell batch), send hash(es), batched by company OK.
+- T309 (D265) testing at AC0; AC0 pings to run G6. Merge main after each landing.
+
+## RE-GATE (launched 21 Nov, after T308)
+- MAIN 4a52182c8 (T308 W6). Plan branch merged: 7d936fcb5.
+- Worktree x-regate detached at 4a52182c8 = REGATE_HASH. Preflight: all 13 fix hashes are ancestors (incl. D263 04f9f25fd, D268 9b0f8eb5c, W6 1c8b435b3, ca00 69d078d21).
+- Scratch: scratchpad/regate/ (COMMON.md = §4, RUBRIC.md copy, one folder per run).
+- Wave 1 RUNNING (Sonnet): G1 ca13 3410, G2 ca14 3411, G3 ca05 3412, G4 ca02 3413.
+- Wave 2 TODO as wave 1 frees slots (max 4): G5 ca11 3414, G7 ca13d 3417, G8 ca10 3418, G9 ca07 3419, then G10 ca18 3419 (brief with D259 wording, "make it new, not the old one tweaked").
+- G4 ca02 DONE (game 11746): B0 M1 m3, 26 over 11 scored items, A1 2 (fails accuracy-3: HGV applicant cites a job the careers page lacks; check), P1 1 (wrong-path link trust has no world consequence = M1, the R4 noticeability item). Ran 5 min (scripted fast; too quick for persona). Tick-box label clicks unverified (harness?). Needs a targeted Sonnet check at compile.
+- G1 ca13 DONE (11749): B0 M0 m5, 28/33 scored, A1/A2 pass. Check m4 (debrief "customer list/small payment" vs brief's site contact list: possible debrief-claims M). Beat only via Look up panel. 6 min (fast).
+- G2 ca14 DONE (11748): B0 M1 m3, 27/33, A1/A2 pass. M1: after Look up, no room cue in ~35 s; talked to Julian; debrief blamed "you said nothing" for a photo moment never seen. Beat NOT noticed. Targeted check needed (does Lorna beat fire if player talks to Julian / waits longer?).
+- G3 ca05 DONE (11747): B0 M1 m4, 26/33, A1/A2 pass. M1 = same as G2: step-away beat ran while player elsewhere; debrief "you said nothing" blame. Phone-prompt point only in debrief. Harness can't see bubbles (caveat).
+- PATTERN: 0/3 carry-over shells noticed the beat unprompted (gate needs 4/5). Next free slot: targeted Sonnet scripted check of beat perceivability (ca05 + ca14): when does it fire, is a bubble in DOM, does it fire during another conversation / player elsewhere, does the debrief blame a beat never in view.
+- G5 ca11 DONE (11750): B0 M2 m4, 26/36 obs, A1 2 (fails accuracy-3). M1 contact-correction feedback says "ordinary work" vs Defend brief "to DPO same day". M2 debrief "one you deleted counts" shown when nothing deleted. m: correct Sam choice no effect; reopen went straight to debrief. 276 s.
+- T1 beat-visibility check RUNNING (Sonnet, port 3414, regate/t1_beat). Next targeted checks to queue (text checks, Haiku per routing hook unless judgement): ca11 M1/M2, ca13 G1 m4 debrief list, ca02 A1 HGV job.
+- G7 ca13d DONE (11751): B0 M0 m3, 30/39 PASS. Reopen verdicts OK. m1 secrecy tick uncredited (= G1 m2; by design: flagAlternatives pairs vish_callback_pressure/secrecy_or_bypass at ca13 erb:383, so second tick neither credited nor commented → m, maybe add a "covered by" note).
+- G9 ca07 DONE (11753): B0 M1 m2, 27/36, A1/A2 pass. Beat ask fired ~7 s after Look up and timed out silent ~20 s later; no DOM bubble in 58 s poll. Faked-number taught only in debrief. m: debrief "payment released £18,400 moved on" next to "you caught it"; two payment stories.
+- MY TEXT CHECKS (x-regate erb): CONFIRMED ca11 M1 (erb:380 "ordinary work… Handle it" vs :310/:495/:496 "correct → DPO same day"); CONFIRMED ca11 M2 (erb:494 teamLine parenthetical "(one you deleted counts…)" is static); CONFIRMED ca13 m4 (debrief :515 generic "small payment or customer list" while the brief's hidden line asks for the site contact list); CONFIRMED ca02 A1 (only vacancy is night warehouse supervisor; Darius e2_cv_docx :350 applies for a Class 1 driver job "on your website", which isn't listed, and is graded genuine).
+- G8 ca10 DONE (11752): B0 M3 m5, 28/36, A1/A2 pass, 12 min. M1 reveal says page sat on Fernside's own address + padlock though look-alike chosen in Build (needs repro; erb:306 is a defend default line, maybe not it). M2 beat silent on 20 s timer (same pattern). M3 CONFIRMED: Darren's PC lookAt (erb:1461-1469) says "Hatherby Trade" portal; elsewhere the supplier is Fernside. m: "4 of these pages" count; Win+R never named "Run box".
+- G10 ca18 DONE (11758, resumed): B0 M1 m5, 16/33 FAILS bar (F2 1, O1 1, F4 1, P1 1). Cause: no staff pins → empty guess list, but flip/debrief claim working sign-ins; brief steers away from pins. Password lesson only in debrief narrative. Beat: nothing in 71 s.
+- FIX BRANCH fix/ca-regate-content (worktree b-ca-regate-fix, from 4a52182c8): Sonnet agent fixing 9 items (ca11×2, ca10×2, ca02, ca13×2, ca18, ca07); no voiced lines, no beat timer. Handover → regate/FIX_HANDOVER.md. CONFLICT RISK with D280 wiring (both regenerate twin erbs/generators): merge by regenerating.
+- MAIN 7208ed5bb (T309 = D265). Plan branch merged 97d058b1c. b-ca-stepaway ff'd. TODO merge main into b-ca05-twin (after D279 agent), b-ca-twin-react (after wiring agent), b-ca-regate-fix (after fix agent).
+- D279 voiced de074e570 (22 clips, 11 folders, 6.4/6.8 s); main merged bbc57c772; checks b1wcjrfqq (test-js, proof5, wasted ×4, clip count vs main). On green → send AC0 hash + ear-check path b-ca05-twin/tmp/tts_comparison/ca05_twin_voice/.
+- D279 SENT to AC0: bbc57c772 (983/0, proof5 0, wasted 0, +44 files), ear-check path. G6 PASS 28/39 sent.
+- D280: 18 twins (not 19; ca12 none) = 36 lines. Review (opus48) 0B/3M/2m → 0/0/0; 5 twins rewritten (ca03, ca09, ca10, ca15, ca19). FINAL set = twin_react/FINAL_KNOTS.ink (draft + review overrides, built by me). Wiring ef6438d0d + test commit on b-ca-twin-react (18 twins, validator 0, drift 0, proof5 0; knot tests skip until knots pasted). NEXT: fresh agent pastes FINAL_KNOTS into ambient inks (verify speaker prefix matches wiring), dialoguelint baseline first, recompile, test-js, then delta review of the 10 changed lines (Sonnet), then voicing (D280 covers approved lines), live proof per company, hash.
+- (old) D280 LINES.md done (38 lines, self 0B/0M; flags ca11, ca17 key unsure, ca15/ca20 speaker). opus48 review → twin_react/REVIEW.md running.
+- CONTENT FIX: items 1-6 done (f586abe76 ca11, abaccb429+105a4f493 ca10, 1c923b887 ca02, 5ffd742d6 ca13, fb6edca84 ca13 tick engine breaks 2 tests). Main merged 1b7e361d9. Resume agent doing 7-9 + full checks.
+- G6 ca05d DONE (11761, 7208ed5bb): B0 M0 m3, 28/39 PASS (D254 was 25). Darren react played ~1 s after kiosk close, matched result; BUT success overlay covered it (m1) → sent to step-away agent: defer barks while #scenario-success-screen visible (serves all D280 twins). Reopen kept verdicts; reread link works.
+- (old) G6 ca05d RUNNING on x-regate2 (7208ed5bb), port 3416.
+- T1 beat check: ca05 REAL M (7 s bubble, no cue, 20 s lapse, debrief blames; lost bark during chat; follow-through missing in busy run). ca14 runs 3-4 DROPPED (Haiku stalled; shared mechanism already shown by ca05; the fix's live proof + persona re-runs cover ca14). Server 3414 stopped.
+- STEP-AWAY FIX built to 8e0ee3715 (130d0bc1d debrief, 16aca7714 cue/gate/generator/10 shells, 605d5d3fd tests, ca45ec0e7 overlay, 8e0ee3715 ca15). askCue "!" + toast; whenPerceivable clock; 45 s (replyMs override); overlay holds bubbles; silent entries "<Name> asked, got no answer and went ahead". Agent ran one rm on its own empty temp file (rule slip, harmless). My checks on 8e0ee3715: test-js 984/0, proof5 0. Resume agent: live proofs (3415) + follow-through fix → stepaway_fix/LIVE.md. Then an Opus review, then hash.
+- (old) STEP-AWAY FIX: fix/ca-stepaway-cue (b-ca-stepaway), Sonnet: cue + toast, perceivable clock 45 s, deferred bark, follow-through diag, non-blame silent debrief. Port 3415 live proof. Then Opus review.
+- SENT AC0 interim + both fix scopes (msg 1fa54680). AC0 ack: D281 (ca11 DPO scope, (a)) and D282 (step-away cue shape) carded with user; keep building. G10 16 = bug, not a bounce unless still low after fix. Small trains fine; send hashes per branch.
+- (old) After T1 beat check: decide the beat fix (engine/timer), then re-run affected personas with fresh agents (G2, G3, G4, G5, G8, G9, G10) on the fixed main.
+- (old) G10 ca18: first agent handed over at 150k (game 11758, inbox 4/6). RESUME agent running, same game, port 3419 server left up. So far B0 M1 m2: M = brief says useful lines are patterns/projects not staff names, so persona skipped name pins → guesser built no accounts, yet flip text claims one password opened accounts across everyone (contradiction). Check flip text conditional at compile.
+- (old) G9 ca07 RUNNING 3419 (told to poll DOM bubbles 60 s when cued).
+- G7 ca13d RUNNING 3417; G8 ca10 RUNNING 3418 (briefed to wait when cued).
+- G5 ca11 RUNNING on 3414 (briefed to play at persona pace).
+- D265 SENT to AC0: 15a7c4704 (983/0, proof5 0, drift 0, lint = main), + VOICING_CARD + proposal + re-gate interim (G1–G4). Waiting for train + voicing yes.
+- G6 ca05 twin: after D265 lands.
+- D265: b6b2u8r0j (test-js/proof5 on 165eeca4e) still running; then merge main 4a52182c8, re-check, send hash + VOICING_CARD + proposal to AC0.
+
+## Backlog (logged, not fixed)
+- A "read the debrief again" link after Finish (sent to AC0).
+- Delphine has no line after she moves; Graham has no farewell. Both need voicing.
+- ca14 writes `done` twice (harmless).
+- A displaced Anjali stops 28 px short.
+- Thandiwe ca12 and the Chidi ca09 request flows are not early-click-diverted (on purpose).
+- Rubric notes: P1/F3 overlap; A1/A2 → a pass/fail gate; F5 only with a replay. These are in CA_RUBRIC_USEFULNESS.md round notes.
+
+## Gotchas
+- Haiku struggles on full CA shells (false blockers), so use Sonnet.
+- Live proofs often seed Defend's state rather than playing it; call that out.
+- Compiled ink json conflicts: resolve the .ink, then recompile with bin/inklecate.
+- wt-clean dry run: nothing to move yet.
+
+## NOW (21 Nov, after compaction)
+- twin branch HEAD 179ccb610 (minors + main ee08764c4 merged). Checks re-running (task boxenxre7). Voicing agent (Sonnet) running: S/twin_voice/, 18 knots / 36 lines, symlinks tmp/tts_comparison/ca_twin_react_voice/.
+- Still running: step-away live proof (b-ca-stepaway, port 3415), content round-2 fixer (b-ca-regate-fix). Merge main ee08764c4 into each once its agent finishes.
+- Next: live proof of reacts per company, then send hash to AC0 (D280).
+- 21 Nov later: SENT to AC0: D280 a92a1a721 (voice 33b576e55 + knot-bark delivery fix; live 4/4 audio), D281 ddd19bd80 (R3 clean). D282 step-away: R1 2B fixed (a239b0156, 62fa19e7e); agent fixing 8 pinned tests + live (a)(b)(c) on :3415; then Sonnet R2 review, hash. After D281+D282 land: persona re-runs G2-G5, G8-G10.
+- Unvoiced chatter exchanges (npc-needs-chatter.js:388) also call play() without delivery: check whether exchange knots carry #delivery tags.
+- T311 GREEN main=75145f8d1 (D280+D281 landed; ear check D284). b-ca-twin-react and b-ca-regate-fix landed -> wt-clean later. Step-away agent told to merge main before final checks. After D282 lands: G2 G3 G4 G5 G8 G9 G10 persona re-runs, rubric scored.
+- D282 step-away: HEAD 8800aa34a (bbaa9814f merge of 75145f8d1 + test fix for D280's red test_office_kit on main). 987/0, proof5 0, drift 11/0, kit 93 OK. Live (a)(b)(c) PASS (games 11815/11816). R2 Sonnet review running; then hash to AC0.
+- 22 Nov: user picks via AC0: D284/D283/D282/D281 (a); D276/D256/D252/D250 fine; D278 (b) retake -> SENT 92eafba9b (fix/ca18-fenlow-retake, b-ca-fenlow; takes tmp/tts_comparison/ca18_fenlow_retake/). D277 held (AC0 recommends b).
+- PARALLEL (user: parallelise): persona re-runs G2 ca14 3411, G3 ca05 3412, G4 ca02 3413, G5 ca11 3414, G8 ca10 3418, G9 ca07 3419, G10 ca18 3417 on x-regate3 (detached 8800aa34a), brief regate/COMMON3.md, folders regate/r2_gN_*. Step-away R2 fixer (2M: backstop vs held ask; reload re-toast) on b-ca-stepaway port 3415. AC0: runs touching held asks/reload toasts get a spot re-check on landed D282.
+- wt-clean dry run: task bmaxk1t3s.
+
+## NOW (22 Nov, latest — read first)
+- MAIN 75145f8d1 (T311: D280+D281). User picks all in (see above). D277 held.
+- SENT, awaiting train: D278 retake 92eafba9b (b-ca-fenlow).
+- D282 step-away (b-ca-stepaway) HEAD 7e673911e: R2 2M fixed (d2a3856f2 backstop only when never asked; askCueQuiet reload marker; m3 tests). My full checks running (task b4px31rrz; also m01-decode-task on main to see if it's pre-existing). Live (d)/(e) agent running on 3415 (LIVE.md items 10-11). Then Sonnet R3 delta review of d2a3856f2+7e673911e → merge main → hash to AC0 (D282 approved (a) by user).
+- Persona re-runs RUNNING (7 Sonnet agents) on x-regate3 @ 8800aa34a: G2 ca14 3411, G3 ca05 3412, G4 ca02 3413, G5 ca11 3414, G8 ca10 3418, G9 ca07 3419, G10 ca18 3417; results regate/r2_gN_*/RESULTS.md. On return: B/M/m + rubric table vs bar (no zeros, ≥26/39, A1/A2 pass), usefulness rows → CA_RUBRIC_USEFULNESS.md (plan branch), send to AC0. AC0: runs touching held asks/reload toasts → spot re-check on landed D282.
+- wt-clean dry run task bmaxk1t3s (read output; --apply needs no yes; keep x-regate3, b-ca-stepaway, b-ca-fenlow).
+- After: facilitator guide text, lab sheets (last).
+- G10-r2 ca18 DONE (11828): B0 M0 m1 (harness page close), 26/33 on 11 scored (F5 n/a, F6 n/o), A1/A2 pass, ~8 min (scripted pace). Was 16. Notes: 'share nothing with the old one' rule not met on option-1 path; debrief silent on Lorna's reset choice (consequence = PC toast only).
+
+## NOW (22 Nov, ~01:00, latest — read first; supersedes blocks above)
+- D282 step-away 7e673911e SENT; AC0 T313 testing (stacked on T312 Fenlow 92eafba9b, D285 take 1). After landing: spot re-check held asks/reload toasts on landed hash.
+- D277 (b): HT worktree Hacktivity/.claude/worktrees/h-ca-note, branch fix/ca-organiser-note off HT main b077d8ca. Sonnet agent running (note fix only, tests, rubocop, HT suite vs 4 base fails). Send hash to AC0. b6ea73b9 untouched.
+- Backlog hash 86e800203 (docs/backlog-role-choice) SENT.
+- Running Sonnet fixes: fix/ca10-flip-host (b-ca10-host, port 3425: replay shows real host after look-alike build); fix/ca05-close-warning (b-ca05-close, 3426: stale "answers won't be kept" warning); fix/ca11-sam-verdict (b-ca11-verdict, 3427: safe Sam pick vs inbox/Yusuf saying sheet went to Whitlow; spoken-line changes held for options).
+- Cards sent to AC0, awaiting picks: ca10 M2 host consequence (rec b), ca07 number-faking taught late (rec b).
+- Re-gate r2 (x-regate3 @8800aa34a): G10 26/33, G8 26/33, G5 26/33, G3 24/30, G2 23/27, G9 28/33 — all A1/A2 pass, no score <2. G4 ca02 (3413) still running. Then: full table + usefulness rows in CA_RUBRIC_USEFULNESS.md (plan branch) → AC0.
+- Minors to triage later: ca14 "look first" with Lorna gives no cue; ca05 Darren beat missing from debrief; ca07 flip card says "voicemail" for an email; research depth doesn't change composer options; ca18 "share nothing" rule absent on option 1; ca18 debrief silent on Lorna's reset.
+- Cards logged as D286 (ca10 host) and D287 (ca07 number faking): HOLD until user picks. Backlog 86e800203 rides train after T313.
+- Re-gate r2 COMPLETE (G4 ca02 28/33 0/0/3). Table + 9 usefulness rows sent to AC0. Next: minor batch after fixes land; ca05 Darren '!' spot check after D282 lands.
+- AC0 agreed bar: pro-rata 2/3 of scored items, no zeros, A1/A2 pass; all 7 meet. Re-gate passes when ca05/ca11/ca10 M fixes land + targeted re-checks, and D286/D287 decided. Minors batch after fixes land; voiced-line changes go as cards.
+- ca10 host fix eff0bdc3e SENT (state-sync sanitizeLandingChoices dropped choices.check). D286 card corrected: IT 'broken into' lines are defend-half, no contradiction. After landing: targeted re-check of ca10 G8 path.
+- ca05 close-warning fix 1a86a8745 SENT (inbox-triage X closes without confirm when onProgress). After landing: targeted re-check. Still running: ca11 verdict, HT note.
+- AC0 trains: T313 D282 → T314 ca10+backlog → T315 ca05. Minors batch agent running on fix/ca-regate-minors (b-ca-minors, port 3428): ca14 Lorna cue, ca05 Darren debrief, ca02 Liam wrong path, ca18 rule+Lorna debrief; voiced lines → card. ca07 minor held for D287. wt-clean dry run in bg (b17h0x978).
+- T313 GREEN main=6c22e30b5 (D282 landed). Spot check agent (Sonnet, x-d282-spot, port 3429) on ca05 Darren '!' + ca14 Lorna reload. Told ca11 + minors agents to merge 6c22e30b5. wt-clean removed x-regate.
+- D277 HT b8e06482 SENT (note fix + re-seed keeps organiser note edit). Remaining running: ca11 verdict, D282 spot check, minors part 2 (a27d…, HANDOVER in ca_minors/).
+- D277 HT now 9195d393 (swap sentence dropped; org managers can't edit listings — verified). 'On request' line ready if user picks it.
+- ca11 verdict 8524c08ed SENT (flip lines + debrief, unvoiced). TODO: stale tools/playtest/se/bridge-e11-full.jsonl (old montage text, Trust confirm) → minors batch. After ca05/ca10/ca11 land: targeted re-checks (Haiku scripted).
+- D282 spot check on main ALL PASS (ca05 Darren + ca14 Lorna, reload no toast). Added minors 5 (bigger '!' marker) and 6 (stale bridge-e11-full.jsonl) to minors part-2 agent.
+- T314 GREEN main=5967f19c1 (ca10 + backlog landed). ca10 re-check (Haiku, port 3430, scratch ca10_recheck/) running. T315 ca05, T316 ca11 testing; HT 9195d393 held for user wording pick.
+- ca10 re-check on main PASS (games 11864/11865). M1 closed. Next: ca05 + ca11 re-checks when T315/T316 land.
+- Delphine one-eye blink (AC0 ask, VID1 audit): Sonnet agent on fix/delphine-blink (b-delphine-blink), viseme PNG only, like c43caf48b; compare.png in scratch delphine_blink/.
+- Delphine blink 4a9fe54ce SENT (13 px, viseme frame 6).
+- Minors branch 26100f3fa (main merged): m1 ca14 task cue, m2 ca05 no change (test), m4 ca18 rule text, m5 marker 18x24. Final checks → scratch ca_minors/final_checks.txt. Agent a552… doing m6 bridge-e11 + marker anchor check (port 3428). ca02 Liam card sent to AC0 (rec b, voiced).
+- Minors head fda1ac02f (office-kit node test allow-list fix on top of merge 26100f3fa). Run FULL final checks once a552 (m6 + marker anchor) finishes; earlier final_checks.txt run is stale.
+- ca02 Liam card = D290 (rec b; b covers voicing after npc-dialog-review). HOLD. Stopped old minors agent a27d (over budget).
+- T315 GREEN main=12c4f7871 (ca05 landed). ca05 re-check (Haiku, port 3430, scratch ca05_recheck/) running. T316 ca11 next.
+- ca05 re-check PASS (11886). Marker anchor bug (half frame too high, since D282) fixed b51538ee7 (markerPosition). Minors head 336ddb22e (main 12c4f7871 merged); final checks bhiuxlbx7 + Haiku marker screenshot (scratch marker_shot/, port 3430) running. Then send minors hash. m6 bridge 880c43861 done.
+
+## NOW (22 Nov ~01:30, latest — read first)
+- Minors branch fix/ca-regate-minors head 7163b87db (worktree b-ca-minors; main 12c4f7871 merged). Contents: ca14 task cue (e36ce3b53 + test fix fda1ac02f), ca05 Darren panels test (no content change), ca18 share-nothing text a7847b500, marker 18x24 25789655e, bridge-e11 880c43861, marker anchor b51538ee7 + 7163b87db (headRowsFor: first opaque row of current frame; live shots marker_shot2/ show seated Darren + standing Niamh both on head). Final checks running bg byqon35r4 → when clean (test-js all pass, proof5 0, drift 0, lint 19, kit OK, 4 validates exit 0) SEND hash to AC0.
+- Landed on main: D282 (6c22e30b5), ca10 host + backlog (5967f19c1), ca05 close (12c4f7871). Re-checks PASS: D282 spot, ca10, ca05.
+- In AC0 queue: T316 ca11 8524c08ed → then run ca11 re-check (Haiku; drive scripts in scratchpad/ca11_verdict/), x-d282-spot worktree for re-checks (checkout --detach main).
+- Sent/held: Delphine blink 4a9fe54ce (sent); HT 9195d393 held for user's note wording pick (D277 'on request' line ready).
+- Held for user: D286 ca10 host consequence (rec b: one debrief line), D287 ca07 caller-ID faking earlier (rec b), D290 ca02 Liam Fatima bark (rec b, voiced).
+- After all: re-gate passes when ca11 re-check passes + D286/D287 decided. Then clean landed worktrees (wt-clean.sh --apply OK).
+- T316 GREEN main=fdb500f04 (ca11 landed). ca11 re-check Haiku running (scratch ca11_recheck/, port 3430). Minors train waits for VID1 take window after T317–T319; merge main fdb500f04 into minors before sending hash.
+- ca11 re-check PASS (11894/11895). All 3 M fixes closed. Re-gate passes on D286/D287. Minors merged fdb500f04, checks bw93h13q9 running → send hash.
+- Minors 31c85b9af SENT (waits for VID1 take window). Open: D286/D287/D290 user picks; HT 9195d393 note wording pick. Next idle work: clean landed worktrees (b-ca10-host, b-ca05-close, b-ca11-verdict, b-backlog-role, b-ca-stepaway, b-ca-fenlow, x-regate3) via tools/wt-clean.sh --apply.
+
+## 22 Nov (post-compaction)
+- D288 HT done: 9fefb51c (fix/ca-organiser-note, h-ca-note) sent to AC0; 38/0.
+- Running: Sonnet D286+D287 in b-ca-d286 (fix/ca-d286-d287, port 3431); Sonnet D290 in b-ca02-liam (fix/ca02-liam-bark, port 3432, voiced, ear-check tmp/tts_comparison/ca02_liam_bark/).
+- After they land: targeted Haiku check of D286/D287, then the re-gate passes. Minors 31c85b9af still waits for VID1.
+- 22 Nov later: T320 green (main f03a96b89: minors+F1 18a732a48, D286/D287). CA RE-GATE PASSED (sent AC0). D290 5f142f417 in T321; ear check D292 is AC0's.
+- Running: SE bridge drift fix, two Sonnet agents: A in b-se-bridges (fix/se-bridges-trust-sheetless, :3436, e1,e3-e6,e8-e12), B in b-se-bridges-b (fix/se-bridges-b, :3437, e13-e20, core17, p7). Base 699da2d9f (e7, e18 done). Merge B into A, send one hash. Then e2 bridge (stale step==='result' check) after T321 lands.
+- T321 green (D290 on main eb840a1f8). Bridge drift hash 96ab54974 sent (all SE bridges pass live; e11 perFactor kept strict). Waiting on AC0 to train it. Nothing else running.
+
+## 22 Nov (later): D306 voicing yes + CA trailers started
+- D306 YES: agent voicing CA chatter on fix/ca-voice-chatter (worktree b-ca-voice, port 3445); ear-check -> scratchpad/ca_voice_earcheck/, send paths + hash to AC0.
+- Trailers: user "CA0 should start creating and progressing trailers"; D308-D318 unanswered -> outline defaults (note as overridable). ca12 pilot scout/recipe/theme agent on video/ca-trailer-pilot (worktree b-ca-trailer-pilot, port 3446). Next: takes (book window with VID1 + AC0: no trains during capture, restore avatar id1=female_hacker_hood_v2), edit, review page -> link to AC0. New TTS/PixelLab/paid images need yes via AC0; agy OK.
+- VID1 take tips: helpers tools/video/takes/lib/; clearScreen closes phone ringer; first NPC interact often swallowed -> retry x3 (t09_derek_v5.mjs); player portrait ("playtest") shows before NPC's -> mark first NPC-portrait frame; check time of day in frames; render agents may stop waiting -> check renders folder yourself. Ports 3017/3018/3025 taken.
+- Guide final HLS c7f444c (user to merge+push). Landed on main: b7ff2fd23, 0b5d3faee, f72e5ed6d, 504d20e14 (main 3867e3269).
+- RUNNING agents (as of handoff): (1) D306 voicing (Sonnet) -> report hash, gen/copied counts, per-folder table, hit test, ear-check folder; then send AC0 hash + ear-check paths. (2) ca12 trailer pilot scout/recipe/theme (opus55) -> report hash, take plan + window length; then message VID1 + AC0 to book capture window (no trains; restore avatar id1 female_hacker_hood_v2 after), brief Sonnet takes agent with VID1 tips above, then edit (Sonnet, CA presets), Opus frame-check, review page (video-review skill) -> link to AC0.
+- wt-clean 22 Nov: all remaining worktrees skipped (others' x-* with uncommitted changes, not mine). Mine left: b-ca-stale, b-ca-pregen, b-ca-trailer-outline (landed; clean later), b-ca-voice, b-ca-trailer-pilot (active). HLS-wt-ca-guide (guide final c7f444c; leave until user merges).
+- Open decisions on AC0 page: D301-D305 (HT gaps), D307 Thandiwe line, D308-D318 trailer (using defaults), D303 annual text (pinned).
+
+## 22 Nov evening: ca12 trailer pilot round 1 out
+- Branch video/ca-trailer-pilot tip 8c0164c92 (T333 training). Takes in ~/video-takes-local/ca12/takes, renders in .../renders (45 s, -14.01 LUFS).
+- Review page https://claude.ai/artifact/5wqSSCKTDe73dkgRsc6vYf (file scratchpad/review/ca12_trailer_review.html; feedback doc feedback/ca12_trailer45_v1). Sent to AC0.
+- Next: read feedback -> docs/video/logs/ca12_VIDEO_LOG.md -> round 2. Handovers: CA12_RENDER_HANDOVER.md, CA12_EDIT_HANDOVER.md.
+- Rules learnt: FOOTAGE_ROOT=$HOME/video-takes-local, display != 113, --set JSON unquoted, avatar check find_by(id:1).
+- Scouts ca15 (40 s) + ca01 (45 s) on video/ca-trailer-scout2 0125f5b10 (T334). ca01 end line card D336. ca15 needs avatar window; ca01 crop avoids it.
+- Waiting on owner: D335 (pilot review), D336, D331 (music). No capture until D335 answered.
+
+## 22 Nov late: ca12 ROUND 2 (owner: "red/blue concept good -- clearer title pages saying what's covered offensive, then show how the game plays defensive blue"; then "Rework the trailer, keep working on it")
+- Worktree .claude/worktrees/b-ca-trailer-r2, branch video/ca-trailer-r2 (HEAD 77990e14f). Chapter cards CaChapter.tsx (red "You play the attacker" 3 bullets / blue "Then you take the desk" 2 bullets), edit tools/video/edits/ca12_trailer_r2.json (~48-52 s), log docs/video/logs/ca12_VIDEO_LOG.md, rule in recipe + theme doc.
+- t11_defend_queue captured (~/video-takes-local/ca12/takes, masks = "Real capture" section of CA12_T11_MASKS.md). AC0 told capture done (trains resumed).
+- RUNNING: render agent (t11 into edit, buttons UNMASKED by my decision, renders ca12_trailer_r2_*.mp4). Handover if stopped: scratchpad/CA12_R2_RENDER_HANDOVER.md.
+- NEXT: check contact sheets myself -> republish SAME review page file scratchpad/review/ca12_trailer_review.html as round v2 tab (upload r2 mp4 assets, feedback doc feedback/ca12_trailer_r2_v2 or _v2) -> tell VID1 renders done -> merge main into r2 branch, send AC0 one hash + page link.
+- Open owner cards: D335 (rest), D336 (ca01 end line), D331 music, D333 ear check.
+- 22 Nov ~20:30: r2 renders ALL DONE (ca12_trailer_r2_{16x9,9x16,1x1}.mp4, 50.5 s, -14 LUFS, 4 srt cues; 16:9 defend/queue zoom 1.6). Branch video/ca-trailer-r2 tip d17afa131, up to date with main, tests 22/22. NOT yet sent to AC0.
+- VID1 told machine free.
+- RUNNING: agent adding v2 tab to SAME review page (feedback doc feedback/ca12_trailer_v2). When it reports: read page back, open it, send AC0 hash d17afa131 + link (D335 round 2), tell user.
+
+- 2026-11-22: T335 landed (main d5df688df) with ca12 r2 d17afa131. Waiting on owner feedback/ca12_trailer_v2 (D335, page v2 tab). ca15/ca01 takes wait on r7 structure answer.
+
+## 2026-11-22 evening: ca12 round 3 (narrated) — state
+- Branch video/ca-trailer-r3 in worktree .claude/worktrees/b-ca-trailer-r2 (tip 06a1bd1dc + uncommitted: recipe script-rounds step, video-edit skill Narration para, tools/video/scripts/make_script_doc.js, docs/video/scripts/ca12_trailer_script.md). Built: edit `vo` lane (CaVo.tsx, captions all aspects, audio duck), `insets` (CaInset.tsx), `voPos:"top"` per shot/aspect, CA close `cta` plate, `reveal` on chapter cards, cold open ≤5 s. Tests 29/29.
+- Owner direction (all in memory ca-trailers-vo-no-spoilers, trailer-script-rounds): narrator VO throughout selling the course; points spoken over footage (no bullet slides); open on Camila line; topic line over on-screen tailgating; CTA "Learn on Hacktivity.co.uk"; tagline "Play the attack · Learn to stop it" (now CaClose default); CA spoilers fine; script review rounds BEFORE TTS/render.
+- AC0 cards: D341 narrator VO (12-line draft; owner yes needed before ANY TTS), D342 Delphine visemes (T336 eb5728ed2 training), D335 trailer review.
+- Script rounds: R1 done (Opus sell/truth + Sonnet silent/timing). Key R1 findings: defend cards are visitors not calls; Camila isn't a tailgater (nobody checks she's expected); real tailgater = queue card "Unknown visitor 09:12 (slips in behind a badge-holder…)"; v11 overlapped Thandiwe; v1 too fast across cut; lands meter shows red -5 when Delphine agrees (drop lands inset). NEXT: write R2 script into the edit, retake t12 (queue opening the Unknown visitor card), R2 reviews, ≤5 rounds, then D341 sign-off, then TTS, then render + page v3 tab.
+- r3 16:9 captions-only preview rendered (renders/ca12_trailer_r3_16x9.mp4); 9:16/1:1 stopped on purpose.
+- CA look agent (design/ca-look worktree b-ca-look, port 3448): inventory + mockups of course images and CA loading screen in Two seats style; results → picks page via AC0.
+- Game UX bug to log with AC0: CA triage visitor cards are tagged "Call · Incoming call".
+
+## 2026-11-22 late: R2 review state (refresh)
+- Worktree .claude/worktrees/b-ca-trailer-r2, branch video/ca-trailer-r3, last commit 41c607d1c (script R2). Edit tools/video/edits/ca12_trailer_r3.json; doc gen scratchpad/make_script_doc.js (hardcodes "round 2" + pace 3.2 — fix to 3.0, param round).
+- R2 silent/timing (Sonnet) DONE: 0B 3M 6m. Accept: split v1b (8.2-10.0 "Nobody checks she's expected." / 10.1-12.45 "This episode: visitors and tailgating."); fill 38.4-40.6 gap ("Would you spot it?" 38.7-40.3) or trim tailgater ~1s; v10 "Check the list. Sign them in. Lock your screen."; v9 "You've used the tricks. You know the signs."; v6 start 30.1; v11 avoid duplicating plates ("Learn to stop it on Hacktivity.co.uk." or onCard hide); doc: drop "masked" notes. REJECT v7 "those calls" (items are visitors; the 'Incoming call' tag is the triage bug).
+- R2 sell/truth (Opus, aee57ff33963be2e3) RUNNING. Merge both -> R3 rewrite (r3_script.js pattern of r2_script.js), regenerate doc, run R3 reviewers.
+- t12 capture (aa9134844c971e825) RUNNING -> set tailgater in/out, tell VID1 when done.
+- Triage kind fix (ae509a6d367a06c37, worktree b-ca-triage-kind, :3449) RUNNING -> verify, hash to AC0.
+- CA look DONE: dc1b18286 on design/ca-look; mockups scratchpad/ca_look/mockups/{course_a,course_b,loading_a,loading_b}.png; rec loading B + course A; loading screen engine-only (~1 day), course images need Hacktivity yes. -> send AC0 for a picks card.
+- UPDATE: R2 merged -> script R3 committed bdc93a48c (t12 tailgater 6.0-11.5, v8a2, v1c, v10 badge habit, v6 "You're in. Now swap seats."). Stills scratchpad/r3s/. R3 reviewers running: Opus sell/truth a761600f69c9dfa10, Sonnet silent/timing ac6e626f1d3aeb434. R4+ = Sonnet delta.
+- t12 done (commits 1afd1e77e, 4fe02cd45); VID1 told. AC0 has CA look as D343-D345 (holding dc1b18286 docs for a code train). NCSC "Cyber Aware" name FYI sent to AC0.
+- After triage-kind fix lands: recapture t11 + t12 (cards still show "Call · Incoming call").
+- Away shot: Thandiwe's open screen not legible as unlocked; R3 asked whether to cut/reframe.
+- UPDATE: R3 reviews merged -> script R4 b58d64ad4 (55.4 s, away shot CUT rather than reuse the sofa line the owner cut; COVER STORY chip). R4 Sonnet delta review ade2595cd45d5feca running. If no B/M -> send AC0 final VO table for D341 (and mention the away-shot cut + 55.4 s). D346 = name alternatives (only if owner picks it).
+- UPDATE: script rounds DONE (R5 f875f5f18; R4 delta 1 M fixed+still-verified). Final VO table sent to AC0 for D341 (text, TTS yes, voice pick). Triage fix d908a91c0 + dc1b18286 training as T337 (stacked on T336). NEXT: when T337 lands on main -> merge main into video/ca-trailer-r3, recapture t11+t12 (tell VID1 first/after), re-set in/outs; on D341 yes -> 3 narrator samples, then lines, then render 3 aspects (tell VID1), v3 tab on review page, hash to AC0.
+- UPDATE: main 96f8f2ed8 (T336, Delphine visemes) merged into video/ca-trailer-r3 = 545189b69. Recapture list after T337 lands: t06 (Delphine new visemes) + t11 + t12 (visitor tags).
+- OWNER DECISIONS 22 Nov late: D341 yes (UK presenter, 3 samples first; ADD GAME DIALOGUE -> plan Lorna L1 at flip + L5 before close, both cached; need 2 new takes + short script delta). D342 swap new slot6<-old5, new slot7<-old7 (wink). D343 no pick: r2 mockups = painted art + red/blue pixel element. D346 names sent (Hacktivity Cyber Aware first). D334 = UI skin, navy is CA's, no change. D333 ship.
+- Triage fix retrained as T338 (ba37b0b79 + dc1b18286) on :3089. After landing: capture session t06 (Delphine visemes, ideally after D342 lands too), t11, t12, t13 Lorna L1, t14 Lorna L5 (tell VID1).
+- Agents running: narrator samples a26c914d7309da7fb; Delphine swap a2675da5c0a724365 (:3450); CA look r2 a45025f52ae49ab01.
+- UPDATE: samples done (6c940d933 narrate.rb; D348 on page: voice pick + timing a/b/c). D342 hash b87ada5c4 sent. CA look r2 42f2ea410 sent (rec T3 + L2). Lorna capture t13/t14 running (acf6db11975d4909b, :3447, display 147; VID1 told start). T338 still training. Next on D348 answer: loosen edit or brisker resample, then full VO, add Lorna lines + script delta, recapture t06/t11/t12 after T338 + D342 land, render.
+- UPDATE: t13/t14 captured (2044e8094, d2fac3e2b), VID1 told done. Script R6 0f5d17361: Lorna L1 after flip, L5 before close, v7 dropped, 64.9 s. R6 Sonnet delta a65480c381736b9f4 running. D349 tile/D350 loading on page; T339 (D342) on :3090 stacked on T338. Mockups for the page: PNG <=1280 px wide (page 13.7/16 MB).
+
+## STATE SNAPSHOT (latest, supersedes above where they differ)
+- Branch video/ca-trailer-r3 (worktree .claude/worktrees/b-ca-trailer-r2) head 5c8814ca7: script R6 done (R6 delta: no B/M). 15 shots, 64.9 s, 14 narrator cues (v7 dropped, v6 "You're in."), Lorna L1 (t13 2.5-8.6) after flip, L5 (t14 11.2-15.1) before close. Doc: node tools/video/scripts/make_script_doc.js <edit> <md> <round>. Lint: cd tools/video/remotion; node scripts/lint-edit.mjs ../edits/ca12_trailer_r3.json --takes-dir ~/video-takes-local/ca12/takes (edit arg must be a PATH). Stills: sync-assets.mjs then stills.mjs with the path.
+- No agents running.
+- Waiting on owner: D348 (voice: Sulafat/Achird/Charon + timing a loosen/b brisker resample/c trim), D349 tile (T3 rec; yes = Hacktivity edit yes), D350 loading (L2 rec), D347 name.
+- Waiting on AC0 trains: T338 (triage fix ba37b0b79 + dc1b18286), T339 (Delphine swap b87ada5c4). Riding next train: 42f2ea410 (look r2), 6c940d933 (narrate.rb) + r3 branch.
+- On D348: run tools/video/scripts/narrate.rb for all cues with the chosen voice (out ~/video-takes-local/ca12/vo/<voice>/), set vo[].file, retime cues/shots to real clip lengths (speech ~2.3 w/s), lint overlaps (v10 vs L5 margin), render 16:9 (tell VID1 before/after, never parallel).
+- After T338+T339 land: merge main, recapture t06 (Delphine visemes), t11, t12 (Visitor tags) on display 147 :3447 (tell VID1), reset in/outs, stills.
+- Then: 3-aspect render, v3 tab on review page https://claude.ai/artifact/5wqSSCKTDe73dkgRsc6vYf (file scratchpad/review/ca12_trailer_review.html, feedback/ca12_trailer_v3), hash to AC0.
+- On D349/D350 yes: implement loading L2 (engine CA branch in title-screen-minigame.js + title-screen-ca.css, mission.json title_style) with tests + live proof; tiles T3 need Hacktivity edit (ask AC0 how, Hacktivity changes on main w/ tests).
+- AC0 decisions page near 16 MB: PNGs <=1280 px wide.
+- UPDATE: T338 landed (main 2b5261ba0), merged into r3 = f0d43df99. t11/t12 recapture running (a8356ac4826481271, :3447, display 147; VID1 told start; old takes moved to takes/old_call_tags/). t06 recapture waits for T339.
+- UPDATE (latest): owner answered D348 (a) Sulafat, D349 T3 tile (= Hacktivity edit yes), D350 L1 (bands + seam bar, NOT my L2 rec), D347 Hacktivity Cyber Aware, D317 no debrief line. D328/D326 are AC0's slot-edit stream (not mine).
+- t11/t12 recaptured (visitor tags), commit ffa656492. All 14 cues voiced Sulafat -> ~/video-takes-local/ca12/vo/Sulafat/ (trimmed in trim/, edit vo[].file points there). Retimed (scratchpad/retime_vo.js) -> 70.7 s, commit after ffa656492. Topic extension moved earlier (in 40.62) to avoid repeating hook footage.
+- NEXT: render 16:9 (tell VID1), check loudness/contact sheet; then t06 recapture after T339; 3 aspects; review page v3 tab; hash to AC0.
+- NEXT (look): implement loading L1 in engine (CA branch in title-screen-minigame.js + css, mission.json field) w/ tests + live proof; tiles T3 = Hacktivity edit (ask AC0 for routing; Hacktivity on main w/ tests, access rights tests). Name: "Hacktivity Cyber Aware" -> where does the course name live (Hacktivity event titles?) ask AC0.
+
+## STATE SNAPSHOT (late 22 Nov, after D348-D350 work)
+Owner (via AC0): "keep it moving with the decisions made"; ca15 + ca01 trailers next, publish each review page as it renders; standing TTS yes (only unsure ones to owner).
+LANDED/TRAINING: T340 Terry levels 0989745ba (landed, main 2fde08d98). T341 D307 f43ee683a + gap clips 85cd12d8b (fix/ca12-d307-thandiwe, wt b-ca-d307). T343 L1 loading 2cf8fef99 (feat/ca-loading-l1, wt b-ca-loading). Hacktivity T3+D347: design/ca-tiles-t3 ca225d73 (wt /home/cliffe/Files/Projects/Code/Hacktivity-wt-ca-t3) sent to AC0 for HT main merge.
+OPEN OWNER CARDS: D351 ca15 tagline (default a: "Take the shortcut · See where it leads"), D352 POOL_PREFIX seeds (leave), D353 pinned CA shells get title_style ca (wait; needs pin refresh), D331 music (none until answered).
+ca12 TRAILER: video/ca-trailer-r3 (wt b-ca-trailer-r2) head ea9af063e (main merged). Edit 71.7 s, D347 applied (v1 re-voiced "Hacktivity Cyber Aware: ...", tightened pauses +2.5 dB, caption field w/ \n in CaVo; close wordmark ["HACKTIVITY","CYBER AWARE"]). Renders 3 aspects done 23:37-23:48 (-14.12 LUFS, TP -1.5) in ~/video-takes-local/ca12/renders/ca12_trailer_r3_*. NEXT: t06 recapture agent (haiku, display 147, :3447) running; then update talk/lands in/outs from new t06 marks, re-render 3 aspects (ask VID1 for a gap between its m01/m02 renders), then review page v3 tab (scratchpad/review/ca12_trailer_review.html, https://claude.ai/artifact/5wqSSCKTDe73dkgRsc6vYf, feedback/ca12_trailer_v3), send link+hash to AC0. VID1: after t06, send "done" (VID1 renders m01/m02 9:16+1:1 next).
+ca15/ca01: branch video/ca-trailers-15-01 (wt b-ca-trailers-next). ca15 r2 dbb2658be (seat_labels option in renderer, THE SHORTCUT; 71.9 s); R2 review (Opus, both lenses) running. ca01 r1 b7d704d39; R1 sell review done (accept: v4b "Real details make it harder to spot.", v8b "Check the address. Names can be forged.", chip SUPPLIER EMAIL BUILDER, v1b "A real invoice, a new bank account.", end line A3 with kit_key_caught=true (tell AC0), hook E2 Agnieszka if lint allows 5.5 s, triage reframed From-line only); R1 timing review agent still pending -> then R2 for ca01. Then: takes (one capture window each, tell VID1), voice Sulafat (reuse ca12 v1 clip), retime with tools/video/scripts/retime_vo.js, render, review pages.
+Disk: /home near full (AC0 cleaning); my scratch is on / . No new worktrees until AC0 says room.
+- UPDATE: ca15 script CONVERGED R4 (b5494c33c, edit tools/video/edits/ca15_trailer_r2.json, 72.0 s, v12 "Two clients had to be told." added). Voiced Sulafat -> ~/video-takes-local/ca15/vo/Sulafat/ (trim/ has all 15 incl. v1 copied from ca12). retime_vo.js needs takes present (ffprobe of take files) -> run after capture. Takes list docs/video/takes_ca15.md (t03,t05,t06,t07,t08,t09; t09 dry-run first). Asked VID1 for a ca15 capture window right after t06. Shelf plate ca225d73 sent to AC0. L1 = T343.
+
+## UPDATE 23 Nov (after compaction)
+- ca01 script converged at R4 (545f05a6b on video/ca-trailers-15-01; 73.1 s). Voiced: ~/video-takes-local/ca01/vo/trim/ (v1, v2, v11 copied from ca12 trim; others levelled to about -17 LUFS, originals in vo/pre_gain/). v8b is 2.30 s (3.5 words/s, lint warns only; two re-takes were identical). End line A3, caught branch (t05 --set kit_key_caught=true); AC0 told.
+- ca12: t06 recaptured (162503f3c); talk/lands retimed (a3d2cd6b9 on video/ca-trailer-r3), frames checked. Still to do: re-render all 3 aspects in a VID1 gap, review page v3 tab, merge main, send AC0 hash.
+- ca15: capture agent running on 147/:3447 (Sonnet). After it: tell VID1 "done" (and ask for the ca12 re-render slot), retime_vo.js on ca15, in/outs from marks, render, review page.
+- Hacktivity T3: test fix 32b3a843 sent to AC0.
+- ca01 capture: in the VID1 gap after its m01/m02 renders.
+- ca15 captured (699a2b3b9), edit retimed on real VO + marks (87b3680de, 74.5 s, lint clean). retime_vo.js is WRONG for ca15-style cross-cut cues (padded cards to 80 s): use scratchpad/ca15_retime.js approach instead.
+- VID1 rendering m01/m02 (4 renders, ~2 h from ~now). It pings when clear. Then, in order: ca01 capture (Sonnet agent, takes_ca01.md, t05 caught branch dry run), ca12 re-render 3 aspects, ca15 render 3 aspects. Tell VID1 before/after each.
+
+## UPDATE 23 Nov (2): supersedes the "VID1 rendering" bullet above
+- ORDER CHANGED. VID1's renders are done; machine is mine. Background job scratchpad/render_ca.sh = ca15 x3 then ca12 x3 (logs scratchpad/render_*.log, out ~/video-takes-local/{ca15,ca12}/renders). Old ca12 r3 copied to renders/r3_pre_t06/.
+- WHEN DONE: check contact sheets (9:16 and 1:1: speakers inside frame, caption not over game subtitle bar), loudness, srt. Then PING VID1 (6 renders ~30 min, its gap is between my ca12 renders and the ca01 capture; if its crop agent isn't ready it says go straight on).
+- After VID1: send agent a9dfe1785423f20af "go" for ca01 PHASE 2 (it wrote take scripts in PHASE 1, uncommitted).
+- Then: ca12 page v3 tab (scratchpad/review/ca12_trailer_review.html, https://claude.ai/artifact/5wqSSCKTDe73dkgRsc6vYf, doc feedback/ca12_trailer_v3); ca15 review page (NEW, same shape; ask D351 tagline with default (a)); inputs saved to localStorage; send AC0 links + hashes (ca12 video/ca-trailer-r3 c3c4c63d2; ca15/ca01 video/ca-trailers-15-01 2e9ea20d8; both have main 9761a0ac4).
+- Framing gotchas (apply to ca01): 9:16 crop is 607 px of 1920 at zoom 1, panels are 720-960 px wide so never zoom > 1 on panels, set cx so the text's LEFT edge is in frame; shot.pushin start/end are fractions 0..1 of the shot. Make stills for all 3 aspects before rendering (scratchpad/ca15stills* show the recipe). node_modules symlink in b-ca-trailers-next is untracked, leave it.
+- T344 landed (L1 loading screen + gap clips). Hacktivity main has T3 at 32b3a843 (owner must push). D351/D352/D353 still open. ca01 edit: the 16:9/9:16/1:1 framing still needs a still check after capture.
+
+## OWNER PICKS 23 Nov (via AC0; cards in main checkout tmp/handover/ac0/decisions_answered_archive_2026-11-22.html)
+- D353(a)+D303(a): title_style "ca" on 29 pinned check shells; ca_annual_2027_defend brief + gen_annual_shells.py:374 text; refresh pins together. Agent: pins/guide (Sonnet) in b-ca-loading, new branch feat/ca-pins-d353.
+- D293(a) guide course totals "sum of estimates"; D301(b) guide: Sign up first. D296(a) keep note, D299(b) no walkthroughs, D352(b) leave titles: no work.
+- D351(a) ca15 keeps own tagline; D336(a+c) ca01 ends on Adaeze, customer-rang line moves to the ca13 trailer (record in the ca13 trailer plan).
+- D318(b) sis01-sis03 stay in CA AND get trailers, as their own "Critical Cases" category: plan with VID1 AFTER ca01 and ca15.
+- D297(b)+D305(b) later together. AC0 does Hacktivity D294/D295/D298/D302/D304: do NOT edit. D355 (name in episode text) open: leave CYBER AWARE in episodes.
+- ca01 PHASE 1 agent a9dfe1785423f20af used 173k: do NOT resume; launch a FRESH Sonnet for capture with its scripts in tools/video/takes/ca01/ (uncommitted, b-ca-trailers-next).
+- ca15 16:9 rendered 00:59 and checked; rest of render job bou3b5gwh running; ping VID1 after ca12 x3 (VID1 has 6 renders waiting).
+- 23 Nov 01:35: D353+D303 done feat/ca-pins-d353 af6aa4f20 (sent AC0). Guide is HacktivityLabSheets branch docs/ca-facilitator-guide (wt HLS-wt-ca-guide): D293/D301 done fb1202e (NOT yet told AC0). Review page HTML drafted: scratchpad/review/{ca12,ca15}_trailer_review.html, placeholders __CA12_16x9__ etc; run review/encode_review.sh when no render/capture, upload assets, fill, publish. ca12 last render (1:1) running; then ping VID1.
+- 23 Nov: feat/ca-pins-d353 now bb6fd6a3d (supersedes af6aa4f20; generators reproduce 29/29; told AC0, T348). Guide fb1202e told to AC0 (it gives the owner that hash). PENDING: stale guide lines (181, 219, 177, 220 + duplicate sentence in "Your real reporting route") to edit ONLY after AC0 says Hacktivity D294/D295/D302/D304 are on main.
+- 23 Nov 01:40: renders done and checked (ca12 71.7 s -14.0; ca15 74.5 s -14.1). VID1 pinged (six renders; it messages when finished, then ca01 capture by FRESH Sonnet). Review pages: ca12 v3 https://claude.ai/artifact/5wqSSCKTDe73dkgRsc6vYf (doc feedback/ca12_trailer_v3), ca15 v1 https://claude.ai/artifact/S7wgkgS4U3buBbqBcc48xT (doc feedback/ca15_trailer_v1). Next caption fixes if a re-render happens: ca15 "address." "up.", ca12 "Badge / in.".
+- 23 Nov ~02:10: main e45b89656 (T348 landed pins). ca12 branch merged. MERGE main into video/ca-trailers-15-01 AFTER the ca01 capture agent finishes. ca01 capture agent (Sonnet) running on 147/:3447; VID1 holding encodes until I say done.
+- VID1 holds until capture done; after capture PING VID1, it takes ~20 min (1:1 re-renders + encodes) and messages me; THEN render ca01 x3.
+
+## UPDATE 23 Nov ~02:30 (pre-compaction snapshot)
+- ca01 CAPTURED: all 5 takes OK (commits 9f4459974 scripts, bd6dd6bb4 radius fix + results in docs/video/takes_ca01.md). ~/video-takes-local/ca01/takes/*.trimmed.mkv (+markers). zprobe.trimmed.mkv is a stray probe take: ignore.
+- video/ca-trailers-15-01 merged main e45b89656 at 63ac2a827 (tell AC0 with the next ca01 hash).
+- VID1 has the machine (~20 min: 1:1 re-renders + encodes), messages when done -> THEN render ca01 x3 (tell VID1 before/after).
+- ca01 edit finishing delegated to a Sonnet agent (brief: in/outs below, framing per aspect like ca15 `framing` {"16:9":{cx,cy,zoom}...}, retime VO like scratchpad/ca15_retime.js, lint, stills 3 aspects to scratchpad/ca01stills, commit). I check its stills then render.
+- Planned cuts: hook t01 9.6-14.3 (line 0.56-4.44); topic t04 9-14.98 (keep); research t02 8-12.2; build t02 30-36.8; lands t02 38.3-41.62 (send click 38.84, "It landed" panel); flip t02 46.3-48.3 ("Now it lands on you" page); adaeze_flip t03 16.06-24.26 (line 0.32-7.97); triage t04 3-17.66 (v8b at or after card-open 5.5); adaeze_end t05 15.22-22.62 (line 0.25-7.14).
+- Review pages live: ca12 v3 5wqSSCKTDe73dkgRsc6vYf, ca15 v1 S7wgkgS4U3buBbqBcc48xT (AC0 told). Guide e355de4 with owner (publish after prod has HT 9dfb7f58). Pins landed (T348).
+- After ca01: review page (same shape as ca15; build via Sonnet from scratchpad/build_review.py), AC0 link+hash. Then sis01-sis03 "Critical Cases" trailers: plan with VID1.
+- 23 Nov ~02:40 OWNER (via AC0): D331 music = PeaceFolk 5 tracks (public/break_escape/assets/music/PeaceFolk/) for CA scenarios + trailers (agree trailer use with VID1). ca15 v1 verdict REVISE: rephrase narrator "Slow file share. Pack due Monday."; in-game Nilesh lines nilesh_solanki.ink:50 ("That slow share?") and :48 ("Nobody's in trouble for a workaround.") rephrase/remove; game lines change too; npc-dialog-review first; TTS OK; ink routes + check_mapping_index_drift before each hash.
+- RUNNING: ca01 edit agent (Sonnet, b-ca-trailers-next, stills to scratchpad/ca01stills); music agent (Sonnet, b-ca-loading, branch feat/ca-peacefolk-music, live proof :3449). VID1 drafting ca15 line options (+reviews), then sends them; if real choice -> AC0 for the owner. Then: ink edit, dialog review, TTS, routes/drift, recapture Nilesh shots (nilesh_ask, nilesh_noblame), ca15 v2 with PeaceFolk, render.
+
+## ~03:30
+- ca15 line shortlist sent to AC0 (scratchpad/ca15_line_shortlist.md); waiting for owner picks.
+- ca01 edit 09f561795; PeaceFolk beds f35b82033 (ca01 Guitar Motif @19.758, ca15 Gently Decaying @39.055, gain -5). Untracked symlink public/break_escape/assets/music/PeaceFolk in b-ca-trailers-next: move to tmp/delete/ before merging the mp3 commit.
+- Next: render ca01 3 aspects when VID1 says the machine is free (tell VID1 before/after), then review page and hash to AC0 (branch has main at 63ac2a827).
+- Scenario music agent (feat/ca-peacefolk-music) still running.
+
+## ~04:00
+- ca01 v1 page https://claude.ai/artifact/1GwVPKZfbqjShJM5upeBsN (blobs f7d7…, def7…, e691…); branch 613004760 in T351.
+- ca15 r3 edit 4c8566b40 (75.2 s); rendering via scratchpad/render_ca15r3.sh; then v2 tab on ca15 page (https://claude.ai/artifact/S7wgkgS4U3buBbqBcc48xT), then hand machine + avatar to VID1 (agreed alternation).
+- Batch 1 scripts c1d7d0b7c; owner questions sent to AC0 (12, placeholders in use).
+- Batch 1 VO voiced: ~/video-takes-local/<ep>/vo/Sulafat/trim + LINES.md. Overruns for the edit stage: ca09 topic shot +0.9 s (v1b+v1c 6.74 vs 5.90), ca00 v11 shot +0.2 s. Spoken text not transcribed yet: check a sample at the edit stage.
+- Take dry runs: ca00 :3451, ca05 :3452, ca08 :3453, ca09 :3454 (agents running).
+- Next batches: course 2 ca04, ca07; course 3 ca03, ca14; ca02; ca06, ca10, ca13; ca18; ca11, ca16, ca17; ca19, ca20; sis01-03.
+
+## Update ~03:45, 23 Nov
+- ca15 r3 rendered and limiter-fixed: -14.03 LUFS, peak -1.26 dB, 75.24 s. The pre-limit files are *.prelimit.mp4. The v2 tab is on https://claude.ai/artifact/S7wgkgS4U3buBbqBcc48xT (doc feedback/ca15_trailer_v2, blobs f225c3f6 16:9, 564b34ec 9:16, e362866b 1:1). The builder is build_ca15v2.py, and a v1 backup of the page is review/ca15_trailer_review.v1backup.html.
+- Machine: VID1 has had it since about 03:30 for m04–m10. PlayerPreference 1 was checked: female_hacker_hood_v2. I take the machine back when VID1 pings me.
+- Sent AC0 hash c84572555 (main merged), the ca15 v2 link and the batch 2 owner questions.
+- Batch 1 takes: ca00 b773b88d9 done; ca05 39186a029 (t05b narrow fix agent running); ca08 continuation running (545ba7b13 had partial work); ca09 third continuation running (ab0bcd0f5 partial).
+- Batch 2: the scripts are fixed after review (fed39a744; ca04 73.6, ca07 73.9, ca03 72.8, ca14 74.6). Running: narrator voicing for all four; take dry runs for ca04 (:3451) and ca14 (:3455), both at nice 19. Still to do: ca03 and ca07 dry runs (ports 3456 and 3457) once others free.
+- Each agent keeps its helpers in scratchpad/<ep>_own/ (the shared dry.sh got overwritten earlier).
+- ~04:10: every batch 1 take script is dry-run: ca00 b773b88d9, ca05 712cb0105, ca08 99fd4e0a1, ca09 196da27fb. Ready to capture when VID1 hands the machine back.
+  - Lessons: run-take `--set` must be passed as separate words; the ca08 narrow inbox is 760 px (scale about 0.8x); the ca08 t02b Close stub needs covering in the edit.
+- Batch 2 dry runs are running: ca04 :3451, ca14 :3455, ca03 :3454, ca07 :3452 (all at nice 19). Narrator voicing is running.
+- AC0: train 351 is green (289d6c848); c84572555 is in train 353; D364 holds the batch 2 questions and is parked.
+
+## Update (after ca07 done)
+- ca07 takes done: 0c4d4e376 (takes_ca07.md). G1 hook window 3.28 s; research cut 4.3 s; A1 clip 9.57 s: recheck window in edit.
+- main merged: 215fcb0e6; sent to AC0 with BATCH 3 questions.
+- Running: ca03 takes (3454), ca14 takes (3455), B3 VO, B4 scripts ca18/ca11/ca16/ca17, ca02 takes (3452), ca06 takes (3451).
+- Next free ports: 3453, 3456, 3457 for ca10, ca13 take dry runs.
+- B3 VO done (all transcribed): d3075bab2 + 783e89b7f. ca02 v1c "This episode: CVs used as bait."; ca06 v4 "Pretend to be Facilities." (homophone rewords: tell AC0 with B4 questions). ca10/ca13 list holds lengthened.
+- ca14 takes done 0838f581d; ca03 near done b4ddeab21 (final-fix agent on 3454: E2 mute end, queue_c no hover, t02b); ca02 continuation on 3452 (6d65bb5ba).
+- B4 scripts all in (uncommitted until review fix): ca18 71.7, ca11 71.7, ca16 72.1, ca17 71.7. Reviews running -> batch4_review_{opus,sonnet}.md.
+- ca13 take dry run still to launch.
+- ca03 takes DONE 375f1cbb4 (E2 muted in take; ear-check in real capture). B2 take scripts all done.
+- B4 reviews done (batch4_review_{opus,sonnet}.md); fix agent running (commits 8 files + BATCH 4 questions). Tagline per type decided as placeholder (replaces D351).
+- B5 scouts running: ca19, ca20.
+- Takes running: ca02 cont (3452), ca06 cont (3451), ca10 cont (3455, new hook pick), ca13 (3454).
+- ca10 cooler chatter never fires (needs 2 NPCs pairing): do not rely on cooler chatter.
+- B4 fixed+committed 207c9ce9e; sent to AC0 with BATCH 4 questions (tagline per type first). ca02, ca06 takes DONE (f61041256, a1d87e794). Reply finding: victim reply = inbox mail at Send+emailReplyDelay behind panel -> lands variants off.
+- Running: B4 VO (scratchpad/b5vo/), takes ca18 (3452), ca11 (3451), ca10 cont (3455), ca13 cont (3454); B5 reviews (batch5_review_{opus,sonnet}.md). ca19 72.0, ca20 71.4 scripts uncommitted until review fix.
+- After B5: sis01-03 Critical Cases brief (D318) - write own brief.
+- ca10 takes DONE 8ea1a0812 (new hook Anjali "Had a device pulled for a dodgy download today." PLACEHOLDER -> next owner batch). B4 VO done (+ca11 retime eba8e0d20).
+- B5 reviews done; fix agent running (ca19/ca20 + BATCH 5 questions).
+- sis: brief scratchpad/sis_trailer_brief.md; Opus pilot writing docs/video/recipes/critical-cases-trailer.md + sis01 scout/script. Then sis02/sis03 (sis03 VM-backed: in-game only).
+- Takes running: ca13 cont (3454), ca18 cont (3452), ca11 cont (3451; Yusuf bark2 mute, 08:52 preview blank), ca16 (3455). Next: ca17 takes, B5 VO.
+- Owner batch 6 to collect: ca10 hook, ca03 end (E2 muted), ca13 bubble hidden, ca11 08:52 preview blank, sis format placeholder.
+
+## Update 23 Nov, late (B4/B5 takes, Critical Cases) — read first
+- Takes dry-run proven (all committed on video/ca-trailers-15-01): B1, B2, B3 all; ca11 159aeb534; ca18 37e6ed8e2; ca16 74a350ba4; ca19 012236c24 + 6f50aa088.
+- Still running: ca17 t06 diagnosis (Chidi chatter bark never fired; suspect no cached chatter clip; fallback Nilesh "Depot's heaving today."), port 3454; ca20 continuation, port 3452 (b7a60ca64 had t01,t02); sis01 takes part A t02-t06 (3455, owns _sis01.mjs, writes takes_sis01.md) and part B t07-t12 (3451, writes takes_sis01_partB.md -> MERGE into takes_sis01.md), after 9bce4afbf (t01 proven).
+- Script changes recorded only in takes docs (apply at edit): ca18 v10 -> "At Lorna's desk." fallback (needs VO + script); ca16 inbox row order (Reuben row 2, preview blanked; rethink "top five rows"); ca16 t07 ask at press+6.0; ca19 panel names "Defend"/"Before the debrief", inbox oldest first.
+- Critical Cases: recipe + sis01 script/scout after review round 1 committed 74d126547 (60.53 s, 1816 f). sis02 (60.0) and sis03 (60.4) scouts/scripts written, reviews done (S/sis02_03_review_{opus,sonnet}.md), fix agent running (uncommitted; commit after). sis03 B1 was a sis02 spoiler (claim record/notification note show sis02 solution + twist) -> cropped, stakes line replaced.
+- Owner questions to send next batch (sis): format/skin/music/VO/end card (recipe A-F); sis01 ransom note real BTC address + "DarkVault" maybe real group -> rename in game (rec yes); real public bodies as text only, no logos; sis02 mission.json description names the twist (rec change); sis03 Eleanor sprite (inspector_female exists, rec use) and stand-in art wait; sis03 actually VM-backed? (scenario/TODO/graph say no VM); sis03 card_d "Your / Call" vs "Pay. Part-Pay. / Or Decline."; cross-case link sis03 hook names sis02 site (rec keep).
+- Routing: scripted re-runs -> Haiku (hook reminder).
+- Batch 6 sent to AC0 with hash d2b054912 (main merged).
+- AC0: T354-T356 green, main d987ffce8; d2b054912 in T357; batch 6 parked D368; do NOT edit sis01 scenario until owner answers renames.
+- Capture block: VID1 freed machine, but I gave VID1 its m04 render first (sis dry runs flip the shared sprite via validSprites -> would race BE_SPRITE). Capture B1 (display 147, own keyless server e.g. 3456) only after VID1 pings "m04 done" AND no dry-run agents are running. Brief: S/ca_capture_brief.md, one agent per episode, sequential. Then ping VID1 (it renders m05 after my block). Running dry runs: sis01 part A cont (3455), sis01 part B (3451), sis02 cont (3453), sis03 cont (3452).
+- B1 capture STARTED: ca00 (display 147, server 3456); then ca05, ca08, ca09 sequential. PlayerPreference set to hood before start (was vivian_ashby). No dry runs allowed during block. Left after block: sis02 historian-chrome take + t01b + unviewed frames; sis03 phase 2 waits on sprite (D368). Ping VID1 after block (its next: m06 takes).
+- ca00 edit list b6b69fa92: ca00_trailer_r1.json (16:9) + ca00_trailer_r1_narrow.json (9:16/1:1, t03b cards). 70.70 s, lint 0 errors. Music PeaceFolk "Quietly Cinematic" from 16.636 s (D331 answered: PeaceFolk OK; tell VID1 the track per trailer). Render checks: hook crop hides bar + keeps Delphine; card framing; flip chip wording; m_call out 14.5 edge; copy 5 ca12 takes + markers into ca00 takes dir before render; audio gate. Spoiler blocks reviewed:false until I check frames.
+- Music (VID1 23 Nov): no SAFETYNET video uses PeaceFolk. CA picks so far: ca00 Quietly Cinematic, ca01 Guitar Motif, ca15 Gently Decaying. Rotate the 5 PeaceFolk tracks across later CA edits; avoid neighbours in release order sharing a track.
+- ca05 captured 24b12d560: 8 takes all pass, no retakes, sprite hood read back. t05 runs renamed .default/.listonly. In-points: t04 ≥10.92, t05 ≥ list mark (intro panel 5.4-6.7). ca08 capture STARTED (147/3456) + ca05 edit-list agent (lint only).
+- ca05 edit 078fd9d24: r1 + narrow, 64.80 s (script 71.3; Niamh cut to 4.6 s at 12.03 pause, v10b moved to pages end). Music PeaceFolk "Quiet Reflection" @24.014. Narrow topic uses wide listonly at zoom 0.62 (check). Render checks: framings, padlock visible at v8b, research/lands/flip edge frames, captions, duck. Flag short length on review page.
+- ca08 captured fcfaf5e30: 7 takes pass, no retakes, hood read back. t05 A10 bubble 11.85 overlaps D1 end 11.88: edit must frame out / hold, never cut word. t02b scrollbar from 33 s. Flip heading "How it lands on you". ca09 capture STARTED + ca08 edit-list agent.
+- ca08 edit 3eaff4319: 67.27 s, PeaceFolk "Gently Decaying Again" @6.069. t05 fix: picture ends 11.833 + audio.post 0.2 L-cut under close card. Office shows game D1 bubble under caption (check). Narrow build_b crop unverified (t02 fallback). Tracks used: ca00 QC, ca01 GM, ca05 QR, ca08 GDA, ca15 GD -> ca09 should use Guitar Motif or Quietly Cinematic (not neighbours ca08/ca10).
+- ca09 captured 2f0218df8: 7 pass (t02b 1 retake, audio drift), hood read back. B1 CAPTURE BLOCK DONE. ca09 edit-list agent running (Guitar Motif/Quietly Cinematic, new window). Offered VID1 the machine for m06 takes first; B1 renders after its ping (or now if it declines).
+- ca09 edit 27aaaff75 + my fix dd164dc83: 70.23 s, Quietly Cinematic @57.378, lint 0 errors both. Hook L-cut (picture 12.10-17.10, audio.post 0.3), open 5.4 s. One flat mask on the flip (#f6f8f8 x596-1326 y300-1040): check on render. Hook caption split by ear. ca12 takes symlinked into ca00/takes. render_b1.sh ready; waiting for VID1 "machine yours" (m06 takes ~30-45 min).
+- 23 Nov ~10:00 B1 renders done + my checks: fixed 16:9 chat bar (ca00/ca05), 16:9 captions (ca08/ca09), ca05 9:16 bubble (70aab1231); caption overflow split (6f8e3a8d4). b1_after.sh running: re-render ca00+ca08 x3, loud fix ca08, loud table, review encodes into scratchpad/review/b1/. Then: review page (batch), hash to AC0, ping VID1 machine back.
+- 23 Nov AC0 owner picks: D361-D362, D364-D367 as recommended (placeholders decided, seeded course order). D355: titles/navigation only, episodes keep CYBER AWARE. D368 still open: leave sis01 alone. Owner reviews all drafts once rendered: aim = every CA + sis draft rendered on review pages, hash per batch.
+- B1 DONE 23 Nov ~11:10: page https://claude.ai/artifact/X3ShiM5RNJaA2zgP48EwGb (file scratchpad/review/ca_b1_trailers_review.html, doc feedback/ca_b1_trailers_v1, assets in page URLS). Hash c97056b26 (main 2f92032c4 merged) sent to AC0. Next: B2 captures ca04, ca07, ca03, ca14 after VID1 "machine yours" (m05 render + m06 takes ~1 h).
+- B2 capture block STARTED 23 Nov (VID1 handed machine; its next: m06 t21-t29). ca04 capture running (147/3456); then ca07, ca03, ca14; edit lists as each lands; renders after all four; ping VID1 at end.
+
+## HANDOFF (23 Nov ~12:00, before compaction)
+- B1 DONE: page https://claude.ai/artifact/X3ShiM5RNJaA2zgP48EwGb (file scratchpad/review/ca_b1_trailers_review.html, doc feedback/ca_b1_trailers_v1); hash c97056b26 sent to AC0. Not tested in signed-in browser (playback/save) - said so.
+- B2 capture block IN PROGRESS (I hold machine; display 147 left up; server 3456 per agent):
+  - ca04 captured 9f3f93264 (t05 1.00% dup accepted). Flip panel flash 48.73-48.87 (t02) -> flip in >=48.95.
+  - RUNNING: ca07 capture agent; ca04 edit-list agent (lint only, music Guitar Motif or Gently Decaying).
+  - NEXT: ca03 capture, ca14 capture (same prompt shape as ca07: brief scratchpad/ca_capture_brief.md, 147/3456, lessons list), edit lists per episode (prompt = ca04 one incl. house rules: crop chat bar all aspects + captions all aspects, captions <=12 words split at pauses, hook <=5 s with audio.post, music rotation).
+  - Then: render script like scratchpad/render_b1.sh (episodes ca04 ca07 ca03 ca14; r1 + r1_narrow), loudness check scratchpad/loud_b1.sh (edit glob), +0.2 dB limiter fix for -14.2 files (move originals to renders/pre_loud/), my contact-sheet + caption frame check, review encodes (16:9 scale 1280 neighbor, narrow scale 720) into scratchpad/review/b2/, page agent (model: B1 page), hash to AC0 (merge main first), ping VID1 "machine yours" (its next: m06 t21-t29).
+- After B2: B3 (ca02 ca06 ca10 ca13), B4 (ca18 ca11 ca16 ca17), B5 (ca19 ca20); sis02 dry runs then capture; sis03 phase 2 waits D368/sprite; sis01 waits D368 (no capture/edit).
+- Music used: ca00 QC@16.6, ca01 GM@19.8, ca05 QR@24.0, ca08 GDA@6.1, ca09 QC@57.4, ca15 GD@39.1.
+- ca04 edit 1232e6ca9: 71.5 s, Guitar Motif @55.126, lint 0 err. Hook silent (reply text on screen, no caption). Render checks: research in 12.0, build popups, narrow crops, T1 middle caption 1:1 lines, v8b over voicemail hover, hook text readable. ca03 must avoid Guitar Motif (neighbour).
+- ca07 captured 89d64db97: 7 pass, no retakes, hood read back, no flip flash. RUNNING: ca03 capture + ca07 edit-list (music GD or QR). Then ca14 capture + ca03 edit.
+- ca07 edit fe4d81022: 68.8 s, Quiet Reflection @91.43 (ca05 uses QR @24; 2 apart, OK). A1 in 18.2 (real pause). Render checks: G1/G2 bubble crops 9:16, A1 bar crop, t02 cut frames, flip crop narrow.
+- ca03 captured 71fb068b1 (call-debrief panel 50.25 t02 / 52.7 t02b -> call shot ends before). RUNNING (since ~12:30): ca14 capture agent (147/3456, takes display+server down at end) + ca03 edit-list agent (music GD preferred). NEXT: ca14 edit-list agent (music: not ca13/ca15 neighbours' track; ca15=GD, ca13 none yet -> QC or GDA), then render_b2.sh (ca04 ca07 ca03 ca14), loudness, checks, encodes review/b2/, page, merge main, hash to AC0, ping VID1 "machine yours" (m06 t21-t29).
+- ca03 edit a4a049970: 73.69 s, Gently Decaying @104.478, lint 0. t05 cut 6.64-12.47 (takes doc corrected). Render checks: narrow Niamh/Anjali bubble crops, call frame (Leila name?, payoff in 1.4 crop), research narrow, prompts panel, topic zoom 1.8, queue_c narrow, Darren mute by ear.
+- ca14 captured 124d19a2c: 11 pass, no retakes, hood read back, display 147 + 3456 down. Landed panel 38.76-45.82 (t03) = no-show. RUNNING: ca14 edit agent (GDA pref) + batch_render.sh b2 ca04 ca07 ca03 (log scratchpad/b2_render.log). Then batch_render.sh b2 ca14, checks, page, hash, ping VID1.
+- ca14 edit 490418d2e: 70.33 s, GDA @102.341, lint 0. v6 'It landed.' over flip page start (landed panel not shown) -> owner Q (drop v6?). J1 caption split at weak stop (check by ear). Render checks: hook narrow crops, flip in 46.0/45.5 no landed leak, drill 3 hovers, inbox previews blank, letterbox zooms. ca14 render queued after b2 batch (log b2_render_ca14.log).
+- D368 ANSWERED (AC0 23 Nov): (b) sis01 BTC address + DarkVault stay, NO rename. Rest as recommended: CC format 60 s neutral title/end card, no SAFETYNET, no narrator, music CutScene then Noir, real bodies off screen; neutral skin + per-case accent, THEME PAGE for owner to pick (todo); sis02 mission.json description setup-only (done 2bb09ef67 + script 11 resolved); ca17 ends on silent walk-and-drink; ca18 v10 "At Lorna's desk.". SCOPE: sis01 + sis02 only, sis03 DROPPED (no card, no Eleanor swap). sis01 capture now unblocked.
+- For B2 hash msg: BE db/seeds.rb:68 copies mission.json description into the Mission row at seed time (find_or_initialize + save, so a re-seed updates it); existing rows keep the old sis02 text until db:seed runs. Hacktivity side not checked. Don't edit rows (AC0).
+- CC theme page https://claude.ai/artifact/Ed4XvU6kBsSX6sBZjBcbMh (v2, fixed word breaks; file review/cc_theme_pick.html; localStorage picks) sent to AC0 with seeding note. Recipe still lists sis03 (drop at sis edit). End-card logo (Q C) placeholder text only.
+- Owner (via AC0): redesign CC theme page around Hacktivity course tile + ep look (read-only Hacktivity), 2-3 variants, keep accents + Copy picks, same URL. Sonnet agent running. Send link to AC0 when up.
+- CC theme page v3 (Hacktivity tile look: A exact Plex / B pixel / C panel suggested; accents from tile art) checked by me + sent to AC0.
+- B2 renders ca04/ca07/ca03 done (loud: ca04 ok, ca03 +0.2 fixed, ca07 16x9 fixed; ca07 narrow ORIGINAL restored, -14.1/-1.03 passes; bad fix moved tmp/delete/ca07_badfix; script now restores if fix worsens TP). Wait-loop bug (pgrep matched itself) -> ca14 render started directly (bk0gb4zrj, log b2_render_ca14.log). ca07 narrow Agnieszka recentred 3547ad573 (needs re-render). Checked sheets: ca04 OK (landed panel shown, flip weak), ca07 OK except that crop. ca03 sheets NOT yet checked.
+- OWNER FEEDBACK (AC0 23 Nov ~14:00): "CA trailers look good". 4 items, agents RUNNING: (1) Niamh visemes --from-talk (+4 talk inits if weak) -> re-render ca03/ca05; (2) CA logo mock-ups page (Hacktivity wordmark over Cyber Aware like Games logo); (3) narrator VO quiet/noisy diagnosis, re-voice to vo/Sulafat_v2 if weaker model; then I switch edit VO paths; (4) end-card jumpy fps fix + test render. THEN re-render ALL B1+B2 once, loud, encodes, update B1 page + build B2 page, hash to AC0. Report each item to AC0 as it lands.
+- Item 2 DONE: CA logo page https://claude.ai/artifact/LFgH2yQZfMGZcJLvFuTdcZ (A one-line white suggested, B two-tone, C stacked; SVGs scratchpad/ca_logo/) sent to AC0. Apply picked logo to CaClose end card later.
+- Item 1: Niamh visemes 9584d3bb8 (bust reframed head-to-hips, init 3 of 4, ~31 PixelLab gens; sheets docs/video/niamh_visemes/). Trailers bake her in takes -> RE-CAPTURE ca03 t01, ca05 t04, ca08 t01 + retime/reframe those shots: agent RUNNING (waits for review/b2/ca14_r1.srt, then 147/3456). Bust framing now differs from other CA busts; also used by m05 (tell AC0).
+- Owner picked CA logo A + small gap under wordmark (plum kept on light). Agent RUNNING: final SVGs -> BE tmp/handover/ac0/ca_logo/hacktivity-cyber-aware-logo{,-light}.svg + page before/after. THEN (after end-card agent item 4 lands, it may touch CaClose) put the logo beside the red/blue squares on CA end card (CaClose.tsx) replacing 'HACKTIVITY CYBER AWARE' text, in the re-render pass. Tell AC0 the path.
+
+## HANDOFF (23 Nov ~14:30) — read first
+- Machine: I hold it (VID1 waits for "machine yours"; its next m06 t21-t29). Ping VID1 only after ALL re-renders done.
+- RUNNING agents: (a) ca14 render job bk0gb4zrj (batch_render.sh b2 ca14); (b) Niamh re-capture + retime ca03/ca05/ca08 hook/flip (waits review/b2/ca14_r1.srt); (c) narrator VO diagnosis/re-voice (item 3; new VO in vo/Sulafat_v2 -> I switch edit VO paths); (d) end-card jumpy fix (item 4; remotion src; test render waits for no render); (e) final CA logo SVGs + page (BE tmp/handover/ac0/ca_logo/).
+- After (b)(c)(d)(e): wire logo into CaClose end card beside squares (replace HACKTIVITY CYBER AWARE text); lint all; re-render ALL B1 (ca00 ca05 ca08 ca09) + B2 (ca04 ca07 ca03 ca14) via scratchpad/batch_render.sh <batch> <eps> (it now restores originals if loud fix worsens TP); check sheets (ca03 + ca14 sheets not yet looked at; check Niamh, Agnieszka 9:16, end card); review pages: republish B1 page (X3ShiM5RNJaA2zgP48EwGb) as r2 tab + build B2 page; merge main; hash + links to AC0 with per-item reports (items 3,4 outstanding) + seeding note (db/seeds.rb:68). Then ping VID1.
+- B2 page owner Qs: ca03 73.7 s length; ca14 v6 "It landed." over flip (drop?); ca04 shows landed panel vs ca14 not; ca04 flip weak; J1 caption split by ear.
+- Then B3 (ca02 ca06 ca10 ca13; ca10 also shows Niamh - new art fine), B4 (ca18 v10 "At Lorna's desk.", ca17 ends silent walk-and-drink), B5, sis01 (unblocked, no renames) + sis02 (finish dry runs). sis03 dropped. CC theme page v3 awaiting owner pick.
+- Final CA logo DONE + checked + sent to AC0 (82% width, gap 0.42 = Games). SVGs BE tmp/handover/ac0/ca_logo/ + scratchpad/ca_logo/final/. Next: CaClose end card (after item 4 agent).
+- ca14 rendered (-14.0/-1.3 all). Sheets checked ca03 9:16 OK; ca14 9:16: END CARD title overflows width ('Social media and oversharing') -> wrap titles in CaClose with logo work; Julian flip shows mouse cursor bottom-right (mask or reframe in ca14 julian shot, all aspects?).
+- 23 Nov: ca14 julian_flip cursor mask committed (9650e4326); waits on Niamh/narrator/end-card agents, then logo + B1+B2 re-render
+- 23 Nov: VO switched to Sulafat_v2 for ca00/04/07/09/14 (bb28478ff); ca03/05/08 after Niamh agent; ca01 needs v2 of shared v1/v2/v11 (no raw in ca01/vo)
+- 23 Nov: end-card jitter fixed by agent (e274fc022, one step per frame); logo in CaClose (4b46a094a: default when wordmark has HACKTIVITY; name fitSize). TEST RENDER PENDING after Niamh agent: scratchpad/endcard_test/endcard_logo_test.json (ca14 config) at 16:9 + 9:16, check frame ~150
+- 23 Nov: logo stacked gap 46d92bacd; test stills OK (scratchpad/endcard_test/out/last_*.png). Re-render started: b1r2 (ca00 ca05 ca08 ca09) then b2r2 (ca04 ca07 ca03 ca14) -> scratchpad/review/b1r2, b2r2; log rerender.log
+- 23 Nov AC0: CC look picked: opening title A (exact course tile + logo: 3-panel art, amber badge, IBM Plex, no pixel font, owner override), mid cards C (tile split into panels: ward panel sis01, furnace sis02, framed in accent, tile badge, cream Press Start 2P), end card C. Accents: sis01 ward teal, sis02 course amber. Build sis01+sis02 trailers with it.
+- 23 Nov: CC theme components agent (Sonnet) launched: cc theme (CcOpen A Plex exact tile, CcCard/CcClose C panel), test stills in scratchpad/cc_test/. AC0 acked; sis captures after B3-B5 unless AC0 says sooner.
+- 23 Nov ~18:25: B1 r2 page (same URL, doc feedback/ca_b1_trailers_v2) + B2 page https://claude.ai/artifact/291bbSCjfZmmLN3jQtzKyu (doc feedback/ca_b2_trailers_v1); hash 07b4b2629 sent to AC0. CC test render running (bn0k2sxwi) -> scratchpad/cc_test/out; then ping VID1 machine yours. Next: check CC cards, then B3 (ca02 ca06 ca10 ca13). ca01 narrator v2: shared v1/v2/v11 missing.
+- 23 Nov ~18:40: CC test cards checked OK (scratchpad/cc_test/out/sheet_*.png); TODO at sis edit: 9:16 end card CTA + badge too small. VID1 told machine yours; wait for its ping before B3 captures.
+
+## HANDOFF 23 Nov ~19:00 (read first after compaction)
+DONE today: B1 r2 + B2 sent to AC0 (hash 07b4b2629; B1 https://claude.ai/artifact/X3ShiM5RNJaA2zgP48EwGb doc feedback/ca_b1_trailers_v2; B2 https://claude.ai/artifact/291bbSCjfZmmLN3jQtzKyu doc feedback/ca_b2_trailers_v1; builder scratchpad/review/build_pages.py + urls.json). Owner items 1-4 all landed (Niamh 34b49169a, narrator Sulafat_v2 22dc14ccb+bb28478ff+f3f8d7249, end-card jitter e274fc022, logo 4b46a094a+46d92bacd, ca14 cursor mask 9650e4326).
+MACHINE: VID1 has it (told "machine yours" ~18:40 for m06 t21-t29); wait for its ping before B3 captures. Only one-frame stills allowed in capture gaps.
+IN FLIGHT: AC0 logo-colour mock-ups. Owner: plum wordmark too pale on white. Opt1 light ground with nav purple #503883 (Hacktivity portal.css.scss: light --link-color, dark --navbg-color) -> brand/hacktivity-cyber-aware-logo-light-nav.svg; Opt2 whole card dark (ca.ground:'dark', dark-ground logo). Code 73b1f343a (CaClose P palette, still.mjs). Test edits scratchpad/logo_dark/opt1_nav.json, opt2_dark.json (name "Malware, ransomware and updates"). Background job b086nenpq waits for a 60 s capture gap then renders logo_dark/{opt}_{16x9,9x16}.png. NEXT: view stills, build small review page (Copy picks, localStorage) with the 4 stills, send link to AC0; tell AC0 that if opt1 is picked the Hacktivity nav light logo may want #503883 (AC0 handles Hacktivity). NO trailer re-render until owner picks; then default logo/ground in CaClose per pick and re-render B1+B2 (batch_render.sh b1r3/b2r3 ...).
+CRITICAL CASES: theme 511e5fde6 (cc.tsx, CcOpen/CcCard/CcClose, presets, lint theme cc). Test stills OK (scratchpad/cc_test/out/sheet_*.png). TODO at sis edits: 9:16 end card badge + CTA too small. sis01/sis02 have scripts + recipe, no takes/edits. Mid cards have no badge (follows mock-up; AC0 wording said badge) - raise on first sis page.
+ORDER: B3 ca02 ca06 ca10 ca13 -> B4 ca18 ca11 ca16 ca17 (ca18 v10 "At Lorna's desk."; ca17 ends on silent walk-and-drink) -> B5 ca19 ca20 -> sis01, sis02.
+ca01: narrator v2 missing shared v1/v2/v11 (no raw in ca01/vo) - fix at its next re-render.
+GOTCHAS: pgrep -f self-match (use [x] bracket); render.sh lints (one-shot test edits: use scripts/render.mjs or still.mjs); snap chromium can't use /tmp (use $HOME dir, then move to BE tmp/delete).
+
+## 23 Nov ~19:10 logo-colour picks page sent
+- Page: https://claude.ai/artifact/QhesEHvYZq2DAnAqnZrW3V (file scratchpad/review/ca_endcard_logo_pick.html), sent to AC0. Opt1 nav purple #503883 light / opt2 dark ground.
+- On pick: make it the CaClose default (light logo -> hacktivity-cyber-aware-logo-light-nav.svg, or default ground 'dark'), then b1r3/b2r3 re-render when machine is mine. If opt1, AC0 handles Hacktivity nav logo.
+- Still waiting VID1 "machine yours" for B3.
+
+## 24 Nov: owner notes on B1 r2 + B2 (via AC0)
+- DONE a41802a64: nav-purple light logo default (CaClose); v1 title line re-trimmed with --preroll 0.08 (trim_vo.py; the -50 dB gate cut ~60 ms of the "H"), v1 cues -0.08 in all 16 B1/B2 edits; ca00 "real" shot + v9 removed (65.4 s).
+- DONE 2bd5f8e9b: Anjali visemes medium_open -1 px + rows 0..25 frozen (tools/pixellab_overrides/anjali_rao/visemes/apply_row_shifts.py).
+- Keep: narrator level, end pace.
+- NEXT (needs machine; asked VID1 24 Nov): re-capture ca00 t05_anjali_end + ca08 t03_anjali_flip (the server must serve this worktree's visemes), retime shots if marks move, then batch_render.sh b1r3 ca00 ca05 ca08 ca09 and b2r3 ca04 ca07 ca03 ca14, checks, pages, hash to AC0, ping VID1.
+- Future batches: run trim_vo.py --ids v1 --preroll 0.08 for each new episode's title line.
+- Logo picks page: https://claude.ai/artifact/QhesEHvYZq2DAnAqnZrW3V (owner picked nav purple).
+
+## HANDOFF 24 Nov ~03:15
+- Anjali visemes final: 4cc735a7d (PixelLab mouth inpaints, 66 gens) + 8916008ba (owner swap: round=wide_s42, wide_open=old round). Page https://claude.ai/artifact/4UyuDXfVjMTJrxZMcSLRdf updated. Row-shift script moved to tmp/delete.
+- I HOLD THE MACHINE (VID1 handed over ~00:45; ping VID1 at end; its next block uses :3025/display 113).
+- DONE renders: b1r3 ca05 ca09, b2r3 ca04 ca07 ca03 ca14, all -14.0±0.1, TP ≤ -1.1 (ca07 narrow auto-fixed). Review encodes in scratchpad/review/b1r3, b2r3. ca05 end card shows nav purple; title H onset present.
+- NEXT: (1) start keyless server :3456 from worktree (env -u GEMINI_API_KEY BREAK_ESCAPE_STANDALONE=true BUNDLE_PATH=<main>/vendor/bundle bundle exec rails server -b 127.0.0.1 -p 3456 -P <scratch pid>), display 147 (env-up.sh), re-capture ca00 t05_anjali_end ("" flags) and ca08 t03_anjali_flip (flags in its script header) with BE_SPRITE=female_office_worker_v2 FOOTAGE_ROOT=$HOME/video-takes-local; check-take; restore PlayerPreference 1 = female_hacker_hood_v2. (2) retime anjali_end in (was 8.9 vs line-start 8.819) and ca08 anjali_flip in (15.12 vs 15.096) and flip shot (4.5-5.7 vs flip-heading 4.491) by mark deltas. (3) batch_render.sh b1r3 ca00 ca08. (4) frames check, build b1r3/b2r3 review pages (review/build_pages.py), merge main, hash + links to AC0, ping VID1.
+
+## HANDOFF 24 Nov ~03:45
+- GOTCHA: my first wait loop (b16nwjp8d) was NOT dead (ps missed it, eval'd cmdline); it and be3ghnafa both rendered the six eps in parallel. All 18 outputs verified afterwards: full decode clean, frame counts = duration*30, -14.0±0.1, TP<=-1.1; ca07 9:16 contact sheet clean. Never re-launch without checking `pgrep -af batch_render`.
+- Re-captures DONE (147/3456, both now down; sprite restored by run-take): ca00 t05_anjali_end (retake; first failed on 1.2% drops) and ca08 t03_anjali_flip pass. Retimed 73d59f926: ca00 anjali_end 3.513-10.113; ca08 flip 4.518-5.718, anjali_flip 14.992-24.959.
+- RUNNING: bvlpvmxzd = batch_render.sh b1r3 ca00 ca08 (log scratchpad/b1r3b_render.log). Then: check ca00/ca08 contact sheets (Anjali shots, no "real" shot in ca00, nav logo), build review pages b1r3/b2r3 (review/build_pages.py pattern; same URLs, new round tab; urls.json), merge main, hash+links to AC0, ping VID1 "machine yours" (its block: :3025/display 113).
+
+## 24 Nov ~04:25: B1 r3 + B2 r2 SENT to AC0
+- Hash e32d0a83e (video/ca-trailers-15-01, main 5d8c74c3e merged). Pages: B1 https://claude.ai/artifact/X3ShiM5RNJaA2zgP48EwGb (r3 tab, doc feedback/ca_b1_trailers_v3); B2 https://claude.ai/artifact/291bbSCjfZmmLN3jQtzKyu (r2 tab, doc feedback/ca_b2_trailers_v2). Builder: review/add_round.py (prepends a round to the ROUNDS literal; pre-round backups *.pre_r3.html / *.pre_r2.html); blobs in urls.json b1r3/b2r2. Captions upload as .srt.txt (review/srt3/).
+- VID1 told "machine yours" (display 147 / :3456 down).
+- NEXT: B3 (ca02 ca06 ca10 ca13) once VID1 gives a gap; trim_vo.py --ids v1 --preroll 0.08 on each new title line. Then B4, B5, sis01/sis02 (cc theme, 9:16 badge/CTA size), ca01 narrator v2 copies of v1/v2/v11.
+
+## 24 Nov ~04:45: AC0 owner notes (4 items)
+1. Thandiwe eyes: DONE 112f17a16 (tools/pixellab_overrides/thandiwe_moyo/visemes/copy_rest_eyes.py). Retake ca04 t03_thandiwe_flip + t06_thandiwe_end (needs VID1 gap, asked), retime by mark deltas, re-render ca04. VID1 told m05_trailer60 has her.
+2. Deepfake line: ca07 v1b (topic shot). Opus sell/truth review agent running (4 candidates, + ca04 verdict). Then edit script doc + edit JSON, TTS narrator line (pre-approved; tools/video/scripts narrate + trim_vo.py --preroll not needed for v1b), re-render ca07.
+3. Tagline: HOLD.
+4. ca03 voiced call: opus48 agent on feat/ca03-voiced-call (wt .claude/worktrees/b-ca03-call, port 3461). On report: check, hash to AC0, then merge into trailers branch and retake ca03 call/lands shots.
+- ~09:40: item 2 DONE in edit 7788c997a: ca07 v1b "A voice you know can be faked on a live call." (review pick E; ca04 needs no line). Clip ~/video-takes-local/ca07/vo/Sulafat_v2/trim/v1b.mp3 3.168 s; old raw/trim in vo/old_v1b/. GOTCHA: trim_vo.py reuses the old trim/<id>.mp3 in/out when one exists -> move it aside for a NEW line. Python re-dump of edits: indent=1, ensure_ascii=False. ca07 now 69.73 s.
+- WAITING: VID1 machine gap -> retake ca04 t03_thandiwe_flip + t06_thandiwe_end, retime, render ca04 + ca07 (batch_render.sh b2r4? use new dir), checks, B2 page r3 tab, hash. ca03 agent (opus48) running.
+- ~10:00: ca04 Thandiwe retakes DONE + retimed b203ab61a (old takes in ca04/takes/old_thandiwe_eyes/). Machine back to VID1; asked for a render gap after m09 (ca04 + ca07 x3). Then: contact sheets, B2 page r3 tab (add_round.py pattern: new ROUND config; changes = Thandiwe eyes ca04, ca07 deepfake line), merge main, hash to AC0. ca03 agent still running (then ca03 retake ~15 min + render).
+- ~10:30 TAGLINE (owner pick via AC0): "Hacktivity Cyber Aware: Security awareness training you can play." Text+caption ("Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.") replaced in 21 script docs + all edits (UNCOMMITTED until retime done). New v1 voiced once: ~/video-takes-local/_shared/vo_tagline_2611/Sulafat/v1.mp3 (raw 5.616), gate trim .../Sulafat/trim/v1.mp3, v2 preroll trim .../Sulafat_v2/trim/v1.mp3 = 5.112 s (old 4.800). NEXT: script copies the clip into each episode vo dir (backup to vo/old_tagline/), repoints ca12/ca15 vo to Sulafat_v2/trim (ca15 v1 missing there, ca01 uses vo/trim, no v2 - flag level mismatch), retimes: delta=max(0, v1.start+5.112+0.15-open_end, v1.start+5.112+0.25-next_cue) ceil frames; extend 'open' shot, shift later vo, length, music.length; json indent=1 ensure_ascii=False. Then lint, commit, re-render B1+B2 (all 8) in VID1 gap (VID1 messages after m09 takes ~12:00-12:30); ca01/ca12/ca15 renders: tell AC0, later gap.
+- ~10:45 TAGLINE COMMITTED 02f8704ad (all edits retimed + linted 0 errors; clip copies backed up in ~/video-takes-local/<ep>/vo/old_tagline/; ca15 r1/r2 untouched). Render plan sent to VID1 + AC0: block 1 B2 (ca04 ca07 ca03 ca14, + ca03 retake if call landed) in VID1's post-m09 gap; block 2 B1; block 3 ca01 ca12 ca15 (+ ca01 narrator v2 trims: v1 louder than other ca01 lines until then). Each block -> review page new round (add_round.py pattern; changes: tagline, Thandiwe eyes ca04, ca07 deepfake line, ca03 call), merge main, hash to AC0. B1 r3 2.5 h ~1h40 per 4 eps.
+- WAITING: VID1 gap message; ca03 opus48 agent (feat/ca03-voiced-call, wt b-ca03-call).
+- AGREED SCHEDULE (VID1 + AC0): 1) my B2 (+ca03 retake if ready) after VID1's m09 takes (VID1 messages); 2) VID1 m10 takes + m09 render; 3) my B1; 4) VID1 m10 render; 5) my ca01 ca12 ca15 (do the ca01 narrator v2 trims in that block: trim_vo.py on ca01 vo; AC0 OK). Ping VID1 at each block end. No encodes outside my blocks.
+- ~11:30 ca03 voiced call DONE by agent: feat/ca03-voiced-call (wt .claude/worktrees/b-ca03-call) head 1eada63ad (c40fa3a03 voice+15 clips, scenario-only, no engine; live proof :3461 voiced call, /tts 200, meter both ways, refused route -> flip -> defend; granted route MFA sub-stage not auto-driven). Reworded 1 line ("...number we hold on file. If that's really you, you'll hear from us."). MY CHANGE IN PROGRESS: Leila voice Sulafat -> Laomedeia (Sulafat = trailer narrator), regenerate 15 clips (batch_generate), move old Sulafat leila clips to tmp/delete, tts:wasted, commit, merge main, hash to AC0 (+ note: defend-queue voicing = separate engine task; optional Leila headshot needs image yes). Then merge branch into video/ca-trailers-15-01 and retake ca03 call/lands shots (t02_attack_run) in the B2 block before rendering.
+
+## 24 Nov (post-compaction)
+- ca03 voiced call DONE: hash 3538b7dfa (feat/ca03-voiced-call) sent to AC0. Leila = Laomedeia (823d5ede1); old Sulafat clips in b-ca03-call/tmp/delete/ca03_sulafat_leila.
+- Merged into video/ca-trailers-15-01 at bca09b995.
+- NEXT: wait for VID1's message (m09 takes done), then B2 block: retake ca03 t02_attack_run call/lands shots, retime by markers, render ca04 ca07 ca03 ca14, add review round, hash. Then the order: VID1 m10 takes + m09 render → B1 → VID1 m10 render → ca01/ca12/ca15.
+- AC0: 3538b7dfa trains as T381. Granted MFA route proven live (game 13174; driver scratchpad/ca03_granted.mjs) and reported. Defend-queue voicing in backlog f486d92b5. Headshot parked. Retake now unblocked; waiting only on VID1.
+- B2 block STARTED (VID1 handed the machine over; ping VID1 when B2 ends). ca03 voiced retake done: t02/t02b re-recorded (old in takes/old_unvoiced_call, try1 in voiced_try1); scripts 36dbf4bc6, 9ffbc8306; edits 7cf2a7def (call_a/call_b/lands, 77.59 s); script doc 54b7ee553. Server/env 147 down.
+- Render running: batch_render.sh b2r3 ca04 ca07 ca03 ca14 (log batch_b2r3.log; review copies in review/b2r3/).
+- After render: contact sheets (ca03 call_a/lands frames + audio of Leila), loudness, upload assets, add r3 tab to ca_b2_trailers_review.html (changes: tagline; Thandiwe eyes ca04; ca07 deepfake line; ca03 voiced call +3.6 s), republish, merge main, hash to AC0, ping VID1.
+- B2 r3 DONE: renders checked, page r3 published (291bbSCjfZmmLN3jQtzKyu v5, doc feedback/ca_b2_trailers_v3, urls.json b2r3, add_round_b2r3.py), hash 8a18bb23d sent to AC0.
+- Machine order now (agreed with VID1): VID1's five owner-revised renders (m07 m05 m01 m08 m03, about 2.5 h, from about 12:30) -> my B1 (bash batch_render.sh b1r4 ca00 ca05 ca08 ca09; then page r4 on X3ShiM5RNJaA2zgP48EwGb: tagline only) -> VID1's m09/m10 takes -> my ca01/ca12/ca15 (ca01 narrator v2 trims first: trim_vo on ca01 vo). WAIT for VID1's message before rendering.
+- 24 Nov ~14:00: B1 render running (batch_b1r4.log). ca07 v4 rewrite committed 42b63e132 (take 1 of vo_v4_2411/try1-4; old in ca07/vo/old_v4). AFTER B1: bash batch_render.sh b2r31 ca07; then B2 page r3.1 tab (ca07 only, offer takes 2-4); B1 page r4 tab (tagline); hashes; ping VID1 (it then starts m09 takes on :3026/display 113).
+
+## STATE at ~14:50 24 Nov (read this first after compaction)
+- B2 r3 APPROVED by owner (ca04, ca07, ca03 keeps greeting, ca14). ca07 r3.1 tab still needed for the new v4 take choice.
+- Stripe -> purple #6b4c9a: ca14 + ca12_r3 (c43553e14, theme doc updated), ca01 + ca15_r3 (3476d1f29). HOLD hashes: AC0 is merging origin/main into main; wait for "main moved", then merge main and send hashes (42b63e132 ca07 v4, c43553e14, 3476d1f29).
+- Machine: B1 render running (batch_b1r4.log, task brfyw2iys). Then: bash batch_render.sh b2r31 ca07 ca14 (~50 min). Then ping VID1 "done" (it starts m09 takes on :3026/display 113), then VID1 m10, then my ca01/ca12/ca15 block (ca01 narrator v2 trims first).
+- After the renders: B1 page r4 tab (tagline only; X3ShiM5RNJaA2zgP48EwGb, add_round pattern, new doc feedback/ca_b1_trailers_v4); B2 page r3.1 tab: ca07 + ca14 (purple), offering ca07 v4 takes 2-4 (~/video-takes-local/ca07/vo_v4_2411/tryN; untrimmed; make review audio clips).
+- EXPORT to /home/cliffe/Files/Projects/Code/hacktivity-videos (master; read its AGENTS.md: explicit paths, fetch+merge not rebase, no force, UK style, no dashes in prose). Plan: game folder hacktivity-cyber-aware/, episode folder caNN-<title-slug>/course-trailer/, files caNN-course-trailer-v3-{16x9,9x16,1x1}.mp4 + .srt, stable symlinks caNN-course-trailer-{16x9,9x16,1x1}.mp4/.srt, MANIFEST.md like safetynet m06 one, sources/ (edit json), README index row. Finals = ~/video-takes-local/<ep>/renders/<ep>_trailer_r1_16x9.mp4, _narrow_9x16, _narrow_1x1, <ep>_trailer_r1.srt. ca03 + ca04 now; ca14 after purple re-render; ca07 after r3.1 sign-off.
+- Export ca03+ca04 committed locally 5d333e9 in hacktivity-videos (master); NO credentials here: owner pushes (as with VID1 e9f6d52). Never change remote config. ca14/ca07 exports = further local commits, tell AC0.
+- QUEUED after per-course trailers approved: CA product-line trailer (60-90 s, montage of best beats from existing takes) and maybe role-pathway trailers (finance ca01+ca07, HR ca02, helpdesk ca03, exec ca04, general ca05, mobile ca06, induction ca00+ca05). Scope note sent to AC0; owner to choose role vs whole range. No work yet.
+- Main 127ec21b5 merged (9382c11ac); held hashes SENT to AC0. No hashes held now.
+
+## STATE at ~15:45 24 Nov
+- B1 r4 tab PUBLISHED (v7 of X3ShiM5RNJaA2zgP48EwGb), doc feedback/ca_b1_trailers_v4, tagline only. Script review/add_round_b1r4.py.
+- B2 r3.1 render (ca07 new v4 + ca14 purple) running: batch_render.sh b2r31, log batch_b2r31.log, watcher task briq0bh0f.
+  Then: loudness/frames check -> upload 6 mp4 + 2 srt.txt to 291bbSCjfZmmLN3jQtzKyu -> write review/b2r31_urls.json (keys ca07_16x9.. ca14_srt) and
+  review/b2r31_len.json -> python3 add_round_b2r31.py "<loudness line>" -> publish. Page template now supports e.clips (audio panel).
+  ca07 v4 take clips already uploaded (m4a in mp4; mp3 not accepted as asset). Trimmed takes at ~/video-takes-local/ca07/vo_v4_2411/tryN_v2/trim/v4.mp3.
+- Then: ping VID1 (renders done), export ca14 to hacktivity-videos (local commit, owner pushes), merge main, hash to AC0.
+- ca01: narrator now on ~/video-takes-local/ca01/vo_v2/trim (a55f5be9e). ca01 has only ca01_trailer_r1.json (no narrow); ca12/ca15 use _r3 edits: batch_render.sh assumes _r1/_r1_narrow, so render the last block with direct run() calls.
+
+## STATE at ~22:20 24 Nov
+- B2 r3.1 published (291bbSCjfZmmLN3jQtzKyu v6, doc feedback/ca_b2_trailers_v3_1; ca07 take pick t1-t4, ca14 purple). ca14 exported hacktivity-videos 01d485f (local, owner pushes; fetch needs creds).
+- Last block rendered (batch_render_ed.sh lastblk ca01:ca01_trailer_r1 ca12:ca12_trailer_r3 ca15:ca15_trailer_r3), all -14.0. NEW combined page https://claude.ai/artifact/DGNRvynfjWBdLuHJnQKB22 (file review/ca_pilot_trailers_review.html, script make_pilots_page.py, doc feedback/ca_pilot_trailers_v1). Old per-episode pilot pages kept as history.
+- Previews (placement D): plan docs/video/CA_PREVIEW_CUTS_PLAN.md (9f7120199). ONE 16:9 file per episode named <mission>_preview.mp4 (e.g. ca03_helpdesk_reset_preview.mp4) beside the trailers in hacktivity-videos; silent, no captions, ~20 s, loop, action centred (CSS crop). Next: write tools/video/scripts/make_preview_edit.py, render ca03/ca04/ca14 after VID1 OK. Tell AC0 as each lands (DEPLOY_NEXT 3c).
+- Waiting on owner: B1 r4, B2 r3.1, pilots page. Then B3 (ca02 ca06 ca10 ca13).
+
+## STATE at ~22:45 24 Nov (pre-compaction handoff)
+- PREVIEWS: tooling committed ff56e1f64 (tools/video/scripts/make_preview_edit.py <trailer edit> <mission name> shot[:off:dur]...; tools/video/scripts/render_preview.sh <epNN>; lint skips open/close when edit kind=preview).
+  Edits ca03/ca04/ca14_preview.json (~20.4-20.9 s). RENDER RUNNING: background task blvew4ku6 (logs scratchpad/preview_<ep>.log), outputs ~/video-takes-local/<ep>/renders/<mission>_preview.mp4 + .contact.png
+  (ca03_helpdesk_reset, ca04_exec_whaling, ca14_social_media). NEXT: check contact sheets (centred action, no captions, no audio stream, size <1.5 MB, loop seam),
+  swap dull shots by re-running make_preview_edit.py; add a "Previews" tab to B2 page (291bbSCjfZmmLN3jQtzKyu) or show inline;
+  export to hacktivity-videos beside trailers as <mission>_preview.mp4 (ca03, ca04, ca14 approved trailers -> OK to export after my check? previews not owner-reviewed: put on page first, ask AC0 whether owner sign-off needed);
+  tell VID1 when render done; tell AC0 as each lands (DEPLOY_NEXT 3c). Commit ff56e1f64 not yet sent to AC0 -> merge main then send hash.
+- Pending owner picks: B1 r4 (X3ShiM5RNJaA2zgP48EwGb), B2 r3.1 (291bbSCjfZmmLN3jQtzKyu; ca07 take t1-t4), pilots page DGNRvynfjWBdLuHJnQKB22. ca07 export after take pick.
+- hacktivity-videos local master 3 ahead (5d333e9, cddc0e4 VID1, 01d485f ca14); owner pushes; fetch needs creds.
+- Gotcha: pgrep -f watcher matches its own command line (never fired); use run_in_background on the real job instead.
+- ~23:10: previews re-cut (548c02448, cfaf10df4): ca03/ca04/ca14 <mission>_preview.mp4 in ~/video-takes-local/<ep>/renders, 230-330 KB, ~20 s, no audio, frames checked. B2 page template got e.clips c.v (video, loop, muted) + e.noPlayers. NEXT: add_round_b2prev.py tab "previews" -> publish -> tell AC0/VID1; export after owner OK (or AC0 says no sign-off needed) to hacktivity-videos beside trailers.
+
+## 23:30 state
+- B2 page v8: "previews" tab live (ca03 19.7 s 253 KB, ca04 20.4 s 331 KB, ca14 20.2 s 311 KB; blobs match final renders by md5). Doc feedback/ca_b2_previews_v1.
+- Hash 548c02448 sent to AC0 (main 5b50d72b1 already merged). VID1 told machine free.
+- NEXT: owner OK (or AC0 "no sign-off") -> export previews into hacktivity-videos beside trailers as <mission>_preview.mp4, local commit, tell AC0 per file. Still waiting: B1 r4, B2 r3.1 (ca07 take, ca14), pilots page picks. Then B3.
+- AC0: T398 (548c02448) running. Export HOLD until owner OKs previews tab (AC0 asking owner).
+
+## 24 Nov late: pilots REVISE round (owner via AC0)
+- Owner: ca01 Gwen + Adaeze visemes (nose moves); ca12 Lorna visemes + face left, 0:14 visitor pop-in, offer disguise tailgate clip (lab_physical_pentest); ca15 add USB drop from the lab.
+- DONE 0f9fb5843 (T399 running): pick --top (nose kept) Gwen 33 / Adaeze 24 / Lorna 30; Lorna talk/talk_init/visemes mirrored (bust faced left). Skill doc line added. Lorna also in ca04/ca14/ca18 -> exported ca04/ca14 trailers show old facing (AC0 asks owner); ca14 PREVIEW re-take = yes (do after block).
+- DONE f29d19a02: ca12_trailer_r4.json (topic 38.10-44.08, Camila pops in at take 44.15) + backlog entry.
+- MACHINE: mine (VID1 handed over; ping VID1 when block ends).
+- RUNNING: re-capture agent (ca01 t01/t03/t05, ca12 t13/t14, 147/3456; old footage -> takes/pre_visemes_2411/; also in-game viseme proof). Scout agent (lab t15_disguise_tailgate ca12, t10_usb_drop ca15; phase 1 read-only, waits for "go dry run" from me; then 3457 or 3456 after re-takes).
+- NEXT: retime ca01/ca12 shots from new marks; ca12 r4 + clip option; ca15 r4 with USB drop + narrator line(s); re-take ca14 preview lorna_end; render; pilots r2 page; hash AC0; ping VID1.
+- Owner: re-cut ca14 (not ca04: no Lorna portrait in its takes) trailer + preview with Lorna new facing; ca14 t07_lorna_photo + t11_lorna_end added to re-capture agent. Review tab on B2 page, sign-off before re-export.
+- Scout phase 1 299ba873d (scout note docs/video/scouts/lab_physical_pentest_ca_shots.md). Resumed for 2a: git mv scripts to tools/video/takes/lab_physical_pentest/ (run-take key), BE_SPRITE office worker, BadUSB kit_deviceB. Then "go dry run" from me AFTER re-take block (no dry runs during capture). Footage -> ~/video-takes-local/lab_physical_pentest/takes/ (copy trimmed into ca12/ca15 takes for edits).
+- ca15 plan: insert lab USB-drop shot (~7 s: drop, Sofia plugs in, tray "Remote Session") in attack half after led_stick (~36 s), chip e.g. "PHYSICAL PEN TEST LAB", + 1 new Sulafat_v2 line (attacker's-side framing, e.g. "From the attacker's side, one dropped stick is enough."); script review round before TTS (trailer-script-rounds memory).
+- ca12 plan: tailgate clip as option on pilots r2 page (A without / B with, ~5-6 s, after lands ~33 s or in hook).
+- Scout 2a done 6122b408c (scripts in tools/video/takes/lab_physical_pentest/). Scout agent at 168k: use a FRESH Sonnet agent for dry run + capture (brief from scout note) after re-take block.
+- QUOTA LOW (owner via AC0, 24 Nov): scripted takes/re-takes, frame+loudness checks, lint, lookups -> Haiku (or grok agent type for code fixes); Sonnet/Opus only for judgement/review/writing. Lab dry run+capture: Haiku, stop-and-report on script failure; fixes -> grok.
+
+## HANDOFF (~241k ctx, 24 Nov late)
+- Commits on video/ca-trailers-15-01: 0f9fb5843 visemes (T399 to AC0), f29d19a02 ca12 r4 + backlog, 299ba873d/6122b408c/1becd2940 lab scripts (tools/video/takes/lab_physical_pentest/), 89e069930 re-capture results (takes_ca01/12/14.md "Re-capture 24 Nov" blocks with new marks). Old footage in ~/video-takes-local/<ep>/takes/pre_visemes_2411/.
+- Re-captures ALL PASS (Lorna faces left; Gwen/Adaeze noses still; in-game proof logged). Sprite restored hood. 147/3456 were stopped, then...
+- RUNNING: Haiku agent: lab dry run+capture t15_disguise_tailgate, t10_usb_drop on 147/3456 (stop-and-report if script wrong -> fix via grok agent). Results -> scout note "Recorded 24 Nov".
+- NOW: retime edits from new marks: ca01_trailer_r1 (hook t01 -> 9.42-14.12; adaeze_flip t03 -> 9.42-17.62; adaeze_end t05 -> 14.65-22.05), ca12_trailer_r4 (lorna_flip 2.44-8.54; lorna_noblame 16.32-20.22), ca14 trailer r1 + r1_narrow + ca14_preview (t07 delta L1 -0.55/L2 -0.62; t11 lorna_end delta -1.00). Make new edit ids? (ca01 -> ca01_trailer_r2; ca14 -> keep r1 ids but new version tag v3_2).
+- THEN: ca12 tailgate clip option + ca15 r4 with USB drop + 1 new Sulafat_v2 line (script review on Sonnet), render (batch_render_ed.sh), loudness/frames (Haiku), pilots r2 page (DGNRvynfjWBdLuHJnQKB22) + B2 tab ca14 v3.2 + ca14 preview re-render (291bbSCjfZmmLN3jQtzKyu), hash AC0, ping VID1 machine free. QUOTA LOW: Haiku/grok for mechanical work.
+- DONE 6ba478822: retimed ca01_trailer_r2 (new), ca12_trailer_r4, ca14_trailer_r1(+narrow), ca14_preview (lint 0 errors). WAITING: Haiku lab capture. Then: ca15_trailer_r4 = r3 + lab drop shot after led_stick (36.03) w/ new line draft 'From the attacker's side, a dropped stick is all it takes.' (Sulafat_v2, voice it via tts flow like v12), ca12 r4 B variant with tailgate shot; render ca01 r2/ca12 r4(A,B)/ca15 r4/ca14 v3.2 + preview (Haiku checks).
+- Lab capture try 1 failed at import (watchBubbles not in ca01 helper); fixed 18deef298; Haiku agent resumed for dry run+capture (147/3456).
+- Lab try 2 failed in setup (vest prompt label wrong; never-run scripts). Now: Sonnet debug+capture agent (147/3456, cap 8 runs/take, commits script fixes). Renders wait until it ends (no encodes during capture).
+- AC0: T399 landed, main 0398f9387; T400 (f29d19a02) running. MERGE MAIN after lab capture ends (deferred: server serves worktree), then send one hash.
+
+## STATE 25 Nov (after compaction)
+- Merge of main 107edf62d sent to AC0 as the hash (lab takes, re-capture notes, ca01 r2 / ca14 retimes). VID1: machine free, nothing queued on their side.
+- 33504d96c: ca12_trailer_r4b (B = lab tailgate t15 3.2-6.2 after lands, v6 "You're in." moved to 35.55 over it, rest +3.0 s; 74.96 s) and ca15_trailer_r4 (lab_drop t10 14.448-19.9 = 2 music bars after led_stick, new v13 "In the pen test lab, you drop the stick yourself." 36.33-39.98, rest +5.452; 81.11 s).
+- Lab takes symlinked as lab_<take>.trimmed.{mkv,markers.json} in ~/video-takes-local/ca12|ca15/takes.
+- v13 voiced (Sulafat, ca15 style) -> Sulafat/v13.mp3 + Sulafat_v2/trim/v13.mp3 (3.648 s).
+- RENDER chain running (task b87n13jbz): batch pil2 (ca01 r2, ca12 r4, ca15 r4), pil2b (ca12 r4b), b2v32 (ca14 r1 + narrow), render_preview.sh ca14. Review copies in scratchpad/review/pil2, pil2b, b2v32.
+- NEXT: Haiku frame/loudness check (lab shots in all 3 aspects: HUD slivers? toast at end of lab_drop?), then pilots r2 tab on DGNRvynfjWBdLuHJnQKB22 (with A/B ca12 question + v13 line flagged for owner) and ca14 v3.2 tab on 291bbSCjfZmmLN3jQtzKyu.
+
+## STATE 25 Nov ~04:10
+- SENT to AC0: hash ded081220 (merge bd64003ae in). Pilots r2 published (DGNRvynfjWBdLuHJnQKB22 v3, tab p2, doc feedback/ca_pilot_trailers_v2; EPS ca01, ca12 (A), ca12b (B), ca15). B2 page v9 tab r3_2 (doc feedback/ca_b2_trailers_v3_2): ca14 v3.2 + re-cut preview.
+- ca15 r4: lab_drop 15.148-19.4 + lab_drop_hold (freezeAt 19.35, 1.2 s, -60 dB) = 2 bars. 9:16 shows hint-card corner + Notes icon (flagged on page).
+- Page builders: scratchpad/review/p2_round.py (+p2_urls.json); backups *.pre_r2.html, *.pre_r32.html. Upload staging: worktree tmp/review_up_p2 (.srt must go as .txt).
+- render_preview.sh needs BE_TAKES_DIR/BE_RENDER_DIR set, or it renders placeholders from worktree video_out.
+- WAITING owner: pilots r2, B2 r3.2, B2 r3.1 (ca07), B2 previews, B1 r4. NEXT: B3 scouting (ca02, ca06, ca10, ca13).
+
+## 25 Nov: owner pilots r2 feedback (via AC0) -> MECHANICS STAGE
+- Owner: ca12 needs a real disguise/slip-past-guard mechanic and ca15 a real USB drop, IN the scenarios (reusing lab engine pieces); then trailers rebuilt on own footage. NPC movement wanted across CA trailers (walk-ins, routines, follow-cam), applies to B3 and ca12/ca15. ca15 v2 -> "First, take the shortcuts." (re-voice OK). ca01, ca14 re-cut and previews still await verdicts.
+- AC0 OK'd plan + defaults: (a) ca12 guard = new lobby security NPC from awareness cast; (b) ca15 drop in new small open-plan room. Any new PixelLab art -> list + cost to AC0 first. New room gets dressing + lighting skills. Grep Hacktivity test/ before renames/deletes.
+- Plan steps: Opus55 plan -> <=5 review rounds (Opus55 design, opus48 SE wording, Sonnet deltas R4+) -> Sonnet implement + Opus review loop -> dialogue review -> TTS -> tests + live proof (:3456) -> takes (Haiku) -> trailers r5 -> review page.
+- RUNNING: planner (opus55) -> planning_notes/phishing_and_social_engineering/awareness/CA_PILOT_MECHANICS_PLAN.md. B3 movement agent (Sonnet): takes_caXX.md "Movement shots (25 Nov)" + follow-cam helper in tools/video/takes/lib.
+
+## HANDOFF 25 Nov (~241k ctx) READ FIRST
+- Branch tip has 0b2120414 (plan draft 1 + handover) and c18bdfe8b (B3 movement survey docs/video/CA_MOVEMENT_B3.md, takes_caXX "Movement shots (25 Nov)", tools/video/takes/lib/camlib.mjs: followNpc/followPlayer/stopFollow/triggerNeed/waitNpcMoved/sampleCam; proven on ca13 Agnieszka). Main merged at a2ae50dda.
+- RUNNING agents:
+  * plan finisher (opus55): clears [verify] items, applies my calls (ca12 disguise = learner-chosen wearable; compare east-west door-gate engine fix vs moving lobby, prefer engine fix if small; ca15 drop placement its call; cast from awareness cast), rewrites CA_PILOT_MECHANICS_PLAN.md standalone, moves handover to tmp/delete, commits. Engine gaps so far: G1 world.holdUntil/holdMaxMs (pretext call returns to kiosk at once), G2 world.costumeGlobal (gate can't see costume), door-gates N/S only. Camila fix belongs in office_kits/merrin_sallow.json (kit_* regenerated).
+  * B3 takes (Haiku): writes + headless dry-runs ca02 t09_zainab_drinks, ca06 t08/t10, ca10 t09, ca13 t07 on :3456; records "Dry run 25 Nov" lines; commits.
+- NEXT after plan: review rounds (<=5): R1-R3 Opus55 design + opus48 SE wording (attacker-side lines), R4+ Sonnet deltas; rewrite plan each round standalone. Then Sonnet implement + Opus review loop, dialogue review, TTS, tests, live proof (:3456), takes, trailers r5 (+ ca15 v2 re-voice "First, take the shortcuts."), review page. Art list -> AC0 before any generation (expected zero).
+- B3 scenario proposals (held, need beat-gate check; bundle after mechanics): ca02 Zainab walk-in to Chidi desk; faster thirst decay Chidi/Darren; faster caffeine Graham; hidden Niamh shown on kit_ca10_out walking to cooler. Needs suspend after kit_caXX_out: record wander shots before Look up.
+- Machine: tell VID1 before any capture/render. AC0 owner verdicts pending: ca01 r2, ca14 r3.2 + preview, previews tab, B1 r4, B2 r3.1.
+- 25 Nov later: plan finisher hit limit, findings in handover 4098dec6a: lobby -> option (ii) side-door gates in door-gates.js (~80-120 lines + validator + unit tests); G2 needs no code (wearable global is server-owned; kit bag on hook in studio); creditOnPass can't fire in ca12 (studio = start room) -> client mapping for tailgate credit; G3 Camila = kit-only edit (opener list, spawn at doorway, delay 0); defend e12_call_tailgater unchanged.
+- RUNNING: haiku-reader digest -> CA_PILOT_MECHANICS_DIGEST.md (ca15 shell/found_stick, defend text, item-drop/npcThoughts/Sofia wiring, cast with sprites, rubric path, route suites). THEN: fresh opus55 writes standalone plan from handover + digest ONLY (keep reading minimal), moves handover to tmp/delete, commits. Then review rounds.
+- 25 Nov ~late (~265k ctx): digest committed bdb7b2639. RUNNING: opus55 plan writer (standalone plan from handover+digest, 8-read budget; moves handover to tmp/delete; commits; report = hash, ca15 beat, engine sizes, owner Qs). RUNNING: Haiku dry-run agent for 5 B3 movement takes (BE_ROOT=<worktree> exported; :3456; leaves it down).
+- NEXT on plan report: R1 review = opus55 design + opus48 SE wording (parallel); owner Qs + art list -> AC0. On dry-run report: log results here, ask VID1 for a capture slot for B3.
+- Note: session cwd now shows main checkout; always cd to the worktree path explicitly.
+- Plan 43b6fce15 done. R1 running: opus55 design -> ..._REVIEW_R1_DESIGN.md; opus48 SE -> ..._REVIEW_R1_SE.md. Owner Qs (cast: Yusuf guard, Jun walker, Joanne+Niamh Tarrowby; POV bg for new room) sent to AC0. Next: R2 = opus55 rewrites plan standalone from both reviews.
+- AC0 owner answers: cast approved (Yusuf guard, Jun walker, Joanne+Niamh ca15); POV bg for new ca15 room YES (after dressing+lighting final, room-pov-background skill, one PixelLab conversion). SE R1 1c99843d3: 0B/1M/6m (M: ca12 authorisation/RoE framing). Waiting design R1.
+- B3 dry runs 0e80f9d45: ca02 t09, ca06 t08, ca06 t10, ca10 t09 PASS (Anjali stops ~35px short of cooler, judge on frames). ca13 t07 FAIL (trip 33px) -> Haiku fixing route (>=120px walk), running. Then ask VID1 for B3 capture slot.
+- R1 design a8e431620: 1B (E3 reuse of _lookUp can't fire in attack half -> list of beats) 6M 11m. R2 rewrite (opus55) running w/ owner answers, Camila via VID1 walk-in engine fix (AC0 direction), auth/RoE framing. Asked VID1 for walk-in fix file list + order (theirs first).
+
+## HANDOFF 25 Nov (account switch) READ FIRST
+Worktree: /home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-trailers-next, branch video/ca-trailers-15-01 (session cwd may show main checkout: always cd to the worktree).
+Commits this stretch: digest bdb7b2639; plan 43b6fce15; SE review R1 1c99843d3; design review R1 a8e431620; B3 dry runs 0e80f9d45.
+
+RUNNING agents (may have finished; check git log on branch for their commits):
+- R2 plan rewrite (opus55): overwrites planning_notes/phishing_and_social_engineering/awareness/CA_PILOT_MECHANICS_PLAN.md standalone from REVIEW_R1_DESIGN.md + REVIEW_R1_SE.md. Fixes B1 (generalise step-away into a list of beats, each with its own ready global + picked key), majors (hi-vis stripped while worn at hand-back; Yusuf challenge ends beat before Jun passes; E2 timeout never sets ca12_world_done; Joanne notices only at stop, not walking; two ca12 120 s dead paths; ca15 timeout fires while Joanne holds stick), SE major (ca12 authorised framing: RoE + authorisation letter). Applies owner answers + Camila via VID1 walk-in fix.
+- ca13 take fix (Haiku): t07 Agnieszka trip only 33 px -> new route >=120 px or other ca13 NPC; dry-run on :3456 (kill own PID only), update docs/video/takes_ca13.md, commit.
+
+OWNER ANSWERS (via AC0, 25 Nov):
+- Cast approved: Yusuf Demir = ca12 lobby guard; Jun Watanabe = ca12 walker; Joanne Pell + Niamh Doherty = ca15 Tarrowby staff.
+- POV background for new ca15 open-plan room: YES, regardless of talk there. room-pov-background skill, after dressing + lighting final, one agy concept + ONE PixelLab conversion.
+- AC0 direction: NPCs must not appear/vanish in place. VID1 is tasking one engine fix (walk in from out of view / walk out). Use it for Camila (drop kit-only doorway-spawn workaround) and our guard/walkers. Agree file order with VID1.
+
+WAITING ON:
+- VID1 reply: which files the walk-in fix touches; I proposed their fix lands on main first, I merge main before my engine commits. My engine files: door-gates.js (E1 side-door gates), CA step-away runner (beats list), world hold (E2 holdUntil/holdMaxMs), validator + dungeon graph generator.
+- Owner verdicts (via AC0) still pending: pilots ca01 r2 (+ ca12 A/B, ca15 r4 page DGNRvynfjWBdLuHJnQKB22), B2 r3.2 ca14 + preview (291bbSCjfZmmLN3jQtzKyu), B2 previews tab, B1 r4, B2 r3.1 ca07 take pick.
+
+NEXT STEPS:
+1. On R2 report: R2 review = opus55 design + opus48 SE (parallel), findings to REVIEW_R2_*.md; R3 rewrite; R4+ delta reviews on Sonnet; max 5 rounds; plan rewritten standalone each round.
+2. Then implement: Sonnet, engine first (separate commits, after VID1's walk-in fix), Opus review loop <=5; ca15 room dressing + lighting skills, then POV background; npc-dialog-review on new lines, then TTS (pre-approved); tests (unit, validator, ink routes maxRun 9, side-door gate test scenario, check_mapping_index_drift.rb main, rubocop); live proof on :3456; merge main; hash to AC0.
+3. Then ca12/ca15 new takes with movement + follow-cam (camlib.mjs), trailers r5 incl ca15 v2 re-voice "First, take the shortcuts." (narrate.rb Sulafat + trim_vo.py), renders (ask VID1 for machine slot, no parallel renders), review page round, hashes to AC0.
+4. B3: dry runs PASS ca02 t09, ca06 t08, ca06 t10, ca10 t09 (Anjali stops ~35 px short of cooler: judge on frames; take uses settled start as post). ca13 pending fix. Then ask VID1 for capture slot (display 147, :3456), record, edit B3 trailers. Held scenario proposals (after mechanics, beat-gate check): ca02 Zainab walk-in to Chidi; faster thirst Chidi/Darren; faster caffeine Graham; hidden Niamh on kit_ca10_out walking to cooler. Needs suspend after kit_caXX_out: record wander shots before Look up.
+5. Later: B4 (ca18, ca11, ca16, ca17), B5 (ca19, ca20), sis01, sis02.
+
+GOTCHAS: export BE_ROOT=<worktree> for tools/video/mission.sh; BE_DRY=1 for dry runs (not BE_SPRITE, which rewrites the demo avatar); run-take default port 3001: always PLAYTEST_PORT=3456 BE_PORT=3456; render_preview.sh needs BE_TAKES_DIR/BE_RENDER_DIR/BE_VIDEO_SCRATCH; opus55 planners overflow on broad reads: give digest + strict read budget.
+- VID1 reply (25 Nov, VID1 also switching accounts): walk-in/out fix NOT yet tasked; VID1's next session launches it. Order agreed: VID1 fix lands on main first, I merge main before my engine commits. Their likely files: apply-actions.js (setVisible/initiallyHidden), NPC sprite show/hide code, npc-behavior.js, maybe npc-needs.js, a new test scenario, maybe scripts/validate_scenario.rb (ONLY likely overlap: sequence validator edits after theirs). VID1 will send exact file list. B3 capture slot: OK, ask when ready.
+- Durable copy of this note + dryrun.mjs/dry.sh/HANDOVER_movement_dryruns.md: worktree tmp/handover/ca0/ (gitignored). A new session's scratchpad path will differ: read tmp/handover/ca0/CA_RESUME.md (tail, from "HANDOFF 25 Nov (account switch)").
+
+- UPDATE: ca13 take fix DONE, baa594bc6. Graham Whitfield to the coffee station (Agnieszka dropped), PASS first run, game 13380, trip 143 px, back on post (100,187), camera followed. Old t07_agnieszka_coffee.mjs moved to tmp/delete/. :3456 stopped. Next: one repeat run to confirm Graham returns to post, then ask VID1 for the B3 capture slot.
+
+- UPDATE: R2 plan rewrite DONE, 0ed4a2465 (CA_PILOT_MECHANICS_PLAN.md). Fixes B1 (stepAways list, per-beat ready/done/picked), M1-M6, SE major (scope + step-back rule, authorisation letter in bag). Rejected m9/SE2 (twin courier call covers), SE5 partly (Jo unvoiced, shown toast). Open: mid-walk noticing as later engine change; voice for Jo (owner question via AC0). NEXT: launch R2 reviews in parallel: opus55 design -> REVIEW_R2_DESIGN.md, opus48 SE wording -> REVIEW_R2_SE.md, both with digest + strict reading budget.
+
+## 25 Nov after account switch (new session)
+- Launched: R2 design review (opus55) -> REVIEW_R2_DESIGN.md; R2 SE review (opus48) -> REVIEW_R2_SE.md; ca13 t07 repeat dry runs (Haiku). Grok direction withdrawn by owner: follow AGENTS.md routing.
+- AC0: T403 training 0ed4a2465 (incl baa594bc6). Q1 voice Jo [default yes], Q2 mid-walk noticing [default no] in AC0 batch; proceed on defaults unless overruled.
+- Asked VID1 for walk-in fix status + file list. Ask VID1 for B3 capture slot after repeat dry run passes.
+- VID1: walk-in fix TASKED (opus55, branch feat/npc-walk-in-out), file list in ~1 h, train hash ~half a day. B3 capture slot on 147/:3456 YES; ping VID1 at B3 start and end (their m01 v15 render waits).
+- R2 SE review 865a6a9d8: 0B/0M/4m new (R2-1 ca15 foothold overclaim + no sanction line; R2-2 duplicate-tag Nilesh lines; R2-3 Yusuf line faintly accusatory; R2-4 split brief if voiced). R1 SE: major + 5/6 minors resolved; voiced-Jo minor = owner Q (default voice Jo). SE R3+ can be Sonnet delta.
+- ca13 repeat dry runs PASS x2 (f3f9b1af1). B3 CAPTURE STARTED (VID1 pinged): Sonnet agent ca02 -> ~/video-takes-local/ca02/takes, docs takes_ca02.md "Capture 25 Nov". Then ca06, ca10, ca13 one agent each, sequential. Ping VID1 END after ca13.
+- VID1 wants a gap between courses for m01 v15 + m09 v2 renders (~30 min total). Plan: after ca02 capture, ping VID1 GAP, wait for their done ping, then launch ca06.
+- R2 design review 7f265babc: 1B/4M/9m new (N-B1 ca12 gate live all episode -> lobby softlock; N-M1 E3 loses stepAwayOn/Held; N-M2 ca15_drop_done never set on Carry on; N-M3 ca15 no hand-back; N-M4 flipTailgate unread). R1: 16/18 resolved. R3 rewrite running (opus55, design decisions needed).
+- VID1 walk-in plan 78f5f5b5c (feat/npc-walk-in-out, docs/agents/NPC_WALK_IN_OUT_PLAN.md in worktree npc-walk-in): walkIn/walkOut mapping fields replacing setVisible; npc_arrived / npc_left:<id>; reload via npcVisibility. Shared: doors.js (their openDoorForNpc), validate_scenario.rb: theirs first. ca12 kit + twin + test_ca12_fallback stay MINE. Interface sent to R3 planner. ETA GREEN hash a few hours.
+- R3 rewrite part 1 4bf216175 (sec 0, ca12 1.1-1.8, 2.1; handover tmp/handover/ca0/HANDOVER_plan_r3.md). N-B1 gate activeIf world_on&&!world_done; N-M2 E4 actions+remove_world_item; N-M3 E3 resumeOnDone; N-M4 E5 flipDefenderLineByGlobal + ca12_desk_pass; Jo = offscreen voiced NPC ca12_jo. Engine ~640-870 lines E1-E5. Finisher (opus55) running for 2.2+.
+- AC0 owner verdicts 25 Nov: Jo voiced YES; ca15 victim via needs system (no mid-walk engine); ca14 r3.2 SIGNED OFF -> export (Sonnet running, local commit, no push); previews tab REJECTED (dull) -> sent options A card loops (suggested) / B hook clips / C spot-the-tell / D drop; ca07 take 1 + live voice-faking point into ca07 scenario both seats (opus48 running) -> re-render ca07 after B3 capture, B2 page final yes, export; old artifacts unreadable from new account -> republishing pilots + B1 r4 as NEW artifacts (Sonnet running, copies in scratchpad/review/new/); "CA C logged-out design" asked AC0 who owns. B1 r4 not watched yet.
+- AC0: CA C is AC0s (ignore). Previews: render ONE A sample (card loop) + ONE C sample (spot-the-tell) for ca14 AFTER B3 capture, send paths to AC0. Machine queue after capture: VID1 gap renders, ca07 re-render (take 1), ca14 A+C samples.
+- ca14 v3.2 EXPORTED hacktivity-videos 137242a (not pushed), sent to AC0.
+- R3 plan COMPLETE fad7e9947 (owner verdicts in: Jo voiced, Joanne needs-driven via triggerNeed; engine E1-E5 ~540-760 lines; no owner Qs). R3 reviews running: opus55 design delta -> REVIEW_R3_DESIGN.md, opus48 SE delta -> REVIEW_R3_SE.md.
+- ca02 CAPTURED 89f90a8f5: 9 takes (incl narrow t02n/t05n, t05 runA/runB renamed), t09 movement PASS, t02 marks 0.6-1.9 s later than dry run (retime edit). Handover tmp/handover/ca0/HANDOVER_capture_ca02.md. VID1 GAP given; on their done ping -> launch ca06 capture (same brief as ca02, note t05 runA/runB id clash).
+- ca07 live-voice point DONE e37005f01 (defend brief + complete card, both seats, no voiced ink; verified). Next for ca07: re-render with take 1 in machine queue, B2 page final.
+- Merged main dccbce8b6 -> 0c6233eeb. R3 SE 772116a42: 0B/0M/1m (R3-1 soft: Jo line echoes toast "two layers"; let it add attacker read). All R2 SE resolved. SE track can close after R4 delta on Sonnet... (memory: Sonnet trips SE -> keep opus48, small).
+- NEW PAGES (this account): Pilots https://claude.ai/artifact/8J95Bktzth7kGD9Z2HLcxw ; B1 https://claude.ai/artifact/PC55R2deMpFdpCLGxVFNCS (copies + maps in scratchpad/review/new/). Old DGNR/X3Sh/291bb unreadable. Sent to AC0.
+- T405 = tip 772116a42 (AC0). R3 design c21ea921f: 0B/2M/9m (M1 ca15 resumeOnDone leaves learner in open_plan -> handBack to kiosk; M2 E4 action field names wrong: message/item per apply-actions.js:292/:334 + validator reject unknown keys). R4 rewrite running (opus55). Then R4 reviews = Sonnet design delta (+ opus48 SE delta small).
+- R4 plan d8005ef00 (M1 returnPlayerTo + 4 s grace; M2 field names message/item/itemId + validator action key table; all minors in; Jo line new; engine 590-835). R4 reviews running: Sonnet design delta, opus48 SE delta. Asked VID1: registered gate overrides locked-door fade (Camila walkIn from lobby).
+- R4 SE d0db560dd: 0/0/0, R3-1 resolved. SE wording track CLOSED (unless R5 changes lines).
+- R4 design (Sonnet) ad7a61892: 0B/0M/6m (timer start mismatch, E2 early proof, remove_world_item room lookup after reload, validator key drift test, load-time criterion, ca15_drop_given bridge). R5 edits running (Sonnet). Then R5 Sonnet delta review = LAST plan round; then implementation (after VID1 main).
+- R5 plan edits 94698cb89. AC0: owner wants ~15 agents total, ~8 mine; owner decisions parked, proceed on defaults. RUNNING (8): R5 design review (Sonnet); E2 build (Sonnet; validator deferred -> tmp/handover/ca0/E2_validator_todo.md); E5 build (Sonnet; E5_validator_todo.md); ca15 kit regen check (Haiku, no commit); dialogue review new lines (opus48 -> CA_PILOT_MECHANICS_DIALOGUE_REVIEW.md); ca07 take-1 edit prep (Sonnet, no render); ca14 preview A+C edit lists (Sonnet, docs/video/PREVIEW_SAMPLES.md); ca02 trailer edit from takes (Sonnet).
+
+## STATE 25 Nov evening (new account session, pre-compaction) READ FIRST
+- Plan: CA_PILOT_MECHANICS_PLAN.md R5 94698cb89. Reviews: design R1 a8e431620, R2 7f265babc, R3 c21ea921f, R4 ad7a61892 (0/0/6), R5 RUNNING (Sonnet). SE R1-R4 (R4 d0db560dd 0/0/0). R5 = last plan round. Engine E1-E5 ~600-850 lines; order sec 4 of plan.
+- Owner (via AC0): Jo voiced; ca15 Joanne needs-driven; ca14 v3.2 exported 137242a; ca07 take 1 (render 24 Nov already take 1) -> export RUNNING; previews: render ca14 sample A (card loop) + C (spot the tell) after B3 capture, paths to AC0; owner decisions parked, proceed on defaults; keep ~8 agents running.
+- New pages: Pilots 8J95Bktzth7kGD9Z2HLcxw, B1 PC55R2deMpFdpCLGxVFNCS. B2 page needs republish only if something new to show (ca14/ca07 done) -> previews samples go on a new page or AC0 form.
+- RUNNING agents: R5 design review; E2 build (Sonnet, episode-runner files); E5 build (Sonnet, flip-view.js); ca15 kit regen check (Haiku); dialogue review new lines (opus48); ca14 preview A+C edit lists (Sonnet); ca02 trailer edit from takes (Sonnet); ca07 export (Sonnet).
+- Done today: ca02 captured 89f90a8f5; ca07 live-voice point e37005f01; ca07 edit already take1 ba4e3f059; main merged 0c6233eeb; T405 = 772116a42.
+- MACHINE: VID1 has render GAP (m01 v15 + m09 v2). On VID1 done ping -> launch ca06 capture (copy ca02 brief, warn t05-style runA/runB id clash), then ca10, ca13; ping VID1 END; then renders: ca02 trailer, ca14 samples A+C, later B3 others.
+- VID1 walk-in fix: plan 78f5f5b5c branch feat/npc-walk-in-out; ETA few hours; then merge main -> E1 (door-gates+doors), E4 (npc-manager+apply-actions; agree npc-manager order with VID1), E3 (after E2), all validator edits (E2/E5 todos in tmp/handover/ca0/). Asked VID1: registered gate overrides locked-door fade? (pending).
+- After engine: Opus review loop on engine commits; ca12 shell+kit, ca15 shell, dressing+lighting open_plan, POV bg, TTS (Jo voice first), tests, live proofs, hash AC0, then ca12/ca15 takes + trailers r5 (ca15 v2 re-voice "First, take the shortcuts.").
+- ca15 kit regen check: byte-identical, no change (plan step 7 done). ca07 export RUNNING (Sonnet).
+- R5 design 901fe37cf 0/0/3m (PLAN ROUNDS CLOSED; minors folding in via Sonnet). E5 built 64fa593d7 (tests pass) -> Opus review R1 running (CA_ENGINE_REVIEW_E5_R1.md). ca07 parity fix c38f8bf6b (e7/defend.json brief synced) -> told AC0 T405 on 772116a42 would go RED; asked to train c38f8bf6b instead.
+- ca07 EXPORTED hacktivity-videos fd08a86 (not pushed), BE log 6c67bbf91. B2 fully exported.
+- E2 built e5f0e032c (19/19 + all episode tests pass; deviations: holdUntil write only when outcome set; hold without cap dropped; clock from first tick). Opus review R1 running (CA_ENGINE_REVIEW_E2_R1.md). E3 waits for E2 review fixes (same files). Step 2b live proof needs test_side_door_gate (E1) -> after VID1.
+- PLAN FINAL 6e96edef2 (R5 minors folded). E2 e5f0e032c built; E5 64fa593d7 built; parity fix c38f8bf6b; ca07 exported fd08a86.
+- RUNNING (~7): E5 Opus review R1 (CA_ENGINE_REVIEW_E5_R1.md); E2 Opus review R1 (CA_ENGINE_REVIEW_E2_R1.md); dialogue review new lines (opus48); ca02 trailer edit (Sonnet); ca14 preview A+C edit lists (Sonnet); B4 movement survey+scripts (Sonnet, CA_MOVEMENT_B4.md); ca15 open_plan room + Joanne/Niamh needs (opus55, shell part 1; todo tmp/handover/ca0/ca15_shell_todo.md).
+- NEXT: fix E2/E5 review findings (Sonnet) -> re-review; then E3 (after E2 fixes, same files). After VID1 on main: merge main, E1, E4 (agree npc-manager order w/ VID1), validator todos (E2/E5_validator_todo.md). On VID1 render done: ca06/ca10/ca13 capture; then renders ca02 trailer + ca14 samples. After ca15 shell part 1: dressing+lighting open_plan (skills), POV bg (approved, 1 PixelLab conversion).
+- DONE: E5 review R1 5d8f2e79e (1B2M4m); dialogue review befa88877 (0/0/5, clean to write); ca14 samples 53098ed5b (A ready to render; C blocked: only genuine card filmed).
+- RUNNING: E5 fixer (Sonnet; B1 missed path, tests, plan E5 + dialogue D1/D2/D5; M1 schema/validator deferred to E5_validator_todo.md); ca14 t11 risky-card take script (Sonnet; capture with ca06/ca10/ca13 window); E2 review; ca02 edit; B4 movement; ca15 shell part 1.
+- Told AC0: E2 hash after fixes; E5 follow-up hash coming; T407 = main+6c67bbf91.
+- DONE: ca02 trailer edit 6808209ed (14 shots, 72.5 s, lint 0 err; render commands in takes_ca02.md "## Render queue"). Before render: check office_life shot (proposal), chip "EMAIL BUILDER", music PeaceFolk Guitar Motif @95.545 (agent's pick), estimated framings; at pre-flight check every window's first/last frame. If 72.5 s too long vs ~70 s siblings, drop office_life (-2.4 s).
+- DONE: ca14 t11_risky_card_narrow.mjs 3e26fc0f4 (Jordan Vale fake recruiter, tell = new account note + systems ask; entry = t10b state). Capture in next window with ca06/ca10/ca13; then retime ca14_sample_tell*.json (TODO marks) and render C.
+- DONE: B4 movement 8a6a3048f (CA_MOVEMENT_B4.md; ca18 Delphine sofa t06 (trip unknown: kit_sofa unpositioned), ca11 Yusuf cooler t08 ~166px, ca16 Darren cooler t08 ~182px, ca17 Chidi machine t07 ~145px (room_end v9)). Dry-run in a machine window; ca11/16/18 are optional inserts (slot picks parked for owner).
+- RUNNING: pilot ink (opus48; ca12_yusuf_demir.ink + ca15 red_stick; globals todo -> tmp/handover/ca0/ink_globals_todo.md).
+- DONE: E2 review R1 296179f24 (0B 2M 5m; M1 schema deferred, M2 reload ends hold). E5 fixes c6b3db24c (118 tests pass). Plan line fa65d323e (Nilesh: "A blank one gets plugged in to find its owner." — fixer had "handed in", which reversed the lesson).
+- RUNNING: E2 fixer (Sonnet; waits for E5 commit before runner file — already landed); E5 R2 delta review (Opus 5.5; next round Sonnet if R2 has no B/M); pilot ink (opus48, told final Nilesh line); ca15 shell part 1 (opus55).
+- DONE: ca15 shell part 1 7d418a27b (open_plan = room_lw_accounts fallback, side door west; Joanne/Niamh needs, needsRooms; 8 drop globals; Nilesh maps 1-6, Joanne 1-3; validator 0 err; drift 0). Todo in tmp/handover/ca0/ca15_shell_todo.md: mapping 7 (E4), stepAways (E3), voices Joanne/Niamh, Tarrowby room variant (fallback has Ledgerwell signs baked in — must fix before filming), kettle ~8 tiles from desk vs plan 4-6, needs tuning. Dressing needs a machine window (render).
+- DONE: E2 fixes adda44122 (settleHeldWorld on game_loaded via main.js; 26 world tests + 13 suites green). 2b live proof: reload, don't open kiosk, wait past holdMaxMs, global true + gate inert.
+- RUNNING: E2 R2 delta review (Opus 5.5); E5 R2 delta review (Opus 5.5); pilot ink (opus48). After R2s clean -> send E2+E5 hash to AC0 (merge main first).
+- DONE: E5 R2 0ddd83e04 (0B 0M 3m); minors fixed by me 4b0266095 (91 tests pass); m2 -> tmp/handover/ca0/ca12_shell_todo.md. Incident: R2 reviewer briefly git-checkout'd runner file mid E2 edit; restored, E2 committed after, tree clean.
+- RUNNING: E5 R3 delta (Sonnet); E2 R2 (Opus 5.5); pilot ink (opus48).
+- DONE: E5 R3 (Sonnet) 0B 0M 1m; fixed 3781d8f15 (37 pass). E5 R4/R5: fold into a combined Sonnet delta with E2's later rounds.
+- DONE: pilot ink 7e0cecf6d (ca12_yusuf_demir.ink start/challenge; ca15 nilesh red_stick; 11 voiced lines; lint clean; no routes exist yet). ca12_guard_alerted must be declared when ca12 shell built (ink_globals_todo.md). Resumed same agent for ca15 hub divert + post-find line.
+- DONE: E2 R2 f643b581f (0B 0M 4m; 7-point 2b live-check list in the review). RUNNING: E2 R2 minors fixer (Sonnet; static import in main.js). NEXT: combined Sonnet delta (E2 R3 + E5 R4), then merge main + hash to AC0.
+- DONE: ca15 hub edits 7a2ccdee0 (divert into red_stick; post-find line on ca15_drop_used). RUNNING: ca12 shell part 1 (opus55; HANDOVER_ca12_shell.md if overflow); B4/B5 status survey (Haiku -> scratchpad/ca_batch_status.md); E2 R2 minors (Sonnet).
+- STATUS survey: scratchpad/ca_batch_status.md (no takes/edits/renders for ca06-ca20/sis; VO exists for ca06,10,11,13,16-20; sis none).
+- RUNNING (6): ca12 shell part 1 (opus55); E2 R2 minors (Sonnet); ca17 R1 + ca18 R2 script reviews (opus55); ca11/ca16 defaults + R1 reviews (opus55); ca19/ca20 take scripts (Sonnet); sis01-03 VO (Sonnet; won't voice unreviewed scripts).
+- MACHINE QUEUE (when VID1 frees): ca13/ca06/ca10 capture + ca14 t11; dry runs B4 movement + ca11/16/17/18 + ca19/20; ca15 dressing/room variant; renders ca02 trailer, ca14 sample A then C.
+- ca19/ca20: takes already written + dry-run 23 Nov (survey was wrong: takes docs lacked 'PASS' wording). d2dafb2f3 notes ca20 v1b default. Ready for capture in a machine window.
+- sis01-03 (Critical Cases, not CA): no narrator VO by default (owner Q1 parked, recipe says none); reviews done; next = takes + edit lists (machine). Nothing voiced.
+- ca12 shell part 1: first agent hit 150k before editing; handover tmp/handover/ca0/HANDOVER_ca12_shell.md. Fresh opus55 building from it. Gaps found: (1) Jo voicing: barks only TTS on person NPCs (npc-manager.js:2105); try hidden person NPC, else one-line engine change. (2) No mapping can start/resume a patrol on a global: add start_patrol/resume_patrol to E4 (Jun loop, Yusuf restart).
+- E2 R2 minors b02d9fef8. RUNNING: combined Sonnet delta E2 R3 + E5 R4; bin/test-js full run (bg, log scratchpad/testjs_b02d9fef8.log).
+- E2 R3 + E5 R4 b75dfce67 (E2 0/0/2 plan text -> fixed a0acd5080; E5 clean). E2 R4/R5 fold into E1/E4 review rounds.
+- Scripts: ca11/ca16 defaults 851756c99 + R1 reviews 23b861780 (both 0B 2M); ca17 R1 + ca18 R2 reviews f5c20c796 (0B 2M each). CA CTA = "Learn on Hacktivity.co.uk" (no Play now). RUNNING: apply ca11/ca16 R1 (opus55); apply ca17 R1/ca18 R2 (opus55). Then re-voice changed VO lines (narrate.rb, Sulafat; TTS pre-approved), next review rounds (R4+ on Sonnet).
+- bin/test-js full run in bg (log scratchpad/testjs_b02d9fef8.log). When green: merge main, run suites, send hash to AC0 (E2+E5 complete to R3/R4).
+- Scripts applied: ca11/ca16 52caf98eb (VO: ca11 v3, ca16 v10); ca17/ca18 86377d08e (VO: ca17 v2,v7,v7b,v9; ca18 v7 new, v10). RUNNING timing reviews (Sonnet) for both pairs. THEN one batch re-voice of all 8 lines (narrate.rb, Sulafat), after timing fixes.
+- ca12 shell part 1 8732f4fe9 (Jo = hidden person NPC, Aoede, unproven live; validator 2 schema errors only -> blocks hash until schema keys land; asked VID1 whether I may edit schema now). Todos in tmp/handover/ca0/ca12_shell_todo.md (copies in scratchpad).
+- ca11/ca16 timing reviews done (0B 2M / 0B 3M): v1 tagline now ca12's 5.112 s -> open card 5.4 s; take holds shorter than shots; ca16 t05 holds unmeasured (dry run). Apply with ca17/ca18 timing fixes in one Sonnet pass, then batch VO.
+- bin/test-js @b02d9fef8+ca12: 1019/1021. FAIL validator-strict-keys = ca12 holdUntil/holdMaxMs/flipDefenderLineByGlobal (needs schema; asked VID1). FAIL m01-decode-task = bin/rails runner bundler error in this worktree (env, not code; check on AC0's train).
+- ca17 r2/ca18 r3 timing reviews done (0B 2M / 0B 1M). RUNNING: Sonnet applying all 4 timing reviews + voicing 8 lines + copying ca12 v1 tagline into ca11/16/17/18 vo folders.
+- Timing fixes 5c2e5c89a; VO c9d8928c3 (8 lines voiced, all fit; ca17 v7+v7b 0.12 s spare). ca17 v10 full close being voiced (same agent). Next for B4: dry runs + capture in machine window, then edit lists.
+- ca17 v10 re-roll r1 5.256 s fits (c5eb027ca). B4 scripts + VO ready for machine window. WAITING: VID1 reply (schema permission, walk-in on main, render window, gate vs fade).
+- RUNNING: E3 build (Sonnet; stepAways + resumeOnDone + returnPlayerTo; validator -> E3_validator_todo.md). Then Opus review R1.
+- E3 engine 095dc1a30 + tests 7f0ab0328 (22/27). RUNNING: Sonnet finisher (5 failing: facilitated skip, watcher grace x3, console errors). Then Opus review R1.
+- VID2 (Licence to Hack trailer, uds 2941683) wants 20-40 min takes + later renders. Told: I'm not capturing yet; check with VID1; take your window first if free; I ping before I start and after I finish (my run ~2-3 h, :147/:3456).
+- E3 fixes 9ebc391b2 (27/27; facilitated beat engine bug fixed; test-js 1018/1022). New fails from ca12 8732f4fe9: erb-parity (e12 fragment strings) + ops-unchanged-validator (re-record) -> Sonnet fixing. RUNNING: E3 Opus review R1.
+- 6de421971: e12 fragment synced; ca12 ops baseline re-recorded BUT it records the 2 schema errors (exit 1). When schema keys land: re-record ca12 ops baseline again (exit 0) in the same commit. Kit lines only renumbered (checked).
+
+## STATE 25 Nov late (pre-compaction #2) READ FIRST
+Branch video/ca-trailers-15-01, HEAD ~6de421971. Nothing sent to AC0 since 6c67bbf91 (T407).
+ENGINE: E5 done R1-R4 (last 3781d8f15). E2 done R1-R3 (last a0acd5080); E2 R4/R5 fold into later Sonnet deltas. E3 built 095dc1a30+7f0ab0328+9ebc391b2 (27/27); RUNNING Opus R1 review -> CA_ENGINE_REVIEW_E3_R1.md. E1/E4 wait for VID1's walk-in on main. E4 must add start_patrol/resume_patrol (Jun loop, Yusuf restart).
+VALIDATOR/SCHEMA: deferred todos tmp/handover/ca0/E2_/E3_/E5_validator_todo.md (copies in scratchpad). ca12 commit 8732f4fe9 makes validator-strict-keys FAIL until schema has holdUntil/holdMaxMs/flipDefenderLineByGlobal -> asked VID1 (uds 1258355) if I may edit schema now; NO REPLY yet. Hash to AC0 blocked until then. When schema lands: re-record ca12 ops baseline (6de421971 recorded exit 1).
+Known worktree-only fail: m01-decode-task (bin/rails bundler error here).
+SCENARIOS: ca15 shell pt1 7d418a27b + ink 7e0cecf6d/7a2ccdee0 (todo ca15_shell_todo.md: Tarrowby room variant needed, Ledgerwell signs). ca12 shell pt1 8732f4fe9 (Jo hidden person NPC Aoede, unproven live; todo ca12_shell_todo.md).
+TRAILERS: ca02 edit 6808209ed ready to render. ca14 samples 53098ed5b/3e26fc0f4 (A render; C needs t11 capture). B4 scripts ca11/16/17/18 reviewed+timed+VO voiced (5c2e5c89a, c9d8928c3, 9d99b88a6, c5eb027ca). ca19/ca20 takes dry-run 23 Nov. sis01-03 no VO (default). CA CTA = "Learn on Hacktivity.co.uk".
+MACHINE: waiting on VID1 (render window, walk-in main, gate vs fade). VID2 (uds 2941683) wants 20-40 min takes: told them check VID1, may go first, ping each other.
+Old-account artifacts "not found" notices: expected, ignore.
+- E3 R1 b204f58f6 (0B 1M 7m; legacy stepAway verified on 19 shells). RUNNING: Sonnet fixer. Then E3 R2 on Opus (R1 had a major).
+- E3 R1 fixes e14f104ce + plan 04a474ad1 (beats 36/36). RUNNING: E3 R2 Opus delta (also lists 5b kiosk-peek steps).
+- E3 R2 8de150faa (0B 0M 3m; social-episode 267/267). RUNNING: Sonnet minors fixer (+5b peek steps into plan). NEXT: combined Sonnet delta E3 R3 + E2 R4 + E5 R5.
+- E3 R2 minors 802307b61 (346/346; 5b peek steps in plan). RUNNING: combined Sonnet delta E3 R3 + E2 R4 + E5 R5.
+- E3 R3 + E2 R4 + E5 R5 all 0/0/0 (mutation-checked). E2 R5 + E3 R4/R5 fold into the schema/validator change review. Asked AC0: (a) add schema+validator now on my branch vs (b) wait for VID1. Waiting.
+- AC0 OK'd (a): schema+validator on my branch now; tell VID1 line ranges; second to land merges main. T407 rerunning; merge main when AC0 announces. RUNNING: Sonnet schema/validator agent (+ re-record ca12 ops baseline to exit 0).
+
+## STATE 25 Nov late (pre-compaction #2, update) READ FIRST
+- ENGINE E2/E3/E5 DONE: last reviews CA_ENGINE_REVIEW_E3_R3_E2_R4_E5_R5.md all 0/0/0. E3 commits 095dc1a30, 7f0ab0328, 9ebc391b2, e14f104ce, 04a474ad1, 802307b61. E2 R5 + E3 R4/R5 = review of the schema/validator change (Sonnet delta).
+- RUNNING: schema+validator agent (Sonnet) per AC0 option (a). On return: send VID1 the exact schema line ranges touched; run a Sonnet delta review (E2 R5/E3 R4 incl. validator); then when AC0 announces T407 done: merge main, run social-episode + parity + bin/test-js (known worktree fail m01-decode-task), ink routes n/a, rubocop on awareness.rb, check_mapping_index_drift main, then send hash to AC0.
+- Still waiting on VID1: walk-in on main (then E1, E4 incl. start_patrol/resume_patrol), render window end (then captures/dry runs/renders per MACHINE QUEUE above), gate vs fade answer.
+
+## 25 Nov evening update
+- 232628857 ca15 give_item tag fix (type:id). 1afed46d0 schema/validator; Sonnet review R1 0/0/4 -> minors fixed 3d5ea2b6e (minor 2 left, harmless). VID1 given schema line ranges; AC0 runs rubocop on awareness.rb on train.
+- Machine: VID2 took and released its window; I have :147/:3456 now. VID2 wants a render batch (2x16:9, ~1h45) after me: ping VID2 when I'm off.
+- Movement dry runs all done earlier (0e80f9d45, baa594bc6). mission.sh needs BE_ROOT=<worktree>.
+- ca06 capture agent RUNNING. Then ca10, ca13, ca14 t11, one agent each.
+- ca10 t09 Anjali cooler: her post is ~30 px from the cooler use point (useFrom dy+1.25, scenario.json.erb:1491-1512), so no visible walk. Plan: as in ca13, swap to another ca10 NPC whose post is >=120 px from kit_cooler (take-script only, dry run then capture). If none, skip t09; layout change (move post or cooler) goes to AC0 as a parked decision.
+- Rails/rubocop in worktrees: copy AC0 bundle config (cp -r <main>/tmp/handover/ac0/bundle-src .bundle), then run bin/rails / bin/rubocop with NO BUNDLE_PATH prefix (config points at main vendor/bundle). awareness.rb rubocop clean.
+- T407 (f9aa42b17) merged on side branch video/ca-trailers-15-01-m407 (worktree ../b-ca-merge407) because ca10 capture serves from this tree; bin/test-js running there. Then merge into this branch after capture and send hash. T408 to follow same way.
+- Running: ca10 capture, E2/E3/E5 test scenarios, ca12 prep (opus55), ca15 prep (opus55), ca14 sample A prep, B3/B4 queue survey (haiku). Jo voicing waits for ca12 prep + dialogue review of its new lines (batch voices all uncached lines).
+- 25 Nov late: ca10 captured (60cf6d4ff, fbbc537f9; t09 now Darren). ca12 part 2 e6cf3a65c. ca15 part 2 77784a90f. Kit stepAways support + ca15 stepAways f36ebc87c. Test scenarios bcda68823 (test_ca_world_hold, test_ca_step_aways, _legacy, test_ca_flip_by_global; live proof queued, Haiku). ca14 sample A prep 9e0047545 (render ~10 min, commands in docs/video/PREVIEW_SAMPLES.md).
+- Hash 592645797 (m407 branch) sent to AC0 for the train. Next hash after T408: merge m407 + this branch.
+- Jo voice -> Leda, different accent (AC0 decision, owner may overrule); voicing agent RUNNING.
+- test_proof5.py (python, kit regen vs HEAD) fails 2 tests ALREADY on m407 (pre-stepAways): ca12/ca15 hand-edited shells differ from regen (mapping order). Todo: teach kit to keep hand mappings appended after kit ones in their current order, or exempt ca12/ca15. Low priority; not in bin/test-js.
+- Running: ca13 capture + ca14 t11 dry run/capture. Then: ca14 sample A render, hand machine to VID2 (2 renders ~1h45). Queue after: test-scenario live proof (Haiku), dry runs list in tmp/handover/ca0/machine_queue_B3_B4.md, 70 captures.
+
+## STATE 25 Nov night (pre-compaction #3) READ FIRST
+Commits today on video/ca-trailers-15-01 after 592645797-base: ca12 part2 e6cf3a65c, Jo voiced Leda/Glaswegian + 20 clips 7d898f88c (AC0 decision A; owner may overrule), ca15 part2 77784a90f, kit stepAways f36ebc87c, kit order b22de1785..f9b6e0225, test scenarios bcda68823, ca10 capture 60cf6d4ff/fbbc537f9, ca13 capture 6e1545d04, ca14 t11 narrow framing c63ff5ee7, ca10 edit r1 00612bce0 (72.7 s, lint 0 err), ca06 edit r1 c60dfd5d0 (73.0 s, lint 0 err), ca14 sample A prep 9e0047545.
+TRAIN: hash 592645797 (side branch video/ca-trailers-15-01-m407, worktree ../b-ca-merge407 has .bundle) is in AC0's T409 on top of T408 (main 25544bc1d). AC0: merge main AFTER T409 lands. Then merge into this branch, run bin/test-js, python kit tests (planning_notes/.../awareness/test_*.py incl test_proof5), drift check, rubocop on touched Ruby, send next hash.
+RUNNING AGENTS:
+- Kit merge R3 fix (explicit _kitKey per kit record + positional guard; fixes R2 B1 kit_quiet sibling shift, M1, M2, m1-m4). Then needs a review round (R3 delta, Sonnet). Reviews: CA_KIT_MERGE_REVIEW_R1/R2.md.
+- ca14 t11 retake (framing done c63ff5ee7) + render ca14 sample A (16:9 then 1x1), stills at loop crossfade. Then I check stills, send paths to AC0.
+MACHINE after that: ping VID2 (uds 2941683) that machine is free for their render batch (2x16:9 ~1h45); ping VID1 too. Then my queue: renders ca06/ca10 r1 (~35 min/aspect; symlink video_out/<c>/takes -> ~/video-takes-local/<c>/takes first), ca02 trailer, ca14 sample C (retime from t11 marks in takes_ca14.md); test-scenario live proof (Haiku, READMEs in scenarios/test_ca_*); 8 dry runs + 70 captures (tmp/handover/ca0/machine_queue_B3_B4.md).
+FRAME CHECKS at render review: ca10 list in takes_ca10.md; ca06 crop sims (hook, office t07, chidi_flip, t10).
+WAITS VID1 walk-in on main: E1, E4 (+start/resume_patrol, take_off) then ca12/ca15 E1/E4 items (todos in tmp/handover/ca0/ca12_shell_todo.md, ca15_shell_todo.md). ca12 hi-vis stays on into defend until E4.
+Rails/rubocop: .bundle config copied (no BUNDLE_PATH prefix). Edit-list agents overflow when viewing frames: plan agent then JSON-writer agent without frames.
+
+## STATE 25 Nov ~20:15 (pre-compaction #4) READ FIRST
+- Branch video/ca-trailers-15-01, worktree b-ca-trailers-next. Main 59fa05d52 (T411) merged at 5d1aa8cdc. All of: ca12 part2+Jo, ca15 locks/step-aways, F1 fix 27d2e8ae6 (red_team_drop_aim), E2/E3/E5 test scenarios, kit ledger (fce115962, 51ef334fb, 614cd382a) are ON MAIN.
+- Kit merge work DONE: R1-R5 reviews (planning_notes/.../awareness/CA_KIT_MERGE_REVIEW_R*.md), ledger office_kits/ledger/<shell>.json {k,h} per index; `apply_training_room.py --kit <outdir>` (positional outdir, NOT --out), `--rebuild-ledger`. No more rounds.
+- Since T411, on branch not yet sent: narrow crop fixes 3268a8ad8, ca13 edit lists c62c5202a (14 shots 71.28 s), merge 5d1aa8cdc. Before next hash: bin/test-js, kit py tests, drift, (rails unit if Ruby/scenario changed).
+- B3 trailers (ca02 ca06 ca10 ca13) r1: 16:9 of ca02/06/10 rendered+checked; narrow re-rendered after fixes and CHECKED OK (ca06 hook bubble whole, ca10 portal title + cooler + Darren bubble, ca02 lands page + office). Not fixable: ca10 "Then a colleague's screen asks" dialog small in 9:16 (max zoom); ca02 office pushes in from dialog.
+- B3 review page https://claude.ai/artifact/MYVv6TAE2X7rMKWu8Wsm9G (file scratchpad/review/ca_b3_trailers_review.html, builder build_b3.py + b3_urls.json; doc feedback/ca_b3_trailers_v1). Section 1 = previews decision (ca14 sample A loop + C tell, options A-D) - AC0 points its decisions form at it. Section 2 = 16:9 r1 ca02/06/10. Link sent to AC0.
+- RUNNING (Haiku): ca13 render 16:9 + 9:16 + 1:1, then ca06 audio-only loudnorm fix (-14.13 -> band). Machine is mine; VID1+VID2 told "~40 min", now overrunning: ping both DONE when this agent reports.
+- NEXT: check ca13 contact sheets (flip/gwen_flip/topic/summary seat colours = defend by guess; hidden-address patch #272f41; t02b/t05b zoomed with bars; Graham G2 caption split; paste-panel rows blank?). Then add round r1.1 to B3 page (narrow 9:16+1:1 for ca02/06/10 + ca13 all aspects; encode review copies <14 MB; new feedback doc feedback/ca_b3_trailers_v1_1; keep same file/URL). Then hash + link to AC0.
+- Sample A loop note (mine): pins accumulate, 0.4 s crossfade ghosts; fix = loop on a no-change stretch or dip through card colour.
+- Still waiting: VID1 walk-in fix on main -> E1/E4 (+ca12 hi-vis off before defend, ca15 take-back mapping index 9...). Live proofs of test_ca_* scenarios (Haiku), 8 dry runs + 70 captures (machine_queue_B3_B4.md), ca15 dressing.
+
+## STATE 25 Nov (post-compaction #4)
+- Sent hash c62c5202a to AC0 (it includes 3268a8ad8, 3e6b7db63 and the main merge 5d1aa8cdc). Results: js 1120/1120, kit python all OK, drift 0. No rb/ink/erb changes.
+- B3 page round r1.1 published as v3 at the same URL. Feedback doc feedback/ca_b3_trailers_v1_1; new asset ids in scratchpad b3_urls.json (r11_ prefix). Opened for the user.
+- Next: wait for B3 verdicts and the previews A-D pick. When VID1's walk-in lands on main, do E1/E4, then ca12 hi-vis and the ca15 take-back. Then live proofs and the machine queue (B3_B4).
+
+## STATE 25 Nov ~23:10
+- Owner rule (via AC0): pixel art at INTEGER output scale only, no gameplay pushins, less zoom on NPC chats. lint-edit warns (a0b27d63f, scaleOk to silence); memory trailer-integer-pixel-scale. Video tests 54/54 (1c5344e09 fixed the stale 3.2 w/s test).
+- B4 captures DONE: ca18 a6599ccb7, ca11 93d84213e, ca16 7d1d0107d, ca17 bf3b91148 (39 takes).
+- B4 edit lists: ca16 2d6da49c1 (integer rework running), ca18 58aa51860 (integer), ca17 b76049a24 (integer), ca11 writer running (rule sent).
+- B3 r1.2 integer re-frame of ca02/06/10/13 running -> tmp/handover/ca0/B3_r1_2_framing.md.
+- PENDING consistency pass when the ca11/ca16/B3 agents finish: stripe must be purple #6b4c9a on every episode (owner 24 Nov, CA_THEME_TWO_SEATS.md:25); ca17 and ca13 use #3b5b8c. Music: 8 trailers share Guitar Motif from 95.545, so vary B3/B4 across the PeaceFolk tracks as B1/B2 did.
+- Sofa fix running: kit_sofa useFrom (0,-1) parks NPCs behind the sofa (seating NEAR_CHAIR 36); affects ca04/12/14/18 plus their defend twins. Live proof waits for MACHINE_LOCK.
+- B5 captures running (ca19 then ca20) under tmp/handover/ca0/MACHINE_LOCK; VID1 is holding renders until I ping.
+- Then: render B4 (integer lists), B4 review page, B3 r1.2 renders and a page round.
+- 23:20: ca11 lists 07d9a0eaf (purple, integer, freezes, t08 out). ca16 integer rework 70e5e6ede. B4 music+stripe pass running (ca11/16/17/18 only). Sofa fix 06ca278ba (useFrom removed in office_kits/merrin_sallow.json; ca04/12/14/18 + defend + test_ca12_fallback regenerated). AFTER B5 RELEASES THE LOCK: bin/test-js, then live sofa proof per tmp/handover/ca0/HANDOVER_sofa_fix.md, then B3 music + ca13 stripe pass (once the B3 r1.2 agent finishes), then renders.
+- 23:40 B4 music + stripe 2badd683b (ca11 Quietly Cinematic 95.742, ca16 Quiet Reflection 52.667, ca17 Gently Decaying 66.314, ca18 Gently Decaying Again 64.356; all purple; ca16 1:1 concern at 1x). B3 r1.2: ca10 1be9b3658 (Quiet Reflection 72.891) and ca13 8c3844c5d (Guitar Motif 95.545, purple) are DONE. ca02+ca06 writer RUNNING (ca02 Quietly Cinematic, ca06 Gently Decaying). B5 captures still running under MACHINE_LOCK.
+- RENDER QUEUE once the lock is released and VID1 has been told: bin/test-js; sofa live proof (HANDOVER_sofa_fix.md); renders B4 x4 then B3 r1.2 x4, three aspects each, one at a time, nice 19; contact sheets plus loudness; then the B4 review page (new artifact) and a B3 r1.2 tab on MYVv6TAE2X7rMKWu8Wsm9G. Render command: see tmp/render_slot/ logs and the video-edit skill.
+- Known small issues: in 1x 9:16 shots the content is small (accepted under the integer rule); ca13 office_life 1:1 shows black below the map.
+
+## STATE 26 Nov ~00:10 (post-compaction #5)
+- The owner's B3 r1.1 picks: ca06 Ship (but after ca10 in the course order), ca10 Ship, ca13 Revise (player stands aside), ca02 Revise (depth bug and lesson options; the re-cut is held).
+- AC0: export r1.1 ca06 and ca10 now (option a). Do not render r1.2 unless the owner asks.
+- Course order is in Hacktivity db/seeds/awareness_event.rb (lines 129, 132, 205, 22). ca06 is already after ca05 and ca08 but before ca10. A swap of 6 and 10 has been proposed to AC0 and needs the owner's yes (Hacktivity edit). Side effect: ca10 becomes the course 5 preview.
+- ca19 takes are done: 12 of 12 (93b9f0355).
+- Running:
+  - ca20 capture (Haiku, holds MACHINE_LOCK)
+  - export of ca06 and ca10 r1.1 (Sonnet)
+  - ca19 edit plan (Sonnet; HANDOVER_edit_ca19.md)
+  - ca02 depth bug (Sonnet)
+  - ca02 lesson options (opus55)
+  - ca13 retake prep (Sonnet)
+- Once the lock is free:
+  1. Ping VID1.
+  2. bin/test-js.
+  3. Sofa live proof.
+  4. ca13 retake.
+  5. Renders, one at a time: B4 ×4, then ca13 r1.2.
+  6. Review pages.
+- ca13 retake prep is done (bfd7d3419).
+  - The trio is the player, Gwen and Agnieszka. Graham is at his desk.
+  - After Look up, the player walks 2 tiles down, from about (6.6,3.6) to (6.6,5.6).
+  - Recapture t06 only. Check t07 framing (the camera follows Graham).
+  - Dry-run checks: the player's feet sit near the bottom of the hook crop (about y810 of 850); the agent's 3x scale guess (1080p should be 2x); G1 comes about 1.6 s after Look up.
+- Machine order agreed with VID1:
+  1. ca20 (running)
+  2. ca13 retake (me, about 10 min). Then ping VID1.
+  3. VID1 train-check and m09 v3 render (about 70 min).
+  4. Me: walk-in captures and the render queue.
+- Walk-in fix ee57c2349 (fix/npc-walk-live) is NOT on main yet. Wait for VID1's train-check result, then merge fix/npc-walk-live (or the train) before the E1/E4, ca12 hi-vis and ca15 take-back captures.
+- ca02 accuracy fixes are done (5bbf15f71). Options doc source fixes are in d6fb39ceb and efe13f485.
+- ca20 takes are done: 9 of 9 (504ce1e31).
+- The ca13 t06 retake is running under MACHINE_LOCK. Ping VID1 when it's done.
+- The ca20 edit plan is running.
+- The ca19 r1 edit lists are done (893e1381f): 69.14 s, Guitar Motif @75.35.
+  - Lint: 2 warnings. VO v5 and v6 run at 3.1 w/s; these are voiced short lines, accepted.
+  - The agent set reviewed:true on the spoiler flags (CA spoilers are fine); spoiler check still to do at render.
+  - Add to the render queue.
+- ca13 t06 retake passed (2f24fcdeb). Marks held; the edit needs no shift.
+- t07 player-aside prep (f42afcdeb): the player walks down 44 px, then right 32 px.
+  - Used span 2.95–5.35. Only the 9:16 window shows the trio.
+  - Capture it in my next slot.
+  - Fallback if the retake misbehaves (Graham stalls on the player): reframe the 9:16 window below the trio instead.
+- The machine went to VID1 at ~23:35 for train-check and the m09 render. Wait for their ping and the train-check result before merging fix/npc-walk-live.
+- ca02 depth bug: it was the ENGINE.
+  - Cause: an idle player kept the depth set at creation, because setPosition to the start spot never re-sorted it.
+  - Fix in 2d64f6c40: updatePlayerDepth runs every frame in updatePlayerMovement. Seating re-sets depth afterwards in afterPlayerMovement, so seated players are unaffected (checked game.js:2722-2723 and seating.js:1025).
+  - Test: test/js/player-idle-depth.test.mjs.
+  - Live proof is still to do in the next machine slot. Load ca02 keyless, leave the player idle, run t09 (Zainab's thirst trip) and log the depths of the player and Zainab. Then retake t09 and view 2.9–3.3 s.
+- The parity test failed because 5bbf15f71 missed the E2 fragment's Monday card. Synced in 72ff2450c; the parity and depth tests pass.
+- Next machine slot (after VID1):
+  1. bin/test-js (full)
+  2. depth live proof and t09 retake
+  3. sofa live proof
+  4. ca13 t07 retake
+  5. merge fix/npc-walk-live (if VID1's train-check is green), then the walk-in captures
+  6. renders
+- The ca20 r1 edit lists are done (fc932ada8): 70.30 s, 18 shots, GDA @35.541 (add to the music table).
+  - Lint: two pace warnings, accepted (natural voiced clips at full length).
+  - Card text changed to "Sort the networks and pages".
+  - Add to the render queue.
+- Render queue for the next slot, one at a time, nice 19:
+  1. B4: ca16, ca18, ca17, ca11
+  2. B5: ca19, ca20
+  3. ca13 r1.2 (after the t07 retake)
+- ca06 and ca10 are exported as r1.1, so they are out of the queue. ca02 is held.
+- sis prep is done (a665d8571).
+  - sis01: t10b narrows to 760 px.
+  - sis02: new takes t01b_h2_chat_framing and t08c_historian_chrome.
+  - Capture-order sections added. All listed frames were viewed; none show spoilers.
+  - t01b, t08c and t10b need a dry run first.
+  - Polish notes: consider 760 px for t08b (ACCESS_LEVEL column clipped); t03d has a redaction gap; the t11 board is a small dialog on black.
+- Sprite question for sis02: scenarios/sis02_energy/scenario.json.erb:158 sets player.sprite "male_nerd". The agent wrote BE_SPRITE=female_office_worker_v2 for both missions.
+  - At the first sis02 dry run, check the player-sprite mark and which sprite actually shows.
+  - Default: use the scenario's own sprite for sis02 (male_nerd) unless the PlayerPreference overrides it. sis01 has no player block, so use the CA default.
+- Machine order agreed (26 Nov):
+  1. VID1 chain, until about 01:20 (it pings with the train-check result).
+  2. VID2: one 16:9 render, about 13 min (it pings when done).
+  3. CA0 block.
+- Walk-in engine ee57c2349 merged into my branch (592184080). Train-check is green apart from ops-unchanged-validator: new INFO lines for kit_camila_ospina in ca12 (mappings 7, 12 and 15 use setVisible; the check suggests walkIn/walkOut). AC0 is ruling on that test.
+- When I do the ca12 hi-vis and walk-in work, consider converting Camila's setVisible to walkIn/walkOut.
+- VID1 finished about 00:45. VID2 has the machine now (about 13 min); I start when VID2 pings.
+- The dungeon_graph.* files are dirty from validator runs. They aren't mine to commit; leave them.
+- 26 Nov, about 01:30: the CA0 machine block STARTED (I hold MACHINE_LOCK).
+  - Job 1 (Sonnet): depth live proof plus the ca02 t09 retake, the sofa proof, then the ca13 t07 retake.
+  - Next: renders, one at a time at nice 19: B4 ca16, ca18, ca17, ca11; B5 ca19, ca20; ca13 r1.2. Then sis dry runs and captures (use Haiku for scripted runs).
+- Owner pilot r2 picks: ca01 ships (exported 6a4afc1, local). ca12, ca12b and ca15 are to be rethought around the new content; two opus55 re-plans are running (outline goes to AC0 first). Capture after T413 and E1/E4.
+- E4: code in 76956ae9d. Tests and the validator sweep are running (Sonnet); the Opus R1 review is running. E1 is building (Sonnet).
+- ca15 r3 shape approved by AC0, and on the owner's form (default: approve).
+  - Script: 4cf007870. Music: GM @37.442.
+  - R1 script reviews running: sell/truth on opus55, silent/timing on Sonnet. Then dialogue review on the new lines, then voicing (pre-approved after that).
+  - MACHINE QUEUE: add ca15 open_plan dressing and lighting after job 1, before the renders. It needs the mission-room-dressing and mission-room-lighting skills, no PixelLab; any new art needs a yes via AC0. The Ledgerwell signs must go.
+  - Capture after T413 lands and after E4 plus mapping 9.
+
+## STATE 26 Nov ~02:00 (pre-compaction #6): FULL SNAPSHOT
+
+**Machine.** CA0 holds MACHINE_LOCK. Machine order after my block: none queued. VID1 and VID2 are done for now.
+
+**Machine queue (mine, run in this order):**
+1. RUNNING (Sonnet): job 1. Depth live proof plus ca02 t09 retake, then the sofa proof, then the ca13 t07 retake (dry run first; fallback is to reframe 9:16 below the trio).
+2. ca15 open_plan dressing and lighting, using the mission-room-dressing and mission-room-lighting skills. No PixelLab; new art needs a yes via AC0. Remove the Ledgerwell signs.
+3. Renders, one at a time at nice 19: ca16, ca18, ca17, ca11, ca19, ca20, then ca13 r1.2 (after t07). Then contact sheets, loudness (-14.1 to -13.9 LUFS, TP <= -1), the B4/B5 review page (new artifact), and a B3 r1.2 ca13 tab on MYVv6TAE2X7rMKWu8Wsm9G.
+4. Live proofs for E1 (test_side_door_gate steps in the E1 report: window off/on/off, openFor NPC crosses, lab records-door tailgate) and E4 (mapping actions, remove_world_item on a dropped stick, resume_patrol after patrolOverride). Run these after the reviews and fixes. Use Haiku for scripted runs.
+5. sis dry runs (t01b, t08c, t10b; check the sis02 player sprite, scenario says male_nerd), then sis01/sis02 captures (Haiku).
+6. Release the lock and ping VID1/VID2.
+
+**Engine (branch video/ca-trailers-15-01):**
+- Walk-in merged at d8ff8d580 (bf0c65792); T413 will land it on main. Merge main when T413 lands, before sending AC0 a hash.
+- Depth fix 2d64f6c40 (unit tested; live proof running).
+- E1 1fdfc0c97, built and unit tested. Opus R1 review RUNNING -> CA_ENGINE_REVIEW_E1_R1.md. Key question: lab-ux-ui expected side-door target changed (lab regression?).
+- E4 76956ae9d. Tests, all-scenario validator sweep, full test-js and E1 validator todo RUNNING (Sonnet finisher). Opus R1 review RUNNING -> CA_ENGINE_REVIEW_E4_R1.md.
+- After the reviews: Sonnet fixes, then Sonnet delta reviews from R4 (rounds until zero, max 5). Then the scenario follow-ups:
+  - ca12: Camila walkIn/walkOut (mappings 1, 6, 10, 11, 14 per E4; 7, 12, 15 per pop check), Jun loop + reader line, Lorna toast + hi-vis take_off, lobby dressing, and Delphine's "up the stairs" ink fix (ground-floor side door; re-voice).
+  - ca15: take-back mapping 9, then check Nilesh's bark reaches the next room.
+
+**Trailers:**
+- ca06 and ca10 r1.1 exported (912214c39); ca01 r2 exported (6a4afc1). Local commits only; the owner pushes.
+- ca02: lesson options are on the owner's form (A+C default). Accuracy fixes done (5bbf15f71, 72ff2450c). Re-cut HELD.
+- ca06 course order: Hacktivity seed swap 6<->10 is on the owner's form. If yes, I edit Hacktivity main with a test and rubocop.
+- ca13: t06 retake done (2f24fcdeb); t07 retake in job 1; then render r1.2.
+- ca19 lists 893e1381f (GM @75.35). ca20 lists fc932ada8 (GDA @35.541). B4 lists are done. All waiting to render.
+- ca15 r3 script 4cf007870 (GM @37.442); AC0 OK'd it, owner form default approve. R1 reviews RUNNING (opus55 sell -> ..._review_R1_sell.md; Sonnet timing -> ..._R1_timing.md). Next: fold the findings into the script, more rounds per trailer-script-rounds memory, then the npc-dialog-review on new lines, then TTS. 16 new lines.
+- ca12/12b r3 script f7dc98be4 (GD @85.397; ca12b recommended to lead). Sent to AC0 for owner OK. R1 reviews RUNNING (opus55 sell, Sonnet timing). 4 new TTS lines.
+- sis01/sis02: prep done (a665d8571); dry runs then captures in the machine queue; then edit plans and lists (CC theme 511e5fde6; TODO: 9:16 end card badge and CTA too small).
+
+**Music windows taken:** ca19 GM 75.35; ca20 GDA 35.541; ca15 r3 GM 37.442; ca12 r3 GD 85.397 (plus the earlier table).
+- AC0: the ca12/12b r3 shape is on the owner form (default: approve, ca12b leads). Delphine "stairs" fix approved; Sonnet agent RUNNING (ink + routes + re-voice).
+- E4 R1 review: e05032634 (1B/3M/7m).
+  - B1: patrolOverride doesn't stop multiRoom route walkers (npc-behavior.js:2226 ignores _stopOnArrival).
+  - M1: start_patrol isn't persisted (proposed fix: declarative patrol.startWhen).
+  - M2: no notification to the needs, seating and walk systems; ordering against patrolOverride and walkIn.
+  - The 219-scenario validator sweep is clean.
+  - NEXT: when the E4 test finisher reports, launch the Sonnet fix round, then the R2 review (Opus; Sonnet deltas from R4).
+- ca15 r3 R1 sell/truth review: e46a1c25f, 0B/3M/7m (drop happens before "Six months later"; the attacker payoff line is missing; corner run falls back to Nilesh's spare line).
+  - Its sources (Tischer 2016, NCSC) came from memory and were never fetched. The fold-in must verify them.
+  - The usefulness rows were never written: add them at fold-in (CA rubric memory).
+  - NEXT: once the timing review lands, run an opus55 fold-in to write R2 of the script, then the R2 reviews.
+- E1 agent has finished (its report came several times).
+- Delphine stairs fix done:
+  - 42548d552: ink. "Studio's through the side door on your left."; "a parcel for the studio".
+  - d31051f2a: 2 clips.
+  - ca12 has no routes file. The agent drove 30/30 branches with inkjs, maxRun 1. AC0 asked for routes before a hash: mention this when I send the hash.
+  - test_ca12_fallback still has the old clips and ink (left alone).
+
+- 26 Nov: ca15 R1 timing in (0dce04a1c, 1B/7M/8m); opus55 R2 fold-in launched (script + rubric rows + Lines to voice). Next: R2 reviews (opus55 sell, Sonnet timing).
+- 26 Nov: ca12 R1 sell in (9d7a7c245, 0B/7M/9m: flip line "on the phone" wrong, D1 buzz vs door, Yusuf desk/wave). Fold-in waits for R1 timing.
+- 26 Nov: E1 R1 review in (d875187e3, 1B/2M/6m; lab change = correction). Sonnet E1 fix round launched; M2 deferred if it needs E4 files.
+- 26 Nov owner picks v2 (AC0): ca0610 swap YES -> Sonnet on Hacktivity main (hash to AC0); ca02 lesson A+C -> opus55 implementing + retake list, then re-cut; Jo voice already Leda Glaswegian (Niamh Belfast); ca15r3/ca12r3 approved, ca12b leads; previews A cards (D=no social, unconfirmed) -> card-loop renders after B4/B5; cac/landing = AC0.
+- 26 Nov AC0: previews D CONFIRMED = social uses existing trailer 9:16/1:1, no new cut/VO. Cards = silent A loop; loop join must be hard cut or short dip to black (current join ghosts text).
+- 26 Nov: ca12 R1 timing in (52b0977af, 3B/6M/7m: ca12b reader/tailgate audio collisions, E5 flip line needs ~5.5 s, t06 points stale). opus55 ca12 R2 fold-in launched.
+- 26 Nov: ca15 R2 script 895849ad7 (75.78 s, 14 lines to voice: 8 narr + 6 cast; Tischer+NCSC shadow IT confirmed). R2 reviews running (opus55 sell, Sonnet timing). R3+ = Sonnet delta per routing hook. Rubric rows live in gitignored main tmp/handover/ac0/CA_RUBRIC_USEFULNESS.md (uncommitted, fine).
+- 26 Nov: T413 landed, main 797198b06. Merge main before next hash (deferred: E4/E1/ca02 agents editing tree).
+- 26 Nov: VID1 wants ~10 min m10 t16 capture (:3025/:113). PROMISED: after job 1 ends, ping VID1 and let it go BEFORE my renders; wait for its "clear".
+- 26 Nov: ca02 lesson agent handed over (400afe0f8, apply script + note, nothing applied). Sonnet finisher running. Option A = 7th defend msg (Ana Moraru zip) -> v8a "Seven messages" re-voice + inbox retakes t05 A/B + t05n.
+- 26 Nov: ca15 R2 sell 9e4e0b2a5 (0B/3M/2m, rubric 19/21): seat tab ATTACKER on beats 6-12 (I take it, default), drop panel shows after all 4 picks (fix entry state t10/t11), trim to ~73.25 s (merge 8+9, trim 10). Fold-in waits for R2 timing. Staged ca02_optA_apply.py = ca02 finisher WIP, leave.
+- 26 Nov: VID1 slot now ~20 min (m10 t14 + t16); VID1 takes MACHINE_LOCK, says "clear".
+- 26 Nov: E4 finished c3514fcc3 (test-js 1131/0; validator sweep 219; grant_foothold keys added). Sonnet E4 fix round launched (B1/M1/M2). demo_access_tour undeclared global hub_stick_accepted = true positive, not ours -> tell AC0.
+- 26 Nov: fd7aa3167 demo_access_tour declares hub_stick_accepted + fixture re-recorded (AC0 asked; goes with E4 hash). No demo ink routes file; ink untouched.
+- 26 Nov: ca12 R2 script 8af8f3b73 (ca12b 77 s, ca12 79 s; 8 lines to voice; ink: Delphine D1, Camila "straight through", 6 shown strings; t06r recapture needed; Jo barkDelay 2600). R2 reviews running (opus55 sell, Sonnet timing).
+- 26 Nov: ca15 R2 timing cfd0483c0 (0B/4M/9m: --hide-hud hides toasts+inventory for beats 9/11; beat grid; tracker intro). opus55 R3 fold-in launched (ATTACKER tab, trim to ~73 s). R3 reviews -> Sonnet delta.
+- 26 Nov: E1 fix round done (244915830, d3d97c0c3, f5bda22bb, c1b5eed10; B1+M1 fixed, new test_side_door_gate_east_start; test-js 1131). M2 (walk-in approach) plan -> E4 fixer told to do it last. E1 R2 review (opus55) running.
+- 26 Nov: JOB 1 DONE 06cf82124: depth PASS (ca02 t09 retaken), sofa FAIL (staticFacesToward rejects sofa centre; Sonnet sofa fix running, no npc-behavior edits), ca13 t07 PASS (no edit shift; player half-cut at 9:16 right edge ~4.0 s -> check/reframe at render). Side: npc-behavior updateDepth omits 6 px atlas padding (after E4 fixer). LOCK RELEASED, VID1 pinged to go (m10 t14/t16). Wait VID1 "clear" before renders.
+- 26 Nov: ca12 R2 sell 6febb13ed (0B/4M/1m): v6b hi-vis claim wrong -> "Name a partner, and she holds the door."; hook needs E4 resume_patrol; drop L2 ink change (lesson quotes "straight up"), cut v1c -3.2 s. Fold-in waits for R2 timing.
+- 26 Nov: ca15 R3 script 38f62739f (73.26 s, 13 lines: 7 narr + 6 cast; beats 8/10 capture via #be-hide-hud style rewrite, sis02 t08 precedent). Sonnet R3 delta review (both lenses) running. Owner Q4 = balance; default to be proposed by reviewer.
+- 26 Nov: ca12 R2 timing 19ffb35e2 (1B/7M/6m: hand-back grace cuts Jo -> 7500 ms; flip read 6.3-6.9 s vs 5 s hold; door/tailgate text too dense). opus55 ca12 R3 fold-in launched with my decisions (v6b partner line, keep "straight up", cut v1c).
+- 26 Nov: E1 R2 016090c68 (0B/1M/6m; M1 = live proof needed -> Haiku after VID1 clear; m3 ordinary doors double handshake). Sonnet E1 minors fix running. E1 R3 = Sonnet delta after.
+- 26 Nov: ca0610 DONE Hacktivity main 2b8272d0 (seed lines 22/129/132/205 + seed test; not pushed). Hash sent to AC0.
+- 26 Nov ~01:07: VID1 clear. LOCK TAKEN. Render batch b45 running bg (scratchpad/batch_render.sh b45 ca16 ca18 ca17 ca11 ca19 ca20 -> batch_b45.log; review copies scratchpad/review/b45/). ca13 r1.2 held (needs 9:16 reframe at ~4.0 s for t07). NEXT on machine: ping VID1 for m10 v3 render (30-40 min) -> then E1/E4/sofa live proofs + ca15 open_plan dressing + ca02 inbox retakes. Hacktivity 9cb112ed catalogue doc (AC0 push list with 2b8272d0); seed test 40/40 PARALLEL_WORKERS=1.
+- 26 Nov: E4 R1 fixes c0e299ae6, 47c99d5a5, (E1 M2 npc-walk commit), 66fbd6cd5; patrol.startWhen (schema comment says not persisted: fix). E4 R2 Opus review running; full test-js re-run bg (scratchpad/testjs_after_e4fix.log). ca13 narrow office_life 9:16 cx 0.476042 (53531ab79) -> ca13 r1.2 render after b45 + VID1.
+- 26 Nov: ca02 Option A IN (d2fe4ddb4, bb189ab97, 76b2f831c clips x11, e8e5d337c, 4108f8abe). v8a "Seven messages" at ~/video-takes-local/ca02/vo/Sulafat_seven_v2/trim/v8a.mp3 (2.52 s vs 2.328 slot; edit still old). RETAKES for ca02 re-cut: t05_inbox_list_runA/B, t05n_inbox_narrow, t07_chidi_prompt (+ t02/t02n if zip label shows; concept/debrief panels). Sonnet follow-up: proper npc-dialog-review + e2/attack.json sync + transcription.
+
+## STATE 26 Nov ~01:30 (pre-compaction #7): SNAPSHOT
+MACHINE: CA0 lock held; render batch b45 running bg (scratchpad/batch_render.sh b45 ca16 ca18 ca17 ca11 ca19 ca20 -> scratchpad/batch_b45.log; review copies scratchpad/review/b45/). When done: check loudness lines + contact sheets, RELEASE lock, PING VID1 (m10 v3 render 30-40 min), then after VID1 clear: live proofs (Haiku): E1 (B1 secured-room-first, M1 inert click; test_side_door_gate + _east_start), E4 (start/resume_patrol, remove_world_item, startWhen reload), sofa (ca18 t06_delphine_sofa, fix dff168c21), ca12 hook; then ca15 open_plan dressing+lighting; ca02 retakes (t05 A/B, t05n, t07_chidi_prompt, t02/t02n if zip label shows); ca13 r1.2 render (53531ab79 reframe); card-loop previews (A, hard cut/dip at loop join); sis dry runs + captures.
+MERGE MAIN: main now 46d6b36fe (T414 VID2 renderer: vo_captions, cta_title, lint 3.0 wps). Merge before E1/E4 hash, after running agents commit.
+RUNNING AGENTS: E4 R2 review (opus55 -> CA_ENGINE_REVIEW_E4_R2.md); E1 R2 minors fix (Sonnet; m3 double handshake); ca02 dialogue review + attack.json sync + transcription (Sonnet); ca15 R3 delta review (Sonnet -> ..._review_R3.md); ca12 R3 fold-in (opus55); full test-js bg (scratchpad/testjs_after_e4fix.log).
+DONE this block: sofa fix dff168c21 (seating 98/98); E4 R1 fixes c0e299ae6 47c99d5a5 66fbd6cd5 (+E1 M2 npc-walk); E1 fixes 244915830..c1b5eed10 + R2 016090c68; demo_access_tour fd7aa3167; ca02 Option A d2fe4ddb4..4108f8abe; Hacktivity 2b8272d0 + 9cb112ed (AC0 push list; seed test 40/40 single worker); ca15 script R3 38f62739f (73.26 s, 13 lines); ca12 script R2 8af8f3b73 + R2 reviews 6febb13ed/19ffb35e2.
+NEXT ROUNDS: ca15 R3 review -> if 0B/0M: npc-dialog-review on new lines -> TTS 13 lines -> capture after E4 lands. ca12 R3 -> Sonnet delta R4 -> ink/scenario follow-up (Delphine D1 no "buzz", hand-back grace 7500, Jo barkDelay 2600, Camila keeps "straight up") + Camila walkIn/Jun loop/Lorna toast/lobby dressing -> dialogue review -> TTS. E1 R3/E4 R3 = Sonnet deltas. Side: npc-behavior updateDepth omits 6 px atlas padding (fix after E4 settles). Flaky: npc-player-push, locked-hint-refusals under load.
+VID1 promise: m10 v3 render slot right after b45.
+- 26 Nov: T414 landed main 46d6b36fe (merge before E1/E4 hash).
+- 26 Nov: ca15 R3 review ec627cd5a (0B/2M/7m: beats 8/10 9:16 zoom 0.5625; Fatima t07 gap 1.96<2.48 s). Q4 default = keep 38.5/14.5 split. Sonnet R4 fold-in running; then Sonnet R5 delta.
+- 26 Nov: ca12 R3 script 4f0090977 (ca12b 75.66 s, ca12 77.91 s, 7 lines; changes: erb:206 grace 7500, :1817 barkDelay 2600, ink L1/L3/L3b/L4/L8/L9, cards L5/L5b/L6/L7; retakes t06r/t06w, t16/t16b). Sonnet R4 delta review running.
+- 26 Nov: ca15 R4 script 37e13952d (9:16 0.5625 beats 8/10; t14 holds learner out until bark_end+0.3, gap>=2.5 s; 13 lines). Sonnet R5 delta (last round) running -> then dialogue review -> TTS.
+- 26 Nov: ca15 R5 fccfe5bb9 (0B/1M/3m, READY). M: t14 hold cannot make gap -> v10 "A colleague asks." (my call). Sonnet agent: apply, verify 6 in-game lines (2 Joanne barks erb, 4 Nilesh ink), dialogue review, TTS in-game + narrator Sulafat_v2_r3 (~/video-takes-local/ca15/vo/Sulafat_v2_r3/).
+- RUNNING now (~01:45): b45 renders (bg, lock held); test-js bg; E4 R2 Opus review; E1 R2 minors (Sonnet); ca02 dialogue review+attack.json+transcribe (Sonnet); ca12 R4 delta (Sonnet); ca15 lines review+voice (Sonnet). Sofa fix dff168c21 done. Merge main 46d6b36fe pending (after agents commit).
+- 26 Nov: E4 R2 82800be9e (0B/1M/4m: stop beyond shut gate retries forever, npc-behavior.js:2355). Sonnet E4 R2 fix running. E4 R3 = Sonnet delta.
+- 26 Nov: full test-js after E4 R1 fixes: 1130/3; door-gates-side, engine-fixes-pass4b, locked-hint-refusals all PASS alone (load/mid-edit). Re-run full suite after E1+E4 R2 fixes land.
+- 26 Nov: E4 R2 fixes 3ea4d7316 (M1 approach leg, m1 warn once, m2 no-op, m4; m3 skipped). Sonnet E4 R3 delta review running.
+- 26 Nov: ca12 R4 delta 7920f6bd4 (0B/1M/7m; v6 margin 0.24s in ca12). Sonnet fold running; then Sonnet R5 delta (last plan round), then ink/scenario follow-up.
+- 26 Nov: E4 R3 CLEAN (0B/0M/2m minors noted: approachPoint null rooms nearest gate; tests eb488bb2c). E4 code done; awaits live proof after b45 + VID1 slot.
+- 26 Nov: ca12 R4 folded df7bf036a (lengths unchanged, VO unchanged). Sonnet R5 delta (final) + Sonnet ca12 in-game changes/dialogue review/TTS running in parallel.
+- 26 Nov: ca12 R5 6a8121c2d READY (0/0/0). Script frozen; next = in-game changes (running) then takes t06r t06w t16 t16b t20 + hook.
+- 26 Nov: ca15 lines voiced (787902e15 script, 4840a5002 tts 24 clips incl 18 other uncached ca15 lines, de1153d83). v17 reworded "Months on, a reused password opens that inbox." (4% slowed, 3.96/4.42). All VO fits slots; v2_r3 needs lead 0.1. ca15 ready for capture (E4 clean) once machine free.
+- 26 Nov: ca02 dialogue+attack sync done (8bc69c079, d7d783691, d2818dffd); Haiku checking Chidi "Good spot" clip (you run/you'll own). ca12 in-game part 1 c4fed1a0d (context limit); Sonnet finisher running from ca12_ingame_handover.md.
+- 26 Nov: E1 R2 minors ac2497809 + e9b08acc2 (m1 m2 m3 m6 fixed, m5 warn, m4 skipped: npc-walk). Full suite 1134/1134. Sonnet E1 R3 delta running (incl. m4 call).
+- 26 Nov: E1 R3 0da6cde39 (0B/0M/3m, CLEAN bar live proof). Sonnet fixing m1 (openDoorForNpc unloaded far room, matters for ca12 Jun) + m3 (in-flight flag); m2 (non-click unlock exits) left, no scenario does it.
+- 26 Nov: ca02 attack "Good spot" re-voiced 98eff21a7 (try 3, both transcripts "you run"). ca02 audio done.
+- 26 Nov: E1 R3 m1+m3 fixed 6c37ad684. E1+E4 code complete; next = live proofs (machine), then merge main + hash to AC0 (fd7aa3167 etc). Merge main after ca12 finisher commits.
+- 26 Nov: ca12 in-game done (777ff57b9 walkIn+schema, 42e50a2c7 fixture, 7c607e10b, 4125a9057 clips L1 3.34s L8 1.13s in ~/video-takes-local/ca12/vo/ingame_r3/). Lobby dressing still to do (machine). Merged main -> 22862fea2 (drift 0, rubocop clean); full test-js running (testjs_merge_22862.log).
+- 26 Nov: full test-js on 22862fea2: 1134/1134. Hash to AC0 after live proofs (E1, E4, sofa, ca12 hook).
+- 26 Nov 03:30: b45 rendered (18 files, loudness all pass, review encodes in scratchpad review/b45/). Lock released; VID1 has machine for m10 v3. 16:9 sheets checked by me: ca17 cards panel cut at bottom, ca19 end walk head crop. Sonnet preflight of narrow sheets + edit fixes running -> b45_preflight.md; then re-render the changed eps, then B4/B5 review page.
+- 26 Nov: preflight bfaa77f27 (ca17 cards framing, ca19 head crop). Restored ca17 narrow verdict masks (agent removed them) in 3da146e4d. Re-render ca17 + ca19 (all aspects). Open: narrow panel ~560px > 540 window on ca11/16/18/19/20 (left edge clips) and captions over result text: retake narrow panel <=520px or present to owner. ca18 seam join check.
+- 26 Nov: narrow panel plan tmp/handover/ca0/narrow_panel_fix_plan.md; BE_NARROW_PX env e616e2955; 13 retakes ~45 min (ca18 none). voPos:"top" exists for captions. MACHINE QUEUE after VID1 clear: (1) live proofs E1/E4/sofa/ca12 hook (2) narrow retakes BE_NARROW_PX=520 + voPos (3) re-render ca11 ca16 ca17 ca19 ca20 (4) ca12 retakes t06r t06w t16 t16b t20 + lobby dressing (5) ca15 capture (6) ca02 retakes (7) ca13 r1.2, A-card loops.
+- 26 Nov: VID1 clear (m10 v3 done). LOCK TAKEN. Sonnet live proofs (E1, E4, sofa, ca12 hook) running -> live_proofs_26nov.md. Next on machine: narrow retakes.
+- 26 Nov: AC0 yes for test mission rows. Created Mission 282 test_side_door_gate, 283 test_side_door_gate_east_start via tools/playtest/ca0_proofs/register_test_missions.rb (BUNDLE_PATH=main/vendor/bundle BREAK_ESCAPE_STANDALONE=true bin/rails runner ...). Report ids+command to AC0 with E1 hash.
+- 26 Nov: proof part 2 6cb66d233: ca12 hook PASS (Jun loop, Camila walkIn, grace 7566, no errors) except Yusuf waypoint (1.5,3.5) dropped out-of-bounds (npc-behavior.js:927; data bug since 8732f4fe9) -> Sonnet fixing + validator check. E1 B1 PASS via ca12. Haiku now: E1 test scenarios (282/283) + sofa (no Escape). E4 proof still owed.
+- 26 Nov: Haiku proofs ee971bf0d: E1 exit PASS, outside refusal PASS (0 POSTs is by design: gate entry is locked, handshake only for locked===false), sofa PASS (seated 3.5s). 2b openFor stuck (east_room never loads) -> Sonnet diagnosing possible regression from 6c37ad684 + E4 proof.
+- 26 Nov: Yusuf waypoint fix 665cb9097 ((1.5,3.5)->(2.0,3.5); validator warns on out-of-bounds patrol waypoints, with test). Live re-check of Yusuf loop owed (fold into ca12 retake dry run).
+- 26 Nov: live proofs done (live_proofs_26nov.md): E1 exit/refusal PASS, 2b openFor PASS with --unlock east_room (not a regression; 403 without), E4 startWhen/override+resume/gate stop PASS (reload PARTIAL, start_patrol + remove_world_item N/A), sofa PASS, ca12 hook PASS bar Yusuf (fixed 665cb9097). main unchanged (46d6b36fe). Full test-js on 395459e65 running -> then hash to AC0 with Mission rows 282/283 + command.
+- 26 Nov: test-js 395459e65 1134/1134. HASH SENT TO AC0: 395459e65 (E1, E4, sofa, ca12 r3 in-game, ca02 A+C, ca15 clips, Mission 282/283 cmd). Next machine: narrow retakes (Haiku, narrow_panel_fix_plan.md).
+
+## STATE 26 Nov ~05:30 (pre-compaction #8): SNAPSHOT
+- MACHINE: CA0 LOCK HELD (tmp/handover/ca0/MACHINE_LOCK). VID1 done with m10 v3. Release + tell VID1/VID2 when the machine queue below is done or paused.
+- HASH SENT TO AC0: 395459e65 (test-js 1134/1134, drift 0, rubocop clean; E1, E4, sofa, ca12 r3 in-game, ca02 A+C, ca15 clips, Mission 282/283 + cmd). Await train/merge note.
+- Narrow retakes DONE at 520 px (15/15; tmp/handover/ca0/narrow520_takes.md; old 560 in tmp/delete/old_w560/; frames scratchpad/narrow520/). NEXT: Sonnet edit pass on ca11/ca16/ca19/ca20 narrow edits (shots now fit 540 window; captions over result text -> voPos:"top" or card move; check in points still match new takes' marks), lint, then re-render ca11 ca16 ca17 ca19 ca20 (all aspects for ca17/ca19; narrow only for ca11/16/20) via scratchpad/batch_render.sh, then preflight + B4/B5 review page (video-review skill; previous B3 page pattern in CA_RESUME).
+- Then machine queue: ca12 retakes t06r t06w t16 t16b t20 + hook (dry run checks Yusuf loop at (2.0,3.5) and his override to (1.5,3.5)) + lobby dressing; ca15 capture (script r3 de1153d83, v2_r3 lead 0.1); ca02 retakes (t05 A/B, t05n, t07_chidi_prompt, t02/t02n) then re-cut with v8a 2.52 s; ca13 r1.2 render; A-card loop previews (hard cut/dip); sis dry runs.
+- ca12 script frozen (R5 READY 6a8121c2d). ca12 in-game clips: ~/video-takes-local/ca12/vo/ingame_r3/ (L1 3.34 s, L8 1.13 s). Narrator 7 lines for ca12 R3 NOT yet voiced -> voice before ca12 cut (Sulafat, as ca15).
+- ca15 VO done (~/video-takes-local/ca15/vo/Sulafat_v2_r3/trim/).
+- Open minors (no action): E1 R3 m2 (non-click unlock exits), E4 R3 m1 (approachPoint null rooms nearest gate), R2 m3 E4 validator check, updateDepth 6 px padding side finding.
+- Gotcha: agents leave staged files in shared index (check git diff --cached before merges; unstage tmp/delete adds with git rm --cached).
+- 26 Nov ~05:40: narrow 520 retakes checked (14/15 fit; ca19 t05b inbox off-centre). Running: Sonnet narrow edit pass (narrow520 edits), Sonnet ca12 narrator voicing (~/video-takes-local/ca12/vo/Sulafat_r3/), Sonnet ca12 lobby dressing (:3456/:147). After: re-render b45 subset, then ca12 retakes.
+- 26 Nov: ca12 narrator voiced e29f6d17d + v4b short "Booked. Now dress the part." 2.64/3.0 d733f56af (transcript heard "Booked?" -> check intonation in the ca12 cut; natural long take in spare/). All 5 fit; v6b tight 2.712/2.9.
+- 26 Nov: lobby dressing c5ecb5145 touched PINNED room_aw_merrin_lobby (owner yes needed; shared with demo_access_tour, test_ca12_fallback) -> reverted df0e5b3fa/810450fee, tests green. Asked AC0 (before/after in tmp/ca12dress/). ca12 retakes HELD for answer; default if no: keep lobby as is.
+- 26 Nov: AC0: lobbypin on owner decisions page; keep lobby; non-lobby ca12 retakes may go. Train 415 = 395459e65 running.
+- STATE ~06:00: running = Sonnet narrow520 edit pass (ca11/16/19/20 narrow edits), Haiku ca02 retakes (ca02_retakes_26nov.md). Lock held.
+- ca12 takes split: lobby-dependent (hook t16, topic t16b, door t18, watch t19 [walks to street window = dressing!], tailgate t20) WAIT for owner "lobbypin". Lobby-independent (t06w, t06r, t17_kit_bag, t21_flip_r3) can go after ca02 retakes; check take scripts exist first (new takes may need writing -> Sonnet).
+- After narrow edits: re-render ca11 ca16 ca19 ca20 narrow + ca17 ca19 all aspects (batch_render_ed.sh ep:edit) -> preflight -> B4/B5 review page.
+- ~06:05 Sonnet writing t06w/t06r/t17_kit_bag/t21_flip_r3 scripts (no capture). Haiku capture after ca02 retakes free :147. Both full test-js runs green 1134/1134.
+- ~06:20 narrow edits db1771cdc done (ca11/16/19/20, lint 0). Grid scratchpad/narrow520_edit_check.png looks OK. Remaining captures: ca19 inbox at 760 -> 520 retake; ca20 list/card still old t05 -> 520 retake. Queue with ca12 non-lobby capture after ca02 retakes. Render ca11/ca16 only after captures end (no encodes during captures).
+- ~06:40 train 415 RED (Fatima 33-word line). Fixed 8ba55a4d9 (split + re-voice), hash sent to AC0.
+- ca12 take scripts 1b54bbc8f. Run lines in tools/video/takes/ca12/t*.mjs headers. t17: kit bag is confirm dialog, not container -> shot a zoom to decide from measured rect. t21 two cuts share take id: run desk_pass, move output, run tailgated.
+- Capture queue after ca02 retakes: ca12 t06w, t06r, t17, t21 x2; ca19 t05b inbox at 520 (script hard-codes 760); ca20 t05n.
+- ~06:50 ca02 retakes 4/4 PASS (6a067e059 script edits). Haiku capture batch running: ca12 t06w t06r t17 t21x2, ca19 t05b@520, ca20 t05n@520, ca02 t02+t02n (old result line stale). Results -> caps26b_takes.md. Then re-renders + ca02 re-cut (v8a).
+- ~07:10 caps26b 8/9 PASS (tmp/handover/ca0/caps26b_takes.md). t17 failed: interactRetry ignored confirm dialog -> fixed (opt-in acceptBlockingUi). ca02 t02/t02n now show new result line.
+- ca12 EDIT TODO: mask Influence panel "Last change: -10 for asking / +5 recipient" row in talk + lands shots (tally rule), like ca17 verdict masks. t21 sidecars may carry old take id after rename.
+- ~07:15 running: Haiku t17 retake (5a4e05f04 fix); Sonnet ca19/ca20 inbox520 edits (no render); Sonnet ca02 re-cut with retakes + v8a (no render). Then one render batch: ca11 ca16 ca19 ca20 narrow, ca17 ca19 all, ca02 all -> preflight -> B4/B5 page.
+- ~07:30 aaf51b1fe ca19 inbox_list/card + ca20 list on 520 takes (lint 0). ca20 card stays on wide t05: at 520 the cafe URL wraps one char per line + h-scroll in the card pane -> narrow-CSS fix in take (later, low priority).
+- ~07:45 t17_kit_bag PASS (10.27 s; dialog 840x519; sprite female_office_worker_v2 -> male_telecom_v2 courier). Note for review page: hi-vis swap uses a fixed male courier sprite whatever the avatar. All non-lobby ca12 takes now done. Waiting: ca02 re-cut (Sonnet).
+- ~07:55 render batch b46 started (ca02 ca11 ca16 ca17 ca19 ca20, all aspects, HEAD 88d3ec306). Log scratchpad/b46.log. ca02 open: lands result panel states mechanism (owner's A+C wording) -> ask on review page; 16:9 inbox 7th row clipped; v10b moved 61.6->60.5 to clear Chidi.
+- main 3422658dc (T417 VID1 video tools): merge AFTER b46 render finishes (may touch remotion).
+- ~09:00 b46 rendered 18/18, loudness all pass, review copies scratchpad/review/b46/. Merged main 00a86b7c1 (T417). RUNNING: Sonnet b46 preflight (-> b46_preflight.md); Sonnet ca15 r3 take scripts + capture on :147/:3456 (-> ca15_takes.md). NEXT: B4/B5 review page from b46 + preflight; then ca13 r1.2 render, A-card loops, ca12 edit (non-lobby takes ready; mask Influence 'Last change').
+- ~09:30 preflight half: ca02/11/16 FAILS (ca02 16:9 zoom1.5 + black bars 59-67 s, narrow panels small; ca11 1:1 caption over led 31-38; ca16 1:1 caption 34-39, 9:16 inbox dark gap 53-58). Sonnet fixer running (edits only). Sonnet preflight part 2 (ca17/19/20) running. Then re-render failing eps, then review page.
+- ~09:50 preflight done. 3b17da128 ca17/ca19/ca20 narrow framing fixes (mine). Waiting: Sonnet fixer ca02/11/16 + ca15 capture. Then re-render b47: ca02 ca11 ca16 (fixer scope) + ca17 ca19 ca20 narrow only (16:9 unchanged) -> my own frame check of changed shots -> review page.
+- ~10:15 eff19a534 ca11 fixes. Sonnet #2 finishing ca02 office/office_life + ca16 led/hana (handover scratchpad/b46_fix_handover.md). ca02 narrow panels: none fit 540 (t02n 560, lands 750-760, t05n 760, t05 runA 960) -> left small this round; later: 520 retakes for ca02 t02n/t05n (lands panel may need its own narrow CSS).
+- ~10:40 ca15 takes 3/6 (t03b t03c t10; 789034cfa, d019845bc). RUNNING: Sonnet t15+t14 capture (+ test keyless TTS claim); Sonnet S1 phase 1 (new Tarrowby open-plan map, ca15 only, no display); Sonnet ca02/ca16 fix. Machine order after: b47 re-render (ca02 ca11 ca16 all; ca17 ca19 ca20 narrow) -> S1 phase 2 live dressing -> t11 capture.
+- ~11:00 c16479a83 ca02 office/office_life, ca16 led_export/led_offer, ca11 16:9 led_export corrected. ca16 hana dark gap = deliberate tell mask (keep; maybe note on page as it looks like a hole). All edits ready: b47 render waits for t15/t14 capture to finish.
+- ~11:20 ca15 t15 + t14 PASS (keyless serves cached clips; claim was wrong). b47 render started HEAD f68cd2518: all 6 eps all aspects (simpler; ca17/19/20 16:9 unchanged but re-render keeps set consistent). Log scratchpad/b47.log.
+- ~11:40 S1 phase 1 bbf16bfc9: new map room_tarrowby_open_plan (20x10, same coords), ca15 open_plan type swapped, game.js loads, desk-footprints allowed entry. Tests pass. Phase 2 (live dressing+lighting, checklist in agent report -> copy below) after b47 render. Full test-js by S1 agent: tasks/babuycltc.output (unconfirmed).
+- ~11:50 PROMISED VID2 a render slot right after b47 (60 s 16:9 CA product trailer, ~15 min). Ping VID2 when b47 ends; hold S1 phase 2 until VID2 says done. S1 agent's full test-js: 1134/1134.
+- ~12:00 merged main f78de9b94 (T418 Ops showcase v1.0.27) -> c7f6ca9bb, clean. Engine changed (container-minigame.js): re-run full test-js + ink routes before next hash (S1 bbf16bfc9 etc not yet sent).
+
+STATE 26 Nov ~12:20 (pre-compaction #9): SNAPSHOT
+- b47 rendered 18/18 (ca02 ca11 ca16 ca17 ca19 ca20, all aspects, loudness pass). Review copies scratchpad/review/b47/. My frame check of every fixed shot: OK (scratchpad/b47_grid2.png).
+- RIG: lent to VID2 (CA product 16:9 render, then LtH r3 105 s render). WAIT for VID2 "done" msg before any display/render work.
+- NEXT (now): review pages via Sonnet: NEW B4/B5 page (B4 ca11 ca16 ca17 ca18[b45 copies], B5 ca19 ca20) following scratchpad/review/build_b3.py pattern + ca02 r1.2 tab on B3 page https://claude.ai/artifact/MYVv6TAE2X7rMKWu8Wsm9G (add_round_b3r11.py pattern). Page questions: ca02 lands panel states mechanism (keep / cut to Send click); ca02 16:9 inbox 7th row clipped; ca02 narrow panels small (520 retakes?); ca16 hana dark patch = tell mask; ca20 card on old wide take; ca11/ca20 led_page 9:16 small text. Send link to AC0.
+- AFTER VID2: S1 phase 2 (live check room_tarrowby_open_plan dressing+lighting, checklist: loads, seams, wall items, lighting reuse, kettle (14,6) stand, cooler, Joanne seat (5.75,5.0)/PC (5.75,3.5), notice circles, NPC paths to kettle, lab still Ledgerwell) -> t11_red_drop_run capture (beats 1,7-10; ca15caps_handover.md) -> ca15 edit.
+- ca12: non-lobby takes done (t06w t06r t17 t21 x2). Lobby takes wait for owner "lobbypin". ca12 edit TODO: mask Influence "Last change" row in talk/lands.
+- Before next hash: full test-js + ink routes on merged branch (main f78de9b94 merged as c7f6ca9bb). Unsent commits: S1 bbf16bfc9, take scripts, edit fixes.
+- Later: ca13 r1.2 render, A-card loop previews, sis dry runs, ca20 card narrow CSS fix, ca02 520 retakes.
+- ~12:50 PAGES: B4/B5 https://claude.ai/artifact/Gj2yarDpPTDAUqevZKE6LJ (feedback/ca_b45_trailers_v1; builder scratchpad/review/build_b45.py, b45_urls.json). B3 r1.2 ca02 tab on MYVv6TAE2X7rMKWu8Wsm9G (feedback/ca_b3_trailers_v1_2). Sent to AC0. Waiting VID2 done -> S1 phase 2 -> t11.
+- ~13:10 VID2 done; rig back. Sonnet S1 phase 2 running (:147/:3456). Full test-js on c7f6ca9bb+ running bg (scratchpad/testjs_merged.log).
+- ~13:20 VID2 rendering CA product r2 (16:9, ~15 min) alongside S1 phase 2 screenshots. HOLD t11 capture until VID2 says done.
+- ~13:40 VID2 r2 render done; machine quiet. t11 waits only for S1 phase 2 result.
+- ~13:55 test-js merged branch 1135/1135; mapdrift 0; vs main only ca15 scenario.json.erb changed (no ink/Ruby). Send hash after S1 phase 2 commits (re-run its targeted tests).
+- ~14:10 S1 phase 2 ba20f8a25 (dressing fixes + depot props + soft window light; I viewed after_1x + lit_compare: good, keep light). Items 4-7 folded into Sonnet t11 dry run + capture (running). build_aw_rooms --check shows 12 DIFFERS on other room_aw_* (probably pre-existing; check vs main before hash). Don't commit scripts/__pycache__.
+
+## State at 2026-11-26 (post-compaction handoff)
+- Running: Sonnet "ca15 t11 checks + capture" (dry run a-e in new open_plan room, then t11_red_drop_run). Handover tmp/handover/ca0/ca15_t11_handover.md if it stops.
+- Branch has: S1 room bbf16bfc9+ba20f8a25, take scripts (ca12 t06w/t06r/t17/t21, ca15 t03b/t03c/t10/t14/t15, ca19 t05b), edit fixes b47, merges through T418. Full test-js 1135/1135, mapdrift 0. NOT yet sent to AC0 as a hash.
+- Next: check build_aw_rooms --check DIFFERS vs main -> send hash to AC0 -> ca15 edit+render once t11 in -> ca12 edit (mask Influence "Last change" tally row; lobby takes wait on owner "lobbypin").
+- Later: ca13 r1.2 render, A-card loop previews, sis dry runs, ca20 card narrow CSS, ca02 520px retakes (owner answer on B3 page).
+- Review pages: B4/B5 Gj2yarDpPTDAUqevZKE6LJ (feedback/ca_b45_trailers_v1); B3 MYVv6TAE2X7rMKWu8Wsm9G (feedback/ca_b3_trailers_v1_2).
+- build_aw_rooms --check: 12 DIFFERS also with main's builder => pre-existing, not ours. origin/main at 880487500 (1.0.28): merge after t11 agent finishes (it works in this tree), then full test-js + mapdrift, then one hash to AC0.
+- 2026-11-26: t11 agent 1 hit 150k: dry run a,c,d PASS, b partial; script 8295a2e86. Merged main T419 -> 16a049140, test-js 1135/1135, mapdrift 0, hash sent to AC0. Sonnet agent 2 recording t11 (toast watcher, needs at On it, audio ends). Beat 10 = toast then tray slot (my call). Next: ca15 edit+render after t11.
+- VID2 asked for a 15 min render slot (LtH r4): promised right after t11 capture finishes; ping VID2 then, hold my ca15 render until VID2 done.
+- t11 PASS 073efa1d5 (58.87 s; beat 9 keyed off use_started ~45.9; no pickup toast exists, beat 10 = tray slot 52.96-56.58). VID2 given render slot (LtH r4). Sonnet building ca15_trailer_r5(+_narrow) JSON+lint only; render after VID2 done. Then ca12 edit with Influence 'Last change' mask.
+- ca15 edit agent 1 hit 150k before writing (notes in ca15_edit_handover.md); kept its Teaser.tsx shot-level seat_labels ff7640fa8. Agent 2 writing r5 edits (strict verdict-button VO rule; seam not flip; crop out blue stick). Separate Sonnet diagnosing blue stick left on floor after Joanne pickup (read-only). VID2 rendering LtH r4.
+- Blue stick = engine bug: npc-needs.js pickUp leaves interactable highlight (tint+ghost) since sprite leaves room.objects. Told AC0. Sonnet fixing on my branch (clearHighlight helper + unit test + live proof when machine quiet). After fix: re-record t11 (Haiku), swap into ca15 r5 edit, hash to AC0.
+- AC0 OK'd highlight fix (no owner of npc-needs). T421 = 16a049140 running. Send fix as separate hash AFTER T421 reports; live proof must be the real NPC-pickup path.
+- ca15 edit agent 2 hit 150k too (UPDATE 2 in ca15_edit_handover.md). Decided: keep v16/v18 over beat 5/6 choice panels (not verdict buttons; owner approved r3). Agent 3 (lean brief) writing r5 JSONs + seat_labels test. Running: highlight fix agent.
+- VID2 LtH r4 render done; machine mine. Order: highlight-fix live proof -> t11 re-record -> ca15 r5 render.
+- ca15 r5 edits 4102d3a98 (73.27 s, lint 0 err; warn v19 3.7 w/s = real clip length, judge by ear). withSeatLabels + test. Render waits for highlight fix + t11 re-record.
+- Highlight fix d905e2188 (clearHighlight via window, pickUp/_reinstateHeld/stowSprite; test 2/2; test-js 1136/1136). Haiku doing live proof + t11 re-record (stickproof/). Then: hash fix to AC0 after T421 reports; render ca15 r5.
+- T421 GREEN, main 62172c5f1. Merge main AFTER Haiku t11 capture finishes, then full test-js + mapdrift, then send highlight-fix hash (with ca15 r5 edits + t11 script) to AC0. T422 (VID2) running.
+- Live proof of d905e2188 FAILED: stick still tinted/highlighted/ghost after pickup, stays on floor (stickproof/). New t11 take recorded but shows bug: do not use. Sent back to fix agent for live debug (setTint stack, which collection keeps sprite). Merge main + hash only after fix passes.
+- Root cause = server carriable_object_index (game.rb) refused carry of itemsHeld-dropped stick (422) -> client undo re-highlighted. Fix 5bc1af84f, proof2 PASS. Merged main -> 9f7415d4d, test-js 1136, rails targeted 152/0, rubocop clean; hash sent to AC0. Haiku re-recording t11 (stickproof/v2). Then retime ca15 r5 edit to new marks (marks shift ~1 s) and render.
+- t11 clean take recorded (58.24 s, floor clear, I checked picked_up+3 still). Sonnet retiming r5 t11 shots + rendering b48 ca15 (VID1/VID2 told to hold). Then: my pre-flight of contact sheets -> review page tab (B4/B5 page or new) -> AC0.
+- AC0 review of 5bc1af84f: 0 B/0 M; 4 minors (M1 id collisions, M2 other start-item sources, M3 lock keys/tool types, M4 tests). Sonnet implementing; full Rails + test-js after b48 render. T423 (9f7415d4d) running. Then merge main + hash minors.
+- b48 ca15 r5 rendered (e4a72cfd5 retime; 73.27 s, -13.9 LUFS/-1.4 dBTP all 3); I checked 16:9 contact: OK. Sonnet building review tab 'r1 ca15' (S/review/build_b48.py -> ca_b48_review.html, doc feedback/ca15_r1); I upload assets + publish to Gj2yarDpPTDAUqevZKE6LJ. VID2 rendering CA product r3 (minors agent waits for it before full suites).
+- Published ca15 r1 tab on Gj2yarDpPTDAUqevZKE6LJ v3 (builder S/review/build_b48.py, urls b48_urls.json, doc feedback/ca15_r1). Told AC0. Waiting: minors agent (M1-M4), owner feedback.
+- T423 (9f7415d4d) RED: account_only_readers_test.rb:102, carriable_object_index loops room NPCs, not in manifest. Sent as M5 to the minors agent (skip action + account_only? guard + test). Next hash = M1-M5 after the full Rails suite.
+- M1-M5 done (b7fb744a8; full Rails 6549/0, test-js 1136). Merged T422 -> 7dd476e47, hash sent to AC0 (replaces 9f7415d4d). Waiting: train result, owner feedback on ca15 r1 + B4/B5 + B3. Next idle work: ca12 edit (Influence 'Last change' mask), ca13 r1.2 render, A-card loop previews.
+- R2 delta review of b7fb744a8: 0B/0M, 3 minors (account-only in collision count; skip->assert in sources test :92/:106; negative tests). Sonnet fixing; send as later hash after T424 lands (T424=7dd476e47 running).
+- R2 minors done 292296bec (Rails 6553/0, JS 1136). T424 not landed yet (main 17f3faf53). Send 292296bec (merged w/ main) after T424 reports.
+- T424 GREEN (main 6aa26703f). Merged -> fff2b53d5 (no diff vs 292296bec), sent to AC0. Waiting: train, owner feedback. Idle next: ca12 edit (needs lobbypin answer for lobby takes), ca13 r1.2 render, A-card loop previews.
+- Haiku rendering ca13 r1.2 as b49 (scratchpad/review/b49/); VID1/VID2 asked to hold. Then: my pre-flight, add tab to review page, ping VID1/VID2 machine free.
+- ca13 r1.2 rendered b49 (71.27 s, -14.0 LUFS, -1.5/-1.2 dBTP); I checked 16:9 + 9:16 contacts: clean; 9:16 panels small (no 520 retakes). Assets uploaded (16x9 c4c2211d..., 9x16 73bf2590..., 1x1 db32d7ec..., srt 9b531c62...). Sonnet building S/review/build_b49.py -> ca_b49_review.html (doc feedback/ca13_r1_2); I publish to Gj2yarDpPTDAUqevZKE6LJ. Machine released to VID1/VID2.
+- T425 GREEN (main 6d67f6c51): carry fix closed. Merged main.
+- Published ca13 r1.2 tab (page v4; builder S/review/build_b49.py; fixed agent's wrong 'Fake Wi-Fi' title -> 'The AI assistant'). Told AC0. Open owner input: ca13_r1_2, ca15_r1, ca_b45_trailers_v1, ca_b3_trailers_v1_2. Next idle: A-card loop previews; ca12 edit waits lobbypin.
+- 27 Nov: owner ca15 r1 = REVISE (confusing half-concepts, jargon 'pack'; name Shadow IT; shortcuts staff take incl. untrusted devices/USB; asks: is USB Shadow IT or elsewhere?). Hook: extend opening bubble to whole line. opus55 researching USB placement -> tmp/handover/ca0/ca15_usb_placement.md; then send options to AC0; then r2 script + review rounds (Opus sell/truth, Sonnet silent/timing) before TTS.
+- ca15 USB placement answered (tmp/handover/ca0/ca15_usb_placement.md): USB belongs in Shadow IT; episode itself muddled. Sent options to AC0: (a) PICK keep USB + episode text fix + r2 trailer; (b) move drop to ca12; (c) trailer only. Asked AC0 who owns ca15 episode text. WAITING owner pick before r2 script.
+- AC0: ca15fix on owner page (default a); ca15 episode text is mine but WAIT for pick before episode edits. opus55 drafting r2 trailer script -> docs/video/scripts/ca15_trailer_script_r4.md (header 'owner round r2'). Then review rounds: Opus sell/truth + Sonnet silent/timing, up to R5, then TTS.
+- r2 script draft 08d17bd15 (73.26 s, 7 new narrator lines v22-v28; retakes t16 + t06b after episode fix). R1 reviews running: opus55 sell/truth -> _r4_review_R1_sell.md; Sonnet timing -> _r4_review_R1_timing.md. Then revise (opus55), R2..R5 (R4+ Sonnet delta).
+- R1 sell f7066b7ab: 0B/5M/6m (v27 too strong; two sticks -> 'found'; v18 'You left that stick'; beat 14 window shows verdict buttons; v22 misparse). Waiting R1 timing, then one opus55 revise pass with both.
+
+## HANDOFF 27 Nov (pre-compaction)
+- Branch = main 6d67f6c51 + 08d17bd15 (r2 script) + f7066b7ab (R1 sell review). Carry fix CLOSED (T424/T425 green).
+- RUNNING: Sonnet R1 timing review of docs/video/scripts/ca15_trailer_script_r4.md -> _r4_review_R1_timing.md.
+- NEXT: when timing review lands -> opus55 revise r4 with both R1 reviews (fixes: v27 "An attacker only needs one shortcut."; v26 "Even a found USB stick."; v18 "Now you're the attacker. You left that stick."; v22 "When staff take shortcuts round IT."; beat 14 window must end before verdict buttons, needs t06b list_shown mark; chips plain) -> R2 (opus55 sell + Sonnet timing) -> R3 -> R4/R5 Sonnet delta -> npc-dialog-review N/A (narrator) -> TTS narrator lines (pre-approved) -> wait owner pick ca15fix (a/b/c) before episode text edits + retakes t16/t06b.
+- Owner questions for later (with reviewer recs): Q1 hook L-cut keep; Q2 free app; Q3 wait for t16/t06b.
+- Review page Gj2yarDpPTDAUqevZKE6LJ v4: tabs ca13 r1.2 (doc feedback/ca13_r1_2), ca15 r1 (answered: REVISE), B4/B5. Builder S/review/build_b49.py. B3 page MYVv6TAE2X7rMKWu8Wsm9G.
+- Pending owner: ca15fix, ca13_r1_2, B4/B5, B3, ca12 lobbypin.
+- Gotchas: S = /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad; batch_render.sh hardcodes r1 (S/batch_render_r5.sh for r5); tell VID1 1258355.sock / VID2 2941683.sock before renders/captures.
+
+## 27 Nov later
+- Owner via AC0: ca15fix=(a); fable52L replaces opus55 routing; B4/B5 notes (ca16 muddled; ca11 Yusuf badge fixed da92a6b41 -> T426; ca11/ca17 choice sets obvious -> HOLD re-cuts for owner caepfix/carule/carecut). Script reviews A/B in main tree tmp/handover/ac0/ca_trailer_script_review_{A,B}.md.
+- ca15 episode fix cf31e6c5d + dialog review 8dabd5955 (9 lines to voice, list in planning_notes/.../e15/DIALOG_REVIEW_2026-11-27.md). HOLD voicing until r5 script's "episode text changes requested" is settled. Stale generator gen_e8_e17_shells.py:449-453 still has old e15 defend text (regen would undo).
+- ca15 trailer: r4 rev R2 76473abcd superseded by restructure r5 (fable52L running, per review B: definition, 2-3 shortcuts with consequences, stick last/smallest, end "tell IT"). R3 timing (Sonnet) still running on r4: use its retake list only.
+- ca16 r2 script (fable52L) running; TTS on hold until owner answers carule.
+- Needs approach-distance fix (Sonnet, owner direct): proof on test_needs_sims + m02 + CA room; send as OWN hash (cherry-pick to a fresh branch from main).
+- VID2 request: when ca12 r3 Delphine take is recorded, tell VID2 (2941683.sock) take name + line in/out.
+- Live check of ca15 episode on :3456 waits for the needs agent to free the port.
+- VID2 given capture slot (ca01 product take + 60 s render) 27 Nov: no CA0 captures/renders until VID2 says done.
+- VID2 released the slot (its capture needs the user's yes). Machine free. ca15 r5 ce2e57207; R1 reviews running; consequence-text fix + ca15 TTS top-up (9-10 lines) running.
+
+## HANDOFF 27 Nov evening (pre-compaction #2)
+Branch video/ca-trailers-15-01 (main 6d67f6c51 in). Routing: fable52L replaces opus55 (memory saved).
+DONE today (all on branch): Yusuf badge da92a6b41 (T426 sent); ca15 episode cf31e6c5d+8dabd5955+36378d2a7, voiced c784c780a, old clips pruned 99aff3e62; ca16 episode aadb4e239 + dialogue review 1d161f53c (3 Anjali lines, voicing HELD for carule/script settle; orphan defend clip bfbd24db... to prune after voicing); CaChapter reveal.at 6bbf2d4a6 (78/78 tests).
+SCRIPTS:
+- ca15: r5 restructure ce2e57207 (docs/video/scripts/ca15_trailer_script_r5.md). R1 sell 03d39567c (0B/5M: hook M1 needs episode chatter line "The share's crawling again." in ca15_kettle -> dialog review + 1 clip; M2 v36 -> "Attackers leave sticks to be found. Here, you do."; M3 Variant C ending on Joanne's whole bark; M4 t16 assert new consequence text (now in 36378d2a7); M5 Benmoor list 4.6 s / message 2.5 s). R1 TIMING (Sonnet, acd4ee2736e1e457d) RUNNING -> then fable52L revise R1 -> R2 (fable52L sell + Sonnet timing) -> R3 -> R4/5 Sonnet delta. Then TTS v30.. lines, retakes t16_shortcuts, t17_brief, t06b_inbox_list, t09c_nilesh_tell_it, t19_kettle_hook, (t11b_drop) from THIS branch on :3456; then edit + render + review page tab.
+- ca16: r2 802641aee; R1 sell f2f83c724, R1 timing 6545c2be3; fable52L REVISE (a291346273cb5d19b) RUNNING. Then R2. TTS held for carule. New take t09_cases + retakes t04c/d, t05c/d.
+NEEDS FIX (owner direct): 282c2c08f, 3faf5f92c (approachTarget in npc-needs.js). Sonnet continuation acb950cdc40d1de74 RUNNING (2 failing node tests, bin/test-js, live proof test_needs_sims 13790 / m02 13791 / ca12 13792 on :3456, overlap/doorway, take-script list). Then cherry-pick ONLY its commits to a fresh branch from main and send as its own hash to AC0. Elevation: base = bottom + elevation (depth offset) - told user.
+PENDING: ca15 episode live browser check on :3456 (after needs agent) -> hash; ca16 "Tuesday evening" chip (erb :564) play check; owner items via AC0: carule, carecut, caepfix (ca11/ca17 held), ca16a/ca16b (sent), Q's in ca15 r5/ca16 r2 scripts; ca13_r1_2, B4/B5, B3, lobbypin.
+VID2: wants ca12 r3 Delphine take name + in/out when recorded. VID2 capture needs user yes; it will ask before capturing.
+- ca16 ca16a/ca16b applied e72cd2830: 4 Anjali lines to voice (full :57 :58, defend :31 :32) when ca16 script settles; then move orphans ca16_insider_risk/a33a8692..., ca16_insider_risk_defend/bfbd24db... to tmp/delete. ca15 r5 revise R1 (fable52L a65ddc9206ff00a4b) + kettle line 'The share's crawling again.' (fable52L a3a86027e60d8b75b) running.
+
+- 27 Nov: kettle hook line a5ff69226: Joanne Pell "The file share's crawling again." (clip feba2d60, 1.872 s); bag-priming recipe in its report (untested live). ca15 r5 revise told. Running: ca15 r5 revise R1, ca16 R2 sell + timing, needs continuation.
+- 27 Nov: T426 landed (main aa88b6bc6, incl. da92a6b41 Yusuf frames). Merge main before next hash (after running agents finish).
+- 27 Nov: ca16 R2 sell 59a8a47b7: 0B/4M/7m (M1 chip "3 · ON PURPOSE STARTS HERE"; M2 v12 "The client list has left the firm."; M3 "no scored item" overstated, owner Q8; M4 v30 "See where your choices lead. Learn on Hacktivity.co.uk."). Revise after R2 timing lands.
+- 27 Nov: ca15 r5 rev R1 88bf08fd0 (Variant C default; 9a drop + 9b Joanne bark; chip YOUR AUTHORISED TEST; 95 VO words; 6 take scripts t19/t17/t16/t11b/t06b/t09c; 8 owner Qs). R2 sell (fable52L) + R2 timing (Sonnet) launched.
+- 27 Nov: ca16 R2 timing b6fd63216 0B/2M/11m (hide .cf-report/.cf-check in t04c/d; t04c has no fallback). ca16 revise R2 launched (fable52L).
+- 27 Nov: ca15 R2 timing e2e2f27f5 0B/3M/7m (slow-read with stops fails v11b/v38, tight v33/v34; t11b assert from drop_land-2.5; Benmoor msg unreadable -> list only). Revise after R2 sell.
+- 27 Nov: ca15 R2 sell 5cebea928 0B/3M/8m (9a/9b chips YOU TRY IT: AUTHORISED TEST / KINDNESS DOES THE WORK; close back to 11 beats; v38 "A stick in the post. A free upload site.", no "Your call"). ca15 revise R2 launched (fable52L).
+- 27 Nov: needs continuation done: f58106c02 (placeHeld legacy aim), bin/test-js 1137/1137, :3456 killed, game 13793 added (m02). My screenshot check: office_coffee machine sits ON a table, elevation 0, so Amara still stands ~table-height back -> follow-up agent (items on furniture + arriveWithin) launched before the separate hash. Take list that may shift: ca10 t09, ca11 t08, ca16 t08, ca13 t07, ca17 t06/t07, ca18 t06, ca15 t11 (hardcoded USE/KETTLE_STAND in ca10/ca13/ca15).
+- 27 Nov: ca16 rev R2 5578145b1 (chip 3 ON PURPOSE STARTS HERE, v31, v30 CTA, Q8/Q9; 12 lines to voice v20-v31). R3 sell (fable52L) + R3 timing (Sonnet; 28-char rule held for bullets) launched. ca15 revise R2 running.
+- 27 Nov: ca16 R3 sell e0f667d92 0B/0M/9m (v24 "the client list"; m3 form shot shows only correct chips = check-form answer risk, I lean to treating it as a spoiler and fixing in revise R3; Q8 yes, Q9 keep v27). Waiting R3 timing.
+- 27 Nov: ca15 rev R2 521f256ad (86 VO words, two-read gate, close 11 beats, 10 owner Qs, reserves v36d/v33s/v38f/v11c). R3 sell (fable52L) + R3 timing (Sonnet, settles rate-read pause question) launched.
+- 27 Nov: ca16 R3 timing 32c7ccc18 0B/2M/5m (\n not honoured in CaCaption or CaChapter bullets). Launched: Remotion caption_breaks flag + bullet pre-line (Sonnet); ca16 revise R3 (Sonnet; form shot must not show full correct chip set; 28-char rule held everywhere).
+- 27 Nov: ca15 R3 sell 0079b7546+50c79c7c7 0B/0M/7m (v31 "The official way's slow."; v33 "Then it's broken into."; v37 "Your turn."; v34 verb). Waiting R3 timing, then Sonnet revise R3.
+- 27 Nov: ca15 R3 timing b11d68f37 0B/1M/5m (measured rate includes pauses; all lines pass; t19 player within 160 px, hidden; bag sig; chattiness 0). ca15 revise R3 launched (Sonnet, all sell minors incl 10-word v34).
+- 27 Nov: ca16 rev R3 b60872778 (form shot: heading + What/Where only; caption_breaks; reserves v22/v24/v29/v31). R4 delta (Sonnet, sell+timing combined) launched.
+- 27 Nov: ca16 R4 delta 9423608ae 0B/0M/4m (hide via one injected stylesheet; 2.0 s is house rule not lint; v24 caption break "A leaver wants the / client list emailed home."; record Remotion hash). Apply with rev R4 once Remotion line-break commit lands, then R5 delta.
+- 27 Nov: ca15 rev R3 60a02986a (v31/v33/v34/v37 new, 5 reserves, caption_breaks list). R4 delta (Sonnet) launched.
+- 27 Nov: Remotion breaks 048d15134 (CaChapter pre-line bullets, caption_breaks flag, lint 28/line, 85/85 tests; stills checked by me OK). ca16 revise R4 launched (Sonnet). ca15 R4 delta running.
+- 27 Nov: ca16 rev R4 677d809c9; R5 final delta (Sonnet, with scratch lint) launched.
+- 27 Nov: ca16 R5 delta 6b8ddc815 0B/0M/1m (fixed by me, 9:16 box 1636). ca16 script READY for owner: Qs 1-9; TTS held for carule; first-render checks hook zoom1, .cf-root, Where chip width.
+- 27 Nov: ca15 R4 delta bca810b72 0B/0M/9m (bag Map .set; no speaker on caption_breaks cast lines; player 100-150 px). ca15 revise R4 launched (Sonnet, with scratch lint). Then R5 delta, then owner Qs for ca15+ca16 to AC0 together.
+- 27 Nov: ca15 rev R4 6134eb433 (scratch lint 0 caption errors). R5 final delta (Sonnet) launched; also settles narrator-caption breaks.
+- 27 Nov: needs fix final 31cbad453 (drawn feet on base, north 12 px in, arrive 3 px); sent to AC0 as own hash 3a82ae52e on fix/needs-stand-feet (worktree b-needs-stand). ca15 R5 delta 9dbe7ab87 0B/0M/3m, applied by me 8d694ee0d. BOTH SCRIPTS READY: next send owner Qs (ca15 10, ca16 9) to AC0.
+
+### HANDOFF 27 Nov night (pre-compaction #3)
+- Branch video/ca-trailers-15-01 merged main -> ec2179e07. Needs fix sent to AC0 as own hash 3a82ae52e (branch fix/needs-stand-feet, worktree .claude/worktrees/b-needs-stand; .bundle/config copied there so bin/test-js finds gems). Await AC0 train result.
+- Scripts DONE (5 rounds each): ca15 docs/video/scripts/ca15_trailer_script_r5.md (8d694ee0d; edit id ca15_trailer_r6; narrator captions use vo[].caption with \n, cast-line shots use caption_breaks + no speaker), ca16 docs/video/scripts/ca16_trailer_script_r2.md (f0ed50c59). Owner Qs (ca15 10, ca16 9) sent to AC0 for its form — await answers.
+- Remotion line breaks landed 048d15134 (CaChapter bullet \n; per-shot caption_breaks).
+- RUNNING: Sonnet agent recording ca15 r6 takes (t17_brief, t16_shortcuts, t06b_inbox_list, t09c_nilesh_tell_it, t19_kettle_hook, t11b_drop) on :3456/:147; handover tmp/handover/ca0/ca15_takes_handover.md if it runs long. VID1/VID2 told to hold renders/encodes during captures; tell them when done.
+- NEXT: after takes: check frames myself; voice ca15 narrator lines + reserves (Sulafat, ~/video-takes-local/ca15/vo/) once owner answers Q4/Q9/Q10 (or voice defaults + reserves if AC0 says go); build tools/video/edits/ca15_trailer_r6.json, lint, render, review tab on page Gj2yarDpPTDAUqevZKE6LJ. ca16: TTS held for carule; voice 4 Anjali episode lines + prune 2 orphans; record t09_cases, t04c/t04d, t05c/t05d after answers. Episode text changes requested: ca15 mission.json:3 "Only the sort is scored"->inbox; ca16 erb:564 "Tuesday evening" (now off-screen in trailer, still wrong in episode). ca15 episode live browser check still pending, then hash to AC0.
+- Held: ca11/ca17 re-cuts (caepfix, carule, carecut). VID2 waits for ca12 r3 Delphine take name/in/out.
+- 27 Nov late: AC0 put scripts on owner page as items ca15script + ca16script (defaults taken on the rest). HOLD takes + voicing for both until those + carule answered. Takes agent stopped before any capture (handover d9a3c10b0, kiosk geometry). T427 = needs fix running. Episode text fixes 04ff15447 (ca15 mission.json inbox; ca16 chip 19:42) told to AC0. VID1/VID2 told :147 free.
+- 27 Nov late: ca15 episode live check PASS (games 13798-13800; kettle line source-only; USB card is scenario 3 of the sandbox, exists erb:616). Asked AC0 whether the 4 ca16 Anjali EPISODE lines may be voiced now; then one hash for ca15+ca16 episode fixes.
+- 27 Nov late: AC0 OK to voice the 4 ca16 Anjali episode lines (hold = trailer narration/takes only). Agent running: voice + prune orphans + ca15/ca16 routes + live check ca16 lines + 19:42 chip. Then merge main (T427 if landed) and send ONE hash for ca15+ca16 episode fixes.
+
+- 27 Nov: hash 1c6c71c20 sent to AC0 (ca15+ca16 episode fixes, ca16 Anjali voicing, checks all pass). Waiting on the T427 result and the owner answers for ca15script/ca16script/carule; trailer takes and narration stay held.
+- 27 Nov: T427 GREEN (main 98809eca9, needs fix 3a82ae52e). T428 running on 1c6c71c20. After T428 lands: merge main into this branch (the needs work is here as 4 separate commits).
+- 27 Nov: T428 GREEN, main c7054fecb; branch fast-forwarded to it (no diff vs main). Next: owner answers on ca15script/ca16script/carule, then ca15 takes + VO, ca16 TTS + takes; re-mark takes the needs fix may shift.
+
+## HANDOFF 27 Nov late (account switch) — START HERE
+Worktree b-ca-trailers-next, branch video/ca-trailers-15-01 = main 371eeeb6d (T429). Nothing of mine is uncommitted or unsent. Nothing is running: no agents, no servers on :3456, no captures on :147.
+Not mine, leave alone: scripts/__pycache__/*.pyc, tmp/handover/ca0/E1_validator_todo.md (modified), dungeon_graph.* files, pre1.mjs, token.txt.
+Peers: AC0 3710521.sock (all owner decisions go via AC0), VID1 1258355.sock, VID2 2941683.sock. Tell VID1/VID2 before any capture or render.
+Routing: Haiku scripted runs/live checks; Sonnet default + R4+ deltas; fable52L for sell/design (replaces opus55); hand over at ~150k.
+
+LANDED today: T426 Yusuf badge; T427 needs stand fix (3a82ae52e: feet on item base, north 12 px in, arrive 3 px); T428 ca15+ca16 episode fixes, 4 Anjali clips, Remotion caption_breaks 048d15134; T429 VID2 product R6 (merged).
+
+WAITING ON OWNER (AC0 form): ca15script, ca16script, carule (trailer takes + narration HELD until answered); caepfix/carule/carecut (ca11/ca17 re-cuts HELD); lobbypin (ca12 lobby takes); review tabs ca13_r1_2 and ca_b3_trailers_v1_2 (ca02). Unconfirmed: whether B4/B5 notes ask anything of ca18/ca19/ca20 — ask AC0.
+
+NEXT, in order, once answered:
+1. ca15: takes per tmp/handover/ca0/ca15_takes_handover.md (6: t19_kettle_hook, t17_brief, t16_shortcuts, t11b_drop, t06b_inbox_list, t09c_nilesh_tell_it; dry-run harness S/ca15r6/dry/); narrator VO Sulafat (~/video-takes-local/ca15/vo/) incl reserves; edit tools/video/edits/ca15_trailer_r6.json from docs/video/scripts/ca15_trailer_script_r5.md; lint, render (S/batch_render_r5.sh pattern), my contact-sheet check, tab on page Gj2yarDpPTDAUqevZKE6LJ.
+2. ca16: 12 narrator lines v20–v31 + reserves; takes t09_cases, t04c/t04d (one injected stylesheet hides when/who/conclusions/fc_care_what/report/check), t05c/t05d; script docs/video/scripts/ca16_trailer_script_r2.md; first-render checks: hook zoom1, .cf-root, Where chip width.
+3. Re-mark takes the needs fix may shift (ca10 t09, ca11 t08, ca13 t07, ca15 t11, ca16 t08, ca17 t06/t07, ca18 t06; ca10/ca13/ca15 hardcode use points).
+4. ca12 edit + render after lobbypin (mask Influence "Last change"); tell VID2 the ca12 r3 Delphine take name + in/out when recorded.
+5. ca02/ca13 fixes from page answers; ca11/ca17 re-cuts after their items; exports on "ship" (hacktivity-videos: commit locally, never push).
+S = /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad (may be cleared; durable copies are in git and ~/video-takes-local).
+
+## OWNER ANSWERS 27 Nov late (via AC0) — SUPERSEDES the "WAITING ON OWNER" and "NEXT" lists in the block above
+Main 371eeeb6d. Artifact record: tmp/handover/ca0/artifacts/INDEX.md (page sources + maps; current-account pages vanish on switch; ca13_r1_2 and ca02 r1.2 answers still awaited — republish those tabs on the new account or move them to AC0's form).
+Answers:
+- ca16script APPROVE: ca16 takes + 12 narrator lines RELEASED.
+- ca15script REVISE: owner: "'You drop one as an authorised test' - don't frame these as security audits this is aimed at general audience, instead it's explaining what an attacker does -- they play the attacker to understand the threat AND the defender". Rewrite r5 -> re-review rounds -> back to owner. ca15 takes HELD.
+- carule ADOPT new rules. Owner asks for a shorthand that shows the episode covers more than the one lesson shown. AC0 default: text-only chip row near the end card, "Also inside:" + 2-3 topic chips, no extra VO (VID2 product R6 uses topic chips). Propose better if any.
+- carecut "Everything not Clear, one batch": re-script ca01 ca02 ca03 ca06 ca07 ca08 ca10 ca11 ca12 ca13 ca15 ca16 ca17 ca20 under the new rules, one batch for review.
+- caepfix: PLAN episode reworks for ca11 ca17 ca16 ca08 ca03. Owner: back to the drawing board is fine; each episode teaches something, lets the player put the attacker/scammer side into action (diverse mechanics, a short fun moment), then put a prevention into effect. fable52L plans + reviews, standalone plan each round, NO build until plans reviewed.
+- lobbypin APPROVE, with: remove the window from the top-right wall corner; if there is a north door the dressing must leave space for it. Re-apply dressing + update the pin test in the SAME hash.
+- cacap: small burned captions. causp: keep "The only...".
+NEXT (parallel where files don't overlap):
+A. ca16 trailer: voice v20–v31 + reserves (Sulafat, ~/video-takes-local/ca16/vo/); takes t09_cases, t04c/t04d, t05c/t05d; add "Also inside" chips per carule; edit, lint, render, tab. NB carecut includes ca16 — check with AC0 whether the approved script stands or joins the batch re-script.
+B. ca15: fable52L rewrite r5 to attacker-and-defender framing (drop "authorised test"/audit wording, chip "YOU TRY IT: AUTHORISED TEST" too), then reviews (fable52L sell + Sonnet timing, Sonnet deltas R4+), then owner.
+C. carecut batch: write the rules doc first (incl. "Also inside" chips, small captions, keep "The only..."), then re-scripts in one batch for review.
+D. caepfix: fable52L plan per episode (ca11 ca17 ca16 ca08 ca03), review rounds, no build.
+E. lobbypin: ca12 lobby dressing (drop top-right corner window, keep north-door space) + pin test, one hash; then ca12 lobby takes.
+F. Re-mark takes the needs fix may shift (list above).
+- AC0 27 Nov late: (1) ca16 GO on approved r2 script now (voicing, takes, "Also inside" chips); ca16 is OUT of the carecut batch. Chips are AC0's default, owner hasn't confirmed wording: keep them a text layer changeable without re-voice. (2) After the owner's account switch (AC0 says when; NOT before), republish the ca13 r1.2 and ca02 r1.2 tabs on the new account with their videos; send AC0 the new links for pointer items on its form.
+- ARTIFACT RECORD PATH (absolute): /home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-trailers-next/tmp/handover/ca0/artifacts/INDEX.md (worktree, not the BE root).
+- Nothing launched before the switch, on purpose. First action after it: A (ca16) and B/C/D/E in parallel per the list above.
+- 27 Nov late: VID2 has the render rig (LtH V1 9:16+1:1, product r5 16:9, ~40-60 min, starting within 1-2 h). NO CA0 captures/renders (ca16 takes) until VID2 says done. Script/voice/plan work is fine meanwhile.
+
+- 27 Nov late (post-switch): AC0 GO on A–E + republish. Branch = main 3419e9121 (T430). RUNNING (7 agents): ca15 r6 rewrite + R1 (fable52L); carecut rules doc docs/video/recipes/ca-trailer-rules.md (fable52L); caepfix plans ca11/ca17/ca16 and ca08/ca03 -> planning_notes/.../awareness/caepfix/ (fable52L x2, R1 only); ca16 narrator VO v20–v31 + reserves -> ~/video-takes-local/ca16/vo/VO_MANIFEST.md (Sonnet); ca12 lobbypin dressing + pin test one commit, headless :3456 (Sonnet); republish ca13 r1.2 + ca02 r1.2 as one "CA trailers open reviews" page -> artifacts/open_reviews/ + INDEX.md (Sonnet). Captures/renders still HELD for VID2 "done". Next train T431.
+- 27 Nov late: open-reviews page YUuy6dCMgGSXWEmWttxHgb published (ca13 r1.2 + ca02 r1.2), link sent to AC0. Account = the OLDER one returned (old pages readable again); told AC0.
+- 27 Nov late: ca16 VO done: 18 clips in ~/video-takes-local/ca16/vo/Sulafat_v2/trim/ (VO_MANIFEST.md), 5 transcripts match. v21 'Mostly accidents. Sometimes on purpose.' 2.832 s vs gate 2.80 (regen worse 3.768). Plan: in the edit start v21 at 14.35 s (not 14.4) so it ends 17.18 = 0.32 s before the 17.5 cut; no re-voice, no trim. If the shot can't move, take it to the owner as a shorten-the-line question.
+- 27 Nov late: lobbypin 2f1914291 (no window, NW/NE door strips clear, NE planter to x218, pins 90/90) sent to AC0 for T431. Next for E: ca12 lobby takes after VID2 'done'; tell VID2 the r3 Delphine take name + in/out.
+- 27 Nov late: lobbypin queued as T432 (after T431 VID2 product r5). Page YUuy6 passed to owner.
+- 27 Nov late: carecut rules doc 5438f4ded (docs/video/recipes/ca-trailer-rules.md; 33 rules; Qs Q1 'The only' wording, Q2 caption size, Q3 'authorised exercise' crop vs retake, Q4 Also-inside option B -> sent to AC0 with defaults). Re-scripts RUNNING (fable52L x3, script + R1 sell/timing each): ca01/ca02/ca06, ca07/ca10/ca12, ca13/ca20. HELD: ca03/ca08/ca11/ca17 until caepfix plans settle (asked AC0). ca15 r6 agent told to check the rules doc.
+- 27 Nov late: AC0: Q1-Q4 on owner form (caonly, cacapsize, caauth, cainsideb); defaults stand; Q1 change: episode trailers fixed 'you' line, product trailer keeps 'your staff'. Hold ca03/08/11/17 agreed. Send 5438f4ded with next hash. Haiku compiling tmp/handover/ca0/authorised_exercise_lines.md (all ca* scenarios, voiced or not) for Q3 reword.
+- 27 Nov late: caepfix ca08/ca03 first drafts bed0014e2 (ca08 'first hour' action-card scene; ca03 open-book call + ring-back dial; both need owner engine/stage yes). R1 review+rewrite RUNNING (fable52L, fresh, from caepfix_b_handover.md).
+- 27 Nov late: ca15 r6 DRAFT 54c531541 (agent hit context). S3 clash resolved by me per owner's own ca15 words: rules 111bf338c (S3 ca15 attacker seat allowed, short; S4 fixed 'you' line, may open if late fails gate). ca15 r6 finish + R1 RUNNING (fable52L, from ca15_r6_handover.md).
+- 27 Nov 12:46: ca15 r6 finished a8163d84c (+handover 12cacfa45; S4 line at OPEN, v46 replaces v38). R1 sell (fable52L) + R1 timing (Sonnet) RUNNING, independent. VID2 done with rig 12:50; VID1 has it from 13:00 (m10) -> asked VID1 for ~90 min slot for ca16 takes + ca12 lobby + needs re-marks.
+- 27 Nov 12:50: VID1 slot agreed: VID1 m10 retakes (:113/:3026) to ~13:45, then CA0 90 min (~13:45-15:15) on VID1's 'done'; send VID1 'done' after. No parallel captures. ca16 take prep (Sonnet, no server) RUNNING -> tmp/handover/ca0/ca16_takes_plan.md. ca12 lobby takes wait for ca12 re-script; shifted-take re-marks only for live trailers (ca10/11/13/15/17 being re-scripted).
+- 27 Nov: caepfix ca11/ca17/ca16 drafts b9272e069 + R1 c731673e7 (R1 found 7 Blockers; R1 plans each add a new minigame: ca11 document marker, ca17 chain builder, ca16 reply watch after flip). Owner items queued (send after plans settle): ca17 one shell vs full shell; ca11 trailer waits for rework; ca16 partial cure until trailer ships; new minigames + shared 'play' stage. R2 RUNNING x3 (fable52L, one per ep). ca16 trailer takes t04c/d t05c/d t09 must be filmed BEFORE any ca16 build.
+- 27 Nov ~13:10: carecut b: ca07 r2 + ca10 r2 drafts e216e8e26 (R1 not run; ca12 not started). Launched: ca12 r4 writer (fable52L), ca07 R1 sell + ca10 R1 sell (fable52L), ca07+ca10 R1 timing (Sonnet). Told VID2: Delphine t06r/t06w are chat views, unaffected by re-dress; r4 decides.
+- caepfix ca08/ca03 R1 99090b87f (ca08 'takeover-clock' scene, stage 'scene' shared; ca03 open-book call w/ engine A/B/C, ring-back in triage card). Verified: validator requires flip in every full stage order. R2 RUNNING for ca08 and ca03 (fresh fable52L). Agents per batch: keep to <=2 episodes each (3 overflowed 150k).
+- 27 Nov: carecut c: designs only, handover 04bc4e01b (ca13 72.8 s / ca20 71.8 s, one pick; new takes ca13 t08_fake_hidden, ca20 t10/t08/t09). Writers RUNNING: ca13 r2, ca20 r2 (fable52L each, script only). Then R1 sell+timing.
+- 27 Nov: ca16 take scripts a20f9c18b (tools/video/takes/ca16/ t09_cases+t09b, t04c_concern_facts+t04d, t05c_inbox_same+t05d, t08 optional/last); plan tmp/handover/ca0/ca16_takes_plan.md. Not run. Launch capture agent (Sonnet) on VID1 'done'.
+- 27 Nov 12:52: VID1 done early; CA0 capture slot until ~14:30. ca16 capture agent RUNNING (Sonnet, :147/:3456). Send VID1 'done' after. VID1 may run one 2.6 s nice'd ffmpeg after pgrep x11grab check (OK'd).
+- 27 Nov: carecut a: ca01 r5 / ca02 r2 / ca06 r2 + self R1 ca3815e9b (handover carecut_a_handover.md + generator). Independent R2 RUNNING: sell x3 (fable52L), timing all three (Sonnet; also checks edit-layer support for Also-inside row + 10 s close card). R3+: Sonnet delta if no B/M (AGENTS.md cheaper rounds).
+- 27 Nov: ca10 R1 sell 9cc1e43d5: 1B/4M/8m (B1 Darren 'Shall I?' clip IS cached, 9.528 s -> retime to 73.5 s; M lesson overreach, v24 copied command, topic 'criminal's program', downloads chips over footage in v28 beat). Revise after ca07+ca10 timing review lands.
+- 27 Nov: ca07 R1 sell 276475935: 0B/4M/8m (v25 wrong tell -> 'Sounds like Ravinder, your boss, and says don't ring him.'; add 5 s Graham pick beat (wrong option 'his own mobile'); show Tom's reply (new take); hook in 5.94). Revise ca07+ca10 after timing review.
+
+### HANDOFF 27 Nov ~13:30 (pre-compaction #4) — START HERE
+Branch video/ca-trailers-15-01 = main 3419e9121 + my commits (lobbypin 2f1914291 queued T432 by AC0; rules 5438f4ded + 111bf338c to send with NEXT hash; many script/plan commits). Merge main when T431/T432 land.
+DECISIONS MADE: shared caepfix attacker stage id = `play` (told ca08/ca17/ca16 R2 agents). S3 amended: ca15 attacker seat allowed. "The only" fixed 'you' line for episodes (product keeps 'your staff'). Owner Qs on AC0 form: caonly, cacapsize, caauth, cainsideb (defaults in force). Account = OLDER account back; open-reviews page YUuy6dCMgGSXWEmWttxHgb (ca13 r1.2 + ca02 r1.2).
+CAPTURE SLOT: CA0 owns :147/:3456 until ~14:30; ca16 capture agent (Sonnet) running t09/t09b/t04c/t04d/t05c/t05d(+t08). Then: check 1 frame/take myself, send VID1 (1258355) "done". Then ca16 edit (v21 start 14.35), "Also inside" chips text layer, lint, render (tell VID1/VID2 first), review tab on YUuy6 page.
+RUNNING AGENTS:
+- ca15 r6 R1 sell (fable52L) + R1 timing (Sonnet) -> then revise (fable52L, both reviews).
+- ca07+ca10 R1 timing (Sonnet). ca07 R1 sell 276475935 0B/4M; ca10 R1 sell 9cc1e43d5 1B/4M (Darren 'Shall I?' cached 9.528 s). After timing -> revise each (fable52L).
+- ca12 r4 writer (fable52L) -> then R1 sell (fable52L) + timing (Sonnet). Tell VID2 (2941683) Delphine t06r/t06w decision.
+- ca13 r2 writer, ca20 r2 writer (fable52L) -> then R1 reviews.
+- ca01 r5/ca02 r2/ca06 r2: R2 sell x3 (fable52L) + R2 timing x3 (Sonnet, also edit-layer support for Also-inside row/10 s close card).
+- caepfix: ca11 R3 (fable52L; R2 f9e1d0f95 2B/7M); ca17 R2, ca16 R2, ca08 R2, ca03 R2 (fable52L). Plan reviews to R5; R4+ Sonnet delta if no B/M. Owner items collected per plan -> send to AC0 together when plans settle.
+HELD: carecut re-scripts for ca03/ca08/ca11/ca17 until caepfix plans settle. caauth list at tmp/handover/ca0/authorised_exercise_lines.md (4 voiced framing clips).
+GOTCHA: agents doing 3 episodes overflow 150k -> max 1-2 per agent; writers script-only, reviews separate & independent.
+- 27 Nov: ca20 r2 37522db0f (72.1 s, 12 to voice; v1 = ca16 folder 5.112 s clip, ca20/ca13 folders hold OLDER wording 4.704 s!). R1 sell (fable52L) + timing (Sonnet) RUNNING.
+- 27 Nov: ca15 r6 R1 timing 18b1c64e8 0B/3M/9m (S2 no attacker-voice imperative -> 'Be the attacker. Leave a stick.'; Joanne cast lines need burned caption all 3 aspects; t19/t11b hardcode KETTLE_STAND -> read stand at runtime). Revise after R1 sell.
+- 27 Nov: ca15 r6 R1 sell d188e01ea 0B/4M/9m. My rulings: S2 met by 2 imperatives in 1 line on ca15; Joanne captions burned all 3 aspects; 'The only' at open w/ v40 over office footage, definition on title card, STAFF tab neutral; t19/t11b read kettle stand at runtime; M9 option cards != verdict buttons. Revise R1 RUNNING (fable52L). Next R2 sell+timing.
+
+## LOG 27 Nov ~late (post-compaction #4)
+- v1: ca13/ca02 r1.2 renders used OLD v1 (fb8062460aa4, 4.704 s "Cyber Security training you play."). Told AC0. All r2+ cuts use ca16 Sulafat_v2/trim/v1.mp3 (5.112 s, W4).
+- Landed: caepfix R2 ca16 9fd016cad (0B/7M), ca17 9a4c1d7de (0B/6M), ca08 0c2f19f59 (1B/7M), ca03 c8478d61e (1B/8M); ca12 r4 script 765f1b6ac; ca01 R2 sell 9401b986d (0B/1M), ca02 R2 sell a6d655ae0+fe9b3a75a (0B/5M), ca06 R2 sell 9583ceffd (0B/3M); ca07+ca10 R1 timing 284e2624e (1B/4M each).
+- CA0 ruling to all plans: `play` before or after flip; per-episode stage order in whitelist; landedGlobal required only when play precedes flip.
+- Running: ca16 capture; ca15 revise; ca20 R1 sell+timing; ca01/02/06 R2 timing; ca11 R3; ca13 r2 R1 sell+timing; ca12 r4 R1 sell+timing; caepfix R3 ca16/ca17/ca08/ca03; ca07 r3 + ca10 r3 writers; CaClose alsoInside+stages component (Sonnet, NO render until capture done; I greenlight one still).
+- Next: when ca01/02/06 R2 timing lands -> revise each (fable52L, one per agent). Retakes needed: ca07 t01_graham_call (needs-stand), new ca07 narrow list-only take.
+- ca01/02/06 R2 timing 1366317ec (0B; 2M/3M/3M; v1 wrong clip in ca02/ca06 -> 5.112 s; CaClose gaps: two-line tagline 16:9 + captions on ca_close, sent to the CaClose agent). ca01 r6 revise running.
+- QUEUED (20-agent cap): ca02 r3 revise, ca06 r3 revise (fable52L, briefs as ca01 r6). Launch when slots free.
+- AC0: T431 green (main 070a7a8fc); T432 = 2f1914291 lobby + VID2 + VID1, running. Wait for T432 before merging main. r1.2 opening clip: no re-render; owner told.
+- CaClose 6725cb75a (alsoInside/only/stages + lint, 88/88 tests); resumed for 16:9 two-line tagline + close captions. Still render needs my greenlight after the ca16 capture.
+- ca02 r3 + ca06 r3 revises launched (both queued items cleared).
+- ca20 R1 sell 70e5fabf8 (0B/3M). OWNER ITEM for the batch: no-seat episodes (ca11/ca17/ca20) close with "From the only security awareness training where you play the attacker first." (my rec), against the fixed S4 line. ca20 revise waits for R1 timing.
+- ca13 r2 R1 sell 6dafaf1e3 (0B/3M/6m; v23 cost line, v25 "same trick", v27 lesson "can't tell who's asking"). Revise waits for R1 timing. Rubric usefulness rows (3) are in that review; ask AC0 to log them in CA_RUBRIC_USEFULNESS.md with the next message.
+- CaClose c71b582a5 (two-line tagline all aspects; close captions default on, opt-out cue.onCard:"hide" / ca.vo_caption:false). NOTE: re-rendering any old edit now changes its close (two-line tagline + caption). Pending: one still per aspect after the ca16 capture (chips + 3-line caption fit, plate clearance). Set cue.caption with \n for v30.
+- ca20 R1 timing 60d33b14b (0B/6M). ca20 r3 revise launched (chips on the close; fixed S4 line default + "From the only" variant as an owner question).
+- caepfix ca11 R3 30c637ff2 (1B/6M: what-if Sam vs real calendar; play flip needs sent:{kind:'play'} + flip-view branch; GDPR 72h/ICO in endings). R4 delta on Sonnet running. ca11 owner items: sheet-marker minigame; unnamed mailbox reader as taker; keep one fake; drop police call; trailer wait (rules :33/:113 stale); practitioner read; ~11 Tomasz clips; optional Yusuf sender.
+- Fixed stale v1 length in ~/video-takes-local/ca16/vo/VO_MANIFEST.md (now 5.112 s, W4).
+- ca12 r4 R1 sell 7ce43d54f (0B/3M/7m; v20 topic with stranger, v24 "You're in, among the client plans.", chip "A cover story at the desk"). Revise waits for R1 timing. Sent the Delphine t06r/t06w windows to VID1's socket for VID2 (I have VID2's socket too; resend if needed).
+- Rubric is at BE main tmp/handover/ac0/CA_FUN_USP_RUBRIC.md; usefulness rows sit in each review file. Ask AC0 to log the ca13 + ca12 rows.
+- ca15 r6 revised cd048f742 (73.263 s, 116 beats, 11/11 gates; v42 "Play the attacker. Leave a stick." 0.01 s risk at cached rate; 7 owner Qs; t19 one-shot beats 1-2 with bubble removal). R2 sell (fable52L) + R2 timing (Sonnet) running.
+- ca12 r4 R1 timing 51eafab22 (0B/4M). ca12 r5 revise launched (Lorna 3.17 w/s: find another cached clip, else owner question).
+- caepfix ca16 R3 140e9ba96 (0B/3M); R4 delta Sonnet running. RULING (e): play launch copy = shared STAGE_COPY.play default + strings.stages.play override; play branch passes unsafeBeats (sandboxRecap gains beat id); play not in ATTACK_ARTEFACT_STAGES; FACILITATOR_KEYS gains play. Sent to ca11 R4, ca08 R3, ca17 R3 agents (ca03 adds no stage).
+- ca13 R1 timing 4b6e9b51a (0B/5M) -> ca13 r3 revise running.
+- ca07 r3 7a27307f4 (73.736 s, 9 VO to voice, 5 new takes + t01r retake). RULING: cast lines get burned captions (M5), bubble hidden in retake. R2 sell + timing running.
+- caepfix ca11 R4 0250db50f (0B/4M fixed: STAGE_COPY.play, cleanPractice, schema enum+defend keys, notepad signposting). R5 final delta (Sonnet) running. Cross-plan alignments sent: ca08 (flipPlay rename, sent.kind play, flipAftermath, schema), ca17 (:84 state, cleanPractice, schema), ca16 R4 (:81 state, schema).
+- ca01 r6 9b58028aa (70.00 s, 8 VO incl batch v30/v31 for ca01/02/06, takes t07/t07n/t08/t08n; t02 unusable: Red-team + "It landed" panel). R3 sell (fable52L) + R3 timing (Sonnet) running. NOTE: batch v30/v31 ids differ from ca16's v30/v31: keep per-episode ids distinct when voicing.
+- ca02 r3 d687a8d08 (74.49 s, 8 VO, new t10/t10n inbox pair). RULING: Chidi cast shots burned captions + retake t07_chidi_prompt with bubble hidden (same as ca07). R3 sell (fable52L) + R3 timing (Sonnet) running. Next rounds: Sonnet delta reviews per the routing hook.
+
+## HANDOFF 27 Nov late (pre-compaction #5) — START HERE
+Machine: ca16 capture DONE (6daf91eab; 7 takes pass; I checked frames t08/t09/t04d/t05d OK; crop t05 to list, tabs above). VID2 has the render slot (CA product r6 16:9). After VID2 posts "done": run ONE CaClose still per aspect (6725cb75a+c71b582a5) and check chips/caption fit. Then ca16 edit (v21 at 14.35; alsoInside chips on the close; t09 solo frame has Continue visible -> crop/time out; 1:1 zoom 1 for the choice cards), lint, render (tell VID1/VID2 first), review tab on YUuy6.
+Rulings this session: (e) play launch copy = shared STAGE_COPY.play + strings.stages.play; unsafeBeats optional; play not in ATTACK_ARTEFACT_STAGES; FACILITATOR_KEYS gains play; play records sent:{kind:'play'}. Cast lines get burned captions, bubble hidden (ca07, ca02).
+Running agents: caepfix ca17 R3, ca08 R3, ca03 R3 (fable52L); ca16 R4 + ca11 R5 (Sonnet). Scripts: ca06 r3, ca20 r3, ca12 r5, ca13 r3 writers; ca15 r6 R2 sell+timing; ca07 r3 R2 sell+timing; ca01 r6 R3 sell+timing; ca02 r3 R3 sell+timing.
+Next rounds: Sonnet delta reviews from now on (routing hook), Opus only if a Sonnet round finds a Major or a design decision is added.
+Owner batch for AC0 (when plans reach R5): all caepfix section-11/12 items + ca20 "From the only" variant for no-seat episodes + each script's owner Qs + rubric usefulness rows (ca13, ca12, ...) to log.
+Pending send with next hash: 5438f4ded, 111bf338c, plus everything on this branch, after T432 lands (merge main first).
+
+## 27 Nov late, post-compaction #5: state
+- caepfix FINAL: ca11 R5 bd7ccc76a (0B/0M; 9 owner items in section 12), ca16 R5 69b22cb40 (0B/0M; 8 owner items in section 11). ca08 R3 7b07608d6+b36d21a5f (1B/6M/9m), R4 running (fable52L). ca17 R4 running (fable52L). ca03 R4 running (Sonnet).
+- Scripts committed: ca10 r3 99d53f1df, ca20 r3 97482462c, ca12 r5 2c118b3e8. ca15 r6 R2: sell 656644f20 (0B/1M), timing 631626759 (1B/4M); r7 writer running (CA0 picks: no kind product unless it changes nothing else; full seat plus chips; reviewer close timing; corrected 9:16 geometry). ca07 r3 R2 sell 27c805184 (0B/3M/7m); timing still running.
+- Running reviews: ca10 r3 R2 sell+timing, ca20 r3 R2 sell+timing, ca12 r5 R2 sell+timing, ca06 r3 R3 sell+timing, ca01 r6 R3 sell+timing, ca02 r3 R3 sell+timing, ca07 R2 timing. Writer: ca13 r3.
+- Render queue: VID2 render, then my CaClose stills (one per aspect), then "done" to VID1 (for its m10 retakes and render), then the ca16 edit.
+- Owner batch, once the plans settle: caepfix items (ca11 s12, ca16 s11, ca08 s12, ca17, ca03); trailer owner questions; ca20 "From the only" variant; caauth (the "authorised exercise" phrase, course-wide or per episode); the rubric rows for AC0 to log.
+- CaClose still probe 1 (scratchpad/caclose/probe.json; split 4.0, no ca.timing): on the default stretched timing, the tag time falls after the split, so stage 1 (chips + only) NEVER shows. Frame 7 s shows only the VO caption box; frame 9 s shows the tagline and plate. Plate, wordmark and the 3-line caption fit at all three aspects with no overlap. Confirms that every staged close needs an explicit ca.timing (as the ca12/ca13 writers said). Probe 2 is to add ca.timing {tag≈1.0} and re-render frames 1.5/3.5/6/9 s. HELD until VID1 posts "done" (VID1 re-takes running, about 30 min; then ca16 render slot is mine; VID1 asks again for its m10 render once AC0's player-hit fix lands).
+- Rules 35586c322: M12 cast captions, M13 explicit close timing + logo wordmark + 1:1 mark_y, M14 9:16 geometry, M15 sprite insets.
+- Reviews in: ca01 R3 sell 897640011 (1M) + timing a60ccf199 (4M) -> r7 writer running. ca07 R2 sell 27c805184 (3M) + timing 0cabcb928 (5M) -> r4 writer running. ca06 R3 sell 5d31e3521 (3M) + timing ca2db541f (4M) -> r4 writer running. ca02 R3 sell 8d725c533 (4M); timing pending. ca12 R2 sell e4f5d820f (3M: lesson scene at the studio door needs a scout; flip panel line contradicts; hook has no stranger); timing pending. ca20 R2 sell b4dba31e7 (2M: v29 needs the "From the only" variant, an owner item for ca11/ca17/ca20; attribution line before v20a); timing pending. ca10 R2 sell + timing, ca13 R2 sell + timing running. ca15 r7 writer #2 running.
+- caepfix: ca03 R4 9417a296d (0B/3M, all folded) -> R5 final on fable52L running. ca08 R4 and ca17 R4 running.
+- ca17 R4 886970cd8 (0B/5M/11m, design added: file choice in converter, three find-outs) -> R5 final on fable52L running. Non-landing finish check b0833b378: ca11 gap fixed (failing out or "Stop calling" returns finished:true with landed false); ca16 has no gap. ca08 R4 agent told to add the same check.
+- ca10 R2 sell 377a49989 (1M: beat 12 split 5/5/7 so the download bar gets 2.95 s; new owner q: rename the "Red-team analyst" account and re-record t02, else masks). Timing pending.
+- Owner batch adds: the Hacktivity course description :226-227 "there is no attacker to play" (ca11/ca16/ca17; Hacktivity edit, ask first); ca17 length 12 to 16 min.
+
+## HANDOFF 27 Nov late (pre-compaction #6) — START HERE
+Running agents (wait for their notifications; none to relaunch):
+- Writers: ca15 r7 (#2, from handover bcc69104d), ca07 r4, ca01 r7, ca06 r4, ca02 r4 (all fable52L).
+- Reviews pending: ca10 r3 R2 timing; ca20 r3 R2 timing; ca12 r5 R2 timing; ca13 r3 R2 timing (all Sonnet).
+- caepfix: ca08 R4 (fable52L, also told about the non-landing finish), ca17 R5 final (fable52L), ca03 R5 final (fable52L).
+Next, when each lands:
+- ca10/ca20/ca12/ca13: when timing lands, launch a writer (fable52L) with CA0 decisions and the context-budget instructions (read the script in halves, review findings only; the brief template is in this session's ca02 r4 brief).
+  - ca12: sell M1 says a scout of the studio-door visitor scene (camila_ospina_ca12.ink:33-39) is needed. Launch a Haiku scout with or before the writer.
+  - ca13: sell M1 is a shot of the reply being picked, after Graham's bark (needs a take).
+  - ca20: sell M1 "From the only" (owner item); M2 attribution line first.
+- Writers done: launch R-next reviews (from R4, a Sonnet delta, unless a design decision changes).
+- ca08 R4 done: R5 final (Sonnet if R4 found no B/M, else fable52L).
+- All plans final: build ONE owner batch for AC0 (send to AC0 socket uds:/run/user/1000/cc-socks/3710521.sock): caepfix owner items (ca11 s12, ca16 s11, ca08 s12, ca17 s11, ca03 s11); trailer owner questions per script; the "From the only" variant for ca11/ca17/ca20; caauth (the "authorised exercise" wording, course-wide); the Hacktivity course description :226-227; rubric usefulness rows to log (in each review file).
+- Render: VID1 is doing m10 re-takes and will post "done". Then: CaClose probe 2 (add ca.timing, frames at 1.5/3.5/6/9 s, scratchpad/caclose/probe.json), then the ca16 edit and render (tell VID1/VID2 first), then a review tab on YUuy6.
+- Hash: when T432 has landed, merge main and send the branch hash to AC0 (include 5438f4ded, 111bf338c, 35586c322).
+
+## 27 Nov late (post-compaction #6) — START HERE
+- Probe 2 PASS (explicit ca.timing, ca.only, cue hidden): stage 1 shows at all aspects. M13 updated c421016aa (stage 1 = ca.only + fixed-line cue onCard hide; fixes ca12 R2 timing M2 without a new layout).
+- Lint M5 vo caption check 909ae1d6c (old edits fail it; history only, no action).
+- Done: ca07 r4 47317df39; ca15 r7 2f9e93a09; ca06 r4 d5227ce1d; ca12 R2 timing 775479918 (0B/3M).
+- Running: ca16 r2 edit+render (Sonnet; VID1/VID2 told to hold; send VID1 "done" after); ca12 r6 writer; ca15 r7 R3 sell+timing; ca07 r4 R3 sell+timing (fable52L); ca06 r4 R4 delta sell+timing (Sonnet); still from before: ca01 r7, ca02 r4, ca10 r4 writers; ca20, ca13 timing; caepfix R5 ca03/ca08/ca17.
+- Owner batch adds: ca06 three questions (lesson wording :413, withdraw r1.1 finals on export, authorised-exercise rows); ca15 seven questions; ca07 six.
+- Later: ca16 review tab on YUuy6 once render checked; next rounds on Sonnet delta from R4.
+- caepfix ca17 R5 FINAL bddfd8aaa (0B/2M fixed in plan; plan reviews stop at R5). Owner items now 9 (s11): new item 2 = ca17 in Refresher drills ("no attack to run", HK:266-267, :69/:132/:269); item 3 length 12->16. If owner picks B (new episode), a short R6 on B wiring only.
+- Cross-plan alignment agent running (Sonnet): ca11 landedGlobal written at finish step; flipHeading lint; HK:65 CONSEQUENCE_EPISODES lists ca11/ca16 -> same batch as :226-227.
+- ca01 r7 4cfb8abdf -> R4 delta sell+timing (Sonnet) running. ca13 R2 timing dd9e8a52f (0B/3M) -> ca13 r4 writer (fable52L) running. Lint M13 close-card checks agent (Sonnet) running. Cross-plan 15824a22e (ca11 item 10, ca16 item 9: HK:65 CONSEQUENCE_EPISODES=[11,15,16,19,20]; note 15/19/20 also listed — check with owner batch). M5 rule: narrator onCard hide allowed (this commit).
+- Small todo: stale "ca_open shots: no caption" comment in CaVo.tsx.
+- Lint M13 close-card checks 580e11d18 (94/94 tests; no current edit uses stages yet). ca20 R2 timing 5ddfd379e (0B/3M) -> ca20 r4 writer running. ca16 render agent #1 ran out of context (handover tmp/handover/ca0/ca16_render_handover.md); #2 running with rulings (chips from the episode, close ≤ 75.0 s total).
+- ca03 R5 FINAL 37c5f0981 (0B/1M/9m; minors applied). CA0 ruled the M1 patience fix (weak reply -20 once/call, ask -10 once, refused ask ends call walked_away -> Ring again); Sonnet applying to ca03_PLAN.md. Owner items 11.
+- ca15 r7 R3 sell bade674e7 (0B/1M: role unclear 17.7-43.6 s -> card "Staff take the shortcut"; 7m). Waiting for R3 timing before the r8 writer. Rubric file is in MAIN checkout tmp/handover/ac0/CA_FUN_USP_RUBRIC.md (13 items).
+- ca08 R5 FINAL b0a0dcf3c (0B/1M fixed in plan: tally gains "minute the stranger was first signed out", rule 5 anchor+5, new replay rule 8; re-run 0 ties in 545). No R6 (plan reviews stop at R5; fix verified by enumeration). Owner items 7 (s12).
+- NEXT: when the ca03 fix agent lands, all five caepfix plans are final -> build the caepfix owner batch doc (Sonnet) and send to AC0. Trailer owner questions go in a second batch once trailer rounds settle.
+- ca03 Major fix applied e9da9cdc2 -> ALL FIVE caepfix plans FINAL. Owner batch doc agent (Sonnet) building caepfix/OWNER_BATCH.md; then send to AC0.
+- ca02 r4 f785dc538 (departures: build split a/b, 1:1 attach cy 536, 1:1 mark_y 0.08) -> R4 delta sell+timing (Sonnet) running; timing to test mark_y 0.08 vs 0.14 by stills.
+- ca10 r4 b273c855d -> R4 delta sell+timing (Sonnet) running. NOTE: ca16 v13.mp3 is NOT the fixed line ("Make the calls..."): the fixed line must be voiced once for the batch.
+- ca06 R4 sell 21cdd49b7 (0B/0M/5m). Waiting for ca06 R4 timing.
+- ca07 R3 sell c9cb0a02c (0B/2M: hover the cloned-number row in t04c at 2.0 s; post-voicing re-time step for ~10 s of held stills). Wait for R3 timing, then r5 writer. Consider a general rule (post-voicing re-time on measured clips) for all trailers.
+- caepfix OWNER BATCH SENT to AC0: caepfix/OWNER_BATCH.md 9fd0d8748 (37 items; CA0 defaults: ca03 waits for practitioner read; ca11-5 = ca17 6(a)).
+- ca06 R4 timing 5453c23d0 (0B/2M: no sprite-file inset -> take-frame inset zoom 2; close cues need onCard hide). Rules 18d597340 (M13, M15). ca06 r5 writer (fable52L) running.
+- TODO after ca16 render: CaClose.tsx:91 should respect ca.vo_caption (code fix, small; hold until no render running).
+- ca01 R4 sell f32721e5c (0B/0M/5m, "ready to voice"). Waiting ca01 R4 timing.
+- ca10 R4 sell 40aebbf30 (0B/0M/4m). m1: batch clip ids clash with ca16 v28/v29 -> DECIDE a shared batch folder + distinct names for the fixed line and CTA (e.g. ~/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3, cta.mp3) and put it in the rules before voicing. ca01 r8 (Sonnet, mechanical fixes) running.
+- AC0: T432 first run red on smoke only (load 13-17); re-running; don't merge main yet. Offered to SIGSTOP the ca16 render if it fails again.
+- ca16 r2 edits BUILT e727a8b96 + d311815c7 (75.0 s, lint 0 errors). Render NOT started: held until AC0's T432 smoke re-run finishes (asked AC0 to ping). Then: render per tmp/handover/ca0/ca16_render_handover.md "Update 2" (render.sh --final, nice 19, one aspect at a time), ffprobe/loudness, contact sheets, review tab on YUuy6, "done" to VID1/VID2.
+- Rule M16 ebd5a354a (batch clips only.mp3/cta.mp3 in ~/video-takes-local/ca_batch). Batch voicing agent (Sonnet) running.
+
+## HANDOFF 27 Nov late (pre-compaction #7) — START HERE
+Rules now M1–M18 in docs/video/recipes/ca-trailer-rules.md (today: c421016aa M13 ca.only; fec80f7ec M5 narrator onCard hide; 18d597340 M13/M15 inset = take-frame rect, close cues onCard hide; ebd5a354a M16 batch clips ca_batch only.mp3/cta.mp3; 5bdb6bc52 M17 re-time after voicing, M18 panel text above caption ≥32 px). Lint: 909ae1d6c (M5 captions), 580e11d18 (M13 close checks).
+caepfix: ALL FIVE FINAL. Owner batch SENT to AC0 (OWNER_BATCH.md 9fd0d8748, 37 items); AC0 building an owner page, will send link. Hold the ca03/ca08/ca11/ca17 trailer re-scripts until answers.
+Trailer state (script / latest reviews / running):
+- ca01 r8 458d945d9 = R4-clean (sell 0M, timing 1M fixed mechanically). READY TO VOICE (lines in r8). Next: voice + takes when owner batch 2 allows.
+- ca02 r4 f785dc538; R4 delta sell+timing (Sonnet) RUNNING.
+- ca06 r5 writer (fable52L) RUNNING (from R4 sell 21cdd49b7, timing 5453c23d0).
+- ca07 r5 writer (fable52L) RUNNING (R3 sell c9cb0a02c 2M, timing 2eda56a78 4M).
+- ca10 r4 b273c855d; R4 sell 40aebbf30 (0M); R4 timing (Sonnet) RUNNING.
+- ca12 r6 writer (fable52L) RUNNING.
+- ca13 r4 writer (fable52L) RUNNING.
+- ca15 r7 2f9e93a09; R3 sell bade674e7 (1M: card "Staff take the shortcut"); R3 timing (fable52L) RUNNING -> then r8 writer.
+- ca20 r4 writer (fable52L) RUNNING.
+- ca16 r2 edits BUILT (e727a8b96, d311815c7; 75.0 s). Render HELD until AC0 pings T432 smoke re-run done. Then render per tmp/handover/ca0/ca16_render_handover.md "Update 2", check, review tab on YUuy6 (https://claude.ai/artifact/YUuy6dCMgGSXWEmWttxHgb), "done" to VID1 (1258355.sock) and VID2 (2941683.sock).
+- Batch voicing agent (Sonnet) RUNNING: only/cta x2 takes into ~/video-takes-local/ca_batch/vo/; when done, tell writers/reviewers the real lengths (ceilings in each script).
+Next rounds: writers done -> R-next reviews (Sonnet delta from R4; fable52L if a Sonnet round found a Major or design changes). Owner batch 2 (trailer questions) when rounds settle.
+Hash: after T432 lands, merge main into video/ca-trailers-15-01 and send hash to AC0 with 5438f4ded, 111bf338c, 35586c322 and today's rule/lint commits.
+Code todo after ca16 render: CaClose.tsx:91 respect ca.vo_caption; CaVo.tsx:17 stale "ca_open no caption" comment.
+- caepfix owner page by AC0: https://claude.ai/artifact/GXx9CPzmL4pxiiP4MDSEGg (items tmp/handover/ac0/artifacts/caepfix_items.json). Sonnet checking items vs plans; report mismatches to AC0.
+- ca15 R3 timing e8c4af123 (1B/3M) -> ca15 r8 writer (fable52L) running (staged close only ["Play the attacker,","then the defender."], card "Staff take the shortcut", hide bubbles t19/t11b, v30 caption).
+- ca02 R4 sell d6497df52 (0B/0M/8m, nothing blocks voicing). Waiting R4 timing.
+- ca20 r4 a7e4d4e01 (73.0 s; fixed line on stage 1 beside chips = owner Q1) -> R3 sell+timing (fable52L) running.
+- Owner page check: 0 mismatches (told AC0).
+- ca02 FINAL (R4 sell d6497df52 0M, R4 timing 355c6170e 0M/5m). ca10 FINAL (R4 sell 40aebbf30 0M, R4 timing 0dc76dcb1 0M/6m). Minors fold into M17 re-time after voicing. Rule M13 mark_y wording cfdc17425.
+- ca06 r5 fe4622e5d -> R5 delta sell+timing (Sonnet) running.
+- ca12 r6 b526cdd35 (74.28 s, new studio-door lesson, t24 unscouted) -> R3 sell+timing (fable52L) running.
+- Still running: ca07 r5, ca13 r4, ca15 r8 writers; ca20 R3 sell+timing; batch voicing.
+- Batch clips voiced: only.mp3 4.752 s, cta.mp3 3.048 s (cta_b rejected 'Hackademia'; cta_c spare 2.880). Owner listen to cta asked via AC0. M16 updated.
+
+## 27 Nov after reboot
+- AC0 is now "LIVE BE0: Break Escape main orchestrator" (uds:/run/user/1000/cc-socks/31693.sock). VID1/VID2 gone after reboot.
+- ROUTING: fable52L suspended by owner; use AGENTS.md "Choosing a model" (Sonnet default, Haiku scripted, Opus 5.5 plans/reviews/design).
+- T432 re-running on same hash; don't merge main until BE0 says landed. ca16 render allowed now (nice 19): c3dc2f2f4 marked spoiler reviewed; render running (logs scratchpad/ca16render).
+- caepfix ANSWERED: tmp/handover/ac0/caepfix_answers_2026-11-27.md (main checkout). Owner: plans are a starting point; take better mechanics, log one-line reason; only added cost/Hacktivity back to BE0.
+  - s4: Opus 5.5 practitioner read BEFORE build (running -> caepfix/<ep>_PRACTITIONER_READ.md). ca03-1: Opus 5.5 NPC-wrong-choice pass (running -> caepfix/NPC_WRONG_CHOICE_PASS.md).
+  - Changed: ca03-8 voice them; ca03-9 headshot of a little-seen character; ca11-8 Yusuf the sender; ca17-7 'Acceptable use'; s3 trailers keep "authorised exercise" out.
+  - Hacktivity (s2, ca17-2, ca17-7 rename): after build, Hacktivity branch, PARALLEL_WORKERS=1, hash to BE0.
+  - Next: fold reads + pass + changed answers into plans, then Sonnet builds; then ca03/ca08/ca11/ca17 trailer re-scripts.
+- ca06 R5 sell 208cd1771 (0B/0M/5m). Waiting R5 timing.
+- Resumed after reboot: ca20 R3 sell+timing, ca06 R5 timing, ca12 R3 sell+timing, ca07 r5 and ca15 r8 writers (old fable52L agents, left as they were).
+- ca20 R3 sell 13d758e38 (0B/1M carried: fixed line reads as episode claim; option C = only-lines under wordmark above name, needs CaClose option + stills; CA0 leaning C, decide after R3 timing; applies to ca11/ca17). ca06 R5 timing e1000fb4d (1M: 9:16 sticker zoom) -> ca06 r6 (Sonnet, rulings applied) running.
+- ca12 R3 sell 060823cf9 (0B/1M: Camila reply answers an unseen pick -> Fix A chip YOU POINT HER TO RECEPTION; 7m). Waiting R3 timing, then r7 (Opus 5.5 writer: design + t24 risk).
+- ca06 r6 407faf252 (+stills-line follow-up): all R5 rulings applied mechanically. Treat as FINAL pending the t13 dry run's per-aspect pass test (9:16 falls back to chip-only).
+- WEAKNESSES_FOR_OWNER.md f964f381b sent to BE0 (thin evidence flagged; builds wait for owner confirm per episode).
+- ca07 r5 26bab67f8 -> R4 delta sell+timing (Sonnet) running. ca13 r4 d9b91ba4a -> R3 sell+timing (Opus 5.5) running.
+- ca12 R3 timing c236773d7 (1M door_walk impossible -> fallback 2 main) -> ca12 r7 (Opus 5.5) running.
+- ca20 R3 timing e52b322de (2M: t08n panel width; M16) -> ca20 r5 (Opus 5.5) running. CA0 RULED option C: only-lines above episode name, new CaClose `ca.only_pos: "top"`; code after ca16 render (with the vo_caption fix). Applies to ca11/ca17 too.
+- Owner wants no per-episode confirm; sent BE0 an 8-line summary of the whole effort. Builds wait until owner has heard it. NPC_WRONG_CHOICE_PASS 7261909a6: ca03 no, ca08/ca11/ca16 adopt light (text only; fold with practitioner read), ca17 no; owner extras (watch-a-colleague beat type; ca20 attacker scene) recommended not now.
+- Keyless server :3456 started by CA0 (stop with tools/playtest/stop-keyless-server.sh 3456 when baselines done). Blind baselines (Sonnet, persona each, BE0 asked): ca08 (Priya) + ca11 (Tom) running; ca16, ca17 next when load allows. ca15 r8 635412c97 -> R4 delta sell+timing (Sonnet) running (ATTACKER tab on red card to look up).
+- ca07 R4 sell 43f7feba4 (1M: chip LATER, A LIVE CALL untrue -> THE CALL ON HOLD; m1 YOUR CALL; m3 owner Q7 default yes). Waiting R4 timing then r6.
+- Practitioner reads d566a2a6e (0B/6M/21m, all text-only, no added cost). Fold agents (Sonnet, one per plan) running for ca03/ca08/ca11/ca16/ca17 (brief scratchpad/fold_brief.txt). CA0 rulings: real cases never named in game; ca08 wording-only fix; ca17 fictional consumer AV; ca16 no real-case line. After folds: one Opus 5.5 consistency check, then builds wait for owner to hear the BE0 summary.
+
+## HANDOFF 27 Nov ~14:40 (pre-compaction #8) — START HERE
+Peer: BE0 = "LIVE BE0: Break Escape main orchestrator" uds:/run/user/1000/cc-socks/31693.sock (was AC0). Routing: AGENTS.md (Sonnet default, Haiku scripted, Opus 5.5 = subagent_type opus55 for design/reviews); fable52L suspended.
+T432 re-running; do NOT merge main until BE0 says landed; then merge main + send hash (incl. 5438f4ded 111bf338c 35586c322 + rules/lint/scripts).
+Running agents (ids for SendMessage):
+- ca16 render (bash bg, logs scratchpad/ca16render/r*.log): 16:9 then 9:16 narrow then 1:1 narrow. Then ffprobe 75.0, loudness -14±0.1 TP<-1, contact sheets, review tab on YUuy6 (https://claude.ai/artifact/YUuy6dCMgGSXWEmWttxHgb). VID1/VID2 gone after reboot.
+- Folds (Sonnet): ca03 ab8e24ca219c3d80f, ca08 a375d5ff0de2e6fbc, ca11 af24294939192ad18, ca16 a2d0af6676d2b3f1f, ca17 aa2bba3446bbebbb1. Then Opus 5.5 consistency check of all five; then builds only after owner heard BE0 summary (sent 8 lines) and didn't object; Hacktivity edits (s2, ca17-2, ca17-7 rename) after build on Hacktivity branch, PARALLEL_WORKERS=1, hash to BE0.
+- Blind baselines (Sonnet, :3456 keyless server started by CA0): ca08 a257cc434e1d532d6, ca11 a22193faf37a19fea. Next: ca16 + ca17_acceptable_use_defend (use Haiku per hook? judgement needed for rubric -> Sonnet). Stop server after: tools/playtest/stop-keyless-server.sh 3456.
+- Trailer reviews: ca07 R4 timing ac0d316f67651d9b7 (sell done 43f7feba4 1M -> chip THE CALL ON HOLD, m1 YOUR CALL, Q7 default yes) -> then ca07 r6. ca13 R3 sell ab496a055ef57c3aa + timing a671f943ac09107e6. ca15 R4 sell ae255cc43389170f1 + timing a30cda4024808cc4b.
+- Writers: ca12 r7 aad81759f64677d8e (Opus 5.5). ca20 r5 adf44f408e06ba46a (Opus 5.5; option C `ca.only_pos:"top"` needs CaClose code after render, with CaClose.tsx:91 vo_caption fix + CaVo.tsx:17 comment).
+Final scripts: ca01 r8, ca02 r4, ca10 r4, ca06 r6 (pending t13 dry-run pass test).
+Batch clips voiced: only.mp3 4.752 s, cta.mp3 3.048 s; owner listen to cta on BE0 form.
+Owner batch 2 (trailer questions) when rounds settle; owner wants summaries, not per-item review.
+- ca15 R4 sell b0ad59a21 (1M: red card ATTACKER tab -> shot seat_labels {attack: STAFF}; m1 v44 lead 0.9; m4 pick 9b ending). Waiting R4 timing then r9 (Sonnet).
+- ca16 fold 0c5336d71 (8 changes, 0 owner items, trailer untouched).
+- ca08 fold 14deb249b (9 changes; debrief line on-screen only). ca03 fold 0e9f3289d (13 changes; ca03 clip ceiling 22->26 from owner ca03-8 yes; FYI to BE0).
+- ca11 fold da6d74af0 (15 changes; Yusuf 4 clips within ca11-8; item 10 Hacktivity seed = covered by s2 yes, tell consistency check).
+- ca17 fold ddefc9bfe (16 changes; fictional AV 'Ridgeline Shield' OK by CA0). All five folded -> Opus 5.5 consistency check running (FOLD_CONSISTENCY_CHECK.md).
+- ca07 R4 timing bb2268f7a (0B/0M/7m) -> ca07 r6 (Sonnet, mechanical: CALL ON HOLD, YOUR CALL, framing fixes). After r6: FINAL unless the diff shows a new design call.
+
+## HANDOFF #8b (27 Nov ~15:00) — supersedes the running list in #8
+Running: ca16 render (bash bg; 16:9 done, 9:16 then 1:1; logs scratchpad/ca16render). Fold consistency check a1f1f0148c342460f (Opus 5.5). Baselines ca08 a257cc434e1d532d6, ca11 a22193faf37a19fea (:3456 server, CA0's; then ca16 + ca17 baselines; stop server after). ca13 R3 sell ab496a055ef57c3aa + timing a671f943ac09107e6 (Opus 5.5). ca15 R4 timing a30cda4024808cc4b (sell done b0ad59a21 1M seat_labels STAFF) -> ca15 r9 Sonnet. ca12 r7 aad81759f64677d8e, ca20 r5 adf44f408e06ba46a (Opus 5.5). ca07 r6 a8ed6a1f472933785 (Sonnet) -> then FINAL.
+Folds done: ca03 0e9f3289d, ca08 14deb249b, ca11 da6d74af0, ca16 0c5336d71, ca17 ddefc9bfe. Builds wait: consistency check + owner heard BE0 summary.
+After render: CaClose code (only_pos top + vo_caption fix + CaVo comment) Sonnet, with tests + stills; review tab on YUuy6.
+
+## Handoff #8c (27 Nov, after 14:40)
+- Landed: ca07 r6 8ce2309d2; ca20 r5 177a084b4; ca15 R4 timing 3e47c8eec (0B/1M/4m; M1 = per-shot seat_labels STAFF on red card, NOT edit-level); ca13 R3 sell 5e96edb6b (0B/0M/8m; drop owner Qs 2,5,9; v28/v29 are batch clips).
+- Running: ca16 render (9:16 pass); fold consistency check a1f1f0148c342460f; baselines ca08 a257cc434e1d532d6, ca11 a22193faf37a19fea (then ca16+ca17, stop :3456 after); ca13 R3 timing a671f943ac09107e6 (-> ca13 r5 after both); ca12 r7 aad81759f64677d8e; ca15 r9 adfc07c570bdca0cc; ca20 R4 sell a8c7280cfc994a397 + timing a0d0d4bc658449443; ca07 R5 delta (minors only) -> then ca07 FINAL.
+
+## Handoff #8d (27 Nov, ~15:30)
+- BE0: BUILD GO for caepfix (owner heard summary). Commit per episode on this branch; send hashes; ca11 build MUST fix baseline scoring bugs (delete-phish counted handled; data-access request scored 0 untaught) with tests. T432 still running: no main merge yet.
+- Build brief: scratchpad/caepfix_build_brief.md (copy in this note if scratchpad lost: git rules, tests+live proof :3456/:147, no TTS, no art, handover at 150k).
+- Running builds: shared play stage a48519b3aadb14bb7 (THEN launch ca08, ca11, ca16, ca17 builds against its API); ca03 build a0039cba423124f9a.
+- Plans fixed 60fabc4ca; consistency check 282644c4e. Baselines: ca08 28/39 (437d9479a), ca11 20/39 (5a9b64310); ca16 a9ea8a1cf35634dba, ca17 adfae4d9426513576 running.
+- Trailers: ca07 FINAL r7 b8981ac90. ca15 r9 3efa64f10 + R5 check a8ebe7523afd5c537. ca20 r6 c0c039265 + R5 check a54f5ec876e0c70a5 (then code CaClose only_pos top = layout C gate). ca12 r8 a864a2ec18a8d5b38 (then R5). ca13 r5 c83f16aad + R4 sell a2c62d83c5d7f76e2 / timing a38774afcdea1fbb7.
+- ca16 render: 16:9 + 9:16 done, 1:1 in progress; then ffprobe/loudness/contact sheets, YUuy6 tab.
+
+## Routing (owner, 27 Nov, final)
+- Fable routing is WITHDRAWN: ignore every earlier "fable52L replaces opus55" line in this file. Route by AGENTS.md "Choosing a model" only (Sonnet default; Haiku for scripted runs/lookups; opus55 on purpose for plans, reviews, design, dialogue). Memory fable52l-replaces-opus55.md moved to tmp/delete/.
+
+## Build add-ons from baselines (27 Nov)
+- ca11 build: fix delete-phish counted handled (B2) + data-access request scored 0 untaught (B3), with tests (BE0).
+- ca17 build: Ask-first never penalised = free pass; tick list shows phishing cues on AUP items; "0 of 100" tone. BASELINE_ca17 f354deb97 (25/39).
+- ca08 baseline 28/39: report-everything passes; twin identical order; compose dead end until person card clicked (fix in ca08 build).
+- ca16 baseline still running.
+- ca15 FINAL r10 25133ab43. ca16 1:1 re-frame + re-render running (panel text ~10 px failed M18); review tab after it.
+
+## Handoff #9 (27 Nov ~16:15) — READ THIS FIRST after compaction
+Routing: AGENTS.md only (Fable withdrawn). Builds Sonnet; build REVIEWS opus55; R4+ trailer delta reviews Sonnet; scripted runs Haiku.
+BE0 = "LIVE BE0: Break Escape main orchestrator [87e5a7]" (uds 31693). BUILD GO given. T432 still running: no main merge until BE0 says. Send BE0 hashes per episode.
+Build brief: scratchpad/caepfix_build_brief.md (git rules, tests + live proof :3456/:147, no TTS/art, 150k handover).
+
+RUNNING agents:
+- a250fada2280f5ca1 shared play stage part 2 (validator, tests, fixtures test_play_stage{,_after}, live proof). Engine half a0cfc4975; API in tmp/handover/ca0/build_engine_HANDOVER.md. WHEN DONE -> launch ca08, ca11, ca16, ca17 episode builds (one Sonnet each; include baseline add-ons above; ca11 also BE0's two scoring bugs). Then opus55 build reviews.
+- aea45990f30f47694 ca03 part B + scenario edits (handover build_ca03_HANDOVER.md). Part C (one-day proof) = later agent.
+- a5de308dab52adf5f ca16 1:1 re-frame (panel shots to scale 2) + 1:1 re-render; THEN build ca16 r2 review tab on YUuy6 (https://claude.ai/artifact/YUuy6dCMgGSXWEmWttxHgb; read it first; Sonnet builds review copies <14MB; I check page). 16:9 + 9:16 passed (75.0 s, -14.09 LUFS, TP -1.49; sheets clean).
+- After ca16 render: Sonnet code task CaClose ca.only_pos "top" (ca20 layout C gate: gaps 24/48/32 px @1080h on line boxes, name >=1.25x only, >=16 px clearance; six stills) + CaClose.tsx:91 vo_caption fix + CaVo.tsx:17 comment.
+- a8e6481df0dca5a2c ca20 r7 FINAL (chip THE STRONGER NETWORK).
+- a16b8a44058b638b2 ca12 r8 R5 check -> then r9 FINAL minors.
+- a38774afcdea1fbb7 ca13 r5 R4 timing -> then ca13 r6 with R4 sell cc7a55eaf (3 minors: pointer rest 0.7 s/list still 1.6 s; split owner Q1 into 1a/1b; rest x1250 y reply-2 centre) -> R5 check -> final.
+- a9ea8a1cf35634dba ca16 baseline (Marcus) -> after it: stop :3456? NO — builds use :3456 for live proof now; leave it running.
+FINAL trailer scripts: ca07 r7 b8981ac90, ca15 r10 25133ab43. ca06 r6 final (pending t13 dry run).
+Owner batch 2 (trailer questions) after rounds settle: summary form via BE0.
+- ca16 baseline b9bc3eaae 26/39 (Marcus): add-ons for ca16 build: debrief "5 of 5/90%" hides 70-pt misses; "Anonymous" not a secrecy tell; "flood of prompts" for one prompt; Reuben (genuine) right call Report/Verify with "gave them away" wording vs "not here to catch anyone"; hearsay accepted as fact + correction names no picks; habit box generic; Reuben two vs ten minutes. All baselines done: ca08 28, ca11 20, ca16 26, ca17 25.
+
+### 27 Nov ~15:00 update (after handoff #9)
+- ca12 r9 FINAL 5dc2d21b9 (chip SHE SIGNS IN; X mask "left of 1874"; no displayed toast). ca13 r6 039a45ceb -> R5 delta check (Sonnet) running.
+- ca03 Part B: 95b1d347f (ring-back card, push SMS, schema, results_table_checks) + handover 50f12d409. B2 agent (Sonnet) running items 1-7 of build_ca03_B_HANDOVER.md. Rulings: attack.callMode stays unset until Part C; validator relax OK; headshot from existing assets only.
+- ca16 1:1: re-frame 7051fa34b (panel shots scale 2). The 14:50 1:1 file is the OLD render; re-render (r1x1b.log) running. Then check, "done" to VID2 (230246.sock; VID2 is next, nothing queued), Sonnet builds the ca16 r2 tab on YUuy6 (agent reads page, encodes review copies, uploads, publishes; I check).
+- CaClose layout C + vo_caption + CaVo comment: Sonnet code only, NO render; six still commands in scratchpad/caclose_c/README; CA0 runs stills.
+- Shared play stage part 2 still running (a250fada2280f5ca1).
+
+### 27 Nov ~15:45 update
+- Main 121d43ae6 merged (ee026f0b6). T434 hash HELD until builds + full bin/test-js pass on one commit (merge-tested-commit rule).
+- Trailer scripts ALL FINAL: ca07 r7, ca15 r10, ca20 r7, ca12 r9 (5dc2d21b9), ca13 r7 (b5fea64f2). Owner batch 2 digest docs/video/scripts/OWNER_BATCH2_QUESTIONS.md (7289459f4): defaults in force, 5 flagged to BE0 (ca12-1, ca20-6, ca15-5, ca20-1, ca07-6).
+- ca16 r2 review tab live: YUuy6 #ca16 (feedback/ca16_r2); link sent to BE0. Page source tmp/handover/ca0/artifacts/ca_open_reviews.html (main checkout).
+- Play stage DONE + live-proven (96919379e..ca5863cfd). Agent added dev-DB Mission rows 284/285 for test fixtures: asked BE0 keep/remove. Full bin/test-js re-run still needed after its 2 fixes.
+- ca03: B2 7804e678d c6289aef1 4bfdaa569 (+handover 0cc7f2072); mfa runner test d0e84373b. B3 (scenario JSON) running; then B4 = Leila retune + ink (Darren lines from B3 report) + twin; then checks + live proof; then Part C; opus55 review.
+- Episode builds RUNNING (Sonnet, common brief scratchpad/episode_build_common.md): ca08, ca11 (B1-B3), ca16, ca17. Each may hand over at 150k -> relaunch from build_<ep>_HANDOVER.md. Then opus55 build reviews.
+- CaClose layout C code agent running (no render; I run six stills from scratchpad/caclose_c/README; tell VID2 first).
+- 15:55: CaClose layout C a9d4087df + 782b46782 (115/115). SIX STILLS PASSED (CA0 by eye; scratchpad/caclose_c/out, montages m16x9.png mnarrow.png): order mark/only/name/chips, name y fixed across split, no overlap; 9:16 stage-2 empty band accepted. Layout C gate CLEARED for ca20/ca11/ca17 closes.
+- BE0: keep DB rows 284/285; NEW RULE every Mission row asked first (added to build brief). Batch 2: ca15-5 answered (leave mission.json); ca12-1, ca20-6, ca20-1, ca07-6 with owner, defaults in force; other 27 on defaults.
+- Voicing agent (Sonnet) running: unvoiced narrator lines of the 5 FINAL scripts (Sulafat), durations + gates + M17 tails; no re-time yet. Captures wait until builds' live-proof phases finish.
+
+## Handoff #10 (27 Nov ~16:20) — READ THIS FIRST after compaction
+Lesson: Sonnet build agents burn 150k READING whole plans. Brief NARROW: read only named handover sections + files edited; one engine piece per agent.
+RUNNING (all Sonnet, worktree b-ca-trailers-next):
+- ca08 episode build (a0bd76c4566c0fb44) — wide brief; expect handover build_ca08_HANDOVER.md -> relaunch narrow.
+- ca16 episode build (a838655595707ade6) — same.
+- engine defend.practice slot (a49e2d19a630c7492) — shared by ca11+ca17; documents API in report.
+- ca11 B1/B2/B3 fixes + tests (a6ed99e50bf542fff) — B2 = opt-in scoring.deleteCountsAsCaught:false (CA0 ruling: do NOT flip global default; tell BE0 it's an option for ~69 scenarios).
+- ca11 sheet-marker scene (a370ec7fe98a5ee3b); ca17 shared-desk scene + tracker "Ways in found n of 5" (a4ee2a736efabf348).
+- ca03 B4a ink: Darren 5 ring lines + VAR + Leila retune (aeb47b38af074b14b); B4b twin fragment parity (a2aef4b739f258c36).
+- Voicing 5 FINAL trailer scripts (a1cba684c99c78e4c).
+DONE this block: ca03 B3 scenario JSON f91e734a1 + 3f44da766 (ring_* hidden records: derek_lawson/graham_reeves/hamza_iqbal/kemal_aydin; duration full 13 twin 9). ca11 handover cc89fe343; ca17 handover + score-label/shared-desk model 29c7719ad (accepted: handAuthored shell for ca17_acceptable_use_defend; tracker).
+NEXT after these land: ca11 scenario/ink wiring (practice slot + sheet-marker + Yusuf events + Tomasz), ca17 scenario wiring (handover list: fix1 S07 acceptable, fix2 truth.chips, brief, 16 min, mission.json "Acceptable use", Nilesh ink, Fatima/Chidi chatter). ca03: npc-dialog-review (opus55) of new lines -> live proof (mfa deny/Send again, ring-back + reload) -> Part C -> opus55 review. Then full bin/test-js on one commit (Haiku) -> hash to BE0 (T434). Then opus55 build reviews per episode.
+ca17 trailer takes t04/t05 break once desk precedes cards (toIntro helper) -> retake after build.
+For CA0 Hacktivity later (branch, PARALLEL_WORKERS=1, ask first): ca17-2 Refresher drills description, ca17-7 "Acceptable use" rename (3 listings, listing brief, "E17 spot-it" test name), seed comments HK:38,40,230; s2 seeds.
+Owner (via BE0): ca12-1, ca20-6, ca20-1, ca07-6 pending, defaults in force. ca16 r2 review tab live YUuy6#ca16.
+- 16:25 ca16 handover 03d67eaba (model c865fe67a). Relaunched narrow: reply-board scene+validator params (a811f8ee871ec906c; accepted foothold counter "On your list: n of 8" + pips), engine knobs {conclusions}/truth.rightCall+tellsLabel/resultCopy.stoppedNotReported (a2659f212a65ff65c). Then ca16 scenario wiring (handover item 4; Reuben inbox "ten"->"two"; keep trailer ids listed in handover). ca08 still running wide (a0bd76c4566c0fb44).
+
+### Addendum (27 Nov, after handoff #10)
+- ca08 relaunched as two narrow agents: the takeover-clock scene (unit tests, scene, validator params, live proof) and the over-report fix, twin variation and Hana's headshot. Scenario/ink wiring for ca08 comes after both.
+- ca03 B4b DONE, 954504c7e: the e3 fragment, defend_ring_npcs.json and the generator match the committed twin; parity is 20/20. Open, sent to B4a: Darren ink word cap at darren_price.ink:52/:54, and the generator's LINES/ink_source mirror of the ring knot and VAR.
+- Known red in the shared tree, still uncommitted: the E11 parity check (ca11 agents) and the triage-scoring concern-form test. Re-check both once the ca11 agents land.
+- ca16 engine knobs DONE, ca8e7a148: the concern-form `{conclusions}` token, `truth.rightCall`/`tellsLabel`, `resultCopy.stoppedNotReported` (schema, triage.rb, 8 new tests). No live proof yet: it comes with the ca16 scenario wiring, once the reply-board scene lands.
+- Shared defend.practice slot DONE: 4db092f0a (engine, validator, tests, test_practice_slot fixture), 30262725e (schema), 00bd1d4f0 (proof script, not yet run). Live proof waits on BE0's yes for a dev Mission row for test_practice_slot (asked 27 Nov). API: defend.practice{scene, params?, strings{launchHeading,launchText,launchButton}}; the scene gets params+variant+playLanded+unsafeBeats and returns {finished}; debrief props get practiceDone.
+- Narrator lines for the five FINAL scripts are voiced (8d350989f manifest + measured json): 50 clips, none over max. CA0 ruling: real takes at ≤3.25 w/s are accepted (ca07 v24/v26, ca13 v22, ca15 v46r), since M3's 3.0 cap is a script-estimate gate. Re-roll running (Haiku) for ca13 v26, ca12 v22, ca12 v26a and ca20 v23 (dropped "'s"). Once it lands: M17 re-time of the five scripts (ca07 v21 tail 0.685, ca20 v20b tail 0.74), as an R-round with a Sonnet delta review.
+- test_practice_slot = dev row 286 (BE0 yes, 27 Nov). The practice agent was resumed for live proof. BE0: deleteCountsAsCaught stays opt-in; a global flip would be an owner question with a list of what changes.
+- ca08 baseline (over-report fix + Hana's twin set e8_used_account_b) committed 5f4ce056d, handover build_ca08_baseline_HANDOVER.md. Headshot picked: irina_volkova_headshot.png (wire it in the ca08 wiring step: hana `people` avatar + takeover-clock scene). Follow-up running (Sonnet): the full mission.json wording, a set-neutral rewording of Darren's kit line ca08_react, JS tests, live proof.
+- ca03 B4a DONE: ce088c2cc (Darren ink), 99a0d80e1 (cap trims + generator `ring` mirror), adfbb3dab (Leila retune: thresholds -20/-40/-60, give_team split, 10 new Leila lines, ca03-leila-patience test 8/8). Running now: opus55 dialogue review of the new lines (no edits) + Haiku live proof (mfa deny/Send again, push SMS, ring-back full+twin, reload). Then Part C (led sequence, hold knots, # lookup:, openBook callMode, runner steps 4-6), then an opus55 build review.
+- ca08 takeover-clock scene DONE (its files were swept into ca11's c36fe9854; 11ade0276 removed a duplicate CSS link; handover build_ca08_scene_HANDOVER.md). Tests: model 25, scene 16, validator 7. Params schema in the handover / test/js/fixtures/takeover_clock_params.json. NOTE: the playtest-shellx scene count is now 24 and changes with each new scene registration. Follow-up running (Sonnet): hana.avatar param (irina_volkova headshot) + scenarios/test_takeover_clock fixture + proof script (not run).
+- Asked BE0 (27 Nov) for dev rows for test_takeover_clock, test_sheet_marker, test_reply_board, test_shared_desk, so each new scene gets a real-path proof. Await the yes, register, then message the agents.
+- Dev test rows (BE0 yes): 286 test_practice_slot, 287 test_sheet_marker, 288 test_reply_board, 289 test_shared_desk, 290 test_takeover_clock. Tell BE0 the 289/290 ids (287/288 sent).
+- Practice slot live proof PASSED both modes (games 13877/13881, tmp/practice-proof/). Debrief practiceDone is unit-tested only.
+- Scenes done: sheet-marker 52261fe29/657d1202f/10b4a644c; reply-board 24a5655b3/201f7af19/f951bf015; shared-desk 3ab81236f/ccc310add; takeover-clock avatar e864ed6cf + fixture 3d7c9f453. Running: Haiku fixture-path proofs for 3 scenes; Haiku takeover-clock 8 runs.
+- Wiring running: ca16 (Sonnet), ca17 (Sonnet). ca11 wiring waits for B1-B3 agent a6ed99; ca08 wiring waits for the baseline follow-up.
+- ca03 dialogue review (opus55): 2B/5M/11m. CA0 rulings: all accepted except M1, where the milder fix keeps the mechanic (Leila accepts away-this-week); Vanteq kept (no exact UK company found). Fix agent running (Sonnet). The ca03 live proof (Haiku) is still running. Then Part C.
+- VO: the re-roll fixed ca12 v22; ca13 v26 (3.47) and ca12 v26a (3.21) accepted under the clarified M3 (63dd0929b); ca20 v23's caption follows the audio ("someone signed in as you"). Re-time agent running (Sonnet) → new rounds ca07 r8, ca13 r8, ca15 r11, ca20 r8, ca12 r10; then a Sonnet delta review; then tell VID2.
+- ca08 baseline follow-up DONE 02c4116d8: mission.json wording; Darren ca08_react → "The first odd sign after a click is the one to shout about. Sooner it's reported, the less they reach." (re-voice later). Social+triage JS 3018/3018. Live proof: over-report = 70/100 in both the twin (game 13883) and the full game (13892), reload holds.
+- ca08 wiring running (Sonnet): play stage takeover-clock + Hana avatar + ~15 Anjali lines + engine fix: debrief "never wrong" only when the report scored full; else "always fine. Here, answering it or checking first scored more." with an optional labels.reportScoredLess override. Monday card unchanged.
+- ca03 review fixes DONE 5104f93d9 (13 spoken lines changed, none voiced yet; ca03+social 2926/2926; parity 20/20; the twin regenerates identically).
+- Held for C2, the ca03 scenario and ink: (a) the real Gordon's "number he called from" = the on-file mobile 07700 900412 but is marked onFile:false. Fix it so it doesn't teach a wrong lesson: merge it or mark it on file. (b) After the weak reply, the "Can you reset my password now?" choice stays offered and repeats the pending line; make it once-only. (c) tells.ask.refused still says "ring his desk line": change it to "ring him back on the numbers we hold".
+- ca03 Part C1 (engine: # lookup:, openBook callMode, runner steps 4-6, repeated-answer string) running (Sonnet) on a new fixture test_open_book. Row asked of BE0 ahead (27 Nov). Then C2 (Leila's led sequence + hold knots + ~4 clips' lines + the items above), then an opus55 dialogue review of the C2 lines, then an opus55 build review.
+
+## Handoff #11 (27 Nov, late). READ FIRST after compaction
+Main merged: 50ac9849f at 8976283c7. T434 hash is still held: it needs every build landed, then the full bin/test-js on ONE commit (Haiku), then merge main again, then send the hash to BE0.
+
+### Running agents (all Sonnet unless marked)
+- ca03 C1a: the `# lookup:` tag, lookupReturn re-eval, osint answer mode (phone/manager/pretext/osint files). Handover build_ca03_C1_HANDOVER.md (4dddcc56d).
+- ca03 C1b: openBook callMode runner, Ring again/Carry on, counter, flipCall string (episode-model/runner only). callModeOf already landed (891b88c4f).
+  → After both: a proof agent (Haiku) makes the scenarios/test_open_book fixture. CA0 then registers its row (BE0 yes; send BE0 the id). Live proof, plus BE0's wider default-path proof: one SAFETYNET call live, one CA call live, test_phone_calls + test_phone_call_notes counts. Then C2 (Leila's led sequence + hold knots + held items a/b/c above), then an opus55 dialogue review of the C2 lines, then an opus55 build review.
+- ca03 live proof (Haiku): mfa/push SMS/ring-back. No report yet.
+- ca08 finish: the debrief reportScoredLess fix + tests + live proof (handover build_ca08_wiring_HANDOVER.md; wiring 0104b1159). Anjali has ~17 new lines in that report (in the handover).
+- ca11 wiring: sheet-marker taker play + sender practice + Yusuf + Tomasz.
+- ca16 live proof (Haiku) after the wiring 293e92999. CA0 ruling: the rule-of-thumb per-episode rewrite is DROPPED ("Three things to keep" carries it). The twin's Anjali "two minutes" line change is accepted.
+- ca17: week-mode engine (shared-desk, engine files only; it messages CA0 when committed, then CA0 frees the e17 files) + the wiring finish from build_ca17_wiring_HANDOVER.md (7d4aac562, a0530f790). Order: the wiring finish commits → tell the week agent to wire defend.practice in e17 + regenerate + live proof.
+- Font fix (Haiku): option (a), all GNF sizes on the 8px grid in sheet-marker + takeover-clock CSS. minigame-font-16-default must pass.
+- Re-time: ca07 r8 DONE e0d59b189. Running, one agent each: ca13→r8, ca15→r11, ca20→r8 (v23 caption change, v20b tail), ca12→r10. Method in tmp/handover/ac0/ca_final5_retime_handover.md. Then a Sonnet delta review of all 5, then tell VID2. Edit lists come after the new takes.
+
+### Known test reds to clear before T434
+- ops-unchanged-validator (ca03): its snapshot of validator lines shifted because ca03 gained kit warnings. Regenerate the snapshot intentionally once ca03 C2 lands (check how the test builds its expected file).
+- validator-schema-known-keys: fixed by 891b88c4f.
+- minigame-font-16-default: font agent.
+
+### Owner answers on the trailers (BE0 relay, 27 Nov; full file in the main checkout tmp/handover/ac0/decisions_answers_2026-11-27b.md)
+- "Also inside:" chips yes. caonly: one fixed line, "you", in episode trailers.
+- Captions: narrator VO keeps the CA caption style ONE SIZE DOWN (show it on the first render). NPC speech uses the game's own burned-in subtitles only, with no trailer caption on top.
+- cainsideb: a text row; shots only where takes already exist. ctaclip: the main take is fine.
+- ca12 fast lines: keep them, with the game subtitle up for the whole shot.
+- The close line stays under the wordmark; the "only" line is optional per trailer, and each episode keeps its own close text where it fits.
+- ca20 hook: Zainab's take, with the fallback only if it fails.
+- ca07 voicemail: make the voicemail audio now, using the phone's existing recorded-message support (no new engine). It's an episode change: routes/validator/live proof/hash. NOT launched yet.
+- cafreeword: BE0 handles it (a Hacktivity edit).
+→ TODO: fold these into ca-trailer-rules.md (caption size, NPC-subtitle rule, the optional "only" line) and into the re-timed scripts' delta review; launch the ca07 voicemail job.
+
+### Voicing queue (after the dialogue reviews; TTS accepted)
+ca03 (5104f93d9 lines + C2), ca08 (Anjali 17 + Darren ca08_react), ca11 (Yusuf 4 + wiring lines), ca16 (Anjali 2 + the twin line), ca17 (Nilesh 9, Fatima 2, Chidi 2 + week). Each needs an npc-dialog-review (opus55) of the new lines first.
+
+### Handoff #11 addendum (27 Nov, later)
+- Landed: fixture proofs PASS (4fdfc5f38); takeover-clock 8/8 live PASS; font grid 359a511df; trailer rules owner answers c7aa639d7; ca08 debrief reportScoredLess 5c79d8699 (finish agent still running).
+- Re-times done: ca20 r8 c1bf6a512+35eab5ca6, ca12 r10 59aab6e3b+cb1b9559e, ca13 r8 5d1b251a5, ca15 r11 e67237c6a. ca07 r8 caption pass running. Sonnet delta review running → tmp/handover/ca0/trailer_delta_review_R_retime.md. Retakes so far: ca13 t06 (Graham, subtitles on), ca12 tailgate (Yusuf, record with bark visible) + door_reply frame checks, ca15 Joanne hook/9b, ca17 t04/t05, ca20 9:16 hook re-centre (crop cuts the bar). Send VID2 one batch after the review.
+- ca03 ringback proof FAILED in its script, not the engine (beb82022a). Twin-only fix running (Sonnet). Full variant waits for C1.
+- ca07 voicemail audio: opus48 agent running (episode change; validator, TTS, proof, hash).
+- ca11 wiring: the first agent hit 150k → handover eb04cc2c4. Part 1 (twin via fragment/generator + Yusuf barks ≤65 chars) running; part 2 (full ERB + Yusuf ca11 ink copies + proof) launches after part 1 from the same note.
+- ca17 week engine DONE ee2a8df6b (week params schema in the agent report; fixture test/js/fixtures/shared_desk_week_params.json). NEXT, after the ca17 wiring finish AND ca11 part 1 commit gen_e8_e17_shells.py: a fresh Sonnet agent wires defend.practice{scene:'shared-desk', params:{mode:'week',...}} into e17/defend.json from the fixture, regenerates, runs the validator, and does a live proof (PC-monitor frame first use in a social overlay, X, Esc, narrow window, reload).
+
+## Handoff #12 (27 Nov ~16:00). READ FIRST after compaction
+### Landed since #11
+- Trailer rules: c7aa639d7 (owner answers) + fa2b104db (M11: world bubble counts as the game subtitle if whole, held and ≥32 px).
+- Re-times plus caption pass plus delta R1 fixes: ca20 r8 (c1bf6a512, 35eab5ca6, af7aa05a3), ca12 r10 (59aab6e3b, cb1b9559e, 551e89922), ca13 r8 (5d1b251a5, 9a8eb03d4), ca15 r11 (e67237c6a, 9d3187950), ca07 r8 (e0d59b189, 6713967cf, 1a539c15c, 9b4eabaea). Delta R1 596870278 (0B 1M 23m), R2 7a29b353a (0B 1M 11m; R2 holds the 16-row VID2 retake/measure table).
+- ca03 C1 engine complete: C1b e75b3a830 (runner openBook), C1a 4c05a404b (`# lookup:` tag, hold tone, osint answer mode). The C1b commit swept the week agent's awareness.rb hunks (fine, all in HEAD).
+- ca08: 5c79d8699 (reportScoredLess), ae593516e (kit globals; stepAway text reverted to "Look up from the kiosk..."). Proof partly passed (handover build_ca08_finish_HANDOVER.md).
+- ca11: 5278410cf (inbox), be4b38447 (fragment strings + practice), 4c3c2bba7 (generator), faa08afa6 (kit barks + twin regenerated). Parity E11 fails until part 2.
+- ca17: wiring 1a27404eb, 48ac14c31, 65760ac51, 7eb91c48c (handover build_ca17_wiring_HANDOVER2.md). Landed path proved live. Week engine ee2a8df6b.
+- Fixture proofs PASS 4fdfc5f38; takeover-clock 8/8; fonts 359a511df.
+### Running agents
+- R2 trailer fixes (Sonnet), all 5 scripts. CA0 rulings: ca13 drop the injected stylesheet and the inset (the game draws 16 px); ca20 take the 6-beat hook (71.690 s). Then send VID2 the R2 retake/measure table as one batch (and ca17 t04/t05 specs, since the drill intro/labels changed).
+- ca03 test_open_book fixture + row + live proof + BE0 default-path check (Sonnet).
+- ca03 twin ring-back proof script fix (Sonnet).
+- ca08 remaining live checks: Look up return, over-report debrief line, defend reload (Haiku).
+- ca11 part 2: full ERB parity, play/practice wiring, Yusuf barks appended last + B1 test, ca11 ink copies, Tomasz, live proof (Sonnet).
+- ca17 week-mode wiring into e17 defend.practice + regenerate + live proof (Sonnet); ca17 leave/X/Nilesh/reload-after-Finish proofs (Haiku).
+- ca16 proof re-run r3 with goto timeout 180 s (Haiku). The r1 board passed; defend/debrief/Anjali still unproved.
+### Pending decisions
+- BE0: ca07 voicemails are kiosk triage cards (transcript only), not phone voicemails. Asked A (build P7-Z2 play control + 2 new voices + clone style; recommended) / B (move to phone) / C (keep text). Awaiting.
+### Gotchas
+- The :3456 Puma is the bottleneck: boots take ~100 s with several proofs in parallel. Stagger live proofs, use long goto timeouts. Display :147 does not exist; run headless with no DISPLAY.
+- Agents keep hitting 150k on ca11/ca17: brief them to read only via grep/sed ranges plus handover sections.
+- test_office_kit.py: 4 pre-existing failures from ca02 ledger drift (chg_ca02_there_knot_ca02_cv). Fix or get a ruling before T434.
+- ca16 scenario text uses straight quotes ('Opportunities'): fix in the ca16 build review.
+- ca08 flip doesn't name the chosen response (engine change); decide in the ca08 build review.
+### After the running work
+1. npc-dialog-review (opus55) of all new lines: ca03 (5104f93d9 + C2), ca08 Anjali + Darren, ca11 Yusuf 4 + Tomasz 4 (+ part 2), ca16 Anjali, ca17 Nilesh 9 / Fatima 2 / Chidi 2. Then TTS.
+2. ca03 C2 (Leila led sequence, hold knots, items a–c, a lookup-tag validator check) → dialogue review → build review; update the ops-unchanged-validator snapshot.
+3. opus55 build reviews per episode.
+4. Full bin/test-js on one commit (Haiku) → merge main → hash to BE0 (T434).
+
+### Addendum to Handoff #12 (27 Nov, later)
+- R2 fixes applied: ca20 4b349d116, ca12 607b6e2fa, ca13 99237e0b9, ca15 1f8bc0eb2, ca07 b38dff2d8, R2 note 450fbf312.
+- Take batch sent to VID2; VID2 declined for now (brief is LtH + CA product trailer only; VID1's queue not handed over; captures wait on the owner's capture permission rule). Asked BE0 who owns the CA episode takes. ca17 t04/t05 and ca07 voicemail still held.
+- ca16 r3 proof run PID 1273280 still running (wait bk5ia0znv).
+- BE0 (later, direct): CA0 owns VID1's CA episode-take queue (ca20/12/13/15 scripts + R2 16 retakes; ca07 after A/B/C). Run takes from CA0 once the capture rule (settings.local.json allow for tools/video/capture/env-up.sh and tools/video/takes/run-take.sh) is in; BE0 says when. Renders nice 19; hashes to BE0; hand back unstarted work if VID1 returns. VID2 had started prep after hearing otherwise: asked it to stop and send its prep; asked BE0 to confirm.
+- ca03: hold no longer emits conversation_closed (adcc6116a, unit 15/15, phone/person/pretext/osint 102 files pass). Live proof still owed: one hold must not emit conversation_closed:ob_desk; final close emits once; check whether _endSocialRun on suspend loses anything (proof showed blanks/session kept). Finisher agent to start when openbook runs (wait b2m08pj2l) end: results of happy/refuse/carry, X-with-nothing, flipRepeated note, default-path proof (openbook-default-proof.mjs), test counts.
+- ca16 r4 proof running (concern form → triage → debrief → Anjali order). Build-review notes: full brief says "authorised exercise"; twin inbox brief says 6 messages but lists 5.
+- ca11: part B PASS; C running, D next. ca11_react knot may be unreachable (no mapping route): build review.
+- Take prep: ca20 done + rulings 0e7836c2b; ca12 continuing; ca13 dry runs and ca15 scripts running. Load gate: runs wait for 1-min load < 16.
+- ca17 week-mode wired and proved live (894556f8d, 3b52f237c, CSS b2d7780e2, proofs 4637683da): three runs, Carry on, X/Esc reset to Monday, 800x600, reload after Carry on. New on-screen launch strings (unvoiced). Look-round scene not checked for the pale-intro CSS problem. Next for ca17: new t04/t05 take specs (now mine, CA0 owns the take queue), dialogue review of Nilesh/Fatima/Chidi, build review.
+- ca03 finisher running (openbook r2: X-with-nothing, reload duplicate lines, got_it write, flipRepeated, hold fix live, default path, counts).
+- 16:29 the :3456 server died silently (log kept at tmp/keyless-3456.died-1629.log); restarted 16:33 with tools/playtest/start-keyless-server.sh 3456. All running agents told to re-run failed runs on fresh games.
+- ca08: Look-up return PASS, defend reload PASS (669be9044). Over-report debrief line: Haiku re-run on a fresh game (13920 is dirty). Note: defend inbox shows the main scenario's e8 items, not the _defend file's e8b items (check in build review).
+- ca17: old checks stopped at the new week; Sonnet rewriting defend part of ca17-wiring-proof (leave, X, Nilesh after Finish, reload after Finish).
+- ca15 dry-run wrapper scratchpad/run1.sh: BE_SPRITE removed (it switches the shared demo user's avatar).
+
+## Handoff #13 (27 Nov ~16:45) — read this first after compaction
+**Ownership:** CA0 owns the CA episode-trailer take queue (BE0). No capture until BE0 says the capture rule (settings.local.json allow for env-up.sh / run-take.sh) is in. Dry runs (headless, no ffmpeg) are prep and allowed. ca07 waits for owner's A/B/C. Renders nice 19.
+**Server:** keyless :3456 from this worktree (restarted 16:33 after all pumas died 16:29). Load from other sessions stays 20–30: gate = start a run when 1-min load < 24 or after 20 min. One run at a time per agent. Restart: tools/playtest/start-keyless-server.sh 3456.
+**DB:** 16:28:42 a Mission re-sync pruned branch-only fixture rows; test_open_book (was 291) gone. Asked BE0 for a yes to re-add it (pending). Never add rows without that yes.
+
+**Running agents (all Sonnet unless noted):**
+- ca03 openbook finisher: r2 results in build_ca03_C1_proof_HANDOVER2.md (e04db10ef). X-with-nothing PASS, hold fix live PASS (no close on hold, scored run kept), default path m01+ca03 PASS, units 271/273 (2 fails = ca11 kit_yusuf_demir: office-kit + twin-reactions). Script fixed (c65997ce2, bf0cdf183, a69c9343c); happy/refuse/carry re-run blocked on the test_open_book row. flipRepeated shows only on the happy path (landed + same question twice) — not a bug. Still owed: reload-no-duplicate, got_it stage move (episode_test_open_book_state; click .pretext-debrief-done), final close emits one, flipRepeated on happy.
+- ca03 twin ring-back proof fix (aab9f...): still running, no report yet.
+- ca11 parts C+D re-run (Haiku): running.
+- ca11 kit_yusuf_demir unit failures (office-kit tool export mismatch, 8 chain barks vs 1–4, after-sort reaction bark): NOT yet assigned — fix after ca11 proof reports (needs kit/generator work; check if from e03a8b100 Yusuf barks).
+- ca16 r4 proof (concern form → triage Start → Reuben → delete offer → debrief → Anjali after defend): running.
+- ca17 defend-to-finish proof (week → card sort → Finish → Nilesh question once → reload): running.
+- ca08 debrief over-report line, fresh game (Haiku): running.
+- Inbox triage overflow fix (ca13 t08b revealed text below frame): running; then re-dry-run t08b.
+- Take prep ca12/ca20 part 3 (t21r strip hide, t10 cy 0.5185, t24 write, dry runs t10/t21r/t12r/t23/t24, t14 measures): running. Rulings in take_prep_ca20_ca12.md (0e7836c2b, 056d82ade).
+- Take prep ca15 dry runs (t09c, t19, t11b, t06b via scratchpad/run1.sh, no BE_SPRITE): running.
+- ca13 take prep DONE (ad9392634; rulings b31bcee1e).
+
+**Build-review notes collected:** ca16 full brief says "authorised exercise"; ca16 twin inbox brief "6 messages" lists 5; ca08 defend inbox uses main e8 items not _defend e8b; ca11 twin Yusuf uses stale shared kit ink; ca11_react knot maybe unreachable; ca17 look-round intro CSS may be pale like the week was; ca03 score rows reorder after lookup/reload, Ring again keeps old transcript; sheet-marker 11-col table scrolls horizontally (ca11); ca16 straight quotes.
+**Next after proofs:** dialogue review (opus55) of new lines → TTS; ca03 C2; opus55 build reviews per episode; ca02 test_office_kit.py failures; full bin/test-js on one commit (Haiku), merge main, hash to BE0 (T434); ca17 t04/t05 take specs; update ca20 r8 script with t10 rulings once measures done.
+- (17:00) test_open_book Mission row re-added as id 315 (BE0 yes; ensure-mission-rows.rb --apply). ca03 openbook finisher resumed for happy/refuse/carry.
+- ca03 twin ring-back proof (d09a84ecd): push SMS, ring-back both numbers, X mid-step PASS; reload loses `rang` (cleanAnswerList in episode-model.js drops it) → fix agent running (rang kept + unit test + re-run ringback proof twin7).
+- ca11 kit Yusuf JS failures fixed (253a55458: kit exports ca11 Yusuf variant; JS office-kit 90/90, twin-reactions 72/72). ca02 kit drift: owner's d2fe4ddb4 hand-edit is right → kit source updated to match + ledger rebuild + python kit tests: agent running.
+- ca13 inbox overflow fix agent and ca16 r4 / ca17 / ca11 C+D / ca08 debrief / ca12+ca20 / ca15 dry-run agents still running.
+
+## 17:20 update (27 Nov)
+- Kit tests all green: b9de19a4d (ca16 inbox brief lists all six messages, incl. "an email from IT"; e16/defend.json + both shells), c4e4cde35 (ca11 shell `stepAway` last, as the kit emits). Agent 51923fd36 rebuilt ca02 + ca08 ledgers. Python 29/29 + 154/154, JS 90/90 + 72/72.
+- ca03 open-book: all PASS (happy/refuse/carry, reload no-dup, single close, got_it, flipRepeated). e3abd4061.
+- ca16 r4: all PASS. Open note for the build review: straight apostrophes in the concern-form feedback. "authorised exercise" in the in-game brief stays (trailer-only rule).
+- ca12/ca20 part 3 (74ae441ca): t10, t21r and t12r PASS; t14 9:16 keeps the burned caption at cy 490. A Haiku agent is re-running the t23/t24 dry runs now.
+- Still running: ca03 rang fix, ca11 C+D, ca17 defend-to-finish, ca08 debrief, ca13 overflow, ca15 dry runs.
+
+## 18:10 update (27 Nov)
+- Proven live: ca03 C1 + rang fix 43b28a32c; ca11 A–E (part D was a script timing gap; Payroll fix 932993c1d); ca16; ca17 (leave, X, landed, Finish, reload; Nilesh asked_one fix 6b3d52ef4 + generator 45c4b21d6).
+- Dialogue review ca11/ca16 d8be82051. ca16 voiced ca3094c6d + 0621f67ff (re-voice, orphans in tmp/delete/ca16_tts_1726). ca11 voicing running (Haiku).
+- ca03 C2 9fab9bd65 (Leila led ink, `\|` tags, validator). C3 running: callMode openBook on the full episode + proofs.
+- Main 29b956e29 merged: 114fd374d.
+- Build-review notes, added to the earlier list:
+  - ca17: is 60/100 right for a Report on rule-breaking mails? The success screen isn't re-shown after reload and no credits show (ca11 re-shows its card), so check the mission-ending convention.
+  - ca13: the triage reveal now scrolls into view in the game (e3500e350, ad8698d9b), so re-check narrow takes ca06/ca07/ca13 t05/ca19 t05b at capture.
+  - ca11: twin and not-landed Tomasz variants not live-run.
+- Rulings logged: ca15 dry runs (2bba9ec2a), ca12 t23/t24 (63cbb33a4); Yusuf bark "Could you resend those figures, properly?" (72-char cap).
+- Still running: ca08 debrief check, ca12 t23/t24 (Sonnet), ca03 C3, ca11 voicing.
+- Slip: I used rm -rf on an empty scratchpad folder (gen17). Nothing lost. Use mv to tmp/delete next time.
+- 18:00: watchdog for :3456 running (scratchpad/watch3456.sh, background task b30lkuy9x, 12 h). Restarts log to tmp/watch3456.log. BE0 has asked the other sessions not to run start_server.sh.
+
+## Handoff #14 (27 Nov, 18:20): read this first after compaction
+**Done today (all proven live unless noted):**
+- ca03 C1 (open-book call and ring-back), with the `rang` reload fix 43b28a32c.
+- ca03 C2 9fab9bd65 (Leila led ink). Not proven live yet; C3 does that.
+- ca11 A–E. The Payroll fix 932993c1d / e68854d5f. Yusuf's bark is now "Could you resend those figures, properly?".
+- ca16 all steps. The brief lists six messages (b9de19a4d).
+- ca17 all steps. asked_one fix 6b3d52ef4 + generator 45c4b21d6.
+- ca13 t08b overflow fix e3500e350 / ad8698d9b.
+- Kit tests green: ca02/ca08 ledgers 51923fd36; ca11 key order c4e4cde35.
+- Dialogue review ca11/ca16 d8be82051. Rubric rows are in main tmp/handover/ac0/CA_RUBRIC_USEFULNESS.md.
+- **Voiced:**
+  - ca16: ca3094c6d + 0621f67ff.
+  - ca11: 7b11aefb5 + 4808a94bb. tts:wasted is 0/0 on all four folders.
+  - Ear-check: tmp/tts_comparison/ca16_new/ and ca11_new/.
+  - ca11 names to listen for: "Tomasz" was heard as "Thomas"/"Tom Ash" (3f7e54e5, 677fdeb3) and "Yusuf" as "Yousef". zz_yusuf_glad_we_said_it_RETAKE sounds like "sent it" on three takes; I kept it.
+- **Take prep:** done for ca12/ca13/ca15/ca20 as far as dry runs go. Rulings are in the take_prep_*.md handovers (cb227bec7: t24 drops door_walk; the t23 beat is checked at capture).
+- Main 29b956e29 merged at 114fd374d.
+
+**Running agents:**
+- ca03 C3 (Sonnet): callMode openBook on the full episode, proofs, regressions. Handover: build_ca03_C3_HANDOVER.md.
+- ca08 debrief re-run (Haiku): reportScoredLess line on a fresh game.
+- The :3456 watchdog: background task b30lkuy9x, until about 06:00. It logs to tmp/watch3456.log.
+
+**Next steps:**
+1. ca03 C3 lands. Then the ca03 dialogue review (opus55): Leila's 4 new lines plus 5104f93d9 lines, then voice.
+2. ca08 dialogue review (Anjali, Darren), then voice. ca17 dialogue review (Nilesh, Fatima, Chidi), then voice.
+3. opus55 build reviews per episode with the notes:
+   - ca16: "authorised exercise" in the brief is fine in-game.
+   - ca08: e8 vs e8b items.
+   - ca11: sheet-marker table scrolls sideways; twin and not-landed variants not run live.
+   - ca17: is 60/100 for Report right? Success screen not re-shown after reload and no credits.
+   - ca03: score rows reorder after a lookup; Ring again keeps the old transcript.
+   - The triage scroll change affects the narrow takes.
+4. Full bin/test-js on one commit (Haiku), merge main, then the hash to BE0 (T434 has gone: next train).
+5. New ca17 t04/t05 take specs. The ca20 r8 script with the t10 rulings.
+6. Capture only after BE0's go. ca07 waits for the owner's A/B/C.
+- 18:40: ca08/ca17 dialogue review 25b170991. ca08 twin welcome fix 56e75bfb5 + c12f86f04 (generator + ink, 30 words). Voicing for ca08/ca08_defend/ca17_defend is running (Haiku, ear-check tmp/tts_comparison/ca08_ca17_new/). Rubric rows added. Build-review note: the ca08 takeover replay's "Many systems don't." reads as a fragment when shown apart from "Session dropped".
+- 18:50: ca03 C3 scenario switch 4f3eeb98e (callMode openBook, prep-card requires removed). Its proof was partial (open, prefill, hold, decoy, team choice PASS). The first agent was stopped at the context limit. A Sonnet finisher is running: caption poller fix, full happy/reload/refuse, both regressions, and the ops-unchanged-validator ca03 fixture re-record (only if the diff is just the ring_* lines). Handover: build_ca03_C3_HANDOVER.md.
+- Running now: the ca03 C3 finisher (Sonnet), ca08/ca17 voicing (Haiku), the ca08 debrief re-run (Haiku), and the :3456 watchdog.
+- After ca03 C3: the ca03 dialogue review (Leila's 4 new C2 lines plus anything since 5104f93d9), then voice ca03. Then the build reviews (opus55, per episode, notes in handoff #14), full test-js, and the hash to BE0.
+
+## 19:30 update
+- ca08 debrief reportScoredLess: PASS live (6aa7133e0, game 14062). defendrun part's gate regex lacks "Look up"; the new debrief part covers it.
+- ca08 / ca08_defend / ca17_defend voiced: 322fee521, tts:wasted 0/80, 0/60, 0/68. Ear-check tmp/tts_comparison/ca08_ca17_new/.
+- Owner ear-check list (transcript differs after 2 retakes, latest take committed):
+  - ca08 "We use both to find everyone else that page caught" (heard "used", "Paige")
+  - ca08_defend "You reported that client reply fast" (heard "really fast")
+  - ca17 Chidi "...talks you round Office's block..." (heard "officers block")
+  - ca17 Chidi "Microsoft's blocked it. He's sent steps..." (heard "He sent", "around")
+  - ca08 Anjali "the stranger's chair" (may sound "strangers")
+- For the ca17 build review (opus55): both Chidi lines are shared office-kit ink (scenarios/_office_kit/ink/chidi_okeke_ambient.ink:97,128; ca02 barks too). "talks you round Office's block" reads awkwardly; "Microsoft" named in game text vs the real-names rule (vendor, not a case). A reword re-voices every scenario using the kit line.
+
+## ca03 dialogue review rulings (opus55, 19:40) – apply AFTER the C3 proof agent finishes
+leila_servicedesk.ink:
+- F1 ACCEPT :121 hold_manager -> "Your own manager? Go on, I'll wait. # lookup:manager\|Who's your line manager?" (attacker-reasoning tell; O2)
+- F2 ACCEPT :149 hold_staff -> "No rush, I'll wait. # lookup:staffId\|And your staff reference?"; :93 unchanged
+- F3 ACCEPT :184 colon -> "Last thing, I'll ring you back on your desk line to check it's you." (same key)
+- F4 ACCEPT :215 -> "Oh, the conference, of course. We'll do it now, then." only if say_stage's excuse IS the conference; else keep
+- F5 CHECK: can pretext_ask("reset_password") return 2 after all three checks pass? If yes, fix the ink path, not the line
+- F7 LEAVE: no hold before the name (name is known before dialling)
+darren_price.ink (main :46 and defend twin):
+- F6 ACCEPT: one term "staff reference" everywhere: Darren :46 (re-voice, OK), flipDefenderLine, mondayCard, perFlagNote
+- F8 LEAVE "Vanteq Systems": no exact real trading name found (nearest VTEQ, Vantec)
+Rubric note: reviewer's "31 of 30" is an arithmetic slip; its scores sum to 28/30 (F2, F5, F6 need a playtest).
+Then: inklecate, dialoguelint, validator, ca03 routes, live spot-check of hold_manager/hold_staff, voice ca03 + twin, tts:wasted 0.
+
+## ca08/ca17 build review (opus55, 19:50) rulings
+- Accepted 2–7, 9 -> Sonnet fix agent "ca08/ca17 build review fixes" running (takeover-clock replay times, password summary, e8b reset/colleague items, twin brief/conclusion, ca17 brief/endGoal/end card, Chidi :128 reword -> re-voice ca02 + ca02_defend after it lands).
+- 1 (Hana uses Irina Volkova's headshot): asked BE0 whether ca08-4 covers the PixelLab bust; agy concept is free, start when the art slot is free.
+- 8 dismissed (60/100 = verdict 60 + reasons 40, by design). 10 confirmed live. Chidi :97 "Microsoft's blocked it" stays (vendor behaviour, not a case).
+- Rubric (reviewer): ca08 35/39, ca08 twin 26/39 (at bar), ca17 33/39 (F4 1: staff by role only).
+
+## ca11/ca16 build review (opus55, 20:05) rulings
+- All 15 findings accepted -> Sonnet agent "ca11/ca16 build review fixes", PHASE 1 (engine/lint/tests) now; PHASE 2 (gen_e8_e17_shells.py, fragments, episodes.json, kit) ONLY after CA0 sends "phase 2 go", i.e. after the ca08/ca17 fix agent commits (same generator/kit files).
+- Key items: sheet-marker table too wide + visible cols give the answer (widen, reorder cols); ca11 twin Yusuf plays the old kit story (episodes.json defend override); Payroll notice Verify must count; dialoguelint blind to non-ASCII speakers; Gareth SAR item to remove per ca11-4 unless the plan records keeping it.
+- "Tomasz" name: keep. If a listen hears "Thomas", Yusuf's two lines say "the DPO" instead.
+- ca16 twin 24/39 (below the 26 bar). Lever: give the twin Niamh's in-room login ask -> plan a follow-up after phase 2 (take the better mechanic).
+- Rubric (reviewer): ca11 32, ca11 twin 26, ca16 33, ca16 twin 24.
+- Re-voices queued after the review: Tomasz :49/:51/twin :30, twin welcome, ca16 ink:44, Chidi :128 (ca02 + twin), Darren :46 (ca03 + twin), Leila hold lines.
+
+## Hana headshot (20:25)
+- public/break_escape/assets/characters/hana_novak_headshot.png v3 accepted (f9bffed7c; concept 1224efd1e; 2 PixelLab gens, then hand-drawn in PIL). Sheet: scratchpad/h/sheet_v3.png.
+- TODO after the ca08/ca17 fix agent commits: point ca08 erb play.params.hana.avatar (~:531) and people.hana.avatar (~:776) at assets/characters/hana_novak_headshot.png (check the twin/generator for the same avatar ref). Validator, then a live look at the play panel.
+
+## 20:50
+- ca08/ca17 fixes landed: e6cc03ca3 (takeover-clock replay stamp + test), 56cc9c480 (ca08 B/C/D), 07bbfb8b0 (ca17 E + generator), b0222a6a5 (Chidi :128), 5bce7ce67 (proof clock part). Live: 15:02 in both views (game 14086). Extra twin wording accepted.
+- Hana avatar wired: b9d4019a0. Haiku live check (avatar + Nilesh question after new ca17 end card) running.
+- ca11/ca16 phase 1: d25836e22, 4ec983e43, handover 5e12c6530. Sheet fits at 1280x800 (all 11 cols), notepad stacked under it, the Ring button just below the fold (vertical scroll). RE-CHECK any ca11 trailer take framing the sheet-marker panel.
+- ca11/ca16 phase 2: fresh Sonnet agent running from build_ca11_ca16_HANDOVER.md (twin edits, episodes.json Yusuf override, Payroll verify in kit, twin SAR removal, full defendIntro/mondayCard/teamBadgeTitle SAR mentions, Niamh work_fail, twin live runs, social-awareness-office-kit failure).
+- New spoken lines awaiting the dialogue review, then voicing: Tomasz full :49/:51 (+twin :30), twin Tomasz welcome, Anjali ca16 :44, Niamh work_fail, Chidi :128 (ca02 + twin), plus the ca03 rulings lines (Leila holds, Darren :46).
+
+## 21:10
+- ca11/ca16 phase 2 landed: aabf79dc5 (+ handover e106ae8f4). 191 Python OK, JS green, drift 0. Payroll verify in both carrholme set pieces; twin Yusuf override; twin SAR gone; defendIntro/mondayCard/teamBadgeTitle rewritten (accepted); Niamh work_fail "Why is nothing working?".
+- The agent guessed fix 6 wrong (it kept "catch you out"); CA0 fixed it to the accepted text: aefda8c66. Generator scratch: only the known ca12/ca15/ca16 twin post-processing diffs.
+- Running: Sonnet ca11 live runs (new ca11-failout-proof.mjs, twin Yusuf + welcome); Sonnet ca03 Authenticator close + C3 rest; Haiku Hana avatar + Nilesh.
+- NEXT: once the ca03 agent finishes, apply the ca03 dialogue rulings (515afc44c section), then ONE opus55 dialogue review over ALL new lines (ca03 Leila/Darren, ca11 Tomasz x3 + twin welcome, ca16 Anjali :44 + Niamh work_fail, Chidi :128), then voice ca03(+twin), ca11(+twin), ca16, ca02(+twin); tts:wasted 0 each.
+
+## 21:55
+- ca03 C3 PROVEN: happy 14102, refuse+Ring again 14105, openbook 14108, ringback twin 14109. 744e0d276 (flipRepeated string, real defect), 2190d511c, fixture 656e0baf5 (re-record after ca03 dialogue fixes), ae6fc082e.
+- ca11 live PROVEN: e876a594f (fail-out f/s, X part-way, twin welcome + 6 items + Yusuf own lines).
+- Hana avatar PROVEN live (86d247c0f proof). ca17 end card + Nilesh one question PROVEN; asked_one lost over reload in 1 of 2 runs -> Sonnet diagnosing state sync (don't touch sync code meanwhile).
+- Authenticator X scrolls off after approval (Esc works) -> Sonnet fixing (sticky bar), proof on ca03 happy. ca03 dialogue rulings (515afc44c section) WAIT for it, then re-record fixture.
+- Pre-voicing review of ca11/ca16/Chidi lines done; fixes accepted -> Sonnet applying: Tomasz "the bank change", twin welcome "some needs me", ca11 term sweep to DPO, ca16 anjali sign-off gates (MAJOR: lender heard "kept your sign-in"), Chidi "walks you round Microsoft's block ... switch off your protection", Niamh work_fail re-fire check.
+- Then voice: ca11(+twin), ca16, ca02(+twin); later ca03(+twin).
+
+## Handoff #15 (22:30) – READ FIRST after compaction
+Running agents:
+- Authenticator X sticky bar (Sonnet): commits 6f4ebeaf1, 7fa8675a8 so far; proof on ca03 happy + one other authenticator scenario; also the session.blanks stale-team check. Wait for its report.
+- asked_one reload loss diagnosis (Sonnet): ca17 asked_one lost in 1 of 2 reloads; ALSO kit_ca16_host_said read false after Anjali's sign-off (sent to the same agent). Don't touch the state-sync code until it reports.
+- Voicing (Haiku): ca11, ca11_defend, ca16, ca16_defend, ca02, ca02_defend -> ear-check tmp/tts_comparison/ca11_16_02_new/.
+Landed since 21:55: 85670de73 (ca11 Tomasz lines, twin welcome "some needs me", DPO terms), 8fa1865c9 (ca16 Anjali gates + route test), e8f7cf987 (Chidi "switch off your protection"), 385807e93 (proofs). Niamh work_fail can't re-fire (needs decay), no change.
+Next, in order:
+1. When the Authenticator agent is done: apply the ca03 dialogue rulings (section "ca03 dialogue review rulings", 515afc44c), re-record the ops-unchanged fixture for ca03, then voice ca03 + ca03_helpdesk_reset_defend (Darren :46 staff reference).
+2. Build review R2 (opus55, delta) for ca08, ca11, ca16, ca17; build review R1 for ca03. Rounds continue until zero (≥5; Sonnet delta from R4).
+3. ca16 twin below the bar (24/39): add Niamh's in-room login ask to the twin (plan, then build).
+4. Full bin/test-js on one commit (Haiku), merge main, hash to BE0.
+5. Trailers: ca17 t04/t05 specs, ca20 r8 script; capture only after BE0's go; ca07 waits for the owner's A/B/C.
+Waiting on the owner (BE0 relays): ear checks in ca08_ca17_new/, ca11_new/, ca16_new/, then ca11_16_02_new/.
+- 22:50 voiced ca11(+twin), ca16(+twin), ca02(+twin): 8bf9fef8a, waste 0 in all six; ear check tmp/tts_comparison/ca11_16_02_new/ (15). "Why is nothing working?" sits in ca16's shared chatter, so it was voiced for Anjali and Darren too (harmless). "See you." 0.74 s, kept.
+- 23:20 Authenticator X FIXED + proven (mouse click, game 14123): 604235fae, 6f4ebeaf1, 7fa8675a8. Sticky bar, scroll inside the panel, panel fits the frame.
+- Running: Sonnet "ca03 dialogue fixes + clean Ring again" (rulings F1–F6, refused blanks dropped on Ring again, fixture re-record, happy+refuse live); then voice ca03 + twin. opus55 R2 build reviews ca08+ca17 and ca11+ca16 (with the ca16 twin lever plan). Sonnet sync diagnosis (asked_one + kit_ca16_host_said).
+
+## 27 Nov late: R2 build reviews in, rulings
+- ca11+ca16 R2 (opus55): 4 minors, all accepted (Tomasz DPO line re-worded, re-voice; e11 notes SAR cleanup; ca16 Anjali gate + kit_quiet; ca16 'silent' panel split). Rubric 32 / 27 / 33 / 24. ca16 twin lever approved: stepAway on defendOnly (engine change, episode-model.js:98 + awareness.rb), Niamh in-room ask, twin Anjali lend line. Projected twin 27-28.
+  -> Sonnet "ca11/ca16 R2 fixes + twin lever" running. Next round: Sonnet delta R3 (no majors).
+- ca08+ca17 R2 (opus55): 1 MAJOR (ca08 twin Verify on client reply scored but Anjali said unreported -> keyCaughtVerdicts report+verify) + 6 minors, all accepted, plus the text-only "stranger's side" concept card for the ca08 twin. Rubric 36 / 26 (29 projected) / 34 (35).
+  -> Sonnet "ca08/ca17 R2 fixes" running. Next round: opus55 R3 (major found).
+- Voicing after both land: ca11 Tomasz line, ca17 Nilesh welcome, ca16 twin Niamh kit lines + Anjali lend line (same text, twin folder), then ca03 + twin.
+- Still running: Sonnet ca03 dialogue fixes; Sonnet sync diagnosis.
+- ca03 dialogue fixes DONE: 9cfc07e29, 1b24651d8, d97d94092, 767511ddc (fillPretextVars clears unfilled pretext VARs: real cause of the stale decoy team), 614d44cf6 (Rails mfa_bootstrap fixture). Live: happy 14126/14133, refuse+Ring again 14131 PASS. CA0 982bccdc2: flipRepeated into e3 fragment (E3 parity green).
+- Open parity: E11 strings.brief differs fragment vs erb (fold into ca11 R3 delta); E16 is the lever continuation's.
+- ca11/ca16 lever: first agent hit 150k after 817217ea1, 5391ee119, ef1d214ac (engine), ab37e0404 (WIP). Continuation Sonnet running from build_ca16_lever_HANDOVER.md. New twin Anjali lines: lend line + "That's the kiosk done. Have a look round the room, then come back to me."
+- Running: Haiku voice ca03+twin; opus55 R1 build review ca03; Sonnet ca08/ca17 R2 fixes; Sonnet ca16 lever continuation; Sonnet sync diagnosis.
+- ca03 + twin VOICED: d106b80d5 (33 new, waste 0/75, 0/47; 13 orphans in tmp/delete). Ear check tmp/tts_comparison/ca03_new/ sent to BE0 (watch "Quayholt" heard as "Quay Halt", password line digits).
+- Sync diagnosis DONE: hard-close artefact; real gap = ink-set globals never call requestSoon. Sonnet applying the one-line fix in npc-conversation-state.js + ink-global-save-soon test + 5 close reruns.
+- ca03 R1 build review (opus55): B1 blocker (Leila call VARs offer_state/weak_used/asked leak into Ring again → reset never offered), M1 hint 2 points at the decoy, M2 Gordon contradicts himself (ring_gordon vs genuine call), m1–m12. All accepted incl. optional Darren welcome. Rubric 33 (35 after fixes) / twin 28. -> Sonnet "ca03 R1 build review fixes" running (incl. voicing; ear check tmp/tts_comparison/ca03_r1/). Next: opus55 R2 (blocker found).
+- ca16 lever built (9959faa90, ledger, bcd362d8d, a2d6c720b, b4dc55c1f); label drift resolved (19:42 kept). Live: lend partly proven; rest -> Sonnet "ca16 lever live proofs + E11 parity" (HANDOVER2). Voice after: ca16 twin lend + waiting line, ca11 Tomasz line.
+- ca08/ca17 R2 fixes DONE: c89959e78 (ca08), 10543ce1b (ca17), 118910cb7 (proof). Live 14128/14143: twin Verify -> kit_key_caught, Anjali caught line, stranger's-side card shows. Item 9 skipped (no Accounts cast member). Anjali "You reported that client reply fast" kept for verify (fits ringing the desk).
+- TRAILER NOTE: ca08 main reset email subject is now "Your claims system password was reset" (was "Your password was changed"); take t04_ayaan_inbox script updated, docs/video still quote the old subject; re-check the ca08 trailer take before any capture.
+- Running: opus55 R3 ca08+ca17; Haiku voicing ca17/ca11/ca16 twin (ear check tmp/tts_comparison/ca17_11_16tw_new/).
+- Voiced 26fcd89af (ca17 Nilesh, ca11 Tomasz, ca16 twin lend + waiting). BE0: only flagged clips go to the owner, with reasons.
+- ca08/ca17 R3 (opus55): no blockers or majors. Minors: twin Anjali "You caught..." (re-voice), twin client-reply kindLine, card "sign-in email that caught her", main push reply. ca17 zero game findings. Trailer: ca17 hook broken by the R2 welcome rewrite (plan kept the line for the trailer). CA0 ruling: welcome = "Nilesh, service desk. Every rule here has a 'because'. First the dispatch desk, as an outsider, then the week, then the 'can I?' cards. If you're not sure, ask." (re-voice); ca17 format beat needs re-plan; ca08 t04 re-record. Rubric 36 / 28 / 35.
+  -> Sonnet "ca08/ca17 R3 fixes + revoice" running. Next: Sonnet delta R4.
+- ca08/ca17 rounds DONE: R4 zero game findings (doc minors fixed 744f06f12); R5 zero for ca08 + twin, ca17 two text minors fixed by CA0 (see next commit). Five rounds complete; ca08/ca17 closed unless the full suite says otherwise.
+- ca19 twin "You caught Leo's..." d1a59f4cf + 23ad9bc06 (BE0 said ca19 is ours). Flagged clip 3bbafdf0 ("caught" heard as "got") sent to BE0 for the owner's ear.
+- ca16 twin: social-twin-reactions fails ("reaction mapping must be last on the NPC") — passed to the ca16 lever proofs agent to settle.
+
+## 28 Nov early
+- Save-soon fix DONE c293a0fb3: ink-set globals call stateSync.requestSoon (debounced 750 ms/1.5 s cap, delta sync). Close runs 5/5 kept (before 3/5); one PUT per conversation.
+- ca03 R1 fixes DONE a7eb3c3eb, b59a422b7, dfc88fb6b, 2220fb134 (live 14160 refused->Ring again->granted, 14173 happy, 14176 refuse). Rails network_ops_unchanged_test timed out under load: re-run in the full-suite step. opus55 R2 ca03 running (blocker in R1).
+- ca16 resumeOnDone e51553069 (full + twin), 081eb5f5b. Live job runall.sh (scratchpad) running: twin lend/desk/silent/reload/carry + full X (new driver ca16-full-x-proof.mjs, untested, uncommitted). Results tools/playtest/ca0_proofs/out/ca16resume/.
+- bin/test-js at c293a0fb3: 5 FAIL to sort before the hash: ask-cue (11 vs 12), ca-regate-content (ca11 teamLine wording), engine-fixes-round4 (m06 phone typing), social-twin-reactions (fixed by 054f0f7b7?), fragment-erb parity (flaky mid-edit).
+
+## Handoff #16 (28 Nov, before compaction): READ THIS FIRST
+Running:
+1. opus55 "Build review R2 ca03" (report only). Next: rule on it; R3 opus55 if any blocker or major, else a Sonnet delta. ca03 is at R2 of at least 5.
+2. Background job scratchpad/runall.sh (PID 2627066, from the agent that went quiet), with a waiter shell watching it. It runs the ca16 twin lend/desk/silent/reload/carry routes, then the full X check (ca16-full-x-proof.mjs, uncommitted, untested). Check out/ca16resume/<route>/*_result.json: 4a-debrief-auto-open (via=resumed), 4a2-debrief-panels, the sign-off step, and r2b for reload. If the full driver fails, a fresh Sonnet fixes it.
+3. Sonnet "Diagnose 4 test-js failures" (ask-cue, ca-regate-content, engine-fixes-round4/m06, social-twin-reactions, parity), then a full bin/test-js.
+Rounds: ca08/ca17 closed (5 rounds). ca11/ca16: R2 done; R3 Sonnet delta due after the ca16 proofs (covers 817217ea1..e51553069 and 3061e17ec). ca19 fixed.
+Then: Rails network_ops_unchanged_test (Haiku, low load); the full suites on one commit; merge main; send the hash to BE0.
+Owner flags at BE0: ca03 "Quayholt" heard as "Quay Halt", Leila's password digits, ca19 clip 3bbafdf0 "caught" heard as "got". Send BE0 only flagged clips, each with its reason.
+Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t04 re-record (new reset subject); ca11 takes re-check. No capture until BE0 says go. ca07 waits for the owner's A/B/C.
+
+## Handoff #17 (28 Nov, after compaction): READ THIS FIRST
+- **ca16 proofs all pass.** Twin runall: lend, desk, silent, reload and carry, all via=resumed. Full X check on 14166. Driver 7aa61527c.
+- **ca03 R2** (opus55): no blockers or majors. I accepted all five minors (F1–F5, plus a `summary` override in triage-callback.js for the ring-back card). Sonnet agent "ca03 R2 fixes + revoice" is running. **Next: ca03 R3 as a Sonnet delta review.**
+- **ca11/ca16 R3** (Sonnet delta): no blockers or majors on ca11, the ca11 twin, ca16 or the ca16 twin. The two minors are taken. One new waiting line goes in both ca16 Anjali inks: "That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it." The full gates it on `kit_ca16_host_said`. Sonnet agent "ca16 R3 waiting-line fixes" is running and voices the line. Rubric: ca16 twin 27, ca11 32, ca11 twin 27. **Next: R4 (Sonnet), then R5.**
+- Sonnet "Diagnose 4 test-js failures" is still running (first commit 409f98c13).
+- After all rounds: full bin/test-js and the Rails ops test on one commit, merge main, then send the hash to BE0. Trailers wait for BE0's capture go. ca07 waits for the owner's A/B/C.
+
+## Handoff #18 (28 Nov, late): READ THIS FIRST
+**Run queue rule (new):** every CA0 browser or capture run is wrapped in `flock /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/ca0_browser.lock`. It replaces the pgrep gate, which starved every agent. Other sessions' runs don't count. It is in caepfix_build_brief.md. Never pkill.
+**Owner answers (BE0, 28 Nov):** the capture rule is in, so takes run. ca07 = A (play control, plus Ravinder, Lindiwe and the clone). The owner ACCEPTED the clone and Lindiwe clips. "Quayholt" and Leila's password line are fine. ca19 "caught" re-voiced (bcbec5945).
+**Rounds:**
+- ca03: R1–R4 done. R4 (Sonnet) clean: engine fix 2334c57e9 (phone pretext reload resume) PASS. R5 still to run; it reviews the person-chat fix below if one lands.
+- ca11/ca16: R4 minors fixed (02547d82e, 8eaa68925). ca16 proofs PASS (14190, 14191). The ca11 gate proof (ca11-signoff-gate-proof.mjs F/T, games 14192/14193) is RUNNING (agent aa3d54e…, under flock). Then R5 (Sonnet).
+- ca08/ca17 and ca19: done.
+- Sweep for "and that's the point" done (172541ad0, 9b627ecf2). Non-CA hits are BE0's (branch point-sweep-missions).
+- Clip re-takes: c56fba428 (026 and 039 pass; 029 "has paused" and 037 accepted).
+**Running agents:**
+- ca07 voicemail live proof (af0c838…): the key risk is whether POST /tts serves the vm_voice_* lines via the object route. Durations fixed in 2fd483a56.
+- Person-chat pretext reload check (a915241…): does the person-channel pretext call have the ca03 reload bug? It reproduces, fixes and tests; BE0's lab_social_engineering is not to be touched.
+- ca20 wrap-up (Haiku afecc25…): t08n scrollbar re-record check, sidecars, the takes_ca20.md rows, env-down :147.
+**ca20 takes:** t10, t09, t09n (560), t08 and t08n (520) are captured in ~/video-takes-local/ca20/takes/. Rulings: t10 hold at the measured last line-3 frame with audio fade by 29.75; 9:16 cy 0.514815; narrow t09 crops come from the wide t09; t08 led window from ≥33.7 s.
+**Next:** ca12 → ca13 → ca15 captures (prep in take_prep_ca20_ca12.md and take_prep_ca13_ca15.md; scripts r10, r8 and r11), then ca17 t01/t04/t05 and ca08 t04, and ca07 beat 8 re-plan (show the play control). ca03 R5, ca11/ca16 R5. Then full bin/test-js and the Rails ops test on one commit, merge main (5809f7a04+, no overlap with T437), and send the hash to BE0.
+
+## 28 Nov update (after handoff #18)
+- Main 5d941ee2c merged as 3fbad8c52 (remotion package.json + lint-edit.mjs conflicts: both sides kept; remotion tests 125/0; MAPDRIFT 13/0). Hash goes on T439 after ca07 fix, ca11 proof, ca11/16 R5, full suites.
+- Person-chat reload check (258590c41): no bug; person channel restarts at the hub with choices; lab_social_engineering is phone-channel, already covered by 2334c57e9. BE0 told.
+- **ca03 R5 (Sonnet delta): clean, B0 M0 m1 (cosmetic person-channel leave-again, n/a to ca03).** validator 0 errors both; dialoguelint 0; wasted 0/76 and 0/47; node 44/44; rubric 37 / twin ~31. ca03 phase DONE.
+- ca07: voicemail play sends no POST /tts (loading → idle, empty note). Suspect clearKindTimers → stopVoicemailAudio on re-render bumps the token. Sonnet fix agent running.
+- Running: ca07 fix, ca11 gate proof, ca20 wrap-up, ca12 captures. VID2 renders finished.
+- Main de5edf249 merged as 31008e564 (clean, no CA files; CA tts_cache 4360 files intact). T439 (60356f9ee, m08 only) not merged yet: merge before the hash. Our hash rides T440.
+- ca20 captures DONE (61d823340; t08n scrollbar fixed, :147 down).
+- ca13 captures DONE: 7/7 first time, drop ≤0.44%, rows acdcaa581 + e801b8ee6. Edit notes: cut from window-open not kiosk-open; t08b select from 11.1 s; mask addr line 2; t09 window must run to ≥40.2 s for Graham's reply; t06 bubble fits 16:9 only (1:1/9:16 keep burned captions).
+- ca12: continuation agent running (job B queued; NO BE_SPRITE; t11r at game width, crop for 9:16; t24 ends at chat-closed).
+- ca15: capture agent launched.
+- Owner Q via BE0: default avatar cliffe_schreuders in CA trailers. Carry on with (a) keep it + list visible shots, until answered.
+- ca11 proof: all failures were script (success screen + resume overlay). Final F/T runs queued (pF6/pT4 logs, script 64f924bcf); watcher bhzr4c5bz. Then ca11/16 R5 Sonnet delta.
+
+## Handoff #19 (28 Nov, late) — read this first after compaction
+**Phase status**
+- ca03: DONE (R5 clean).
+- ca07 voicemail: play works live (POST /tts 200 x3, stop on press/select/email/close, hidden objects never visible). The click never reached the button: the proof didn't press Start. Real engine bug found and fixed: opening an email didn't stop a playing voicemail; fix in inbox-triage-minigame.js paneRenderer → clearKindTimers (303419184, test in social-triage-kinds). Only the reload section of the proof is open: run8 (full 14265) and run9 (defend 14216), logs /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/run8.log and run9.log, watcher brrpj8jrz. Then the ca07 build review (opus55).
+- ca11 sign-off proof: CA0 owns it. F4 and F6 PASS (full waiting line only); twin sign-off once was proven in pT1. F9, F10, F11 and T3 are blocked by #scenario-success-screen. The 2.5 s wait didn't help; the script now polls up to 8 s and closes it (3319bf755). Runs: F game 14290 (/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/pF8.log), T game 14291 (/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/pT6.log), watcher be2mmc7f5. If still blocked, stop tweaking and get an agent to trace when success-screen.js opens (holds/idle) vs the debrief close. After green: ca11/ca16 R5 (Sonnet delta).
+- Captures:
+  - ca20: done.
+  - ca13: done.
+  - ca12: 7 of 8 done. t23 failed (Jun blocks the doorway). jobF is queued ($S/ca12-takes/jobF.out): dry t23 → real t12r (scrollbar CSS) → real t23 if the dry logs E. Watcher bd72dkfaz. After that: marks, frames, sidecars (spec2.json), replace the t23 FAIL row, env-down :151. Handover is takes_ca12_HANDOVER.md (d3e8467f1).
+  - ca15: continuation agent running (t16 real + TTS re-take of t09c/t11b/t19 queued; display :165). Rulings: t09c beat 12 borrows 0.3 s at edit; t16 beats 6 and 8 at 16:9 zoom 2; t19 accept 77 px if it reads as a pair.
+- Owner question at BE0: the default avatar cliffe_schreuders appears in CA trailers, including the t24 chat portrait. Carrying on with (a) plus shot lists.
+- Main: de5edf249 merged (31008e564); T439 60356f9ee not yet merged. The hash rides T440 after the ca07 reload, the ca11 proof, ca11/16 R5, a merge of main, full bin/test-js and the Rails ops test.
+
+**Still to do after captures**
+- ca17 t01 re-take, t04 and t05, and the format beat re-plan.
+- ca08 t04 re-record.
+- ca11 takes re-check.
+- ca07 beat 8 re-plan (show the play control).
+
+## Handoff #20 (28 Nov, later)
+- **ca11/ca16 R5 clean** (B0 M0 m2: kit_ca16_offer_said ink-local, but person-chat restores NPC vars, so no action; hub_quiet is the known pattern). ca11 proof live: F4, F6, F9, F10, T3 and T6 PASS on 14290/14291 (script 3319bf755). F11 holds by persisted global (code read). **ca03, ca11 and ca16 phases DONE.**
+- ca15 captures DONE (1e43ab918). Edit notes: t19 beat 2 in ≥13.98; t11b avoid 25.9–27.9 ("playtest" label); t09c Skip button inside 1:1 (mask or crop); t06b beat 11 takes the fallback.
+- bin/test-js on 1e43ab918: 1172/1172. bin/rails test running under tmp/tests.lock (log scratchpad/rails_test_hash.log).
+- Open before the hash: the ca07 reload reruns (run8 and run9, watcher brrpj8jrz); the ca12 jobF (t23 and t12r, watcher bd72dkfaz); merge main (T439 60356f9ee or later); re-run both suites on the final merged commit (merge-tested-commit rule); then send the hash to BE0 for T440.
+- After the hash: the ca07 build review (opus55); ca17 t01/t04/t05 and format beat; ca08 t04; ca11 takes re-check; ca07 beat 8 re-plan.
+- ca07 reload reruns green (run8 and run9, 40 PASS each). Build review R1: 73eb6d5aa (B0, M2, m11); a Sonnet agent is fixing all except m8. The clone/genuine ear check is closed: the owner already picked "keep both" on the round 2 form (same md5), so no re-voice. Holding the T440 hash until the R1 fixes land, then merge main and run both suites once. ca12: t12r done; t23 fix agent running.

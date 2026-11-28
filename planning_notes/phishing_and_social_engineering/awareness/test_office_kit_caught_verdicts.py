@@ -72,13 +72,35 @@ class KeyCaughtVerdicts(unittest.TestCase):
         self.assertEqual(ok.strip_kit(new), own)
 
     def test_the_wave2_report_only_rows(self):
-        want = {'ca06_texts_and_qr': ['report', 'verify'], 'ca08_after_the_click': ['report'],
+        want = {'ca06_texts_and_qr': ['report', 'verify'],
                 'ca11_misdirected_data': ['report'], 'ca15_shadow_it': ['report', 'verify'],
                 'ca16_insider_risk': ['report', 'verify'], 'ca19_malware_and_updates': ['report', 'verify']}
         for sid, v in want.items():
             for rid in (sid, f'{sid}_defend'):
                 r = ok.row_for(rid)
                 self.assertEqual(ok.message_caught_verdicts(r), {r['keyMessage']: v}, rid)
+
+    def test_ca08_twin_client_reply_accepts_verify_and_the_scenario_carries_it(self):
+        # Ringing the client back is a real check on the reply, so Verify scores as caught (Anjali's sign-off
+        # reads the same kit_key_caught global); the main episode's key sign stays report-only.
+        self.assertEqual(ok.message_caught_verdicts(ok.row_for('ca08_after_the_click')),
+                         {'e8_push_abroad': ['report']})
+        r = ok.row_for('ca08_after_the_click_defend')
+        self.assertEqual(ok.message_caught_verdicts(r), {'e8b_client_reply': ['report', 'verify']})
+        path = os.path.join(HERE, '..', '..', '..', 'scenarios', 'ca08_after_the_click_defend', 'scenario.json.erb')
+        with open(path, encoding='utf-8') as fh:
+            sc = json.load(fh)
+        oc = sc['social']['triageSets'][0]['outcome']
+        self.assertEqual(oc['messageGlobals'], {'e8b_client_reply': 'kit_key_caught'})
+        self.assertEqual(oc['messageCaughtVerdicts'], {'e8b_client_reply': ['report', 'verify']})
+
+    def test_ca11_payroll_notice_accepts_verify_and_the_breach_stays_report_only(self):
+        # Ringing Payroll back is a real check on the Payroll notice; the key breach still has to be reported.
+        for rid in ('ca11_misdirected_data', 'ca11_misdirected_data_defend'):
+            r = ok.row_for(rid)
+            self.assertEqual(ok.message_caught_verdicts(r), {'e11_wrong_sam_breach': ['report']}, rid)
+            kit = ok.load_kit(r['company'])
+            self.assertEqual(ok.piece_message_caught_verdicts(kit, r), {'e11_payroll_notice': ['report', 'verify']}, rid)
 
 
 if __name__ == '__main__':

@@ -24,6 +24,7 @@ export const NARROW_MAIL = `
 .mail-reader { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) !important; }
 .mail-list-pane { overflow-y: visible !important; max-height: none !important; }
 .mail-read-pane { overflow-y: visible !important; }
+.triage-client .mail-read-pane { overflow-y: auto !important; }
 .mail-toolbar { flex-wrap: wrap !important; }
 .mail-client .se-overlay-close, body:has(.mail-client) #minigame-close { display: none !important; }
 .tri-verdicts { gap: 6px !important; }

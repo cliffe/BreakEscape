@@ -13,7 +13,7 @@ import { buildStepItems, applyStepStates } from '../helpers/step-stepper.js';
 
 export const STAGE_LABELS = Object.freeze({
     brief: 'Brief', osint: 'Research', write: 'Write', flip: 'Your message', defend: 'Defend',
-    debrief: 'Debrief', check: 'Check', mfa: 'Prompts', build: 'Build', mistake: 'Choices', guess: 'Guess list'
+    debrief: 'Debrief', check: 'Check', mfa: 'Prompts', build: 'Build', mistake: 'Choices', guess: 'Guess list', play: 'Play'
 });
 
 const HEX = /^#[0-9a-f]{3,8}$/i;

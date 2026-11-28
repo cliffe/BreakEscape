@@ -10,8 +10,12 @@
 //   completeStage(episode, state, stageId, patch)   the state after a stage ends
 //   childLaunch(episode, stage)   what the stage opens: osint, build, mail or call, mfa,
 //                                 mistake (the consequence sandbox), guess (the password guesser),
-//                                 triage or nothing
+//                                 play (a registered scene type, caepfix), triage or nothing
 //   guessLanded(episode, globals) whether the guess stage's landed global is true (ENG-02)
+//   playLanded(episode, globals)  whether the play stage's landed global is true (caepfix)
+//   practiceConfigOf / practicePending / practiceLaunchCopy / practiceLaunchParams / practiceRecord
+//                                 the shared `defend.practice` slot, first step of the defend stage (caepfix)
+//   unsafeBeatsOf(state)          the ids of the unsafe sandbox choices, for the play scene (caepfix)
 //   mistakeBeats(episode)         the authored consequence beats, cleaned (ENG-04)
 //   montageProps(episode, choices)  what the montage flip shows: every beat with the line for the
 //                                 learner's option, else the unsafe option's (ENG-04)
@@ -33,8 +37,8 @@
 
 import { fieldLabel, checkHostFor } from '../landing-page-builder/landing-page-model.js';
 
-export const STAGE_IDS = Object.freeze(['brief', 'osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'flip', 'defend', 'debrief', 'check']);
-export const ATTACK_STAGES = Object.freeze(['osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'flip']);
+export const STAGE_IDS = Object.freeze(['brief', 'osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip', 'defend', 'debrief', 'check']);
+export const ATTACK_STAGES = Object.freeze(['osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip']);
 /** The pretext call's outcome that counts as landed (06 N7). */
 export const CALL_LANDED = 'got_it';
 export const DEFAULT_STAGES = Object.freeze({
@@ -71,7 +75,7 @@ export const WORLD_BEAT_EVENT = 'episode_world_beat';
 export const RESUME_GRACE_MS = 4000;
 const BEAT_VIA = Object.freeze(['lookup', 'carry', 'resumed']);
 // Episode-state keys a beat's pickedKey must not shadow.
-const RESERVED_STATE_KEYS = Object.freeze(['v', 'variant', 'stage', 'done', 'sent', 'defend', 'mistakeChoices', 'drill', 'concern',
+const RESERVED_STATE_KEYS = Object.freeze(['v', 'variant', 'stage', 'done', 'sent', 'defend', 'mistakeChoices', 'drill', 'practice', 'concern',
     'privacy', 'sandbox', 'assistant', 'defendProgress', 'debriefSeen']);
 
 /** The legacy `stepAway: true` as the one post-defend beat it stands for (E3). */
@@ -83,15 +87,15 @@ const LEGACY_BEAT = Object.freeze({
 /**
  * E3: the step-away beats this episode runs, cleaned, in stage order. `stepAway: true` is the
  * single post-defend beat (after defend, episode_step_away, ready on kit_defend_done, stepAwayPicked,
- * strings.stepAway); `stepAways` is the authored list (and wins when both are set). Only a full,
- * non-check episode has beats. A beat is kept when its `after` is a stage this episode runs but
+ * strings.stepAway); `stepAways` is the authored list (and wins when both are set). Only a full or
+ * defendOnly (twin) non-check episode has beats; a brief or a check mission has none. A beat is kept when its `after` is a stage this episode runs but
  * not the last, its `pickedKey` is a plain name that no state field uses, and `id`, `after` and
  * `pickedKey` are each unseen so far; the beat after defend must be followed by the debrief and
  * is the only one that may emit episode_step_away. `resumeOnDone` needs a `doneGlobal`.
  * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone }.
  */
 export function stepAwayBeats(episode) {
-    if (isCheck(episode) || variantOf(episode) !== 'full') return [];
+    if (isCheck(episode) || variantOf(episode) === 'brief') return [];
     const stages = stagesFor(episode);
     let raw = [];
     if (Array.isArray(episode?.stepAways)) raw = episode.stepAways;
@@ -145,9 +149,9 @@ export function stageFollowing(episode, after) {
 
 /**
  * EC1: whether this episode takes the post-defend step-away panel (`stepAway: true`, or a
- * `stepAways` beat after defend). Only a full episode whose debrief follows its defend stage:
- * never a twin (defendOnly), a brief or a check mission, whatever is authored. A list of only
- * earlier beats leaves the defend-time behaviours (the hold, the re-emit, debriefSeen) off.
+ * `stepAways` beat after defend). Only an episode whose debrief follows its defend stage:
+ * a full or defendOnly (twin) episode, never a brief or a check mission, whatever is authored.
+ * A list of only earlier beats leaves the defend-time behaviours (the hold, the re-emit, debriefSeen) off.
  */
 export function stepAwayOn(episode) {
     return postDefendBeat(episode) !== null;
@@ -257,6 +261,8 @@ function cleanSent(raw) {
     // A password-guessing stage (ENG-02): the flip needs only to know the stage ran; whether it landed
     // is read from the stage's landed global, never from this record.
     if (raw.kind === 'guess') return { kind: 'guess' };
+    // A play stage (caepfix): the stage ran. Whether it landed is read from play.landedGlobal.
+    if (raw.kind === 'play') return { kind: 'play' };
     return {
         recordId: isStr(raw.recordId) ? raw.recordId : null,
         targetId: isStr(raw.targetId) ? raw.targetId : null,
@@ -273,6 +279,58 @@ export function cleanMistake(raw) {
         if (isStr(beat) && isStr(option)) out[beat] = option;
     }
     return Object.keys(out).length ? out : null;
+}
+
+// ── the practice slot (caepfix: ca11 sender task, ca17 week) ─────────────────────
+// `episode.defend.practice` is a registered scene that runs FIRST inside the defend stage, ahead of the
+// sort drill, the concern form, the privacy panel and the inbox. It is not an attack stage, so a defendOnly
+// twin runs it too. The scene reports `{ finished: true }` when the learner is through; the runner keeps
+// only `practice: { done: true }`, so a reopen or reload skips it. Closing with X keeps nothing and the
+// slot restarts. Nothing else about the practice is stored (no scores, no picks): synced state does not grow.
+
+const PRACTICE_LAUNCH = Object.freeze({
+    heading: 'Now put it into practice',
+    text: 'Before the inbox, try it yourself.',
+    button: 'Start'
+});
+
+/** The practice block when it names a scene, else null. */
+export function practiceConfigOf(episode) {
+    const p = episode?.defend?.practice;
+    return isObj(p) && isStr(p.scene) ? p : null;
+}
+
+/** The practice is still to do: the defend stage is current and no record is held. */
+export function practicePending(episode, state) {
+    return !!practiceConfigOf(episode) && state?.stage === 'defend' && state?.practice?.done !== true;
+}
+
+/** The launch panel before the practice; `defend.practice.strings.launchHeading|launchText|launchButton` replace each line. */
+export function practiceLaunchCopy(episode) {
+    const own = isObj(episode?.defend?.practice?.strings) ? episode.defend.practice.strings : {};
+    const line = (key, fallback) => (isStr(own[key]) ? own[key] : fallback);
+    return { heading: line('launchHeading', PRACTICE_LAUNCH.heading), text: line('launchText', PRACTICE_LAUNCH.text),
+        button: line('launchButton', PRACTICE_LAUNCH.button) };
+}
+
+/**
+ * The params the practice scene starts with: the block's own `params`, then `variant` ('full' or
+ * 'defendOnly'), `playLanded` (whether the play stage landed; false when there is none) and
+ * `unsafeBeats` (see unsafeBeatsOf), then the runner's `extra` (onComplete and the like).
+ */
+export function practiceLaunchParams(episode, state = null, globals = null, extra = {}) {
+    const own = isObj(episode?.defend?.practice?.params) ? episode.defend.practice.params : {};
+    return { ...own, variant: variantOf(episode), playLanded: playLanded(episode, globals), unsafeBeats: unsafeBeatsOf(state), ...extra };
+}
+
+/** The record to keep from the scene's result: `{ done: true }` on a finished result, else null (X keeps nothing). */
+export function practiceRecord(result) {
+    return isObj(result) && result.finished === true ? { done: true } : null;
+}
+
+/** The kept record: exactly `{ done: true }` or nothing. */
+function cleanPractice(raw) {
+    return isObj(raw) && raw.done === true ? { done: true } : null;
 }
 
 // ── the sort drill (ENG-11) ──────────────────────────────────────────────────────
@@ -351,12 +409,18 @@ function cleanDrill(raw) {
  */
 export function cleanRecapList(raw) {
     if (!Array.isArray(raw)) return null;
-    const list = raw.filter((r) => isObj(r) && isStr(r.situation)).map((r) => ({
-        situation: r.situation,
-        chosen: isStr(r.chosen) ? r.chosen : '',
-        right: isStr(r.right) ? r.right : '',
-        reason: isStr(r.reason) ? r.reason : ''
-    }));
+    const list = raw.filter((r) => isObj(r) && isStr(r.situation)).map((r) => {
+        const entry = {
+            situation: r.situation,
+            chosen: isStr(r.chosen) ? r.chosen : '',
+            right: isStr(r.right) ? r.right : '',
+            reason: isStr(r.reason) ? r.reason : ''
+        };
+        // caepfix: the sandbox beat id, so the play stage can name the unsafe beats. Written only when
+        // it is a string, so the assistant recap (no beat) gains no empty key and synced state does not grow.
+        if (isStr(r.beat)) entry.beat = r.beat;
+        return entry;
+    });
     return list.length ? list : null;
 }
 
@@ -378,6 +442,8 @@ export function cleanAnswerList(raw) {
         if (a.unflagged === true) entry.unflagged = true;
         if (a.none === true) entry.none = true;
         if (a.sheetless === true) entry.sheetless = true;
+        // Ring-back: the callback options already dialled (<= the item's options), kept so a reload shows them.
+        if (Array.isArray(a.rang)) entry.rang = a.rang.filter(isStr);
         out.push(entry);
     }
     return out.length ? out : null;
@@ -399,6 +465,7 @@ export function sandboxRecap(episode, choices) {
         const safe = beat.options.find((o) => o.safe) || null;
         const lines = isObj(byChoice[beat.id]) ? byChoice[beat.id] : {};
         out.push({
+            beat: beat.id,
             situation: beat.situation,
             chosen: chosen.label,
             right: safe ? safe.label : '',
@@ -590,6 +657,9 @@ export function readState(episode, raw) {
     // Only an episode with a sort drill carries the key, so every other state is unchanged.
     const drill = cleanDrill(src.drill);
     if (drill) state.drill = drill;
+    // The practice slot's record (caepfix): `{ done: true }` or absent.
+    const practice = cleanPractice(src.practice);
+    if (practice) state.practice = practice;
     // Likewise the concern form's record (ENG-12).
     const concern = cleanConcern(src.concern);
     if (concern) state.concern = concern;
@@ -638,6 +708,7 @@ export function completeStage(episode, state, stageId, patch = {}) {
     }
     if ('defendProgress' in patch) { const p = cleanAnswerList(patch.defendProgress); if (p) next.defendProgress = p; else delete next.defendProgress; }
     if ('drill' in patch) { const drill = cleanDrill(patch.drill); if (drill) next.drill = drill; }
+    if ('practice' in patch) { const practice = cleanPractice(patch.practice); if (practice) next.practice = practice; }
     if ('concern' in patch) { const concern = cleanConcern(patch.concern); if (concern) next.concern = concern; }
     if ('privacy' in patch) { const privacy = cleanPrivacy(patch.privacy); if (privacy) next.privacy = privacy; }
     // batch 11: the sandbox and assistant recap lists are set when their stage ends and are NOT
@@ -655,6 +726,93 @@ export function completeStage(episode, state, stageId, patch = {}) {
     }
     next.stage = nextStage(episode, next);
     return next;
+}
+
+/** ca03 Part C: `attack.callMode` "openBook" starts the call with no prep card (null for any other value). */
+export function callModeOf(episode) {
+    return writeKind(episode) === 'call' && episode?.attack?.callMode === 'openBook' ? 'openBook' : null;
+}
+
+/** The pretext call spec behind an episode's attack.callId, or null. */
+function callSpecOf(episode, social) {
+    const id = episode?.attack?.callId;
+    const calls = Array.isArray(social?.pretextNpcs) ? social.pretextNpcs : [];
+    return calls.find((c) => isObj(c) && c.callId === id) || null;
+}
+
+/** The pretext session record the call keeps in globals (`pretext_<callId>_state`), or null. */
+export function callSessionOf(episode, globals) {
+    const id = episode?.attack?.callId;
+    const rec = id ? globals?.[`pretext_${id}_state`] : null;
+    return isObj(rec) ? rec : null;
+}
+
+/**
+ * ca03 Part C: the blanks an open-book call starts with. A saved session that holds blanks wins.
+ * A call still open (a reload) keeps every blank it had. Ring again, on a closed call, carries
+ * `who` and the blanks the NPC accepted (the fact is in the session's provenFacts and not in
+ * openMismatches) and drops the wrong or refused ones, so the player makes that pick again.
+ * Otherwise only `who` is filled, from the spec's canonical `knows.who` and its label.
+ * Shape { factId: { value, label } }.
+ */
+export function openBookBlanks(episode, social, globals) {
+    const session = callSessionOf(episode, globals);
+    const saved = session?.blanks;
+    if (isObj(saved) && Object.keys(saved).length) {
+        const copy = JSON.parse(JSON.stringify(saved));
+        if (session.open !== false || !Array.isArray(session.provenFacts)) return copy;
+        const proven = session.provenFacts;
+        const wrong = Array.isArray(session.openMismatches) ? session.openMismatches : [];
+        for (const fact of Object.keys(copy)) {
+            if (fact !== 'who' && !(proven.includes(fact) && !wrong.includes(fact))) delete copy[fact];
+        }
+        return copy;
+    }
+    const spec = callSpecOf(episode, social);
+    const who = isStr(spec?.knows?.who?.value) ? spec.knows.who.value : null;
+    if (!who) return {};
+    const labels = isObj(spec.labels) ? spec.labels : {};
+    return { who: { value: who, label: isStr(labels[who]) ? labels[who] : who } };
+}
+
+/**
+ * ca03 Part C: what an open-book call opens, mirroring pretext-card.js callLaunch but with no
+ * prep card. `npc` is the NPC record (npcType decides phone-chat or person-chat). With
+ * `resume` the startKnot is left out so a call that is still open carries on where it was.
+ * `lookupSites` hands the chat the research site ids for the look-up. null without an npc id.
+ * @returns {{ scene: string, params: object }|null}
+ */
+export function openBookLaunch(episode, social, npc, npcId, blanks, { resume = false } = {}) {
+    if (!npc || !isStr(npcId)) return null;
+    const spec = callSpecOf(episode, social);
+    const scene = npc.npcType === 'phone' ? 'phone-chat' : 'person-chat';
+    const params = {
+        npcId,
+        pretextCallId: isStr(episode?.attack?.callId) ? episode.attack.callId : null,
+        blanks: isObj(blanks) ? blanks : {},
+        requiresKeyboardInput: true,
+        lookupSites: Array.isArray(episode?.attack?.siteIds) ? [...episode.attack.siteIds] : []
+    };
+    if (!resume) params.startKnot = isStr(spec?.startKnot) ? spec.startKnot : (isStr(npc.currentKnot) ? npc.currentKnot : 'start');
+    if (isStr(npc.displayName)) params.title = npc.displayName;
+    if (scene === 'phone-chat' && npc.voiced === true) params.voiced = true;
+    return { scene, params };
+}
+
+/**
+ * ca03 Part C: what the write stage of an open-book call shows.
+ *   'resume'  the call is still open (a reload, a forced conversation): relaunch and carry on in place
+ *   'panel'   the call ended without landing and its record says closed: Ring again / Carry on
+ *   null      anything else (a first call, a missing record, a landed call): the usual launch card
+ * A missing session record is never "closed".
+ */
+export function callPanelState(episode, state, globals) {
+    if (callModeOf(episode) !== 'openBook' || state?.stage !== 'write') return null;
+    const session = callSessionOf(episode, globals);
+    if (session?.open === true) return 'resume';
+    const outcome = globals?.[`pretext_${episode.attack.callId}_outcome`];
+    if (isStr(outcome) && outcome !== CALL_LANDED && session?.open === false) return 'panel';
+    return null;
 }
 
 /** How the write stage attacks: 'call' (a pretext call, attack.callId) or 'mail'. */
@@ -692,6 +850,7 @@ export function worldFor(episode) {
  *   { kind: 'mfa', sceneType: 'authenticator', params: { pushes, approvesAt, mode } }  (from episode.mfa)
  *   { kind: 'mistake', sceneType: 'consequence-sandbox', params: { config, strings? } }  (from episode.mistake)
  *   { kind: 'guess', sceneType: 'password-guesser', params: { config, note? } }  (from episode.guess; null without it)
+ *   { kind: 'play', sceneType: play.scene, params: play.params }  (from episode.play; null without it)
  *   { kind: 'triage', options: { triageSetId, stage?, conclusionTaskId } }
  *   null for brief, flip and debrief (drawn by the runner itself)
  */
@@ -735,8 +894,15 @@ export function childLaunch(episode, stage) {
         if (isStr(episode.strings?.guessNote)) params.note = episode.strings.guessNote;
         return { kind: 'guess', sceneType: 'password-guesser', params };
     }
+    if (stage === 'play') {
+        // caepfix: the shared attacker-scene stage. `play.scene` is a registered scene type; without a
+        // block or a scene name the stage draws nothing (the validator forbids that).
+        if (!isObj(episode?.play) || !isStr(episode.play.scene)) return null;
+        return { kind: 'play', sceneType: episode.play.scene, params: isObj(episode.play.params) ? { ...episode.play.params } : {} };
+    }
     if (stage === 'write' && writeKind(episode) === 'call') {
-        return { kind: 'call', sceneType: 'pretext-prep', params: { callId: attack.callId } };
+        const mode = callModeOf(episode);
+        return { kind: 'call', sceneType: 'pretext-prep', params: { callId: attack.callId, ...(mode ? { callMode: mode } : {}) } };
     }
     if (stage === 'write') {
         const params = {
@@ -753,6 +919,24 @@ export function childLaunch(episode, stage) {
         return { kind: 'triage', options };
     }
     return null;
+}
+
+/**
+ * caepfix: the play stage's optional `unsafeBeats` param, from the saved sandbox recap.
+ *   no `sandbox` key (every choice safe, or no sandbox stage): []
+ *   every entry has a beat id: the list of ids
+ *   any entry without one (saved before beat ids existed): null (unknown)
+ */
+export function unsafeBeatsOf(state) {
+    const list = Array.isArray(state?.sandbox) ? state.sandbox : [];
+    if (!list.length) return [];
+    return list.every((r) => isObj(r) && isStr(r.beat)) ? list.map((r) => r.beat) : null;
+}
+
+/** Whether the play stage landed: the block's landedGlobal is true. False without a block or a global. */
+export function playLanded(episode, globals) {
+    const name = isObj(episode?.play) ? episode.play.landedGlobal : null;
+    return isStr(name) && isObj(globals) && globals[name] === true;
 }
 
 /** Whether the guess stage landed: the block's landedGlobal is true. False without a block or a global. */
@@ -934,7 +1118,7 @@ const spaced = (id) => {
  * filled with the label the learner picked. `claims` are those blanks. `notes` are the call
  * spec's defenderNotes: what would have caught it.
  */
-export function flipCall(episode, social, sent, globals = {}) {
+export function flipCall(episode, social, sent, globals = {}, strings = null) {
     if (!isObj(sent) || sent.kind !== 'call' || sent.outcome !== CALL_LANDED) return null;
     const calls = Array.isArray(social?.pretextNpcs) ? social.pretextNpcs : [];
     const spec = calls.find((c) => isObj(c) && c.callId === sent.callId) || {};
@@ -943,7 +1127,20 @@ export function flipCall(episode, social, sent, globals = {}) {
     const blanks = isObj(session.blanks) ? session.blanks : {};
     const lines = isObj(spec.lines) ? spec.lines : {};
     const transcript = [];
-    for (const row of Array.isArray(session.log) ? session.log : []) {
+    // ca03 Part C: a call that answered the same question twice keeps the last answer in order and
+    // says so once (strings.flipRepeated). Only when the episode supplies that string; otherwise unchanged.
+    const rawLog = Array.isArray(session.log) ? session.log : [];
+    const repeatNote = isObj(strings) && isStr(strings.flipRepeated) ? strings.flipRepeated : null;
+    let log = rawLog;
+    let repeated = false;
+    if (repeatNote) {
+        const lastAt = new Map();
+        rawLog.forEach((row, i) => { if (isObj(row) && isStr(row.id)) lastAt.set(`${row.kind}:${row.id}`, i); });
+        log = rawLog.filter((row, i) => !(isObj(row) && isStr(row.id)) || lastAt.get(`${row.kind}:${row.id}`) === i);
+        repeated = log.length < rawLog.length;
+    }
+    if (repeated) transcript.push({ who: 'Note', text: repeatNote });
+    for (const row of log) {
         if (!isObj(row) || !isStr(row.id)) continue;
         if (row.kind === 'say' && isObj(lines[row.id]) && isStr(lines[row.id].text)) {
             const map = isObj(lines[row.id].blanks) ? lines[row.id].blanks : {};

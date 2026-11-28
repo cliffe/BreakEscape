@@ -9,7 +9,10 @@
    {"k": "quiet_off_debrief", "h": "083a58e2"}
   ],
   "npc:kit_yusuf_demir": [
-   {"k": "chg_defend_done_knot_ca11_react", "h": "81755ba4"}
+   {"k": "chg_defend_not_reported_bark_ca11", "h": "bd0234e8"},
+   {"k": "chg_defend_lead_in_bark_ca11", "h": "6a108193"},
+   {"k": "chg_defend_practice_done_bark_ca11", "h": "76a513d6"},
+   {"k": "chg_defend_reported_bark_ca11", "h": "14fb5815"}
   ]
  }
 }

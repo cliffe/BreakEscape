@@ -83,3 +83,25 @@ export function buildTimeline(params = {}) {
 
     return { events, pushCount: pushes.length };
 }
+
+// ── decision results (ca03 caepfix part A) ──────────────────────────────────────
+// An episode may give the decision `choice` a `results` table: timing id -> count id -> a result
+// kind. Without the table every combination ends in an approval, as before.
+//   approve           the target taps Approve; the attacker is in
+//   approve_reported  the target taps Approve, and also remembers it (told in the outcome text)
+//   deny              the target denies; the player may send again
+//   deny_report       the target denies and reports; the temporary password is dead
+//   none              the prompts were slept through; the player may send again
+export const RESULT_KINDS = Object.freeze(['approve', 'approve_reported', 'deny', 'deny_report', 'none']);
+export const APPROVE_KINDS = Object.freeze(['approve', 'approve_reported']);
+
+/** The result kind for a choice, or null when there is no table or no valid cell for it. */
+export function resolveResult(choice, timingId, countId) {
+    const table = isObj(choice) && isObj(choice.results) ? choice.results : null;
+    if (!table) return null;
+    const row = isObj(table[timingId]) ? table[timingId] : null;
+    const kind = row ? row[countId] : null;
+    return RESULT_KINDS.includes(kind) ? kind : null;
+}
+
+export const isApproveKind = (kind) => APPROVE_KINDS.includes(kind);

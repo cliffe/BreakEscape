@@ -1,0 +1,13 @@
+{
+  "key": "bafc83550fcc722e00c38d1971219f96",
+  "npc": "nilesh_solanki",
+  "text": "That one's an ask first. Tell your manager, then tell us where you're going, for how long and what's on it.",
+  "voice": "Iapetus",
+  "style": "Tarrowby's IT service desk analyst, in his 30s, patient and helpful with an \"ask first\" manner. Speak with a consistent East Midlands accent from Leicester throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca17_acceptable_use_defend",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:43:15Z"
+}

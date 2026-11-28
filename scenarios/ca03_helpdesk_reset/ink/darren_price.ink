@@ -1,7 +1,7 @@
 // ================================================
 // Awareness E3, full episode: Darren Price (person, Training Room)
-// Quayholt's service desk team lead, 50s, measured and dry. He frames the
-// exercise; the kiosk does the rest. His record carries the mappings that
+// Quayholt's service desk team lead, 50s, measured and dry. He welcomes you;
+// the kiosk does the rest. His record carries the mappings that
 // complete place_vishing_call (on the pretext call outcome) and
 // work_service_desk_queue (on the defend set's done global), so the ink only
 // reads those globals for its welcome line.
@@ -15,6 +15,7 @@ VAR kit_caught = false
 VAR kit_key_caught = false
 VAR kit_ca03_host_said = false
 VAR hub_quiet = false
+VAR ca03_rang_caller_number = false
 
 === start ===
 -> hub
@@ -32,19 +33,26 @@ VAR hub_quiet = false
             }
             Darren Price: A prompt you didn't start is one to report, not approve. Number matching stops a careless tap cold.
         - else:
-            Darren Price: That approval went through, so the attacker was inside a claims account, reading records and setting mailbox rules to stay hidden.
+            Darren Price: That approval went through, so a stranger was in your account, with your service desk access, from a computer you've never used.
             Darren Price: A prompt you didn't start is one to report, not approve. Number matching stops a careless tap cold.
+        }
+        { ca03_rang_caller_number:
+            Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.
         }
         ~ kit_ca03_host_said = true
     - else:
     { episode_e3_helpdesk_reset_defend_complete:
         Darren Price: That's the desk covered from both seats, thanks.
-        Darren Price: A name, a team, a staff number, anyone can find those online. None of them prove who's calling. A callback on the number we already hold does.
+        Darren Price: A name, a team, a staff reference, anyone can find those online. None of them prove who's calling. A callback on the number we already hold does.
+        { ca03_rang_caller_number && not kit_ca03_host_said:
+            Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.
+        }
     - else:
         { pretext_quayholt_helpdesk_reset_outcome != "":
-            Darren Price: Your call to the service desk has gone through. Now take the other seat at the kiosk and cover the queue the way those calls land in real life.
+            Darren Price: That's your call to the service desk done, win or lose. Back to the kiosk for what comes next, then you take Leila's seat.
         - else:
-            Darren Price: Welcome to the Quayholt exercise. Start at the kiosk: research us, ring the service desk as the locked-out manager, then swap seats and cover the queue yourself.
+            Darren Price: Welcome to Quayholt. Start at the kiosk: ring the service desk as Gordon, look things up while Leila holds, and try for a reset you've no right to.
+            Darren Price: Then you take Leila's seat.
         }
     }
     }
@@ -54,3 +62,14 @@ VAR hub_quiet = false
     ~ hub_quiet = true
     #exit_conversation
     -> hub
+
+// Ring-back answers, voiced from this story. Nothing diverts here: the lines are only
+// here so the server can voice them for the hidden voice records (ring_*). Each line must
+// equal the matching callback.options[].answer.text in the scenario word for word.
+=== ring_lines ===
+ring_gordon: Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me.
+ring_gordon: Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then.
+ring_caller: Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten.
+ring_supplier: Vanteq Systems, good morning. No, nobody here has rung Quayholt, and we've no work booked with you today.
+ring_marcus: Marcus Hale, yes. Did you get the support tool installed? The window closes at ten.
+-> END

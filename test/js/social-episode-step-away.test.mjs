@@ -26,7 +26,7 @@ for (const rel of [
     'minigames/episode-runner/step-strip.js', 'minigames/episode-runner/flip-view.js',
     'utils/global-condition.js', 'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/role-swap.js', 'systems/episode-starter.js',
     'systems/awareness-measure.js', 'systems/global-writer.js', 'systems/triage-starter.js',
-    'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
+    'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
     'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'systems/phish-rules.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',
     'ui/influence-bar.js', 'systems/social-influence.js',
@@ -99,7 +99,10 @@ const fullEpisode = (extra = {}) => ({
     stepAway: true,
     ...extra
 });
-const twinEpisode = () => ({ ...fullEpisode(), id: 'e1_fixture_defend', variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'] });
+// A twin that does not author stepAway (every twin built before ca16's lever): no panel.
+const twinEpisode = () => ({ ...fullEpisode(), id: 'e1_fixture_defend', variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'], stepAway: undefined });
+// A twin that authors stepAway: true (ca16 defend twin): the panel shows after the defend stage.
+const twinStepAwayEpisode = () => ({ ...twinEpisode(), stepAway: true });
 const checkEpisode = (extra = {}) => ({ id: 'pre_fixture', variant: 'full', stages: ['check'], conclusionTaskId: 'finish_check',
     defend: { setId: 'fixture_inbox', stage: 'pre' }, ...extra });
 const defendSet = () => ({
@@ -242,6 +245,21 @@ test('EC1 (a): a reopen with stepAwayAfter for an episode not at the debrief sho
     open(ep, { stepAwayAfter: 'defend' });
     assert.ok(epState().stage === 'defend');
     assert.ok(epState().stepAwayPanel === false);
+});
+
+test('ca16 twin: a defendOnly episode with stepAway: true shows the panel; Look up and Carry on work as in a full episode', () => {
+    const ep = twinStepAwayEpisode();
+    playDefend(ep, { kit_defend_done: true });
+    assert.ok(epState().stepAwayPanel === true, 'panel shown in a twin that authors stepAway');
+    assert.ok(q('.epr-step-away'));
+    assert.ok(calls.debrief.length === 0, 'the debrief waits behind the panel');
+    click('.epr-carry-on');
+    assert.ok(calls.debrief.length === 1, 'Carry on shows the debrief');
+    assert.ok(stored(ep.id).stepAwayPicked === true);
+    playDefend(ep, { kit_defend_done: true });
+    click('.epr-look-up');
+    assert.ok(cur() === null);
+    assert.ok(named('episode_step_away').length === 1, 'Look up emits episode_step_away once');
 });
 
 test('EC1 (a): Carry on and Look up each store only stepAwayPicked, once', () => {

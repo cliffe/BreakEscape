@@ -101,6 +101,8 @@ export class MailReader {
      * @param {(record: object, h: object) => Node|null} [opts.paneRenderer]  draws a non-email message
      *        in place of the subject, headers, details and body; h is { bodyNode, showLink, showNote }.
      *        null keeps the email layout. The status line and afterBody still follow.
+     * @param {(record: object|null) => void} [opts.beforePane]  called at the top of every pane redraw with the
+     *        selected record (null when nothing is selected)
      */
     constructor(parent, opts = {}) {
         this.opts = opts;
@@ -245,6 +247,9 @@ export class MailReader {
     _renderPane() {
         const pane = this.readPane;
         const rec = this.selected();
+        // A host hook that runs before every pane redraw, even when nothing is selected (Back to
+        // list, a dropped selection), so the host can stop what the old pane started (audio, timers).
+        try { this.opts.beforePane?.(rec); } catch (e) { console.warn('[mail-reader] beforePane failed:', e); }
         const nextCharacter = rec ? this._influenceCharacter(rec) : null;
         // Keep the live influence bar across a pane rebuild when the character is
         // unchanged. A reply delivered while a message is open refreshes the pane
@@ -386,7 +391,11 @@ export class MailReader {
         btn.setAttribute('aria-expanded', 'false');
         const text = el('p', 'tri-hidden-text', rec.hiddenText);
         text.hidden = true;
-        btn.addEventListener('click', () => { text.hidden = false; btn.setAttribute('aria-expanded', 'true'); });
+        btn.addEventListener('click', () => {
+            text.hidden = false;
+            btn.setAttribute('aria-expanded', 'true');
+            if (typeof text.scrollIntoView === 'function') text.scrollIntoView({ block: 'nearest' });
+        });
         box.append(btn, text);
         return box;
     }

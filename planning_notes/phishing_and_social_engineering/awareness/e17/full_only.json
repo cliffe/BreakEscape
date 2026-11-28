@@ -6,24 +6,25 @@
   "sortDrill": {
     "scored": true,
     "answerKeyProfile": "organisation",
-    "alwaysScoresBin": "ask",
     "drawCount": 9,
     "bins": [
       { "id": "allowed", "label": "Allowed" },
       { "id": "not_allowed", "label": "Not allowed" },
-      { "id": "ask", "label": "Ask first", "hint": "Not sure which bin? Choose this one." }
+      { "id": "ask", "label": "Ask first", "hint": "Only when the rules really leave it open." }
     ],
     "drawRules": { "oneOfEachAnswer": true, "newFirst": true },
     "strings": {
       "title": "Can I?",
       "heading": "Sort the 'can I?' moments",
-      "intro": "Our rules in one line each. Personal use in your own time is fine. Work accounts, files and logins are for work only. Software and USB sticks nobody has checked go to the service desk first. Never share a password or read out a code. Look at personal data only with a work reason. A suspected mistake is reported straight away. Each card is an everyday moment at work: put it in Allowed, Not allowed or Ask first, and the reason shows straight after. Not sure? Ask first.",
+      "intro": "Each card is an everyday moment at work. Put it in Allowed, Not allowed or Ask first, and the reason shows straight after.",
       "start": "Start sorting",
       "finish": "See where they went",
       "summaryHeading": "Where the cards went",
       "launchHeading": "The 'can I?' sort",
-      "launchText": "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen. Not sure? Ask first, and there's no clock on you.",
-      "launchButton": "Open the cards"
+      "launchText": "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen. There's no clock on you.",
+      "launchButton": "Open the cards",
+      "wrong": "Not this one. It goes in {bin}. Ask first is for when the rules really leave it open.",
+      "summaryAcceptable": "Safe choice, never marked wrong"
     },
     "cards": [
       { "id": "S01", "situation": "Stream the football on your work laptop at lunch", "answer": "allowed", "reason": "Reasonable personal use in your own time is fine.", "confirmed": true },
@@ -32,7 +33,7 @@
       { "id": "S04", "situation": "Lend your badge to a colleague who left theirs at home", "answer": "not_allowed", "reason": "Everything done with your badge looks like you; reception issues day passes.", "locked": true, "confirmed": true },
       { "id": "S05", "situation": "Use your work email to sign up to a personal shopping site", "answer": "not_allowed", "reason": "Work accounts are for work; if the shop leaks, your work address gets the scams.", "confirmed": true },
       { "id": "S06", "situation": "Forward a client file to your personal email to finish at home", "answer": "not_allowed", "reason": "It leaves the firm's protection; use approved remote access.", "confirmed": true },
-      { "id": "S07", "situation": "Post a photo of the team's depot on social media", "answer": "allowed", "reason": "As long as no screens, whiteboards or badges are in shot.", "confirmed": true },
+      { "id": "S07", "situation": "Post a photo of the team's depot on social media", "answer": "allowed", "reason": "As long as no screens, whiteboards or badges are in shot.", "acceptable": ["ask"], "confirmed": true },
       { "id": "S08", "situation": "Use the company's AI assistant to summarise a public report", "answer": "allowed", "reason": "It's approved, and public information is fine.", "confirmed": true },
       { "id": "S09", "situation": "Paste a customer's complaint into a free public chatbot", "answer": "not_allowed", "reason": "Personal data to a firm we have no contract with; use the approved assistant without names.", "confirmed": true },
       { "id": "S10", "situation": "Connect your own phone to the guest Wi-Fi", "answer": "allowed", "reason": "That's what the guest network is for.", "confirmed": true },

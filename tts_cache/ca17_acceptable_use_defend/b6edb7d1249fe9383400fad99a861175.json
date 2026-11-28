@@ -1,0 +1,13 @@
+{
+  "key": "b6edb7d1249fe9383400fad99a861175",
+  "npc": "nilesh_solanki",
+  "text": "No. A shared sign-in hides who did what.",
+  "voice": "Iapetus",
+  "style": "Tarrowby's IT service desk analyst, in his 30s, patient and helpful with an \"ask first\" manner. Speak with a consistent East Midlands accent from Leicester throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca17_acceptable_use_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T18:15:40Z"
+}

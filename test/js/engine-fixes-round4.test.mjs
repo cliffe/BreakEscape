@@ -50,8 +50,9 @@ test('m06 N-6-1: lines waiting to be typed are set before the tags, which can cl
     // loop, before any line is typed: the lines then go to the thread through
     // _keepOutputAfterTeardown, with no tags handed over again. The one batch call left is
     // _presentOutput's, for a reopen's re-run, and it still records the pending lines first
-    // (the calls may carry a third argument, the tag options: social build P0-R R-04).
-    const tagCalls = [...src.matchAll(/processGameActionTags\(accumulatedTags, this\.ui[,)]/g)].map(m => m.index);
+    // (the calls may carry a third argument, the tag options: social build P0-R R-04, and 4c05a404b
+    // filters lookup: tags out of that batch call, since the phone look-up tag is handled apart).
+    const tagCalls = [...src.matchAll(/processGameActionTags\(accumulatedTags(?:\.filter\(t => !\/\^\\s\*lookup\\s\*:\/i\.test\(String\(t\)\)\))?, this\.ui[,)]/g)].map(m => m.index);
     assert.equal(tagCalls.length, 1);
     for (const at of tagCalls) {
         const before = src.slice(Math.max(0, at - 1200), at);

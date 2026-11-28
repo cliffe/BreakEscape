@@ -2393,6 +2393,8 @@
             "perFlagNote": {"type": "object", "additionalProperties": {"type": "string"}},
             "whyFine": {"type": "object", "additionalProperties": {"type": "string"}},
             "ifTrusted": {"type": "string"},
+            "rightCall": {"type": "string", "minLength": 1, "description": "Optional, any item (ca16): the whole 'right call' sentence on the review card after a wrong verdict, in the item's own words (e.g. for a genuine colleague, where 'Trust or Verify' reads wrong). Replaces the built ' The right call was X or Y.'. Default: the built sentence."},
+            "tellsLabel": {"type": "string", "minLength": 1, "description": "Optional (ca16): replaces the 'What gave them away:' lead on the tell rows (triage review card and debrief), for a let-in item with no tick sheet. Include the colon. Default: 'What gave them away:'."},
             "kindLine": {"type": "string", "minLength": 1, "description": "Phish items only (optional): a genuine message the learner should still report (isPhish true is the scoring vehicle). Replaces \"This one was a phish.\" on the review card (after Trust or Verify) and \"built to look right\" in the debrief, e.g. \"This one was a real notice, but you did not ask for it.\" Default: the phish wording."},
             "missLabel": {"type": "string", "minLength": 1, "description": "Phish items only (optional): the phrase for a critical miss on this item in the result line, in place of \"trusting a phish email\", e.g. \"acting on a reset notice you did not ask for\". When every critical miss has one, the line also says the answer \"missed something that needed reporting\" instead of \"let an attacker straight in\"."},
             "verifyLine": {"type": "string", "minLength": 1, "description": "Phish items only (optional): the whole Verify feedback line, for an item where \"Checking first is a sound habit\" pulls against the lesson (a compromise sign where Verify is the fast report), e.g. \"Calling it in straight away is exactly right.\" Default: \"Checking first is a sound habit. \" + kindLine or the phish wording (ENG-03a / E19 D1)."},
@@ -2487,14 +2489,53 @@
         },
         "duration": {"type": "string", "description": "voicemail: display length such as 0:41"},
         "audio": {
-          "description": "voicemail only: names the audio clip for the voicemail card. Ignored until the player control (P7-Z2) exists, so content can name its clip now",
+          "description": "voicemail only. clipId names the audio clip (a content tag). voiceId is the id of a hidden scenario room object whose `voice` is the card's transcript lines joined by single spaces and whose `ttsVoice` is the caller's voice; the card's Play voicemail button asks POST /tts for it. Without a voiceId the card is transcript-only.",
           "type": "object",
           "required": ["clipId"],
-          "properties": {"clipId": {"type": "string", "minLength": 1}},
+          "properties": {"clipId": {"type": "string", "minLength": 1}, "voiceId": {"type": "string", "minLength": 1}},
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
         "callerId": {"type": "string", "description": "call: the caller id line"},
+        "callback": {
+          "description": "call (ca03): the ring-back step in the review card. After the verdict the card offers each number (number large, source small), plays the ring-back tone, then shows and voices who answered. An answer line with a speaker must appear word for word as '<speaker id>: <text>' in the scene host's ink (the validator checks it) and the speaker must be a hidden voiced person NPC",
+          "type": "object",
+          "required": ["options"],
+          "properties": {
+            "prompt": {"type": "string"},
+            "ringMs": {"type": "integer", "minimum": 0},
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["id", "number"],
+                "properties": {
+                  "id": {"type": "string"},
+                  "label": {"type": "string"},
+                  "number": {"type": "string"},
+                  "source": {"type": "string"},
+                  "onFile": {"type": "boolean", "description": "true for the directory number, false for the one the caller gave"},
+                  "ringOut": {"type": "string"},
+                  "summary": {"type": "string", "description": "optional result-card line after a ring to this number; replaces the default wording"},
+                  "answer": {
+                    "type": "object",
+                    "required": ["text"],
+                    "properties": {"speaker": {"type": "string"}, "text": {"type": "string"}},
+                    "patternProperties": {"^_": {}},
+                    "additionalProperties": false
+                  },
+                  "amber": {"type": "string"},
+                  "firstGlobal": {"type": "string", "description": "A boolean global set true when this option is the first one rung"}
+                },
+                "patternProperties": {"^_": {}},
+                "additionalProperties": false
+              }
+            }
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
         "videoLabel": {"type": "string", "description": "call (ENG-07): the meeting-tool name shown on a video-call card (e.g. 'Brightwell Meet'). Absent, the card has no meeting-tool line"},
         "participantTag": {"type": "string", "description": "call (ENG-07): a participant tag shown beside the meeting-tool name (e.g. 'External')"},
         "hiddenText": {"type": "string", "description": "email (ENG-06): a white-text line hidden in the email (a 'note for AI assistants'), shown by a 'show hidden text' reveal on the email surface. Absent, the email card is unchanged"},
@@ -2580,7 +2621,9 @@
             "request": {"type": "string"},
             "account": {"type": "string"},
             "location": {"type": "string"},
-            "device": {"type": "string"}
+            "device": {"type": "string"},
+            "sms": {"type": "string", "description": "ca03: a text message that arrived with the prompt, shown on the card as plain text"},
+            "smsFrom": {"type": "string", "description": "ca03: who the text message says it is from"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -2726,7 +2769,7 @@
         "guidance": {"type": "string", "description": "The route to take, shown on the intro and under the feedback (who to tell, and that posting it in a chat is spreading it, not raising it)"},
         "minFacts": {"type": "integer", "minimum": 1, "description": "How many fact chips make a report (default 2)"},
         "requireNoConclusion": {"type": "boolean", "description": "batch-11: hold back Done while a conclusion chip is picked (strings.mustRemoveConclusion says why). Default off."},
-        "strings": {"type": "object", "description": "Wording over the form's defaults (concern-form-model.js DEFAULT_TEXT) and the runner's launchHeading, launchText and launchButton, keyed by line. Includes conclusionsNote (batch-12 item 4: the 'only one conclusion is kept' note shown when more than one is offered; '' suppresses it) and feedbackRequired (batch-12 item 15: the line naming the missing required fact, {missing} = labels), and feedbackFactsMissing (batch-13 item 1: the feedback line in place of the feedbackFacts praise while a required fact is still unpicked).", "additionalProperties": {"type": "string"}}
+        "strings": {"type": "object", "description": "Wording over the form's defaults (concern-form-model.js DEFAULT_TEXT) and the runner's launchHeading, launchText and launchButton, keyed by line. Includes conclusionsNote (batch-12 item 4: the 'only one conclusion is kept' note shown when more than one is offered; '' suppresses it) and feedbackRequired (batch-12 item 15: the line naming the missing required fact, {missing} = labels), and feedbackFactsMissing (batch-13 item 1: the feedback line in place of the feedbackFacts praise while a required fact is still unpicked). Any feedback* line may use {conclusions} (ca16), the picked conclusion chips' labels in single quotes ('A', 'B' and 'C'), so a line can name the picks to take out.", "additionalProperties": {"type": "string"}}
       },
       "patternProperties": {"^_": {}},
       "additionalProperties": false
@@ -3132,7 +3175,7 @@
         "stepLabels": {"type": "object", "description": "ENG-01: step-strip labels keyed by stage id; wins over strings.stepLabels", "additionalProperties": {"type": "string"}},
         "stages": {
           "type": "array",
-          "items": {"type": "string", "enum": ["brief", "osint", "build", "write", "flip", "defend", "debrief", "check", "mfa", "mistake", "guess"]}
+          "items": {"type": "string", "enum": ["brief", "osint", "build", "write", "flip", "defend", "debrief", "check", "mfa", "mistake", "guess", "play"]}
         },
         "conclusionTaskId": {"type": "string", "description": "The task the host NPC's mapping completes; passed to the triage starter"},
         "standalone": {"type": "boolean", "description": "Default true. False makes the episode one beat in a bigger mission: awareness.rb then skips the missionConclusion, host-NPC and conclusionTaskId checks"},
@@ -3146,6 +3189,7 @@
             "defaultAccount": {"type": "string"},
             "landingPageId": {"type": "string", "description": "A social.landingPages id whose targets lists attack.target. Launched by the 'build' stage (osint, build, write)"},
             "callId": {"type": "string", "description": "A social.pretextNpcs callId. The write stage then places this pretext call instead of sending mail, so accountIds and defaultAccount are not needed"},
+            "callMode": {"type": "string", "enum": ["openBook"], "description": "ca03: the call starts straight away with no prep card, and the player looks answers up while the other person holds (engine part C)"},
             "layout": {"type": "string", "enum": ["phone"], "description": "Passed to the mail client: puts its narrow layout in a phone frame on any viewport"},
             "showRedFlagMeter": {"type": "boolean", "description": "Reserved, not read: accepted but nothing reads it."},
             "maxMessages": {"type": "integer", "minimum": 1, "description": "Reserved, not read: the runtime does not read it (the validator still wants 1 on a mail attack)"},
@@ -3161,6 +3205,28 @@
             "stage": {"type": ["string", "null"], "enum": ["pre", "post", null], "description": "Set on a check mission only"},
             "reportAlwaysVisible": {"type": "boolean", "description": "Reserved, not read: accepted but nothing reads it."},
             "callsFrom": {"type": "string", "description": "A social.pretextNpcs callId whose knows ids the calls' claims resolve to. Omitted: any pretextNpcs entry's knows"},
+            "practice": {
+              "type": "object",
+              "description": "caepfix: the shared practice slot (ca11 sender task, ca17 week). A registered scene that runs FIRST in the defend stage, ahead of the sort drill, concern form, privacy panel and inbox, in a defendOnly twin too. The scene reports { finished: true } when the learner is through; the runner then keeps only practice: { done: true }, so a reopen or reload skips it. X keeps nothing and the slot restarts. The scene gets `params` plus variant, playLanded and unsafeBeats. Linted by awareness.rb",
+              "required": ["scene"],
+              "properties": {
+                "scene": {"type": "string", "description": "A registered scene type (a registerScene line in minigames/index.js)"},
+                "params": {"type": "object", "x-id-map": false, "description": "The scene's own configuration, handed over as its params"},
+                "strings": {
+                  "type": "object",
+                  "description": "The launch panel lines shown before the scene opens; each replaces the engine's generic line",
+                  "properties": {
+                    "launchHeading": {"type": "string", "minLength": 1},
+                    "launchText": {"type": "string", "minLength": 1},
+                    "launchButton": {"type": "string", "minLength": 1}
+                  },
+                  "patternProperties": {"^_": {}},
+                  "additionalProperties": false
+                }
+              },
+              "patternProperties": {"^_": {}},
+              "additionalProperties": false
+            },
             "calls": {
               "type": "array",
               "description": "Role swap (11 N15, P7-P): calls the learner takes as the agent. Each becomes a 'call' message in the defend set (truth.isPhish = !genuine, truth.flags = tells). Linted by awareness.rb",
@@ -3196,6 +3262,7 @@
                       "additionalProperties": false
                     }
                   },
+                  "callback": {"$ref": "#/definitions/socialTriageMessage/properties/callback"},
                   "notes": {"$ref": "#/definitions/socialTriageMessage/properties/notes"}
                 },
                 "patternProperties": {"^_": {}},
@@ -3326,6 +3393,8 @@
             "defendIntro": {"type": "string", "description": "Replaces the runner's fixed defend-stage intro, which talks about an inbox (wrong for a page or call set)"},
             "writeReloadNote": {"type": "string", "description": "batch-6 (E14 F11): the write-stage launch note that a close/reload starts the compose draft again (default 'If you close or reload before you send, your draft starts again.'). '' suppresses it"},
             "flipMissed": {"type": "string", "description": "The flip's line after a send that did not land"},
+            "flipRepeated": {"type": "string", "description": "ca03 Part C: one fixed row put before a call flip's lines when an earlier answer was repeated and replaced (attack.callMode openBook)"},
+            "callAgain": {"type": "object", "description": "ca03 Part C: the kiosk panel after an open-book call that did not land (attack.callMode openBook); each key falls back to the built-in text", "additionalProperties": false, "properties": {"heading": {"type": "string"}, "text": {"type": "string"}, "again": {"type": "string", "description": "Label of the Ring again button"}, "carryOn": {"type": "string", "description": "Label of the Carry on button"}}},
             "teamLine": {"type": "string", "description": "aw-ux2: the debrief's team thank-you, with {n} for the count and optionally {team} for the team size (only used when a team size is set). Default: 'Your reports and checks this round kept N phish away from ...'. For sets whose reported items are not all phish"},
             "flipLandedNoTells": {"type": "string", "description": "The flip's line after a send that landed but has nothing to replay (no tells); falls back to flipMissed"},
             "flipMissedHeading": {"type": "string", "description": "The flip's heading when nothing is replayed (a miss, or a landing with no tells); default 'Nothing to replay this time'"},
@@ -3352,11 +3421,18 @@
               }
             },
             "flipGuessIntroNoSpray": {"type": "string", "description": "The flip intro instead of flipGuessIntro when the guess landed but the spray never ran (guess.sprayedGlobal not set)"},
+            "flipPlay": {
+              "type": "object",
+              "description": "caepfix: the flip's lead after a play stage that ran before it. landed is shown when play.landedGlobal is true, missed otherwise; both are required when play precedes the flip",
+              "properties": {"landed": {"type": "string"}, "missed": {"type": "string"}},
+              "patternProperties": {"^_": {}},
+              "additionalProperties": false
+            },
             "guessNote": {"type": "string", "description": "ENG-02: the on-screen line in the password guesser saying nothing real is typed; wins over guess.note (default: 'No real password is typed or stored here. Every guess is made up for the exercise.')"},
             "continue": {"type": "string", "description": "The label of the Continue button"},
             "stages": {
               "type": "object",
-              "description": "Per-stage panel copy over the runner's fixed lines, keyed by stage id (brief, osint, build, write, mfa, mistake, guess, flip, defend, debrief, check)",
+              "description": "Per-stage panel copy over the runner's fixed lines, keyed by stage id (brief, osint, build, write, mfa, mistake, guess, play, flip, defend, debrief, check)",
               "additionalProperties": {
                 "type": "object",
                 "properties": {"heading": {"type": "string"}, "text": {"type": "string"}, "button": {"type": "string"}},
@@ -3368,10 +3444,10 @@
             "stepLabels": {"type": "object", "description": "Step-strip labels keyed by stage id", "additionalProperties": {"type": "string"}},
             "facilitator": {
               "type": "object",
-              "description": "Facilitator notes: one string per stage id (brief, osint, build, write, mfa, mistake, guess, flip, defend, debrief, check) plus 'pause'",
+              "description": "Facilitator notes: one string per stage id (brief, osint, build, write, mfa, mistake, guess, play, flip, defend, debrief, check) plus 'pause'",
               "properties": {
                 "brief": {"type": "string"}, "osint": {"type": "string"}, "build": {"type": "string"},
-                "write": {"type": "string"}, "mfa": {"type": "string"}, "mistake": {"type": "string"}, "guess": {"type": "string"}, "flip": {"type": "string"},
+                "write": {"type": "string"}, "mfa": {"type": "string"}, "mistake": {"type": "string"}, "guess": {"type": "string"}, "play": {"type": "string"}, "flip": {"type": "string"},
                 "defend": {"type": "string"}, "debrief": {"type": "string"}, "check": {"type": "string"}, "pause": {"type": "string"}
               },
               "patternProperties": {"^_": {}},
@@ -3407,6 +3483,18 @@
           "additionalProperties": false
         },
         "guess": {"$ref": "#/definitions/socialGuess"},
+        "play": {
+          "type": "object",
+          "description": "caepfix: the shared attacker-scene stage (ca08, ca11, ca16, ca17). `scene` is a registered scene type (a registerScene line in minigames/index.js); `params` is handed to it with landedGlobal and unsafeBeats added. landedGlobal is required, and a declared boolean (false), when `play` comes before `flip`. The stage completes only when the scene reports finished: true. Launch-panel copy is strings.stages.play, not this block. Linted by awareness.rb",
+          "required": ["scene"],
+          "properties": {
+            "scene": {"type": "string", "description": "A registered scene type"},
+            "params": {"type": "object", "x-id-map": false, "description": "The scene's own configuration, handed over as its params"},
+            "landedGlobal": {"type": "string", "description": "A declared global (default false) the scene sets true when the attempt lands, in the step that reports finished; the flip reads it"}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
         "mistake": {
           "type": "object",
           "description": "ENG-04: the consequence stage of a consequence-flip episode (E11, E15, E16, E19, E20). The learner makes a few everyday choices in a sandbox (the consequence-sandbox scene), unscored; the flip then runs as a montage (flip.mode). Linted by awareness.rb: exactly one safe option per beat, flipBeat is a beat, absent on a defendOnly shell",
@@ -3485,6 +3573,19 @@
               "properties": {
                 "intro": {"type": "string"},
                 "confirm": {"type": "string"},
+                "results": {
+                  "type": "object",
+                  "description": "ca03: timing id -> count id -> result kind (approve, approve_reported, deny, deny_report, none). Without it every combination ends in an approval. With it, timing options need no outcome and choice.outcomes holds the text for each kind",
+                  "additionalProperties": {"type": "object", "additionalProperties": {"type": "string", "enum": ["approve", "approve_reported", "deny", "deny_report", "none"]}}
+                },
+                "outcomes": {
+                  "type": "object",
+                  "description": "ca03: the outcome text for each result kind in the results table",
+                  "properties": {"approve": {"type": "string"}, "approve_reported": {"type": "string"}, "deny": {"type": "string"}, "deny_report": {"type": "string"}, "none": {"type": "string"}},
+                  "patternProperties": {"^_": {}},
+                  "additionalProperties": false
+                },
+                "hintAfterAttempts": {"type": "string", "description": "ca03: shown from the second attempt that ended without a tap (not after deny_report): points at the hour and the count"},
                 "timing": {
                   "type": "object",
                   "required": ["options"],
@@ -3494,12 +3595,12 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "required": ["id", "label", "at", "outcome"],
+                        "required": ["id", "label", "at"],
                         "properties": {
                           "id": {"type": "string"},
                           "label": {"type": "string"},
                           "at": {"description": "'HH:MM' or a number: the time on every prompt and the approval", "type": ["string", "number"]},
-                          "outcome": {"description": "Why this timing made the target approve", "type": "string"}
+                          "outcome": {"description": "Why this timing made the target approve (not needed when choice.results is set)", "type": "string"}
                         },
                         "patternProperties": {"^_": {}},
                         "additionalProperties": false
@@ -3669,7 +3770,8 @@
               },
               "description": "Optional per-kind override of the verdict points (out of 60), keyed by kind (email, call, push, page, sms, qr, voicemail, choice), opt-in (batch-5 F-E12-1, E13 F-10): e.g. a visitor queue where Comply on a genuine caller is full marks ({\"call\": {\"trust\": 60}}). The value is a flat verdict->points map, OR { phish: {...}, real: {...} } (batch-6 M1) to reward a verdict only on genuine items of that kind (so complying with a vishing impostor of the same kind is NOT rewarded). A message's own truth.verdictPoints wins over this. An omitted verdict keeps the profile/kind default. Default: scoring unchanged."},
             "criticalPenalty": {"type": "number", "minimum": 0, "maximum": 100, "description": "batch-10 (E8/E15/E16): points taken off the round mean per critical miss (a trusted phish of a critical kind, an approved sign-in, an impostor call complied with). Default 15. Lower it so a rushed learner who got the genuine items right need not land on 0%."},
-            "criticalPenaltyCap": {"type": "number", "minimum": 0, "maximum": 100, "description": "batch-10: a total cap on the points taken off for critical misses across the round, however many there were. Default: no cap (each miss costs criticalPenalty)."}
+            "criticalPenaltyCap": {"type": "number", "minimum": 0, "maximum": 100, "description": "batch-10: a total cap on the points taken off for critical misses across the round, however many there were. Default: no cap (each miss costs criticalPenalty)."},
+            "deleteCountsAsCaught": {"type": "boolean", "description": "CA0 B2 (opt-in): false leaves a Delete out of the result's phishCaught tally (a deleted phish was binned, not reported or checked). Default true: Delete counts as caught, as in every other set. Pair it with labels.phishCaughtLabel (e.g. 'Reported or checked')."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false,
@@ -3712,6 +3814,7 @@
             "weakest": {"type": "string", "description": "After 'Weakest skill: ...'"},
             "noFlags": {"type": "string", "description": "When the learner named no flags"},
             "noFlagsLead": {"type": "string", "description": "batch-5 (E17): the sentence before noFlags (default \"You didn't name any flags on these messages, so there's nothing to grade skill by skill.\"). For a non-phishing set where 'name any flags' reads wrongly."},
+            "stoppedNotReported": {"type": "string", "description": "ca16 (opt-in): a debrief summary sentence, {n} = the phish stopped but neither reported nor checked (deleted, denied or refused), shown only when n > 0, so a 'Phish caught: 5 of 5' headline still shows the 70-point stops. Default: no sentence."},
             "reportedPct": {"type": "string", "description": "batch-8: the reopened result card's report line AND the debrief's stored-reopen summary, one shared source ({pct} is the percentage; default 'Reported {pct}% of the phish'). On reopen a set value replaces the 'Reported rather than just deleted' / 'N% of the phish' label-value pair with one sentence; in the debrief it wins over strings.reportedPct. For a non-phishing set."},
             "criticalLead": {"type": "string", "description": "batch-8: the result card's critical-miss lead, the phrase after 'One answer'/'N answers' (default 'let an attacker straight in'). For a non-phishing set where no attacker is let in; the labelled-miss branch ('missed something that needed reporting') is used unchanged."},
             "caughtBreakdown": {"type": "boolean", "description": "batch-11: append the (N reported, M deleted) split to the Phish caught count"},
@@ -3755,6 +3858,7 @@
             },
             "callActions": {"type": "object", "description": "By action id comply, escalate, refuse, verify_callback", "additionalProperties": {"$ref": "#/definitions/socialTriageActionLabel"}},
             "pushActions": {"type": "object", "description": "By action id approve, deny, deny_report", "additionalProperties": {"$ref": "#/definitions/socialTriageActionLabel"}},
+            "reportScoredLess": {"type": "string", "description": "ca08 (opt-in): the debrief verdict sentence for a genuine item that was reported where its truth.verdictPoints score a report below full marks. Default: \"Reporting when you're unsure is always fine. Here, answering it or checking first scored more.\" A report scored at full marks keeps the \"never wrong\" line."},
             "smsHeading": {"type": "string", "description": "The 'Text message' heading on a text (default 'Text message')"},
             "callHeading": {"type": "string", "description": "The call card top line (default 'Incoming call'); set it when call items are really in person"},
             "callAria": {"type": "string", "description": "The call card accessible name (default 'Phone call')"},
@@ -3764,6 +3868,8 @@
             "teamBadgeTitle": {"type": "string", "description": "aw-ux2: the badge's hover text (default 'Phish you reported or checked by another route this round')"},
             "teamBadgeCountsChecked": {"type": "boolean", "description": "batch-12 item 2: whether a Verify counts toward the team badge. Default true (report and verify both count, matching the default badge and its 'reported or checked by another route' hover text). Set false for a badge worded only 'reported', so the number matches the word (E12 F4, E16 B3)."},
             "phishCaughtLabel": {"type": "string", "description": "The result counter's label (default 'Phish caught'). For a non-phishing set (E17 acceptable-use) where 'Phish caught' is wrong, e.g. 'Requests handled'"},
+            "cardScore": {"type": "string", "description": "The per-message score line template, {score} filled in (default 'Score for this message: {score} of 100')"},
+            "cardScoreNone": {"type": "string", "description": "The per-message score line when the score is 0 (default: cardScore, then the default line). A softer line so a zero does not read as a mark against the learner (ca17)"},
             "scoreLine": {"type": "string", "description": "The scored-round brief line (default 'Right call is most of the score; naming the flags is the rest.'). For a set where 'flags' collides with the compose meter's 'Red flags' (E8 weak-line #5)"},
             "queue": {
               "type": "object",

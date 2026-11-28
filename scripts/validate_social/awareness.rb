@@ -21,7 +21,7 @@ require_relative '../../lib/break_escape/wearable_model' unless defined?(BreakEs
 
 module ValidateSocial
   module Awareness
-    STAGES = %w[brief osint build write flip defend debrief check mfa mistake guess].freeze
+    STAGES = %w[brief osint build write flip defend debrief check mfa mistake guess play].freeze
     STAGES_BY_VARIANT = {
       'full' => %w[brief osint write flip defend debrief],
       'defendOnly' => %w[brief defend debrief],
@@ -40,6 +40,15 @@ module ValidateSocial
     # ENG-02 (E9, and E18 through ENG-02b): the attack half ends in the password guesser, with no `write`.
     # `guess` sits after `osint` and before `flip`.
     GUESS_ORDER = %w[brief osint guess flip defend debrief].freeze
+    # The shared `play` stage (caepfix: ca08, ca11, ca16, ca17): a registered scene the learner plays as the
+    # attacker. Before the flip it feeds the flip (landedGlobal); after the flip (ca16) it is a coda.
+    # It is not an attack-artefact stage, so an episode whose only attack stage is `play` needs no attack block.
+    PLAY_ORDER = %w[brief play flip defend debrief].freeze
+    PLAY_AFTER_FLIP_ORDER = %w[brief mistake flip play defend debrief].freeze
+    # The test scene stays registered in production; only test_* scenarios may name it.
+    PLAY_TEST_SCENE = 'play-stage-test'
+    REPLY_BOARD_SCENE = 'reply-board'
+    PLAY_SCENE_INDEX = File.expand_path('../../public/break_escape/js/minigames/index.js', __dir__)
     # The stages that make something the attack half's checks read (the attack block).
     ATTACK_ARTEFACT_STAGES = %w[osint build write mfa guess].freeze
     FLIP_MODES = %w[montage].freeze
@@ -70,6 +79,8 @@ module ValidateSocial
       issues.concat(id_suffix_checks(ep))
       issues.concat(attack_checks(ctx, ep)) if full?(ep) && attack_artefact_stage?(ep)
       issues.concat(mistake_checks(ep))
+      issues.concat(play_checks(ctx, ep))
+      issues.concat(practice_checks(ctx, ep))
       issues.concat(guess_checks(ctx, ep))
       issues.concat(string_checks(ctx, ep))
       issues.concat(flip_aftermath_checks(ep)) if ep.key?('flipAftermath')
@@ -246,7 +257,7 @@ module ValidateSocial
       elsif STAGES_BY_VARIANT.key?(ep['variant'])
         want = STAGES_BY_VARIANT[ep['variant']]
         unless stage_orders(ep['variant'], want).include?(stages)
-          extra = ep['variant'] == 'full' ? " (or the same with 'build' straight after 'osint', and/or 'mfa' straight after 'write' or straight after 'flip'; or a consequence episode, #{MISTAKE_ORDER.inspect}; or a password-guessing episode, #{GUESS_ORDER.inspect})" : ''
+          extra = ep['variant'] == 'full' ? " (or the same with 'build' straight after 'osint', and/or 'mfa' straight after 'write' or straight after 'flip'; or a consequence episode, #{MISTAKE_ORDER.inspect}; or a password-guessing episode, #{GUESS_ORDER.inspect}; or a play episode, #{PLAY_ORDER.inspect} or #{PLAY_AFTER_FLIP_ORDER.inspect})" : ''
           issues << err("variant '#{ep['variant']}' has stages #{stages.inspect}; it must be #{want.inspect}#{extra}")
         end
       elsif !ep.key?('variant')
@@ -273,14 +284,18 @@ module ValidateSocial
           i = base.index(after)
           base[0..i] + ['mfa'] + base[(i + 1)..]
         end
-      end + [MISTAKE_ORDER, GUESS_ORDER]
+      end + [MISTAKE_ORDER, GUESS_ORDER, PLAY_ORDER, PLAY_AFTER_FLIP_ORDER]
     end
+
+    # The one full episode whose id keeps the `_defend` suffix: ca17 gained an attacker half (the shared
+    # `play` stage) but kept its id so saved state and result globals survive. A named exception, not a rule.
+    FULL_DEFEND_ID_EXCEPTIONS = %w[e17_acceptable_use_defend].freeze
 
     def self.id_suffix_checks(ep)
       id = ep['id']
       if ep['variant'] == 'defendOnly' && !id.end_with?('_defend')
         [err("a defendOnly episode's id '#{id}' must end in '_defend' (the full episode's id plus the suffix), so the two never share state")]
-      elsif ep['variant'] == 'full' && id.end_with?('_defend') && !check_mission?(ep)
+      elsif ep['variant'] == 'full' && id.end_with?('_defend') && !check_mission?(ep) && !FULL_DEFEND_ID_EXCEPTIONS.include?(id)
         [err("the full episode's id '#{id}' ends in '_defend', which is the defendOnly suffix")]
       else
         []
@@ -353,6 +368,15 @@ module ValidateSocial
         ids = Mail.hash_list(ctx.social['pretextNpcs']).filter_map { |n| n['callId'] }
         if Mail.blank?(call_id) || !ids.include?(call_id)
           issues << err("attack.callId '#{call_id}' is not a callId in social.pretextNpcs")
+        end
+      end
+
+      # ca03 Part C: attack.callMode "openBook" skips the prep card and needs a call to ring.
+      if atk.key?('callMode')
+        if atk['callMode'] != 'openBook'
+          issues << err("attack.callMode '#{atk['callMode']}' is not a known mode; the only one is \"openBook\"")
+        elsif !atk.key?('callId')
+          issues << err('attack.callMode "openBook" needs attack.callId; there is no call to open without the prep card')
         end
       end
 
@@ -577,7 +601,7 @@ module ValidateSocial
 
     # ---- strings ---------------------------------------------------------------------
 
-    FACILITATOR_KEYS = %w[brief osint build write mfa mistake guess flip defend debrief check pause].freeze
+    FACILITATOR_KEYS = %w[brief osint build write mfa mistake guess play flip defend debrief check pause].freeze
     # Wording that claims the learner did something a write-stage episode does not guarantee (task 4, ca debrief).
     CONCEPT_YOU_DID_RE = /\byou (?:sent|handed|asked|typed|enabled|postponed)\b/i.freeze
 
@@ -730,6 +754,593 @@ module ValidateSocial
         end
       end
       issues
+    end
+
+    # ---- the shared play stage (caepfix) ------------------------------------------------
+
+    # Scene types registered in minigames/index.js, read by regex so the validator needs no browser.
+    def self.registered_scenes
+      @registered_scenes ||= File.exist?(PLAY_SCENE_INDEX) ? File.read(PLAY_SCENE_INDEX).scan(/registerScene\(\s*'([^']+)'/).flatten : []
+    end
+
+    def self.play_checks(ctx, ep)
+      stages = Array(ep['stages'])
+      has_stage = stages.include?('play')
+      has_block = ep.key?('play')
+      return [] unless has_stage || has_block
+
+      if ep['variant'] == 'defendOnly'
+        return has_block ? [err('a defendOnly episode has an awarenessEpisode.play block; the shell drops the play stage, so remove it')] : []
+      end
+      return [err("stages lists 'play' but there is no awarenessEpisode.play block; the stage would open on nothing")] if has_stage && !has_block
+      return [warn_("awarenessEpisode.play is set but stages has no 'play'; the scene is never played")] unless has_stage
+
+      play = ep['play']
+      return [err('awarenessEpisode.play must be an object { scene, params, landedGlobal }')] unless play.is_a?(Hash)
+
+      issues = []
+      play_scene_checks(ctx, play, issues)
+      reply_board_checks(ep, play['params'], issues) if play['scene'] == REPLY_BOARD_SCENE
+      before_flip = stages.index('play') < (stages.index('flip') || stages.length)
+      strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
+      copy = strings.dig('stages', 'play')
+      if copy.is_a?(Hash)
+        %w[heading text button].each do |k|
+          issues << err("strings.stages.play.#{k} is empty or missing; the launch panel would show a blank #{k}") if Mail.blank?(copy[k])
+        end
+      end
+      if before_flip
+        play_before_flip_checks(ctx, ep, play, strings, issues)
+      else
+        name = play['landedGlobal']
+        play_landed_global_checks(ctx, name, issues) unless name.nil?
+      end
+      if (stages & ATTACK_ARTEFACT_STAGES).empty? && ep.key?('attack')
+        issues << warn_("the only attack stage is 'play', so the attack block is never read; remove it")
+      end
+      issues
+    end
+
+    def self.play_scene_checks(ctx, play, issues)
+      scene = play['scene']
+      if Mail.blank?(scene) || !scene.is_a?(String)
+        issues << err('awarenessEpisode.play.scene is empty or missing; the stage has no scene to launch')
+        return
+      end
+      issues << err("awarenessEpisode.play.scene '#{scene}' is not registered in minigames/index.js (registerScene)") unless registered_scenes.include?(scene)
+      test_id = ctx.json['scenario_id'].to_s.start_with?('test_')
+      issues << err("awarenessEpisode.play.scene '#{PLAY_TEST_SCENE}' is the test stand-in; only a test_* scenario may use it") if scene == PLAY_TEST_SCENE && !test_id
+      issues << err('awarenessEpisode.play.params must be an object') if play.key?('params') && !play['params'].is_a?(Hash)
+      takeover_clock_param_checks(ctx, play, issues) if scene == 'takeover-clock' && play['params'].is_a?(Hash)
+      shared_desk_look_checks(ctx.json.dig('social', 'awarenessEpisode'), play['params'], issues) if scene == SHARED_DESK_SCENE
+    end
+
+    TAKEOVER_ACTIONS = %w[read rule reply reset phone copy send].freeze
+    TAKEOVER_SIGNED = %w[reply reset phone send].freeze
+    TAKEOVER_LEFT = %w[rule phone payment system contacts clients search].freeze
+    TAKEOVER_MODES = %w[tell password let].freeze
+    TAKEOVER_WORDS = %w[minutes done cutOff struck again locked tooLong pips backLog hanaSees].freeze
+    TAKEOVER_COUNT = %w[minutes messages systems records waysBack rangAt never].freeze
+    TAKEOVER_END = %w[ranLength cutShort realCases again take].freeze
+    TAKEOVER_TALLY = %w[minutes actions left search firstOut deskKnew never yes no].freeze
+    TAKEOVER_REPLAY = %w[heading prompt fixedLine hanaLabel anchorPip anchorNoPip continue].freeze
+    TAKEOVER_REPLAY_LINES = %w[ring signout drop back still].freeze
+
+    # The takeover-clock scene takes every word from play.params (ca08). The model fixes the seven action
+    # ids, the six things left behind and the three responses; the scenario supplies the wording for each.
+    def self.takeover_clock_param_checks(ctx, play, issues)
+      params = play['params']
+      response = params.fetch('responseGlobal', 'kit_ca08_response')
+      if !response.is_a?(String) || Mail.blank?(response)
+        issues << err('awarenessEpisode.play.params.responseGlobal must be a string naming a declared global')
+      elsif !ctx.all_globals.key?(response)
+        issues << err("awarenessEpisode.play.params.responseGlobal '#{response}' is not declared in globalVariables; the scene writes the first response there and an undeclared name is not saved")
+      end
+      tc = lambda do |path, keys, value = nil|
+        node = value.nil? ? params.dig(*path) : value
+        label = "awarenessEpisode.play.params.#{path.join('.')}"
+        unless node.is_a?(Hash)
+          issues << err("#{label} must be an object (takeover-clock draws every word from it)")
+          next
+        end
+        keys.each { |k| issues << err("#{label}.#{k} is empty or missing; the scene would show a blank") if Mail.blank?(node[k]) }
+      end
+      tc.call(%w[hana], %w[name initials openingLine])
+      tc.call(%w[hana status], %w[meeting back rang])
+      takeover_avatar_check(ctx, params.dig('hana', 'avatar'), issues) if params['hana'].is_a?(Hash) && params['hana'].key?('avatar')
+      tc.call(%w[hana lines], %w[meeting quiet back oneSign ring])
+      tc.call(%w[words], TAKEOVER_WORDS)
+      tc.call(%w[end], TAKEOVER_END)
+      tc.call(%w[count], TAKEOVER_COUNT)
+      tc.call(%w[replay], TAKEOVER_REPLAY)
+      tc.call(%w[replay buttons], TAKEOVER_MODES)
+      tc.call(%w[replay summaries], TAKEOVER_MODES)
+      tc.call(%w[replay lines], TAKEOVER_REPLAY_LINES)
+      tc.call(%w[replay tallyLabels], TAKEOVER_TALLY)
+      actions = params['actions']
+      if actions.is_a?(Hash)
+        TAKEOVER_ACTIONS.each do |id|
+          a = actions[id]
+          unless a.is_a?(Hash)
+            issues << err("awarenessEpisode.play.params.actions.#{id} must be an object { label, log#{TAKEOVER_SIGNED.include?(id) ? ', sign' : ''} }")
+            next
+          end
+          need = %w[label log] + (TAKEOVER_SIGNED.include?(id) ? %w[sign] : [])
+          need.each { |k| issues << err("awarenessEpisode.play.params.actions.#{id}.#{k} is empty or missing") if Mail.blank?(a[k]) }
+        end
+        (actions.keys - TAKEOVER_ACTIONS).each { |k| issues << warn_("awarenessEpisode.play.params.actions.#{k} is not one of the seven action ids and is never shown") }
+      else
+        issues << err('awarenessEpisode.play.params.actions must be an object with the seven action ids (read rule reply reset phone copy send)')
+      end
+      left = params.dig('replay', 'leftBehind')
+      if left.is_a?(Hash)
+        TAKEOVER_LEFT.each do |id|
+          tc.call(['replay', 'leftBehind', id], %w[stamp still], left[id])
+        end
+      else
+        issues << err('awarenessEpisode.play.params.replay.leftBehind must be an object with the six left-behind ids and search, each { stamp, still }')
+      end
+      return unless params.key?('revealMs') && !(params['revealMs'].is_a?(Numeric) && params['revealMs'] >= 0)
+
+      issues << err('awarenessEpisode.play.params.revealMs must be a number of milliseconds, 0 or more')
+    end
+
+    # hana.avatar is optional: an assets/ image path the scene shows in the badge (initials stay as the fallback).
+    def self.takeover_avatar_check(ctx, avatar, issues)
+      label = 'awarenessEpisode.play.params.hana.avatar'
+      if !avatar.is_a?(String) || Mail.blank?(avatar)
+        issues << err("#{label} must be a non-blank asset path such as assets/characters/<key>_headshot.png, or left out")
+      elsif !avatar.match?(%r{\Aassets/[A-Za-z0-9_\-/]+\.png\z})
+        issues << err("#{label} #{avatar.inspect} must be a plain assets/....png path (the scene ignores anything else)")
+      elsif !File.exist?(File.join(ctx.repo_root.to_s, 'public/break_escape', avatar))
+        issues << err("#{label} #{avatar.inspect} is not a file under public/break_escape/")
+      end
+    end
+
+    # ---- the reply-board scene's params (caepfix, ca16) ------------------------------------------
+
+    RB_BOARD_KEYS = %w[offer rows asks messages outcomes quiet report last youWere asksHeading].freeze
+    RB_STRING_KEYS = %w[title sendHeading sendButton boardHeading rowsLegend asksLegend numberLabel nothing onList pips
+                        submit pickHint quietHeading seeButton revealHeading revealNote continueButton lastHeading
+                        finishButton close].freeze
+    RB_ROW_COUNT = 8
+
+    def self.reply_board_checks(ep, params, issues)
+      w = 'awarenessEpisode.play.params'
+      board = params.is_a?(Hash) ? params['board'] : nil
+      return issues << err("#{w}.board is missing or not an object; the reply board has nothing to show") unless board.is_a?(Hash)
+
+      (board.keys - RB_BOARD_KEYS).reject { |k| k.start_with?('_') }.each { |k| issues << err("#{w}.board.#{k} is not a known key (#{RB_BOARD_KEYS.join(', ')})") }
+      issues << err("#{w}.board.offer is empty or missing; the send screen shows no message") if Mail.blank?(board['offer'])
+      rb_row_checks(board, w, issues)
+      rb_ask_checks(board, w, issues)
+      if board.key?('messages') && !(board['messages'].is_a?(Integer) && board['messages'].between?(1, 5))
+        issues << err("#{w}.board.messages must be a whole number from 1 to 5 (the follow-up budget; default 2)")
+      end
+      rb_outcome_checks(board, w, issues)
+      %w[quiet].each { |k| issues << err("#{w}.board.#{k} is empty or missing; the quiet screen has no line") if Mail.blank?(board[k]) }
+      rb_report_checks(board, w, issues)
+      rb_last_checks(ep, board, w, issues)
+      own = params['strings']
+      return unless params.key?('strings')
+
+      return issues << err("#{w}.strings must be an object") unless own.is_a?(Hash)
+
+      (own.keys - RB_STRING_KEYS).reject { |k| k.start_with?('_') }.each { |k| issues << err("#{w}.strings.#{k} is not a known line (#{RB_STRING_KEYS.join(', ')})") }
+      own.each { |k, v| issues << err("#{w}.strings.#{k} is empty or not a string") if RB_STRING_KEYS.include?(k) && k != 'revealNote' && (!v.is_a?(String) || Mail.blank?(v)) }
+    end
+
+    def self.rb_row_checks(board, w, issues)
+      rows = board['rows']
+      return issues << err("#{w}.board.rows must be an array of #{RB_ROW_COUNT} rows { slot, state, kind, text }") unless rows.is_a?(Array)
+
+      slots = rows.map { |r| r.is_a?(Hash) ? r['slot'] : nil }
+      issues << err("#{w}.board.rows must have slots 1..#{RB_ROW_COUNT}, each once (got #{slots.inspect})") unless slots.sort_by(&:to_s) == (1..RB_ROW_COUNT).to_a.sort_by(&:to_s) && slots.all?(Integer)
+      kinds = []
+      rows.each_with_index do |r, i|
+        next issues << err("#{w}.board.rows[#{i}] must be an object") unless r.is_a?(Hash)
+
+        issues << err("#{w}.board.rows[#{i}].state is #{r['state'].inspect}; use none, read or reply") unless %w[none read reply].include?(r['state'])
+        next unless r['state'] == 'reply'
+
+        kinds << r['kind']
+        issues << err("#{w}.board.rows[#{i}].kind is #{r['kind'].inspect}; a reply row is refused or curious") unless %w[refused curious].include?(r['kind'])
+        issues << err("#{w}.board.rows[#{i}].text is empty; a reply row shows the reply on the board") if Mail.blank?(r['text'])
+      end
+      %w[refused curious].each do |k|
+        issues << err("#{w}.board.rows needs exactly one '#{k}' reply row (got #{kinds.count(k)})") unless kinds.count(k) == 1
+      end
+    end
+
+    def self.rb_ask_checks(board, w, issues)
+      asks = board['asks']
+      return issues << err("#{w}.board.asks must be a non-empty array of { id, label, purpose }") unless asks.is_a?(Array) && !asks.empty?
+
+      ids = asks.map { |a| a.is_a?(Hash) ? a['id'] : nil }
+      issues << err("#{w}.board.asks ids must be unique non-empty strings (got #{ids.inspect})") unless ids.all? { |i| i.is_a?(String) && !Mail.blank?(i) } && ids.uniq.length == ids.length
+      asks.each_with_index do |a, i|
+        next issues << err("#{w}.board.asks[#{i}] must be an object") unless a.is_a?(Hash)
+
+        issues << err("#{w}.board.asks[#{i}].label is empty or missing; the question has no text") if Mail.blank?(a['label'])
+        issues << err("#{w}.board.asks[#{i}].purpose is empty or missing; the last card explains each question's purpose") if Mail.blank?(a['purpose'])
+      end
+    end
+
+    def self.rb_outcome_checks(board, w, issues)
+      out = board['outcomes']
+      return issues << err("#{w}.board.outcomes must be an object { silent, refused, curious }") unless out.is_a?(Hash)
+
+      issues << err("#{w}.board.outcomes.silent is empty or missing; a message to a silent number shows no result") if Mail.blank?(out['silent'])
+      refused = out['refused'].is_a?(Hash) ? out['refused'] : {}
+      %w[reply note again].each do |k|
+        issues << err("#{w}.board.outcomes.refused.#{k} is empty or missing") if Mail.blank?(refused[k])
+      end
+      replies = out.dig('curious', 'replies')
+      return if replies.is_a?(Array) && !replies.empty? && replies.none? { |t| Mail.blank?(t) }
+
+      issues << err("#{w}.board.outcomes.curious.replies must be a non-empty array of lines (the curious row answers in turn)")
+    end
+
+    def self.rb_report_checks(board, w, issues)
+      report = board['report']
+      return issues << err("#{w}.board.report must be an object { slot, heading, lines }") unless report.is_a?(Hash)
+
+      row = Array(board['rows']).find { |r| r.is_a?(Hash) && r['slot'] == report['slot'] }
+      if row.nil? || row['state'] == 'reply'
+        issues << err("#{w}.board.report.slot #{report['slot'].inspect} must be a row that stayed silent (state none or read), the one that reported you")
+      end
+      issues << err("#{w}.board.report.heading is empty or missing") if Mail.blank?(report['heading'])
+      lines = report['lines']
+      issues << err("#{w}.board.report.lines must be a non-empty array of lines") unless lines.is_a?(Array) && !lines.empty? && lines.none? { |t| Mail.blank?(t) }
+    end
+
+    def self.rb_last_checks(ep, board, w, issues)
+      last = board['last']
+      return issues << err("#{w}.board.last must be an object { text, safe, unsafe }") unless last.is_a?(Hash)
+
+      %w[text safe unsafe].each { |k| issues << err("#{w}.board.last.#{k} is empty or missing; the last card has a blank paragraph") if Mail.blank?(last[k]) }
+      beat = board.dig('youWere', 'beat')
+      return issues << err("#{w}.board.youWere.beat is missing; the last card could not pick safe or unsafe") if Mail.blank?(beat)
+
+      ids = ep['mistake'].is_a?(Hash) ? Array(ep['mistake']['beats']).map { |b| b.is_a?(Hash) ? b['id'] : nil } : []
+      issues << err("#{w}.board.youWere.beat '#{beat}' is not a mistake beat id (#{ids.compact.join(', ')}); the ending would never be unsafe") unless ids.include?(beat)
+      issues << err("#{w}.board.asksHeading is empty or missing; the unexplained questions have no heading") if Mail.blank?(board['asksHeading'])
+    end
+
+    def self.play_before_flip_checks(ctx, ep, play, strings, issues)
+      name = play['landedGlobal']
+      if Mail.blank?(name)
+        issues << err('awarenessEpisode.play.landedGlobal is missing; with play before the flip the flip could not tell whether it landed')
+      else
+        play_landed_global_checks(ctx, name, issues)
+      end
+      issues << err('awarenessEpisode.flip.mode is set on an episode that plays before the flip; the play flip has no montage') if ep['flip'].is_a?(Hash) && ep['flip'].key?('mode')
+      fp = strings['flipPlay']
+      %w[landed missed].each do |k|
+        issues << err("strings.flipPlay.#{k} is missing; the flip after the play stage needs both leads") unless fp.is_a?(Hash) && !Mail.blank?(fp[k])
+      end
+      issues << warn_("strings.flipHeading is missing; the flip heading would default to 'Your message, from the other side'") if Mail.blank?(strings['flipHeading'])
+    end
+
+    def self.play_landed_global_checks(ctx, name, issues)
+      if !name.is_a?(String)
+        issues << err('awarenessEpisode.play.landedGlobal must be a string naming a declared global')
+      elsif !ctx.all_globals.key?(name)
+        issues << err("awarenessEpisode.play.landedGlobal '#{name}' is not declared in globalVariables; an undeclared name is not saved (declare it false)")
+      elsif ctx.all_globals[name] != false
+        issues << err("awarenessEpisode.play.landedGlobal '#{name}' must be declared false (it starts not landed), not #{ctx.all_globals[name].inspect}")
+      end
+    end
+
+    # ---- the shared practice slot, defend.practice (caepfix: ca11, ca17) ---------------
+
+    PRACTICE_KEYS = %w[scene params strings].freeze
+    PRACTICE_STRING_KEYS = %w[launchHeading launchText launchButton].freeze
+
+    # `defend.practice { scene, params, strings }` runs first in the defend stage (twins included).
+    def self.practice_checks(ctx, ep)
+      defend = ep['defend']
+      return [] unless defend.is_a?(Hash) && defend.key?('practice')
+
+      practice = defend['practice']
+      return [err('awarenessEpisode.defend.practice must be an object { scene, params, strings }')] unless practice.is_a?(Hash)
+
+      issues = []
+      unless Array(ep['stages']).include?('defend')
+        issues << err("awarenessEpisode.defend.practice is set but stages has no 'defend'; the practice would never run")
+      end
+      (practice.keys - PRACTICE_KEYS).reject { |k| k.start_with?('_') }.each do |k|
+        issues << err("awarenessEpisode.defend.practice.#{k} is not a known key (scene, params, strings)")
+      end
+      practice_scene_checks(ctx, practice, issues)
+      issues << err('awarenessEpisode.defend.practice.params must be an object') if practice.key?('params') && !practice['params'].is_a?(Hash)
+      practice_strings_checks(practice, issues)
+      issues
+    end
+
+    def self.practice_scene_checks(ctx, practice, issues)
+      scene = practice['scene']
+      if !scene.is_a?(String) || Mail.blank?(scene)
+        issues << err('awarenessEpisode.defend.practice.scene is empty or missing; the practice step has no scene to launch')
+        return
+      end
+      issues << err("awarenessEpisode.defend.practice.scene '#{scene}' is not registered in minigames/index.js (registerScene)") unless registered_scenes.include?(scene)
+      shared_desk_week_checks(practice['params'], issues) if scene == SHARED_DESK_SCENE && practice['params'].is_a?(Hash)
+      return unless scene == PLAY_TEST_SCENE && !ctx.json['scenario_id'].to_s.start_with?('test_')
+
+      issues << err("awarenessEpisode.defend.practice.scene '#{PLAY_TEST_SCENE}' is the test stand-in; only a test_* scenario may use it")
+    end
+
+    def self.practice_strings_checks(practice, issues)
+      return unless practice.key?('strings')
+
+      own = practice['strings']
+      return issues << err('awarenessEpisode.defend.practice.strings must be an object { launchHeading, launchText, launchButton }') unless own.is_a?(Hash)
+
+      PRACTICE_STRING_KEYS.each do |k|
+        if !own.key?(k)
+          issues << warn_("awarenessEpisode.defend.practice.strings.#{k} is missing; the launch panel shows the engine's generic line")
+        elsif !own[k].is_a?(String) || Mail.blank?(own[k])
+          issues << err("awarenessEpisode.defend.practice.strings.#{k} is empty or not a string; the launch panel would show a blank line")
+        end
+      end
+      (own.keys - PRACTICE_STRING_KEYS).reject { |k| k.start_with?('_') }.each do |k|
+        issues << err("awarenessEpisode.defend.practice.strings.#{k} is not a known line (launchHeading, launchText, launchButton)")
+      end
+    end
+
+    # ---- the shared-desk scene's config (caepfix ca17: look-round in play, week in defend.practice) ----
+
+    SHARED_DESK_SCENE = 'shared-desk'
+    SD_FIND_KINDS = %w[oneSlip bothStopped visitThrough].freeze
+    SD_TEXT_KEYS = %w[heading intro unsetLabel stripLabel runLabel runHint carryLabel carryHint repliesLabel visitsLabel findsLabel
+                      pointsLabel stillLabel earliestLabel stateOpen stateStopped statePassed].freeze
+    SD_WEEK_KEYS = (%w[mode week visits finds minRuns points] + SD_TEXT_KEYS).freeze
+    SD_MAX_CALLS = 10
+
+    def self.sd_str?(value)
+      value.is_a?(String) && !Mail.blank?(value)
+    end
+
+    # The week's layers (call.layer, default the call id), or nil when the episode has no week.
+    def self.sd_week_layers(ep)
+      params = ep.is_a?(Hash) ? ep.dig('defend', 'practice', 'params') : nil
+      return nil unless params.is_a?(Hash) && params['mode'] == 'week' && params['week'].is_a?(Array)
+
+      params['week'].select { |c| c.is_a?(Hash) }.map { |c| c['layer'] || c['id'] }.select { |l| l.is_a?(String) }
+    end
+
+    # Look-round (the play stage): prizes name real items, one lands and one does not, `relies` entries are layers the week has.
+    def self.shared_desk_look_checks(ep, params, issues)
+      return unless params.is_a?(Hash) && params['mode'] != 'week'
+
+      w = 'awarenessEpisode.play.params'
+      items = params['items'].is_a?(Array) ? params['items'].select { |i| i.is_a?(Hash) }.map { |i| i['id'] } : []
+      prizes = params['prizes']
+      return issues << err("#{w}.prizes must be a non-empty array of { item, lands, relies, summary }") unless prizes.is_a?(Array) && !prizes.empty?
+
+      known = sd_week_layers(ep) || (params['layers'].is_a?(Array) ? params['layers'].select { |l| l.is_a?(Hash) }.map { |l| l['id'] } : nil)
+      prizes.each_with_index do |pr, i|
+        next issues << err("#{w}.prizes[#{i}] must be an object") unless pr.is_a?(Hash)
+
+        issues << err("#{w}.prizes[#{i}].item #{pr['item'].inspect} is not an item id in #{w}.items") unless items.include?(pr['item'])
+        sd_relies_checks(pr, "#{w}.prizes[#{i}]", known, issues)
+      end
+      lands = prizes.select { |pr| pr.is_a?(Hash) }.partition { |pr| pr['lands'] == true }
+      issues << err("#{w}.prizes: at least one prize must land (lands: true); the player would have no way to get a file out") if lands[0].empty?
+      issues << err("#{w}.prizes: at least one prize must not land; every pick would be the right one") if lands[1].empty?
+    end
+
+    def self.sd_relies_checks(prize, label, known, issues)
+      return unless prize.key?('relies')
+
+      relies = prize['relies']
+      return issues << err("#{label}.relies must be an array of layer ids") unless relies.is_a?(Array) && relies.all? { |r| r.is_a?(String) }
+      return if known.nil?
+
+      relies.reject { |r| known.include?(r) }.each do |r|
+        issues << err("#{label}.relies names '#{r}', which is not a layer the week has (#{known.join(', ')})")
+      end
+    end
+
+    # Week (defend.practice): schema, then the design invariants over every set of held calls.
+    def self.shared_desk_week_checks(params, issues)
+      w = 'awarenessEpisode.defend.practice.params'
+      return issues << err("#{w}.mode must be 'week'; the practice step runs the week, not the look-round") unless params['mode'] == 'week'
+
+      (params.keys - SD_WEEK_KEYS).reject { |k| k.start_with?('_') }.each { |k| issues << err("#{w}.#{k} is not a known key") }
+      SD_TEXT_KEYS.each { |k| issues << err("#{w}.#{k} is empty or not a string") if params.key?(k) && !sd_str?(params[k]) }
+      issues << err("#{w}.minRuns must be a whole number of 1 or more") if params.key?('minRuns') && !(params['minRuns'].is_a?(Integer) && params['minRuns'] >= 1)
+      if params.key?('points') && !(params['points'].is_a?(Array) && params['points'].all? { |pt| sd_str?(pt) })
+        issues << err("#{w}.points must be an array of non-empty strings")
+      end
+      calls = sd_calls_checks(params['week'], w, issues)
+      return if calls.nil?
+
+      layers = calls.map { |c| c['layer'] || c['id'] }
+      visits = sd_visits_checks(params['visits'], layers, w, issues)
+      return if visits.nil?
+
+      sd_invariants(visits, layers, w, issues)
+      sd_finds_checks(params['finds'], visits, layers, w, issues)
+    end
+
+    # Record an error and return false, so callers can write `ok = sd_bad(issues, msg)`.
+    def self.sd_bad(issues, message)
+      issues << err(message)
+      false
+    end
+
+    def self.sd_calls_checks(calls, w, issues)
+      unless calls.is_a?(Array) && !calls.empty?
+        sd_bad(issues, "#{w}.week must be an array of the week's calls")
+        return nil
+      end
+      if calls.size > SD_MAX_CALLS
+        sd_bad(issues, "#{w}.week has #{calls.size} calls; the strip tries every held/slipped set, so at most #{SD_MAX_CALLS}")
+        return nil
+      end
+
+      ok = true
+      calls.each_with_index do |c, i|
+        label = "#{w}.week[#{i}]"
+        next ok = sd_bad(issues, "#{label} must be an object") unless c.is_a?(Hash)
+
+        %w[id day prompt].each { |k| ok = sd_bad(issues, "#{label}.#{k} is empty or missing") unless sd_str?(c[k]) }
+        ok = false unless sd_options_checks(c['options'], label, issues)
+      end
+      return nil unless ok
+
+      ids = calls.map { |c| c['layer'] || c['id'] }
+      return calls if ids.uniq.size == ids.size && ids.all? { |l| sd_str?(l) }
+
+      sd_bad(issues, "#{w}.week layers must be unique non-empty strings (got #{ids.inspect})")
+      nil
+    end
+
+    def self.sd_options_checks(options, label, issues)
+      return sd_bad(issues, "#{label}.options must be an array of { id, label, holds, reply? }") unless options.is_a?(Array)
+
+      ok = true
+      options.each_with_index do |o, j|
+        ol = "#{label}.options[#{j}]"
+        next ok = sd_bad(issues, "#{ol} must be an object") unless o.is_a?(Hash)
+
+        %w[id label].each { |k| ok = sd_bad(issues, "#{ol}.#{k} is empty or missing") unless sd_str?(o[k]) }
+        ok = sd_bad(issues, "#{ol}.holds must be true or false") unless [true, false].include?(o['holds'])
+        next unless o.key?('reply')
+
+        ok = sd_bad(issues, "#{ol}.reply is empty or not a plain string") unless sd_str?(o['reply'])
+        ok = sd_bad(issues, "#{ol}.reply is on an option that slips; the desk only answers a call held by asking") unless o['holds'] == true
+      end
+      return false unless ok
+
+      ids = options.map { |o| o['id'] }
+      ok = sd_bad(issues, "#{label}.options ids must be unique") unless ids.uniq.size == ids.size
+      ok = sd_bad(issues, "#{label} needs at least one option that holds and one that slips") unless options.any? { |o| o['holds'] } && options.any? { |o| !o['holds'] }
+      ok
+    end
+
+    def self.sd_visits_checks(visits, layers, w, issues)
+      unless visits.is_a?(Array) && !visits.empty?
+        sd_bad(issues, "#{w}.visits must be a non-empty array of { id, title, through, needs, lines }")
+        return nil
+      end
+
+      ok = true
+      visits.each_with_index do |v, i|
+        label = "#{w}.visits[#{i}]"
+        next ok = sd_bad(issues, "#{label} must be an object") unless v.is_a?(Hash)
+
+        %w[id title through].each { |k| ok = sd_bad(issues, "#{label}.#{k} is empty or missing") unless sd_str?(v[k]) }
+        ok = false unless sd_needs_checks(v, layers, label, issues)
+        ok = false unless sd_lines_checks(v, layers, label, issues)
+      end
+      return nil unless ok
+
+      ids = visits.map { |v| v['id'] }
+      return nil unless ids.uniq.size == ids.size || sd_bad(issues, "#{w}.visits ids must be unique")
+
+      (layers - visits.flat_map { |v| v['needs'].flatten }).each { |l| issues << err("#{w}: layer '#{l}' is needed by no visit; its call would change nothing") }
+      visits
+    end
+
+    def self.sd_needs_checks(visit, layers, label, issues)
+      needs = visit['needs']
+      groups = needs.is_a?(Array) ? needs.select { |n| n.is_a?(Array) } : []
+      shape = needs.is_a?(Array) && !needs.empty? && groups.size <= 1 &&
+              needs.all? { |n| n.is_a?(String) || (n.is_a?(Array) && n.size >= 2 && n.all?(String)) }
+      return sd_bad(issues, "#{label}.needs must be a list of layer ids with at most one either-or group (an array of two or more)") unless shape
+
+      unknown = needs.flatten - layers
+      unknown.empty? || sd_bad(issues, "#{label}.needs names '#{unknown.first}', which is not a layer the week has (#{layers.join(', ')})")
+    end
+
+    def self.sd_lines_checks(visit, layers, label, issues)
+      lines = visit['lines']
+      return sd_bad(issues, "#{label}.lines must be a non-empty array of { layer, open, stopped, passed?, still? }") unless lines.is_a?(Array) && !lines.empty?
+
+      ok = true
+      group = visit['needs'].is_a?(Array) ? (visit['needs'].find { |n| n.is_a?(Array) } || []) : []
+      lines.each_with_index do |l, j|
+        ll = "#{label}.lines[#{j}]"
+        next ok = sd_bad(issues, "#{ll} must be an object") unless l.is_a?(Hash)
+
+        ok = sd_bad(issues, "#{ll}.layer #{l['layer'].inspect} is not a layer the week has") unless layers.include?(l['layer'])
+        %w[open stopped].each { |k| ok = sd_bad(issues, "#{ll}.#{k} is empty or missing") unless sd_str?(l[k]) }
+        ok = sd_bad(issues, "#{ll}.passed is empty or missing; a sign-in or file line can be held and passed") if group.include?(l['layer']) && !sd_str?(l['passed'])
+        ok = sd_bad(issues, "#{ll}.passed is empty or not a string") if l.key?('passed') && !sd_str?(l['passed'])
+        ok = false unless sd_still_checks(l, layers, ll, issues)
+      end
+      return false unless ok
+
+      missing = visit['needs'].flatten - lines.map { |l| l['layer'] }
+      missing.empty? || sd_bad(issues, "#{label}.lines has no line for needed layer '#{missing.first}'")
+    end
+
+    def self.sd_still_checks(line, layers, label, issues)
+      return true unless line.key?('still')
+
+      still = line['still']
+      still.is_a?(Array) && still.all? { |s| s.is_a?(Hash) && layers.include?(s['layer']) && sd_str?(s['text']) } ||
+        sd_bad(issues, "#{label}.still must be an array of { layer, text } naming layers the week has")
+    end
+
+    def self.sd_through?(visit, slipped)
+      visit['needs'].all? { |n| n.is_a?(Array) ? n.any? { |l| slipped.include?(l) } : slipped.include?(n) }
+    end
+
+    # Every set of held layers (2^n) as arrays.
+    def self.sd_held_sets(layers)
+      (0...(1 << layers.size)).map { |m| layers.each_index.select { |i| m[i] == 1 }.map { |i| layers[i] } }
+    end
+
+    def self.sd_invariants(visits, layers, w, issues)
+      stops_all = ->(held) { visits.none? { |v| sd_through?(v, layers - held) } }
+      layers.each do |l|
+        issues << err("#{w}: holding only '#{l}' stops every visit; no single held call may do that") if stops_all.call([l])
+        visits.select { |v| sd_through?(v, [l]) }.each do |v|
+          issues << err("#{w}: slipping only '#{l}' completes visit '#{v['id']}'; no single slip may let a visit through")
+        end
+      end
+      issues << err("#{w}: no set of held calls stops every visit; the week has no safe strip") unless sd_held_sets(layers).any? { |h| stops_all.call(h) }
+    end
+
+    def self.sd_finds_checks(finds, visits, layers, w, issues)
+      return issues << err("#{w}.finds must be an array of { id, ask, shown, near?, test }") unless finds.is_a?(Array)
+
+      visit_ids = visits.map { |v| v['id'] }
+      finds.each_with_index do |f, i|
+        label = "#{w}.finds[#{i}]"
+        next issues << err("#{label} must be an object") unless f.is_a?(Hash)
+
+        %w[id ask shown].each { |k| issues << err("#{label}.#{k} is empty or missing") unless sd_str?(f[k]) }
+        issues << err("#{label}.near is empty or not a string") if f.key?('near') && !sd_str?(f['near'])
+        test = f['test']
+        next issues << err("#{label}.test must be one of { kind: #{SD_FIND_KINDS.join(' | ')} }") unless test.is_a?(Hash) && SD_FIND_KINDS.include?(test['kind'])
+        next issues << err("#{label}.test.visit #{test['visit'].inspect} is not a visit id (#{visit_ids.join(', ')})") if test['kind'] == 'visitThrough' && !visit_ids.include?(test['visit'])
+        next issues << err("#{label}.test needs a whole number #{test['kind'] == 'bothStopped' ? 'held' : 'slips'}") unless sd_find_count(test)
+
+        fits = sd_held_sets(layers).count { |h| sd_find_fits?(test, visits, layers, h) }
+        issues << err("#{label} is satisfied by #{fits} set(s) of held calls; it needs at least two, counted by held calls") if fits < 2
+      end
+    end
+
+    def self.sd_find_count(test)
+      case test['kind']
+      when 'bothStopped' then test['held'].is_a?(Integer) && test['held'] >= 0
+      when 'visitThrough' then test['slips'].is_a?(Integer) && test['slips'] >= 0
+      else true
+      end
+    end
+
+    def self.sd_find_fits?(test, visits, layers, held)
+      slipped = layers - held
+      case test['kind']
+      when 'oneSlip' then slipped.size == 1
+      when 'bothStopped' then visits.none? { |v| sd_through?(v, slipped) } && held.size == test['held']
+      else visits.any? { |v| v['id'] == test['visit'] && sd_through?(v, slipped) } && slipped.size == test['slips']
+      end
     end
 
     # ---- the consequence stage (ENG-04) ----------------------------------------------
@@ -958,9 +1569,9 @@ module ValidateSocial
       issues
     end
 
-    # EC1 (living office): stepAway is a boolean, and only a full episode takes the panel. In a
-    # check mission, a twin (defendOnly) or a brief episode the runner ignores it, so authoring it
-    # there is a mistake.
+    # EC1 (living office): stepAway is a boolean, and only a full or defendOnly (twin) episode takes
+    # the panel. In a check mission or a brief episode the runner ignores it, so authoring it there
+    # is a mistake.
     def self.step_away_checks(ep)
       return step_aways_checks(ep) if ep.key?('stepAways')
       return [] unless ep.key?('stepAway')
@@ -968,7 +1579,7 @@ module ValidateSocial
       return [err('stepAway must be true or false')] unless v == true || v == false
       return [] unless v == true
       return [err('stepAway is true in a check mission; only a full episode takes the step-away panel')] if check_mission?(ep)
-      return [err("stepAway is true on a #{ep['variant'].inspect} episode; only a full episode takes the step-away panel")] unless ep['variant'] == 'full'
+      return [err("stepAway is true on a #{ep['variant'].inspect} episode; only a full or defendOnly episode takes the step-away panel")] unless %w[full defendOnly].include?(ep['variant'])
       []
     end
 
@@ -986,8 +1597,8 @@ module ValidateSocial
       if check_mission?(ep)
         return issues << err('stepAways is set in a check mission; only a full episode takes the step-away panel')
       end
-      unless ep['variant'] == 'full'
-        return issues << err("stepAways is set on a #{ep['variant'].inspect} episode; only a full episode takes the step-away panel")
+      unless %w[full defendOnly].include?(ep['variant'])
+        return issues << err("stepAways is set on a #{ep['variant'].inspect} episode; only a full or defendOnly episode takes the step-away panel")
       end
       stages = Array(ep['stages'])
       ids = {}
@@ -1352,8 +1963,10 @@ module ValidateSocial
       choice = mfa['choice']
       return issues << err('awarenessEpisode.mfa.choice must be an object { timing, count }') unless choice.is_a?(Hash)
 
-      issues.concat(choice_group_checks(choice['timing'], 'timing', %w[at outcome]))
+      has_results = choice.key?('results')
+      issues.concat(choice_group_checks(choice['timing'], 'timing', has_results ? %w[at] : %w[at outcome]))
       issues.concat(choice_group_checks(choice['count'], 'count', %w[n note]))
+      issues.concat(results_table_checks(choice)) if has_results
 
       tmpl = mfa['pushTemplate']
       if !tmpl.is_a?(Hash)
@@ -1363,6 +1976,55 @@ module ValidateSocial
       end
 
       issues << err('awarenessEpisode.mfa.defenderNote is missing; a decision must name the defender\'s control (number matching, report, rate limit)') if Mail.blank?(mfa['defenderNote'])
+      issues
+    end
+
+    RESULT_KINDS = %w[approve approve_reported deny deny_report none].freeze
+    APPROVE_RESULT_KINDS = %w[approve approve_reported].freeze
+
+    # ca03: choice.results is a timing id -> count id -> result kind table. Every timing x count
+    # cell needs a known kind, at least one cell must end in an approval (or the stage cannot be
+    # won), and choice.outcomes must carry text for every kind the table uses.
+    def self.results_table_checks(choice)
+      w = 'awarenessEpisode.mfa.choice.results'
+      table = choice['results']
+      return [err("#{w} must be an object { timingId: { countId: kind } }")] unless table.is_a?(Hash)
+
+      issues = []
+      ids = lambda do |group|
+        opts = group.is_a?(Hash) ? group['options'] : nil
+        opts.is_a?(Array) ? opts.filter_map { |o| o['id'] if o.is_a?(Hash) && o['id'].is_a?(String) } : []
+      end
+      timings = ids.call(choice['timing'])
+      counts = ids.call(choice['count'])
+      used = []
+      timings.each do |t|
+        row = table[t]
+        unless row.is_a?(Hash)
+          issues << err("#{w}.#{t} is missing; give a result for every count under this timing")
+          next
+        end
+        counts.each do |c|
+          kind = row[c]
+          if kind.nil?
+            issues << err("#{w}.#{t}.#{c} is missing")
+          elsif !RESULT_KINDS.include?(kind)
+            issues << err("#{w}.#{t}.#{c} is #{kind.inspect}; use one of #{RESULT_KINDS.join(', ')}")
+          else
+            used << kind
+          end
+        end
+      end
+      (table.keys - timings).each { |k| issues << err("#{w}.#{k} is not a timing id") }
+      issues << err("#{w} has no cell that ends in an approval (#{APPROVE_RESULT_KINDS.join(' or ')}); the stage could not be won") if (used & APPROVE_RESULT_KINDS).empty? && issues.empty?
+      outcomes = choice['outcomes']
+      if !outcomes.is_a?(Hash)
+        issues << err('awarenessEpisode.mfa.choice.outcomes must be an object { kind: text } when results is set')
+      else
+        used.uniq.each do |k|
+          issues << err("awarenessEpisode.mfa.choice.outcomes.#{k} is missing; the scene needs text for every result the table can give") if Mail.blank?(outcomes[k])
+        end
+      end
       issues
     end
 
@@ -1394,7 +2056,7 @@ module ValidateSocial
           issues << err("#{at}.note is missing; it explains what this volume leans on") if Mail.blank?(o['note'])
         else
           issues << err("#{at}.at is #{o['at'].inspect}; give a time as \"HH:MM\" (00:00 to 23:59) or a number") if time_key(o['at']).nil?
-          issues << err("#{at}.outcome is missing; it explains why this timing made the target approve") if Mail.blank?(o['outcome'])
+          issues << err("#{at}.outcome is missing; it explains why this timing made the target approve") if extra.include?('outcome') && Mail.blank?(o['outcome'])
         end
       end
       dupes = ids.select { |x| ids.count(x) > 1 }.uniq
@@ -1446,9 +2108,46 @@ module ValidateSocial
         end
         issues.concat(claim_checks(c, w, knows, labels))
         issues.concat(call_message_checks(c, w, universe))
+        issues.concat(callback_line_checks(ctx, c, w))
       end
       issues << err('defend.calls has no genuine call; refusing every caller would win. Include a genuine (ideally awkward) caller') if calls.all? { |c| c.is_a?(Hash) && c['genuine'] == false }
       issues << err('defend.calls has no impostor call; the learner would have nothing to catch') if calls.all? { |c| c.is_a?(Hash) && c['genuine'] == true }
+      issues
+    end
+
+    REPO_ROOT = File.expand_path('../..', __dir__)
+
+    # ca03: a ring-back answer with a speaker is voiced from the scene host's ink, as a line
+    # `<speaker id>: <text>` (the clip is keyed on the text, and the server only knows the line from
+    # the ink). The validator has no ink walker, so it reads the .ink source next to each room NPC's
+    # compiled story. The speaker must also be a voiced room NPC.
+    def self.callback_line_checks(ctx, call, where)
+      cb = call['callback']
+      return [] unless cb.is_a?(Hash) && cb['options'].is_a?(Array)
+
+      answers = cb['options'].each_with_index.filter_map do |o, i|
+        a = o.is_a?(Hash) ? o['answer'] : nil
+        [a, "#{where}.callback.options[#{i}].answer"] if a.is_a?(Hash) && !Mail.blank?(a['speaker'])
+      end
+      return [] if answers.empty?
+
+      npcs = ValidateSocial.rooms(ctx.json).values.flat_map { |room| Mail.hash_list(room['npcs']) }
+      ink = npcs.filter_map { |n| n['storyPath'] }.uniq.filter_map do |sp|
+        path = File.expand_path(sp.sub(/\.json\z/, '.ink'), REPO_ROOT)
+        File.read(path) if File.exist?(path)
+      end.join("\n")
+      issues = []
+      answers.each do |a, at|
+        speaker = a['speaker']
+        rec = npcs.find { |n| n['id'] == speaker }
+        issues << err("#{at}.speaker '#{speaker}' is not a room NPC; add a hidden voice record with that id") if rec.nil?
+        issues << err("#{at}.speaker '#{speaker}' has no voice; the line could not be voiced") if rec && !rec['voice'].is_a?(Hash)
+        want = "#{speaker}: #{a['text']}"
+        next if ink.lines.any? { |l| l.strip == want }
+
+        issues << err("#{at}.text is not in the scene host's ink as a line `#{speaker}: <text>` word for word; " \
+                      'the server only voices a line it finds there')
+      end
       issues
     end
 

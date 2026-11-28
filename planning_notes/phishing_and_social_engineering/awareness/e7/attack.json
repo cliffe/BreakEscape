@@ -12,7 +12,7 @@
     "scored": false,
     "stages": ["brief", "osint", "write", "flip", "defend", "debrief"],
     "flipAudioClipId": "vo7_ceo_clone",
-    "_audioNote": "flipAudioClipId and the defend set's voicemail clips (vo6 to vo8) are named but not yet made (held P7-Z2); until then the flip and the voicemail cards stay transcript-only."
+    "_audioNote": "flipAudioClipId is named but not yet made (the flip stays transcript-only). The defend set's voicemail cards play through audio.voiceId (P7-Z2), the voice objects being in defend.json voiceObjects."
   },
 
   "people": [

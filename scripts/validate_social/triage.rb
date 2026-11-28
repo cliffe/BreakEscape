@@ -174,6 +174,10 @@ module ValidateSocial
           issues << err("#{where}.scoring.#{key} must be a number between 0 and 100")
         end
       end
+      # CA0 B2: opt-in, a boolean. false leaves a Delete out of the "caught" tally (default true).
+      if sc.key?('deleteCountsAsCaught') && ![true, false].include?(sc['deleteCountsAsCaught'])
+        issues << err("#{where}.scoring.deleteCountsAsCaught must be true or false")
+      end
       issues
     end
 
@@ -367,13 +371,16 @@ module ValidateSocial
       if set.key?('resultCopy')
         rc = set['resultCopy']
         if rc.is_a?(Hash)
-          rc.each { |k, v| issues << err("#{where}.resultCopy.#{k} is empty") if %w[weakest noFlags noFlagsLead reportedPct criticalLead].include?(k) && blank?(v) }
+          rc.each { |k, v| issues << err("#{where}.resultCopy.#{k} is empty") if %w[weakest noFlags noFlagsLead reportedPct criticalLead stoppedNotReported].include?(k) && blank?(v) }
           # batch-8: reportedPct carries the percentage through {pct}; without it the figure is lost.
           if rc['reportedPct'].is_a?(String) && !rc['reportedPct'].strip.empty? && !rc['reportedPct'].include?('{pct}')
             issues << warn_("#{where}.resultCopy.reportedPct has no {pct}; the line would not show the percentage")
           end
+          if rc['stoppedNotReported'].is_a?(String) && !rc['stoppedNotReported'].strip.empty? && !rc['stoppedNotReported'].include?('{n}')
+            issues << warn_("#{where}.resultCopy.stoppedNotReported has no {n}; the line would not show the count")
+          end
         else
-          issues << err("#{where}.resultCopy must be an object { weakest?, noFlags?, noFlagsLead?, reportedPct?, criticalLead? }")
+          issues << err("#{where}.resultCopy must be an object { weakest?, noFlags?, noFlagsLead?, reportedPct?, criticalLead?, stoppedNotReported? }")
         end
       end
       issues << err("#{where}.reportReplyFrom must be a non-empty string") if set.key?('reportReplyFrom') && blank?(set['reportReplyFrom'])
@@ -419,14 +426,14 @@ module ValidateSocial
       return [err("#{where}.labels must be an object")] unless labels.is_a?(Hash)
 
       issues = []
-      known = %w[kind verdict verdictFeedback callActions pushActions smsHeading callHeading callAria itemNoun next queue choice teamBadge teamBadgeTitle teamBadgeCountsChecked phishCaughtLabel scoreLine]
+      known = %w[kind verdict verdictFeedback callActions pushActions smsHeading callHeading callAria itemNoun next queue choice teamBadge teamBadgeTitle teamBadgeCountsChecked phishCaughtLabel scoreLine cardScore cardScoreNone reportScoredLess]
       labels.each_key { |k| issues << err("#{where}.labels has the key '#{k}', which is not one of #{known.join(', ')}") unless known.include?(k) }
       issues << err("#{where}.labels.smsHeading is empty") if labels.key?('smsHeading') && blank?(labels['smsHeading'])
       # batch-12 item 2: a boolean; false keeps a Verify out of the team badge count.
       if labels.key?('teamBadgeCountsChecked') && ![true, false].include?(labels['teamBadgeCountsChecked'])
         issues << err("#{where}.labels.teamBadgeCountsChecked must be true or false")
       end
-      %w[teamBadge teamBadgeTitle phishCaughtLabel scoreLine next].each do |key|
+      %w[teamBadge teamBadgeTitle phishCaughtLabel scoreLine cardScore cardScoreNone next reportScoredLess].each do |key|
         issues << err("#{where}.labels.#{key} must be a non-empty string") if labels.key?(key) && blank?(labels[key])
       end
       if labels.key?('itemNoun')
@@ -573,8 +580,66 @@ module ValidateSocial
         else
           issues.concat(authored_checks(m, k, universe, mw))
         end
+        issues.concat(voicemail_voice_checks(ctx, m, mw)) if k == 'voicemail'
       end
       issues
+    end
+
+    # audio.voiceId (P7-Z2): the card's Play voicemail button asks POST /tts for a scenario room
+    # object with that id. The object must hold the card's transcript (lines joined by one space)
+    # as its `voice` and a `ttsVoice`, or the button would voice nothing (or the wrong words).
+    def self.voicemail_voice_checks(ctx, m, mw)
+      audio = m['audio']
+      return [] unless audio.is_a?(Hash) && audio.key?('voiceId')
+
+      vid = audio['voiceId']
+      return [err("#{mw}.audio.voiceId must be a non-empty string naming a scenario object")] unless vid.is_a?(String) && !vid.strip.empty?
+
+      obj = ValidateSocial.rooms(ctx.json).each_value.flat_map { |r| Array(r['objects']) }
+                          .find { |o| o.is_a?(Hash) && o['id'] == vid }
+      return [err("#{mw}.audio.voiceId '#{vid}' is not the id of any room object; add a hidden object with `voice` and `ttsVoice`")] unless obj
+      return [err("#{mw}.audio.voiceId '#{vid}': the object needs a string `voice` and a `ttsVoice` {name, style, language}")] unless obj['voice'].is_a?(String) && obj['ttsVoice'].is_a?(Hash)
+
+      # The same lines the client sends: transcript rows with a string `text`, trimmed (an empty
+      # or text-less row is skipped on both sides, so no double space).
+      lines = Mail.list(m['transcript']).select { |l| l.is_a?(Hash) && l['text'].is_a?(String) }.map { |l| l['text'].strip }.reject(&:empty?)
+      joined = lines.join(' ')
+      issues = []
+      unless joined == obj['voice']
+        issues << err("#{mw}.audio.voiceId '#{vid}': the object's `voice` must equal the transcript lines joined by one space (the button sends exactly that), got #{obj['voice'].inspect}")
+      end
+      issues << err("#{mw}.audio.voiceId '#{vid}': the object's `voice` is #{obj['voice'].length} characters; the /tts route refuses more than #{VOICE_MAX}") if obj['voice'].length > VOICE_MAX
+      issues.concat(voice_object_hidden_checks(ctx, obj, "#{mw}.audio.voiceId '#{vid}'"))
+      issues
+    end
+
+    VOICE_MAX = 1000
+
+    # A voice object only carries the line for the play button. It must never show in the room or
+    # be read: not interactable, not takeable, and revealed only by a global nothing sets.
+    def self.voice_object_hidden_checks(ctx, obj, where)
+      issues = []
+      issues << warn_("#{where}: the voice object should have `interactable: false`") unless obj['interactable'] == false
+      issues << warn_("#{where}: the voice object should have `takeable: false`") unless obj['takeable'] == false
+      gate = obj['revealOnGlobal']
+      if !gate.is_a?(String) || gate.strip.empty?
+        issues << warn_("#{where}: the voice object has no `revealOnGlobal`, so it shows in the room; add one that nothing sets")
+      elsif global_value_used?(ctx.json, gate)
+        issues << warn_("#{where}: the voice object's `revealOnGlobal` '#{gate}' is set somewhere in the scenario, so the object could appear; use a global nothing sets")
+      end
+      issues
+    end
+
+    # True when `name` appears as a value other than a `revealOnGlobal` (a setGlobal target, an
+    # initial value in globalVariables, an ink or event mapping field).
+    def self.global_value_used?(node, name)
+      case node
+      when Hash
+        node.any? { |k, v| (v == name && k != 'revealOnGlobal') || global_value_used?(v, name) } ||
+          (node['globalVariables'].is_a?(Hash) && node['globalVariables'][name])
+      when Array then node.any? { |v| global_value_used?(v, name) }
+      else false
+      end
     end
 
     def self.kind_rules(set, _m, k, mw)
@@ -1083,6 +1148,10 @@ module ValidateSocial
           next if flag_list.include?(id) || universe.include?(id)
           issues << warn_("#{mw}.truth.#{f}: '#{id}' is not a tick this set offers (a factor or an enabled channel tell), so it changes nothing")
         end
+      end
+      # ca16: opt-in wording that replaces a built line; empty would blank it.
+      %w[rightCall tellsLabel].each do |f|
+        issues << err("#{mw}.truth.#{f} is empty; leave it out to keep the built wording") if t.key?(f) && blank?(t[f])
       end
       %w[kindLine missLabel].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; leave it out to keep the phish wording") if t.key?(f) && blank?(t[f])

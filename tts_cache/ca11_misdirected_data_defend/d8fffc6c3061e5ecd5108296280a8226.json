@@ -1,0 +1,13 @@
+{
+  "key": "d8fffc6c3061e5ecd5108296280a8226",
+  "npc": "tomasz_wisniewski",
+  "text": "You're covering the Care Laundry desk inbox. Most of it is routine and yours to handle, some needs me, and one is a fake.",
+  "voice": "Algieba",
+  "style": "Carrholme's Data Protection Officer, in his 50s, careful and reassuring; in the UK 25 years. Speak with a consistent, lightly Polish-accented English, softened by long years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T21:30:33Z"
+}

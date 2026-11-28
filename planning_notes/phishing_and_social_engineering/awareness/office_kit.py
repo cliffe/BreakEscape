@@ -471,6 +471,23 @@ def message_caught_verdicts(row):
     return {row['keyMessage']: list(v)}
 
 
+def piece_message_caught_verdicts(kit, row):
+    """The set piece's own outcome.messageCaughtVerdicts entries, written beside the row's keyMessage one.
+    Each id must be one of the piece's messageGlobals (the kit owns the verdicts for its own message ids), and
+    the verdicts are drawn from CAUGHT_VERDICTS, so a second message (ca11's Payroll notice) can be
+    report-only: a Delete or a Verify does not set its global."""
+    if not active(row) or is_convention(row):
+        return {}
+    mcv = copy.deepcopy(_set_piece(kit, row).get('messageCaughtVerdicts', {}))
+    own = piece_message_globals(kit, row)
+    for k, v in mcv.items():
+        if k not in own:
+            raise ValueError(f"{row['id']}: set piece messageCaughtVerdicts {k!r} has no messageGlobals entry")
+        if not isinstance(v, list) or not v or not all(x in CAUGHT_VERDICTS for x in v):
+            raise ValueError(f"{row['id']}: set piece messageCaughtVerdicts must list verdicts from {CAUGHT_VERDICTS}, not {v!r}")
+    return mcv
+
+
 def kit_timers(kit, row, prefix=None):
     if not active(row):
         return []
@@ -629,8 +646,9 @@ def _build(kit, row, prefix, state_global):
     mg = {**message_globals(row), **piece_message_globals(kit, row)}
     if mg:
         out['messageGlobals'] = mg
-    if message_caught_verdicts(row):
-        out['messageCaughtVerdicts'] = message_caught_verdicts(row)
+    mcv = {**message_caught_verdicts(row), **piece_message_caught_verdicts(kit, row)}
+    if mcv:
+        out['messageCaughtVerdicts'] = mcv
     out.update(kit_keyed(kit, row))     # resources / roles: present only when the kit has them
     return out
 

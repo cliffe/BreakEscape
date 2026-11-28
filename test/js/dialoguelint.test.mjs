@@ -662,3 +662,9 @@ test('m2: the CLI path hands each contact its home knot to the lint', () => {
     assert.deepEqual(hits, [6]);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('non-ASCII speaker names are seen as speakers and their lines are length-checked', () => {
+  const r = lintInk(`=== s ===\nTomasz Wiśniewski: ${words(31)}\nZoë Łukasz: ${words(31)}\n`);
+  assert.deepEqual(rules(r).filter(x => x === 'line-len').length, 2);
+  assert.deepEqual(rules(lintInk(`=== s ===\nTomasz Wiśniewski: ${words(10)}\n`)), []);
+});

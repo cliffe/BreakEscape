@@ -1,0 +1,13 @@
+{
+  "key": "fa954def2dcb67a9625292e2dc40670e",
+  "npc": "darren_price",
+  "text": "Then you take Leila's seat.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T23:55:24Z"
+}

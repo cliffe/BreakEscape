@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: shared practice slot in the defend stage",
+  "description": "Fixture for the shared defend.practice slot (caepfix): a play stage before the flip and a practice step first in defend, run by the play-stage-test scene. Stub content. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

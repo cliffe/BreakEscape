@@ -3,6 +3,7 @@ import { CA, unit, tabFont, markSize, crisp } from '../ca';
 import { VT_FONT } from '../fonts';
 import { caCaptionBox } from './CaSeats';
 import { CaptionBox } from './Caption';
+import { closeFrames, closeStages } from '../timeline.js';
 
 /**
  * Narrator (voice-over) caption, burned in every aspect: a lower-third plate in CA surface with ink text in VT323, a 2 unit square ink
@@ -13,7 +14,7 @@ import { CaptionBox } from './Caption';
  *  - gameplay shot with a dialogue line playing: above that line's caption (9:16, 1:1, or 16:9 where the shot burns its own), or above
  *    the game's own subtitle bar (16:9, bottom 22%), never over either;
  *  - CA card shot: stacked above the CYBER AWARE plate in the bottom right, and `onCard: "hide"` suppresses the caption (audio still plays);
- *  - ca_open and ca_close shots: no caption (their own text is the message).
+ *  - ca_open shots: captioned like any other shot, at the default foot position (cue.caption false or edit.vo_captions {aspect: false} suppress it); ca_close shots: captioned at the foot, above the call to action plate once it shows (cue.onCard "hide" or shot.ca.vo_caption false suppress).
  */
 export const voSize = (w: number, h: number) => Math.max(48, Math.round((Math.min(w, h) * 0.056) / 4) * 4);
 
@@ -37,12 +38,18 @@ export const CaVo: React.FC<{ edit: any; tl: any; frame: number; w: number; h: n
   if (cue.caption === false) return null;
   const shot = tl.shots.find((s: any) => frame >= s.startFrame && frame < s.endFrame) || tl.shots[tl.shots.length - 1];
   if (!shot) return null;
-  if (shot.type === 'ca_close') return null; // the close's own tagline is the message (ca_open shows the cue at the foot: owner r3, silent viewers need the opening line)
+  const isClose = shot.type === 'ca_close'; // the close card captions its voiced lines too (S4 "The only..." line, 28 Nov); cue.onCard "hide" or shot.ca.vo_caption false suppress it
+  if (isClose && (cue.onCard === 'hide' || shot.ca?.vo_caption === false)) return null;
   const onCard = shot.type === 'card';
   if (onCard && cue.onCard === 'hide') return null;
   const u = unit(w, h), size = voSize(w, h), portrait = h > w;
   const gap = 4 * u;
   let bottom = Math.round(h * 0.06);
+  if (isClose) { // above the foot plate once stage 2 / the call to action shows; CaClose keeps its text block clear of this caption
+    const st = closeStages(shot.ca?.stages, fps), localF = frame - shot.startFrame, cf = closeFrames(shot.ca?.timing, shot.endFrame - shot.startFrame, fps);
+    const plate = st ? localF >= st.split : localF >= cf.url;
+    if (plate) bottom = 18 * u + 6 * u + 2 * u + Math.round(w * 0.18 / 5.2 / 16) * 16 + 12 * u + 8 * u + gap;
+  }
   if (onCard) {
     const tf = tabFont(w, h), mS = Math.max(16, Math.round((tf * 0.9) / 2) * 2);
     bottom = 12 * u + markSize(mS) + 10 * u + 4 * u + 8 * u; // above the CYBER AWARE plate (padding 5 unit x2 plus border)

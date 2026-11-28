@@ -28,7 +28,7 @@ Text, NPC, length (ffprobe) and speech windows (silencedetect). All sidecars car
 
 | Use | NPC | Text | File length | Speech |
 |---|---|---|---|---|
-| Cold open, then format | nilesh_solanki (bb496db7) | "Nilesh, service desk. Every rule here has a 'because'. Sort the cards into Allowed, Not allowed and Ask first, then a short inbox. If you're not sure, ask." | 13.49 s | sentence 1 0.27 to 1.47; sentence 2 2.55 to 3.87; sentence 3 4.02 to 9.93 (commas pauses near 5.08, 7.14 to 7.57, 8.46 to 8.65); sentence 4 10.42 to 13.16 |
+| Cold open, then format | nilesh_solanki (bb496db7) | "Nilesh, service desk. Every rule here has a 'because'. Sort the cards into Allowed, Not allowed and Ask first, then a short inbox. If you're not sure, ask." | 13.49 s | sentence 1 0.27 to 1.47; sentence 2 2.55 to 3.87; sentence 3 4.02 to 9.93 (commas pauses near 5.08, 7.14 to 7.57, 8.46 to 8.65); sentence 4 10.42 to 13.16 | (superseded 27 Nov: the welcome changed; see ca17_trailer_script.md)
 | End line (first choice) | kit_chidi_okeke (69042c8a) | "Parched after that yard run." | 2.54 s | 0.33 to 2.23 |
 | End line (spare) | kit_chidi_okeke (ffb3868c) | "Fleet's all out today." | 2.02 s | 0.24 to 1.57 |
 | End line (spare) | kit_fatima_begum (868b36d9) | "Need some water." | 1.58 s | 0.28 to 1.14 |

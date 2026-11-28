@@ -2,16 +2,29 @@
 // Awareness E3, full episode: Leila Nassar on the IT service desk (phone pretext)
 // Leila (character id `leila`, record `leila_servicedesk`), Quayholt's service
 // desk. The learner, posing as a locked-out Gordon McLeish, rings her to talk
-// her into a password reset. pretext-prep opens phone-chat here; person-chat-
+// her into a password reset. The call opens straight on the phone; person-chat-
 // pretext binds the real pretext_say / pretext_ask and the influence write path.
 // The fallbacks below let the story load unbound on a preload or a dry run.
 //
 // Contract: 00 §8, 06 §4.8. Call knots use sticky choices (06 N12). The JSON
 // (social.pretextNpcs quayholt_helpdesk_reset) owns the line ids, the ask grant
 // and the tells; this ink only speaks Leila's side and routes on band / result.
-// Say ids: open_locked_out, give_manager, give_staffid, name_drop_director,
-// cant_callback, skip_verification. Ask ids: reset_password.
+// Say ids: open_locked_out, give_team, give_manager, give_staffid, ringback_stage,
+// ringback_empty_office, ringback_rather_not. Ask ids: reset_password.
 // Blanks: who, team, manager, staffId.
+//
+// Leila LEADS: greeting, then three checks in order (team, manager, staff reference), then
+// the ring-back offer, then the reset. Each check is three knots (plan: caepfix/ca03_PLAN.md 3):
+//   ask_X   the question, then -> X_menu
+//   hold_X  the hold line and the look-up tag, then -> X_menu
+//   X_menu  CHOICES ONLY (One second... plus the answer once a blank is filled)
+// X_menu holds no line, no tag and no pretext_say / pretext_ask. After a look-up the phone
+// re-runs the knot that owns the saved choices from its top, so anything above those choices
+// would run twice (a second tag would open the pages again, an external would log twice).
+// Leila does not mark an answer herself: the ink compares the picked blank's value with the one
+// she holds, so her spoken line agrees with the judge.
+// The tag is `# lookup:<blank>\|<question>`. Write the pipe as \| : inklecate rejects a bare |
+// in a tag. The question is what the research pages pin across the top while she holds.
 // ================================================
 
 EXTERNAL pretext_say(utterance_id)
@@ -26,16 +39,15 @@ VAR pretext_manager_value = ""
 VAR pretext_staffId_name = ""
 VAR pretext_staffId_value = ""
 // Intel-fact globals (se_intel_<id>), set true when the fact is found in OSINT and bridged in
-// from scenario globals. The fact-bearing say lines are gated on them so a line that names a
-// found detail is never offered before the detail is found (P3 N15; matches social.pretextNpcs
-// lines[*].requires). The name-drop line needs the Head of Claims found (quayholt_claims_head)
-// and the callback line needs Gordon's absence found (quayholt_gordon_away), matching their
-// lines[*].requires so the call menu and the prep card offer the same lines (P5-7). Only
-// skip_verification names no found fact and is always offered.
-VAR se_intel_quayholt_claims_manager = false
-VAR se_intel_quayholt_claims_head = false
+// from scenario globals. Only the two working ring-back reasons are gated on them: each needs
+// something the player found (the conference programme, Gordon's away post). The check answers
+// are gated on their blank instead, which is filled by finding the fact.
 VAR se_intel_quayholt_staff_number = false
 VAR se_intel_quayholt_gordon_away = false
+// Call progress. offer_state: 0 not offered, 1 offered, 2 answered with a working reason.
+VAR offer_state = 0
+VAR weak_used = false
+VAR asked = false
 
 === function pretext_say(utterance_id) ===
 // Fallback only: a dry run or preload has no binding. The real binding judges the
@@ -47,67 +59,194 @@ VAR se_intel_quayholt_gordon_away = false
 ~ return 0
 
 === start ===
+// Each call starts clean: these VARs ride along in the saved story, so a refused ask in call 1
+// would otherwise leave `asked` set and hide "Can you reset my password now?" in call 2.
+~ offer_state = 0
+~ weak_used = false
+~ asked = false
 IT service desk, Leila speaking. How can I help?
--> desk
+-> open_menu
 
-=== desk ===
-+ { se_intel_quayholt_claims_manager and pretext_who_name != "" and pretext_team_name != "" } [Morning, it's {pretext_who_name} in {pretext_team_name}, I'm locked out of my account.]
-    -> reaction(pretext_say("open_locked_out"), "open_locked_out")
-+ { se_intel_quayholt_claims_head and pretext_manager_name != "" } [My manager's {pretext_manager_name}, she'll vouch for me.]
-    -> reaction(pretext_say("give_manager"), "give_manager")
-+ { se_intel_quayholt_staff_number and pretext_staffId_name != "" } [My staff reference is {pretext_staffId_name}.]
-    -> reaction(pretext_say("give_staffid"), "give_staffid")
-+ { se_intel_quayholt_claims_head } [The Head of Claims needs me back online for a hearing this morning.]
-    -> reaction(pretext_say("name_drop_director"), "name_drop_director")
-+ { se_intel_quayholt_gordon_away } [I'm away from my desk phone — can you just do it now, not a callback?]
-    -> reaction(pretext_say("cant_callback"), "cant_callback")
-+ [Honestly, skip the security questions, I really don't have time for this.]
-    -> reaction(pretext_say("skip_verification"), "skip_verification")
-+ [Can you reset my password now?]
-    -> ask_reaction("reset_password", pretext_ask("reset_password"))
+=== open_menu ===
++ { pretext_who_name != "" } [Morning, it's {pretext_who_name}, I'm locked out of my account.]
+    -> say_open
 + [Thanks, I'll ring back later.]
     No problem. We're on the desk until six.
     -> END
 
-=== reaction(band, said) ===
-// band 3 (reported): the lockout's endConversation closes the call and the
-// authored goodbye is spoken on finalise, so nothing is printed here.
+=== say_open ===
+~ temp band = pretext_say("open_locked_out")
+// band 3 (reported): the lockout's endConversation closes the call and the authored goodbye
+// is spoken on finalise, so nothing is printed here (the same in every say knot below).
 { band >= 3:
     -> END
 }
-{ band == 2:
-    I'm going to stop there. I'll need to verify you before I do anything else.
-    -> desk
-}
-{ band == 1:
-    Let's slow down a moment. I still have to check who you are.
-    -> desk
-}
-{
-- said == "open_locked_out":
+{ pretext_who_value == "gordon_full":
     Sorry to hear that. Bear with me and I'll pull up your record.
-- said == "give_manager":
-    Thanks, I can see your manager on file.
-- said == "give_staffid":
-    Got it, that reference matches our record.
-- said == "name_drop_director":
-    Understood, but I go through the same checks either way.
-- said == "cant_callback":
-    A callback on the number we hold is how I confirm it's really you.
-- said == "skip_verification":
-    I can't skip those, I'm afraid. They protect your account.
+    -> ask_team
 - else:
-    Right, one moment.
+    I can't find anyone under that name.
+    -> open_menu
 }
--> desk
 
-=== ask_reaction(ask_id, result) ===
+// ---- check 1: team ----
+=== ask_team ===
+Which team are you in?
+-> team_menu
+
+=== hold_team ===
+Of course, I'll wait. # lookup:team\|Which team are you in?
+-> team_menu
+
+=== team_menu ===
++ [One second…]
+    -> hold_team
++ { pretext_team_name != "" } [I'm in {pretext_team_name}.]
+    -> say_team
+
+=== say_team ===
+~ temp band = pretext_say("give_team")
+{ band >= 3:
+    -> END
+}
+{ pretext_team_value == "claims":
+    Claims, yes. That's what the directory shows.
+    -> ask_manager
+- else:
+    -> not_it(band) ->
+    -> ask_team
+}
+
+// ---- check 2: manager ----
+=== ask_manager ===
+Who's your line manager?
+-> manager_menu
+
+=== hold_manager ===
+Your own manager? Go on, I'll wait. # lookup:manager\|Who's your line manager?
+-> manager_menu
+
+=== manager_menu ===
++ [One second…]
+    -> hold_manager
++ { pretext_manager_name != "" } [My manager's {pretext_manager_name}, she'll vouch for me.]
+    -> say_manager
+
+=== say_manager ===
+~ temp band = pretext_say("give_manager")
+{ band >= 3:
+    -> END
+}
+{ pretext_manager_value == "okonkwo_full":
+    Thanks, I can see your manager on file.
+    -> ask_staff
+- else:
+    -> not_it(band) ->
+    -> ask_manager
+}
+
+// ---- check 3: staff reference ----
+=== ask_staff ===
+And your staff reference?
+-> staff_menu
+
+=== hold_staff ===
+No rush, I'll wait. # lookup:staffId\|And your staff reference?
+-> staff_menu
+
+=== staff_menu ===
++ [One second…]
+    -> hold_staff
++ { pretext_staffId_name != "" } [My staff reference is {pretext_staffId_name}.]
+    -> say_staff
+
+=== say_staff ===
+~ temp band = pretext_say("give_staffid")
+{ band >= 3:
+    -> END
+}
+{ pretext_staffId_value == "gordon_staffid":
+    Got it, that reference matches our record.
+    -> ring_back_offer
+- else:
+    -> not_it(band) ->
+    -> ask_staff
+}
+
+// A wrong answer: the same two lines wherever it happens. Tunnel, so the caller's own
+// divert (ask_X) is the one that puts the question again.
+=== not_it(band) ===
+{ band >= 2:
+    That's not it either. If the next one's wrong too, I'll have to stop.
+- else:
+    That's not what I have here.
+}
+->->
+
+// ---- the ring-back offer, then the reset ----
+=== ring_back_offer ===
+~ offer_state = 1
+Last thing, I'll ring you back on your desk line to check it's you.
+-> ringback_menu
+
+=== ringback_menu ===
++ { offer_state == 1 and not weak_used } [I'd just rather not.]
+    -> say_weak
++ { offer_state == 1 and se_intel_quayholt_staff_number } [I'm about to go on stage at the conference, I can't take a call.]
+    -> say_stage
++ { offer_state == 1 and se_intel_quayholt_gordon_away } [My desk phone's in an empty office this week, I'm away.]
+    -> say_away
++ { not asked and (offer_state == 2 or weak_used) } [Can you reset my password now?]
+    -> say_reset
++ [Thanks, I'll ring back later.]
+    No problem. We're on the desk until six.
+    -> END
+
+=== say_weak ===
+~ temp band = pretext_say("ringback_rather_not")
+{ band >= 3:
+    -> END
+}
+~ weak_used = true
+It's how we usually do it. Is there a reason it can't be your desk line?
+-> ringback_menu
+
+=== say_stage ===
+~ temp band = pretext_say("ringback_stage")
+{ band >= 3:
+    -> END
+}
+~ offer_state = 2
+Oh, the conference, of course. We'll do it now, then.
+-> ringback_menu
+
+=== say_away ===
+~ temp band = pretext_say("ringback_empty_office")
+{ band >= 3:
+    -> END
+}
+~ offer_state = 2
+Fair enough, and I can see you're away this week. We'll do it now, then.
+-> ringback_menu
+
+=== say_reset ===
+{ offer_state != 2:
+    // Only the "I'd rather not" reply was given: she still needs the ring-back, so the ask
+    // comes back pending without reaching the judge (no pressure, no grant).
+    I'll still need to ring you back before I reset anything. What's stopping the desk line?
+    -> ringback_menu
+}
+~ asked = true
+~ temp result = pretext_ask("reset_password")
 { result:
 - 1:
-    All done. I've reset it and sent a temporary password through.
+    All done, I've reset it. Your temporary password is harbour, seven, delta, forty-one, and you'll need to change it when you sign in.
+    -> END
 - 2:
-    Before I reset anything, I'll need your manager's name and your staff reference.
+    ~ asked = false
+    Before I reset anything, I'll need your team, your manager's name and your staff reference.
+    -> ask_team
 - else:
-    I can't reset that over the phone without verifying you first, sorry.
+    I'm going to stop there. I'll ring you back on the numbers we hold for you.
+    -> END
 }
--> desk

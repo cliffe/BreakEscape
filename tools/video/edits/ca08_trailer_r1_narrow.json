@@ -525,7 +525,7 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "t04b: list held to card-open 7.62, then the 'Your password was changed' row (real IT address, body asks nothing), hovers Trust/Report/Delete/Verify at 9.50 / 11.57 / 13.46 / 15.47; nothing pressed, no verdict; out is before end 17.62 | CA: spoilers not an issue (owner), no masks"
+    "note": "t04b: list held to card-open 7.62, then the 'Your claims system password was reset' row (t04 needs re-recording: the recorded take still shows 'Your password was changed') (real IT address, body asks nothing), hovers Trust/Report/Delete/Verify at 9.50 / 11.57 / 13.46 / 15.47; nothing pressed, no verdict; out is before end 17.62 | CA: spoilers not an issue (owner), no masks"
    },
    "seat": {
     "seat": "defend",

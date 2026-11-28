@@ -239,7 +239,7 @@ export function lintInk(text, { channel = 'person', names = [], file = '', home 
     }
   };
   let afterChoice = null; // { line, text }
-  const SPEAKER = /^((?:Narrator|[A-Z][\w.'’()-]*(?: [\w.'’()-]+){0,3})):\s+(\S.*)$/;
+  const SPEAKER = /^((?:Narrator|\p{Lu}[\p{L}\p{N}_.'’()-]*(?: [\p{L}\p{N}_.'’()-]+){0,3})):\s+(\S.*)$/u;
   for (let i = 0; i < lines.length; i++) {
     const n = i + 1;
     const rawLine = lines[i];
@@ -438,7 +438,7 @@ export function parseInkLines(text) {
     if (L.kind === 'text') {
       const body = cleanInkText(t);
       L.printable = !!body && /[A-Za-z0-9]/.test(body);
-      const sm = t.match(/^((?:Narrator|[A-Z][\w.'’()]*(?: [\w.'’()]+){0,3})):\s+\S/);
+      const sm = t.match(/^((?:Narrator|\p{Lu}[\p{L}\p{N}_.'’()]*(?: [\p{L}\p{N}_.'’()]+){0,3})):\s+\S/u);
       L.speaker = sm ? sm[1] : null;
       L.body = body;
     }
@@ -759,7 +759,7 @@ export function structureFindings(text, { channel = 'person', names = [], home =
     // The speaker prefix ("Agent 0x47 'Nightshade':") and agent handles in the text ("Agent 0x00") are names,
     // not figures. The prefix regex above misses a quoted codename, so strip it here too.
     const rest = L.body.replace(CUE_RE, ' ')
-      .replace(/^[A-Z][\w.'’()-]*(?: [\w.'’()-]+){0,3}(?: ['‘"“][^'’"”:]{1,30}['’"”])?:\s+/, '')
+      .replace(/^\p{Lu}[\p{L}\p{N}_.'’()-]*(?: [\p{L}\p{N}_.'’()-]+){0,3}(?: ['‘"“][^'’"”:]{1,30}['’"”])?:\s+/u, '')
       .replace(/\bAgent 0x[0-9a-f]+\b/gi, ' ');
     // a digit, or two or more number words ("Two hundred and forty"); "no one", "two kids" pass
     const numWords = (rest.match(new RegExp(NUMBER_WORD.source, 'gi')) || []).filter(w => !/^one$/i.test(w));
@@ -1040,7 +1040,7 @@ export function voicedVariableFindings(text, { channel = 'person', file = '' } =
     s = s.replace(/^-\s*(?:\(\w+\)\s*)?/, '').replace(/^\}\s*/, '');                  // gather / block close
     if (L.kind === 'branch' || /^(?:else\s*)?:/.test(s)) s = s.replace(/^[^:]*:/, ''); // "- cond:" branch head
     s = s.trim();
-    const sm = s.match(/^((?:Narrator|[A-Z][\w.'’()]*(?: [\w.'’()]+){0,3})):\s+(.*)$/);
+    const sm = s.match(/^((?:Narrator|\p{Lu}[\p{L}\p{N}_.'’()]*(?: [\p{L}\p{N}_.'’()]+){0,3})):\s+(.*)$/u);
     const speaker = sm ? sm[1] : null;
     let body = sm ? sm[2] : s;
     if (speaker && /^(?:You|Player)$/i.test(speaker)) continue;

@@ -22,7 +22,7 @@ for (const rel of [
     'minigames/helpers/step-stepper.js',
     'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-flags.js',
-    'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-comparison.js',
+    'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/inbox-triage/header-panel.js',
     'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',
@@ -211,7 +211,18 @@ test('sandboxRecap: only the beats whose chosen option is not safe, with the mon
     };
     const recap = sandboxRecap(episode, { b1: 'bad', b2: 'safe' });
     assert.equal(recap.length, 1, 'only the wrong, non-safe choice');
-    assert.deepEqual(recap[0], { situation: 'A call for Carol', chosen: 'Tell them where she is', right: 'Take a message', reason: 'A stranger was waiting for her.' });
+    assert.deepEqual(recap[0], { beat: 'b1', situation: 'A call for Carol', chosen: 'Tell them where she is', right: 'Take a message', reason: 'A stranger was waiting for her.' });
+});
+
+test('cleanAnswerList: rang (ring-back ids) survives, non-strings are filtered, a non-array is dropped', () => {
+    const out = cleanAnswerList([
+        { id: 'a', verdict: 'verify', flags: [], ms: 1, rang: ['caller_number', 7, 'directory'] },
+        { id: 'b', verdict: 'verify', flags: [], ms: 1, rang: 'caller_number' },
+        { id: 'c', verdict: 'verify', flags: [], ms: 1, rang: { 0: 'x' } }
+    ]);
+    assert.deepEqual(out[0].rang, ['caller_number', 'directory']);
+    assert.equal('rang' in out[1], false);
+    assert.equal('rang' in out[2], false);
 });
 
 test('cleanAnswerList: keeps valid answers, drops junk, returns null when empty', () => {

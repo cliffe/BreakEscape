@@ -113,3 +113,8 @@ test('labels.phishCaughtLabel and labels.scoreLine validate, and empty is reject
   assert.ok(errors(lintJson(withLabels({ scoreLine: '  ' }))).some((e) => /labels\.scoreLine must be a non-empty string/.test(e)));
   assert.ok(errors(lintJson(withLabels({ nope: 'x' }))).some((e) => /labels has the key 'nope'/.test(e)));
 });
+
+test('labels.reportScoredLess validates, and blank is rejected', { skip }, () => {
+  assert.deepEqual(errors(lintJson(withLabels({ reportScoredLess: 'Asking was fine; checking scored more.' }))), []);
+  assert.ok(errors(lintJson(withLabels({ reportScoredLess: ' ' }))).some((e) => /labels\.reportScoredLess must be a non-empty string/.test(e)));
+});

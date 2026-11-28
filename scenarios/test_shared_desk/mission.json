@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: shared desk (ca17 attacker scene)",
+  "description": "Fixture for the shared play stage (caepfix): the awareness shell with a play stage before the flip, run by the shared-desk scene. Stub content. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

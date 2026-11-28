@@ -1,0 +1,13 @@
+{
+  "key": "bf082eb56efb5291d9790b9fa2e397d9",
+  "npc": "anjali_rao",
+  "text": "Welcome to Quayholt. Everyone clicks something eventually, so today is about the hour after, and how one quick report changes the ending.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T18:06:34Z"
+}

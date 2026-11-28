@@ -1,0 +1,52 @@
+{
+  "heading": "The first hour",
+  "closeLabel": "Close",
+  "hana": {
+    "name": "Hana Novak",
+    "initials": "HN",
+    "avatar": "assets/characters/irina_volkova_headshot.png",
+    "status": { "meeting": "In a claims meeting, phone face down", "back": "Back at her desk", "rang": "On the phone to the service desk" },
+    "openingLine": "14:52. The sign-in page asked me twice. Odd. Late for the meeting.",
+    "lines": {
+      "meeting": "Still in the meeting.",
+      "quiet": "Nothing odd in my inbox.",
+      "back": "Back at my desk.",
+      "oneSign": "Probably the sign-on move. Claim first.",
+      "ring": "That is not me. Ringing the service desk."
+    }
+  },
+  "words": { "minutes": "min", "done": "done", "cutOff": "cut off", "struck": "no longer happens", "again": "again", "locked": "locked", "tooLong": "too long", "pips": "Hana's attention", "backLog": "Hana is back at her desk.", "hanaSees": "Hana sees" },
+  "actions": {
+    "read": { "label": "Read her recent mail", "log": "Two more things to do." },
+    "rule": { "label": "Add a mailbox rule", "log": "Replies skip the inbox." },
+    "reply": { "label": "Reply in the settlement thread", "log": "New bank details sent.", "sign": "The client's reply" },
+    "reset": { "label": "Reset a password elsewhere", "log": "A second system.", "sign": "A reset confirmation" },
+    "phone": { "label": "Add your own phone", "log": "A way back in.", "sign": "A security notice" },
+    "copy": { "label": "Copy the claims folder", "log": "Client records." },
+    "send": { "label": "Send the sign-in email to her contacts", "log": "More accounts.", "sign": "A colleague asks about the email" }
+  },
+  "end": { "ranLength": "You had the whole hour", "cutShort": "Hana rang the desk", "realCases": "Real cases often run over days.", "again": "Go again", "take": "Take Hana's seat" },
+  "count": { "minutes": "Minutes in the account", "messages": "Messages sent in her name", "systems": "Systems reached", "records": "Records copied", "waysBack": "Ways back in", "rangAt": "Hana rang the desk at", "never": "never" },
+  "replay": {
+    "heading": "What Hana did",
+    "prompt": "Your turn. It's the same minute. What would you do?",
+    "fixedLine": "And if she had rung at 14:52, the stranger gets five minutes.",
+    "hanaLabel": "what Hana did",
+    "anchorPip": "The first sign reaches Hana.",
+    "anchorNoPip": "Back from the meeting. Nothing odd in your inbox.",
+    "buttons": { "tell": "Tell IT now", "password": "Change my password and say nothing", "let": "Let it go and get on with the claim" },
+    "summaries": { "tell": "IT signed everything out.", "password": "Many systems don't sign out.", "let": "Nobody was told." },
+    "continue": "Continue",
+    "lines": { "ring": "Hana rings the service desk.", "signout": "Every session signed out.", "drop": "Session dropped.", "back": "Back in, through the phone.", "still": "Still signed in at 15:52." },
+    "tallyLabels": { "minutes": "Minutes signed in", "actions": "Actions done", "left": "Things left behind", "search": "Anyone looking for who else", "firstOut": "First signed out", "deskKnew": "Desk knew at", "never": "never", "yes": "yes", "no": "no" },
+    "leftBehind": {
+      "rule": { "stamp": "Rule removed", "still": "Rule still there" },
+      "phone": { "stamp": "Phone removed", "still": "Phone still there" },
+      "payment": { "stamp": "Client rung: nothing paid", "still": "Payment still going out" },
+      "system": { "stamp": "Other system reset", "still": "Other system still reached" },
+      "contacts": { "stamp": "Contacts warned", "still": "Contacts not told" },
+      "clients": { "stamp": "Clients told", "still": "Clients not told" },
+      "search": { "stamp": "Looking for who else used the page", "still": "Nobody is looking" }
+    }
+  }
+}

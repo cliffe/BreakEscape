@@ -1,0 +1,13 @@
+{
+  "key": "b4b3574d652bb3b2e817935bf42d902b",
+  "npc": "vm_voice_ravinder_train",
+  "text": "Hi, it's Ravinder. I'm on the train back from Leeds, so the signal comes and goes. I approved the oat flour invoices in the system before I left, so they're fine for Monday's run. Nothing for you to do. If Adaeze needs me, I'm on my mobile. Thanks.",
+  "voice": "Charon",
+  "style": "Brightwell Foods' chief executive, a man in his early 60s, warm, steady and unhurried, used to being listened to. Medium-low pitch, relaxed pace. Natural and expressive, with warm rise and fall. Speak with a consistent British English accent, with only the faintest Punjabi-heritage inflection and nothing exaggerated, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T01:05:02Z"
+}

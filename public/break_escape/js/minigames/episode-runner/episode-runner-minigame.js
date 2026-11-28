@@ -19,6 +19,11 @@
 //            flip shows the victim's seat (flipAftermath) only when that global is true
 //   mistake  (consequence episodes, ENG-04) opens 'consequence-sandbox' with episode.mistake; the
 //            beat choices are held in the state for the montage flip (flip.mode "montage")
+//   play     (caepfix) opens the registered scene type episode.play.scene (play.params, plus landedGlobal from
+//            the block and the optional unsafeBeats) and completes only on a result with finished: true.
+//            The scene writes play.landedGlobal true when the attempt lands, in the same step that reports
+//            finished; X writes nothing and leaves the stage open. It holds sent { kind: 'play' }. Before
+//            the flip, the flip shows strings.flipPlay.landed or .missed; after it, nothing reads the record
 //   flip     drawn here with renderFlipView (P7-B): the sent email, the built page (E5) or the
 //            call (E3); flipMissed when something went but did not land. Continue clears the
 //            held ids
@@ -76,7 +81,9 @@ import {
     stagesFor, stateKey, readState, completeStage, childLaunch, variantOf,
     sentFromRecord, findSentRecord, flipEntry, measurementCtx, defendSummary,
     writeKind, worldFor, sentFromCall, callOutcomeKey, flipPage, flipCall, CALL_LANDED,
-    awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, guessLanded, sandboxRecap,
+    callModeOf, openBookBlanks, openBookLaunch, callPanelState, callSessionOf,
+    awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap,
+    practicePending, practiceLaunchCopy, practiceLaunchParams, practiceRecord,
     drillPending, drillLaunchCopy, drillLaunchParams, drillRecord,
     concernPending, concernLaunchCopy, concernLaunchParams, concernRecord, concernRecap,
     privacyPending, privacyLaunchCopy, privacyLaunchParams, privacyRecord,
@@ -106,12 +113,15 @@ const STAGE_COPY = Object.freeze({
     write: { heading: 'Write', text: 'Write one message using what you found. The meter gives you hints before you send. Your first Send is final.', button: 'Open the mail client' },
     mfa: { heading: 'Sign-in prompts', text: 'You have the password, but the account still wants a tap on the target\u2019s phone. Choose when to fire the sign-in prompts and how many, then see what happens. Close it when you have seen enough.', button: 'Open the phone' },
     guess: { heading: 'Guess list', text: 'Step a made-up guesser through one colleague\u2019s guess list, built from what you found. Nothing real is typed and nothing here is a real password.', button: 'Open the guesser' },
+    play: { heading: 'Play', text: 'Take the other side for a moment. Close it when you are done.', button: 'Open' },
     mistake: { heading: 'Everyday choices', text: 'Work through a few ordinary choices from a normal day. They are not scored, but the debrief comes back to any worth a second look, so choose what you would really do.', button: 'Make the choices' },
     defend: { heading: 'Defend', text: 'Now you are on the receiving end. Go through the inbox and decide what to do with each message.', button: 'Open the inbox' },
     check: { heading: 'Check', text: 'Go through these messages and decide what to do with each one. Your answers are recorded.', button: 'Start' }
 });
 // The write stage when the attack is a pretext call (E3).
 const CALL_COPY = Object.freeze({ heading: 'Make the call', text: 'Prepare your call using what you found, then ring through. Once you hang up, you come back here.', button: 'Prepare the call' });
+// ca03 Part C: the kiosk panel after an open-book call that did not land (strings.callAgain overrides each key).
+const CALL_AGAIN_COPY = Object.freeze({ heading: 'The call ended', text: 'That did not get you what you needed. Ring again, or carry on.', again: 'Ring again', carryOn: 'Carry on' });
 // The defend stage of a defendOnly run: there was no attack stage to turn round from.
 const DEFEND_ONLY_COPY = Object.freeze({ heading: 'Defend', text: 'Go through the inbox and decide what to do with each message. Take your time: there is no trick to it, just the habits that catch these.', button: 'Open the inbox' });
 // The defend stage when the round is calls the learner takes (11 N15, the role swap).
@@ -498,6 +508,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         else if (stage === 'brief') this._renderBrief();
         else if (stage === 'flip') this._renderFlip();
         else if (stage === 'debrief') this._renderDebrief();
+        else if (stage === 'write' && this._renderOpenBookCall()) { /* the Ring again panel or a resumed call */ }
         else if (stage && STAGE_COPY[stage]) this._renderLaunch(stage);
         else this._renderFinished();
     }
@@ -874,6 +885,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 
     /** The panel copy for a stage that opens another tool. */
     _stageCopy(stage) {
+        // caepfix: the shared practice slot runs first in the defend stage.
+        if (stage === 'defend' && practicePending(this.episode, this.state)) return practiceLaunchCopy(this.episode);
         // ENG-11: with a sort drill still to do, the defend panel opens the drill, not the inbox.
         if (stage === 'defend' && drillPending(this.episode, this.state)) return drillLaunchCopy(this.episode);
         // ENG-12: then the concern form, if the episode has one.
@@ -897,6 +910,43 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             return defendCopy(this.episode, set);
         }
         return STAGE_COPY[stage];
+    }
+
+    /**
+     * ca03 Part C (open-book calls only). The write stage of a call that did not land and whose
+     * session record says closed shows Ring again / Carry on, not the launch card. A call that is
+     * still open (a reload, a forced conversation) is relaunched at once and resumes in place.
+     * Returns true when it drew or launched something, false to fall through to the usual card.
+     */
+    _renderOpenBookCall() {
+        const mode = callPanelState(this.episode, this._readState(), this.globals);
+        if (mode === 'resume') {
+            if (!this._resumedOnce) {
+                this._resumedOnce = true;
+                this._launch('write');
+            }
+            return true;
+        }
+        if (mode !== 'panel') return false;
+        const c = isObj(this.strings.callAgain) ? this.strings.callAgain : {};
+        const panel = this._panel(isStr(c.heading) ? c.heading : CALL_AGAIN_COPY.heading, isStr(c.text) ? c.text : CALL_AGAIN_COPY.text);
+        this.notice = el('p', 'epr-notice');
+        this.notice.setAttribute('aria-live', 'polite');
+        panel.appendChild(this.notice);
+        this._button(panel, isStr(c.again) ? c.again : CALL_AGAIN_COPY.again, () => this._launch('write'), 'epr-launch epr-ring-again');
+        this._button(panel, isStr(c.carryOn) ? c.carryOn : CALL_AGAIN_COPY.carryOn, () => this._carryOnFromCall(), 'epr-carry-on aw-button-secondary');
+        return true;
+    }
+
+    /** Carry on after a failed open-book call: the write stage closes on the call's outcome, as a hand-back would. */
+    _carryOnFromCall() {
+        const outcome = this._callOutcome();
+        if (!outcome) return;
+        stopCallWatch(this.episode.id);
+        const written = completeStage(this.episode, this._readState(), 'write', { sent: sentFromCall(this._callId, outcome) });
+        this._saveState(skipMfaIfUnlanded(this.episode, written, outcome));
+        this.pauseAfter = null;
+        this._render();
     }
 
     _renderLaunch(stage) {
@@ -998,8 +1048,16 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             const noSpray = landed && typeof sprayName === 'string' && !!sprayName && globals[sprayName] !== true;
             return { message: null, page: null, call: null, guess: landed, ...(noSpray ? { noSpray } : {}), missed: !landed, ...(aftermath ? { aftermath } : {}) };
         }
+        // caepfix: a play stage (before the flip) has no message, page or call to replay. It landed when
+        // the scene wrote play.landedGlobal; the flip then leads with strings.flipPlay.landed (and the
+        // aftermath, if the episode carries one), else strings.flipPlay.missed.
+        if (sent?.kind === 'play') {
+            const landed = playLanded(this.episode, globals);
+            const aftermath = landed ? flipAftermathFor(this.episode, { landed }) : null;
+            return { message: null, page: null, call: null, play: true, missed: !landed, ...(aftermath ? { aftermath } : {}) };
+        }
         if (sent?.kind === 'call') {
-            const call = flipCall(this.episode, this.social, sent, globals);
+            const call = flipCall(this.episode, this.social, sent, globals, this.strings);
             return { message: null, page: null, call, missed: !call };
         }
         // The flip must follow the send's actual outcome. A mail send that did not land has
@@ -1170,6 +1228,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // batch 13: look back at the concern form's report (facts filed, required ones left
             // out, any conclusion left in). Null, and so not drawn, without a form record.
             concernRecap: concernRecap(this.episode, this.state.concern),
+            // caepfix: whether the defend stage's practice slot was finished (false without a slot).
+            practiceDone: this.state.practice?.done === true,
             onFinish: () => {
                 // E15/E17 B2 finding: Finish must not drop the learner straight back to the world
                 // (two toasts and a narration line were the only end signal). Completing the last
@@ -1259,7 +1319,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             child = this.launchChild(spec.sceneType, socialOverlayParams({
                 ...spec.params,
                 onComplete: (success, result) => {
-                    if (isNormal(success, result)) this._completeWhileAway('mfa');
+                    // A results table (ca03) can end a burst without a tap: stay on mfa until the player
+                    // has a tap, or takes a locked-out loss on. Without a table `finished` is absent.
+                    if (isNormal(success, result) && result?.finished !== false) this._completeWhileAway('mfa');
                 }
             }));
         } else if (spec.kind === 'guess') {
@@ -1270,6 +1332,22 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                     // part-way stays on the stage. The scene has already written the landed global.
                     if (isNormal(success, result) && result?.finished === true) {
                         this._completeWhileAway('guess', { sent: { kind: 'guess' } });
+                    }
+                }
+            }));
+        } else if (spec.kind === 'play') {
+            // caepfix: every scene gets the optional `unsafeBeats` (ids, [] or null; see unsafeBeatsOf).
+            // The stage completes only on a finished result: the scene reports `finished: true` from its
+            // closing button, after writing landedGlobal in the same step. X (or any part-way close)
+            // writes nothing, and the stage stays open to restart.
+            const landedGlobal = this.episode.play?.landedGlobal;
+            child = this.launchChild(spec.sceneType, socialOverlayParams({
+                ...(isStr(landedGlobal) ? { landedGlobal } : {}),
+                ...spec.params,
+                unsafeBeats: unsafeBeatsOf(this._readState()),
+                onComplete: (success, result) => {
+                    if (isNormal(success, result) && result?.finished === true) {
+                        this._completeWhileAway('play', { sent: { kind: 'play' } });
                     }
                 }
             }));
@@ -1291,6 +1369,17 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // A world-play call places the learner first, so the launch is a promise (truthy);
             // it reports its own failure.
             child = world ? this._launchWorldCall(spec.params, world) : this._launchCall(spec.params);
+        } else if (spec.kind === 'triage' && stage === 'defend' && practicePending(this.episode, this._readState())) {
+            // caepfix: the practice slot comes first in the defend stage. It keeps `{ done: true }` only on a
+            // finished result, so a reopen skips it; X (or any part-way close) keeps nothing and it restarts.
+            const practice = this.episode.defend.practice;
+            child = this.launchChild(practice.scene, socialOverlayParams(practiceLaunchParams(this.episode, this._readState(), this.globals, {
+                onComplete: (success, result) => {
+                    if (!isNormal(success, result)) return;
+                    const record = practiceRecord(result);
+                    if (record) this._saveState({ ...this._readState(), practice: record });
+                }
+            })));
         } else if (spec.kind === 'triage' && stage === 'defend' && drillPending(this.episode, this._readState())) {
             // ENG-11: the sort drill comes first in the defend stage. Its record is kept in the
             // state, so the panel then opens the inbox. A drill closed part-way keeps nothing.
@@ -1360,6 +1449,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         if (this.state.stage !== 'write' || !this._callId) return;
         const outcome = this._callOutcome();
         if (!outcome) return;
+        // ca03 Part C: an open-book call that did not land leaves the write stage open (the kiosk
+        // shows Ring again / Carry on, or resumes an open call); only got_it settles it here.
+        if (callModeOf(this.episode) === 'openBook' && outcome !== CALL_LANDED) return;
         stopCallWatch(this.episode.id);
         // E2: a reload or early reopen while held settles the hold here (the stage state does
         // not yet record the call), so the flip opens with the global true.
@@ -1402,7 +1494,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         const npcId = cfg?.channels?.phone || cfg?.channels?.person || null;
         const before = this._callOutcome();
         const reopen = this._reopenParams();
-        const child = this.launchChild('pretext-prep', socialOverlayParams({ callId, character, npcId,
+        const openBook = params.callMode === 'openBook' || callModeOf(this.episode) === 'openBook';
+        const reportsBefore = openBook ? this._reportsCount() : null;
+        const child = openBook ? this._startOpenBook(callId, npcId, handBack) : this.launchChild('pretext-prep', socialOverlayParams({ callId, character, npcId,
             // batch-12 item 5: when the episode has a research stage, hand the prep card a way back
             // to it. The prep opens research as its own child (so the player keeps their place and,
             // in a world-play call, their spot in the lobby) and returns to the card with the fact
@@ -1410,7 +1504,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             researchLaunch: this._researchLaunch() }));
         if (child) {
             watchCall({
-                episode: this.episode, callId, before, reopen, handBack,
+                episode: this.episode, callId, before, reopen, handBack, openBook, reportsBefore,
                 hold: world?.holdUntil ? { until: world.holdUntil, maxMs: world.holdMaxMs } : null,
                 now: () => this.deps.now(),
                 writeHold: (name) => this._writeHold(name),
@@ -1420,6 +1514,42 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             });
         }
         return child;
+    }
+
+    _reportsCount() {
+        const g = this.globals || {};
+        const n = Number(g[`pretext_${this._callId}_reports`]);
+        return Number.isFinite(n) ? n : 0;
+    }
+
+    /**
+     * ca03 Part C: start the open-book call, no prep card. A plain startMinigame, not launchChild:
+     * a launchChild would give the chat a returnTo to this runner, and the watcher stops when the
+     * runner is open. When the player leaves the chat part-way through a look-up (the osint
+     * browser's X hands back with viaChild), the call reopens in place with startKnot absent. The
+     * call then carries on from its saved session. Returns a truthy handle, or null when it cannot start.
+     */
+    _startOpenBook(callId, npcId, handBack) {
+        const fw = win().MinigameFramework;
+        const npc = win().npcManager?.getNPC?.(npcId) || null;
+        const session = callSessionOf(this.episode, this.globals);
+        const resume = session?.open === true;
+        const launch = openBookLaunch(this.episode, this.social, npc, npcId, openBookBlanks(this.episode, this.social, this.globals), { resume });
+        if (!launch || typeof fw?.startMinigame !== 'function') {
+            console.error(`[episode] open-book call "${callId}" has no NPC to ring`);
+            return null;
+        }
+        const params = {
+            ...launch.params,
+            onComplete: (success, result) => {
+                if (!(result && result.aborted === true && result.viaChild === true)) return;
+                if (fw._displacing) return;
+                const again = openBookLaunch(this.episode, this.social, npc, npcId,
+                    openBookBlanks(this.episode, this.social, win().gameState?.globalVariables || this.globals), { resume: true });
+                if (again) fw.startMinigame(again.scene, null, { ...again.params, onComplete: params.onComplete });
+            }
+        };
+        return fw.startMinigame(launch.scene, null, params) || null;
     }
 
     /**
@@ -1568,6 +1698,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 stage: s.stage,
                 done: [...s.done],
                 sentHeld: !!s.sent,
+                playHeld: s.sent?.kind === 'play',
+                practiceDone: s.practice?.done === true,
                 mistakeHeld: !!s.mistakeChoices,
                 facilitated: this.facilitated,
                 paused: !!(this.pauseAfter && s.stage),
@@ -1607,7 +1739,7 @@ export function stopCallWatch(episodeId) {
  * run once, on the next tick, after any overlay those mappings opened has closed. The four-hour
  * give-up writes the global only when a call outcome was heard. Without `hold` nothing here changes.
  */
-export function watchCall({ episode, callId, before = null, reopen = {}, handBack = null, hold = null, now = Date.now, writeHold = null, globals, save, schedule, clearScheduled }) {
+export function watchCall({ episode, callId, before = null, reopen = {}, handBack = null, openBook = false, reportsBefore = null, hold = null, now = Date.now, writeHold = null, globals, save, schedule, clearScheduled }) {
     stopCallWatch(episode.id);
     const w = win();
     const key = callOutcomeKey(callId);
@@ -1633,7 +1765,11 @@ export function watchCall({ episode, callId, before = null, reopen = {}, handBac
         if (current && current._sceneType === 'episode-runner') { stopCallWatch(episode.id); return; }
         const g = globals() || {};
         const outcome = isStr(g[key]) ? g[key] : null;
-        const ended = outcome && (heard || outcome !== before);
+        // ca03 Part C: an open-book call can end on the same outcome as the last (a second failed call),
+        // so the reports counter, which finalisePretext raises on every failed call, also ends it.
+        const reportsNow = Number(g[`pretext_${callId}_reports`]);
+        const reported = reportsBefore !== null && Number.isFinite(reportsNow) && reportsNow > reportsBefore;
+        const ended = outcome && (heard || outcome !== before || reported);
         if (ended && hold && endedAt === null) endedAt = now();
         // Held: not over until the global is true or the cap has passed (and no overlay is open).
         const held = ended && holdOpen(g) && now() - endedAt < hold.maxMs;
@@ -1648,6 +1784,12 @@ export function watchCall({ episode, callId, before = null, reopen = {}, handBac
             }
             stopCallWatch(episode.id);
             const finish = () => {
+                // Open book, not landed: leave write open and reopen the runner at the kiosk, which shows
+                // Ring again / Carry on. Only got_it closes the write stage.
+                if (openBook && outcome !== CALL_LANDED) {
+                    fw?.startMinigame?.('episode-runner', null, { ...reopen, pauseAfter: null });
+                    return;
+                }
                 const written = completeStage(episode, readState(episode, g[stateKey(episode.id)]), 'write',
                     { sent: sentFromCall(callId, outcome) });
                 const state = skipMfaIfUnlanded(episode, written, outcome);
