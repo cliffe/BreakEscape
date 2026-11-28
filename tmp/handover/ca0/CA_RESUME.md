@@ -1995,3 +1995,12 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - ca07 t05c/t05d capture agent running (Sonnet).
 - (later) ca08 timing R1 9957b7beb: B0 M4 m7. Rulings: close ~9.65 s (only at +1.0; pay from topic 5.4, office lead 1.4; ~74.5 s); t02b required, 9:16 text via 2× insets, no font injection; lesson in 17.40 out 19.90; beat table Gently Decaying Again 91.62 bpm start 40.39; minors all (Anjali out ≤ 9.744; D1 out 11.80). r3 writer waits only for ca08 probe.
 - (later) ca17 R3 2a5018c3d: B0 M3 m6, nothing blocks capture. Rulings: re-timed format cues; TUESDAY inset for the week shot (no Install-button claim); topic 4.80/bins 2.10 (v1c tail 0.81); minors all. Sonnet writing r6 → ca17_trailer_script_r6.md. Then R4 Sonnet delta, R5 Sonnet delta, captures.
+
+## Handoff #25 (28 Nov, after compaction)
+- T441 sent to BE0: 94e2b8533 (all three suites green on it). Later commits are docs/tmp/take scripts only.
+- ca07: t05c/t05d captured and passed (66ad7e973, ec5845717); L 0.332/0.116 s; email frames checked by CA0 (body hidden). Next: edit/render.
+- ca17: script FINAL r7 (d42c4a826 + R5 minors d9340c4e2; 5 rounds). Captures t04/t04b/t05/t08 running (agent af70063e713b5d2c2). Then fold scratchpad/ca17_takes_foldin_r7.md into takes_ca17.md and capture t09 to r7. Edit JSON/VO manifest need the r6 +0.2 s shift and inbox split at render.
+- ca11: r4 5784549b6 (74.113 s). R3 Sonnet delta running (abe90a6f57223b9de) → then R4, R5 Sonnet; then voice 11 lines (table in r4), then takes t01b, t03n, t06, t06b, t09.
+- ca08: r3 78747b8b8 (74.61 s, music 41.31, Anjali out 9.76 with burned cues A1–A4 all aspects, counters 16 px heading-only inset in 9:16/1:1). R2 on opus55 running (ae29d8a30ddc826d1) → R3+ Sonnet deltas unless majors.
+- ca03: R1 done (sell cc3ba4408 M6 m12; timing e3c2b0249 M6 m9; probe 65e5b1c09). r3 writer running (af1306e1d7f12c7e7) with CA0 rulings (ring-back answer in if ≤ 75 s). Follow-up probe items 3–6 running (af796514909f57d6f) → R2 after r3.
+- Review-page flag: ca03 and ca17 share Gently Decaying.
