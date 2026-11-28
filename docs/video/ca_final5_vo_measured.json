@@ -804,5 +804,91 @@
    "tail_ok": true,
    "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes"
   }
+ ],
+ "ca08": [
+  {
+   "id": "t1",
+   "text": "One fake sign-in page hands a stranger her account.",
+   "words": 9,
+   "dur": 3.768,
+   "max": 4.74,
+   "wps": 2.39,
+   "gate": "pass",
+   "tail": 1.272,
+   "tail_ok": true,
+   "note": "ca08 script r4 gate: slot - 0.5 s; time gate passes"
+  },
+  {
+   "id": "n1",
+   "text": "She's in a meeting. Read her mail.",
+   "words": 7,
+   "dur": 2.448,
+   "max": 3.43,
+   "wps": 2.86,
+   "gate": "pass",
+   "tail": 1.282,
+   "tail_ok": true,
+   "note": "ca08 script r4 gate: slot - 0.5 s; time gate passes"
+  },
+  {
+   "id": "n2",
+   "text": "Hide the replies. Swap the bank details.",
+   "words": 7,
+   "dur": 3.24,
+   "max": 4.084,
+   "wps": 2.16,
+   "gate": "pass",
+   "tail": 1.144,
+   "tail_ok": true,
+   "note": "ca08 script r4 gate: slot - 0.5 s; time gate passes"
+  },
+  {
+   "id": "n3",
+   "text": "Copy the claims folder. She sees nothing.",
+   "words": 7,
+   "dur": 2.928,
+   "max": 4.084,
+   "wps": 2.39,
+   "gate": "pass",
+   "tail": 1.456,
+   "tail_ok": true,
+   "note": "ca08 script r4 gate: slot - 0.5 s; time gate passes"
+  },
+  {
+   "id": "n4",
+   "text": "And nobody rang IT.",
+   "words": 4,
+   "dur": 1.8,
+   "max": 4.084,
+   "wps": 2.22,
+   "gate": "pass",
+   "tail": 2.584,
+   "tail_ok": true,
+   "note": "ca08 script r4 gate: slot - 0.5 s; time gate passes"
+  },
+  {
+   "id": "n5",
+   "text": "Ayaan clicked it too.",
+   "words": 4,
+   "dur": 1.296,
+   "max": 2.774,
+   "wps": 3.09,
+   "gate": "FAIL(pace)",
+   "tail": 1.778,
+   "tail_ok": true,
+   "note": "ca08 script r4 gate: slot - 0.5 s; time gate passes"
+  },
+  {
+   "id": "n6",
+   "text": "Report it straight away.",
+   "words": 4,
+   "dur": 1.464,
+   "max": 2.12,
+   "wps": 2.73,
+   "gate": "pass",
+   "tail": 0.956,
+   "tail_ok": true,
+   "note": "ca08 script r4 gate: slot - 0.5 s; time gate passes"
+  }
  ]
 }

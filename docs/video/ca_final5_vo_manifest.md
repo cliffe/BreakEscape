@@ -129,3 +129,20 @@ Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw
 | v11 | Tell your data protection officer the same day. | 2.808 | 4.67 | 2.85 | pass | 2.162 | 0.00 to 2.81 (no stop in the text, none detected) |
 
 Listen-proxy only (no transcribe check): durations and pause positions match the word count and punctuation, with no odd gaps in the kept takes. v5, v7 and v8 read fast (3.05, 3.43, 3.35 words a second; the script's own limit is 3.5) and re-rolling gave the same pace, so the primaries stay; v7's reserve is the script's pace fallback if the owner finds it hurried. Tails under 0.8 s to add to the script's accepted list: v4 0.784 s and v10 0.588 s (both clear the 0.3 s gate; v10 ends 0.78 s before Yusuf's audio at 53.126). Trimming note: the old r1 `Sulafat_v2/trim` files were moved aside before trimming so nothing was reused.
+
+
+## ca08 (voiced 28 Nov 2026; script r4 t1, n1 to n6)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw `~/video-takes-local/ca08/vo/Sulafat/<id>.mp3`, trimmed `ca08/vo/Sulafat_v2/trim/<id>.mp3` (-15 LUFS, no `--preroll`; no earlier trim existed for these ids, so nothing was moved aside). `max` is the script's gate (slot - 0.2 s lead - 0.3 s tail: t1 4.74, n1 3.43, n6 2.12 as stated; n2 to n4 4.084 and n5 2.774 derived from the slots 4.584 and 3.274); tail = max + 0.3 - duration. The `gate` column follows the older convention (pace at most 3.0 words a second); every clip is inside its time gate. v1, v2, v8, v10, only and cta were already voiced and are untouched. No reserve was voiced: no primary missed its time gate, and none ran over 3.5 words a second or had a pause pattern at odds with its punctuation, so nothing was re-rolled.
+
+| id | text | dur (s) | max (s) | words/s | gate | tail (s) | speech edges at -40 dB (s) |
+|---|---|---|---|---|---|---|---|
+| t1 | One fake sign-in page hands a stranger her account. | 3.768 | 4.74 | 2.39 | pass | 1.272 | 0.00 to 3.77 (no stop in the text, none detected) |
+| n1 | She's in a meeting. Read her mail. | 2.448 | 3.43 | 2.86 | pass | 1.282 | 0.00 to 2.45 (0.38 s pause at 1.01 to 1.39) |
+| n2 | Hide the replies. Swap the bank details. | 3.240 | 4.084 | 2.16 | pass | 1.144 | 0.00 to 3.24 (0.26 s pause at 1.46 to 1.72) |
+| n3 | Copy the claims folder. She sees nothing. | 2.928 | 4.084 | 2.39 | pass | 1.456 | 0.00 to 2.93 (0.49 s pause at 1.24 to 1.73) |
+| n4 | And nobody rang IT. | 1.800 | 4.084 | 2.22 | pass | 2.584 | 0.00 to 1.80 (no stop in the text, none detected) |
+| n5 | Ayaan clicked it too. | 1.296 | 2.774 | 3.09 | FAIL(pace) | 1.778 | 0.00 to 1.30 (no stop in the text, none detected) |
+| n6 | Report it straight away. | 1.464 | 2.12 | 2.73 | pass | 0.956 | 0.00 to 1.46 (no stop in the text, none detected) |
+
+Listen-proxy only (no transcribe check): durations and pause positions match the word count and punctuation. n5 reads at 3.09 words a second (under the script's 3.5 limit), so it stays; its reserve "Ayaan was caught too." is the script's fallback if the owner finds it hurried. Every tail is 0.95 s or more, so there are no new accepted-tail exceptions (the script already accepts n6 at an estimated 0.62 s; its measured tail is better).
