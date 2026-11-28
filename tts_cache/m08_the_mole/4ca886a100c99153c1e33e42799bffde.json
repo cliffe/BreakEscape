@@ -1,0 +1,13 @@
+{
+  "key": "4ca886a100c99153c1e33e42799bffde",
+  "npc": "julian_sallow",
+  "text": "Still on Level Red. Still quiet.",
+  "voice": "Rasalgethi",
+  "style": "SAFETYNET's senior night-duty officer, in his mid 60s, calm, measured and a little wry. Speak with a consistent southern English accent throughout -- do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T02:38:25Z"
+}
