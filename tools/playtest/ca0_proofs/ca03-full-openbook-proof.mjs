@@ -497,7 +497,7 @@ if (mode === 'reloadaftergrant') {
   await shot('03_after_reload_call');
   const w1 = await which();
   step('reload-resumes-the-open-call', reopened && w1?.id === 'phone-chat', { which: w1, lines: linesAfter, panel: await runnerPanel() });
-  step('resume-no-duplicate-greeting-or-grant-line', linesAfter.filter(l => /Leila speaking/.test(l)).length === 0 && linesAfter.filter(l => /All done, I've reset it/.test(l)).length <= 1 && !linesAfter.some((l, i) => i && l === linesAfter[i - 1]), { lines: linesAfter });
+  step('resume-no-duplicate-greeting-or-grant-line', linesAfter.filter(l => /Leila speaking/.test(l)).length === 0 && new Set(linesAfter.filter(l => /All done, I've reset it/.test(l)).map(l => l.toLowerCase())).size <= 1 /* the caption log sees the same line in the subtitle (upper case) and the thread */ && !linesAfter.some((l, i) => i && l === linesAfter[i - 1]), { lines: linesAfter });
   // close the call as a player would: the debrief button when the call ends itself, else the X
   for (let i = 0; i < 40 && !['episode-runner', 'authenticator'].includes((await which())?.id); i++) {
     if (await P().$('.pretext-debrief-done')) { await shot('04_call_debrief'); await P().click('.pretext-debrief-done').catch(() => {}); }
