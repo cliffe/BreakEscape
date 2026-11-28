@@ -9,7 +9,7 @@ import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, visible, w
 
 export const REPLY_HIDE = `
 .mail-compose-sendas, .mail-checklist-banner, .mail-checklist-reply, .mail-checklist-replyto { display: none !important; }
-.mail-account-label, .mail-account-select { visibility: hidden !important; }
+.mail-account-label, .mail-account-select, .mail-redflag-meter, .mail-to { visibility: hidden !important; }
 .mail-reply-extra-hide { display: none !important; }
 ${process.env.CA07_EXTRA_HIDE || ''}`;
 const BANNED = /Red[ -]team|Authorised|In scope|It landed|analyst@|Send as|keep it between us/i;

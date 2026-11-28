@@ -132,3 +132,25 @@ t06 and t06b: chat opens with the G2 line voiced again (take 20.2 to 27.0); answ
 FINDING (window): with the 1.5 s reply delay the reply speech ends 1.24 s (t06) and 1.31 s (t06b) after the spec window's out (pick + 3.884). To keep the reply whole with 0.8 s of air the window out must be about 38.14, so a length of about 9.63 s from in 28.511 (about 2.05 s more) or an in of about pick - 1.65 s at 7.584.
 
 Frames viewed: t01r at hook in (bubble G1 whole, Graham seated, two colleagues, player right), G2 page 1 and page 2; t06 and t06b at the hover (answers, wrong one yellow) and at the reply (subtitle bar, Graham). Sidecars finished (`_draft` false).
+
+## t02c_attack_reply, t02d_attack_reply_narrow and t04c_finance_line_listonly_narrow (r10 beats 3, 5, 6), captured 28 Nov
+
+Scripts `tools/video/takes/ca07/t02c_attack_reply.mjs`, `t02d_attack_reply_narrow.mjs`, `t04c_finance_line_listonly_narrow.mjs`. Entry: t02c/t02d fresh game, no flags; t04c defend flags (`episode_e7_voice_ceo_state` done brief/osint/write/flip, `phish_ceo_voice_target_attempts=1`); `--hide-hud --zoom-step 1`, BE_SPRITE not set, keyless :3456, HEAD code. Footage `~/video-takes-local/ca07/takes/`. Dry runs first (500 ms POST delay on `/tts` pathname only).
+
+| take | pass | fullFrame | drop % | A/V start / end (ms) | trimmed (s) | window mark | in | length |
+|---|---|---|---|---|---|---|---|---|
+| t02c_attack_reply | yes | true | 0.16 | -77 / -85 | 58.97 | build: slot1 30.058 | 29.458 | 4.635 |
+| | | | | | | lands: reply-open 51.318 | 51.618 | 5.056 |
+| t02d_attack_reply_narrow | yes | true | 0.16 | -63 / -63 | 59.40 | build: slot1 30.047 | 29.447 | 4.635 |
+| | | | | | | lands: reply-open 51.767 | 52.067 | 5.056 |
+| t04c_finance_line_listonly_narrow | yes | true | 0.55 | -95 / -72 | 16.03 | topic: list-up 6.457 | 6.757 | 5.899 |
+
+Marks (take clock, t02c / t02d): slot2 33.587 / about 33.5; send 42.061 / 42.023; reply-row 48.222 / 48.685 (6.12 s / 6.62 s after Send); done-pressed 49.918 / 50.357; reply-open 51.318 / 51.767; reply-held 58.484 / 58.911. t04c: list-up 6.457; focus ring blurred 6.528; hover-cloned 9.025 (2.57 s after list-up, row box [722, 144, 476, 52], hover background rgba(50, 62, 94, 0.96), the other rows transparent); end 15.568. All windows end well inside the take (t02c lands ends 56.67 of 58.5, t04c topic ends 12.66).
+
+CA0 rulings applied. (1) The composer's "Red flags 3" box (`.mail-redflag-meter`) is hidden with `visibility: hidden` in the take CSS, so the composer foot is blank above Back and Send; no count or tally is on screen in the build window. (2) `button.mail-checklist-done` is pressed after the reply row arrives (never Continue). Done dismissed the result panel and showed the inbox with the client still open, so beat 6 is the spec's own: no debrief, no fallback needed. (3) Tom's reply shows `To analyst@brightwellfoods.example` (`.mail-to`, wide pane [835, 242, about 300, 20] by the header position; narrow take the same row inside [722, 428]): hidden in the take CSS (visibility), so the "To" label shows empty. No mask needed in the edit. The yellow banner "Your message has gone. You cannot send another." is still shown above the inbox in both reply takes (not on the never-on-screen list, but it reads as UI furniture; crop or accept). The Inbox badge reads 1 in the reply frames (2 for a moment while the result panel is up).
+
+Reply frame (t02c at 51.5, t02d at 52.3): Tom Reilly row selected, From "Tom Reilly <tom.reilly@brightwellfoods.example>", subject "Re: Urgent payment", the one line "Of course, I'll release it now and keep it quiet until you're back." In the narrow take the line wraps to two lines ("...until you're / back."). The result panel (three ticks, Done) is on screen from Send to Done, so the "lands" window must start at or after reply-open and the "build" window must end before Send (42.0): both do.
+
+t04c 16:9 framing (r10 line 248 says t04c narrow is used in all three aspects): the 560 px panel is framed at integer scale 2 centred, window y 20 to 560, `cy` 0.26852, for 16:9 and 1:1; 9:16 at 1.125, `cy` 0.46296. The panel is 560 px wide (x 680 to 1240 of the 1920 take), so at 2 it is 1120 px in the 1920 px 16:9 frame with the chip and caption either side; no wide capture of the list-only exists, so the 16:9 cut is this crop. The list rows are at x 712 to 1208, y 79 to 377 of the take; no step tabs, no "sorted" count, no empty-pane text (the empty reading pane is a blank box below the rows). Cursor is not drawn in the capture: the hover state is the only sign. The focus ring on the first row is blurred (marked `focus`), the hovered row is the 07700 900771 row.
+
+Frames viewed: t02c composer at Send (Red flags gone, From filled, Ask empty), result panel with ticks and Done, reply open; t02d result panel and reply; t04c at list-up plus 0.3 (no hover) and at 9.5 (hover on the cloned row). Sidecars finished (`_draft` false).
