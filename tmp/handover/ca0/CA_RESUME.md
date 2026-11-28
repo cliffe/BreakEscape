@@ -1899,3 +1899,22 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - ca15: capture agent launched.
 - Owner Q via BE0: default avatar cliffe_schreuders in CA trailers. Carry on with (a) keep it + list visible shots, until answered.
 - ca11 proof: all failures were script (success screen + resume overlay). Final F/T runs queued (pF6/pT4 logs, script 64f924bcf); watcher bhzr4c5bz. Then ca11/16 R5 Sonnet delta.
+
+## Handoff #19 (28 Nov, late) — read this first after compaction
+**Phase status**
+- ca03: DONE (R5 clean).
+- ca07 voicemail: play works live (POST /tts 200 x3, stop on press/select/email/close, hidden objects never visible). The click never reached the button: the proof didn't press Start. Real engine bug found and fixed: opening an email didn't stop a playing voicemail; fix in inbox-triage-minigame.js paneRenderer → clearKindTimers (303419184, test in social-triage-kinds). Only the reload section of the proof is open: run8 (full 14265) and run9 (defend 14216), logs /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/run8.log and run9.log, watcher brrpj8jrz. Then the ca07 build review (opus55).
+- ca11 sign-off proof: CA0 owns it. F4 and F6 PASS (full waiting line only); twin sign-off once was proven in pT1. F9, F10, F11 and T3 are blocked by #scenario-success-screen. The 2.5 s wait didn't help; the script now polls up to 8 s and closes it (3319bf755). Runs: F game 14290 (/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/pF8.log), T game 14291 (/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/pT6.log), watcher be2mmc7f5. If still blocked, stop tweaking and get an agent to trace when success-screen.js opens (holds/idle) vs the debrief close. After green: ca11/ca16 R5 (Sonnet delta).
+- Captures:
+  - ca20: done.
+  - ca13: done.
+  - ca12: 7 of 8 done. t23 failed (Jun blocks the doorway). jobF is queued ($S/ca12-takes/jobF.out): dry t23 → real t12r (scrollbar CSS) → real t23 if the dry logs E. Watcher bd72dkfaz. After that: marks, frames, sidecars (spec2.json), replace the t23 FAIL row, env-down :151. Handover is takes_ca12_HANDOVER.md (d3e8467f1).
+  - ca15: continuation agent running (t16 real + TTS re-take of t09c/t11b/t19 queued; display :165). Rulings: t09c beat 12 borrows 0.3 s at edit; t16 beats 6 and 8 at 16:9 zoom 2; t19 accept 77 px if it reads as a pair.
+- Owner question at BE0: the default avatar cliffe_schreuders appears in CA trailers, including the t24 chat portrait. Carrying on with (a) plus shot lists.
+- Main: de5edf249 merged (31008e564); T439 60356f9ee not yet merged. The hash rides T440 after the ca07 reload, the ca11 proof, ca11/16 R5, a merge of main, full bin/test-js and the Rails ops test.
+
+**Still to do after captures**
+- ca17 t01 re-take, t04 and t05, and the format beat re-plan.
+- ca08 t04 re-record.
+- ca11 takes re-check.
+- ca07 beat 8 re-plan (show the play control).
