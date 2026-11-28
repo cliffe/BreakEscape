@@ -18,4 +18,4 @@ Departures from r10 for a takes row: pick window in = pick - 1.65 (CA0), so the 
 - 1:1 close card: mark_y 0.14 -> 0.07 (f527bd83c); only/label/chips now ~40 px in 1:1, 16:9 ~40, 9:16 ~32.
 - 16:9 topic kept at 1x (panel is ~560x960, 2x or 1.5x would clip).
 - Renders in ~/video-takes-local/ca07/renders/: ca07_trailer_r2_16x9.mp4 (74.567 s, -14.0 LUFS, peak -1.2 dBFS), ca07_trailer_r2_narrow_9x16.mp4 (74.567 s, -14.0, -1.4), srt files, contact sheets; both sheets clean.
-- 1:1 render (ca07_trailer_r2_narrow_1x1.mp4) was still running via scratchpad/r07/render.sh when this agent stopped; measure it and view its contact sheet.
+- 1:1 render ca07_trailer_r2_narrow_1x1.mp4: 74.567 s, -14.0 LUFS, peak -1.4 dBFS, contact sheet clean. All three r2 renders done.
