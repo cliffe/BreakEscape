@@ -26,7 +26,7 @@ const SILENCE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const MUTE = process.env.BE_T24_MUTE === '1';
 const pair = (s) => { if (!s) return null; const [x, y] = s.split(',').map(Number); return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null; };
 // defaults from the Map-fixed probe (game 14061): gate dg.groups.s40,10 cx 320 cy 80, dir west, so the studio-side inner tile is one tile (16 px) west of the gate centre and learner-start is 160 px further west
-const DOOR = pair(process.env.BE_T24_DOOR || '304,80'), START = pair(process.env.BE_T24_START || '144,80');
+const DOOR = pair(process.env.BE_T24_DOOR), START = pair(process.env.BE_T24_START || '144,80');
 const kq = (page) => page.evaluate(() => window.gameState?.globalVariables?.kit_quiet);
 const gv = (page, k) => page.evaluate((k) => window.gameState?.globalVariables?.[k], k);
 const posOf = (page, id) => page.evaluate((nid) => { for (const room of Object.values(window.rooms || {})) { const s = room.npcs && (room.npcs[nid] || Object.values(room.npcs).find(n => n && (n.npcId === nid || n.id === nid))); if (s) return { x: Math.round(s.x), y: Math.round(s.y), room: s.roomId || null, visible: s.visible }; } return null; }, id).catch(() => null);
