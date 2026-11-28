@@ -8,7 +8,7 @@
     "9:16": 0.78
   },
   "length": 58,
-  "status": "v4 (28 Nov 2026): round 7 owner notes: narrator and NPC lines 2 dB up against the music (every voiced vo cue gain_db 2; S03 and S35 dialogue +2 dB; loudness normalised as before); the close clip plays a reversed copy for 37 frames so the spy keeps moving until the red curtain covers him; S02 walk swapped to the Battery Hall 1 walk to match the main cut. Everything else as v3. spoiler.reviewed false until frame-checked.",
+  "status": "v4 (28 Nov 2026): round 7 owner notes: narrator and NPC lines clearer against the music: duck.db -14 (was -10) under every voice and dialogue line; voice gains as v3 (a +2 dB voice boost pushed the true peak over and loudnorm cancelled it); the close clip plays a reversed copy for 37 frames so the spy keeps moving until the red curtain covers him; S02 walk swapped to the Battery Hall 1 walk to match the main cut. Everything else as v3. spoiler.reviewed false until frame-checked.",
   "music": {
     "track": "SpyAction/Emerald Trigger.mp3",
     "analysis": "emerald_trigger_60.json",
@@ -25,7 +25,7 @@
     "note": "working grid beat = 0.335 + 0.39996 k; cuts sit on measured onsets, so snap is false on every shot; deliberate holds S23 45.872, S32 64.236, C7b 88.935"
   },
   "duck": {
-    "db": -10,
+    "db": -14,
     "attack": 0.12,
     "release": 0.3
   },
@@ -295,7 +295,7 @@
         }
       },
       "audio": {
-        "gain_db": 2,
+        "gain_db": 0,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -850,7 +850,7 @@
         }
       },
       "audio": {
-        "gain_db": 8.5,
+        "gain_db": 6.5,
         "dialogue": true,
         "duck_music": true,
         "pre": 0.1,
@@ -1347,8 +1347,7 @@
       "end": 16.103,
       "text": "Ten missions. One enemy.",
       "file": "vo_VO2.mp3",
-      "caption": false,
-      "gain_db": 2
+      "caption": false
     },
     {
       "id": "VO5",
@@ -1356,16 +1355,14 @@
       "end": 23.24,
       "text": "Real machines. Real hacking challenges.",
       "file": "vo_VO5_r3.mp3",
-      "onCard": "hide",
-      "gain_db": 2
+      "onCard": "hide"
     },
     {
       "id": "VO8",
       "start": 26.0333,
       "end": 28.953,
       "text": "Walkthroughs for everyone.",
-      "file": "vo_VO8_r2.mp3",
-      "gain_db": 2
+      "file": "vo_VO8_r2.mp3"
     },
     {
       "id": "VO9",
@@ -1373,8 +1370,7 @@
       "end": 45.073,
       "text": "Nothing else plays like this.",
       "file": "vo_VO9_r2.mp3",
-      "caption": false,
-      "gain_db": 2
+      "caption": false
     },
     {
       "id": "VO10",
@@ -1382,8 +1378,7 @@
       "end": 55.33,
       "text": "SAFETYNET: Licence to Hack. Play now.",
       "file": "vo_VO10.mp3",
-      "caption": false,
-      "gain_db": 2
+      "caption": false
     }
   ],
   "vo_captions": {
