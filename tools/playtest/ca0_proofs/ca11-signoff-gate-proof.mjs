@@ -115,6 +115,7 @@ const debrief = async () => {
   }
   await sleep(1200);
   await shot('debrief_finished');
+  for (let k = 0; k < 4; k++) { if (!(await L.page.evaluate(() => !!document.querySelector('.minigame-container, .minigame-overlay')))) break; if (!(await clickBtn('^close$'))) await cClose(); await sleep(900); }
   await cClose(); await sleep(1500);
 };
 await hook();
