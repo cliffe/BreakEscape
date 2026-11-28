@@ -670,5 +670,139 @@
    "tail_ok": true,
    "note": "ca17 script r5 slot: v1c ceiling 4.1 s (shot 4.6 minus 0.2 lead and 0.3 clear), v9 cue to 0.2 s before Fatima; max is slot length; first take 3.216 s was re-rolled for length, kept the 2.520 s take 2"
   }
+ ],
+ "ca11": [
+  {
+   "id": "v1b",
+   "text": "Misdirected data: details sent to the wrong person.",
+   "words": 8,
+   "dur": 3.672,
+   "max": 5.43,
+   "wps": 2.18,
+   "gate": "pass",
+   "tail": 2.058,
+   "tail_ok": true,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes"
+  },
+  {
+   "id": "v2",
+   "text": "First, you're the stranger.",
+   "words": 4,
+   "dur": 1.68,
+   "max": 2.8,
+   "wps": 2.38,
+   "gate": "pass",
+   "tail": 1.42,
+   "tail_ok": true,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes"
+  },
+  {
+   "id": "v3",
+   "text": "Get someone's Friday pay sent to you.",
+   "words": 7,
+   "dur": 2.832,
+   "max": 4.11,
+   "wps": 2.47,
+   "gate": "pass",
+   "tail": 1.578,
+   "tail_ok": true,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes"
+  },
+  {
+   "id": "v4",
+   "text": "Pick four details. Then ring Payroll.",
+   "words": 6,
+   "dur": 2.976,
+   "max": 3.46,
+   "wps": 2.02,
+   "gate": "pass",
+   "tail": 0.784,
+   "tail_ok": false,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes"
+  },
+  {
+   "id": "v5",
+   "text": "Miss one, they tell you which.",
+   "words": 6,
+   "dur": 1.968,
+   "max": 3.45,
+   "wps": 3.05,
+   "gate": "FAIL(pace)",
+   "tail": 1.782,
+   "tail_ok": true,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes; re-rolled once for pace, try 1 also 1.968 s (3.05 w/s, 0.18 s soft onset); slowest kept, both equal"
+  },
+  {
+   "id": "v6",
+   "text": "Three details. Friday's pay comes to you.",
+   "words": 7,
+   "dur": 3.264,
+   "max": 3.98,
+   "wps": 2.14,
+   "gate": "pass",
+   "tail": 1.016,
+   "tail_ok": true,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes; re-rolled twice: try 1 3.384 s ran the stop together (no pause at -40 dB), try 2 3.648 s had a 0.76 s pause and a 0.33 s tail; take 3 active"
+  },
+  {
+   "id": "v7",
+   "text": "Then work the desk that sent it.",
+   "words": 7,
+   "dur": 2.04,
+   "max": 3.05,
+   "wps": 3.43,
+   "gate": "FAIL(pace)",
+   "tail": 1.31,
+   "tail_ok": true,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes; re-rolled once for pace, try 1 was 2.016 s (3.47 w/s); reserve not voiced, the script's pace reserve only if hurried"
+  },
+  {
+   "id": "v8",
+   "text": "Now you know what that file's worth.",
+   "words": 7,
+   "dur": 2.088,
+   "max": 4.12,
+   "wps": 3.35,
+   "gate": "FAIL(pace)",
+   "tail": 2.332,
+   "tail_ok": true,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes; re-rolled once for pace, try 1 was 2.112 s (3.31 w/s)"
+  },
+  {
+   "id": "v9",
+   "text": "Sam says he's deleted it. Still tell anyone?",
+   "words": 8,
+   "dur": 3.144,
+   "max": 4.47,
+   "wps": 2.54,
+   "gate": "pass",
+   "tail": 1.626,
+   "tail_ok": true,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes"
+  },
+  {
+   "id": "v10",
+   "text": "Her real details. A fake sender.",
+   "words": 6,
+   "dur": 3.072,
+   "max": 3.36,
+   "wps": 1.95,
+   "gate": "pass",
+   "tail": 0.588,
+   "tail_ok": false,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes"
+  },
+  {
+   "id": "v11",
+   "text": "Tell your data protection officer the same day.",
+   "words": 8,
+   "dur": 2.808,
+   "max": 4.67,
+   "wps": 2.85,
+   "gate": "pass",
+   "tail": 2.162,
+   "tail_ok": true,
+   "note": "ca11 script r5 gate: cut - cue - 0.30 s; time gate passes"
+  }
  ]
 }
