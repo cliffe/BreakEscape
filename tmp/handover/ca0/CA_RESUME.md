@@ -1846,3 +1846,9 @@ Waiting on the owner (BE0 relays): ear checks in ca08_ca17_new/, ca11_new/, ca16
 - ca08/ca17 rounds DONE: R4 zero game findings (doc minors fixed 744f06f12); R5 zero for ca08 + twin, ca17 two text minors fixed by CA0 (see next commit). Five rounds complete; ca08/ca17 closed unless the full suite says otherwise.
 - ca19 twin "You caught Leo's..." d1a59f4cf + 23ad9bc06 (BE0 said ca19 is ours). Flagged clip 3bbafdf0 ("caught" heard as "got") sent to BE0 for the owner's ear.
 - ca16 twin: social-twin-reactions fails ("reaction mapping must be last on the NPC") — passed to the ca16 lever proofs agent to settle.
+
+## 28 Nov early
+- Save-soon fix DONE c293a0fb3: ink-set globals call stateSync.requestSoon (debounced 750 ms/1.5 s cap, delta sync). Close runs 5/5 kept (before 3/5); one PUT per conversation.
+- ca03 R1 fixes DONE a7eb3c3eb, b59a422b7, dfc88fb6b, 2220fb134 (live 14160 refused->Ring again->granted, 14173 happy, 14176 refuse). Rails network_ops_unchanged_test timed out under load: re-run in the full-suite step. opus55 R2 ca03 running (blocker in R1).
+- ca16 resumeOnDone e51553069 (full + twin), 081eb5f5b. Live job runall.sh (scratchpad) running: twin lend/desk/silent/reload/carry + full X (new driver ca16-full-x-proof.mjs, untested, uncommitted). Results tools/playtest/ca0_proofs/out/ca16resume/.
+- bin/test-js at c293a0fb3: 5 FAIL to sort before the hash: ask-cue (11 vs 12), ca-regate-content (ca11 teamLine wording), engine-fixes-round4 (m06 phone typing), social-twin-reactions (fixed by 054f0f7b7?), fragment-erb parity (flaky mid-edit).
