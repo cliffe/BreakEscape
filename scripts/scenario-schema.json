@@ -3211,7 +3211,7 @@
               "required": ["scene"],
               "properties": {
                 "scene": {"type": "string", "description": "A registered scene type (a registerScene line in minigames/index.js)"},
-                "params": {"type": "object", "description": "The scene's own configuration, handed over as its params"},
+                "params": {"type": "object", "x-id-map": false, "description": "The scene's own configuration, handed over as its params"},
                 "strings": {
                   "type": "object",
                   "description": "The launch panel lines shown before the scene opens; each replaces the engine's generic line",
@@ -3489,7 +3489,7 @@
           "required": ["scene"],
           "properties": {
             "scene": {"type": "string", "description": "A registered scene type"},
-            "params": {"type": "object", "description": "The scene's own configuration, handed over as its params"},
+            "params": {"type": "object", "x-id-map": false, "description": "The scene's own configuration, handed over as its params"},
             "landedGlobal": {"type": "string", "description": "A declared global (default false) the scene sets true when the attempt lands, in the step that reports finished; the flip reads it"}
           },
           "patternProperties": {"^_": {}},
