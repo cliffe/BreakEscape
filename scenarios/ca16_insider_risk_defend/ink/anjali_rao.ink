@@ -43,17 +43,7 @@ VAR hub_quiet = false
     - else:
     { episode_e16_insider_risk_defend_defend_complete:
         { kit_ca16_host_said:
-            { kit_key_caught:
-                { kit_ca16_signin_choice != "lend":
-                    Anjali Rao: You kept your sign-in to yourself and sent him to the service desk, so none of his actions landed under your name.
-                    Anjali Rao: Lending a login feels kind, but it leaves you answerable for whatever is done with it.
-                - else:
-                    Anjali Rao: Lending a login feels kind, but then an audit shows your name on things you never touched, and there's no untangling it.
-                }
-            - else:
-                Anjali Rao: That ask to borrow your sign-in, from a colleague locked out and under pressure, was the one to turn down.
-                Anjali Rao: Even two minutes on your login would sit in the audit under your name, and he might reach data he has no business in.
-            }
+            Anjali Rao: That's us done. Any time something gives you pause, bring it to me.
         - else:
             Anjali Rao: That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it.
         }

@@ -73,7 +73,7 @@ VAR hub_quiet = false
         Anjali Rao: Anjali Rao, information security. Insider risk is harm from people who already have access. Mostly by accident, sometimes on purpose.
         Anjali Rao: You'll see an accident, a careless favour and an offer from outside.
         Anjali Rao: This week someone's leaving and there's a bit of talk going round. You're not here to catch anyone.
-        Anjali Rao: Keep your login yours, tell me what gets offered to you, and if something gives you pause, bring me the facts rather than a theory.
+        Anjali Rao: Tell me what gets offered to you, and if something gives you pause, bring me the facts rather than a theory.
         Anjali Rao: Start at the kiosk. Make this week's calls first, then raise a concern and sort the messages.
     }
     }

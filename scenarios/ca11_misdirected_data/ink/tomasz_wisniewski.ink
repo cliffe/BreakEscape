@@ -21,6 +21,9 @@
 
 VAR episode_e11_misdirected_data_defend_complete = false
 VAR kit_defend_done = false
+VAR kit_quiet = false
+VAR kit_ca11_out = false
+VAR kit_ca11_done = false
 VAR kit_ca11_landed = false
 VAR kit_key_caught = false
 VAR kit_ca11_payroll_caught = false
@@ -34,7 +37,7 @@ VAR hub_quiet = false
 { hub_quiet:
     ~ hub_quiet = false
 - else:
-    { kit_defend_done && not kit_ca11_host_said:
+    { kit_defend_done && not kit_quiet && (kit_ca11_done || not kit_ca11_out) && not kit_ca11_host_said:
         { kit_key_caught:
             Tomasz Wiśniewski: You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told.
             { kit_ca11_landed:
@@ -61,8 +64,12 @@ VAR hub_quiet = false
         ~ kit_ca11_host_said = true
     - else:
     { episode_e11_misdirected_data_defend_complete:
-        Tomasz Wiśniewski: That's the desk sorted. If personal data goes astray, bring it to me the same day, even if they say it's deleted.
-        Tomasz Wiśniewski: And nobody here is ever in trouble for reporting, including their own slip.
+        { kit_ca11_host_said:
+            Tomasz Wiśniewski: That's the desk sorted. If personal data goes astray, bring it to me the same day, even if they say it's deleted.
+            Tomasz Wiśniewski: And nobody here is ever in trouble for reporting, including their own slip.
+        - else:
+            Tomasz Wiśniewski: Your place at the kiosk is saved. Go back when you're ready, and we'll talk after.
+        }
     - else:
         Tomasz Wiśniewski: Tomasz Wiśniewski, data protection. I do a drop-in at this desk once a month, so I'm at the next chair if you need me.
         Tomasz Wiśniewski: Something went astray from this desk on Monday. The kiosk takes you through the next two days.

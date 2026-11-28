@@ -415,7 +415,8 @@ VAR hub_quiet = false
     - else:
     {{ {done}:
         {{ kit_ca16_host_said:
-{signoff(12)}        - else:
+            {n}: That's us done. Any time something gives you pause, bring it to me.
+        - else:
             {n}: {lines_wait(n)}
         }}
     - else:
@@ -470,6 +471,18 @@ def ink_source(header, host, done, lines, ask=None):
     else:
         extra_var = ''
         after_block = f'{n}: {after}'
+    # ca11 only (round 4): the sign-off waits for the debrief (kit_quiet false), like ca16; before
+    # that the host says one waiting line that carries no outcome and no lesson.
+    quiet_wait = after.get('quiet_wait') if isinstance(after, dict) else None
+    if quiet_wait:
+        extra_var += 'VAR kit_defend_done = false\nVAR kit_quiet = false\n'
+        after_block = (
+            '{ kit_defend_done && not kit_quiet:\n'
+            '            ' + after_block.replace('\n', '\n    ') + '\n'
+            '        - else:\n'
+            f'            {n}: {quiet_wait}\n'
+            '        }'
+        )
     if ask:
         return ink_source_ask(header, host, done, lines, ask)
     if isinstance(after, dict) and after.get('lever'):
@@ -594,12 +607,13 @@ LINES = {
     ('e11', 'defend'): (
         "You're covering the Care Laundry desk inbox. Most of it is routine and yours to handle, some needs me, and one is a fake.",
         {'catch': ("You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told.",
-                   "'He's deleted it' doesn't close it. The weak spot was a phone check anyone holding that file could pass, and Payroll now rings back."),
+                   "\"He's deleted it\" doesn't close it. The weak spot was a phone check anyone holding that file could pass, and Payroll now rings back."),
          'miss': ("Yusuf's message asking whether a deleted file still needed telling was the one to bring to me.",
-                  "Nobody told me, so a bank change stood until Friday's run and the six people didn't know. 'He's deleted it' isn't the end of it."),
+                  "Nobody told me, so a bank change stood until Friday's run and the six people didn't know. \"He's deleted it\" isn't the end of it."),
          # ca11 only: the Payroll notice was reported (kit_ca11_payroll_caught) but Yusuf's forward was not.
          'miss_alt': ('kit_ca11_payroll_caught',
-                      "You flagged Payroll's notice, so the bank change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard.")},
+                      "You flagged Payroll's notice, so the bank change was checked before Friday. Nobody told me the file had gone astray, so the six people never heard."),
+         'quiet_wait': "There's a little left at the kiosk. Finish that first, then come and find me."},
         'Thanks, Tomasz.', 'Any time.'),
     ('e15', 'defend'): (
         "Nilesh, service desk. Found sticks, 'quicker way' messages, then a board to match each shortcut to its approved swap. Ask us first, we'd rather help than clean up.",
