@@ -62,7 +62,7 @@ def build(narrow):
     s["masks"]=[mk(648,668,622,56,"#1d2e3d"),mk(1240,344,38,39,PANEL)]
     if narrow: s["insets"]=[ins({"x":646,"y":395,"w":540,"h":42},0.2,4.584,None,{"x":0,"y":140,"scale":2},{"x":0,"y":40,"scale":2})]
     # anjali
-    af={"16:9":fr(.5,.5,1),"9:16":fr(.53125,.472222,1.125),"1:1":fr(.53125,.5,1)}
+    af={"16:9":fr(.5,.5,1),"9:16":fr(.7135,.472222,1.125),"1:1":fr(.53125,.5,1)}
     am=[mk(0,789,1920,271,"#171919")]
     if not narrow: am+=xpatch
     gp("anjali_inside",9.824,"t06_anjali_inside.trimmed.mkv",18.29,"TRAINING ROOM","full",af,"t06 Anjali person-chat, bar and Skip under opaque band, line burned as three cues","cut",0,
@@ -74,7 +74,7 @@ def build(narrow):
     # triage
     if narrow:
         lst=("t04b_inbox_narrow.trimmed.mkv",2.2); lfr={"16:9":fr(.510417,.365,2),"9:16":fr(.453125,.555556,1.125),"1:1":fr(.442708,.403704,2)}
-        crd=("t04d_settlement_narrow.trimmed.mkv",5.35); cfr={"16:9":fr(.578125,.30,3),"9:16":fr(.453125,.555556,1.125),"1:1":fr(.552,.407,2)}
+        crd=("t04d_settlement_narrow.trimmed.mkv",5.35); cfr={"16:9":fr(.578125,.30,3),"9:16":fr(.55,.52,1.125),"1:1":fr(.552,.407,2)}
         cm=[mk(1112,379,188,22,"#242c48"),mk(862,403,446,482,"#242c48")]
     else:
         lst=("t04_ayaan_inbox.trimmed.mkv",1.80); lfr={"16:9":fr(.510417,.365,2),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.5,1)}

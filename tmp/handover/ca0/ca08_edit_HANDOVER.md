@@ -37,3 +37,11 @@ No flip into a card: blue_card join must be `seam` (departure from script, which
 - t06 in-point 18.29 confirmed (speech onset 18.485 on silencedetect, shot 0.2). Lesson in 17.316 (out 19.936, no freeze); check the first frame for a Darren bubble remnant (ends take 17.35).
 - 16:9 stills viewed OK: hook (X patched, bar masked), topic/hour insets, landed patches, Anjali band (A1-A3 clear, Skip hidden), office, lesson. Office 16:9 has a dark strip at the right (world edge), accepted unless changed.
 - Stills script: scratchpad r08/stills.sh <edit> <aspect> <tag> frames... (run under flock). Narrow 9:16 stills queued (tag n), 1:1 not yet done. Not yet done: renders, loudness, end-card >=32 px check per aspect (CA0 note), contact sheets.
+
+## Update 2 (context guard stop, 28 Nov)
+- 9:16 stills viewed (tag n): hook, topic, hour_a-c, landed, band captions, triage, office, lesson, end card OK. End card 9:16 chips/only ~44 px (>=32). 16:9 and 1:1 end card NOT yet checked at full res (CA0 note: check each aspect, fix via ca.layout mark_y / chips).
+- Fixed in gen after viewing (uncommitted at the time of writing, commit it): Anjali 9:16 cx .7135 (face was off frame at .53125); triage_card 9:16 (.55,.52,1.125) (heading clipped). 16:9 triage framings cy .365/.30 not yet re-viewed.
+- Queued under the lock (PID in scratchpad r08/s.pid): both.sh = 1:1 stills (tag s, frames 30 288 740 1000 1090 1250 1500 1620 1700 1760 1870 1930 2100 2230) then 9:16 re-check (tag n2: 1090 1250 1620 1700). Outputs in scratchpad r08/. Still to view: 1:1 all; 9:16 n2; 16:9 triage re-check (frames 1500 1620 under tag w2) and 16:9 end card at full res.
+- Anjali band y789 for both narrow aspects: caption clear of face in 9:16 n_1090/1250 (band below her); recheck face visible after cx change.
+- Remaining: renders (16:9, 9:16, 1:1 one at a time under the lock via render.sh with BE_TAKES_DIR etc.), ffprobe 74.61, LUFS -14 (13.9-14.1), TP < -1, contact sheets, .srt, fold-in rows in docs/video/takes_ca08.md, commit.
+- Lock queue is long (other agents' renders): stills took ~6 min each once the lock was free, waits up to 15 min.
