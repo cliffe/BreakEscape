@@ -2067,3 +2067,9 @@ Totals: ca03 74.967, ca07 74.567, ca08 74.607, ca11 74.113, ca17 ~74.95.
 Then: video-review page (all five, ear checks ca11 v5/v7/v8, ca03 v15/v16b; shared music flag ca03/ca17; review question ca07 9:16 topic empty lower half; ca17 1:1 captions over Send/title briefly), full suites on one hash (lint-edit.mjs change by ca07 agent needs bin/test-js), merge main, send hash to BE0.
 Agents overflow ~150k: brief at 110k guard, generator first. Agents waiting on locks re-report repeatedly; ignore duplicates, don't TaskStop (kills their render children).
 - (later) ca07 r2 COMPLETE: all three aspects 74.567 s, −14.0 LUFS, TP −1.50; CA0 viewed all three contact sheets (1:1 end card ~40 px by pitch). Handover ca07_edit_HANDOVER.md (a5985c8af, ea2a1069e).
+
+## 28 Nov 11:45 status (after HANDOFF #27)
+- ca07 COMPLETE (d3a2c9513). ca11 COMPLETE (770d870b4, agent; CA0 spot-checked 16:9 sheet). ca03 COMPLETE: 9:16 + 1:1 74.967 s, -14.0, -1.3; sheets viewed by CA0; 1:1 "only" pitch ~32 px (on the line, accepted).
+- ca17: 9:16 + 1:1 pass (74.967, -14.0, -1.2). 16:9 end card FAILED (CTA plate covered "Learn where the line sits"); fixed 43fb8c6f8 (16:9 mark_y 0.12); re-render queued (scratchpad r17/rend_fix_16x9.log, PID 2876762). Check frame at 74.5 s.
+- ca08: stills passed all checklist items except 1:1 landed inset clipped at the top; fixed 43fb8c6f8 (inset y 40->90). Queue r08/chain.sh (PID 2886999): still fx_1000 then 16:9, 9:16, 1:1 renders. Check fx_1000 + 74.607 s.
+- Then: review page for all five, full suites on one hash, merge main, hash to BE0.
