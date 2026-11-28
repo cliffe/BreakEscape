@@ -1953,3 +1953,14 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
   A Sonnet agent is writing r4. Then delta review rounds (R2 opus55 if a major remains, else Sonnet), then voice v11, v12 and v13 (the narrator, accepted without asking after review), then captures t08, t09, t04 and t05.
 - **Takes agent** (Sonnet, still running): ca08 t04 re-record, ca17 t01 re-take (r3 requirements sent), ca11 re-check.
 - **ca12** captures all done (t23 6f08e0616).
+
+## Handoff #23 (28 Nov, night)
+- **T440** = 5da599720 at BE0. Next train: 531194f68 onwards (voicemail R2–R4 fixes, validator 8d04855e9/91b13f1ac, r10 closed, ca17 r4 5a86187ac, takes e80506be8/b2d5177ca).
+- **ca07 voicemail code:** R4 done (82e45daac). R5 fresh review running. After it: minors only, then phase CLOSED.
+- **ca07 text changes (opus48, scammer terms, 6 rows in r10 table):** running. Then an SE content review round, then capture t05c/t05d.
+- **ca17 r4** 5a86187ac (74.89 s). Narrator v11–v13 voicing agent running. Then R2 opus55 delta (sell + timing) with the measured durations, R3–R5, then captures t04, t04b, t05, t08, t09 (t01 is DONE b2d5177ca: hook in n1−0.15/out +4.75, format +4.90/+9.85, mask the bar in every aspect).
+- **ca08 t04 DONE** (e80506be8; entry state done brief/play/flip). Open: t04b re-take (old subject), t03/t05 stale osint/write entry states.
+- **ca11 takes:** stage ids changed (mistake → play). Valid: t07b, t07c, t08. Need work: t01 (hook line gone from yusuf_demir.ink: CA0 picks a new line), t03/t03b (notepad replaced choices montage: script rewrite), t06/t06b (new 7-item inbox: row lookups), t07 (barks split into 3 clips: re-plan cuts). The ca11 trailer script needs a re-plan for these before re-takes.
+- (later) **ca07 voicemail code CLOSED**: R5 8195bf212 B0 M0 m1; m1 fixed 3a7d4165d (ttsVoice name/style non-empty, 13/13).
+- ca17 v11–v13 voiced 5a3a1c896 (2.160 / 3.816 / 3.072 s; v11 "style spoken" flag judged false: exact transcript). R2 opus55 delta review running → tmp/handover/ca0/ca17_trailer_r4_review_R2.md.
+- Running: ca11 trailer re-plan r2 (opus55) → docs/video/scripts/ca11_trailer_script_r2.md; drift audit of ca03/08/16/19/20 trailers (Sonnet, read-only); opus48 ca07 text changes.
