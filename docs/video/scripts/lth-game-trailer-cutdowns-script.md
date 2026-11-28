@@ -1,5 +1,7 @@
 # Script: SAFETYNET: Licence to Hack game trailer, 30 s and 60 s cuts
 
+> Current lists (28 Nov, owner round 6 notes): `lth_game_30_v5.json`, `lth_game_60_v3.json`, main `lth_game_v3.json`; see "Round 7 deltas" at the end. Sections above describe the superseded v4/v2 lists. ("R7" above means planning round 7; "Round 7" at the end is the owner's seventh review round.)
+
 Status: built, 28 Nov 2026 (R7): `tools/video/edits/lth_game_30_v4.json` (886 frames) and `lth_game_60_v2.json` (1764 frames) replace `lth_game_30_v3.json` and `lth_game_60_v1.json`; both lint with 0 errors; 16:9 stills checked (`tmp/handover/vid2/cutdowns/stills_r7b/`). No full render and no TTS yet. Main cut: `lth-game-trailer-script.md` and `tools/video/edits/lth_game_v1.json` (104.767 s, signed off, V1 announcer). Recipe sections "30 s cut" and "60 s cut" in `docs/video/recipes/lth-game-trailer.md` point here. 16:9 first; 9:16 and 1:1 after the owner's yes.
 
 ## The brief
@@ -335,7 +337,7 @@ Edit lists: `lth_game_30_v5.json` (28.733 s), `lth_game_60_v3.json` (58.000 s), 
 | Title | 104 frames (was 128) | 101 frames (was 125) | unchanged |
 | Music start | 0.8 (was 0) | 46.767 (was 45.967) | unchanged |
 | Name reveal | reveal_start 60: settles at 1.4 s, 2.07 s to read | the same, 1.97 s to read | unchanged |
-| VO5 | "Real machines. Real hacking challenges." (`vo_VO5_r3.mp3`: r2 from 1.6 s, in the pause after "Then log in."), 8.933-14.173, 1.2 s into C4; no burned plate (the `.srt` keeps the line) | the same file, 18.000-23.240, 1.2 s into C4 | unchanged (owner note was for the short cuts) |
+| VO5 | "Real machines. Real hacking challenges." (`vo_VO5_r3.mp3`: r2 from 1.6 s, in the pause after "Then log in."), cue 8.933-14.173 (cue starts 1.2 s into C4; the words "Real machines" begin about 1.46 s in, 0.4 s earlier in music time than in v4); no burned plate (the `.srt` keeps the line) | the same file, 18.000-23.240, 1.2 s into C4 | unchanged (owner note was for the short cuts) |
 | Flag shot S30 | replaced by S25 1.0, S26 0.8, S27 0.8, S28 1.533 (124 frames, as before) | S25, S26, S27 0.8 each, S28 1.6 (120 frames, as before) | unchanged |
 | Withheld call S36 | not in this cut | cut; C6 holds 2.2 s | unchanged |
 | C7b | not in this cut | cut; C7a holds 6.0 s under VO9 | cut; C7a holds 5.7666 s under VO9 |
