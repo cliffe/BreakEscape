@@ -467,4 +467,10 @@ await shot(`${route}_30_anjali_signoff`);
 const txt = a1.lines.map(l => l.text).filter(Boolean).join(' | ');
 const want = { lend: /Lending a login feels kind/, desk: /kept your sign-in to yourself/, silent: /kept your sign-in to yourself/ }[route];
 step('5-anjali-signoff', want.test(txt) && (route !== 'lend' || !/kept your sign-in to yourself/.test(txt)), { lines: a1.lines, state: await stateKeys() });
+// Round 4: a re-talk after the sign-off gives the one short line, not the recap again (the first re-talk may be the parked goodbye).
+const RETALK = "That's us done. Any time something gives you pause, bring it to me.";
+const rt = [];
+for (let i = 1; i <= 2; i++) { const r = await talk('anjali_rao', `${route}_retalk${i}`); rt.push(r.lines.map(l => l.text).filter(Boolean).join(' | ')); await shot(`${route}_40_retalk${i}`); }
+const rtAll = rt.join(' || ');
+step('6-anjali-retalk-short-line', rtAll.includes(RETALK) && !/kept your sign-in to yourself|Lending a login feels kind|That ask to borrow/.test(rtAll) && !/kept your sign-in to yourself|Lending a login feels kind|That ask to borrow/.test(rt.slice(1).join('')), { retalks: rt, state: await stateKeys() });
 await fin();
