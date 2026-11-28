@@ -1869,3 +1869,19 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - **ca11/ca16 R3** (Sonnet delta): no blockers or majors on ca11, the ca11 twin, ca16 or the ca16 twin. The two minors are taken. One new waiting line goes in both ca16 Anjali inks: "That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it." The full gates it on `kit_ca16_host_said`. Sonnet agent "ca16 R3 waiting-line fixes" is running and voices the line. Rubric: ca16 twin 27, ca11 32, ca11 twin 27. **Next: R4 (Sonnet), then R5.**
 - Sonnet "Diagnose 4 test-js failures" is still running (first commit 409f98c13).
 - After all rounds: full bin/test-js and the Rails ops test on one commit, merge main, then send the hash to BE0. Trailers wait for BE0's capture go. ca07 waits for the owner's A/B/C.
+
+## Handoff #18 (28 Nov, late): READ THIS FIRST
+**Run queue rule (new):** every CA0 browser or capture run is wrapped in `flock /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/ca0_browser.lock`. It replaces the pgrep gate, which starved every agent. Other sessions' runs don't count. It is in caepfix_build_brief.md. Never pkill.
+**Owner answers (BE0, 28 Nov):** the capture rule is in, so takes run. ca07 = A (play control, plus Ravinder, Lindiwe and the clone). The owner ACCEPTED the clone and Lindiwe clips. "Quayholt" and Leila's password line are fine. ca19 "caught" re-voiced (bcbec5945).
+**Rounds:**
+- ca03: R1–R4 done. R4 (Sonnet) clean: engine fix 2334c57e9 (phone pretext reload resume) PASS. R5 still to run; it reviews the person-chat fix below if one lands.
+- ca11/ca16: R4 minors fixed (02547d82e, 8eaa68925). ca16 proofs PASS (14190, 14191). The ca11 gate proof (ca11-signoff-gate-proof.mjs F/T, games 14192/14193) is RUNNING (agent aa3d54e…, under flock). Then R5 (Sonnet).
+- ca08/ca17 and ca19: done.
+- Sweep for "and that's the point" done (172541ad0, 9b627ecf2). Non-CA hits are BE0's (branch point-sweep-missions).
+- Clip re-takes: c56fba428 (026 and 039 pass; 029 "has paused" and 037 accepted).
+**Running agents:**
+- ca07 voicemail live proof (af0c838…): the key risk is whether POST /tts serves the vm_voice_* lines via the object route. Durations fixed in 2fd483a56.
+- Person-chat pretext reload check (a915241…): does the person-channel pretext call have the ca03 reload bug? It reproduces, fixes and tests; BE0's lab_social_engineering is not to be touched.
+- ca20 wrap-up (Haiku afecc25…): t08n scrollbar re-record check, sidecars, the takes_ca20.md rows, env-down :147.
+**ca20 takes:** t10, t09, t09n (560), t08 and t08n (520) are captured in ~/video-takes-local/ca20/takes/. Rulings: t10 hold at the measured last line-3 frame with audio fade by 29.75; 9:16 cy 0.514815; narrow t09 crops come from the wide t09; t08 led window from ≥33.7 s.
+**Next:** ca12 → ca13 → ca15 captures (prep in take_prep_ca20_ca12.md and take_prep_ca13_ca15.md; scripts r10, r8 and r11), then ca17 t01/t04/t05 and ca08 t04, and ca07 beat 8 re-plan (show the play control). ca03 R5, ca11/ca16 R5. Then full bin/test-js and the Rails ops test on one commit, merge main (5809f7a04+, no overlap with T437), and send the hash to BE0.
