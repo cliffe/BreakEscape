@@ -99,7 +99,7 @@ const reload = async (tag) => {
   }
   step('reload-' + tag, await G());
 };
-const dismissUi = async () => { for (let i = 0; i < 4; i++) { const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (!st?.blockingUi) break; await L.page.evaluate(() => window.__test.dismissBlockingUi(null)).catch(() => {}); await sleep(800); } };
+const dismissUi = async () => { for (let i = 0; i < 4; i++) { const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (!st?.blockingUi) break; const hit = await L.page.evaluate(() => { const b = document.querySelector('#success-screen-close, #session-resume-btn'); if (b) { b.click(); return b.id; } return null; }).catch(() => null); if (!hit) await L.page.evaluate(() => window.__test.dismissBlockingUi(null)).catch(() => {}); await sleep(800); } };
 const WAIT = { F: "Your place at the kiosk is saved. Go back when you're ready, and we'll talk after.", T: "There's a little left at the kiosk. Finish that first, then come and find me." }[part];
 const OUTCOME = /Payroll undid the bank change|Yusuf asked whether|Yusuf's message asking|Nobody did, so a bank change|You flagged Payroll|isn't the end of it|never closes a case|doesn't close it/;
 const LESSON = /bring it to me the same day/;
@@ -160,6 +160,7 @@ if (part === 'F') {
   step('F10-retalk-lesson-no-repeat', { pass: !s2.waits && !OUTCOME.test(s2.h) && s2.lesson, ...s2 });
   await reload('final');
   for (let k = 0; k < 6; k++) { if (await clickBtn('^close$')) break; await sleep(600); }
+  await dismissUi(); await sleep(1500);
   const s3 = await tomasz('5_after_reload');
   step('F11-after-reload-no-repeat', { pass: !s3.waits && !OUTCOME.test(s3.h), ...s3 });
 }
