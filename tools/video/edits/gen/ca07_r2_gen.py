@@ -27,7 +27,7 @@ def build(narrow):
         shots.append(s); return s
     dlg={"gain_db":0,"dialogue":True,"duck_music":True}
     # t01r: hook and office (same take, all aspects), game bubble is the caption
-    t1={"16:9":fr(.4,.66667,2),"9:16":fr(.30625,.5,1.125),"1:1":fr(.30625,.66667,2)}
+    t1={"16:9":fr(.4,.611111,2),"9:16":fr(.30625,.5,1.125),"1:1":fr(.30625,.611111,2)}   # cy 660: bubble top clear of the chip row
     gp("hook","t01r_graham_call.trimmed.mkv",5.880,"THE BOSS IS CALLING","full",t1,"t01r Graham at his desk, call on hold, game bubble G1 is the caption","cut",0,
        {"audio":dlg,"dialogue":True,"lines":[{"start":0.30,"end":2.90,"text":"Ravinder's on the line, from his mobile."}]})
     shots.append({"preset":"ca-open","id":"open","join":{"type":"seam"},"ca":{"title":"Cloned voices","company":"Brightwell Foods","stripe":S},"duration":DUR["open"]})
@@ -38,7 +38,8 @@ def build(narrow):
     bf={"16:9":fr(.5,.26852,2),"9:16":fr(.5,.46296,1.125),"1:1":fr(.5,.26852,2)}
     f_b,in_b,f_l,in_l=(("t02d_attack_reply_narrow.trimmed.mkv",29.447,"t02d_attack_reply_narrow.trimmed.mkv",52.067) if narrow else ("t02c_attack_reply.trimmed.mkv",29.458,"t02c_attack_reply.trimmed.mkv",51.618))
     gp("build",f_b,in_b,"THE EMAIL","attack",bf,"t02 compose pane, From fills in as the chief executive, Red flags box and Send-as hidden")
-    gp("lands",f_l,in_l,"FINANCE REPLIES","attack",bf,"t02 Tom Reilly's reply, one line, To hidden")
+    lf={"16:9":fr(.5,.394444,2),"9:16":fr(.5,.46296,1.125),"1:1":fr(.5,.394444,2)}   # window y 156: banner "Your message has gone" out (16:9, 1:1)
+    gp("lands",f_l,in_l,"FINANCE REPLIES","attack",lf,"t02 Tom Reilly's reply, one line, To hidden")
     shots.append({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":DUR["blue_card"],"join":{"type":"seam"},"text":["Now it's your phone"],"spoiler":sp("Defend chapter card, title only")})
     # voicemail + email
     if narrow:
@@ -46,7 +47,7 @@ def build(narrow):
         vfile="t05d_cloned_play_narrow.trimmed.mkv"; vin=9.253; ein=19.901
         ef=vf
     else:
-        vf={"16:9":fr(1118/1920,.26852,2),"9:16":None,"1:1":None}
+        vf={"16:9":fr(.5,.26852,2),"9:16":None,"1:1":None}
         vfile="t05c_cloned_play.trimmed.mkv"; vin=9.355; ein=19.985
         ef={"16:9":fr(.5,.26852,2)}
     gp("voicemail",vfile,vin,"HIS VOICE, COPIED","defend",{k:v for k,v in vf.items() if v},"t05 voicemail from the unknown number, played, copied voice; transcript line 1 only",
@@ -56,9 +57,9 @@ def build(narrow):
        {"audio":dlg,"dialogue":True,"lines":[{"start":0.30,"end":1.55,"text":"Sounds just like him."},{"start":1.59,"end":4.10,"text":"Ashcarr Haulage have changed bank,"},{"start":4.18,"end":5.85,"text":"and he wants them paid today."},{"start":5.89,"end":7.163,"text":"Go ahead?"}]})
     # pick: in = pick - 1.65 s
     if narrow:
-        pf={"16:9":None,"9:16":fr(.5,.53704,1.125),"1:1":fr(.5,.5,1)}
+        pf={"16:9":None,"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)}   # Graham stands right of the answer column (x 1230-1600), so 9:16 shows 1080 wide + inset in the band below
         pfile="t06b_graham_pick_narrow.trimmed.mkv"; pin=32.150-1.65; rs,re=34.409-pin,37.343-pin
-        ins={"src":{"x":700,"y":820,"w":520,"h":150},"label":"YOUR CALL","from":0,"to":3.1,"at":{"1:1":{"x":20,"y":670,"scale":2}}}
+        ins={"src":{"x":700,"y":820,"w":520,"h":150},"label":"YOUR CALL","from":0,"to":3.1,"at":{"1:1":{"x":20,"y":770,"scale":2},"9:16":{"x":20,"y":1560,"scale":2}}}
     else:
         pf={"16:9":fr(.5,.5,1)}
         pfile="t06_graham_pick.trimmed.mkv"; pin=32.211-1.65; rs,re=34.397-pin,37.335-pin
