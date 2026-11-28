@@ -690,7 +690,7 @@ Gary Whitlock: They've written the ending before the generators have even run ou
 * [You should get a solicitor before you say another word to anyone here.]
     ~ gary_influence += 8
     # influence_increased
-    Gary Whitlock: Can't afford one. You're here to prove that, aren't you.
+    Gary Whitlock: Can't afford one. We can't afford much of anything here.
     ~ hub_quiet = true
     -> hub
 
