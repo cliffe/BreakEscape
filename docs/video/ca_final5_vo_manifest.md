@@ -95,3 +95,16 @@ Same voice, model and style as v1 to v10 (Sulafat, gemini-3.8-flash-tts, en-GB).
 | v13 | Set five calls, then see what held. | 3.072 | 4.30 | 2.28 | 1.23 | 0.00 to 3.07 (0.40 s pause at 1.44 to 1.83) |
 
 First takes, none re-rolled. Transcribed (gemini-3.5-flash): all three match the text (v12 "converters" for "converter's", apostrophe dropped). No style prompt spoken. v13 reads 0.57 s longer than the script's 2.5 s estimate (still under the M3 rate read of 3.99 s); v11 and v12 are inside their estimates.
+
+### ca17 script r5 additions (voiced 28 Nov 2026; v1c, v9)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw `~/video-takes-local/ca17/vo/Sulafat/<id>.mp3`, trimmed `ca17/vo/Sulafat_v2/trim/<id>.mp3` (-15 LUFS, measured -15.3 and -15.5). `max` is the r5 slot: v1c the script's 4.1 s ceiling (0.2 lead + clip + 0.3 clear in the 4.6 s shot, so tail = 4.1 - dur); v9 the 3.43 s from the cue to 0.2 s before Fatima (1.11 s to Fatima's start, 0.91 s to the slot end). Superseded r4 clips for the old texts are kept as `v1c_r4old` and `v9_r4old` beside them.
+
+| id | text | dur (s) | max (s) | words/s | tail (s) | speech edges at -40 dB (s) |
+|---|---|---|---|---|---|---|
+| v1c | Acceptable use: the rules for work kit and data. | 3.792 | 4.1 | 2.37 | 0.31 | 0.00 to 3.79 (0.40 s pause at 1.20 to 1.60, the colon) |
+| v9 | Not sure it's allowed? Ask first. | 2.520 | 3.43 | 2.38 | 0.91 | 0.00 to 2.52 (0.34 s pause at 1.19 to 1.54, after "allowed?") |
+
+Re-rolls: v1c try 1 trimmed to 4.104 s, 4 ms over the 4.1 s ceiling (kept in `spare_try1`); take 2 is 3.792 s and is active. It sits 0.19 s over the script's 3.6 s aim, so the tail is 0.31 s against the 0.8 s the script hoped for (still at the 0.3 s gate) and Nilesh's sentence 3 clearance is 0.72 s (script: 0.91 at the estimate, 0.41 at the ceiling). v9 try 1 trimmed to 3.216 s (1.87 w/s, 0.43 s pause) and was re-rolled for length; take 2 (2.520 s) is active, 0.12 s over the 2.4 s target and inside the slot.
+
+Transcribed (gemini-3.8-flash, trimmed clips, two passes each): v1c "Acceptable use, the rules for work kit and data." (colon heard as a comma or stop, words exact); v9 "Not sure it's allowed? Ask first." and "Not sure it's allowed, ask first." No style prompt spoken in either. Trimming note: `trim_vo.py` reuses the in/out points of an existing `Sulafat/trim/<id>.mp3` when its length differs from the fresh trim; the stale v1c trim cut "Acceptable" and "and data" from the first measurement until it was moved aside to `Sulafat/trim/r4old/`.

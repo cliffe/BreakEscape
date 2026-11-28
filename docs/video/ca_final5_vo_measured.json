@@ -645,6 +645,30 @@
    "tail": 1.23,
    "tail_ok": true,
    "note": "ca17 script r4 slot: next cut/mousedown minus cue start; max is slot length, not the script's gate max"
+  },
+  {
+   "id": "v1c",
+   "text": "Acceptable use: the rules for work kit and data.",
+   "words": 9,
+   "dur": 3.792,
+   "max": 4.1,
+   "wps": 2.37,
+   "gate": "pass",
+   "tail": 0.308,
+   "tail_ok": true,
+   "note": "ca17 script r5 slot: v1c ceiling 4.1 s (shot 4.6 minus 0.2 lead and 0.3 clear), v9 cue to 0.2 s before Fatima; max is slot length; re-rolled once, try 1 was 4.104 s (2.19 w/s), over the ceiling by 4 ms"
+  },
+  {
+   "id": "v9",
+   "text": "Not sure it's allowed? Ask first.",
+   "words": 6,
+   "dur": 2.52,
+   "max": 3.43,
+   "wps": 2.38,
+   "gate": "pass",
+   "tail": 0.91,
+   "tail_ok": true,
+   "note": "ca17 script r5 slot: v1c ceiling 4.1 s (shot 4.6 minus 0.2 lead and 0.3 clear), v9 cue to 0.2 s before Fatima; max is slot length; first take 3.216 s was re-rolled for length, kept the 2.520 s take 2"
   }
  ]
 }
