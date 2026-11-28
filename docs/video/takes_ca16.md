@@ -58,12 +58,12 @@ t08 dry run (25 Nov): passed on the first run. The script imported `checkSprite`
 | t02b_brief_narrow | 9.73 | 0.28 | -4 / +4 | none | Same at 560 px |
 | t03_choices_reveal | 37.44 | 0.25 | -3 / +3 | none | Choice cards, the montage (23 to 36 s) and the led page. Frames read as the script says |
 | t03b_choices_reveal_narrow | 37.27 | 0.25 | +14 / -14 | none | Same beats at 560 px |
-| t04_concern_form | 16.43 | 0.54 | -14 / +14 | none | Launch panel 0 to 6 s, then the Build step with nothing picked, report empty |
-| t04b_concern_form_narrow | 16.37 | 0.18 | -4 / +3 | none | Same at 560 px |
+| t04_concern_form | 16.10 | 0.55 | 0 / -1 | none | **Re-take 28 Nov** (game 14335). Display :147, keyless :3456, default avatar (no BE_SPRITE), full frame, no page errors; the 25 Nov file is in `old_pre_play_stage/`. Picture (luminance steps, trimmed clock): room alone 0 to 1.0 s, kiosk on the Raise a concern launch panel from 1.0 s with the six-step strip (Brief, Choices, Where it led, Their seat ticked, **5 Defend** current, 6 Debrief), paragraph hidden, `Open the form` button; Start intro 7.3 s; Build with six fact chips and "Nothing picked yet." from 8.9 s, no conclusions. The marks file runs 1.0 to 1.2 s later than the picture (kiosk-open 3.95, intro 8.34, form-open 10.13, same offset as the 25 Nov take) and kiosk-open lags by a further 1.7 s: **cut on the picture times above**. Frames viewed at 1.5 and 12 s (the launch frame is the strip frame) |
+| t04b_concern_form_narrow | 15.57 | 0.19 | +2 / -2 | none | **Re-take 28 Nov** (game 14337). Same at 560 px. Strip wraps to two rows (Brief to Their seat, then 5 Defend and 6 Debrief), Defend current, `Open the form` in frame. Marks: kiosk-open 3.65, frame:launch 5.27, form-open 9.60, end 15.10 (same lag against the picture). Frames viewed at 5.3 and 12 s |
 | t05_inbox_list | 13.23 | 0.65 | -4 / +4 | none | Full frame at 4.5 s read: Reuben's preview is blank, row height kept. **The Opportunities row still shows the approach text ("We pay people at firms li...")**: see open items |
 | t05b_inbox_list_narrow | 13.27 | 0.65 | -3 / +2 | none | Same at 560 px |
-| t06_lookup_panel | 8.33 | 0.93 | -4 / +4 | none | "Before the debrief" with Look up and Carry on in frame. Drop close to the 1% gate |
-| t06b_lookup_panel_narrow | 8.34 | 0.96 | -15 / +15 | none | Same at 560 px. Drop close to the 1% gate |
+| t06_lookup_panel | 7.90 | 0.34 | -7 / +6 | none | **Re-take 28 Nov** (game 14338). "Before the debrief" with Look up and Carry on in frame; strip shows all six steps with Brief to Defend ticked and **6 Debrief** current. Marks: kiosk-open 2.74, kiosk-buttons 3.56, frame:panel 5.36, end 7.46. Drop is back under 0.4%. Frame viewed at 5.4 s |
+| t06b_lookup_panel_narrow | 7.94 | 0.34 | -13 / +12 | none | **Re-take 28 Nov** (game 14339). Same at 560 px (strip on two rows, both buttons in frame). Marks: kiosk-open 2.75, kiosk-buttons 3.58, frame:panel 5.38, end 7.48. Frame viewed at 5.4 s |
 | t07_niamh_ask | 16.80 | 0.53 | -6 / +5 | 2 lines, both 200 audio/mpeg: bark 1 "Hang on, my screen's thrown me out." and the ask "It won't take my password at all. Could I borrow your login for an hour?" | Niamh arrives beside the player at 4.2 s after the press; the ask starts at +6.39 s (the doc's +6.0 to +6.4 s). Amber cue, no bubble at the ask |
 | t08_darren_cooler | 35.13 | 0.27 | -19 / +19 | none (quiet by design) | Darren walks to the cooler and back; the camera follows out and back, then returns to the player |
 
@@ -91,13 +91,13 @@ The full episode gained a `play` stage ("Their seat") between flip and defend. E
 
 | take | first screen now | verdict on the 25 Nov capture |
 |---|---|---|
-| t04_concern_form | Raise a concern launch panel, paragraph hidden, "Open the form"; then Build with six fact chips, "Nothing picked yet." | Needs re-take for the flip shot (0 to 2.6 s): the strip now has six steps (Brief, Choices, Where it led, Their seat, Defend 5, Debrief) and the capture shows five. The Build half is unchanged. |
+| t04_concern_form | Raise a concern launch panel, paragraph hidden, "Open the form"; then Build with six fact chips, "Nothing picked yet." | **Re-taken 28 Nov** (see the capture table). Needed re-take for the flip shot (0 to 2.6 s): the strip now has six steps (Brief, Choices, Where it led, Their seat, Defend 5, Debrief) and the capture shows five. The Build half is unchanged. |
 | t04b_concern_form_narrow | same as t04 (not run; same first screen) | Same: re-take with t04 if the narrow flip shot is used |
 | t04c_concern_facts | Build with two chips picked (What happened, Where), no conclusions | Still usable: modal only, no strip |
 | t04d_concern_facts_narrow | same as t04c (not run) | Still usable |
 | t05_inbox_list | six rows, "0 of 6 sorted", Reuben's preview blank, Opportunities row still shows "We pay people at firms lik..." (open item from 25 Nov, unchanged) | Still usable; the Reuben subject change does not show in the list (row has the sender and blank preview) |
 | t05b, t05c, t05d | same list (t05c dry-run: list renders the same) | Still usable |
-| t06_lookup_panel | "Before the debrief", Look up and Carry on, strip shows six steps with five ticks | Needs re-take only if the strip is in frame in the edit; the panel and buttons are unchanged. Same for t06b |
+| t06_lookup_panel | "Before the debrief", Look up and Carry on, strip shows six steps with five ticks | **Re-taken 28 Nov** (t06, t06b). Needed re-take only if the strip is in frame in the edit; the panel and buttons are unchanged. Same for t06b |
 | t07_niamh_ask | Look up pressed at 3.97 s, Niamh's bark (cached, 200), arrival 8.2 s, ask at 10.27 s, both lines 200 audio/mpeg | Still usable: world view only, the same beats and lines |
 
 The "Their seat" tab is the only visible change. Anything that frames the tab strip (t04 launch panel, t06 panel) shows five steps in the 25 Nov captures and six now; the other captures do not show it.
