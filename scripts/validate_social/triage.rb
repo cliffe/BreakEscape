@@ -580,8 +580,31 @@ module ValidateSocial
         else
           issues.concat(authored_checks(m, k, universe, mw))
         end
+        issues.concat(voicemail_voice_checks(ctx, m, mw)) if k == 'voicemail'
       end
       issues
+    end
+
+    # audio.voiceId (P7-Z2): the card's Play voicemail button asks POST /tts for a scenario room
+    # object with that id. The object must hold the card's transcript (lines joined by one space)
+    # as its `voice` and a `ttsVoice`, or the button would voice nothing (or the wrong words).
+    def self.voicemail_voice_checks(ctx, m, mw)
+      audio = m['audio']
+      return [] unless audio.is_a?(Hash) && audio.key?('voiceId')
+
+      vid = audio['voiceId']
+      return [err("#{mw}.audio.voiceId must be a non-empty string naming a scenario object")] unless vid.is_a?(String) && !vid.strip.empty?
+
+      obj = ValidateSocial.rooms(ctx.json).each_value.flat_map { |r| Array(r['objects']) }
+                          .find { |o| o.is_a?(Hash) && o['id'] == vid }
+      return [err("#{mw}.audio.voiceId '#{vid}' is not the id of any room object; add a hidden object with `voice` and `ttsVoice`")] unless obj
+      return [err("#{mw}.audio.voiceId '#{vid}': the object needs a string `voice` and a `ttsVoice` {name, style, language}")] unless obj['voice'].is_a?(String) && obj['ttsVoice'].is_a?(Hash)
+
+      lines = Mail.list(m['transcript']).map { |l| l.is_a?(Hash) ? l['text'].to_s.strip : '' }
+      joined = lines.join(' ')
+      return [] if joined == obj['voice']
+
+      [err("#{mw}.audio.voiceId '#{vid}': the object's `voice` must equal the transcript lines joined by one space (the button sends exactly that), got #{obj['voice'].inspect}")]
     end
 
     def self.kind_rules(set, _m, k, mw)

@@ -1,0 +1,88 @@
+// P7-Z2: scripts/validate_social/triage.rb voicemail audio.voiceId rule. The id must name a room object
+// web-page states (none, fakeCheck, fakeUpdate, downloadBar, browserWarning) and optional for the
+// chrome/overlay states (relaunchBar, fullScreenAlarm, extensionPermission); an unknown state is
+// rejected. Called in-process. Fixtures inline.
+// Run with: node --test test/js/validator-social-triage-page-states.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const ruby = spawnSync('ruby', ['--version']);
+const skip = ruby.status !== 0 && 'ruby not found';
+const env = { ...process.env, LANG: 'C.UTF-8' };
+
+if (ruby.status !== 0 && process.env.CI) {
+  test('ruby is available (required under CI)', () => {
+    assert.fail('ruby not found: the validator tests cannot run, and CI must not skip them');
+  });
+}
+
+function lintJson(json) {
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
+    json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
+    ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'], imports: nil)
+    puts JSON.generate(ValidateSocial::Triage.check(ctx))`;
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+
+const email = (id, phish, flags = []) => ({
+  id, from: { name: 'A', address: 'a@x.example' }, to: 'guest@x.example', subject: 's', time: '09:00', body: 'Body',
+  links: [], attachments: [], auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' },
+  truth: phish
+    ? { isPhish: true, flags, perFlagNote: Object.fromEntries(flags.map((f) => [f, 'n'])) }
+    : { isPhish: false, flags: [], whyFine: { default: 'fine' } }
+});
+
+
+const vm = (voiceId) => ({
+  id: 'vm', kind: 'voicemail', from: { name: 'Caller' }, time: '09:00', duration: '0:10',
+  audio: voiceId === undefined ? { clipId: 'C' } : { clipId: 'C', voiceId },
+  transcript: [{ who: 'Caller', text: 'Hello there.' }, { who: 'Caller', text: ' Call me back. ' }],
+  truth: { isPhish: false, flags: [], whyFine: { default: 'fine' } }
+});
+
+const base = (voiceId, objects = []) => ({
+  globalVariables: { triage_percent: 0, triage_reportRate: 0, triage_complete: false, triage_pass: false },
+  rooms: { r: { objects: [{ type: 'triage-workstation', id: 'ws', minigameData: { triageSetId: 's' } }, ...objects] } },
+  social: {
+    mailClient: { accounts: [{ id: 'guest' }] },
+    triageSets: [{
+      id: 's', stage: 'mission', scoringProfile: 'analyst', outcome: { setGlobalPrefix: 'triage_', passPercent: 60 },
+      messages: [email('a', false), email('b', true, ['senderTrust']), vm(voiceId)]
+    }]
+  }
+});
+
+const errors = (out) => out.filter((s) => s.startsWith('\u274c'));
+const good = { type: 'notes', id: 'vo', voice: 'Hello there. Call me back.', ttsVoice: { name: 'Charon', style: 's', language: 'en-GB' } };
+
+test('voiceId naming a hidden object with the joined transcript and a ttsVoice is accepted', { skip }, () => {
+  assert.deepEqual(errors(lintJson(base('vo', [good]))), []);
+});
+
+test('no voiceId stays valid (a transcript-only card)', { skip }, () => {
+  assert.deepEqual(errors(lintJson(base(undefined))), []);
+});
+
+test('voiceId naming no object is an error', { skip }, () => {
+  assert.match(errors(lintJson(base('vo', [])))[0] || '', /not the id of any room object/);
+});
+
+test('voiceId naming an object without voice or ttsVoice is an error', { skip }, () => {
+  assert.match(errors(lintJson(base('vo', [{ type: 'notes', id: 'vo', voice: 'Hello there. Call me back.' }])))[0] || '', /string `voice` and a `ttsVoice`/);
+  assert.match(errors(lintJson(base('vo', [{ ...good, voice: undefined }])))[0] || '', /string `voice` and a `ttsVoice`/);
+});
+
+test('voiceId whose object voice differs from the joined transcript is an error', { skip }, () => {
+  assert.match(errors(lintJson(base('vo', [{ ...good, voice: 'Hello there.  Call me back.' }])))[0] || '', /must equal the transcript lines joined by one space/);
+});
+
+test('an empty or non-string voiceId is an error', { skip }, () => {
+  assert.match(errors(lintJson(base('', [good])))[0] || '', /non-empty string/);
+  assert.match(errors(lintJson(base(7, [good])))[0] || '', /non-empty string/);
+});

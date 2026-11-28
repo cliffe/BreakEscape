@@ -19,6 +19,8 @@ Re-timed to the measured narrator clips (`docs/video/ca_final5_vo_measured.json`
 
 Status: FINAL, script round 8 (re-timed to measured clips), 27 Nov 2026. Round 6 had review R5 (sell, truth, silent viewing, timing: 0 Blocker, 0 Major, 5 minor); every minor is answered, one row each, in "R5 dispositions" at the end, with the CA0 rulings applied. All seven of this trailer's own lines and the two batch lines are voiced. Not captured, not rendered. Written to `docs/video/recipes/ca-trailer-rules.md` (M1 to M18). Length 72.472 s (172 beats).
 
+CA0 note (28 Nov): beat 8 to be re-planned to show the voicemail play control playing.
+
 **This replaces a shipped trailer.** The v3.1 finals exported on 25 Nov (hacktivity-videos fd08a86) came from `ca07_trailer_script.md` and `tools/video/edits/ca07_trailer_r1.json`. They stay up until the new finals are exported (question 1).
 
 Scenario files read at 284e2624e: `scenarios/ca07_voice_ceo/scenario.json.erb` ("att"), `scenarios/ca07_voice_ceo_defend/scenario.json.erb` ("def"), `scenarios/_office_kit/ink/graham_whitfield_ambient.ink` ("graham"). Take marks and audio measured from `~/video-takes-local/ca07/takes/` on 27 Nov (`silencedetect` at -40 dB for speech).

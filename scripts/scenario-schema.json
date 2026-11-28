@@ -2489,10 +2489,10 @@
         },
         "duration": {"type": "string", "description": "voicemail: display length such as 0:41"},
         "audio": {
-          "description": "voicemail only: names the audio clip for the voicemail card. Ignored until the player control (P7-Z2) exists, so content can name its clip now",
+          "description": "voicemail only. clipId names the audio clip (a content tag). voiceId is the id of a hidden scenario room object whose `voice` is the card's transcript lines joined by single spaces and whose `ttsVoice` is the caller's voice; the card's Play voicemail button asks POST /tts for it. Without a voiceId the card is transcript-only.",
           "type": "object",
           "required": ["clipId"],
-          "properties": {"clipId": {"type": "string", "minLength": 1}},
+          "properties": {"clipId": {"type": "string", "minLength": 1}, "voiceId": {"type": "string", "minLength": 1}},
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
