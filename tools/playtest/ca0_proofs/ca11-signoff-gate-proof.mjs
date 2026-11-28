@@ -8,7 +8,7 @@ const [part, gid, port, out] = process.argv.slice(2);
 let L = await launch(gid, port, out);
 const res = { part, gid, steps: [] };
 const step = (n, o = {}) => { res.steps.push({ n, ...o }); console.log(n, JSON.stringify(o).slice(0, 900)); };
-const G = () => L.page.evaluate(() => { const g = window.gameState?.globalVariables ?? {}; return Object.fromEntries(Object.entries(g).filter(([k]) => /ca11|kit_|episode_e11/i.test(k)).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v).slice(0, 160) : v])); });
+const G = () => L.page.evaluate(() => { const g = window.gameState?.globalVariables ?? {}; const o = Object.fromEntries(Object.entries(g).filter(([k]) => /ca11|kit_|episode_e11/i.test(k)).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v).slice(0, 160) : v])); const st = g.episode_e11_misdirected_data_state ?? g.episode_e11_misdirected_data_defend_state ?? {}; o.__stage = st.stage ?? null; o.__done = st.done ?? null; o.__debriefSeen = st.debriefSeen === true; o.__stepAwayPicked = Object.keys(st).filter(k => /picked/i.test(k)); return o; }).catch(() => ({}));
 const btns = () => L.page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => `${b.className.split(' ')[0]}:${(b.innerText || '').trim()}`).filter(Boolean).slice(0, 30));
 const txt = () => L.page.evaluate(() => (document.querySelector('.minigame-container, .minigame-overlay, #minigame-container')?.innerText || document.body.innerText).replace(/\n+/g, ' | ').slice(0, 1200));
 const click = async (sel) => { await L.page.waitForSelector(sel, { timeout: 8000 }); await L.page.click(sel); await sleep(500); };
@@ -93,7 +93,7 @@ const reload = async (tag) => {
   await L.page.evaluate(f => window.__test.throttleFps(f), 20).catch(() => {});
   for (let i = 0; i < 6; i++) {
     const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null);
-    if (st?.blockingUi) { await L.page.evaluate(b => window.__test.dismissBlockingUi(null), st.blockingUi).catch(() => {}); await sleep(700); continue; }
+    if (st?.blockingUi) { await L.page.evaluate(b => window.__test.dismissBlockingUi(null)).catch(() => {}); await sleep(700); continue; }
     if (st?.activeMinigame) { await clickBtn('^continue$'); await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(700); continue; }
     break;
   }
@@ -105,17 +105,17 @@ const LESSON = /bring it to me the same day/;
 const heard = (t) => t.lines.map(l => l.text || '').join(' | ');
 const tomasz = async (tag) => { const t = await cTalk('tomasz_wisniewski'); await shot(`tomasz_${tag}`); const h = heard(t); return { h, waits: h.includes(WAIT), outcome: OUTCOME.test(h), lesson: LESSON.test(h), lines: t.lines.slice(0, 8) }; };
 const debrief = async () => {
-  for (let i = 0; i < 60; i++) {
+  // The debrief view has a Finish button (debrief-view.js); Finish completes the stage and shows the "Episode finished" panel, then the bar's Close.
+  for (let i = 0; i < 40; i++) {
     const g = await G();
-    const stt = g.episode_e11_misdirected_data_state || g.episode_e11_misdirected_data_defend_state || '';
-    if (/"debriefSeen":true/.test(String(stt)) && !(await cWhich())) break;
-    const hit = await clickBtn('^(continue|next|finish|done|got it|see|show|start debrief|go on|carry on)');
-    if (!hit) { const e = await clickBtn('^close$'); if (e) await sleep(900); }
-    await sleep(900);
+    if (g.__debriefSeen || (g.__done || []).includes?.('debrief')) break;
+    await L.page.evaluate(() => { const sc = document.querySelector('.epr-body, .episode-runner, .minigame-container'); (sc || document.body).querySelectorAll('*').forEach(e => { if (e.scrollHeight > e.clientHeight + 4) e.scrollTop = e.scrollHeight; }); }).catch(() => {});
+    const hit = await clickBtn('^(finish|continue|next)$');
+    if (!hit) await sleep(900);
   }
+  await sleep(1200);
+  await shot('debrief_finished');
   await cClose(); await sleep(1500);
-  for (let k = 0; k < 6; k++) { if (await clickBtn('^close$')) break; await sleep(600); }
-  await cClose();
 };
 await hook();
 if (part === 'F') {
