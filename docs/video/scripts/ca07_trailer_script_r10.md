@@ -2,11 +2,12 @@
 
 ## Changes since r9
 
+- **R5 minors (28 Nov); script closed after five review rounds.** Hook gap 0.656 s; "2.87 or less"; the re-time sentence (175 to 170 to 177); scenario line references re-pinned to HEAD; the waveform assertion is the sum of all bar heights across three marks 0.15 s apart.
 - **Option B (a genuine voicemail before the cloned one) is gone, and so is owner question 9.** It was rejected because, with the sound off, the two cards differ only by "in your contacts", which teaches the wrong cue, and because it breached three reviewed floors.
 - **The 19-beat late-load branch is gone.** Beat 8 is always 18 beats and lands stays at 12. The in-point is now V minus 1.264 s, so the speech clears the cut by 0.301 s. A load time L over 1.064 s means retake; 0.864 to 1.064 s is accepted by CA0 ruling (see Cast lines).
 - **Beat 8 chip is `HIS VOICE, COPIED`** (was `A VOICEMAIL`), so a viewer with the sound off is told the voice is a copy.
 - **Beat 8 shows the loading state** ("Loading, press to cancel", "Loading the voicemail.") before "Stop"; the dry run checks the longer label does not wrap the status line.
-- **The take asserts reduced motion is off** and that a waveform bar's height changes during play. `vm-block` includes the "Ravinder" speaker label.
+- **The take asserts reduced motion is off** and that the summed height of all the waveform bars changes during play. `vm-block` includes the "Ravinder" speaker label.
 - **Stale figures re-derived from the beat table** (0.42135 s a beat, 177 beats, 74.579 s): music end 166.009 s, spare 0.91 s, close split 70.365 s, fade out from 72.079 s, lesson body at 59.604 s, no spare beats, the voicemail line is 16 words at 2.66 words a second, owner questions 7 and 8.
 - **v25 is retired** in the reserve table and the sources, and its caption must never be reused over beat 8 (M9).
 - **The voicemail `.srt` cue is split in two**, so the `.srt` has 18 cues.
@@ -69,11 +70,11 @@ Total 177 beats = 74.579 s (7 + 15 + 14 + 8 + 11 + 12 + 7 + 18 + 9 + 17 + 18 + 1
 
 T4 pair: the first-half trick is an email in the boss's name written to back a cloned call (v4). The defend half opens on a voicemail in the boss's voice (beat 8) and the email that backs it (beat 9). They are two different emails built on one trick; no line says the viewer wrote the second.
 
-T3, two arrivals and a call still on the line: the chips `HIS VOICE, COPIED`, `THEN AN EMAIL` and `STILL ON THE LINE` run across beats 8, 9 and 10. The voicemail, heard in beat 8, comes from a stranger's number and says his own phone has died; the call on hold shows his own mobile on the screen. In the episode the voicemail and the call are separate attempts with different asks (def `:216`; att `:1079`), and the call is the one the hook opens on (att `:1072`), not a later one. So the third chip says the call is still on the line (Graham has just heard the voice, and the hook's own phrase was "on the line"), claims no new arrival, and does not chain the call to the voicemail. Graham's "Sounds just like him" and the wrong answer's "his own mobile on the screen" are read against that call.
+T3, two arrivals and a call still on the line: the chips `HIS VOICE, COPIED`, `THEN AN EMAIL` and `STILL ON THE LINE` run across beats 8, 9 and 10. The voicemail, heard in beat 8, comes from a stranger's number and says his own phone has died; the call on hold shows his own mobile on the screen. In the episode the voicemail and the call are separate attempts with different asks (def `:219`; att `:1082`), and the call is the one the hook opens on (att `:1075`), not a later one. So the third chip says the call is still on the line (Graham has just heard the voice, and the hook's own phrase was "on the line"), claims no new arrival, and does not chain the call to the voicemail. Graham's "Sounds just like him" and the wrong answer's "his own mobile on the screen" are read against that call.
 
 T9, this episode's own image: the voice. Graham's "from his mobile" (hook), the cursor resting on the stranger's number (beat 3), then that voicemail played aloud in the boss's copied voice (beat 8), and Graham's "Sounds just like him" (beat 10). The viewer hears the clone for 6.0 s; the waveform steps while it plays, so a muted viewer still sees it is audio, the transcript line carries the words, and the chip says the voice is a copy. The step animation stops under `prefers-reduced-motion: reduce`, so the take asserts reduced motion is off. The clone is hard to tell from the real Ravinder by ear: the owner heard both and kept them so, because that is the lesson the card then states ("A voice proves nothing"). Builder footage (the compose pane) is 4.635 s against the 6 s guide. Email views are on screen for 13.483 s (beats 5, 6 and 9) and the voicemail for 7.584 s; message panels total 26.966 s.
 
-S6, the choice in frame (beat 11): the wrong answer is "Go ahead. It's his own mobile on the screen, so it's him." (graham `:92`), 57 characters. A sensible person could pick it, because the caller's number does show as Ravinder's saved mobile (att `:416`, `:421`); it is also what the hook's "from his mobile" sets up. Both answers are on screen for 3.7 s before the click (about 15 characters a second for the wrong one), and the cursor rests on the wrong one for 2.8 s to say which to read. The game draws the answers in 16 px text, so every aspect shows them at twice that. The right answer (78 characters) does not need reading: Graham's reply says it aloud and in the caption.
+S6, the choice in frame (beat 11): the wrong answer is "Go ahead. It's his own mobile on the screen, so it's him." (graham `:92`), 57 characters. A sensible person could pick it, because the caller's number does show as Ravinder's saved mobile (att `:419`, `:424`); it is also what the hook's "from his mobile" sets up. Both answers are on screen for 3.7 s before the click (about 15 characters a second for the wrong one), and the cursor rests on the wrong one for 2.8 s to say which to read. The game draws the answers in 16 px text, so every aspect shows them at twice that. The right answer (78 characters) does not need reading: Graham's reply says it aloud and in the caption.
 
 ## VO table
 
@@ -92,7 +93,7 @@ Voice: Sulafat, ca15 style. Every clip is measured (`ca_final5_vo_measured.json`
 | only | The only security awareness training where you play the attacker first. | 11 | 0 | 6.27 | 5.45 | 4.752 | 2.31 | also, 64.203 | 68.955 | 70.365 | 6.163 | 1.411 | 5.863 | 70.265 | batch clip (`~/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3`); `onCard: "hide"`; cut is the split |
 | cta | Learn on Hacktivity.co.uk. | 3 | 0 | 1.71 | 1.48 | 3.048 | 0.98 | close, 70.565 | 73.613 | 74.579 | 4.013 | 0.966 | 3.713 | 74.479 | batch clip (`.../trim/cta.mp3`); `onCard: "hide"` |
 
-Shortest slack: v20 at 0.875 s. No clip is over its max. Words a second: v24 3.09 and v26 3.25 are over the 3.0 script estimate cap and are accepted as real takes under M3 (the limit is 3.5); every other clip is 2.7 or less.
+Shortest slack: v20 at 0.875 s. No clip is over its max. Words a second: v24 3.09 and v26 3.25 are over the 3.0 script estimate cap and are accepted as real takes under M3 (the limit is 3.5); every other clip is 2.87 or less.
 
 Batch clips (M16): the fixed line and the CTA are the two shared clips above, cited by path. This script's ceilings are 5.863 s for `only.mp3` and 3.713 s for `cta.mp3` (lead 0.2 s; was 3.813 s at 0.1 s). The `cta` clip (3.048 s) does not fit an 8-beat plate, so the plate is 10 beats (lead 0.2 s + 3.048 s + 0.966 s tail) and stage 1 is 17. If either clip is re-voiced longer than its ceiling, one more beat moves the same way between the two stages (17/10 to 16/11 gives `only` 5.442 s and `cta` 4.234 s); stage 1 cannot go below 16 beats without the chips losing reading time.
 
@@ -127,7 +128,7 @@ Each voiced shot is set to the fewest whole beats that hold its lead, the measur
 | close (`cta`) | 9 | 0.2 + 3.048 | 10, 4.213 | 0.966 |
 | pick | 16 | cast line | 18, 7.584 | n/a |
 
-Seven beats were freed by voicing (net 177 to 170 before the pick), two were spent on the pick (the shot the reviews called tight), and five went to beat 8's voicemail play (13 to 18 beats). The total is 177 beats, 74.579 s, with no spare beat.
+Five beats were freed by voicing (175 to 170), two were spent on the pick and five on beat 8's voicemail play (13 to 18). The total is 177 beats, 74.579 s, with no spare beat.
 
 Option logged so it is not lost: the pick shows the good path only. Graham's "There we are. Paid." (graham `:94`) shows what the wrong answer costs. A flash of the wrong pick and that line needs about 3 s (7 beats); no beat is spare, so it fits only by taking beats from the open or the plate. It also needs a second run of the pick take choosing the wrong answer (question 7).
 
@@ -137,7 +138,7 @@ No narrator over any of them; narrator and cast never share a shot.
 
 | Shot | Line | Speech in the source (s) | Length (s) | In the shot (s) | Clear of the cut (s) |
 |---|---|---|---|---|---|
-| hook | G1 | existing `t01`: 6.243–8.436 | 2.193 | 0.300–2.493 | 0.456 (and 0.556 before v1) |
+| hook | G1 | existing `t01`: 6.243–8.436 | 2.193 | 0.300–2.493 | 0.456 (and 0.656 before v1) |
 | office | G2 | existing `t01`: 11.593–17.731 | 6.138 | 0.300–6.438 | 0.725 |
 | voicemail | cloned voicemail, first transcript line, 16 words | cached clip `tts_cache/ca07_voice_ceo/9f65ffb263fbd9ba1e59c3b1729ad778.mp3`: file 26.040 s, speech 0.00–6.02 (pause 1.57–1.86), then a 0.76 s pause (6.02–6.78) before "The Leeds site" | 6.019 | 1.264–7.283, the press at 1.264 minus L | 0.301 (the cut is at clip 6.320, 0.463 s before the next sentence) |
 | pick | Graham's reply, 10 words | cached clip `tts_cache/ca07_voice_ceo/b3a015ec...mp3`: file 3.624 s, speech 0.312–3.245 (2.933 s), a 0.35 s pause after "You're right." (0.954–1.307) | 2.933 | 4.012–6.945, with the click at 3.7 s | 0.639 |
@@ -152,15 +153,15 @@ Attacker-side lines in the first half (S2 needs two): v4 "Write a phishing email
 
 Sources (T11):
 
-- v20: att `:5` ("the email in his name that would go with a cloned-voice call"); att `:406` ("How a voice gets copied"); att `:416` ("built the voice from recordings of him speaking in public").
+- v20: att `:5` ("the email in his name that would go with a cloned-voice call"); att `:409` ("How a voice gets copied"); att `:419` ("built the voice from recordings of him speaking in public").
 - v21: the learner writes and sends the scammer's email (att `:527`–`:556`), so the seat exists (S3).
 - v4: the owner's wording, 24 Nov (`docs/video/logs/ca07_VIDEO_LOG.md`).
-- v23: att `:550`, the ask the learner can pick: "Release it today, and keep it between us until I'm back and can explain." It is addressed to finance. Beat 6 picture: att `:774`, Tom's reply when the email works.
-- v24: att `:390` flip heading "Now it lands on you"; def `:84` ("You're covering the finance office's phone and inbox").
-- Beat 8 (cast; v25 retired): def `:136` and `:146` (the stranger's number; "Hi, it's Ravinder... so don't bother trying my mobile."); def `:166` names this as the tell: it shuts off "ringing Ravinder back on the number you already hold".
-- v26: def `:214` ("Need this paid today"); def `:216` ("I've left you a voicemail about it too"); def `:306`.
-- v27: att `:412` ("Ringing back on a number you already hold, and treating the voice as no proof at all, is where the chain breaks"); graham `:32` ("A voice on the phone proves nothing by itself.").
-- Hook and office: att `:1072`, `:1079`. Pick: graham `:87`, `:89`, `:92`.
+- v23: att `:553`, the ask the learner can pick: "Release it today, and keep it between us until I'm back and can explain." It is addressed to finance. Beat 6 picture: att `:777`, Tom's reply when the email works.
+- v24: att `:393` flip heading "Now it lands on you"; def `:84` ("You're covering the finance office's phone and inbox").
+- Beat 8 (cast; v25 retired): def `:137` and `:148` (the stranger's number; "Hi, it's Ravinder... so don't bother trying my mobile."); def `:168` names this as the tell: it shuts off "ringing Ravinder back on the number you already hold".
+- v26: def `:217` ("Need this paid today"); def `:219` ("I've left you a voicemail about it too"); def `:306`.
+- v27: att `:415` ("Ringing back on a number you already hold, and treating the voice as no proof at all, is where the chain breaks"); graham `:32` ("A voice on the phone proves nothing by itself.").
+- Hook and office: att `:1075`, `:1082`. Pick: graham `:87`, `:89`, `:92`.
 
 ## Burned captions
 
@@ -231,7 +232,7 @@ The close, written out as the edit list needs it (rule M13):
 - `only` starts at 1.0 s into the close, as its words appear, and carries `onCard: "hide"`, as does `cta`. No caption sits at the foot, so the 1:1 chip stack has the room the caption would have taken. The muted viewer reads the line from the card. The voice ends at 5.752 s; the 1.41 s before the split is the chips' reading time.
 - Lint and still, 27 Nov: a one-shot probe edit with this block, the 10.955 s duration (the close is now 11.376 s; the stage-1 frame is unchanged) and both batch clips went through `tools/video/remotion/scripts/lint-edit.mjs`. Result: only the two errors any one-shot probe gives (no `ca_open`; a seam on the first shot), no warnings. One still was rendered at 1:1 in stage 1 (frame 120, 4.0 s) with a 7.584 s split; the split has since moved to 7.163 s, which does not change the stage-1 frame. The wordmark, "Cloned voices", the three `only` lines, "Also inside:" and all three chips fit with no overlap; the last chip ends about 50 px above the frame's foot. Still due before the render: 16:9 and 9:16 in stage 1, and all three aspects in stage 2.
 
-"Also inside" sources: if you can't reach them, att `:407` and def `:311` ("If you can't reach the person to check, ask someone who would know, such as the finance manager"); how a voice gets copied, att `:406` and def `:310` (the episode's own heading); when the call is real, def `:105`–`:131` (Ravinder's genuine voicemail from the train). No VO refers to the chips. None repeats the lesson, the faked number (in the cut) or Graham's bank-change line.
+"Also inside" sources: if you can't reach them, att `:410` and def `:314` ("If you can't reach the person to check, ask someone who would know, such as the finance manager"); how a voice gets copied, att `:409` and def `:313` (the episode's own heading); when the call is real, def `:105`–`:131` (Ravinder's genuine voicemail from the train). No VO refers to the chips. None repeats the lesson, the faked number (in the cut) or Graham's bank-change line.
 
 Seat labels: left `SCAMMER`, right `FINANCE`. Corner chips (`seat.chip`), in order: `THE BOSS IS CALLING` (19, hook), `FINANCE OFFICE` (14), `THE EMAIL` (9), `FINANCE REPLIES` (15), `HIS VOICE, COPIED` (17), `THEN AN EMAIL` (13), `STILL ON THE LINE` (17, office), `HIS VOICE. HIS NUMBER.` (22, pick). None is a game term. Each chip is on for its whole shot. The pick chip names both things that look right, which is what the lesson card answers.
 
@@ -297,7 +298,7 @@ Every existing ca07 take was recorded on 23 Nov, before the needs-stand change (
 - Windows. Build: `slot1` minus 0.6 s, for 4.635 s (name in at 0.6 s, address at about 3.9 s). Lands: `reply-open` plus 0.3 s, for 5.056 s.
 - Dry run first: how the reply looks when opened, whether a To line shows, whether any other trade wording is in that view, and the height of the From text and of Tom's line. If the reply cannot be framed cleanly, beat 6 falls back to Send and the result panel's three tick rows ("He would take the call" first) from the same take, with the hides above; v23 and the timing do not change.
 
-**`t05c_cloned_play` and `t05d_cloned_play_narrow`** (voicemail and email). Full spec, marks and entry state in `docs/video/takes_ca07.md` (row "to capture", 28 Nov). In short: defend seed; tree at or after 6d98d4ca6 (whole-pixel waveform); hides as before plus transcript lines 2 and 3 and the team badge; the cloned card idle 1.2 s, cursor to Play, press, let it play 8 s, then open "Need this paid today" (which stops it) and hold 6.5 s. POST /tts 200 `audio/mpeg` asserted for the cloned voicemail. Asserts: reduced motion is off (`matchMedia('(prefers-reduced-motion: reduce)').matches` is false) and a waveform bar's height differs between two marks during `vm-playing:cloned`. After recording, V and L come from `silencedetect` and the window rule is in the Cast lines section.
+**`t05c_cloned_play` and `t05d_cloned_play_narrow`** (voicemail and email). Full spec, marks and entry state in `docs/video/takes_ca07.md` (row "to capture", 28 Nov). In short: defend seed; tree at or after 6d98d4ca6 (whole-pixel waveform); hides as before plus transcript lines 2 and 3 and the team badge; the cloned card idle 1.2 s, cursor to Play, press, let it play 8 s, then open "Need this paid today" (which stops it) and hold 6.5 s. POST /tts 200 `audio/mpeg` asserted for the cloned voicemail. Asserts: reduced motion is off (`matchMedia('(prefers-reduced-motion: reduce)').matches` is false) and the sum of all waveform bar heights differs across three `vm-playing:cloned` marks 0.15 s apart. After recording, V and L come from `silencedetect` and the window rule is in the Cast lines section.
 
 The voicemail's first line is the tell and is heard and shown on purpose (S7). The rest of the transcript and the email body stay hidden and unheard in the cut.
 
@@ -367,7 +368,7 @@ No scenario file is edited by this script. Until these change, every one is hidd
 | 1a | att `:5` (scenario brief) | "You're on an authorised exercise at Brightwell Foods... First you're on the red team" | Reword in the scammer's terms, for example "First you play the scammer" |
 | 1b | `scenarios/ca07_voice_ceo/mission.json:3` | "On an authorised exercise at Brightwell Foods, a fictional company, you first play the attacker" | "At Brightwell Foods, a fictional company, you first play the scammer" |
 | 2 | att `:358`; def `:285` (`scopeNote`, printed in the episode panel) | "Authorised exercise at Brightwell Foods, a fictional company. In scope: ..." | Drop "Authorised exercise" and "In scope"; keep "a fictional company" and "No real person's voice is used" |
-| 3 | att `:389`; def `:298` (step briefs) | "You're on an authorised exercise... First you're on the red team" | As row 1a |
+| 3 | att `:392`; def `:301` (step briefs) | "You're on an authorised exercise... First you're on the red team" | As row 1a |
 | 4 | att `:563` (mail account `displayName`) | "Red-team analyst" | A plain name for the learner's own account, for example "You" or "Your account" |
 | 5 | att `:593`, `:598`, `:599` (seeded email) | sender "Red team lead"; subject "Authorised exercise: Brightwell Foods (finale)"; body "In scope: this inbox and the people on it", signed off "Red team lead" | Rename the sender, the subject and the sign-off; drop "In scope" |
 | 6 | att `:1184` (kiosk observations) | "first the red-team brief and research" | "first the scammer's brief and research" |
