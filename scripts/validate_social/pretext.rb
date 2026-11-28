@@ -555,7 +555,7 @@ module ValidateSocial
     end
 
     # Does anything set the global? A `setGlobal` map or `set_global` action naming it, a
-    # {type: setGlobal|set_global, global: name} effect, or an ink `#set_global:name` tag. The
+    # {type: setGlobal|set_global, global: name} effect, or an ink `#set_global:name` tag (spaced form too). The
     # declaration (globalVariables, importGlobals) and a lockout's own `until.global` do not count.
     def self.sets_global?(ctx, name)
       found = false
@@ -577,8 +577,10 @@ module ValidateSocial
       walk.call(ctx.json)
       return true if found
 
+      # `#set_global:name`, `# set_global:name` or `#set_global:name:value`; never a longer name that starts the same
+      tag = /#[ \t]*set_global[ \t]*:[ \t]*#{Regexp.escape(name)}(?![\w])/
       ValidateSocial.social_story_roots(ctx).any? do |root|
-        ValidateSocial.ink_files(root).any? { |f| File.read(f, encoding: 'UTF-8').include?("#set_global:#{name}") }
+        ValidateSocial.ink_files(root).any? { |f| File.read(f, encoding: 'UTF-8').match?(tag) }
       end
     end
 

@@ -5,7 +5,7 @@ import { pressEl, hideCss } from '../ca15/_ca15.mjs';
 import { watchVoice } from '../lib/lib.mjs';
 export { walkToNpc, talkTo, closeBeforeMenu, sleep, buttons, pressButton, waitButton, prepare, openKiosk, interactRetry, hideText, spriteCheck, watchBubbles, watchBarkAudio, watchTts2, clickEl, pressEl, hideCss, watchVoice };
 
-export const STEP_AWAY_FLAGS = '--set episode_e16_insider_risk_state={"done":["brief","mistake","flip","defend"]} --set episode_e16_insider_risk_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set kit_quiet=true --set episode_e16_insider_risk_defend_percent=60';
+export const STEP_AWAY_FLAGS = '--set episode_e16_insider_risk_state={"done":["brief","mistake","flip","play","defend"]} --set episode_e16_insider_risk_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set kit_quiet=true --set episode_e16_insider_risk_defend_percent=60';
 
 /** Wait for a person-chat voice line to START. Needs watchVoice(page, mark) running. Returns { text, start } or null. */
 export async function waitVoiceStart(page, re, timeoutMs = 30000) {

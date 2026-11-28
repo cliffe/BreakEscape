@@ -1,11 +1,11 @@
-// NOTE (27 Nov): Nilesh's welcome changed. It is now "Nilesh, service desk. Every rule here has a 'because'. First the dispatch desk, as an outsider, then the week, then the 'can I?' cards. If you're not sure, ask." The hook (first two sentences) still holds; the format beat needs re-plan (old sentence 3 "Sort the cards into Allowed..." is gone) and every cut time and silence gap below is for the old clip: pending a new take with new cached audio.
-// t01_nilesh_talk: the hook and the format line, one take. Nilesh's opener N1 (cached bb496db7, 13.49 s): "Nilesh, service desk. Every rule here has a 'because'. Sort the cards into Allowed,
-// Not allowed and Ask first, then a short inbox. If you're not sure, ask." Person-chat view, first visit (kit_ep ca17, defend not complete, so the hub reads the long opening line).
+// t01_nilesh_talk: the hook and the format line, one take. Nilesh's opener N1 (cached bc83cd94, 12.07 s, re-voiced 28 Nov): "Nilesh, service desk. Every rule here has a 'because'. First the
+// dispatch desk, as an outsider, then the week, then the 'can I?' cards. If you're not sure, ask." Person-chat view, first visit (kit_ep ca17, defend not complete, so the hub reads the long opening line).
 // Entry state: fresh game, with kit_quiet seeded (the mapping that sets it fires on the first kiosk change, which --set does not trigger, and Nilesh's hub reads defend_complete, not kit_quiet):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca17 t01_nilesh_talk "--set kit_quiet=true" "--hide-hud --zoom-step 1"
-// The take walks to him, waits for N1, and closes the chat at N1 start + 10.25 s (inside the 0.49 s gap before sentence 4 at +10.42: the choice menu never shows and sentence 4 is not heard).
-// Cuts (edit, from the marks and the cached clip's silencedetect): hook in = n1_start - 0.15, out = n1_start + 3.93; format in = n1_start + 3.90, out = n1_start + 10.08. The game's bar prints the
-// whole four-sentence line, so the edit crops it (16:9) and burns the captions. Discard the take if a bark bubble appears within 2 s of the chat opening (mark `bark-near-open`).
+// The take walks to him, waits for N1, and closes the chat at N1 start + 10.15 s (inside the 0.56 s gap 9.87 to 10.43 before "If you're not sure, ask.": the choice menu never shows and that sentence is not heard).
+// Cuts (edit, from the marks and silencedetect on the cached clip): hook ("Nilesh, service desk. Every rule here has a 'because'.") in = n1_start - 0.15, out = n1_start + 4.75 (gap 4.73 to 5.03);
+// format ("First the dispatch desk ... the 'can I?' cards.") in = n1_start + 4.90, out = n1_start + 9.85. The game's bar prints the whole four-sentence line, so the edit crops it (16:9) and burns the
+// captions. Discard the take if a bark bubble appears within 2 s of the chat opening (mark `bark-near-open`).
 // Marks: start-hold, player-sprite, interact:*, talk, frame:npc-portrait-up, npc_portrait_up, n1_start, n1_end_cut (the close time), chat-closed, bark-near-open (only if), tts (POST /tts status, bytes), frame:t+N, end.
 import { sleep, prepare, checkSprite, talkTo, watchTts, watchBubbles } from './_ca17.mjs';
 import { watchVoice } from '../lib/lib.mjs';
@@ -37,7 +37,7 @@ export default async (page, bridge, mark) => {
     const wait = n1.start + dt * 1000 - Date.now(); if (wait > 0) await sleep(wait);
     mark('frame:' + f);
   }
-  const wait = n1.start + 10250 - Date.now(); if (wait > 0) await sleep(wait);
+  const wait = n1.start + 10150 - Date.now(); if (wait > 0) await sleep(wait);
   mark('n1_end_cut', { atMs: Date.now() - n1.start });
   await bw.drain(); if (bw.seen.length) mark('bark-near-open', { seen: bw.seen.map(e => e.text) });
   await vw.stop(); await tts.stop();

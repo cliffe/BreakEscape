@@ -1926,3 +1926,43 @@ Trailers: ca17 t01 re-take plus a format-beat re-plan (welcome changed); ca08 t0
 - Open before the hash: the ca07 reload reruns (run8 and run9, watcher brrpj8jrz); the ca12 jobF (t23 and t12r, watcher bd72dkfaz); merge main (T439 60356f9ee or later); re-run both suites on the final merged commit (merge-tested-commit rule); then send the hash to BE0 for T440.
 - After the hash: the ca07 build review (opus55); ca17 t01/t04/t05 and format beat; ca08 t04; ca11 takes re-check; ca07 beat 8 re-plan.
 - ca07 reload reruns green (run8 and run9, 40 PASS each). Build review R1: 73eb6d5aa (B0, M2, m11); a Sonnet agent is fixing all except m8. The clone/genuine ear check is closed: the owner already picked "keep both" on the round 2 form (same md5), so no re-voice. Holding the T440 hash until the R1 fixes land, then merge main and run both suites once. ca12: t12r done; t23 fix agent running.
+
+## Handoff #21 (28 Nov, evening)
+- **T440 hash sent: 5da599720** (main 60356f9ee merged in). test-js 1172/1172; Rails 6572 runs 0F 0E 5S; MAPDRIFT 13/0. BE0 is running the train (merge 48bee4e06) and will land it ff-only. Schema fix 2cfccb430 (params x-id-map false) is in it.
+- ca07 voicemail: R1 fixes landed (d97717d27, 648f366a2, c28b7122e, 2bad7a804, 8fb1a64dd), all in the hash. R2 (531194f68): B0 M0 m5. A Sonnet agent is fixing the R2 minors; next is R3 as a Sonnet delta review. These ride the next train with 531194f68.
+- ca12 captures all 8 DONE (t23 6f08e0616: lines are banners in the subtitle lane, not bubbles; cut the first 20 s idle).
+- Running: an opus55 trailer re-plan (ca07 beat 8 shows the Play control and the clone audio, giving r9; ca17 hook and format beat for the new Nilesh welcome, with t04/t05 marked to capture); Sonnet takes for ca08 t04 re-record, ca17 t01 re-take and the ca11 re-check.
+- After the re-plan: script review rounds (an opus55 sell/truth review and a Sonnet silent/timing review), narrator re-voice if lines changed, then captures of the ca07 beat 8 take and ca17 t04/t05.
+- ca07 trailer **r10** (92e7c3771): option A only (B was rejected: with the sound off, "in your contacts" teaches the wrong cue). Beat 8 is 18 beats, in = V − 1.264 s, cut at clip 6.320, chip `HIS VOICE, COPIED`, 18 srt cues. No narrator voicing needed. Reviews: sell 41961f665, timing cb3a0d07a. L (press to speech) is unmeasured; r10 accepts L ≤ 0.864 s. CA0 ruling for the capture brief: if 0.864 < L ≤ 1.064, accept the press showing at ≥ 0.2 s; above that, retake. Next: an R2 delta review of r10 (Sonnet), then capture t05c/t05d after the R2 code fixes land (the waveform fix commit).
+
+## Handoff #22 (28 Nov, late)
+- **T440** = 5da599720 at BE0 (landing ff-only when green). Next train candidates: 531194f68 onwards.
+- **ca07 voicemail code:** R2 fixes 6d98d4ca6, bd0fb5be4, e0d7f3897 (proof 0 FAIL, test-js 1172/1172). R3 (93f634345): B0 M0 m2. m-1 (400 ms pointer guard) accepted; take scripts must wait 450 ms between Play and Stop or use el.click(). m-2 (spaced `# set_global:` ink tag) is fixed by CA0 in scripts/validate_social/pretext.rb plus a test in validator-social-triage-voicemail-voice.test.mjs (12/12, rubocop clean). It is UNCOMMITTED until the background check bh6iurvpr finishes: social validator tests plus validation of demo_access_tour, lab_physical_pentest and test_ink_email. Then commit and run R4 (Sonnet delta) and R5.
+- **ca07 trailer script r10:** R2 to R5 done (R4 zero, R5 m5). A Sonnet agent is applying the R5 minors, after which the script is CLOSED. No narrator voicing needed. Next: capture t05c/t05d (defend flags, tree ≥ 6d98d4ca6; L band ≤ 1.064 s; /tts delay in dry run only).
+- **ca17 trailer:** r3 c44aca4b7; reviews: sell dfa8f81f7 (0B 3M 4m), timing 2899c425b (0B 9M 8m). CA0 rulings:
+  - drop the shield click;
+  - Send as mousedown, 0.2 s hold, mouseup;
+  - chip YOUR WEEK;
+  - v12 "Your converter's on the dispatch PC. What can it reach?";
+  - week text is texture;
+  - red card 3.4 s;
+  - hook gap exception, cut at 4.92;
+  - music Gently Decaying @66.314 (not ca13's block);
+  - room first to give time;
+  - total 70–75 s.
+  A Sonnet agent is writing r4. Then delta review rounds (R2 opus55 if a major remains, else Sonnet), then voice v11, v12 and v13 (the narrator, accepted without asking after review), then captures t08, t09, t04 and t05.
+- **Takes agent** (Sonnet, still running): ca08 t04 re-record, ca17 t01 re-take (r3 requirements sent), ca11 re-check.
+- **ca12** captures all done (t23 6f08e0616).
+
+## Handoff #23 (28 Nov, night)
+- **T440** = 5da599720 at BE0. Next train: 531194f68 onwards (voicemail R2–R4 fixes, validator 8d04855e9/91b13f1ac, r10 closed, ca17 r4 5a86187ac, takes e80506be8/b2d5177ca).
+- **ca07 voicemail code:** R4 done (82e45daac). R5 fresh review running. After it: minors only, then phase CLOSED.
+- **ca07 text changes (opus48, scammer terms, 6 rows in r10 table):** running. Then an SE content review round, then capture t05c/t05d.
+- **ca17 r4** 5a86187ac (74.89 s). Narrator v11–v13 voicing agent running. Then R2 opus55 delta (sell + timing) with the measured durations, R3–R5, then captures t04, t04b, t05, t08, t09 (t01 is DONE b2d5177ca: hook in n1−0.15/out +4.75, format +4.90/+9.85, mask the bar in every aspect).
+- **ca08 t04 DONE** (e80506be8; entry state done brief/play/flip). Open: t04b re-take (old subject), t03/t05 stale osint/write entry states.
+- **ca11 takes:** stage ids changed (mistake → play). Valid: t07b, t07c, t08. Need work: t01 (hook line gone from yusuf_demir.ink: CA0 picks a new line), t03/t03b (notepad replaced choices montage: script rewrite), t06/t06b (new 7-item inbox: row lookups), t07 (barks split into 3 clips: re-plan cuts). The ca11 trailer script needs a re-plan for these before re-takes.
+- (later) **ca07 voicemail code CLOSED**: R5 8195bf212 B0 M0 m1; m1 fixed 3a7d4165d (ttsVoice name/style non-empty, 13/13).
+- ca17 v11–v13 voiced 5a3a1c896 (2.160 / 3.816 / 3.072 s; v11 "style spoken" flag judged false: exact transcript). R2 opus55 delta review running → tmp/handover/ca0/ca17_trailer_r4_review_R2.md.
+- Running: ca11 trailer re-plan r2 (opus55) → docs/video/scripts/ca11_trailer_script_r2.md; drift audit of ca03/08/16/19/20 trailers (Sonnet, read-only); opus48 ca07 text changes.
+- (later) Drift audit: ca03 + ca08 attack halves stale (osint/build/landed gone; ca03 open-book call, ca08 takeover-clock Hana hour) → opus55 re-plan running (ca03_trailer_script_r2.md, ca08_trailer_script_r2.md). ca16 minor: add "play" to done lists (9 take scripts + _ca16.mjs) → Sonnet fix + dry runs running. ca19, ca20: no drift.
+- ca07 scammer-terms text 0b93d27bc + CA0 address fix b52301c3b (crew@brightwell-job.example); opus48 content review R1 running → CA07_SCAMMER_TERMS_REVIEW_R1.md. Hash waits for its fixes; 8122f58b4 suite run is an early signal only (tree moved during it).

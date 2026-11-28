@@ -2,9 +2,9 @@
 
 Scripts in `tools/video/takes/ca16/` (`_ca16.mjs` holds the helpers, which are copied from ca03/ca11/ca15 so the folder stands alone). Nothing has been recorded: every take below was dry-run headless (`tools/video/takes/ca12/_dry.mjs`, no capture, no ffmpeg) on a keyless server on :3455 from this worktree, with frames checked by eye. Entry states are from `docs/video/scout/ca16_scout.md` and confirmed in the dry runs. Run each as `BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca16_insider_risk <take> "<flags>" "--hide-hud --zoom-step 1"`. **Set BE_SPRITE for the recording**: the dry runs had none and show the hooded default sprite.
 
-Defend-form flags (t04, t05): `--set episode_e16_insider_risk_state={"done":["brief","mistake","flip"]}` (the kiosk opens on the Raise a concern launch panel, button `Open the form`).
+Defend-form flags (t04, t05): `--set episode_e16_insider_risk_state={"done":["brief","mistake","flip","play"]}` (the kiosk opens on the Raise a concern launch panel, button `Open the form`).
 
-Step-away flags (t06, t07; `STEP_AWAY_FLAGS` in `_ca16.mjs`): `--set episode_e16_insider_risk_state={"done":["brief","mistake","flip","defend"]} --set episode_e16_insider_risk_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set kit_quiet=true --set episode_e16_insider_risk_defend_percent=60` (keep the percent under 85).
+Step-away flags (t06, t07; `STEP_AWAY_FLAGS` in `_ca16.mjs`): `--set episode_e16_insider_risk_state={"done":["brief","mistake","flip","play","defend"]} --set episode_e16_insider_risk_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set kit_quiet=true --set episode_e16_insider_risk_defend_percent=60` (keep the percent under 85).
 
 Harness note: the dry harness takes each `frame:` screenshot late (async), so frame marks sit mid-hold, not at the end of one. Do the same in any recorded take that is frame-checked.
 

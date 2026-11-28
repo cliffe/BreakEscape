@@ -3,7 +3,7 @@
 // So the four correct chips are never on screen together. Nothing is checked or finished. HARD DEPENDENCY of the cut: no fallback exists (the shot and v27 are cut if this cannot be recorded).
 // Entry state (kiosk opens on the Defend launch panel; as t04):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca16_insider_risk t04c_concern_facts \
-//     "--set episode_e16_insider_risk_state={\"done\":[\"brief\",\"mistake\",\"flip\"]}" "--hide-hud --zoom-step 1"
+//     "--set episode_e16_insider_risk_state={\"done\":[\"brief\",\"mistake\",\"flip\",\"play\"]}" "--hide-hud --zoom-step 1"
 //   9:16 and 1:1: t04d_concern_facts_narrow (same, .epr-kiosk-bezel and .cf-root capped at 560 px as t04b).
 // ONE injected stylesheet (page.addStyleTag), never per-element styles: every pick calls _toggle -> _showStep('build') and rebuilds the whole form, so element styles are lost at the first pick.
 // Hidden: .cf-group[data-kind="when"], .cf-group[data-kind="who"], .cf-conclusions, [data-chip="fc_care_what"], .cf-report, .cf-check (all display:none). Kept from t04: the focus-outline rule, .cf-guidance and the launch paragraph hidden.

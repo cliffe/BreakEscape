@@ -2,6 +2,8 @@
 // For each of the 3 voicemail cards: select the card, press play, POST /tts must return 200 audio/mpeg, the card shows
 // playing, a second press stops it, selecting another message stops it, closing the minigame stops it.
 // R1 additions: narrow viewport Back to list stops audio, a double-click plays, a clip ending on its own returns to idle with 'Finished.'.
+// R2 additions: waveform heights are whole pixels while playing; a verdict lock (same-card re-render) keeps the audio going with the
+// control still showing Stop; an outside pause (audio.pause() from the page) gives 'Stopped.' and idle with no resume.
 // Then page.reload() and one card plays again. The 3 hidden vm_voice_* objects must not show in the room or in any UI.
 //   game: tools/playtest/new-game.sh ca07_voice_ceo_defend   (or ca07_voice_ceo; the full one needs the red-team phase done first)
 //   node ca07-voicemail-proof.mjs <label> <gameId> <port> <outDir>
@@ -130,6 +132,36 @@ try {
   const t0 = Date.now(); const fin = await waitState('idle', 45000);
   step('natural end: card back to idle with Finished.', fin?.state === 'idle' && /Finished/.test(fin.status || '') && !(await audioPlaying()), { ms: Date.now() - t0, ...fin });
   await L.shot(`${label}_finished`);
+  // ── R2: whole-pixel waveform, verdict lock while playing, outside pause ──
+  await press(); const wpl = await waitState('playing');
+  step('R2: playing again for the wave, lock and pause checks', wpl?.state === 'playing' && await audioPlaying(), wpl);
+  const heights = new Set(); let whole = true;
+  for (let k = 0; k < 14; k++) {
+    const hs = await L.page.evaluate(() => [...document.querySelectorAll('.tri-vm-bar')].map(b => getComputedStyle(b).height));
+    for (const h of hs) { heights.add(h); if (!/^\d+px$/.test(h) || parseInt(h, 10) % 2) whole = false; }
+    await sleep(60);
+  }
+  step('R2 wave: every sampled bar height is a whole, even px value', whole && heights.size > 1, { distinct: [...heights].slice(0, 12) });
+  await L.shot(`${label}_wave_playing`);
+  const a0 = (await tstate())?.triage?.answered ?? 0;
+  const verdictBtn = await L.page.$('.tri-verdict');
+  if (verdictBtn) { await verdictBtn.click({ timeout: 5000 }).catch(() => {}); await sleep(500); const cf = await L.page.$('.tri-confirm'); if (cf && await cf.isVisible().catch(() => false)) { await cf.click({ timeout: 5000 }).catch(() => {}); await sleep(900); } }
+  const a1 = (await tstate())?.triage?.answered ?? 0;
+  const locked = a1 > a0;
+  const afterLock = await vmState();
+  step('R2 verdict lock: the verdict locked', locked, { before: a0, after: a1 });
+  step('R2 verdict lock: audio keeps playing and the control still shows Stop', afterLock?.state === 'playing' && /^Stop/.test(afterLock.btn || '') && await audioPlaying(), afterLock);
+  await L.shot(`${label}_verdict_lock_playing`);
+  // An outside pause (a headset button or media key), done from the page.
+  const sc = tts.length;
+  await L.page.evaluate(() => { (window.__aud || []).forEach(a => { if (!a.paused) a.pause(); }); });
+  await sleep(700);
+  const paused = await vmState();
+  step('R2 outside pause: card idle with "Stopped."', paused?.state === 'idle' && /^Stopped\.$/.test(paused.status || ''), paused);
+  await sleep(1500);
+  const later = await vmState();
+  step('R2 outside pause: no resume, no audio, no new /tts request', later?.state === 'idle' && !(await audioPlaying()) && tts.length === sc, { later, src: await L.page.evaluate(() => (window.__aud || []).map(a => a.paused)) });
+  await L.shot(`${label}_outside_pause`);
   await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(900);
   await L.page.setViewportSize({ width: 1280, height: 800 }); await sleep(1200);
   await openKiosk(); await sleep(500);
