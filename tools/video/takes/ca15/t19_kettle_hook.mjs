@@ -10,7 +10,7 @@
 //   bubble layer from +2.79; assert no toast or spoiler wording; hold until share_line + 10.0. Throws on a wrong line, Niamh or anyone else speaking from -1.0 s.
 // Marks: player-sprite, setup-spot, pair-formed, share_line, bubble-measure (per aspect fits), frame:share_line+0.5, bubble_gone, chat0, bubble-hidden, frame:share_line+2.79,
 //   frame:share_line+8.8, positions (summary: max movement), end.
-import { sleep, prepare, checkSprite } from './_ca15.mjs';
+import { sleep, prepare, checkSprite, watchTts } from './_ca15.mjs';
 import { J, N, ORIGIN, KETTLE_STAND, roomNpcs, setChattiness, needState, bubbleInfo, spriteBox, fitPerAspect, hideBubbleLayer, assertNoWording, hudNoise, npcPos } from './_kettle.mjs';
 import { triggerNeed } from '../lib/camlib.mjs';
 
@@ -45,6 +45,7 @@ export async function setup(page, bridge) {
 }
 
 export default async (page, bridge, mark) => {
+  watchTts(page, mark);
   await checkSprite(page, mark);
   mark('setup-spot', { p: await pl(page), kettleStand: KETTLE_STAND, jp: await npcPos(page, J), np: await npcPos(page, N), ids: await roomNpcs(page, 'open_plan') });
   await sleep(800);

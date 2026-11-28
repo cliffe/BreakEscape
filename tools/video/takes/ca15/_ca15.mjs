@@ -45,3 +45,16 @@ export async function toWorldBeatPanel(page, bridge, mark = () => {}) {
   const h = await page.evaluate(() => /One from the red-team kit|Try the attacker's side/i.test(document.body.innerText));
   if (!h) throw new Error('"One from the red-team kit" heading not visible');
 }
+
+/** Marks 'tts' (status, bytes, content-type, text) for every POST /tts answer, including world barks the voice watcher does not see. Same as ca10's. */
+export function watchTts(page, mark) {
+  const h = async (r) => {
+    try {
+      const u = new URL(r.url()); if (!/\/tts$/.test(u.pathname) || r.request().method() !== 'POST') return;
+      const body = await r.body().catch(() => Buffer.alloc(0));
+      mark('tts', { status: r.status(), bytes: body.length, contentLength: Number(r.headers()['content-length'] || 0), type: r.headers()['content-type'] || '', text: String(r.request().postData() || '').slice(0, 160) });
+    } catch (_) {}
+  };
+  page.on('response', h);
+  return h;
+}

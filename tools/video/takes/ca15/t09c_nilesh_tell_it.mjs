@@ -8,7 +8,7 @@
 // M11 measures (mark `bar-box`): the subtitle bar's box (.person-chat-caption-area), the dialogue text's box and per-line boxes (width of the widest line), the Skip button's box, per aspect window
 //   9:16 x 958 to 1498, y 60 to 1020 and 1:1 x 698 to 1778 (540 square, cy 540: y 270 to 810 is NOT the bar; see `fits`) with whether the whole text sits inside.
 // Marks: start-hold, interact, frame:npc-portrait-up, line-start/line-end per line (voice watcher), line_start, line_end, next_line_start, bar-box, bar-lines, fits, frame:line_end+0.4, frame:line_end+0.55, chat-closed, end, player-sprite.
-import { sleep, prepare, interactRetry, waitNpcPortrait, checkSprite, hideCss } from './_ca15.mjs';
+import { sleep, prepare, interactRetry, waitNpcPortrait, checkSprite, hideCss, watchTts } from './_ca15.mjs';
 import { watchVoice } from '../lib/lib.mjs';
 
 export async function setup(page, bridge) { await prepare(page, bridge); await sleep(500); }
@@ -27,6 +27,7 @@ const barInfo = (page) => page.evaluate(() => {
 });
 
 export default async (page, bridge, mark) => {
+  watchTts(page, mark);
   const vw = await watchVoice(page, mark);
   await checkSprite(page, mark);
   await hideCss(page, '.person-chat-choices-container, .person-chat-choices { visibility: hidden !important; }');
