@@ -34,12 +34,13 @@ def build(narrow):
     pn1={"x":690,"y":575,"w":470,"h":70,"color":"#f4f6f6"}
     cardfr={"16:9":fr(.5,.5,2),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.5,2)}
     top3={"16:9":"top","9:16":"top","1:1":"top"}
-    def card(id,dur,tin_w,tin_n,chip,patch_w,patch_n,note,extra=None):
+    cardfr2=dict(cardfr); cardfr2["16:9"]=fr(.5,.5-21/1080,2); cardfr2["1:1"]=fr(.5,.5-21/1080,2)  # two-line captions: panel 42 px lower so the caption clears the frame top
+    def card(id,dur,tin_w,tin_n,chip,patch_w,patch_n,note,extra=None,cf=None):
         f,tin=("t04b_sort_narrow.trimmed.mkv",tin_n) if narrow else ("t04_sort_cards.trimmed.mkv",tin_w)
         m=[patch_n if narrow else patch_w] if (patch_w or patch_n) else None
         e=dict(extra or {})
         if m: e["masks"]=m
-        gp(id,dur,f,tin,'"CAN I?" CARDS',"defend",cardfr,note,"cut",-6,e)
+        gp(id,dur,f,tin,'"CAN I?" CARDS',"defend",cf or cardfr,note,"cut",-6,e)
     card("topic",4.80,16.55,16.65,0,pw,pn,"S11 USB card, held, bins patched out, nothing pressed")
     gp("format",5.21,"t01_nilesh_talk.trimmed.mkv",14.09,"SERVICE DESK","full",hf,"t01 Nilesh sentence 3, bar masked, burned captions","cut",0,{"audio":dlg,"masks":bar,"dialogue":True,"caption_breaks":True,"caption":capall,
       "lines":[{"start":0.11,"end":2.72,"text":"First the dispatch desk,\nas an outsider,"},{"start":2.72,"end":3.66,"text":"then the week,"},{"start":3.66,"end":5.21,"text":"then the 'can I?' cards."}]})
@@ -58,18 +59,18 @@ def build(narrow):
     gp("bins",2.10,f,tin,'"CAN I?" CARDS',"defend",cardfr,"S03 PDF card, all three bins in frame, cursor sweeps, nothing pressed")
     card("card_a",2.60,0.55,0.55,0,pw,pn,"S01 football card, bins patched",{"voPos":top3})
     pwb=dict(pw,y=592); 
-    card("card_b",3.40,11.7,11.75,0,pwb,pn,"S09 chatbot card, bins patched",{"voPos":top3})
-    card("card_c",3.00,22.15,22.35,0,pw,pn1,"S12 holiday laptop card, bins patched",{"voPos":top3})
+    card("card_b",3.40,11.7,11.75,0,pwb,pn,"S09 chatbot card, bins patched",{"voPos":top3},cardfr2)
+    card("card_c",3.00,22.15,22.35,0,pw,pn1,"S12 holiday laptop card, bins patched",{"voPos":top3},cardfr2)
     # inbox
     if narrow:
         TT=6.667; src="t05b_inbox_narrow.trimmed.mkv"
         inf={"16:9":fr(.5,.5,2),"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)}
-        inc={"16:9":fr(.5,.5,2),"9:16":fr(1114/1920,.5,1.125),"1:1":fr(1114/1920,370/1080,2)}
+        inc={"16:9":fr(.5,.5,2),"9:16":fr(1114/1920,.5,1.125),"1:1":fr(1114/1920,330/1080,2)}
     else:
         TT=6.633; src="t05_inbox.trimmed.mkv"
         inf={"16:9":fr(.5,370/1080,2),"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)}; inc=inf
     gp("inbox_list",4.40,src,round(TT-4.40,3),"INBOX","defend",inf,"inbox six unread rows, nothing opened")
-    gp("inbox_card",3.10,src,TT,"INBOX","defend",inc,"inbox Formatmoor card opened, no verb buttons in frame")
+    gp("inbox_card",3.10,src,TT,"INBOX","defend",inc,"inbox Formatmoor card opened, no verb buttons in frame",extra=({"voPos":{"1:1":"top"}} if narrow else None))
     gp("room_end",5.33,"t06_room_end.trimmed.mkv",25.48,"TRAINING ROOM","full",{"16:9":fr(.4,.661111,2),"9:16":fr(.47,.555556,1.125),"1:1":fr(.49,.731481,2)},"t06 Fatima joins Chidi at the machine, speech burned as caption","cut",0,
        {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":capall,"lines":[{"start":3.83,"end":5.03,"text":"Depot's heaving today."}]})
     add({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Acceptable use","tagline":"Make the calls · Learn where the line sits","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","layout":{"1:1":{"mark_y":0.14}},"wordmark":["HACKTIVITY","CYBER AWARE"],
