@@ -1,5 +1,5 @@
 // t23_tailgate (R2 retake spec, ca12 r10 "Takes" and "The hook and the hero beat"): the lobby, Jun's loop, and the courier (the player, hi-vis on) following Jun through the held badge door.
-// Yusuf's world speech bubble ("Delivery? Studio's straight through.", fired by room_entered:training_room) is LEFT VISIBLE as his subtitle (M11); Jun's and Jo's bubbles are hidden (M12).
+// (banner, see the R10 note below) Yusuf's line ("Delivery? Studio's straight through.", fired by room_entered:training_room) is LEFT VISIBLE as his subtitle (M11); Jun's and Jo's bubbles are hidden (M12).
 // Toasts matching /first layer/ and /held door beat both/ are hidden by a MutationObserver. The take logs Yusuf's bubble box, text height and on-time (from the sampler, every 50 ms) and the
 // per-aspect M11 numbers (16:9 960x540 window at scale 2, 9:16 and 1:1 540 wide at scale 1.125 and 2): text height x scale >= 32 output px (16 source px at scale 2), whole line, up >= 1.5 s.
 // Entry state: fresh game with the brief and OSINT done (as t17); needs BE_SPRITE=female_office_worker_v2 so the courier figure reads:
@@ -146,6 +146,17 @@ export default async (page, bridge, mark) => {
   const bw = await watchBubbles(page, mark);
   await startBubbleSampler(page);
   const ew = watchEvents(page, mark, pageT0epoch);
+  // R10 retake (28 Nov, CA0): Yusuf's and Jun's lines reach the screen as bark banners (npc-barks routeBark: a bubble only when the NPC is in the player's room), in #npc-speech-container.
+  // That is the game's own subtitle lane, so the M11 bubble metrics do not apply; log each banner's text, box, text height, on and off epochs.
+  await page.evaluate(() => {
+    window.__banners = []; const live = new Map();
+    const read = (el) => { const t = el.querySelector('.npc-bark-text'); const r = el.getBoundingClientRect(); const tr = (t || el).getBoundingClientRect(); return { text: ((t || el).innerText || '').trim(), box: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }, textH: Math.round(parseFloat(getComputedStyle(t || el).fontSize) || 0), textBox: { w: Math.round(tr.width), h: Math.round(tr.height) } }; };
+    window.__bannerTimer = setInterval(() => {
+      const els = new Set(document.querySelectorAll('#npc-speech-container .npc-bark, .npc-bark--speech'));
+      for (const el of els) { if (!live.has(el) && el.offsetParent !== null) { const e = { ...read(el), on: performance.timeOrigin + performance.now(), off: null }; live.set(el, e); window.__banners.push(e); } }
+      for (const [el, e] of [...live]) if (!document.body.contains(el) || el.offsetParent === null) { e.off = performance.timeOrigin + performance.now(); live.delete(el); }
+    }, 40);
+  });
   const posOf = (id) => page.evaluate((nid) => { { const e = window.npcManager && window.npcManager.getNPC && window.npcManager.getNPC(nid); const sp = e && (e._sprite || e.sprite); if (sp && sp.x != null) return { x: Math.round(sp.x), y: Math.round(sp.y), room: sp.roomId || e.roomId || null, visible: sp.visible }; } for (const room of Object.values(window.rooms || {})) { const s = room.npcs && (room.npcs[nid] || Object.values(room.npcs).find(n => n && (n.npcId === nid || n.id === nid))); if (s) return { x: Math.round(s.x), y: Math.round(s.y), room: s.roomId || null, visible: s.visible }; } return null; }, id).catch(() => null);
   const p0 = (await bridge.getState()).player;
   const cam = await page.evaluate(() => { const sc = window.game?.scene?.scenes?.[0]; const c = sc?.cameras?.main; const cv = document.querySelector('canvas'); const r = cv.getBoundingClientRect(); return c ? { scrollX: Math.round(c.scrollX), scrollY: Math.round(c.scrollY), zoom: c.zoom, canvas: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } } : null; });
@@ -189,32 +200,29 @@ export default async (page, bridge, mark) => {
   const pe = (await bridge.getState()).player;
   mark('courier-in-studio', { room: pe.room, x: Math.round(pe.x), y: Math.round(pe.y), E: E ? 'logged' : 'NOT logged' });
   if (E) { mark('E', null, E.epoch); mark('frame:E'); }
-  // 3. wait for Yusuf's line to come and go
+  // 3. wait for Yusuf's line (a banner) to come and go
+  const bannerOf = () => page.evaluate(() => (window.__banners || []).map(b => ({ ...b })));
   t0 = Date.now();
-  while (Date.now() - t0 < 8000) { await bw.drain(); if (bw.seen.some(e => e.id === YUSUF && /Studio's straight through/i.test(e.text))) break; await sleep(60); }
+  while (Date.now() - t0 < 8000) { if ((await bannerOf()).some(b => /Studio's straight through/i.test(b.text))) break; await sleep(60); }
   mark('frame:yusuf-line');
-  t0 = Date.now(); const open = () => page.evaluate(() => !!(window.npcWorldBubbles && [...window.npcWorldBubbles.says.entries()].some(([id, s]) => /Studio's straight through/.test((s.pages || []).join(' ')))));
-  while (Date.now() - t0 < 8000 && await open()) await sleep(60);
+  t0 = Date.now();
+  while (Date.now() - t0 < 25000) { const bs = await bannerOf(); const y = bs.find(b => /Studio's straight through/i.test(b.text)); if (y && y.off) break; await sleep(100); }
   await sleep(600);
   await bw.stop(); await ew.stop();
+  await page.evaluate(() => clearInterval(window.__bannerTimer));
   mark('toast-hidden', { hits: await page.evaluate(() => window.__toastHits || []) });
-  // 4. the M11 numbers per aspect
-  const rep = await bubbleReport(page);
-  const SCALE = { '16:9': 2, '9:16': 2, '1:1': 2, '9:16@1.125': 1.125 };
-  for (const r of rep) {
-    const onS = +((r.last - r.first) / 1000 + 0.05).toFixed(2);
-    mark('bubble-box', { id: r.id, shown: r.shown, box: r.box, text: r.text, textHsrc: r.textHpx, boxW: r.boxW, boxH: r.boxH, textScale: r.textScale, camZoom: r.camZoom, onS, firstEpoch: r.first, lastEpoch: r.last });
-    if (r.id === YUSUF) {
-      const per = {};
-      for (const [a, sc] of Object.entries(SCALE)) { const tPx = r.textHpx != null ? r.textHpx * sc : null; per[a] = { scale: sc, outputTextHpx: tPx, textOk32: tPx != null && tPx >= 32 * (sc / 2) * (2 / 2), outputBoxW: r.boxW * sc, onOk1_5: onS >= 1.5 }; }
-      mark('m11', { note: 'textHsrc is the Yusuf bubble text height in 1920x1080 screen px at the capture zoom; output = x scale; window fit to be judged from bubble-box and wait-spot', per });
-    }
+  // 4. banners: text, on and off as marks (the game's own subtitle lane; no M11 bubble metrics)
+  const banners = await bannerOf();
+  for (const b of banners) {
+    const who = /Yusuf Demir/i.test(b.text) ? 'yusuf' : /Jun Watanabe/i.test(b.text) ? 'jun' : 'other';
+    mark('banner-on:' + who, { text: b.text, box: b.box, fontPx: b.textH, textBox: b.textBox, offS: b.off ? +((b.off - b.on) / 1000).toFixed(2) : null }, b.on);
+    if (b.off) mark('banner-off:' + who, { text: b.text }, b.off);
   }
-  const dr = rep.find(r => r.id === YUSUF);
-  if (dr) { const Eep = E ? E.epoch : null; mark('line-start', { text: dr.shown, fromE: Eep ? +((dr.first - Eep) / 1000).toFixed(2) : null }, dr.first); mark('line-end', null, dr.last); }
+  const dr = banners.find(b => /Studio's straight through/i.test(b.text));
+  if (dr) { const Eep = E ? E.epoch : null; mark('line-start', { text: dr.text, fromE: Eep ? +((dr.on - Eep) / 1000).toFixed(2) : null, banner: true }, dr.on); if (dr.off) mark('line-end', null, dr.off); }
   const T = E ? E.epoch : null;
   if (T) { const t0e = T; mark('hook_out', { rule: 'E - 0.1' }, t0e - 100); mark('hook_in', { rule: 'out - 3.408' }, t0e - 100 - 3408); mark('tailgate_out', { rule: 'E + 2.57' }, t0e + 2570); mark('tailgate_in', { rule: 'out - 6.134' }, t0e + 2570 - 6134); }
   mark('end');
   if (!E) throw new Error('the courier never entered the studio (no room_entered:training_room)');
-  if (!dr) throw new Error('Yusuf\'s bubble was never visible');
+  if (!dr) throw new Error('Yusuf\'s banner was never visible');
 };
