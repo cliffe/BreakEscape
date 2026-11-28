@@ -251,32 +251,11 @@ Renderer changes needed before the render (small, in `tools/video/remotion`): `C
 
 ## 30 s cut
 
-Plan of 27 Nov (after the main cut shipped): `docs/video/scripts/lth-game-trailer-cutdowns-script.md` has every row, cue and truth note. 29.533 s, 12 rows, Emerald Trigger from 0: title (173 frames), S01 and S02 on the first two hits with VO1's caption held over them, C7a, S28 (a console session) and S30 (the archive key accepted) over the quiet bars, three fast cuts on the stab run (S09, S11, S21 the keyed cipher), C5 with VO7, C7b with VO9 (the claim after the proof), the close on the 21.525 onset with VO10, the last frame on the 29.536 hit under the fade. VO1, VO6 (sound-on only, over the console and the flag), VO7, VO9 and VO10; VO1 burned over the title, S01 and S02 in all three aspects, 16:9 included (`vo_captions` on, a caption-only cue for the hold); no character line; no new voicing. Owner question 2 in the script doc covers the opening.
-
-Replaced: the 25 Nov plan below and its draft edit lists (`lth_game_30_v1.json`, `_v2.json`), which predate the shipped cut (old VO9 and C7b wording, the burned close line, pre-integer framing, the Architect's line cut 0.06 s short at 3.3 s). Its reasoning still holds and the new plan keeps it: the whole title so the name shows, the USP pair early with a plain cut between the cards, C5 for the help beat sound-off, the close at its full 240 frames, C4 and the help pictures left out.
-
-### 25 Nov plan (replaced)
-
-For autoplay feeds, where most people see only the first seconds with the sound off. It reuses the main cut's shots, cards and takes. Music: Emerald Trigger from its start, as the owner asked, so the first 30 s of the track; exact cuts are set at the edit stage on its measured onsets (the 0 to 30 s rows of the music grid). The title runs whole, so the game's name is on screen (the preset reveals it at 2.4 to 3.4 s), and the USP is on screen inside the first 10 s.
-
-| Order | Seconds | Content |
-|---|---|---|
-| 1 | 5.8 | Title, as the main cut (173 frames), out on the 5.759 impact |
-| 2 | 3.3 | S40 the Architect, "Four fires tonight, and only one of you." (the whole 3.23 s line, starting 0.05 s into the shot, burned caption): the spy-thriller beat with a voice |
-| 3 | 6.4 | C7a 3.35 s then C7b 3.05 s, a plain cut between them (reading need 3.17 s plus 2.84 s, plus one join each) |
-| 4 | 1.2 | Three 0.4 s flashes (12 frames each): S09 lockpick, S11 badge emulate, S20 decode |
-| 5 | 2.0 | S23 VM panel in the game (0.6 s), then S28 console (1.4 s, the output lands 0.9 s in) |
-| 6 | 1.1 | S30, the key accepted only |
-| 7 | 2.2 | C5 "Stuck? / Hints. Guides. / Walkthroughs." (needs 2.2 s) |
-| 8 | 8.0 | Close preset at its full 240 frames, with the burned name line, "Play now" |
-
-The rows sum to 30.0 s (5.8 + 3.3 + 6.4 + 1.2 + 2.0 + 1.1 + 2.2 + 8.0). C7a follows a shot and C7b leads into the flashes, so each loses one glitch join (about 0.17 s of card): C7a keeps about 3.18 s clean against 3.17 s, C7b about 2.88 s against 2.84 s. Every other row is at least as long as its card needs or its clip runs. All six beats are carried: story (S40, C7a), puzzles and gadgets (the flashes), encoding (S20), real VMs (S23, S28, C7a), flags (S30), help (C5), the USP (C7a, C7b). S31, S32 and S34 are not shown as pictures; C5 states the help beat, which is the sound-off reading. If the owner wants the field guide seen, swap the three flashes for S32 (1.2 s) and lose the puzzle beat; Q10 says so. C4 and the lone agent are left out: C7a already says "Real VMs", and the close needs its full length because the preset's key press and curtain are fixed in frames.
-
-V1 announcer for the 30 s cut, if it is made with one, uses VO9 and VO10 on the new clock (title 0 to 5.8; S40 5.8 to 9.1, its line 5.85 to 9.083; C7a 9.1 to 12.45; C7b 12.45 to 15.5; flashes to 16.7; S23 and S28 to 18.7; S30 to 19.8; C5 to 22.0; close 22.0 to 30.0). VO9 (4.239 s) starts at 10.40 and ends at 14.639, 1.32 s after the Architect's line, so "does it like this" lands on C7b and the voice ends inside the card pair, clear of the flash row. VO10 (6.097 s) starts with the close at 22.00 and ends at 28.097. No announcer cue crosses a card it should not.
+Plan: `docs/video/scripts/lth-game-trailer-cutdowns-script.md` has every row, cue, clearance and truth note. 29.533 s (886 frames), 14 rows, Emerald Trigger from 0. The title enters its clip at 1.6 s (`clip.in`, a renderer change specified in the script doc) and runs 4.267 s; S06 and a new m01 reception walk on the quiet bars; Terry's fight (S18c, m03 t17b 102.3 to 103.5, S18b framing, muted) on the 5.758 impact with the blow on the 6.362 hit; S09 and S11; C4 with VO5 ("Real hacking challenges") over S23, S28 and S30; Voltage (S37, the cut's one ENTROPY agent) on the 15.464 hit; S21 and S14; the close on 21.525 with VO10. No VO1, no hospital or plant. VO5 burned in all three aspects (hidden on C4). Needs one new link in the takes dir (m01 reception walk) and the `clip.in` renderer change.
 
 ## 60 s cut
 
-Plan of 27 Nov: `docs/video/scripts/lth-game-trailer-cutdowns-script.md`. 58.800 s, 25 rows. Music window 45.967 to 104.767 (one continuous window, 0.15 s fade-in, the main cut's 0.6 s fade-out): the title runs 173 frames over the hit run, with a hit 5 frames into the keyhole reveal, and S01 and S02 follow it so VO1's hospitals and power are on screen. From "Meet ENTROPY" on the 75.929 hit (29.966 in the cut) to the end, the cut is the main cut's tail unchanged. The front half: Netherton's threat line, C1 with VO2, the lockpick and badge flashes and a 1.2 s keyed cipher (S21), C4 with VO5 over the VM panel and two console runs, the archive key accepted, C5, the walkthrough with VO8. Cues VO1, VO2, VO5, VO8, VO9 and VO10 (VO10 one frame later than the main cut, to keep 0.3 s after the Architect). Character lines: Netherton, Voltage, Ghost, the Architect. No new voicing. Captions as the main cut. The owner asked for Emerald Trigger from its start for this trailer, so this window is an exception put to him as owner question 1; from the start, the close would sit on quiet bars, end on a fade and lose the biggest hit.
+Plan: same script doc. 58.800 s (1764 frames), 31 rows, Emerald Trigger 45.967 to 104.767. The title enters at 1.6 s and runs 4.2 s; S06 and a new m02 staff-room walk; S01, S02 and Netherton (the hospital and plant kept because his line follows); C1/VO2 over S09, S11, S21; C4/VO5 over S23, S25, S28, S30; C5 and S34 with VO8; C6 on the 75.929 hit, the withheld call and Ghost (the cut's one ENTROPY agent; Voltage and the Architect out); S14, S15, S12, S13 in the quiet passage; C7a and C7b with VO9; F1, Terry's fight (101.9 to 103.5) with the blow on the 93.576 hit, the m01 reception walk and S41 lone agent; the close on the 96.769 lift. Every row is whole frames. Needs the m01 and m02 walk links and the `clip.in` renderer change.
 
 ## Gaps (new takes needed)
 
