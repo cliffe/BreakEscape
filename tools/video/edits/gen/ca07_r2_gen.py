@@ -70,7 +70,7 @@ def build(narrow):
     else: s["insets"]=[ins]
     shots.append({"id":"lesson","type":"card","style":"ca","chapter":"defend","duration":DUR["lesson"],"join":{"type":"seam"},"text":["A voice proves nothing"],"body":["Ring back on a number\nyou already hold"],"reveal":{"at":[2.3]},"lesson":True,"spoiler":sp("Defend lesson card")})
     close_d=round(TOTAL-ST["close"],3)
-    shots.append({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Cloned voices","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","wordmark":["HACKTIVITY","CYBER AWARE"],"layout":{"1:1":{"mark_y":0.14}},
+    shots.append({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Cloned voices","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","wordmark":["HACKTIVITY","CYBER AWARE"],"layout":{"1:1":{"mark_y":0.07}},
       "only":["The only security awareness","training where you play","the attacker first."],"alsoInside":["If you can't reach them","How a voice gets copied","When the call is real"],
       "stages":{"split":7.163},"timing":{"slide_end":0.4,"shrink_end":0.8,"text":0.8,"url":0.9,"tag":1.0}},"duration":close_d})
     def v(id,start,cut,text,cap,f,**k):
