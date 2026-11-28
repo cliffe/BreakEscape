@@ -109,3 +109,12 @@ export async function pickChoice(bridge, re, timeoutMs = 60000) {
   if (!r || !r.ok) throw new Error('choose failed ' + JSON.stringify(r));
   return r;
 }
+
+// Owner rule (28 Nov): the player's speaker label reads "Player", not the shared demo account's saved code name ("playtest").
+// Page only (no game row, no preference row); the chat copies the registry's player when it opens, so call this before any chat.
+export async function setPlayerName(page, mark = () => {}) {
+  const was = await page.evaluate(() => { const w = [window.characterRegistry?.player?.displayName, window.gameScenario?.player?.displayName];
+    if (window.characterRegistry?.player) window.characterRegistry.player.displayName = 'Player';
+    if (window.gameScenario?.player) window.gameScenario.player.displayName = 'Player'; return w; });
+  mark('player-name', { was, now: 'Player' });
+}

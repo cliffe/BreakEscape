@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sleep, prepare, openKiosk, pressButton, waitButton, interactRetry, watchBubbles, waitNpcPortrait } from './_ca12b.mjs';
-import { watchVoice, awaitChoice } from '../lib/lib.mjs';
+import { watchVoice, awaitChoice, setPlayerName } from '../lib/lib.mjs';
 import { keyLegs } from '../lib/walklib.mjs';
 
 const CAMILA = 'kit_camila_ospina', THANDIWE = 'kit_thandiwe_moyo';
@@ -76,6 +76,7 @@ export async function setup(page, bridge, mark = () => {}) {
 }
 
 export default async (page, bridge, mark) => {
+  await setPlayerName(page, mark);
   const pageT0 = await page.evaluate(() => performance.timeOrigin);
   if (process.env.BE_T24_PROBE) console.log('PROBE', JSON.stringify(await page.evaluate(() => {
     const out = []; const walk = (o, p, d) => { if (!o || typeof o !== 'object' || d > 3) return; if (o instanceof Map) { for (const [k, v] of o) walk(v, p + '.' + String(k), d + 1); return; } if (typeof o.cx === 'number' && typeof o.cy === 'number') { out.push({ p, cx: o.cx, cy: o.cy, x: o.x, y: o.y, room: o.roomId || o.room || null, dir: o.direction || null }); return; } for (const k of Object.keys(o).slice(0, 60)) walk(o[k], p + '.' + k, d + 1); };
