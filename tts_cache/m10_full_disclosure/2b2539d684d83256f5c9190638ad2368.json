@@ -1,0 +1,13 @@
+{
+  "key": "2b2539d684d83256f5c9190638ad2368",
+  "npc": "asante",
+  "text": "I don't hide my work. It's meant to be read.",
+  "voice": "Callirrhoe",
+  "style": "Systems lead, forty-five, Ghanaian-British from Peckham. Consistent South London accent throughout -- do not shift to any other accent. Crisp, exact, a little impatient; a true believer in the software who wants the numbers honest.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:48:36Z"
+}

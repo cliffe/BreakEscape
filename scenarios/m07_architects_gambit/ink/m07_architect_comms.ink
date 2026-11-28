@@ -256,7 +256,7 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 === taunt_t10_choices ===
 // lint: call-knot
 + [Then I'll be in this one.]
-    Yes. That's rather the point.
+    Yes. Be there.
     -> t10_close
 + [You're not as clever as you sound.]
     Very possibly. It has never been the requirement.

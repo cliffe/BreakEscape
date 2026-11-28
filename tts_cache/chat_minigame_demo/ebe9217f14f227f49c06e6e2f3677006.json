@@ -1,0 +1,13 @@
+{
+  "key": "ebe9217f14f227f49c06e6e2f3677006",
+  "npc": "vega",
+  "text": "The phone-chat view is a texting UI -- message bubbles, no portraits. Two contacts are already on the phones in your inventory. Open one.",
+  "voice": "Kore",
+  "style": "Calm, friendly colleague giving a quick tour. Clear and unhurried.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "chat_minigame_demo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:50:11Z"
+}

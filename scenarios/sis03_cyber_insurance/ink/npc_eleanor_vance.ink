@@ -346,7 +346,7 @@ Eleanor Vance: But the SOC contract excluded OT. That control never existed.
     -> w03_response
     
 * [What if Albion argues the IEC 61511 recertification cost was unreasonable?]
-    Eleanor Vance: It's not unreasonable — it's required. IEC 61511 mandates recertification when you modify the safety case. That's the whole point of functional safety.
+    Eleanor Vance: It's not unreasonable — it's required. IEC 61511 mandates recertification when you modify the safety case. Without it, the safety case means nothing.
     Eleanor Vance: But yes, that argument will come up in arbitration.
     -> w03_response
 
@@ -779,7 +779,7 @@ Eleanor Vance: I think your coverage decision should reflect that tension — be
     -> decision_not_ready
 
 + {underwriting_file_reviewed and not act_of_war_discussed and not act_of_war_decided} [About the renewal memo...]
-    Eleanor Vance: It's uncomfortable, I know. But that's the point. Let's move on to the act-of-war question.
+    Eleanor Vance: It's uncomfortable, I know. It should be. Let's move on to the act-of-war question.
     -> act_of_war_intro
 
 + {warranty_discussion_offered} [Return to warranty discussion]

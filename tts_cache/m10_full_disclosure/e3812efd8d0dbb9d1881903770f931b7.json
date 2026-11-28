@@ -1,0 +1,21 @@
+{
+  "key": "e3812efd8d0dbb9d1881903770f931b7",
+  "npc": "ghost_phone",
+  "text": "You don't know me. Better that way.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:48:32Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/e3812efd8d0dbb9d1881903770f931b7.mp3",
+    "clean_md5": "fbb8b7c981fc0fb0c619f7dd3a2226be",
+    "baked_md5": "ddbc070ea3f886bae33245d7be814ef5",
+    "baked": "2026-11-28"
+  }
+}

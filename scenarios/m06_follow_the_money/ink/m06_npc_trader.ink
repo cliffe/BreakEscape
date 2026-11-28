@@ -258,7 +258,7 @@ Dani Okonkwo: We follow the law. We file reports. After that it's their business
 ~ seen_monero_talk = true
 ~ topic_monero = true
 
-Dani Okonkwo: Monero can't be traced. That's the point of it.
+Dani Okonkwo: Monero can't be traced. It's built that way.
 
 Dani Okonkwo: Bitcoin, you can follow a wallet. Monero, you can't. Great for privacy. Great for laundering too, I suppose.
 

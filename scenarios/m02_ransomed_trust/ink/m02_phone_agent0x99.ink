@@ -499,7 +499,7 @@ Look at the shape before you reach for a tool. Letters swapped but word lengths 
 A long run of letters, digits and the odd equals sign at the end is Base64. Pairs of 0-9 and a-f are hex.
 
 + [Received]
-    And remember it's encoding, not encryption. Anybody can undo it. That's the point of finding it.
+    And remember it's encoding, not encryption. Anybody can undo it, which is why finding it matters.
     -> support_hub
 
 // ===========================================
