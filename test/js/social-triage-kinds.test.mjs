@@ -717,6 +717,17 @@ function multiPlayer({ hold = false } = {}) {
     const ends = [];
     const audio = new EventTarget();
     audio.ended = false;
+    // Track the live listeners so a test can prove none is left behind.
+    const live = [];
+    const add = audio.addEventListener.bind(audio);
+    const remove = audio.removeEventListener.bind(audio);
+    audio.addEventListener = (type, fn, o) => { live.push([type, fn]); add(type, fn, o); };
+    audio.removeEventListener = (type, fn, o) => {
+        const i = live.findIndex(([t, f]) => t === type && f === fn);
+        if (i >= 0) live.splice(i, 1);
+        remove(type, fn, o);
+    };
+    audio.liveListeners = () => live.length;
     const releases = [];
     const p = {
         calls, ends, audio, releases,
@@ -727,7 +738,8 @@ function multiPlayer({ hold = false } = {}) {
         },
         stop() { calls.stop += 1; },
         onEnded(cb) { ends.push(cb); },
-        endAt(i) { ends[i]?.(); }
+        endAt(i) { ends[i]?.(); },
+        liveEnds() { return ends[ends.length - 1] ? 1 : 0; }
     };
     return p;
 }
@@ -814,9 +826,14 @@ test('m3: a media error or an outside pause ends the clip; the natural pause bef
         click(vmBtn(s));
         await tick();
         assert.equal(vmState(s), 'playing');
+        assert.equal(fp.audio.liveListeners(), 2, 'error and pause are hooked while playing');
+        const stops = fp.calls.stop;
         fp.audio.dispatchEvent(new Event(type));
         assert.equal(vmState(s), 'idle', `${type} returns the card to idle`);
+        assert.ok(fp.calls.stop > stops, `${type} stops the player, so nothing is left to resume`);
+        assert.equal(fp.audio.liveListeners(), 0, `${type} leaves no listener on the audio element`);
         if (type === 'error') assert.match($(s, '.tri-vm-status').textContent, /No audio is available/);
+        else assert.equal($(s, '.tri-vm-status').textContent, 'Stopped.', 'an outside pause is not "Finished."');
         click(vmBtn(s));
         await tick();
         assert.equal(vmState(s), 'playing', 'and it can be played again');
@@ -831,7 +848,84 @@ test('m3: a media error or an outside pause ends the clip; the natural pause bef
     fp.endAt(0);
     assert.equal(vmState(s), 'idle');
     assert.equal($(s, '.tri-vm-status').textContent, 'Finished.');
+    assert.equal(fp.audio.liveListeners(), 0, 'a natural end leaves no listener either');
     kinds.setVoicemailDeps(null);
+});
+
+test('R2 m2: the player Stop says "Stopped." and leaves no listener', async () => {
+    const fp = multiPlayer();
+    const s = await vmOpen(fp);
+    click(vmBtn(s));
+    await tick();
+    assert.equal(fp.audio.liveListeners(), 2);
+    click(vmBtn(s));
+    assert.equal(vmState(s), 'idle');
+    assert.equal($(s, '.tri-vm-status').textContent, 'Stopped.');
+    assert.equal(fp.audio.liveListeners(), 0);
+    kinds.setVoicemailDeps(null);
+});
+
+test('R2 nit: the ended callback is released when the clip ends or is stopped', async () => {
+    const fp = multiPlayer();
+    const s = await vmOpen(fp);
+    click(vmBtn(s));
+    await tick();
+    assert.equal(typeof fp.ends[fp.ends.length - 1], 'function');
+    fp.endAt(0);
+    assert.equal(fp.ends[fp.ends.length - 1], null, 'finish clears onEnded');
+    click(vmBtn(s));
+    await tick();
+    click(vmBtn(s));
+    assert.equal(fp.ends[fp.ends.length - 1], null, 'a Stop clears it too');
+    kinds.setVoicemailDeps(null);
+});
+
+test('R2 m3: a pointer press within 400 ms of the one that started the play is ignored; keyboard and later presses toggle', async () => {
+    const fp = multiPlayer();
+    const s = await vmOpen(fp);
+    const press = (detail) => vmBtn(s).dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail }));
+    press(1);
+    press(1); // a touch double-tap that reports detail 1 both times, 0 ms apart
+    await tick();
+    assert.equal(vmState(s), 'playing', 'the second tap did not cancel');
+    assert.equal(fp.calls.play.length, 1);
+    click(vmBtn(s)); // keyboard, detail 0: always toggles
+    assert.equal(vmState(s), 'idle');
+    press(1);
+    await tick();
+    assert.equal(vmState(s), 'playing');
+    const realNow = performance.now.bind(performance);
+    const t0 = realNow();
+    performance.now = () => t0 + 1000; // a deliberate Stop a second later
+    try { press(1); } finally { performance.now = realNow; }
+    assert.equal(vmState(s), 'idle', 'a later pointer press stops it');
+    kinds.setVoicemailDeps(null);
+});
+
+test('R2 m5: a same-card re-render while still loading ends on a control showing Stop', async () => {
+    const fp = multiPlayer({ hold: true });
+    const s = await vmOpen(fp);
+    click(vmBtn(s));
+    await tick(); await tick();
+    assert.equal(vmState(s), 'loading');
+    s.reader.render();
+    assert.equal(vmState(s), 'loading', 'the redrawn card is bound to the load');
+    fp.releases[0]();
+    await tick();
+    assert.equal(vmState(s), 'playing');
+    assert.equal(vmBtn(s).textContent, 'Stop');
+    assert.equal(fp.calls.play.length, 1);
+    kinds.setVoicemailDeps(null);
+});
+
+test('R2 m1: the waveform keyframes hold whole, even pixel values (step-end, no fractions)', () => {
+    const css = readFileSync(join(js, '../css/inbox-triage-minigame.css'), 'utf8');
+    assert.match(css, /\.tri-vm-playing \.tri-vm-bar \{ animation: tri-vm-beat [\d.]+s step-end infinite;/);
+    const block = css.match(/@keyframes tri-vm-beat \{([^\n]*)\}\s*\n/)[1];
+    const offsets = [...block.matchAll(/calc\(var\(--h, 16px\) - (\d+)px\)/g)].map((m) => Number(m[1]));
+    assert.deepEqual(offsets, [4, 8, 4], 'every offset is a whole, even number of pixels');
+    assert.ok(offsets.every((n) => n % 2 === 0));
+    for (const n of kinds.waveBars('any')) assert.equal(Math.round((n * 3) / 2) * 2 % 2, 0, 'bar heights are even, so a centred top is whole');
 });
 
 test('m4: two quick first presses build one player', async () => {
@@ -903,26 +997,29 @@ test('m11 item 5: a stale ended from an earlier play does not reset the newer pl
     assert.equal(vmState(s), 'playing');
     fp.endAt(0);                // play 1's callback fires late
     assert.equal(vmState(s), 'playing');
-    fp.endAt(1);
+    fp.endAt(fp.ends.length - 1); // the newest callback (earlier slots were cleared by the stop)
     assert.equal(vmState(s), 'idle');
     kinds.setVoicemailDeps(null);
 });
 
-test('flip-view: destroying the flip stops a voicemail it started', async () => {
+test('flip-view: destroying the flip stops a voicemail the flip itself drew (an aftermath item)', async () => {
     const fp = multiPlayer();
     kinds.setVoicemailDeps({ createPlayer: async () => fp });
     const flip = await mod('minigames/episode-runner/flip-view.js');
-    const rec = { id: 'fv', kind: 'voicemail', from: { name: 'Caller' }, audio: { voiceId: 'v' }, transcript: [{ text: 'Hi.' }] };
     const host = window.document.createElement('div');
     window.document.body.appendChild(host);
-    const surface = kinds.renderKindSurface(rec, { showNote() {}, showLink() {}, bodyNode: () => window.document.createElement('div') });
-    host.appendChild(surface);
-    click(host.querySelector('.tri-vm-play'));
+    const sent = { id: 'sent_1', kind: 'email', playerSent: true, from: { name: 'Desk', address: 'desk@fixture.example' }, to: 'a@fixture.example',
+        subject: 'Re', time: '09:10', body: 'Hi.', links: [], attachments: [], truth: { isPhish: true, flags: ['senderTrust'] } };
+    const view = flip.renderFlipView(host, { message: sent, strings: {}, onContinue() {},
+        aftermath: { items: [{ id: 'fa_vm', kind: 'voicemail', from: { name: 'Caller' }, audio: { voiceId: 'v' }, transcript: [{ text: 'Hi.' }] }] } });
+    const btn = host.querySelector('.aw-aftermath-item .tri-vm-play');
+    assert.ok(btn, 'the flip drew the voicemail with a play control');
+    click(btn);
     await tick();
     const opts = fp.calls.play[0].opts;
     assert.equal(opts.cancelled(), false);
-    const view = flip.renderFlipView(window.document.createElement('div'), { montage: true, beats: [], strings: {} });
     view.destroy();
-    assert.equal(opts.cancelled(), true);
+    assert.equal(opts.cancelled(), true, 'the flip destroy stops its own voicemail');
+    assert.equal(fp.audio.liveListeners(), 0);
     kinds.setVoicemailDeps(null);
 });

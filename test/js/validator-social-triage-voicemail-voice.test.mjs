@@ -7,6 +7,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -20,10 +22,10 @@ if (ruby.status !== 0 && process.env.CI) {
   });
 }
 
-function lintJson(json) {
+function lintJson(json, repoRoot = '.') {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
-    ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'], imports: nil)
+    ctx = ValidateSocial::Context.new(json: json, repo_root: ${JSON.stringify(repoRoot)}, social: json['social'], imports: nil)
     puts JSON.generate(ValidateSocial::Triage.check(ctx))`;
   const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
@@ -96,7 +98,7 @@ test('a voice object that is not hidden draws warnings; a long voice is an error
   assert.match(w, /takeable: false/);
   assert.match(w, /no `revealOnGlobal`/);
   const settable = base('vo', [good]);
-  settable.rooms.r.objects.push({ type: 'phone', id: 'p', setsGlobal: 'vm_never' });
+  settable.rooms.r.objects.push({ type: 'phone', id: 'p', setGlobal: { vm_never: true } });
   assert.match(warnings(lintJson(settable)).join('\n'), /is set somewhere/);
   const long = 'Word. '.repeat(200).trim();
   const out = lintJson((() => { const j = base('vo', [{ ...good, voice: long }]); j.social.triageSets[0].messages[2].transcript = [{ who: 'C', text: long }]; return j; })());
@@ -109,4 +111,36 @@ test('an empty transcript row is skipped on both sides (no double space)', { ski
   // The empty row has its own error (a transcript row needs text); the voice rule adds no mismatch on top.
   const out = errors(lintJson(j));
   assert.ok(out.every((e) => !/must equal the transcript lines/.test(e)), out.join('\n'));
+});
+
+test('R2 m4: an ink #set_global tag that sets the gate draws the warning', { skip }, () => {
+  const repo = mkdtempSync(join(tmpdir(), 'vm-gate-'));
+  mkdirSync(join(repo, 'ink'));
+  writeFileSync(join(repo, 'ink/story.ink'), '=== start ===\nHello.\n# set_global:vm_never\n#set_global:vm_never:true\n-> END\n');
+  const j = base('vo', [good]);
+  j.social.characters = { x: { stories: { main: { storyPath: 'ink/story' } } } };
+  j.social.someHost = { storyPath: 'ink/story' };
+  assert.match(warnings(lintJson(j, repo)).join('\n'), /is set somewhere/);
+  const quiet = base('vo', [good]);
+  quiet.social.someHost = { storyPath: 'ink/story' };
+  writeFileSync(join(repo, 'ink/story.ink'), '=== start ===\nHello.\n-> END\n');
+  assert.deepEqual(warnings(lintJson(quiet, repo)), []);
+});
+
+test('R2 m4: a gate that starts true warns; an unrelated string equal to the name does not', { skip }, () => {
+  const on = base('vo', [good]);
+  on.globalVariables.vm_never = true;
+  assert.match(warnings(lintJson(on)).join('\n'), /starts true/);
+  const off = base('vo', [good]);
+  off.globalVariables.vm_never = false;
+  assert.deepEqual(warnings(lintJson(off)), []);
+  const lookalike = base('vo', [good, { type: 'notes', id: 'vm_never', name: 'vm_never', description: 'vm_never' }]);
+  lookalike.globalVariables.vm_never = false;
+  assert.deepEqual(warnings(lintJson(lookalike)), [], 'ids, names and text equal to the global are not setters');
+});
+
+test('R2 nit: the validator trims transcript lines like JavaScript (NBSP and BOM)', { skip }, () => {
+  const j = base('vo', [good]);
+  j.social.triageSets[0].messages[2].transcript = [{ who: 'C', text: '\u00a0Hello there.\ufeff' }, { who: 'C', text: '\u00a0Call me back.\u00a0' }];
+  assert.deepEqual(errors(lintJson(j)), []);
 });

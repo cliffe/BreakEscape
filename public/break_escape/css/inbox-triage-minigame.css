@@ -434,11 +434,11 @@
 .tri-kind-voicemail[data-vm-state="playing"] .tri-vm-play { border-color: var(--ui-accent, #ffcc44); }
 .tri-vm-status { margin: 0; min-height: 20px; font-size: 16px; color: var(--ui-text-dim, #a8b2c8); }
 /* While it plays the bars step up and down in whole pixels (no smooth tweening). */
-.tri-vm-playing .tri-vm-bar { animation: tri-vm-beat 0.6s steps(3, end) infinite; }
+.tri-vm-playing .tri-vm-bar { animation: tri-vm-beat 0.6s step-end infinite; }
 .tri-vm-playing .tri-vm-bar:nth-child(3n) { animation-delay: -0.2s; }
 .tri-vm-playing .tri-vm-bar:nth-child(3n+1) { animation-delay: -0.4s; }
-/* Height steps in whole, even pixels (no scaling, so no blurred half-pixel bar ends). */
-@keyframes tri-vm-beat { 0% { height: var(--h, 16px); } 50% { height: max(4px, calc(var(--h, 16px) - 8px)); } 100% { height: var(--h, 16px); } }
+/* Each keyframe value is held (step-end), every value an even whole pixel, so a centred bar top is whole too. Height steps in whole, even pixels (no scaling, so no blurred half-pixel bar ends). */
+@keyframes tri-vm-beat { 0% { height: var(--h, 16px); } 25% { height: max(4px, calc(var(--h, 16px) - 4px)); } 50% { height: max(4px, calc(var(--h, 16px) - 8px)); } 75% { height: max(4px, calc(var(--h, 16px) - 4px)); } 100% { height: var(--h, 16px); } }
 @media (prefers-reduced-motion: reduce) { .tri-vm-playing .tri-vm-bar { animation: none; } }
 .tri-vm-text { margin: 0; white-space: pre-wrap; font-style: italic; }
 

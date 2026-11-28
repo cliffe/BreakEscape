@@ -602,7 +602,7 @@ module ValidateSocial
 
       # The same lines the client sends: transcript rows with a string `text`, trimmed (an empty
       # or text-less row is skipped on both sides, so no double space).
-      lines = Mail.list(m['transcript']).select { |l| l.is_a?(Hash) && l['text'].is_a?(String) }.map { |l| l['text'].strip }.reject(&:empty?)
+      lines = Mail.list(m['transcript']).select { |l| l.is_a?(Hash) && l['text'].is_a?(String) }.map { |l| js_trim(l['text']) }.reject(&:empty?)
       joined = lines.join(' ')
       issues = []
       unless joined == obj['voice']
@@ -615,6 +615,12 @@ module ValidateSocial
 
     VOICE_MAX = 1000
 
+    # JavaScript's String#trim strips every Unicode space (NBSP included) and the BOM; Ruby's
+    # strip does not. The client sends the trimmed lines, so trim the same way here.
+    def self.js_trim(text)
+      text.gsub(/\A[[:space:]\uFEFF&&[^\u0085]]+|[[:space:]\uFEFF&&[^\u0085]]+\z/, '')
+    end
+
     # A voice object only carries the line for the play button. It must never show in the room or
     # be read: not interactable, not takeable, and revealed only by a global nothing sets.
     def self.voice_object_hidden_checks(ctx, obj, where)
@@ -624,22 +630,21 @@ module ValidateSocial
       gate = obj['revealOnGlobal']
       if !gate.is_a?(String) || gate.strip.empty?
         issues << warn_("#{where}: the voice object has no `revealOnGlobal`, so it shows in the room; add one that nothing sets")
-      elsif global_value_used?(ctx.json, gate)
-        issues << warn_("#{where}: the voice object's `revealOnGlobal` '#{gate}' is set somewhere in the scenario, so the object could appear; use a global nothing sets")
+      else
+        if global_value_used?(ctx, gate)
+          issues << warn_("#{where}: the voice object's `revealOnGlobal` '#{gate}' is set somewhere in the scenario (a setGlobal, a set_global action or an ink tag), so the object could appear; use a global nothing sets")
+        end
+        if ctx.all_globals[gate]
+          issues << warn_("#{where}: the voice object's `revealOnGlobal` '#{gate}' starts true in globalVariables, so the object shows from the start; start it false")
+        end
       end
       issues
     end
 
-    # True when `name` appears as a value other than a `revealOnGlobal` (a setGlobal target, an
-    # initial value in globalVariables, an ink or event mapping field).
-    def self.global_value_used?(node, name)
-      case node
-      when Hash
-        node.any? { |k, v| (v == name && k != 'revealOnGlobal') || global_value_used?(v, name) } ||
-          (node['globalVariables'].is_a?(Hash) && node['globalVariables'][name])
-      when Array then node.any? { |v| global_value_used?(v, name) }
-      else false
-      end
+    # Does a global of this name get set by the scenario? Reuses the pretext check (setGlobal and
+    # set_global maps and effects, ink `#set_global:name` tags; declarations do not count).
+    def self.global_value_used?(ctx, name)
+      Pretext.sets_global?(ctx, name)
     end
 
     def self.kind_rules(set, _m, k, mw)

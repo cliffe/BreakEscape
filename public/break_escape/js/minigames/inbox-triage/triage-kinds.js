@@ -517,6 +517,8 @@ export function voicemailText(rec) {
     return rec.transcript.filter((l) => isObj(l) && isStr(l.text)).map((l) => l.text.trim()).filter(Boolean).join(' ');
 }
 
+const VM_CANCEL_GUARD_MS = 400; // a pointer press this soon after the one that started the play is a double-tap, not a Stop
+const vmNow = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 let vmDeps = null;      // tests inject { createPlayer }; the game loads the shared TTS manager on first use
 let vmPlayer = null;    // one TTSManager (one audio element) for every voicemail card
 let vmPlayerPromise = null; // the load in flight, so two quick first presses build one manager
@@ -583,22 +585,32 @@ function voicemailControl(rec, box) {
     button.addEventListener('click', async (e) => {
         // The second click of a double-click must not cancel the play the first one started.
         if (e.detail > 1) return;
-        if (vmActive && vmActive.recId === rec.id && vmActive.voiceId === voiceId) { stopVoicemailAudio(); return; }
+        // A touch tap may report detail 1 for both taps, so a pointer press right after the one that started the play is
+        // ignored too. Keyboard Enter and Space report detail 0, so they always toggle.
+        if (vmActive && vmActive.recId === rec.id && vmActive.voiceId === voiceId) {
+            if (e.detail > 0 && vmNow() - vmActive.startedAt < VM_CANCEL_GUARD_MS) return;
+            stopVoicemailAudio();
+            return;
+        }
         stopVoicemailAudio();
-        const me = { recId: rec.id, voiceId, state: 'loading', note: 'Loading the voicemail.', cancelled: false, ui, listeners: null };
+        const me = { recId: rec.id, voiceId, state: 'loading', note: 'Loading the voicemail.', cancelled: false, ui, listeners: null, startedAt: vmNow() };
         const paint = (state, note = '') => { me.state = state; me.note = note; paintVoicemail(me.ui, who, state, note); };
         const unhook = () => { if (me.listeners) { for (const [t, type, fn] of me.listeners) t.removeEventListener(type, fn); me.listeners = null; } };
         me.stop = () => {
             me.cancelled = true;
             unhook();
             try { vmPlayer?.stop(); } catch (err) { /* idle either way */ }
-            paint('idle');
+            try { vmPlayer?.onEnded(null); } catch (err) { /* nothing to release */ }
+            paint('idle', 'Stopped.');
         };
         // The clip is over (ended, errored or paused from outside): back to idle, unless this card was already left.
-        const finish = (note) => {
+        // `stopPlayer` clears the audio source too (an error or an outside pause), so nothing is left to resume.
+        const finish = (note, stopPlayer = false) => {
             if (me.cancelled) return;
             me.cancelled = true;
             unhook();
+            if (stopPlayer) { try { vmPlayer?.stop(); } catch (err) { /* idle either way */ } }
+            try { vmPlayer?.onEnded(null); } catch (err) { /* nothing to release */ }
             if (vmActive === me) vmActive = null;
             paint('idle', note);
         };
@@ -619,7 +631,8 @@ function voicemailControl(rec, box) {
                 for (const type of ['error', 'pause']) {
                     const fn = () => {
                         if (type === 'pause' && audio.ended) return; // a clip that ran out pauses just before 'ended'
-                        finish(type === 'error' ? VM_UNAVAILABLE : 'Finished.');
+                        if (type === 'error') finish(VM_UNAVAILABLE, true);
+                        else finish('Stopped.', true);
                     };
                     audio.addEventListener(type, fn);
                     list.push([audio, type, fn]);
