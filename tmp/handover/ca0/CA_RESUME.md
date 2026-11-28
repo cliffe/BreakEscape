@@ -2066,3 +2066,4 @@ Check per render: ffprobe vs edit total ±1 frame; ebur128 −14 LUFS (13.9–14
 Totals: ca03 74.967, ca07 74.567, ca08 74.607, ca11 74.113, ca17 ~74.95.
 Then: video-review page (all five, ear checks ca11 v5/v7/v8, ca03 v15/v16b; shared music flag ca03/ca17; review question ca07 9:16 topic empty lower half; ca17 1:1 captions over Send/title briefly), full suites on one hash (lint-edit.mjs change by ca07 agent needs bin/test-js), merge main, send hash to BE0.
 Agents overflow ~150k: brief at 110k guard, generator first. Agents waiting on locks re-report repeatedly; ignore duplicates, don't TaskStop (kills their render children).
+- (later) ca07 r2 COMPLETE: all three aspects 74.567 s, −14.0 LUFS, TP −1.50; CA0 viewed all three contact sheets (1:1 end card ~40 px by pitch). Handover ca07_edit_HANDOVER.md (a5985c8af, ea2a1069e).
