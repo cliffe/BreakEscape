@@ -15,6 +15,7 @@ export default async (page, bridge, mark) => {
   mark('client-box', await page.evaluate(() => { const c = document.querySelector('.mail-client'); const r = c && c.getBoundingClientRect(); return r ? { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } : null; }));
   mark('selected-row', await page.evaluate(() => { const s = document.querySelector('.mail-row.selected'); return s ? (s.innerText || '').replace(/\s+/g, ' ').slice(0, 80) : null; }));
   mark('frame:list'); await sleep(1200);
+  mark('open-0852', { ok: await page.evaluate(() => { const r = [...document.querySelectorAll('.mail-row')].find(e => e.offsetParent && /Sam says he's deleted it/i.test(e.innerText)); if (!r) return false; r.click(); return true; }) }); await sleep(900);
   mark('card-0852', await page.evaluate(() => { const c = document.querySelector('.mail-client'); return (c.innerText || '').replace(/\n{2,}/g, '\n').slice(0, 1800); }));
   mark('frame:card-0852');
   mark('line-box', await page.evaluate(() => { const els = [...document.querySelectorAll('.mail-client *')].filter(e => e.offsetParent && /do we still need to tell anyone/i.test(e.innerText || '') && ![...e.children].some(c => /do we still need to tell anyone/i.test(c.innerText || ''))); return els.map(e => { const r = e.getBoundingClientRect(); return { cls: String(e.className).slice(0, 40), x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), text: (e.innerText || '').slice(0, 300) }; }); }));
