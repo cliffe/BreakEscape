@@ -481,9 +481,22 @@
         "params": {
           "mode": "taker",
           "taker": {
+            "email": {
+              "from": "Yusuf Demir <yusuf.demir@carrholme.example>",
+              "to": "Sam W <office@hollinsbrook.example>",
+              "subject": "Overtime for Friday's run",
+              "body": "Sam, overtime for Friday's run. Any queries ring Payroll on 214, they'll take you through security as usual.",
+              "attachment": "HR export (the sheet below)"
+            },
+            "speakers": {
+              "you": { "spriteSheet": "female_office_worker_v2" },
+              "payroll": { "spriteSheet": "agnieszka_duda" }
+            },
             "strings": {
-              "pickRow": "Covering email: \"Sam, overtime for Friday's run. Any queries ring Payroll on 214, they'll take you through security as usual.\" Pick a row to work on. Its name goes on the notepad for free.",
-              "briefing": "Covering email: \"Sam, overtime for Friday's run. Any queries ring Payroll on 214, they'll take you through security as usual.\" Payroll will check who you are. If you can't answer, you'll hear what they asked for.",
+              "ringing": "Ringing 214...",
+              "opener": "Hi, it's {first} in {department}. I've changed banks. Can you put my new details on before Friday?",
+              "securityLine": "I'll just take you through security first.",
+              "doneLine": "Done. It'll take effect for Friday.",
               "landedLine": "Bank details changed. It'll take effect for Friday. Three columns out of eleven. Hours and rate, the reason this file was sent, were no use to you.",
               "outOfCalls": "Out of calls. These three were all it took. Hours and rate, the reason this file was sent, were never asked for.",
               "stoppedLine": "You stopped calling. These three were all it took. Hours and rate, the reason this file was sent, were never asked for."

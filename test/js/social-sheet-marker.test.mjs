@@ -28,7 +28,7 @@ test('config: defaults, mode fallback, string merge', () => {
     const c = M.resolveConfig({ taker: { tries: 2, strings: { ringButton: 'Dial' } } });
     assert.equal(c.taker.tries, 2);
     assert.equal(c.taker.strings.ringButton, 'Dial');
-    assert.equal(c.taker.strings.stopButton, 'Stop calling');
+    assert.equal(c.taker.strings.stopButton, 'Give up on this one');
     assert.equal(cfg.sheet.columns.length, 11);
     assert.equal(cfg.sheet.rows.length, 6);
 });
@@ -212,4 +212,43 @@ test('dash step: the stalled step says whether the jotted cell was only a dash',
     assert.equal(st.dash, true);
     s = M.ringPayroll(cfg, jot(start('Priya Nair'), 'payrollNumber', 'postcode'));
     assert.equal(s.log[0].steps.at(-1).dash, false, 'not on the pad at all, so no dash note');
+});
+
+// ---- ca11 notepad UX plan: hints, caller, number words
+test('hints: none before a stopped call; hint1 after the first; hint2 only after a second stop with none of the asked columns on the pad', () => {
+    const cfg = M.resolveConfig({ mode: 'taker' });
+    let s = M.pickRow(cfg, M.newTaker(cfg), 1);
+    assert.deepEqual(M.hintsFor(cfg, s), { hint1: false, hint2: false });
+    s = M.togglePad(cfg, s, 'hours');
+    s = M.ringPayroll(cfg, s);
+    assert.deepEqual(M.hintsFor(cfg, s), { hint1: true, hint2: false }, 'one stopped call');
+    s = M.ringPayroll(cfg, s);
+    assert.deepEqual(M.hintsFor(cfg, s), { hint1: true, hint2: true }, 'second stop, pad still holds none of what was asked');
+    // a pad that fixes the first question and stops at the second gets no hint2
+    let t = M.pickRow(cfg, M.newTaker(cfg), 1);
+    t = M.ringPayroll(cfg, M.togglePad(cfg, t, 'hours'));
+    t = M.togglePad(cfg, t, 'payrollNumber');
+    t = M.ringPayroll(cfg, t);
+    assert.equal(t.log.at(-1).steps.at(-1).column, 'dob');
+    assert.deepEqual(M.hintsFor(cfg, t), { hint1: true, hint2: false });
+});
+
+test('hints: the strings name no column key or label and never say where the answer is', () => {
+    const cfg = M.resolveConfig({ mode: 'taker' });
+    const words = [...cfg.sheet.columns.flatMap((c) => [c.key, c.label]), ...cfg.taker.questions.flatMap((q) => [q.column, q.ask.replace(/\?$/, '')])];
+    for (const text of [cfg.taker.strings.hint1, cfg.taker.strings.hint2]) {
+        for (const w of words) assert.ok(!text.toLowerCase().includes(String(w).toLowerCase()), `${text} names ${w}`);
+    }
+});
+
+test('calls record who is calling and the answered value', () => {
+    const cfg = M.resolveConfig({ mode: 'taker' });
+    let s = M.pickRow(cfg, M.newTaker(cfg), 1);
+    s = M.ringPayroll(cfg, M.togglePad(cfg, s, 'payrollNumber'));
+    const e = s.log[0];
+    assert.deepEqual(e.who, { name: 'Mandla Dube', first: 'Mandla', department: 'Laundry' });
+    assert.equal(e.steps[0].value, 'CL-40355');
+    assert.deepEqual(e.padColumns, ['payrollNumber']);
+    assert.equal(M.numberWord(4), 'four');
+    assert.equal(M.numberWord(12), '12');
 });

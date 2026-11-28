@@ -14,7 +14,7 @@ const dir = mkdtempSync(join(tmpdir(), 'social-sheet-marker-view-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/sheet-marker/sheet-marker-minigame.js', 'minigames/sheet-marker/sheet-marker-model.js',
-    'minigames/sheet-marker/sheet-marker-defaults.js', 'systems/global-writer.js',
+    'minigames/sheet-marker/sheet-marker-defaults.js', 'systems/global-writer.js', 'utils/npc-headshot.js',
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js'
 ]) {
@@ -63,7 +63,8 @@ test('taker: land it, button writes the global and finishes', () => {
     assert.equal(q('.smk-ring').disabled, true, 'no row, no ring');
     click('[data-key="row-0"]');
     jot('payrollNumber', 'dob', 'postcode');
-    assert.equal(qa('.smk-pad-item').length, 4, 'name plus three jotted');
+    assert.equal(qa('.smk-pad-item').length, 3, 'three jotted lines');
+    assert.equal(qa('.smk-pad > li').length, 5, 'the name line plus four ruled lines, filled or not');
     click('.smk-ring');
     assert.ok(q('.smk-end[data-landed="true"]'));
     assert.match(q('.smk-finish').textContent, /See what happened/);
@@ -174,6 +175,184 @@ test('taker: a jotted dash gets the dash note in the call log', () => {
     jot('payrollNumber', 'postcode');
     click('.smk-ring');
     assert.ok(!qa('.smk-log .smk-bad').some((n) => n.textContent === 'A dash does not answer anything.'));
+});
+
+// ---- ca11 notepad UX plan
+const EMAIL = { from: 'Yusuf <y@x.example>', to: 'Sam W <s@x.example>', subject: 'Overtime', body: 'Ring Payroll on 214.', attachment: 'HR export' };
+
+test('taker: the covering email is shown as an email, as text; the three steps follow the state', () => {
+    open({ mode: 'taker', taker: { email: { ...EMAIL, body: '<img src=x onerror=alert(1)>' } } });
+    const heads = qa('.smk-email dt').map((n) => n.textContent);
+    assert.deepEqual(heads, ['From', 'To', 'Subject']);
+    assert.equal(q('.smk-email-body').textContent, '<img src=x onerror=alert(1)>');
+    assert.equal(qa('.smk-email img').length, 0);
+    assert.match(q('.smk-email-attach').textContent, /^Attached: HR export/);
+    assert.match(q('.smk-plan').textContent, /Ring Payroll as one of these people/);
+    assert.equal(qa('.smk-step').length, 3);
+    assert.match(q('.smk-step-current').textContent, /Pick who to be/);
+    click('[data-key="row-0"]');
+    assert.match(q('.smk-step-current').textContent, /Jot what you'll need for Payroll's security check\. Room for four\./);
+    assert.equal(qa('.smk-step-done').length, 1);
+    jot('dob');
+    assert.match(q('.smk-step-current').textContent, /Ring Payroll/);
+    assert.equal(qa('.smk-step-done').length, 2);
+    open({ mode: 'taker' });
+    assert.equal(q('.smk-email'), null, 'no email without data');
+});
+
+test('taker: a jotted cell reads as jotted; the pad shows four ruled lines from the start and a fixed height', () => {
+    open({ mode: 'taker' });
+    assert.equal(qa('.smk-pad > li').length, 5);
+    click('[data-key="row-1"]');
+    jot('mobile', 'hours');
+    const cell = q('[data-key="cell-mobile"]');
+    assert.ok(cell.classList.contains('smk-on-pad'));
+    assert.equal(cell.getAttribute('aria-pressed'), 'true');
+    assert.equal(q('[data-key="cell-rate"]').classList.contains('smk-on-pad'), false);
+    assert.equal(qa('.smk-pad > li').length, 5, 'same line count with two jotted');
+    assert.match(q('.smk-pad-name').textContent, /Mandla Dube/);
+    assert.match(q('.smk-right h3').textContent, /room for four lines/);
+});
+
+test('taker: the fifth click shows a visible pad-full line, cleared by the next successful toggle', () => {
+    open({ mode: 'taker' });
+    click('[data-key="row-1"]');
+    assert.equal(q('.smk-pad-msg').hidden, true);
+    jot('mobile', 'hours', 'rate', 'startDate');
+    jot('manager');
+    const msg = q('.smk-pad-msg');
+    assert.equal(msg.hidden, false);
+    assert.match(msg.textContent, /The pad is full\. Click a jotted cell \(or a line on the pad\) to cross it off\./);
+    assert.match(q('.smk-live').textContent, /The pad is full/, 'still announced');
+    jot('rate');
+    assert.equal(q('.smk-pad-msg').hidden, true, 'cleared by a successful toggle');
+});
+
+test('taker: clicking a line on the pad crosses it off', () => {
+    open({ mode: 'taker' });
+    click('[data-key="row-1"]');
+    jot('mobile', 'hours');
+    assert.equal(qa('.smk-pad-item').length, 2);
+    click('[data-key="pad-mobile"]');
+    assert.deepEqual(qa('.smk-pad-item').map((n) => n.dataset.key), ['pad-hours']);
+    assert.equal(q('[data-key="cell-mobile"]').classList.contains('smk-on-pad'), false);
+});
+
+test('taker: any cell of an unpicked row picks it; changing row with a full pad says the pad clears', () => {
+    const m = open({ mode: 'taker' });
+    const dob = q('tr[data-row="2"] td:nth-child(8)');
+    click(dob);
+    assert.equal(m.getTestState().sheetMarker.row, 2);
+    assert.equal(q('.smk-pad-msg').hidden, true, 'nothing to clear yet');
+    jot('hours');
+    click(q('tr[data-row="3"] td:nth-child(2)'));
+    assert.equal(m.getTestState().sheetMarker.row, 3);
+    assert.deepEqual(m.getTestState().sheetMarker.pad, []);
+    assert.equal(q('.smk-pad-msg').textContent, 'Changing row clears the pad.');
+    jot('hours');
+    assert.equal(q('.smk-pad-msg').hidden, true);
+});
+
+test('taker: Ring says why it is disabled, and the calls-left line carries the fiction', () => {
+    open({ mode: 'taker' });
+    assert.equal(q('.smk-ring').disabled, true);
+    assert.equal(q('.smk-calls-left').textContent, 'Pick who to be first.');
+    click('[data-key="row-0"]');
+    assert.equal(q('.smk-calls-left').textContent, '3 calls before Payroll gets wary');
+    click('.smk-ring');
+    click('.smk-ring');
+    assert.equal(q('.smk-calls-left').textContent, '1 call before Payroll gets wary');
+    assert.equal(q('.smk-stop').textContent, 'Give up on this one');
+});
+
+test('taker: the call is a conversation with speaker tags, your answer and the bank-change opener; older calls collapse', () => {
+    open({ mode: 'taker', taker: { strings: { ringing: 'Ringing 214...' } } });
+    click('[data-key="row-1"]');
+    jot('payrollNumber');
+    click('.smk-ring');
+    const lines = qa('.smk-call-latest .smk-say').map((n) => n.textContent.trim());
+    assert.equal(lines[0], 'Ringing 214...');
+    assert.match(lines[1], /^You: Hi, it's Mandla in Laundry\. I've changed banks\./);
+    assert.match(lines[2], /^Payroll: I'll just take you through security first\./);
+    assert.equal(lines[3], 'Payroll: Payroll number?');
+    assert.equal(lines[4], 'You: CL-40355', 'the jotted value is said back');
+    assert.equal(lines[5], 'Payroll: Date of birth?');
+    assert.match(lines[6], /^You: Give me a second/);
+    assert.equal(q('.smk-call-latest .smk-ask').closest('p').querySelector('.smk-who').textContent, 'Payroll:');
+    const stall = qa('.smk-call-latest .smk-say.smk-bad')[0];
+    assert.equal(stall.querySelector('.smk-who').textContent, 'You:');
+    const callBack = qa('.smk-call-latest .smk-say').find((n) => /Ring back/.test(n.textContent));
+    assert.ok(!callBack.classList.contains('smk-bad'), 'Payroll\'s line is not styled as an error');
+    click('.smk-ring');
+    assert.equal(qa('.smk-call').length, 2);
+    assert.equal(qa('.smk-call-old').length, 1, 'call 1 collapsed');
+    assert.equal(q('.smk-call-summary').textContent, 'Call 1: stopped at "Date of birth?"');
+});
+
+test('taker: landing ends with Payroll saying done; Payroll row reply is Payroll speaking', () => {
+    open({ mode: 'taker' });
+    click('[data-key="row-0"]');
+    jot('payrollNumber', 'dob', 'postcode');
+    click('.smk-ring');
+    const last = qa('.smk-call-latest .smk-say').at(-1).textContent;
+    assert.match(last, /^Payroll: Done\. It'll take effect for Friday\./);
+    open({ mode: 'taker' });
+    click('[data-key="row-5"]');
+    click('.smk-ring');
+    assert.match(q('.smk-call-latest').textContent, /Payroll: That's my desk-mate/);
+});
+
+test('taker: hint1 after a stopped call, hint2 after a second with an unhelpful pad; neither names a column', () => {
+    open({ mode: 'taker' });
+    click('[data-key="row-1"]');
+    jot('hours');
+    assert.equal(q('.smk-hint'), null);
+    click('.smk-ring');
+    assert.ok(q('.smk-hint1'));
+    assert.equal(q('.smk-hint2'), null);
+    click('.smk-ring');
+    assert.ok(q('.smk-hint2'));
+    const text = qa('.smk-hint').map((n) => n.textContent).join(' ').toLowerCase();
+    for (const w of ['payroll number', 'date of birth', 'postcode', 'dob']) assert.ok(!text.includes(w), w);
+    click('.smk-ring');
+    assert.equal(q('.smk-hint'), null, 'no hints once the run is over; the reveal takes over');
+});
+
+test('taker: the speakers\' headshots are looked up through npc-headshot; a missing one keeps the line aligned', () => {
+    open({ mode: 'taker', taker: { speakers: { you: { spriteSheet: 'female_office_worker_v2' }, payroll: { spriteSheet: 'agnieszka_duda' } } } });
+    click('[data-key="row-1"]');
+    jot('payrollNumber');
+    click('.smk-ring');
+    assert.ok(qa('.smk-say .smk-face').length >= 4);
+    open({ mode: 'taker' });
+    click('[data-key="row-1"]');
+    click('.smk-ring');
+    assert.ok(qa('.smk-say .smk-face').every((f) => f.hidden), 'no sprite, no face, the box still holds the width');
+});
+
+test('taker: the title bar names the sheet; lines appear one at a time when motion is allowed, and X mid-call stops the timer', async () => {
+    const m = open({ mode: 'taker' });
+    assert.equal(q('.smk-title').textContent, "Sam W's overtime sheet");
+    window.matchMedia = () => ({ matches: false });
+    click('[data-key="row-1"]');
+    jot('payrollNumber', 'dob');
+    click('.smk-ring');
+    assert.equal(m.isRevealing(), true);
+    assert.equal(q('.smk-ring').disabled, true, 'no second call while the first is playing');
+    assert.equal(qa('.smk-call-latest .smk-say').filter((n) => !n.hidden).length, 1);
+    assert.equal(q('.smk-end'), null);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.equal(qa('.smk-call-latest .smk-say').filter((n) => !n.hidden).length, 2);
+    m.requestClose();
+    assert.equal(m.revealTimer, null);
+    delete window.matchMedia;
+});
+
+test('sender: the defend practice keeps its own look (no steps, email, pad or phone panel)', () => {
+    open({ mode: 'sender' });
+    assert.equal(q('.smk-title').textContent, 'Send it properly');
+    for (const sel of ['.smk-steps', '.smk-email', '.smk-pad', '.smk-phone', '.smk-work']) assert.equal(q(sel), null, sel);
+    assert.ok(q('.smk-sheet'));
 });
 
 test('no console errors', () => { assert.deepEqual(errors, []); });

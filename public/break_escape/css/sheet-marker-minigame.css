@@ -22,9 +22,32 @@
 
 .smk-layout { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .smk-left { flex: 1 1 100%; min-width: 0; }   /* the 11-column sheet takes the full row; the notepad and log sit under it */
-.smk-right { flex: 1 1 260px; min-width: 240px; border: 2px solid var(--smk-line); background: var(--smk-raised); padding: 8px 12px; box-sizing: border-box; }
-.smk-goal { margin: 0 0 6px; font-size: 16px; line-height: 26px; color: var(--smk-accent); }
+.smk-work { flex: 1 1 100%; display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; min-width: 0; }
+/* the pad is a fixed-height piece of paper, so the bezel stops re-centring on every jot */
+.smk-right { flex: 0 1 340px; min-width: 280px; border: 2px solid var(--smk-line); background: var(--smk-raised); padding: 8px 12px; box-sizing: border-box; }
+.smk-phone { flex: 1 1 380px; min-width: 280px; border: 2px solid var(--smk-line); background: var(--smk-raised); padding: 8px 12px; box-sizing: border-box; }
+.smk-goal { margin: 0 0 2px; font-size: 16px; line-height: 26px; color: var(--smk-accent); font-weight: 700; }
+.smk-plan { margin: 0 0 6px; font-size: 16px; color: var(--smk-ink); }
+.smk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* the covering email, as an email */
+.smk-email { margin: 0 0 8px; padding: 6px 12px; border: 2px solid var(--smk-line); background: var(--smk-raised); max-width: 92ch; }
+.smk-email-head { display: grid; grid-template-columns: max-content 1fr; gap: 0 10px; margin: 0 0 4px; font-size: 16px; line-height: 22px; }
+.smk-email-head dt { color: var(--smk-dim); }
+.smk-email-head dd { margin: 0; overflow-wrap: anywhere; }
+.smk-email-body { margin: 4px 0; padding-top: 4px; border-top: 2px solid var(--smk-line); }
+.smk-email-attach { margin: 0; color: var(--smk-dim); }
+
+/* the three steps: the current one has the accent border, done ones carry a solid square */
+.smk-steps-wrap { margin: 0 0 6px; }
+.smk-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.smk-step { flex: 1 1 200px; padding: 4px 10px; border: 2px solid var(--smk-line); background: var(--smk-raised); color: var(--smk-ink); box-sizing: border-box; }
+.smk-step-current { border-color: var(--smk-accent); border-bottom-width: 4px; padding-bottom: 2px; font-weight: 700; }
+.smk-step-done { color: var(--smk-dim); }
+.smk-step-done .smk-step-text::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--smk-accent); }
+.smk-step-note { margin: 4px 0 0; font-size: 16px; color: var(--smk-dim); }
 .smk-note { margin: 0 0 8px; max-width: 62ch; color: var(--smk-dim); font-size: 16px; }
+.smk-td-pickable { cursor: pointer; }
 .smk-h { margin: 8px 0 4px; font-size: 16px; line-height: 24px; }
 
 .smk-sheet-wrap { overflow-x: auto; border: 2px solid var(--smk-line); background: var(--smk-raised); }
@@ -46,17 +69,42 @@
 .smk-cell-btn, .smk-th-btn { min-height: 32px; padding: 2px 3px; width: 100%; text-align: left; font-size: 16px; }
 .smk-th-btn { white-space: normal; line-height: 18px; font-weight: 700; background: transparent; border-color: transparent; }
 .smk-cell-btn[aria-pressed="true"] { border-color: var(--smk-accent); background: #dcefe7; font-weight: 700; }
+/* a jotted cell is a solid fill with white text; an unjotted cell in the picked row goes dashed when you aim at it */
+.smk-cell-btn.smk-on-pad[aria-pressed="true"] { background: var(--smk-accent); color: #fff; border-color: var(--smk-accent); }
+.smk-cell-btn.smk-jot:not(.smk-on-pad):hover, .smk-cell-btn.smk-jot:not(.smk-on-pad):focus-visible { border-style: dashed; border-color: var(--smk-accent); }
 .smk-th-btn[aria-pressed="true"] { text-decoration: line-through; }
 .smk-stop { margin-top: 8px; color: var(--smk-ink); background: var(--smk-raised); border-color: var(--smk-line); }
 .smk-actions { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
 .smk-calls-left, .smk-count { color: var(--smk-dim); margin: 4px 0; }
 
-.smk-pad { list-style: none; margin: 0 0 4px; padding: 6px 8px; min-height: 60px; border: 2px dashed var(--smk-line); background: #fffdf2; }
-.smk-pad-item { padding: 2px 0; overflow-wrap: anywhere; }
-.smk-pad-name { font-weight: 700; }
-.smk-pad-empty { color: var(--smk-dim); }
+.smk-pad { list-style: none; margin: 0 0 4px; padding: 0 8px 4px; border: 2px solid var(--smk-line); background: #fffdf2; }
+.smk-pad > li { box-sizing: border-box; height: 32px; line-height: 28px; border-bottom: 2px solid #e4dcb0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.smk-pad > li:last-child { border-bottom: 0; }
+.smk-pad-name { font-weight: 700; text-decoration: underline; }
+.smk-pad-blank { color: var(--smk-dim); }
+.smk-pad-btn { display: block; width: 100%; height: 100%; padding: 0; text-align: left; font: inherit; color: var(--smk-ink); background: transparent; border: 0; border-radius: 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.smk-pad-btn:hover:not(:disabled) { text-decoration: line-through; }
+.smk-pad-btn:disabled { cursor: default; }
+.smk-pad-btn:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: -3px; }
+.smk-pad-msg { margin: 0 0 6px; font-weight: 700; }
+.smk-pad-msg[hidden] { display: none; }
+.smk-pad-msg-bad { color: var(--smk-bad); }
+.smk-pad-msg-info { color: var(--smk-dim); }
 .smk-log { list-style: none; margin: 10px 0 0; padding: 0; }
 .smk-call { padding: 6px 0; border-top: 2px solid var(--smk-line); }
+.smk-call-empty { color: var(--smk-dim); padding: 6px 0; }
+.smk-call-old { margin: 0; }
+.smk-call-summary { cursor: pointer; font-weight: 700; padding: 2px 0; }
+.smk-say { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0 6px; min-height: 36px; }
+.smk-say[hidden] { display: none; }
+.smk-face { flex: 0 0 32px; width: 32px; height: 32px; image-rendering: pixelated; }
+.smk-face[hidden] { display: block; visibility: hidden; }
+.smk-who { font-weight: 700; line-height: 32px; }
+.smk-said { flex: 1 1 0; min-width: 0; line-height: 32px; overflow-wrap: anywhere; }
+.smk-note-line { min-height: 0; }
+.smk-note-line .smk-said { line-height: 24px; }
+.smk-ringing { color: var(--smk-dim); }
+.smk-hint { margin: 8px 0 0; padding: 6px 10px; border: 2px solid var(--smk-accent); background: #fffdf2; }
 .smk-line { margin: 2px 0; overflow-wrap: anywhere; }
 .smk-ask { font-weight: 700; }
 .smk-good { color: var(--smk-good); }
@@ -79,9 +127,13 @@
 .smk-answers { list-style: none; margin: 0; padding: 0; }
 .smk-answers li { margin: 4px 0; }
 
+@media (max-width: 900px) {
+    .smk-right, .smk-phone { flex: 1 1 100%; }
+}
+
 @media (max-width: 640px) {
     .smk-body { padding: 8px 10px 14px; }
-    .smk-right { flex-basis: 100%; }
+    .smk-right, .smk-phone { flex-basis: 100%; }
 }
 
 /* The 11-column export needs more width than the 720px frame (caepfix ca11). */

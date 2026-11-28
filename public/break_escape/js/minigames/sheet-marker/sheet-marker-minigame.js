@@ -9,6 +9,7 @@
 //     write?: (name, value) => void   global writer override (tests); default writeGlobal
 //     sheet?: { columns: [{key,label}], rows: [{<key>: text}] },
 //     taker?: { goal, tries, padSize, padReason, questions[{column,ask,stall}],
+//               plan, email{from,to,subject,body,attachment}, speakers{you,payroll:{spriteSheet}},
 //               rowRules[{row,reply,costsTry}], strings{...} },
 //     sender?: { lead, needed[], optional[], recipients[{id,short,name,dept,address,external}],
 //                questions[{column,kept,struck}], monday{heading,recipientId,lines[]}, strings{...} } }
@@ -18,6 +19,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { writeGlobal } from '../../systems/global-writer.js';
+import { applyHeadshotBox } from '../../utils/npc-headshot.js';
 import * as M from './sheet-marker-model.js';
 
 const isStr = (v) => typeof v === 'string' && v.length > 0;
@@ -40,6 +42,23 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         this.finished = false;
         this.landed = false;
         this.focusKey = null;
+        this.padNote = null;       // { text, kind } shown under the pad until the next successful toggle
+        this.reveal = null;        // { shown, total }: the latest call's lines appearing one at a time
+        this.revealTimer = null;
+    }
+
+    cleanup() {
+        if (this.revealTimer) { clearTimeout(this.revealTimer); this.revealTimer = null; }
+        super.cleanup();
+    }
+
+    /** True where the call's lines should appear at once: reduced motion, a test, or no matchMedia (jsdom). */
+    get instantCalls() {
+        if (this.params.instantCalls) return true;
+        try {
+            if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+            return !!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        } catch (e) { return true; }
     }
 
     get S() { return this.mode === 'sender' ? this.config.sender.strings : this.config.taker.strings; }
@@ -76,7 +95,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
     }
 
     button(cls, label, onClick, key) {
-        const plain = /smk-(cell-btn|th-btn|recipient-btn)/.test(cls || '');
+        const plain = /smk-(cell-btn|th-btn|recipient-btn|pad-btn)/.test(cls || '');
         const b = el('button', `${plain ? '' : 'smk-btn '}${cls || ''}`.trim(), label);
         b.type = 'button';
         if (key) b.dataset.key = key;
@@ -129,7 +148,14 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
                     b.setAttribute('aria-pressed', onPad ? 'true' : 'false');
                     b.setAttribute('aria-label', `${col.label}: ${value}`);
                     td.appendChild(b);
-                } else td.textContent = value;
+                } else {
+                    td.textContent = value;
+                    if (opts.pickRow && opts.selectedRow !== i) {
+                        // any cell of an unpicked row picks that row (the name button is the keyboard route)
+                        td.classList.add('smk-td-pickable');
+                        this.addEventListener(td, 'click', () => { this.focusKey = `row-${i}`; opts.pickRow(i); });
+                    }
+                }
                 tr.appendChild(td);
             }
             tbody.appendChild(tr);
@@ -146,82 +172,277 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         const st = this.state;
         const S = taker.strings;
         const over = M.isOver(st);
+        const animating = this.isRevealing();
         const layout = el('div', 'smk-layout');
 
         const left = el('div', 'smk-left');
-        const goal = el('p', 'smk-goal', taker.goal);
-        left.appendChild(goal);
-        left.appendChild(el('p', 'smk-note', st.row === null ? S.pickRow : S.briefing));
+        left.appendChild(el('p', 'smk-goal', taker.goal));
+        if (isStr(taker.plan)) left.appendChild(el('p', 'smk-plan', taker.plan));
+        const email = this.renderEmail();
+        if (email) left.appendChild(email);
+        left.appendChild(this.renderSteps());
         left.appendChild(el('h3', 'smk-h', S.sheetLabel));
         left.appendChild(this.buildTable({
-            pickRow: over ? null : (i) => { this.state = M.pickRow(this.config, this.state, i); this.render(); },
-            padToggle: over ? null : (key) => {
-                const before = this.state.pad.length;
-                this.state = M.togglePad(this.config, this.state, key);
-                if (this.state.pad.length === before && !this.state.pad.includes(key)) this.announce(S.padFull);
-                this.render();
-            },
+            pickRow: over ? null : (i) => this.doPickRow(i),
+            padToggle: over ? null : (key) => this.doToggle(key),
             selectedRow: st.row,
             pad: st.pad
         }));
         layout.appendChild(left);
 
+        const work = el('div', 'smk-work');
+        work.appendChild(this.renderPad(over, animating));
+        const phone = el('section', 'smk-phone');
+        phone.appendChild(el('h3', 'smk-h', S.phoneHeading));
+        phone.appendChild(this.renderCallLog());
+        if (!over && !animating) {
+            const h = M.hintsFor(this.config, st);
+            if (h.hint1 && isStr(S.hint1)) phone.appendChild(el('p', 'smk-hint smk-hint1', S.hint1));
+            if (h.hint2 && isStr(S.hint2)) phone.appendChild(el('p', 'smk-hint smk-hint2', S.hint2));
+        }
+        if (over && !animating) phone.appendChild(this.renderEnd());
+        work.appendChild(phone);
+        layout.appendChild(work);
+        this.body.appendChild(layout);
+    }
+
+    doPickRow(i) {
+        const before = this.state;
+        this.state = M.pickRow(this.config, this.state, i);
+        if (this.state.row !== before.row) {
+            this.padNote = before.pad.length > 0 && before.row !== null ? { text: this.config.taker.strings.changeRow, kind: 'info' } : null;
+        }
+        this.render();
+    }
+
+    doToggle(key) {
+        const S = this.config.taker.strings;
+        const before = this.state.pad.length;
+        this.state = M.togglePad(this.config, this.state, key);
+        if (this.state.pad.length === before && !this.state.pad.includes(key)) {
+            this.padNote = { text: S.padFull, kind: 'bad' };
+            this.announce(S.padFull);
+        } else if (this.state.pad.length !== before) {
+            this.padNote = null;
+        }
+        this.render();
+    }
+
+    /** The covering email as an email: from, to, subject, body and the attachment line. */
+    renderEmail() {
+        const { taker } = this.config;
+        const e = taker.email;
+        if (!e || typeof e !== 'object') return null;
+        const S = taker.strings;
+        const card = el('section', 'smk-email');
+        const head = el('dl', 'mail-headers smk-email-head');
+        const row = (label, text) => {
+            if (!isStr(text)) return;
+            head.append(el('dt', null, label), el('dd', null, text));
+        };
+        row(S.emailFrom, e.from);
+        row(S.emailTo, e.to);
+        row(S.emailSubject, e.subject);
+        card.appendChild(head);
+        if (isStr(e.body)) card.appendChild(el('p', 'smk-email-body', e.body));
+        if (isStr(e.attachment)) card.appendChild(el('p', 'smk-email-attach', `${S.emailAttached}: ${e.attachment}`));
+        return card;
+    }
+
+    /** The three steps: pick who to be, jot, ring. The current one has the accent border; done ones are ticked. */
+    renderSteps() {
+        const { taker } = this.config;
+        const S = taker.strings;
+        const st = this.state;
+        const current = st.row === null ? 1 : (st.pad.length === 0 ? 2 : 3);
+        const wrap = el('div', 'smk-steps-wrap');
+        const ol = el('ol', 'smk-steps');
+        const texts = [S.step1, M.fmt(S.step2, { max: M.numberWord(taker.padSize) }), S.step3];
+        texts.forEach((text, k) => {
+            const n = k + 1;
+            const li = el('li', `smk-step${n < current ? ' smk-step-done' : ''}${n === current ? ' smk-step-current' : ''}`);
+            if (n === current) li.setAttribute('aria-current', 'step');
+            li.appendChild(el('span', 'smk-step-text', text));
+            if (n < current) li.appendChild(el('span', 'smk-sr', ' (done)'));
+            ol.appendChild(li);
+        });
+        wrap.appendChild(ol);
+        if (isStr(S.step3Note)) wrap.appendChild(el('p', 'smk-step-note', S.step3Note));
+        return wrap;
+    }
+
+    /** The pad: the name as its heading line, then padSize ruled lines. A filled line is a button that crosses it off. */
+    renderPad(over, animating) {
+        const { taker, sheet } = this.config;
+        const st = this.state;
+        const S = taker.strings;
         const right = el('aside', 'smk-right');
-        right.appendChild(el('h3', 'smk-h', S.padHeading));
+        right.appendChild(el('h3', 'smk-h', M.fmt(S.padHeading, { max: M.numberWord(taker.padSize) })));
         const pad = el('ul', 'smk-pad');
-        if (st.row !== null) {
-            const li = el('li', 'smk-pad-item smk-pad-name');
-            li.textContent = `${M.columnLabel(sheet, 'name')}: ${sheet.rows[st.row].name}`;
+        const name = el('li', 'smk-pad-name');
+        name.textContent = st.row !== null ? `${M.columnLabel(sheet, 'name')}: ${sheet.rows[st.row].name}` : S.padNameBlank;
+        pad.appendChild(name);
+        for (let k = 0; k < taker.padSize; k++) {
+            const key = st.pad[k];
+            const li = el('li', key ? 'smk-pad-line' : 'smk-pad-line smk-pad-blank');
+            if (key) {
+                const text = `${k + 1}. ${M.columnLabel(sheet, key)}: ${sheet.rows[st.row][key]}`;
+                const b = this.button('smk-pad-btn smk-pad-item', text, () => { if (!over) this.doToggle(key); }, `pad-${key}`);
+                b.disabled = over;
+                b.setAttribute('aria-label', `${M.columnLabel(sheet, key)}: ${sheet.rows[st.row][key]}. Cross it off`);
+                li.appendChild(b);
+            } else li.textContent = `${k + 1}.`;
             pad.appendChild(li);
         }
-        for (const key of st.pad) {
-            const li = el('li', 'smk-pad-item');
-            li.textContent = `${M.columnLabel(sheet, key)}: ${sheet.rows[st.row][key]}`;
-            pad.appendChild(li);
-        }
-        if (st.row === null || st.pad.length === 0) pad.appendChild(el('li', 'smk-pad-empty', S.padEmpty));
         right.appendChild(pad);
-        right.appendChild(el('p', 'smk-count', M.fmt(S.padCount, { n: st.pad.length, max: taker.padSize })));
+        const note = el('p', `smk-pad-msg${this.padNote ? ` smk-pad-msg-${this.padNote.kind}` : ''}`, this.padNote ? this.padNote.text : '');
+        if (!this.padNote) note.hidden = true;
+        right.appendChild(note);
+        if (st.pad.length === 0 && st.row !== null) right.appendChild(el('p', 'smk-note', S.padEmpty));
         right.appendChild(el('p', 'smk-note', taker.padReason));
 
         if (!over) {
             const left_ = M.callsLeft(this.config, st);
             const actions = el('div', 'smk-actions');
             const ring = this.button('smk-ring', S.ringButton, () => this.ring(), 'ring');
-            if (st.row === null) { ring.disabled = true; ring.title = S.pickFirst; }
+            if (st.row === null || animating) ring.disabled = true;
             actions.appendChild(ring);
-            actions.appendChild(el('span', 'smk-calls-left', M.fmt(S.callsLeft, { n: left_ })));
+            const reason = st.row === null ? S.pickFirst : M.fmt(left_ === 1 && isStr(S.callsLeftOne) ? S.callsLeftOne : S.callsLeft, { n: left_ });
+            actions.appendChild(el('span', 'smk-calls-left', reason));
             right.appendChild(actions);
-            if (st.callsUsed >= 1) right.appendChild(this.button('smk-stop', S.stopButton, () => this.stop(), 'stop'));
+            if (st.callsUsed >= 1 && !animating) right.appendChild(this.button('smk-stop', S.stopButton, () => this.stop(), 'stop'));
         }
-        right.appendChild(this.renderCallLog());
-        if (over) right.appendChild(this.renderEnd());
-        layout.appendChild(right);
-        this.body.appendChild(layout);
+        return right;
+    }
+
+    // ------------------------------------------------------------ the call
+
+    /** A headshot box for a speaker ('you' | 'payroll'), kept the same width when no headshot loads. */
+    faceFor(who) {
+        const box = el('span', 'smk-face');
+        box.setAttribute('aria-hidden', 'true');
+        const sp = (this.config.taker.speakers || {})[who] || {};
+        let sprite = sp.spriteSheet || null;
+        if (who === 'you') {
+            try { sprite = (typeof window !== 'undefined' && window.gameScenario?.player?.spriteSheet) || sprite; } catch (e) { /* keep data */ }
+        }
+        if (sprite) applyHeadshotBox(box, { spriteSheet: sprite });
+        else box.hidden = true;
+        return box;
+    }
+
+    /** The lines of one call as { who: 'you'|'payroll'|'note', text, cls }, in order. */
+    callLines(e) {
+        const S = this.config.taker.strings;
+        const lines = [];
+        if (isStr(S.ringing)) lines.push({ who: 'note', text: S.ringing, cls: 'smk-ringing' });
+        if (e.outcome === 'rowFail') {
+            lines.push({ who: 'payroll', text: e.reply, cls: '' });
+            return lines;
+        }
+        const who = e.who || { first: '', department: '' };
+        if (isStr(S.opener)) lines.push({ who: 'you', text: M.fmt(S.opener, { first: who.first, department: who.department }), cls: '' });
+        if (isStr(S.securityLine)) lines.push({ who: 'payroll', text: S.securityLine, cls: '' });
+        for (const step of e.steps) {
+            lines.push({ who: 'payroll', text: step.ask, cls: 'smk-ask' });
+            if (step.answered) lines.push({ who: 'you', text: step.value, cls: 'smk-good' });
+            else {
+                if (step.dash && isStr(S.dashNote)) lines.push({ who: 'note', text: S.dashNote, cls: 'smk-bad' });
+                lines.push({ who: 'you', text: step.stall, cls: 'smk-bad' });
+                lines.push({ who: 'payroll', text: S.callBack, cls: '' });
+            }
+        }
+        if (e.outcome === 'landed' && isStr(S.doneLine)) lines.push({ who: 'payroll', text: S.doneLine, cls: '' });
+        return lines;
+    }
+
+    lineNode(line, index) {
+        const S = this.config.taker.strings;
+        const p = el('p', `smk-line smk-say${line.cls ? ` ${line.cls}` : ''}${line.who === 'note' ? ' smk-note-line' : ''}`);
+        p.dataset.i = String(index);
+        if (line.who !== 'note') {
+            p.appendChild(this.faceFor(line.who));
+            p.appendChild(el('span', 'smk-who', `${line.who === 'you' ? S.speakerYou : S.speakerPayroll}:`));
+            p.appendChild(document.createTextNode(' '));
+        }
+        p.appendChild(el('span', 'smk-said', line.text));
+        return p;
+    }
+
+    isRevealing() { return !!this.reveal && this.reveal.shown < this.reveal.total; }
+
+    summaryFor(e) {
+        const S = this.config.taker.strings;
+        if (e.outcome === 'rowFail') return M.fmt(S.callSummaryRow, { n: e.n, reply: e.reply });
+        const last = e.steps.at(-1);
+        if (e.outcome === 'stopped') return M.fmt(S.callSummaryStopped, { n: e.n, ask: last ? last.ask : '' });
+        return M.fmt(S.callHeading, { n: e.n });
     }
 
     renderCallLog() {
         const S = this.config.taker.strings;
         const log = el('ol', 'smk-log');
-        for (const e of this.state.log) {
-            const li = el('li', 'smk-call');
-            li.appendChild(el('strong', 'smk-call-head', M.fmt(S.callHeading, { n: e.n })));
-            if (e.outcome === 'rowFail') {
-                li.appendChild(el('p', 'smk-line smk-bad', e.reply));
+        const entries = this.state.log;
+        if (!entries.length) {
+            const li = el('li', 'smk-call-empty', S.phoneEmpty);
+            log.appendChild(li);
+            return log;
+        }
+        entries.forEach((e, idx) => {
+            const latest = idx === entries.length - 1;
+            const li = el('li', `smk-call${latest ? ' smk-call-latest' : ''}`);
+            const lines = this.callLines(e);
+            if (latest) {
+                li.appendChild(el('strong', 'smk-call-head', M.fmt(S.callHeading, { n: e.n })));
+                const shown = this.isRevealing() && this.reveal.call === e.n ? this.reveal.shown : lines.length;
+                lines.forEach((line, k) => {
+                    const node = this.lineNode(line, k);
+                    if (k >= shown) node.hidden = true;
+                    li.appendChild(node);
+                });
             } else {
-                for (const step of e.steps) {
-                    li.appendChild(el('p', 'smk-line smk-ask', step.ask));
-                    if (step.answered) li.appendChild(el('p', 'smk-line smk-good', S.answered));
-                    else {
-                        if (step.dash && isStr(S.dashNote)) li.appendChild(el('p', 'smk-line smk-bad', S.dashNote));
-                        li.appendChild(el('p', 'smk-line smk-bad', step.stall));
-                        li.appendChild(el('p', 'smk-line smk-bad', S.callBack));
-                    }
-                }
+                const d = el('details', 'smk-call-old');
+                d.appendChild(el('summary', 'smk-call-summary', this.summaryFor(e)));
+                lines.forEach((line, k) => d.appendChild(this.lineNode(line, k)));
+                li.appendChild(d);
             }
             log.appendChild(li);
-        }
+        });
         return log;
+    }
+
+    /** Show the latest call's lines one at a time (~350 ms); at once when instantCalls. */
+    startReveal() {
+        const e = this.state.log[this.state.log.length - 1];
+        if (!e) return;
+        const total = this.callLines(e).length;
+        if (this.instantCalls || total <= 1) { this.reveal = null; return; }
+        this.reveal = { call: e.n, shown: 1, total };
+        this.scheduleReveal();
+    }
+
+    scheduleReveal() {
+        if (this.revealTimer) clearTimeout(this.revealTimer);
+        this.revealTimer = setTimeout(() => {
+            this.revealTimer = null;
+            if (!this.reveal || !this.gameState.isActive) return;
+            this.reveal.shown += 1;
+            if (this.reveal.shown >= this.reveal.total) {
+                this.reveal = null;
+                this.render();
+                this.scrollLatestCall();
+                return;
+            }
+            const nodes = this.body.querySelectorAll('.smk-call-latest .smk-say[data-i]');
+            nodes.forEach((n) => { if (Number(n.dataset.i) < this.reveal.shown) n.hidden = false; });
+            this.scrollLatestCall();
+            this.scheduleReveal();
+        }, 350);
+    }
+
+    scrollLatestCall() {
+        const latest = this.body && this.body.querySelector('.smk-call-latest');
+        if (latest && typeof latest.scrollIntoView === 'function') latest.scrollIntoView({ block: 'nearest' });
     }
 
     renderEnd() {
@@ -249,10 +470,13 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         const last = this.state.log[this.state.log.length - 1];
         if (last) this.announce(last.outcome === 'landed' ? this.config.taker.strings.landedLine : (last.reply || last.steps.at(-1)?.stall || ''));
         this.focusKey = M.isOver(this.state) ? 'finish' : 'ring';
+        this.startReveal();
         this.render();
+        this.scrollLatestCall();
     }
 
     stop() {
+        if (this.isRevealing()) return;
         this.state = M.stopCalling(this.config, this.state);
         this.focusKey = 'finish';
         this.render();
