@@ -444,8 +444,12 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
     }
 
     scrollLatestCall() {
-        const latest = this.body && this.body.querySelector('.smk-call-latest');
-        if (latest && typeof latest.scrollIntoView === 'function') latest.scrollIntoView({ block: 'nearest' });
+        // once the run is over, bring the end panel (and its button) into view; else the newest nudge, else the newest call
+        if (!this.body) return;
+        const hints = this.body.querySelectorAll('.smk-hint');
+        const end = this.body.querySelector('.smk-end');
+        const target = end || (hints.length ? hints[hints.length - 1] : this.body.querySelector('.smk-call-latest'));
+        if (target && typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: end ? 'end' : 'nearest' });
     }
 
     renderEnd() {
