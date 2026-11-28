@@ -33,7 +33,7 @@ Only title-style lines with a colon (ca12 v20 8 words 4.08 s; ca15 v30 11 words 
 
 No narrator line is at risk of overrunning its slot. Reserve lines are needed only as insurance for v1b and v11 (a colon definition and a 13-syllable line). The other six reserves (v3, v5, v6, v7, v8, v10) can stay unwritten, and the "reserve" table can say so; the existing reserves are harmless.
 
-## Findings
+## Findings (B1, M1-M4; C1 and C2 are checks with no finding)
 
 ### B1. The notepad framing plan cannot be executed as written, and its text fails M18 in all three aspects
 
@@ -66,7 +66,7 @@ Fix: move the chips to stage 1 with `only`, as ca07 does, and keep stage 2 as ti
 
 Location: shots land (29.80-34.40) and blue_card (34.40-39.00).
 
-Problem: in the land shot the rate cell is un-jotted (one click), the postcode cell is clicked (travel to column 11, about 0.5 to 0.8 s), Ring Payroll is pressed, and the landed line appears. At 0.6 s a click that is about 1.8 s of action, so the landed line shows at about 2.3 to 2.6 s into the shot and holds for about 2 s. That works, and v6's "Friday's pay comes to you" (cue 30.0, spoken at about 32.0 to 32.9) lands on it. The danger is a slow cursor. Meanwhile the blue_card shot is 4.6 s: join 0.4 to 0.53 s, card about 4.1 s for a 28-character title, with v7 about 2.2 to 2.4 s. A 4.1 s read of a one-line title is double what is needed.
+Problem: in the land shot the rate cell is un-jotted (one click), the postcode cell is clicked (travel to column 11, about 0.5 to 0.8 s), Ring Payroll is pressed, and the landed line appears. With jots about 0.6 s apart that is about 1.8 s of action, so the landed line shows at about 2.3 to 2.6 s into the shot and holds for about 2 s. That works, and v6's "Friday's pay comes to you" (cue 30.0, spoken at about 32.0 to 32.9) lands on it. The danger is a slow cursor. Meanwhile the blue_card shot is 4.6 s: join 0.4 to 0.53 s, card about 4.1 s for a 28-character title, with v7 about 2.2 to 2.4 s. A 4.1 s read of a one-line title is double what is needed.
 
 Fix: add a mark requirement: `landed` must be at 2.4 s or earlier in the land shot (retake if the swap is slower than 1.8 s). Take 0.6 s off blue_card (4.0 s; card 3.5 s, v7 tail about 1.0 s) and add it to land (5.0 s), which the owner's rules still allow (total unchanged at 72.7). Alternatively keep the lengths and use the extra for the close (M2).
 
@@ -85,7 +85,7 @@ Fix (character counts in brackets):
 - v10: "And someone is [14] / already using that file." [26]
 - v11: three lines, "Tell your [9] / data protection officer [23] / the same day." [13]. Three lines raise the caption's footprint; on the principle shot the frame is the room with Yusuf, no panel text, so it costs nothing there.
 
-### M5. Cast-line cut points and the end-line caption plan (checked, with two notes)
+### C1. Cast-line cut points and the end-line caption plan (checked, no finding; two notes)
 
 Location: hook and end shots; "Cast cut points".
 
@@ -96,13 +96,13 @@ Measured (ffprobe, 50 ms RMS envelope and `silencedetect`):
 - No VO over a cast line: v10 ends at about 53.0 to 53.4 on the real reads (53.79 on the rate read, not "53.99" as the clearances paragraph says; the correction only widens the gap) and Yusuf's cue starts 54.40. Yusuf speech ends 54.40 + 4.34 = 58.74; v11 starts 59.30 (0.56 s clear). The script's "about 58.80" is fine.
 - The end and principle shots are one continuous take (t09), 10.0 s. Cut them as one clip with the captions and VO on the same timeline, or the edit lint may flag two adjacent shots from one unbroken take (a hard cut with no change of picture).
 
-### M6. v1/v1b/v2 sequence and the open card tails
+### C2. v1, v1b and v2 sequence, open card tails (checked, no finding)
 
 Location: open and topic and red_card.
 
 Observations, no change needed except where noted: v1 tail 0.39 s on the 5.7 s open card is the accepted pattern (ca17 lists it at 0.39). Gap between v1's end (7.61) and v1b's start (8.20) is 0.59 s; fine. Add an accepted-tails list to the script as ca17 does: v1 0.39; v2 about 0.6 to 0.8 on the real read; cta 0.35 if the close is left at 8.5 s. For v2 specifically (m1 below) one 0.2 s on the red card clears it.
 
-## Minor
+## Minor (m1-m7)
 
 ### m1. v2 tail under M17's 0.8 s
 
