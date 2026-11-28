@@ -12,7 +12,7 @@ Counts: **B 0, M 0, m 4.** R4 m1, m4 and m5 are fixed; m2 is fixed in substance 
 | m2 hook bar | Bar top now 894 (line 181), mask boxes added for 16:9 and 1:1 (line 172), dry-run list extended (line 274). New loose ends: m2, m3. |
 | m3 9:16 band | Rule now applied in 9:16 (line 185), but with the wrong input: m1. |
 | m4 stale layout line | Fixed (line 133: starting layout until the read click at shot 1.965, then after-read). |
-| m5 A3 rate | Fixed (line 125). 69 characters with spaces (24 + 22 + 21 + 2 breaks... 21 + 24 + 22 = 67, plus 2 = 69), 4.16 s gives 16.6; A2 is 57 + 2 = 59 in 3.59 s, 16.4. Both figures recompute. Slots 36.34 / 37.89 / 41.48 / 45.64 give 1.55, 3.59, 4.16 s. |
+| m5 A3 rate | Fixed (line 125). 69 characters with spaces (21 + 24 + 22 = 67, plus 2 line breaks = 69), 4.16 s gives 16.6; A2 is 57 + 2 = 59 in 3.59 s, 16.4. Both figures recompute. Slots 36.34 / 37.89 / 41.48 / 45.64 give 1.55, 3.59, 4.16 s. |
 
 Hook stills: bar top gradient y 892 to 896, solid by 900; text row 1 at y about 920 and row 2 about 965; black border from y 1060; Skip x 1383 to 1557, y 977 to 1037; row 1 text ends x 1352. The 16:9 mask x 0 to 1370 clears the text by 18 px and Skip by 13 px, so "Skip stays" works. 894 is right to within the 2 px of edge gradient (892 is the first changed row).
 
