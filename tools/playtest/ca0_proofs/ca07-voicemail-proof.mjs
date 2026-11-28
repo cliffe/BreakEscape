@@ -1,6 +1,7 @@
 // Live proof (CA0 ca07): the voicemail play control on the kiosk triage card.
 // For each of the 3 voicemail cards: select the card, press play, POST /tts must return 200 audio/mpeg, the card shows
 // playing, a second press stops it, selecting another message stops it, closing the minigame stops it.
+// R1 additions: narrow viewport Back to list stops audio, a double-click plays, a clip ending on its own returns to idle with 'Finished.'.
 // Then page.reload() and one card plays again. The 3 hidden vm_voice_* objects must not show in the room or in any UI.
 //   game: tools/playtest/new-game.sh ca07_voice_ceo_defend   (or ca07_voice_ceo; the full one needs the red-team phase done first)
 //   node ca07-voicemail-proof.mjs <label> <gameId> <port> <outDir>
@@ -35,7 +36,7 @@ const select = async id => {
   const ok = await L.page.evaluate(i => { const el = document.querySelector(`.mail-row[data-id="${i}"]`); if (el) { el.click(); return true; } return false; }, id);
   await sleep(700); return ok;
 };
-const vmState = () => L.page.evaluate(() => { const b = document.querySelector('.tri-kind-voicemail'); const btn = document.querySelector('.tri-vm-play'); return b ? { state: b.dataset.vmState || 'idle', btn: btn?.textContent, pressed: btn?.getAttribute('aria-pressed'), status: document.querySelector('.tri-vm-status')?.textContent } : null; });
+const vmState = () => L.page.evaluate(() => { const b = document.querySelector('.tri-kind-voicemail'); const btn = document.querySelector('.tri-vm-play'); return b ? { state: b.dataset.vmState || 'idle', btn: btn?.textContent, pressed: btn?.getAttribute('aria-pressed'), label: btn?.getAttribute('aria-label'), status: document.querySelector('.tri-vm-status')?.textContent } : null; });
 const hookAudio = () => { window.__aud = window.__aud || []; if (window.__audHooked) return; window.__audHooked = true; const o = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (!window.__aud.includes(this)) window.__aud.push(this); return o.apply(this, arguments); }; };
 await L.page.addInitScript(hookAudio); await L.page.evaluate(hookAudio);
 const audioPlaying = () => L.page.evaluate(() => (window.__aud || []).some(a => !a.paused && !a.ended && a.currentTime >= 0 && a.src));
@@ -80,7 +81,7 @@ try {
     step(`${id}: POST /tts 200 audio/mpeg`, !!call && call.status === 200 && /audio\/mpeg/.test(call.type), call || {});
     step(`${id}: tts body names the voice id`, !!call && call.body.includes(voiceOf[id]), { body: call?.body });
     if (pl?.state !== 'playing') step(`${id}: console tail`, true, { log: L.log.filter(l => /VMDBG/.test(l)).slice(-8), errs: L.errs });
-    step(`${id}: playing state`, pl?.state === 'playing' && pl.pressed === 'true', pl);
+    step(`${id}: playing state`, pl?.state === 'playing' && pl.pressed === null && /^Stop/.test(pl.label || ''), pl);
     await sleep(800);
     step(`${id}: audio element running`, await audioPlaying());
     await L.shot(`${label}_${id}_playing`);
@@ -101,6 +102,37 @@ try {
     step(`${id}: closing minigame stops audio`, !(await audioPlaying()));
     await openKiosk(); await sleep(500);
   }
+  // ── R1 fixes: narrow layout, double-click, natural end ──
+  await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(900);
+  await L.page.setViewportSize({ width: 700, height: 900 }); await sleep(1200);
+  await openKiosk(); await sleep(500);
+  const nid = ids[0];
+  await select(nid);
+  const backBtn = await L.page.$('.mail-back');
+  step('narrow: Back to list is visible', !!backBtn && await backBtn.isVisible().catch(() => false));
+  await press(); const npl = await waitState('playing');
+  step('narrow: playing before Back to list', npl?.state === 'playing' && await audioPlaying(), npl);
+  await L.shot(`${label}_narrow_playing`);
+  await L.page.click('.mail-back', { timeout: 5000 }).catch(e => step('narrow: back click failed', false, { e: String(e).slice(0, 200) }));
+  await sleep(800);
+  step('narrow: Back to list stops the audio', !(await audioPlaying()));
+  await L.shot(`${label}_narrow_after_back`);
+  await select(nid); await sleep(500);
+  step('narrow: card idle after returning', (await vmState())?.state === 'idle', await vmState());
+  // A double-click must play, not cancel itself.
+  const d0 = tts.length;
+  await L.page.dblclick('.tri-vm-play', { timeout: 5000 }).catch(e => step('dblclick failed', false, { e: String(e).slice(0, 200) }));
+  const dpl = await waitState('playing');
+  step('double-click: plays', dpl?.state === 'playing' && await audioPlaying(), dpl);
+  step('double-click: one /tts request, 200', tts.slice(d0).filter(c => c.status === 200).length === 1, { n: tts.length - d0 });
+  await L.shot(`${label}_dblclick_playing`);
+  // Let the shortest clip (0:17) end on its own.
+  const t0 = Date.now(); const fin = await waitState('idle', 45000);
+  step('natural end: card back to idle with Finished.', fin?.state === 'idle' && /Finished/.test(fin.status || '') && !(await audioPlaying()), { ms: Date.now() - t0, ...fin });
+  await L.shot(`${label}_finished`);
+  await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(900);
+  await L.page.setViewportSize({ width: 1280, height: 800 }); await sleep(1200);
+  await openKiosk(); await sleep(500);
   await hiddenCheck('after plays, kiosk open');
   await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(800);
   await hiddenCheck('room (kiosk closed)');
