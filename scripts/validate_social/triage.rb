@@ -642,7 +642,7 @@ module ValidateSocial
     end
 
     # Does a global of this name get set by the scenario? Reuses the pretext check (setGlobal and
-    # set_global maps and effects, ink `#set_global:name` tags; declarations do not count).
+    # set_global maps and effects, ink `#set_global:name` tags, spaced form too; declarations do not count).
     def self.global_value_used?(ctx, name)
       Pretext.sets_global?(ctx, name)
     end
