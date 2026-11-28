@@ -18,3 +18,6 @@ Scripts + t05b row committed by explicit path (see git log). t08b script committ
 
 ## Report notes
 Brief said text was 14 to 16 px in the 1920 frame: false, those are CSS px; the t05 mail client is scale 1 (16 px text, hence the 30 px override), the t08 desk is scale 2 (32 take px already).
+
+## t08b UPDATE (28 Nov, later): DONE
+Fixed with take CSS (icons flex 100%, notes as a row below, 4 px gaps, monitor 940x1040 top 20). Real capture passes (12.87 s, summary-up present, Send bottom 984 vs screen 1018). Row in docs/video/takes_ca17.md. Env torn down.
