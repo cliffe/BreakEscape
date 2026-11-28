@@ -49,7 +49,7 @@ def build(narrow):
     gp("desk",7.0,"t08_dispatch_desk.trimmed.mkv",3.907,"THE DESK","attack",{"16:9":fr(.5,.5,1),"9:16":fr(dk,.5,.5625),"1:1":fr(dk,.5,1)},"t08 outsider at the dispatch PC, Customers_all line, Send hover, cut on mouseup before the summary","seam" if False else "cut")
     add({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":3.0,"join":{"type":"seam"},"text":["You sit at the same desk"],"spoiler":sp("Defend chapter card, title only")})
     s=gp("week",4.10,"t09_week_desk.trimmed.mkv",2.92,"YOUR WEEK","defend",{"16:9":fr(.5,.5,1),"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)},"t09 Tuesday selected, call card, five-day strip all Not set; inset of Tuesday's sentence","cut")
-    s["insets"]=[{"src":{"x":424,"y":430,"w":404,"h":127},"label":"TUESDAY","from":0.2,"to":4.10,"at":{"16:9":{"x":556,"y":300,"scale":2},"9:16":{"x":136,"y":560,"scale":2},"1:1":{"x":136,"y":300,"scale":2}}}]
+    s["insets"]=[{"src":{"x":424,"y":430,"w":404,"h":152},"label":"TUESDAY","from":0.2,"to":4.10,"at":{"16:9":{"x":556,"y":300,"scale":2},"9:16":{"x":136,"y":560,"scale":2},"1:1":{"x":136,"y":300,"scale":2}}}]
     # bins
     f,tin=("t04b_sort_narrow.trimmed.mkv",5.98) if narrow else ("t04_sort_cards.trimmed.mkv",5.97)
     gp("bins",2.10,f,tin,'"CAN I?" CARDS',"defend",cardfr,"S03 PDF card, all three bins in frame, cursor sweeps, nothing pressed")
