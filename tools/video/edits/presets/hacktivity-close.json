@@ -11,7 +11,8 @@
   "frames": 117,
   "audio": {
    "gain_db": -4
-  }
+  },
+  "reverse_frames": 37
  },
  "phases": [
   {
@@ -27,7 +28,7 @@
   "shows_identity": false,
   "shows_ending": false,
   "keypad_partial": null,
-  "note": "laptop clip; Hacktivity logo (Labs to Games, no plate) beside the spy before the key press at clip frame 90 (3.0 s); solid red hex curtain from 3.2 s washes the logo away; Play now and the URL are uncovered by the falling curtain"
+  "note": "laptop clip; Hacktivity logo (Labs to Games, no plate) beside the spy before the key press at clip frame 90 (3.0 s); solid red hex curtain from 3.2 s washes the logo away; Play now and the URL are uncovered by the falling curtain The clip plays forward to its last frame (116) then a reversed copy runs back to frame 79 (clip.reverse_frames 37), so the spy keeps moving until the curtain covers him at frame 153 (owner LtH r9, 29 Nov: every mission trailer ends on this loop)."
  },
  "curtain": {
   "start": 96,
