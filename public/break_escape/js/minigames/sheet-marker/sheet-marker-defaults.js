@@ -61,6 +61,7 @@ export const DEFAULT_TAKER = {
         sheetLabel: 'Attached: HR export',
         padHeading: 'Your notepad: room for {max} lines',
         padEmpty: 'Click cells on the sheet to jot them down.',
+        padKept: "{name}'s notes are kept. Click {name} to go back.",
         padFull: 'The pad is full. Click a jotted cell (or a line on the pad) to cross it off.',
         padCount: 'Jotted: {n} of {max}',
         padNameBlank: 'Name: (pick a name)',

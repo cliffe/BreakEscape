@@ -129,7 +129,7 @@ export function ringPayroll(config, state) {
     const rule = ruleForRow(config, s.row);
     let entry;
     if (rule && rule.costsTry !== false) {
-        entry = { n, outcome: 'rowFail', reply: String(rule.reply || ''), steps: [], who: callerOf(row), padColumns: [...s.pad] };
+        entry = { n, outcome: 'rowFail', row: s.row, reply: String(rule.reply || ''), steps: [], who: callerOf(row), padColumns: [...s.pad] };
     } else {
         const steps = [];
         let outcome = 'landed';
@@ -138,7 +138,7 @@ export function ringPayroll(config, state) {
             steps.push({ column: q.column, ask: q.ask, answered: ok, value: ok ? String(row[q.column]) : '', stall: ok ? '' : q.stall, dash: !ok && s.pad.includes(q.column) && !isAnswerable(row[q.column]) });
             if (!ok) { outcome = 'stopped'; break; }
         }
-        entry = { n, outcome, steps, who: callerOf(row), padColumns: [...s.pad] };
+        entry = { n, outcome, row: s.row, steps, who: callerOf(row), padColumns: [...s.pad] };
     }
     s.callsUsed = n;
     s.log.push(entry);
@@ -160,13 +160,17 @@ export const isLanded = (state) => state.status === 'landed';
 
 /** What the end panel reveals: each of Payroll's questions and whether the pad could have answered it. */
 export function reveal(config, state) {
-    if (state.row === null) return [];
-    const row = config.sheet.rows[state.row];
+    // Payroll heard the last call: its row and its pad, whatever the player has clicked since
+    const last = state.log[state.log.length - 1];
+    const at = last && Number.isInteger(last.row) ? last.row : state.row;
+    const pad = last && Array.isArray(last.padColumns) ? last.padColumns : state.pad;
+    if (at === null || at === undefined) return [];
+    const row = config.sheet.rows[at];
     return config.taker.questions.map((q) => ({
         column: q.column,
         ask: q.ask,
         value: String(row[q.column] ?? ''),
-        had: state.pad.includes(q.column) && isAnswerable(row[q.column])
+        had: pad.includes(q.column) && isAnswerable(row[q.column])
     }));
 }
 

@@ -129,6 +129,19 @@ test('ring needs a row; reveal lists what the pad had', () => {
     assert.deepEqual(M.reveal(cfg, M.newTaker(cfg)), []);
 });
 
+test('R2 m6: the reveal is the last call\'s row and pad, not whatever is picked now', () => {
+    let s = jot(start('Aisha Karim'), 'payrollNumber');
+    s = M.ringPayroll(cfg, s);
+    const aishaRow = s.row;
+    const other = cfg.sheet.rows.findIndex((r, i) => i !== aishaRow);
+    s = M.pickRow(cfg, s, other);
+    s = M.stopCalling(cfg, s);
+    const r = M.reveal(cfg, s);
+    assert.deepEqual(r.map((x) => x.had), [true, false, false]);
+    assert.equal(s.log[0].row, aishaRow);
+    assert.equal(r[0].value, String(cfg.sheet.rows[aishaRow].payrollNumber));
+});
+
 test('row rules by index and costsTry false', () => {
     const c = M.resolveConfig({ taker: { rowRules: [{ row: 0, reply: 'Nope.', costsTry: true }, { row: 1, reply: 'ignored', costsTry: false }] } });
     let s = M.pickRow(c, M.newTaker(c), 0);

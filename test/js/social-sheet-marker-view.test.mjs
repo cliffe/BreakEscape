@@ -269,7 +269,7 @@ test('taker: any cell of an unpicked row picks it; each row keeps its own pad, s
     click(q('tr[data-row="3"] td:nth-child(2)'));
     assert.equal(m.getTestState().sheetMarker.row, 3);
     assert.deepEqual(m.getTestState().sheetMarker.pad, [], 'the new row starts with an empty pad');
-    assert.equal(q('.smk-pad-msg').hidden, true);
+    assert.match(q('.smk-pad-msg').textContent, /notes are kept/, 'the row left had a jot, so the pad says it is kept');
     jot('rate');
     click(q('tr[data-row="2"] td:nth-child(2)'));
     assert.deepEqual(m.getTestState().sheetMarker.pad, ['hours'], 'back on the first row, its pad is as it was left');
@@ -522,7 +522,7 @@ test('R1 m6: wrapped call lines are not double-spaced', () => {
 
 test('R1 m7: a nudge has its own look: label, left rule, no paper fill or step border', () => {
     const hint = css.match(/\.smk-hint\s*\{([^}]*)\}/)[1];
-    assert.match(hint, /border-left:\s*4px/);
+    assert.match(hint, /border-left:\s*2px/);
     assert.ok(!/#fffdf2/.test(hint) && !/border:\s*2px solid var\(--smk-accent\)/.test(hint));
     open({ mode: 'taker', taker: ca11() });
     click('[data-key="row-1"]');
@@ -604,6 +604,95 @@ test('R1 m14: the stop button no longer reads as giving up on a person', () => {
 
 test('R1 m12: speakers.you is not in the ca11 data; the learner avatar is the face', () => {
     assert.equal(CA11.speakers.you, undefined);
+});
+
+const allBoxed = () => qa('.smk-sheet tbody td').every((td) => td.querySelector('.smk-cell-text, .smk-cell-btn'));
+
+test('R2 M1: the sheet keeps its cell boxes after a landing and after a stop', () => {
+    open({ mode: 'taker', taker: ca11() });
+    click('[data-key="row-0"]');
+    jot('payrollNumber', 'dob', 'postcode');
+    click('.smk-ring');
+    assert.ok(q('.smk-end[data-landed="true"]'));
+    assert.ok(allBoxed(), 'after a landing every cell is still boxed');
+    assert.ok(qa('.smk-sheet tbody td .smk-cell-text').length > 0, 'plain cells keep their span');
+    open({ mode: 'taker', taker: ca11() });
+    click('[data-key="row-1"]');
+    jot('hours');
+    click('.smk-ring');
+    click('.smk-stop');
+    assert.ok(q('.smk-end[data-landed="false"]'));
+    assert.ok(allBoxed(), 'after a stop every cell is still boxed');
+});
+
+test('R2 m5: leaving a row with notes says they are kept, in the row\'s first name', () => {
+    open({ mode: 'taker', taker: ca11() });
+    click('[data-key="row-0"]');
+    jot('payrollNumber');
+    click('[data-key="row-1"]');
+    const note = q('.smk-pad-msg');
+    assert.equal(note.hidden, false);
+    assert.match(note.textContent, /^Priya's notes are kept\./);
+    assert.equal(q('.smk-live').textContent, note.textContent);
+    click('[data-key="row-0"]');
+    assert.equal(q('.smk-pad-msg').hidden, true, 'no note when the row left had nothing jotted');
+});
+
+test('R2 m6: stop after a row switch reveals the row Payroll heard', () => {
+    open({ mode: 'taker', taker: ca11() });
+    click('[data-key="row-0"]');
+    jot('payrollNumber');
+    click('.smk-ring');
+    click('[data-key="row-1"]');
+    click('.smk-stop');
+    const lines = qa('.smk-reveal li').map((li) => li.textContent);
+    assert.match(lines[0], /You had it/, 'the first question was on the pad of the row that rang');
+});
+
+test('R2 m4: a held key (repeat) on Ring does not ring again', () => {
+    const m = open({ mode: 'taker', taker: ca11(), ringCooldownMs: 0 });
+    click('[data-key="row-1"]');
+    jot('hours');
+    const ev = new window.KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
+    q('.smk-ring').dispatchEvent(ev);
+    assert.equal(ev.defaultPrevented, true, 'auto-repeat is cancelled before it can click');
+    const first = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    q('.smk-ring').dispatchEvent(first);
+    assert.equal(first.defaultPrevented, false, 'the first press is left alone');
+});
+
+test('R2 m8: a refused jot marks its cell; the mark clears on the next change', () => {
+    open({ mode: 'taker', taker: ca11() });
+    click('[data-key="row-1"]');
+    jot('mobile', 'hours', 'rate', 'startDate');
+    click('[data-key="cell-manager"]');
+    assert.ok(q('[data-key="cell-manager"]').classList.contains('smk-refused'));
+    assert.match(css, /\.smk-cell-btn\.smk-refused\s*\{[^}]*2px dashed/);
+    click('[data-key="cell-hours"]');
+    assert.equal(q('.smk-refused'), null);
+});
+
+test('R2: one border width, and the step link looks unlike the question emphasis', () => {
+    assert.ok(!/\b[3-9]px solid/.test(css.replace(/outline:[^;]*;/g, '')), 'no border thicker than 2px (outlines excepted)');
+    const link = css.match(/\.smk-step-link\s*\{([^}]*)\}/)[1];
+    const ask = css.match(/\.smk-ask \.smk-said\s*\{([^}]*)\}/)[1];
+    assert.match(link, /border:\s*2px solid/);
+    assert.ok(!/text-decoration:\s*underline/.test(link), 'the link is a button, not an underline');
+    assert.match(ask, /text-decoration:\s*underline/);
+    assert.ok(!/border/.test(ask));
+    assert.match(css, /\.smk-th-btn\s*\{[^}]*\}/);
+    assert.ok(!/(^|\n)\.smk-th-btn[^\n]*min-height: 28px/.test(css), 'the sender header buttons keep 32px');
+    assert.match(css, /\.smk-root\[data-mode="taker"\] \.smk-th-btn \{ min-height: 28px/);
+});
+
+test('R2 m12: an out-of-calls end is announced with the list Payroll asked', () => {
+    open({ mode: 'taker', taker: ca11(), ringCooldownMs: 0 });
+    click('[data-key="row-1"]');
+    jot('hours');
+    click('.smk-ring'); click('.smk-ring'); click('.smk-ring');
+    const said = q('.smk-live').textContent;
+    assert.match(said, /Out of calls/);
+    assert.match(said, /You did not have it/);
 });
 
 test('no console errors', () => { assert.deepEqual(errors, []); });

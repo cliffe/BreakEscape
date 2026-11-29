@@ -48,6 +48,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         this.padNote = null;       // { text, kind } shown under the pad until the next successful toggle
         this.reveal = null;        // { shown, total }: the latest call's lines appearing one at a time
         this.revealTimer = null;
+        this.refusedKey = null;    // the cell the pad refused (pad full), for one render
         this.lastRingAt = 0;       // Date.now() of the last call, for the ring cooldown
         this.openCalls = new Set(); // older calls the player has expanded, kept across re-renders
         this.announcedHints = new Set();
@@ -153,12 +154,12 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
                     td.appendChild(b);
                 } else if (opts.padToggle && opts.selectedRow === i && col.key !== 'name') {
                     const onPad = (opts.pad || []).includes(col.key);
-                    const b = this.button(`smk-cell-btn smk-jot${onPad ? ' smk-on-pad' : ''}`, value, () => opts.padToggle(col.key), `cell-${col.key}`);
+                    const b = this.button(`smk-cell-btn smk-jot${onPad ? ' smk-on-pad' : ''}${opts.refused === col.key ? ' smk-refused' : ''}`, value, () => opts.padToggle(col.key), `cell-${col.key}`);
                     b.setAttribute('aria-pressed', onPad ? 'true' : 'false');
                     b.setAttribute('aria-label', `${col.label}: ${value}`);
                     td.appendChild(b);
                 } else {
-                    if (opts.pickRow) td.appendChild(el('span', 'smk-cell-text', value));   // same box as a cell button, so columns do not shift on the first pick
+                    if (opts.cellBoxes) td.appendChild(el('span', 'smk-cell-text', value));   // same box as a cell button, so columns do not shift on the first pick or once the run is over
                     else td.textContent = value;
                     if (opts.pickRow && opts.selectedRow !== i) {
                         // any cell of an unpicked row picks that row (the name button is the keyboard route)
@@ -199,7 +200,9 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             pickRow: over ? null : (i) => this.doPickRow(i),
             padToggle: over ? null : (key) => this.doToggle(key),
             selectedRow: st.row,
-            pad: st.pad
+            pad: st.pad,
+            cellBoxes: true,
+            refused: this.refusedKey
         }));
         layout.appendChild(left);
 
@@ -225,8 +228,13 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
     }
 
     doPickRow(i) {
+        const S = this.config.taker.strings;
+        const left = this.state.row;
+        const kept = left !== null && left !== i && this.state.pad.length > 0 && isStr(S.padKept)
+            ? M.fmt(S.padKept, { name: M.callerOf(this.config.sheet.rows[left]).first }) : null;
         this.state = M.pickRow(this.config, this.state, i);   // each row keeps its own pad
-        this.padNote = null;
+        this.padNote = kept ? { text: kept, kind: 'info' } : null;
+        if (kept) this.announce(kept);
         this.render();
     }
 
@@ -237,6 +245,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         this.state = M.togglePad(this.config, this.state, key);
         if (this.state.pad.length === before && !this.state.pad.includes(key)) {
             this.padNote = { text: S.padFull, kind: 'bad' };
+            this.refusedKey = key;   // the refused cell shows a dashed red edge, so it is visible even when the pad is below the fold
             this.announce(S.padFull);
         } else if (this.state.pad.length !== before) {
             this.padNote = null;
@@ -247,6 +256,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             this.focusKey = next ? `pad-${next}` : `cell-${key}`;
         }
         this.render();
+        this.refusedKey = null;
     }
 
     /** The covering email as an email: from, to, subject, body and the attachment line. */
@@ -346,6 +356,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             const left_ = M.callsLeft(this.config, st);
             const actions = el('div', 'smk-actions');
             const ring = this.button('smk-ring', S.ringButton, () => this.ring(), 'ring');
+            this.addEventListener(ring, 'keydown', (e) => { if (e.repeat) e.preventDefault(); });   // a held Enter is one gesture, one call
             if (st.row === null || animating) ring.disabled = true;
             actions.appendChild(ring);
             const reason = st.row === null ? S.pickFirst : M.fmt(left_ === 1 && isStr(S.callsLeftOne) ? S.callsLeftOne : S.callsLeft, { n: left_ });
@@ -475,9 +486,12 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             this.reveal.shown += 1;
             if (this.reveal.shown >= this.reveal.total) {
                 this.reveal = null;
-                this.focusKey = M.isOver(this.state) ? 'finish' : 'ring';
+                // only take focus and scroll back if the player is still waiting on the call, not working the sheet
+                const ae = typeof document !== 'undefined' ? document.activeElement : null;
+                const waiting = !ae || ae === document.body || (ae.dataset && ae.dataset.key === 'call-head');
+                if (waiting) this.focusKey = M.isOver(this.state) ? 'finish' : 'ring';
                 this.render();
-                this.scrollLatestCall();
+                if (waiting) this.scrollLatestCall();
                 this.announceCall();
                 return;
             }
@@ -524,7 +538,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         if (M.isLanded(this.state)) parts.push(S.landedLine);
         else {
             parts.push(this.summaryFor(e));
-            if (M.isOver(this.state)) parts.push(S.outOfCalls);
+            if (M.isOver(this.state)) { parts.push(S.outOfCalls); parts.push(this.revealText()); }
             else {
                 const h = M.hintsFor(this.config, this.state);
                 for (const k of ['hint1', 'hint2']) {
@@ -561,7 +575,13 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         this.padNote = null;
         this.focusKey = 'finish';
         this.render();
-        this.announce(this.config.taker.strings.stoppedLine);
+        this.announce([this.config.taker.strings.stoppedLine, this.revealText()].filter(isStr).join(' '));
+    }
+
+    /** The end panel's list as one sentence run, for the live region (the questions are already on screen for sighted players). */
+    revealText() {
+        const S = this.config.taker.strings;
+        return M.reveal(this.config, this.state).map((r) => `${r.ask} ${r.value}. ${r.had ? S.revealYes : S.revealNo}.`).join(' ');
     }
 
     /** Taker finish: write landedGlobal (landing only), sync, then close with finished true. */
