@@ -785,7 +785,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "card_id": "ravi_rfid_card",
               "takeable": true,
               "important": true,
-              "observations": "A visitor RFID access card on a lanyard. 'NORTHGATE GENERAL HOSPITAL — IT SECURITY VISITOR' printed on the front. A handwritten sticky note on the back reads: 'Authorised — R. Anand, IT Sec Manager'.",
+              "observations": "Ravi's visitor pass for the IT Security office. A sticky note: 'Authorised — R. Anand'.",
               "puzzle_graph_unlocks": "it_security_office"
             }
 <%# Ravi left his access card with Sarah for the response team. Transferred via #give_item:keycard
@@ -1413,23 +1413,24 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
   Scope decision (April 2026): this object is intentionally observational in the playable window.
   It does NOT transition back to live ward telemetry during the scenario.
   Recovery tasks represent containment + restore initiation, not full workstation rebuild/eradication. %>
-          "observations": "The monitoring screen that should show patient vitals for all six beds. Instead it displays a ransom note on a black background. Red text. Skull icon. A countdown timer. £1.2 million. 63 hours remaining. The bedside alarm from Bed 4 is audible.",
+          "observations": "A ransom note where all six beds' vitals should be. No central view. The bedside alarm from Bed 4 is audible.",
           "observationVariants": [
             {
               "condition": "globalVars.debrief_started",
-              "value": "The central monitoring station is still locked by the DarkVault ransom display. The ward remains on bedside observation and paper fallback while the incident moves into debrief and recovery coordination."
+              "value": "Still locked by the ransom note. The ward stays on bedside checks and paper."
             },
             {
               "condition": "globalVars.network_isolated",
-              "value": "The central monitoring station is still unusable. The ransom note remains on screen, but the network isolation decision has at least contained further spread. Bedside monitoring is still local-only."
+              "value": "Still showing the ransom note. The spread is contained; bedside monitors work locally only."
             },
             {
               "condition": "globalVars.patient_bed4_deceased",
-              "value": "The central monitoring station is still showing the DarkVault ransom note. Bed 4's alarm never reached this screen."
+              "value": "Still showing the ransom note. Bed 4's alarm never reached this screen."
             }
           ],
           "onRead": { "setVariable": { "monitoring_station_viewed": true } },
-          "completesTaskOnOpen": "check_monitoring_station",
+<%# Reading pass (C35a): the optional "Check the ward monitoring station" task and this object's
+    completesTaskOnOpen were removed. The onRead and monitoring_station_viewed stay. %>
           "minigameData": {
             "organisation": "Northgate General Hospital NHS Trust",
             "encryptedSystems": "6 patient monitoring workstations | Ward 7 nursing station | EHR prescribing terminals | 3 ward file servers",
@@ -1496,11 +1497,11 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           },
           "postitNote": "Collect paper MAR charts before using this terminal",
           "showPostit": true,
-          "observations": "An infusion pump on a pole at the foot of Bed 2. The current infusion has finished; a new rate needs to be entered. The keypad display reads: DRUG: MORPHINE SULPHATE | AWAITING RATE ENTRY.",
+          "observations": "Bed 2's infusion pump. The morphine bag has finished; it is waiting for a new rate.",
           "observationVariants": [
             {
               "condition": "globalVars.pump_programmed_at",
-              "value": "An infusion pump on a pole at the foot of Bed 2. A rate has been entered and the morphine infusion is running. The keypad display shows the programmed rate."
+              "value": "Bed 2's pump. A rate has been entered and the morphine is running."
             }
           ]
         },
@@ -1514,7 +1515,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "important": true,
           "collection_group": "mar_charts",
           "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nWard 7 — Medication Administration Record (PAPER BACKUP)\nDate: Tuesday\n\nBED 2 — Patient: Ms A. Okafor   DOB 19/07/1984\nALLERGIES: PENICILLIN (SEVERE)\n\nDrug: MORPHINE SULPHATE 1 mg/mL\nPrescribed rate: 2.0 mg/hr IV infusion, continuous\nPrescriber: Dr A. Hassan\nPharmacy check: J. Chen, Mon 16:10\nNext bag due: approx. 07:45 Tue\nWard range 0.5–4 mg/hr. Specialist review above 4 mg/hr.\n\nNOTE: Check the decimal point before pump entry.\nPrescribed rate is 2.0 mg/hr — NOT 20 mg/hr.",
-          "observations": "A stack of Medication Administration Record charts from the desk drawer labelled MAR CHARTS — PAPER BACKUP. Handwritten entries. The decimal points are small.",
+          "observations": "Paper drug charts from the desk drawer. Handwritten. The decimal points are small.",
           "onRead": { "setVariable": { "paper_charts_collected": true } },
           "puzzle_graph_role": "item",
           "puzzle_graph_unlocks": "bed2_pump_terminal",
@@ -1528,7 +1529,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "name": "Nursing Handover Notes",
           "takeable": false,
           "readable": true,
-          "text": "WARD 7 HANDOVER — Night to Day Shift\nWritten approx. 07:15\n\nCentral monitoring system down since approx. 22:30 last night.\nIT called immediately — no ETA on restore.\n\nBED 4 (Mr T. Ahmed, cardiac post-op, day 2):\n  Obs hourly overnight. 06:30 set borderline — sats 93%, BP 96/58.\n  Bedside alarm sounding on and off since ~06:45.\n  Note: bedside alarm is the ONLY alert we have. No remote notification.\n\nBED 2 (Ms A. Okafor, post-surgical, IV morphine):\n  Infusion due renewal approx. 07:45.\n  Paper MAR chart in drawer — USE THIS to confirm the rate.\n  EHR unavailable; do NOT guess the dose. Penicillin allergy (on chart).\n\nBEDS 1, 3, 5, 6: Checked at 06:30 — all stable.\n\nPharmacy not yet on ward. Two nurses on shift.",
+          "text": "WARD 7 HANDOVER — Night to Day Shift\nWritten approx. 07:15\n\nCentral monitoring down since approx. 22:30. IT: no ETA.\n\nBED 4 (Mr T. Ahmed, cardiac post-op, day 2):\n  Obs hourly overnight. 06:30 set borderline — sats 93%, BP 96/58.\n  Bedside alarm sounding on and off since ~06:45.\n\nBED 2 (Ms A. Okafor, post-surgical, IV morphine):\n  Infusion due renewal approx. 07:45.\n  Paper MAR chart in drawer — USE THIS to confirm the rate.\n  EHR unavailable; do NOT guess the dose. Penicillin allergy (on chart).\n\nBEDS 1, 3, 5, 6: Checked at 06:30 — all stable.",
           "observations": "Handover notes at the nursing station, written quickly."
         },
 
@@ -1613,7 +1614,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               }
             ]
           },
-          "observations": "The EHR prescribing terminal on the ward desk. The screen shows a red error banner: SYSTEM UNAVAILABLE."
+          "observations": "The ward's prescribing terminal. A red banner: SYSTEM UNAVAILABLE."
         },
 
 <%# Hospital ward furniture — beds, curtains, and vitals monitors are placed via the Tiled room map
@@ -1650,23 +1651,23 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "value": "BED 4 MONITOR\n\nClinical escalation raised. Ward nurse redirected to bedside observation.\n\nCurrent trend: unstable but under active review.\nCentral station remains offline."
             }
           ],
-          "observations": "The bedside monitor at Bed 4. A red alarm indicator is flashing at the top of the screen. The alarm tone is audible from across the bay. The nursing station has no view of this — the central station that would normally relay this to the desk is offline.",
+          "observations": "Bed 4's monitor is alarming. Nobody at the desk can see it.",
           "observationVariants": [
             {
               "condition": "globalVars.patient_bed4_deceased",
-              "value": "The Bed 4 monitor is still active but now shows no detectable rhythm. The alarm tone is continuous and harsh."
+              "value": "Bed 4's monitor shows no rhythm. The alarm is continuous."
             },
             {
               "condition": "globalVars.patient_bed4_state === 'critical'",
-              "value": "The Bed 4 monitor is in a critical alarm state. Red indicators are pulsing and the tone has shifted to a rapid emergency cadence."
+              "value": "Bed 4's monitor is in critical alarm. The tone is fast and urgent."
             },
             {
               "condition": "globalVars.patient_bed4_state === 'distressed'",
-              "value": "The Bed 4 monitor is alarming more urgently now. The waveform is irregular and the alarm cadence has increased."
+              "value": "Bed 4's alarm is faster now. The waveform is irregular."
             },
             {
               "condition": "globalVars.bed4_escalated && !globalVars.patient_bed4_deceased",
-              "value": "The Bed 4 monitor is still alarming, but escalation has been initiated and bedside nursing support has been redirected."
+              "value": "Bed 4 is still alarming, but a nurse is with him now."
             }
           ],
           "onRead": { "setVariable": { "bed4_monitor_viewed": true } }
@@ -1684,8 +1685,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         { "type": "vitals-monitor", "id": "bed3_monitor", "name": "Bed 3 — Bedside Monitor", "takeable": false, "readable": true, "text": "VITALS — BED 3\n\nHR: 72 bpm [NORMAL]\nSpO2: 98%\nBP: 118/76 mmHg\n\nSTATUS: STABLE\nCENTRAL STATION: OFFLINE" },
 <%# Room dressing (sis01 only): flavour objects claiming conditional sprites on room_hospital_ward,
     so the cardiac ward reads differently from m02's critical-care ward. No puzzle role. %>
-        { "type": "aed_cabinet", "id": "ward7_aed", "name": "Defibrillator (AED)", "takeable": false, "observations": "A green wall cabinet holding the ward's defibrillator, seal intact. The daily check tag was signed by the night staff." },
-        { "type": "monitor_stand", "id": "ward7_ecg_machine", "name": "12-Lead ECG Machine", "takeable": false, "observations": "The ward's ECG machine on its wheeled stand, a fresh roll of paper loaded and the leads coiled ready." }
+        { "type": "aed_cabinet", "id": "ward7_aed", "name": "Defibrillator (AED)", "takeable": false, "observations": "The ward's defibrillator, seal intact. Night staff signed the daily check." },
+        { "type": "monitor_stand", "id": "ward7_ecg_machine", "name": "12-Lead ECG Machine", "takeable": false, "observations": "The ward's ECG machine, paper loaded, leads coiled ready." }
 
       ]
     },
@@ -1756,8 +1757,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "takeable": true,
               "important": true,
               "readable": true,
-              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nIT NETWORK CHANGE AUTHORISATION FORM\n\nChange Reference: INC-2025-1103-001\nChange Type: Emergency Network Isolation — Enterprise Zone\nRisk Classification: HIGH CLINICAL IMPACT\n\nDescription of change:\nSever the enterprise-to-clinical zone network link to contain an active ransomware incident.\nThis will take the wards' access to the vendor EHR copy, the fleet management console and enterprise email offline.\n\nIT Security Risk Assessment:\nLateral movement confirmed via SIEM. VPN credential compromise (no MFA) identified as initial\naccess vector. Isolation is the appropriate containment action.\n\nAuthorised by: Ravi Anand, IT Security Manager\nSignature: R. Anand\nDate/Time: [SESSION TIMESTAMP]\n\nNOTE: Clinical Engineering co-authorisation also required before execution.",
-              "observations": "A signed IT network change authorisation form from Ravi Anand. Counter-signature from Clinical Engineering required.",
+              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nIT NETWORK CHANGE AUTHORISATION\n\nAuthorises: cutting the enterprise-to-clinical network link to contain the ransomware.\n\nSigned: R. Anand, IT Security Manager\nDate/Time: [SESSION TIMESTAMP]\n\nClinical Engineering must also sign.",
+              "observations": "Ravi's signed change form. Clinical Engineering signs the other one.",
               "puzzle_graph_unlocks": "network_map_screen",
               "puzzle_graph_and_with": "Clinical Safety Sign-Off — Network Isolation",
               "puzzle_graph_optional": true
@@ -1814,9 +1815,9 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
             {
               "eventPattern": "global_variable_changed:network_isolated",
               "condition": "value === true && globalVars.network_isolation_authorised === true",
-              "onceOnly": true,
-              "bark": "We're cut. I'm in the office if you need me.",
-              "barkDelay": 500
+              "onceOnly": true
+<%# Reading pass (C40): bark and barkDelay removed so fewer voices fire at once on the cut. The
+    mapping stays in place (eventMappings are append-only: the server keys them by index). %>
             },
             {
 <%# Bypass path: player used NSM SEVER without going through the dual-auth panel.
@@ -1827,6 +1828,15 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "onceOnly": true,
               "bark": "The network's gone down, and I never signed for it. That needed IT and clinical sign-off.",
               "barkDelay": 500
+            },
+<%# Reading pass (C38): the timer ran out on the SIEM with real alerts missed. Ravi names the four
+    and sends the player back; the console can be run again. One-shot, so no game_loaded twin. %>
+            {
+              "eventPattern": "global_variable_changed:siem_missed_alerts",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "Four were real. Encoded PowerShell, the LSASS read, the SMB write burst, RDP across zones. Run the console again.",
+              "barkDelay": 0
             }
           ]
         }
@@ -1843,7 +1853,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "interactable": true,
           "active": true,
-          "observations": "Ravi's personal laptop — not domain-joined, not encrypted. The only working machine in the room. The SIEM dashboard is already open.",
+          "observations": "Ravi's own laptop, the only working machine here. The SIEM dashboard is open.",
 <%# IMPLEMENTED: siem_dashboard type is in BreakEscape.
     NOTE: siem_dashboard is a TYPE (item type), not a lockType. It uses the pc sprite (fallback).
     The minigame MG-01 (SIEM Alert Dashboard) is a custom interactive component.
@@ -1981,7 +1991,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
             "title": "NORTHGATE TRUST // NETWORK SEGMENTATION MAP",
             "severButtonLabel": "SEVER ENTERPRISE → CLINICAL LINK",
             "severLockedHint": "SEVER is locked until you have reviewed the risk paths. Click an orange dashed line, or its ! marker, to see what it carries and what cutting it costs.",
-            "severReadyHint": "Risk paths reviewed. Before it cuts the link, SEVER checks for both signed forms: Ravi Anand's and David Osei's.",
+            "severReadyHint": "Risk paths reviewed. Both signed forms, Ravi Anand's and David Osei's, should be in hand before you cut.",
             "severVar": "network_isolated",
             "rulesReviewedVar": "network_rules_reviewed",
             "auth": {
@@ -2087,7 +2097,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               { "severity": "positive", "text": "Attacker propagation route blocked" }
             ]
           },
-          "observations": "Large touchscreen on the wall showing the hospital network topology. The diagram highlights three legacy exception rules in orange and is ready to review before the isolation decision.",
+          "observations": "The network map. Three exception rules show in orange. Review them before any cut.",
           "puzzle_graph_role": "lock",
           "puzzle_graph_aim": "authorise_isolation",
           "puzzle_graph_links": [
@@ -2104,7 +2114,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "locked": true,
           "lockType": "ransomware_display",
 <%# IMPLEMENTED: ransomware_display lockType. Represents the 3 infected workstations in the IT office. %>
-          "observations": "A workstation Ravi has pulled off the network onto a KVM trolley for triage. Its screen shows the same DarkVault ransom note as 311 other machines across the Trust, and casts a red glow over the trolley.",
+          "observations": "A workstation pulled off the network for triage, showing the same ransom note.",
           "minigameData": {
             "organisation": "Northgate General Hospital NHS Trust",
             "encryptedSystems": "312 workstations | 4 file servers | EHR database",
@@ -2122,7 +2132,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "readable": true,
           "text": "VPN AUTHENTICATION LOG — EXTRACT\nPrinted: Tue 2025-11-04 03:45\n\n[...48 entries...]\n\n2025-11-03 08:47 USER=j.hargreaves IP=82.44.xxx.xxx COUNTRY=UK     MFA=YES RESULT=ACCEPT\n2025-11-03 08:51 USER=m.chen       IP=82.19.xxx.xxx COUNTRY=UK     MFA=YES RESULT=ACCEPT\n2025-11-03 08:52 USER=######       IP=185.220.101.x COUNTRY=Romania MFA=NO  RESULT=ACCEPT  ← CIRCLED IN RED (coffee ring over the username)\n2025-11-03 08:54 USER=d.walsh      IP=82.44.xxx.xxx COUNTRY=UK     MFA=YES RESULT=ACCEPT\n\n[...]\n\nHandwritten note beside the circled line: \"Contractor account, no MFA configured. How??\"\nSecond note: \"Check the contractor account's history on the terminal\"",
-          "observations": "A printout of VPN authentication logs. Someone has been through it with a red pen. One entry is circled."
+          "observations": "A VPN log printout. One entry is circled in red pen."
         },
 
         {
@@ -2130,12 +2140,12 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "name": "Incident Timeline (Draft)",
           "takeable": false,
           "readable": true,
-          "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Finance officer opens phishing email; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  08:52-14:00 — Lateral movement via stolen contractor credentials\n  ~15:00 — Domain admin obtained (exact time TBC from AD logs)\n  20:00 onwards — Staging and validation of ransomware payload\n\nMon 22:15 — Ransomware deployed. 312 workstations. 4 servers. EHR.\nMon 22:30 — Ward 7 nursing station encrypted. Central monitoring goes dark.\nMon 22:38 — MAJOR INCIDENT DECLARED.\nMon 23:05 — NIS incident report to NHS England (H. Carver).\n\nTue 2025-11-04 07:30 — INCIDENT RESPONDERS ON SITE.\n\n[SIEM NOTE: Multiple alerts fired Monday morning. Low severity queue. Not escalated.]",
-          "observations": "Ravi's draft incident timeline, written on a notepad during the night. Red ink, slightly smudged."
+          "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired Monday morning. Low severity queue. Not escalated.]",
+          "observations": "Ravi's draft timeline from the night, in smudged red ink."
         },
 <%# Room dressing (sis01 only): conditional sprites on room_hospital_office_it. No puzzle role. %>
-        { "type": "dirty_mugs", "id": "itsec_cold_coffee", "name": "Cold Coffee", "takeable": false, "observations": "Three mugs of cold coffee on the workbench. Nobody on the IT security team has been home tonight." },
-        { "type": "bag", "id": "itsec_overnight_bag", "name": "Overnight Bag", "takeable": false, "observations": "Ravi's rucksack, half unpacked: a phone charger, a toothbrush and a clean shirt still folded. He came ready to stay." }
+        { "type": "dirty_mugs", "id": "itsec_cold_coffee", "name": "Cold Coffee", "takeable": false, "observations": "Three mugs of cold coffee. Nobody in IT has been home." },
+        { "type": "bag", "id": "itsec_overnight_bag", "name": "Overnight Bag", "takeable": false, "observations": "Ravi's rucksack: charger, toothbrush, a clean shirt. He came ready to stay." }
 
       ]
     },
@@ -2195,8 +2205,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "takeable": true,
               "important": true,
               "readable": true,
-              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nChange Reference: INC-2025-1103-001\nChange Type: Emergency Network Isolation — Enterprise Zone\n\nClinical Safety Review:\nSafety case claims assessed prior to authorisation:\n  CLAIM-HC-001 (Network Segmentation) — reviewed; NOT SUPPORTED. Its conditions (no dual-homed\n  workstations, no exception rules) are not met. Isolation is the only separation available.\n\nClinical Engineering Assessment:\nIsolation takes the vendor EHR copy off every ward (no on-screen drug history or interaction checks)\nand the pump fleet console offline (no central view of the pumps and no library updates; every pump set at the bedside from paper charts).\nCompensating control or accepted risk: as recorded in the decision log.\nThe clinical risk of proceeding is accepted.\n\nAuthorised by: David Osei, Head of Clinical Engineering and Clinical Safety Officer\nSignature: D. Osei\nDate/Time: [SESSION TIMESTAMP]\n\nNOTE: IT Security co-authorisation also required before execution.",
-              "observations": "A signed clinical safety sign-off from David Osei. Documents the safety case review and clinical authorisation for network isolation.",
+              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nAuthorises: cutting the network link. The clinical risk of proceeding is accepted.\n\nSigned: D. Osei, Clinical Safety Officer\nDate/Time: [SESSION TIMESTAMP]\n\nIT Security must also sign.",
+              "observations": "David's signed clinical sign-off. IT Security signs the other one.",
               "puzzle_graph_role": "item",
               "puzzle_graph_and_with": "IT Network Change Authorisation Form",
               "puzzle_graph_unlocks": "network_map_screen"
@@ -2280,7 +2290,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "taskOnKO": "helen_ico_advisory",
           "puzzle_graph_actions": [
             { "id": "notify_ncsc", "label": "Notify NCSC", "unlocks_aim": "restore_operations" },
-            { "id": "helen_ico_advisory", "label": "ICO notification advisory", "unlocks_aim": "restore_operations" }
+            { "id": "helen_ico_advisory", "label": "ICO notification advisory", "unlocks_aim": "authorise_isolation" }
           ],
           "eventMappings": [
             {
@@ -2331,6 +2341,15 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "onceOnly": true,
               "bark": "Ms Okafor? Through the pump? God. I'll have to tell the Board.",
               "barkDelay": 15100
+            },
+<%# Reading pass (5.5): the ransom answer ticks the optional aim 4 task, but only once the network
+    is cut, so answering before the SEVER cannot reveal the restore aim early. Sarah's mappings
+    23 and 25 cover a player who answered first, and a reload. %>
+            {
+              "eventPattern": "global_variable_changed:ransom_advice",
+              "condition": "value !== \"\" && globalVars.network_isolated === true",
+              "onceOnly": true,
+              "completeTask": "advise_helen_ransom"
             }
           ]
         },
@@ -2358,7 +2377,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
             "language": "en-GB"
           },
           "puzzle_graph_actions": [
-            { "id": "helen_ico_advisory", "label": "Backs early ICO notification (Hartley)", "unlocks_aim": "restore_operations" }
+            { "id": "helen_ico_advisory", "label": "Backs early ICO notification (Hartley)", "unlocks_aim": "authorise_isolation" }
           ],
           "eventMappings": [
             {
@@ -2374,6 +2393,14 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "onceOnly": true,
               "bark": "The ICO deadline has gone. We need to talk.",
               "barkDelay": 7300
+            },
+<%# Reading pass (5.5): the disclosure answer ticks the optional aim 4 task once the network is
+    cut (same guard as Helen's ransom mapping). Sarah's mappings 24 and 26 cover the rest. %>
+            {
+              "eventPattern": "global_variable_changed:patient_disclosure",
+              "condition": "value !== \"\" && globalVars.network_isolated === true",
+              "onceOnly": true,
+              "completeTask": "tell_hartley_disclosure"
             }
           ]
         },
