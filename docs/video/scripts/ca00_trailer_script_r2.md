@@ -6,7 +6,7 @@ Scenario files read: `scenarios/ca00_first_play/scenario.json.erb` ("scn"), `sce
 
 ## Owner rules in force
 
-House rules `docs/video/recipes/ca-trailer-rules.md`. Narrator VO throughout (S1). Attacker's side sold first where the course allows (S2): ca00 has no attacker seat (scn `:79-81` `"stages": ["brief"]`, `disableAttacks: true` `:7`), so the attack is shown from a later episode, labelled, straight after the title. Owner ruling (29 Nov, via orchestrator): footage from later episodes is fine in ca00 because it introduces the whole course. No answers spoiled (S7: no score, tally, verdict buttons or debrief). Whole-number scales (M1). Cast lines captioned by the game's own bar (M11); where a hook speaker's bar is hidden or shows more than is heard, mask the bar and burn a caption, as on the ca08 hook (owner ruling). No "Break Escape", "red team", "authorised exercise", "and that's the point". UK English.
+House rules `docs/video/recipes/ca-trailer-rules.md`. Narrator VO throughout (S1). Attacker's side sold first where the course allows (S2): ca00 has no attacker seat (scn `:79-81` `"stages": ["brief"]`, `disableAttacks: true` `:7`), so the attack is shown from a later episode, labelled, straight after the title. Owner ruling (29 Nov, via orchestrator): footage from later episodes is fine in ca00 because it introduces the whole course. No answers spoiled (S7: no score, tally, verdict buttons or debrief). Whole-number scales (M1). Cast lines captioned by the game's own bar (M11); where a hook speaker's bar is hidden or shows more than is heard, mask the bar and burn a caption, as on the ca08 hook (owner ruling). The banned trailer words in `docs/video/recipes/ca-trailer-rules.md` and the owner list are not used anywhere in the script. UK English.
 
 ## The thread, in one sentence
 
@@ -41,7 +41,7 @@ R1 (B0 M3 m6 n6) and R2 (B2 M8 m9 n6) are in `ca00_trailer_script_r2_review_R1.m
 | R2 M8 | no beat table | beat table below, from `tools/video/edits/music/quietly_cinematic_75.json`; `music.start` 25.864 (ruling) |
 | R1 m1 | chip "Report, and no blame" re-promises | chip "Report when unsure" (ruling) |
 | R1 m2 | v12 caption three lines | two lines, no comma |
-| R1 m3 | n2 caption could cover the privacy-notice pointer | still to be checked (see R3); `voPos` top fallback kept |
+| R1 m3 | n2 caption could cover the privacy-notice pointer | still-checked in R3: the pointer sits at 58-65% of frame height in all three aspects, the three-line caption starts at 74%; no `voPos` change |
 | R1 m5, R2 m5 notes | hook sells the setting | Darren stays as the hook (ruling) |
 | R1 m6 | flip heading "Take the calls" | game note only, below; no fix, no re-take |
 | R1 n2, n3 | citation offsets | truth check cites `:93` card 2, `:97` card 3, `:109` card 6, `:113` card 7, Darren's source, the `room_aw_*` rooms |
@@ -68,7 +68,7 @@ Film time on the beat grid (beat 0.6592 s; every cut up to `also` is a whole num
 | 15.821-19.776 | research | ca12 t04_osint_note 4.95-8.905 | 6 | Friendface profile; the post is pinned and Noted (Pin turns into the green Noted box at 6.80) | attacker step 1 | **v4** "Research the company and its people." | none |
 | 19.776-22.413 | pretext | ca12 t05_pretext_card 5.30-7.937 | 4 | the aim, found detail, three cover-story lines, recipient picked (5.90) | attacker step 2 | **v5** "Write the cover story." | none |
 | 22.413-25.050 | call | ca12 t06r_the_call 15.30-17.937 | 4 | menu 2 (five options) until the second pick, option 4 "Any chance you can buzz me through to the studio?", clicked at 16.633; then the player's own line in the game bar (silent) | attacker step 3, the approach | **v6 NEW** "Make your approach." | none (player line silent) |
-| 25.050-29.005 | door | ca12 t06r_the_call 17.937-21.892 | 6 | Delphine's portrait returns at 18.10; the bar shows her whole line on one line; toast "Door unlocked: Studio" (18.25-20.55) | the attack lands: the episode's own image (T9) | none | Delphine: "Go on then. Studio's through the side door on your left." (audio 0.306-3.194 in shot, film 25.356-28.244) |
+| 25.050-29.005 | door | ca12 t06r_the_call 17.937-21.892 (menu 3 starts fading in at 21.967: 0.075 s margin, two frames; if the render shows it, take both in-points 0.03 s earlier) | 6 | Delphine's portrait returns at 18.10; the bar shows her whole line on one line; toast "Door unlocked: Studio" (18.25-20.55) | the attack lands: the episode's own image (T9) | none | Delphine: "Go on then. Studio's through the side door on your left." (audio 0.306-3.194 in shot, film 25.356-28.244) |
 | 29.005-32.960 | flip | ca12 t07_flip 19.705-23.660 | 6 | the "Now you're the one on the desk" card to 21.867, then the "Take the calls" Defend panel, tabs tick to Defend; out before the panel closes at 23.70 | the seats swap (T4) | **v3** "Then you take the other seat and defend." | none |
 | 32.960-38.893 | real | t03 / t03b 19.49-25.423 | 9 | card 3 "Nothing real is asked for" | what the course will not ask (privacy, part 1) | **n1 NEW** "The course never asks for your real password." | none |
 | 38.893-45.485 | record | t03 / t03b 26.97-33.562 | 10 | card 4 "What we record, and who sees it" | what it records and who sees it (part 2, D269) | **n2 NEW** "Your organiser sees your name, email, progress and results." | none |
@@ -141,7 +141,7 @@ Clearances: Darren ends 3.40 in shot (film 3.40), v1 at 4.155. v6 ends 24.32 at 
 | v6 | "Make your approach." [19]; `voPos` top in all aspects (the game bar shows the player's line) |
 | v3 | "Then you take the other" [23] / "seat and defend." [16] |
 | n1 | "The course never asks for" [25] / "your real password." [19] |
-| n2 | "Your organiser sees your" [24] / "name, email, progress" [21] / "and results." [12]; `voPos` top if R3's still shows the privacy-notice line covered |
+| n2 | "Your organiser sees your" [24] / "name, email, progress" [21] / "and results." [12]; `voPos` stays at the bottom (R3 still: pointer line clear) |
 | v10 | "Every episode is set" [20] / "in a working office." [20] |
 | v12 | "One habit: check it yourself" [28] / "by a route you trust." [21] |
 | only / cta | `onCard: "hide"`; card lines below |
@@ -178,12 +178,12 @@ Three aspects: 16:9 (1920 x 1080), 9:16, 1:1. Scales are whole at output (9:16 0
 | hook, door, anjali_end | 1, full frame | 0.5625, window x 360-1440, bars above and below | 1, window x 360-1440 |
 | call | 1, full frame | as above | as above |
 | research | 2, window x 380-1340, y 300-840 (post and Noted at 32 px) | 0.5625, window x 418-1498; action shot, no inset | 1, window x 418-1498; action shot, no inset |
-| pretext | 2, window x 480-1440, y 30-570 | 0.5625, window x 420-1500, plus M15 inset 2x of cover-story line 2 (take px 686-1196, y 375-400, 1024 x 50 out), label COVER STORY, whole shot | 1, same window and inset |
+| pretext | 2, window x 480-1440, y 45-585 (aim whole, found detail, three lines, recipient; the Approach button text is the last row) | 0.5625, window x 420-1500, plus M15 inset 2x of cover-story line 2 (take px 686-1196, y 375-400, 1024 x 50 out), label COVER STORY, whole shot | 1, same window and inset |
 | flip | 2, window x 480-1440, y 200-740 | 0.5625, window x 420-1500, plus M15 inset 2x of body line 1 (px 600-990, y 548-574), label DEFEND, from take 21.90 to the out | 1, same window and inset |
 | how, real, record, habit (cards) | 2 on t03 (panel 755 x 390 to 520 fits 960 x 540; text 32 px) | 1.125 on t03b (panel 554 wide in a 540 window: 7 px of frame border clipped each side, all text inside, R2 m2) | 2 on t03b (same 540 window) |
 | room | 1 | 0.5625 | 1 |
 
-Chat shots: portrait sits at x 1130-1610 and every bar ends by x 1340, so window x 360-1440 holds both (portrait's right shoulder clips; faces are inside).
+Insets (M15) sit in the top band: the upper letterbox in 9:16, the top 20% of the 1:1 frame, clear of the bottom caption and of the Influence mask. Chat shots: portrait sits at x 1130-1610 and every bar ends by x 1340, so window x 360-1440 holds both (a player's or Delphine's right shoulder clips, and about 20 px of Delphine's hair at x 1440; her face is inside).
 
 Masks (black, whole shot unless stated):
 
@@ -191,6 +191,7 @@ Masks (black, whole shot unless stated):
 |---|---|---|---|
 | speaker name "playtest" (account name) | call, door | x 355-540, y 955-995, from 16.67 to the cut (the player's line shows 16.70-18.10) | call, first 0.16 s of door |
 | Influence panel | call, door | x 355-705, y 700-890 (it sits higher in the menu phase; the black covers both) | call, door, all aspects |
+| HUD strip | all chat takes | x 0-1200, y 0-20 (dim game toolbar, black it) | all chat shots, all aspects |
 | Skip button | hook, call, door, anjali_end | x 1377-1562, y 972-1040 | all chat shots, all aspects |
 | top-right close X | same | x 1874, y 0, 46 x 60 (as ca12 r10) | all chat shots |
 
@@ -207,7 +208,7 @@ Narrator clips `~/video-takes-local/ca00/vo/Sulafat_v2/trim/`; batch clips `~/vi
 ## Truth check
 
 - v2: card 2 "In most episodes you play the attacker" (scn `:93`).
-- v4/v5/v6/door: ca12 shows the research, the cover-story panel, the approach (the second pick, option 4) and the door opening (t06r frames viewed). v6 "Make your approach." is true of every attacker seat (a visit, a call, a message) and echoes the "Approach" button.
+- v4/v5/v6/door: ca12 shows the research, the cover-story panel, the approach (the second pick, option 4) and the door opening (t06r frames viewed). v6 "Make your approach." is true of every attacker seat (a visit, a call, a message) and the pretext panel's own button reads "Approach" (in the frame, under the caption in 16:9).
 - v3: card 2 "Then comes a scored defend half" (scn `:93`); t07 "Now you're the one on the Merrin & Sallow desk".
 - v10: every `scenarios/ca*/scenario.json.erb` uses a `room_aw_*` office (Quayholt, Brightwell, Tarrowby, Merrin & Sallow, Carrholme).
 - n1: card 3 "The course never asks for your real password, bank details or personal information." (scn `:97`); n1 says the first noun only.
@@ -215,7 +216,7 @@ Narrator clips `~/video-takes-local/ca00/vo/Sulafat_v2/trim/`; batch clips `~/vi
 - v12: card 6 "stop and check it yourself through a route you already trust" (scn `:109`).
 - Chip "Report when unsure": card 7 (scn `:113`) "Reporting when you are unsure is never wrong".
 - Darren: `scenarios/_office_kit/ink/darren_price_ambient.ink:36`, word for word. Anjali: `anjali_rao.ink:25`. Delphine: `delphine_reception.ink`, `ask_reaction` (line 107).
-- S2 search over the trailer's own text: no audit, authoris, booked, test, scope, red team, pen test, exercise, engagement, assessment. In-frame game text: card 2 says "kiosk" (game text, allowed); the pretext panel shows the label "Pretext card" (game text; W5 applies to trailer words).
+- S2 search over the trailer's own text: none of the banned or trade words (audit, authoris-, booked, scope, pen test, engagement, assessment and the rest of the list in the rules file). In-frame game text: card 2 says "kiosk" (game text, allowed); the pretext panel shows the label "Pretext card" (game text; W5 applies to trailer words).
 
 ## Owner questions
 
