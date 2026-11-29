@@ -2102,3 +2102,9 @@ RUNNING agents:
 Avatar: demo user = owner's own account; final restore value cliffe_schreuders (done 29 Nov by pass-2 agent). All swaps under scratchpad/ca0_avatar.lock (VID2 too).
 Trains: ae53f9ad1 landed (main 641f84439). ca68ff48c (ca03 call sound) on T443. Merge main into branch when worktree agents are quiet.
 Later: ca12/ca13/ca15 edits need re-keying to the avatar re-takes (avatar_retakes.md Pass 1+2) in their next rounds. VID2 froze t11b_drop_v1/_v2 — never touch. Minor avatar shots <1 s not re-taken (list in avatar_retakes.md).
+
+## 29 Nov ~02:45 (handoff #21)
+- Sprite tooling 302e555d7 LANDED on main (train-check GREEN; dry take showed switch -> female_office_worker_v2, restore read back cliffe_schreuders). Gap: swap stays live until a restore (page loads read the live preference: show.html.erb:230, player.js:221, games_controller.rb:225). BE0 approved a pinnedSprite marker (scenario_data.player.pinnedSprite, catalogue-checked, client paths proved unable to set it, restore at create, end-restores kept as fallback). Building on Sonnet in b-ca0-sprite, branch ca0/sprite-restore-at-create; then an opus55 review, train-check, hash to BE0.
+- HOLD the main merge into this branch until pinnedSprite lands (otherwise new-game.rb in ca11 proofs leaves the owner swapped). Merged 8588b8865 already (0807fa414).
+- ca03 r3 READY: c4e9fc64d (t06 re-taken as office worker, in -0.71; 74.986 / -14.0 / -1.7 x3, checked by me; office frame shows the blond office worker behind Anjali; the bald man is an NPC). render.sh AAC overshoots TP to about -0.9; post-fix alimiter used. Fix render.sh later.
+- ca07 r3 and ca17 r3 READY (see above). ca11: notepad loop R4 fixes running (M1 = dialog vertically centred, sheet moves 16-27 px at 1080; fix: anchor top, css:169; proof must use viewport y at both sizes). Then R5 delta on Sonnet, then t03n re-take, re-key, render, then republish the page with all four.
