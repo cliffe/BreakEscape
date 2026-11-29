@@ -23,12 +23,11 @@ def build(narrow):
     cap={"16:9":False,"9:16":True,"1:1":True}
     mask=[{"x":0,"y":890,"w":1920,"h":190,"color":"#000000","aspects":["9:16","1:1"]}]
     T10="t10_zainab_wifi.trimmed.mkv"
-    # hook: live to the last line-3 frame (29.667), then the picture is held to the window's end; take audio is gated to silence in the hold
-    gp("hook",3.53,T10,26.137,"TARROWBY LOGISTICS","full",hf,"t10 Zainab line 3 clause (clause 26.337-28.944), live to 29.667, the last frame before line 4's subtitle; the game subtitle is the caption in 16:9; 9:16 and 1:1 burn the caption and mask the bar (text not whole in the window)",0,
-       extra={"audio":dlg,"dialogue":True,"caption":cap,"masks":mask,"lines":[{"start":0.2,"end":3.53,"speaker":"Zainab","text":txt}]})
-    gp("hook_hold",0.399,T10,29.667,"TARROWBY LOGISTICS","full",hf,"t10 picture held at 29.667 (freezeAt) for the rest of the 3.929 s window so line 4's subtitle and voice (29.940) never show; take audio at -60 dB",-60,
-       extra={"freezeAt":29.667,"audio":dlg0,"dialogue":True,"caption":cap,"masks":mask,"lines":[{"start":0,"end":0.399,"speaker":"Zainab","text":txt}]})
-    add({"preset":"ca-open","id":"open","join":{"type":"seam"},"voPos":{"1:1":"top"},"ca":{"title":"Working away from the office","company":"Tarrowby Logistics","stripe":S},"duration":round(10*B,3)})
+    # hook: ONE live shot (re-take 29 Nov, BE_SPRITE female_office_worker_v2). In 26.233 = clause start 26.432 - 0.2; out 29.767 = the frame before the last line-3 frame (29.767), so
+    # line 4's subtitle (first frame 29.800) and voice (30.04) never show. Pinned from a full decode (framemd5 of the bar crop), not from marks.
+    gp("hook",3.533,T10,26.233,"TARROWBY LOGISTICS","full",hf,"t10 re-take Zainab line 3 clause (clause 26.432-29.038), live to 29.767 (last line-3 frame 29.767, line 4 subtitle from 29.800); the game subtitle is the caption in 16:9; 9:16 and 1:1 burn the caption and mask the bar (text not whole in the window)",0,
+       extra={"audio":dlg,"dialogue":True,"caption":cap,"masks":mask,"lines":[{"start":0.2,"end":3.533,"speaker":"Zainab","text":txt}]})
+    add({"preset":"ca-open","id":"open","join":{"type":"seam"},"voPos":{"1:1":"top"},"ca":{"title":"Working away from the office","company":"Tarrowby Logistics","stripe":S},"duration":round(10*B+0.396,3)})
     # t08 / t08n
     if narrow:
         T8="t08n_wifi_choice.trimmed.mkv"; ctext=13.301; pick=26.796; led_in=32.65

@@ -43,14 +43,14 @@
     {
       "id": "hook",
       "type": "gameplay",
-      "duration": 3.53,
+      "duration": 3.533,
       "join": {
         "type": "cut"
       },
       "source": {
         "file": "t10_zainab_wifi.trimmed.mkv",
-        "in": 26.137,
-        "out": 29.667
+        "in": 26.233,
+        "out": 29.766
       },
       "audio": {
         "gain_db": 0,
@@ -63,7 +63,7 @@
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "t10 Zainab line 3 clause (clause 26.337-28.944), live to 29.667, the last frame before line 4's subtitle; the game subtitle is the caption in 16:9; 9:16 and 1:1 burn the caption and mask the bar (text not whole in the window) | CA: spoilers not an issue (owner) | script r8, built r8"
+        "note": "t10 re-take Zainab line 3 clause (clause 26.432-29.038), live to 29.767 (last line-3 frame 29.767, line 4 subtitle from 29.800); the game subtitle is the caption in 16:9; 9:16 and 1:1 burn the caption and mask the bar (text not whole in the window) | CA: spoilers not an issue (owner) | script r8, built r8"
       },
       "seat": {
         "seat": "full",
@@ -109,83 +109,7 @@
       "lines": [
         {
           "start": 0.2,
-          "end": 3.53,
-          "speaker": "Zainab",
-          "text": "A password typed into\nthe wrong Wi-Fi page."
-        }
-      ]
-    },
-    {
-      "id": "hook_hold",
-      "type": "gameplay",
-      "duration": 0.399,
-      "join": {
-        "type": "cut"
-      },
-      "source": {
-        "file": "t10_zainab_wifi.trimmed.mkv",
-        "in": 29.667,
-        "out": 30.066
-      },
-      "audio": {
-        "gain_db": -60,
-        "dialogue": true,
-        "duck_music": true
-      },
-      "spoiler": {
-        "reviewed": true,
-        "shows_code": false,
-        "shows_identity": false,
-        "shows_ending": false,
-        "keypad_partial": null,
-        "note": "t10 picture held at 29.667 (freezeAt) for the rest of the 3.929 s window so line 4's subtitle and voice (29.940) never show; take audio at -60 dB | CA: spoilers not an issue (owner) | script r8, built r8"
-      },
-      "seat": {
-        "seat": "full",
-        "chip": "TARROWBY LOGISTICS",
-        "stripe": "#6b4c9a"
-      },
-      "framing": {
-        "16:9": {
-          "cx": 0.5,
-          "cy": 0.5,
-          "zoom": 1
-        },
-        "9:16": {
-          "cx": 0.695833,
-          "cy": 0.514815,
-          "zoom": 1.125
-        },
-        "1:1": {
-          "cx": 0.680208,
-          "cy": 0.5,
-          "zoom": 1
-        }
-      },
-      "freezeAt": 29.667,
-      "dialogue": true,
-      "caption": {
-        "16:9": false,
-        "9:16": true,
-        "1:1": true
-      },
-      "masks": [
-        {
-          "x": 0,
-          "y": 890,
-          "w": 1920,
-          "h": 190,
-          "color": "#000000",
-          "aspects": [
-            "9:16",
-            "1:1"
-          ]
-        }
-      ],
-      "lines": [
-        {
-          "start": 0,
-          "end": 0.399,
+          "end": 3.533,
           "speaker": "Zainab",
           "text": "A password typed into\nthe wrong Wi-Fi page."
         }
@@ -205,7 +129,7 @@
         "company": "Tarrowby Logistics",
         "stripe": "#6b4c9a"
       },
-      "duration": 6.549
+      "duration": 6.945
     },
     {
       "id": "topic",
