@@ -288,7 +288,8 @@ tl.shots.forEach((s, i) => {
       if (!(src.out > src.in)) E(id, 'source.out must be > source.in');
       if (src.out - src.in + 1e-6 < s.duration) E(id, `source span ${(src.out - src.in).toFixed(2)} s is shorter than duration ${s.duration} s`);
       const isClip = src.type === 'clip';
-      if (!(isClip ? clipFiles : takeFiles).has(src.file)) (final ? E : W)(id, `${isClip ? 'clip' : 'take'} file not found yet (${src.file}): placeholder pattern will render`);
+      // placeholder: false says this is final footage, so a missing file is an error (the m07 trailer rendered the placeholder pattern when BE_CLIPS_DIR missed its clips folder)
+      if (!(isClip ? clipFiles : takeFiles).has(src.file)) ((final || s.placeholder === false) ? E : W)(id, `${isClip ? 'clip' : 'take'} file not found${s.placeholder === false ? '' : ' yet'} (${src.file}): placeholder pattern will render${isClip ? '; clips are looked up in tools/video/assets/{placeholders,clips} and BE_CLIPS_DIR' : ''}`);
       if (!isClip && takesDir) { // owner's character (sprite cliffe_schreuders) must not appear in the range: read the take's markers
         const own = ownerSpriteUntil(src.file);
         const st = (own?.states || []).filter((x) => x.t <= src.in + 0.1 - 1e-9).pop(); // sprite state at the range start (marks run 0.1 s late)
