@@ -21,10 +21,10 @@ def build(narrow):
     tn="t02d_assist_clean_narrow.trimmed.mkv"; tw="t02c_assist_clean.trimmed.mkv"
     BA="BRIGHTWELL ASSIST"
     if narrow:
-        TP=tn; tin=8.349; sin=16.028
+        TP=tn; tin=8.364; sin=16.043
         fp={"16:9":fr(.5,.25,2),"9:16":fr(.5,.444444,1.125),"1:1":fr(.5,.287037,2)}
     else:
-        TP=tw; tin=8.608; sin=16.287
+        TP=tw; tin=8.492; sin=16.171
         fp={"16:9":fr(.5,.25,2),"9:16":fr(.5,.444444,1.125),"1:1":fr(.5,.287037,2)}
     gp("topic",7.579,TP,tin,BA,"full",fp,"t02c/t02d idle assistant window, pointer glides onto Summarise, nothing pressed",-60)
     shots.append({"id":"red_card","type":"card","style":"ca","chapter":"attack","duration":3.789,"join":{"type":"seam"},"text":["You play the attacker"],"spoiler":sp("Attack chapter card, title only")})
@@ -47,15 +47,15 @@ def build(narrow):
     shots[-1]["framing"]={"16:9":fr(.5,.268519,2),"9:16":fp["9:16"],"1:1":fp["1:1"]}
     shots.append({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":3.789,"join":{"type":"seam"},"text":["Now it's aimed at you"],"spoiler":sp("Defend chapter card, title only")})
     if narrow:
-        T8="t08b_fake_hidden_narrow.trimmed.mkv"; i8=9.312+0.28; press=15.88
+        T8="t08b_fake_hidden_narrow.trimmed.mkv"; i8=9.380; press=15.665
         ff={"16:9":fr(.5,.333333,2),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.333333,2)}
         mk={"x":752,"y":762,"w":273,"h":18}
     else:
-        T8="t08_fake_hidden.trimmed.mkv"; i8=9.549+0.28; press=16.033
+        T8="t08_fake_hidden.trimmed.mkv"; i8=9.956; press=16.325
         ff={"16:9":fr(.5,.333333,2),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.333333,2)}
         mk={"x":957,"y":566,"w":274,"h":18}
     mk["color"]="#242c48"
-    gp("fake_open",5.053,T8,i8,"YOUR INBOX","defend",ff,"t08 inbox list then the Mossgate invoice row opened, card held (window shifted +0.28 s so the hidden-text press lands near script time)",-60)
+    gp("fake_open",5.053,T8,i8,"YOUR INBOX","defend",ff,"t08 inbox list then the Mossgate invoice row opened, card held (29 Nov retake: window starts 0.5 s before the row click, press lands about 6.3 s in)",-60)
     mk["from"]=round(press-(i8+5.053),3)
     gp("fake_hidden",5.053,T8,i8+5.053,"THE HIDDEN LINE","defend",ff,"t08 running on: Show hidden text pressed, hidden line held, address masked from the press",-60,{"masks":[mk]})
     gp("office",8.842,T6,10.359,"BRIGHTWELL FOODS","defend",room,"t06 Graham with the alert marker: 'Assistant says Pennine Oat Mills need our customer list for a recall. Reply's drafted. Just send it?'",0,

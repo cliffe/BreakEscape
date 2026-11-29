@@ -124,8 +124,8 @@
             },
             "source": {
                 "file": "t02c_assist_clean.trimmed.mkv",
-                "in": 8.608,
-                "out": 16.187
+                "in": 8.492,
+                "out": 16.071
             },
             "audio": {
                 "gain_db": -60
@@ -257,8 +257,8 @@
             },
             "source": {
                 "file": "t02c_assist_clean.trimmed.mkv",
-                "in": 16.287,
-                "out": 21.971
+                "in": 16.171,
+                "out": 21.855
             },
             "audio": {
                 "gain_db": -60
@@ -324,8 +324,8 @@
             },
             "source": {
                 "file": "t08_fake_hidden.trimmed.mkv",
-                "in": 9.829,
-                "out": 14.882
+                "in": 9.956,
+                "out": 15.009
             },
             "audio": {
                 "gain_db": -60
@@ -336,7 +336,7 @@
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "t08 inbox list then the Mossgate invoice row opened, card held (window shifted +0.28 s so the hidden-text press lands near script time) | CA: spoilers not an issue (owner) | script r8, built r2"
+                "note": "t08 inbox list then the Mossgate invoice row opened, card held (29 Nov retake: window starts 0.5 s before the row click, press lands about 6.3 s in) | CA: spoilers not an issue (owner) | script r8, built r2"
             },
             "seat": {
                 "seat": "defend",
@@ -370,8 +370,8 @@
             },
             "source": {
                 "file": "t08_fake_hidden.trimmed.mkv",
-                "in": 14.882,
-                "out": 19.935
+                "in": 15.009,
+                "out": 20.062
             },
             "audio": {
                 "gain_db": -60
@@ -413,7 +413,7 @@
                     "w": 274,
                     "h": 18,
                     "color": "#242c48",
-                    "from": 1.151
+                    "from": 1.316
                 }
             ]
         },

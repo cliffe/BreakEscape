@@ -124,8 +124,8 @@
             },
             "source": {
                 "file": "t02d_assist_clean_narrow.trimmed.mkv",
-                "in": 8.349,
-                "out": 15.928
+                "in": 8.364,
+                "out": 15.943
             },
             "audio": {
                 "gain_db": -60
@@ -280,8 +280,8 @@
             },
             "source": {
                 "file": "t02d_assist_clean_narrow.trimmed.mkv",
-                "in": 16.028,
-                "out": 21.712
+                "in": 16.043,
+                "out": 21.727
             },
             "audio": {
                 "gain_db": -60
@@ -347,8 +347,8 @@
             },
             "source": {
                 "file": "t08b_fake_hidden_narrow.trimmed.mkv",
-                "in": 9.592,
-                "out": 14.645
+                "in": 9.38,
+                "out": 14.433
             },
             "audio": {
                 "gain_db": -60
@@ -359,7 +359,7 @@
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "t08 inbox list then the Mossgate invoice row opened, card held (window shifted +0.28 s so the hidden-text press lands near script time) | CA: spoilers not an issue (owner) | script r8, built r2"
+                "note": "t08 inbox list then the Mossgate invoice row opened, card held (29 Nov retake: window starts 0.5 s before the row click, press lands about 6.3 s in) | CA: spoilers not an issue (owner) | script r8, built r2"
             },
             "seat": {
                 "seat": "defend",
@@ -393,8 +393,8 @@
             },
             "source": {
                 "file": "t08b_fake_hidden_narrow.trimmed.mkv",
-                "in": 14.645,
-                "out": 19.698
+                "in": 14.433,
+                "out": 19.486
             },
             "audio": {
                 "gain_db": -60
@@ -436,7 +436,7 @@
                     "w": 273,
                     "h": 18,
                     "color": "#242c48",
-                    "from": 1.235
+                    "from": 1.232
                 }
             ]
         },
