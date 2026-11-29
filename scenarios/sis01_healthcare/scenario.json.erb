@@ -369,7 +369,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "vpn_anomaly",
-          "title": "Find the suspicious VPN login (log terminal, IT office)",
+          "title": "Find and flag the suspicious VPN login (log terminal, IT office)",
           "type": "manual",
           "status": "locked"
 <%# Unlocked by #unlock_task:vpn_anomaly in npc_ravi.ink:siem_briefing (alongside access_siem).
@@ -1891,7 +1891,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "onceOnly": true,
               "setGlobal": { "ravi_vpn_briefed": true },
               "bark": "Marcus Blake. NetSol's engineer. He was in London half an hour before. Someone's got his password.",
-              "barkDelay": 0
+              "barkDelay": 1400
             },
             {
               "eventPattern": "global_variable_changed:network_isolated",
@@ -2035,10 +2035,10 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                 "currentSession": "2025-11-03 08:52 from 185.220.101.47 (RO)",
                 "anomalyBadge": "IMPOSSIBLE TRAVEL — 30 min, 2100 km"
               },
-              "flagActionLabel": "FLAG ACCOUNT",
-              "completeBanner": "✓ INVESTIGATION COMPLETE: Account flagged.",
-              "flagConfirmTitle": "CONFIRM — FLAG VPN ANOMALY",
-              "flagConfirmBody": "Flag m.blake's session from 185.220.101.47 (Romania) as suspicious? This will escalate the incident for investigation.",
+              "flagActionLabel": "FLAG LOGIN",
+              "completeBanner": "✓ INVESTIGATION COMPLETE: Login flagged.",
+              "flagConfirmTitle": "CONFIRM — FLAG LOGIN",
+              "flagConfirmBody": "Flag m.blake's login from 185.220.101.47 (Romania) as suspicious? Ravi will be told.",
               "completionActions": [
                 { "type": "set_global", "key": "vpn_anomaly_identified", "value": true },
                 { "type": "complete_task", "taskId": "vpn_anomaly" }
@@ -2218,8 +2218,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "name": "VPN Log Printout",
           "takeable": false,
           "readable": true,
-          "text": "VPN AUTHENTICATION LOG — EXTRACT\nPrinted: Tue 2025-11-04 03:45\n\n[...48 entries...]\n\n2025-11-03 08:47 USER=j.hargreaves IP=82.44.xxx.xxx COUNTRY=UK     MFA=YES RESULT=ACCEPT\n2025-11-03 08:51 USER=m.chen       IP=82.19.xxx.xxx COUNTRY=UK     MFA=YES RESULT=ACCEPT\n2025-11-03 08:52 USER=######       IP=185.220.101.x COUNTRY=Romania MFA=NO  RESULT=ACCEPT  ← CIRCLED IN RED (coffee ring over the username)\n2025-11-03 08:54 USER=d.walsh      IP=82.44.xxx.xxx COUNTRY=UK     MFA=YES RESULT=ACCEPT\n\n[...]\n\nHandwritten note beside the circled line: \"Contractor account, no MFA configured. How??\"\nSecond note: \"Check the contractor account's history on the terminal\"",
-          "observations": "A VPN log printout. One entry is circled in red pen."
+          "text": "VPN AUTHENTICATION LOG\nNorthgate Trust remote access, Mon 2025-11-03\nPrinted Tue 2025-11-04 06:50 (50 entries on the terminal)\n\nFields: TIMESTAMP, USER, SOURCE IP, COUNTRY, MFA, RESULT\n\n08:44  w.price  91.108.14.4  UK  MFA=NO  ACCEPT\n\nHandwritten at the top: \"Terminal has the rest. Filter it. Who logs in from somewhere odd?\"",
+          "observations": "A VPN log printout: one line, and a note on top."
         },
 
         {
@@ -2816,6 +2816,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               {
                 "id":             "paper_mar_charts",
                 "label":          "Paper MAR Charts",
+                "buttonLabel":    "READ MAR CHART",
                 "requiresGlobal": "paper_charts_collected",
                 "lockedMessage":  "Paper medication charts not collected — required for verification. Return to Ward 7 nursing station.",
                 "onConsulted":    "onMARChartsReferenced",
@@ -2835,6 +2836,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               {
                 "id":             "manufacturer_datasheet",
                 "label":          "Manufacturer Datasheet",
+                "buttonLabel":    "READ DATASHEET",
                 "requiresGlobal": "manufacturer_datasheet_available",
                 "lockedMessage":  "Manufacturer documentation not yet read. The InfusionGuard binder is on the conference table in this room, beside the laptops: read it, then come back.",
                 "onConsulted":    "onManufacturerReferenced",

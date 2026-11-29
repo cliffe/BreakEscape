@@ -624,13 +624,15 @@ ${restoreHint}`;
         const indicatorClass = isConsulted ? 'dli-source-indicator dli-source-indicator-done' : 'dli-source-indicator';
         const indicatorText  = isConsulted ? '&#x2713;' : '';
 
+        // A source may name its own button (sis01: both read REFERENCE and looked the same).
+        const btnLabel = escapeHtml(displayDashes(source.buttonLabel || 'REFERENCE'));
         let btnHtml;
         if (isConsulted) {
             btnHtml = `<span class="dli-source-consulted">CONSULTED &#x2713;</span>`;
         } else if (!isAvailable) {
-            btnHtml = `<button class="dli-source-btn" id="dli-src-btn-${escapeHtml(source.id)}" disabled>[REFERENCE]</button>`;
+            btnHtml = `<button class="dli-source-btn" id="dli-src-btn-${escapeHtml(source.id)}" disabled>[${btnLabel}]</button>`;
         } else {
-            btnHtml = `<button class="dli-source-btn" id="dli-src-btn-${escapeHtml(source.id)}">[REFERENCE]</button>`;
+            btnHtml = `<button class="dli-source-btn" id="dli-src-btn-${escapeHtml(source.id)}">[${btnLabel}]</button>`;
         }
 
         const sublabel = isConsulted
