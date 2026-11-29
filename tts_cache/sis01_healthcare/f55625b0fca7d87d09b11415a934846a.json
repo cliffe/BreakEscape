@@ -1,7 +1,7 @@
 {
-  "key": "e8c558a605d3dcc3ea2f2c37942725ee",
+  "key": "f55625b0fca7d87d09b11415a934846a",
   "npc": "sarah_mitchell",
-  "text": "Next time, read me the rate before you start it.",
+  "text": "Next time, check the chart before you start it.",
   "voice": "Kore",
   "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-11-29",
-  "recorded_at": "2026-11-29T03:24:31Z"
+  "recorded_at": "2026-11-29T05:42:07Z"
 }

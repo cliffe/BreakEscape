@@ -1,7 +1,7 @@
 {
-  "key": "687592682eff9f0de8a6682bdbf526c9",
+  "key": "4a4fd75fd421e6d1ed263256614d7fc3",
   "npc": "ravi_anand",
-  "text": "And there's a VPN login (the remote link in) I don't like. Log terminal, over there.",
+  "text": "Yesterday. That PowerShell alert on finance workstation forty-seven first fired at about ten to nine, just after someone opened a phishing email. It sat in a queue we'd stopped reading.",
   "voice": "Puck",
   "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-11-29",
-  "recorded_at": "2026-11-29T05:31:32Z"
+  "recorded_at": "2026-11-29T05:42:18Z"
 }

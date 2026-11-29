@@ -1,7 +1,7 @@
 {
-  "key": "c3cabf870c8099b96a3f932057570cdc",
+  "key": "e482d7f0bd6d7ef0a49db8fcc251e5e2",
   "npc": "dr_sharma",
-  "text": "The pump called her dose too low, and you kept the chart's rate, then told Sarah. A defensible call, though one confirm stood between her and twenty.",
+  "text": "The pump called her dose too low, and you kept the chart's rate, and told Sarah. A defensible call, though one tap on Confirm stood between her and twenty.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-11-29",
-  "recorded_at": "2026-11-29T05:32:55Z"
+  "recorded_at": "2026-11-29T05:42:28Z"
 }

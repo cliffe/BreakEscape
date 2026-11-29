@@ -1,7 +1,7 @@
 {
-  "key": "3b1288e5380d58c072c5816d1254c2f7",
+  "key": "c0f76f4150547477470a10b59f39d711",
   "npc": "dr_sharma",
-  "text": "You kept the chart's rate against the pump. Right, but you didn't tell Sarah. A weaker call: one confirm stood between her and twenty.",
+  "text": "Both. The email's macro ran PowerShell on FINWKS-047 minutes later, and the VPN login came the same morning.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-11-29",
-  "recorded_at": "2026-11-29T05:33:00Z"
+  "recorded_at": "2026-11-29T05:42:43Z"
 }
