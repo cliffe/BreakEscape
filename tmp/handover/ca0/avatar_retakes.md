@@ -32,3 +32,38 @@ Runs on display :151, keyless :3456, BE_SPRITE=female_office_worker_v2, backups 
 Not re-taken (budget): ca12 t17r_kit_bag, ca07 t01r_graham_call (ca07 agent), minor takes listed above.
 OUTSTANDING: re-run t24, t09, t09b, t09c, t11b under flock ca0_avatar.lock with the setPlayerName change (tools/video/takes/lib/lib.mjs), and view a frame for the label "Player".
 FINAL restore 28 Nov 23:59:38: demo user sprite female_hacker_hood_v2 (read back under ca0_avatar.lock; sprite-restore-14454.txt left alone, not mine).
+
+## Pass 2 (29 Nov 2026)
+
+Display :151, keyless :3456, BE_SPRITE=female_office_worker_v2, each run under ca0_render.lock, ca0_browser.lock and ca0_avatar.lock (sprite read before and after each run: female_hacker_hood_v2 both times). Backups: the earlier pre_avatar_2811 copies were kept (cp --update=none; ca03 t02_call backed up this pass). t11b_drop_v1.* and t11b_drop_v2.* untouched (md5 checked after the run); only t11b_drop.* was replaced. The player name was set to "Player" in the page (setPlayerName) in every take; the marks `player-name` show was "playtest" now "Player".
+
+| ep | take | check | drop % | A/V off ms | len s (pass 1 / original) | frame check | result |
+|---|---|---|---|---|---|---|---|
+| ca12 | t24_studio_door | pass | 0.16 | -35/-53 | 19.04 (18.4 / 21.1) | room 1 s: office worker; chat 9.0 s: label "Player", office worker bust | PASS |
+| ca13 | t09_graham_reply | pass | 0.08 | -48/-35 | 38.70 (39.0 / 40.8) | room 5 s office worker; chat 36 s label "Player" with the echoed choice | PASS |
+| ca13 | t09b_graham_reply_narrow | pass | 0.08 | -25/-32 | 38.80 (40.17) | chat 36 s label "Player", office worker | PASS |
+| ca15 | t09c_nilesh_tell_it | pass | 0.16 | -68/-62 | 18.47 (18.64 / 12.87) | room 1 s and 8 s office worker; the chat shows only Nilesh's label (no player label in this take) | PASS |
+| ca15 | t11b_drop | pass | 0.06 | -37/-40 | 51.44 (51.07 / 52.57) | own portrait (about 24 to 29 s) label "Player", office worker bust; room frames office worker | PASS |
+| ca12 | t17r_kit_bag | pass | 0.25 | -48/-48 | 11.44 (12.80) | office worker walks to the kit bag, dialog, then yellow hi-vis courier; no name label can show (no chat), so no setPlayerName added | PASS |
+| ca03 | t02_call | pass | 0.04 | -48/-30 | 84.10 (88.64 original, no avatar) | room 0.5 s office worker; call screens show no player name | PASS |
+
+Key marks, trimmed seconds (new, then pass 1 or old in brackets):
+- t24: chat-opened 4.115 (3.86; 5.81), pick 8.653 (8.33; 10.47), chat-closed 12.469 (11.92; 14.59), end 18.564 (17.96; 20.70).
+- t09: choice-click 35.231 (35.5; 37.11), player-echo 35.25, end 38.248 (38.53; 40.29), chat-open 29.167, choices-shown 29.18.
+- t09b: chat-open 29.293, choice-click 35.298, end 38.348.
+- t09c: line-start (Nilesh, whole line) 9.125, line-end 16.465 (7.34 s), second line starts 17.032, chat-closed 17.518, end 18.018.
+- t11b: picked_up 43.243, bubble "Someone's dropped a memory stick. Whose is this?" 43.22 to 46.733 (3.51 s; pass 1 43.83 to 46.58; original 42.86 to 47.88), second bubble "I'll just plug it in and see whose it is." 46.733 to about 50.97, drop_click 36.471, drop_land 36.721, take end 50.973 (pass 1 50.61). Note: the take starts about 1.6 s later than in pass 1 (menu_open 35.763, walk_end 35.405).
+- t17r: dialog up 4.878 (5.53), click "Put it on" 8.579 (9.23), wear-confirmed 8.722 (10.04), sprite-changed 8.728 (10.07), toast hidden 10.976, end 10.976 (12.34). VID2 note: sprite changes 0.15 s after the click now.
+
+### ca03 t02_call: no message_sent blip on call choices
+New t02_call marks, with the old take (pre_avatar_2811) in brackets. Edit in-points re-keyed from the edit (ca03_r2_gen.py `gp` values 51.823, 55.356, 59.64, 64.28, 76.671), anchored on the voice marks where the shot has lines:
+- hold_vs:staff 50.393 (53.653); in 48.563 (51.823), anchored on hold_vs (menu-anchored 48.618).
+- pages_open:staff 51.854 (55.306); research in 51.904 (55.356).
+- accept_vs 57.226 (60.913); accept in 55.953 (59.64).
+- offer_vs 61.581 (65.374); dodge in 60.487 (64.28). menu_dodge 64.953 (68.837), dodge_click 66.854 (70.738).
+- payoff_vs 73.077 (77.271); lands in 72.477 (76.671). reset_click 72.05 (76.094), payoff_end 83.329 (87.746), take end 83.655.
+Every shot sits 3.3 to 4.4 s earlier than the old take, so the edit (ca03_r2_gen.py) needs these seven in-points changed (not done here); the dialogue `lines` windows inside each shot are relative and unchanged.
+
+Sound evidence: the page logs every Phaser sound play (t02_call.mjs, marks `sfx:<key>`; `sfx-log` mark): 3 plays in the whole take (footsteps once, ui_confirm twice at the end), message_sent count 0. Audio check (message_sent.mp3 as a template, normalised cross-correlation against the take audio in the 1.25 s after each choice click): old take peak 1.000 at +0.04 to +0.14 s after every one of the 8 choice clicks (open_morning, one_second x3, answer x3, dodge, reset); new take 0.000 to 0.035 (noise) after every click. So the blip is gone.
+
+FINAL restore 29 Nov: demo user sprite set to cliffe_schreuders (the owner's own selection, per CA0), read back under ca0_avatar.lock.

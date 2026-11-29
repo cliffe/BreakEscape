@@ -1,4 +1,4 @@
-// t02_call (r7, new): the clean open-book call to Leila, feeding the hold, research, accept, dodge and lands shots. Fresh game, no flags, BE_SPRITE never set.
+// t02_call (r7, new): the clean open-book call to Leila, feeding the hold, research, accept, dodge and lands shots. Fresh game, no flags, BE_SPRITE=female_office_worker_v2 (avatar rule, 29 Nov re-take).
 //   FOOTAGE_ROOT=~/video-takes-local BE_PORT=3456 BE_DISPLAY=<n> tools/video/takes/run-take.sh ca03_helpdesk_reset t02_call "" "--hide-hud --zoom-step 1"
 // Sequence (no wrong answer): kiosk Start, Prepare the call, the call opens; choice 1 "Morning, it's Gordon McLeish..."; team: "One second..." then blk_claims_mgr (Our people), "I'm in Claims.";
 // manager: "One second..." then blk_claims_head, "My manager's Ngozi Okonkwo...."; staff reference: "One second..." clicked 1.5 s after the menu appears; the research window opens when the hold clip ends
@@ -10,6 +10,7 @@
 // Marks (epochs from the in-page logger where marked *): greeting_vs*, staff_ask_end*, hold_menu_up:<tag>*, one_second_click:<tag>, hold_vs:<tag>*, pages_open:<tag>*, events_click, fact_click, research_closed:<tag>,
 //   answer_click:<tag>, accept_vs*, offer_vs*, menu_dodge*, dodge_click, reply_vs*, reset_click, payoff_vs*, payoff_41_end (est VS + 7.845), payoff_end*, lat:<tag> (click to VS, ms), end.
 import { sleep, prepare, openKiosk, pressButton, addCss } from './_ca03.mjs';
+import { setPlayerName } from '../lib/lib.mjs';
 
 const CSS = '.pretext-tell, .ib-infl-change, .se-chat-header { visibility: hidden !important; }';
 export async function setup(page, bridge) { await prepare(page, bridge); await sleep(300); }
@@ -51,6 +52,9 @@ const waitMenu = async (page, re, timeout = 25000) => (await page.waitForFunctio
 
 export default async (page, bridge, mark) => {
   await addCss(page, CSS); await page.evaluate(LOGGER); mark('logger-on');
+  // Avatar rule: run with BE_SPRITE=female_office_worker_v2; the name shown is "Player" (page only). Sound log: every play of any sound is marked (sfx:<key>), to prove no message_sent blip on a call choice.
+  await setPlayerName(page, mark);
+  await page.evaluate(() => { try { const g = window.game; const probe = g.sound.add('message_sent'); const P = Object.getPrototypeOf(probe); const orig = P.play; if (!P.__sfxWrapped) { P.__sfxWrapped = true; window.__sfx = []; P.play = function (...a) { try { window.__sfx.push({ at: performance.timeOrigin + performance.now(), key: this.key }); } catch (_) {} return orig.apply(this, a); }; } } catch (e) { window.__sfxErr = String(e); } });
   const until = async (ep) => { const d = ep - Date.now(); if (d > 0) await sleep(d); };
   const log = () => page.evaluate(() => window.__lg);
   const voiceAfter = async (after, want = true, maxMs = 15000) => { // first logged voice transition after `after` (epoch ms)
@@ -136,5 +140,6 @@ export default async (page, bridge, mark) => {
   { const hu = holdUp.staff; const off = hu ? all.filter(x => x.k === 'voice' && x.v === false && x.at < hu).pop() : null; mark('staff_ask_end', null, off ? off.at : null); }
   for (const e of all) { if (e.k === 'voice') mark('lg:voice:' + (e.v ? 'on' : 'off'), null, e.at); else if (e.k === 'sub') mark('lg:sub', { v: e.v }, e.at); else if (e.k === 'db' && e.v) mark('lg:debrief', null, e.at); else if (e.k === 'ob') mark('lg:ob:' + e.v, null, e.at); }
   const gr = ((await bridge.getState()).globals || {}).leila_reset_granted; mark('globals-end', { granted: gr });
+  { const sfx = await page.evaluate(() => ({ e: window.__sfxErr || null, l: window.__sfx || [] })); mark('sfx-log', { err: sfx.e, n: sfx.l.length, keys: [...new Set(sfx.l.map(x => x.key))], message_sent: sfx.l.filter(x => x.key === 'message_sent').length }); for (const x of sfx.l) mark('sfx:' + x.key, null, x.at); }
   mark('end');
 };
