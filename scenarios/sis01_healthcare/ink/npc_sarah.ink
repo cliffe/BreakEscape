@@ -276,9 +276,16 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     Sarah Mitchell: {&I'm not leaving her. What is it?|She's coming round. Go on.}
 // Blind 2: the urgent greetings and the exit line no longer play once the link is cut.
 - network_isolated:
-    Sarah Mitchell: {&What've you got?|Go on.|How's it looking up there?}
+    Sarah Mitchell: {&Paper and phones now, then. What do you need?|The ward's on paper. Go on.|The link's down, so it's paper. Go on.}
 - else:
-    Sarah Mitchell: {&What've you got?|Quickly, then.|Go on.}
+    {
+    - tamper_told and not pump_dose_correct and not pump_dose_error:
+        Sarah Mitchell: Her bag's still not hung. What now?
+    - bed4_escalated:
+        Sarah Mitchell: Amy's with Mr Ahmed, so you've got me. What now?
+    - else:
+        Sarah Mitchell: {&Talk to me, I've a ward to run.|You've got a minute.|What's happened now?}
+    }
 }
 // Sarah only learns of the tamper when the player tells her (no auto-route).
 + {drug_library_compromised and not drug_library_restored and not tamper_told} [Someone tampered with the pump drug library.]
