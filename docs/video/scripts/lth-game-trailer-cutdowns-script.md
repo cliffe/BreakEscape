@@ -355,7 +355,7 @@ Owner verdict on round 7: Revise all three. VO9 "Nothing else plays like this." 
 | Note | Cut | Change | List |
 |---|---|---|---|
 | "The quick 2nd sprite walk cut 0:06 update to be walking through the battery hall" | main (and 60 s, same shot) | S02_lights_plant (m04 t02_drop, security office) becomes S02_hall_walk: new take m04 t18_hall_walk, the agent walking the top aisle of Battery Hall 1 between the rack blocks, source 2.3-2.9167 s, same 0.6 s duration, zoom 2 | lth_game_v4, lth_game_60_v4 |
-| "Narrator/NPCs a little louder" | 60 s | every voiced vo cue gain_db 2; S03 and S35 dialogue +2 dB; loudness normalised to -14 LUFS as before | lth_game_60_v4 |
+| "Narrator/NPCs a little louder" | 60 s | music bed 3 dB down (`music.gain_db -3`); duck and voice gains as v3; loudness normalised to -14 LUFS as before, which lifts the voices about 1-2 dB against the music (music-only windows 0.8-1.1 dB down, voice windows up to 1.5 dB up; TP -1.49). A +2 dB voice boost was tried first: it pushed the true peak over and loudnorm cancelled it. A deeper duck (-14) was tried second: it only lowered the bed under the lines. | lth_game_60_v4 |
 | The close spy pauses before the curtain covers him; extend with a reversed copy | all | close clip.reverse_frames 37: after clip frame 116 the clip plays backwards one whole frame at a time to frame 79, reaching it at shot frame 153 when the curtain has covered him; the turn is on adjacent frames, same crop and scale | all three |
 
 The S02 swap in the 60 s cut is a judgement call (the owner named only the full trailer); it is flagged on the round 8 page.

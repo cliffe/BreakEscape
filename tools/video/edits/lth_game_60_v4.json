@@ -8,13 +8,13 @@
     "9:16": 0.78
   },
   "length": 58,
-  "status": "v4 (28 Nov 2026): round 7 owner notes: narrator and NPC lines clearer against the music: duck.db -14 (was -10) under every voice and dialogue line; voice gains as v3 (a +2 dB voice boost pushed the true peak over and loudnorm cancelled it); the close clip plays a reversed copy for 37 frames so the spy keeps moving until the red curtain covers him; S02 walk swapped to the Battery Hall 1 walk to match the main cut. Everything else as v3. spoiler.reviewed false until frame-checked.",
+  "status": "v4 (28 Nov 2026): round 7 owner notes: narrator and NPC lines clearer against the music: music bed 3 dB down (music.gain_db -3) so loudness normalisation lifts the voices against it; duck and voice gains as v3 (a +2 dB voice boost pushed the true peak over and loudnorm cancelled it; a deeper duck only lowered the bed under the lines); the close clip plays a reversed copy for 37 frames so the spy keeps moving until the red curtain covers him; S02 walk swapped to the Battery Hall 1 walk to match the main cut. Everything else as v3. spoiler.reviewed false until frame-checked.",
   "music": {
     "track": "SpyAction/Emerald Trigger.mp3",
     "analysis": "emerald_trigger_60.json",
     "start": 46.767,
     "length": 58,
-    "gain_db": 0,
+    "gain_db": -3,
     "fade_in": 0.15,
     "fade_out": 0.6
   },
@@ -25,7 +25,7 @@
     "note": "working grid beat = 0.335 + 0.39996 k; cuts sit on measured onsets, so snap is false on every shot; deliberate holds S23 45.872, S32 64.236, C7b 88.935"
   },
   "duck": {
-    "db": -14,
+    "db": -10,
     "attack": 0.12,
     "release": 0.3
   },
