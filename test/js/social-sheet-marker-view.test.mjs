@@ -728,7 +728,8 @@ test('R2: one border width, and the step link looks unlike the question emphasis
     assert.match(link, /border:\s*0/, 'the chip is the control: no inner border');
     assert.ok(!/min-height:\s*[1-9]/.test(link), 'the link adds no height to the chip');
     assert.ok(!/text-decoration:\s*underline/.test(link), 'the link is not an underline');
-    assert.match(css, /\.smk-step-current:has\(\.smk-step-link:not\(:disabled\)\):hover\s*\{[^}]*background:\s*var\(--smk-accent\)/, 'hover is the inverse, unlike a pressed cell');
+    const hv = css.match(/\.smk-step-current:has\(\.smk-step-link:not\(:disabled\)\):hover\s*\{([^}]*)\}/);
+    assert.ok(hv && /border-color:\s*var\(--smk-ink\)/.test(hv[1]) && !/background/.test(hv[1]), 'hover is a border-colour change with no fill: unlike a jotted cell or the Ring button');
     assert.match(css, /content:\s*' \\2193' \/ ''/, 'the arrow is skipped by screen readers');
     assert.match(ask, /text-decoration:\s*underline/);
     assert.ok(!/border/.test(ask));
@@ -748,3 +749,12 @@ test('R2 m12: an out-of-calls end is announced with the list Payroll asked', () 
 });
 
 test('no console errors', () => { assert.deepEqual(errors, []); });
+
+test('R4: the dialog is top-anchored (scoped to sheet-marker); the step chip is wholly the control, hovers by border colour, loses its arrow while disabled', () => {
+    const anchor = css.match(/\.minigame-container\.minigame-framed\[data-minigame="sheet-marker"\]\s*\{([^}]*)\}/);
+    assert.ok(anchor && /justify-content:\s*flex-start/.test(anchor[1]), 'top-anchored so the sheet does not move under the pointer');
+    assert.match(css, /\[data-minigame="sheet-marker"\] > \.minigame-game-container\s*\{[^}]*margin:\s*20px auto 0/);
+    assert.match(css, /\.smk-step-current:has\(\.smk-step-link\)\s*\{\s*padding:\s*0;?\s*\}/, 'the chip padding moves to the link');
+    assert.match(css, /\.smk-step-link\s*\{[^}]*padding:\s*2px 10px/, 'the whole chip is clickable');
+    assert.match(css, /\.smk-step-link:disabled::after\s*\{\s*content:\s*'';?\s*\}/, 'no arrow while the control does nothing');
+});

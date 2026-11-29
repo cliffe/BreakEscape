@@ -52,10 +52,12 @@
 .smk-step-current { border-color: var(--smk-accent); background: #e9f3ef; }
 .smk-step-done { color: var(--smk-dim); }
 .smk-step-done .smk-step-text::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--smk-accent); }
-/* the current step chip is the control: no inner box, so the chip keeps its 22px line and the sheet never shifts; the hover is the inverse (accent fill), not the pale fill of a pressed cell */
-.smk-step-link { display: block; width: 100%; margin: 0; padding: 0; min-height: 0; line-height: 22px; font: inherit; text-align: left; color: inherit; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
+/* the current step chip is the control: the link carries the chip's padding, so the whole chip is clickable and keeps its 26px height (22px line + 2px padding top and bottom), and the sheet never shifts. Hover turns the chip's 2px border from accent to ink with no fill, unlike the accent fill of a jotted cell or the Ring button and the underline of the question phrase. */
+.smk-step-current:has(.smk-step-link) { padding: 0; }
+.smk-step-link { display: block; width: 100%; margin: 0; padding: 2px 10px; min-height: 0; box-sizing: border-box; line-height: 22px; font: inherit; text-align: left; color: inherit; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
 .smk-step-link::after { content: ' \2193' / ''; }
-.smk-step-current:has(.smk-step-link:not(:disabled)):hover { background: var(--smk-accent); color: #fff; cursor: pointer; }
+.smk-step-link:disabled::after { content: ''; }
+.smk-step-current:has(.smk-step-link:not(:disabled)):hover { border-color: var(--smk-ink); }
 .smk-step-link:disabled { cursor: default; }
 .smk-step-link:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 4px; }
 .smk-step-note { margin: 2px 0 0; font-size: 16px; line-height: 22px; color: var(--smk-dim); }
@@ -166,4 +168,6 @@
 }
 
 /* The 11-column export needs more width than the 720px frame (caepfix ca11). */
-.minigame-container.minigame-framed[data-minigame="sheet-marker"] > .minigame-game-container { width: min(1180px, 96vw); }
+.minigame-container.minigame-framed[data-minigame="sheet-marker"] > .minigame-game-container { width: min(1180px, 96vw); margin: 20px auto 0; }
+/* R4 M1: anchor the dialog to the top so the sheet stays put under the pointer as the notepad, messages and log grow the content (the default centres it vertically) */
+.minigame-container.minigame-framed[data-minigame="sheet-marker"] { justify-content: flex-start; }
