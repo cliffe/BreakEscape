@@ -586,6 +586,7 @@ test('R1 m17: once Ring is relevant, step 3 is a link that brings Ring into view
     assert.equal(active(), q('.smk-ring'));
     click('.smk-ring');
     assert.equal(q('.smk-step-link').textContent, 'Ring Payroll.', 'still a link between calls');
+    assert.equal(q('.smk-step-link').getAttribute('aria-label'), 'Go to Ring Payroll', 'named for what it does');
 });
 
 test('R1 m18: the shared spacing is scoped to taker; sender keeps its old values', () => {
@@ -649,6 +650,53 @@ test('R2 m6: stop after a row switch reveals the row Payroll heard', () => {
     assert.match(lines[0], /You had it/, 'the first question was on the pad of the row that rang');
 });
 
+test('R3 m3/n5: after Stop the sheet highlight and the pad are the row that rang; no live instruction; no step is current', () => {
+    open({ mode: 'taker', taker: ca11() });
+    click('[data-key="row-0"]');
+    jot('payrollNumber');
+    click('.smk-ring');
+    click('[data-key="row-1"]');
+    click('.smk-stop');
+    assert.match(q('.smk-pad-name').textContent, /Priya/, 'the pad names the row that rang');
+    assert.ok(q('.smk-row-picked').textContent.includes('Priya'), 'the highlighted row is the one that rang');
+    assert.match(q('.smk-pad-item').textContent, /Payroll number/, 'the pad holds what was on it');
+    assert.ok(![...qa('.smk-note')].some((n) => /Click cells on the sheet/.test(n.textContent)), 'no live jotting instruction in an ended run');
+    assert.equal(qa('.smk-step-current').length, 0, 'no step is current once the run is over');
+    assert.equal(q('.smk-step-link'), null);
+});
+
+test('R3 m2: the step link stays rendered but disabled during the reveal', async () => {
+    await withMotion(async () => {
+        const m = open({ mode: 'taker', taker: ca11() });
+        click('[data-key="row-1"]');
+        jot('hours');
+        const before = q('.smk-step-link');
+        click('.smk-ring');
+        assert.equal(m.isRevealing(), true);
+        assert.ok(q('.smk-step-link'), 'still a link mid-call');
+        assert.equal(q('.smk-step-link').disabled, true, 'disabled while the call plays');
+        await wait(350 * 6 + 300);
+        assert.equal(q('.smk-step-link').disabled, false);
+        assert.ok(before);
+        m.requestClose();
+    });
+});
+
+test('R3 m4: a jot made mid-reveal keeps focus on that cell when the reveal ends', async () => {
+    await withMotion(async () => {
+        const m = open({ mode: 'taker', taker: ca11() });
+        click('[data-key="row-1"]');
+        jot('hours');
+        click('.smk-ring');
+        click('[data-key="cell-rate"]');
+        await wait(350 * 6 + 300);
+        assert.equal(m.isRevealing(), false);
+        assert.equal(active().dataset.key, 'cell-rate', 'focus stays where the player moved on to');
+        assert.match(q('.smk-live').textContent, /Call 1: stopped at/, 'the call is still announced');
+        m.requestClose();
+    });
+});
+
 test('R2 m4: a held key (repeat) on Ring does not ring again', () => {
     const m = open({ mode: 'taker', taker: ca11(), ringCooldownMs: 0 });
     click('[data-key="row-1"]');
@@ -667,7 +715,8 @@ test('R2 m8: a refused jot marks its cell; the mark clears on the next change', 
     jot('mobile', 'hours', 'rate', 'startDate');
     click('[data-key="cell-manager"]');
     assert.ok(q('[data-key="cell-manager"]').classList.contains('smk-refused'));
-    assert.match(css, /\.smk-cell-btn\.smk-refused\s*\{[^}]*2px dashed/);
+    assert.match(css, /\.smk-cell-btn\.smk-jot\.smk-refused:hover[^{]*\{[^}]*2px dashed/, 'the refused mark also wins over hover and focus');
+    assert.match(css, /\.smk-cell-btn\.smk-jot\.smk-refused:focus-visible/);
     click('[data-key="cell-hours"]');
     assert.equal(q('.smk-refused'), null);
 });
@@ -676,13 +725,16 @@ test('R2: one border width, and the step link looks unlike the question emphasis
     assert.ok(!/\b[3-9]px solid/.test(css.replace(/outline:[^;]*;/g, '')), 'no border thicker than 2px (outlines excepted)');
     const link = css.match(/\.smk-step-link\s*\{([^}]*)\}/)[1];
     const ask = css.match(/\.smk-ask \.smk-said\s*\{([^}]*)\}/)[1];
-    assert.match(link, /border:\s*2px solid/);
-    assert.ok(!/text-decoration:\s*underline/.test(link), 'the link is a button, not an underline');
+    assert.match(link, /border:\s*0/, 'the chip is the control: no inner border');
+    assert.ok(!/min-height:\s*[1-9]/.test(link), 'the link adds no height to the chip');
+    assert.ok(!/text-decoration:\s*underline/.test(link), 'the link is not an underline');
+    assert.match(css, /\.smk-step-current:has\(\.smk-step-link:not\(:disabled\)\):hover\s*\{[^}]*background:\s*var\(--smk-accent\)/, 'hover is the inverse, unlike a pressed cell');
+    assert.match(css, /content:\s*' \\2193' \/ ''/, 'the arrow is skipped by screen readers');
     assert.match(ask, /text-decoration:\s*underline/);
     assert.ok(!/border/.test(ask));
     assert.match(css, /\.smk-th-btn\s*\{[^}]*\}/);
     assert.ok(!/(^|\n)\.smk-th-btn[^\n]*min-height: 28px/.test(css), 'the sender header buttons keep 32px');
-    assert.match(css, /\.smk-root\[data-mode="taker"\] \.smk-th-btn \{ min-height: 28px/);
+    assert.ok(!/data-mode="taker"\] \.smk-th-btn/.test(css), 'no dead taker header-button rule');
 });
 
 test('R2 m12: an out-of-calls end is announced with the list Payroll asked', () => {

@@ -199,8 +199,8 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         left.appendChild(this.buildTable({
             pickRow: over ? null : (i) => this.doPickRow(i),
             padToggle: over ? null : (key) => this.doToggle(key),
-            selectedRow: st.row,
-            pad: st.pad,
+            selectedRow: this.shownRowPad().row,
+            pad: this.shownRowPad().pad,
             cellBoxes: true,
             refused: this.refusedKey
         }));
@@ -287,11 +287,12 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         const st = this.state;
         // step 2 is ticked once the pad is full or a call has been made; between one jot and that, 2 and 3 are both current
         let current = [1];
-        if (st.row !== null) {
+        if (M.isOver(st)) current = [];
+        else if (st.row !== null) {
             if (st.callsUsed > 0 || st.pad.length >= taker.padSize) current = [3];
             else current = st.pad.length === 0 ? [2] : [2, 3];
         }
-        const first = current[0];
+        const first = current.length ? current[0] : 4;   // run over: all three are done
         const wrap = el('div', 'smk-steps-wrap');
         const ol = el('ol', 'smk-steps');
         const texts = [S.step1, M.fmt(S.step2, { max: M.numberWord(taker.padSize) }), S.step3];
@@ -301,10 +302,12 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             const here = current.includes(n);
             const li = el('li', `smk-step${done ? ' smk-step-done' : ''}${here ? ' smk-step-current' : ''}`);
             if (n === first) li.setAttribute('aria-current', 'step');
-            if (n === 3 && here && st.row !== null && !M.isOver(st) && !this.isRevealing()) {
+            if (n === 3 && here && st.row !== null && !M.isOver(st)) {
                 // on a short screen Ring sits below the fold: the step is a link that brings it into view and focuses it
                 const link = el('button', 'smk-step-text smk-step-link', text);
                 link.type = 'button';
+                link.setAttribute('aria-label', 'Go to Ring Payroll');   // it moves focus to the button, it does not call
+                if (this.isRevealing()) link.disabled = true;
                 this.addEventListener(link, 'click', (ev) => {
                     ev.preventDefault?.();
                     const ring = this.body.querySelector('[data-key="ring"]');
@@ -322,25 +325,34 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         return wrap;
     }
 
+    /** The row and pad on screen: once the run is over, the ones Payroll last heard (the row may have been changed after the call). */
+    shownRowPad() {
+        const st = this.state;
+        const last = M.isOver(st) ? st.log[st.log.length - 1] : null;
+        if (last && Array.isArray(last.padColumns)) return { row: last.row, pad: last.padColumns };
+        return { row: st.row, pad: st.pad };
+    }
+
     /** The pad: the name as its heading line, then padSize ruled lines. A filled line is a button that crosses it off. */
     renderPad(over, animating) {
         const { taker, sheet } = this.config;
         const st = this.state;
         const S = taker.strings;
         const right = el('aside', 'smk-right');
+        const { row: prow, pad: ppad } = this.shownRowPad();
         right.appendChild(el('h3', 'smk-h', M.fmt(S.padHeading, { max: M.numberWord(taker.padSize) })));
         const pad = el('ul', 'smk-pad');
         const name = el('li', 'smk-pad-name');
-        name.textContent = st.row !== null ? `${M.columnLabel(sheet, 'name')}: ${sheet.rows[st.row].name}` : S.padNameBlank;
+        name.textContent = prow !== null ? `${M.columnLabel(sheet, 'name')}: ${sheet.rows[prow].name}` : S.padNameBlank;
         pad.appendChild(name);
         for (let k = 0; k < taker.padSize; k++) {
-            const key = st.pad[k];
+            const key = ppad[k];
             const li = el('li', key ? 'smk-pad-line' : 'smk-pad-line smk-pad-blank');
             if (key) {
-                const text = `${k + 1}. ${M.columnLabel(sheet, key)}: ${sheet.rows[st.row][key]}`;
+                const text = `${k + 1}. ${M.columnLabel(sheet, key)}: ${sheet.rows[prow][key]}`;
                 const b = this.button('smk-pad-btn smk-pad-item', text, () => { if (!over) this.doToggle(key); }, `pad-${key}`);
                 b.disabled = over;
-                b.setAttribute('aria-label', `${M.columnLabel(sheet, key)}: ${sheet.rows[st.row][key]}. Cross it off`);
+                b.setAttribute('aria-label', `${M.columnLabel(sheet, key)}: ${sheet.rows[prow][key]}. Cross it off`);
                 li.appendChild(b);
             } else li.textContent = `${k + 1}.`;
             pad.appendChild(li);
@@ -349,7 +361,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         const note = el('p', `smk-pad-msg${this.padNote ? ` smk-pad-msg-${this.padNote.kind}` : ''}`, this.padNote ? this.padNote.text : '');
         if (!this.padNote) note.hidden = true;
         right.appendChild(note);
-        if (st.pad.length === 0 && st.row !== null) right.appendChild(el('p', 'smk-note', S.padEmpty));
+        if (!over && ppad.length === 0 && prow !== null) right.appendChild(el('p', 'smk-note', S.padEmpty));
         if (!over) right.appendChild(el('p', 'smk-note', taker.padReason));
 
         if (!over) {

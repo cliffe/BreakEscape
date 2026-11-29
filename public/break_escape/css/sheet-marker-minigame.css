@@ -52,10 +52,12 @@
 .smk-step-current { border-color: var(--smk-accent); background: #e9f3ef; }
 .smk-step-done { color: var(--smk-dim); }
 .smk-step-done .smk-step-text::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--smk-accent); }
-.smk-step-link { padding: 2px 10px; min-height: 32px; font: inherit; text-align: left; color: var(--smk-accent); background: var(--smk-raised); border: 2px solid var(--smk-accent); border-radius: 0; cursor: pointer; }
-.smk-step-link::after { content: ' \2193'; }
-.smk-step-link:hover { background: #dcefe7; }
-.smk-step-link:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 2px; }
+/* the current step chip is the control: no inner box, so the chip keeps its 22px line and the sheet never shifts; the hover is the inverse (accent fill), not the pale fill of a pressed cell */
+.smk-step-link { display: block; width: 100%; margin: 0; padding: 0; min-height: 0; line-height: 22px; font: inherit; text-align: left; color: inherit; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
+.smk-step-link::after { content: ' \2193' / ''; }
+.smk-step-current:has(.smk-step-link:not(:disabled)):hover { background: var(--smk-accent); color: #fff; cursor: pointer; }
+.smk-step-link:disabled { cursor: default; }
+.smk-step-link:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 4px; }
 .smk-step-note { margin: 2px 0 0; font-size: 16px; line-height: 22px; color: var(--smk-dim); }
 .smk-note { margin: 0 0 8px; max-width: 62ch; color: var(--smk-dim); font-size: 16px; }
 .smk-td-pickable { cursor: pointer; }
@@ -69,7 +71,6 @@
 .smk-th { background: var(--smk-surface); white-space: normal; line-height: 18px; vertical-align: bottom; }
 /* taker: every cell is the same box as a cell button (2px border, 2px 3px padding), so the columns do not shift when a row is picked */
 .smk-root[data-mode="taker"] .smk-td { padding: 0; }
-.smk-root[data-mode="taker"] .smk-th-btn { min-height: 28px; }
 .smk-cell-text { display: block; box-sizing: border-box; min-height: 32px; padding: 2px 3px; border: 2px solid transparent; }
 .smk-row-picked .smk-td { background: #e9f3ef; }
 .smk-dash { color: var(--smk-bad); }
@@ -88,7 +89,7 @@
 /* a jotted cell is a solid fill with white text; an unjotted cell in the picked row goes dashed when you aim at it */
 .smk-cell-btn.smk-on-pad[aria-pressed="true"] { background: var(--smk-accent); color: #fff; border-color: var(--smk-accent); }
 .smk-cell-btn.smk-jot:not(.smk-on-pad):hover, .smk-cell-btn.smk-jot:not(.smk-on-pad):focus-visible { border-style: dashed; border-color: var(--smk-accent); }
-.smk-cell-btn.smk-refused { border: 2px dashed var(--smk-bad); }
+.smk-cell-btn.smk-jot.smk-refused, .smk-cell-btn.smk-jot.smk-refused:hover, .smk-cell-btn.smk-jot.smk-refused:focus-visible { border: 2px dashed var(--smk-bad); background: #fff3f3; }
 .smk-th-btn[aria-pressed="true"] { text-decoration: line-through; }
 .smk-stop { margin-top: 0; color: var(--smk-ink); background: var(--smk-raised); border-color: var(--smk-line); }
 .smk-actions { display: flex; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
@@ -121,7 +122,7 @@
 .smk-who { padding-top: 4px; line-height: 24px; color: var(--smk-dim); }
 .smk-said { flex: 1 1 0; min-width: 0; padding-top: 4px; line-height: 24px; overflow-wrap: anywhere; }
 /* Payroll's question is the clue: the face has one weight, so it gets the 2px underline and the accent colour instead */
-.smk-ask .smk-said { color: var(--smk-ink); background: #e9f3ef; text-decoration: underline; text-decoration-color: var(--smk-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.smk-ask .smk-said { flex: 0 1 auto; color: var(--smk-ink); background: #e9f3ef; text-decoration: underline; text-decoration-color: var(--smk-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .smk-note-line { min-height: 0; }
 .smk-note-line .smk-said { padding-top: 0; }
 .smk-ringing { color: var(--smk-dim); }

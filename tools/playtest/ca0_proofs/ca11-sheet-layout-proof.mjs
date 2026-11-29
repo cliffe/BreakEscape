@@ -41,9 +41,33 @@ const measure = (tag) => L.page.evaluate((t) => {
 await openKiosk(); await click('.epr-start'); await click('.epr-launch');
 const takerM = await measure('taker'); step('taker', takerM); await L.shot('01_taker_layout');
 // dash row (Callum Reid): date of birth is '-'
+// R3 m2: the sheet must not move when the step-3 control appears, during a call, or after it (1366x768).
+await L.page.setViewportSize({ width: 1366, height: 768 }); await sleep(600);
+const ty = () => L.page.evaluate(() => Math.round(document.querySelector('.smk-sheet tbody tr').getBoundingClientRect().y));
+const y0 = await ty();
 await click('[data-key="row-4"]');
-for (const k of ['payrollNumber', 'dob', 'postcode']) await click(`[data-key="cell-${k}"]`);
-await click('.smk-ring'); await L.shot('02_taker_dash_note');
+const y1 = await ty();
+await click('[data-key="cell-payrollNumber"]');
+const y2 = await ty();
+const linkInfo = await L.page.evaluate(() => { const l = document.querySelector('.smk-step-link'); const li = l && l.closest('li'); return l && { h: Math.round(l.getBoundingClientRect().height), border: getComputedStyle(l).borderTopWidth, liBorder: getComputedStyle(li).borderTopWidth, label: l.getAttribute('aria-label') }; });
+for (const k of ['dob', 'postcode']) await click(`[data-key="cell-${k}"]`);
+const y3 = await ty();
+// R3 m1: fill the pad (4), then a fifth jot is refused; the refused mark must win over the hover and focus styles (mouse is still over the cell after the click).
+await click('[data-key="cell-mobile"]');
+await L.page.hover('[data-key="cell-hours"]'); await L.page.click('[data-key="cell-hours"]'); await sleep(300);
+const refused = await L.page.evaluate(() => { const c = document.querySelector('[data-key="cell-hours"]'); const cs = getComputedStyle(c); return { cls: c.className, color: cs.borderTopColor, style: cs.borderTopStyle, hover: c.matches(':hover'), focus: document.activeElement === c }; });
+check('refused cell shows the red dashed border while hovered/focused (768)', /smk-refused/.test(refused.cls) && refused.color === 'rgb(164, 38, 44)' && refused.style === 'dashed' && refused.hover, refused);
+await L.shot('02a_refused_cell');
+await click('[data-key="cell-mobile"]');   // take the fourth line off again; the dash-note run continues with three
+await click('.smk-ring'); await sleep(250);
+const y4 = await ty();
+const midLink = await L.page.evaluate(() => { const l = document.querySelector('.smk-step-link'); return l && { disabled: l.disabled }; });
+await L.shot('02_taker_dash_note');
+await sleep(4500);
+const y5 = await ty();
+check('sheet y stays put through pick, jots, mid-call and after the call (768)', [y1, y2, y3, y4, y5].every(v => v === y1), { y0, y1, y2, y3, y4, y5 });
+check('step-3 control: no inner border, chip height unchanged, named honestly', linkInfo && linkInfo.border === '0px' && linkInfo.h <= 24 && /Ring Payroll/.test(linkInfo.label || ''), linkInfo);
+check('step-3 control stays rendered but disabled mid-call', midLink && midLink.disabled === true, midLink);
 step('log', await L.page.evaluate(() => [...document.querySelectorAll('.smk-log .smk-line')].map(n => n.className.replace('smk-line ', '') + ': ' + n.innerText)));
 // Stopped state: the sheet keeps its boxes after Stop, at both sizes.
 await sleep(4500); await click('.smk-stop'); await sleep(800);
