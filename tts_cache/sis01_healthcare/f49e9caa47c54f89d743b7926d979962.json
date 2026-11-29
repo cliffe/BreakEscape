@@ -1,0 +1,13 @@
+{
+  "key": "f49e9caa47c54f89d743b7926d979962",
+  "npc": "sarah_mitchell",
+  "text": "Her morphine bag's not hung. What now?",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T04:49:33Z"
+}
