@@ -1,22 +1,21 @@
-# Handover: ca18 trailer script r2 (29 Nov)
+# Handover: ca18 trailer script r2 (29 Nov, after R1/R2 revision)
 
-Stopped at the context guard after writing the script. **Script written and committed; no review round run.**
+Stopped at the context guard after the R1/R2 revision. **R3 not run.**
 
 ## Done
-- `docs/video/scripts/ca18_trailer_script_r2.md`: full r2 draft, 72.61 s, 14 shots, all from existing takes (no new take needed; optional t05r with Lorna's bubble on). 4 new TTS lines (v12, v15, v16, v17), 7 reused clips plus batch `only`/`cta`. Close is layout C as in `tools/video/edits/ca17_trailer_r3.json`.
-- Frames pulled and checked (scratchpad, may be cleared): t01 bar shows the whole hook line; t03 bar shows A6 on two lines; t02b 32.9 has the guess list's top note (banned word "exercise") scrolled away; t02b 57.2 shows "A staff wiki login, used nowhere else" struck through, "did not work"; t04 list shows both lockout rows; t05 room view with Lorna seated.
+- Reviews R1 (B0 M5 m4 n4) and R2 (B0 M3 m5 n3) committed earlier (5374cf59a, b1d93c02d).
+- `docs/video/scripts/ca18_trailer_script_r2.md` revised and committed (d9f6fc671): 73.43 s, "Changes since R1/R2" table at the top. Every B/M applied; minors m1, m2 (R1), m1, m3, m5 (R2) applied; R2 m2 deferred to M17; R2 m4 dropped (no longer fits); R1 m4 (counter button at 9:16/1:1) kept, reason in Takes row: R3 should rule on it.
+- Owner rulings applied: t05r approved and used (Lorna scn `:1065` question has cached audio, `tts_cache/ca18_credential_attacks_at_scale/aaf6c65389babd101785c5e3ff31574b.mp3`, 5.448 s, Erinome); t02c approved and used (frames show no clean staff-roster window in t02b); spray kept whole with the 0.38 s tidy (44.27–52.05).
 
-## Key design calls (check in R1)
-- Thread on the spray; lesson v17 from scn flipDefenderLine/"The one habit", said once, at the end over t02b 52.6–59.4 (the reused accounts open, the wiki login "used nowhere else" does not), after Lorna's reset line (T7).
-- T4: defend item is the lockout alert pair (genuine 08:54 opened, "Is this one real?" unanswered); scn `:610` says the fake lockout is the spray's next move.
-- All guess-list shots use t02b at 16:9 zoom 3 (600 px panel fits 640 window, text ~33 px); 9:16 1.125 crops ~30 px a side (check on a still; fallback 0.5625 + insets).
-- 9:16 hook/ama_flip at 1.125 on Ama with a burned caption (bar too wide for 540 px).
-- Chips: "Free breach checkers", "'New sign-in' alerts", "A new password, not a tweak".
+## Key finding (tell every later agent)
+The trimmed marks in t02b/t04/t04b lag the picture by up to 1.0 s (pass-1 mark 44.419, picture 43.400; t04 card-open mark 10.902, picture 10.167). Also `ffmpeg -ss T -i take` (input seek) lands ~1 s late on these mkv files (sparse keyframes). Pin frames with a full decode: `ffmpeg -i take -vf "select='eq(n\,N)'"` with N = round(t*30). The script's "Marks and picture" table lists the measured times.
 
 ## Open (next agent)
-1. Run R1 (sell and truth) and R2 (silent viewing and timing) per the user's brief, then R3+ until no B/M, max 5. Files `docs/video/scripts/ca18_trailer_script_r2_review_R<n>.md`; revise the script after each.
-2. Likely review points to pre-empt: 28 s of guess-list footage (R2 drag); T7 Lorna's line is a statement, not a question; T1 topic line has no cost; T9 research+builder 8.2 s over the 6 s guide; "3 of 5 accounts opened" vs S7 tally; v17 "No words off the website" wording; whether "A new password, not a tweak" sits too close to the lesson; scn line ref for flipDefenderLine in the truth check (grep result in this commit's log).
-3. Do not read the ca20 r8 or ca13 r8 scripts. Never open SecGen XML or exploit guides.
+1. Run R3: delta review of changed lines and shots only (sell, truth, timing) in `docs/video/scripts/ca18_trailer_script_r2_review_R3.md`; fix; R4/R5 only while B/M remain (Sonnet from R4); after R5 only minors.
+2. Points to check in R3: v17 cue crossing the lorna/lesson cut (starts 0.6 s before the cut); lesson voPos top and window y 500–860 at 16:9 (scroll at shot 4.20 is in-shot game motion); v16 "IT spots it." truth (scn `:224`); v12 "everywhere" wording; t02c and t05r take specs (entry states, scroll pinning, bubble checks); R1's "No." dropped from v17 for the M3 gate.
+3. New TTS lines (4): v12 "Attackers try one password everywhere. Weak ones open."; v15 "Now defend the firm."; v16 "IT spots it. Then come the lockout alerts."; v17 "A different password for every account. None off the website."
+4. New takes: t02c_roster_narrow (fresh game, BE_SPRITE=female_office_worker_v2, narrow 560 px); t05r_lorna_question + t05rb narrow (step-away seed, BE_SPRITE=female_office_worker_v2, bubbles on). Full specs in the script's Takes table.
+5. Never open SecGen XML or exploit guides. No real cases. Banned phrases per brief.
 
 ## Commit rules
-`git add -- <paths>`, `git diff --cached --stat`, `git commit -m ... -- <paths>`; no -A, globs, amend, stash, reset, checkout; no attribution lines. Other agents share the tree.
+`git add -- <paths>`, `git diff --cached --stat`, `git commit -m ... -- <paths>`; no -A, globs, amend, stash, reset, checkout; no attribution lines. This file needs `git add -f`.
