@@ -156,6 +156,7 @@ module BreakEscape
       AvatarSwap.stub(:show_redirects?, gone) do
         err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
         assert_match(/redirect to the configuration screen/, err.message)
+        assert_match(/the game row is gone/, err.message)
       end
     end
 
