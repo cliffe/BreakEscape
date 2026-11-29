@@ -229,8 +229,11 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
 ~ sarah_pump_warned = true
 #set_global:sarah_pump_warned:true
 Sarah Mitchell: Twenty. That's ten times her prescription, and the chart even warns about that decimal point.
-{tamper_told:
+{
+- tamper_told:
     Sarah Mitchell: Somebody built that to catch a tired nurse clearing a warning. You did right to stop.
+- drug_library_restored:
+    Sarah Mitchell: You did right to stop. And the library's back to a clean copy, so that pump will warn properly now.
 - else:
     Sarah Mitchell: You did right to stop. A pump doesn't get morphine that wrong by itself.
     Sarah Mitchell: Tell David Osei in the incident room. Someone needs to check that library.
