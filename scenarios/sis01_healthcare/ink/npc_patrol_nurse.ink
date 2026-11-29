@@ -41,7 +41,7 @@ VAR death_seen = false
 - bed2_alarm_raised and not patient_bed2_deceased:
     Amy Clarke: {&I'm staying with Ms Okafor. Quickly.|She's breathing better. What is it?}
 - else:
-    Amy Clarke: {&I've obs to finish down the bay.|Walk with me, I'm mid-round.|Sorry, I'm checking drips.}
+    Amy Clarke: {&Obs to finish.|Back to my round.|Sorry, checking drips.}
 }
 // Round R3 (D5): not while she's staying with Ms Okafor after the Bed 2 alarm.
 + {not bed4_mentioned and not bed4_escalated and not bed2_alarm_raised and not patient_bed4_deceased} [How's the patient in Bed 4?]
