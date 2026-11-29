@@ -1498,6 +1498,10 @@ export class ObjectivesManager {
   }
   
   showTaskUnlockedNotification(task) {
+    // One "New task" toast per task per session, whatever re-unlocks it (sis01 reading R2 D4)
+    this._unlockToasted = this._unlockToasted || new Set();
+    if (this._unlockToasted.has(task.taskId)) return;
+    this._unlockToasted.add(task.taskId);
     // A phone: the pill blinks and its count and sheet show the new task (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New task', task.title)) return;
     if (window.gameAlert) {
