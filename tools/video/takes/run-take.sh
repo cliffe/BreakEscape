@@ -6,9 +6,10 @@
 # BE_PORT=<n> uses the keyless server on that port (default 3001).
 # BE_SPRITE=<avatar> plays the take as that avatar. The player is ALWAYS set explicitly, never the demo account's own saved avatar
 # (that put the owner's character into trailers): with BE_SPRITE unset new-game.rb picks a neutral default (female_office_worker_v2 if
-# the mission offers it, else the first offered avatar no NPC wears, else it fails). The pick is checked before and after (the game's
-# injected player.spriteSheet must equal it), the saved sprite is restored when the take ends, and tmp/avatar.lock (the main checkout's,
-# shared by all worktrees) is held from swap to restore so two takes never swap at once. Not in LIVE mode (that game's own player).
+# the mission offers it, else the first offered avatar no NPC wears, else it fails). The pick is stamped on the new game as
+# scenario_data player.pinnedSprite (a tooling-only marker games#show honours) and checked through the page's own helpers, so the
+# demo account's saved sprite is never written: nothing to restore. tmp/avatar.lock (the main checkout's, shared by all
+# worktrees) is still held for the run, and the restore below stays as a no-op fallback for older swaps. Not in LIVE mode (that game's own player).
 # Old form still works and means m01:  run-take.sh <take-id> ["<new-game flags>"] ["<record-take flags>"]
 #
 # LIVE mode (the keyed dev Hacktivity server on :3000, so every voiced line plays, cached or not):
