@@ -28,7 +28,7 @@ def build(narrow):
     dlg={"gain_db":0,"dialogue":True,"duck_music":True}
     # t01r: hook and office (same take, all aspects), game bubble is the caption
     t1={"16:9":fr(.4,.611111,2),"9:16":fr(.30625,.5,1.125),"1:1":fr(.30625,.611111,2)}   # cy 660: bubble top clear of the chip row
-    gp("hook","t01r_graham_call.trimmed.mkv",5.880,"THE BOSS IS CALLING","full",t1,"t01r Graham at his desk, call on hold, game bubble G1 is the caption","cut",0,
+    gp("hook","t01r_graham_call.trimmed.mkv",5.250,"THE BOSS IS CALLING","full",t1,"t01r Graham at his desk, call on hold, game bubble G1 is the caption","cut",0,
        {"audio":dlg,"dialogue":True,"lines":[{"start":0.30,"end":2.90,"text":"Ravinder's on the line, from his mobile."}]})
     shots.append({"preset":"ca-open","id":"open","join":{"type":"seam"},"ca":{"title":"Cloned voices","company":"Brightwell Foods","stripe":S},"duration":DUR["open"]})
     # topic: t04c narrow serves all three aspects
@@ -53,17 +53,17 @@ def build(narrow):
     gp("voicemail",vfile,vin,"HIS VOICE, COPIED","defend",{k:v for k,v in vf.items() if v},"t05 voicemail from the unknown number, played, copied voice; transcript line 1 only",
        "cut",0,{"audio":dlg,"dialogue":True,"lines":[{"start":1.26,"end":2.90,"text":"Hi, it's Ravinder."},{"start":3.13,"end":7.48,"text":"I'm on a borrowed phone, mine's died, so don't bother trying my mobile."}]})
     gp("email",vfile,ein-0.3,"THEN AN EMAIL","defend",{k:v for k,v in ef.items() if v},"t05 email 'Need this paid today', subject and From only, body hidden")
-    gp("office","t01r_graham_call.trimmed.mkv",11.476,"STILL ON THE LINE","full",t1,"t01r Graham turns with the question, bubble over two pages is the caption","cut",0,
+    gp("office","t01r_graham_call.trimmed.mkv",10.911,"STILL ON THE LINE","full",t1,"t01r Graham turns with the question, bubble over two pages is the caption","cut",0,
        {"audio":dlg,"dialogue":True,"lines":[{"start":0.30,"end":1.55,"text":"Sounds just like him."},{"start":1.59,"end":4.10,"text":"Ashcarr Haulage have changed bank,"},{"start":4.18,"end":5.85,"text":"and he wants them paid today."},{"start":5.89,"end":7.163,"text":"Go ahead?"}]})
     # pick: in = pick - 1.65 s
     if narrow:
         pf={"16:9":None,"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)}   # Graham stands right of the answer column (x 1230-1600), so 9:16 shows 1080 wide + inset in the band below
-        pfile="t06b_graham_pick_narrow.trimmed.mkv"; pin=32.150-1.65; rs,re=34.409-pin,37.343-pin
-        ins={"src":{"x":700,"y":820,"w":520,"h":150},"label":"YOUR CALL","from":0,"to":3.1,"at":{"1:1":{"x":20,"y":770,"scale":2},"9:16":{"x":20,"y":1560,"scale":2}}}
+        pfile="t06b_graham_pick_narrow.trimmed.mkv"; pin=31.129-1.65; rs,re=32.881-pin,36.480-pin
+        ins={"src":{"x":700,"y":820,"w":520,"h":150},"label":"YOUR CALL","from":0,"to":1.6,"at":{"1:1":{"x":20,"y":770,"scale":2},"9:16":{"x":20,"y":1560,"scale":2}}}
     else:
         pf={"16:9":fr(.5,.5,1)}
-        pfile="t06_graham_pick.trimmed.mkv"; pin=32.211-1.65; rs,re=34.397-pin,37.335-pin
-        ins={"src":{"x":984,"y":820,"w":576,"h":150},"label":"YOUR CALL","from":0,"to":3.1,"at":{"16:9":{"x":16,"y":300,"scale":2}}}
+        pfile="t06_graham_pick.trimmed.mkv"; pin=30.679-1.65; rs,re=32.261-pin,35.855-pin
+        ins={"src":{"x":984,"y":820,"w":576,"h":150},"label":"YOUR CALL","from":0,"to":1.6,"at":{"16:9":{"x":16,"y":300,"scale":2}}}
     s=gp("pick",pfile,pin,"HIS VOICE. HIS NUMBER.","defend",{k:v for k,v in pf.items() if v},"t06 the two answers, wrong one hovered then the right one picked, game subtitle bar is the caption","cut",0,
        {"audio":dlg,"dialogue":True,"lines":[{"start":round(rs,2),"end":round(re,2),"text":"You're right. I'll hang up and ring them both myself."}]})
     if narrow: s["insets"]=[ins] if False else [ins]
