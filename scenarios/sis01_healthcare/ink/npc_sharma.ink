@@ -47,6 +47,22 @@ VAR debrief_complete = false
 VAR sharma_met = false
 VAR closing_asked = 0
 
+// Debrief tally (credits: "Strong calls: n of 7"). The seven graded questions are the pump rule,
+// the HC-001 owner, the HC-003 control, who decides isolation, the recovery trade, the way in,
+// and the accepted-risk pattern. The HC-001 owner question is skipped for a player who never
+// judged HC-001 with David, and the recovery trade for one who never started a restore, so
+// calls_asked counts what was actually asked. The weak_* flags and counters are working state;
+// debrief_end emits debrief_strong_calls, debrief_calls_asked and debrief_weakest_call.
+VAR calls_asked = 0
+VAR calls_strong = 0
+VAR weak_pump = false
+VAR weak_claim = false
+VAR weak_control = false
+VAR weak_isolation = false
+VAR weak_recovery = false
+VAR weak_entry = false
+VAR weak_risk = false
+
 // ===========================================
 // ENTRY POINT
 // Blind playtest D1: Priya no longer uses restartOnRetalk:false. Every re-talk
@@ -80,6 +96,16 @@ VAR closing_asked = 0
 === main_debrief ===
 // Reading pass C1: intro folded into two lines. Fix pass: the verdict-scheme announcement is cut.
 Priya S.: I've read Helen's draft review and the decision log. Nobody's being blamed here, and what we learn goes out to other trusts. Patients first.
+// A restarted debrief (page reload) starts the tally again.
+~ calls_asked = 0
+~ calls_strong = 0
+~ weak_pump = false
+~ weak_claim = false
+~ weak_control = false
+~ weak_isolation = false
+~ weak_recovery = false
+~ weak_entry = false
+~ weak_risk = false
 -> patient_outcomes
 
 
@@ -125,12 +151,16 @@ Priya S.: The monitor went dark because of the attack, so when it would come bac
 }
 Priya S.: If a pump says the prescribed dose is below its minimum, what should the nurse do?
 * [Raise it to the pump's minimum. The library is there to protect her.]
+    ~ weak_pump = true
     Priya S.: That's the trap. The library had been changed, and the prescription hadn't.
 * [Clear the warning and carry on. Pumps give false alarms all the time.]
+    ~ weak_pump = true
     Priya S.: That's the habit they were counting on. Clear it, and she gets ten times her dose.
 * [Keep the prescribed rate against the pump's warning.]
+    ~ calls_strong += 1
     Priya S.: Yes. When the pump and the prescription disagree, go with the prescription. The library is what they changed.
-- -> safety_claims
+- ~ calls_asked += 1
+-> safety_claims
 
 
 // ===========================================
@@ -159,10 +189,13 @@ Priya S.: If a pump says the prescribed dose is below its minimum, what should t
 }
 Priya S.: Whose job was it to check that claim against the network, and how often?
 * [Clinical engineering, at the annual safety review.]
+    ~ weak_claim = true
     Priya S.: Better than never, but the VLAN project changed the network every month. It needs checking at every change.
 * [Whoever changes the network, every time they change it.]
+    ~ calls_strong += 1
     Priya S.: Yes. If a claim depends on how the network's built, whoever changes the network has to check it.
-- -> hc003_review
+- ~ calls_asked += 1
+-> hc003_review
 
 // Reading pass C3: players who skipped David get one verdict line, not a second quiz.
 // It keeps the Q17 point (Ward 7 never on the new VLAN) from the old right answer.
@@ -174,10 +207,12 @@ Priya S.: HC-001 never held. It needed no dual-homed PCs or exception rules, bot
 // Reading pass C4: stem and answers shortened, each answer keeps its reason.
 Priya S.: HC-003 says library changes are authorised and audited. Did that control fail, or did the attacker beat it?
 * [The attacker beat it. Real admin credentials get past any control.]
+    ~ weak_control = true
     Priya S.: The control should have caught this one. Quarter to seven on a Monday evening, no change window, no pharmacist's sign-off, and the change sat unread in the audit log.
 * [The control failed. The change went through and nobody noticed.]
+    ~ calls_strong += 1
     Priya S.: Right. The control was there on paper, and the audit log had the change in it, but nobody read it.
--
+- ~ calls_asked += 1
 // Round R3 (PRI3-1, L1): the Q14 and Q2 points play after the gather, whatever the answer.
 Priya S.: A random fault doesn't pick the one drug that kills. This one did. Your audit asked for a device risk register six months ago, with someone watching the library.
 {
@@ -208,12 +243,15 @@ Priya S.: A random fault doesn't pick the one drug that kills. This one did. You
 // credits carry it). The "who decides" question stays, shortened.
 Priya S.: Who should decide on isolation?
 * [IT security alone. They can see the attacker.]
+    ~ weak_isolation = true
     Priya S.: Isolating takes the EHR copy off every ward, so it's a clinical decision too.
 * [IT security and the exec on call. The exec owns the risk.]
+    ~ weak_isolation = true
     Priya S.: Closer. But the exec can't see the clinical cost from there. David can.
 * [IT security and clinical engineering. Each sees a cost the other misses.]
+    ~ calls_strong += 1
     Priya S.: That's it. Ravi sees the attacker and David sees what the wards lose, and HC-007 means neither decides alone.
--
+- ~ calls_asked += 1
 // R2 C3/C5: the printouts verdict lives in risk_review (one line saved here).
 -> regulatory
 
@@ -283,12 +321,16 @@ Priya S.: Who should decide on isolation?
 === recovery_trade ===
 Priya S.: When you chose a source, what were you trading?
 * [Speed, against how sure we were it was clean.]
+    ~ calls_strong += 1
     Priya S.: Yes. The NAS was quick, the cloud and tape were clean, and none of them was both.
 * [Data lost, against time taken.]
+    ~ weak_recovery = true
     Priya S.: That counts, but it's half the trade. Tape only gets you back to Friday night, and today the bigger question was whether the copy was clean.
 * [Cost, against time on paper.]
+    ~ weak_recovery = true
     Priya S.: None of the three was about cost. It was how clean the copy was, against how long you waited for it.
-- -> ransom_review
+- ~ calls_asked += 1
+-> ransom_review
 
 // Reading pass C8: each branch's first line trimmed. The Q5 line below stays word for word.
 === ransom_review ===
@@ -312,12 +354,15 @@ Priya S.: When you chose a source, what were you trading?
 Priya S.: Now, how did they get in?
 // Reading pass C9: answers shortened, each still names both ways in.
 * [A phishing email on a finance PC.]
+    ~ weak_entry = true
     Priya S.: That's one: FINWKS-047 ran encoded PowerShell after the email. The other was a stolen NetSol password on the VPN, with no second factor.
 * [A stolen NetSol password on the VPN, with no MFA.]
+    ~ weak_entry = true
     Priya S.: That's one. The other was a phishing email on a finance PC. FINWKS-047 ran encoded PowerShell minutes after it was opened.
 * [Both, the phishing email and the stolen VPN password.]
+    ~ calls_strong += 1
     Priya S.: Both. The email's macro ran PowerShell on FINWKS-047 minutes later, and the VPN login came the same morning.
--
+- ~ calls_asked += 1
 // D173 (owner-approved): the SIEM miss, gated on the console's own outcome globals.
 {siem_missed_alerts and not siem_escalated:
     Priya S.: The SIEM had the alerts that mattered, and the clock ran out before anyone escalated them.
@@ -340,12 +385,15 @@ Priya S.: And a third door nobody had used yet: the pump vendor's VPN, straight 
 // Reading pass C10: the accepted-risk quiz stays (D6), with a shorter stem and answers.
 Priya S.: Your Board will read this as risk. The contractor's MFA exemption, the vendor's VPN, Ward 7's old segment. What did they have in common?
 * [Each was a known risk that someone had accepted.]
+    ~ calls_strong += 1
     Priya S.: Yes. Each one had a name against it and a date to look at it again, and the dates came and went.
 * [Each was a gap nobody at the Trust had noticed.]
+    ~ weak_risk = true
     Priya S.: They'd noticed, each time. Someone wrote it down and accepted it.
 * [Each was unlikely on its own, so nobody planned for it.]
+    ~ weak_risk = true
     Priya S.: Unlikely, perhaps. But likelihood times impact, with patients on the other side, gave a number nobody would sign today.
--
+- ~ calls_asked += 1
 Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicable". They weren't. Finishing the VLAN move was reasonable, and it sat stalled for a year.
 // Reading pass: the "soon" risk line is cut; the Bed 4 verdict in patient_outcomes owns it.
 // Blind playtest: "your residual risk" no longer assumes one was named.
@@ -400,6 +448,53 @@ Priya S.: Thank you. My notes go to Helen this week, for the Trust's review.
     Priya S.: A family will want to know why. Some of the answers are about things this Trust knew last year.
 - else:
     Priya S.: Nobody died today. Some of that was your decisions and some of it was luck. The review will say which.
+}
+// The tally goes out before debrief_complete, which rolls the credits. Priority for the one
+// weakest call: patient harm (the pump), then containment (who isolates, the recovery trade),
+// then how they got in, then the safety-case and risk governance questions.
+{calls_strong:
+- 0:
+    #set_global:debrief_strong_calls:0
+- 1:
+    #set_global:debrief_strong_calls:1
+- 2:
+    #set_global:debrief_strong_calls:2
+- 3:
+    #set_global:debrief_strong_calls:3
+- 4:
+    #set_global:debrief_strong_calls:4
+- 5:
+    #set_global:debrief_strong_calls:5
+- 6:
+    #set_global:debrief_strong_calls:6
+- 7:
+    #set_global:debrief_strong_calls:7
+}
+{calls_asked:
+- 5:
+    #set_global:debrief_calls_asked:5
+- 6:
+    #set_global:debrief_calls_asked:6
+- 7:
+    #set_global:debrief_calls_asked:7
+}
+{
+- weak_pump:
+    #set_global:debrief_weakest_call:pump
+- weak_isolation:
+    #set_global:debrief_weakest_call:isolation
+- weak_recovery:
+    #set_global:debrief_weakest_call:recovery
+- weak_entry:
+    #set_global:debrief_weakest_call:entry
+- weak_control:
+    #set_global:debrief_weakest_call:control
+- weak_claim:
+    #set_global:debrief_weakest_call:claim
+- weak_risk:
+    #set_global:debrief_weakest_call:risk
+- else:
+    #set_global:debrief_weakest_call:none
 }
 #set_global:debrief_complete:true
 // The task completes after debrief_complete, at the end of the debrief (sis02 pattern). It used
