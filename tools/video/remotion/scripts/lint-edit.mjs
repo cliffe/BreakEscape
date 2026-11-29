@@ -116,6 +116,8 @@ tl.shots.forEach((s, i) => {
     }
   } else if (s.type === 'cta') {
     if (!s.clip?.file || !clipFiles.has(s.clip.file)) E(id, `cta needs clip.file in tools/video/assets/clips (${s.clip?.file})`);
+    // clip.reverse_frames: after its last frame the clip plays this many whole frames backwards (a reversed copy), then holds
+    if (s.clip?.reverse_frames != null) { const r = s.clip.reverse_frames, cf = s.clip.frames ?? 117; if (!Number.isInteger(r) || r < 0 || r > cf - 1) E(id, `clip.reverse_frames must be a whole number of frames, 0-${cf - 1}, got ${r}`); }
     if (!s.phases?.length) E(id, 'cta needs phases[]');
     else { const sum = s.phases.reduce((a, p) => a + p.duration, 0); if (Math.abs(sum - s.duration) > 1 / fps) E(id, `cta phases total ${sum} s, shot is ${s.duration} s`); }
     // burned_line { text, from, to }: the game's name burned over the close (seconds from the shot's start)
