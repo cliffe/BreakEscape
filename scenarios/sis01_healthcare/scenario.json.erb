@@ -362,7 +362,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "access_siem",
-          "title": "Escalate the real attack alerts (SIEM laptop, IT office)",
+          "title": "Escalate the real attack alerts (security alert log on Ravi's laptop, IT office)",
           "type": "manual",
           "status": "locked"
 <%# Unlocked by #unlock_task:access_siem in npc_ravi.ink:siem_briefing (alongside vpn_anomaly).
@@ -370,7 +370,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "vpn_anomaly",
-          "title": "Find and flag the suspicious VPN login (log terminal, IT office)",
+          "title": "Find and flag the suspicious remote login (log terminal, IT office)",
           "type": "manual",
           "status": "locked"
 <%# Unlocked by #unlock_task:vpn_anomaly in npc_ravi.ink:siem_briefing (alongside access_siem).
@@ -576,7 +576,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "NORTHGATE GENERAL HOSPITAL — RANSOMWARE RESPONSE", "style": "subtitle" },
 
           { "text": "── CLINICAL OUTCOMES ──", "style": "section-header" },
-          { "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, then told Sarah", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && (globalVars.sarah_pump_warned || globalVars.sarah_tamper_told)" },
+          { "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, and told Sarah", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && (globalVars.sarah_pump_warned || globalVars.sarah_tamper_told)" },
           { "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, but never told Sarah; one tap on the pump's Confirm button was all that stood between her and twenty", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && !globalVars.sarah_pump_warned && !globalVars.sarah_tamper_told" },
           { "text": "Ms Okafor (Bed 2): Stable — prescribed rate set after the library was restored",   "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.pump_dose_correct && !globalVars.drug_library_override" },
           { "text": "Ms Okafor (Bed 2): Infusion not renewed during response",                           "style": "entry", "condition": "!globalVars.patient_bed2_deceased && !globalVars.pump_dose_correct && !globalVars.pump_dose_error" },

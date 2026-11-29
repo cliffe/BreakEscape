@@ -174,7 +174,7 @@ David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the
     David Osei: Before I sign anything, look at HC-001 with me.
     -> safety_case_hc001
 - not siem_escalated:
-    David Osei: Not yet. I need Ravi's team to confirm what we're dealing with. Triage the SIEM first.
+    David Osei: Not yet. I need Ravi's team to confirm what we're dealing with. Triage the alerts on his laptop first.
     -> hub
 - not network_rules_reviewed:
     David Osei: Have you looked at what the map says the cut costs? Go and look, then we'll talk.

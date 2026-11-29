@@ -115,9 +115,9 @@ Priya S.: The monitor went dark because of the attack, so when it would come bac
 - pump_dose_error:
     Priya S.: Ms Okafor got the wrong rate and needed naloxone. The pump asked if it matched the chart, and nobody checked the chart before saying yes.
 - drug_library_override and (sarah_pump_warned or sarah_tamper_told):
-    Priya S.: The pump called her dose too low, and you kept the chart's rate, then told Sarah. A defensible call, though one confirm stood between her and twenty.
+    Priya S.: The pump called her dose too low, and you kept the chart's rate, and told Sarah. A defensible call, though one tap on Confirm stood between her and twenty.
 - drug_library_override:
-    Priya S.: You kept the chart's rate against the pump. Right, but you didn't tell Sarah. A weaker call: one confirm stood between her and twenty.
+    Priya S.: You kept the chart's rate against the pump. Right, but you didn't tell Sarah. A weaker call: one tap on Confirm stood between her and twenty.
 - pump_dose_correct and drug_library_restored:
     Priya S.: Ms Okafor's infusion went up at the prescribed rate, after the library was restored. Good.
 - else:
@@ -314,9 +314,9 @@ Priya S.: Now, how did they get in?
 * [A phishing email on a finance PC.]
     Priya S.: That's one: FINWKS-047 ran encoded PowerShell after the email. The other was a stolen NetSol password on the VPN, with no second factor.
 * [A stolen NetSol password on the VPN, with no MFA.]
-    Priya S.: That's one. The other was a phishing email on a finance PC. FINWKS-047 ran encoded PowerShell at quarter to nine, right after it was opened.
+    Priya S.: That's one. The other was a phishing email on a finance PC. FINWKS-047 ran encoded PowerShell minutes after it was opened.
 * [Both, the phishing email and the stolen VPN password.]
-    Priya S.: Both. The email's macro ran PowerShell on FINWKS-047 at quarter to nine, and the VPN login came the same morning.
+    Priya S.: Both. The email's macro ran PowerShell on FINWKS-047 minutes later, and the VPN login came the same morning.
 -
 // D173 (owner-approved): the SIEM miss, gated on the console's own outcome globals.
 {siem_missed_alerts and not siem_escalated:

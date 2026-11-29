@@ -619,7 +619,9 @@ ${restoreHint}`;
             if (restoreBtn) this.addEventListener(restoreBtn, 'click', () => {
                 const hint = panel.querySelector('.dli-restore-hint');
                 if (hint) {
-                    hint.textContent = 'Read both sources first.';
+                    hint.textContent = sources.length === 1 ? 'Read the source first.'
+                        : sources.length === 2 ? 'Read both sources first.'
+                            : `Read all ${sources.length} sources first.`;
                     hint.style.color = '#e0a030';
                 }
             });

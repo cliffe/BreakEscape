@@ -1230,6 +1230,7 @@ export class LogFilterMinigame extends MinigameScene {
 
     _onFlagConfirmed() {
         this._sessionFlagged = true;
+        this._updateStatusBar();
         this._executeActions(this._flagActions);
         this._closeOverlay();
 
@@ -1469,7 +1470,8 @@ export class LogFilterMinigame extends MinigameScene {
         const filtersEl = document.createTextNode(` · ${this._activeFilters.length} filter${this._activeFilters.length !== 1 ? 's' : ''} active`);
         sb.appendChild(countEl);
         sb.appendChild(filtersEl);
-        if (this._instructionText) {
+        // The cue ends once the login is flagged (sis01 reading R2 m4)
+        if (this._instructionText && !this._sessionFlagged) {
             const cue = this._el('span', 'lf-status-bar-instruction');
             cue.textContent = displayDashes(this._instructionText);
             sb.appendChild(cue);

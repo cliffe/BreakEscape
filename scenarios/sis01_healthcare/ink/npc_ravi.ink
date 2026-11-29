@@ -117,7 +117,7 @@ Ravi Anand: You needed both of us. It's in the procedure.
 === siem_briefing ===
 ~ topic_siem = true
 Ravi Anand: The SIEM's mostly migration noise. Look for anything that only makes sense if someone's moving through on purpose.
-Ravi Anand: And there's a VPN login (the remote link in) I don't like. Log terminal, over there.
+Ravi Anand: And there's a login on our remote link, the VPN, that I don't like. Log terminal, over there.
 + [What's wrong with the VPN login?]
     -> vpn_briefing
 + [I'll start on the SIEM.]
@@ -252,7 +252,7 @@ Ravi Anand: It can't find anything new, mind. And Monday's records are gone with
     -> hub
 + {siem_escalated and not asked_missed} [Did any of this show up before last night?]
     ~ asked_missed = true
-    Ravi Anand: Yesterday. That PowerShell alert on finance workstation forty-seven first fired at quarter to nine, after someone opened a phishing email. It sat in a queue we'd stopped reading.
+    Ravi Anand: Yesterday. That PowerShell alert on finance workstation forty-seven first fired at about ten to nine, just after someone opened a phishing email. It sat in a queue we'd stopped reading.
     Ravi Anand: Six weeks of migration noise. I'd stopped reading it properly.
     -> hub
 + {vpn_anomaly_identified and not asked_mfa_exemption} [Why didn't contractor accounts need MFA?]

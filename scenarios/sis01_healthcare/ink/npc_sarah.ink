@@ -321,7 +321,7 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
         }
     ++ [It asked me to check it against the chart. I said yes.]
         Sarah Mitchell: Then the pump did its job and we didn't.
-    -- Sarah Mitchell: Next time, read me the rate before you start it.
+    -- Sarah Mitchell: Next time, check the chart before you start it.
     ~ hub_quiet = true
     -> hub
 + {sarah_given_soon_estimate and not bed4_escalated and not patient_bed4_deceased} [About Mr Ahmed. Plan for hours, not minutes.]
