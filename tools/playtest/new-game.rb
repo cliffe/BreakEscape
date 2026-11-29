@@ -88,6 +88,11 @@
 #                          writes under the game's row lock.
 # Set globals sit in player_state like any played-in value; imported globals
 # (importGlobals) are re-applied by the server, so use --imports=<file> for those.
+# BE_SPRITE=<key> (environment) sets the player character; it must be one the mission
+# offers. With it unset a neutral default is used (female_office_worker_v2, else the first
+# offered sprite no NPC wears, else this aborts): the shared demo user's saved avatar is
+# never inherited. The saved sprite is put back by session-stop.sh, restore-sprite.sh or
+# run-take.sh (lib/avatar_swap.rb; swaps hold tmp/avatar.lock).
 # --help prints this text.
 
 if ARGV.include?('--help') || ARGV.include?('-h')
@@ -514,40 +519,30 @@ if seed_full_cloner
   puts "SEEDED_FULL_CLONER=game #{g.id} (#{mission.name}): 50 EM4100 cards, #{cards.to_json.bytesize} bytes"
 end
 
-# Sprite-restricted missions (validSprites) redirect the game page to the
-# configuration screen when the shared demo user's saved sprite is not allowed,
-# so window.__test never appears. Switch the preference to an allowed sprite for
-# the run and record the original in sprite-restore-<game>.txt; session-stop.sh
-# (or restore-sprite.rb) puts it back.
-pref = g.player.respond_to?(:ensure_break_escape_preference!) ? (g.player.ensure_break_escape_preference!; g.player.break_escape_preference) : g.player.preference
-# BE_SPRITE=<key> (video takes): play this run as that avatar. It must be one the
-# character screen offers for the mission; the original is restored the same way.
-want_sprite = ENV['BE_SPRITE'].to_s.strip
-if pref && !want_sprite.empty?
-  offered = Array(pref.available_sprites(g.scenario_data))
-  abort "BE_SPRITE=#{want_sprite} is not offered for this mission (offered: #{offered.join(' ')})" unless offered.include?(want_sprite)
-  orig = pref.read_attribute(:selected_sprite)
-  restore = File.join(__dir__, "sprite-restore-#{g.id}.txt")
-  File.write(restore, "#{pref.id}\t#{want_sprite}\t#{orig}\n")
-  pref.update_column(:selected_sprite, want_sprite)
-  puts "SPRITE_SWITCHED=#{orig.inspect} -> #{want_sprite} (BE_SPRITE; restored by session-stop.sh / restore-sprite.rb #{g.id})"
-elsif pref && !pref.sprite_valid_for_scenario?(g.scenario_data)
-  # Prefer what the character screen would offer (the mission's own characters and
-  # unlocked avatars); a mission with no validSprites still needs a pick when the
-  # saved sprite is an avatar this user has not unlocked.
-  # The AVAILABLE_SPRITES fallback and the abort below cannot run today:
-  # available_sprites always exists and falls back to the starter set, which is
-  # in the catalogue (review R2 n8). Kept as a guard in case either changes.
-  offered = pref.respond_to?(:available_sprites) ? Array(pref.available_sprites(g.scenario_data)) : []
-  pick = offered.first || BreakEscape::PlayerPreference::AVAILABLE_SPRITES.find do |sp|
-    Array(g.scenario_data['validSprites'] || ['*']).any? { |pat| BreakEscape::PlayerPreference.sprite_matches_pattern?(sp, pat) }
-  end
-  abort "No available sprite matches validSprites #{g.scenario_data['validSprites'].inspect}" unless pick
-  orig = pref.read_attribute(:selected_sprite)
-  File.write(File.join(__dir__, "sprite-restore-#{g.id}.txt"), "#{pref.id}\t#{pick}\t#{orig}\n")
-  pref.update_column(:selected_sprite, pick)
-  puts "SPRITE_SWITCHED=#{orig.inspect} -> #{pick} (restored by session-stop.sh / restore-sprite.rb #{g.id})"
+# The player character is always set explicitly, never inherited from the shared demo
+# user's own saved avatar (it showed up in trailers). BE_SPRITE=<key> picks one (it must
+# be offered for the mission); with none, a neutral default: female_office_worker_v2, else
+# the first offered sprite no NPC wears, else this aborts. The saved sprite goes to
+# sprite-restore-<game>.txt; session-stop.sh, restore-sprite.rb and run-take.sh put it back.
+# The pick is checked before it is set and the game's injected player.spriteSheet after.
+# Sprite-restricted missions (validSprites) need this too: with the saved sprite not
+# allowed the game page redirects to the configuration screen. See lib/avatar_swap.rb.
+require_relative 'lib/avatar_swap'
+pref = if g.player.respond_to?(:ensure_break_escape_preference!)
+         g.player.ensure_break_escape_preference!
+         g.player.break_escape_preference
+else
+         g.player.ensure_preference! if g.player.respond_to?(:ensure_preference!)
+         g.player.preference
 end
+begin
+  sprite, orig = AvatarSwap.apply!(g, pref, ENV['BE_SPRITE'], dir: __dir__)
+rescue AvatarSwap::Error => e
+  abort "AVATAR FAIL: #{e.message}"
+end
+# A run that aborts below (preflight) must not leave the swapped sprite behind.
+at_exit { AvatarSwap.restore!(g.id, dir: __dir__) if $!.is_a?(SystemExit) ? !$!.success? : !$!.nil? }
+puts "SPRITE_SWITCHED=#{orig.inspect} -> #{sprite} (#{ENV['BE_SPRITE'].to_s.strip.empty? ? 'neutral default' : 'BE_SPRITE'}; verified injected; restored by session-stop.sh / restore-sprite.rb #{g.id})"
 
 valid = g.send(:extract_valid_flags_from_scenario)
 puts "MISSION=#{mission.name} (id #{mission.id})"

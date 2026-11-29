@@ -243,6 +243,8 @@ PLAYTEST_PORT=3001 BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/
 
 `<scenario_name>` is the directory under `scenarios/` — `m02_ransomed_trust`. A numeric mission id works too; a name that doesn't exist prints the list.
 
+**The player's character is set explicitly.** The shared demo user's saved avatar is never inherited: `new-game.rb` swaps in `BE_SPRITE=<key>` (must be offered for the mission) or a neutral default (`female_office_worker_v2` if offered, else the first offered avatar no NPC wears, else it aborts with `AVATAR FAIL`), checks the game's injected `player.spriteSheet` equals it, and writes `tools/playtest/sprite-restore-<game>.txt`. `session-stop.sh <game id>` (or `tools/playtest/restore-sprite.sh <game id>`) puts the saved sprite back; a game you never stop leaves the neutral sprite on the account until you do. Swaps take `tmp/avatar.lock`.
+
 One argument is the whole of setup. The helper reads the scenario to find which VM it draws flags from and how many it references, synthesises distinctive stand-in values, seeds them the way the standalone new-game form does (before `save!`, so the ERB renders with them), and writes them out as a flag-hints XML for the session's `--flags`. It prints:
 
 ```

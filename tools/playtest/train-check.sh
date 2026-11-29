@@ -116,6 +116,7 @@ SERVER_PID=""
 JS_TMP=""
 RED=()
 SKIPPED=()
+declare -A GAME
 cleanup() {
   if [ -n "${SHELLX_PID:-}" ] && kill -0 "$SHELLX_PID" 2>/dev/null; then kill "$SHELLX_PID" 2>/dev/null || true; fi
   if [ -n "${RUBOCOP_PID:-}" ] && kill -0 "$RUBOCOP_PID" 2>/dev/null; then kill "$RUBOCOP_PID" 2>/dev/null || true; fi
@@ -125,6 +126,11 @@ cleanup() {
     for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
     kill -9 "$SERVER_PID" 2>/dev/null || true
   fi
+  # new-game.rb set a neutral player sprite on the shared demo user for each game (never the account's own);
+  # put the saved one back (tools/playtest/lib/avatar_swap.rb).
+  for _g in "${GAME[@]:-}"; do
+    [ -n "$_g" ] && [ -f "tools/playtest/sprite-restore-$_g.txt" ] && BREAK_ESCAPE_STANDALONE=true RBENV_VERSION=2.7.8 bin/rails runner tools/playtest/restore-sprite.rb "$_g" >/dev/null 2>&1
+  done
   # Only the exact mktemp dir created for the JS stage.
   if [ -n "$JS_TMP" ] && [ -d "$JS_TMP" ]; then rm -rf -- "$JS_TMP"; fi
 }
@@ -155,7 +161,6 @@ if [ "$up" -ne 1 ]; then echo "server FAILED to start on :${PORT} (see server.lo
 echo "server pid $SERVER_PID on :${PORT}" >> "$SUM"
 
 # ---- games ----
-declare -A GAME
 for m in m01_first_contact sis01_healthcare sis02_energy; do
   PLAYTEST_PORT="$PORT" RBENV_VERSION=2.7.8 BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/new-game.rb "$m" > "$OUT/newgame_$m.txt" 2>&1
   GAME[$m]="$(sed -n 's/^GAME_ID=//p' "$OUT/newgame_$m.txt" | head -1)"
