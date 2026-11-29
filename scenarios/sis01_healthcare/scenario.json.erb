@@ -255,6 +255,12 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
 
     "debrief_started": false,
     "debrief_complete": false,
+<%# Debrief tally, set by npc_sharma.ink debrief_end just before debrief_complete (the credits read them).
+    debrief_calls_asked counts the graded questions actually asked (5 to 7). debrief_weakest_call is
+    pump, isolation, recovery, entry, control, claim or risk, or none. The server score stays tasks-based. %>
+    "debrief_strong_calls": 0,
+    "debrief_calls_asked": 0,
+    "debrief_weakest_call": "none",
     "sharma_visible": false,
 
     "ncsc_notified": false,
@@ -574,6 +580,36 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "INCIDENT NOT CONTAINED",               "style": "title", "condition": "!globalVars.network_isolated && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased" },
           { "text": "INCIDENT NOT CONTAINED — WITH LOSSES", "style": "title", "condition": "!globalVars.network_isolated && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)" },
           { "text": "NORTHGATE GENERAL HOSPITAL — RANSOMWARE RESPONSE", "style": "subtitle" },
+<%# Debrief tally: "of 7" only when all seven questions were asked; a debrief that skipped one
+    (no HC-001 review, no restore) says "of 6" or "of 5", and a run with no tally shows neither line. %>
+          { "text": "Strong calls: 0 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 0" },
+          { "text": "Strong calls: 1 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 1" },
+          { "text": "Strong calls: 2 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 2" },
+          { "text": "Strong calls: 3 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 3" },
+          { "text": "Strong calls: 4 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 4" },
+          { "text": "Strong calls: 5 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 5" },
+          { "text": "Strong calls: 6 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 6" },
+          { "text": "Strong calls: 7 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 7" },
+          { "text": "Strong calls: 0 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 0" },
+          { "text": "Strong calls: 1 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 1" },
+          { "text": "Strong calls: 2 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 2" },
+          { "text": "Strong calls: 3 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 3" },
+          { "text": "Strong calls: 4 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 4" },
+          { "text": "Strong calls: 5 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 5" },
+          { "text": "Strong calls: 6 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 6" },
+          { "text": "Strong calls: 0 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 0" },
+          { "text": "Strong calls: 1 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 1" },
+          { "text": "Strong calls: 2 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 2" },
+          { "text": "Strong calls: 3 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 3" },
+          { "text": "Strong calls: 4 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 4" },
+          { "text": "Strong calls: 5 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 5" },
+          { "text": "Weakest call: the pump warning. The prescription outranks a changed library.", "style": "entry", "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'pump'" },
+          { "text": "Weakest call: who decides on isolation. IT and clinical engineering, together.", "style": "entry", "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'isolation'" },
+          { "text": "Weakest call: the recovery trade. Speed against how clean the copy was.", "style": "entry", "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'recovery'" },
+          { "text": "Weakest call: how they got in. The phishing email and the stolen VPN login.", "style": "entry", "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'entry'" },
+          { "text": "Weakest call: HC-003. The change was in the audit log and nobody read it.", "style": "entry", "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'control'" },
+          { "text": "Weakest call: who checks HC-001. Whoever changes the network, every time.", "style": "entry", "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'claim'" },
+          { "text": "Weakest call: the accepted risks. Each one was known and written down.", "style": "entry", "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'risk'" },
 
           { "text": "── CLINICAL OUTCOMES ──", "style": "section-header" },
           { "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, and told Sarah", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && (globalVars.sarah_pump_warned || globalVars.sarah_tamper_told)" },
