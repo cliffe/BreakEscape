@@ -73,6 +73,7 @@ Ravi Anand: SIEM's on my laptop. Only clean machine in here.
 * [What's stopping you isolating?]
     Ravi Anand: Our procedure. Anything that big needs two sign-offs: mine for IT security, and David Osei's for clinical safety.
     Ravi Anand: David's in the incident room, through there.
+    Ravi Anand: And I want the SIEM triaged before either of us signs.
     -> siem_briefing
 * [Why not cut the link now? It's still spreading.]
     Ravi Anand: I can't sign that alone. Cut the wrong link and we take down systems the wards are still using.
@@ -115,7 +116,7 @@ Ravi Anand: You needed both of us. It's in the procedure.
 
 === siem_briefing ===
 ~ topic_siem = true
-Ravi Anand: Most of it's migration noise. Look for anything that only makes sense if someone's moving through on purpose.
+Ravi Anand: The SIEM's mostly migration noise. Look for anything that only makes sense if someone's moving through on purpose.
 Ravi Anand: And there's a VPN login I don't like. Log terminal, over there.
 + [What's wrong with the VPN login?]
     -> vpn_briefing
@@ -127,7 +128,7 @@ Ravi Anand: And there's a VPN login I don't like. Log terminal, over there.
 {vpn_anomaly_identified:
     Ravi Anand: You've found it. That's our way in: a contractor account with no MFA. We knew about that one.
 - else:
-    Ravi Anand: Someone logged in on the VPN yesterday morning. Find out who, from where, and why nothing stopped them.
+    Ravi Anand: A contractor account, yesterday morning. It doesn't behave the way that contractor does.
 }
 -> hub
 
