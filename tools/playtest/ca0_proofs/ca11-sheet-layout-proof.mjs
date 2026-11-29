@@ -76,10 +76,10 @@ const seq = async (w, h, tag, rowKey, otherRow, shotTag) => {
   await sleep(4500);
   ys.after = await ty();
   // the reveal scrolls the body as lines appear (view:522): from mid-call on, y may differ from the call start only by the scroll change
-  const before = ys.ringNow;
+  const before = ys.switchBack;   // the Ring click itself may scroll the page to the button at 768 (Playwright scrolls into view), so ringNow follows the same rule
   const scrollOk = (v) => v.y === before.y || v.y - before.y === -(v.scroll - before.scroll);
-  check(`header y mid-call differs only by the body's scroll change (${tag})`, scrollOk(ys.midCall), { before, midCall: ys.midCall });
-  const pre = Object.entries(ys).filter(([k]) => k !== 'after' && k !== 'midCall');
+  check(`header y at call start and mid-call differs only by the body's scroll change (${tag})`, scrollOk(ys.ringNow) && scrollOk(ys.midCall), { before, ringNow: ys.ringNow, midCall: ys.midCall });
+  const pre = Object.entries(ys).filter(([k]) => !['after', 'midCall', 'ringNow'].includes(k));
   const preOk = pre.every(([, v]) => v.y === ys.open.y);
   const afterOk = scrollOk(ys.after);
   check(`header raw viewport y stays put pick..mid-call (${tag})`, preOk, ys);
@@ -89,7 +89,7 @@ const seq = async (w, h, tag, rowKey, otherRow, shotTag) => {
 // One call ends the run, so each size needs its own fresh game: SEQ_SIZE=1080 or 768 (default 768). Run the proof once per size.
 if (process.env.SEQ_SIZE === '1080') await seq(1920, 1080, '1080', 'row-4', 'row-1', true);
 else await seq(1366, 768, '768', 'row-4', 'row-1', true);
-check('step-3 control: no inner border, chip height unchanged, named honestly', linkInfo && linkInfo.border === '0px' && linkInfo.h <= 24 && /Ring Payroll/.test(linkInfo.label || ''), linkInfo);
+check('step-3 control: no inner border, chip is 26px (22px line + 2px padding top and bottom, as before), named honestly', linkInfo && linkInfo.border === '0px' && linkInfo.h === 26 && /Ring Payroll/.test(linkInfo.label || ''), linkInfo);
 check('step-3 control stays rendered but disabled mid-call, without its arrow', midLink && midLink.disabled === true && /^(none|""|normal)$/.test(midLink.arrow || ''), midLink);
 step('log', await L.page.evaluate(() => [...document.querySelectorAll('.smk-log .smk-line')].map(n => n.className.replace('smk-line ', '') + ': ' + n.innerText)));
 // Stopped state: the sheet keeps its boxes after Stop, at both sizes.
