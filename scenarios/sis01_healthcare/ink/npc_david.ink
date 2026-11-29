@@ -60,7 +60,7 @@ David Osei: David Osei, clinical engineering. I'm the one who signs for clinical
 {network_isolated or drug_library_compromised:
     -> hub
 }
-David Osei: Before I sign anything, I want to go through one claim in the safety case with you. HC-001.
+David Osei: Before I sign anything, I want to go through one claim in the safety case with you.
 * [Go on, then.]
     -> safety_case_hc001
 * [Can we skip this? We're short of time.]

@@ -7,7 +7,17 @@
    "talk": "hartley",
    "picks": [
     "What do we have to tell the ICO",
-    "That's clear",
+    "That's clear"
+   ]
+  },
+  {
+   "said": [
+    "Article 33"
+   ]
+  },
+  {
+   "talk": "hartley",
+   "picks": [
     "What data are we responsible for",
     "We don't know yet",
     "I'll let you get on"
@@ -15,7 +25,11 @@
   },
   {
    "said": [
-    "Diagnoses, medicines",
+    "Diagnoses, medicines"
+   ]
+  },
+  {
+   "notSaid": [
     "Article 33"
    ]
   },

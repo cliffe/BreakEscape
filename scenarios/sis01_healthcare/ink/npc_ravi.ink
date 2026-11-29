@@ -87,7 +87,7 @@ Ravi Anand: SIEM's on my laptop. Only clean machine in here.
 === bypassed_isolation ===
 ~ bypassed_reported = true
 Ravi Anand: There you are. You cut the enterprise link before I'd signed anything.
-Ravi Anand: You needed David as well as me. It's in the procedure.
+Ravi Anand: You needed both of us. It's in the procedure.
 * [I had to act fast. It was spreading.]
     Ravi Anand: I was right here. Five minutes, that's all it needed.
     Ravi Anand: Pull the wrong link blind and Sarah loses kit she's still using. David would've known which.
@@ -268,7 +268,7 @@ Ravi Anand: It only finds what we know about, mind. And Monday's records are gon
 + {not topic_isolation} [What does isolating actually do?]
     ~ topic_isolation = true
     Ravi Anand: Cuts the link between enterprise and clinical. Whatever's on our side can't spread any further into the wards.
-    Ravi Anand: Costs them, mind. Every ward loses the cloud EHR copy, and the pump console goes dark. Ask David how much that hurts.
+    Ravi Anand: Costs them, mind. Every other ward loses the EHR copy, and the pump console goes dark. Ask David how much that hurts.
     -> hub
 + [I'll leave you to it.]
     Ravi Anand: Right. I'll be here.

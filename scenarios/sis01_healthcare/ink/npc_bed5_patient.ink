@@ -101,7 +101,7 @@ Mrs Kowalski: Could you get someone? I don't like making a fuss, but I don't lik
 === drug_safety_concern ===
 ~ drug_asked = true
 Mrs Kowalski: The pharmacist says they're doing the drips by hand till the computer's checked. Someone got into it from outside?
-+ [Someone changed it, yes. By hand is safer for now.]
++ [Someone got in, yes. By hand is safer for now.]
     Mrs Kowalski: Slow's fine. I'm not going anywhere.
     -> hub
 

@@ -92,7 +92,7 @@ Priya S.: Patients first.
 - patient_bed4_deceased:
     {sarah_given_soon_estimate:
         Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah was told "soon", so the ward planned around monitors that weren't coming back.
-        Priya S.: His obs were borderline at half six. He needed escalating at half seven.
+        Priya S.: Mr Ahmed's obs were borderline at half six. He needed escalating at half seven.
     - else:
         Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. His obs were borderline at half six. He needed escalating at half seven, monitors or not.
     }
@@ -104,7 +104,7 @@ Priya S.: Patients first.
     Priya S.: Mr Ahmed was never escalated. He's still alive, and that was luck.
 }
 // Blind playtest (lab sheet Q11): why escalating him belonged to the incident response.
-Priya S.: His monitor went dark because of the attack. So when it would come back was an incident question, and the honest answer had to come from your team.
+Priya S.: The monitor went dark because of the attack. So when it would come back was an incident question, and the honest answer had to come from your team.
 {
 - patient_bed2_deceased:
     Priya S.: Ms Okafor died of a morphine overdose. The tampered library took the wrong rate without a warning, and nobody raised the alarm in time.
@@ -204,7 +204,7 @@ Priya S.: Your internal audit asked for a medical device risk register six month
 - network_isolation_authorised:
     Priya S.: You isolated with both sign-offs, Ravi's and David's. That's HC-007 working as it should.
 - else:
-    Priya S.: You isolated without both sign-offs. It came out right, but the sign-off was the safety control. Without David, nobody checked what the wards would lose before the link went.
+    Priya S.: You isolated without both sign-offs. It came out right, but the sign-off was the safety control. Each signature checks something the other can't, and one was missing.
 }
 // Reading pass C5: the HC-007 rehearsal line is cut (Helen's safety_case_hc007 and the
 // credits carry it). The "who decides" question stays, shortened.
@@ -274,7 +274,7 @@ Priya S.: Who should decide on isolation?
 - backup_reinfected:
     Priya S.: You restored before the attacker was out, and they encrypted the restore too. Cut them off first, and that copy would still be there.
 - backup_recovery_source == "nas_snapshot":
-    Priya S.: The NAS was back in five hours, not eighteen. Ravi's scan only finds what he knew to look for, so you won those hours on a risk. Write it down.
+    Priya S.: The NAS was back in five hours, not eighteen. Ravi's scan only finds what he knew to look for, so you bought those hours with a risk. Write it down.
 - backup_recovery_source == "cloud_vendor" && network_isolated:
     Priya S.: Cloud restore after isolation. The copy's clean, and the wards paid for it with eighteen hours on paper. You knew that when you chose it.
 - backup_recovery_source == "cloud_vendor":
@@ -376,11 +376,11 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
 {network_isolated:
     {
     - isolation_compensating_controls:
-        Priya S.: Isolation was the same kind of call. The printouts and phone checks cut the risk down, and Dr Hartley signed for the residual risk.
+        Priya S.: Isolation traded one risk for another. The printouts and phone checks cut the risk down, and Dr Hartley signed for the residual risk.
     - isolation_risk_accepted:
-        Priya S.: Isolation was the same kind of call. David wrote the gap down and signed for it, so the residual risk had an owner. That's the minimum.
+        Priya S.: Isolation traded one risk for another. David wrote the gap down and signed for it, so the residual risk had an owner. That's the minimum.
     - else:
-        Priya S.: Isolation was the same kind of call, and nobody named or owned the risk it left. That's the part to fix next time.
+        Priya S.: Isolation traded one risk for another, and nobody named or owned the risk it left. That's the part to fix next time.
     }
 - else:
     Priya S.: Leaving the network connected was a risk decision too. Nobody wrote down who owned it, or what it might cost.

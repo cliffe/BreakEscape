@@ -211,7 +211,7 @@ Helen Carver: NHS England's cyber team will pass our report on to the NCSC. Aski
 === backup_advisory ===
 ~ topic_backup = true
 Helen Carver: From one of three backups. The console by the command board has a status report on each.
-Helen Carver: Pick whichever you can defend to the Board.
+Helen Carver: Pick whichever you can defend to the directors.
 -> backup_choices
 
 === backup_choices ===
