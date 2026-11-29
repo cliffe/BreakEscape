@@ -60,7 +60,7 @@ David Osei: David Osei, clinical engineering. I'm the one who signs for clinical
 {network_isolated or drug_library_compromised:
     -> hub
 }
-David Osei: Before I sign anything, two questions. Does HC-001 still hold, and what do the wards lose if you cut?
+David Osei: Before I sign anything, I want to go through one claim in the safety case with you. HC-001.
 * [Go on, then.]
     -> safety_case_hc001
 * [Can we skip this? We're short of time.]
@@ -82,19 +82,19 @@ David Osei: HC-007 says decisions that affect patients are made by IT and clinic
     David Osei: IT security looked at it. Clinical safety didn't.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: Half a process. It's going in the review.
+    David Osei: Half a process. I'm writing it up.
     -> hub
 * [The attack was spreading. There wasn't time.]
     David Osei: There's always time for a phone call. If the process is too slow, we fix it afterwards.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: It's going in the review as a governance finding.
+    David Osei: I'm logging it as a governance finding.
     -> hub
 * [I didn't know you had to be consulted.]
     David Osei: That's a training issue. It doesn't change the record.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: Provided I can be reached, anything touching clinical systems comes past me first.
+    David Osei: Anything touching clinical systems comes past me first. I'm one phone call away.
     -> hub
 
 
