@@ -55,8 +55,8 @@ def build(narrow):
     shots.append({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":2.72,"join":{"type":"seam"},"text":["You take Leila's seat"],"spoiler":sp("Defend chapter card, title only")})
     gp("list",2.05,TF,lst,"SERVICE DESK","defend",lsf,"t04 list hold, four rows, nothing opened, tally out","cut",-6,{})
     gp("lesson",6.13,TF,c2,"SERVICE DESK","defend",tf,"t04 second Gordon card held, claims box, buttons out","cut",-6,ex())
-    # office
-    OUTT=6.23+3.29; INT=round(OUTT-5.452,3)
+    # office (t06 re-taken 29 Nov with the office-worker avatar: speech onset 6.23 -> 5.52 by audio cross-correlation, so the in-point moved -0.71 and all else is relative to it)
+    OUTT=5.52+3.29; INT=round(OUTT-5.452,3)
     mk=[{"x":1273,"y":955,"w":100,"h":37,"color":BAR,"from":1.5},{"x":352,"y":996,"w":240,"h":42,"color":BAR,"from":1.5}]
     narrowmask=[{"x":0,"y":895,"w":1920,"h":185,"color":BAR,"from":1.5}]
     om={"16:9":mk+xmask}

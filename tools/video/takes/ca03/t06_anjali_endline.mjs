@@ -1,13 +1,13 @@
 // t06_anjali_endline (r6, new): the office shot. Anjali's H2 first sentence "We've had a few callers pushing for password resets this week." (3c70d445, the ca03_helpdesk_reset/ render, 5.136 s;
 // speech 0.29 to 3.32 s, sentence 2 "Worth a second look." never heard: the edit cuts at speech onset + 3.29). In the world view Anjali is in view for 1.5 to 2.0 s with Darren's bark audio muted and his bubble
 // hidden (as t05), then the player walks to her and talks (as t01 with npc kit_anjali_rao). The chat runs past her second sentence, then closes before any menu.
-// Take CSS: .pretext-tell, .ib-infl-change, .se-chat-header, #continue-button (the Skip [SPACE] button) and .person-chat-choice-button are visibility:hidden. Nothing sets a game global; BE_SPRITE is never set.
+// Take CSS: .pretext-tell, .ib-infl-change, .se-chat-header, #continue-button (the Skip [SPACE] button) and .person-chat-choice-button are visibility:hidden. Nothing sets a game global; BE_SPRITE=female_office_worker_v2 is set at the run (owner's own sprite never appears).
 // Entry state (fresh game, kiosk never touched; kit_key_caught unset):
 //   FOOTAGE_ROOT=~/video-takes-local BE_PORT=3456 BE_DISPLAY=<n> tools/video/takes/run-take.sh ca03_helpdesk_reset t06_anjali_endline "--set kit_defend_done=true --set kit_attack_done=true" "--hide-hud --zoom-step 1"
 // Marks: cam-lift, world_view_start, player_sprite, walk-start, leg:*, walk_end, frame:npc-portrait-up (= portrait up), vs (= voice start), speech_start (= vs, the voice event), sentence1_end (est vs + 3.44), line2_start (est vs + 3.92),
 //   bar-box / anjali-box / npc-icons (measured at the chat's first frames), tts-response, line_end, chat-closed, end; frame:* at world start, arrival, portrait up, +1.0, +3.4 and after the line.
 import { sleep, prepare, spriteCheck, walkToNpc, talkTo, closeBeforeMenu, watchSubtitles, watchTts2 as watchTts, addCss } from './_ca03.mjs';
-import { watchVoice } from '../lib/lib.mjs';
+import { watchVoice, setPlayerName } from '../lib/lib.mjs';
 import { stopFollow, camState } from '../lib/camlib.mjs';
 import { waitVoiceStart } from '../ca16/_ca16.mjs';
 
@@ -38,6 +38,7 @@ async function muteDarren(page) {
 const boxes = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map(e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { cls: String(e.className).slice(0, 60), x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), vis: cs.visibility, fs: cs.fontSize, text: (e.innerText || '').replace(/\s+/g, ' ').slice(0, 120) }; }), sel);
 
 export default async (page, bridge, mark) => {
+  await setPlayerName(page, mark);
   await muteDarren(page); mark('darren-muted-on');
   const vw = await watchVoice(page, mark); const tw = watchTts(page, mark);
   const sw = await watchSubtitles(page, mark, [{ name: 'sub-start', re: /callers pushing/i }, { name: 'sub-any', re: /./ }]);
