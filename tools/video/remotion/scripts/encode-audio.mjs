@@ -10,7 +10,9 @@ const run = (args) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', ...args],
 const measure = (f) => { // integrated loudness from ebur128, true peak (2 decimals, 4x oversampled) from loudnorm
   const e = run(['-i', f, '-af', 'ebur128=peak=true', '-f', 'null', '-']).stderr; const t = e.slice(e.lastIndexOf('Summary'));
   const l = run(['-i', f, '-af', 'loudnorm=print_format=json', '-f', 'null', '-']).stderr; const j = JSON.parse(/\{[\s\S]*?\}/.exec(l)[0]);
-  return { i: Number(/I:\s+(-?[\d.]+) LUFS/.exec(t)[1]), tp: Math.max(Number(j.input_tp), Number(/Peak:\s+(-?[\d.]+) dBFS/.exec(t)[1])) };
+  const num = (x) => { const n = Number(String(x).replace(/^-inf$/i, '-Infinity')); return Number.isNaN(n) ? -Infinity : n; }; // silence reads -inf
+  const get = (re) => num((re.exec(t) || [])[1] ?? '-inf');
+  return { i: get(/I:\s+(-?(?:[\d.]+|inf)) LUFS/), tp: Math.max(num(j.input_tp), get(/Peak:\s+(-?(?:[\d.]+|inf)) dBFS/)) };
 };
 let ceil = Math.min(Number(TP), -1.5), gain = 0, m = null;
 for (let k = 0; k < 8; k++) {
