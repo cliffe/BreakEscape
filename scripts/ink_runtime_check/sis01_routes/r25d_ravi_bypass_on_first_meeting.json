@@ -1,0 +1,22 @@
+{
+ "steps": [
+  {
+   "note": "Ravi first met after an unauthorised cut: start goes to the bypass"
+  },
+  {
+   "set": {
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "I had to act fast",
+    "I'll leave you"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

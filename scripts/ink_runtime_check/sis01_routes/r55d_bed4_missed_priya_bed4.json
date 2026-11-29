@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "Debrief Bed 4 line: d_bed4_missed"
+  },
+  {
+   "set": {
+    "patient_bed4_deceased": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "Escalating him at half seven"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

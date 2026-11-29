@@ -1,0 +1,23 @@
+{
+ "steps": [
+  {
+   "note": "Pharmacist, pump error with the alarm raised"
+  },
+  {
+   "set": {
+    "pump_dose_error": true,
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "talk": "pharmacist",
+   "picks": [
+    "What about Ms Okafor",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

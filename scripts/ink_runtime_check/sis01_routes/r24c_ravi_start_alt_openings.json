@@ -1,0 +1,19 @@
+{
+ "steps": [
+  {
+   "note": "Ravi: the two other opening answers"
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "What's stopping you isolating",
+    "I'll start on the SIEM",
+    "What's wrong with the VPN login",
+    "I'll leave"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

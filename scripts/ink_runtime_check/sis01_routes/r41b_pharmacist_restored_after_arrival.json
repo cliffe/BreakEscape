@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "Pharmacist met first, library restored later: the hub offers the protocol"
+  },
+  {
+   "set": {
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "pharmacist",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "set": {
+    "drug_library_restored": true
+   }
+  },
+  {
+   "talk": "pharmacist",
+   "picks": [
+    "Can the pumps go back into use",
+    "Thank you"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

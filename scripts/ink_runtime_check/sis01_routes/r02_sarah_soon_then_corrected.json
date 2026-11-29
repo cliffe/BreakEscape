@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "Sarah first meeting without the cutscene, \"soon\", then corrected at the hub"
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "About Mr Ahmed",
+    "Could be soon",
+    "What should I do first"
+   ]
+  },
+  {
+   "expect": {
+    "sarah_given_soon_estimate": true,
+    "bed4_escalated": false
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Plan for hours",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "I wish I'd known that sooner"
+   ]
+  },
+  {
+   "expect": {
+    "bed4_escalated": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "Helen met, deadline fires later, hub redirects to the advisory; later send ticks it"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need",
+    "I'll get back"
+   ]
+  },
+  {
+   "set": {
+    "ico_deadline_missed": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll get back"
+   ]
+  },
+  {
+   "said": [
+    "That's on me"
+   ]
+  },
+  {
+   "expect": {
+    "ico_notified": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll get back"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

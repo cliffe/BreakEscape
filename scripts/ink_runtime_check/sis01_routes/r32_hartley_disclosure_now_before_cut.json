@@ -1,0 +1,23 @@
+{
+ "steps": [
+  {
+   "note": "Disclosure answered \"now\" before the SEVER"
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "When do we tell patients",
+    "Now. Write to them",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "expect": {
+    "patient_disclosure": "now"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

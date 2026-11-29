@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "Hartley: backs the early ICO once Helen's view has been heard"
+  },
+  {
+   "set": {
+    "helen_ico_view_heard": true
+   }
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "Helen wants this contained",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "expect": {
+    "hartley_backs_early_ico": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

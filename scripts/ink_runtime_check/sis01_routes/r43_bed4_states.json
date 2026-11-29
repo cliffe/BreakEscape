@@ -1,0 +1,73 @@
+{
+ "steps": [
+  {
+   "note": "Bed 4 patient: every state and the escalated hub"
+  },
+  {
+   "talk": "bed4",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_resting_unmonitored"
+  },
+  {
+   "set": {
+    "patient_bed4_state": "distressed"
+   }
+  },
+  {
+   "talk": "bed4",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_distressed"
+  },
+  {
+   "set": {
+    "patient_bed4_state": "critical"
+   }
+  },
+  {
+   "talk": "bed4",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_critical"
+  },
+  {
+   "set": {
+    "bed4_escalated": true
+   }
+  },
+  {
+   "talk": "bed4",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_critical"
+  },
+  {
+   "set": {
+    "bed4_escalated": false,
+    "patient_bed4_deceased": true
+   }
+  },
+  {
+   "talk": "bed4",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_deceased"
+  },
+  {
+   "talk": "bed4",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_deceased"
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

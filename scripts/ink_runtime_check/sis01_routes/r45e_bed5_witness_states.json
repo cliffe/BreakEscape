@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "Mrs Kowalski: sedated and critical witness knots, drug safety concern"
+  },
+  {
+   "set": {
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "How are you feeling",
+    "Has anyone told you about the medicines",
+    "By hand is safer",
+    "I'll let you rest"
+   ]
+  },
+  {
+   "set": {
+    "patient_bed2_state": "sedated"
+   }
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "I'll get the nurse now",
+    "I'll let you rest"
+   ],
+   "knot": "sedated_witness"
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

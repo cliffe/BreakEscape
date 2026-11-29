@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "Ransom advice, then a wipe reload: ransom_advice survives as a synced global"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need",
+    "Is the Board thinking of paying",
+    "Don't pay"
+   ]
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll come back"
+   ],
+   "reload": "wipe"
+  },
+  {
+   "expect": {
+    "ransom_advice": "dont_pay"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
