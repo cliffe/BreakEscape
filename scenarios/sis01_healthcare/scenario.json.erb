@@ -127,7 +127,7 @@ clinical_pin = rand(1000..9999).to_s while clinical_pin == itsec_pin
 backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder lock
 %>
 {
-  "scenario_brief": "Tuesday, 07:30. You have been called in to help manage a Major Incident at Northgate General Hospital NHS Trust. Ransomware deployed at 22:15 on Monday night has encrypted workstations across the enterprise network and reached part of the clinical zone. Your job is to manage the incident: keep patients safe, find out how the attackers got in, contain it, and make sure the Trust meets its reporting duties.",
+  "scenario_brief": "Tuesday, 07:30. Major Incident at Northgate General Hospital.\nRansomware hit at 22:15 last night. It has encrypted workstations and reached part of the clinical zone.\nYour job: keep patients safe, find how the attackers got in, contain it, and meet the Trust's reporting duties.",
   "show_scenario_brief": "once",
 <%# Blind 2: was "on_resume", so a first-time player never saw the brief (only Sarah's opening).
     The engine holds the popup until the opening cutscene has played and closed (helpers.js
