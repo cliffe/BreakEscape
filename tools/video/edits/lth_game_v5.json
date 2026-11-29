@@ -2098,7 +2098,7 @@
         }
       },
       "audio": {
-        "gain_db": 2.7,
+        "gain_db": -1.3,
         "dialogue": true,
         "duck_music": true,
         "pre": 0,
@@ -2126,7 +2126,7 @@
         "9:16": true,
         "1:1": true
       },
-      "note": "whole line inside the shot; frame-check the picture from 26.733 (t13d: the Architect's call after the m07 line cut)"
+      "note": "whole line inside the shot; frame-check the picture from 26.733 (t13d: the Architect's call after the m07 line cut) v5: t13d FX take is 4.0 dB louder over 26.733+3.6 than t13c_fx over 37.4+3.6 (M max -12.3 vs -16.3, I -14.6 vs -18.7), so gain_db 2.7 -> -1.3."
     },
     {
       "id": "S41_lone_agent",
