@@ -19,10 +19,11 @@
 # Neutral default: female_office_worker_v2 if the scenario offers it; else the first offered
 # sprite that no NPC wears (DEFAULT_SPRITE and the hood starters first); else AvatarSwap::Error.
 #
-# Preference writes (the legacy restore) are serialised across worktrees by one lock file
-# (AvatarSwap.lock_path, the main checkout's tmp/avatar.lock, or BE_AVATAR_LOCK). A caller that
-# holds the lock itself (flock, run-take.sh) exports BE_AVATAR_LOCK_HELD=1 so nested calls do not
-# lock again (flock on a second open of the same file would deadlock).
+# apply! takes no lock (it writes only the game row). Only the legacy restore writes the shared
+# preference, and that is serialised across worktrees by one lock file (AvatarSwap.lock_path, the
+# main checkout's tmp/avatar.lock, or BE_AVATAR_LOCK). A caller that holds the lock itself exports
+# BE_AVATAR_LOCK_HELD=1 so nested calls do not lock again (flock on a second open of the same
+# file would deadlock). run-take.sh no longer holds it.
 require 'fileutils'
 require 'json'
 require 'open3'
@@ -85,13 +86,10 @@ module AvatarSwap
     BreakEscape::Game.find(game_id).player_sprite_for(pref.reload)
   end
 
-  # Whether games#show would send the player to the configuration screen for this game.
+  # Whether games#show would send the player to the configuration screen for this game
+  # (Game#sprite_choice_needed?, the method the controller itself uses).
   def show_redirects?(game_id, pref)
-    g = BreakEscape::Game.find(game_id)
-    return false if g.pinned_sprite
-
-    pref = pref.reload
-    !(pref.sprite_selected? && pref.sprite_valid_for_scenario?(g.scenario_data))
+    BreakEscape::Game.find(game_id).sprite_choice_needed?(pref.reload)
   end
 
   # What the game would inject as player.spriteSheet, from a fresh read of the row.
@@ -120,32 +118,25 @@ module AvatarSwap
     raise Error, 'the player has no preference row to set a sprite on' unless pref
 
     pick = choose(pref, game.scenario_data, want)
-    with_lock do
-      saved = pref.reload.read_attribute(:selected_sprite)
-      sd = Marshal.load(Marshal.dump(game.scenario_data))
-      sd['player'] = (sd['player'].is_a?(Hash) ? sd['player'] : {}).merge('pinnedSprite' => pick, 'spriteSheet' => pick)
-      game.update_column(:scenario_data, sd)
-      problem =
-        if rendered_sprite(game.id, pref) != pick
-          "the game page would show #{rendered_sprite(game.id, pref).inspect}, not #{pick}"
-        elsif show_redirects?(game.id, pref)
-          'the game page would redirect to the configuration screen'
-        elsif pref.reload.read_attribute(:selected_sprite) != saved
-          "the saved sprite changed from #{saved.inspect} to #{pref.read_attribute(:selected_sprite).inspect}"
-        end
-      if problem
-        unpin!(game)
-        raise Error, "pinned sprite #{pick} not honoured: #{problem}"
-      end
-      [pick, saved]
-    end
-  end
-
-  # Takes the marker back off (a failed verify).
-  def unpin!(game)
-    sd = Marshal.load(Marshal.dump(game.reload.scenario_data))
-    sd['player']&.delete('pinnedSprite')
+    # No lock: the pin writes only this game's row and never the shared preference.
+    saved = pref.reload.read_attribute(:selected_sprite)
+    before = Marshal.load(Marshal.dump(game.scenario_data))
+    sd = Marshal.load(Marshal.dump(before))
+    sd['player'] = (sd['player'].is_a?(Hash) ? sd['player'] : {}).merge('pinnedSprite' => pick, 'spriteSheet' => pick)
     game.update_column(:scenario_data, sd)
+    problem =
+      if rendered_sprite(game.id, pref) != pick
+        "the game page would show #{rendered_sprite(game.id, pref).inspect}, not #{pick}"
+      elsif show_redirects?(game.id, pref)
+        'the game page would redirect to the configuration screen'
+      elsif pref.reload.read_attribute(:selected_sprite) != saved
+        "the saved sprite changed from #{saved.inspect} to #{pref.read_attribute(:selected_sprite).inspect}"
+      end
+    if problem
+      game.update_column(:scenario_data, before)
+      raise Error, "pinned sprite #{pick} not honoured: #{problem}"
+    end
+    [pick, saved]
   end
 
   # Puts back what an older apply! swapped. Leaves a change someone else made since alone.

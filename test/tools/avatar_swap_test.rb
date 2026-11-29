@@ -103,18 +103,84 @@ module BreakEscape
       refute File.exist?(legacy_file(game.id))
     end
 
-    test 'a failed verify because the saved sprite moved aborts and removes the marker' do
+    test 'a failed verify because the page would redirect removes the marker and the sheet it wrote' do
       game = Game.create!(mission: Mission.find_by!(name: 'test_seating'), player: @player,
                           scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },
                           player_state: {})
-      shifted = AvatarSwap.method(:show_redirects?)
       AvatarSwap.stub(:show_redirects?, ->(*) { true }) do
         err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
         assert_match(/redirect to the configuration screen/, err.message)
       end
       assert_nil game.reload.scenario_data.dig('player', 'pinnedSprite')
+      assert_nil game.scenario_data.dig('player', 'spriteSheet')
       assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
-      assert shifted
+    end
+
+    test 'a failed verify because the saved sprite moved mid-verify reports it and removes the marker' do
+      game = Game.create!(mission: Mission.find_by!(name: 'test_seating'), player: @player,
+                          scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },
+                          player_state: {})
+      moved = lambda do |*|
+        @pref.update_column(:selected_sprite, 'female_scientist_v2')
+        false
+      end
+      AvatarSwap.stub(:show_redirects?, moved) do
+        err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
+        assert_match(/saved sprite changed/, err.message)
+      end
+      assert_nil game.reload.scenario_data.dig('player', 'pinnedSprite')
+    end
+
+    test 'apply! takes no avatar lock (nothing is swapped)' do
+      game = Game.create!(mission: Mission.find_by!(name: 'test_seating'), player: @player,
+                          scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },
+                          player_state: {})
+      AvatarSwap.stub(:with_lock, ->(*) { raise 'apply! must not lock' }) do
+        AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT))
+      end
+      assert_equal 'male_nerd_v2', game.reload.pinned_sprite
+    end
+
+    test 'a live old-style swap is immune to the pin: no preference write, no restore file, and the old restore still returns the owner pick' do
+      other_gid = 888_001
+      @pref.update_column(:selected_sprite, 'female_office_worker_v2') # an old swap, still live
+      File.write(legacy_file(other_gid), "#{@pref.id}\tfemale_office_worker_v2\t#{OWNERS}\n")
+      before_files = Dir.glob(File.join(File.dirname(SCRIPT), 'sprite-restore-*.txt')).sort
+
+      games = [nil, 'male_nerd_v2'].map do |want|
+        want ? ENV['BE_SPRITE'] = want : ENV.delete('BE_SPRITE')
+        out, status = run_new_game
+        assert_nil status, out
+        game_of(out)
+      end
+      games.each { |g| assert g.pinned_sprite, 'the game must carry the marker' }
+      assert_equal 'male_nerd_v2', games.last.pinned_sprite
+      assert_equal 'female_office_worker_v2', @pref.reload.read_attribute(:selected_sprite), 'a pin wrote the preference'
+      assert_equal before_files, Dir.glob(File.join(File.dirname(SCRIPT), 'sprite-restore-*.txt')).sort, 'a pin created a restore file'
+      games.each { |g| refute File.exist?(legacy_file(g.id)) }
+
+      out = StringIO.new
+      old = [$stdout, ARGV.dup]
+      begin
+        $stdout = out
+        ARGV.replace([other_gid.to_s])
+        load BreakEscape::Engine.root.join('tools/playtest/restore-sprite.rb').to_s
+      ensure
+        $stdout = old[0]
+        ARGV.replace(old[1])
+      end
+      assert_match(/sprite restored to "#{OWNERS}"/, out.string)
+      assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
+      refute File.exist?(legacy_file(other_gid))
+    end
+
+    test 'two pins in a row with no restore between them leave the preference unchanged' do
+      2.times do
+        out, status = run_new_game
+        assert_nil status, out
+        assert game_of(out).pinned_sprite
+        assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
+      end
     end
 
     test 'restore! is a quiet no-op with no restore file' do

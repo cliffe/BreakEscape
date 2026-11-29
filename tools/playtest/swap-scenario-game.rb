@@ -49,6 +49,8 @@ sd = begin
 rescue JSON::ParserError => e
   abort "invalid JSON in #{template} after ERB: #{e.message.lines.first}"
 end
+# player.pinnedSprite is tooling-only: a template or scenario file never supplies it (AvatarSwap.apply! stamps it below).
+BreakEscape::Game.strip_pinned_sprite!(sd)
 rooms = sd['rooms'] || {}
 abort "--start-room: no room '#{start_room}' in #{dir}. Rooms: #{rooms.keys.join(', ')}" if start_room && !rooms.key?(start_room)
 sd['startRoom'] = start_room if start_room
@@ -83,6 +85,21 @@ if unlock_all
   g.player_state = ps
 end
 g.save!
+
+# Pin the player character like new-game.rb: BE_SPRITE if set, else the neutral default, never the owner's own pick.
+require_relative 'lib/avatar_swap'
+pref = if g.player.respond_to?(:ensure_break_escape_preference!)
+         g.player.ensure_break_escape_preference!
+         g.player.break_escape_preference
+else
+         g.player.ensure_preference! if g.player.respond_to?(:ensure_preference!)
+         g.player.preference
+end
+begin
+  AvatarSwap.apply!(g, pref, ENV['BE_SPRITE'], dir: __dir__)
+rescue AvatarSwap::Error => e
+  abort "AVATAR FAIL: #{e.message}"
+end
 
 missions_after = BreakEscape::Mission.count
 abort "Mission count changed (#{missions_before} -> #{missions_after}): this script must not create missions" if missions_after != missions_before

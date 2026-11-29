@@ -74,5 +74,33 @@ module BreakEscape
         assert_redirected_to configuration_url(game_id: restricted.id)
       end
     end
+
+    test 'sprite_choice_problem is the one guard: nil when pinned, else not_selected or invalid' do
+      assert_nil make_game.sprite_choice_problem(@pref)
+      refute make_game.sprite_choice_needed?(@pref)
+      restricted = make_game(extra: { 'validSprites' => ['male_*'] })
+      assert_equal :invalid, restricted.sprite_choice_problem(@pref)
+      assert restricted.sprite_choice_needed?(@pref)
+      @pref.update_column(:selected_sprite, nil)
+      assert_equal :not_selected, make_game.sprite_choice_problem(@pref)
+      assert_nil make_game(player: { 'pinnedSprite' => 'male_nerd_v2' }).sprite_choice_problem(@pref)
+    end
+
+    test 'a hyphenated catalogue key can be pinned' do
+      key = BreakEscape::AvatarUnlocks.catalogue.keys.find { |k| k.include?('-') }
+      skip 'no hyphenated key in the catalogue' unless key
+      assert_equal key, make_game(player: { 'pinnedSprite' => key }).pinned_sprite
+    end
+
+    test 'inject_player_preferences stamps the name on a pinned game when the account has no saved sprite' do
+      @pref.update_column(:selected_sprite, nil)
+      sd = { 'player' => { 'pinnedSprite' => 'male_nerd_v2' } }
+      make_game.send(:inject_player_preferences, sd)
+      assert_equal 'male_nerd_v2', sd['player']['spriteSheet']
+      assert_equal 'TestAgent', sd['player']['displayName']
+      plain = {}
+      make_game.send(:inject_player_preferences, plain)
+      assert_empty plain, 'no marker and no saved sprite injects nothing, as before'
+    end
   end
 end
