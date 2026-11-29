@@ -2,7 +2,7 @@
 // Same entry state (fresh game, no flags) and picks as t03_choices_reveal / t03b (narrowed montage, bezel 560 px). Adds, over t03b:
 //   (1) the Choices modal ancestors of .epr-sbx-root that measure wider than 520 px are capped at 520 px and centred (marks modal-chain-before / modal-chain-after list each ancestor's class and width);
 //   (2) .epr-sbx-intro { display: none } (mark intro-proof: no visible element with "not scored");
-//   (3) beat 3: .epr-sbx-options, .epr-sbx-confirm, .epr-sbx-hint hidden (visibility) after the beat 2 Next, marks c3_shown and frame:c3-unpicked (optionsVisible must be false), then shown again and picked as t03 does;
+//   (3) beat 3: the option buttons, Next choice and the hint hidden (visibility), the "What do you do?" legend kept visible (legendVisible must be true) after the beat 2 Next, marks c3_shown and frame:c3-unpicked (optionsVisible must be false), then shown again and picked as t03 does;
 //   plus c2_shown and modal-box at each frame mark.
 //   tools/video/takes/run-take.sh ca19_malware_and_updates t03c_choices_narrow "" "--hide-hud --zoom-step 1"
 // Marks: c1_shown, frame:c1-unpicked, c1_pick, frame:c1-picked, c2_shown, c3_shown, frame:c3-unpicked, c4_shown, frame:c4-unpicked, c4_pick, frame:c4-picked, reveal, beat-boxes, trim-log, end.
@@ -24,7 +24,8 @@ const modalBox = (page) => page.evaluate(() => {
   for (let e = root; e && e !== document.body; e = e.parentElement) { const r = e.getBoundingClientRect(); if (r.width > widest.width && r.width < 900) { widest = r; m = e; } }
   return { cls: String(m.className).slice(0, 50), x: Math.round(widest.x), y: Math.round(widest.y), w: Math.round(widest.width), h: Math.round(widest.height) };
 });
-const optionsVisible = (page) => page.evaluate(() => [...document.querySelectorAll('.epr-sbx-options, .epr-sbx-confirm, .epr-sbx-hint, [class*=epr-sbx-opt]')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && (e.innerText || '').trim()).length > 0);
+const optionsVisible = (page) => page.evaluate(() => [...document.querySelectorAll('.epr-sbx-options > :not(.epr-sbx-legend), .epr-sbx-confirm, .epr-sbx-hint')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && (e.innerText || '').trim()).length > 0);
+const legendVisible = (page) => page.evaluate(() => { const l = document.querySelector('.epr-sbx-legend'); return !!(l && l.offsetParent && getComputedStyle(l).visibility !== 'hidden' && /What do you do/.test(l.innerText || '')); });
 
 export async function run(page, bridge, mark) {
   await sprite(page, mark);
@@ -52,12 +53,14 @@ export async function run(page, bridge, mark) {
   mark('c2_shown', { box: await modalBox(page) });
   await pressEl(page, /^Leave it, and report it/); await sleep(900); await pressButton(page, /^Next/); await sleep(100);
   // beat 3: options, Next choice and hint hidden for the topic frame only
-  await page.addStyleTag({ content: '.epr-sbx-options, .epr-sbx-confirm, .epr-sbx-hint { visibility: hidden !important; }' });
+  await page.addStyleTag({ content: '.epr-sbx-options > :not(.epr-sbx-legend), .epr-sbx-confirm, .epr-sbx-hint { visibility: hidden !important; }' });
   mark('c3_shown', { box: await modalBox(page) }); await sleep(700);
   const vis3 = await optionsVisible(page);
-  mark('frame:c3-unpicked', { optionsVisible: vis3, box: await modalBox(page) });
+  const leg3 = await legendVisible(page);
+  mark('frame:c3-unpicked', { optionsVisible: vis3, legendVisible: leg3, box: await modalBox(page) });
   if (vis3) throw new Error('beat 3 options still visible at the topic frame');
-  await page.evaluate(() => { const st = [...document.querySelectorAll('style')].filter(s => /\.epr-sbx-options, \.epr-sbx-confirm, \.epr-sbx-hint \{ visibility: hidden/.test(s.textContent)); st.forEach(s => s.remove()); });
+  if (!leg3) throw new Error('"What do you do?" prompt is not visible at the topic frame');
+  await page.evaluate(() => { const st = [...document.querySelectorAll('style')].filter(s => /epr-sbx-legend\), \.epr-sbx-confirm, \.epr-sbx-hint \{ visibility: hidden/.test(s.textContent)); st.forEach(s => s.remove()); });
   await sleep(300);
   mark('options-restored', { optionsVisible: await optionsVisible(page) });
   await pressEl(page, /^Leave protection on and tell the service desk/); await sleep(900); await pressButton(page, /^Next/); await sleep(1100);
