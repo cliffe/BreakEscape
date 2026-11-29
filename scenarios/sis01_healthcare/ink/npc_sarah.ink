@@ -42,6 +42,7 @@ VAR topic_pumps = false
 VAR asked_tamper_change = false
 VAR asked_tamper_drugs = false
 VAR hub_quiet = false
+VAR amy_noted = false
 VAR asked_candour = false
 VAR told_rate = false
 
@@ -282,7 +283,8 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     {
     - tamper_told and not pump_dose_correct and not pump_dose_error:
         Sarah Mitchell: Her morphine bag's not hung. What now?
-    - bed4_escalated:
+    - bed4_escalated and not amy_noted:
+        ~ amy_noted = true
         Sarah Mitchell: Amy's with Mr Ahmed.
     - else:
         Sarah Mitchell: {&Talk to me.|One minute.|What now?}

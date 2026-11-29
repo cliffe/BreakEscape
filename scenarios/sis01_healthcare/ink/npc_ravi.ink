@@ -203,8 +203,8 @@ Ravi Anand: Cutting the link doesn't undo anything already pushed to the pumps.
 === nas_question ===
 ~ asked_nas = true
 Ravi Anand: Monday's snapshots, no. He had domain admin from mid-afternoon, and his backdoor's in every one of those.
-Ravi Anand: Sunday night's might be clean. I can scan it for everything we've pulled off the SIEM. It takes a few minutes.
-Ravi Anand: It only finds what we know about, mind. And Monday's records are gone with it. The wards would key a day back in from paper.
+Ravi Anand: Sunday night's might be clean. I can scan it for the attacker's tools we already know. It takes a few minutes.
+Ravi Anand: It can't find anything new, mind. And Monday's records are gone with it. The wards would key a day back in from paper.
 + [Scan it.]
     ~ nas_scan_requested = true
     #set_global:nas_scan_requested:true
@@ -229,7 +229,7 @@ Ravi Anand: It only finds what we know about, mind. And Monday's records are gon
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    Ravi Anand: {&Yeah?|Tell me.|What's up?}
+    Ravi Anand: {&Yeah?|What's up?|Go on.|Tell me.|Mm?|Quick one?}
 }
 + {siem_escalated and vpn_anomaly_identified and not gave_itsec_code} [I need your sign-off.]
     -> give_itsec_code
@@ -252,8 +252,8 @@ Ravi Anand: It only finds what we know about, mind. And Monday's records are gon
     -> hub
 + {siem_escalated and not asked_missed} [Did any of this show up before last night?]
     ~ asked_missed = true
-    Ravi Anand: Yesterday. That PowerShell alert on finance workstation forty-seven first fired at quarter to nine in the morning. It went in the low-severity queue.
-    Ravi Anand: Six weeks of migration noise. We'd stopped reading the queue properly. I'd stopped.
+    Ravi Anand: Yesterday. That PowerShell alert on finance workstation forty-seven first fired at quarter to nine, after someone opened a phishing email. It sat in a queue we'd stopped reading.
+    Ravi Anand: Six weeks of migration noise. I'd stopped reading it properly.
     -> hub
 + {vpn_anomaly_identified and not asked_mfa_exemption} [Why didn't contractor accounts need MFA?]
     ~ asked_mfa_exemption = true

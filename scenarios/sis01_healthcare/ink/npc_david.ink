@@ -24,6 +24,7 @@ VAR pump_console_advice = ""
 VAR david_trust = 0
 VAR david_met = false
 VAR hub_quiet = false
+VAR hc001_prompted = false
 VAR topic_safety_case = false
 VAR topic_dual_auth = false
 VAR gave_clinical_code = false
@@ -278,6 +279,9 @@ David Osei: Here's my clinical sign-off. It's in your notes. Take it to the netw
     David Osei: Best case, someone catches it at the bedside. Worst case, a patient gets a dose that kills them, and the pump calls it normal.
     -> hc003_questions
 + {not drug_library_restored} [I'll check the library.]
+    David Osei: Do. I'll be here.
+    ~ hub_quiet = true
+    #exit_conversation
     -> hub
 + {drug_library_restored} [Understood.]
     -> hub
@@ -353,8 +357,11 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
     {
     - gave_clinical_code:
         David Osei: Form's yours. More?
-    - hc001_assessed:
+    - hc001_assessed and not hc001_prompted:
+        ~ hc001_prompted = true
         David Osei: HC-001, or the form?
+    - hc001_assessed:
+        David Osei: Which first?
     - topic_dual_auth:
         David Osei: Dual sign-off, two names. What else?
     - else:

@@ -79,8 +79,7 @@ VAR closing_asked = 0
 
 === main_debrief ===
 // Reading pass C1: intro folded into two lines. Fix pass: the verdict-scheme announcement is cut.
-Priya S.: I've read Helen's draft review and the decision log. I'm not here to blame anyone, and what we learn goes out to other trusts.
-Priya S.: Patients first.
+Priya S.: I've read Helen's draft review and the decision log. Nobody's being blamed here, and what we learn goes out to other trusts. Patients first.
 -> patient_outcomes
 
 
@@ -93,8 +92,7 @@ Priya S.: Patients first.
 {
 - patient_bed4_deceased:
     {sarah_given_soon_estimate:
-        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah was told "soon", so the ward planned around monitors that weren't coming back.
-        Priya S.: Mr Ahmed's obs were borderline at half six. He needed escalating at half seven.
+        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah was told "soon", so the ward planned around monitors. He needed escalating at half seven.
     - else:
         Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. His obs were borderline at half six. He needed escalating at half seven, monitors or not.
     }
@@ -106,21 +104,20 @@ Priya S.: Patients first.
     Priya S.: Mr Ahmed was never escalated. He's still alive, and that was luck.
 }
 // Blind playtest (lab sheet Q11): why escalating him belonged to the incident response.
-Priya S.: The monitor went dark because of the attack. So when it would come back was an incident question, and the honest answer had to come from your team.
+Priya S.: The monitor went dark because of the attack, so when it would come back was an incident question. The honest answer had to come from your team.
+* [Go on.]
+-
 {
 - patient_bed2_deceased:
-    Priya S.: Ms Okafor died of a morphine overdose. The tampered library took the wrong rate without a warning, and nobody raised the alarm in time.
-    Priya S.: It goes to the MHRA as a device report, and her family are owed the truth under the duty of candour.
+    Priya S.: Ms Okafor died of a morphine overdose: the tampered library took the wrong rate without a warning. It goes to the MHRA, and her family are owed the truth.
 - pump_dose_error and bed2_alarm_raised:
     Priya S.: Ms Okafor got the wrong rate, and she had naloxone because someone raised the alarm. That alarm was the last check left.
 - pump_dose_error:
     Priya S.: Ms Okafor got the wrong rate and needed naloxone. The pump asked if it matched the chart, and nobody checked the chart before saying yes.
 - drug_library_override and (sarah_pump_warned or sarah_tamper_told):
-    Priya S.: The pump called her dose too low, and you kept the chart's rate, then told Sarah. A defensible call: the chart beat the pump.
-    Priya S.: But one confirm was all that stood between her and twenty.
+    Priya S.: The pump called her dose too low, and you kept the chart's rate, then told Sarah. A defensible call, though one confirm stood between her and twenty.
 - drug_library_override:
-    Priya S.: The pump called her dose too low, and you kept the chart's rate. Right, but you didn't tell Sarah.
-    Priya S.: A weaker call: one confirm was all that stood between her and twenty.
+    Priya S.: You kept the chart's rate against the pump. Right, but you didn't tell Sarah. A weaker call: one confirm stood between her and twenty.
 - pump_dose_correct and drug_library_restored:
     Priya S.: Ms Okafor's infusion went up at the prescribed rate, after the library was restored. Good.
 - else:
@@ -141,7 +138,6 @@ Priya S.: If a pump says the prescribed dose is below its minimum, what should t
 // ===========================================
 
 === safety_claims ===
-Priya S.: Now the safety case.
 {safety_claim_hc001_assessed:
     -> hc001_owner
 }
@@ -171,12 +167,7 @@ Priya S.: Whose job was it to check that claim against the network, and how ofte
 // Reading pass C3: players who skipped David get one verdict line, not a second quiz.
 // It keeps the Q17 point (Ward 7 never on the new VLAN) from the old right answer.
 === hc001_valid ===
-Priya S.: HC-001 never held. It needed no dual-homed PCs and no exception rules, and both had been there eighteen months. Ward 7 was never even on the new VLAN.
-{network_isolated:
-    Priya S.: Nobody looked at it before the isolation decision. That's a governance finding for the review.
-- else:
-    Priya S.: Nobody looked at it during the incident. That's a governance finding for the review.
-}
+Priya S.: HC-001 never held. It needed no dual-homed PCs or exception rules, both had been there eighteen months, and nobody checked it during the incident. That's a governance finding.
 -> hc003_review
 
 === hc003_review ===
@@ -188,8 +179,7 @@ Priya S.: HC-003 says library changes are authorised and audited. Did that contr
     Priya S.: Right. The control was there on paper, and the audit log had the change in it, but nobody read it.
 -
 // Round R3 (PRI3-1, L1): the Q14 and Q2 points play after the gather, whatever the answer.
-Priya S.: A random fault doesn't pick the one drug that kills, or the hour the pharmacy's gone home. This one did.
-Priya S.: Your internal audit asked for a medical device risk register six months ago. The drug library would have been on it, with someone named to watch who changes it.
+Priya S.: A random fault doesn't pick the one drug that kills. This one did. Your audit asked for a device risk register six months ago, with someone watching the library.
 {
 - drug_library_compromised && drug_library_restored:
     Priya S.: You found it and restored it from a verified copy. Call that recovery. It doesn't mean the claim held.
@@ -198,6 +188,8 @@ Priya S.: Your internal audit asked for a medical device risk register six month
 - else:
     Priya S.: Nobody checked the library during the incident. Every pump that loaded it still pushes morphine upwards.
 }
+* [Go on.]
+-
 -> isolation_review
 
 
@@ -222,14 +214,7 @@ Priya S.: Who should decide on isolation?
 * [IT security and clinical engineering. Each sees a cost the other misses.]
     Priya S.: That's it. Ravi sees the attacker and David sees what the wards lose, and HC-007 means neither decides alone.
 -
-{
-- not network_isolated:
-    // Fix pass: the never-isolated branch has no link cut, so no printouts verdict.
-- isolation_compensating_controls:
-    Priya S.: The wards had their printouts before the link went. Most teams forget that.
-- else:
-    Priya S.: No printouts went out before the link went, so wards had only memory for allergies. Dr Hartley could have arranged them. Next time, ask her early.
-}
+// R2 C3/C5: the printouts verdict lives in risk_review (one line saved here).
 -> regulatory
 
 
@@ -255,6 +240,8 @@ Priya S.: Who should decide on isolation?
 - else:
     Priya S.: NHS England brought us in, because nobody asked us directly. Next time, ask. It costs you nothing.
 }
+* [Go on.]
+-
 {
 - patient_disclosure == "now":
     Priya S.: Dr Hartley is writing to patients now, not after forensics. With a note threatening to publish, that's right.
@@ -307,16 +294,13 @@ Priya S.: When you chose a source, what were you trading?
 === ransom_review ===
 {
 - ransom_advice == "dont_pay":
-    Priya S.: You told Helen not to pay. That's government policy for the NHS, and it's right.
+    Priya S.: You told Helen not to pay: NHS policy, and right. Put it as risk: paying might raise the odds of a key, but decrypting takes days either way.
 - ransom_advice == "pay":
-    Priya S.: You told Helen to keep paying open. Paying funds the next attack, and they keep a copy of the records whatever we pay.
+    Priya S.: You told Helen to keep paying open. Put it as risk: paying funds the next attack, they keep the records anyway, and decrypting takes days.
 - ransom_advice == "board":
-    Priya S.: You left the ransom to the Board, with the costs in front of them. A risk that size is theirs, and you gave them what they needed.
+    Priya S.: You left the ransom to the Board, with the costs in front of them. Put it as risk: a risk that size is theirs, and decrypting takes days either way.
 }
-// Blind playtest (lab sheet Q5): paying as likelihood and impact.
-{ransom_advice != "":
-    Priya S.: Put it as risk. Paying might raise the odds of getting a key. It does nothing to the harm on Ward 7 this morning, because decrypting takes days either way.
-}
+// Blind playtest (lab sheet Q5): paying as likelihood and impact (R2: folded into the verdict line).
 -> root_cause
 
 
@@ -328,22 +312,23 @@ Priya S.: When you chose a source, what were you trading?
 Priya S.: Now, how did they get in?
 // Reading pass C9: answers shortened, each still names both ways in.
 * [A phishing email on a finance PC.]
-    Priya S.: That's one. The other was a stolen NetSol password on the VPN, the same morning, with no second factor.
+    Priya S.: That's one: FINWKS-047 ran encoded PowerShell after the email. The other was a stolen NetSol password on the VPN, with no second factor.
 * [A stolen NetSol password on the VPN, with no MFA.]
-    Priya S.: That's one. The other was a phishing email on a finance PC, the same morning.
+    Priya S.: That's one. The other was a phishing email on a finance PC. FINWKS-047 ran encoded PowerShell at quarter to nine, right after it was opened.
 * [Both, the phishing email and the stolen VPN password.]
-    Priya S.: Both. Two ways in on the same Monday morning.
+    Priya S.: Both. The email's macro ran PowerShell on FINWKS-047 at quarter to nine, and the VPN login came the same morning.
 -
 // D173 (owner-approved): the SIEM miss, gated on the console's own outcome globals.
 {siem_missed_alerts and not siem_escalated:
     Priya S.: The SIEM had the alerts that mattered, and the clock ran out before anyone escalated them.
     Priya S.: An alert nobody passes on is no alert at all. It's how this was missed yesterday morning, too.
 }
+* [Go on.]
+-
 {not vpn_anomaly_identified:
     Priya S.: Nobody checked the VPN log during the incident. Until the password is changed, they can walk back in the same way.
 }
-Priya S.: And a third door nobody had used yet: the pump vendor's VPN, straight into the clinical zone, with MFA "deferred".
-Priya S.: MFA on every remote login is in your DSPT, and so is reviewing who still has access.
+Priya S.: And a third door nobody had used yet: the pump vendor's VPN, straight into the clinical zone, with MFA "deferred". Your DSPT expects MFA on every remote login.
 -> risk_review
 
 
@@ -371,13 +356,15 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
     - isolation_compensating_controls:
         Priya S.: Isolation traded one risk for another. Printouts and phone checks cut what was left, and Dr Hartley's name went against it.
     - isolation_risk_accepted:
-        Priya S.: Isolation traded one risk for another. The gap was written down with a name against it. That's the minimum.
+        Priya S.: Isolation traded one risk for another. No printouts went out first, but the gap was written down with a name against it. That's the minimum.
     - else:
-        Priya S.: Isolation traded one risk for another, and nobody named an owner for what it left. Fix that next time.
+        Priya S.: Isolation traded one risk for another. No printouts went out first, nobody named an owner for the gap, and Dr Hartley could have arranged cover. Fix that next time.
     }
 - else:
     Priya S.: Leaving the network connected was a risk decision too, and nobody wrote down who owned it.
 }
+* [Go on.]
+-
 -> closing
 
 

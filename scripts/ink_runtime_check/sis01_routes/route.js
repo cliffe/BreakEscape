@@ -101,6 +101,8 @@ for (const step of route.steps) {
     if (exited && !picks.length) { out('  [chat closes]'); break; }
     const ch = s.currentChoices.map(c => c.text);
     heard.push(...ch.map(c => `[choice] ${c}`));
+    // R2: a lone "Go on." is a pacing pause, not a decision. Take it without spending a pick, unless the route names it.
+    if (ch.length === 1 && ch[0] === 'Go on.' && !(typeof picks[0] === 'string' && picks[0].toLowerCase().includes('go on'))) { out(' > Go on.'); stats.choices++; stats.run = 0; s.ChooseChoiceIndex(0); continue; }
     if (!picks.length) { ch.forEach((c, j) => out(`     [${j}] ${c}`)); out('  [stopped: no pick]'); break; }
     let p = picks.shift(); let idx = typeof p === 'number' ? p : ch.findIndex(c => c.toLowerCase().includes(String(p).toLowerCase()));
     if (idx < 0 || idx >= ch.length) { ch.forEach((c, j) => out(`     [${j}] ${c}`)); out(`  [FAIL: pick not found: ${p}]`); fail(); break; }
