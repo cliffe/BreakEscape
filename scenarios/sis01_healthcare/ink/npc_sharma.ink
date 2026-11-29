@@ -204,7 +204,7 @@ Priya S.: Your internal audit asked for a medical device risk register six month
 - network_isolation_authorised:
     Priya S.: You isolated with both sign-offs, Ravi's and David's. That's HC-007 working as it should.
 - else:
-    Priya S.: You isolated without both sign-offs. It came out right, but the sign-off was the safety control. Each signature checks something the other can't, and one was missing.
+    Priya S.: You isolated without both sign-offs. It came out right, but the sign-off was the safety control. Each signature checks something the other can't, and you didn't have both.
 }
 // Reading pass C5: the HC-007 rehearsal line is cut (Helen's safety_case_hc007 and the
 // credits carry it). The "who decides" question stays, shortened.
