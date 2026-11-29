@@ -5,7 +5,8 @@ require 'break_escape/scenario_binding'
 # Client JSON reaches the server through (a) player_state sync and deltas (sync_state loads and saves
 # player_state only, never scenario_data), (b) the per-game action endpoints (update_room, inventory,
 # unlock, flags, objectives, ...), (c) the configuration screen (player preference rows), (d) game creation
-# params (standalone_flags, vm_ips_json, flag_hints_xml, which feed the scenario template), and
+# params (standalone_flags, vm_ips_json, flag_hints_xml; templates escape vm_ips with json_text and
+# VmIps drops non-addresses, so the strip in generate_scenario_data is the second layer), and
 # (e) new_session / reset. Each is covered below, and a sweep posts the hostile payload at every
 # game-scoped write route the engine declares.
 module BreakEscape
@@ -122,60 +123,39 @@ module BreakEscape
       assert_includes src, 'params.require(:player_preference).permit(:selected_sprite, :in_game_name)'
     end
 
-    # m09 renders vm_ips raw into JSON strings (vm_ip_for, a separate item). This builds a vm_ips value
-    # that closes every open string, object and array at the first place the template uses it, adds a
-    # second top-level "player" carrying the marker (JSON.parse keeps the last duplicate key) and reopens
-    # the same nesting so the rest of the template still parses. It is derived from the real render.
-    M09 = 'm09_digital_archaeology'.freeze
-    SENTINEL = 'ZZ_VM_IP_SENTINEL_ZZ'.freeze
-
-    def m09_template
-      @m09_template ||= Engine.root.join('scenarios', M09, 'scenario.json.erb').read
-    end
-
-    def render_m09(ip)
-      BreakEscape::ScenarioBinding.render(m09_template, { 'vm_ips' => { 'catalogue_server' => ip } })
-    end
-
-    def planting_vm_ip
-      text = render_m09(SENTINEL)
-      stack = [] # open containers at the sentinel: [:obj, last_key] or [:arr]
-      i = 0
-      while i < text.index(SENTINEL)
-        c = text[i]
-        if c == '"'
-          j = i + 1
-          j += text[j] == '\\' ? 2 : 1 until text[j] == '"'
-          str = text[(i + 1)...j]
-          stack.last[1] = str if stack.last && stack.last[0] == :obj && text[(j + 1)..][/\A\s*:/]
-          i = j
-        elsif c == '{' then stack << [:obj, nil]
-        elsif c == '[' then stack << [:arr]
-        elsif c == '}' || c == ']' then stack.pop
+    # No shipped template interpolates vm_ips raw any more (json_text escapes it and VmIps drops
+    # non-addresses), so a template route cannot plant the marker. These tests stand in for a
+    # template that regresses: Mission#generate_scenario_data is replaced by one that returns a
+    # real scenario with player.pinnedSprite set, and the strip in Game#generate_scenario_data
+    # must remove it.
+    def with_hostile_template
+      orig = Mission.instance_method(:generate_scenario_data)
+      Mission.send(:define_method, :generate_scenario_data) do |ctx = {}|
+        orig.bind(self).call(ctx).tap do |sd|
+          sd['player'] = (sd['player'].is_a?(Hash) ? sd['player'] : {}).merge('pinnedSprite' => 'female_scientist_v2')
         end
-        i += 1
       end
-      # The sentinel sits inside a string value; stack is the nesting around it.
-      closers = stack.drop(1).reverse.map { |k, _| k == :obj ? '}' : ']' }.join
-      reopen = stack.drop(1).map { |k, kk| k == :obj ? "{\"#{kk || 'k'}\":" : '[' }.join
-      %(") + closers + %(,"player":{"pinnedSprite":"female_scientist_v2"},"zz":) + reopen + %(")
+      yield
+    ensure
+      Mission.send(:define_method, :generate_scenario_data, orig)
     end
 
-    test 'game creation params: a vm_ips value that plants player.pinnedSprite through the template leaves no marker' do
-      payload = planting_vm_ip
-      planted = JSON.parse(render_m09(payload)).dig('player', 'pinnedSprite')
-      assert_equal 'female_scientist_v2', planted, 'precondition: the raw template render takes this payload to the marker'
-
-      mission = Mission.find_or_create_by!(name: M09) { |m| m.assign_attributes(display_name: 'M09 template', published: true, difficulty_level: 1) }
+    test 'a template that emits player.pinnedSprite leaves no marker on a game created by POST /games' do
       before = Game.where(player: @player).pluck(:id)
-      post games_url, params: { mission_id: mission.id, vm_ips_json: { 'catalogue_server' => payload }.to_json,
-                                standalone_flags: [payload] }.merge(HOSTILE)
+      with_hostile_template { post games_url, params: { mission_id: @mission.id } }
       made = Game.where(player: @player).where.not(id: before).order(:id).last
       assert made, 'a game should have been created'
-      assert_includes made.player_state['vm_ips'].values, payload, 'the payload reached the template context'
       assert_nil marker(made)
       assert_nil made.pinned_sprite
-      assert made.scenario_data['rooms'].present?, 'the game is a real m09 scenario'
+      assert made.scenario_data['rooms'].present?, 'the game is a real scenario'
+    end
+
+    test 'a template that emits player.pinnedSprite leaves no marker on a game made by new_session' do
+      with_hostile_template { post new_session_game_url(@plain), as: :json }
+      again = Game.where(player: @player).where.not(id: [@plain.id, @pinned.id]).order(:id).last
+      assert again, 'new_session should have created a game'
+      assert_nil marker(again)
+      assert_nil again.pinned_sprite
     end
 
     test 'game creation params that carry no template payload leave no marker either' do
