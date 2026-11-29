@@ -499,6 +499,8 @@
   transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
+.dli-restore-btn[aria-disabled="true"] { cursor: not-allowed; }
+
 .dli-restore-btn-active {
   background: #0f2d1a;
   color: #33cc66;

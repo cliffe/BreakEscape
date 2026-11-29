@@ -16,3 +16,11 @@ test('sis01 gives each verification source its own button label', () => {
   assert.match(erb, /"buttonLabel":\s+"READ MAR CHART"/);
   assert.match(erb, /"buttonLabel":\s+"READ DATASHEET"/);
 });
+
+test('the locked RESTORE button says why when clicked (sis01 reading R2 D3)', () => {
+  assert.match(js, /aria-disabled="true"/);
+  assert.doesNotMatch(js, /id="dli-restore-btn" \$\{\(!allConsulted && !restored\) \? 'disabled'/);
+  assert.match(js, /Read both sources first\./);
+  // unlocked: the real handler is still attached
+  assert.match(js, /allConsulted && !restored\) \{\s*const restoreBtn[^]*?_onRestore\(\)/);
+});

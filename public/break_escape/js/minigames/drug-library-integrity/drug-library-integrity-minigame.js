@@ -598,7 +598,7 @@ ${!alreadyFailed ? `<button class="minigame-button dli-run-btn" id="dli-run-btn"
   Before restoring, confirm the correct value from two independent sources:
 </div>
 ${sourceRows}
-<button class="${restoreClass}" id="dli-restore-btn" ${(!allConsulted && !restored) ? 'disabled' : ''}>${restoreLabel}</button>
+<button class="${restoreClass}" id="dli-restore-btn" ${(!allConsulted && !restored) ? 'aria-disabled="true"' : ''}>${restoreLabel}</button>
 ${restoreHint}`;
 
         // Attach source button listeners
@@ -613,6 +613,16 @@ ${restoreHint}`;
         if (allConsulted && !restored) {
             const restoreBtn = panel.querySelector('#dli-restore-btn');
             if (restoreBtn) this.addEventListener(restoreBtn, 'click', () => this._onRestore());
+        } else if (!restored) {
+            // Locked: a click says why, rather than doing nothing (sis01 reading R2 D3)
+            const restoreBtn = panel.querySelector('#dli-restore-btn');
+            if (restoreBtn) this.addEventListener(restoreBtn, 'click', () => {
+                const hint = panel.querySelector('.dli-restore-hint');
+                if (hint) {
+                    hint.textContent = 'Read both sources first.';
+                    hint.style.color = '#e0a030';
+                }
+            });
         }
     }
 
