@@ -118,6 +118,10 @@ test('chapter cards: a second attack or defend chapter, or defend before attack,
   const e3 = base(); e3.shots.splice(2, 0, chap('blue', 'defend'), chap('red', 'attack'));
   assert.match(lint(e3).out, /attack chapter card must come before/);
 });
+test('chapter cards: a defend card marked lesson is not a second defend opener', () => {
+  const e = base(); e.shots.splice(2, 0, chap('red', 'attack'), chap('blue', 'defend'), { ...chap('lesson', 'defend'), lesson: true });
+  assert.doesNotMatch(lint(e).out, /at most one defend chapter/);
+});
 test('chapter cards: bullets, heading, kind and banned words are checked', () => {
   const e = base(); e.shots.splice(2, 0, chap('red', 'attack', ['a', 'b', 'c', 'd']));
   assert.match(lint(e).out, /at most three bullet lines/);

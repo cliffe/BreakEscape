@@ -1,0 +1,899 @@
+{
+    "mission": "ca11",
+    "id": "ca11_trailer_r2",
+    "theme": "ca",
+    "title": "Cyber Aware ca11 trailer, round 2 (16:9; 9:16 and 1:1 render from ca11_trailer_r2_narrow.json)",
+    "script": {
+        "heading": "ca11 trailer script r5 (Misdirected data)",
+        "owner_card": "none yet",
+        "brief": "See docs/video/scripts/ca11_trailer_script_r5.md, docs/video/takes_ca11.md (28 Nov captures, r2 departures) and tmp/handover/ca0/ca11_edit_HANDOVER.md. Takes t01b, t03n, t06/t06b, t09; Sulafat_v2 VO. Total 74.113 s."
+    },
+    "fps": 30,
+    "length": 74.113,
+    "music": {
+        "track": "PeaceFolk/Quietly Cinematic.mp3",
+        "analysis": "quietly_cinematic_75.json",
+        "start": 26.992,
+        "length": 74.113,
+        "gain_db": -5,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": []
+    },
+    "beat": {
+        "bpm": 91.02,
+        "period": 0.6592,
+        "offset": 0
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "ATTACKER",
+        "defend": "DEFENDER"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 2.3,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t01b_yusuf_monday_bark.trimmed.mkv",
+                "in": 2.144,
+                "out": 4.444
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t01b Yusuf's Monday bark sentence 1, cut on audio onset 2.344, bubble hidden, burned caption | CA: spoilers not an issue (owner) | script r5, built r2"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "CARRHOLME SERVICES",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.450521,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.35625,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.35625,
+                    "cy": 0.481481,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 0.2,
+                    "end": 2.1,
+                    "text": "That Monday email\nwas mine."
+                }
+            ]
+        },
+        {
+            "preset": "ca-open",
+            "id": "open",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "title": "Misdirected data",
+                "company": "Carrholme Services",
+                "stripe": "#6b4c9a"
+            },
+            "duration": 5.8
+        },
+        {
+            "id": "topic",
+            "type": "gameplay",
+            "duration": 5.933,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t03n_notepad_run.trimmed.mkv",
+                "in": 4.094,
+                "out": 10.027
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t03n first screen, scrollTop 0, nothing picked | CA: spoilers not an issue (owner) | script r5, built r2"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "HOLLINSBROOK HOUSE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.495833,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.495833,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "red_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 3.296,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "An email that isn't yours"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | script r5, built r2"
+            }
+        },
+        {
+            "id": "goal",
+            "type": "gameplay",
+            "duration": 4.615,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t03n_notepad_run.trimmed.mkv",
+                "in": 10.027,
+                "out": 14.642
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t03n goal line, inset on the goal text | CA: spoilers not an issue (owner) | script r5, built r2"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "HOLLINSBROOK HOUSE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.495833,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.495833,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 408,
+                        "y": 104,
+                        "w": 540,
+                        "h": 30
+                    },
+                    "from": 0.3,
+                    "to": 4.615,
+                    "at": {
+                        "16:9": {
+                            "x": 420,
+                            "y": 540,
+                            "scale": 2
+                        },
+                        "9:16": {
+                            "x": 0,
+                            "y": 180,
+                            "scale": 2
+                        },
+                        "1:1": {
+                            "x": 0,
+                            "y": 540,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "pad",
+            "type": "gameplay",
+            "duration": 3.955,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t03n_notepad_run.trimmed.mkv",
+                "in": 14.642,
+                "out": 18.597
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t03n Priya row picked at 0.3 s, four cells jotted, inset on the pad | CA: spoilers not an issue (owner) | script r5, built r2"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "HOLLINSBROOK HOUSE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.495833,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.495833,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 422,
+                        "y": 590,
+                        "w": 540,
+                        "h": 150
+                    },
+                    "from": 0.9,
+                    "to": 3.955,
+                    "at": {
+                        "16:9": {
+                            "x": 420,
+                            "y": 530,
+                            "scale": 2
+                        },
+                        "9:16": {
+                            "x": 0,
+                            "y": 60,
+                            "scale": 2
+                        },
+                        "1:1": {
+                            "x": 0,
+                            "y": 530,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "call",
+            "type": "gameplay",
+            "duration": 3.955,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t03n_notepad_run.trimmed.mkv",
+                "in": 18.663,
+                "out": 22.618
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t03n Ring Payroll, call log shows the stall, scrollTop 152, inset on the three stall lines | CA: spoilers not an issue (owner) | script r5, built r2"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "HOLLINSBROOK HOUSE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.495833,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.495833,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "voPos": {
+                "16:9": "top",
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 422,
+                        "y": 915,
+                        "w": 540,
+                        "h": 90
+                    },
+                    "from": 0.8,
+                    "to": 3.955,
+                    "at": {
+                        "16:9": {
+                            "x": 760,
+                            "y": 430,
+                            "scale": 2
+                        },
+                        "9:16": {
+                            "x": 0,
+                            "y": 1560,
+                            "scale": 2
+                        },
+                        "1:1": {
+                            "x": 0,
+                            "y": 300,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "land",
+            "type": "gameplay",
+            "duration": 5.274,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t03n_notepad_run.trimmed.mkv",
+                "in": 22.65,
+                "out": 27.924
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t03n scrollTop 60, Rate un-jotted, postcode jotted, second call, landed block, inset on the landed paragraph | CA: spoilers not an issue (owner) | script r5, built r2"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "HOLLINSBROOK HOUSE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.495833,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.495833,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "voPos": {
+                "16:9": "bottom",
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 422,
+                        "y": 765,
+                        "w": 540,
+                        "h": 84
+                    },
+                    "from": 1.75,
+                    "to": 5.274,
+                    "at": {
+                        "16:9": {
+                            "x": 420,
+                            "y": 320,
+                            "scale": 2
+                        },
+                        "9:16": {
+                            "x": 0,
+                            "y": 1560,
+                            "scale": 2
+                        },
+                        "1:1": {
+                            "x": 0,
+                            "y": 300,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "blue_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 3.955,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Wednesday: the sender's desk"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Defend chapter card, title only | CA: spoilers not an issue (owner) | script r5, built r2"
+            }
+        },
+        {
+            "id": "list",
+            "type": "gameplay",
+            "duration": 4.614,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06_inbox_list.trimmed.mkv",
+                "in": 0.805,
+                "out": 5.419
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06 inbox list, six rows, nothing selected, inset on the 08:52 row | CA: spoilers not an issue (owner) | script r5, built r2"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "CARE LAUNDRY DESK",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 520,
+                        "y": 178,
+                        "w": 290,
+                        "h": 56
+                    },
+                    "from": 0.3,
+                    "to": 4.614,
+                    "at": {
+                        "16:9": {
+                            "x": 835,
+                            "y": 300,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "key",
+            "type": "gameplay",
+            "duration": 5.274,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06_inbox_list.trimmed.mkv",
+                "in": 5.419,
+                "out": 10.693
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06 08:52 card from Yusuf: 'Since it's gone, do we still need to tell anyone?' | CA: spoilers not an issue (owner) | script r5, built r2"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "CARE LAUNDRY DESK",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.407407,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "fake",
+            "type": "gameplay",
+            "duration": 3.955,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06_inbox_list.trimmed.mkv",
+                "in": 10.732,
+                "out": 14.687
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06 09:35 look-alike quoting Priya's row, From address | CA: spoilers not an issue (owner) | script r5, built r2"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "CARE LAUNDRY DESK",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.407407,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "end",
+            "type": "gameplay",
+            "duration": 10.547,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t09_yusuf_finished.trimmed.mkv",
+                "in": 3.615,
+                "out": 14.162
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t09 Yusuf seated: 'Sam said he'd deleted it, so it felt finished. It isn't.' then principle; bubble hidden, burned captions | CA: spoilers not an issue (owner) | script r5, built r2"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "CARRHOLME SERVICES",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.450521,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.35625,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.35625,
+                    "cy": 0.481481,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 0.2,
+                    "end": 4.1,
+                    "text": "Sam said he'd deleted it,\nso it felt finished."
+                },
+                {
+                    "start": 4.1,
+                    "end": 5.25,
+                    "text": "It isn't."
+                }
+            ]
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "name": "Misdirected data",
+                "hacktivity": "Hacktivity",
+                "cta": "Learn on Hacktivity.co.uk",
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.04
+                    }
+                },
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "only": [
+                    "The only security awareness",
+                    "training where you play",
+                    "the attacker first."
+                ],
+                "alsoInside": [
+                    "Send only what's needed",
+                    "Same name, wrong address",
+                    "Bank-change notices"
+                ],
+                "stages": {
+                    "split": 6.59
+                },
+                "timing": {
+                    "slide_end": 0.4,
+                    "shrink_end": 0.8,
+                    "text": 0.8,
+                    "url": 0.9,
+                    "tag": 1.0
+                }
+            },
+            "duration": 10.64
+        }
+    ],
+    "vo": [
+        {
+            "id": "v1",
+            "start": 2.5,
+            "end": 7.612,
+            "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+            "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v1.mp3"
+        },
+        {
+            "id": "v1b",
+            "start": 8.3,
+            "end": 11.972,
+            "text": "Misdirected data: details sent to the wrong person.",
+            "caption": "Misdirected data: details\nsent to the wrong person.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v1b.mp3"
+        },
+        {
+            "id": "v2",
+            "start": 14.23,
+            "end": 15.91,
+            "text": "First, you're the stranger.",
+            "caption": "First, you're the stranger.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v2.mp3"
+        },
+        {
+            "id": "v3",
+            "start": 17.53,
+            "end": 20.362,
+            "text": "Get someone's Friday pay sent to you.",
+            "caption": "Get someone's\nFriday pay sent to you.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v3.mp3"
+        },
+        {
+            "id": "v4",
+            "start": 22.14,
+            "end": 25.116,
+            "text": "Pick four details. Then ring Payroll.",
+            "caption": "Pick four details.\nThen ring Payroll.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v4.mp3"
+        },
+        {
+            "id": "v5",
+            "start": 26.1,
+            "end": 28.068,
+            "text": "Miss one, they tell you which.",
+            "caption": "Miss one,\nthey tell you which.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v5.mp3"
+        },
+        {
+            "id": "v6",
+            "start": 30.85,
+            "end": 34.114,
+            "text": "Three details. Friday's pay comes to you.",
+            "caption": "Three details.\nFriday's pay comes to you.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v6.mp3"
+        },
+        {
+            "id": "v7",
+            "start": 35.73,
+            "end": 37.77,
+            "text": "Then work the desk that sent it.",
+            "caption": "Then work the desk\nthat sent it.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v7.mp3"
+        },
+        {
+            "id": "v8",
+            "start": 39.28,
+            "end": 41.368,
+            "text": "Now you know what that file's worth.",
+            "caption": "Now you know\nwhat that file's worth.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v8.mp3"
+        },
+        {
+            "id": "v9",
+            "start": 44.2,
+            "end": 47.344,
+            "text": "Sam says he's deleted it. Still tell anyone?",
+            "caption": "Sam says he's deleted it.\nStill tell anyone?",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v9.mp3"
+        },
+        {
+            "id": "v10",
+            "start": 49.27,
+            "end": 52.342,
+            "text": "Her real details. A fake sender.",
+            "caption": "Her real details.\nA fake sender.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v10.mp3"
+        },
+        {
+            "id": "v11",
+            "start": 58.5,
+            "end": 61.308,
+            "text": "Tell your data protection officer the same day.",
+            "caption": "Tell your\ndata protection officer\nthe same day.",
+            "file": "/home/cliffe/video-takes-local/ca11/vo/Sulafat_v2/trim/v11.mp3"
+        },
+        {
+            "id": "only",
+            "start": 64.47,
+            "end": 69.222,
+            "text": "The only security awareness training where you play the attacker first.",
+            "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "cta",
+            "start": 70.26,
+            "end": 73.308,
+            "text": "Learn on Hacktivity.co.uk.",
+            "caption": "Learn on Hacktivity.co.uk.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+            "onCard": "hide"
+        }
+    ]
+}

@@ -1317,8 +1317,12 @@ export class PhoneChatMinigame extends MinigameScene {
         return !!endNow && this.conversation === asking && !!this.isConversationActive;
     }
 
-    /** The "message sent" sound of a choice the player has taken. */
+    /**
+     * The "message sent" sound of a choice the player has taken. A text thread only: on the
+     * call screen (a voiced call) the player is speaking, not sending, so it stays quiet.
+     */
     playMessageSent() {
+        if (this.ui?.isCallMode) return;
         try {
             if (window.game && window.game.sound) {
                 const sound = window.game.sound.get('message_sent') || window.game.sound.add('message_sent');

@@ -8,8 +8,9 @@ export { sleep, buttons, clickText, pressButton, waitButton, prepare, openKiosk,
 
 export const SCENARIO = 'ca17_acceptable_use_defend';
 /** Wanted cards (script "Montage cards"): topic S11 USB stick, bins S03 PDF editor, card_1 S04 badge, card_2 S01 football, card_3 S16 colleague's login, card_4 S09 chatbot, card_5 S12 laptop abroad. */
-export const WANT = { topic: 'S11', bins: 'S03', card_1: 'S04', card_2: 'S01', card_3: 'S16', card_4: 'S09', card_5: 'S12' };
-export const HOLD = { topic: 3800, bins: 0, card_1: 3800, card_2: 3800, card_3: 3800, card_4: 4200, card_5: 3800 };
+export const WANT = { topic: 'S11', bins: 'S03', card_a: 'S01', card_b: 'S09', card_c: 'S12' };
+/** r6 holds (ms): the topic card at least 4.8 s (held 5.0 s so the lagging mark still leaves 4.8), each other wanted card at least 4.0 s; the bins shot is the sweep itself. */
+export const HOLD = { topic: 5000, bins: 0, card_a: 4200, card_b: 4200, card_c: 4200 };
 
 /** Standing hides for the sort shots: the after-pick feedback and reason, the "where the cards went" board, the counter and the hidden live region. The intro (the rules) is never up:
  *  setup() presses through it before the recording starts. */
@@ -49,7 +50,7 @@ export const drawn = (page) => page.evaluate(() => {
  *  creates the drill), then restored: the cards are the game's own draw, only the dice are loaded. */
 export async function toIntro(page, bridge, mark, seed = null) {
   await openKiosk(page, bridge, mark);
-  if (await waitButton(page, /^Start$/, 4000)) { await pressButton(page, /^Start$/); await sleep(800); }
+  if (!(await textShowing(page, /The 'can I\?' sort/))) throw new Error('entry state wrong: launch heading is not "The \'can I?\' sort"; buttons: ' + JSON.stringify(await buttons(page)));
   if (!(await waitButton(page, /Open the cards/, 8000))) throw new Error('no "Open the cards"; buttons: ' + JSON.stringify(await buttons(page)));
   if (seed !== null) await page.evaluate((s) => { window.__randSave = Math.random; let a = s >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seed);
   await pressButton(page, /Open the cards/);

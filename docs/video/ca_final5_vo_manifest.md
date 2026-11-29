@@ -95,3 +95,71 @@ Same voice, model and style as v1 to v10 (Sulafat, gemini-3.8-flash-tts, en-GB).
 | v13 | Set five calls, then see what held. | 3.072 | 4.30 | 2.28 | 1.23 | 0.00 to 3.07 (0.40 s pause at 1.44 to 1.83) |
 
 First takes, none re-rolled. Transcribed (gemini-3.5-flash): all three match the text (v12 "converters" for "converter's", apostrophe dropped). No style prompt spoken. v13 reads 0.57 s longer than the script's 2.5 s estimate (still under the M3 rate read of 3.99 s); v11 and v12 are inside their estimates.
+
+### ca17 script r5 additions (voiced 28 Nov 2026; v1c, v9)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw `~/video-takes-local/ca17/vo/Sulafat/<id>.mp3`, trimmed `ca17/vo/Sulafat_v2/trim/<id>.mp3` (-15 LUFS, measured -15.3 and -15.5). `max` is the r5 slot: v1c the script's 4.1 s ceiling (0.2 lead + clip + 0.3 clear in the 4.6 s shot, so tail = 4.1 - dur); v9 the 3.43 s from the cue to 0.2 s before Fatima (1.11 s to Fatima's start, 0.91 s to the slot end). Superseded r4 clips for the old texts are kept as `v1c_r4old` and `v9_r4old` beside them.
+
+| id | text | dur (s) | max (s) | words/s | tail (s) | speech edges at -40 dB (s) |
+|---|---|---|---|---|---|---|
+| v1c | Acceptable use: the rules for work kit and data. | 3.792 | 4.1 | 2.37 | 0.31 | 0.00 to 3.79 (0.40 s pause at 1.20 to 1.60, the colon) |
+| v9 | Not sure it's allowed? Ask first. | 2.520 | 3.43 | 2.38 | 0.91 | 0.00 to 2.52 (0.34 s pause at 1.19 to 1.54, after "allowed?") |
+
+Re-rolls: v1c try 1 trimmed to 4.104 s, 4 ms over the 4.1 s ceiling (kept in `spare_try1`); take 2 is 3.792 s and is active. It sits 0.19 s over the script's 3.6 s aim, so the tail is 0.31 s against the 0.8 s the script hoped for (still at the 0.3 s gate) and Nilesh's sentence 3 clearance is 0.72 s (script: 0.91 at the estimate, 0.41 at the ceiling). v9 try 1 trimmed to 3.216 s (1.87 w/s, 0.43 s pause) and was re-rolled for length; take 2 (2.520 s) is active, 0.12 s over the 2.4 s target and inside the slot.
+
+Transcribed (gemini-3.8-flash, trimmed clips, two passes each): v1c "Acceptable use, the rules for work kit and data." (colon heard as a comma or stop, words exact); v9 "Not sure it's allowed? Ask first." and "Not sure it's allowed, ask first." No style prompt spoken in either. Trimming note: `trim_vo.py` reuses the in/out points of an existing `Sulafat/trim/<id>.mp3` when its length differs from the fresh trim; the stale v1c trim cut "Acceptable" and "and data" from the first measurement until it was moved aside to `Sulafat/trim/r4old/`.
+
+
+## ca11 (voiced 28 Nov 2026; script r5 v1b to v11)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw `~/video-takes-local/ca11/vo/Sulafat/<id>.mp3`, trimmed `ca11/vo/Sulafat_v2/trim/<id>.mp3` (-15 LUFS, measured -15.2 to -16.2 at first trim; no `--preroll`). `max` is the script's gate (cut - cue - 0.30 s); tail = max + 0.3 - duration, as for ca07 to ca15. The `gate` column follows the older convention (pace at most 3.0 words a second); every clip is inside its time gate, and the three FAIL(pace) rows are inside it too. v1, only and cta were already voiced and are untouched. The r1 clips for the same ids (old texts) are kept under `Sulafat/r1old/` and `Sulafat_v2/trim/r1old/`; re-roll first takes are in `Sulafat/spare_try1/` and `spare_try2/` (trims in `Sulafat_v2/trim/spare_try1/`). No reserve was voiced: no primary missed its time gate.
+
+| id | text | dur (s) | max (s) | words/s | gate | tail (s) | speech edges at -40 dB (s) |
+|---|---|---|---|---|---|---|---|
+| v1b | Misdirected data: details sent to the wrong person. | 3.672 | 5.43 | 2.18 | pass | 2.058 | 0.00 to 3.67 (0.51 s pause at 1.24 to 1.75, the colon) |
+| v2 | First, you're the stranger. | 1.680 | 2.8 | 2.38 | pass | 1.420 | 0.00 to 1.68 (0.14 s pause at 0.60 to 0.73) |
+| v3 | Get someone's Friday pay sent to you. | 2.832 | 4.11 | 2.47 | pass | 1.578 | 0.00 to 2.83 (no stop in the text, none detected) |
+| v4 | Pick four details. Then ring Payroll. | 2.976 | 3.46 | 2.02 | pass | 0.784 **<0.8** | 0.00 to 2.98 (0.22 s pause at 1.44 to 1.66) |
+| v5 | Miss one, they tell you which. | 1.968 | 3.45 | 3.05 | FAIL(pace) | 1.782 | 0.00 to 1.97 (comma too short to register at -40 dB, d 0.12); re-rolled once for pace, try 1 also 1.968 s (3.05 w/s, 0.18 s soft onset); slowest kept, both equal |
+| v6 | Three details. Friday's pay comes to you. | 3.264 | 3.98 | 2.14 | pass | 1.016 | 0.09 to 3.26 (0.54 s pause at 1.04 to 1.58); re-rolled twice: try 1 3.384 s ran the stop together (no pause at -40 dB), try 2 3.648 s had a 0.76 s pause and a 0.33 s tail; take 3 active |
+| v7 | Then work the desk that sent it. | 2.040 | 3.05 | 3.43 | FAIL(pace) | 1.310 | 0.00 to 2.04 (no stop in the text, none detected); re-rolled once for pace, try 1 was 2.016 s (3.47 w/s); reserve not voiced, the script's pace reserve only if hurried |
+| v8 | Now you know what that file's worth. | 2.088 | 4.12 | 3.35 | FAIL(pace) | 2.332 | 0.00 to 2.09 (no stop in the text, none detected); re-rolled once for pace, try 1 was 2.112 s (3.31 w/s) |
+| v9 | Sam says he's deleted it. Still tell anyone? | 3.144 | 4.47 | 2.54 | pass | 1.626 | 0.00 to 3.14 (0.60 s pause at 1.56 to 2.16, after "it.") |
+| v10 | Her real details. A fake sender. | 3.072 | 3.36 | 1.95 | pass | 0.588 **<0.8** | 0.00 to 3.07 (0.50 s pause at 1.42 to 1.92) |
+| v11 | Tell your data protection officer the same day. | 2.808 | 4.67 | 2.85 | pass | 2.162 | 0.00 to 2.81 (no stop in the text, none detected) |
+
+Listen-proxy only (no transcribe check): durations and pause positions match the word count and punctuation, with no odd gaps in the kept takes. v5, v7 and v8 read fast (3.05, 3.43, 3.35 words a second; the script's own limit is 3.5) and re-rolling gave the same pace, so the primaries stay; v7's reserve is the script's pace fallback if the owner finds it hurried. Tails under 0.8 s to add to the script's accepted list: v4 0.784 s and v10 0.588 s (both clear the 0.3 s gate; v10 ends 0.78 s before Yusuf's audio at 53.126). Trimming note: the old r1 `Sulafat_v2/trim` files were moved aside before trimming so nothing was reused.
+
+
+## ca08 (voiced 28 Nov 2026; script r4 t1, n1 to n6)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw `~/video-takes-local/ca08/vo/Sulafat/<id>.mp3`, trimmed `ca08/vo/Sulafat_v2/trim/<id>.mp3` (-15 LUFS, no `--preroll`; no earlier trim existed for these ids, so nothing was moved aside). `max` is the script's gate (slot - 0.2 s lead - 0.3 s tail: t1 4.74, n1 3.43, n6 2.12 as stated; n2 to n4 4.084 and n5 2.774 derived from the slots 4.584 and 3.274); tail = max + 0.3 - duration. The `gate` column follows the older convention (pace at most 3.0 words a second); every clip is inside its time gate. v1, v2, v8, v10, only and cta were already voiced and are untouched. No reserve was voiced: no primary missed its time gate, and none ran over 3.5 words a second or had a pause pattern at odds with its punctuation, so nothing was re-rolled.
+
+| id | text | dur (s) | max (s) | words/s | gate | tail (s) | speech edges at -40 dB (s) |
+|---|---|---|---|---|---|---|---|
+| t1 | One fake sign-in page hands a stranger her account. | 3.768 | 4.74 | 2.39 | pass | 1.272 | 0.00 to 3.77 (no stop in the text, none detected) |
+| n1 | She's in a meeting. Read her mail. | 2.448 | 3.43 | 2.86 | pass | 1.282 | 0.00 to 2.45 (0.38 s pause at 1.01 to 1.39) |
+| n2 | Hide the replies. Swap the bank details. | 3.240 | 4.084 | 2.16 | pass | 1.144 | 0.00 to 3.24 (0.26 s pause at 1.46 to 1.72) |
+| n3 | Copy the claims folder. She sees nothing. | 2.928 | 4.084 | 2.39 | pass | 1.456 | 0.00 to 2.93 (0.49 s pause at 1.24 to 1.73) |
+| n4 | And nobody rang IT. | 1.800 | 4.084 | 2.22 | pass | 2.584 | 0.00 to 1.80 (no stop in the text, none detected) |
+| n5 | Ayaan clicked it too. | 1.296 | 2.774 | 3.09 | FAIL(pace) | 1.778 | 0.00 to 1.30 (no stop in the text, none detected) |
+| n6 | Report it straight away. | 1.464 | 2.12 | 2.73 | pass | 0.956 | 0.00 to 1.46 (no stop in the text, none detected) |
+
+Listen-proxy only (no transcribe check): durations and pause positions match the word count and punctuation. n5 reads at 3.09 words a second (under the script's 3.5 limit), so it stays; its reserve "Ayaan was caught too." is the script's fallback if the owner finds it hurried. Every tail is 0.95 s or more, so there are no new accepted-tail exceptions (the script already accepts n6 at an estimated 0.62 s; its measured tail is better).
+
+
+## ca03 (voiced 28 Nov 2026; script r5 v14, v15, v16a, v16b, v16r and reserves v14r, v15r)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw `~/video-takes-local/ca03/vo/Sulafat/<id>.mp3`, trimmed `ca03/vo/Sulafat_v2/trim/<id>.mp3` (-15 LUFS, no `--preroll`; no earlier trim existed for these ids, so nothing was moved aside). Texts are exactly as in the r5 VO table and reserves list. `max` is the r5 gate (slot - 0.5 s): v14 4.95, v15 2.91, v16a 3.4 on its own; v16a + 0.25 s + v16b together at most 5.63 (4.594 s measured); v16r 5.63 (same slot). v14r 4.95 and v15r 2.91 are the primaries' gates. Tail = max + 0.3 - duration (v16a and v16b share the tail to the 59.30 cut: 5.63 + 0.3 - 4.594 = 1.336). Every clip is inside its time gate, so the reserves were not needed and nothing was re-rolled; the reserves were voiced anyway (v16r by the r5 instruction, v14r and v15r for a swap without a round).
+
+| id | text | dur (s) | max (s) | words/s | gate | tail (s) | speech edges at -40 dB (s) |
+|---|---|---|---|---|---|---|---|
+| v14 | A stranger rings IT as you to reset your password. | 4.152 | 4.95 | 2.41 | pass | 1.098 | 0.00 to 4.15 (0.23 s pause at 2.46 to 2.69) |
+| v15 | Look it up while she holds. | 1.656 | 2.91 | 3.62 | FAIL(pace) | 1.554 | 0.00 to 1.66 (no stop in the text, none detected) |
+| v16a | One is. Anyone could find these online. | 2.976 | 3.4 | 2.35 | pass | 1.336 | 0.00 to 2.98 (0.27 s pause at 0.56 to 0.83) |
+| v16b | Ring the number on file. | 1.368 | 5.63 (with v16a) | 3.65 | FAIL(pace) | 1.336 | 0.00 to 1.37 (no stop in the text, none detected) |
+| v16r | Facts online prove nothing. Ring the number on file. | 4.200 | 5.63 | 2.14 | pass | 1.730 | 0.00 to 4.20 (0.46 s pause at 2.20 to 2.66) |
+| v14r | A stranger rings IT as you, wanting a reset. | 3.984 | 4.95 | 2.26 | pass | 1.266 | 0.00 to 3.98 (0.32 s pause at 2.60 to 2.92) |
+| v15r | Look it up. She waits. | 2.376 | 2.91 | 2.10 | pass | 0.834 | 0.00 to 2.38 (0.72 s pause at 0.95 to 1.67) |
+
+Listen-proxy only (no transcribe check; the repo has no Gemini transcription script): durations and pause positions match the word count and punctuation. v15 (3.62 words a second) and v16b (3.65) read fast, a little over the script's 3.5 limit; both are short phrases with long tails, the time gates pass, and no re-roll was made because the brief re-rolls only for a gate miss or transcript mismatch. Their reserves are v15r (2.10 w/s) and v16r (one clip in place of v16a + v16b, 2.14 w/s) if the owner finds them hurried. v16a has a trailing -40 dB dip at 2.60 to 2.91 (end of "online"), not a pause. Every tail is 0.83 s or more, so no new accepted-tail exceptions beyond v15r at 0.834.
