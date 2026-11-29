@@ -318,7 +318,7 @@ My m07 scope: the Architect's taunts and sign-off as withheld voiced calls (C6),
 
 | Call | Opening (first spoken) | Last NPC line |
 |---|---|---|
-| taunt_t30 | "Don't look for the trace. It isn't there." | "Let it hurt afterwards, not during. I expect you've been told that." |
+| taunt_t30 | "Don't look for the trace. I prefer to watch." | "Let it hurt afterwards, not during. I expect you've been told that." |
 | taunt_t20 | "You've sent your team." | "Answer honestly… Did you decide with a number, or with your stomach?" |
 | taunt_t10 | (branch) "You moved them…" / "You logged in…" / "The beauty of entropy…" | "You still have a door open…" / "Doors close. It's the one thing they reliably do." |
 | taunt_t5 | "The man in your control room would give you his figure…" | "…name them? You will have to, eventually, to somebody with a tablet." |
@@ -408,7 +408,7 @@ no topic was taken on the call.
 **m07 Architect** (shared voice block, all distinct):
 | Call | Opening (first spoken) | Last NPC line |
 |---|---|---|
-| taunt_t30 | "Don't look for the trace. It isn't there." | "Let it hurt afterwards, not during…" |
+| taunt_t30 | "Don't look for the trace. I prefer to watch." | "Let it hurt afterwards, not during…" |
 | taunt_t20 | "You've sent your team." | "Did you decide with a number, or with your stomach?" |
 | taunt_t10 | (branch) "Ten minutes before your team is too committed to move. You moved them…" / "You logged in…" / "The beauty of entropy…" | "You still have a door open…" / "Doors close…" |
 | taunt_t5 | "The man in your control room would give you his figure…" | "…name them? You will have to, eventually, to somebody with a tablet." |

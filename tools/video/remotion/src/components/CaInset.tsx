@@ -28,7 +28,7 @@ export const CaInsets: React.FC<{ shot: any; w: number; h: number; aspect: strin
         <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#000', imageRendering: 'pixelated' }}>
           <div style={{ position: 'absolute', left: 0, top: 0, width: source[0], height: source[1], transformOrigin: '0 0', transform: `scale(${at.scale}) translate(${-ins.src.x}px, ${-ins.src.y}px)`, imageRendering: 'pixelated' }}>
             {has && src ? <OffthreadVideo src={staticFile(src)} startFrom={startFrom} muted pauseWhenBuffering={false} style={{ width: source[0], height: source[1], imageRendering: 'pixelated' }} /> : <Placeholder shot={shot} localSec={local} sourceSec={sourceSec} />}
-            <Masks masks={shot.masks} localSec={local} />
+            <Masks masks={shot.masks} localSec={local} aspect={aspect} />
           </div>
         </div>
         <div style={{ position: 'absolute', inset: 0, border: `${2 * u}px solid ${CA.ink}`, boxSizing: 'border-box' }} />
