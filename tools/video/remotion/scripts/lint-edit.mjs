@@ -53,6 +53,32 @@ const placeholders = [];
 if (edit.effects?.cardJoin != null && !['glitch', 'dissolve'].includes(edit.effects.cardJoin)) E('edit', `effects.cardJoin must be glitch|dissolve, got ${edit.effects.cardJoin}`);
 const ids = new Set();
 
+/** Owner's-character lint (script build checklist item 11): the latest marker time at which the take still shows sprite cliffe_schreuders.
+ *  Marks: label "frame:sprite-changed" data {from,to} (from cliffe_schreuders) and label "player-sprite" data {key} (key cliffe_schreuders).
+ *  Trimmed markers run about 0.1 s late, so a range must start at least 0.1 s after the mark. Markers sit beside the take (or beside the symlink target). */
+const ownerCache = new Map();
+function ownerSpriteUntil(file) {
+  if (ownerCache.has(file)) return ownerCache.get(file);
+  let res = null; let res2 = null;
+  const cands = [path.join(takesDir, file.replace(/\.mkv$/, '.markers.json'))];
+  try { cands.push(fs.realpathSync(path.join(takesDir, file)).replace(/\.mkv$/, '.markers.json')); } catch { /* take missing: no markers */ }
+  const mf = cands.find((c) => fs.existsSync(c));
+  if (mf) {
+    try {
+      for (const m of JSON.parse(fs.readFileSync(mf, 'utf8')).markers || []) {
+        const t = m.tMs / 1000;
+        const own = (m.label === 'frame:sprite-changed' && m.data?.from === 'cliffe_schreuders') || (m.label === 'player-sprite' && m.data?.key === 'cliffe_schreuders');
+        if (own && (!res || t > res.t)) res = { t, why: `mark ${m.label} at ${t.toFixed(3)} s` };
+        // sprite state timeline: player-sprite sets a key, sprite-changed moves it to data.to
+        const key = m.label === 'player-sprite' ? m.data?.key : (m.label === 'frame:sprite-changed' ? m.data?.to : null);
+        if (key) (res2 ||= []).push({ t, key });
+      }
+    } catch { /* unreadable markers: no verdict */ }
+  }
+  if (res2) { res2.sort((a, b) => a.t - b.t); (res ||= { t: -1, why: '' }).states = res2; }
+  ownerCache.set(file, res); return res;
+}
+
 tl.shots.forEach((s, i) => {
   const id = s.id || `shot#${i}`;
   if (!s.id) E(id, 'missing id'); else if (ids.has(s.id)) E(id, 'duplicate id'); ids.add(s.id);
@@ -141,7 +167,7 @@ tl.shots.forEach((s, i) => {
     if (s.type === 'cc_close' && s.duration < 3) W(id, 'cc_close under 3 s: the case name, series name and call to action will not all land');
   } else if (s.type === 'ca_open' || s.type === 'ca_close') {
     if (!ca) E(id, `${s.type} is for Cyber Aware edits only (set "theme": "ca")`);
-    if (s.type === 'ca_open' && !s.ca?.title) E(id, 'ca_open needs ca.title');
+    if (s.type === 'ca_open' && !s.ca?.title && !s.ca?.logo) E(id, 'ca_open needs ca.title or ca.logo');
     if (s.source) W(id, `${s.type} has a source (ignored)`);
     if (s.ca?.timing != null) {
       const t = s.ca.timing, keys = ['slide_end', 'shrink_end', 'text', 'url', 'tag'];
@@ -203,6 +229,10 @@ tl.shots.forEach((s, i) => {
       }
     }
     if (s.type === 'ca_close' && s.duration < 2.5) W(id, 'ca_close under 2.5 s: the halves, mark, Hacktivity line and tagline will not all land');
+    if (s.type === 'ca_open' && s.ca?.logo != null) {
+      if (typeof s.ca.logo !== 'string' || !fs.existsSync(path.join(repo, 'tools/video/assets', s.ca.logo))) E(id, `ca.logo not found in tools/video/assets: ${s.ca.logo}`);
+      if (s.ca.logo_w != null && !(typeof s.ca.logo_w === 'number' && s.ca.logo_w > 0)) E(id, 'ca.logo_w must be a positive number (px at 1080)');
+    }
     if (s.type === 'ca_open' && s.duration < 1.5) W(id, 'ca_open under 1.5 s: the title card has no time to read');
   } else if (s.type === 'card') {
     if (s.style === 'ca') {
@@ -259,6 +289,12 @@ tl.shots.forEach((s, i) => {
       if (src.out - src.in + 1e-6 < s.duration) E(id, `source span ${(src.out - src.in).toFixed(2)} s is shorter than duration ${s.duration} s`);
       const isClip = src.type === 'clip';
       if (!(isClip ? clipFiles : takeFiles).has(src.file)) (final ? E : W)(id, `${isClip ? 'clip' : 'take'} file not found yet (${src.file}): placeholder pattern will render`);
+      if (!isClip && takesDir) { // owner's character (sprite cliffe_schreuders) must not appear in the range: read the take's markers
+        const own = ownerSpriteUntil(src.file);
+        const st = (own?.states || []).filter((x) => x.t <= src.in + 0.1 - 1e-9).pop(); // sprite state at the range start (marks run 0.1 s late)
+        if (own && st?.key === 'cliffe_schreuders' && !(src.in < own.t + 0.1)) E(id, `source range starts at ${src.in} s while the player sprite is still cliffe_schreuders (set at ${st.t.toFixed(3)} s, no later mark moves it to another key)`);
+        if (own && own.t >= 0 && src.in < own.t + 0.1) E(id, `source range starts at ${src.in} s but the owner's sprite (cliffe_schreuders) is on screen until ${own.t.toFixed(3)} s (${own.why}); start at ${(own.t + 0.1).toFixed(2)} s or later`);
+      }
       if (isClip && s.placeholder !== true) W(id, 'clip source without placeholder: true (set it unless the clip is final footage)');
       // freeze / freezeAt: the held frame must be a frame of the take (and should sit in the shot's own window)
       if (s.freeze != null && typeof s.freeze !== 'boolean') E(id, `freeze must be true or false, got ${JSON.stringify(s.freeze)}`);
@@ -407,8 +443,8 @@ if (cc) {
 if (ca && edit.kind !== 'preview') { // a catalogue preview (docs/video/CA_PREVIEW_CUTS_PLAN.md) is a silent gameplay loop: no open or close card
   const shots = tl.shots;
   const opens = shots.filter((s) => s.type === 'ca_open'), closes = shots.filter((s) => s.type === 'ca_close');
-  // edit.kind "product" (the Cyber Aware product trailer, docs/video/scripts/ca_product_trailer_script.md): opens on footage with a title plate, so no ca_open card; the ca_close rule still holds
-  if (edit.kind === 'product') { if (opens.length) E(opens[0].id, 'a product edit has no ca_open shot (its title is a title_plate over footage)'); }
+  // edit.kind "product" (the Cyber Aware product trailer, docs/video/scripts/ca_product_trailer_script.md): at most one ca_open (the logo title card), and only as the first shot; the ca_close rule still holds
+  if (edit.kind === 'product') { if (opens.length > 1) E(opens[1].id, `a product edit has at most one ca_open shot, found ${opens.length}`); else if (opens[0] && opens[0].index !== 0) E(opens[0].id, 'a product edit allows ca_open only as the first shot'); }
   else if (opens.length !== 1) E('edit', `a CA edit needs exactly one ca_open shot (the ca-open preset), found ${opens.length}`);
   else if (opens[0].index > 1 || (opens[0].index === 1 && !(shots[0].type === 'gameplay' && shots[0].duration <= 5))) E(opens[0].id, 'ca_open must be the first shot, or the second after one cold-open gameplay shot of at most 5 s (one voiced line)');
   if (closes.length !== 1) E('edit', `a CA edit needs exactly one ca_close shot (the ca-close preset), found ${closes.length}`);
@@ -439,7 +475,7 @@ if (ca && edit.kind !== 'preview') { // a catalogue preview (docs/video/CA_PREVI
   if (atkCh.length > 1) E(atkCh[1].id, `at most one attack chapter card, found ${atkCh.length}`);
   if (defCh.length > 1) E(defCh[1].id, `at most one defend chapter card, found ${defCh.length}`);
   if (atkCh[0] && defCh[0] && atkCh[0].index > defCh[0].index) E(defCh[0].id, 'the attack chapter card must come before the defend chapter card');
-  if (defCh[0] && !atkCh[0]) W(defCh[0].id, 'defend chapter card without an attack chapter card (every CA episode trailer has both)');
+  if (defCh[0] && !atkCh[0] && edit.kind !== 'product') W(defCh[0].id, 'defend chapter card without an attack chapter card (every CA episode trailer has both)');
   if (atkCh[0] && !defCh[0]) W(atkCh[0].id, 'attack chapter card without a defend chapter card (every CA episode trailer has both)');
   if (atkCh[0] && defCh[0]) {
     const fl = shots.find((s) => s.joinType === 'flip');
