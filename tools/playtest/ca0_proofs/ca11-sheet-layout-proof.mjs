@@ -19,7 +19,7 @@ const measure = (tag) => L.page.evaluate((t) => {
     wrapScrollX: wrap && wrap.scrollWidth - wrap.clientWidth, bodyScrollX: body && body.scrollWidth - body.clientWidth, sheetW: sheet && Math.round(sheet.getBoundingClientRect().width), docScrollX: document.documentElement.scrollWidth - innerWidth, hdr };
 }, tag);
 await openKiosk(); await click('.epr-start'); await click('.epr-launch');
-step('taker', await measure('taker')); await L.shot('01_taker_layout');
+const takerM = await measure('taker'); step('taker', takerM); await L.shot('01_taker_layout');
 // dash row (Callum Reid): date of birth is '-'
 await click('[data-key="row-4"]');
 for (const k of ['payrollNumber', 'dob', 'postcode']) await click(`[data-key="cell-${k}"]`);
@@ -33,9 +33,14 @@ for (const k of ['payrollNumber', 'dob', 'postcode']) await click(`[data-key="ce
 await click('.smk-ring'); await click('.smk-finish'); await sleep(1500);
 await openKiosk(); await clickBtn('^continue'); await sleep(2500);
 await click('.epr-launch');
-step('sender', await measure('sender')); await L.shot('03_sender_layout');
+const senderM = await measure('sender'); step('sender', senderM); await L.shot('03_sender_layout');
 await click('[data-key="rcpt-whitaker"]'); await click('[data-key="send"]'); await sleep(800); await L.shot('04_sender_result_whole_file');
 step('result', await L.page.evaluate(() => ({ answers: [...document.querySelectorAll('.smk-answers li')].map(n => n.className + ' | ' + n.innerText), extras: [...document.querySelectorAll('.smk-result .smk-line')].map(n => n.innerText), docScrollX: document.documentElement.scrollWidth - innerWidth })));
 await clickBtn('^(done|carry on)'); await sleep(1500);
 console.log('pageerrors', JSON.stringify(L.errs));
+// PASS: both views fit (no horizontal scroll in the game container, body or page) and no page errors.
+const fits = (m) => m && !m.gameScrollX && !m.wrapScrollX && !m.bodyScrollX && !m.docScrollX;
+const okTaker = fits(takerM), okSender = fits(senderM);
+console.log(okTaker && okSender && !L.errs.length ? 'PASS' : 'FAIL');
+process.exitCode = okTaker && okSender && !L.errs.length ? 0 : 1;
 await L.browser.close();

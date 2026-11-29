@@ -4,16 +4,17 @@ import fs from 'node:fs';
 import { chromium } from '/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/node_modules/playwright/index.mjs';
 const EXEC = '/home/cliffe/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell';
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
-export async function launch(gid, port, out, { fps = 20 } = {}) {
+export async function launch(gid, port, out, { fps = 20, setup = null, width = 1280, height = 800 } = {}) {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ headless: true, executablePath: EXEC });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage({ viewport: { width, height } });
   const log = [], errs = [], posts = [];
   page.on('console', m => { const t = m.text(); log.push(`${Date.now()} [${m.type()}] ${t.slice(0, 300)}`); });
   page.on('pageerror', e => { errs.push(String(e).slice(0, 300)); log.push('[pageerror] ' + String(e).slice(0, 300)); });
   page.on('request', r => { if (r.method() === 'POST') posts.push({ t: Date.now(), url: r.url().replace(/^https?:\/\/[^/]+/, ''), body: (r.postData() || '').slice(0, 200) }); });
   const imgs = []; // character/portrait image responses: url path + HTTP status
   page.on('response', r => { const u = r.url(); if (/\/assets\/characters\//.test(u)) imgs.push({ url: u.replace(/^https?:\/\/[^/]+/, ''), status: r.status() }); });
+  if (setup) await setup(page);
   await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
   await page.goto(`http://127.0.0.1:${port}/break_escape/games/${gid}?skip_resume=1`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   // A fresh game opens on the title card, which closes on a Space/Enter/click once the prompt shows. Press Space for it (no-op otherwise).
