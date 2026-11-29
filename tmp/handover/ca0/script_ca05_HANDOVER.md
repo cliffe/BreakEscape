@@ -1,6 +1,6 @@
 # Handover: ca05 trailer script r2 (29 Nov, after R1/R2 revision)
 
-State: `docs/video/scripts/ca05_trailer_script_r2.md` revised against R1 (B0 M1 m5 n7) and R2 (B0 M4 m8 n7) with the owner's rulings, commit 4776118b9. The file has a "Changes since R1/R2" table at the end. Length 73.50 s. **R3 not run yet**: stopped at the context guard.
+State: `docs/video/scripts/ca05_trailer_script_r2.md` revised against R1 (B0 M1 m5 n7) and R2 (B0 M4 m8 n7) with the owner's rulings, commit 4776118b9. The file has a "Changes since R1/R2" table at the end. Length 73.50 s. **R3 run and fixed** (review `ca05_trailer_script_r2_review_R3.md`: B0 M2 m4 n5, all M/m fixed in the script). R4 only if the owner contests the 9:16 research reading or new takes' stills open findings.
 
 Next agent: run R3, a delta review of the changed parts only (sell, truth, timing), into `docs/video/scripts/ca05_trailer_script_r2_review_R3.md`. Fix what it finds in r2 in place. R4 and R5 only while B/M remain (Sonnet deltas from R4). Commit explicit paths: `git add -- <paths>`, `git diff --cached --stat` (the shared index often holds other sessions' staged files: commit with `git commit -m ... -- <paths>` so only yours go in), no -A, amend, stash, reset or checkout.
 
@@ -23,3 +23,6 @@ t1, n2, n1, n4, n5, n3. Reserves t1r, n1r, n4r, n5r, n3r.
 
 ## New takes
 t02b_research_narrow, t03b_page_builder_narrow_v3, t05c_pages_sso, t05d_pages_sso_narrow (entry states in the script's Takes table).
+
+## After R3
+Gates left: stills for t02b, t05c, t05d, t03b v3 and the close at mark_y 0.08 (list in R3 'Gates still open'). Next stage: owner picks, then voice the six new lines, record the four new takes.
