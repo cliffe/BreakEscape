@@ -71,7 +71,7 @@ Hamza Iqbal: Then nothing new goes on any pump until it's verified. Anything alr
             Hamza Iqbal: I'm going through her pump log against her chart now.
         }
     - else:
-        Hamza Iqbal: Her infusion's finished and she needs her analgesia. Paper chart, two people check the rate, every digit read aloud.
+        Hamza Iqbal: Her infusion's finished and she needs her analgesia. Paper chart, two people check the rate, every digit checked.
     }
     -> arrival_choices
 + {not asked_override} [So if the pump flags it, we just override?]
@@ -93,7 +93,7 @@ Hamza Iqbal: Then nothing new goes on any pump until it's verified. Anything alr
 === pump_safety_protocols ===
 ~ resumption_confirmed = true
 Hamza Iqbal: The library's back, and it matches the signed copy. Morphine's half to four again. I checked that myself.
-Hamza Iqbal: Pumps can go back into use, with every new rate read back to Sarah at the bedside, and me spot-checking.
+Hamza Iqbal: Pumps can go back into use, with Sarah checking every new rate against its chart, and me spot-checking.
 -> protocol_choices
 
 === protocol_choices ===

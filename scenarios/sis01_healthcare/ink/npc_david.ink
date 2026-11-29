@@ -261,7 +261,7 @@ David Osei: Here's my clinical sign-off. It's in your notes. Take it to the netw
 + {not asked_pumps} [Can nurses still use the pumps?]
     ~ asked_pumps = true
     {drug_library_restored:
-        David Osei: Yes, now the library's verified. Sarah has every new rate read back to her, and Hamza from pharmacy is spot-checking.
+        David Osei: Yes, now the library's verified. Sarah checks every new rate against its chart, and Hamza from pharmacy is spot-checking.
     - else:
         David Osei: Not for anything new until the library's verified. Anything already running gets checked against its chart.
     }

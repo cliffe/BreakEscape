@@ -16,6 +16,7 @@ VAR drug_library_compromised = false
 VAR drug_library_restored = false
 VAR drug_library_override = false
 VAR sarah_pump_warned = false
+VAR sarah_tamper_told = false
 VAR pump_dose_correct = false
 VAR pump_dose_error = false
 VAR patient_bed2_deceased = false
@@ -114,7 +115,7 @@ Priya S.: The monitor went dark because of the attack. So when it would come bac
     Priya S.: Ms Okafor got the wrong rate, and she had naloxone because someone raised the alarm. That alarm was the last check left.
 - pump_dose_error:
     Priya S.: Ms Okafor got the wrong rate and needed naloxone. The pump asked if it matched the chart, and nobody checked the chart before saying yes.
-- drug_library_override and sarah_pump_warned:
+- drug_library_override and (sarah_pump_warned or sarah_tamper_told):
     Priya S.: The pump called her dose too low, and you kept the chart's rate, then told Sarah. A defensible call: the chart beat the pump.
     Priya S.: But one confirm was all that stood between her and twenty.
 - drug_library_override:

@@ -158,11 +158,12 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
 // ===========================================
 // DRUG LIBRARY TAMPER (pending check in hub once drug_library_compromised)
 // The player sets Bed 2's pump (decision 2): Sarah is the second check and
-// the rule is "if the pump argues with the chart, keep your entry and the pump checks it against the prescription".
+// the rule is "the paper chart is the prescription; if the pump disagrees, don't let it win, and tell Sarah".
 // ===========================================
 
 === post_drug_tamper ===
 ~ tamper_told = true
+#set_global:sarah_tamper_told:true
 #complete_task:warn_sarah
 {
 - patient_bed2_deceased:
@@ -181,15 +182,15 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
 - pump_dose_error:
     Sarah Mitchell: And pharmacy checks whatever went into Bed 2 this morning.
 - drug_library_restored:
-    Sarah Mitchell: Ms Okafor still needs her new bag. Set it from her paper chart, and read every digit back to me before it runs.
+    Sarah Mitchell: Ms Okafor still needs her new bag. Set it from her paper chart, and check each digit twice.
 - else:
     Sarah Mitchell: Except Ms Okafor. She needs a new bag, and she can't wait hours for a verified library.
     // Reading pass C30: the pump rule is said once, here or in the hub's Bed 2 answer.
     {asked_bed2:
-        Sarah Mitchell: Same as I said. Her paper chart, every digit read back to me.
+        Sarah Mitchell: Same as I said. Her paper chart, each digit checked twice.
     - else:
-        Sarah Mitchell: I've got no one free. You set it from the paper chart, and read every digit back to me before it runs.
-        Sarah Mitchell: If that pump argues with the chart, you don't argue back. You keep your entry. The pump checks it against the prescription.
+        Sarah Mitchell: I've got no one free. You set it from the paper chart, and check each digit twice.
+        Sarah Mitchell: The paper chart is the prescription. If the pump disagrees with it, don't let the pump win. Come and tell me.
     }
 }
 -> tamper_choices
@@ -287,6 +288,9 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
         Sarah Mitchell: {&Talk to me.|One minute.|What now?}
     }
 }
+// Round 2 (C2): once the pump has argued, this report is the first option: the credits verdict hangs on it.
++ {drug_library_override and not sarah_pump_warned} [The pump called 2.0 too low. I kept two against its warning.]
+    -> pump_override_report
 // Sarah only learns of the tamper when the player tells her (no auto-route).
 + {drug_library_compromised and not drug_library_restored and not tamper_told} [Someone tampered with the pump drug library.]
     -> post_drug_tamper
@@ -318,8 +322,6 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     -- Sarah Mitchell: Next time, read me the rate before you start it.
     ~ hub_quiet = true
     -> hub
-+ {drug_library_override and not sarah_pump_warned} [The pump called 2.0 too low. I kept two against its warning.]
-    -> pump_override_report
 + {sarah_given_soon_estimate and not bed4_escalated and not patient_bed4_deceased} [About Mr Ahmed. Plan for hours, not minutes.]
     ~ bed4_escalated = true
     #set_global:bed4_escalated:true
@@ -333,8 +335,8 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     -> bed4_concern
 + {not tamper_told and not pump_dose_correct and not pump_dose_error and not asked_bed2} [What about Bed 2's infusion?]
     ~ asked_bed2 = true
-    Sarah Mitchell: Her morphine runs out at quarter to eight and I've no one free. Set it from her paper chart, and read me every digit before it runs.
-    Sarah Mitchell: If that pump argues with the chart, don't argue back. Keep your entry. The pump checks it against the prescription.
+    Sarah Mitchell: Her morphine runs out at quarter to eight and I've no one free. Set it from her paper chart, and check each digit twice.
+    Sarah Mitchell: The paper chart is the prescription. If the pump disagrees with it, don't let the pump win. Come and tell me.
     -> hub
 + {death_told and not asked_candour} [Who tells Mr Ahmed's daughter?]
     ~ asked_candour = true
