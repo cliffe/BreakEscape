@@ -87,7 +87,7 @@ Ravi Anand: SIEM's on my laptop. Only clean machine in here.
 === bypassed_isolation ===
 ~ bypassed_reported = true
 Ravi Anand: There you are. You cut the enterprise link before I'd signed anything.
-Ravi Anand: Anything that size needs IT security and clinical sign-off. It's in the procedure.
+Ravi Anand: You needed David as well as me. It's in the procedure.
 * [I had to act fast. It was spreading.]
     Ravi Anand: I was right here. Five minutes, that's all it needed.
     Ravi Anand: Pull the wrong link blind and Sarah loses kit she's still using. David would've known which.
@@ -96,10 +96,10 @@ Ravi Anand: Anything that size needs IT security and clinical sign-off. It's in 
     Ravi Anand: This goes in the incident report.
     -> hub
 * [I didn't know I needed your sign-off.]
-    Ravi Anand: Then that's a training gap. And the map should've stopped you.
+    Ravi Anand: Then that's a training gap. The map tells you to get both sign-offs first.
     ~ ravi_trust -= 5
     #influence_decreased
-    Ravi Anand: It's going in the review. Process, not blame.
+    Ravi Anand: It's going in the review as a gap in the procedure. Your name's not on it.
     -> hub
 * [It came out the same either way.]
     Ravi Anand: This time.
@@ -115,7 +115,7 @@ Ravi Anand: Anything that size needs IT security and clinical sign-off. It's in 
 
 === siem_briefing ===
 ~ topic_siem = true
-Ravi Anand: Most of it's migration noise, which is how we missed it. Look for anything that only makes sense if someone's moving through on purpose.
+Ravi Anand: Most of it's migration noise. Look for anything that only makes sense if someone's moving through on purpose.
 Ravi Anand: And there's a VPN login I don't like. Log terminal, over there.
 + [What's wrong with the VPN login?]
     -> vpn_briefing
@@ -267,7 +267,8 @@ Ravi Anand: It only finds what we know about, mind. And Monday's records are gon
     -> vpn_briefing
 + {not topic_isolation} [What does isolating actually do?]
     ~ topic_isolation = true
-    Ravi Anand: It's all on that map. Ask David what the wards lose when we do it.
+    Ravi Anand: Cuts the link between enterprise and clinical. Whatever's on our side can't spread any further into the wards.
+    Ravi Anand: Costs them, mind. Every ward loses the cloud EHR copy, and the pump console goes dark. Ask David how much that hurts.
     -> hub
 + [I'll leave you to it.]
     Ravi Anand: Right. I'll be here.
