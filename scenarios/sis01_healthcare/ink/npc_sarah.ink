@@ -158,7 +158,7 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
 // ===========================================
 // DRUG LIBRARY TAMPER (pending check in hub once drug_library_compromised)
 // The player sets Bed 2's pump (decision 2): Sarah is the second check and
-// the rule is "if the pump argues with the chart, keep your entry and let pharmacy check it".
+// the rule is "if the pump argues with the chart, keep your entry and the pump checks it against the prescription".
 // ===========================================
 
 === post_drug_tamper ===
@@ -189,7 +189,7 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
         Sarah Mitchell: Same as I said. Her paper chart, every digit read back to me.
     - else:
         Sarah Mitchell: I've got no one free. You set it from the paper chart, and read every digit back to me before it runs.
-        Sarah Mitchell: If that pump argues with the chart, you don't argue back. You keep your entry and let pharmacy check it.
+        Sarah Mitchell: If that pump argues with the chart, you don't argue back. You keep your entry. The pump checks it against the prescription.
     }
 }
 -> tamper_choices
@@ -276,11 +276,11 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     Sarah Mitchell: {&I'm not leaving her. What is it?|She's coming round. Go on.}
 // Blind 2: the urgent greetings and the exit line no longer play once the link is cut.
 - network_isolated:
-    Sarah Mitchell: {&On paper now.|Phones and paper.|Link's down.}
+    Sarah Mitchell: {&Paper and phones now. What next?|The link's down. What next?|On paper now. Go on.}
 - else:
     {
     - tamper_told and not pump_dose_correct and not pump_dose_error:
-        Sarah Mitchell: Her bag's not hung.
+        Sarah Mitchell: Her morphine bag's not hung. What now?
     - bed4_escalated:
         Sarah Mitchell: Amy's with Mr Ahmed.
     - else:
@@ -318,7 +318,7 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     -- Sarah Mitchell: Next time, read me the rate before you start it.
     ~ hub_quiet = true
     -> hub
-+ {drug_library_override and not sarah_pump_warned} [The pump called 2.0 too low. I kept two and let pharmacy check it.]
++ {drug_library_override and not sarah_pump_warned} [The pump called 2.0 too low. I kept two against its warning.]
     -> pump_override_report
 + {sarah_given_soon_estimate and not bed4_escalated and not patient_bed4_deceased} [About Mr Ahmed. Plan for hours, not minutes.]
     ~ bed4_escalated = true
@@ -334,7 +334,7 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
 + {not tamper_told and not pump_dose_correct and not pump_dose_error and not asked_bed2} [What about Bed 2's infusion?]
     ~ asked_bed2 = true
     Sarah Mitchell: Her morphine runs out at quarter to eight and I've no one free. Set it from her paper chart, and read me every digit before it runs.
-    Sarah Mitchell: If that pump argues with the chart, don't argue back. Keep your entry and let pharmacy check it.
+    Sarah Mitchell: If that pump argues with the chart, don't argue back. Keep your entry. The pump checks it against the prescription.
     -> hub
 + {death_told and not asked_candour} [Who tells Mr Ahmed's daughter?]
     ~ asked_candour = true

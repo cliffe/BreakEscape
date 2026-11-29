@@ -241,7 +241,7 @@ Dr Fiona Hartley: I would. They've seen this group before, and they'll warn othe
     - ico_notified:
         Dr Fiona Hartley: The ICO has it. And?
     - patient_disclosure != "":
-        Dr Fiona Hartley: Patients are mine. What else?
+        Dr Fiona Hartley: Disclosure's mine. What else?
     - candour_discussed:
         Dr Fiona Hartley: More on candour?
     - else:

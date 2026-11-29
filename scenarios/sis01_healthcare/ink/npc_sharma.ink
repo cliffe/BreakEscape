@@ -130,8 +130,8 @@ Priya S.: If a pump says the prescribed dose is below its minimum, what should t
     Priya S.: That's the trap. The library had been changed, and the prescription hadn't.
 * [Clear the warning and carry on. Pumps give false alarms all the time.]
     Priya S.: That's the habit they were counting on. Clear it, and she gets ten times her dose.
-* [Keep the prescribed rate and query it with pharmacy.]
-    Priya S.: Yes. When the pump and the prescription disagree, go with the prescription and ask pharmacy. The library is what they changed.
+* [Keep the prescribed rate against the pump's warning.]
+    Priya S.: Yes. When the pump and the prescription disagree, go with the prescription. The library is what they changed.
 - -> safety_claims
 
 
@@ -370,7 +370,7 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
     - isolation_compensating_controls:
         Priya S.: Isolation traded one risk for another. Printouts and phone checks cut what was left, and Dr Hartley's name went against it.
     - isolation_risk_accepted:
-        Priya S.: Isolation traded one risk for another. The gap went on David's form with his name against it. That's the minimum.
+        Priya S.: Isolation traded one risk for another. The gap was written down with a name against it. That's the minimum.
     - else:
         Priya S.: Isolation traded one risk for another, and nobody named an owner for what it left. Fix that next time.
     }

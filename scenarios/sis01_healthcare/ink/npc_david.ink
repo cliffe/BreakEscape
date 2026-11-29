@@ -355,7 +355,7 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
     - hc001_assessed:
         David Osei: HC-001, or the form?
     - topic_dual_auth:
-        David Osei: Two names. What else?
+        David Osei: Dual sign-off, two names. What else?
     - else:
         David Osei: Ask. Better you understand.
     }

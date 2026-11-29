@@ -191,7 +191,10 @@ Helen Carver: NHS England's cyber team will pass our report on to the NCSC. Aski
     Helen Carver: Done. I've given them our reference and the ransom note.
     ~ ncsc_notified = true
     #set_global:ncsc_notified:true
-    #complete_task:notify_ncsc
+    // Guarded: completing a task reveals its (locked) aim, so before the cut the mapping on Sarah does it later.
+    {network_isolated:
+        #complete_task:notify_ncsc
+    }
     -> hub
 + {not ncsc_asked_what} [What would the NCSC actually do?]
     ~ ncsc_asked_what = true
@@ -333,7 +336,10 @@ Helen Carver: We still haven't asked the NCSC for help directly. Do you want me 
     Helen Carver: Done. They've got our reference.
     ~ ncsc_notified = true
     #set_global:ncsc_notified:true
-    #complete_task:notify_ncsc
+    // Guarded: completing a task reveals its (locked) aim, so before the cut the mapping on Sarah does it later.
+    {network_isolated:
+        #complete_task:notify_ncsc
+    }
     -> hub
 + [No, NHS England can bring them in.]
     Helen Carver: They will. It'll just take longer.
