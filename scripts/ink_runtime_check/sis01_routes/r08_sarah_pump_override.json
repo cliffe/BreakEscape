@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "Pump override: kept the prescribed rate, rang pharmacy"
+   "note": "Pump override: kept the prescribed rate, pump pharmacy check"
   },
   {
    "set": {
@@ -13,7 +13,7 @@
   {
    "talk": "sarah",
    "picks": [
-    "kept two and called pharmacy",
+    "kept two and let pharmacy check it",
     "come back"
    ]
   },

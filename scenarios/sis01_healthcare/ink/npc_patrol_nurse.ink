@@ -78,7 +78,7 @@ VAR death_seen = false
 {not drug_warning_given:
     ~ drug_warning_given = true
     {drug_library_restored:
-        Amy Clarke: The pump library's back, but Sarah still wants a second nurse on every new rate.
+        Amy Clarke: The pump library's back, but Sarah still wants every new rate read back to her.
     - else:
         Amy Clarke: Sarah's stopped anything new going on a pump until pharmacy clears the library.
         Amy Clarke: Everything's by hand and double-checked. Slower, but I know what's going in.

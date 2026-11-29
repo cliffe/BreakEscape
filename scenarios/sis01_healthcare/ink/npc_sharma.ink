@@ -15,6 +15,7 @@ VAR sarah_given_soon_estimate = false
 VAR drug_library_compromised = false
 VAR drug_library_restored = false
 VAR drug_library_override = false
+VAR sarah_pump_warned = false
 VAR pump_dose_correct = false
 VAR pump_dose_error = false
 VAR patient_bed2_deceased = false
@@ -113,10 +114,14 @@ Priya S.: The monitor went dark because of the attack. So when it would come bac
     Priya S.: Ms Okafor got the wrong rate, and she had naloxone because someone raised the alarm. That alarm was the last check left.
 - pump_dose_error:
     Priya S.: Ms Okafor got the wrong rate and needed naloxone. The pump asked if it matched the chart, and nobody checked the chart before saying yes.
+- drug_library_override and sarah_pump_warned:
+    Priya S.: The pump called her dose too low, and you kept the chart's rate, then told Sarah. A defensible call: the chart beat the pump.
+    Priya S.: But one confirm was all that stood between her and twenty.
 - drug_library_override:
-    Priya S.: When the pump said her dose was below its minimum, you kept Ms Okafor's prescribed rate and rang pharmacy. That was the right call, and it kept her alive.
-- pump_dose_correct:
-    Priya S.: Ms Okafor's infusion went up after the library was restored, at the prescribed rate. Good.
+    Priya S.: The pump called her dose too low, and you kept the chart's rate. Right, but you didn't tell Sarah.
+    Priya S.: A weaker call: one confirm was all that stood between her and twenty.
+- pump_dose_correct and drug_library_restored:
+    Priya S.: Ms Okafor's infusion went up at the prescribed rate, after the library was restored. Good.
 - else:
     Priya S.: Ms Okafor's infusion was never renewed. Nobody overdosed her, but she went hours without her pain relief.
 }
@@ -220,11 +225,9 @@ Priya S.: Who should decide on isolation?
 - not network_isolated:
     // Fix pass: the never-isolated branch has no link cut, so no printouts verdict.
 - isolation_compensating_controls:
-    Priya S.: And the wards had their printouts before the link went. Most teams forget that part.
-- isolation_risk_accepted:
-    Priya S.: You cut it with no printouts and no pharmacy cover, and wrote the risk down, with an owner. Honest, but the wards were still exposed.
+    Priya S.: The wards had their printouts before the link went. Most teams forget that.
 - else:
-    Priya S.: Nobody got the printouts out before the link went. For a while, no ward could check an allergy except from memory.
+    Priya S.: No printouts went out before the link went, so for a while no ward could check an allergy except from memory.
 }
 -> regulatory
 
@@ -294,7 +297,7 @@ Priya S.: When you chose a source, what were you trading?
 * [Speed, against how sure we were it was clean.]
     Priya S.: Yes. The NAS was quick, the cloud and tape were clean, and none of them was both.
 * [Data lost, against time taken.]
-    Priya S.: That counts. Tape only gets you back to Friday night. But the bigger question today was whether the copy was clean.
+    Priya S.: That counts, but it's half the trade. Tape only gets you back to Friday night, and today the bigger question was whether the copy was clean.
 * [Cost, against time on paper.]
     Priya S.: None of the three was about cost. It was how clean the copy was, against how long you waited for it.
 - -> ransom_review
@@ -353,16 +356,14 @@ Priya S.: Your Board will read this as risk. The contractor's MFA exemption, the
 * [Each was a known risk that someone had accepted.]
     Priya S.: Yes. Each one had a name against it and a date to look at it again, and the dates came and went.
 * [Each was a gap nobody at the Trust had noticed.]
-    Priya S.: They'd noticed. Each one was written down, and someone accepted it.
+    Priya S.: They'd noticed, each time. Someone wrote it down and accepted it.
 * [Each was unlikely on its own, so nobody planned for it.]
     Priya S.: Unlikely, perhaps. But likelihood times impact, with patients on the other side, gave a number nobody would sign today.
 -
 Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicable". They weren't. Finishing the VLAN move was reasonable, and it sat stalled for a year.
 // Reading pass: the "soon" risk line is cut; the Bed 4 verdict in patient_outcomes owns it.
-{helen_tamper_view_heard and safety_claim_hc003_assessed:
-    // Reading pass C10: the second ALARP line is cut; the ALARP line above is the one every player hears.
-    Priya S.: Helen and David disagreed about the pump console, and both said their risk out loud. That part worked.
-}
+// Blind playtest: "your residual risk" no longer assumes one was named.
+// Fix pass (MJ5): the "same kind of call" line is folded into each branch, one line shorter.
 {
 - pump_console_advice == "hold":
     Priya S.: You backed David on the pump console. The wards were slower on paper, but every mistake on paper is one somebody can see.
@@ -371,19 +372,17 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
 - pump_console_advice == "view_only":
     Priya S.: You offered a console with library pushes switched off. That's less risk, once someone proves the pushes really are off.
 }
-// Blind playtest: "your residual risk" no longer assumes one was named.
-// Fix pass (MJ5): the "same kind of call" line is folded into each branch, one line shorter.
 {network_isolated:
     {
     - isolation_compensating_controls:
-        Priya S.: Isolation traded one risk for another. The printouts and phone checks cut the risk down, and Dr Hartley signed for the residual risk.
+        Priya S.: Isolation traded one risk for another. Printouts and phone checks cut what was left, and Dr Hartley's name went against it.
     - isolation_risk_accepted:
-        Priya S.: Isolation traded one risk for another. David wrote the gap down and signed for it, so the residual risk had an owner. That's the minimum.
+        Priya S.: Isolation traded one risk for another. The gap went on David's form with his name against it. That's the minimum.
     - else:
-        Priya S.: Isolation traded one risk for another, and nobody named or owned the risk it left. That's the part to fix next time.
+        Priya S.: Isolation traded one risk for another, and nobody named an owner for what it left. Fix that next time.
     }
 - else:
-    Priya S.: Leaving the network connected was a risk decision too. Nobody wrote down who owned it, or what it might cost.
+    Priya S.: Leaving the network connected was a risk decision too, and nobody wrote down who owned it.
 }
 -> closing
 
