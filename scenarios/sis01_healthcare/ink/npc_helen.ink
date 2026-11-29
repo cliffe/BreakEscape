@@ -115,10 +115,10 @@ Helen Carver: NHS England had our NIS incident report at eleven last night. That
     -> hub
 }
 {network_isolated:
-    Helen Carver: We're contained. We still don't know what was taken, so we'll say that. I can send it now.
+    Helen Carver: Not sent yet, but we're contained. We still don't know what was taken, so we'll say that. I can send it now.
     -> ico_send_choice
 }
-Helen Carver: Not until the network's isolated. I won't tell the ICO it's contained when it isn't.
+Helen Carver: Not sent. I won't tell the ICO it's contained until it is.
 -> ico_argument
 
 === ico_send_choice ===
@@ -219,8 +219,8 @@ Helen Carver: Pick whichever you can defend to the directors.
     -> backup_choices
 + {not asked_rpo} [How much do we lose, and how long does it take?]
     ~ asked_rpo = true
-    Helen Carver: Two different questions. How much we lose is the RPO. How long it takes is the RTO.
-    Helen Carver: The report gives both for each source. Don't let anyone blur them.
+    Helen Carver: Two questions. How much data we lose is the RPO, the recovery point. How long it takes is the RTO, the recovery time.
+    Helen Carver: The report gives both for each source.
     -> backup_choices
 + {not asked_appetite} [How much risk will the Board accept here?]
     ~ asked_appetite = true
@@ -264,18 +264,18 @@ Helen Carver: The note says don't call the police. We did, on Monday night. What
 * [Don't pay. We can restore, and paying funds the next one.]
     ~ ransom_advice = "dont_pay"
     #set_global:ransom_advice:dont_pay
-    Helen Carver: That's the government's line for the NHS, and mine. So the restore is our only way back, and we live with its timings.
+    Helen Carver: I'd have said the same. It makes the restore our only way back, and its timings are what I defend at nine.
 // Blind playtest: "Consider it" read as bait. It is now a real argument (a fallback
 // if the restore fails); ransom_advice keeps the value "pay".
 * [Keep paying open as a fallback, in case the restore fails.]
     ~ ransom_advice = "pay"
     #set_global:ransom_advice:pay
-    Helen Carver: That funds the next attack, and all it buys is a criminal's promise. Even a working key takes days to decrypt everything.
-    Helen Carver: If the restore fails, we restore again. The Board won't pay, and I won't ask them to.
+    Helen Carver: I see the fallback argument, but it funds the next attack. A working key still takes days to decrypt everything.
+    Helen Carver: If the restore fails, we restore again. I won't ask the Board to pay.
 * [That's the Board's call. I'd tell them what each option costs.]
     ~ ransom_advice = "board"
     #set_global:ransom_advice:board
-    Helen Carver: Then come to the Board at nine and do that. For the record, we're not paying.
+    Helen Carver: I'd rather you gave them a recommendation, but they own this risk. Come at nine and lay out the costs. We're not paying.
 - -> hub
 
 
@@ -320,13 +320,8 @@ Helen Carver: We're isolated. That's the containment I wanted before going to th
 - else:
     Helen Carver: A restore's started. I need the source confirmed for the record.
 }
-Helen Carver: Sign the restore record for me. Source, time, who authorised it.
-+ [Done. Where does the record go?]
-    Helen Carver: Into the patient safety review. We run those under PSIRF now. The point is to learn from it, and nobody's hung out to dry.
-    -> post_backup_ncsc
-+ [Done.]
-    Helen Carver: Thank you.
-    -> post_backup_ncsc
+Helen Carver: The record goes into the patient safety review. We run those under PSIRF now. The point is to learn from it, and nobody's hung out to dry.
+-> post_backup_ncsc
 
 === post_backup_ncsc ===
 {ncsc_notified:
