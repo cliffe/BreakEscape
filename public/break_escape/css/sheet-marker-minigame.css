@@ -52,6 +52,8 @@
 .smk-step-current { border-color: var(--smk-accent); border-bottom-width: 4px; padding-bottom: 0; }
 .smk-step-done { color: var(--smk-dim); }
 .smk-step-done .smk-step-text::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--smk-accent); }
+.smk-step-link { padding: 0; font: inherit; text-align: left; color: var(--smk-accent); background: transparent; border: 0; border-radius: 0; text-decoration: underline; text-decoration-thickness: 2px; cursor: pointer; }
+.smk-step-link:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 2px; }
 .smk-step-note { margin: 2px 0 0; font-size: 16px; line-height: 22px; color: var(--smk-dim); }
 .smk-note { margin: 0 0 8px; max-width: 62ch; color: var(--smk-dim); font-size: 16px; }
 .smk-td-pickable { cursor: pointer; }

@@ -571,6 +571,23 @@ test('R1 m15/m16: in taker mode every cell is the same box as a cell button, and
     assert.match(css, /@media \(pointer: coarse\)[^}]*\{[^}]*min-height:\s*44px/);
 });
 
+test('R1 m17: once Ring is relevant, step 3 is a link that brings Ring into view and focuses it', () => {
+    open({ mode: 'taker', taker: ca11() });
+    assert.equal(q('.smk-step-link'), null, 'no link before a row is picked');
+    click('[data-key="row-1"]');
+    jot('hours');
+    const link = q('.smk-step-link');
+    assert.ok(link, 'step 3 is current once something is jotted');
+    assert.match(link.textContent, /Ring Payroll/);
+    let scrolled = 0;
+    q('.smk-ring').scrollIntoView = () => { scrolled++; };
+    click(link);
+    assert.equal(scrolled, 1);
+    assert.equal(active(), q('.smk-ring'));
+    click('.smk-ring');
+    assert.equal(q('.smk-step-link').textContent, 'Ring Payroll.', 'still a link between calls');
+});
+
 test('R1 m18: the shared spacing is scoped to taker; sender keeps its old values', () => {
     assert.match(css, /\.smk-body\s*\{[^}]*padding:\s*10px 14px 16px/);
     assert.match(css, /\.smk-root\[data-mode="taker"\] \.smk-body\s*\{[^}]*padding:\s*8px 14px 12px/);

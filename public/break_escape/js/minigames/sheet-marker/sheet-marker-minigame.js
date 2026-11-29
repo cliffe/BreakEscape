@@ -291,7 +291,19 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             const here = current.includes(n);
             const li = el('li', `smk-step${done ? ' smk-step-done' : ''}${here ? ' smk-step-current' : ''}`);
             if (n === first) li.setAttribute('aria-current', 'step');
-            li.appendChild(el('span', 'smk-step-text', text));
+            if (n === 3 && here && st.row !== null && !M.isOver(st) && !this.isRevealing()) {
+                // on a short screen Ring sits below the fold: the step is a link that brings it into view and focuses it
+                const link = el('button', 'smk-step-text smk-step-link', text);
+                link.type = 'button';
+                this.addEventListener(link, 'click', (ev) => {
+                    ev.preventDefault?.();
+                    const ring = this.body.querySelector('[data-key="ring"]');
+                    if (!ring) return;
+                    if (typeof ring.scrollIntoView === 'function') ring.scrollIntoView({ block: 'nearest' });
+                    if (!ring.disabled) ring.focus();
+                });
+                li.appendChild(link);
+            } else li.appendChild(el('span', 'smk-step-text', text));
             if (done) li.appendChild(el('span', 'smk-sr', ' (done)'));
             ol.appendChild(li);
         });
