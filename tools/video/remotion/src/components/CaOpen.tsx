@@ -1,4 +1,6 @@
 import React from 'react';
+import { Img, staticFile } from 'remotion';
+import { logoCardLayout } from '../openLayout.js';
 import { CA, CaTab, CaMark, unit, stepped, snapTo, isStacked, tabFont, fitSize, textWidth, crisp, markSize } from '../ca';
 import { GNF_FONT, VT_FONT } from '../fonts';
 
@@ -33,7 +35,8 @@ export const CaOpen: React.FC<{ shot: any; w: number; h: number; aspect: string;
   };
 
   // title card
-  const cardW = Math.round(w * (lay.card_w ?? (stacked ? 0.86 : 0.58)));
+  const LG = cfg.logo ? logoCardLayout({ w, h, cfg, aspect }) : null; // ca.logo: the logo card (no mark, title or company line)
+  const cardW = LG ? LG.cardW : Math.round(w * (lay.card_w ?? (stacked ? 0.86 : 0.58)));
   const inner = cardW - 24 * u;
   const title = String(cfg.title || '');
   let lines = [title];
@@ -48,8 +51,8 @@ export const CaOpen: React.FC<{ shot: any; w: number; h: number; aspect: string;
   const mS = Math.max(16, Math.round(tf * 0.9 / 2) * 2); // mark square
   const pad = 8 * u;
   const stripeH = 6 * u;
-  const cardH = pad * 2 + markSize(mS) + 8 * u + lines.length * Math.round(tSize * 1.15) + (cfg.company ? 6 * u + Math.round(cSize * 0.9) : 0) + 10 * u + stripeH;
-  const cardX = Math.round((w - cardW) / 2), cardY = Math.round((h - cardH) / 2);
+  const cardH = LG ? LG.cardH : pad * 2 + markSize(mS) + 8 * u + lines.length * Math.round(tSize * 1.15) + (cfg.company ? 6 * u + Math.round(cSize * 0.9) : 0) + 10 * u + stripeH;
+  const cardX = LG ? LG.cardX : Math.round((w - cardW) / 2), cardY = LG ? LG.cardY : Math.round((h - cardH) / 2);
   const cp = stepped((f - 18) / 6, 4); // card opens from the seam in four steps
   const cardClip = cp >= 1 ? 'none' : stacked ? `inset(0 ${Math.round((1 - cp) * cardW / 2)}px 0 ${Math.round((1 - cp) * cardW / 2)}px)` : `inset(${Math.round((1 - cp) * cardH / 2)}px 0 ${Math.round((1 - cp) * cardH / 2)}px 0)`;
   const textP = f >= 20;
@@ -64,11 +67,16 @@ export const CaOpen: React.FC<{ shot: any; w: number; h: number; aspect: string;
       {cp > 0 ? (
         <div style={{ position: 'absolute', left: cardX, top: cardY, width: cardW, height: cardH, boxSizing: 'border-box', background: CA.surface, border: `${2 * u}px solid ${CA.ink}`, clipPath: cardClip, WebkitClipPath: cardClip }}>
           <div style={{ position: 'absolute', inset: 3 * u, border: `${2 * u}px solid ${CA.line}`, boxSizing: 'border-box' }} />
-          <div style={{ position: 'absolute', left: 0, right: 0, top: pad + 3 * u, bottom: stripeH + 2 * u, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: textP ? 1 : 0, ...crisp }}>
-            <div style={{ marginBottom: 8 * u }}><CaMark s={mS} u={u} font={Math.max(8, Math.round(tf * 0.67 / 8) * 8)} /></div>
-            {lines.map((l, i) => <div key={i} style={{ fontFamily: GNF_FONT, fontSize: tSize, lineHeight: 1.15, color: CA.ink, whiteSpace: 'nowrap' }}>{l}</div>)}
-            {cfg.company ? <div style={{ fontFamily: VT_FONT, fontSize: cSize, lineHeight: 0.9, marginTop: 6 * u, color: CA.ink, whiteSpace: 'nowrap' }}>{cfg.company}</div> : null}
-          </div>
+          {LG ? (
+            // positions are frame coordinates minus the card's origin and its 2 unit border
+            <Img src={staticFile(cfg.logo)} style={{ position: 'absolute', left: LG.logoLeft - cardX - 2 * u, top: LG.logoTop - cardY - 2 * u, width: LG.logoW, height: LG.logoH, display: 'block', opacity: textP ? 1 : 0 }} />
+          ) : (
+            <div style={{ position: 'absolute', left: 0, right: 0, top: pad + 3 * u, bottom: stripeH + 2 * u, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: textP ? 1 : 0, ...crisp }}>
+              <div style={{ marginBottom: 8 * u }}><CaMark s={mS} u={u} font={Math.max(8, Math.round(tf * 0.67 / 8) * 8)} /></div>
+              {lines.map((l, i) => <div key={i} style={{ fontFamily: GNF_FONT, fontSize: tSize, lineHeight: 1.15, color: CA.ink, whiteSpace: 'nowrap' }}>{l}</div>)}
+              {cfg.company ? <div style={{ fontFamily: VT_FONT, fontSize: cSize, lineHeight: 0.9, marginTop: 6 * u, color: CA.ink, whiteSpace: 'nowrap' }}>{cfg.company}</div> : null}
+            </div>
+          )}
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: stripeH, background: cfg.stripe || CA.line }} />
         </div>
       ) : null}
