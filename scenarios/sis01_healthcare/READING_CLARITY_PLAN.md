@@ -509,3 +509,12 @@ The owner's picks, 2026-11-29. The plan above already reflects them.
 - **D5:** keep the fine figure on the ICO tablet.
 - **D6:** keep the accepted-risk quiz (`risk_review`), one of the seven in D1.
 - **D7:** take DC5 only (one closing question, now in C11). The other deeper cuts are not taken.
+
+### Accepted during build
+
+- The 6.3 standards line was kept. This was the orchestrator's call; the owner can veto it.
+- The handover alarm line was cut. The evidence is still on the monitoring station and the Bed 4 monitor.
+- Unplanned cuts: Priya's "soon" line and Hamza's alarm-fatigue line. Both are covered elsewhere.
+- The ICO task stays open after contain-first. To be checked by playtest.
+- Helen's intro is kept.
+- R2 m3: Ravi names only the pump console on isolation and leaves the EHR copy to David's sign-off quiz.

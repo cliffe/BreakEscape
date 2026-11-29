@@ -37,7 +37,6 @@ VAR tamper_told = false
 VAR death_told = false
 VAR okafor_death_told = false
 VAR asked_bed2 = false
-VAR topic_ransomware = false
 VAR topic_network = false
 VAR topic_pumps = false
 VAR asked_tamper_change = false

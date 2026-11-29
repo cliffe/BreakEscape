@@ -406,7 +406,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "david_safety_case",
-          "title": "Check the safety case with David Osei, then get his sign-off (incident room)",
+          "title": "Check the safety case with David Osei, then get his sign-off (Major Incident Room)",
           "type": "npc_conversation",
           "targetNPC": "david_osei",
           "status": "active"
@@ -414,7 +414,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "helen_ico_advisory",
-          "title": "Decide with Helen when the ICO hears (incident room)",
+          "title": "Decide with Helen when the ICO hears (Major Incident Room)",
           "type": "npc_conversation",
           "targetNPC": "helen_carver",
           "status": "active"
@@ -444,7 +444,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
       "tasks": [
         {
           "taskId": "initiate_backup",
-          "title": "Choose a restore source at the backup console (incident room)",
+          "title": "Choose a restore source at the backup console (Major Incident Room)",
           "type": "manual",
           "status": "active"
 <%# status: active — Helen eventMapping on backup_restore_initiated calls completeTask directly (no #unlock_task exists). %>
@@ -474,7 +474,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "advise_helen_ransom",
-          "title": "Advise Helen on the ransom (Board at nine)",
+          "title": "Advise Helen on the ransom (Major Incident Room)",
           "type": "manual",
           "status": "active",
           "optional": true
@@ -2977,7 +2977,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "name": "Internal Audit Follow-Up — Backup and Governance Gaps",
           "takeable": false,
           "readable": true,
-          "text": "INTERNAL AUDIT FOLLOW-UP — MEDICAL DEVICE CYBER RISK\n\n1. No joint IT Security / Clinical Engineering governance board.\n   Risk: device cyber risks fall between two reporting lines.\n   Owner: H. Carver (CIO). Status: OPEN\n\n2. No medical device cyber risk register.\n   Risk: segmentation exceptions and vendor access are tracked informally.\n   Owner: D. Osei (Clinical Engineering). Status: OPEN\n\n3. NAS and tape backups reachable from production.\n   Risk: an attacker inside the network can reach the recovery copies.\n   Owner: IT Infrastructure. Status: PARTIAL (only the vendor cloud copy is separate)\n\n4. Joint cyber / clinical tabletop exercise overdue (last: Mar 2024).\n   Risk: the isolation procedure is not rehearsed.\n   Owner: Emergency Planning. Status: OPEN",
+          "text": "INTERNAL AUDIT FOLLOW-UP — MEDICAL DEVICE CYBER RISK\n\n1. No joint IT Security / Clinical Engineering governance board.\n   Risk: device cyber risks fall between two reporting lines.\n   Owner: H. Carver (CIO). Status: OPEN\n\n2. No medical device cyber risk register.\n   Risk: segmentation exceptions and vendor access are tracked informally.\n   Fix: time-limited brokered vendor access.\n   Owner: D. Osei (Clinical Engineering). Status: OPEN\n\n3. NAS and tape backups reachable from production.\n   Risk: an attacker inside the network can reach the recovery copies.\n   Fix: an immutable or air-gapped backup.\n   Owner: IT Infrastructure. Status: PARTIAL (only the vendor cloud copy is separate)\n\n4. Joint cyber / clinical tabletop exercise overdue (last: Mar 2024).\n   Risk: the isolation procedure is not rehearsed.\n   Owner: Emergency Planning. Status: OPEN",
           "observations": "An internal audit follow-up. STILL OPEN? is written across the top in red."
         },
 <%# Room dressing (sis01 only): conditional sprites on room_hospital_meeting, so the major

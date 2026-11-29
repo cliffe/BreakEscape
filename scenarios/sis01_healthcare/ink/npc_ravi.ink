@@ -268,7 +268,7 @@ Ravi Anand: It only finds what we know about, mind. And Monday's records are gon
 + {not topic_isolation} [What does isolating actually do?]
     ~ topic_isolation = true
     Ravi Anand: Cuts the link between enterprise and clinical. Whatever's on our side can't spread any further into the wards.
-    Ravi Anand: Costs them, mind. Every other ward loses the EHR copy, and the pump console goes dark. Ask David how much that hurts.
+    Ravi Anand: Costs them, mind. The pump console goes dark. Ask David what else it hurts.
     -> hub
 + [I'll leave you to it.]
     Ravi Anand: Right. I'll be here.
