@@ -50,6 +50,7 @@ rescue JSON::ParserError => e
   abort "invalid JSON in #{template} after ERB: #{e.message.lines.first}"
 end
 # player.pinnedSprite is tooling-only: a template or scenario file never supplies it (AvatarSwap.apply! stamps it below).
+# Kept as belt and braces: apply! also strips it from its own restore snapshot, but the swapped data should not carry one either.
 BreakEscape::Game.strip_pinned_sprite!(sd)
 rooms = sd['rooms'] || {}
 abort "--start-room: no room '#{start_room}' in #{dir}. Rooms: #{rooms.keys.join(', ')}" if start_room && !rooms.key?(start_room)

@@ -121,6 +121,8 @@ module AvatarSwap
     # No lock: the pin writes only this game's row and never the shared preference.
     saved = pref.reload.read_attribute(:selected_sprite)
     before = Marshal.load(Marshal.dump(game.scenario_data))
+    # A marker carried in by a template or hand edit is never restored: a failed verify must not leave one behind.
+    BreakEscape::Game.strip_pinned_sprite!(before)
     sd = Marshal.load(Marshal.dump(before))
     sd['player'] = (sd['player'].is_a?(Hash) ? sd['player'] : {}).merge('pinnedSprite' => pick, 'spriteSheet' => pick)
     game.update_column(:scenario_data, sd)
@@ -133,10 +135,26 @@ module AvatarSwap
         "the saved sprite changed from #{saved.inspect} to #{pref.read_attribute(:selected_sprite).inspect}"
       end
     if problem
-      game.update_column(:scenario_data, before)
+      restore_pin_keys(game, before)
       raise Error, "pinned sprite #{pick} not honoured: #{problem}"
     end
     [pick, saved]
+  end
+
+  # Failure path of apply!: puts back only player.pinnedSprite and player.spriteSheet, from the
+  # snapshot, on a fresh read of the row, so any other write to scenario_data since is kept.
+  def restore_pin_keys(game, before)
+    sd = Marshal.load(Marshal.dump(game.reload.scenario_data))
+    old_player = before['player'].is_a?(Hash) ? before['player'] : nil
+    player = sd['player'].is_a?(Hash) ? sd['player'] : (sd['player'] = {})
+    player.delete('pinnedSprite')
+    if old_player&.key?('spriteSheet')
+      player['spriteSheet'] = old_player['spriteSheet']
+    else
+      player.delete('spriteSheet')
+    end
+    sd.delete('player') if player.empty? && old_player.nil?
+    game.update_column(:scenario_data, sd)
   end
 
   # Puts back what an older apply! swapped. Leaves a change someone else made since alone.

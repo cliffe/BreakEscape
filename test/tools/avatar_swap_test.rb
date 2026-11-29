@@ -131,6 +131,38 @@ module BreakEscape
       assert_nil game.reload.scenario_data.dig('player', 'pinnedSprite')
     end
 
+    test 'a failed verify never restores a marker the row carried in (R2-m1)' do
+      game = Game.create!(mission: Mission.find_by!(name: 'test_seating'), player: @player,
+                          scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },
+                          player_state: {})
+      sd = game.scenario_data.deep_dup
+      sd['player'] = { 'pinnedSprite' => 'female_scientist_v2', 'spriteSheet' => 'female_scientist_v2' }
+      game.update_column(:scenario_data, sd)
+      AvatarSwap.stub(:show_redirects?, ->(*) { true }) do
+        assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
+      end
+      assert_nil game.reload.scenario_data.dig('player', 'pinnedSprite')
+      assert_equal 'female_scientist_v2', game.scenario_data.dig('player', 'spriteSheet')
+    end
+
+    test 'a failed verify restores only the two pin keys and keeps another write to the row (R2-m2)' do
+      game = Game.create!(mission: Mission.find_by!(name: 'test_seating'), player: @player,
+                          scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },
+                          player_state: {})
+      concurrent = lambda do |*|
+        other = Game.find(game.id)
+        other.update_column(:scenario_data, other.scenario_data.merge('someoneElse' => 'kept'))
+        true
+      end
+      AvatarSwap.stub(:show_redirects?, concurrent) do
+        assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
+      end
+      sd = game.reload.scenario_data
+      assert_equal 'kept', sd['someoneElse']
+      assert_nil sd.dig('player', 'pinnedSprite')
+      assert_nil sd.dig('player', 'spriteSheet')
+    end
+
     test 'apply! takes no avatar lock (nothing is swapped)' do
       game = Game.create!(mission: Mission.find_by!(name: 'test_seating'), player: @player,
                           scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },

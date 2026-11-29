@@ -73,7 +73,7 @@ GID=$(PLAYTEST_PORT=$BE_PORT BREAK_ESCAPE_STANDALONE=true bin/rails runner tools
 [ -n "$GID" ] || { echo "no game id, see $OUT/$ID.newgame.log"; exit 3; }
 echo "game $GID"
 # Fallback only: a restore file means an older new-game.rb swapped the demo user's sprite; put it back however this
-# script ends (a kill included), (it takes the lock itself). With the pin there is no file and this is a quiet no-op.
+# script ends (a kill included); the restore takes the lock itself. With the pin there is no file and this is a quiet no-op.
 trap '[ -f "tools/playtest/sprite-restore-$GID.txt" ] && BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/restore-sprite.rb "$GID" 2>&1 | tail -1' EXIT
 node tools/video/capture/record-take.mjs --display "$DISPLAY_N" --url "http://127.0.0.1:$BE_PORT/break_escape/games/$GID" \
   --take "$TAKE" --out "$OUT/$ID" --fps 30 --preset ultrafast --crf 14 --music 0 $REC > "$OUT/$ID.record.json" 2> "$OUT/$ID.record.err"

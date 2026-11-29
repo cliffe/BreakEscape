@@ -2356,8 +2356,8 @@ module BreakEscape
     # tools/playtest/new-game.rb stamps it on a take or playtest game so the game wears that
     # avatar whatever the account's saved choice is, and the shared demo account never has to
     # be swapped. Nothing a client sends can write it (proved in
-    # test/controllers/break_escape/pinned_sprite_client_paths_test.rb); a scenario author who
-    # adds it by hand only pins that mission's avatar. Returns the key when it is a real sprite in
+    # test/controllers/break_escape/pinned_sprite_client_paths_test.rb), and creating a game
+    # strips any marker the template output carries, so only tooling writes it afterwards. Returns the key when it is a real sprite in
     # the avatar catalogue (the one the preference menu validates against), else nil, so a
     # missing or bogus marker means today's behaviour, redirect included.
     def pinned_sprite
