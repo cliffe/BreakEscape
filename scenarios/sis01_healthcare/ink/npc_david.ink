@@ -56,20 +56,17 @@ VAR asked_vendor = false
     -> hub
 }
 ~ david_met = true
-David Osei: David Osei. Head of clinical engineering, and the Trust's clinical safety officer. My job is to stop cyber incidents turning into clinical ones.
-David Osei: Our safety case is a list of claims, and every one has a "provided that" in it. If that stops being true, so does the claim.
-Narrator: David taps the safety case extract on the table.
+David Osei: David Osei, clinical engineering. I'm the one who signs for clinical safety.
 {network_isolated or drug_library_compromised:
     -> hub
 }
-David Osei: Before anyone isolates anything, I want you to look at one claim with me.
+David Osei: Before I sign anything, two questions. Does HC-001 still hold, and what do the wards lose if you cut?
 * [Go on, then.]
     -> safety_case_hc001
 * [Can we skip this? We're short of time.]
-    David Osei: You can. But if this goes wrong and nobody looked at the safety case, that's on the record.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: Ten minutes now is cheaper than a review later.
+    David Osei: You can. But if this goes wrong and nobody looked at the safety case, that's on the record.
     -> hub
 
 
@@ -82,13 +79,13 @@ David Osei: Before anyone isolates anything, I want you to look at one claim wit
 David Osei: The network's been isolated, and nobody came to me first.
 David Osei: HC-007 says decisions that affect patients are made by IT and clinical together. That wasn't followed.
 * {itsec_authorised} [I had Ravi's sign-off. Doesn't that count?]
-    David Osei: IT security looked at it. Clinical safety didn't. That's half a governance process.
+    David Osei: IT security looked at it. Clinical safety didn't.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: It needs both.
+    David Osei: Half a process. It's going in the review.
     -> hub
 * [The attack was spreading. There wasn't time.]
-    David Osei: There's always time for a phone call. If the process is too slow for a live incident, we fix the process. We don't skip it.
+    David Osei: There's always time for a phone call. If the process is too slow, we fix it afterwards.
     ~ david_trust -= 5
     #influence_decreased
     David Osei: It's going in the review as a governance finding.
@@ -97,7 +94,7 @@ David Osei: HC-007 says decisions that affect patients are made by IT and clinic
     David Osei: That's a training issue. It doesn't change the record.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: Anything that can affect clinical systems needs clinical engineering's sign-off. Every time.
+    David Osei: Provided I can be reached, anything touching clinical systems comes past me first.
     -> hub
 
 
@@ -137,7 +134,7 @@ David Osei: So, as of this morning, does that claim hold?
 === hc001_verdict_given ===
 ~ hc001_assessed = true
 #set_global:safety_claim_hc001_assessed:true
-David Osei: Ward 7 never moved to the new VLAN. We signed that claim off for a hospital we didn't actually have.
+David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the claim.
 -> hc001_questions
 
 === hc001_questions ===
@@ -187,7 +184,7 @@ David Osei: Ward 7 never moved to the new VLAN. We signed that claim off for a h
 }
 
 === isolation_cost ===
-David Osei: One more thing before I sign. What do the wards lose when we pull that link?
+David Osei: Last question before I sign. What do the wards lose when we pull that link?
 + [The pumps. They'll stop running when the console goes.]
     ~ told_to_look = true
     David Osei: No, they keep running on what they've already got. If someone's changed the library, so have they. Look at the map again.
@@ -216,9 +213,9 @@ David Osei: One more thing before I sign. What do the wards lose when we pull th
 === clinical_signoff ===
 // Blind 2: the praise used to play even after wrong guesses and a trip to the map.
 {told_to_look:
-    David Osei: That's the one. It took a second look, but now you know what they're giving up. I'll sign.
+    David Osei: That's the one. Took a second look, but you got there. I'll sign.
 - else:
-    David Osei: Good. You've thought about what it costs them. I'll sign.
+    David Osei: Good. Then I'll sign.
 }
 ~ gave_clinical_code = true
 #give_item:notes
@@ -367,8 +364,8 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
     -> hc003_questions
 + {not topic_dual_auth} [How does the dual sign-off work?]
     ~ topic_dual_auth = true
-    David Osei: Anything big enough to touch patients needs two signatures. Ravi's for IT security, mine for clinical safety. Neither of us can do it alone.
-    David Osei: That's HC-007 in the safety case. If Ravi and I haven't both signed, nobody cuts anything. You confirm both at the network map.
+    David Osei: Two signatures for anything that touches patients. Ravi's for IT security, mine for clinical safety.
+    David Osei: That's HC-007. Nobody should cut anything until we've both signed. You confirm both at the network map.
     -> hub
 + [I'll come back.]
     David Osei: Fine. I'm not going anywhere.
