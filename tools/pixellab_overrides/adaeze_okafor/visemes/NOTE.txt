@@ -1,0 +1,1 @@
+round, small_open, medium_open and wide_open mouths hand-drawn as whole cells (lens-shaped openings 3x3, 5x2, 6x3 and 6x4 px with a teeth row on medium and wide, thin dark upper lip, lit lower lip, chin dropped 1 and 2 rows; owner, CA product trailer, 29 Nov 2026), kept in tools/pixellab_overrides/adaeze_okafor/visemes/cells/ and pasted over the talk-frame cells by the pipeline.

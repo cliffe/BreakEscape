@@ -4,23 +4,30 @@
 tools/pixellab_pipeline.py (visemes ... pick talk) calls apply_touchups() on every cell, so a
 re-import reproduces them. Two kinds, both kept under tools/pixellab_overrides/<key>/visemes/:
 
-  keep_hair.txt   hex colours (whitespace separated) that only hair uses, optionally
-                  followed by `xlim LO HI`, the only columns a mouth cell may change. In every mouth cell,
+  keep_hair.txt   hex colours (rrggbb or #rrggbb; # comments and blank lines allowed) that only hair uses, optionally
+                  with `xlim LO HI`, the only columns a mouth cell may change. In every mouth cell,
                   any pixel outside the face run on its row (scanned out from the mouth until a
                   hair colour) is put back to the rest cell's pixel, so hair beside the jaw never
                   moves when the mouth does (Lorna Easton; owner, CA product trailer, Nov 2026).
-  <shape>.png     a whole 128px cell that replaces the pasted one (hand-drawn mouths, e.g. the
-                  openings on Adaeze Okafor's small/medium/wide/round cells).
+  cells/<shape>.png  a whole 128px cell that replaces the pasted one (hand-drawn mouths, e.g. the
+                  openings on Adaeze Okafor's small/medium/wide/round cells). Only this folder is read:
+                  loose visemes/*.png are reference copies and are ignored. Each cell must match the
+                  bust's size and alpha outline (and the rows above the pick's --top), or the pick stops.
+  mirror.txt      marker (any content): the installed sheet faces right but the PixelLab bust faces
+                  left, so the pipeline mirrors every picked cell first and then applies the rest;
+                  keep_hair.txt and the hand cells are in the mirrored frame.
+  NOTE.txt        one line of provenance appended to the sheet's json `source` on a re-pick.
 
 Run directly to apply them to an installed sheet:
     python3 tools/viseme_touchups.py lorna_easton        # rewrites the sheet in place
 """
 import json
+import re
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 REPO = Path(__file__).resolve().parent.parent
 CHARACTERS_DIR = REPO / "public/break_escape/assets/characters"
@@ -58,26 +65,118 @@ def mouth_centre(cells, rest, top=28):
         xs = np.nonzero(d.any(0))[0]
         if len(xs):
             cols += [xs.min(), xs.max()]
+    if not cols:
+        sys.exit(f"viseme touch-ups: no mouth cell differs from rest below row {top}, so the face "
+                 "centre for keep_hair.txt cannot be found (is the pick's --top below the mouth?)")
     return int(round((min(cols) + max(cols)) / 2))
 
 
-def apply_touchups(key, cells):
-    """cells: {name: RGBA image}, with 'rest'. Returns the touched-up dict (blink left alone)."""
-    d = OVERRIDES / key / "visemes"
+HEX = re.compile(r"#?([0-9a-fA-F]{6})")
+
+
+def parse_keep_hair(path):
+    """(hair colours as 6-digit hex, xlim (lo, hi) or None) from keep_hair.txt.
+    Colours are `rrggbb` or `#rrggbb`; `xlim LO HI` is optional; blank lines and `# comment` lines
+    (or trailing `# comment`) are ignored. Anything else exits naming the file and line."""
+    hair, xlim = [], None
+    for n, line in enumerate(Path(path).read_text().splitlines(), 1):
+        toks = line.split()
+        i = 0
+        while i < len(toks):
+            t = toks[i]
+            if HEX.fullmatch(t):
+                hair.append(HEX.fullmatch(t).group(1).lower())
+            elif t == "xlim":
+                try:
+                    lo, hi = int(toks[i + 1]), int(toks[i + 2])
+                except (IndexError, ValueError):
+                    sys.exit(f"{path}:{n}: `xlim` needs two integers (xlim LO HI), got {' '.join(toks[i:i + 3])!r}")
+                if not 0 <= lo <= hi:
+                    sys.exit(f"{path}:{n}: xlim {lo} {hi}: need 0 <= LO <= HI")
+                if xlim:
+                    sys.exit(f"{path}:{n}: xlim given twice")
+                xlim, i = (lo, hi), i + 2
+            elif t.startswith("#"):
+                break  # comment to the end of the line
+            else:
+                sys.exit(f"{path}:{n}: cannot read {t!r}; expected a colour (rrggbb or #rrggbb), "
+                         "`xlim LO HI`, or a # comment")
+            i += 1
+    if not hair:
+        sys.exit(f"{path}: no hair colours listed")
+    return hair, xlim
+
+
+def overrides_dir(key):
+    return OVERRIDES / key / "visemes"
+
+
+def wants_mirror(key):
+    """True when visemes/mirror.txt exists: the installed sheet faces right but the PixelLab bust
+    faces left, so a re-pick must be flipped before the other touch-ups (their columns are in the
+    flipped frame)."""
+    return (overrides_dir(key) / "mirror.txt").exists()
+
+
+def mirror_cells(cells, skip=()):
+    """Every cell flipped left-right, except the names in skip (cells already in the right frame)."""
+    return {k: (v if k in skip else ImageOps.mirror(v.convert("RGBA"))) for k, v in cells.items()}
+
+
+def hand_cell_shapes(key):
+    d = overrides_dir(key) / "cells"
+    return [s for s in MOUTH_SHAPES if (d / f"{s}.png").exists()]
+
+
+def override_note(key):
+    """One-line provenance for the sheet's json `source`, from visemes/NOTE.txt."""
+    p = overrides_dir(key) / "NOTE.txt"
+    return " ".join(p.read_text().split()) if p.exists() else ""
+
+
+def _rel(p):
+    try:
+        return p.relative_to(REPO)
+    except ValueError:
+        return p
+
+
+def check_hand_cell(path, cell, rest, top=None):
+    """A hand cell replaces a whole 128px cell, so it must still fit the current bust."""
+    if cell.size != rest.size:
+        sys.exit(f"{path}: hand cell is {cell.size[0]}x{cell.size[1]}, the bust is {rest.size[0]}x{rest.size[1]}")
+    a, r = np.asarray(cell.convert("RGBA")).astype(int), np.asarray(rest.convert("RGBA")).astype(int)
+    alpha = int((a[..., 3] != r[..., 3]).sum())
+    if alpha:
+        sys.exit(f"{path}: {alpha} pixels differ in transparency from the bust's silhouette; "
+                 "redraw the hand cell on the current bust")
+    if top:
+        head = int((np.abs(a[:top] - r[:top]).sum(2) > 0).sum())
+        if head:
+            sys.exit(f"{path}: {head} pixels above row {top} differ from the bust; the hand cell was "
+                     "drawn on another bust or head position, redraw it")
+
+
+def apply_touchups(key, cells, top=None, log=print):
+    """cells: {name: RGBA image}, with 'rest'. Returns the touched-up dict (blink left alone).
+    top: the pick's --top (first row a mouth may change), used to check hand cells and find the
+    mouth. Hand cells are read only from visemes/cells/."""
+    d = overrides_dir(key)
     if not d.is_dir():
         return cells
     cells = dict(cells)
     for shape in MOUTH_SHAPES:
-        p = d / f"{shape}.png"
+        p = d / "cells" / f"{shape}.png"
         if shape in cells and p.exists():
-            cells[shape] = Image.open(p).convert("RGBA")
+            cell = Image.open(p).convert("RGBA")
+            check_hand_cell(_rel(p), cell, cells["rest"], top)
+            cells[shape] = cell
+            log(f"  {shape:12s} hand cell {_rel(p)}")
     hf = d / "keep_hair.txt"
     if hf.exists():
-        words = hf.read_text().split()  # hex colours, optionally 'xlim LO HI' (columns kept)
-        hair = [w for w in words if len(w) == 6]
-        xlim = tuple(int(v) for v in words[words.index("xlim") + 1:words.index("xlim") + 3]) if "xlim" in words else None
+        hair, xlim = parse_keep_hair(hf)
         shapes = [s for s in MOUTH_SHAPES if s in cells]
-        cx = mouth_centre([cells[s] for s in shapes], cells["rest"])
+        cx = mouth_centre([cells[s] for s in shapes], cells["rest"], top or 28)
         for s in shapes:
             cells[s] = keep_hair(cells[s], cells["rest"], hair, cx, xlim)
     return cells
@@ -90,7 +189,8 @@ def main():
     sheet = Image.open(png).convert("RGBA")
     n = info["frameSize"]
     cells = {name: sheet.crop((i * n, 0, (i + 1) * n, n)) for i, name in enumerate(info["visemes"])}
-    cells = apply_touchups(key, cells)
+    m = re.search(r"from row (\d+) down", info.get("source", ""))
+    cells = apply_touchups(key, cells, top=int(m.group(1)) if m else None)
     out = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
     for i, name in enumerate(info["visemes"]):
         out.paste(cells[name], (i * n, 0))

@@ -1,0 +1,1 @@
+Marker file: the pipeline mirrors every picked cell (the PixelLab bust faces left) before applying keep_hair.txt, whose columns are in the mirrored, right-facing frame.
