@@ -110,7 +110,7 @@ mn1 to mn16, mn18 to mn25 and mn27 are fixed at the lines the commit messages na
 | M1 Priya blames David when only Ravi's sign-off is missing | Fixed | Fix A, shortened to fit the 30-word cap: "Each signature checks something the other can't, and one was missing." New route r54c (David signed, Ravi not, bypass) asserts it and that neither "Without David" nor "Without Ravi" appears |
 | m1 HC-001 said twice | Fixed | Dropped "HC-001." from the end of npc_david.ink:63 |
 | m2 Ravi "every ward"/"cloud" | Fixed | "Every other ward loses the EHR copy, and the pump console goes dark."; r24f assertion updated |
-| m3 Ravi pre-answers David's quiz | Deferred | The reviewer accepts it as scaffolding; trimming Ravi's answer is a design call |
+| m3 Ravi pre-answers David's quiz | Fixed in d99f5f45d | Ravi now names only the pump console; the EHR copy is left to David |
 | m4 LSASS gloss | Fixed | "Something on the domain controller reading passwords out of memory." (bark text only, no mapping moved) |
 | m5 Ravi "David as well as me" | Fixed | "You needed both of us. It's in the procedure." |
 | m6 board/Board | Fixed | Helen: "defend to the directors" |
@@ -119,4 +119,6 @@ mn1 to mn16, mn18 to mn25 and mn27 are fixed at the lines the commit messages na
 | m9 Mrs Kowalski choice | Fixed | "[Someone got in, yes. By hand is safer for now.]" |
 | m10 His/He rhythm | Fixed | "Mr Ahmed's obs..." and "The monitor went dark..." (the single-line else branch left as is) |
 | m11 r30d notSaid | Fixed | Split into two talks, notSaid "Article 33" on the second |
-| m12 R1 minors still open | Deferred | Needs a decision on each (standards line, cut lines, room names, "(Board at nine)", unused locals); to be recorded in plan section 8 by the plan owner, who is editing that file |
+| m12 R1 minors still open | Fixed in d99f5f45d | Room names unified, ransom bracket, audit fix lines and unused VARs done; the rest recorded in plan section 8 (Accepted during build) |
+
+Update: m3 and m12 fixed in d99f5f45d.
