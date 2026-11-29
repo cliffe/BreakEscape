@@ -41,6 +41,40 @@ Notes on the run column. The thorough run tries every hub option once, so it is 
 
 At 200 words a minute the thorough run's speech and documents (about 9,760 words, menus aside) take about 49 minutes of a 75-minute mission, which matches the comments. After the cuts (about 8,005 words) that is about 40 minutes. The debrief, read in one sitting at the end, drops from about six minutes to under five.
 
+#### Measured after build (2026-11-29)
+
+Measured on the built branch (`sis01-reading`, HEAD at the mn28 credits fix) with `tools/reading_count/`, against the before state at `27d19742a` (its `.ink`, compiled `.json` and `scenario.json.erb` extracted to `tmp/sis01_before_counts/`). The before figures reproduce the plan's (debrief 2,649; other speech 6,564; choice 1,163; scenario strings 4,799; run debrief 1,250 = 980 + 270; run speech 3,974 and choice 2,232), so the method is the same.
+
+All branches:
+
+| Source | Before | After | Change |
+|---|---|---|---|
+| Debrief (Priya), speech and choices | 2,649 (2,359 + 290) | 2,231 (2,036 + 195) | −418 (−15.8%) |
+| Other ink speech | 6,564 | 5,821 | −743 (−11.3%) |
+| Other ink choice text | 1,163 | 1,120 | −43 (−3.7%) |
+| Scenario strings (observations 1,040 → 549, document text 1,959 → 1,437, barks 435 → 442, minigame and other 1,365 → 1,310) | 4,799 | 3,738 | −1,061 (−22.1%) |
+| Objectives, brief, credits | 1,000 | 1,166 | +166 (+16.6%) |
+| **Total** | **16,175** | **14,076** | **−2,099 (−13.0%)** |
+
+The objectives row was 1,010 in the plan and is 1,000 when recounted with `objcount.mjs` (brief 86 → 68, objectives 235 → 282, credits 679 → 816). The credits grew by 137, more than the plan's allowance, because the new reasons are written out in full.
+
+One thorough run (each hub option tried once; the debrief played once in the end state):
+
+| Source | Before | After | Change |
+|---|---|---|---|
+| Debrief, speech and choices | 1,250 (980 + 270) | 987 (792 + 195) | −263 (−21.0%) |
+| Other ink speech | 3,974 | 3,328 | −646 (−16.3%) |
+| Other ink choice text | 2,232 | 1,913 | −319 (−14.3%) |
+| Scenario strings | about 4,260 | about 3,318 | about −942 (−22.1%) |
+| Objectives, brief, credits (credits true in the strongest end state) | 475 | 546 | +71 (+15%) |
+| **Total** | **about 12,191** | **about 10,092** | **about −2,099 (−17.2%)** |
+
+The two "about" figures are the plan's one-run estimate for scenario strings (4,260, the all-branch count less what one run cannot see), scaled by the measured all-branch change (3,738 / 4,799). `walk.py` measures all branches only. The objectives run figure is 475, not the plan's 548, because `objcount.mjs` counts the credits whose condition holds in one fixed end state (154 before, 196 after).
+
+Reading time at 200 words a minute, thorough run, speech and documents (menus aside): 9,689 words (4,954 speech, about 4,260 documents, 475 objectives) before, about 48 minutes; 7,984 words (4,120 speech, about 3,318 documents, 546 objectives) after, about 40 minutes. The debrief on a run goes from 1,250 words (6.3 minutes) to 987 (4.9 minutes). Against the plan's targets, the run total (−17.2%) is close to the −16.6% forecast; the all-branch total (−13.0%) falls short of −18.9%, mostly because ink cuts came in smaller (debrief 2,231 against about 1,700; other speech 5,821 against about 5,630) and the credits grew.
+
+`pathcount.mjs` plays no Bed 2, Bed 4 or patrol nurse state knots (they open on state knots, not `start`), so their 529 all-branch words are in the ink rows only, as in the plan. `scripts/ink_runtime_check/missions.json` has no sis01 entry on purpose: `reopencheck.mjs` covers phone chats, all 11 sis01 NPCs are person NPCs, and commit `da5f53f34` removed the entry for that reason. The route files in `scripts/ink_runtime_check/sis01_routes/` are the section 7.2 route set, so section 7.2's "plus a sis01 entry in `missions.json`" does not apply.
+
 ### 1.3 Largest blocks
 
 Ink, all branches (file:line is the knot start):
