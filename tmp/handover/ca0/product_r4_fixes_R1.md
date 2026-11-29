@@ -1,0 +1,12 @@
+# CA product r4 fixes: R1 fixes applied
+
+Branch `ca0/product-r4-fixes`. Commits: a91387c8e (visemes), a38a9ff88 (padlock), 09ea94b6f (old Adaeze loose copies removed).
+
+- **M1.** `visemes/mirror.txt` marker. `write_talk_viseme_sheet` mirrors every cell (rest and an inpaint blink; the game's kept blink is already right-facing) before `apply_touchups`. `keep_hair.txt` keeps `xlim 60 75`. Each override folder can hold `NOTE.txt`, appended to the json `source` on a re-pick (Lorna and Adaeze have one). Installed json `source` fields now equal pipeline output. Rebuilt both sheets from the main checkout's run folders (copied to scratch) with the recorded picks, `--blink installed`, `--top 30` (Lorna) and `--top 24` (Adaeze): 0 px difference for both. Rebuilds are in tmp/r4/rebuild/. Re-running the touch-ups on the installed sheets changes 0 px.
+- **M2.** Hand cells read only from `visemes/cells/<shape>.png`; Adaeze's four moved there (git mv). Tomasz's loose copies stay; `tomasz/visemes/README.md` says they are reference only. `tools/test_viseme_touchups.py` (8 tests) includes a reference-only character getting no change.
+- **m2.** Hand cells must match the bust's size, alpha outline, and the rows above `--top` (exit with a message otherwise). The pipeline also re-checks every mouth cell's alpha after the touch-ups. Source note reads `hand cell (tools/pixellab_overrides/<key>/visemes/cells/<shape>.png)`.
+- **m3.** `parse_keep_hair`: `rrggbb` or `#rrggbb`, comments and blank lines, strict `xlim LO HI`, errors name file and line. `mouth_centre` takes the pick's top and exits clearly when nothing differs.
+- **m1 padlock.** padlock_32.png has a 12x21 glyph (x 10-21, y 5-25), rest transparent. Cropped to `assets/icons/padlock_glyph_12x21.png` (the network view keeps the 32 px file), drawn at an exact 2x: 24x42 px. CSS test now checks the size is 2x the PNG header's native size and the render JS names the glyph file. Live check on keyless :3462 (stopped by PID): rendered 24x42, natural 12x21; 4x crop looks even. tmp/r4/signin_after2.png, tmp/r4/padlock_after2_4x.png.
+- **n2.** `.lpb-logo-img` is `height: 64px; width: auto`.
+- Not done: n1 (kept, correct), n3, n4 (left to owner; comparison at tmp/r4/medium_open_compare.png), n5, n6.
+- Tests: social-landing-page-render 16/16; with lip/viseme/portrait JS tests 78/78; py_compile clean; `tools/test_pixellab_pipeline.py` runs.

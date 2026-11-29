@@ -288,3 +288,22 @@ test('the drawn submit button reads purposes[].button, default Sign in, never th
     assert.equal(btn(withButtons, 'signin'), 'Sign in');
     assert.equal(btn(withButtons, 'no_such_purpose'), 'Sign in');
 });
+
+test('the sign-in logo is drawn at 64px and the padlock at an exact 2x of its 12x21 glyph (24x42), pixelated (CA r4: about twice the old 32 and 20)', () => {
+    const css = readFileSync(join(builderDir, '..', '..', '..', 'css', 'landing-page-builder-minigame.css'), 'utf8');
+    const block = (sel) => { const m = css.match(new RegExp(`${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`)); assert.ok(m, sel); return m[1]; };
+    const logo = block('.lpb-logo-img');
+    assert.match(logo, /height:\s*64px/);
+    assert.match(logo, /width:\s*auto/);
+    assert.match(logo, /image-rendering:\s*pixelated/);
+    const lock = block('.lpb-padlock-icon');
+    // an integer multiple of the glyph's native size, never a fractional scale
+    const png = readFileSync(join(builderDir, '..', '..', '..', 'assets', 'icons', 'padlock_glyph_12x21.png'));
+    const [nw, nh] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    assert.deepEqual([nw, nh], [12, 21]);
+    assert.equal(parseInt(lock.match(/width:\s*(\d+)px/)[1], 10), nw * 2);
+    assert.equal(parseInt(lock.match(/height:\s*(\d+)px/)[1], 10), nh * 2);
+    assert.match(readFileSync(join(builderDir, 'landing-page-render.js'), 'utf8'), /padlock_glyph_12x21\.png/);
+    assert.match(lock, /image-rendering:\s*pixelated/);
+    assert.match(css, /\.lpb-logo\s*\{[^}]*min-height:\s*64px/);
+});
