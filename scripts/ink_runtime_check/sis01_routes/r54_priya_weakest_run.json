@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "Weakest run: nothing done, ICO never sent, no restore (debrief reached with the ICO never sent)"
+  },
+  {
+   "set": {}
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "never escalated",
+    "The network was never isolated",
+    "The ICO hasn't been told yet",
+    "No restore was started",
+    "Nobody checked the VPN log",
+    "Leaving the network connected"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

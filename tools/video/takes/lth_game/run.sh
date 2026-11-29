@@ -22,6 +22,8 @@ else
   GID=$(PLAYTEST_PORT=$PORT tools/playtest/new-game.sh m01_first_contact $NG 2>&1 | tee "$OUT/$ID.newgame.log" | sed -n 's/^GAME_ID=//p')
   [ -n "$GID" ] || { echo "no game id, see $OUT/$ID.newgame.log" >&2; exit 3; }
   export GAME_ID=$GID; echo "game $GID"
+  # new-game.rb sets an explicit player sprite (BE_SPRITE or the neutral default, never the account's own): put it back on exit.
+  trap '[ -f "tools/playtest/sprite-restore-$GID.txt" ] && tools/playtest/restore-sprite.sh "$GID" 2>&1 | tail -1' EXIT
   node tools/video/capture/record-take.mjs --display "$DISP" --url "http://127.0.0.1:$PORT/break_escape/games/$GID" --take "$TAKE" --out "$OUT/$ID" \
     --fps 30 --preset ultrafast --crf 14 --music 0 > "$OUT/$ID.record.json" 2> "$OUT/$ID.record.err"
 fi

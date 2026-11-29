@@ -1,0 +1,20 @@
+{
+ "steps": [
+  {
+   "note": "Amy early: Bed 4 chat, can't stay, anything to know"
+  },
+  {
+   "talk": "nurse",
+   "picks": [
+    "How's the patient in Bed 4",
+    "stay with him",
+    "Anything I should know",
+    "I'll let you get on"
+   ],
+   "knot": "hub"
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

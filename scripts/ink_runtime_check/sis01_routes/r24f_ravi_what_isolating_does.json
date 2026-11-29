@@ -1,0 +1,25 @@
+{
+ "steps": [
+  {
+   "note": "Ravi: the isolation question gets an answer (what it stops, what the wards lose)"
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "Tell me what you know",
+    "I'll start on the SIEM",
+    "What does isolating actually do",
+    "I'll leave you to it"
+   ]
+  },
+  {
+   "said": [
+    "Cuts the link between enterprise and clinical",
+    "pump console goes dark"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

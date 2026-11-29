@@ -1,0 +1,88 @@
+{
+ "steps": [
+  {
+   "note": "Worst path: Bed 4 \"soon\" never corrected, SEVER bypass, ICO missed, then late send, then Priya"
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "About Mr Ahmed",
+    "Could be soon",
+    "come back"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "same either way",
+    "I'll leave"
+   ]
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I didn't know",
+    "I'll come back"
+   ]
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Was it the right call",
+    "come back"
+   ]
+  },
+  {
+   "set": {
+    "patient_bed4_deceased": true,
+    "ico_deadline_missed": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Who tells Mr Ahmed",
+    "come back"
+   ]
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "We can still notify late",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll get back"
+   ]
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    0,
+    0,
+    0,
+    0,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

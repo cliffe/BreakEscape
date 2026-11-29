@@ -854,6 +854,11 @@
     color: #9999bb;
 }
 
+.lf-status-bar-instruction {
+    color: #ccaa44;
+    margin-left: auto;
+}
+
 /* Completion banner */
 .lf-complete-banner {
     background: #001a00;

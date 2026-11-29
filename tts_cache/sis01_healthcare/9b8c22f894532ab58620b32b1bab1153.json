@@ -1,0 +1,13 @@
+{
+  "key": "9b8c22f894532ab58620b32b1bab1153",
+  "npc": "patrol_nurse",
+  "text": "Obs to finish.",
+  "voice": "Despina",
+  "style": "Busy NHS staff nurse in her late twenties, brisk and focused. Speak with a consistent Sheffield, South Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T04:49:54Z"
+}

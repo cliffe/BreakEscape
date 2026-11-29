@@ -1,0 +1,53 @@
+{
+ "steps": [
+  {
+   "note": "Backup, NCSC advisory, HC-007 and tamper branches in Helen's hub"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need",
+    "How do we get the EHR back",
+    "reinfection",
+    "How much do we lose",
+    "How much risk",
+    "I'll look at the console",
+    "What does the safety case say",
+    "What if one of them isn",
+    "Understood",
+    "Should we bring in the NCSC",
+    "What would the NCSC",
+    "Ask them now"
+   ]
+  },
+  {
+   "expect": {
+    "ncsc_notified": true
+   }
+  },
+  {
+   "set": {
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll get back"
+   ]
+  },
+  {
+   "said": [
+    "Hamza Iqbal"
+   ]
+  },
+  {
+   "expect": {
+    "helen_tamper_view_heard": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

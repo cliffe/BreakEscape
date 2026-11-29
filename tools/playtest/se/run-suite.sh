@@ -72,6 +72,8 @@ job() { # name:scenario[:vw]
   local gid; gid=$(new_game "$scen") || { printf '%s\t%s\t-\t0\t?\tFAIL\n' "$name" "$scen" > "$OUT/$name.row"; return; }
   run_bridge "$name" "$scen" "$gid" "$vw"
   if [ "$name" = 1b ]; then run_bridge 3b "$scen" "$gid"; fi   # 3b resumes 1b's game
+  # new-game.rb set a neutral player sprite on the shared demo user (never the account's own): put the saved one back.
+  [ -f "tools/playtest/sprite-restore-$gid.txt" ] && bin/rails runner tools/playtest/restore-sprite.rb "$gid" >/dev/null 2>&1
 }
 
 # ONLY="1b 4 6" reruns just those bridges (3b rides with 1b).

@@ -1,0 +1,20 @@
+{
+ "steps": [
+  {
+   "note": "Hartley: assume the worst"
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "What data are we responsible for",
+    "assume the worst",
+    "That's clear",
+    "NCSC",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

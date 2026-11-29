@@ -243,6 +243,8 @@ PLAYTEST_PORT=3001 BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/
 
 `<scenario_name>` is the directory under `scenarios/` — `m02_ransomed_trust`. A numeric mission id works too; a name that doesn't exist prints the list.
 
+**The player's character is set explicitly.** The shared demo user's saved avatar is never inherited and never written: `new-game.rb` pins `BE_SPRITE=<key>` (must be offered for the mission) or a neutral default (`female_office_worker_v2` if offered, else the first offered avatar no NPC wears, else it aborts with `AVATAR FAIL`) on the new game as `scenario_data.player.pinnedSprite`, a tooling-only marker that `games#show` honours (config `playerSprite`, no preference redirect), then checks the rendered sprite is the pick with the account's saved sprite unchanged. There is nothing to restore; `session-stop.sh <game id>` and `tools/playtest/restore-sprite.sh <game id>` stay as quiet no-op fallbacks for restore files an older new-game.rb left. A scenario author adding the marker by hand only pins that mission's avatar.
+
 One argument is the whole of setup. The helper reads the scenario to find which VM it draws flags from and how many it references, synthesises distinctive stand-in values, seeds them the way the standalone new-game form does (before `save!`, so the ERB renders with them), and writes them out as a flag-hints XML for the session's `--flags`. It prints:
 
 ```
@@ -257,6 +259,8 @@ FLAGS_XML=tools/playtest/m02_ransomed_trust-flags-game987.xml
 ```
 
 Pass `URL` to `--url` and `FLAGS_XML` to `--flags`. **If it aborts, stop and report it — do not play on.** With no valid flags every submission returns `Invalid flag` and the back half of a VM mission is unreachable; that failure looks exactly like a scenario bug and is not one. A `PREFLIGHT WARN` means fewer flags rendered than the scenario references — usually a VM name mismatch.
+
+Seeded flags reach the scenario only in standalone mode. In Hacktivity mode with a live VmSet (a `vm_set_id` in player_state), the rendered scenario takes its flags and IPs from the VmSet, and seeded `flags_by_vm` / `vm_ips` are ignored (`Game#generate_scenario_data`).
 
 Pass a flag-hints XML as a second argument only when the exact values matter — a real SecGen build, or reproducing someone else's run. Never use `flag{1}`..`flag{4}`: when something goes wrong, a generic value is indistinguishable from the others in a response body.
 

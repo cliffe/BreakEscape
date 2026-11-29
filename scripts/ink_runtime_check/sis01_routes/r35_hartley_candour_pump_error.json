@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "Hartley: duty of candour on a pump error"
+  },
+  {
+   "set": {
+    "pump_dose_error": true,
+    "patient_bed2_deceased": true
+   }
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "What do we owe anyone",
+    "When do we tell patients",
+    "Now. Write",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "MHRA"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

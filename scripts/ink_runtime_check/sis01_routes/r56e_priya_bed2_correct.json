@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "Debrief Bed 2 line: e_correct"
+  },
+  {
+   "set": {
+    "pump_dose_correct": true,
+    "drug_library_restored": true,
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "at the prescribed rate"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

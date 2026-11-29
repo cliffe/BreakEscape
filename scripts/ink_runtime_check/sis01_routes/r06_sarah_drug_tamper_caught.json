@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "drug_tamper_caught: the player tells Sarah, asks both questions"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "bed4_escalated": true,
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "tampered with the pump drug library",
+    "raised the morphine",
+    "Which medicines",
+    "get on"
+   ]
+  },
+  {
+   "said": [
+    "nothing new goes on a pump here until pharmacy clears it",
+    "Read hers twice"
+   ]
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "What about the infusion pumps",
+    "come back"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

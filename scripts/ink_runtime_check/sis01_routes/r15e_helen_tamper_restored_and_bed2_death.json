@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "Helen tamper knot variants"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need"
+   ]
+  },
+  {
+   "set": {
+    "drug_library_compromised": true,
+    "drug_library_restored": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll get back"
+   ]
+  },
+  {
+   "said": [
+    "the library's back"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -152,24 +152,29 @@ module BreakEscape
         end
       end
 
-      # Standalone mode with VM IPs JSON
-      if params[:vm_ips_json].present?
-        begin
-          vm_ips = JSON.parse(params[:vm_ips_json])
-          initial_player_state['vm_ips'] = vm_ips if vm_ips.is_a?(Hash)
-        rescue JSON::ParserError => e
-          Rails.logger.warn "[BreakEscape] Invalid vm_ips_json: #{e.message}"
-        end
+      # Standalone lab configuration (VM IPs, flag hints) comes from the player's own form, so it
+      # is accepted only in standalone mode. In Hacktivity mode the VmSet supplies the addresses
+      # and flags, and a client value would override them (vm_context, Game#generate_scenario_data).
+      standalone_config = !BreakEscape::Mission.hacktivity_mode?
+      if !standalone_config && (params[:vm_ips_json].present? || params[:flag_hints_xml].present? ||
+                                params[:standalone_flags].present?)
+        Rails.logger.warn '[BreakEscape] standalone VM/flag config sent in Hacktivity mode, ignoring'
       end
 
-      # Standalone mode with XML flag hints
-      if params[:flag_hints_xml].present?
+      # Standalone mode with VM IPs JSON: safe VM names and plain IP addresses only (VmIps).
+      if standalone_config && params[:vm_ips_json].present?
+        vm_ips = VmIps.parse(params[:vm_ips_json], logger: Rails.logger)
+        initial_player_state['vm_ips'] = vm_ips if vm_ips.present?
+      end
+
+      # Standalone mode with XML flag hints (Hacktivity mode: flags come from the VmSet)
+      if standalone_config && params[:flag_hints_xml].present?
         flags_by_vm = Mission.parse_flag_hints_xml(params[:flag_hints_xml])
         initial_player_state['flags_by_vm'] = flags_by_vm
         # Also store flat list for backward compatibility
         initial_player_state['standalone_flags'] = flags_by_vm.values.flatten.uniq
       # Legacy: comma-separated flags (backward compatibility)
-      elsif params[:standalone_flags].present?
+      elsif standalone_config && params[:standalone_flags].present?
         flags = if params[:standalone_flags].is_a?(Array)
                   params[:standalone_flags]
         else
@@ -222,11 +227,14 @@ module BreakEscape
       @player_preference.scenario_context = @game.scenario_data
       @avatar_menu = @player_preference.avatar_menu
 
-      # Guard: player must have selected a valid sprite before entering the game
-      if !@player_preference.sprite_selected?
+      # Guard: player must have selected a valid sprite before entering the game. A game carrying
+      # the tooling-only pinned-sprite marker wears that sprite whatever the saved choice is
+      # (Game#sprite_choice_problem returns nil for it); a missing or bogus marker is ignored.
+      case @game.sprite_choice_problem(@player_preference)
+      when :not_selected
         flash[:alert] = 'Please select your character before starting.'
         redirect_to configuration_path(game_id: @game.id) and return
-      elsif !@player_preference.sprite_valid_for_scenario?(@game.scenario_data)
+      when :invalid
         flash[:alert] = 'Your selected character is not available for this mission. Please choose another.'
         redirect_to configuration_path(game_id: @game.id) and return
       end
@@ -298,6 +306,9 @@ module BreakEscape
       new_game.player_state = initial_state
       new_game.game_slot = slot if inherit_slot && new_game.respond_to?(:game_slot=)
       new_game.save!
+
+      # A restart keeps a tooling-pinned avatar (server-side copy; the client sends nothing).
+      new_game.carry_pinned_sprite_from(@game)
 
       render json: { success: true, redirect_url: game_page_path_for(new_game, skip_resume: 1) }
     rescue Pundit::NotAuthorizedError

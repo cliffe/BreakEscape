@@ -41,7 +41,7 @@ VAR death_seen = false
 - bed2_alarm_raised and not patient_bed2_deceased:
     Amy Clarke: {&I'm staying with Ms Okafor. Quickly.|She's breathing better. What is it?}
 - else:
-    Amy Clarke: {&Quick, I'm mid-round.|Yeah?|Make it quick.}
+    Amy Clarke: {&Obs to finish.|Back to my round.|Sorry, checking drips.}
 }
 // Round R3 (D5): not while she's staying with Ms Okafor after the Bed 2 alarm.
 + {not bed4_mentioned and not bed4_escalated and not bed2_alarm_raised and not patient_bed4_deceased} [How's the patient in Bed 4?]
@@ -78,7 +78,7 @@ VAR death_seen = false
 {not drug_warning_given:
     ~ drug_warning_given = true
     {drug_library_restored:
-        Amy Clarke: The pump library's back, but Sarah still wants a second nurse on every new rate.
+        Amy Clarke: The pump library's back, but Sarah still wants every new rate checked against its chart.
     - else:
         Amy Clarke: Sarah's stopped anything new going on a pump until pharmacy clears the library.
         Amy Clarke: Everything's by hand and double-checked. Slower, but I know what's going in.

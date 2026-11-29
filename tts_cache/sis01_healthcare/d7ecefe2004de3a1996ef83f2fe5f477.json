@@ -1,0 +1,13 @@
+{
+  "key": "d7ecefe2004de3a1996ef83f2fe5f477",
+  "npc": "sarah_mitchell",
+  "text": "One minute.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T04:49:43Z"
+}

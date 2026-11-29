@@ -1,0 +1,13 @@
+{
+  "key": "afbf99026c76b2fe7fd5e4fe19c20f35",
+  "npc": "dr_sharma",
+  "text": "The ICO report missed the seventy-two hours. Helen has to explain the delay in writing, and \"we were waiting until it was contained\" won't help her.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:32:26Z"
+}

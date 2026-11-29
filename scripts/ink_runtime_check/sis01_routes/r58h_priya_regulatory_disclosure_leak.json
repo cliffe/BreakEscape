@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Debrief regulatory: h_disclosure_leak"
+  },
+  {
+   "set": {
+    "patient_disclosure": "only_if_leaked"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "Article 34 backwards"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

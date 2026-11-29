@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "Ravi started after isolation, restore running or not"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "itsec_authorised": true,
+    "gave_itsec_code": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "What's next",
+    "Can we trust the NAS",
+    "Scan it",
+    "I'll leave you"
+   ]
+  },
+  {
+   "set": {
+    "backup_restore_initiated": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "What's next",
+    "I'll leave you"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

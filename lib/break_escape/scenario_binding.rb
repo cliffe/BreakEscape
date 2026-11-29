@@ -112,6 +112,14 @@ module BreakEscape
       value.to_json
     end
 
+    # The same escaping for a value printed in the middle of an existing JSON string, where the
+    # quotes are already in the template:
+    #   "text": "Host: <%= json_text(server_ip) %>\nPort 22"
+    # Use it for anything that is not a literal in the template (a VM address above all).
+    def json_text(value)
+      value.to_s.to_json[1...-1]
+    end
+
     def get_binding
       binding
     end

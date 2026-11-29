@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Sign-off when Hartley already arranged the printouts"
+  },
+  {
+   "set": {
+    "siem_escalated": true,
+    "isolation_compensating_controls": true,
+    "network_rules_reviewed": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood",
+    "I need your clinical sign-off",
+    "other wards lose the EHR",
+    "I'll come back"
+   ]
+  },
+  {
+   "said": [
+    "printouts going out"
+   ]
+  },
+  {
+   "expect": {
+    "isolation_risk_accepted": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

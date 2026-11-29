@@ -1,0 +1,13 @@
+{
+  "key": "45a9a2d8ea214c9eaca4f41b8eaa1c59",
+  "npc": "sarah_mitchell",
+  "text": "Her morphine runs out at quarter to eight and I've no one free. Set it from her paper chart, and check each digit twice.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:31:05Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "f15d2d70523f81cc1bfb5d988fec8c68",
+  "npc": "dr_sharma",
+  "text": "Patients won't hear until forensics is done. They can't guard against scams they don't know about, and if the records leak first, they'll hear it from a journalist.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:32:45Z"
+}

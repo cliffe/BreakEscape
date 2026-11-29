@@ -1,0 +1,13 @@
+{
+  "key": "d8fef9d42cd8d026c5fd36d464de3071",
+  "npc": "dr_sharma",
+  "text": "I'm Priya, NCSC incident management. Are you ready to go through it, or is there something to finish first?",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:29:56Z"
+}

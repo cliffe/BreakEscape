@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "note": "Amy: Mr Ahmed dead"
+  },
+  {
+   "set": {
+    "patient_bed4_deceased": true
+   }
+  },
+  {
+   "talk": "nurse",
+   "picks": [],
+   "knot": "hub"
+  },
+  {
+   "talk": "nurse",
+   "picks": [
+    "Anything I should know",
+    "I'll let you get on"
+   ],
+   "knot": "at_bed4"
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

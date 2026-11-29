@@ -1,0 +1,13 @@
+{
+  "key": "cc93edcbe66cfa1a2a31fb66fd62d0e8",
+  "npc": "pharmacist_npc",
+  "text": "It is. I'll take slow over one wrong keystroke on morphine.",
+  "voice": "Enceladus",
+  "style": "British Pakistani clinical pharmacist in his early thirties, professional and brisk. Speak with a consistent Bradford, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:25:13Z"
+}

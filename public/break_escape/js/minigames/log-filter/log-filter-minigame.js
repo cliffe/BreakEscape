@@ -13,6 +13,7 @@
  *   additionalTabs[], requireAllTabs, completionActions[], progressActions[]
  *
  * Optional wording (defaults are built from the scenario's own labels):
+ *   instructionText — one line in the status bar on the log tab ("Click a row to read it...")
  *   completeBanner  — shown once the investigation is complete
  *   nextTabPrompt   — shown after flagging when requireAllTabs still needs a tab
  *   nextTabButton   — the button that opens that tab
@@ -200,6 +201,7 @@ export class LogFilterMinigame extends MinigameScene {
         // Wording for a row that is no longer ACTIVE (a cut cable closed it): the confirm must
         // not say "Active session since ..." about a CLOSED row (sis02 blind playtest m12)
         this._flagConfirmBodyClosed = sd.flagConfirmBodyClosed || '';
+        this._instructionText  = sd.instructionText || '';   // optional one-line cue in the status bar
         this._flagRejectedBody = sd.flagRejectedBody || '';   // optional text shown when a non-anomalous row is flagged
         this._additionalTabs   = sd.additionalTabs   || [];
         this._requireAllTabs   = sd.requireAllTabs   || false;
@@ -1228,6 +1230,7 @@ export class LogFilterMinigame extends MinigameScene {
 
     _onFlagConfirmed() {
         this._sessionFlagged = true;
+        this._updateStatusBar();
         this._executeActions(this._flagActions);
         this._closeOverlay();
 
@@ -1467,6 +1470,12 @@ export class LogFilterMinigame extends MinigameScene {
         const filtersEl = document.createTextNode(` · ${this._activeFilters.length} filter${this._activeFilters.length !== 1 ? 's' : ''} active`);
         sb.appendChild(countEl);
         sb.appendChild(filtersEl);
+        // The cue ends once the login is flagged (sis01 reading R2 m4)
+        if (this._instructionText && !this._sessionFlagged) {
+            const cue = this._el('span', 'lf-status-bar-instruction');
+            cue.textContent = displayDashes(this._instructionText);
+            sb.appendChild(cue);
+        }
     }
 
     // ── DOM helpers ────────────────────────────────────────────────────────

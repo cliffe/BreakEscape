@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "SEVER bypass: network_isolated without either signature; David's three answers"
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "The attack was spreading",
+    "I'll come back"
+   ]
+  },
+  {
+   "said": [
+    "governance finding"
+   ]
+  },
+  {
+   "notSaid": [
+    "xx"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

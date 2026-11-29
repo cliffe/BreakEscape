@@ -1,0 +1,13 @@
+{
+  "key": "d9cfcea69ef214663b9374ffcb3c1637",
+  "npc": "dr_sharma",
+  "text": "Isolation traded one risk for another. Printouts and phone checks cut what was left, and Dr Hartley's name went against it.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T04:52:24Z"
+}

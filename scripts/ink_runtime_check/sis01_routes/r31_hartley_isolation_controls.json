@@ -1,0 +1,24 @@
+{
+ "steps": [
+  {
+   "note": "Hartley: isolation concern, printouts and phone checks"
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "What worries you about isolating",
+    "leave the clinical link up",
+    "Then every ward prints",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "expect": {
+    "isolation_compensating_controls": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

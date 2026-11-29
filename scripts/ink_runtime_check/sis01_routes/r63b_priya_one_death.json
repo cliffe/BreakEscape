@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "Debrief ending: one death"
+  },
+  {
+   "set": {
+    "patient_bed4_deceased": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "A family will want to know why"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

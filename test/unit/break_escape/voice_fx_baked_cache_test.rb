@@ -33,7 +33,8 @@ module BreakEscape
 
     test "every target clip is baked with the current recipe and its clean take is kept" do
       clips = target_clips
-      assert_operator clips.size, :>=, 133
+      # 132 since 29 Nov: m07 taunt_t30's two Architect lines became one (16ae5750b), so two baked clips left and one came in.
+      assert_operator clips.size, :>=, 132
       clips.each do |scenario, sidecar, data, preset|
         mp3 = sidecar.sub_ext('.mp3')
         mark = data['voice_fx']

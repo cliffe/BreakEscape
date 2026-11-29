@@ -24,6 +24,7 @@ VAR pump_console_advice = ""
 VAR david_trust = 0
 VAR david_met = false
 VAR hub_quiet = false
+VAR hc001_prompted = false
 VAR topic_safety_case = false
 VAR topic_dual_auth = false
 VAR gave_clinical_code = false
@@ -42,6 +43,7 @@ VAR tamper_discussed = false
 VAR told_to_look = false
 VAR asked_vendor = false
 
+// Sign-off gate (R1 fix B6): the map must have been opened (network_rules_reviewed) before the cost question, whatever the player has said so far.
 // Global reads: siem_escalated, network_isolated, network_rules_reviewed, itsec_authorised,
 //   drug_library_compromised, isolation_compensating_controls
 // Global writes: clinical_eng_authorised, safety_claim_hc001_assessed, hc001_verdict,
@@ -56,20 +58,17 @@ VAR asked_vendor = false
     -> hub
 }
 ~ david_met = true
-David Osei: David Osei. Head of clinical engineering, and the Trust's clinical safety officer. My job is to stop cyber incidents turning into clinical ones.
-David Osei: Our safety case is a list of claims, and every one has a "provided that" in it. If that stops being true, so does the claim.
-Narrator: David taps the safety case extract on the table.
+David Osei: David Osei, clinical engineering. I'm the one who signs for clinical safety.
 {network_isolated or drug_library_compromised:
     -> hub
 }
-David Osei: Before anyone isolates anything, I want you to look at one claim with me.
+David Osei: Before I sign anything, I want to go through one claim in the safety case with you.
 * [Go on, then.]
     -> safety_case_hc001
 * [Can we skip this? We're short of time.]
-    David Osei: You can. But if this goes wrong and nobody looked at the safety case, that's on the record.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: Ten minutes now is cheaper than a review later.
+    David Osei: You can. But if this goes wrong and nobody looked at the safety case, that's on the record.
     -> hub
 
 
@@ -82,22 +81,22 @@ David Osei: Before anyone isolates anything, I want you to look at one claim wit
 David Osei: The network's been isolated, and nobody came to me first.
 David Osei: HC-007 says decisions that affect patients are made by IT and clinical together. That wasn't followed.
 * {itsec_authorised} [I had Ravi's sign-off. Doesn't that count?]
-    David Osei: IT security looked at it. Clinical safety didn't. That's half a governance process.
+    David Osei: IT security looked at it. Clinical safety didn't.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: It needs both.
+    David Osei: Half a process. I'm writing it up.
     -> hub
 * [The attack was spreading. There wasn't time.]
-    David Osei: There's always time for a phone call. If the process is too slow for a live incident, we fix the process. We don't skip it.
+    David Osei: There's always time for a phone call. If the process is too slow, we fix it afterwards.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: It's going in the review as a governance finding.
+    David Osei: I'm logging it as a governance finding.
     -> hub
 * [I didn't know you had to be consulted.]
     David Osei: That's a training issue. It doesn't change the record.
     ~ david_trust -= 5
     #influence_decreased
-    David Osei: Anything that can affect clinical systems needs clinical engineering's sign-off. Every time.
+    David Osei: Anything touching clinical systems comes past me first. I'm one phone call away.
     -> hub
 
 
@@ -137,7 +136,7 @@ David Osei: So, as of this morning, does that claim hold?
 === hc001_verdict_given ===
 ~ hc001_assessed = true
 #set_global:safety_claim_hc001_assessed:true
-David Osei: Ward 7 never moved to the new VLAN. We signed that claim off for a hospital we didn't actually have.
+David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the claim.
 -> hc001_questions
 
 === hc001_questions ===
@@ -175,9 +174,9 @@ David Osei: Ward 7 never moved to the new VLAN. We signed that claim off for a h
     David Osei: Before I sign anything, look at HC-001 with me.
     -> safety_case_hc001
 - not siem_escalated:
-    David Osei: Not yet. I need Ravi's team to confirm what we're dealing with. Triage the SIEM first.
+    David Osei: Not yet. I need Ravi's team to confirm what we're dealing with. Triage the alerts on his laptop first.
     -> hub
-- told_to_look and not network_rules_reviewed:
+- not network_rules_reviewed:
     David Osei: Have you looked at what the map says the cut costs? Go and look, then we'll talk.
     -> hub
 - not isolation_cost_assessed:
@@ -187,7 +186,7 @@ David Osei: Ward 7 never moved to the new VLAN. We signed that claim off for a h
 }
 
 === isolation_cost ===
-David Osei: One more thing before I sign. What do the wards lose when we pull that link?
+David Osei: Last question before I sign. What do the wards lose when we pull that link?
 + [The pumps. They'll stop running when the console goes.]
     ~ told_to_look = true
     David Osei: No, they keep running on what they've already got. If someone's changed the library, so have they. Look at the map again.
@@ -201,6 +200,7 @@ David Osei: One more thing before I sign. What do the wards lose when we pull th
         ~ isolation_risk_accepted = true
         #set_global:isolation_risk_accepted:true
         David Osei: And who covers that gap? Nobody yet, so it goes on this form as a risk we're accepting, with my name on it.
+        David Osei: Dr Hartley decides on printouts and phone checks, if you want it closed.
     }
     -> clinical_signoff
 + [Very little. Ward 7's monitors are already down.]
@@ -216,9 +216,9 @@ David Osei: One more thing before I sign. What do the wards lose when we pull th
 === clinical_signoff ===
 // Blind 2: the praise used to play even after wrong guesses and a trip to the map.
 {told_to_look:
-    David Osei: That's the one. It took a second look, but now you know what they're giving up. I'll sign.
+    David Osei: That's the one. Took a second look, but you got there. I'll sign.
 - else:
-    David Osei: Good. You've thought about what it costs them. I'll sign.
+    David Osei: Good. Then I'll sign.
 }
 ~ gave_clinical_code = true
 #give_item:notes
@@ -263,7 +263,7 @@ David Osei: Here's my clinical sign-off. It's in your notes. Take it to the netw
 + {not asked_pumps} [Can nurses still use the pumps?]
     ~ asked_pumps = true
     {drug_library_restored:
-        David Osei: Yes, now the library's verified. A second nurse checks every new rate, and Hamza from pharmacy is spot-checking.
+        David Osei: Yes, now the library's verified. Sarah checks every new rate against its chart, and Hamza from pharmacy is spot-checking.
     - else:
         David Osei: Not for anything new until the library's verified. Anything already running gets checked against its chart.
     }
@@ -279,6 +279,9 @@ David Osei: Here's my clinical sign-off. It's in your notes. Take it to the netw
     David Osei: Best case, someone catches it at the bedside. Worst case, a patient gets a dose that kills them, and the pump calls it normal.
     -> hc003_questions
 + {not drug_library_restored} [I'll check the library.]
+    David Osei: Do. I'll be here.
+    ~ hub_quiet = true
+    #exit_conversation
     -> hub
 + {drug_library_restored} [Understood.]
     -> hub
@@ -351,7 +354,19 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    David Osei: {&Yes?|What is it?|I'm listening.}
+    {
+    - gave_clinical_code:
+        David Osei: Form's yours. More?
+    - hc001_assessed and not hc001_prompted:
+        ~ hc001_prompted = true
+        David Osei: HC-001, or the form?
+    - hc001_assessed:
+        David Osei: Which first?
+    - topic_dual_auth:
+        David Osei: Dual sign-off, two names. What else?
+    - else:
+        David Osei: Ask. Better you understand.
+    }
 }
 + {drug_library_compromised and not tamper_discussed} [The drug library's been tampered with.]
     -> safety_case_hc003
@@ -367,8 +382,8 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
     -> hc003_questions
 + {not topic_dual_auth} [How does the dual sign-off work?]
     ~ topic_dual_auth = true
-    David Osei: Anything big enough to touch patients needs two signatures. Ravi's for IT security, mine for clinical safety. Neither of us can do it alone.
-    David Osei: That's HC-007 in the safety case. If Ravi and I haven't both signed, nobody cuts anything. You confirm both at the network map.
+    David Osei: Two signatures for anything that touches patients. Ravi's for IT security, mine for clinical safety.
+    David Osei: That's HC-007. Nobody should cut anything until we've both signed. You confirm both at the network map.
     -> hub
 + [I'll come back.]
     David Osei: Fine. I'm not going anywhere.

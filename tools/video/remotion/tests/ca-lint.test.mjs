@@ -170,16 +170,62 @@ test('findChromium order: BE_CHROMIUM first, then the Playwright cache, then chr
 });
 
 // Product trailer additions (docs/video/scripts/ca_product_trailer_script.md)
-test('kind "product" has no ca_open (and may not have one); still needs the ca_close', () => {
-  const e = base(); e.kind = 'product'; e.shots.splice(1, 1); // drop the ca-open
-  e.shots[1].join = { type: 'cut' };
-  const r = lint(e); assert.equal(r.code, 0, r.out); assert.doesNotMatch(r.out, /exactly one ca_open/);
-  const e2 = base(); e2.kind = 'product'; // ca-open kept: not allowed here
-  const r2 = lint(e2); assert.equal(r2.code, 1); assert.match(r2.out, /a product edit has no ca_open shot/);
-  const e3 = base(); e3.kind = 'product'; e3.shots.splice(1, 1); e3.shots.pop();
+test('kind "product": one ca_open allowed, first shot only; two or a late one refused; still needs the ca_close', () => {
+  const first = () => { const e = base(); e.kind = 'product'; const o = e.shots.splice(1, 1)[0]; o.join = { type: 'cut' }; e.shots.unshift(o); e.shots[2].join = { type: 'cut' }; return e; };
+  const r = lint(first()); assert.equal(r.code, 0, r.out); assert.doesNotMatch(r.out, /ca_open/);
+  const e1 = base(); e1.kind = 'product'; e1.shots.splice(1, 1); e1.shots[1].join = { type: 'cut' }; // no ca_open at all is fine too
+  assert.equal(lint(e1).code, 0);
+  const e2 = base(); e2.kind = 'product'; // ca-open kept at index 1: not the first shot
+  const r2 = lint(e2); assert.equal(r2.code, 1); assert.match(r2.out, /ca_open only as the first shot/);
+  const e5 = first(); const extra = structuredClone(e5.shots[0]); extra.id = 'open2'; e5.shots.splice(2, 0, extra); // a second ca_open
+  const r5 = lint(e5); assert.equal(r5.code, 1); assert.match(r5.out, /at most one ca_open shot, found 2/);
+  const e3 = first(); e3.shots.pop();
   assert.match(lint(e3).out, /exactly one ca_close/);
   const e4 = base(); e4.shots.splice(1, 1); // a normal CA edit still needs its ca_open
   assert.match(lint(e4).out, /exactly one ca_open/);
+});
+test('ca_open needs ca.title or ca.logo (logo file must exist)', () => {
+  const e = base(); shot(e, 'open').ca = { company: '' };
+  const r = lint(e); assert.equal(r.code, 1); assert.match(r.out, /ca_open needs ca\.title or ca\.logo/);
+  const e2 = base(); shot(e2, 'open').ca = { logo: 'brand/hacktivity-cyber-aware-logo-light-nav.svg' };
+  const r2 = lint(e2); assert.equal(r2.code, 0, r2.out); assert.doesNotMatch(r2.out, /ca_open needs/);
+  const e3 = base(); shot(e3, 'open').ca = { logo: 'brand/not-there.svg' };
+  assert.match(lint(e3).out, /ca\.logo not found/);
+  const e4 = base(); shot(e4, 'open').ca = { logo: 'brand/hacktivity-cyber-aware-logo-light-nav.svg', logo_w: -3 };
+  assert.match(lint(e4).out, /ca\.logo_w must be a positive number/);
+});
+test('kind "product": a defend chapter card without an attack one is not warned about; other CA edits still are', () => {
+  const mk = (kind) => { const e = base(); if (kind) e.kind = kind; e.shots.splice(1, 1); e.shots[1].join = { type: 'cut' }; e.shots.splice(2, 0, chap('flip_card', 'defend')); return e; };
+  assert.doesNotMatch(lint(mk('product')).out, /defend chapter card without an attack/);
+  assert.match(lint(mk(null)).out, /defend chapter card without an attack/);
+});
+test('owner sprite lint: a range that starts before a cliffe_schreuders sprite mark (plus 0.1 s) fails', () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'takes-'));
+  const real = fs.mkdtempSync(path.join(tmp, 'real-'));
+  const e = base(); e.shots.find((s) => s.id === 'research').source = { file: 'own.trimmed.mkv', in: 4.4, out: 7.4 };
+  fs.writeFileSync(path.join(dir, 'own.trimmed.mkv'), '');
+  const mk = (markers) => fs.writeFileSync(path.join(dir, 'own.trimmed.markers.json'), JSON.stringify({ markers }));
+  const run = () => { const f = path.join(tmp, `e${n++}.json`); fs.writeFileSync(f, JSON.stringify(e)); const r = spawnSync('node', [path.join(root, 'scripts/lint-edit.mjs'), f, '--takes-dir', dir], { encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
+  mk([{ tMs: 4450, label: 'frame:sprite-changed', data: { from: 'cliffe_schreuders', to: 'x' } }]); // 4.45 + 0.1 > 4.4
+  let r = run(); assert.equal(r.code, 1, r.out); assert.match(r.out, /owner's sprite \(cliffe_schreuders\) is on screen until 4\.450/);
+  mk([{ tMs: 4300, label: 'frame:sprite-changed', data: { from: 'cliffe_schreuders', to: 'x' } }]); // 4.3 + 0.1 = 4.4: clear
+  r = run(); assert.doesNotMatch(r.out, /owner's sprite/);
+  mk([{ tMs: 572, label: 'player-sprite', data: { key: 'cliffe_schreuders' } }, { tMs: 9000, label: 'player-sprite', data: { key: 'cliffe_schreuders' } }]);
+  r = run(); assert.equal(r.code, 1, r.out); assert.match(r.out, /player-sprite at 9\.000/);
+  mk([{ tMs: 5000, label: 'frame:sprite-changed', data: { from: 'female_office_worker_v2', to: 'male_telecom_v2' } }, { tMs: 100, label: 'player-sprite', data: { key: 'female_office_worker_v2' } }]);
+  r = run(); assert.doesNotMatch(r.out, /owner's sprite/); // other sprites are fine
+  // stricter: sprite still cliffe_schreuders at the range start with no later move to another key
+  mk([{ tMs: 572, label: 'player-sprite', data: { key: 'cliffe_schreuders' } }]);
+  r = run(); assert.equal(r.code, 1, r.out); assert.match(r.out, /still cliffe_schreuders \(set at 0\.572/);
+  mk([{ tMs: 572, label: 'player-sprite', data: { key: 'cliffe_schreuders' } }, { tMs: 2000, label: 'frame:sprite-changed', data: { from: 'cliffe_schreuders', to: 'male_telecom_v2' } }]);
+  r = run(); assert.doesNotMatch(r.out, /owner's sprite|still cliffe_schreuders/);
+  mk([{ tMs: 572, label: 'player-sprite', data: { key: 'cliffe_schreuders' } }, { tMs: 6000, label: 'frame:sprite-changed', data: { from: 'cliffe_schreuders', to: 'x' } }]);
+  r = run(); assert.equal(r.code, 1, r.out); // change comes after the range start
+  // markers beside a symlink target are found too (takes dir holds only the link)
+  fs.rmSync(path.join(dir, 'own.trimmed.mkv')); fs.writeFileSync(path.join(real, 'own.trimmed.mkv'), ''); fs.symlinkSync(path.join(real, 'own.trimmed.mkv'), path.join(dir, 'own.trimmed.mkv'));
+  fs.rmSync(path.join(dir, 'own.trimmed.markers.json'));
+  fs.writeFileSync(path.join(real, 'own.trimmed.markers.json'), JSON.stringify({ markers: [{ tMs: 6000, label: 'frame:sprite-changed', data: { from: 'cliffe_schreuders', to: 'x' } }] }));
+  r = run(); assert.equal(r.code, 1, r.out); assert.match(r.out, /on screen until 6\.000/);
 });
 test('seat.chip allows up to 28 characters, not 29', () => {
   const e = base(); shot(e, 'research').seat.chip = 'THE ASSISTANT PASSES IT ON'; assert.doesNotMatch(lint(e).out, /seat\.chip must be/);
