@@ -622,7 +622,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "Patients (Article 34): told only if the records leak; the duty turns on high risk to people, not on a leak",                            "style": "entry", "condition": "globalVars.patient_disclosure === 'only_if_leaked'" },
           { "text": "Ransom: advised not to pay; paying funds the next attack, and the decryptor may not work",                                                      "style": "entry", "condition": "globalVars.ransom_advice === 'dont_pay'" },
           { "text": "Ransom: advised keeping payment open as a fallback; payment funds crime, and the decryptor may never arrive",                                             "style": "entry", "condition": "globalVars.ransom_advice === 'pay'" },
-          { "text": "Ransom: left to the Board, with the costs of each option; the Board owns the call, with each cost in front of it",                        "style": "entry", "condition": "globalVars.ransom_advice === 'board'" },
+          { "text": "Ransom: left to the Board, with the costs of each option; the Board owns a risk this size, and it decided with the costs laid out",                        "style": "entry", "condition": "globalVars.ransom_advice === 'board'" },
 
           { "text": "── RECOVERY ──", "style": "section-header" },
           { "text": "Backup restoration: Vendor cloud copy — clean, about 18 hours on paper",          "style": "entry", "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'cloud_vendor'" },
