@@ -66,9 +66,8 @@ VAR asked_nas = false
     -> hub
 }
 ~ ravi_met = true
-Ravi Anand: You're the response team. Good. I've been waiting for someone who can make a call.
-Ravi Anand: Nine hours in, I've been on my own all night, and I'm not signing an isolation off my own triage.
-Ravi Anand: The SIEM's on my laptop. It's the only clean machine in here.
+Ravi Anand: You're the response team? Good. I've been on my own with this for nine hours, and I'm not signing an isolation off my own triage.
+Ravi Anand: SIEM's on my laptop. Only clean machine in here.
 * [Tell me what you know.]
     -> siem_briefing
 * [What's stopping you isolating?]
@@ -77,7 +76,7 @@ Ravi Anand: The SIEM's on my laptop. It's the only clean machine in here.
     -> siem_briefing
 * [Why not cut the link now? It's still spreading.]
     Ravi Anand: I can't sign that alone. Cut the wrong link and we take down systems the wards are still using.
-    Ravi Anand: Look at the SIEM first. Then we decide together.
+    Ravi Anand: SIEM first. Then we decide.
     -> siem_briefing
 
 
@@ -87,27 +86,26 @@ Ravi Anand: The SIEM's on my laptop. It's the only clean machine in here.
 
 === bypassed_isolation ===
 ~ bypassed_reported = true
-Ravi Anand: The network's isolated. I've been trying to find you.
-Ravi Anand: You cut the enterprise link before I'd signed anything. That's not how this works.
-Ravi Anand: Anything that size needs IT security and clinical sign-off. It's in the incident response procedure.
+Ravi Anand: There you are. You cut the enterprise link before I'd signed anything.
+Ravi Anand: Anything that size needs IT security and clinical sign-off. It's in the procedure.
 * [I had to act fast. It was spreading.]
-    Ravi Anand: I understand the pressure. But I was right here. Five minutes.
-    Ravi Anand: Pull the wrong link blind and Sarah loses something she's still using. That's what the second signature's for.
+    Ravi Anand: I was right here. Five minutes, that's all it needed.
+    Ravi Anand: Pull the wrong link blind and Sarah loses kit she's still using. David would've known which.
     ~ ravi_trust -= 5
     #influence_decreased
     Ravi Anand: This goes in the incident report.
     -> hub
 * [I didn't know I needed your sign-off.]
-    Ravi Anand: Then that's a training gap, and the map should have stopped you.
+    Ravi Anand: Then that's a training gap. And the map should've stopped you.
     ~ ravi_trust -= 5
     #influence_decreased
-    Ravi Anand: I'm noting it for the review. Not a blame thing. A process thing.
+    Ravi Anand: It's going in the review. Process, not blame.
     -> hub
 * [It came out the same either way.]
     Ravi Anand: This time.
     ~ ravi_trust -= 10
     #influence_decreased
-    Ravi Anand: Next time someone does that on their own, it might not. And the shortcut after that's easier.
+    Ravi Anand: Next time it might not.
     -> hub
 
 
@@ -117,9 +115,8 @@ Ravi Anand: Anything that size needs IT security and clinical sign-off. It's in 
 
 === siem_briefing ===
 ~ topic_siem = true
-Ravi Anand: Most of what's on there is migration noise. VLAN moves, backup jobs, printers. That's how we missed it yesterday morning.
-Ravi Anand: You're looking for anything that only makes sense if someone is moving through the network on purpose.
-Ravi Anand: And there's a VPN login I don't like. The log terminal's over there.
+Ravi Anand: Most of it's migration noise, which is how we missed it. Look for anything that only makes sense if someone's moving through on purpose.
+Ravi Anand: And there's a VPN login I don't like. Log terminal, over there.
 + [What's wrong with the VPN login?]
     -> vpn_briefing
 + [I'll start on the SIEM.]
@@ -169,20 +166,14 @@ Ravi Anand: And there's a VPN login I don't like. The log terminal's over there.
 
 === post_isolation ===
 ~ post_iso_done = true
-Ravi Anand: We're cut. Nothing more gets from the enterprise side to the clinical side.
-Ravi Anand: It won't bring Sarah's station back. That machine's encrypted. It just stops it getting worse.
-// Round R3c: once the library's restored, the pumps already have the clean copy.
-{drug_library_restored:
-    Ravi Anand: The pumps have the verified library now, at least. Cutting the link wouldn't have undone a bad one.
-- else:
-    Ravi Anand: And anything already pushed out to the pumps stays on them. Cutting the link doesn't undo a change.
-}
-Ravi Anand: Don't let anyone tell you segmentation saved us, either. Ward 7 was never on the new VLAN.
+Ravi Anand: That's us cut. Nothing else crosses from enterprise to clinical.
+// Reading pass C34a: the two pump branches became one line; the VLAN line is David's.
+Ravi Anand: Cutting the link doesn't undo anything already pushed to the pumps.
 + [What's next?]
     -> whats_next
 + [How did they get across in the first place?]
     ~ asked_across = true
-    Ravi Anand: A stolen contractor password on the VPN, then our exception rules. The firewall let them through because we told it to.
+    Ravi Anand: Stolen contractor password on the VPN. After that, our own exception rules let them through.
     -> hub
 
 
@@ -243,8 +234,7 @@ Ravi Anand: It only finds what we know about, mind. And Monday's records are gon
     -> give_itsec_code
 + {siem_escalated and not vpn_anomaly_identified and not siem_followup} [I've escalated the SIEM alerts. What next?]
     ~ siem_followup = true
-    Ravi Anand: Then you've seen how they got across. Now I need to know how they got in at all.
-    Ravi Anand: Have a look at that VPN log.
+    Ravi Anand: So that's how they moved. How did they get in, though? Try the VPN log.
     -> hub
 + {post_iso_done} [What's next?]
     -> whats_next
@@ -257,7 +247,7 @@ Ravi Anand: It only finds what we know about, mind. And Monday's records are gon
     -> hub
 + {post_iso_done and not asked_across} [How did they get across in the first place?]
     ~ asked_across = true
-    Ravi Anand: A stolen contractor password on the VPN, then our exception rules. The firewall let them through because we told it to.
+    Ravi Anand: Stolen contractor password on the VPN. After that, our own exception rules let them through.
     -> hub
 + {siem_escalated and not asked_missed} [Did any of this show up before last night?]
     ~ asked_missed = true
@@ -277,9 +267,7 @@ Ravi Anand: It only finds what we know about, mind. And Monday's records are gon
     -> vpn_briefing
 + {not topic_isolation} [What does isolating actually do?]
     ~ topic_isolation = true
-    Ravi Anand: We cut the links between the enterprise network and the clinical side. That map on the wall.
-    Ravi Anand: It stops the spread, and stops them pushing anything new. It also takes out the pump console, and every other ward loses the EHR. The vendor's copy sits outside.
-    Ravi Anand: That's why David signs too. He's the one who knows what the wards lose.
+    Ravi Anand: It's all on that map. Ask David what the wards lose when we do it.
     -> hub
 + [I'll leave you to it.]
     Ravi Anand: Right. I'll be here.
