@@ -465,7 +465,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "notify_ncsc",
-          "title": "Advise Helen Carver on asking the NCSC for help",
+          "title": "Advise Helen Carver on asking the NCSC for help (Major Incident Room)",
           "type": "npc_conversation",
           "targetNPC": "helen_carver",
           "status": "active",
@@ -483,7 +483,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "tell_hartley_disclosure",
-          "title": "Tell Dr Hartley when patients should hear",
+          "title": "Tell Dr Hartley when patients should hear (Major Incident Room)",
           "type": "manual",
           "status": "active",
           "optional": true
@@ -521,7 +521,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
       "tasks": [
         {
           "taskId": "attend_debrief",
-          "title": "Attend the debrief with Priya S. (NCSC)",
+          "title": "Attend the debrief with Priya S. (Major Incident Room)",
           "type": "npc_conversation",
           "targetNPC": "dr_sharma",
           "status": "active"
@@ -575,7 +575,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "NORTHGATE GENERAL HOSPITAL — RANSOMWARE RESPONSE", "style": "subtitle" },
 
           { "text": "── CLINICAL OUTCOMES ──", "style": "section-header" },
-          { "text": "Ms Okafor (Bed 2): Stable — prescribed rate kept when the pump called it too low; checked with pharmacy by phone", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override" },
+          { "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, then told Sarah", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && globalVars.sarah_pump_warned" },
+          { "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, but never told Sarah; one confirm was all that stood between her and twenty", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && !globalVars.sarah_pump_warned" },
           { "text": "Ms Okafor (Bed 2): Stable — prescribed rate set after the library was restored",   "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.pump_dose_correct && !globalVars.drug_library_override" },
           { "text": "Ms Okafor (Bed 2): Infusion not renewed during response",                           "style": "entry", "condition": "!globalVars.patient_bed2_deceased && !globalVars.pump_dose_correct && !globalVars.pump_dose_error" },
           { "text": "Ms Okafor (Bed 2): Wrong rate went in; the alarm was raised in time and naloxone given", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.pump_dose_error && globalVars.bed2_alarm_raised" },
@@ -1022,14 +1023,45 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
             },
             {
               "eventPattern": "global_variable_changed:debrief_started",
-              "condition": "value === true && !globalVars.ico_notified",
+              "condition": "value === true && !globalVars.ico_notified && globalVars.ico_deadline_missed === true",
               "onceOnly": true,
               "skipTask": "helen_ico_advisory"
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.debrief_started === true && !globalVars.ico_notified",
+              "condition": "globalVars.debrief_started === true && !globalVars.ico_notified && globalVars.ico_deadline_missed === true",
               "skipTask": "helen_ico_advisory"
+            },
+<%# Fix R1 (A2): mappings 27/28 used to skip the ICO task as soon as the debrief opened, which a
+    backup plus drug library run does before the player has seen Helen about the ICO. They now wait
+    for the deadline to pass. 29 covers a deadline that passes after the debrief opened. %>
+            {
+              "eventPattern": "global_variable_changed:ico_deadline_missed",
+              "condition": "value === true && !globalVars.ico_notified",
+              "onceOnly": true,
+              "skipTask": "helen_ico_advisory"
+            },
+<%# Fix R1 (A1): Sarah twins for notify_ncsc. Helen's mapping 0 holds back until the network is cut,
+    so an NCSC call made earlier is completed here when the isolation lands (30) or on reload (31). %>
+            {
+              "eventPattern": "global_variable_changed:network_isolated",
+              "condition": "value === true && globalVars.ncsc_notified === true",
+              "onceOnly": true,
+              "completeTask": "notify_ncsc"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.network_isolated === true && globalVars.ncsc_notified === true",
+              "completeTask": "notify_ncsc"
+            },
+<%# Fix R1 (A3): Bed 4 turns critical. Amy's bark covers "distressed" and Sarah's the death; this
+    fills the gap between. It says what happened and sends the player nowhere in particular. %>
+            {
+              "eventPattern": "global_variable_changed:patient_bed4_state",
+              "condition": "value === 'critical'",
+              "onceOnly": true,
+              "bark": "Bed 4's alarm has changed pitch. Mr Ahmed is getting worse.",
+              "barkDelay": 500
             }
           ]
         },
@@ -2055,7 +2087,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "resultVar": "network_isolation_authorised",
               "itsecLabel": "IT Security (Ravi Anand)",
               "clinicalLabel": "Clinical Engineering (David Osei)",
-              "claimRef": "CLAIM-HC-007"
+              "claimRef": "CLAIM-HC-007, the joint sign-off rule for cutting the network"
             },
             "zones": [
               {
@@ -2350,7 +2382,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:ncsc_notified",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.network_isolated === true",
               "onceOnly": true,
               "completeTask": "notify_ncsc",
               "bark": "The NCSC have our reference. Priya's picking it up, and she'll join us once we're recovering.",
@@ -2405,6 +2437,16 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "condition": "value !== \"\" && globalVars.network_isolated === true",
               "onceOnly": true,
               "completeTask": "advise_helen_ransom"
+            },
+<%# Fix R1 (A1): mapping 0 now completes notify_ncsc only once the network is cut, so aim 4 cannot
+    show before the SEVER. This one keeps Helen's bark for an NCSC call made earlier; Sarah's
+    mappings 30 and 31 complete the task when the isolation lands. %>
+            {
+              "eventPattern": "global_variable_changed:ncsc_notified",
+              "condition": "value === true && globalVars.network_isolated !== true",
+              "onceOnly": true,
+              "bark": "The NCSC have our reference. Priya's picking it up, and she'll join us once we're recovering.",
+              "barkDelay": 500
             }
           ]
         },
