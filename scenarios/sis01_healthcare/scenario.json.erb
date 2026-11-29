@@ -853,7 +853,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
             },
             {
               "eventPattern": "global_variable_changed:debrief_started",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.network_isolated === true",
               "onceOnly": true,
               "unlockAim": ["restore_operations", "ncsc_debrief"]
             },
@@ -864,7 +864,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.debrief_started === true",
+              "condition": "globalVars.debrief_started === true && globalVars.network_isolated === true",
               "unlockAim": ["restore_operations", "ncsc_debrief"]
             },
 <%# Tidy round (F2): a SEVER without both signed forms closes off whichever sign-off is still open.
@@ -1062,6 +1062,20 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "onceOnly": true,
               "bark": "Bed 4's alarm has changed pitch. Mr Ahmed is getting worse.",
               "barkDelay": 500
+            },
+<%# Fix R1 (A10): a forced debrief (ICO deadline) before the sever opens only the debrief aim, so
+    the restore aim stays hidden until the network is cut. Twins of the two relays above, whose
+    conditions now need network_isolated. Appended last, so no index moves. %>
+            {
+              "eventPattern": "global_variable_changed:debrief_started",
+              "condition": "value === true && globalVars.network_isolated !== true",
+              "onceOnly": true,
+              "unlockAim": ["ncsc_debrief"]
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.debrief_started === true && globalVars.network_isolated !== true",
+              "unlockAim": ["ncsc_debrief"]
             }
           ]
         },
@@ -1588,7 +1602,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "observationVariants": [
             {
               "condition": "globalVars.pump_programmed_at",
-              "value": "Bed 2's pump. A rate has been entered and the morphine is running."
+              "value": "Bed 2's pump. The screen shows a rate in mg/hr and the line is running."
             }
           ]
         },
