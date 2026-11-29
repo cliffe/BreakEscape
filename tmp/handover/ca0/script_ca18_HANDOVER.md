@@ -1,4 +1,6 @@
-# Handover: ca18 trailer script r2 (29 Nov, after R1/R2 revision)
+# Handover: ca18 trailer script r2 (29 Nov, after R3)
+
+**R3 done (B0 M1 m4 n3, all applied; no R4 needed).** `docs/video/scripts/ca18_trailer_script_r2_review_R3.md`; script has a "Changes since R3" table. v12 is now "Attackers try one password firm-wide. Weak ones open." Remaining work: owner sign-off on lines and voice via AC0, then TTS, takes t02c and t05r/t05rb, render. The text below is from the R1/R2 stop.
 
 Stopped at the context guard after the R1/R2 revision. **R3 not run.**
 

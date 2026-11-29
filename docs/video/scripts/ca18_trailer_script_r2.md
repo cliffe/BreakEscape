@@ -1,6 +1,6 @@
 # ca18 trailer script, round 2 (Password guessing at scale): one password, every account
 
-Status: script r2, revised after reviews R1 (sell and truth) and R2 (silent viewing and timing), 29 Nov 2026. Delta rounds from R3 in `ca18_trailer_script_r2_review_R3.md` onwards. Not voiced (v12, v15, v16, v17 are new or reworded), not rendered. Length **73.43 s** at the M3 gates. Two new takes: **t02c** (staff roster for the build shot) and **t05r** (Lorna's question, bubble on), both approved by the owner on 29 Nov.
+Status: script r2, revised after reviews R1 (sell and truth), R2 (silent viewing and timing) and R3 (delta, B0 / M1 / m4 / n3, all closed), 29 Nov 2026. R3 is in `ca18_trailer_script_r2_review_R3.md`; no B/M remain, so no R4. Not voiced (v12, v15, v16, v17 are new or reworded), not rendered. Length **73.43 s** at the M3 gates. Two new takes: **t02c** (staff roster for the build shot) and **t05r** (Lorna's question, bubble on), both approved by the owner on 29 Nov.
 
 Sources: `scenarios/ca18_credential_attacks_at_scale/scenario.json.erb` ("scn"), `scenarios/ca18_credential_attacks_at_scale/ink/ama_owusu.ink` ("ama"), takes in `~/video-takes-local/ca18/takes/`, frames pulled 29 Nov by full decode (see "Marks and picture" below). Narrator clips `~/video-takes-local/ca18/vo/Sulafat_v2/trim/`; batch clips `~/video-takes-local/ca_batch/vo/Sulafat_v2/trim/`. Rules: `docs/video/recipes/ca-trailer-rules.md`.
 
@@ -8,7 +8,7 @@ Sources: `scenarios/ca18_credential_attacks_at_scale/scenario.json.erb` ("scn"),
 
 | Finding | Change |
 |---|---|
-| R1 M1 (T1 cost) | v12 is now "Attackers try one password everywhere. Weak ones open." |
+| R1 M1 (T1 cost) | v12 is now "Attackers try one password firm-wide. Weak ones open." (R3 m1: was "everywhere") |
 | R1 M2 (lockout with no cause) | v16 is now "IT spots it. Then come the lockout alerts." (scn `:224`) |
 | R1 M3 (reuse never set up) | Lesson framed on the "Passwords from somewhere else" heading and its intro ("…the ones that open are where someone reused that password at work"); caption moved to the top (voPos top) so the heading, intro and three rows stay clear (M18). Inset labels "REUSED AT WORK" and "USED NOWHERE ELSE" at 1:1 only |
 | R1 M4 (T7 question) | New take t05r: Lorna's scn `:1065` question, bubble on, cached audio confirmed. v17 answers it. Chip 3 swapped to "Prompts you didn't start" |
@@ -24,6 +24,18 @@ Sources: `scenarios/ca18_credential_attacks_at_scale/scenario.json.erb` ("scn"),
 | Not from a review | All picture times re-measured: the take marks run up to 1.0 s behind the picture (below). Research, alerts and spray re-pinned to the picture |
 | Not applied | R2 m2 (topic trim) waits for the measured v12 (M17). R2 m4 (alerts trim) no longer fits: v16 is longer and the card opens 0.73 s earlier than its mark. R1 m4 (counter button at 1:1 and 9:16): kept, see Takes |
 
+## Changes since R3
+
+| Finding | Change |
+|---|---|
+| R3 M1 (t05r entry state omits the ask cue) | t05r row: the `:1065` mapping also fires the "!" marker and the toast "Lorna Easton is asking you something" (6 s). Both are kept (they say she is asking), recorded as the game draws them, and checked on stills against the bubble, the window and the v17 caption |
+| R3 m1 (v12 "everywhere") | v12 is "Attackers try one password firm-wide. Weak ones open." Same 8 words and one stop, so the M3 gate holds; captions 26 / 26 |
+| R3 m2 (v17 caption over Lorna) | v17 caption cue 1 appears at 56.98 only if the t05r stills show neither bubble nor toast under the top band; otherwise it enters at 57.13. Audio unchanged |
+| R3 m3 (t02c method) | Fallback if the guesser re-scrolls itself: record the steps at 330 ms and pin in and out from stills; the shot may grow to 4.0 s (total 73.73) |
+| R3 m4 (lesson window) | 16:9 window y 488–848 (whole result box, rows end at 845, no sliver of "Finish and see the results" after the scroll) |
+| R1 m4 | Closed, accepted by the owner: the "(n to go)" button label stays |
+| R3 n1–n3 | Truth notes below; no change |
+
 ## Owner rulings in force
 
 - The spray shot stays whole; the 0.38 s tidy is the only cut allowed (29 Nov).
@@ -32,6 +44,7 @@ Sources: `scenarios/ca18_credential_attacks_at_scale/scenario.json.erb` ("scn"),
 - t06_delphine_sofa is not used.
 - ca18's attacker seat is real: S3 is met, the ATTACKER tab is used.
 - Re-takes t05r and t02c approved (29 Nov).
+- The step counter "(19 to go)" on the button at 9:16 and 1:1 stays: not a score or an answer (29 Nov, R1 m4 closed).
 
 ## The thread, in one sentence
 
@@ -78,7 +91,7 @@ Guess-list and research shots use **t02b_attack_run_narrow** (panel content x 69
 |---|---|---|---|---|---|
 | 0.00–3.60 | hook | **t01_ama_hook** 9.995–13.595 · Ama's portrait, the whole line in the bar (bar text from 9.733; chat closes 13.700) | T6: the topic from the episode's host | — | Ama: "Attackers rarely pick one person and crack them." (ama `:61`; speech 0.15–2.92) |
 | 3.60–9.30 | open | Title card: "Password guessing at scale" / "Merrin & Sallow Architects" (5.70 s) | — | **v1** | — |
-| 9.30–15.00 | topic | **t02b** 33.0–38.7 · "One password, every account" and "Each candidate is tried once on every account, so no single account is tried often enough to lock."; Calderbank2026, DesignThatLasts1, Verrow!, Autumn2026 waiting. Static at 16:9 (R2 m2) | T1: who does what, and the cost | **v12** NEW "Attackers try one password everywhere. Weak ones open." | — |
+| 9.30–15.00 | topic | **t02b** 33.0–38.7 · "One password, every account" and "Each candidate is tried once on every account, so no single account is tried often enough to lock."; Calderbank2026, DesignThatLasts1, Verrow!, Autumn2026 waiting. Static at 16:9 (R2 m2) | T1: who does what, and the cost | **v12** NEW "Attackers try one password firm-wide. Weak ones open." | — |
 | 15.00–18.00 | red_card | Attack card, title only: "You play the attacker" (3.0 s), tab ATTACKER | seat change (S3) | **v2** "First, you play the attacker." | — |
 | 18.00–22.50 | research | **t02b** 13.70–18.20 · THE PUBLIC WEBSITE · People page, the staff line turns "Noted" (shot 0.17); Contact page (shot 2.47); "Noted: Staff email addresses are built as firstname.lastname@merrinsallow.example." (shot 3.80); out before Projects (19.733) | the targets come from public pages | **v3** "Their website gives the staff and the address pattern." | — |
 | 22.50–26.20 | build | **t02c** (new) 3.70 s · THE GUESS LIST · "Who works here" at the panel top, the fact rows and five staff addresses turn "collected", then the four website words. In and out pinned on t02c frames: in = 0.3 s before the first address row turns "collected"; the five addresses must all turn inside the shot | the staff list and word list, built from the firm's own pages | **v4** "Turn them into a staff list and a word list." | — |
@@ -87,7 +100,7 @@ Guess-list and research shots use **t02b_attack_run_narrow** (panel content x 69
 | 40.18–42.98 | blue_card | Flip join into "You defend the firm" (2.80 s), tab DEFENDER | seat change | **v15** NEW "Now defend the firm." | — |
 | 42.98–50.98 | alerts | **t04_defend_list** 5.60–13.60 (9:16 and 1:1 **t04b** 5.83–13.83) · YOUR INBOX · six-row list with both lockout rows (Fenlow Managed IT 08:54, Merrin & Sallow Security 09:06); the genuine 08:54 card opens at shot 4.57 (picture). Panel-colour patch over the verdict buttons from shot 4.57 | T4: IT's precautionary lockout and its fake follow-up (scn `:224`, `:610`) | **v16** NEW "IT spots it. Then come the lockout alerts." (shot 0.2)<br>**v8b** "Is this one real?" (shot 5.07) | — |
 | 50.98–57.58 | lorna | **t05r_lorna_question** (new) 6.60 s · THE OFFICE · Lorna seated at her desk, her bubble on with the line. In = her `:1065` audio start − 0.15; out = audio end + 1.0 | the cost reaches a colleague, and she asks the episode's question (T7) | v17 starts at her audio end + 0.4 (0.6 s before the cut) | Lorna: "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?" (scn `:1065`; cached clip 5.448 s) |
-| 57.58–62.98 | lesson | **t02b** 54.00–59.40 · THE GUESS LIST · window holds "Passwords from somewhere else", its intro "A password leaked from another site was tried across many services; the ones that open are where someone reused that password at work.", and the three rows: work email opens (shot 0.33), supplier portal opens (1.67), "A staff wiki login, used nowhere else" struck through, "did not work" (2.97). At 4.20 the list scrolls up 92 px (game motion; rows stay in the window). Caption at the top (voPos top) | **the lesson** (T2), and the answer to Lorna (T7) | **v17** NEW "A different password for every account. None off the website." (cue from 56.98, across the cut) | — |
+| 57.58–62.98 | lesson | **t02b** 54.00–59.40 · THE GUESS LIST · window (y 488–848 at 16:9) holds the result box, "Passwords from somewhere else", its intro "A password leaked from another site was tried across many services; the ones that open are where someone reused that password at work.", and the three rows: work email opens (shot 0.33), supplier portal opens (1.67), "A staff wiki login, used nowhere else" struck through, "did not work" (2.97). At 4.20 the list scrolls up 92 px (game motion; rows stay in the window). Caption at the top (voPos top) | **the lesson** (T2), and the answer to Lorna (T7) | **v17** NEW "A different password for every account. None off the website." (cue from 56.98, across the cut) | — |
 | 62.98–69.38 | also | `ca-close` stage 1, layout C (6.40 s) | the course claim, and breadth | **only** (batch), cue +1.0, `onCard: "hide"` | — |
 | 69.38–73.43 | close | `ca-close` stage 2: "Learn on Hacktivity.co.uk" (4.05 s) | call to action | **cta** (batch), cue +0.2, `onCard: "hide"` | — |
 
@@ -100,7 +113,7 @@ Cue start = shot start + 0.2 unless stated. New lines gated on the longer M3 rea
 | Line | Text | Words / stops | Rate read | Stops read | Audible s | Cue start | Cue end | Next cut or voice | Tail s |
 |---|---|---|---|---|---|---|---|---|---|
 | v1 | Hacktivity Cyber Aware: Security awareness training you can play. | 9 / 1 | 5.13 | 4.76 | 5.112 | 3.80 | 8.91 | 9.30 | 0.39 |
-| **v12** NEW | Attackers try one password everywhere. Weak ones open. | 8 / 1 | **4.56** | 4.26 | est. 3.4 | 9.50 | 14.06 (gate) | 15.00 | 0.94 (gate) |
+| **v12** NEW | Attackers try one password firm-wide. Weak ones open. | 8 / 1 | **4.56** | 4.26 | est. 3.4 | 9.50 | 14.06 (gate) | 15.00 | 0.94 (gate) |
 | v2 | First, you play the attacker. | 5 / 1 | 2.85 | 2.78 | 2.400 | 15.20 | 17.60 | 18.00 | 0.40 |
 | v3 | Their website gives the staff and the address pattern. | 9 / 0 | 5.13 | 4.46 | 3.792 | 18.20 | 21.99 | 22.50 | 0.51 |
 | v4 | Turn them into a staff list and a word list. | 10 / 0 | 5.70 | 4.95 | 3.144 | 22.70 | 25.84 | 26.20 | 0.36 |
@@ -118,7 +131,7 @@ v17's cue is pinned to Lorna's measured audio end in t05r (+0.4), which sits 0.6
 Batch ceilings (M16): `only.mp3` 5.10 s (6.40 − 1.0 − 0.3), `cta.mp3` 3.55 s (4.05 − 0.2 − 0.3). Both fit.
 
 **Reserve lines (M4).**
-- v12r "Attackers try one password everywhere." 5 words: rate 2.85 (loses the cost; v6 then carries it alone).
+- v12r "Attackers try one password firm-wide." 5 words: rate 2.85 (loses the cost; v6 then carries it alone).
 - v16r "IT spots it. Lockout alerts follow." 6 words, 1 stop: rate 3.42, stops 3.27.
 - v17r "A different password for every account." 6 words: rate 3.42 (the struck "used nowhere else" row still carries reuse; the website half is lost).
 - v15 needs none.
@@ -134,7 +147,7 @@ Batch ceilings (M16): `only.mp3` 5.10 s (6.40 − 1.0 − 0.3), `cta.mp3` 3.55 s
 | Cue | Caption |
 |---|---|
 | v1 | "Hacktivity Cyber Aware:" [23] / "Security awareness training" [27] / "you can play." [13] |
-| v12 | "Attackers try one password" [26] / "everywhere. Weak ones open." [27] |
+| v12 | "Attackers try one password" [26] / "firm-wide. Weak ones open." [26] |
 | v2 | "First, you play" [15] / "the attacker." [13] |
 | v3 | "Their website gives the" [23] / "staff and the address" [21] / "pattern." [8] |
 | v4 | "Turn them into a staff list" [27] / "and a word list." [16] |
@@ -175,47 +188,50 @@ Guess-list windows are fixed for each shot (no pan within a shot). 16:9 windows 
 | spray (t02b) | 3, y 360–720 (passes, then the result row at 548–640) | 1.125, whole panel | 1, whole panel; inset at 2x of the result row (x 692–1228, y 497–587) from shot 6.03, no label |
 | alerts | 2 (t04), x 470–1430, y 90–630: list, full title, From/To/Time, "Hello,", patch area (R2 M1) | 0.5625 with bars (t04b), inset at 3x of the two lockout rows (label none) | 1 (t04b), same inset |
 | lorna (t05r) | 2, 960 x 540 on Lorna's desk with her bubble inside (set on t05r stills) | 1.125 (t05rb), 540 x 960 on Lorna and her bubble | 2, 540 x 540 on Lorna and her bubble |
-| lesson (t02b) | 3, y 500–860: heading (614), intro (640–705), the three rows (716–845); button row (875) out. After the 4.20 scroll: heading at 522, rows 624–752, greyed buttons with no counter enter at the foot | 1.125, whole panel | 1, whole panel; inset at 2x of the three rows (y 716–845) from shot 0.33, label "REUSED AT WORK" to shot 2.97, then "USED NOWHERE ELSE" |
+| lesson (t02b) | 3, y 488–848: the "3 of 5 accounts opened" box (496–584) whole, heading (614), intro (640–705), the three rows (716–845); button row (875) out. After the 4.20 scroll (a 2–3 frame jump, game motion): box and heading above the window, heading at 522, rows 624–752, the greyed "Try the next guess" and "Run them all" with no counter at 800–830; "Finish and see the results" (top 848) stays out | 1.125, whole panel | 1, whole panel; inset at 2x of the three rows (y 716–845) from shot 0.33, label "REUSED AT WORK" to shot 2.97, then "USED NOWHERE ELSE" |
 | cards, close | card | card | card |
 
-Caption position: bottom on every shot except lesson (voPos top in all aspects; v17 cue 1 starts at the top over Lorna's last 0.6 s; check on a t05r still that her bubble, if still up, does not sit under it). No push-ins, no animated scale (M1).
+Caption position: bottom on every shot except lesson (voPos top in all aspects). v17 cue 1 starts at 56.98, over Lorna's last 0.6 s: it shows then only if the t05r stills at 56.98–57.58 have no bubble, toast or "!" marker in the top band; if any does, the caption enters at 57.13 (toast gone, 6 s after its fire) or at the cut 57.58, whichever the stills allow. Audio is unchanged. No push-ins, no animated scale (M1).
 
 ## Truth check (T11)
 
 - Hook: ama `:61`. A6: ama `:58`.
-- v12: scn `:593`–`:594` "Password spraying": "One likely password, tried just once against every account… The accounts that open are the predictable ones." "Weak ones open" = the predictable ones open.
+- v12: "firm-wide" because the spray is aimed at the one practice's accounts, as the heading "One password, every account" says; scn `:593`–`:594` "Password spraying": "One likely password, tried just once against every account… The accounts that open are the predictable ones." "Weak ones open" = the predictable ones open.
 - v2, red card: scn `:35` "Run the campaign against the practice".
 - v3: People page names the staff, Contact page gives the address pattern (t02b picture 13.867, 17.500).
 - v4: staff list and word list built from the website (scn brief `:5`; t02c roster and word rows).
 - v5, v6: scn `:593`–`:594`; result row "3 of 5 accounts opened" (t02b picture 50.300).
 - v15: scn `:61` "Handle the security alerts". "Firm" for "practice" (W5).
+- R3 n1: v5 "so nothing locks" is the spray's own design (no account is tried often enough); v16 "IT spots it" is Fenlow's precautionary lock after "a run of unusual sign-in attempts" (scn `:224`), so both hold and v16 supplies the reason.
+- R3 n2: over "None off the website" (about 60.1–61.3) the picture shows the struck "used nowhere else" row (60.55). It supports the first sentence more than the second; the website half is carried by the topic and build shots. Left.
+- R3 n3: on t02c the staff rows turn over shot 0.3–1.9 and the words over 1.9–3.1, which matches v4 ("staff list" 0.2–1.8, "word list" 2.0–3.1).
 - v16: scn `:224`, the genuine 08:54 notice: "After a run of unusual sign-in attempts across the practice this morning, some staff accounts were briefly locked as a precaution." "IT" is Fenlow Managed IT, the sender. The fake 09:06 (scn `:242`–`:249`) is the attacker's follow-up (scn `:610`). Nothing contradicts v5: the spray locks nothing; IT locks accounts as a precaution.
 - v8b: asked, not answered. The opened card is the genuine one.
 - Lorna: scn `:1065`, fired after L1 by `kit_ca18_there` (scn `:1060`–`:1067`); "changed the season" ties to the "Autumn2026" candidate on screen (scn `:594` "a season and a year").
 - v17: scn `:581` flipDefenderLine "A different password for every account, and not a word off the website, is what would have stopped it"; scn `:601` "The one habit". The lesson's rows are the stuffing section (scn `:597`–`:598`: "Where someone reused that password at work, the attacker is straight in"); the struck "used nowhere else … did not work" row is the take's own picture (56.967).
 - S6: the opened card is genuine and sounds like the fake.
 - S7: "3 of 5 accounts opened" is the attack's result, not a learner score; "0 of 6 sorted" hidden by CSS in t04.
-- S2 search (VO, cards, chips, tabs, captions, insets): no audit, authoris, booked, test, scope, red team, pen test, exercise, engagement, assessment. In-frame hazards: the guess list's top note (banned word) is out of every t02b window used and must be out of t02c's panel view; Ama's welcome line ends 9.171, before the hook's in-point.
+- S2 search (VO, cards, chips, tabs, captions, insets, and now the toast text): no word from the S2 banned list in `docs/video/recipes/ca-trailer-rules.md`. In-frame hazards: the guess list's top note (banned word) is out of every t02b window used and must be out of t02c's panel view; Ama's welcome line ends 9.171, before the hook's in-point.
 
 ## Takes
 
 | Take | Status | Entry state | Used for | Hazards |
 |---|---|---|---|---|
 | t01_ama_hook | valid | fresh game | hook | bar shows line 2 from 9.733 |
-| t02b_attack_run_narrow | valid | fresh game | topic, research, spray, lesson | top note out of frame from 32.633; counter button "(n to go)" visible at 9:16 and 1:1 on topic, spray (to 50.300) and lesson (to 58.200): kept, it is the game's own button label, unreadable at 1:1 (R1 m4, see R3) |
-| **t02c_roster_narrow** | NEW, approved | fresh game, `BE_SPRITE=female_office_worker_v2`, narrow 560 px as t02b; same steps as t02b to "Open the guesser" | build | Press the guesser's Step from `page.evaluate` (`button.click()`, no focus) and pin `.epr-gs-root` scrollTop so "Who works here" sits at the panel's top edge with the top note scrolled out of view, from guesser-open until the last word row is "collected"; assert at every step that the note is above the visible region. Step interval about 280 ms for the 11 build steps (2 fact rows, 5 addresses, 4 words) so all turn inside about 3.1 s. GUESSER_HIDE_CSS as t02b (result row text, passphrase panel, live log). Stop after the words; no passes needed. Mark each row's change from the picture (marks lag) |
+| t02b_attack_run_narrow | valid | fresh game | topic, research, spray, lesson | top note out of frame from 32.633; counter button "(n to go)" visible at 9:16 and 1:1 on topic, spray (to 50.300) and lesson (to 58.200): kept, accepted by the owner (R1 m4 closed 29 Nov); lesson frames at 54.00, 54.67, 55.67, 57.00, 58.67 and 60.00 (flip) re-checked in R3: three rows waiting, then opened, opened, "did not work", scroll at 58.20, flip heading from 59.97 |
+| **t02c_roster_narrow** | NEW, approved | fresh game, `BE_SPRITE=female_office_worker_v2`, narrow 560 px as t02b; same steps as t02b to "Open the guesser" | build | Press the guesser's Step from `page.evaluate` (`button.click()`, no focus) and pin `.epr-gs-root` scrollTop so "Who works here" sits at the panel's top edge with the top note scrolled out of view, from guesser-open until the last word row is "collected"; assert at every step that the note is above the visible region. Step interval about 280 ms for the 11 build steps (2 fact rows, 5 addresses, 4 words) so all turn inside about 3.1 s. GUESSER_HIDE_CSS as t02b (result row text, passphrase panel, live log). Stop after the words; no passes needed. Same five pins as t02b before the guesser (the four words come from the project, strapline and street notes; fewer pins gives fewer words). If the guesser re-scrolls itself on each step (a scroll listener holding scrollTop every frame is not enough), accept its own motion: record at 330 ms a step, pin in and out from stills (the shot may grow to 4.0 s, total 73.73) and keep the note out of every frame. Mark each row's change from the picture (marks lag) |
 | t02_attack_run | not used | — | — | wide panel |
 | t03_ama_flip | valid | `--set guess_e18_landed=true` | ama_flip | chat closes 31.167, out 30.96 |
 | t04_defend_list / t04b | valid | defend seed (`docs/video/takes_ca18.md` line 7) | alerts | patch wide `{x:832,y:268,w:575,h:205,color:[36,44,72]}`, narrow `{x:862,y:300,w:445,h:260,color:[36,44,72]}` from the picture's card-open (10.167 / 10.400), not the mark |
 | t05_lorna_reset / t05b | fallback only | step-away seed (takes doc line 8) | lorna, only if t05r fails | bubble hidden; L1 statement (R1 M4 unmet) |
-| **t05r_lorna_question** (+ **t05rb** narrow 560 px) | NEW, approved | step-away seed as t05, `BE_SPRITE=female_office_worker_v2`; `kit_ca18_reset_choice` empty and `kit_ca18_done` unset (scn `:1062` condition) | lorna | As t05 (open the kiosk, hold 0.8 s, press Look up), but **bubbles on** (no HIDE_BUBBLES) and keep recording through L1 and then the `:1065` bark (`kit_ca18_there` fires it 5.5 s after; `whenPerceivable`, so the player stays at the kiosk in Lorna's room) plus 2.0 s. Do not click the bubble (`targetKnot: ca18_reset`). Marks: l2 bubble, l2 audio start and end from the game's audio edge. Check on stills: L1's bubble gone before the in-point; the `:1065` bubble shows the whole line (not paged) and stays up while she speaks; its text size at each aspect's scale (M11, M18) |
+| **t05r_lorna_question** (+ **t05rb** narrow 560 px) | NEW, approved | step-away seed as t05, `BE_SPRITE=female_office_worker_v2`; `kit_ca18_reset_choice` empty and `kit_ca18_done` unset (scn `:1062` condition) | lorna | As t05 (open the kiosk, hold 0.8 s, press Look up), but **bubbles on** (no HIDE_BUBBLES) and keep recording through L1 and then the `:1065` bark (`kit_ca18_there` fires it 5.5 s after; `whenPerceivable`, so the player stays at the kiosk in Lorna's room) plus 2.0 s. Do not click the bubble (`targetKnot: ca18_reset`). The same delay (5.5 s after `kit_ca18_there`) also fires the ask cue (scn `:1070`, `askCue`): a pixel-art "!" over Lorna's head and the toast "Lorna Easton is asking you something" for 6 s (`ask-cue.js`). Keep both, do not hide them, and log their start marks. The bark waits for no open minigame and for Lorna to be on camera or in the room, so the kiosk must be closed by Look up and the player stays in her room (as t05). Entry also needs `kit_ca18_asked` unset and `kit_quiet` true. Marks: l2 bubble, l2 audio start and end from the game's audio edge. Check on stills: the "!" marker does not cover the bubble text and the toast sits outside the 2x window (or is part of it on purpose, "asking you something" reads as the question); L1's bubble gone before the in-point; the `:1065` bubble shows the whole line (not paged) and stays up while she speaks; its text size at each aspect's scale (M11, M18) |
 | t06_delphine_sofa | not used (owner) | — | — | — |
 
 Lorna's `:1065` line has cached audio: `tts_cache/ca18_credential_attacks_at_scale/aaf6c65389babd101785c5e3ff31574b.mp3` (sidecar text matches; voice Erinome; 5.448 s).
 
 ## New narrator lines to voice (4)
 
-- **v12** "Attackers try one password everywhere. Weak ones open."
+- **v12** "Attackers try one password firm-wide. Weak ones open."
 - **v15** "Now defend the firm."
 - **v16** "IT spots it. Then come the lockout alerts."
 - **v17** "A different password for every account. None off the website."
