@@ -27,7 +27,10 @@ module BreakEscape
       swapped = Game.find(out.string[/GAME_ID=(\d+)/, 1])
 
       assert_equal host.id, swapped.mission_id
-      assert_equal fresh.scenario_data, swapped.scenario_data
+      assert swapped.pinned_sprite, 'the swapped game pins the player sprite like new-game.rb'
+      assert_nil fresh.pinned_sprite
+      sans_pin = ->(sd) { sd.deep_dup.tap { |d| d['player'] = (d['player'] || {}).except('pinnedSprite', 'spriteSheet') } }
+      assert_equal sans_pin.call(fresh.scenario_data), sans_pin.call(swapped.scenario_data)
       assert_equal fresh.player_state['currentRoom'], swapped.player_state['currentRoom']
     end
   end

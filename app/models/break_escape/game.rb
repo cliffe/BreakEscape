@@ -2352,6 +2352,63 @@ module BreakEscape
       room1_connections.include?(room2_id) || room2_connections.include?(room1_id)
     end
 
+    # Tooling-only pin of the player character (scenario_data['player']['pinnedSprite']).
+    # tools/playtest/new-game.rb stamps it on a take or playtest game so the game wears that
+    # avatar whatever the account's saved choice is, and the shared demo account never has to
+    # be swapped. Nothing a client sends can write it (proved in
+    # test/controllers/break_escape/pinned_sprite_client_paths_test.rb), and creating a game
+    # strips any marker the template output carries, so only tooling writes it afterwards. Returns the key when it is a real sprite in
+    # the avatar catalogue (the one the preference menu validates against), else nil, so a
+    # missing or bogus marker means today's behaviour, redirect included.
+    def pinned_sprite
+      self.class.pinned_sprite_in(scenario_data)
+    end
+
+    def self.pinned_sprite_in(sd)
+      key = sd.is_a?(Hash) && sd['player'].is_a?(Hash) ? sd['player']['pinnedSprite'] : nil
+      return nil unless key.is_a?(String) && key.match?(/\A[a-z0-9_-]+\z/)
+
+      AvatarUnlocks.catalogue.key?(key) ? key : nil
+    end
+
+    # Removes the tooling-only marker from scenario data (template output, bootstrap JSON).
+    def self.strip_pinned_sprite!(sd)
+      sd['player'].delete('pinnedSprite') if sd.is_a?(Hash) && sd['player'].is_a?(Hash)
+      sd
+    end
+
+    # Why games#show must send the player to the configuration screen before this game: nil when it
+    # need not (a pinned game wears its pin whatever the saved choice is), else :not_selected or
+    # :invalid. games#show and tools/playtest/lib/avatar_swap.rb both ask this one method.
+    def sprite_choice_problem(preference)
+      return nil if pinned_sprite
+      return :not_selected unless preference.sprite_selected?
+
+      :invalid unless preference.sprite_valid_for_scenario?(scenario_data)
+    end
+
+    # Server-side copy of the old game's pin (a restart keeps the tooling-pinned avatar).
+    def carry_pinned_sprite_from(old_game)
+      pin = old_game.pinned_sprite
+      return unless pin
+
+      sd = scenario_data.deep_dup
+      sd['player'] = (sd['player'].is_a?(Hash) ? sd['player'] : {}).merge('pinnedSprite' => pin, 'spriteSheet' => pin)
+      update_column(:scenario_data, sd)
+    end
+
+    def sprite_choice_needed?(preference)
+      !sprite_choice_problem(preference).nil?
+    end
+
+    # The sprite the game page puts in breakEscapeConfig.playerSprite: the pin, else the
+    # player's saved choice for this mission.
+    def player_sprite_for(preference)
+      pinned_sprite || preference&.sprite_for_scenario(scenario_data)
+    end
+
+    public :pinned_sprite, :player_sprite_for, :sprite_choice_problem, :sprite_choice_needed?, :carry_pinned_sprite_from
+
     # Sprite sheet keys for every NPC with a world sprite (npcType person or both,
     # defaulting to 'hacker' as npc-sprites.js does) plus the scenario's player sprite.
     def character_sprite_keys
@@ -2524,6 +2581,7 @@ module BreakEscape
       # Returns scenario data without room contents for lazy-loading
       # This significantly reduces initial payload by only sending metadata
       filtered = scenario_data.deep_dup
+      self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
 
       # Character atlases the client should preload. NPCs are stripped below, so
       # send only their sprite keys (see public/break_escape/js/systems/character-textures.js).
@@ -8030,6 +8088,10 @@ module BreakEscape
       # Generate with VM context (or empty context for non-VM missions)
       self.scenario_data = mission.generate_scenario_data(vm_context)
 
+      # player.pinnedSprite is tooling-only (see pinned_sprite): template output never carries it,
+      # whatever was interpolated into the template. tools/playtest stamps it after create.
+      self.class.strip_pinned_sprite!(scenario_data)
+
       # Inject player preferences into scenario
       inject_player_preferences(self.scenario_data)
 
@@ -8288,11 +8350,14 @@ module BreakEscape
                       player.preference
       end
 
-      return unless player_pref&.selected_sprite # Safety: don't inject if nil
+      return unless player_pref
+
+      pinned = self.class.pinned_sprite_in(scenario_data)
+      return unless player_pref.selected_sprite || pinned # Safety: don't inject if nil
 
       # Map simplified sprite name to actual filename. A saved starter sprite the
       # mission no longer offers becomes the mission's first character.
-      sprite_filename = PlayerPreference.sprite_filename(player_pref.sprite_for_scenario(scenario_data))
+      sprite_filename = PlayerPreference.sprite_filename(pinned || player_pref.sprite_for_scenario(scenario_data))
 
       scenario_data['player'] ||= {}
       scenario_data['player']['spriteSheet'] = sprite_filename

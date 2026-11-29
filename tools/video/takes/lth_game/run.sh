@@ -19,7 +19,6 @@ if [ "$ID" = gap1_walkthrough ]; then
     > "$OUT/$ID.record.json" 2> "$OUT/$ID.record.err"; VOPT="--video-only"
 else
   export LANG=C.UTF-8 LC_ALL=C.UTF-8; VOPT=""
-  . tools/playtest/lib/avatar-lock.sh; avatar_lock_hold || exit 3   # held from swap to restore (released at exit)
   GID=$(PLAYTEST_PORT=$PORT tools/playtest/new-game.sh m01_first_contact $NG 2>&1 | tee "$OUT/$ID.newgame.log" | sed -n 's/^GAME_ID=//p')
   [ -n "$GID" ] || { echo "no game id, see $OUT/$ID.newgame.log" >&2; exit 3; }
   export GAME_ID=$GID; echo "game $GID"

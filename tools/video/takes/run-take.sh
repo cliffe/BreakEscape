@@ -6,9 +6,10 @@
 # BE_PORT=<n> uses the keyless server on that port (default 3001).
 # BE_SPRITE=<avatar> plays the take as that avatar. The player is ALWAYS set explicitly, never the demo account's own saved avatar
 # (that put the owner's character into trailers): with BE_SPRITE unset new-game.rb picks a neutral default (female_office_worker_v2 if
-# the mission offers it, else the first offered avatar no NPC wears, else it fails). The pick is checked before and after (the game's
-# injected player.spriteSheet must equal it), the saved sprite is restored when the take ends, and tmp/avatar.lock (the main checkout's,
-# shared by all worktrees) is held from swap to restore so two takes never swap at once. Not in LIVE mode (that game's own player).
+# the mission offers it, else the first offered avatar no NPC wears, else it fails). The pick is stamped on the new game as
+# scenario_data player.pinnedSprite (a tooling-only marker games#show honours) and checked through the page's own helpers, so the
+# demo account's saved sprite is never written: nothing to restore, and no avatar lock is held (the pin writes only the
+# game's row). The restore below stays as a no-op fallback for older swaps (it takes tmp/avatar.lock itself). Not in LIVE mode (that game's own player).
 # Old form still works and means m01:  run-take.sh <take-id> ["<new-game flags>"] ["<record-take flags>"]
 #
 # LIVE mode (the keyed dev Hacktivity server on :3000, so every voiced line plays, cached or not):
@@ -65,18 +66,19 @@ if [ -n "${LIVE_URL:-}" ]; then
     --take "$TAKE" --out "$OUT/$ID" --fps 30 --preset ultrafast --crf 14 --music 0 $REC > "$OUT/$ID.record.json" 2> "$OUT/$ID.record.err"
 else
 BE_PORT="${BE_PORT:-3001}"
-# The avatar lock is held from the sprite swap to the restore, so no other take or run swaps the shared demo user's sprite meanwhile
-# (new-game.rb and restore-sprite.rb see BE_AVATAR_LOCK_HELD and do not lock again).
-. "$ROOT/tools/playtest/lib/avatar-lock.sh"; avatar_lock_hold || exit 3
+# new-game.rb pins the player sprite on the new game (scenario_data player.pinnedSprite, honoured by games#show), so
+# the shared demo user's saved sprite is never written and the owner stays on their own pick throughout.
+# No avatar lock is held here: nothing is swapped. Only the legacy restore below locks, itself.
 GID=$(PLAYTEST_PORT=$BE_PORT BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/new-game.rb "$MISSION" $NG 2>&1 | tee "$OUT/$ID.newgame.log" | sed -n 's/^GAME_ID=//p')
 [ -n "$GID" ] || { echo "no game id, see $OUT/$ID.newgame.log"; exit 3; }
 echo "game $GID"
-# Put the shared demo user's sprite back however this script ends (a kill included), still holding the lock.
+# Fallback only: a restore file means an older new-game.rb swapped the demo user's sprite; put it back however this
+# script ends (a kill included); the restore takes the lock itself. With the pin there is no file and this is a quiet no-op.
 trap '[ -f "tools/playtest/sprite-restore-$GID.txt" ] && BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/restore-sprite.rb "$GID" 2>&1 | tail -1' EXIT
 node tools/video/capture/record-take.mjs --display "$DISPLAY_N" --url "http://127.0.0.1:$BE_PORT/break_escape/games/$GID" \
   --take "$TAKE" --out "$OUT/$ID" --fps 30 --preset ultrafast --crf 14 --music 0 $REC > "$OUT/$ID.record.json" 2> "$OUT/$ID.record.err"
   RECRC=$?
-  # new-game.rb set an explicit player sprite (BE_SPRITE or the neutral default): put it back now.
+  # Legacy fallback (no restore file with the pin): put back a swapped sprite now.
   [ -f "tools/playtest/sprite-restore-$GID.txt" ] && BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/restore-sprite.rb "$GID" 2>&1 | tail -1
   (exit $RECRC)
 fi

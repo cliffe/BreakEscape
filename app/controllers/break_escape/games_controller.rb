@@ -227,11 +227,14 @@ module BreakEscape
       @player_preference.scenario_context = @game.scenario_data
       @avatar_menu = @player_preference.avatar_menu
 
-      # Guard: player must have selected a valid sprite before entering the game
-      if !@player_preference.sprite_selected?
+      # Guard: player must have selected a valid sprite before entering the game. A game carrying
+      # the tooling-only pinned-sprite marker wears that sprite whatever the saved choice is
+      # (Game#sprite_choice_problem returns nil for it); a missing or bogus marker is ignored.
+      case @game.sprite_choice_problem(@player_preference)
+      when :not_selected
         flash[:alert] = 'Please select your character before starting.'
         redirect_to configuration_path(game_id: @game.id) and return
-      elsif !@player_preference.sprite_valid_for_scenario?(@game.scenario_data)
+      when :invalid
         flash[:alert] = 'Your selected character is not available for this mission. Please choose another.'
         redirect_to configuration_path(game_id: @game.id) and return
       end
@@ -303,6 +306,9 @@ module BreakEscape
       new_game.player_state = initial_state
       new_game.game_slot = slot if inherit_slot && new_game.respond_to?(:game_slot=)
       new_game.save!
+
+      # A restart keeps a tooling-pinned avatar (server-side copy; the client sends nothing).
+      new_game.carry_pinned_sprite_from(@game)
 
       render json: { success: true, redirect_url: game_page_path_for(new_game, skip_resume: 1) }
     rescue Pundit::NotAuthorizedError
