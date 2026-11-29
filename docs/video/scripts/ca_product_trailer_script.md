@@ -163,7 +163,7 @@ Burned captions, at most two lines of at most 28 characters, speaker prefix incl
 | VO3 | "Pick a target, build the" / "pretext, make the call." | Full |
 | "You" | "You: Buzz me through?" | One line (21). The line has no audio, so it switches by the picture: up from 15.4 to take 18.14 (trailer 16.84), 1.44 s. The .srt keeps the full line, "Any chance you can buzz me through to the studio?" |
 | Delphine | "Delphine: Go on then." | (21). From take 18.14 (mark `frame:d1-subtitle-up`, trailer 16.84) to the end of the shot; the voice is heard at 16.94 |
-| VO7 | "About fifteen minutes" / "an episode," then "an hour a course." | Two cues split at the comma: 18.0 to 19.78 (21, 11), off before the 6b bubble text (19.82-21.84); then 21.84 to 23.0 (17) over 6c, so nothing is captioned over the bubble and sound-off viewers still get the whole line. The second cue reads about 0.5 s after the words are spoken |
+| VO7 | "About fifteen minutes" / "an episode," then "an hour a course." | Two cues split at the comma: 18.0 to 19.78 (21, 11), off before the 6b bubble text (19.82-21.84); then 21.84 to 23.0 (17) over 6c, so nothing is captioned over the bubble and sound-off viewers still get the whole line. The second cue lags the words by up to 1.5 s and cue 1 may end mid-"episode"; set both cue edges from the voiced VO7 file at build (keep cue 1 off by 19.82) |
 | Lorna | "Lorna: You talked your way" / "through that door just now."; then "Here you're the one being" / "asked, same visitors." | Full, two pieces split at the sentence (26, 27; 25, 21) |
 | VO5 | "Then it lands on you." / "Inbox, phone, front desk." | Condensed |
 | Adaeze | "Adaeze: Ring the person back" / "on a number you already hold"; then "before you change who gets" / "paid, and the wrong account"; then "never sees a penny." | Full, three pieces; the last is up for about the final 1.2 s (28, 28; 26, 27; 19) |
@@ -228,7 +228,7 @@ F1 the USP in the first 8 s (spoken at 3.3, shown from both seats by 6.5); F3 a 
 - 6a shows the fake page's own text, "Your Quayholt single sign-on session has expired", and in 9:16 the builder title "Quayholt single sign-on". The fake address (which contains "sso") is masked. Say if the words "single sign-on" should go too (a mask over the body line would leave the form without its story).
 - 6b: Joanne's line is voiced in the game but muted here under VO7; the bubble carries it, and its text is up for 2.0 s at scale 1 in 16:9 (small text, accepted).
 - Beat 11's first 2.8 s (ca12 `t01_studio_wide` 7.7-10.5) is a still room with four people standing, under the line aimed at the buyer. A moving range from a take not used elsewhere (for example ca12 `t02_two_rooms`) would fix it; it needs a frame-check for the owner's sprite and the NPC meter, so it is not in this cut.
-- VO7's caption is split at the comma so nothing covers the 6b bubble: "an hour a course." reads at 21.84, about 0.5 s after it is spoken.
+- VO7's caption is split at the comma so nothing covers the 6b bubble: "an hour a course." reads at 21.84, up to 1.5 s after it is spoken (cue edges set from the voiced file at build).
 - Beat 3 shows the courier already in hi-vis, with no change of clothes. The change of clothes returns only if the re-take's markers show the owner's sprite is gone (see "Kit bag").
 
 ## New VO lines to voice (Sulafat_v2)
