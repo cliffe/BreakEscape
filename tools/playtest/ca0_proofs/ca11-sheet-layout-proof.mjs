@@ -1,8 +1,32 @@
 // Live proof of the sheet-marker layout and result/call-log lines (caepfix ca11 fixes 1, 10, 11) on the REAL path.
 //   game: PLAYTEST_PORT=3456 tools/playtest/new-game.sh ca11_misdirected_data (fresh)
-//   node ca11-sheet-layout-proof.mjs <gameId> <port> <outDir>
+//   node ca11-sheet-layout-proof.mjs [<gameId> ignored] <port> <outDir>   (plain run: BOTH 1920x1080 and 1366x768)
+// One call ends the run, so each size needs its own fresh game. A plain run (no SEQ_SIZE) creates a fresh game per size with
+// tools/playtest/new-game.sh (PLAYTEST_PORT=<port>), runs this script once per size as a child (out/1080, out/768) and fails
+// if either fails. SEQ_SIZE=1080 or 768 runs that one size on the <gameId> given (what the child does).
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { launch, sleep } from './_pl.mjs';
-const [gid, port, out] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+if (!process.env.SEQ_SIZE) {
+  const [port, outDir] = argv.length >= 3 ? argv.slice(1) : argv;
+  const here = fileURLToPath(import.meta.url);
+  const root = here.replace(/\/tools\/playtest\/ca0_proofs\/[^/]+$/, '');
+  let bad = 0;
+  for (const sz of ['1080', '768']) {
+    const ng = spawnSync('tools/playtest/new-game.sh', ['ca11_misdirected_data'], { cwd: root, encoding: 'utf8', env: { ...process.env, PLAYTEST_PORT: port } });
+    const g = ((ng.stdout + ng.stderr).match(/GAME_ID=(\d+)/) || [])[1];
+    console.log(`== ${sz}: fresh game ${g}`);
+    if (!g) { console.log('FAIL could not create a game', (ng.stdout + ng.stderr).slice(-400)); bad++; continue; }
+    const r = spawnSync(process.execPath, [here, g, port, `${outDir}/${sz}`], { cwd: root, encoding: 'utf8', env: { ...process.env, SEQ_SIZE: sz }, timeout: 300000 });
+    process.stdout.write(r.stdout || ''); process.stderr.write(r.stderr || '');
+    console.log(`== ${sz}: exit ${r.status}`);
+    if (r.status !== 0) bad++;
+  }
+  console.log(bad ? 'FAIL (a size failed)' : 'PASS (1080 and 768)');
+  process.exit(bad ? 1 : 0);
+}
+const [gid, port, out] = argv;
 const L = await launch(gid, port, out);
 const step = (n, o = {}) => console.log(n, JSON.stringify(o).slice(0, 1500));
 const click = async (sel) => { await L.page.waitForSelector(sel, { timeout: 8000 }); await L.page.click(sel); await sleep(500); };
@@ -43,10 +67,10 @@ const takerM = await measure('taker'); step('taker', takerM); await L.shot('01_t
 // dash row (Callum Reid): date of birth is '-'
 // R4 M1/m1: the sheet must not move under the pointer. Raw viewport y of the table header (no body offset, no scrollTop),
 // at both 1920x1080 and 1366x768, through pick, first jot, the fifth-click "pad is full" message, a row switch and a call.
-// A difference is allowed only after a call ends, and only equal to the body's scroll change (the reveal auto-scroll).
+// A difference is allowed from the Ring click on, and only equal to the body's scroll change.
 const ty = () => L.page.evaluate(() => { const b = document.querySelector('.smk-body'); return { y: Math.round(document.querySelector('.smk-sheet thead th').getBoundingClientRect().top), scroll: Math.round(b ? b.scrollTop : 0) }; });
 const linkInfoOf = () => L.page.evaluate(() => { const l = document.querySelector('.smk-step-link'); const li = l && l.closest('li'); return l && { h: Math.round(l.getBoundingClientRect().height), border: getComputedStyle(l).borderTopWidth, liBorder: getComputedStyle(li).borderTopWidth, label: l.getAttribute('aria-label') }; });
-let linkInfo = null, midLink = null;
+let linkInfo = null, midLink = null, hoverInfo = null;
 const seq = async (w, h, tag, rowKey, otherRow, shotTag) => {
   await L.page.setViewportSize({ width: w, height: h }); await sleep(600);
   const ys = {};
@@ -54,6 +78,12 @@ const seq = async (w, h, tag, rowKey, otherRow, shotTag) => {
   await click(`[data-key="${rowKey}"]`); ys.pick = await ty();
   await click('[data-key="cell-payrollNumber"]'); ys.jot1 = await ty();
   if (!linkInfo) linkInfo = await linkInfoOf();
+  if (shotTag) {   // R5 n2: the hover cue, seen and measured
+    const rest = await L.page.evaluate(() => getComputedStyle(document.querySelector('.smk-step-link')).borderTopColor);
+    await L.page.hover('.smk-step-link'); await sleep(300);
+    hoverInfo = await L.page.evaluate((r) => { const l = document.querySelector('.smk-step-link'); const c = getComputedStyle(l); return { rest: r, hover: c.borderTopColor, shadow: c.boxShadow, hovered: l.matches(':hover') }; }, rest);
+    await L.shot('02h_chip_hover');
+  }
   for (const k of ['dob', 'postcode']) await click(`[data-key="cell-${k}"]`);
   ys.jot3 = await ty();
   await click('[data-key="cell-mobile"]'); ys.full = await ty();
@@ -75,8 +105,10 @@ const seq = async (w, h, tag, rowKey, otherRow, shotTag) => {
   if (shotTag) await L.shot('02_taker_dash_note');
   await sleep(4500);
   ys.after = await ty();
-  // the reveal scrolls the body as lines appear (view:522): from mid-call on, y may differ from the call start only by the scroll change
-  const before = ys.switchBack;   // the Ring click itself may scroll the page to the button at 768 (Playwright scrolls into view), so ringNow follows the same rule
+  // Two different scrolls can move the body from the Ring click on. (1) At 768 Playwright scrolls Ring into view BEFORE it clicks
+  // (that is the ~246px at ringNow; it is not the reveal). (2) The reveal (view:522) scrolls the body as the call's lines appear
+  // (about 50 to 60px, seen at midCall/after). Either may move the header only by the body's scroll change.
+  const before = ys.switchBack;
   const scrollOk = (v) => v.y === before.y || v.y - before.y === -(v.scroll - before.scroll);
   check(`header y at call start and mid-call differs only by the body's scroll change (${tag})`, scrollOk(ys.ringNow) && scrollOk(ys.midCall), { before, ringNow: ys.ringNow, midCall: ys.midCall });
   const pre = Object.entries(ys).filter(([k]) => !['after', 'midCall', 'ringNow'].includes(k));
@@ -89,7 +121,8 @@ const seq = async (w, h, tag, rowKey, otherRow, shotTag) => {
 // One call ends the run, so each size needs its own fresh game: SEQ_SIZE=1080 or 768 (default 768). Run the proof once per size.
 if (process.env.SEQ_SIZE === '1080') await seq(1920, 1080, '1080', 'row-4', 'row-1', true);
 else await seq(1366, 768, '768', 'row-4', 'row-1', true);
-check('step-3 control: no inner border, chip is 26px (22px line + 2px padding top and bottom, as before), named honestly', linkInfo && linkInfo.border === '0px' && linkInfo.h === 26 && /Ring Payroll/.test(linkInfo.label || ''), linkInfo);
+check('step-3 control: the 2px chip border is on the button (so it is clickable), chip is 30px outer as the plain chips, li has no border, named honestly', linkInfo && linkInfo.border === '2px' && linkInfo.liBorder === '0px' && linkInfo.h === 30 && /Ring Payroll/.test(linkInfo.label || ''), linkInfo);
+check('step-3 chip hover: border turns from accent to ink and doubles with an inset 2px ink edge', hoverInfo && hoverInfo.hovered && hoverInfo.rest === 'rgb(47, 111, 94)' && hoverInfo.hover === 'rgb(31, 41, 51)' && /inset/.test(hoverInfo.shadow), hoverInfo);
 check('step-3 control stays rendered but disabled mid-call, without its arrow', midLink && midLink.disabled === true && /^(none|""|normal)$/.test(midLink.arrow || ''), midLink);
 step('log', await L.page.evaluate(() => [...document.querySelectorAll('.smk-log .smk-line')].map(n => n.className.replace('smk-line ', '') + ': ' + n.innerText)));
 // Stopped state: the sheet keeps its boxes after Stop, at both sizes.

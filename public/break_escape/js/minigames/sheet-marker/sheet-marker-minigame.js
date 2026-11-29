@@ -25,6 +25,7 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import { applyHeadshotBox } from '../../utils/npc-headshot.js';
 import * as M from './sheet-marker-model.js';
 
+const SCROLL_JOT_GUARD_MS = 400;   // cell jots ignored this long after the step-3 chip scrolls the sheet
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 
 function el(tag, className, text) {
@@ -50,6 +51,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         this.revealTimer = null;
         this.refusedKey = null;    // the cell the pad refused (pad full), for one render
         this.lastRingAt = 0;       // Date.now() of the last call, for the ring cooldown
+        this.jotGuardUntil = 0;    // Date.now() until which cell jots are ignored: the step-3 chip scrolls the sheet under a still pointer
         this.openCalls = new Set(); // older calls the player has expanded, kept across re-renders
         this.announcedHints = new Set();
     }
@@ -239,6 +241,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
     }
 
     doToggle(key) {
+        if (Date.now() < this.jotGuardUntil) return;   // just scrolled by the step-3 chip: this click is the chip's double-click, not a jot
         const S = this.config.taker.strings;
         const beforePad = [...this.state.pad];
         const before = beforePad.length;
@@ -312,6 +315,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
                     ev.preventDefault?.();
                     const ring = this.body.querySelector('[data-key="ring"]');
                     if (!ring) return;
+                    this.jotGuardUntil = Date.now() + SCROLL_JOT_GUARD_MS;   // rows slide under the pointer: a double-click must not jot one
                     if (typeof ring.scrollIntoView === 'function') ring.scrollIntoView({ block: 'nearest' });
                     if (!ring.disabled) ring.focus();
                 });
