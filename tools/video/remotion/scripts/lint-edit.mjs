@@ -142,6 +142,8 @@ tl.shots.forEach((s, i) => {
     }
   } else if (s.type === 'cta') {
     if (!s.clip?.file || !clipFiles.has(s.clip.file)) E(id, `cta needs clip.file in tools/video/assets/clips (${s.clip?.file})`);
+    // clip.reverse_frames: after its last frame the clip plays this many whole frames backwards (a reversed copy), then holds
+    if (s.clip?.reverse_frames != null) { const r = s.clip.reverse_frames, cf = s.clip.frames ?? 117; if (!Number.isInteger(r) || r < 0 || r > cf - 1) E(id, `clip.reverse_frames must be a whole number of frames, 0-${cf - 1}, got ${r}`); }
     if (!s.phases?.length) E(id, 'cta needs phases[]');
     else { const sum = s.phases.reduce((a, p) => a + p.duration, 0); if (Math.abs(sum - s.duration) > 1 / fps) E(id, `cta phases total ${sum} s, shot is ${s.duration} s`); }
     // burned_line { text, from, to }: the game's name burned over the close (seconds from the shot's start)
@@ -467,7 +469,8 @@ if (ca && edit.kind !== 'preview') { // a catalogue preview (docs/video/CA_PREVI
   for (const f of flips) { const sd = (x) => (typeof x?.seat === 'string' ? x.seat : x?.seat?.seat); if (sd(shots[f.index - 1]) !== 'attack' || sd(f) !== 'defend') W(f.id, 'flip should go from an attack seat to a defend seat'); }
   // Chapter cards: at most one attack and one defend chapter, attack first (the red page says what the attack half covers, the blue page opens the defend half)
   const chapters = shots.filter((s) => s.type === 'card' && s.chapter != null);
-  const atkCh = chapters.filter((s) => s.chapter === 'attack'), defCh = chapters.filter((s) => s.chapter === 'defend');
+  // a lesson card ("lesson": true, defend colour, after the pick) is the principle card and does not count as the defend-half opener
+  const atkCh = chapters.filter((s) => s.chapter === 'attack'), defCh = chapters.filter((s) => s.chapter === 'defend' && s.lesson !== true);
   if (atkCh.length > 1) E(atkCh[1].id, `at most one attack chapter card, found ${atkCh.length}`);
   if (defCh.length > 1) E(defCh[1].id, `at most one defend chapter card, found ${defCh.length}`);
   if (atkCh[0] && defCh[0] && atkCh[0].index > defCh[0].index) E(defCh[0].id, 'the attack chapter card must come before the defend chapter card');

@@ -30,7 +30,9 @@ Note for reviewers: the rubric's A2 "safe takeaway" gate was being met by showin
 
 ### S3. Never claim an attacker seat the episode does not have
 
-ca11, ca17 and ca20 have no attacker to play. Their first half is "make the everyday choices, see where they led". Say that. Do not say "First, you play the attacker" or "Now the attacker's side" over them.
+ca20 has no attacker to play. Its first half is "make the everyday choices, see where they led". Say that. Do not say "First, you play the attacker" or "Now the attacker's side" over it.
+
+Update 28 Nov (caepfix rework): ca11 (the stranger with the wrong Sam's file, on the notepad) and ca17 (the converter on the dispatch PC) now have real attacker seats, so their trailers may say so and use the ATTACKER tab.
 
 ca15 is the exception (owner, 27 Nov, on the ca15 r5 script: "they play the attacker to understand the threat AND the defender"). Its USB drop is a real attacker seat: say "you play the attacker", then "you defend". Keep it short and in proportion to the episode: do not present the drop as most of the episode or make it the opening hook.
 
