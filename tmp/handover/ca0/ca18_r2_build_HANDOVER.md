@@ -27,3 +27,19 @@
 
 ## Commit rules
 `git add -- <paths>` (`-f` for tmp/), `git diff --cached --stat`, `git commit -m ... -- <paths>`; no -A, globs, amend, stash, reset, checkout; no attribution.
+
+# Handover 2 (29 Nov, context guard)
+
+## Done: all three takes captured, checked, copied
+Runner (scratch, no env-up): `$SCR/rt18.sh <take> "<flags>"` (SCR = the session scratchpad; recreate from handover 1 minus the env-up line), seed text in `$SCR/seed18.txt` (= SEEDS.stepAway in `_ca18.mjs`). No script fixes were needed: all three ran first time, so no script commit. Files are in `~/video-takes-local/ca18/takes/` (also `_v3stage/ca18/takes/`). All checks pass (drop 0.3 / 0.15 / 0.47 %). Sprite: `player-sprite` marker `female_office_worker_v2` in each; frames show the blonde player in white shirt.
+
+**t02c_roster_narrow** (trimmed, 31.4 s). Full-decode picture times (row-diff of the 1170-1240 px strip): Names row 25.700, pattern 26.067, five addresses 26.400, 26.700, 27.033, 27.400, 27.733 (catherine..dani), four words 28.133, 28.467, 28.833, 29.100. So **in 26.10, out 29.80 (3.70 s)** per the script rule (in = 0.3 s before first address). Panel x 692-1228, "Who works here" at the top, top note out of view (take asserts it), no passphrase, no banned words (still at 29.1 viewed). 16:9 window: addresses end about y 570; set on stills.
+
+**t05r_lorna_question** (19.57 s): L2 bubble up from picture 10.97 (n=329); L2 audio audible 11.417 to 16.409 (silencedetect on the trimmed audio; cached clip 5.448 s). **in 11.267, out 17.867 (6.60 s)**. **t05rb_lorna_question_narrow** (19.2 s): audio 11.084 to 16.075; **in 10.934, out 17.534 (6.60 s)**. Bubble shows the whole line (bubble-pages whole). **Finding:** no toast and no "!" ask cue is visible in the recorded frames (toast only in the DOM mark; --hide-hud hides it; the bubble tail pulses only). The script says keep both. Doubt: ask the caller whether to accept (bubble carries the question) or re-record without hiding toasts. The R3 m2 caption question then resolves easily: nothing in the top band, so v17 cue 1 may enter at 56.98.
+
+## Verified picture times in t02b (full decode, n = t*30, stills viewed)
+13.70 People page "Noted"; 18.20 Contact page noted; 33.00 and 38.70 topic frames (list at foot, banned note out, 4 candidates waiting); 44.27 spray in (Calderbank tried); 52.05 "3 of 5 accounts opened"; 54.00 lesson in (three rows waiting); 56.97 "did not work"; 58.13 and 59.40 scroll/flip. All match the script table. Frames are in the old scratchpad `ca18f/`.
+
+## Not done
+Edit (`tools/video/edits/gen/ca18_r2_gen.py`, wide and narrow JSONs), lint, renders (3 aspects), loudness checks, contact sheets, review copies. Model: `tools/video/edits/gen/ca17_r2_gen.py` (build(narrow); close preset with `stages.split` 6.3 -> ca18 6.40, wordmark, only/alsoInside chips per script "Close card"); ca18 r1 JSON for hook, ama_flip, alerts masks, seat chips (new chips: THE PUBLIC WEBSITE, THE GUESS LIST, YOUR INBOX, THE OFFICE). Shot table in the script gives every duration; replace v12 by v12r (3.504 s; caption "Attackers try one password" / "firm-wide."); the topic out and M17: cue 9.50+3.504 = 13.00, shot 9.30-15.00 may be trimmed (R2 m2: v12r + 0.2 + 0.8 = 4.5 s topic, then total about 72.2 s, still >= 70). If the topic is cut to 4.50, every later cue shifts -1.2 s; recompute the VO table and `onCard:"hide"` for only/cta. Wide file uses t02b (narrow panel, 16:9 scale 3) for topic/research/spray/lesson, t02c for build, t04 for alerts, t05r for lorna; narrow file uses t04b and t05rb.
+Gotcha: the scratch rm guard blocks `rm -f dir/*`; use fresh directories.
