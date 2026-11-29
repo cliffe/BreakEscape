@@ -49,7 +49,7 @@ VAR deadline_warned = false
 ~ hartley_met = true
 ~ hub_quiet = true
 Dr Fiona Hartley: Fiona Hartley. Consultant anaesthetist, and the Trust's Caldicott Guardian.
-Dr Fiona Hartley: I speak for patients' confidentiality. When their records are at risk, I want to know who's telling them, and when.
+Dr Fiona Hartley: Half a million patients' records are on that system. I'd like to know who's telling them.
 -> hub
 
 
@@ -59,20 +59,21 @@ Dr Fiona Hartley: I speak for patients' confidentiality. When their records are 
 
 === patient_data ===
 ~ topic_patient_data = true
-Dr Fiona Hartley: We hold records for over half a million patients. Diagnoses, medicines, next of kin.
+// Reading pass C32: records, Art. 33 timing and Art. 34 now run as one exchange;
+// each answer goes straight on to the law.
 Dr Fiona Hartley: The ICO will ask whether it was taken, or only locked.
 + [We don't know yet.]
     Dr Fiona Hartley: Then we can't prove it wasn't taken, and the ransom note says it was. We report it as possible theft.
-    -> hub
+    -> disclosure_law
 + [The network logs should tell us.]
     Dr Fiona Hartley: In time. Forensics may take weeks, and the ICO deadline won't wait for it.
     Dr Fiona Hartley: So we report possible theft now, and if forensics clears it, we say so later.
-    -> hub
+    -> disclosure_law
 + [We should assume the worst.]
     ~ hartley_trust += 5
     #influence_increased
     Dr Fiona Hartley: That's the safe position. Assume it was taken, report promptly, and update as the facts come in.
-    -> hub
+    -> disclosure_law
 
 
 // ===========================================
@@ -109,7 +110,7 @@ Dr Fiona Hartley: Article 34 is the patients. If a breach is likely to put them 
 Dr Fiona Hartley: Then she's being careful in the wrong place. The seventy-two hours run from awareness, contained or not.
 ~ hartley_trust += 5
 #influence_increased
-Dr Fiona Hartley: The report can say what we're about to do, and the rest can follow in phases. Tell her I said so, and the DPO will say the same.
+Dr Fiona Hartley: Article 33 lets the detail follow in phases. Tell Helen I said so. The DPO will say the same.
 -> hub
 
 
@@ -129,14 +130,13 @@ Dr Fiona Hartley: Cut the link and they lose it too. A wristband says penicillin
     #set_global:isolation_compensating_controls:true
     ~ hartley_trust += 10
     #influence_increased
-    Dr Fiona Hartley: Then I'll support it. The printouts and pharmacy cover most of it. What's left, I can live with, and it goes on the log with my name.
+    Dr Fiona Hartley: Then I'll support it. Whatever the printouts miss goes on the risk log, with my name.
     Dr Fiona Hartley: It isn't free. The print run takes the best part of an hour, and pharmacy will have to hold discharges to staff the phones.
-    Dr Fiona Hartley: I'll get Helen to send the print order out now.
     -> hub
 + [The attacker's still in. We isolate now and catch up.]
     ~ isolation_risk_accepted = true
     #set_global:isolation_risk_accepted:true
-    Dr Fiona Hartley: That may be right. Then it's a risk you're accepting, not one you've removed. Write it down, and say who owns it.
+    Dr Fiona Hartley: That may be right. Then write it down as an accepted risk, and say who owns it.
     -> hub
 + {not asked_partial_cut} [Can we leave the clinical link up and cut the rest?]
     ~ asked_partial_cut = true
@@ -149,7 +149,7 @@ Dr Fiona Hartley: Cut the link and they lose it too. A wristband says penicillin
 // ===========================================
 
 === patient_disclosure_talk ===
-Dr Fiona Hartley: There's one decision I have to recommend to the Board, and I'd like your view. When do we tell patients?
+Dr Fiona Hartley: I must make a recommendation to the Board, and I'd value your view. When do we tell patients?
 Dr Fiona Hartley: The note threatens to publish records. Forensics won't know what was taken for weeks.
 * [Now. Write to them and say what we know.]
     ~ patient_disclosure = "now"
