@@ -12,3 +12,4 @@ Branch ca0/sprite-restore-at-create, on top of review R1 (0b70df763).
 - Coordinator request: avatar_swap_test has a live old-style swap case (preference set to female_office_worker_v2, restore file "id\tfemale_office_worker_v2\t<owner>" for another game id). Two new-game.rb runs (BE_SPRITE unset, then set) wrote no preference, made no restore file, carried the marker; restore-sprite.rb then returned the owner's pick. A second test shows two pins in a row leave the preference unchanged. Both pass.
 
 Tests: pinned_sprite_client_paths_test, pinned_sprite_show_test, avatar_swap_test: 37 runs, 182 assertions, 0 failures, 1 skip (hyphen key). Rubocop clean on touched Ruby.
+- Train-check run 1 (on 644185e0b) failed test/tools/swap_scenario_game_test (swapped game now carries the pin). Test updated to compare data without the pin keys and to assert the pin (461d57c2c). Train-check rerun on the final tip.
