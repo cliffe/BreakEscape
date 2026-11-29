@@ -181,3 +181,27 @@ Not transcribed (no transcription step run). No re-roll of v15, v16, v17.
 ## ca19 r2 (29 Nov 2026)
 
 Same voice, model, style and tools as above (Sulafat, gemini-3.8-flash-tts, en-GB, narrate.rb, trim_vo.py -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca19/vo/Sulafat/<id>.mp3`, trimmed `ca19/vo/Sulafat_v2/trim/<id>.mp3`. Durations by ffprobe: v14 4.752 (gate 5.70), v15 2.016 (3.42), v16 2.976 (3.42), v17 2.856 (3.42), v18 1.632 (2.28), v19 2.496 (3.42), v20 3.120 (3.99), v21 4.800 (rate-read estimate 4.56, but the slot to the 60.87 cut minus 0.3 allows 5.70, so it fits with 1.20 s tail). Reserves not voiced. Not listened to or transcribed.
+
+## ca09 r2 (29 Nov 2026)
+
+Same voice, model, style and tools as above (Sulafat, gemini-3.8-flash-tts, en-GB, narrate.rb, trim_vo.py -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca09/vo/Sulafat/<id>.mp3`, trimmed `ca09/vo/Sulafat_v2/trim/<id>.mp3`. Durations by ffprobe; gate = the script's cue-to-gate length.
+
+| id | text | dur (s) | gate (s) | result |
+|---|---|---|---|---|
+| t1 | A password reused elsewhere is a free way in. | 3.480 | 5.13 | pass |
+| t2 | Get into Colin's work account. | 2.088 | 2.85 | pass |
+| f1 | Now it's your reused password. | 3.096 | 2.85 | FAIL (0.25 s over; tail would be 0.10 s) |
+| f1r | Now it's yours. | 1.248 | 2.85 | pass, USE THIS (script reserve; caption "Now it's yours.") |
+| n5 | A prompt you didn't start means someone has your password. | 4.056 | 5.70 | pass |
+
+No re-rolls. Not transcribed.
+
+## ca00 (voiced 29 Nov 2026; script r2 v6, n1, n2)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB, `narrate.rb` then `trim_vo.py`, -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca00/vo/Sulafat/<id>.mp3`, trimmed `ca00/vo/Sulafat_v2/trim/<id>.mp3`. The r1 v6 ("Make the call.") is kept in `Sulafat/r1old/`. v6 was voiced twice: the first take trimmed to 0.864 s only because `trim_vo.py` reused the old r1 trim's in/out points (`Sulafat/trim/v6.mp3`, now moved to `r1old/v6_trim.mp3`); first take kept in `Sulafat/spare_try1/` and `Sulafat_v2/trim/spare_try1/`. Reserves not voiced (no gate missed). Not transcribed.
+
+| id | text | dur (s) | gate | tail (s) | LUFS (trim) |
+|---|---|---|---|---|---|
+| v6 | Make your approach. | 1.560 | cue 22.613, ends 24.173, cut 25.050 | 0.877 | -15.1 |
+| n1 | The course never asks for your real password. | 3.264 | slot 5.933 (0.2 + clip + 0.3) | 2.47 to the cut | -15.6 |
+| n2 | Your organiser sees your name, email, progress and results. | 4.992 | slot 6.592 | 1.40 to the cut | -15.3 |
