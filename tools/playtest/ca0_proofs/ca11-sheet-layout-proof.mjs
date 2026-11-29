@@ -43,7 +43,8 @@ const takerM = await measure('taker'); step('taker', takerM); await L.shot('01_t
 // dash row (Callum Reid): date of birth is '-'
 // R3 m2: the sheet must not move when the step-3 control appears, during a call, or after it (1366x768).
 await L.page.setViewportSize({ width: 1366, height: 768 }); await sleep(600);
-const ty = () => L.page.evaluate(() => Math.round(document.querySelector('.smk-sheet tbody tr').getBoundingClientRect().y));
+// position in the body's own coordinates: the reveal may scroll the body (that is not a layout shift)
+const ty = () => L.page.evaluate(() => { const b = document.querySelector('.smk-body'); return Math.round(document.querySelector('.smk-sheet tbody tr').getBoundingClientRect().y - b.getBoundingClientRect().y + b.scrollTop); });
 const y0 = await ty();
 await click('[data-key="row-4"]');
 const y1 = await ty();
