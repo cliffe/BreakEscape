@@ -1,0 +1,13 @@
+{
+  "key": "3c80587324f2c96f4d65c94baf8fd41c",
+  "npc": "dr_sharma",
+  "text": "You backed David on the pump console. The wards were slower on paper, but every mistake on paper is one somebody can see.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:34:04Z"
+}

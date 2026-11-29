@@ -1,0 +1,13 @@
+{
+  "key": "25339b4be12f0e76b31ff5961ef6ce86",
+  "npc": "ravi_anand",
+  "text": "Most of it's migration noise. Look for anything that only makes sense if someone's moving through on purpose.",
+  "voice": "Puck",
+  "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:26:06Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "f8e6d3d36ed8538c25fd46e8aeae0a4d",
+  "npc": "helen_carver",
+  "text": "Last rehearsal was nineteen months ago. So this morning's the rehearsal.",
+  "voice": "Pulcherrima",
+  "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:28:36Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "27407b2c9d869542f8ce6375747387e1",
+  "npc": "dr_sharma",
+  "text": "Who should decide on isolation?",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:32:12Z"
+}

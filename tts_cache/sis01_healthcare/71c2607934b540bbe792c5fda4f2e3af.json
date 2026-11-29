@@ -1,0 +1,13 @@
+{
+  "key": "71c2607934b540bbe792c5fda4f2e3af",
+  "npc": "bed5_patient",
+  "text": "Sore. New hip on Monday, and no beds on ortho, so I'm in with the heart patients. Wait till my daughter hears.",
+  "voice": "Aoede",
+  "style": "Polish-born woman in her early eighties, bed-bound, alert, anxious but trying to stay calm. Speak with a consistent northern English with a Polish lilt accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:24:46Z"
+}

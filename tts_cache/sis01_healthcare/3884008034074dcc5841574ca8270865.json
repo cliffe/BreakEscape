@@ -1,0 +1,13 @@
+{
+  "key": "3884008034074dcc5841574ca8270865",
+  "npc": "helen_carver",
+  "text": "I want that pump console back the minute the restore's done. David will tell you to wait. Every hour on paper is a risk too.",
+  "voice": "Pulcherrima",
+  "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:29:15Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "bfc5546e6737d18cf05f0f3920160024",
+  "npc": "dr_sharma",
+  "text": "Isolation traded one risk for another, and nobody named or owned the risk it left. That's the part to fix next time.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:34:28Z"
+}

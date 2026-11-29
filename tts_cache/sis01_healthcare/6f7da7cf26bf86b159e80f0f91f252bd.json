@@ -1,0 +1,13 @@
+{
+  "key": "6f7da7cf26bf86b159e80f0f91f252bd",
+  "npc": "ravi_anand",
+  "text": "It's going in the review as a gap in the procedure. Your name's not on it.",
+  "voice": "Puck",
+  "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:25:57Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "4a645cbe63d46b04a49f9563bd5c8b39",
+  "npc": "dr_sharma",
+  "text": "Ms Okafor got the wrong rate and needed naloxone. The pump asked if it matched the chart, and nobody checked the chart before saying yes.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:30:54Z"
+}

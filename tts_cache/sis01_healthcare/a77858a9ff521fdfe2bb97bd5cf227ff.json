@@ -1,0 +1,13 @@
+{
+  "key": "a77858a9ff521fdfe2bb97bd5cf227ff",
+  "npc": "dr_sharma",
+  "text": "That's it. Ravi sees the attacker and David sees what the wards lose, and HC-007 means neither decides alone.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:32:20Z"
+}

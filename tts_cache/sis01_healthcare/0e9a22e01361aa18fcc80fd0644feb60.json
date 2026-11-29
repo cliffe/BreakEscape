@@ -1,0 +1,13 @@
+{
+  "key": "0e9a22e01361aa18fcc80fd0644feb60",
+  "npc": "dr_hartley",
+  "text": "That may be right. Then write it down as an accepted risk, and say who owns it.",
+  "voice": "Gacrux",
+  "style": "Consultant and Caldicott Guardian in her late fifties, cautious, precise, slightly formal. Speak with a consistent Edinburgh, Scottish accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:29:46Z"
+}

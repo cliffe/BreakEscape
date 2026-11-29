@@ -1,0 +1,13 @@
+{
+  "key": "d2b4a991e117eda9570931dbd47f0b46",
+  "npc": "bed5_patient",
+  "text": "You're from IT? You all look like you've been up all night.",
+  "voice": "Aoede",
+  "style": "Polish-born woman in her early eighties, bed-bound, alert, anxious but trying to stay calm. Speak with a consistent northern English with a Polish lilt accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:24:41Z"
+}

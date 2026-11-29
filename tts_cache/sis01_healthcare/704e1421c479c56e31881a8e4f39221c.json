@@ -1,0 +1,13 @@
+{
+  "key": "704e1421c479c56e31881a8e4f39221c",
+  "npc": "dr_sharma",
+  "text": "The monitor went dark because of the attack. So when it would come back was an incident question, and the honest answer had to come from your team.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:30:34Z"
+}

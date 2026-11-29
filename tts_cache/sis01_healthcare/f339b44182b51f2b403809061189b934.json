@@ -1,0 +1,13 @@
+{
+  "key": "f339b44182b51f2b403809061189b934",
+  "npc": "helen_carver",
+  "text": "Then I authorise an executive override, written down as a deviation.",
+  "voice": "Pulcherrima",
+  "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:28:40Z"
+}

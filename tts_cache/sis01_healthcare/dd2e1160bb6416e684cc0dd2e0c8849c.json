@@ -1,0 +1,13 @@
+{
+  "key": "dd2e1160bb6416e684cc0dd2e0c8849c",
+  "npc": "ravi_anand",
+  "text": "So that's how they moved. How did they get in, though? Try the VPN log.",
+  "voice": "Puck",
+  "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:26:29Z"
+}

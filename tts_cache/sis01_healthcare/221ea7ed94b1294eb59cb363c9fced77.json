@@ -1,0 +1,13 @@
+{
+  "key": "221ea7ed94b1294eb59cb363c9fced77",
+  "npc": "ravi_anand",
+  "text": "That's us cut. Nothing else crosses from enterprise to clinical.",
+  "voice": "Puck",
+  "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:26:15Z"
+}

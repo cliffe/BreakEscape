@@ -1,0 +1,13 @@
+{
+  "key": "255557b7bef34892206d6dd0c38489e5",
+  "npc": "dr_sharma",
+  "text": "The ICO heard after the isolation. That's inside the window, but Article 33 doesn't wait for \"contained\". What you knew before the isolation was enough to send.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:32:35Z"
+}
