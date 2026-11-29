@@ -228,7 +228,7 @@ Priya S.: Who should decide on isolation?
 - isolation_compensating_controls:
     Priya S.: The wards had their printouts before the link went. Most teams forget that.
 - else:
-    Priya S.: No printouts went out before the link went, so for a while no ward could check an allergy except from memory.
+    Priya S.: No printouts went out before the link went, so wards had only memory for allergies. Dr Hartley could have arranged them. Next time, ask her early.
 }
 -> regulatory
 

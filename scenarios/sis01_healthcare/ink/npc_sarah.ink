@@ -344,7 +344,7 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     -> hub
 + {not topic_network} [Is anything else affected?]
     ~ topic_network = true
-    Sarah Mitchell: The ward PC can't reach the EHR, so drug charts and allergies are on paper. The printer's gone too.
+    Sarah Mitchell: The ward PC can't reach the EHR, so drug charts and allergies are on paper. The printer's gone too. Printouts would be Dr Hartley's call.
     Sarah Mitchell: It's spreading, or it was always bigger than this room.
     -> hub
 + {not topic_pumps} [What about the infusion pumps?]

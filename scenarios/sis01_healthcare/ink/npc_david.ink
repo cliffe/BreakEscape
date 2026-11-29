@@ -199,6 +199,7 @@ David Osei: Last question before I sign. What do the wards lose when we pull tha
         ~ isolation_risk_accepted = true
         #set_global:isolation_risk_accepted:true
         David Osei: And who covers that gap? Nobody yet, so it goes on this form as a risk we're accepting, with my name on it.
+        David Osei: Dr Hartley decides on printouts and phone checks, if you want it closed.
     }
     -> clinical_signoff
 + [Very little. Ward 7's monitors are already down.]
