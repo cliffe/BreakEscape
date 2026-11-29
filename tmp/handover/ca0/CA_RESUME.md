@@ -2085,3 +2085,9 @@ Agents overflow ~150k: brief at 110k guard, generator first. Agents waiting on l
 - ca11: notepad at 0:10 clarity -> opus55 UX review writing tmp/handover/ca0/ca11_notepad_ux_plan.md; then Sonnet build, re-take, re-render.
 - ca17: v12 -> "Someone installed your free app on a work PC. What can it reach?" (owner's "You install your own software" would put the viewer in the employee seat right after "You play the attacker first"; my call, tell owner); mute NPC chatter ~0:50 -> Sonnet agent (r3).
 - ae53f9ad1 sent to BE0, T442 running on it.
+- 29 Nov ~01:00: r3 READY ca07 (408333cb5; renders still named ca07_trailer_r2_*; old in renders/pre_r3/; 74.567 s, -14.0, TP -1.2 measured by me; avatar female_office_worker_v2 "Player"; inset ends 51.32) and ca17 (84ea77041; v12 "Someone installed your free app on a work PC. What can it reach?", card_c muted; 74.967). Review copies scratchpad/review/ca0{7,17}_r3_*_review.mp4.
+- ca03: sound fix ca68ff48c on T443. Call-screen takes being re-taken (agent a25b87 pass 2 with avatar re-takes; t17r times owed to VID2; final restore of demo user to cliffe_schreuders = owner's own pick, per BE0).
+- ca11: notepad UX built (c40ca0ce2, 293b30bd1, 4a86487a2, 4faeaa1e3); test-js 1173/1173; opus55 build review R1 running -> ca11_notepad_review_R1.md. Then fixes, t03n re-take (avatar + Player), re-render.
+- Tooling: owner ruling, sprite mandatory in take/playtest tooling: Sonnet in worktree b-ca0-sprite (branch ca0/take-sprite-mandatory). After batch: dry take run, own hash, tell VID2.
+- Avatar lock: scratchpad/ca0_avatar.lock (VID2 uses it too). Merge main 641f84439 into branch once worktree agents quiet.
+- Page r3 tab (ca03, ca07, ca11, ca17) when all four ready; new doc feedback/ca_trailers_r3.
