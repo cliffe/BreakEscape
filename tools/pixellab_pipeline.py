@@ -71,7 +71,7 @@ import requests
 from PIL import Image, ImageChops, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from viseme_touchups import (alpha_allowance, apply_touchups, hand_cell_shapes, mirror_cells, override_note,  # noqa: E402
+from viseme_touchups import (apply_touchups, hand_cell_shapes, mirror_cells, override_note,  # noqa: E402
                              wants_mirror)  # per-character viseme fixes
 
 API = "https://api.pixellab.ai/v2"
@@ -1320,7 +1320,7 @@ def write_talk_viseme_sheet(run, assets, backup, frames_spec, blink=None, omit=N
     for shape in MOUTH_SHAPES:  # the same silhouette check as above, on the cell that is installed
         if shape in cells:
             alpha = int((np.asarray(cells[shape]).astype(np.int32)[..., 3] != rest_a).sum())
-            if alpha > (alpha_allowance(run.name, shape) if shape in hand else 0):
+            if alpha:
                 sys.exit(f"{shape}: {alpha} pixels changed transparency after the touch-ups; an override "
                          "does not fit the picked bust")
     order = ["rest"] + [s for s in MOUTH_SHAPES if s in cells and s not in (omit or "").split(",")]

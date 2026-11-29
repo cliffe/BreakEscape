@@ -1,1 +1,0 @@
-wide_open 3  # jaw drop trims three outline pixels at the face edge (x67-69, y32-34); owner pick

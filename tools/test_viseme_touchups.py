@@ -98,21 +98,6 @@ class Touchups(unittest.TestCase):
         with self.assertRaises(SystemExit):
             vt.apply_touchups("x", self.cells, top=60, log=lambda *_: None)
 
-    def test_alpha_ok_allows_listed_pixels_only(self):
-        (self.d / "cells").mkdir()
-        a = np.asarray(cell((90, 90, 90))).copy()
-        a[20, 30:33, 3] = 0  # jaw drop trims three outline pixels
-        Image.fromarray(a).save(self.d / "cells" / "teeth.png")
-        with self.assertRaises(SystemExit):
-            vt.apply_touchups("x", self.cells, log=lambda *_: None)
-        (self.d / "alpha_ok.txt").write_text("teeth 2  # too few\n")
-        with self.assertRaises(SystemExit):
-            vt.apply_touchups("x", self.cells, log=lambda *_: None)
-        (self.d / "alpha_ok.txt").write_text("# note\nteeth 3\n")
-        out = vt.apply_touchups("x", self.cells, log=lambda *_: None)
-        self.assertTrue(self.same(out["teeth"], Image.fromarray(a)))
-        self.assertEqual(vt.alpha_allowance("x", "round"), 0)
-
     def test_parse_keep_hair(self):
         p = self.d / "keep_hair.txt"
         p.write_text("# comment\n\n584a3d #76624E  # trailing\nxlim 60 75\n")
