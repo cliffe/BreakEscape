@@ -127,7 +127,7 @@ clinical_pin = rand(1000..9999).to_s while clinical_pin == itsec_pin
 backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder lock
 %>
 {
-  "scenario_brief": "Tuesday, 07:30. You have been called in to help manage a Major Incident at Northgate General Hospital NHS Trust. Ransomware deployed at 22:15 on Monday night has encrypted workstations across the enterprise network and reached part of the clinical zone. Ward 7's central monitoring has been dark since 22:30, and the IT team has been up all night. Your job is to manage the incident: keep patients safe, find out how the attackers got in, contain it, and make sure the Trust meets its reporting duties.",
+  "scenario_brief": "Tuesday, 07:30. You have been called in to help manage a Major Incident at Northgate General Hospital NHS Trust. Ransomware deployed at 22:15 on Monday night has encrypted workstations across the enterprise network and reached part of the clinical zone. Your job is to manage the incident: keep patients safe, find out how the attackers got in, contain it, and make sure the Trust meets its reporting duties.",
   "show_scenario_brief": "once",
 <%# Blind 2: was "on_resume", so a first-time player never saw the brief (only Sarah's opening).
     The engine holds the popup until the opening cutscene has played and closed (helpers.js
@@ -270,8 +270,9 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     "monitoring_station_viewed": false
 <%# monitoring_station_viewed — set via onRead.setVariable in unlock-system.js when player
     first opens the ward monitoring station (ransomware_display lockType). %>
-<%# Sarah Mitchell's eventMapping catches global_variable_changed:monitoring_station_viewed
-    and calls completeTask("check_monitoring_station"). %>
+<%# Sarah Mitchell's eventMapping index 2 still listens for monitoring_station_viewed but has no
+    action: the reading pass removed the check_monitoring_station task it used to complete. The
+    mapping stays so no index moves. %>
   },
 
   "narrator": {
@@ -292,7 +293,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     {
       "aimId": "assess_ward",
       "title": "Assess Ward 7",
-      "description": "Speak to the charge nurse and collect the paper medication charts. The monitoring station shows what the ward has lost.",
+      "description": "Ward 7 has lost its central monitors. Find out which patients are at risk and what Sarah needs from you.",
       "status": "active",
       "order": 0,
       "tasks": [
@@ -303,19 +304,12 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "targetNPC": "sarah_mitchell",
           "status": "active"
         },
-        {
-          "taskId": "check_monitoring_station",
-          "title": "Check the ward monitoring station",
-          "type": "manual",
-          "status": "active",
-          "optional": true
-<%# Blind 2 (objectives stall): optional, so "Assess Ward 7" completes on talking to Sarah and
-    collecting the charts. A player who never opened the station kept the aim open all game, and
-    with it every later aim hidden. See also Sarah's relay mappings (isolation, debrief). %>
-        },
+<%# Reading pass (C35a): the check_monitoring_station task was removed. Sarah's eventMapping
+    index 2 stays in place with no action, so no index moves. The station keeps its observation
+    and onRead. %>
         {
           "taskId": "bed4_estimate",
-          "title": "Tell Sarah when the monitors will be back (Bed 4)",
+          "title": "Look at Bed 4's monitor, then tell Sarah when the monitors will be back",
           "type": "manual",
           "status": "active",
           "optional": true
@@ -325,7 +319,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "collect_mar_charts",
-          "title": "Collect the paper medication charts",
+          "title": "Collect the paper drug charts (Sarah's desk drawer)",
           "type": "collect_items",
           "targetGroup": "mar_charts",
           "targetCount": 1,
@@ -334,7 +328,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "pump_dose_check",
-          "title": "Set Bed 2's morphine infusion from the paper chart",
+          "title": "Set Bed 2's morphine from her paper chart (Sarah has no one free)",
           "type": "manual",
           "status": "active",
           "optional": true
@@ -351,14 +345,14 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     {
       "aimId": "investigate_attack",
       "title": "Investigate the Attack",
-      "description": "Talk to Ravi Anand for a briefing, triage the SIEM alerts, identify the VPN credential anomaly, then report back.",
+      "description": "Find how the attackers got in. Ravi needs evidence before he will sign an isolation.",
       "status": "locked",
       "order": 1,
       "unlockCondition": { "aimCompleted": "assess_ward" },
       "tasks": [
         {
           "taskId": "meet_ravi",
-          "title": "Get a briefing from Ravi Anand (IT Security)",
+          "title": "Get a briefing from Ravi Anand (IT Security office, your pass opens it)",
           "type": "npc_conversation",
           "targetNPC": "ravi_anand",
           "status": "active"
@@ -367,7 +361,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "access_siem",
-          "title": "Triage alerts on the SIEM console",
+          "title": "Escalate the real attack alerts (SIEM laptop, IT office)",
           "type": "manual",
           "status": "locked"
 <%# Unlocked by #unlock_task:access_siem in npc_ravi.ink:siem_briefing (alongside vpn_anomaly).
@@ -375,7 +369,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "vpn_anomaly",
-          "title": "Identify the VPN credential anomaly",
+          "title": "Find the suspicious VPN login (log terminal, IT office)",
           "type": "manual",
           "status": "locked"
 <%# Unlocked by #unlock_task:vpn_anomaly in npc_ravi.ink:siem_briefing (alongside access_siem).
@@ -397,7 +391,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     {
       "aimId": "authorise_isolation",
       "title": "Authorise Network Isolation",
-      "description": "Get both signed change forms and confirm the isolation at the network map.",
+      "description": "Cutting the network is a safety decision. IT and clinical should both sign before anyone cuts it. Helen also needs a decision on the ICO.",
       "status": "locked",
       "order": 2,
       "unlockCondition": { "aimCompleted": "investigate_attack" },
@@ -412,15 +406,27 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "david_safety_case",
-          "title": "Get Clinical Engineering sign-off (David Osei, Major Incident Room)",
+          "title": "Check the safety case with David Osei, then get his sign-off (incident room)",
           "type": "npc_conversation",
           "targetNPC": "david_osei",
           "status": "active"
 <%# status: active — David's Ink calls #complete_task:david_safety_case directly (no #unlock_task exists). %>
         },
         {
+          "taskId": "helen_ico_advisory",
+          "title": "Decide with Helen when the ICO hears (incident room)",
+          "type": "npc_conversation",
+          "targetNPC": "helen_carver",
+          "status": "active"
+<%# Required (decision 3). Completed by #complete_task:helen_ico_advisory when Helen sends the
+    report: early (player argued Art. 33), after isolation, or late after the deadline.
+    Reading pass (C35d): moved here from the restore aim, before the map task, so it reads as
+    "decide before you cut", and an early send no longer reveals the locked restore aim.
+    Sarah's mappings 27/28 skip it if the debrief starts with the ICO unsent. %>
+        },
+        {
           "taskId": "authorise_isolation_panel",
-          "title": "Confirm the isolation at the network map",
+          "title": "Confirm the isolation at the network map (IT office)",
           "type": "manual",
           "status": "active"
 <%# status: active — Ravi eventMapping on network_isolated calls completeTask directly (no #unlock_task exists). %>
@@ -431,14 +437,14 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     {
       "aimId": "restore_operations",
       "title": "Restore Safe Clinical Operations",
-      "description": "Start the recovery, verify the drug library, and get the ICO notified within 72 hours. Asking the NCSC for help is optional.",
+      "description": "Bring systems back without bringing the attacker back, and make sure the pumps are safe.",
       "status": "locked",
       "order": 3,
       "unlockCondition": { "aimCompleted": "authorise_isolation" },
       "tasks": [
         {
           "taskId": "initiate_backup",
-          "title": "Initiate backup recovery",
+          "title": "Choose a restore source at the backup console (incident room)",
           "type": "manual",
           "status": "active"
 <%# status: active — Helen eventMapping on backup_restore_initiated calls completeTask directly (no #unlock_task exists). %>
@@ -467,13 +473,22 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
 <%# status: active — Helen eventMapping on ncsc_notified calls completeTask directly (no #unlock_task exists). %>
         },
         {
-          "taskId": "helen_ico_advisory",
-          "title": "Get the ICO notified within 72 hours (Helen Carver)",
-          "type": "npc_conversation",
-          "targetNPC": "helen_carver",
-          "status": "active"
-<%# Required (decision 3). Completed by #complete_task:helen_ico_advisory when Helen sends the
-    report: early (player argued Art. 33), after isolation, or late after the deadline. %>
+          "taskId": "advise_helen_ransom",
+          "title": "Advise Helen on the ransom (Board at nine)",
+          "type": "manual",
+          "status": "active",
+          "optional": true
+<%# Reading pass (C35e). Completed by Helen's mapping 6 on ransom_advice and Sarah's mappings
+    23/25, all guarded on network_isolated so an early answer cannot reveal this locked aim. %>
+        },
+        {
+          "taskId": "tell_hartley_disclosure",
+          "title": "Tell Dr Hartley when patients should hear",
+          "type": "manual",
+          "status": "active",
+          "optional": true
+<%# Reading pass (C35e). Completed by Hartley's mapping 2 on patient_disclosure and Sarah's
+    mappings 24/26, all guarded on network_isolated. %>
         },
         {
           "taskId": "warn_sarah",
@@ -590,8 +605,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "CLAIM-HC-001: Judged not supported — its own conditions were never met",            "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'invalid'" },
           { "text": "CLAIM-HC-001: You judged it to hold; it never did — its conditions (no exception rules, no dual-homed PCs) were already false", "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'holds'" },
           { "text": "CLAIM-HC-001: You judged it to hold until the attack; it never did — the exceptions were older than the attack", "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'held_until_attack'" },
-          { "text": "CLAIM-HC-001: Reviewed with Clinical Engineering before isolation",                "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict !== 'invalid' && globalVars.hc001_verdict !== 'holds' && globalVars.hc001_verdict !== 'held_until_attack'" },
-          { "text": "CLAIM-HC-001: Not reviewed during response",                                        "style": "entry", "condition": "!globalVars.safety_claim_hc001_assessed" },
+          { "text": "CLAIM-HC-001: Reviewed with Clinical Engineering before isolation; the verdict on whether it held was left open",                "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict !== 'invalid' && globalVars.hc001_verdict !== 'holds' && globalVars.hc001_verdict !== 'held_until_attack'" },
+          { "text": "CLAIM-HC-001: Not reviewed during response; nobody checked whether the segmentation it relied on still held",                                        "style": "entry", "condition": "!globalVars.safety_claim_hc001_assessed" },
           { "text": "CLAIM-HC-003: Change control failed — an unauthorised library change reached the pumps", "style": "entry", "condition": "globalVars.safety_claim_hc003_assessed" },
           { "text": "CLAIM-HC-003: Library checked and restored from a verified copy; the claim itself was not reviewed with Clinical Engineering", "style": "entry", "condition": "!globalVars.safety_claim_hc003_assessed && globalVars.drug_library_restored" },
           { "text": "CLAIM-HC-003: Tampered library found but not restored; the claim was not reviewed with Clinical Engineering", "style": "entry", "condition": "!globalVars.safety_claim_hc003_assessed && globalVars.drug_library_compromised && !globalVars.drug_library_restored" },
@@ -599,15 +614,15 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "CLAIM-HC-007: Joint sign-off honoured; the annual rehearsal had lapsed (19 months)", "style": "entry", "condition": "globalVars.network_isolation_authorised" },
           { "text": "CLAIM-HC-007: Joint sign-off skipped; the annual rehearsal had lapsed (19 months)", "style": "entry", "condition": "globalVars.network_isolated && !globalVars.network_isolation_authorised" },
           { "text": "CLAIM-HC-007: Not engaged — network isolation not completed",                      "style": "entry", "condition": "!globalVars.network_isolated" },
-          { "text": "Pump console: advised keeping pumps off it until the library was verified",       "style": "entry", "condition": "globalVars.pump_console_advice === 'hold'" },
-          { "text": "Pump console: advised giving it back once the restore was clean",                 "style": "entry", "condition": "globalVars.pump_console_advice === 'console_back'" },
-          { "text": "Pump console: advised bringing it back to monitor only, library pushes off",      "style": "entry", "condition": "globalVars.pump_console_advice === 'view_only'" },
-          { "text": "Patients (Article 34): told now, before forensics",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'now'" },
-          { "text": "Patients (Article 34): told only after forensics",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'wait'" },
-          { "text": "Patients (Article 34): told only if the records leak",                            "style": "entry", "condition": "globalVars.patient_disclosure === 'only_if_leaked'" },
-          { "text": "Ransom: advised not to pay",                                                      "style": "entry", "condition": "globalVars.ransom_advice === 'dont_pay'" },
-          { "text": "Ransom: advised keeping payment open as a fallback",                                             "style": "entry", "condition": "globalVars.ransom_advice === 'pay'" },
-          { "text": "Ransom: left to the Board, with the costs of each option",                        "style": "entry", "condition": "globalVars.ransom_advice === 'board'" },
+          { "text": "Pump console: advised keeping pumps off it until the library was verified; safest for patients, but every pump was checked by hand",       "style": "entry", "condition": "globalVars.pump_console_advice === 'hold'" },
+          { "text": "Pump console: advised giving it back once the restore was clean; quickest back to normal, if the restore really was clean",                 "style": "entry", "condition": "globalVars.pump_console_advice === 'console_back'" },
+          { "text": "Pump console: advised bringing it back to monitor only, library pushes off; nurses could see the pumps, and nothing could be pushed to them",      "style": "entry", "condition": "globalVars.pump_console_advice === 'view_only'" },
+          { "text": "Patients (Article 34): told now, before forensics; people at high risk heard while they could still protect themselves",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'now'" },
+          { "text": "Patients (Article 34): told only after forensics; Article 34 says without undue delay, and forensics can take weeks",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'wait'" },
+          { "text": "Patients (Article 34): told only if the records leak; the duty turns on high risk to people, not on a leak",                            "style": "entry", "condition": "globalVars.patient_disclosure === 'only_if_leaked'" },
+          { "text": "Ransom: advised not to pay; paying funds the next attack, and the decryptor may not work",                                                      "style": "entry", "condition": "globalVars.ransom_advice === 'dont_pay'" },
+          { "text": "Ransom: advised keeping payment open as a fallback; payment funds crime, and the decryptor may never arrive",                                             "style": "entry", "condition": "globalVars.ransom_advice === 'pay'" },
+          { "text": "Ransom: left to the Board, with the costs of each option; the Board owns the call, with each cost in front of it",                        "style": "entry", "condition": "globalVars.ransom_advice === 'board'" },
 
           { "text": "── RECOVERY ──", "style": "section-header" },
           { "text": "Backup restoration: Vendor cloud copy — clean, about 18 hours on paper",          "style": "entry", "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'cloud_vendor'" },
@@ -617,9 +632,9 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "Backup restoration: Reinfected — restore ran while the network was still exposed",  "style": "entry", "condition": "globalVars.backup_reinfected" },
           { "text": "Backup restoration: Not initiated during response",                                 "style": "entry", "condition": "!globalVars.backup_restore_initiated" },
           { "text": "ICO notification: Submitted early, before containment (Article 33 applied correctly)", "style": "entry", "condition": "globalVars.ico_notified_early" },
-          { "text": "ICO notification: Submitted after isolation, inside the 72-hour window",             "style": "entry", "condition": "globalVars.ico_notified && !globalVars.ico_notified_early && !globalVars.ico_deadline_missed" },
+          { "text": "ICO notification: Submitted after isolation, inside the 72-hour window; but Article 33 does not wait for containment",             "style": "entry", "condition": "globalVars.ico_notified && !globalVars.ico_notified_early && !globalVars.ico_deadline_missed" },
           { "text": "NIS incident report: Made to NHS England on Monday night",                          "style": "entry" },
-          { "text": "NCSC: Support requested directly",                                                  "style": "entry", "condition": "globalVars.ncsc_notified" },
+          { "text": "NCSC: Support requested directly; free expert help with an attack on clinical systems",                                                  "style": "entry", "condition": "globalVars.ncsc_notified" },
           { "text": "ICO notification: Deadline missed — regulatory consequences pending",               "style": "entry", "condition": "globalVars.ico_deadline_missed" },
           { "text": "ICO notification: Not submitted during response",                                   "style": "entry", "condition": "!globalVars.ico_notified && !globalVars.ico_deadline_missed" }
         ]
@@ -818,8 +833,9 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
             {
               "eventPattern": "global_variable_changed:monitoring_station_viewed",
               "condition": "value === true",
-              "onceOnly": true,
-              "completeTask": "check_monitoring_station"
+              "onceOnly": true
+<%# Reading pass (C35a): its completeTask (check_monitoring_station) went with that task. The
+    mapping stays, with no action, so no later index moves. %>
             },
 <%# Blind 2 (objectives stall, run 2): each aim opened only when the aim before it was complete,
     so a skipped task early on hid every later aim. Revealing an aim when one of its tasks completes
@@ -876,10 +892,10 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
             {
               "eventPattern": "global_variable_changed:network_isolated",
               "condition": "value === true",
-              "onceOnly": true,
-              "bark": "The pump console's just dropped off. Come and tell me what's happened.",
-              "barkDelay": 11600
-<%# Bark timing (clip lengths measured, at least 0.3 s between voices that can fire together). network_isolated, both paths: Ravi 0.5 (his variant for the path), Helen 8.0, Sarah 11.6, David 16.1 (his variant for the path); each allows about 0.2 s for a voice to start after its bark shows. drug_library_compromised: nurse 0, David 4.3, Sarah 10.3 (longest variant 5.6 s), Helen 16.3. ico_deadline_missed: Sarah 2, Hartley 7.3. patient_bed4_deceased: nurse 0.8, Sarah 2.8, Helen 6.6. patient_bed4_state: nurse 0, Mr Ahmed 4.3. %>
+              "onceOnly": true
+<%# Reading pass (C40): bark and barkDelay removed so fewer voices fire at once on the cut; David's
+    isolation_cost tells the pump console loss. The mapping stays so no index moves. %>
+<%# Bark timing (clip lengths measured, at least 0.3 s between voices that can fire together). network_isolated, both paths: Helen 8.0, David 16.1 (his variant for the path); Ravi 0.5 on the bypass path only; each allows about 0.2 s for a voice to start after its bark shows. drug_library_compromised: nurse 0, David 4.3, Sarah 10.3 (longest variant 5.6 s), Helen 16.3. ico_deadline_missed: Sarah 2, Hartley 7.3. patient_bed4_deceased: nurse 0.8, Sarah 2.8, Helen 6.6. patient_bed4_state: nurse 0, Mr Ahmed 4.3. %>
             },
             {
               "eventPattern": "global_variable_changed:drug_library_compromised",
@@ -975,6 +991,45 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
 <%# drug_library_override is set when the player keeps the prescribed rate at the pump's
     "below minimum" challenge and queries pharmacy (MG-08 hold path). Sarah's hub then offers
     pump_override_report. The name is historical: nothing in the dialogue endorses overriding. %>
+            },
+<%# Reading pass (5.5), indices 23-28. The ransom and disclosure tasks sit in the locked restore
+    aim, and completing a task reveals its aim, so they wait for network_isolated. 23/24 catch a
+    player who answered Helen or Hartley before the cut; 25/26 re-apply on reload. 27/28 skip the
+    required ICO task when the debrief starts with the ICO unsent (deadline missed, or Helen never
+    seen again), so the isolation aim can complete; Helen's late send still ticks it. Sarah is in
+    the start room, so these always listen. %>
+            {
+              "eventPattern": "global_variable_changed:network_isolated",
+              "condition": "value === true && globalVars.ransom_advice !== \"\"",
+              "onceOnly": true,
+              "completeTask": "advise_helen_ransom"
+            },
+            {
+              "eventPattern": "global_variable_changed:network_isolated",
+              "condition": "value === true && globalVars.patient_disclosure !== \"\"",
+              "onceOnly": true,
+              "completeTask": "tell_hartley_disclosure"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ransom_advice !== \"\" && globalVars.network_isolated === true",
+              "completeTask": "advise_helen_ransom"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.patient_disclosure !== \"\" && globalVars.network_isolated === true",
+              "completeTask": "tell_hartley_disclosure"
+            },
+            {
+              "eventPattern": "global_variable_changed:debrief_started",
+              "condition": "value === true && !globalVars.ico_notified",
+              "onceOnly": true,
+              "skipTask": "helen_ico_advisory"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.debrief_started === true && !globalVars.ico_notified",
+              "skipTask": "helen_ico_advisory"
             }
           ]
         },
@@ -1757,7 +1812,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "takeable": true,
               "important": true,
               "readable": true,
-              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nIT NETWORK CHANGE AUTHORISATION\n\nAuthorises: cutting the enterprise-to-clinical network link to contain the ransomware.\n\nSigned: R. Anand, IT Security Manager\nDate/Time: [SESSION TIMESTAMP]\n\nClinical Engineering must also sign.",
+              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nIT NETWORK CHANGE AUTHORISATION\n\nAuthorises: cutting the enterprise-to-clinical network link to contain the ransomware.\n\nSigned: R. Anand, IT Security Manager\nDate/Time: Tue 4 Nov 2025, 08:05\n\nClinical Engineering must also sign.",
               "observations": "Ravi's signed change form. Clinical Engineering signs the other one.",
               "puzzle_graph_unlocks": "network_map_screen",
               "puzzle_graph_and_with": "Clinical Safety Sign-Off — Network Isolation",
@@ -2205,7 +2260,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "takeable": true,
               "important": true,
               "readable": true,
-              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nAuthorises: cutting the network link. The clinical risk of proceeding is accepted.\n\nSigned: D. Osei, Clinical Safety Officer\nDate/Time: [SESSION TIMESTAMP]\n\nIT Security must also sign.",
+              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nAuthorises: cutting the network link. The clinical risk of proceeding is accepted.\n\nSigned: D. Osei, Clinical Safety Officer\nDate/Time: Tue 4 Nov 2025, 08:12\n\nIT Security must also sign.",
               "observations": "David's signed clinical sign-off. IT Security signs the other one.",
               "puzzle_graph_role": "item",
               "puzzle_graph_and_with": "IT Network Change Authorisation Form",
@@ -2519,7 +2574,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "interactable": true,
           "active": true,
-          "observations": "The big conference screen on the far wall, taken over as the command board. Incident timeline on the left. System status panel on the right. The timeline shows the initial incident declaration; new entries appear as the response unfolds. The room has the smell of a long night - cold coffee, paper, tension."
+          "observations": "The command board: incident timeline on the left, system status on the right."
         },
         {
           "type": "backup_recovery",
@@ -2569,8 +2624,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                   "Restore time: about 5 hours.",
                   "Restore point: Sunday 21:00. Monday's snapshots were taken while the attacker held domain admin, so they are not offered.",
                   "Integrity: unverified. Ravi's scan checks for the indicators found so far; anything not yet found would come back with the restore.",
-                  "Data lost: Monday's EHR entries. Wards re-key a day of records from paper.",
-                  "Reinfection risk: high unless the network is already isolated."
+                  "Data lost: Monday's EHR entries. Wards re-key a day of records from paper."
                 ],
 <%# Blind 2: the card kept saying INTEGRITY UNVERIFIED after a clean scan. whenAvailable
     (backup-recovery console, opt-in) replaces these fields once the nas_scan slot is loaded. %>
@@ -2581,8 +2635,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                     "Restore time: about 5 hours.",
                     "Restore point: Sunday 21:00. Monday's snapshots were taken while the attacker held domain admin, so they are not offered.",
                     "Integrity: Ravi's scan found none of the indicators known so far. Anything not yet found would come back with the restore.",
-                    "Data lost: Monday's EHR entries. Wards re-key a day of records from paper.",
-                    "Reinfection risk: high unless the network is already isolated."
+                    "Data lost: Monday's EHR entries. Wards re-key a day of records from paper."
                   ]
                 },
                 "outcomeHeader": "RESTORE INITIATED - NAS SNAPSHOT (SUNDAY 21:00)",
@@ -2590,8 +2643,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                 "outcomeBullets": [
                   "Restore started from Sunday night's snapshot, after the integrity scan.",
                   "About 5 hours on paper. Monday's records are re-entered from the paper charts.",
-                  "The scan covered the indicators known so far; it cannot rule out anything not yet found.",
-                  "If the network is still connected, the attacker can reach the restored systems."
+                  "The scan covered the indicators known so far; it cannot rule out anything not yet found."
                 ]
               },
               {
@@ -2610,8 +2662,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                   "Restore time: about 18 hours, run by the EHR vendor.",
                   "Restore point: Monday 20:00, two hours before the ransomware ran. EHR only.",
                   "Integrity: immutable copy behind the vendor's own credentials. The attacker never reached it.",
-                  "Clinical impact: wards stay on paper until the early hours.",
-                  "Reinfection risk: high unless the network is already isolated."
+                  "Clinical impact: wards stay on paper until the early hours."
                 ]
               },
               {
@@ -2630,31 +2681,29 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                   "Restore time: three to five days. The attacker wiped the catalogue, so every tape is read back by hand.",
                   "Restore point: Friday night's full backup. Saturday to Monday are lost.",
                   "Integrity: the tapes were offline, so the data on them is clean.",
-                  "Clinical impact: days of paper operations on every ward.",
-                  "Reinfection risk: high unless the network is already isolated."
+                  "Clinical impact: days of paper operations on every ward."
                 ],
                 "outcomeHeader": "RESTORE INITIATED - TAPE LIBRARY",
                 "outcomeStatus": "TAPE LIBRARY - ETA: 3-5 DAYS",
                 "outcomeBullets": [
                   "Catalogue rebuild started. Tapes are being read back one at a time.",
                   "Three to five days on paper. Nothing after Friday night comes back.",
-                  "The tapes were offline, so the data is clean.",
-                  "If the network is still connected, the attacker can reach the restored systems."
+                  "The tapes were offline, so the data is clean."
                 ]
               }
             ]
           },
-          "postitNote": "NAS: fast, ask Ravi to scan it first | Cloud: clean, 18 h | Tape: clean, days",
+          "postitNote": "NAS: fast, ask Ravi to scan it first | Cloud: clean, 18 h | Tape: clean, days | Isolate the network before you restore anything",
           "showPostit": true,
-          "observations": "A laptop showing the backup recovery console. Three sources, three trade-offs: the on-site NAS, the vendor's cloud copy and the tape library.",
+          "observations": "The backup recovery console. Pick one of three restore sources.",
           "contents": [
             {
               "type": "notes",
               "name": "Backup Status Report",
               "takeable": false,
               "readable": true,
-              "observations": "A printed backup status report tucked inside the console. Three sources are listed (NAS, vendor cloud and tape library), each with a restore time, a restore point and how far it can be trusted.",
-              "text": "BACKUP STATUS — Tue 07:30\n\nNAS APPLIANCE (on site): ONLINE. Snapshots nightly at 21:00.\n  Restore time: about 5 hours.\n  The attacker held domain admin from about 15:00 Monday, and the NAS was reachable from production. Monday's snapshot will contain whatever he planted.\n  Sunday's snapshot predates the VPN login, but the NAS admin account was in his hands. Integrity: NOT VERIFIED. Scan before use (R. Anand).\n  Data lost if restored from Sunday: all of Monday's EHR entries.\n\nVENDOR CLOUD BACKUP (EHR only): AVAILABLE.\n  Immutable copy; separate vendor credentials, not reachable from our domain.\n  Restore time estimate: 18 hours.\n  Data currency: last snapshot Mon 20:00 (2 hrs 15 min before the ransomware ran).\n\nTAPE LIBRARY: DATA CLEAN. The tapes were offline and are intact.\n  The attacker wiped the catalogue, so every tape must be read back by hand.\n  Recovery: 3-5 days minimum. Last full backup: Friday 23:00.\n\nAll sources: restoring to an un-isolated network may reintroduce the attacker.\n\n⚠ Recommendation: Isolate the network before initiating any restore."
+              "observations": "Restore time and restore point for each backup source.",
+              "text": "BACKUP STATUS — Tue 07:30\nRTO: how long the restore takes. RPO: the last point you get back.\n\nNAS (on site): RTO about 5 hours. RPO Sunday 21:00, and only after R. Anand scans it: the attacker held domain admin while Monday's snapshots were taken.\nVENDOR CLOUD (EHR only): RTO about 18 hours. RPO Monday 20:00. Immutable, behind the vendor's own credentials.\nTAPE: RTO 3-5 days, as the catalogue was wiped. RPO Friday 23:00. Offline, so clean.\n\n⚠ Recommendation: Isolate the network before initiating any restore."
             }
           ]
         },
@@ -2673,7 +2722,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "puzzle_graph_role": "lock",
           "puzzle_graph_aim": "restore_operations",
-          "observations": "A terminal running the pump fleet management console. The drug library integrity status is shown on screen: LIBRARY INTEGRITY STATUS: NOT VERIFIED.",
+          "observations": "The pump fleet console. Drug library integrity: NOT VERIFIED.",
           "minigameData": {
             "consoleTitle":    "NORTHGATE TRUST — PUMP FLEET MANAGEMENT CONSOLE",
             "consoleSubtitle": "InfusionGuard Fleet Manager v4.2 | northgate-fleet-01",
@@ -2816,7 +2865,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "readable": true,
           "text": "INFUSIONGUARD GP — DRUG LIBRARY CONFIGURATION GUIDE\nPump Fleet Management Reference\n\nMORPHINE SULPHATE / DIAMORPHINE\n\nConcentration:  1 mg/mL (standard)\nDOSE_MIN:       0.5 mg/hr\nDOSE_MAX:       4.0 mg/hr  ← specialist pharmacist review above this\nRate max:       4.0 mL/hr\n\nAn entry outside DOSE_MIN–DOSE_MAX raises a dose-range alert at the pump.\nThe pump trusts its library: it judges every entry against these values.\n\nAny change to drug library parameters must be authorised by a clinical pharmacist\nand recorded in the fleet management audit log.",
-          "observations": "A ring-binder on the conference table, labelled PUMP MANUFACTURER — SAFETY DOCUMENTATION (InfusionGuard GP Fleet Manager). Clinical safety reference for drug library configuration.",
+          "observations": "The pump maker's safety binder, with the drug library settings it expects.",
           "onRead": { "setVariable": { "manufacturer_datasheet_available": true } }
         },
 
@@ -2871,7 +2920,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "readable": true,
           "text": "YOUR FILES HAVE BEEN ENCRYPTED\n\nNorthgate General Hospital NHS Trust\n312 workstations | 4 file servers | EHR database\n\nRecovery price: 16 BITCOIN (approx. £1,200,000)\nWallet address: bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh\n\nDO NOT attempt recovery — encrypted files will be destroyed\nDO NOT contact law enforcement — price will double\n\nTime remaining: about 63 hours\n\nDarkVault Ransomware Group\nSupport: darkv4ult7xkrp2c.onion",
-          "observations": "A printed copy of the ransom note, left on the conference table. Across the top, someone has written WE ARE NOT PAYING in red marker."
+          "observations": "A printout of the ransom note. Someone has written WE ARE NOT PAYING across it."
         },
 
         {
@@ -2880,8 +2929,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "readable": true,
           "minigameData": { "timerRef": "ico_deadline" },
-          "text": "ICO NOTIFICATION — UK GDPR ARTICLE 33\n\n⏱  DEADLINE COUNTDOWN: top-right corner of the screen, in hours left\n\nTrust became aware: Mon 22:38\n72-hour deadline: Thu 22:38\nAt 07:30 on Tuesday, 63 hours are left. The exercise runs them in 45 minutes of play, so each hour on the clock passes in well under a minute.\n\nObligation: notify the ICO without undue delay, and within 72 hours of becoming aware of a personal data breach. A late report must give the reasons for the delay.\nFailure to notify: up to £8.7 million or 2% of turnover. For public bodies the ICO usually issues a published reprimand.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNOTIFICATION CHECKLIST:\n  [ ] Consult the Caldicott Guardian (Dr Hartley — she is in this room)\n  [ ] Assess whether data was taken, or encrypted in place only\n  [ ] Agree scope and facts with Helen Carver (CIO)\n  [ ] Submit to the ICO: ico.org.uk/make-a-report\n\nNHS England: statutory NIS incident report — made Mon 23:05 (H. Carver).\nNCSC: voluntary; recommended for attacks affecting clinical systems.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nThe report covers (Art. 33(3)):\n  1. What happened, and whose data\n  2. Likely consequences for those people\n  3. Measures taken or proposed to deal with it\n\nNote: Encryption-in-place may still be a reportable breach\nif personal data was accessible while the attacker was inside.",
-          "observations": "A tablet pinned to the conference table showing the ICO notification checklist. A countdown timer in the corner shows time remaining against the 72-hour window — also visible in the top-right HUD."
+          "text": "ICO NOTIFICATION — UK GDPR ARTICLE 33\n\n⏱  DEADLINE COUNTDOWN: top-right corner of the screen, in hours left\n\nTrust became aware: Mon 22:38\n72-hour deadline: Thu 22:38\nThe clock runs fast: the 63 hours pass in about 45 minutes of play.\n\nThe rules: IG briefing, beside this tablet.\nFailure to notify: up to £8.7 million or 2% of turnover. For public bodies the ICO usually issues a published reprimand.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNOTIFICATION CHECKLIST:\n  [ ] Consult the Caldicott Guardian (Dr Hartley — she is in this room)\n  [ ] Assess whether data was taken, or encrypted in place only\n  [ ] Agree scope and facts with Helen Carver (CIO)\n  [ ] Submit to the ICO: ico.org.uk/make-a-report\n\nNHS England: statutory NIS incident report — made Mon 23:05 (H. Carver).\nNCSC: voluntary; recommended for attacks affecting clinical systems.",
+          "observations": "The ICO checklist and deadline. The same countdown runs in the top-right corner."
 <%# TODO[MINIGAME]: Replace this tablet with MG-16 Disclosure & Regulatory Notification Console
     (HTML/CSS). MG-16 would embed a live countdown, editable notification templates, and a
     consequence log per recipient (ICO / NHS England / patients/public).
@@ -2898,8 +2947,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "position": "as-type:tablet",
           "takeable": false,
           "readable": true,
-          "text": "NORTHGATE TRUST — INFORMATION GOVERNANCE BRIEFING\nReporting a personal data breach (UK GDPR Article 33)\n\n1. Tell the ICO without undue delay, and within 72 hours of becoming aware of the breach. Art. 33(1)\n2. Say what happened, whose data, the likely consequences, and the measures taken OR PROPOSED. Art. 33(3)\n3. If we don't know everything yet, report what we know and send the rest in phases. Art. 33(4)\n4. A late report must say why it is late.\n\nThe report describes containment. It does not wait for it.\n\nDr F. Hartley, Caldicott Guardian, with the Data Protection Officer",
-          "observations": "A second tablet on the table, open at a one-page information governance briefing from Dr Hartley. Article 33 is highlighted.",
+          "text": "NORTHGATE TRUST — INFORMATION GOVERNANCE BRIEFING\nReporting a personal data breach (UK GDPR Article 33)\n\n1. Tell the ICO without undue delay, and within 72 hours of becoming aware of the breach. Art. 33(1)\n2. Say what happened, whose data, the likely consequences, and the measures taken OR PROPOSED. Art. 33(3)\n3. If we don't know everything yet, report what we know and send the rest in phases. Art. 33(4)\n4. A late report must say why it is late.\n\nThe report describes containment. It does not wait for it.\n\nDr F. Hartley, Caldicott Guardian",
+          "observations": "A one-page briefing from Dr Hartley on reporting a data breach. Article 33 is highlighted.",
           "onRead": { "setVariable": { "ico_guidance_read": true } }
 <%# Decision 4 evidence: reading this sets ico_guidance_read, which unlocks the Article 33
     argument choice in Helen's ico_argument knot. Dr Hartley's ico_timing is the other route. %>
@@ -2910,8 +2959,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "name": "Safety Case Extract (CLAIM-HC-001, HC-003, HC-007)",
           "takeable": false,
           "readable": true,
-          "text": "NORTHGATE TRUST — SAFETY CASE EXTRACT\nSelected claims: network and device security\nEach claim gives the CLAIM (what we say is safe), the ARGUMENT (why we believe it) and the EVIDENCE.\n\n--- CLAIM-HC-001 ---\nClaim: Provided there are no dual-homed workstations and no legacy exception rules, a compromise of the enterprise zone cannot propagate to safety-critical clinical devices.\nArgument: The next-generation firewall separates the enterprise and clinical zones; only listed data flows cross it.\nEvidence: VLAN segmentation project (70% complete). Legacy exception rules documented.\n\n--- CLAIM-HC-003 ---\nClaim: Dose limits loaded into the infusion pump fleet are authorised by a pharmacist, version-controlled and audited before deployment.\nArgument: Every library change goes through change control and is hash-checked against a signed copy.\nEvidence: Change control procedure v2.1. Annual library audit record.\n\n--- CLAIM-HC-007 ---\nClaim: Incident response decisions that affect clinical safety are made jointly by IT security and clinical engineering, and the isolation procedure is rehearsed at least annually.\nArgument: The incident response plan requires dual sign-off before isolation; rehearsal stops response time becoming a hazard.\nEvidence: IRP v3.0. Last tabletop exercise: March 2024 (19 months ago).\n\n[THIS DOCUMENT IS DAVID OSEI'S COPY — DOG-EARED]",
-          "observations": "A printed extract from the hospital's safety case, left on the table by David Osei. The pages are dog-eared and annotated."
+          "text": "NORTHGATE TRUST — SAFETY CASE EXTRACT\nPrepared to DCB0129 by the clinical safety officer. Hazards follow ISO 14971. Ward 7 network risks: IEC 80001-1 file. Device zones and conduits: IEC 62443.\n\n--- CLAIM-HC-001 ---\nClaim: Provided there are no dual-homed workstations and no legacy exception rules, a compromise of the enterprise zone cannot propagate to safety-critical clinical devices.\nEvidence: VLAN segmentation project (70% complete). Legacy exception rules documented.\n\n--- CLAIM-HC-003 ---\nClaim: Dose limits loaded into the infusion pump fleet are authorised by a pharmacist, version-controlled and audited before deployment.\nEvidence: Every library change is hash-checked against a signed copy. Change control procedure v2.1. Annual library audit record.\n\n--- CLAIM-HC-007 ---\nClaim: Incident response decisions that affect clinical safety are made jointly by IT security and clinical engineering, and the isolation procedure is rehearsed at least annually.\nEvidence: IRP v3.0. Last tabletop exercise: March 2024 (19 months ago).",
+          "observations": "David Osei's copy of the safety case, dog-eared and annotated. Check each claim's conditions."
         },
 
         {
@@ -2919,8 +2968,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "name": "Vendor Remote Access Exception Register",
           "takeable": false,
           "readable": true,
-          "text": "CLINICAL ENGINEERING — EXCEPTION REGISTER\nVendor Remote Access to Clinical Zone\n\nVendor: InfusionGuard Fleet Support\nConnection: Persistent VPN termination inside clinical network\nPurpose: Remote troubleshooting and fleet configuration support\nApproved window: TEMPORARY 24/7 exception pending gateway redesign\nMFA status: Deferred — supplier migration outstanding\nLocal owner: Clinical Engineering\nSecurity review status: OVERDUE (last review 7 months ago)\n\nOpen risk:\n  A compromised vendor credential would bypass the enterprise perimeter and land\n  directly inside the clinical device zone.\n\nAction from internal audit:\n  Replace persistent VPN with time-limited brokered access and monitored approval workflow.",
-          "observations": "A printed exception register for vendor access into the clinical zone. Several lines have been highlighted in orange marker."
+          "text": "CLINICAL ENGINEERING — EXCEPTION REGISTER\nVendor remote access to the clinical zone\n\nException: InfusionGuard Fleet Support keeps a VPN open into the clinical network, 24/7, with no MFA.\nRisk: a stolen vendor login lands inside the clinical device zone, past the enterprise perimeter.\nOwner: Clinical Engineering\nStatus: TEMPORARY. Security review OVERDUE (due 7 months ago).",
+          "observations": "An exception register for vendor access to the clinical zone, highlighted in orange."
         },
 
         {
@@ -2928,14 +2977,14 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "name": "Internal Audit Follow-Up — Backup and Governance Gaps",
           "takeable": false,
           "readable": true,
-          "text": "INTERNAL AUDIT FOLLOW-UP — MEDICAL DEVICE CYBER RISK\n\nOutstanding actions from prior review:\n\n1. Joint IT Security / Clinical Engineering governance board not yet established\n   Status: OPEN\n   Risk: cross-domain cyber risks fall between reporting lines\n\n2. Medical device cyber risk register not yet created\n   Status: OPEN\n   Risk: segmentation exceptions and vendor-access weaknesses tracked informally only\n\n3. Backup architecture for safety-critical systems still reliant on network-reachable infrastructure\n   Status: PARTIAL\n   Note: vendor cloud copy exists, but local NAS and tape control remain reachable from production\n   Recommendation: add immutable or air-gapped recovery path for EHR and device-management data\n\n4. Joint cyber / clinical tabletop exercise overdue\n   Last exercise: Mar 2024\n\nAudit conclusion:\n  Governance and recovery improvements remain incomplete despite prior acceptance of the risk.",
-          "observations": "An internal audit follow-up note summarising unresolved governance and backup issues. Someone has written STILL OPEN? across the top in red pen."
+          "text": "INTERNAL AUDIT FOLLOW-UP — MEDICAL DEVICE CYBER RISK\n\n1. No joint IT Security / Clinical Engineering governance board.\n   Risk: device cyber risks fall between two reporting lines.\n   Owner: H. Carver (CIO). Status: OPEN\n\n2. No medical device cyber risk register.\n   Risk: segmentation exceptions and vendor access are tracked informally.\n   Owner: D. Osei (Clinical Engineering). Status: OPEN\n\n3. NAS and tape backups reachable from production.\n   Risk: an attacker inside the network can reach the recovery copies.\n   Owner: IT Infrastructure. Status: PARTIAL (only the vendor cloud copy is separate)\n\n4. Joint cyber / clinical tabletop exercise overdue (last: Mar 2024).\n   Risk: the isolation procedure is not rehearsed.\n   Owner: Emergency Planning. Status: OPEN",
+          "observations": "An internal audit follow-up. STILL OPEN? is written across the top in red."
         },
 <%# Room dressing (sis01 only): conditional sprites on room_hospital_meeting, so the major
     incident room reads differently from m02's conference room. No puzzle role. %>
-        { "type": "radio_charger", "id": "mir_radios", "name": "Radios on Charge", "takeable": false, "observations": "A rack of handheld radios on charge, each labelled with an incident role: GOLD, SILVER, LOGGIST, COMMS, ESTATES, IT." },
-        { "type": "coffee_station", "id": "mir_coffee", "name": "Coffee Machine", "takeable": false, "observations": "Sent up from the canteen when the major incident was declared. The jug is nearly empty again." },
-        { "type": "clipboard_chart", "id": "mir_incident_log", "name": "Major Incident Log", "takeable": false, "observations": "The loggist's clipboard. Every decision since the major incident was declared is written down with a time and a name." }
+        { "type": "radio_charger", "id": "mir_radios", "name": "Radios on Charge", "takeable": false, "observations": "Handheld radios on charge, each labelled with an incident role." },
+        { "type": "coffee_station", "id": "mir_coffee", "name": "Coffee Machine", "takeable": false, "observations": "Sent up from the canteen overnight. The jug is nearly empty again." },
+        { "type": "clipboard_chart", "id": "mir_incident_log", "name": "Major Incident Log", "takeable": false, "observations": "The loggist's clipboard: every decision since 22:38, with a time and a name." }
 
       ]
     }
