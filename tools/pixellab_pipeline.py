@@ -70,6 +70,9 @@ import numpy as np
 import requests
 from PIL import Image, ImageChops, ImageDraw
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from viseme_touchups import apply_touchups  # noqa: E402  per-character viseme fixes
+
 API = "https://api.pixellab.ai/v2"
 REPO = Path(__file__).resolve().parent.parent
 CHARACTERS_DIR = REPO / "public/break_escape/assets/characters"
@@ -1298,6 +1301,11 @@ def write_talk_viseme_sheet(run, assets, backup, frames_spec, blink=None, omit=N
         if blink_im is not None:
             cells["blink"] = blink_im
         print(f"  blink        {sources.get('blink', 'none found')}")
+    touched = apply_touchups(run.name, cells)  # tools/pixellab_overrides/<name>/visemes (hair guard, hand cells)
+    for shape in touched:
+        if touched[shape] is not cells[shape]:
+            sources[shape] = sources.get(shape, shape) + " + touch-up"
+    cells = touched
     order = ["rest"] + [s for s in MOUTH_SHAPES if s in cells and s not in (omit or "").split(",")]
     size = bust.width
     old_order = live_order
