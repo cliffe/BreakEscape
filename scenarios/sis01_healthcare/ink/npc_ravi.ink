@@ -67,7 +67,7 @@ VAR asked_nas = false
 }
 ~ ravi_met = true
 Ravi Anand: You're the response team? Good. I've been on my own with this for nine hours, and I'm not signing an isolation off my own triage.
-Ravi Anand: SIEM's on my laptop. Only clean machine in here.
+Ravi Anand: The SIEM, our security alert log, is on my laptop. Only clean machine in here.
 * [Tell me what you know.]
     -> siem_briefing
 * [What's stopping you isolating?]
@@ -117,7 +117,7 @@ Ravi Anand: You needed both of us. It's in the procedure.
 === siem_briefing ===
 ~ topic_siem = true
 Ravi Anand: The SIEM's mostly migration noise. Look for anything that only makes sense if someone's moving through on purpose.
-Ravi Anand: And there's a VPN login I don't like. Log terminal, over there.
+Ravi Anand: And there's a VPN login (the remote link in) I don't like. Log terminal, over there.
 + [What's wrong with the VPN login?]
     -> vpn_briefing
 + [I'll start on the SIEM.]
@@ -126,7 +126,7 @@ Ravi Anand: And there's a VPN login I don't like. Log terminal, over there.
 === vpn_briefing ===
 ~ topic_vpn = true
 {vpn_anomaly_identified:
-    Ravi Anand: You've found it. That's our way in: a contractor account with no MFA. We knew about that one.
+    Ravi Anand: You've found it. That's our way in: a contractor account with no MFA, no second check at login. We knew about that one.
 - else:
     Ravi Anand: A contractor account, yesterday morning. It doesn't behave the way that contractor does.
 }
@@ -202,7 +202,7 @@ Ravi Anand: Cutting the link doesn't undo anything already pushed to the pumps.
 
 === nas_question ===
 ~ asked_nas = true
-Ravi Anand: Monday's snapshots, no. He had domain admin from mid-afternoon, and his backdoor's in every one of those.
+Ravi Anand: Monday's snapshots, no. He had domain admin, control of every account, from mid-afternoon, and his backdoor's in every one of those.
 Ravi Anand: Sunday night's might be clean. I can scan it for the attacker's tools we already know. It takes a few minutes.
 Ravi Anand: It can't find anything new, mind. And Monday's records are gone with it. The wards would key a day back in from paper.
 + [Scan it.]

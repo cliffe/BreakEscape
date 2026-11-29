@@ -323,7 +323,7 @@ Helen Carver: We're isolated. That's the containment I wanted before going to th
 - else:
     Helen Carver: A restore's started. I need the source confirmed for the record.
 }
-Helen Carver: The record goes into the patient safety review. We run those under PSIRF now. The point is to learn from it, and nobody's hung out to dry.
+Helen Carver: The record goes into the patient safety review, run under PSIRF, the NHS's incident framework. The point is to learn from it, not to hang anyone out to dry.
 -> post_backup_ncsc
 
 === post_backup_ncsc ===

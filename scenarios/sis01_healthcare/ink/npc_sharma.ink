@@ -375,7 +375,7 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
 === closing ===
 // Fix pass (MJ5, 3b): "One last thing" folded in; the rehearsal is named with its nineteen months.
 Priya S.: One last thing. Almost everything that failed today was known before Monday: the segmentation gap, the vendor VPN, and the yearly isolation rehearsal, last run nineteen months ago.
-Priya S.: People knew, and nothing had gone wrong yet, so every quiet month the gaps looked a bit safer. Safety people call that normalisation of deviance.
+Priya S.: People knew, and nothing went wrong, so each quiet month the gaps looked safer. That's normalisation of deviance: a risky shortcut slowly becoming normal.
 -> closing_questions
 
 // Reading pass C11 (owner D7, DC5): one closing question, not three. The loop stays, so
