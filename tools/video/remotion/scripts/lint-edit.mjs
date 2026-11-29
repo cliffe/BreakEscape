@@ -59,7 +59,7 @@ const ids = new Set();
 const ownerCache = new Map();
 function ownerSpriteUntil(file) {
   if (ownerCache.has(file)) return ownerCache.get(file);
-  let res = null;
+  let res = null; let res2 = null;
   const cands = [path.join(takesDir, file.replace(/\.mkv$/, '.markers.json'))];
   try { cands.push(fs.realpathSync(path.join(takesDir, file)).replace(/\.mkv$/, '.markers.json')); } catch { /* take missing: no markers */ }
   const mf = cands.find((c) => fs.existsSync(c));
@@ -69,9 +69,13 @@ function ownerSpriteUntil(file) {
         const t = m.tMs / 1000;
         const own = (m.label === 'frame:sprite-changed' && m.data?.from === 'cliffe_schreuders') || (m.label === 'player-sprite' && m.data?.key === 'cliffe_schreuders');
         if (own && (!res || t > res.t)) res = { t, why: `mark ${m.label} at ${t.toFixed(3)} s` };
+        // sprite state timeline: player-sprite sets a key, sprite-changed moves it to data.to
+        const key = m.label === 'player-sprite' ? m.data?.key : (m.label === 'frame:sprite-changed' ? m.data?.to : null);
+        if (key) (res2 ||= []).push({ t, key });
       }
     } catch { /* unreadable markers: no verdict */ }
   }
+  if (res2) { res2.sort((a, b) => a.t - b.t); (res ||= { t: -1, why: '' }).states = res2; }
   ownerCache.set(file, res); return res;
 }
 
@@ -285,7 +289,9 @@ tl.shots.forEach((s, i) => {
       if (!(isClip ? clipFiles : takeFiles).has(src.file)) (final ? E : W)(id, `${isClip ? 'clip' : 'take'} file not found yet (${src.file}): placeholder pattern will render`);
       if (!isClip && takesDir) { // owner's character (sprite cliffe_schreuders) must not appear in the range: read the take's markers
         const own = ownerSpriteUntil(src.file);
-        if (own && src.in < own.t + 0.1) E(id, `source range starts at ${src.in} s but the owner's sprite (cliffe_schreuders) is on screen until ${own.t.toFixed(3)} s (${own.why}); start at ${(own.t + 0.1).toFixed(2)} s or later`);
+        const st = (own?.states || []).filter((x) => x.t <= src.in + 0.1 - 1e-9).pop(); // sprite state at the range start (marks run 0.1 s late)
+        if (own && st?.key === 'cliffe_schreuders' && !(src.in < own.t + 0.1)) E(id, `source range starts at ${src.in} s while the player sprite is still cliffe_schreuders (set at ${st.t.toFixed(3)} s, no later mark moves it to another key)`);
+        if (own && own.t >= 0 && src.in < own.t + 0.1) E(id, `source range starts at ${src.in} s but the owner's sprite (cliffe_schreuders) is on screen until ${own.t.toFixed(3)} s (${own.why}); start at ${(own.t + 0.1).toFixed(2)} s or later`);
       }
       if (isClip && s.placeholder !== true) W(id, 'clip source without placeholder: true (set it unless the clip is final footage)');
       // freeze / freezeAt: the held frame must be a frame of the take (and should sit in the shot's own window)

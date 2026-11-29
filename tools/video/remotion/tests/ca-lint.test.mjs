@@ -210,6 +210,13 @@ test('owner sprite lint: a range that starts before a cliffe_schreuders sprite m
   r = run(); assert.equal(r.code, 1, r.out); assert.match(r.out, /player-sprite at 9\.000/);
   mk([{ tMs: 5000, label: 'frame:sprite-changed', data: { from: 'female_office_worker_v2', to: 'male_telecom_v2' } }, { tMs: 100, label: 'player-sprite', data: { key: 'female_office_worker_v2' } }]);
   r = run(); assert.doesNotMatch(r.out, /owner's sprite/); // other sprites are fine
+  // stricter: sprite still cliffe_schreuders at the range start with no later move to another key
+  mk([{ tMs: 572, label: 'player-sprite', data: { key: 'cliffe_schreuders' } }]);
+  r = run(); assert.equal(r.code, 1, r.out); assert.match(r.out, /still cliffe_schreuders \(set at 0\.572/);
+  mk([{ tMs: 572, label: 'player-sprite', data: { key: 'cliffe_schreuders' } }, { tMs: 2000, label: 'frame:sprite-changed', data: { from: 'cliffe_schreuders', to: 'male_telecom_v2' } }]);
+  r = run(); assert.doesNotMatch(r.out, /owner's sprite|still cliffe_schreuders/);
+  mk([{ tMs: 572, label: 'player-sprite', data: { key: 'cliffe_schreuders' } }, { tMs: 6000, label: 'frame:sprite-changed', data: { from: 'cliffe_schreuders', to: 'x' } }]);
+  r = run(); assert.equal(r.code, 1, r.out); // change comes after the range start
   // markers beside a symlink target are found too (takes dir holds only the link)
   fs.rmSync(path.join(dir, 'own.trimmed.mkv')); fs.writeFileSync(path.join(real, 'own.trimmed.mkv'), ''); fs.symlinkSync(path.join(real, 'own.trimmed.mkv'), path.join(dir, 'own.trimmed.mkv'));
   fs.rmSync(path.join(dir, 'own.trimmed.markers.json'));
