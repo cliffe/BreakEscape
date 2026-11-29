@@ -76,9 +76,9 @@ VAR closing_asked = 0
 
 
 === main_debrief ===
-// Reading pass C1: intro folded into two lines.
+// Reading pass C1: intro folded into two lines. Fix pass: the verdict-scheme announcement is cut.
 Priya S.: I've read Helen's draft review and the decision log. I'm not here to blame anyone, and what we learn goes out to other trusts.
-Priya S.: For each decision I'll tell you whether it was the stronger call, or a trade you can defend. Patients first.
+Priya S.: Patients first.
 -> patient_outcomes
 
 
@@ -91,12 +91,13 @@ Priya S.: For each decision I'll tell you whether it was the stronger call, or a
 {
 - patient_bed4_deceased:
     {sarah_given_soon_estimate:
-        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah was told "soon", when escalating him early was the stronger call.
+        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah was told "soon", so the ward planned around monitors that weren't coming back.
+        Priya S.: His obs were borderline at half six. He needed escalating at half seven.
     - else:
-        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. Escalating him at half seven was the stronger call.
+        Priya S.: Mr Ahmed died of an arrhythmia nobody at the desk could see. His obs were borderline at half six. He needed escalating at half seven, monitors or not.
     }
 - bed4_escalated and sarah_given_soon_estimate:
-    Priya S.: Mr Ahmed was escalated in the end, but "soon" cost him time. Saying hours from the start was the stronger call.
+    Priya S.: Mr Ahmed was escalated in the end, but "soon" cost him time. If Sarah had heard "hours" at half seven, she'd have called outreach then.
 - bed4_escalated:
     Priya S.: Mr Ahmed had a nurse with him till outreach came, because Sarah got a straight answer. That was the right call.
 - else:
@@ -109,9 +110,9 @@ Priya S.: His monitor went dark because of the attack. So when it would come bac
     Priya S.: Ms Okafor died of a morphine overdose. The tampered library took the wrong rate without a warning, and nobody raised the alarm in time.
     Priya S.: It goes to the MHRA as a device report, and her family are owed the truth under the duty of candour.
 - pump_dose_error and bed2_alarm_raised:
-    Priya S.: Ms Okafor got the wrong rate. Someone raised the alarm in time and she had naloxone, and that alarm was the last check left.
+    Priya S.: Ms Okafor got the wrong rate, and she had naloxone because someone raised the alarm. That alarm was the last check left.
 - pump_dose_error:
-    Priya S.: Ms Okafor got the wrong rate and needed naloxone. The pump asked if it matched the chart, and someone said yes.
+    Priya S.: Ms Okafor got the wrong rate and needed naloxone. The pump asked if it matched the chart, and nobody checked the chart before saying yes.
 - drug_library_override:
     Priya S.: When the pump said her dose was below its minimum, you kept Ms Okafor's prescribed rate and rang pharmacy. That was the right call, and it kept her alive.
 - pump_dose_correct:
@@ -121,7 +122,7 @@ Priya S.: His monitor went dark because of the attack. So when it would come bac
 }
 Priya S.: If a pump says the prescribed dose is below its minimum, what should the nurse do?
 * [Raise it to the pump's minimum. The library is there to protect her.]
-    Priya S.: That's what the attacker counted on. The library had been changed, and the prescription hadn't.
+    Priya S.: That's the trap. The library had been changed, and the prescription hadn't.
 * [Clear the warning and carry on. Pumps give false alarms all the time.]
     Priya S.: That's the habit they were counting on. Clear it, and she gets ten times her dose.
 * [Keep the prescribed rate and query it with pharmacy.]
@@ -164,7 +165,7 @@ Priya S.: Whose job was it to check that claim against the network, and how ofte
 // Reading pass C3: players who skipped David get one verdict line, not a second quiz.
 // It keeps the Q17 point (Ward 7 never on the new VLAN) from the old right answer.
 === hc001_valid ===
-Priya S.: HC-001 never held. It depended on no dual-homed PCs and no exception rules. Both had been there eighteen months, and Ward 7 was never on the new VLAN.
+Priya S.: HC-001 never held. It needed no dual-homed PCs and no exception rules, and both had been there eighteen months. Ward 7 was never even on the new VLAN.
 {network_isolated:
     Priya S.: Nobody looked at it before the isolation decision. That's a governance finding for the review.
 - else:
@@ -176,7 +177,7 @@ Priya S.: HC-001 never held. It depended on no dual-homed PCs and no exception r
 // Reading pass C4: stem and answers shortened, each answer keeps its reason.
 Priya S.: HC-003 says library changes are authorised and audited. Did that control fail, or did the attacker beat it?
 * [The attacker beat it. Real admin credentials get past any control.]
-    Priya S.: The control should have caught this one. Quarter to seven on a Monday evening, no change window, no pharmacist's sign-off, and it sat unread in the audit log.
+    Priya S.: The control should have caught this one. Quarter to seven on a Monday evening, no change window, no pharmacist's sign-off, and the change sat unread in the audit log.
 * [The control failed. The change went through and nobody noticed.]
     Priya S.: Right. The control was there on paper, and the audit log had the change in it, but nobody read it.
 -
@@ -197,12 +198,13 @@ Priya S.: Your internal audit asked for a medical device risk register six month
 === isolation_review ===
 {
 - not network_isolated:
+    // Fix pass: no divert to regulatory here. The "who decides" question below now plays on this
+    // branch too, which breaks a run of up to twelve lines (routes r58g-i, r60a-c).
     Priya S.: The network was never isolated. The attacker's route stayed open the whole time. That's the first containment finding.
-    -> regulatory
 - network_isolation_authorised:
     Priya S.: You isolated with both sign-offs, Ravi's and David's. That's HC-007 working as it should.
 - else:
-    Priya S.: You isolated without both sign-offs. It came out right, but the sign-off was the safety control, and waiting for it was the stronger call.
+    Priya S.: You isolated without both sign-offs. It came out right, but the sign-off was the safety control. Without David, nobody checked what the wards would lose before the link went.
 }
 // Reading pass C5: the HC-007 rehearsal line is cut (Helen's safety_case_hc007 and the
 // credits carry it). The "who decides" question stays, shortened.
@@ -215,6 +217,8 @@ Priya S.: Who should decide on isolation?
     Priya S.: That's it. Ravi sees the attacker and David sees what the wards lose, and HC-007 means neither decides alone.
 -
 {
+- not network_isolated:
+    // Fix pass: the never-isolated branch has no link cut, so no printouts verdict.
 - isolation_compensating_controls:
     Priya S.: And the wards had their printouts before the link went. Most teams forget that part.
 - isolation_risk_accepted:
@@ -238,7 +242,7 @@ Priya S.: Who should decide on isolation?
 - ico_notified_early:
     Priya S.: Helen told the ICO before the isolation, with what you knew and what you planned. That's Article 33 done properly.
 - ico_notified:
-    Priya S.: The ICO heard after the isolation. That's inside the window, but Article 33 doesn't wait for "contained". Sending it an hour earlier was the stronger call.
+    Priya S.: The ICO heard after the isolation. That's inside the window, but Article 33 doesn't wait for "contained". What you knew before the isolation was enough to send.
 - else:
     Priya S.: The ICO hasn't been told yet. You're inside the window, so Helen sends it straight after this meeting.
 }
@@ -251,7 +255,7 @@ Priya S.: Who should decide on isolation?
 - patient_disclosure == "now":
     Priya S.: Dr Hartley is writing to patients now, not after forensics. With a note threatening to publish, that's right.
 - patient_disclosure == "wait":
-    Priya S.: Patients won't hear until forensics is done. If the records leak first, they'll hear it from a journalist, so telling them now was the stronger call.
+    Priya S.: Patients won't hear until forensics is done. They can't guard against scams they don't know about, and if the records leak first, they'll hear it from a journalist.
 - patient_disclosure == "only_if_leaked":
     Priya S.: Telling patients only if the data turns up online gets Article 34 backwards. It's about their risk. Our embarrassment doesn't come into it.
 }
@@ -268,15 +272,15 @@ Priya S.: Who should decide on isolation?
 // Reading pass C7: one verdict line per source, naming both sides of the trade.
 {
 - backup_reinfected:
-    Priya S.: You restored before the attacker was out and they encrypted it, so the wards have days more on paper. Isolating first was the stronger call.
+    Priya S.: You restored before the attacker was out, and they encrypted the restore too. Cut them off first, and that copy would still be there.
 - backup_recovery_source == "nas_snapshot":
-    Priya S.: The NAS was back in five hours, not eighteen, but Ravi's scan only finds what he knew to look for. That's a trade you can defend, if it's written down.
+    Priya S.: The NAS was back in five hours, not eighteen. Ravi's scan only finds what he knew to look for, so you won those hours on a risk. Write it down.
 - backup_recovery_source == "cloud_vendor" && network_isolated:
-    Priya S.: Cloud restore after isolation. Clean, and eighteen hours on paper. That's a trade you can defend, and you made it with your eyes open.
+    Priya S.: Cloud restore after isolation. The copy's clean, and the wards paid for it with eighteen hours on paper. You knew that when you chose it.
 - backup_recovery_source == "cloud_vendor":
-    Priya S.: Cloud restore, started before the isolation. If the attacker reaches it, you start again, so isolating first was the stronger call.
+    Priya S.: Cloud restore, started before the isolation, while the attacker could still reach it. If they do, the eighteen hours start again.
 - backup_recovery_source == "tape_library":
-    Priya S.: Tape comes back clean but takes three to five days, and only to Friday night. It's the surest way back and the slowest, which is a trade you can defend.
+    Priya S.: Tape comes back clean, but it takes three to five days and only reaches Friday night. You chose certainty, and the wards pay for it in days on paper.
 - not backup_restore_initiated:
     Priya S.: No restore was started. Whichever source you pick, the recovery clock starts from now.
 }
@@ -290,7 +294,7 @@ Priya S.: When you chose a source, what were you trading?
 * [Speed, against how sure we were it was clean.]
     Priya S.: Yes. The NAS was quick, the cloud and tape were clean, and none of them was both.
 * [Data lost, against time taken.]
-    Priya S.: That counts, Monday's records or Friday's. But the bigger question today was whether the copy was clean.
+    Priya S.: That counts. Tape only gets you back to Friday night. But the bigger question today was whether the copy was clean.
 * [Cost, against time on paper.]
     Priya S.: None of the three was about cost. It was how clean the copy was, against how long you waited for it.
 - -> ransom_review
@@ -301,9 +305,9 @@ Priya S.: When you chose a source, what were you trading?
 - ransom_advice == "dont_pay":
     Priya S.: You told Helen not to pay. That's government policy for the NHS, and it's right.
 - ransom_advice == "pay":
-    Priya S.: You told Helen to keep paying open. It funds the next attack and they keep the records either way, so not paying was the stronger call.
+    Priya S.: You told Helen to keep paying open. Paying funds the next attack, and they keep a copy of the records whatever we pay.
 - ransom_advice == "board":
-    Priya S.: You left the ransom to the Board, with the costs in front of them. That's a trade you can defend, though paying wouldn't have got a monitor back faster.
+    Priya S.: You left the ransom to the Board, with the costs in front of them. A risk that size is theirs, and you gave them what they needed.
 }
 // Blind playtest (lab sheet Q5): paying as likelihood and impact.
 {ransom_advice != "":
@@ -361,22 +365,22 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
 }
 {
 - pump_console_advice == "hold":
-    Priya S.: You backed David on the pump console. Paper is slower, but somebody can see every mistake on it, and that's a trade you can defend.
+    Priya S.: You backed David on the pump console. The wards were slower on paper, but every mistake on paper is one somebody can see.
 - pump_console_advice == "console_back":
-    Priya S.: You backed Helen on the pump console. Paper's a risk too, so you can defend it, but the console would push the bad library straight back out.
+    Priya S.: You backed Helen on the pump console. Paper's a risk too, but restoring the EHR doesn't check the library, so the console could push a bad one straight back out.
 - pump_console_advice == "view_only":
-    Priya S.: You offered a console with library pushes switched off. That's less risk, provided someone proves it works first, and a trade you can defend.
+    Priya S.: You offered a console with library pushes switched off. That's less risk, once someone proves the pushes really are off.
 }
 // Blind playtest: "your residual risk" no longer assumes one was named.
+// Fix pass (MJ5): the "same kind of call" line is folded into each branch, one line shorter.
 {network_isolated:
-    Priya S.: Today you made the same kind of call. Isolation swapped one risk for another.
     {
     - isolation_compensating_controls:
-        Priya S.: The printouts and the phone checks cut it down. What was left, Dr Hartley put her name to. That's residual risk handled properly.
+        Priya S.: Isolation was the same kind of call. The printouts and phone checks cut the risk down, and Dr Hartley signed for the residual risk.
     - isolation_risk_accepted:
-        Priya S.: David wrote the gap down and put his name to it. That's residual risk with an owner, which is the minimum.
+        Priya S.: Isolation was the same kind of call. David wrote the gap down and signed for it, so the residual risk had an owner. That's the minimum.
     - else:
-        Priya S.: What was left over, nobody named, and nobody owned. That's the part to fix next time.
+        Priya S.: Isolation was the same kind of call, and nobody named or owned the risk it left. That's the part to fix next time.
     }
 - else:
     Priya S.: Leaving the network connected was a risk decision too. Nobody wrote down who owned it, or what it might cost.
@@ -389,8 +393,8 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
 // ===========================================
 
 === closing ===
-Priya S.: One last thing.
-Priya S.: Almost everything that failed today was known before Monday. The segmentation gap, the vendor VPN, the overdue rehearsal.
+// Fix pass (MJ5, 3b): "One last thing" folded in; the rehearsal is named with its nineteen months.
+Priya S.: One last thing. Almost everything that failed today was known before Monday: the segmentation gap, the vendor VPN, and the yearly isolation rehearsal, last run nineteen months ago.
 Priya S.: People knew, and nothing had gone wrong yet, so every quiet month the gaps looked a bit safer. Safety people call that normalisation of deviance.
 -> closing_questions
 
