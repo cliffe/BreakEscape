@@ -1,6 +1,6 @@
 // t02b_research_narrow: the research browser narrowed to 520 px (injected CSS) so Quayholt's Company news reads at 3x (16:9) and 2x (9:16, 1:1).
-// Entry state: fresh game, no flags. setup() (off camera): kiosk, Start, Open the browser, note blk_staff, Signing in, note blk_sso and blk_itdesk, close.
-// Body: Open the browser, hold the open browser 1.0 s, click Company news, hold 1.6 s on the loaded news page, click blk_news (highlight, "Noted"),
+// Entry state: fresh game, no flags. setup() (off camera): kiosk, Start, Open the browser, note blk_staff, Signing in, note blk_sso and blk_itdesk; the browser stays open.
+// Body: hold the open browser 1.0 s, click Company news, hold 1.6 s on the loaded news page, click blk_news (highlight, "Noted"),
 // hold 3 s. Nothing is hidden: the research page has no scope text. Cuts come from screen changes, not marks.
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca05 t02b_research_narrow "" "--hide-hud --zoom-step 1"
 // Marks: browser-open, news-open, note-news, hold-end, end; frame:* for the dry run.
@@ -23,8 +23,7 @@ export async function setup(page, bridge) {
   await note('blk_staff');
   await mouseClick(page, 'a.ob-link', /Signing in/i, { steps: 6, dwell: 100 });
   await waitVisible(page, '.ob-block[data-id="blk_sso"]'); await note('blk_sso'); await note('blk_itdesk');
-  await bridge.minigame.close();
-  if (!(await waitButton(page, /Open the browser/, 10000))) throw new Error('browser button never reshowed; buttons: ' + JSON.stringify(await buttons(page)));
+  // The kiosk swaps "Open the browser" for the builder button once the three blocks are noted, so the browser stays open (on Signing in) into the body.
   await sleep(500);
 }
 
@@ -32,7 +31,6 @@ export default async (page, bridge, mark) => {
   await css(page, NARROW);
   await checkSprite(page, mark);
   await sleep(1200);
-  await pressButton(page, /Open the browser/);
   await waitVisible(page, '.ob-root'); mark('browser-open'); mark('frame:browser-open'); await sleep(1000);
   await mouseClick(page, 'a.ob-link', /Company news/i, { steps: 14, dwell: 400 });
   await waitVisible(page, '.ob-block[data-id="blk_news"]'); mark('news-open'); mark('frame:news'); await sleep(1600);
