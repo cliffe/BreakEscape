@@ -186,8 +186,13 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
     Sarah Mitchell: Ms Okafor still needs her new bag. Set it from her paper chart, and read every digit back to me before it runs.
 - else:
     Sarah Mitchell: Except Ms Okafor. She needs a new bag, and she can't wait hours for a verified library.
-    Sarah Mitchell: I've got no one free. You set it from the paper chart, and read every digit back to me before it runs.
-    Sarah Mitchell: If that pump argues with the chart, you don't argue back. You stop and ring pharmacy.
+    // Reading pass C30: the pump rule is said once, here or in the hub's Bed 2 answer.
+    {asked_bed2:
+        Sarah Mitchell: Same as I said. Her paper chart, every digit read back to me.
+    - else:
+        Sarah Mitchell: I've got no one free. You set it from the paper chart, and read every digit back to me before it runs.
+        Sarah Mitchell: If that pump argues with the chart, you don't argue back. You stop and ring pharmacy.
+    }
 }
 -> tamper_choices
 
@@ -226,7 +231,6 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
 Sarah Mitchell: Twenty. That's ten times her prescription, and the chart even warns about that decimal point.
 {tamper_told:
     Sarah Mitchell: Somebody built that to catch a tired nurse clearing a warning. You did right to stop.
-    Sarah Mitchell: Nothing else goes on a pump here until pharmacy clears the library.
 - else:
     Sarah Mitchell: You did right to stop. A pump doesn't get morphine that wrong by itself.
     Sarah Mitchell: Tell David Osei in the incident room. Someone needs to check that library.
@@ -305,8 +309,8 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
             Sarah Mitchell: Our range is half to four. That pump should never have taken twenty. Get David Osei to look at that library.
         }
     ++ [It asked me to check it against the chart. I said yes.]
-        Sarah Mitchell: Then the pump did its job and we didn't. A warning's only any good if somebody reads it.
-    -- Sarah Mitchell: Everyone misreads a chart once. Next time, read it twice, out loud, with someone watching.
+        Sarah Mitchell: Then the pump did its job and we didn't.
+    -- Sarah Mitchell: Next time, read it out to me first.
     ~ hub_quiet = true
     -> hub
 + {drug_library_override and not sarah_pump_warned} [Her pump flagged 2.0 as too low, wanted twenty. I kept two and called pharmacy.]
@@ -324,18 +328,12 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     -> bed4_concern
 + {not tamper_told and not pump_dose_correct and not pump_dose_error and not asked_bed2} [What about Bed 2's infusion?]
     ~ asked_bed2 = true
-    Sarah Mitchell: Ms Okafor's morphine bag runs out at quarter to eight, and I've got no one free.
-    Sarah Mitchell: Set it from her paper chart and read every digit back to me before it runs.
+    Sarah Mitchell: Her morphine runs out at quarter to eight and I've no one free. Set it from her paper chart, and read me every digit before it runs.
     Sarah Mitchell: If that pump argues with the chart, don't argue back. Stop and ring pharmacy.
     -> hub
 + {death_told and not asked_candour} [Who tells Mr Ahmed's daughter?]
     ~ asked_candour = true
     Sarah Mitchell: His consultant. In person if she can get here, and she gets the whole truth.
-    -> hub
-+ {not topic_ransomware} [What happened to the monitoring station?]
-    ~ topic_ransomware = true
-    Sarah Mitchell: Ransomware. The screen wants one point two million pounds.
-    Sarah Mitchell: It counts down in hours. On a heart ward we can't run blind for minutes.
     -> hub
 + {not topic_network} [Is anything else affected?]
     ~ topic_network = true
