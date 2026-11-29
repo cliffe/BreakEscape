@@ -101,6 +101,13 @@
    },
    "masks": [
     {
+     "x": 890,
+     "y": 232,
+     "w": 496,
+     "h": 62,
+     "color": "#0c101d"
+    },
+    {
      "x": 518,
      "y": 92,
      "w": 528,
@@ -215,12 +222,12 @@
    "framing": {
     "16:9": {
      "cx": 0.5,
-     "cy": 0.6,
+     "cy": 0.5,
      "zoom": 2
     },
     "1:1": {
      "cx": 0.5,
-     "cy": 0.6,
+     "cy": 0.5,
      "zoom": 2
     },
     "9:16": {
@@ -1246,7 +1253,7 @@
    },
    "framing": {
     "16:9": {
-     "cx": 0.36,
+     "cx": 0.45,
      "cy": 0.48,
      "zoom": 2
     },
@@ -1367,6 +1374,13 @@
     }
    },
    "masks": [
+    {
+     "x": 890,
+     "y": 232,
+     "w": 496,
+     "h": 62,
+     "color": "#0c101d"
+    },
     {
      "x": 518,
      "y": 92,
@@ -1516,14 +1530,14 @@
    "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VO7b.mp3"
   },
   {
-   "id": "vo7_cap1",
+   "id": "vo7_cap1", "srt": false,
    "start": 18.0,
    "end": 19.78,
    "text": "About fifteen minutes an episode,",
    "caption": "About fifteen minutes\nan episode,"
   },
   {
-   "id": "vo7_cap2",
+   "id": "vo7_cap2", "srt": false,
    "start": 21.84,
    "end": 23.0,
    "text": "an hour a course.",
@@ -1554,14 +1568,14 @@
    "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VO9b.mp3"
   },
   {
-   "id": "vo9_cap1",
+   "id": "vo9_cap1", "srt": false,
    "start": 50.2,
    "end": 53.3,
    "text": "The only security awareness training where your staff",
    "caption": "The only security awareness\ntraining where your staff"
   },
   {
-   "id": "vo9_cap2",
+   "id": "vo9_cap2", "srt": false,
    "start": 53.3,
    "end": 55.552,
    "text": "play the attack they're the defence against.",
