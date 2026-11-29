@@ -6,7 +6,8 @@
   {
    "set": {
     "siem_escalated": true,
-    "isolation_compensating_controls": true
+    "isolation_compensating_controls": true,
+    "network_rules_reviewed": true
    }
   },
   {

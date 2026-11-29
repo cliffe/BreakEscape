@@ -42,6 +42,7 @@ VAR tamper_discussed = false
 VAR told_to_look = false
 VAR asked_vendor = false
 
+// Sign-off gate (R1 fix B6): the map must have been opened (network_rules_reviewed) before the cost question, whatever the player has said so far.
 // Global reads: siem_escalated, network_isolated, network_rules_reviewed, itsec_authorised,
 //   drug_library_compromised, isolation_compensating_controls
 // Global writes: clinical_eng_authorised, safety_claim_hc001_assessed, hc001_verdict,
@@ -174,7 +175,7 @@ David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the
 - not siem_escalated:
     David Osei: Not yet. I need Ravi's team to confirm what we're dealing with. Triage the SIEM first.
     -> hub
-- told_to_look and not network_rules_reviewed:
+- not network_rules_reviewed:
     David Osei: Have you looked at what the map says the cut costs? Go and look, then we'll talk.
     -> hub
 - not isolation_cost_assessed:
