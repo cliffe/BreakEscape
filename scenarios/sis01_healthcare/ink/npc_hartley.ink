@@ -61,19 +61,27 @@ Dr Fiona Hartley: Half a million patients' records are on that system. I'd like 
 ~ topic_patient_data = true
 // Reading pass C32: records, Art. 33 timing and Art. 34 now run as one exchange;
 // each answer goes straight on to the law.
-Dr Fiona Hartley: The ICO will ask whether it was taken, or only locked.
+Dr Fiona Hartley: Everything on the EHR. Diagnoses, medicines, home addresses, next of kin.
+Dr Fiona Hartley: The ICO's first question will be whether it was taken, or only locked.
 + [We don't know yet.]
     Dr Fiona Hartley: Then we can't prove it wasn't taken, and the ransom note says it was. We report it as possible theft.
-    -> disclosure_law
+    -> patient_data_law
 + [The network logs should tell us.]
     Dr Fiona Hartley: In time. Forensics may take weeks, and the ICO deadline won't wait for it.
     Dr Fiona Hartley: So we report possible theft now, and if forensics clears it, we say so later.
-    -> disclosure_law
+    -> patient_data_law
 + [We should assume the worst.]
     ~ hartley_trust += 5
     #influence_increased
     Dr Fiona Hartley: That's the safe position. Assume it was taken, report promptly, and update as the facts come in.
-    -> disclosure_law
+    -> patient_data_law
+
+// Reading review R1: a player who has already heard Articles 33 and 34 goes back to the hub.
+=== patient_data_law ===
+{topic_disclosure:
+    -> hub
+}
+-> disclosure_law
 
 
 // ===========================================
