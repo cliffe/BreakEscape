@@ -24,11 +24,11 @@ if True:
     T19="t19_kettle_hook.trimmed.mkv"; OFF="THE OFFICE"
     close19={"16:9":fr(1395/1920,.55,2),"9:16":fr(1395/1920,.55,1.125),"1:1":fr(1395/1920,.55,2)}
     wide19={"16:9":fr(.5,.5,1),"9:16":fr(1380/1920,.5,.5625),"1:1":fr(1380/1920,.5,1)}
-    gp("hook",6,T19,9.192,OFF,"full",close19,"t19 Joanne's kettle line (share_line 10.192 minus 1.0), take audio; bubble is the subtitle in 16:9 and 1:1, burned caption in 9:16 only",0,
+    gp("hook",6,T19,9.263,OFF,"full",close19,"t19 Joanne's kettle line (Joanne's audio onset 10.263 minus 1.0, full-decode measure on the 29 Nov re-take with female_office_worker_v2; bubble on 9.733 to 13.6), take audio; bubble is the subtitle in 16:9 and 1:1, burned caption in 9:16 only",0,
        {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":{"16:9":False,"9:16":True,"1:1":False},
         "lines":[{"start":1.0,"end":2.63,"text":"The file share's\ncrawling again."}]})
-    gp("office_a",8,T19,13.98,OFF,"full",close19,"t19 running on after the bubble has gone (13.98), the pair at the kettle, take audio muted; 1 s source jump from the hook",-60)
-    gp("office_b",2,T19,round(13.98+B(8),3),OFF,"full",wide19,"t19 wide tail from b14, same take, the room with the pair at the kettle",-60)
+    gp("office_a",8,T19,13.70,OFF,"full",close19,"t19 running on after the bubble has gone (last bubble frame 13.6, full decode), the pair at the kettle, take audio muted; 0.65 s source jump from the hook (out 13.053)",-60)
+    gp("office_b",2,T19,round(13.70+B(8),3),OFF,"full",wide19,"t19 wide tail from b14, same take, the room with the pair at the kettle",-60)
     add({"id":"title","type":"card","style":"ca","duration":B(12),"join":{"type":"seam"},"text":["Shadow IT"],"body":["The shortcuts staff take","that IT doesn't know about"],"spoiler":sp("Title card: Shadow IT and its definition, spoken across the card")})
     add({"id":"red_card","type":"card","style":"ca","chapter":"attack","duration":B(5),"join":{"type":"seam"},"text":["Staff take the shortcut"],"seat_labels":{"attack":"STAFF"},"spoiler":sp("Red chapter card, tab reads STAFF")})
     # ---- beats 5-8: t16 panels ----

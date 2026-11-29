@@ -50,8 +50,8 @@
             },
             "source": {
                 "file": "t19_kettle_hook.trimmed.mkv",
-                "in": 9.192,
-                "out": 12.982
+                "in": 9.263,
+                "out": 13.053
             },
             "audio": {
                 "gain_db": 0,
@@ -64,7 +64,7 @@
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "t19 Joanne's kettle line (share_line 10.192 minus 1.0), take audio; bubble is the subtitle in 16:9 and 1:1, burned caption in 9:16 only | CA: spoilers not an issue (owner) | script r11, built r6"
+                "note": "t19 Joanne's kettle line (Joanne's audio onset 10.263 minus 1.0, full-decode measure on the 29 Nov re-take with female_office_worker_v2; bubble on 9.733 to 13.6), take audio; bubble is the subtitle in 16:9 and 1:1, burned caption in 9:16 only | CA: spoilers not an issue (owner) | script r11, built r6"
             },
             "seat": {
                 "seat": "full",
@@ -112,8 +112,8 @@
             },
             "source": {
                 "file": "t19_kettle_hook.trimmed.mkv",
-                "in": 13.98,
-                "out": 19.033
+                "in": 13.7,
+                "out": 18.753
             },
             "audio": {
                 "gain_db": -60
@@ -124,7 +124,7 @@
                 "shows_identity": false,
                 "shows_ending": false,
                 "keypad_partial": null,
-                "note": "t19 running on after the bubble has gone (13.98), the pair at the kettle, take audio muted; 1 s source jump from the hook | CA: spoilers not an issue (owner) | script r11, built r6"
+                "note": "t19 running on after the bubble has gone (last bubble frame 13.6, full decode), the pair at the kettle, take audio muted; 0.65 s source jump from the hook (out 13.053) | CA: spoilers not an issue (owner) | script r11, built r6"
             },
             "seat": {
                 "seat": "full",
@@ -158,8 +158,8 @@
             },
             "source": {
                 "file": "t19_kettle_hook.trimmed.mkv",
-                "in": 19.033,
-                "out": 20.297
+                "in": 18.753,
+                "out": 20.017
             },
             "audio": {
                 "gain_db": -60
