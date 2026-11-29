@@ -351,13 +351,13 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
 - else:
     {
     - gave_clinical_code:
-        David Osei: You've got my form. Anything else before the map?
+        David Osei: Form's yours. More?
     - hc001_assessed:
-        David Osei: That's HC-001. Another question, or are we signing?
+        David Osei: HC-001, or the form?
     - topic_dual_auth:
-        David Osei: Two names, two checks. What else?
+        David Osei: Two names. What else?
     - else:
-        David Osei: Ask what you like. I'd rather you understood it.
+        David Osei: Ask. Better you understand.
     }
 }
 + {drug_library_compromised and not tamper_discussed} [The drug library's been tampered with.]

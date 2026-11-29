@@ -364,14 +364,7 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
 // Reading pass: the "soon" risk line is cut; the Bed 4 verdict in patient_outcomes owns it.
 // Blind playtest: "your residual risk" no longer assumes one was named.
 // Fix pass (MJ5): the "same kind of call" line is folded into each branch, one line shorter.
-{
-- pump_console_advice == "hold":
-    Priya S.: You backed David on the pump console. The wards were slower on paper, but every mistake on paper is one somebody can see.
-- pump_console_advice == "console_back":
-    Priya S.: You backed Helen on the pump console. Paper's a risk too, but restoring the EHR doesn't check the library, so the console could push a bad one straight back out.
-- pump_console_advice == "view_only":
-    Priya S.: You offered a console with library pushes switched off. That's less risk, once someone proves the pushes really are off.
-}
+// R1 fix B2: the pump-console verdict is cut. It recapped Helen and David's scene; their own lines carry the reasons.
 {network_isolated:
     {
     - isolation_compensating_controls:

@@ -239,13 +239,13 @@ Dr Fiona Hartley: I would. They've seen this group before, and they'll warn othe
 - else:
     {
     - ico_notified:
-        Dr Fiona Hartley: The ICO has it now. What else do you need from me?
+        Dr Fiona Hartley: The ICO has it. And?
     - patient_disclosure != "":
-        Dr Fiona Hartley: Patients are my responsibility. What else?
+        Dr Fiona Hartley: Patients are mine. What else?
     - candour_discussed:
-        Dr Fiona Hartley: Candour is mine to carry. Anything else?
+        Dr Fiona Hartley: More on candour?
     - else:
-        Dr Fiona Hartley: I've a clinic to cover, but ask.
+        Dr Fiona Hartley: Ask. I've a clinic waiting.
     }
 }
 + {(patient_bed2_deceased or patient_bed4_deceased or pump_dose_error) and not candour_discussed} [What do we owe anyone who was harmed today?]
