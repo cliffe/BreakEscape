@@ -89,9 +89,7 @@ VAR t20_folded = false // Phase 4 dialogue C1 (D7-3): T-20 was unheard when T-10
 ~ heard_t30 = true
 Narrator: No caller ID. The line opens before you speak.
 
-Don't look for the trace. It isn't there.
-
-I've read your file. Files are written by people who need you to be a particular shape. I prefer to watch.
+Don't look for the trace. I prefer to watch. #delivery: quiet and close, a small pause before the second sentence
 
 Four fires tonight, and only one of you. I set them so you'd have to choose. #delivery: soft and measured, faintly pleased, in no hurry at all
 
