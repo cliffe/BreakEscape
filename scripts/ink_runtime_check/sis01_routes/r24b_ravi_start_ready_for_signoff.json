@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "Ravi: first meeting with SIEM and VPN already done goes straight to the sign-off"
+  },
+  {
+   "set": {
+    "siem_escalated": true,
+    "vpn_anomaly_identified": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "I'll leave you to it"
+   ]
+  },
+  {
+   "said": [
+    "Here's the change form"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

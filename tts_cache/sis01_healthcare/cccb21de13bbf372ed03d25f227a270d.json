@@ -1,0 +1,13 @@
+{
+  "key": "cccb21de13bbf372ed03d25f227a270d",
+  "npc": "dr_sharma",
+  "text": "And a third door nobody had used yet: the pump vendor's VPN, straight into the clinical zone, with MFA \"deferred\". Your DSPT expects MFA on every remote login.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:33:51Z"
+}

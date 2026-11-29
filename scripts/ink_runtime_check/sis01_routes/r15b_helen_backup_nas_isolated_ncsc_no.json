@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "NAS after isolation, NCSC declined"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "ico_notified": true,
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "nas_snapshot"
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "No, NHS England can bring",
+    "I'll get back"
+   ]
+  },
+  {
+   "said": [
+    "Sunday's NAS snapshot"
+   ]
+  },
+  {
+   "expect": {
+    "ncsc_notified": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

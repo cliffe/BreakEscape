@@ -1,0 +1,23 @@
+{
+ "steps": [
+  {
+   "note": "David: verdict \"held until Monday\"; skip option is separate"
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "held until Monday",
+    "Understood"
+   ]
+  },
+  {
+   "expect": {
+    "hc001_verdict": "held_until_attack"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

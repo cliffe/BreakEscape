@@ -1,0 +1,22 @@
+{
+ "steps": [
+  {
+   "note": "Pharmacist, Ms Okafor dead"
+  },
+  {
+   "set": {
+    "patient_bed2_deceased": true
+   }
+  },
+  {
+   "talk": "pharmacist",
+   "picks": [
+    "What about Ms Okafor",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

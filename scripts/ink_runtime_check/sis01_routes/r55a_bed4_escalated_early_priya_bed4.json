@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Debrief Bed 4 line: a_bed4_escalated_early"
+  },
+  {
+   "set": {
+    "bed4_escalated": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "Mr Ahmed had a nurse with him"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

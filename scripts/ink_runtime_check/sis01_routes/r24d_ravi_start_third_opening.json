@@ -1,0 +1,18 @@
+{
+ "steps": [
+  {
+   "note": "Ravi: \"why not cut the link now\""
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "Why not cut the link now",
+    "I'll start on the SIEM",
+    "I'll leave"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

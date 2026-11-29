@@ -1,0 +1,13 @@
+{
+  "key": "9d1a7f4cac5da4289b0d5b92bb6e0475",
+  "npc": "dr_sharma",
+  "text": "The NAS was back in five hours, not eighteen. Ravi's scan only finds what he knew to look for, so you bought those hours with a risk. Write it down.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:32:55Z"
+}

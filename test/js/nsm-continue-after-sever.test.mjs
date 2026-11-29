@@ -157,3 +157,14 @@ test('after SEVER the hint says to close with the X (neutral default; severedHin
     setup({ network_isolated: true });
     assert.match(q('#nsm-sever-hint').textContent, /X to carry on/, 'the hint is there on a reopen too');
 });
+
+test('reopening after the rules were reviewed keeps SEVER unlocked; a fresh map keeps it locked', () => {
+    const fresh = setup();
+    assert.equal(fresh.rulesReviewedSet, false);
+    assert.equal(q('#nsm-sever-btn').disabled, true, 'locked on a fresh game');
+
+    const reopened = setup({ network_rules_reviewed: true });
+    assert.equal(reopened.rulesReviewedSet, true);
+    assert.equal(q('#nsm-sever-btn').disabled, false, 'unlocked again on reopen');
+    assert.ok(!/locked until you review/.test(q('#nsm-sever-hint').textContent), 'no "locked" hint');
+});

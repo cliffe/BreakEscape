@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Debrief ransom: a_dont_pay"
+  },
+  {
+   "set": {
+    "ransom_advice": "dont_pay"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "told Helen not to pay"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

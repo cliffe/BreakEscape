@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Debrief ransom: b_pay"
+  },
+  {
+   "set": {
+    "ransom_advice": "pay"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "keep paying open"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

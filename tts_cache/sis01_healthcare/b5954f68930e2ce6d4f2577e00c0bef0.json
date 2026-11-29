@@ -1,0 +1,13 @@
+{
+  "key": "b5954f68930e2ce6d4f2577e00c0bef0",
+  "npc": "pharmacist_npc",
+  "text": "Her infusion's finished and she needs her analgesia. Paper chart, two people check the rate, every digit checked.",
+  "voice": "Enceladus",
+  "style": "British Pakistani clinical pharmacist in his early thirties, professional and brisk. Speak with a consistent Bradford, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:31:18Z"
+}

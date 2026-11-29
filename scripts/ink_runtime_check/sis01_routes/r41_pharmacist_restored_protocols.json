@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "Pharmacist arrives after the restore: protocol questions, then the hub"
+  },
+  {
+   "set": {
+    "drug_library_compromised": true,
+    "drug_library_restored": true
+   }
+  },
+  {
+   "talk": "pharmacist",
+   "picks": [
+    "a lot to ask of a ward",
+    "When can we go back",
+    "Thank you"
+   ]
+  },
+  {
+   "talk": "pharmacist",
+   "picks": [
+    "How are the checks going",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

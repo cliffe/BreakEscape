@@ -1,0 +1,24 @@
+{
+ "steps": [
+  {
+   "note": "Hartley: the other two data answers"
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "What data are we responsible for",
+    "network logs should tell us",
+    "That's clear"
+   ]
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

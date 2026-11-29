@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "Disclosure answered then a wipe reload: the synced global survives"
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "When do we tell patients",
+    "Now. Write"
+   ]
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "I'll let you get on"
+   ],
+   "reload": "wipe"
+  },
+  {
+   "expect": {
+    "patient_disclosure": "now"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

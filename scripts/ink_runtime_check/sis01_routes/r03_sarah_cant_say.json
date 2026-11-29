@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "Bed 4 answered \"I can't say\""
+  },
+  {
+   "set": {
+    "bed4_monitor_viewed": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "About Mr Ahmed",
+    "I can't say",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "No time means I plan for hours"
+   ]
+  },
+  {
+   "expect": {
+    "bed4_escalated": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

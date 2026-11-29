@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "Pharmacist Bed 2 answers by state"
+  },
+  {
+   "set": {
+    "pump_dose_correct": true
+   }
+  },
+  {
+   "talk": "pharmacist",
+   "picks": [
+    "What about Ms Okafor",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "She's on two"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

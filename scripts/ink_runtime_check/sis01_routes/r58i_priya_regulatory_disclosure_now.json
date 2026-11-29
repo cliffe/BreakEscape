@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Debrief regulatory: i_disclosure_now"
+  },
+  {
+   "set": {
+    "patient_disclosure": "now"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "writing to patients now"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

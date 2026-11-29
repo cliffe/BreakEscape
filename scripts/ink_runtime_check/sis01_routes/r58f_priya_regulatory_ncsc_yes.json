@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Debrief regulatory: f_ncsc_yes"
+  },
+  {
+   "set": {
+    "ncsc_notified": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "asked us in directly"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

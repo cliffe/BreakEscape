@@ -1,0 +1,50 @@
+{
+ "steps": [
+  {
+   "note": "Timed arrival cutscene, then the hub, then Bed 4 answered \"hours\" (bed4_escalated_early)"
+  },
+  {
+   "talk": "sarah",
+   "picks": [],
+   "knot": "arrival_briefing"
+  },
+  {
+   "said": [
+    "Northgate General Hospital",
+    "charge nurse"
+   ]
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "What about Bed 2",
+    "Ahmed",
+    "Hours at least",
+    "What should I do first",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "Amy sits with him",
+    "Ravi's in the IT office"
+   ]
+  },
+  {
+   "expect": {
+    "bed4_escalated": true,
+    "sarah_given_soon_estimate": false
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "What should I do first",
+    "come back"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

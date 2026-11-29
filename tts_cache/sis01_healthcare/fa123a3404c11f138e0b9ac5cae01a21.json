@@ -1,0 +1,13 @@
+{
+  "key": "fa123a3404c11f138e0b9ac5cae01a21",
+  "npc": "ravi_anand",
+  "text": "A contractor account, yesterday morning. It doesn't behave the way that contractor does.",
+  "voice": "Puck",
+  "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T04:50:21Z"
+}

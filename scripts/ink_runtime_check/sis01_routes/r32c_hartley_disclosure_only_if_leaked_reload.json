@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "Disclosure answered, a reload between the answer and the cut, and another after"
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "When do we tell patients",
+    "Only if the records appear"
+   ]
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "I'll let you get on"
+   ],
+   "reload": "page"
+  },
+  {
+   "set": {
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "I'll let you get on"
+   ],
+   "reload": "page"
+  },
+  {
+   "expect": {
+    "patient_disclosure": "only_if_leaked"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

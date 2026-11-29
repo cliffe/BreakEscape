@@ -35,9 +35,7 @@ VAR topic_backup = false
 VAR asked_reinfection = false
 VAR asked_rpo = false
 VAR asked_appetite = false
-VAR asked_exception = false
 VAR hc007_assessed = false
-VAR asked_dual = false
 VAR asked_unavailable = false
 VAR ransom_discussed = false
 VAR backup_initiated = false
@@ -61,19 +59,19 @@ VAR deadline_owned = false
     -> hub
 }
 ~ helen_met = true
-Helen Carver: Helen Carver, CIO. I'm running the Trust's response and the reporting.
+Helen Carver: Helen Carver, CIO. The Board's waiting on me.
 Helen Carver: NHS England had our NIS incident report at eleven last night. That one's statutory, and it's done.
 {
 - ico_notified:
-    Helen Carver: The ICO has our first report. Their clock started at twenty to eleven on Monday night, when this reached the on-call manager.
+    Helen Carver: The ICO has our first report. Their clock started at twenty to eleven on Monday night.
 - ico_deadline_missed:
     -> ico_advisory
 - else:
-    Helen Carver: The ICO is next. Our clock started at twenty to eleven on Monday night, when this reached the on-call manager. Seventy-two hours.
+    Helen Carver: The ICO's next. Their seventy-two hours started at twenty to eleven on Monday night, when the on-call manager heard.
 }
 {not network_isolated and not ico_notified:
     #set_global:helen_ico_view_heard:true
-    Helen Carver: I'll notify them once we've contained this and know what was taken. One report, and an accurate one.
+    Helen Carver: My view? They hear from us once we're contained and I know what was taken. One report, and an accurate one.
 }
 + [What do you need from me?]
     {
@@ -110,17 +108,17 @@ Helen Carver: NHS England had our NIS incident report at eleven last night. That
     // Blind playtest: Helen was too relaxed about a missed deadline.
     ~ deadline_owned = true
     Helen Carver: The seventy-two hours are gone, and the ICO still hasn't heard from us. That's on me.
-    Helen Carver: I waited for "contained", and it cost us the deadline. It goes now, late, with the reasons in writing.
+    Helen Carver: I waited for "contained", and we ran out of time. It goes now, late, with the reasons in writing.
     ~ ico_notified = true
     #set_global:ico_notified:true
     #complete_task:helen_ico_advisory
     -> hub
 }
 {network_isolated:
-    Helen Carver: We're contained. We still don't know what was taken, so we'll say that. I can send it now.
+    Helen Carver: Not sent yet, but we're contained. We still don't know what was taken, so we'll say that. I can send it now.
     -> ico_send_choice
 }
-Helen Carver: Not until the network's isolated. I won't tell the ICO it's contained when it isn't.
+Helen Carver: Not sent. I won't tell the ICO it's contained until it is.
 -> ico_argument
 
 === ico_send_choice ===
@@ -154,7 +152,12 @@ Helen Carver: Not until the network's isolated. I won't tell the ICO it's contai
     -> hub
 
 === helen_persuaded ===
-Helen Carver: Fine. I'd rather be early and incomplete than late and tidy.
+// Reading pass 4.2: the reply credits whichever evidence the player used.
+{ico_guidance_read:
+    Helen Carver: Fine. It's in our own briefing.
+- else:
+    Helen Carver: Fine. Fiona's right, I suppose.
+}
 Helen Carver: Provisional report: what happened, whose records, and that we're isolating within the hour. I've logged the time.
 ~ ico_notified = true
 ~ ico_notified_early = true
@@ -163,7 +166,7 @@ Helen Carver: Provisional report: what happened, whose records, and that we're i
 #set_global:ico_notified:true
 #set_global:ico_notified_early:true
 #complete_task:helen_ico_advisory
-Helen Carver: Updates follow as forensics comes in. That's how it's meant to work, isn't it?
+Helen Carver: Updates follow as forensics comes in.
 -> hub
 
 === ico_send_after_isolation ===
@@ -188,14 +191,17 @@ Helen Carver: NHS England's cyber team will pass our report on to the NCSC. Aski
     Helen Carver: Done. I've given them our reference and the ransom note.
     ~ ncsc_notified = true
     #set_global:ncsc_notified:true
-    #complete_task:notify_ncsc
+    // Guarded: completing a task reveals its (locked) aim, so before the cut the mapping on Sarah does it later.
+    {network_isolated:
+        #complete_task:notify_ncsc
+    }
     -> hub
 + {not ncsc_asked_what} [What would the NCSC actually do?]
     ~ ncsc_asked_what = true
     Helen Carver: Work out how they got in, check whether other trusts are being hit the same way, and advise. They don't take over.
     -> ncsc_choices
 + [Not now.]
-    Helen Carver: Your call to advise. Mine to make.
+    Helen Carver: Then we wait for NHS England.
     -> hub
 
 
@@ -205,8 +211,8 @@ Helen Carver: NHS England's cyber team will pass our report on to the NCSC. Aski
 
 === backup_advisory ===
 ~ topic_backup = true
-Helen Carver: Three ways back. Our NAS is quickest, if Ravi can vouch for it. The vendor's cloud copy is clean, but slow. Tape is clean and takes days.
-Helen Carver: The status report's in the console. Every hour the wards spend on paper is a clinical risk too. Pick the one you can defend.
+Helen Carver: From one of three backups. The console by the command board has a status report on each.
+Helen Carver: Pick whichever you can defend to the directors.
 -> backup_choices
 
 === backup_choices ===
@@ -216,12 +222,12 @@ Helen Carver: The status report's in the console. Every hour the wards spend on 
     -> backup_choices
 + {not asked_rpo} [How much do we lose, and how long does it take?]
     ~ asked_rpo = true
-    Helen Carver: Two different questions. How much we lose is the RPO. How long it takes is the RTO.
-    Helen Carver: The report gives both for each source. Don't let anyone blur them.
+    Helen Carver: Two questions. How much data we lose is the RPO, the recovery point. How long it takes is the RTO, the recovery time.
+    Helen Carver: The report gives both for each source.
     -> backup_choices
 + {not asked_appetite} [How much risk will the Board accept here?]
     ~ asked_appetite = true
-    Helen Carver: For patient harm, close to zero. For disruption and cost, much higher. Paper is disruption that can turn into harm.
+    Helen Carver: For patient harm, close to zero. For cost and disruption, a lot more. Trouble is, a day on paper can turn into harm.
     -> backup_choices
 + [I'll look at the console.]
     Helen Carver: Write down what you choose and why. The ICO and the review will both ask.
@@ -235,28 +241,16 @@ Helen Carver: The status report's in the console. Every hour the wards spend on 
 === safety_case_hc007 ===
 ~ hc007_assessed = true
 #set_global:safety_claim_hc007_assessed:true
-Helen Carver: HC-007 says our plan tells us when to isolate clinical systems, and that we rehearse it every year.
-Helen Carver: The last rehearsal was nineteen months ago. So this morning is the rehearsal.
-// Round R3 (HEL3-1): on the bypass route the joint decision was not kept, and she says so.
-{
-- network_isolated and network_isolation_authorised:
-    Helen Carver: We did keep one part of it. Ravi and David both signed before the link was cut.
-- network_isolated:
-    Helen Carver: You cut the link before Ravi and David had both signed. That was the one part we could still have kept.
-- else:
-    Helen Carver: What we can still keep is the joint decision. Ravi's sign-off and David's, both, before anyone cuts the link.
-}
+Helen Carver: HC-007. Our plan says when to isolate clinical systems, and we rehearse it every year.
+Helen Carver: Last rehearsal was nineteen months ago. So this morning's the rehearsal.
+// Reading pass C25: the joint-decision lines went; David owns the dual sign-off.
 -> hc007_choices
 
 === hc007_choices ===
-+ {not asked_dual} [So the dual sign-off is a safety control?]
-    ~ asked_dual = true
-    Helen Carver: Yes. It stops either side making a call that hurts patients without the other seeing the cost.
-    -> hc007_choices
 + {not asked_unavailable} [What if one of them isn't available?]
     ~ asked_unavailable = true
-    Helen Carver: Then I can authorise an executive override, written down as a deviation.
-    Helen Carver: Skip it with nothing written down, and someone ends up explaining that at an inquest.
+    Helen Carver: Then I authorise an executive override, written down as a deviation.
+    Helen Carver: Skip the paperwork and someone explains it at an inquest.
     -> hc007_choices
 + [Understood.]
     -> hub
@@ -273,18 +267,18 @@ Helen Carver: The note says don't call the police. We did, on Monday night. What
 * [Don't pay. We can restore, and paying funds the next one.]
     ~ ransom_advice = "dont_pay"
     #set_global:ransom_advice:dont_pay
-    Helen Carver: That's the government's line for the NHS, and mine. So the restore is our only way back, and we live with its timings.
+    Helen Carver: I'd have said the same. It makes the restore our only way back, and its timings are what I defend at nine.
 // Blind playtest: "Consider it" read as bait. It is now a real argument (a fallback
 // if the restore fails); ransom_advice keeps the value "pay".
 * [Keep paying open as a fallback, in case the restore fails.]
     ~ ransom_advice = "pay"
     #set_global:ransom_advice:pay
-    Helen Carver: A fallback that funds the next attack, and buys a promise from a criminal. Even a key that works takes days to decrypt everything.
-    Helen Carver: If the restore fails, we restore again. The Board won't pay, and I won't ask them to.
+    Helen Carver: I see the fallback argument, but it funds the next attack. A working key still takes days to decrypt everything.
+    Helen Carver: If the restore fails, we restore again. I won't ask the Board to pay.
 * [That's the Board's call. I'd tell them what each option costs.]
     ~ ransom_advice = "board"
     #set_global:ransom_advice:board
-    Helen Carver: Then come to the Board at nine and do that. For the record, we're not paying.
+    Helen Carver: I'd rather you gave them a recommendation, but they own this risk. Come at nine and lay out the costs. We're not paying.
 - -> hub
 
 
@@ -321,21 +315,16 @@ Helen Carver: We're isolated. That's the containment I wanted before going to th
 - backup_recovery_source == "cloud_vendor":
     Helen Carver: It's running, but the attacker may still be in the network. If they reach the restore, we start again.
 - backup_recovery_source == "nas_snapshot" && network_isolated:
-    Helen Carver: The NAS, from Sunday's snapshot. Five hours, not eighteen. The wards key Monday back in from paper, and I'll tell the Board what Ravi's scan can't promise.
+    Helen Carver: Sunday's NAS snapshot. Five hours, not eighteen. Monday gets keyed back in from paper, and I'll tell the Board what Ravi's scan can't promise.
 - backup_recovery_source == "nas_snapshot":
     Helen Carver: The NAS, before we're isolated? If the attacker's still in, he gets it back as fast as we do.
 - backup_recovery_source == "tape_library":
-    Helen Carver: Tape. Clean, but it's three to five days to rebuild the catalogue, and we lose everything since Friday night.
+    Helen Carver: Tape. Clean, but three to five days to rebuild the catalogue, and we lose everything since Friday night.
 - else:
     Helen Carver: A restore's started. I need the source confirmed for the record.
 }
-Helen Carver: Sign the restore record for me. Source, method, time, and who authorised it.
-+ [Done. Where does the record go?]
-    Helen Carver: Into the patient safety review. We run those under PSIRF now. The point is to learn from it, and nobody's hung out to dry.
-    -> post_backup_ncsc
-+ [Done.]
-    Helen Carver: Thank you.
-    -> post_backup_ncsc
+Helen Carver: The record goes into the patient safety review, run under PSIRF, the NHS's incident framework. The point is to learn from it, not to hang anyone out to dry.
+-> post_backup_ncsc
 
 === post_backup_ncsc ===
 {ncsc_notified:
@@ -347,7 +336,10 @@ Helen Carver: We still haven't asked the NCSC for help directly. Do you want me 
     Helen Carver: Done. They've got our reference.
     ~ ncsc_notified = true
     #set_global:ncsc_notified:true
-    #complete_task:notify_ncsc
+    // Guarded: completing a task reveals its (locked) aim, so before the cut the mapping on Sarah does it later.
+    {network_isolated:
+        #complete_task:notify_ncsc
+    }
     -> hub
 + [No, NHS England can bring them in.]
     Helen Carver: They will. It'll just take longer.
@@ -360,11 +352,11 @@ Helen Carver: We still haven't asked the NCSC for help directly. Do you want me 
 
 === post_drug_tamper ===
 ~ tamper_told = true
-Helen Carver: I've sent Hamza Iqbal, our on-call pharmacist, down to Ward 7.
+Helen Carver: I've sent Hamza Iqbal from pharmacy down to Ward 7.
 // Round 3: a late talk checks what has happened since the tamper was found.
 {
 - drug_library_restored:
-    Helen Carver: And I gather the library's back from the signed copy. Good. The pump console can come back once David's satisfied.
+    Helen Carver: And the library's back from the signed copy, I gather. The pump console can come back once David's satisfied.
     -> hub
 - patient_bed2_deceased:
     Helen Carver: Ms Okafor's death makes this a patient safety incident as well as a cyber one. Her pump's evidence now.
@@ -373,12 +365,8 @@ Helen Carver: I've sent Hamza Iqbal, our on-call pharmacist, down to Ward 7.
 }
 ~ helen_tamper_view_heard = true
 #set_global:helen_tamper_view_heard:true
-{backup_restore_initiated:
-    Helen Carver: The restore's running, and I want that pump console back the minute it's done. Every hour on paper carries its own risk.
-- else:
-    Helen Carver: And I want that pump console back the minute the restore's done. Every hour on paper carries its own risk.
-}
-Helen Carver: David will tell you to wait. He answers for clinical safety, I answer for getting the Trust running. Hear us both.
+// Reading pass C28: one line for both restore states; the closing antithesis went.
+Helen Carver: I want that pump console back the minute the restore's done. David will tell you to wait. Every hour on paper is a risk too.
 -> hub
 
 
@@ -406,7 +394,7 @@ Helen Carver: David will tell you to wait. He answers for clinical safety, I ans
 }
 + {network_isolated and not backup_initiated and not asked_next} [We're isolated. What's next?]
     ~ asked_next = true
-    Helen Carver: The restore. The backup console's by the command board. Choose carefully and write down why.
+    Helen Carver: The restore. The backup console's by the command board.
     -> hub
 + {not ico_notified} [Where are we with the ICO?]
     -> ico_advisory
@@ -416,11 +404,6 @@ Helen Carver: David will tell you to wait. He answers for clinical safety, I ans
     -> safety_case_hc007
 + {not ransom_discussed} [Is the Board thinking of paying?]
     -> ransom_talk
-+ {not asked_exception} [Who owns the vendor's VPN exception?]
-    ~ asked_exception = true
-    Helen Carver: Clinical Engineering, on paper. It went on as a temporary exception, and the last review was seven months ago.
-    Helen Carver: Nobody's looked at it since. It just sat there, accepted, while everything round it changed.
-    -> hub
 + {not ncsc_notified and not topic_ncsc} [Should we bring in the NCSC?]
     -> ncsc_advisory
 + [I'll get back to it.]

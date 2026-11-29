@@ -122,6 +122,14 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
             </div>
         `;
 
+        // Reopened after the rules were reviewed: SEVER stays unlocked (sis01 reading R2 D5)
+        const reviewedVar = this.params.rulesReviewedVar || 'network_rules_reviewed';
+        if (window.gameState?.globalVariables?.[reviewedVar] === true) {
+            this.rulesReviewedSet = true;
+            const sever = this.container.querySelector('#nsm-sever-btn');
+            if (sever && !this.severed) sever.disabled = false;
+        }
+
         this._updateConsequencePanel();
         this._updateSeverHint();
     }

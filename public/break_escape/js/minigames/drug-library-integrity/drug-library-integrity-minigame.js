@@ -598,7 +598,7 @@ ${!alreadyFailed ? `<button class="minigame-button dli-run-btn" id="dli-run-btn"
   Before restoring, confirm the correct value from two independent sources:
 </div>
 ${sourceRows}
-<button class="${restoreClass}" id="dli-restore-btn" ${(!allConsulted && !restored) ? 'disabled' : ''}>${restoreLabel}</button>
+<button class="${restoreClass}" id="dli-restore-btn" ${(!allConsulted && !restored) ? 'aria-disabled="true"' : ''}>${restoreLabel}</button>
 ${restoreHint}`;
 
         // Attach source button listeners
@@ -613,6 +613,18 @@ ${restoreHint}`;
         if (allConsulted && !restored) {
             const restoreBtn = panel.querySelector('#dli-restore-btn');
             if (restoreBtn) this.addEventListener(restoreBtn, 'click', () => this._onRestore());
+        } else if (!restored) {
+            // Locked: a click says why, rather than doing nothing (sis01 reading R2 D3)
+            const restoreBtn = panel.querySelector('#dli-restore-btn');
+            if (restoreBtn) this.addEventListener(restoreBtn, 'click', () => {
+                const hint = panel.querySelector('.dli-restore-hint');
+                if (hint) {
+                    hint.textContent = sources.length === 1 ? 'Read the source first.'
+                        : sources.length === 2 ? 'Read both sources first.'
+                            : `Read all ${sources.length} sources first.`;
+                    hint.style.color = '#e0a030';
+                }
+            });
         }
     }
 
@@ -624,13 +636,15 @@ ${restoreHint}`;
         const indicatorClass = isConsulted ? 'dli-source-indicator dli-source-indicator-done' : 'dli-source-indicator';
         const indicatorText  = isConsulted ? '&#x2713;' : '';
 
+        // A source may name its own button (sis01: both read REFERENCE and looked the same).
+        const btnLabel = escapeHtml(displayDashes(source.buttonLabel || 'REFERENCE'));
         let btnHtml;
         if (isConsulted) {
             btnHtml = `<span class="dli-source-consulted">CONSULTED &#x2713;</span>`;
         } else if (!isAvailable) {
-            btnHtml = `<button class="dli-source-btn" id="dli-src-btn-${escapeHtml(source.id)}" disabled>[REFERENCE]</button>`;
+            btnHtml = `<button class="dli-source-btn" id="dli-src-btn-${escapeHtml(source.id)}" disabled>[${btnLabel}]</button>`;
         } else {
-            btnHtml = `<button class="dli-source-btn" id="dli-src-btn-${escapeHtml(source.id)}">[REFERENCE]</button>`;
+            btnHtml = `<button class="dli-source-btn" id="dli-src-btn-${escapeHtml(source.id)}">[${btnLabel}]</button>`;
         }
 
         const sublabel = isConsulted

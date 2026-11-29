@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "SEVER bypass reaches the debrief: isolated without both sign-offs, no controls"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "nas_snapshot"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    0,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "without both sign-offs",
+    "nobody named an owner"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

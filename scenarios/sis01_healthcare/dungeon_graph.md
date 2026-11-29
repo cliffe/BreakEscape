@@ -2,14 +2,14 @@
 
 # sis01_healthcare — Scenario Graph Reference
 
-Tuesday, 07:30. You have been called in to help manage a Major Incident at Northgate General Hospital NHS Trust. Ransomware deployed at 22:15 on Monday night has encrypted workstations across the enterprise network and reached part of the clinical zone. Ward 7's central monitoring has been dark since 22:30, and the IT team has been up all night. Your job is to manage the incident: keep patients safe, find out how the attackers got in, contain it, and make sure the Trust meets its reporting duties.
+Tuesday, 07:30. You have been called in to help manage a Major Incident at Northgate General Hospital NHS Trust. Ransomware deployed at 22:15 on Monday night has encrypted workstations across the enterprise network and reached part of the clinical zone. Your job is to manage the incident: keep patients safe, find out how the attackers got in, contain it, and make sure the Trust meets its reporting duties.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 5 |
-| Total tasks | 18 (5 optional) |
+| Total tasks | 19 (6 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 7 |
 | AND-gate convergences | 2 |
@@ -303,7 +303,7 @@ flowchart TD
   action_ravi_signoff -.-> aim_authorise_isolation
   action_david_safety_case -.-> aim_authorise_isolation
   action_notify_ncsc -.-> aim_restore_operations
-  action_helen_ico_advisory -.-> aim_restore_operations
+  action_helen_ico_advisory -.-> aim_authorise_isolation
   action_attend_debrief -.-> aim_ncsc_debrief
   lock_bed2_pump_terminal -.-> aim_assess_ward
   lock_network_map_screen -.-> aim_authorise_isolation

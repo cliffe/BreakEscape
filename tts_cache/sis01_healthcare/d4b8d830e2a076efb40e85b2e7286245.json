@@ -1,0 +1,13 @@
+{
+  "key": "d4b8d830e2a076efb40e85b2e7286245",
+  "npc": "helen_carver",
+  "text": "Then we wait for NHS England.",
+  "voice": "Pulcherrima",
+  "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:28:15Z"
+}

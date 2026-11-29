@@ -1,0 +1,13 @@
+{
+  "key": "423d154b4ef8a26f2ebf89fe95fbbb39",
+  "npc": "dr_sharma",
+  "text": "Isolation traded one risk for another. No printouts went out first, nobody named an owner for the gap, and Dr Hartley could have arranged cover. Fix that next time.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:34:02Z"
+}

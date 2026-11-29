@@ -55,7 +55,7 @@ Hamza Iqbal: Then nothing new goes on any pump until it's verified. Anything alr
 + {drug_library_compromised and not told_change} [They raised the morphine minimum from half a milligram to twenty an hour.]
     ~ told_change = true
     Hamza Iqbal: Twenty? The ward range is half to four. So the pump calls every correct dose too low, and offers to fix it.
-    Hamza Iqbal: Whoever did that knows how wards work. You see a warning forty times a shift, you stop reading it.
+    Hamza Iqbal: Whoever did that knows how wards work. A busy nurse taps yes.
     -> arrival_choices
 + {not asked_bed2} [What about Ms Okafor in Bed 2?]
     ~ asked_bed2 = true
@@ -71,8 +71,7 @@ Hamza Iqbal: Then nothing new goes on any pump until it's verified. Anything alr
             Hamza Iqbal: I'm going through her pump log against her chart now.
         }
     - else:
-        Hamza Iqbal: Her infusion's finished and she needs her analgesia. Paper chart, two people check the rate, every digit read aloud.
-        Hamza Iqbal: If the pump disagrees with the chart, the chart wins. Stop, and ring me.
+        Hamza Iqbal: Her infusion's finished and she needs her analgesia. Paper chart, two people check the rate, every digit checked.
     }
     -> arrival_choices
 + {not asked_override} [So if the pump flags it, we just override?]
@@ -93,14 +92,14 @@ Hamza Iqbal: Then nothing new goes on any pump until it's verified. Anything alr
 
 === pump_safety_protocols ===
 ~ resumption_confirmed = true
-Hamza Iqbal: The library's back, and it matches the signed copy. I've been through the morphine limits myself. Half to four, as it should be.
-Hamza Iqbal: Pumps can go back into use, with a second nurse checking every new rate at the bedside and me spot-checking.
+Hamza Iqbal: The library's back, and it matches the signed copy. Morphine's half to four again. I checked that myself.
+Hamza Iqbal: Pumps can go back into use, with Sarah checking every new rate against its chart, and me spot-checking.
 -> protocol_choices
 
 === protocol_choices ===
 + {not asked_manual} [That's a lot to ask of a ward that's a nurse down.]
     ~ asked_manual = true
-    Hamza Iqbal: It is. The alternative is one keystroke and a dead patient.
+    Hamza Iqbal: It is. I'll take slow over one wrong keystroke on morphine.
     -> protocol_choices
 + {not asked_normal} [When can we go back to normal?]
     ~ asked_normal = true
@@ -128,13 +127,12 @@ Hamza Iqbal: Pumps can go back into use, with a second nurse checking every new 
     -> pump_safety_protocols
 + {not drug_library_restored} [Where are we with the pumps?]
     Hamza Iqbal: Nothing new on a pump until the library's restored and checked. Bed 2's the one I'm watching.
-    Hamza Iqbal: If you set her pump and it disagrees with the chart, call me.
     -> hub
 + {resumption_confirmed} [How are the checks going?]
     Hamza Iqbal: Every new rate double-checked and written down. If anyone asks later, it's all on paper.
     -> hub
 + [I'll let you get on.]
-    Hamza Iqbal: Call me if a pump disagrees with a chart.
+    Hamza Iqbal: Right. I've six charts to get through.
     ~ hub_quiet = true
     #exit_conversation
     -> hub

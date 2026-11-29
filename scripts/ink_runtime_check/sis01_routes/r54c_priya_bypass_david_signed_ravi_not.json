@@ -1,0 +1,68 @@
+{
+ "steps": [
+  {
+   "note": "Bypass debrief when David signed but Ravi did not: Priya's reason is true for this case too (no 'Without David' blame)"
+  },
+  {
+   "set": {
+    "siem_escalated": true,
+    "network_rules_reviewed": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood",
+    "I need your clinical sign-off",
+    "other wards lose the EHR",
+    "I'll come back"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "nas_snapshot"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "said": [
+    "without both sign-offs",
+    "you didn't have both."
+   ]
+  },
+  {
+   "notSaid": [
+    "Without David",
+    "Without Ravi"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

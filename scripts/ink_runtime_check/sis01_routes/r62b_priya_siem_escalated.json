@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "No SIEM miss line when escalated"
+  },
+  {
+   "set": {
+    "siem_missed_alerts": true,
+    "siem_escalated": true,
+    "vpn_anomaly_identified": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "notSaid": [
+    "An alert nobody passes on",
+    "Nobody checked the VPN log"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

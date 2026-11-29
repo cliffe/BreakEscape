@@ -1,0 +1,57 @@
+{
+ "steps": [
+  {
+   "note": "David: wrong isolation-cost answers send the player to the map, the right one signs"
+  },
+  {
+   "set": {
+    "siem_escalated": true,
+    "network_rules_reviewed": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood"
+   ]
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I need your clinical sign-off",
+    "The pumps. They'll stop"
+   ]
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I need your clinical sign-off",
+    "Very little"
+   ]
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I need your clinical sign-off",
+    "not sure yet"
+   ]
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I need your clinical sign-off",
+    "other wards lose the EHR"
+   ]
+  },
+  {
+   "notSaid": [
+    "xx"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

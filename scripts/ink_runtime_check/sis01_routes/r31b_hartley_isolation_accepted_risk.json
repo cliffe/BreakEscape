@@ -1,0 +1,23 @@
+{
+ "steps": [
+  {
+   "note": "Hartley: isolate now, accepted risk"
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "What worries you about isolating",
+    "The attacker's still in",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "expect": {
+    "isolation_risk_accepted": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

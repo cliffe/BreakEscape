@@ -1,0 +1,60 @@
+{
+ "steps": [
+  {
+   "note": "Authorised isolation, then HC-003 with a tampered library; console advice \"hold\""
+  },
+  {
+   "set": {
+    "siem_escalated": true,
+    "network_rules_reviewed": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood",
+    "I need your clinical sign-off",
+    "other wards lose the EHR",
+    "I'll come back"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "gave_clinical_code": true
+   }
+  },
+  {
+   "set": {
+    "drug_library_compromised": true,
+    "helen_tamper_view_heard": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Can nurses still use the pumps",
+    "What if we miss it",
+    "Helen says every hour",
+    "Keep the pumps off it",
+    "I'll check the library"
+   ]
+  },
+  {
+   "said": [
+    "Paper has its own error rate"
+   ]
+  },
+  {
+   "expect": {
+    "pump_console_advice": "hold"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

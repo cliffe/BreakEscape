@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "Late Sarah: post-isolation knot, \"was it the right call\""
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "bed4_escalated": true,
+    "network_isolated": true,
+    "isolation_compensating_controls": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Was it the right call",
+    "What's left to do",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "printouts before the link went"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

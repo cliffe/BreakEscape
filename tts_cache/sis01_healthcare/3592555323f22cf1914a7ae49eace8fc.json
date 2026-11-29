@@ -1,0 +1,13 @@
+{
+  "key": "3592555323f22cf1914a7ae49eace8fc",
+  "npc": "sarah_mitchell",
+  "text": "The paper chart is the prescription. If the pump disagrees with it, don't let the pump win. Come and tell me.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:31:01Z"
+}

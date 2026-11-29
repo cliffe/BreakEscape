@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "Debrief Bed 2: KEEP MY ENTRY, told Sarah about the tamper only"
+  },
+  {
+   "set": {
+    "drug_library_override": true,
+    "sarah_tamper_told": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "A defensible call",
+    "and told Sarah"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

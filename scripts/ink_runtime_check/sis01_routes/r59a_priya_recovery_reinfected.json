@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "Debrief recovery: a_reinfected"
+  },
+  {
+   "set": {
+    "backup_restore_initiated": true,
+    "backup_reinfected": true,
+    "backup_recovery_source": "cloud_vendor"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    0,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "they encrypted the restore"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

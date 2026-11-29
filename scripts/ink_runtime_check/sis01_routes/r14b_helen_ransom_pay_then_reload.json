@@ -1,0 +1,48 @@
+{
+ "steps": [
+  {
+   "note": "Ransom answered \"pay\", then a page reload before the cut, then the cut, then another reload"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need",
+    "Is the Board thinking of paying",
+    "Keep paying open"
+   ]
+  },
+  {
+   "expect": {
+    "ransom_advice": "pay"
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll get back"
+   ],
+   "reload": "page"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "Send it"
+   ],
+   "reload": "page"
+  },
+  {
+   "expect": {
+    "ransom_advice": "pay"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

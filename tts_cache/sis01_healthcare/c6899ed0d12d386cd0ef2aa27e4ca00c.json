@@ -1,0 +1,13 @@
+{
+  "key": "c6899ed0d12d386cd0ef2aa27e4ca00c",
+  "npc": "dr_sharma",
+  "text": "Helen told the ICO before the isolation, with what you knew and what you planned. That's Article 33 done properly.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:32:30Z"
+}
