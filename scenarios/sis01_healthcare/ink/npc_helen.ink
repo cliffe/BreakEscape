@@ -69,7 +69,7 @@ Helen Carver: NHS England had our NIS incident report at eleven last night. That
 - ico_deadline_missed:
     -> ico_advisory
 - else:
-    Helen Carver: The ICO's next. Seventy-two hours from twenty to eleven on Monday night, when the on-call manager heard.
+    Helen Carver: The ICO's next. Their seventy-two hours started at twenty to eleven on Monday night, when the on-call manager heard.
 }
 {not network_isolated and not ico_notified:
     #set_global:helen_ico_view_heard:true
@@ -110,7 +110,7 @@ Helen Carver: NHS England had our NIS incident report at eleven last night. That
     // Blind playtest: Helen was too relaxed about a missed deadline.
     ~ deadline_owned = true
     Helen Carver: The seventy-two hours are gone, and the ICO still hasn't heard from us. That's on me.
-    Helen Carver: I waited for "contained" and missed it. It goes now, late, with the reasons in writing.
+    Helen Carver: I waited for "contained", and we ran out of time. It goes now, late, with the reasons in writing.
     ~ ico_notified = true
     #set_global:ico_notified:true
     #complete_task:helen_ico_advisory
@@ -210,8 +210,8 @@ Helen Carver: NHS England's cyber team will pass our report on to the NCSC. Aski
 
 === backup_advisory ===
 ~ topic_backup = true
-Helen Carver: From the backup console, by the command board.
-Helen Carver: The status report's in the console. Every hour the wards spend on paper is a clinical risk too. Pick the one you can defend.
+Helen Carver: From one of three backups. The console by the command board has a status report on each.
+Helen Carver: Pick whichever you can defend to the Board.
 -> backup_choices
 
 === backup_choices ===
