@@ -30,3 +30,36 @@ Head start: itsec_authorised and clinical_eng_authorised set. Budget ran out par
 4. **NOT RUN.**
 
 Harness notes: `mg clickControl("CONFIRM")` finds nothing on the sever modal; the button is `.nsm-modal-yes` ("YES — SEVER LINK"). `converse` with close:true left the hub open; `brief` showed it closed.
+
+## Confirm E2: pump KEEP MY ENTRY, then telling Sarah (port 3137, game 14610)
+
+Head start: itsec_authorised and clinical_eng_authorised. Session log: `tools/playtest/sis01-confirmE2-session.jsonl`. Server on :3137 stopped; sprite restored for 14610. Result: **not reached**. Stopped at the drug library source reads (see step 6).
+
+1. Not run as a separate check. Sarah's briefing ran (eight voiced lines in the /tts log, no pump button named).
+2. **PASS.** Pump (Bed 2): key 2 (537,208), CONFIRM (539,433), KEEP MY ENTRY (392,343). Afterwards `drug_library_override` true, `pump_dose_correct` true, `sarah_pump_warned` false. The paper MAR charts had to be collected first (the pump showed "PAPER MAR CHARTS REQUIRED"). Sarah's hub, opened with `converse` and not answered: first option "1. The pump called 2.0 too low. I kept two against its warning." Hub closed with `close:true`.
+3. **PASS.** Sever at the network map (IT office, reached via the RFID door with the card). Rules: `network_rules_reviewed` true after one rule line was clicked by selector; the other two were not clicked (see harness notes). The confirm modal listed both as "authorised" from the head start. YES (`.nsm-modal-yes`): `network_isolated` and `network_isolation_authorised` both true.
+4. **PASS.** Backup console (Major Incident Room): vendor cloud source selected, restore initiated ("RESTORE INITIATED — VENDOR CLOUD BACKUP", ETA 18 hours).
+5. **FAIL (stuck).** Drug library terminal: integrity check run, diff view shows the tampered MORPHINE values, VERIFICATION tab opens. Both source buttons still read [READ MAR CHART] and [READ DATASHEET] after clicks (via `clickSelector` and `clickText`), and the restore button answers "Read both sources first." The InfusionGuard binder was read in full (its notes opened), but that did not change the terminal's source buttons. Actions spent on this step: about 12.
+6. Not reached: "Tell Sarah the drug library was tampered with", `sarah_tamper_told`, the debrief, Priya's pump verdict, the Okafor credits line.
+
+Harness notes: `mg getState` text starts from the header, so the source rows need a DOM read. No `screenshot` action in `mg`; use the top-level `{"cmd":"screenshot","path":...}`. `mg clickText("VERIFICATION")` also matched the consequence text on the network map ("Pump fleet console..."), so select rules and tabs by selector.
+
+## Confirm E2 (retry): KEEP MY ENTRY, no pump report, tamper told to Sarah (port 3137, game 14611)
+
+Head start: itsec_authorised, clinical_eng_authorised, manufacturer_datasheet_available. Session log: `tools/playtest/sis01-confirmE3-session.jsonl`. Server on :3137 stopped; session quit; sprite restored for 14611. Game 14606 and 14608 not touched. Result: **PASS**.
+
+1. Sarah's briefing (eight voiced lines). Pump not mentioned: "That screen behind me's been showing a ransom note since half ten last night. It should be showing six patients' hearts." No pump button named.
+2. Not run as a separate step.
+3. **PASS.** Paper MAR charts collected at the Ward 7 nursing station (`paper_charts_collected` true).
+4. **PASS.** Bed 2 pump: key 2 (537,208), CONFIRM (539,433), the conflict modal showed "DOSE BELOW LIBRARY MINIMUM", KEEP MY ENTRY (392,343). Afterwards `drug_library_override` true, `pump_dose_correct` true, `sarah_pump_warned` false.
+5. **PASS.** Sarah's first hub option stayed "1. The pump called 2.0 too low. I kept two against its warning.", not picked.
+6. **PASS.** Network map: rules reviewed (one rule line clicked; `network_rules_reviewed` true, SEVER enabled). YES (`.nsm-modal-yes`): `network_isolated` and `network_isolation_authorised` both true.
+7. **PASS.** Backup console: vendor cloud tile selected, CONFIRM RESTORE. "RESTORE INITIATED — VENDOR CLOUD BACKUP", ETA 18 hours.
+8. **PASS.** Drug library: RUN INTEGRITY VERIFICATION, then "HASH MISMATCH — MORPHINE". The VERIFICATION tab was enabled only after DIFF VIEW was opened. Both source buttons were enabled (`dli-src-btn-paper_mar_charts`, `dli-src-btn-manufacturer_datasheet`). Each opened its modal, and `#dli-modal-confirm` ("CONFIRM — Value noted") closed it. Both rows then read "CONSULTED ✓". RESTORE (`#dli-restore-btn`) then ran. Final message: "All now restored to the verified values (DOSE_MIN: 0.5, DOSE_MAX: 4, RATE_MAX: 4)."
+9. **PASS.** Tell Sarah: the option "2. Someone tampered with the pump drug library. I've restored it from a clean copy." appeared in the hub root. Chose it (`chooseIndex` 2). Sarah: "So the drug library was changed, and it's been put right." Afterwards `sarah_tamper_told` true, `sarah_pump_warned` false.
+10. **PASS.** Priya's debrief (answers mostly picked by `converse explore`, with "I'm ready" first). Pump verdict, quoted: "The pump called her dose too low, and you kept the chart's rate, and told Sarah. A defensible call, though one tap on Confirm stood between her and twenty." No "didn't tell Sarah".
+11. **PASS.** Credits (end-of-mission REVIEW screen, `missionEnd.kind` credits), quoted from the screen and the review log: "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, and told Sarah". No "never told Sarah".
+
+Notes:
+- After the restore, the first reopen of Sarah's hub showed only the two follow-up options from the sever line, not the tamper option. I picked "It'll be worth it." (committed) to reach the root menu, where the tamper option appeared. A player who talks to Sarah once after the restore could miss this. Not fixed.
+- Priya's explore picks included "Raise it to the pump's minimum", which is the wrong answer in her quiz. Only noted; the verdict still credits the kept rate.
