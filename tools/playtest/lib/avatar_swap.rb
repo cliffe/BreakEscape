@@ -8,8 +8,8 @@
 # player.spriteSheet). games#show honours the marker (Game#pinned_sprite: playerSprite, and no
 # preference-validity redirect), so the demo user's saved sprite is never touched: there is no
 # swap to put back. Only this server-side tooling writes the marker; no client path can (see
-# test/controllers/break_escape/pinned_sprite_client_paths_test.rb). A scenario author adding it by
-# hand only pins that mission's avatar.
+# test/controllers/break_escape/pinned_sprite_client_paths_test.rb). Creating a game strips any
+# marker the template output carries.
 #
 # restore!, sprite-restore-<game>.txt and the restore callers (restore-sprite.rb/.sh,
 # session-stop.sh, run-take.sh, train-check.sh) stay as a fallback for restore files an older
@@ -92,14 +92,6 @@ module AvatarSwap
     BreakEscape::Game.find(game_id).sprite_choice_needed?(pref.reload)
   end
 
-  # What the game would inject as player.spriteSheet, from a fresh read of the row.
-  def injected_sprite(game_id)
-    g = BreakEscape::Game.find(game_id)
-    sd = Marshal.load(Marshal.dump(g.scenario_data))
-    g.send(:inject_player_preferences, sd)
-    sd.dig('player', 'spriteSheet')
-  end
-
   # The true original: if this pref still holds a sprite another unreleased run set, the
   # original is that run's saved one, so overlapping runs never lose the owner's choice.
   def true_original(pref, dir)
@@ -121,8 +113,7 @@ module AvatarSwap
     # No lock: the pin writes only this game's row and never the shared preference.
     saved = pref.reload.read_attribute(:selected_sprite)
     before = Marshal.load(Marshal.dump(game.scenario_data))
-    # A marker carried in by a template or hand edit is never restored: a failed verify must not leave one behind.
-    BreakEscape::Game.strip_pinned_sprite!(before)
+    # restore_pin_keys never puts a pinnedSprite back, so a marker the row carried in is not left behind by a failed verify.
     sd = Marshal.load(Marshal.dump(before))
     sd['player'] = (sd['player'].is_a?(Hash) ? sd['player'] : {}).merge('pinnedSprite' => pick, 'spriteSheet' => pick)
     game.update_column(:scenario_data, sd)
@@ -135,26 +126,34 @@ module AvatarSwap
         "the saved sprite changed from #{saved.inspect} to #{pref.read_attribute(:selected_sprite).inspect}"
       end
     if problem
-      restore_pin_keys(game, before)
-      raise Error, "pinned sprite #{pick} not honoured: #{problem}"
+      reason = "pinned sprite #{pick} not honoured: #{problem}"
+      begin
+        restore_pin_keys(game, before)
+      rescue ActiveRecord::RecordNotFound
+        raise Error, "#{reason} (and the game row is gone, so nothing to restore)"
+      end
+      raise Error, reason
     end
     [pick, saved]
   end
 
   # Failure path of apply!: puts back only player.pinnedSprite and player.spriteSheet, from the
-  # snapshot, on a fresh read of the row, so any other write to scenario_data since is kept.
+  # snapshot, on a fresh read of the row taken under a row lock, so any other write to
+  # scenario_data since is kept. Raises ActiveRecord::RecordNotFound if the game has been deleted.
   def restore_pin_keys(game, before)
-    sd = Marshal.load(Marshal.dump(game.reload.scenario_data))
-    old_player = before['player'].is_a?(Hash) ? before['player'] : nil
-    player = sd['player'].is_a?(Hash) ? sd['player'] : (sd['player'] = {})
-    player.delete('pinnedSprite')
-    if old_player&.key?('spriteSheet')
-      player['spriteSheet'] = old_player['spriteSheet']
-    else
-      player.delete('spriteSheet')
+    game.with_lock do
+      sd = Marshal.load(Marshal.dump(game.scenario_data))
+      old_player = before['player'].is_a?(Hash) ? before['player'] : nil
+      player = sd['player'].is_a?(Hash) ? sd['player'] : (sd['player'] = {})
+      player.delete('pinnedSprite')
+      if old_player&.key?('spriteSheet')
+        player['spriteSheet'] = old_player['spriteSheet']
+      else
+        player.delete('spriteSheet')
+      end
+      sd.delete('player') if player.empty? && old_player.nil?
+      game.update_column(:scenario_data, sd)
     end
-    sd.delete('player') if player.empty? && old_player.nil?
-    game.update_column(:scenario_data, sd)
   end
 
   # Puts back what an older apply! swapped. Leaves a change someone else made since alone.

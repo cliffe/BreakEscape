@@ -131,7 +131,7 @@ module BreakEscape
       assert_nil game.reload.scenario_data.dig('player', 'pinnedSprite')
     end
 
-    test 'a failed verify never restores a marker the row carried in (R2-m1)' do
+    test 'a failed verify never restores a marker the row carried in (R2-m1, restore_pin_keys)' do
       game = Game.create!(mission: Mission.find_by!(name: 'test_seating'), player: @player,
                           scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },
                           player_state: {})
@@ -143,6 +143,20 @@ module BreakEscape
       end
       assert_nil game.reload.scenario_data.dig('player', 'pinnedSprite')
       assert_equal 'female_scientist_v2', game.scenario_data.dig('player', 'spriteSheet')
+    end
+
+    test 'a game deleted during a failed verify still raises AvatarSwap::Error with the reason (R3-n3)' do
+      game = Game.create!(mission: Mission.find_by!(name: 'test_seating'), player: @player,
+                          scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },
+                          player_state: {})
+      gone = lambda do |*|
+        Game.where(id: game.id).delete_all
+        true
+      end
+      AvatarSwap.stub(:show_redirects?, gone) do
+        err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
+        assert_match(/redirect to the configuration screen/, err.message)
+      end
     end
 
     test 'a failed verify restores only the two pin keys and keeps another write to the row (R2-m2)' do
