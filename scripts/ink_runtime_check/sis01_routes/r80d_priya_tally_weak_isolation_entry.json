@@ -1,0 +1,172 @@
+{
+ "steps": [
+  {
+   "note": "Strongest path: Sarah (hours) -> Ravi -> David -> Hartley (controls, now) -> ICO early -> isolation -> restore -> Priya"
+  },
+  {
+   "talk": "sarah",
+   "picks": [],
+   "knot": "arrival_briefing"
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "About Mr Ahmed",
+    "Hours at least",
+    "come back"
+   ]
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "Tell me what you know",
+    "What's wrong with the VPN login",
+    "I'll leave"
+   ]
+  },
+  {
+   "set": {
+    "siem_escalated": true,
+    "vpn_anomaly_identified": true,
+    "network_rules_reviewed": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "I need your sign-off"
+   ]
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood"
+   ]
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "What worries you about isolating",
+    "Then every ward prints",
+    "When do we tell patients",
+    "Now. Write",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I need your clinical sign-off",
+    "other wards lose the EHR",
+    "I'll come back"
+   ]
+  },
+  {
+   "notSaid": [
+    "xx"
+   ]
+  },
+  {
+   "set": {
+    "hartley_backs_early_ico": true,
+    "helen_ico_view_heard": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "Shouldn't the ICO hear",
+    "I think they should hear",
+    "Dr Hartley thinks"
+   ]
+  },
+  {
+   "expect": {
+    "ico_notified_early": true
+   }
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Was it the right call",
+    "come back"
+   ]
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "What's next",
+    "I'll leave"
+   ]
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I'm on it"
+   ]
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "Is the Board thinking of paying",
+    "Don't pay",
+    "How do we get the EHR back",
+    "I'll look at the console"
+   ]
+  },
+  {
+   "set": {
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "cloud_vendor"
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "Yes, ask them now"
+   ]
+  },
+  {
+   "set": {
+    "sharma_visible": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "maxRun": 9
+  },
+  {
+   "note": "Weak isolation and entry only: 5 of 7; isolation outranks entry (containment before reporting)"
+  },
+  {
+   "expect": {
+    "debrief_strong_calls": 5,
+    "debrief_calls_asked": 7,
+    "debrief_weakest_call": "isolation",
+    "debrief_complete": true
+   }
+  }
+ ]
+}
