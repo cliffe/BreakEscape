@@ -70,6 +70,10 @@ import numpy as np
 import requests
 from PIL import Image, ImageChops, ImageDraw
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from viseme_touchups import (apply_touchups, hand_cell_shapes, mirror_cells, override_note,  # noqa: E402
+                             wants_mirror)  # per-character viseme fixes
+
 API = "https://api.pixellab.ai/v2"
 REPO = Path(__file__).resolve().parent.parent
 CHARACTERS_DIR = REPO / "public/break_escape/assets/characters"
@@ -1298,6 +1302,27 @@ def write_talk_viseme_sheet(run, assets, backup, frames_spec, blink=None, omit=N
         if blink_im is not None:
             cells["blink"] = blink_im
         print(f"  blink        {sources.get('blink', 'none found')}")
+    # tools/pixellab_overrides/<name>/visemes: mirror marker, hand cells, hair guard
+    if wants_mirror(run.name):
+        # the sheet in the game faces right; the bust and the inpaint blink come out facing left.
+        # The game's previous blink is already in the installed frame.
+        cells = mirror_cells(cells, skip=("blink",) if sources.get("blink", "").startswith("kept") else ())
+        print("  mirrored every cell (visemes/mirror.txt)")
+    hand = set(hand_cell_shapes(run.name))
+    touched = apply_touchups(run.name, cells, top=top)
+    for shape in touched:
+        if shape in hand and shape in MOUTH_SHAPES:
+            sources[shape] = f"hand cell (tools/pixellab_overrides/{run.name}/visemes/cells/{shape}.png)"
+        elif touched[shape] is not cells[shape]:
+            sources[shape] = sources.get(shape, shape) + " + touch-up"
+    cells = touched
+    rest_a = np.asarray(cells["rest"]).astype(np.int32)[..., 3]
+    for shape in MOUTH_SHAPES:  # the same silhouette check as above, on the cell that is installed
+        if shape in cells:
+            alpha = int((np.asarray(cells[shape]).astype(np.int32)[..., 3] != rest_a).sum())
+            if alpha:
+                sys.exit(f"{shape}: {alpha} pixels changed transparency after the touch-ups; an override "
+                         "does not fit the picked bust")
     order = ["rest"] + [s for s in MOUTH_SHAPES if s in cells and s not in (omit or "").split(",")]
     size = bust.width
     old_order = live_order
@@ -1310,6 +1335,8 @@ def write_talk_viseme_sheet(run, assets, backup, frames_spec, blink=None, omit=N
     source = ("pixellab /animate-with-text-v3 talk frames (4 frames, bust as first and last), lower face "
               "pasted on the bust" + (f" from row {top} down (nose kept)" if top else "") + ": "
               + ", ".join(f"{s}:{sources[s]}" for s in order if s in sources))
+    if override_note(run.name):
+        source += " | " + override_note(run.name)
     meta.write_text(json.dumps({"frameSize": size, "visemes": order, "source": source}, indent=2) + "\n")
     gif = talk_visemes_preview(run, sheet, order, old, old_order)
     print(f"wrote {png} ({', '.join(order)}) and {meta.name}; preview {gif}")

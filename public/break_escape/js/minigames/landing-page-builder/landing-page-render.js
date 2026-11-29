@@ -35,7 +35,7 @@ export { resolveDomainOption, isDomainBlocked };
 
 const READABLE_FONT = 'var(--se-font-address)';
 const PAGE_FONT = 'var(--se-font-readable)';
-const PADLOCK_ICON = '/break_escape/assets/icons/padlock_32.png';
+const PADLOCK_ICON = '/break_escape/assets/icons/padlock_glyph_12x21.png';  // the 32px padlock cropped to its glyph: drawn at an exact 2x (24x42)
 // Brand logos (LOGO1/LOGO4-6, OBJ/UI rows in ASSETS.md) are not generated yet; the <img>
 // points at the settled path and the builder CSS (P5-D) styles the slot so a pending asset
 // shows as a labelled box rather than a broken image.

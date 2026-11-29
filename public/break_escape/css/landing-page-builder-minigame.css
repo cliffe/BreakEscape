@@ -176,8 +176,10 @@
 .lpb-padlock { display: inline-flex; align-items: center; }
 
 .lpb-padlock-icon {
-    width: 20px;
-    height: 20px;
+    /* CA r4: about twice the old 20px. The 12x21 glyph (the 32px padlock cropped to its pixels)
+       at an exact 2x, nearest-neighbour: 24x42, so every source pixel is 2x2. */
+    width: 24px;
+    height: 42px;
     image-rendering: pixelated;
 }
 
@@ -227,10 +229,12 @@
 }
 
 
-.lpb-logo { min-height: 36px; margin-bottom: 12px; }
+.lpb-logo { min-height: 64px; margin-bottom: 12px; }
 
 .lpb-logo-img {
-    max-height: 48px;
+    /* CA r4: twice the old 32px (the 32x32 source at an integer 2x, nearest-neighbour) */
+    height: 64px;
+    width: auto;  /* square sources stay 64x64; a wider logo keeps its aspect ratio */
     image-rendering: pixelated;
 }
 
