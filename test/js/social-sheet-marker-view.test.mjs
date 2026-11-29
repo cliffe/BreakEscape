@@ -757,7 +757,7 @@ test('R4: the dialog is top-anchored (scoped to sheet-marker); the step chip is 
     assert.match(css, /\[data-minigame="sheet-marker"\] > \.minigame-game-container\s*\{[^}]*margin:\s*20px auto 0/);
     assert.match(css, /\.smk-step-current:has\(\.smk-step-link\)\s*\{\s*padding:\s*0;[^}]*\}/, 'the chip padding moves to the link');
     assert.match(css, /\.smk-step-link\s*\{[^}]*padding:\s*2px 10px/, 'the whole chip is clickable');
-    assert.match(css, /\.smk-step-link:focus-visible\s*\{[^}]*outline-offset:\s*2px/, 'the focus ring stays clear of the next chip');
+    assert.match(css, /\.smk-step-link:focus-visible\s*\{[^}]*outline-offset:\s*1px/, 'the focus ring stays clear of the next chip');
     assert.match(css, /\.smk-step-link:disabled::after\s*\{\s*content:\s*'';?\s*\}/, 'no arrow while the control does nothing');
 });
 

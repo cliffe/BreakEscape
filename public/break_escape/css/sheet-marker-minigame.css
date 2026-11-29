@@ -61,7 +61,7 @@
 /* ink on accent is only 2.5:1, so the hover also doubles the edge (inset 2px) to read clearly */
 .smk-step-link:not(:disabled):hover { border-color: var(--smk-ink); box-shadow: inset 0 0 0 2px var(--smk-ink); }
 .smk-step-link:disabled { cursor: default; }
-.smk-step-link:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 2px; }
+.smk-step-link:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 1px; }
 .smk-step-note { margin: 2px 0 0; font-size: 16px; line-height: 22px; color: var(--smk-dim); }
 .smk-note { margin: 0 0 8px; max-width: 62ch; color: var(--smk-dim); font-size: 16px; }
 .smk-td-pickable { cursor: pointer; }
