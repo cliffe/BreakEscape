@@ -2871,7 +2871,7 @@ end
           "readable": true,
           "position": { "x": 15.6, "y": 3.4 },
           "observations": "A laminated maintenance tag on a cable tie, hanging off the gate terminal's power lead.",
-          "text": "TOMB GAMMA SECURITY MONITORING.\nHost: <%= bunker_monitor_ip %>\nConsole: port <%= monitor_console_port %>.\nRuns as service account <%= monitor_login_user %>. Maintenance only.\nDo not remove.",
+          "text": "TOMB GAMMA SECURITY MONITORING.\nHost: <%= json_text(bunker_monitor_ip) %>\nConsole: port <%= monitor_console_port %>.\nRuns as service account <%= monitor_login_user %>. Maintenance only.\nDo not remove.",
           "puzzle_graph_role": "key",
           "puzzle_graph_unlocks": "gate_terminal"
         },
@@ -3999,7 +3999,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "readable": true,
           "position": { "x": 11.3, "y": 3.4 },
           "observations": "A sign-in card tucked under the release console's edge. The staging copy of the schedule.",
-          "text": "RELEASE SCHEDULE. STAGING COPY.\nHost: <%= bunker_monitor_ip %>\nLogin for the staging copy of the release schedule: <%= staging_login_user %>\nPassword: <%= staging_login_password %>\nRead only. Leave it at the console.",
+          "text": "RELEASE SCHEDULE. STAGING COPY.\nHost: <%= json_text(bunker_monitor_ip) %>\nLogin for the staging copy of the release schedule: <%= staging_login_user %>\nPassword: <%= staging_login_password %>\nRead only. Leave it at the console.",
           "puzzle_graph_role": "key",
           "puzzle_graph_unlocks": "release_console"
         },
@@ -4012,7 +4012,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "readable": true,
           "position": { "x": 15.5, "y": 3.5 },
           "observations": "A duty sheet dropped by the racks. Release service, operator on shift.",
-          "text": "RELEASE SERVICE. OPERATOR ON SHIFT.\nHost: <%= release_host_ip %>\nShift login: <%= release_login_user %>\nPassword: <%= release_login_password %>\nThe release service's port is in the handover log, in the shift home. Sign it at handover.",
+          "text": "RELEASE SERVICE. OPERATOR ON SHIFT.\nHost: <%= json_text(release_host_ip) %>\nShift login: <%= release_login_user %>\nPassword: <%= release_login_password %>\nThe release service's port is in the handover log, in the shift home. Sign it at handover.",
           "puzzle_graph_role": "key",
           "puzzle_graph_unlocks": "sealed_hatch"
         },
@@ -4604,7 +4604,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "readable": true,
           "position": { "x": 2.2, "y": 4.8 },
           "observations": "An envelope on the desk beside the host terminal, stamped CORE. ACCESS. Left out for whoever came down.",
-          "text": "CORE HOST. HIS BOX.\nHost: <%= core_host_ip %>\nFor the agent, from A.T.: <%= core_access_key %>\nNot a login. It opens what I left for you on the box. Nothing else will.",
+          "text": "CORE HOST. HIS BOX.\nHost: <%= json_text(core_host_ip) %>\nFor the agent, from A.T.: <%= core_access_key %>\nNot a login. It opens what I left for you on the box. Nothing else will.",
           "puzzle_graph_role": "key",
           "puzzle_graph_unlocks": "core_host_terminal"
         }
