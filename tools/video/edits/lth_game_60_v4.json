@@ -8,7 +8,7 @@
     "9:16": 0.78
   },
   "length": 58,
-  "status": "v4 (28 Nov 2026): round 7 owner notes: narrator and NPC lines clearer against the music: music bed 3 dB down (music.gain_db -3) so loudness normalisation lifts the voices against it; duck and voice gains as v3 (a +2 dB voice boost pushed the true peak over and loudnorm cancelled it; a deeper duck only lowered the bed under the lines); the close clip plays a reversed copy for 37 frames so the spy keeps moving until the red curtain covers him; S02 walk swapped to the Battery Hall 1 walk to match the main cut. Everything else as v3. spoiler.reviewed false until frame-checked.",
+  "status": "v4 (28 Nov 2026): round 7 owner notes: narrator and NPC lines clearer against the music: music bed 3 dB down (music.gain_db -3) so loudness normalisation lifts the voices against it; duck and voice gains as v3 (a +2 dB voice boost pushed the true peak over and loudnorm cancelled it; a deeper duck only lowered the bed under the lines); the close clip plays a reversed copy for 37 frames so the spy keeps moving until the red curtain covers him; S02 walk swapped to the Battery Hall 1 walk to match the main cut. Everything else as v3. spoiler.reviewed false until frame-checked. Narrow-cut fix (29 Nov 2026, 9:16 and 1:1 only; 16:9 unchanged): masks[].aspects hides the game's own dialogue strip (speaker, subtitle line, Skip button) under our caption plate in NPC chat shots; W2_staffroom 9:16 moves to zoom 0.5625 (cx 0.5) so the two speech bubbles are whole.",
   "music": {
     "track": "SpyAction/Emerald Trigger.mp3",
     "analysis": "emerald_trigger_60.json",
@@ -155,9 +155,9 @@
           "zoom": 2
         },
         "9:16": {
-          "cx": 0.56,
+          "cx": 0.5,
           "cy": 0.5,
-          "zoom": 1.125
+          "zoom": 0.5625
         },
         "1:1": {
           "cx": 0.56,
@@ -323,7 +323,20 @@
         "9:16": true,
         "1:1": true
       },
-      "note": "frame-check the picture from 4.75; cy 0.40 keeps the game bar and top-right close button out; caption leaves out 'Agent 0x00.' (spoken before the shot)"
+      "note": "frame-check the picture from 4.75; cy 0.40 keeps the game bar and top-right close button out; caption leaves out 'Agent 0x00.' (spoken before the shot)",
+      "masks": [
+        {
+          "x": 0,
+          "y": 888,
+          "w": 1920,
+          "h": 192,
+          "color": "#040606",
+          "aspects": [
+            "9:16",
+            "1:1"
+          ]
+        }
+      ]
     },
     {
       "id": "C1_card_missions",
@@ -877,7 +890,20 @@
         "16:9": false,
         "9:16": true,
         "1:1": true
-      }
+      },
+      "masks": [
+        {
+          "x": 0,
+          "y": 942,
+          "w": 1920,
+          "h": 138,
+          "color": "#000000",
+          "aspects": [
+            "9:16",
+            "1:1"
+          ]
+        }
+      ]
     },
     {
       "id": "S14_g_biometric",

@@ -304,6 +304,7 @@ tl.shots.forEach((s, i) => {
     for (const [mi, m] of (s.masks || []).entries()) {
       if (![m.x, m.y, m.w, m.h].every((v) => typeof v === 'number' && v >= 0) || !(m.w > 0 && m.h > 0)) E(id, `masks[${mi}] needs numeric x, y and w, h > 0 (source pixels)`);
       if (m.from != null && m.to != null && !(m.to > m.from)) E(id, `masks[${mi}]: to must be > from`);
+      if (m.aspects != null && !(Array.isArray(m.aspects) && m.aspects.length > 0 && m.aspects.every((a) => ['16:9', '9:16', '1:1'].includes(a)))) E(id, `masks[${mi}].aspects must be a non-empty array of "16:9", "9:16", "1:1"`);
       if (m.rows != null && !(Number.isInteger(m.rows) && m.rows >= 1 && m.rows <= 12)) E(id, `masks[${mi}].rows must be an integer 1-12`);
     }
     // insets: a magnified copy of a source rectangle (small game UI such as the influence meter), drawn at a fixed output position per aspect

@@ -8,7 +8,7 @@
     "9:16": 0.78
   },
   "length": 28.733,
-  "status": "v7 (29 Nov 2026): round 8 owner note \"remove the burned in large caption from the 16:9 '10 missions. One enemy.'\": vo_captions 16:9 false, so the VO2_cap plate is not drawn in 16:9 (the narrator still speaks the line; 9:16, 1:1 and the .srt keep the caption). Everything else as v6.",
+  "status": "v7 (29 Nov 2026): round 8 owner note \"remove the burned in large caption from the 16:9 '10 missions. One enemy.'\": vo_captions 16:9 false, so the VO2_cap plate is not drawn in 16:9 (the narrator still speaks the line; 9:16, 1:1 and the .srt keep the caption). Everything else as v6. Narrow-cut fix (29 Nov 2026, 9:16 and 1:1 only; 16:9 unchanged): masks[].aspects hides the game's own dialogue strip (speaker, subtitle line, Skip button) under our caption plate in NPC chat shots.",
   "music": {
     "track": "SpyAction/Emerald Trigger.mp3",
     "analysis": "emerald_trigger_60.json",
@@ -615,7 +615,20 @@
           "end": 3.92
         }
       ],
-      "note": "round 3: the full line (in 65.0, out 68.95; speech 65.04-68.92), audio on with dialogue settings, framing as before (9:16 and 1:1 moved to integer zooms) Round 4 (owner, 26 Nov): moved before the call and Ghost so no line is spoken over another."
+      "note": "round 3: the full line (in 65.0, out 68.95; speech 65.04-68.92), audio on with dialogue settings, framing as before (9:16 and 1:1 moved to integer zooms) Round 4 (owner, 26 Nov): moved before the call and Ghost so no line is spoken over another.",
+      "masks": [
+        {
+          "x": 0,
+          "y": 937,
+          "w": 1920,
+          "h": 143,
+          "color": "#040606",
+          "aspects": [
+            "9:16",
+            "1:1"
+          ]
+        }
+      ]
     },
     {
       "id": "S21_c_vigenere",
