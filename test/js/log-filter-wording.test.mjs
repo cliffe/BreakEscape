@@ -97,3 +97,17 @@ test('reopen: the completion global marks it done; tab_viewed globals mark tabs 
     explicit._resumeStateFromGlobals();
     assert.equal(explicit._sessionFlagged, false, 'completedGlobal wins over the derived one');
 });
+
+test('instructionText adds a cue to the status bar on the log tab, and is absent by default', () => {
+    const plain = make(vpn());
+    plain._dom = { statusBar: new FakeEl('div') };
+    plain._currentTab = 'session_log';
+    plain._updateStatusBar();
+    assert.ok(!plain._dom.statusBar.querySelector('.lf-status-bar-instruction'));
+
+    const cued = make(vpn({ instructionText: 'Click a row to read it.' }));
+    cued._dom = { statusBar: new FakeEl('div') };
+    cued._currentTab = 'session_log';
+    cued._updateStatusBar();
+    assert.equal(cued._dom.statusBar.querySelector('.lf-status-bar-instruction').textContent, 'Click a row to read it.');
+});
