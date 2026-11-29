@@ -177,3 +177,7 @@ Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB, `too
 | v17 | A different password for every account. None off the website. | 4.368 | 5.70 | pass | -16.4 |
 
 Not transcribed (no transcription step run). No re-roll of v15, v16, v17.
+
+## ca19 r2 (29 Nov 2026)
+
+Same voice, model, style and tools as above (Sulafat, gemini-3.8-flash-tts, en-GB, narrate.rb, trim_vo.py -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca19/vo/Sulafat/<id>.mp3`, trimmed `ca19/vo/Sulafat_v2/trim/<id>.mp3`. Durations by ffprobe: v14 4.752 (gate 5.70), v15 2.016 (3.42), v16 2.976 (3.42), v17 2.856 (3.42), v18 1.632 (2.28), v19 2.496 (3.42), v20 3.120 (3.99), v21 4.800 (rate-read estimate 4.56, but the slot to the 60.87 cut minus 0.3 allows 5.70, so it fits with 1.20 s tail). Reserves not voiced. Not listened to or transcribed.
