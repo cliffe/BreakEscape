@@ -55,7 +55,7 @@ Hamza Iqbal: Then nothing new goes on any pump until it's verified. Anything alr
 + {drug_library_compromised and not told_change} [They raised the morphine minimum from half a milligram to twenty an hour.]
     ~ told_change = true
     Hamza Iqbal: Twenty? The ward range is half to four. So the pump calls every correct dose too low, and offers to fix it.
-    Hamza Iqbal: Whoever did that knows how wards work.
+    Hamza Iqbal: Whoever did that knows how wards work. A busy nurse taps yes.
     -> arrival_choices
 + {not asked_bed2} [What about Ms Okafor in Bed 2?]
     ~ asked_bed2 = true
@@ -99,7 +99,7 @@ Hamza Iqbal: Pumps can go back into use, with a second nurse checking every new 
 === protocol_choices ===
 + {not asked_manual} [That's a lot to ask of a ward that's a nurse down.]
     ~ asked_manual = true
-    Hamza Iqbal: It is. I'd still rather that than guess.
+    Hamza Iqbal: It is. I'll take slow over one wrong keystroke on morphine.
     -> protocol_choices
 + {not asked_normal} [When can we go back to normal?]
     ~ asked_normal = true
