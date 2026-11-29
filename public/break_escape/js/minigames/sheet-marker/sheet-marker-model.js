@@ -53,10 +53,10 @@ export const columnLabel = (sheet, key) => (sheet.columns.find((c) => c.key === 
 // ------------------------------------------------------------------ taker
 
 export function newTaker(config) {
-    return { row: null, pad: [], callsUsed: 0, log: [], status: 'active' };
+    return { row: null, pad: [], pads: {}, callsUsed: 0, log: [], status: 'active' };
 }
 
-const cloneState = (s) => ({ ...s, pad: [...s.pad], log: [...s.log] });
+const cloneState = (s) => ({ ...s, pad: [...s.pad], pads: { ...(s.pads || {}) }, log: [...s.log] });
 
 export function callsLeft(config, state) {
     return Math.max(0, config.taker.tries - state.callsUsed);
@@ -69,14 +69,15 @@ export function ruleForRow(config, i) {
     return (config.taker.rowRules || []).find((r) => r.row === i || (typeof r.row === 'string' && r.row === row.name)) || null;
 }
 
-/** Pick or change the row. Clears the pad, costs nothing. */
+/** Pick or change the row. Costs nothing. Each row keeps its own pad, so a stray click on another row loses nothing. */
 export function pickRow(config, state, i) {
     if (state.status !== 'active') return state;
     if (!Number.isInteger(i) || i < 0 || i >= config.sheet.rows.length) return state;
     if (state.row === i) return state;
     const s = cloneState(state);
+    if (s.row !== null) s.pads[s.row] = [...s.pad];
     s.row = i;
-    s.pad = [];
+    s.pad = [...(s.pads[i] || [])];
     return s;
 }
 

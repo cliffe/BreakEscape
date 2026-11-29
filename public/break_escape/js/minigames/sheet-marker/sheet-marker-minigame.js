@@ -9,10 +9,13 @@
 //     write?: (name, value) => void   global writer override (tests); default writeGlobal
 //     sheet?: { columns: [{key,label}], rows: [{<key>: text}] },
 //     taker?: { goal, tries, padSize, padReason, questions[{column,ask,stall}],
-//               plan, email{from,to,subject,body,attachment}, speakers{you,payroll:{spriteSheet}},
+//               plan, email{from,to,subject,body,attachment}, speakers{payroll:{spriteSheet}},
 //               rowRules[{row,reply,costsTry}], strings{...} },
 //     sender?: { lead, needed[], optional[], recipients[{id,short,name,dept,address,external}],
 //                questions[{column,kept,struck}], monday{heading,recipientId,lines[]}, strings{...} } }
+// The player's own face on the call is the learner's avatar (window.gameScenario.player.spriteSheet);
+// speakers.you is only a fallback where there is no avatar. params.ringCooldownMs (default 700) is the
+// shortest gap between two calls, so one double-click or a held Enter cannot burn two.
 // Result: { finished: boolean }. X closes with finished:false, writes nothing, and a reopened scene
 // starts fresh. Taker: the end-panel button writes landedGlobal true (landing only), syncs, finishes.
 // Sender: the result panel's button finishes. Every string goes in with textContent.
@@ -45,7 +48,12 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         this.padNote = null;       // { text, kind } shown under the pad until the next successful toggle
         this.reveal = null;        // { shown, total }: the latest call's lines appearing one at a time
         this.revealTimer = null;
+        this.lastRingAt = 0;       // Date.now() of the last call, for the ring cooldown
+        this.openCalls = new Set(); // older calls the player has expanded, kept across re-renders
+        this.announcedHints = new Set();
     }
+
+    get ringCooldownMs() { return Number.isFinite(this.params.ringCooldownMs) ? this.params.ringCooldownMs : 700; }
 
     cleanup() {
         if (this.revealTimer) { clearTimeout(this.revealTimer); this.revealTimer = null; }
@@ -88,6 +96,7 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
     render() {
         this.body.textContent = '';
         if (this.mode === 'sender') this.renderSender(); else this.renderTaker();
+        if (this.root && this.mode === 'taker') this.root.dataset.picked = this.state.row !== null ? 'true' : 'false';
         if (this.focusKey) {
             const t = this.body.querySelector(`[data-key="${this.focusKey}"]`);
             if (t && typeof t.focus === 'function') t.focus();
@@ -149,7 +158,8 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
                     b.setAttribute('aria-label', `${col.label}: ${value}`);
                     td.appendChild(b);
                 } else {
-                    td.textContent = value;
+                    if (opts.pickRow) td.appendChild(el('span', 'smk-cell-text', value));   // same box as a cell button, so columns do not shift on the first pick
+                    else td.textContent = value;
                     if (opts.pickRow && opts.selectedRow !== i) {
                         // any cell of an unpicked row picks that row (the name button is the keyboard route)
                         td.classList.add('smk-td-pickable');
@@ -200,8 +210,13 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         phone.appendChild(this.renderCallLog());
         if (!over && !animating) {
             const h = M.hintsFor(this.config, st);
-            if (h.hint1 && isStr(S.hint1)) phone.appendChild(el('p', 'smk-hint smk-hint1', S.hint1));
-            if (h.hint2 && isStr(S.hint2)) phone.appendChild(el('p', 'smk-hint smk-hint2', S.hint2));
+            for (const k of ['hint1', 'hint2']) {
+                if (!h[k] || !isStr(S[k])) continue;
+                const p = el('p', `smk-hint smk-${k}`);
+                if (isStr(S.nudgeLabel)) p.appendChild(el('span', 'smk-hint-label', `${S.nudgeLabel} `));
+                p.appendChild(el('span', 'smk-hint-text', S[k]));
+                phone.appendChild(p);
+            }
         }
         if (over && !animating) phone.appendChild(this.renderEnd());
         work.appendChild(phone);
@@ -210,23 +225,26 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
     }
 
     doPickRow(i) {
-        const before = this.state;
-        this.state = M.pickRow(this.config, this.state, i);
-        if (this.state.row !== before.row) {
-            this.padNote = before.pad.length > 0 && before.row !== null ? { text: this.config.taker.strings.changeRow, kind: 'info' } : null;
-        }
+        this.state = M.pickRow(this.config, this.state, i);   // each row keeps its own pad
+        this.padNote = null;
         this.render();
     }
 
     doToggle(key) {
         const S = this.config.taker.strings;
-        const before = this.state.pad.length;
+        const beforePad = [...this.state.pad];
+        const before = beforePad.length;
         this.state = M.togglePad(this.config, this.state, key);
         if (this.state.pad.length === before && !this.state.pad.includes(key)) {
             this.padNote = { text: S.padFull, kind: 'bad' };
             this.announce(S.padFull);
         } else if (this.state.pad.length !== before) {
             this.padNote = null;
+        }
+        if (this.state.pad.length < before && /^pad-/.test(this.focusKey || '')) {
+            // the crossed-off line is gone: keep focus on the pad (the line now at that place, else the last), else the sheet cell
+            const next = this.state.pad[Math.min(beforePad.indexOf(key), this.state.pad.length - 1)];
+            this.focusKey = next ? `pad-${next}` : `cell-${key}`;
         }
         this.render();
     }
@@ -257,16 +275,24 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         const { taker } = this.config;
         const S = taker.strings;
         const st = this.state;
-        const current = st.row === null ? 1 : (st.pad.length === 0 ? 2 : 3);
+        // step 2 is ticked once the pad is full or a call has been made; between one jot and that, 2 and 3 are both current
+        let current = [1];
+        if (st.row !== null) {
+            if (st.callsUsed > 0 || st.pad.length >= taker.padSize) current = [3];
+            else current = st.pad.length === 0 ? [2] : [2, 3];
+        }
+        const first = current[0];
         const wrap = el('div', 'smk-steps-wrap');
         const ol = el('ol', 'smk-steps');
         const texts = [S.step1, M.fmt(S.step2, { max: M.numberWord(taker.padSize) }), S.step3];
         texts.forEach((text, k) => {
             const n = k + 1;
-            const li = el('li', `smk-step${n < current ? ' smk-step-done' : ''}${n === current ? ' smk-step-current' : ''}`);
-            if (n === current) li.setAttribute('aria-current', 'step');
+            const done = n < first;
+            const here = current.includes(n);
+            const li = el('li', `smk-step${done ? ' smk-step-done' : ''}${here ? ' smk-step-current' : ''}`);
+            if (n === first) li.setAttribute('aria-current', 'step');
             li.appendChild(el('span', 'smk-step-text', text));
-            if (n < current) li.appendChild(el('span', 'smk-sr', ' (done)'));
+            if (done) li.appendChild(el('span', 'smk-sr', ' (done)'));
             ol.appendChild(li);
         });
         wrap.appendChild(ol);
@@ -396,7 +422,10 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             const li = el('li', `smk-call${latest ? ' smk-call-latest' : ''}`);
             const lines = this.callLines(e);
             if (latest) {
-                li.appendChild(el('strong', 'smk-call-head', M.fmt(S.callHeading, { n: e.n })));
+                const head = el('strong', 'smk-call-head', M.fmt(S.callHeading, { n: e.n }));
+                head.tabIndex = -1;            // focus rests here while the call plays, so it never drops to the page body
+                head.dataset.key = 'call-head';
+                li.appendChild(head);
                 const shown = this.isRevealing() && this.reveal.call === e.n ? this.reveal.shown : lines.length;
                 lines.forEach((line, k) => {
                     const node = this.lineNode(line, k);
@@ -405,6 +434,8 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
                 });
             } else {
                 const d = el('details', 'smk-call-old');
+                d.open = this.openCalls.has(e.n);
+                this.addEventListener(d, 'toggle', () => { if (d.open) this.openCalls.add(e.n); else this.openCalls.delete(e.n); });
                 d.appendChild(el('summary', 'smk-call-summary', this.summaryFor(e)));
                 lines.forEach((line, k) => d.appendChild(this.lineNode(line, k)));
                 li.appendChild(d);
@@ -432,13 +463,14 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
             this.reveal.shown += 1;
             if (this.reveal.shown >= this.reveal.total) {
                 this.reveal = null;
+                this.focusKey = M.isOver(this.state) ? 'finish' : 'ring';
                 this.render();
                 this.scrollLatestCall();
+                this.announceCall();
                 return;
             }
             const nodes = this.body.querySelectorAll('.smk-call-latest .smk-say[data-i]');
             nodes.forEach((n) => { if (Number(n.dataset.i) < this.reveal.shown) n.hidden = false; });
-            this.scrollLatestCall();
             this.scheduleReveal();
         }, 350);
     }
@@ -471,22 +503,53 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         return panel;
     }
 
+    /** What a screen reader hears once the call has finished playing: the summary (so Payroll's question), then any new nudge or the end line. */
+    announceCall() {
+        const S = this.config.taker.strings;
+        const e = this.state.log[this.state.log.length - 1];
+        if (!e) return;
+        const parts = [];
+        if (M.isLanded(this.state)) parts.push(S.landedLine);
+        else {
+            parts.push(this.summaryFor(e));
+            if (M.isOver(this.state)) parts.push(S.outOfCalls);
+            else {
+                const h = M.hintsFor(this.config, this.state);
+                for (const k of ['hint1', 'hint2']) {
+                    if (h[k] && isStr(S[k]) && !this.announcedHints.has(k)) {
+                        this.announcedHints.add(k);
+                        parts.push(`${isStr(S.nudgeLabel) ? `${S.nudgeLabel} ` : ''}${S[k]}`);
+                    }
+                }
+            }
+        }
+        this.announce(parts.filter(isStr).join(' '));
+    }
+
     ring() {
-        if (!this.gameState.isActive) return;
+        if (!this.gameState.isActive || this.isRevealing()) return;
+        const now = Date.now();
+        if (now - this.lastRingAt < this.ringCooldownMs) return;   // one gesture, one call
+        const prev = this.state;
         this.state = M.ringPayroll(this.config, this.state);
-        const last = this.state.log[this.state.log.length - 1];
-        if (last) this.announce(last.outcome === 'landed' ? this.config.taker.strings.landedLine : (last.reply || last.steps.at(-1)?.stall || ''));
-        this.focusKey = M.isOver(this.state) ? 'finish' : 'ring';
+        if (this.state === prev) return;   // no row, no calls left: nothing was dialled
+        this.lastRingAt = now;
+        this.padNote = null;
         this.startReveal();
+        const playing = this.isRevealing();
+        this.focusKey = playing ? 'call-head' : (M.isOver(this.state) ? 'finish' : 'ring');
         this.render();
         this.scrollLatestCall();
+        if (!playing) this.announceCall();
     }
 
     stop() {
         if (this.isRevealing()) return;
         this.state = M.stopCalling(this.config, this.state);
+        this.padNote = null;
         this.focusKey = 'finish';
         this.render();
+        this.announce(this.config.taker.strings.stoppedLine);
     }
 
     /** Taker finish: write landedGlobal (landing only), sync, then close with finished true. */

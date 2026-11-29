@@ -17,6 +17,9 @@ for (const rel of ['minigames/sheet-marker/sheet-marker-model.js', 'minigames/sh
 const M = await import(pathToFileURL(join(dir, 'minigames/sheet-marker/sheet-marker-model.js')).href);
 
 const cfg = M.resolveConfig({});
+// The ca11 copy (hints, title and so on) is scenario data, so the copy checks run against the scenario's resolved params.
+const ca11Play = JSON.parse(readFileSync(join(here, '../../scenarios/ca11_misdirected_data/scenario.json.erb'), 'utf8')).social.awarenessEpisode.play.params;
+const ca11Cfg = M.resolveConfig(ca11Play);
 const idx = (name) => cfg.sheet.rows.findIndex((r) => r.name === name);
 const jot = (state, ...keys) => keys.reduce((s, k) => M.togglePad(cfg, s, k), state);
 const start = (name) => M.pickRow(cfg, M.newTaker(cfg), idx(name));
@@ -28,7 +31,7 @@ test('config: defaults, mode fallback, string merge', () => {
     const c = M.resolveConfig({ taker: { tries: 2, strings: { ringButton: 'Dial' } } });
     assert.equal(c.taker.tries, 2);
     assert.equal(c.taker.strings.ringButton, 'Dial');
-    assert.equal(c.taker.strings.stopButton, 'Give up on this one');
+    assert.equal(c.taker.strings.stopButton, 'Stop calling', 'unset strings keep the generic default');
     assert.equal(cfg.sheet.columns.length, 11);
     assert.equal(cfg.sheet.rows.length, 6);
 });
@@ -38,7 +41,7 @@ test('isAnswerable: dash, blank and placeholders do not answer', () => {
     assert.equal(M.isAnswerable('14/03/1989'), true);
 });
 
-test('pad: size limit, toggle off, name is free, row change clears', () => {
+test('pad: size limit, toggle off, name is free, each row keeps its own pad', () => {
     let s = start('Priya Nair');
     s = jot(s, 'payrollNumber', 'dob', 'postcode', 'mobile');
     assert.equal(s.pad.length, 4);
@@ -47,8 +50,12 @@ test('pad: size limit, toggle off, name is free, row change clears', () => {
     assert.equal(M.togglePad(cfg, M.newTaker(cfg), 'dob').pad.length, 0, 'no row, no pad');
     assert.equal(jot(start('Priya Nair'), 'name').pad.length, 0, 'name is never jotted');
     const changed = M.pickRow(cfg, s, idx('Mandla Dube'));
-    assert.deepEqual(changed.pad, []);
+    assert.deepEqual(changed.pad, [], 'the new row starts empty');
     assert.equal(changed.callsUsed, 0, 'changing row costs nothing');
+    const back = M.pickRow(cfg, jot(changed, 'hours'), idx('Priya Nair'));
+    assert.deepEqual(back.pad, ['payrollNumber', 'dob', 'postcode', 'mobile'], 'going back restores the first row\'s pad');
+    assert.deepEqual(M.pickRow(cfg, back, idx('Mandla Dube')).pad, ['hours'], 'and the second row\'s');
+    assert.deepEqual(s.pad.length, 4, 'the earlier state is not mutated');
 });
 
 test('landing on call 1 with all three answers', () => {
@@ -215,6 +222,15 @@ test('dash step: the stalled step says whether the jotted cell was only a dash',
 });
 
 // ---- ca11 notepad UX plan: hints, caller, number words
+test('engine defaults are generic: no ca11 title, plan or nudge copy', () => {
+    const t = cfg.taker;
+    assert.equal(t.strings.title, 'Sheet marker');
+    assert.equal(t.plan, null);
+    assert.equal(t.strings.hint1, undefined);
+    assert.equal(t.strings.hint2, undefined);
+    assert.ok(!/Payroll gets wary|Sam W/.test(JSON.stringify(t.strings)));
+});
+
 test('hints: none before a stopped call; hint1 after the first; hint2 only after a second stop with none of the asked columns on the pad', () => {
     const cfg = M.resolveConfig({ mode: 'taker' });
     let s = M.pickRow(cfg, M.newTaker(cfg), 1);
@@ -234,7 +250,8 @@ test('hints: none before a stopped call; hint1 after the first; hint2 only after
 });
 
 test('hints: the strings name no column key or label and never say where the answer is', () => {
-    const cfg = M.resolveConfig({ mode: 'taker' });
+    const cfg = ca11Cfg;
+    assert.ok(cfg.taker.strings.hint1 && cfg.taker.strings.hint2, 'ca11 supplies both nudges');
     const words = [...cfg.sheet.columns.flatMap((c) => [c.key, c.label]), ...cfg.taker.questions.flatMap((q) => [q.column, q.ask.replace(/\?$/, '')])];
     for (const text of [cfg.taker.strings.hint1, cfg.taker.strings.hint2]) {
         for (const w of words) assert.ok(!text.toLowerCase().includes(String(w).toLowerCase()), `${text} names ${w}`);

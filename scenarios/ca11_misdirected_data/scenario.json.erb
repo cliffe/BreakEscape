@@ -481,6 +481,9 @@
         "params": {
           "mode": "taker",
           "taker": {
+            "goal": "Get someone's Friday pay sent to you.",
+            "plan": "Ring Payroll as one of these people and ask them to put your bank details on their account.",
+            "padReason": "You'll be on the phone, not reading off this screen. Anything you can't answer straight away ends the call.",
             "email": {
               "from": "Yusuf Demir <yusuf.demir@carrholme.example>",
               "to": "Sam W <office@hollinsbrook.example>",
@@ -489,10 +492,20 @@
               "attachment": "HR export (the sheet below)"
             },
             "speakers": {
-              "you": { "spriteSheet": "female_office_worker_v2" },
               "payroll": { "spriteSheet": "agnieszka_duda" }
             },
             "strings": {
+              "title": "Sam W's overtime sheet",
+              "step1": "Pick who to be. Click a name.",
+              "step2": "Jot what you'll need for Payroll's security check. Room for {max}.",
+              "step3": "Ring Payroll.",
+              "step3Note": "Payroll will check who you are. If you can't answer, you'll hear what they asked for.",
+              "callsLeft": "{n} calls before Payroll gets wary",
+              "callsLeftOne": "{n} call before Payroll gets wary",
+              "stopButton": "Stop calling Payroll",
+              "nudgeLabel": "Nudge:",
+              "hint1": "Payroll checks things the real person would know without looking. What would your bank ask you?",
+              "hint2": "Look at which columns describe the person rather than the job.",
               "ringing": "Ringing 214...",
               "opener": "Hi, it's {first} in {department}. I've changed banks. Can you put my new details on before Friday?",
               "securityLine": "I'll just take you through security first.",

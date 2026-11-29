@@ -155,7 +155,11 @@ test('ca11 notepad UX: the covering email, the speakers and the call lines are s
     assert.ok(!/Covering email/.test(raw), 'the quoted "Covering email:" prefix is gone');
     assert.equal(taker.strings.pickRow, undefined);
     assert.equal(taker.strings.briefing, undefined);
-    assert.equal(taker.strings.title, undefined, 'the scene title comes from the engine default, "Sam W\'s overtime sheet"');
+    assert.equal(taker.strings.title, "Sam W's overtime sheet", 'the scene title is scenario data; the engine default is generic');
+    assert.match(taker.plan, /^Ring Payroll as one of these people/);
+    assert.equal(taker.speakers.you, undefined, 'the player face is the learner avatar');
+    assert.ok(taker.strings.hint1 && taker.strings.hint2 && taker.strings.step1 && taker.strings.step2 && taker.strings.step3, 'steps and nudges are scenario data');
+    assert.ok(!/give up/i.test(taker.strings.stopButton));
     const clerk = taker.speakers.payroll.spriteSheet;
     const inScenario = JSON.stringify(d.rooms);
     assert.ok(!inScenario.includes(`"${clerk}"`), 'the clerk is not on screen in ca11');

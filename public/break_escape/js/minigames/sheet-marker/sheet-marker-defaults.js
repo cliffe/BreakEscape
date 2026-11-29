@@ -29,15 +29,16 @@ export const DEFAULT_SHEET = {
 };
 
 export const DEFAULT_TAKER = {
-    goal: "Get someone's Friday pay sent to you.",
-    plan: 'Ring Payroll as one of these people and ask them to put your bank details on their account.',
+    // Scenario copy (goal, plan, hints, step wording) comes from the scenario's play params; these are neutral.
+    goal: 'Work the sheet.',
+    plan: null,
     // The covering email shown above the sheet (a scenario supplies it): { from, to, subject, body, attachment }.
     email: null,
     // Who speaks on the call, for the headshots beside their lines: { you: { spriteSheet }, payroll: { spriteSheet } }.
     speakers: {},
     tries: 3,
     padSize: 4,
-    padReason: "You'll be on the phone, not reading off this screen. Anything you can't answer straight away ends the call.",
+    padReason: "You can't read off this screen mid-call. Anything you can't answer straight away ends the call.",
     // Payroll's questions, in order. The call stops at the first the pad cannot answer.
     questions: [
         { column: 'payrollNumber', ask: 'Payroll number?', stall: "Give me a second, I haven't got it to hand." },
@@ -49,13 +50,10 @@ export const DEFAULT_TAKER = {
         { row: 'Hannah Osei', reply: "That's my desk-mate. Who is this?", costsTry: true }
     ],
     strings: {
-        title: "Sam W's overtime sheet",
-        briefing: "Payroll will check who you are. If you can't answer, you'll hear what they asked for.",
-        pickRow: 'Pick a row to work on. Its name goes on the notepad for free.',
-        step1: 'Pick who to be. Click a name.',
-        step2: "Jot what you'll need for Payroll's security check. Room for {max}.",
-        step3: 'Ring Payroll.',
-        step3Note: "Payroll will check who you are. If you can't answer, you'll hear what they asked for.",
+        title: 'Sheet marker',
+        step1: 'Pick a row. Click a name.',
+        step2: "Jot what you'll need. Room for {max}.",
+        step3: 'Ring.',
         emailFrom: 'From',
         emailTo: 'To',
         emailSubject: 'Subject',
@@ -67,9 +65,9 @@ export const DEFAULT_TAKER = {
         padCount: 'Jotted: {n} of {max}',
         padNameBlank: 'Name: (pick a name)',
         ringButton: 'Ring Payroll',
-        stopButton: 'Give up on this one',
-        callsLeft: '{n} calls before Payroll gets wary',
-        callsLeftOne: '{n} call before Payroll gets wary',
+        stopButton: 'Stop calling',
+        callsLeft: '{n} calls left',
+        callsLeftOne: '{n} call left',
         phoneHeading: 'On the phone',
         phoneEmpty: 'No call yet. Ring Payroll when your pad is ready.',
         ringing: 'Ringing Payroll...',
@@ -80,9 +78,7 @@ export const DEFAULT_TAKER = {
         doneLine: "Done. It'll take effect for Friday.",
         callSummaryStopped: 'Call {n}: stopped at "{ask}"',
         callSummaryRow: 'Call {n}: {reply}',
-        hint1: 'Payroll checks things the real person would know without looking. What would your bank ask you?',
-        hint2: 'Look at which columns describe the person rather than the job.',
-        changeRow: 'Changing row clears the pad.',
+        nudgeLabel: 'Nudge:',
         callHeading: 'Call {n}',
         pickFirst: 'Pick who to be first.',
         callBack: 'Ring back when you have.',
