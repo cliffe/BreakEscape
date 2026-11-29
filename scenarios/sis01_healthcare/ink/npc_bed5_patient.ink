@@ -46,15 +46,9 @@ VAR seen_saved = false
 }
 // player_approached is set by hub once the opening choice is made, so a reload mid-opening replays it.
 ~ hub_quiet = true
-Mrs Kowalski: You're the one from IT?
-Mrs Kowalski: You all look like you've been up all night with this.
-Mrs Kowalski: The nurses are doing their best. Don't blame them if things slip.
+Mrs Kowalski: You're from IT? You all look like you've been up all night.
 + [How are you feeling?]
-    Mrs Kowalski: Sore. I had my hip done on Monday, and they'd no beds on ortho, so here I am with the heart patients.
-    Mrs Kowalski: My daughter's coming at visiting. She'll have questions for all of you, believe me.
-    -> hub
-+ [I won't. They're doing well.]
-    Mrs Kowalski: It was chaos when I woke up. Clipboards everywhere. But Sarah kept her head. You notice that, lying here.
+    Mrs Kowalski: Sore. New hip on Monday, and no beds on ortho, so I'm in with the heart patients. Wait till my daughter hears.
     -> hub
 
 
@@ -64,16 +58,9 @@ Mrs Kowalski: The nurses are doing their best. Don't blame them if things slip.
 
 === monitoring_discussed ===
 ~ monitoring_addressed = true
-Mrs Kowalski: Last night we were all on that big screen. Then it went dark.
-Mrs Kowalski: Now it's a nurse with a clipboard every hour. If something happens between rounds...
-+ [The nurses are doing their best.]
-    Mrs Kowalski: I know they are. But there's a reason they invented that screen.
-    -> hub
+Mrs Kowalski: That big screen went dark last night. Now it's a nurse with a clipboard every hour.
 + [What worries you most?]
     Mrs Kowalski: Not me. That poor man in Bed 4. His machine's been beeping since before I woke up.
-    -> hub
-+ [We're working on it.]
-    Mrs Kowalski: I hope so. That screen was a comfort, you know. Somebody always watching.
     -> hub
 
 
@@ -113,13 +100,9 @@ Mrs Kowalski: Could you get someone? I don't like making a fuss, but I don't lik
 
 === drug_safety_concern ===
 ~ drug_asked = true
-Mrs Kowalski: The pharmacist was round. He says they're doing the drips by hand until the computer's checked.
-Mrs Kowalski: Somebody's been at the computer that does the medicines? From outside? That's a lot to take in from a hospital bed.
+Mrs Kowalski: The pharmacist says they're doing the drips by hand till the computer's checked. Someone got into it from outside?
 + [By hand is safer right now.]
-    Mrs Kowalski: I suppose a person can see what they're doing. A machine just does what it's told.
-    -> hub
-+ [They're double-checking every dose.]
-    Mrs Kowalski: Good. I'd rather wait for a careful nurse than have a quick mistake.
+    Mrs Kowalski: Slow's fine. I'm not going anywhere.
     -> hub
 
 
@@ -155,9 +138,6 @@ Mrs Kowalski: Somebody's been at the computer that does the medicines? From outs
     -> monitoring_discussed
 + {drug_library_compromised and not drug_library_restored and not drug_asked} [Has anyone told you about the medicines?]
     -> drug_safety_concern
-+ [Thank you for looking out for the ward.]
-    Mrs Kowalski: Somebody has to say when something doesn't feel right. Even from a bed.
-    -> hub
 + [I'll let you rest.]
     Mrs Kowalski: Be safe, love.
     ~ hub_quiet = true
