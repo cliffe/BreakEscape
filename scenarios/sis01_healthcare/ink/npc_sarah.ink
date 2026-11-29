@@ -64,7 +64,6 @@ Sarah Mitchell: Mr Ahmed in Bed 4 is two days after heart surgery. He should be 
 ~ sarah_briefed = true
 #give_item:keycard
 Sarah Mitchell: Ravi left you this pass for the IT office. Before you go up, look at Bed 4's monitor and come back to me.
-Sarah Mitchell: Whatever you decide up there lands down here.
 ~ hub_quiet = true
 #complete_task:talk_to_sarah
 #exit_conversation
@@ -310,7 +309,7 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
         }
     ++ [It asked me to check it against the chart. I said yes.]
         Sarah Mitchell: Then the pump did its job and we didn't.
-    -- Sarah Mitchell: Next time, read it out to me first.
+    -- Sarah Mitchell: Next time, read me the rate before you start it.
     ~ hub_quiet = true
     -> hub
 + {drug_library_override and not sarah_pump_warned} [Her pump flagged 2.0 as too low, wanted twenty. I kept two and called pharmacy.]
