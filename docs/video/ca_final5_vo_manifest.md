@@ -163,3 +163,17 @@ Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw
 | v15r | Look it up. She waits. | 2.376 | 2.91 | 2.10 | pass | 0.834 | 0.00 to 2.38 (0.72 s pause at 0.95 to 1.67) |
 
 Listen-proxy only (no transcribe check; the repo has no Gemini transcription script): durations and pause positions match the word count and punctuation. v15 (3.62 words a second) and v16b (3.65) read fast, a little over the script's 3.5 limit; both are short phrases with long tails, the time gates pass, and no re-roll was made because the brief re-rolls only for a gate miss or transcript mismatch. Their reserves are v15r (2.10 w/s) and v16r (one clip in place of v16a + v16b, 2.14 w/s) if the owner finds them hurried. v16a has a trailing -40 dB dip at 2.60 to 2.91 (end of "online"), not a pause. Every tail is 0.83 s or more, so no new accepted-tail exceptions beyond v15r at 0.834.
+
+## ca18 (voiced 29 Nov 2026; script r2 v12, v12r, v15, v16, v17)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB, `tools/video/scripts/narrate.rb` then `trim_vo.py`, -15 LUFS target, no `--preroll`). Raw `~/video-takes-local/ca18/vo/Sulafat/<id>.mp3`, trimmed `ca18/vo/Sulafat_v2/trim/<id>.mp3`. Gate = script M3 slot (cue to next cut or voice, less the tail gate).
+
+| id | text | dur (s) | gate (s) | result | measured LUFS (trim) |
+|---|---|---|---|---|---|
+| v12 | Attackers try one password firm-wide. Weak ones open. | 4.992 | 4.56 | FAIL (0.43 s over); one re-roll 4.680, still over (kept in `Sulafat/spare_try1/` is the first take) | -15.5 |
+| v12r | Attackers try one password firm-wide. | 3.504 | 4.56 | pass, USE THIS (script reserve; caption becomes "Attackers try one password" / "firm-wide.") | -15.6 |
+| v15 | Now defend the firm. | 1.920 | 2.28 | pass | -16.0 |
+| v16 | IT spots it. Then come the lockout alerts. | 3.744 | 4.56 | pass | -16.3 |
+| v17 | A different password for every account. None off the website. | 4.368 | 5.70 | pass | -16.4 |
+
+Not transcribed (no transcription step run). No re-roll of v15, v16, v17.
