@@ -222,7 +222,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     programmed Bed 2's pump, written by the infusion pump minigame; the fleet report shows it. %>
     "drug_library_override": false,
     "sarah_pump_warned": false,
-    "sarah_told_tamper": false,
+    "sarah_tamper_told": false,
 
     "safety_claim_hc007_assessed": false,
     "ico_notified": false,
@@ -576,8 +576,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "NORTHGATE GENERAL HOSPITAL — RANSOMWARE RESPONSE", "style": "subtitle" },
 
           { "text": "── CLINICAL OUTCOMES ──", "style": "section-header" },
-          { "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, then told Sarah", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && (globalVars.sarah_pump_warned || globalVars.sarah_told_tamper)" },
-          { "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, but never told Sarah; one tap on the pump's Confirm button was all that stood between her and twenty", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && !globalVars.sarah_pump_warned && !globalVars.sarah_told_tamper" },
+          { "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, then told Sarah", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && (globalVars.sarah_pump_warned || globalVars.sarah_tamper_told)" },
+          { "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, but never told Sarah; one tap on the pump's Confirm button was all that stood between her and twenty", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && !globalVars.sarah_pump_warned && !globalVars.sarah_tamper_told" },
           { "text": "Ms Okafor (Bed 2): Stable — prescribed rate set after the library was restored",   "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.pump_dose_correct && !globalVars.drug_library_override" },
           { "text": "Ms Okafor (Bed 2): Infusion not renewed during response",                           "style": "entry", "condition": "!globalVars.patient_bed2_deceased && !globalVars.pump_dose_correct && !globalVars.pump_dose_error" },
           { "text": "Ms Okafor (Bed 2): Wrong rate went in; the alarm was raised in time and naloxone given", "style": "entry", "condition": "!globalVars.patient_bed2_deceased && globalVars.pump_dose_error && globalVars.bed2_alarm_raised" },
