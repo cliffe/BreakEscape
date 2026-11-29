@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # render.sh <edit.json> <aspect: 16:9|9:16|1:1> [--final]
-# sync assets -> lint -> silent Remotion render -> audio mix -> two-pass loudnorm (-14 LUFS) -> mux -> .srt -> contact sheet.
+# sync assets -> lint -> silent Remotion render -> audio mix -> two-pass loudnorm (-14 LUFS) -> AAC mux with limiter + delivered-file loudness/true-peak check (fails if TP >= -1 or LUFS off) -> .srt -> contact sheet.
 # Everything runs under nice -n 19 with Remotion concurrency 1 (captures share this machine); BE_CONCURRENCY=2 raises it.
 # The mission comes from the edit list's "mission" field (m01, m02 ...): takes are read from video_out/<mission>/takes,
 # mission "shared" (bumpers, tools/video/edits/bumpers/) needs no takes and writes to video_out/shared/renders/;
@@ -28,7 +28,7 @@ echo "== render"; $N node scripts/render.mjs "$EDIT" "$ASPECT" "$SCR/$TAG.silent
 echo "== audio";  $N node scripts/mix-audio.mjs "$EDIT" "$SCR/$TAG.mix.wav" --takes-dir "$TAKES"
 $N node scripts/loudnorm.mjs "$SCR/$TAG.mix.wav" "$SCR/$TAG.norm.wav" "$($INFO target_lufs)" "$($INFO true_peak)" "$($INFO norm_mode)"
 echo "== mux"
-$N ffmpeg -v error -y -i "$SCR/$TAG.silent.mp4" -i "$SCR/$TAG.norm.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart -shortest "$OUT/$TAG.mp4"
+$N node scripts/encode-audio.mjs "$SCR/$TAG.silent.mp4" "$SCR/$TAG.norm.wav" "$OUT/$TAG.mp4" "$($INFO target_lufs)" "$($INFO true_peak)" "$($INFO norm_mode)"
 echo "== srt + contact sheet"
 $N node scripts/make-srt.mjs "$EDIT" "$OUT/${ID}.srt" --takes-dir "$TAKES"
 # contact sheet: 30 frames spread over the whole video (1 per second for 30 s, 1 per 2 s for 60 s)
