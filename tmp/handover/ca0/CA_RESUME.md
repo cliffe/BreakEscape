@@ -2091,3 +2091,14 @@ Agents overflow ~150k: brief at 110k guard, generator first. Agents waiting on l
 - Tooling: owner ruling, sprite mandatory in take/playtest tooling: Sonnet in worktree b-ca0-sprite (branch ca0/take-sprite-mandatory). After batch: dry take run, own hash, tell VID2.
 - Avatar lock: scratchpad/ca0_avatar.lock (VID2 uses it too). Merge main 641f84439 into branch once worktree agents quiet.
 - Page r3 tab (ca03, ca07, ca11, ca17) when all four ready; new doc feedback/ca_trailers_r3.
+
+## Handoff #20 (29 Nov) — read first after compaction
+Owner r2 answers logged above (28 Nov). r3 page = one combined tab (ca03, ca07, ca11, ca17) on https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK (source tmp/handover/ca0/artifacts/ca_trailers_r2_review.html, builder scratchpad/b/build.py + tmpl.html), new db doc feedback/ca_trailers_r3, questions only for this round; say ca17 line was my call (owner suggested "You install your own software on a work PC"); note ca17 "First the dispatch desk, as an outsider" caption still says dispatch (ask).
+READY: ca07 r3 (408333cb5, files still named ca07_trailer_r2_*), ca17 r3 (84ea77041). Review copies scratchpad/review/ca0{7,17}_r3_*_review.mp4.
+RUNNING agents:
+- ca03 r3 re-key+render (Sonnet): new t02_call (no sent sound, female_office_worker_v2, Player); gen ca03_r2_gen.py; copies -> scratchpad/review/ca03_r3_*.
+- ca11 notepad R2 fixes (Sonnet) -> ca11_notepad_fixes_R2.md. Review loop: R1 0B/2M/19m, R2 0B/1M/13m. Next R3 delta review (opus55; R4+ on Sonnet), until clean; then t03n_notepad_run re-take (tools/video/takes/ca11/t03n_notepad_run.mjs, new selectors; BE_SPRITE=female_office_worker_v2 + setPlayerName, under scratchpad/ca0_avatar.lock, tell VID2 before/after, restore to cliffe_schreuders) and ca11 also uses t01b/t09 re-takes (avatar pass 1) -> re-key ca11 gen + render r3.
+- Sprite-mandatory tooling (Sonnet) in worktree ../b-ca0-sprite, branch ca0/take-sprite-mandatory (owner ruling via BE0). When done: I run one dry take run, then send own hash to BE0, tell VID2. Then merge that branch into video/ca-trailers-15-01.
+Avatar: demo user = owner's own account; final restore value cliffe_schreuders (done 29 Nov by pass-2 agent). All swaps under scratchpad/ca0_avatar.lock (VID2 too).
+Trains: ae53f9ad1 landed (main 641f84439). ca68ff48c (ca03 call sound) on T443. Merge main into branch when worktree agents are quiet.
+Later: ca12/ca13/ca15 edits need re-keying to the avatar re-takes (avatar_retakes.md Pass 1+2) in their next rounds. VID2 froze t11b_drop_v1/_v2 — never touch. Minor avatar shots <1 s not re-taken (list in avatar_retakes.md).
