@@ -1,0 +1,13 @@
+{
+  "key": "06ffc1abaf15e048b7844bb53342a14f",
+  "npc": "dr_sharma",
+  "text": "You told Helen to keep paying open. Put it as risk: paying funds the next attack, they keep the records anyway, and decrypting takes days.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:33:23Z"
+}

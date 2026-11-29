@@ -1,0 +1,13 @@
+{
+  "key": "c282e0bdff48d3e944db63df6937de41",
+  "npc": "dr_sharma",
+  "text": "HC-001 never held. It needed no dual-homed PCs or exception rules, both had been there eighteen months, and nobody checked it during the incident. That's a governance finding.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:33:07Z"
+}

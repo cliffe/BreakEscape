@@ -1,0 +1,13 @@
+{
+  "key": "1cbd4ce528354a24c317f29e00d96b52",
+  "npc": "dr_sharma",
+  "text": "I've read Helen's draft review and the decision log. Nobody's being blamed here, and what we learn goes out to other trusts. Patients first.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:32:34Z"
+}
