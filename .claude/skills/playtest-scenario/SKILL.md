@@ -260,6 +260,8 @@ FLAGS_XML=tools/playtest/m02_ransomed_trust-flags-game987.xml
 
 Pass `URL` to `--url` and `FLAGS_XML` to `--flags`. **If it aborts, stop and report it — do not play on.** With no valid flags every submission returns `Invalid flag` and the back half of a VM mission is unreachable; that failure looks exactly like a scenario bug and is not one. A `PREFLIGHT WARN` means fewer flags rendered than the scenario references — usually a VM name mismatch.
 
+Seeded flags reach the scenario only in standalone mode. In Hacktivity mode with a live VmSet (a `vm_set_id` in player_state), the rendered scenario takes its flags and IPs from the VmSet, and seeded `flags_by_vm` / `vm_ips` are ignored (`Game#generate_scenario_data`).
+
 Pass a flag-hints XML as a second argument only when the exact values matter — a real SecGen build, or reproducing someone else's run. Never use `flag{1}`..`flag{4}`: when something goes wrong, a generic value is indistinguishable from the others in a response body.
 
 A scenario with no VM flags needs no special handling; `VALID_FLAGS=0` with no `FLAGS_EXPECTED` is correct there.

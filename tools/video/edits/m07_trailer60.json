@@ -4,7 +4,7 @@
  "title": "SAFETYNET: Licence to Hack, m07 Architect's Gambit 60 s trailer",
  "fps": 30,
  "length": 60,
- "status": "v2 (2026-11-24): Architect lines (call_trace, ending_wide, ending_close) use the FX take t13c_architect_call_fx at gain 2.7 (call_ring stays on the original). Crescendo face flashes cr_mercer, cr_elena, cr_park, cr_hollis, cr_netherton are frozen on closed-mouth frames. Console beat to be swapped in later; hollis line to be retaken after new visemes. v1 (2026-11-24): first cut. Music Shadow Tide from 0.05 s (downbeat): quiet intro to 20.9 s, lifts at 4.19 / 10.46 (Mission 7 card) / 20.92 (strong hit 20.72), steady to the end, fade-out 2 s. Ops floor: Gwen's 'At least the water is cold.' from the Adaeze/Gwen exchange (t12) takes the old walk slot plus the dropped Hollis torch shot, so later cuts are unchanged. SCADA panel from t20b. Elena, Park and Mercer are face flashes from line takes; no walk down the generator hall (t29c dropped 1.7% of frames, unused); t19c unused (notes panel); the Architect call is a green terminal view, so the ending 'close-up' is a 4x crop on the text lines, not a portrait.",
+ "status": "v3 (29 Nov 2026): the Architect's call lines are cut to one in the game (m07 taunt_t30, 16ae5750b), so call_trace, ending_wide and ending_close use the t13d FX take at gains -0.5 / -1.0 / -1.0 (t13d FX is about 4 dB hotter than t13c's). call_trace is split into call_trace and call_trace_b ('Don't look for the trace.' / 'I prefer to watch.', pause cut) and call_ring trimmed to 0.7 s so the section stays 4.5 s and elena onward do not move. call_ring stays on t13c. Earlier: v2 (2026-11-24): Architect lines (call_trace, ending_wide, ending_close) use the FX take t13c_architect_call_fx at gain 2.7 (call_ring stays on the original). Crescendo face flashes cr_mercer, cr_elena, cr_park, cr_hollis, cr_netherton are frozen on closed-mouth frames. Console beat to be swapped in later; hollis line to be retaken after new visemes. v1 (2026-11-24): first cut. Music Shadow Tide from 0.05 s (downbeat): quiet intro to 20.9 s, lifts at 4.19 / 10.46 (Mission 7 card) / 20.92 (strong hit 20.72), steady to the end, fade-out 2 s. Ops floor: Gwen's 'At least the water is cold.' from the Adaeze/Gwen exchange (t12) takes the old walk slot plus the dropped Hollis torch shot, so later cuts are unchanged. SCADA panel from t20b. Elena, Park and Mercer are face flashes from line takes; no walk down the generator hall (t29c dropped 1.7% of frames, unused); t19c unused (notes panel); the Architect call is a green terminal view, so the ending 'close-up' is a 4x crop on the text lines, not a portrait.",
  "music": {
   "track": "SpyAction/Shadow Tide.mp3",
   "analysis": "shadow_tide_60.json",
@@ -361,17 +361,17 @@
   {
    "id": "call_ring",
    "type": "gameplay",
-   "duration": 1.3,
+   "duration": 0.7,
    "snap": false,
    "join": {
     "type": "glitch"
    },
    "source": {
     "file": "t13c_architect_call.trimmed.mkv",
-    "in": 10.3,
+    "in": 10.9,
     "out": 11.6
    },
-   "note": "incoming call widget (no caller ID) cropped tight at the top centre; HaX toasts (x>0.68) and the objectives list (x<0.17) are outside every crop. Frames 10.2 and 11.7 viewed whole; crop edge not checked at full res",
+   "note": "incoming call widget (no caller ID) cropped tight at the top centre; HaX toasts (x>0.68) and the objectives list (x<0.17) are outside every crop. Frames 10.2 and 11.7 viewed whole; crop edge not checked at full res. v3 (29 Nov): trimmed to 0.7 s (in 10.9, second ring pulse only) to pay for the longer Architect line; still t13c, the ring did not change",
    "framing": {
     "16:9": {
      "cx": 0.5,
@@ -404,17 +404,17 @@
   {
    "id": "call_trace",
    "type": "gameplay",
-   "duration": 3.2,
+   "duration": 1.65,
    "snap": false,
    "join": {
     "type": "cut"
    },
    "source": {
-    "file": "t13c_architect_call_fx.trimmed.mkv",
-    "in": 15.7,
-    "out": 18.9
+    "file": "t13d_architect_call_fx.trimmed.mkv",
+    "in": 17.2,
+    "out": 18.85
    },
-   "note": "green terminal call screen, text typed by 14.99 so only the first line is on it; voice 15.84-18.75 ('Don't look for the trace.' to 17.46, 'It isn't there.' 17.93-18.75). Frames 16.5 and 18.8 viewed. v2: Architect voice FX take (t13c_architect_call_fx, tools/video/takes/m07/architect_voice_fx.sh); gain 2.7 evens the 0.7 dB M-max loss of the FX version",
+   "note": "green terminal call screen (t13d, after the m07 line cut), both lines typed by 16.15; voice 17.24-18.76 ('Don't look for the trace.'), then a 0.68 s pause (18.76-19.44) cut out between this shot and call_trace_b. v3 (29 Nov): re-pointed from t13c_fx to t13d_fx (tools/video/takes/m07/architect_voice_fx_t13d.sh); M max -13.5 in the take, so gain -0.5 gives -14.0 (t13c_fx was -15.8 + 2.7 = -13.1 before; the t13d FX copy is about 4 dB hotter). Reply menu (34.05+) stays out",
    "framing": {
     "16:9": {
      "cx": 0.5,
@@ -433,7 +433,7 @@
     }
    },
    "audio": {
-    "gain_db": 2.7,
+    "gain_db": -0.5,
     "dialogue": true,
     "duck_music": true,
     "pre": 0.0,
@@ -456,9 +456,70 @@
    "lines": [
     {
      "speaker": "The Architect",
-     "text": "Don't look for the trace. It isn't there.",
-     "start": 0.14,
-     "end": 3.05
+     "text": "Don't look for the trace.",
+     "start": 0.04,
+     "end": 1.56
+    }
+   ]
+  },
+  {
+   "id": "call_trace_b",
+   "type": "gameplay",
+   "duration": 2.15,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t13d_architect_call_fx.trimmed.mkv",
+    "in": 19.38,
+    "out": 21.53
+   },
+   "note": "second half of the call_trace line: 'I prefer to watch.' voice 19.44-21.42, cut in the silence (the pause is skipped, same picture). v3 (29 Nov): t13d_fx; M max -12.4 in the take, gain -0.5 gives -12.9 (t13c_fx line was -13.1 after gain 2.7). call_ring 0.7 + call_trace 1.65 + this 2.15 = 4.5 s, the old section length, so elena and later shots keep their times",
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.2,
+     "zoom": 2.2
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.23,
+     "zoom": 1.5
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.2,
+     "zoom": 2.2
+    }
+   },
+   "audio": {
+    "gain_db": -0.5,
+    "dialogue": true,
+    "duck_music": true,
+    "pre": 0.0,
+    "post": 0
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "villain line, no ending or choice"
+   },
+   "caption": {
+    "16:9": false,
+    "9:16": true,
+    "1:1": true
+   },
+   "dialogue": true,
+   "lines": [
+    {
+     "speaker": "The Architect",
+     "text": "I prefer to watch.",
+     "start": 0.06,
+     "end": 2.04
     }
    ]
   },
@@ -1434,11 +1495,11 @@
     "type": "cut"
    },
    "source": {
-    "file": "t13c_architect_call_fx.trimmed.mkv",
-    "in": 40.0,
-    "out": 41.0
+    "file": "t13d_architect_call_fx.trimmed.mkv",
+    "in": 29.32,
+    "out": 30.32
    },
-   "note": "J-cut pre 2.55 (audio from 37.45; voice starts 37.53) under the crescendo; first sentence ends 40.74. Call screen wide on the terminal; 3-frame hit on the cut at the silence 40.74-41.44. v2: Architect voice FX take (t13c_architect_call_fx, tools/video/takes/m07/architect_voice_fx.sh); gain 2.7 evens the 0.7 dB M-max loss of the FX version",
+   "note": "J-cut pre 2.55 (audio from 37.45; voice starts 37.53) under the crescendo; first sentence ends 40.74. Call screen wide on the terminal; 3-frame hit on the cut at the silence 40.74-41.44. v2: Architect voice FX take (t13d_architect_call_fx, tools/video/takes/m07/architect_voice_fx.sh); gain -1.0 v3 (29 Nov): re-pointed to t13d_fx (take offset -10.68 s from t13c: 'Four fires tonight,' voice 26.82, 'I set them so you'd have to choose.' 30.76-33.37; the line did not change in the game). M max -12.3 in the take vs -13.6 for t13c_fx+2.7, so gain -1.0 (lint wants dialogue at -1 or above, hence -1.0). The reply menu in t13d is at 34.05, out 30.32 is clear",
    "framing": {
     "16:9": {
      "cx": 0.5,
@@ -1457,7 +1518,7 @@
     }
    },
    "audio": {
-    "gain_db": 2.7,
+    "gain_db": -1.0,
     "dialogue": true,
     "duck_music": true,
     "pre": 2.55,
@@ -1501,11 +1562,11 @@
     "type": "cut"
    },
    "source": {
-    "file": "t13c_architect_call_fx.trimmed.mkv",
-    "in": 41.0,
-    "out": 44.1
+    "file": "t13d_architect_call_fx.trimmed.mkv",
+    "in": 30.32,
+    "out": 33.42
    },
-   "note": "hard cut in the silence to a 4x crop on the text lines (header and button off); 'I set them so you'd have to choose.' 41.44-44.04; out 44.1 before the reply menu (44.25). v2: Architect voice FX take (t13c_architect_call_fx, tools/video/takes/m07/architect_voice_fx.sh); gain 2.7 evens the 0.7 dB M-max loss of the FX version",
+   "note": "hard cut in the silence to a 4x crop on the text lines (header and button off); 'I set them so you'd have to choose.' 41.44-44.04; out 44.1 before the reply menu (44.25). v2: Architect voice FX take (t13d_architect_call_fx, tools/video/takes/m07/architect_voice_fx.sh); gain -1.0 v3 (29 Nov): re-pointed to t13d_fx (take offset -10.68 s from t13c: 'Four fires tonight,' voice 26.82, 'I set them so you'd have to choose.' 30.76-33.37; the line did not change in the game). M max -14.4 in the take vs -15.5 for t13c_fx+2.7, so gain -1.0 (lint wants dialogue at -1 or above, hence -1.0). The reply menu in t13d is at 34.05, out 33.42 is clear",
    "framing": {
     "16:9": {
      "cx": 0.5,
@@ -1524,7 +1585,7 @@
     }
    },
    "audio": {
-    "gain_db": 2.7,
+    "gain_db": -1.0,
     "dialogue": true,
     "duck_music": true,
     "pre": 0.0,

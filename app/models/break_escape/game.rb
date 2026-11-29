@@ -8072,13 +8072,17 @@ module BreakEscape
                      {}
       end
 
-      # Add flags_by_vm and vm_ips from player_state for standalone mode
+      # Add flags_by_vm and vm_ips from player_state for standalone mode. A context built from a
+      # VmSet (Hacktivity) already holds the real flags and addresses, and the player's own
+      # values never replace them. vm_ips is re-checked here as well as on POST /games, because
+      # new_session and reset carry player_state forward from games created before that check.
       state = player_state.is_a?(Hash) ? player_state : {}
-      if state['flags_by_vm'].present?
-        vm_context['flags_by_vm'] = state['flags_by_vm']
-      end
-      if state['vm_ips'].present?
-        vm_context['vm_ips'] = state['vm_ips']
+      unless vm_context['hacktivity_mode']
+        if state['flags_by_vm'].present?
+          vm_context['flags_by_vm'] = state['flags_by_vm']
+        end
+        vm_ips = VmIps.sanitise(state['vm_ips'], logger: Rails.logger)
+        vm_context['vm_ips'] = vm_ips if vm_ips.present?
       end
 
       # Generate with VM context (or empty context for non-VM missions)

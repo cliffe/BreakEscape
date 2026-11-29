@@ -186,7 +186,7 @@ The full voice settings for each recurring character are listed in their entry, 
 
 **Example lines.**
 
-> The Architect: Agent 0x00. Don't look for the trace. It isn't there. (`m07_architect_comms.ink:92`)
+> The Architect: Agent 0x00. Don't look for the trace. I prefer to watch. (`m07_architect_comms.ink:92`)
 
 > The Architect: There is a decision in front of you tonight. Make it however you like. I only want to see it made. (`m07_architect_comms.ink:108`)
 

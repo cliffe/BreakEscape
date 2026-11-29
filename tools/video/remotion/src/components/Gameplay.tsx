@@ -5,6 +5,7 @@ import { framingAt, visibleRect, sourceRef, freezeSec } from '../timeline.js';
 import { Caption } from './Caption';
 import { CaCaption } from './CaSeats';
 import { CaInsets } from './CaInset';
+import { maskInAspect } from '../maskaspect.js';
 
 /**
  * A gameplay shot: the 1920x1080 take or clip (or a placeholder pattern) scaled with nearest-neighbour (image-rendering: pixelated),
@@ -34,7 +35,7 @@ export const Gameplay: React.FC<{ shot: any; w: number; h: number; aspect: strin
         ) : (
           <Placeholder shot={shot} localSec={frame / fps} sourceSec={sourceSec} />
         )}
-        <Masks masks={shot.masks} localSec={frame / fps} />
+        <Masks masks={shot.masks} localSec={frame / fps} aspect={aspect} />
       </div>
       <CaInsets shot={shot} w={w} h={h} aspect={aspect} frame={frame} fps={fps} has={!!has} src={ref ? `${ref.dir}/${ref.file}` : null} startFrom={startFrom} source={source} sourceSec={sourceSec} />
       {shot.caption?.[aspect] ? (shot.seat ? <CaCaption shot={shot} w={w} h={h} localSec={frame / fps} /> : <Caption shot={shot} w={w} h={h} localSec={frame / fps} />) : null}
@@ -45,11 +46,12 @@ export const Gameplay: React.FC<{ shot: any; w: number; h: number; aspect: strin
 /**
  * Mask primitive: flat bars over a rectangle of the take, for a time window. shot.masks = [{ x, y, w, h, from, to, rows, gap, color }]
  * in source pixels (drawn inside the scaled box, so every aspect keeps it), from/to in shot-local seconds (default the whole shot),
- * rows = how many bars the rectangle is cut into (default 1, one solid bar), gap = source px between bars (default 4).
+ * aspects = optional array of '16:9' | '9:16' | '1:1' (draw only in those; absent = all), rows = how many bars the rectangle is cut into (default 1, one solid bar), gap = source px between bars (default 4).
  */
-export const Masks: React.FC<{ masks?: any[]; localSec: number }> = ({ masks, localSec }) => {
+export const Masks: React.FC<{ masks?: any[]; localSec: number; aspect?: string }> = ({ masks, localSec, aspect }) => {
   if (!masks?.length) return null;
   return <>{masks.flatMap((m, i) => {
+    if (aspect && !maskInAspect(m, aspect)) return [];
     if (localSec < (m.from ?? 0) || localSec >= (m.to ?? Infinity)) return [];
     const rows = Math.max(1, m.rows ?? 1), gap = rows > 1 ? (m.gap ?? 4) : 0, bh = (m.h - gap * (rows - 1)) / rows;
     return Array.from({ length: rows }, (_, r) => <div key={`${i}-${r}`} style={{ position: 'absolute', left: m.x, top: m.y + r * (bh + gap), width: m.w, height: bh, background: m.color || '#1f2933' }} />);

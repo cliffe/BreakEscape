@@ -152,24 +152,29 @@ module BreakEscape
         end
       end
 
-      # Standalone mode with VM IPs JSON
-      if params[:vm_ips_json].present?
-        begin
-          vm_ips = JSON.parse(params[:vm_ips_json])
-          initial_player_state['vm_ips'] = vm_ips if vm_ips.is_a?(Hash)
-        rescue JSON::ParserError => e
-          Rails.logger.warn "[BreakEscape] Invalid vm_ips_json: #{e.message}"
-        end
+      # Standalone lab configuration (VM IPs, flag hints) comes from the player's own form, so it
+      # is accepted only in standalone mode. In Hacktivity mode the VmSet supplies the addresses
+      # and flags, and a client value would override them (vm_context, Game#generate_scenario_data).
+      standalone_config = !BreakEscape::Mission.hacktivity_mode?
+      if !standalone_config && (params[:vm_ips_json].present? || params[:flag_hints_xml].present? ||
+                                params[:standalone_flags].present?)
+        Rails.logger.warn '[BreakEscape] standalone VM/flag config sent in Hacktivity mode, ignoring'
       end
 
-      # Standalone mode with XML flag hints
-      if params[:flag_hints_xml].present?
+      # Standalone mode with VM IPs JSON: safe VM names and plain IP addresses only (VmIps).
+      if standalone_config && params[:vm_ips_json].present?
+        vm_ips = VmIps.parse(params[:vm_ips_json], logger: Rails.logger)
+        initial_player_state['vm_ips'] = vm_ips if vm_ips.present?
+      end
+
+      # Standalone mode with XML flag hints (Hacktivity mode: flags come from the VmSet)
+      if standalone_config && params[:flag_hints_xml].present?
         flags_by_vm = Mission.parse_flag_hints_xml(params[:flag_hints_xml])
         initial_player_state['flags_by_vm'] = flags_by_vm
         # Also store flat list for backward compatibility
         initial_player_state['standalone_flags'] = flags_by_vm.values.flatten.uniq
       # Legacy: comma-separated flags (backward compatibility)
-      elsif params[:standalone_flags].present?
+      elsif standalone_config && params[:standalone_flags].present?
         flags = if params[:standalone_flags].is_a?(Array)
                   params[:standalone_flags]
         else
