@@ -176,8 +176,8 @@
 .lpb-padlock { display: inline-flex; align-items: center; }
 
 .lpb-padlock-icon {
-    width: 20px;
-    height: 20px;
+    width: 40px;  /* CA r4: twice the old 20px */
+    height: 40px;
     image-rendering: pixelated;
 }
 
@@ -227,10 +227,12 @@
 }
 
 
-.lpb-logo { min-height: 36px; margin-bottom: 12px; }
+.lpb-logo { min-height: 64px; margin-bottom: 12px; }
 
 .lpb-logo-img {
-    max-height: 48px;
+    /* CA r4: twice the old 32px (the 32x32 source at an integer 2x, nearest-neighbour) */
+    width: 64px;
+    height: 64px;
     image-rendering: pixelated;
 }
 

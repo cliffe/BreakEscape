@@ -288,3 +288,17 @@ test('the drawn submit button reads purposes[].button, default Sign in, never th
     assert.equal(btn(withButtons, 'signin'), 'Sign in');
     assert.equal(btn(withButtons, 'no_such_purpose'), 'Sign in');
 });
+
+test('the sign-in logo is drawn at 64px and the padlock at 40px, pixelated (CA r4: twice the old 32 and 20)', () => {
+    const css = readFileSync(join(builderDir, '..', '..', '..', 'css', 'landing-page-builder-minigame.css'), 'utf8');
+    const block = (sel) => { const m = css.match(new RegExp(`${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`)); assert.ok(m, sel); return m[1]; };
+    const logo = block('.lpb-logo-img');
+    assert.match(logo, /width:\s*64px/);
+    assert.match(logo, /height:\s*64px/);
+    assert.match(logo, /image-rendering:\s*pixelated/);
+    const lock = block('.lpb-padlock-icon');
+    assert.match(lock, /width:\s*40px/);
+    assert.match(lock, /height:\s*40px/);
+    assert.match(lock, /image-rendering:\s*pixelated/);
+    assert.match(css, /\.lpb-logo\s*\{[^}]*min-height:\s*64px/);
+});
