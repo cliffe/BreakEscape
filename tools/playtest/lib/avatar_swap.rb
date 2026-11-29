@@ -1,20 +1,28 @@
 # The player character of a playtest or take game is always set explicitly.
 #
-# Every local run shares one demo user, whose saved avatar is the owner's own choice;
-# a run that inherited it put that character into trailers. So new-game.rb calls
-# AvatarSwap.apply! for every game: BE_SPRITE=<key> if given, else a neutral default,
-# else a loud failure. The saved sprite is written to sprite-restore-<game>.txt and put
-# back by AvatarSwap.restore! (restore-sprite.rb, session-stop.sh, run-take.sh).
+# Every local run shares one demo user, whose saved avatar is the owner's own choice; a run
+# that inherited it put that character into trailers. So new-game.rb calls AvatarSwap.apply!
+# for every game: BE_SPRITE=<key> if given, else a neutral default, else a loud failure.
 #
-# Neutral default: female_office_worker_v2 if the scenario offers it; else the first
-# offered sprite that no NPC wears (DEFAULT_SPRITE and the hood starters first); else
-# AvatarSwap::Error.
+# The pick is stamped on the new game as scenario_data['player']['pinnedSprite'] (and
+# player.spriteSheet). games#show honours the marker (Game#pinned_sprite: playerSprite, and no
+# preference-validity redirect), so the demo user's saved sprite is never touched: there is no
+# swap to put back. Only this server-side tooling writes the marker; no client path can (see
+# test/controllers/break_escape/pinned_sprite_client_paths_test.rb). A scenario author adding it by
+# hand only pins that mission's avatar.
 #
-# Swaps are serialised across worktrees by one lock file (AvatarSwap.lock_path, the
-# main checkout's tmp/avatar.lock, or BE_AVATAR_LOCK). A caller that needs the avatar
-# to stay put for a whole take takes the lock itself (flock, run-take.sh), exports
-# BE_AVATAR_LOCK_HELD=1 and so keeps the nested new-game.rb / restore from locking again
-# (flock on a second open of the same file would deadlock).
+# restore!, sprite-restore-<game>.txt and the restore callers (restore-sprite.rb/.sh,
+# session-stop.sh, run-take.sh, train-check.sh) stay as a fallback for restore files an older
+# new-game.rb left; with no file they are quiet no-ops. A change someone else made to the
+# preference since is left alone.
+#
+# Neutral default: female_office_worker_v2 if the scenario offers it; else the first offered
+# sprite that no NPC wears (DEFAULT_SPRITE and the hood starters first); else AvatarSwap::Error.
+#
+# Preference writes (the legacy restore) are serialised across worktrees by one lock file
+# (AvatarSwap.lock_path, the main checkout's tmp/avatar.lock, or BE_AVATAR_LOCK). A caller that
+# holds the lock itself (flock, run-take.sh) exports BE_AVATAR_LOCK_HELD=1 so nested calls do not
+# lock again (flock on a second open of the same file would deadlock).
 require 'fileutils'
 require 'json'
 require 'open3'
@@ -71,6 +79,21 @@ module AvatarSwap
     pick
   end
 
+  # What games#show would put in breakEscapeConfig.playerSprite for this game, from a fresh read
+  # of the game and the preference rows (Game#player_sprite_for, the helper the view calls).
+  def rendered_sprite(game_id, pref)
+    BreakEscape::Game.find(game_id).player_sprite_for(pref.reload)
+  end
+
+  # Whether games#show would send the player to the configuration screen for this game.
+  def show_redirects?(game_id, pref)
+    g = BreakEscape::Game.find(game_id)
+    return false if g.pinned_sprite
+
+    pref = pref.reload
+    !(pref.sprite_selected? && pref.sprite_valid_for_scenario?(g.scenario_data))
+  end
+
   # What the game would inject as player.spriteSheet, from a fresh read of the row.
   def injected_sprite(game_id)
     g = BreakEscape::Game.find(game_id)
@@ -90,32 +113,42 @@ module AvatarSwap
     cur.to_s
   end
 
-  # Sets the player's sprite for this game's run and returns [sprite, original].
-  def apply!(game, pref, want, dir:)
+  # Pins the player's sprite on this game and returns [sprite, saved]: saved is the account's own
+  # pick, which is never written. The marker is verified through the same helpers the game page
+  # uses, with the preference exactly as the owner left it; a failure removes the marker and raises.
+  def apply!(game, pref, want, dir: nil)
     raise Error, 'the player has no preference row to set a sprite on' unless pref
 
-    scenario = game.scenario_data
-    pick = choose(pref, scenario, want)
+    pick = choose(pref, game.scenario_data, want)
     with_lock do
-      # Will it apply? Try it in memory first (nothing saved).
-      pref.selected_sprite = pick
-      applies = pref.sprite_for_scenario(scenario)
-      pref.restore_attributes
-      raise Error, "sprite #{pick} would not apply: the mission would show #{applies.inspect} instead" unless applies == pick
-
-      orig = true_original(pref, dir)
-      File.write(File.join(dir, "sprite-restore-#{game.id}.txt"), "#{pref.id}\t#{pick}\t#{orig}\n")
-      pref.update_column(:selected_sprite, pick)
-      got = injected_sprite(game.id)
-      unless got == pick
-        restore!(game.id, dir: dir, locked: true)
-        raise Error, "injected player.spriteSheet is #{got.inspect}, not #{pick}"
+      saved = pref.reload.read_attribute(:selected_sprite)
+      sd = Marshal.load(Marshal.dump(game.scenario_data))
+      sd['player'] = (sd['player'].is_a?(Hash) ? sd['player'] : {}).merge('pinnedSprite' => pick, 'spriteSheet' => pick)
+      game.update_column(:scenario_data, sd)
+      problem =
+        if rendered_sprite(game.id, pref) != pick
+          "the game page would show #{rendered_sprite(game.id, pref).inspect}, not #{pick}"
+        elsif show_redirects?(game.id, pref)
+          'the game page would redirect to the configuration screen'
+        elsif pref.reload.read_attribute(:selected_sprite) != saved
+          "the saved sprite changed from #{saved.inspect} to #{pref.read_attribute(:selected_sprite).inspect}"
+        end
+      if problem
+        unpin!(game)
+        raise Error, "pinned sprite #{pick} not honoured: #{problem}"
       end
-      [pick, orig]
+      [pick, saved]
     end
   end
 
-  # Puts back what apply! replaced. Leaves a change someone else made since alone.
+  # Takes the marker back off (a failed verify).
+  def unpin!(game)
+    sd = Marshal.load(Marshal.dump(game.reload.scenario_data))
+    sd['player']&.delete('pinnedSprite')
+    game.update_column(:scenario_data, sd)
+  end
+
+  # Puts back what an older apply! swapped. Leaves a change someone else made since alone.
   def restore!(gid, dir:, locked: false)
     run = lambda do
       f = File.join(dir, "sprite-restore-#{gid}.txt")

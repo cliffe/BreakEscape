@@ -65,18 +65,21 @@ if [ -n "${LIVE_URL:-}" ]; then
     --take "$TAKE" --out "$OUT/$ID" --fps 30 --preset ultrafast --crf 14 --music 0 $REC > "$OUT/$ID.record.json" 2> "$OUT/$ID.record.err"
 else
 BE_PORT="${BE_PORT:-3001}"
-# The avatar lock is held from the sprite swap to the restore, so no other take or run swaps the shared demo user's sprite meanwhile
+# new-game.rb pins the player sprite on the new game (scenario_data player.pinnedSprite, honoured by games#show), so
+# the shared demo user's saved sprite is never written and the owner stays on their own pick throughout. The avatar
+# lock is still held for the run, as a fallback for the legacy swap/restore below
 # (new-game.rb and restore-sprite.rb see BE_AVATAR_LOCK_HELD and do not lock again).
 . "$ROOT/tools/playtest/lib/avatar-lock.sh"; avatar_lock_hold || exit 3
 GID=$(PLAYTEST_PORT=$BE_PORT BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/new-game.rb "$MISSION" $NG 2>&1 | tee "$OUT/$ID.newgame.log" | sed -n 's/^GAME_ID=//p')
 [ -n "$GID" ] || { echo "no game id, see $OUT/$ID.newgame.log"; exit 3; }
 echo "game $GID"
-# Put the shared demo user's sprite back however this script ends (a kill included), still holding the lock.
+# Fallback only: a restore file means an older new-game.rb swapped the demo user's sprite; put it back however this
+# script ends (a kill included), still holding the lock. With the pin there is no file and this is a quiet no-op.
 trap '[ -f "tools/playtest/sprite-restore-$GID.txt" ] && BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/restore-sprite.rb "$GID" 2>&1 | tail -1' EXIT
 node tools/video/capture/record-take.mjs --display "$DISPLAY_N" --url "http://127.0.0.1:$BE_PORT/break_escape/games/$GID" \
   --take "$TAKE" --out "$OUT/$ID" --fps 30 --preset ultrafast --crf 14 --music 0 $REC > "$OUT/$ID.record.json" 2> "$OUT/$ID.record.err"
   RECRC=$?
-  # new-game.rb set an explicit player sprite (BE_SPRITE or the neutral default): put it back now.
+  # Legacy fallback (no restore file with the pin): put back a swapped sprite now.
   [ -f "tools/playtest/sprite-restore-$GID.txt" ] && BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/restore-sprite.rb "$GID" 2>&1 | tail -1
   (exit $RECRC)
 fi

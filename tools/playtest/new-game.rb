@@ -91,8 +91,11 @@
 # BE_SPRITE=<key> (environment) sets the player character; it must be one the mission
 # offers. With it unset a neutral default is used (female_office_worker_v2, else the first
 # offered sprite no NPC wears, else this aborts): the shared demo user's saved avatar is
-# never inherited. The saved sprite is put back by session-stop.sh, restore-sprite.sh or
-# run-take.sh (lib/avatar_swap.rb; swaps hold tmp/avatar.lock).
+# never inherited, and never written either: the pick is stamped on the new game as
+# scenario_data player.pinnedSprite (tooling-only marker, games#show honours it). The account's
+# saved sprite stays the owner's own throughout. restore-sprite.sh and the callers
+# (session-stop.sh, run-take.sh) remain as a no-op fallback for older restore files
+# (lib/avatar_swap.rb).
 # --help prints this text.
 
 if ARGV.include?('--help') || ARGV.include?('-h')
@@ -522,11 +525,12 @@ end
 # The player character is always set explicitly, never inherited from the shared demo
 # user's own saved avatar (it showed up in trailers). BE_SPRITE=<key> picks one (it must
 # be offered for the mission); with none, a neutral default: female_office_worker_v2, else
-# the first offered sprite no NPC wears, else this aborts. The saved sprite goes to
-# sprite-restore-<game>.txt; session-stop.sh, restore-sprite.rb and run-take.sh put it back.
-# The pick is checked before it is set and the game's injected player.spriteSheet after.
-# Sprite-restricted missions (validSprites) need this too: with the saved sprite not
-# allowed the game page redirects to the configuration screen. See lib/avatar_swap.rb.
+# the first offered sprite no NPC wears, else this aborts. The pick is stamped on the new game
+# as scenario_data player.pinnedSprite (+ spriteSheet); games#show uses it for playerSprite and
+# skips the preference-validity redirect, so sprite-restricted missions (validSprites) work too
+# and the demo account's saved sprite is never written (no swap, no restore file). The marker is
+# verified through the page's own helpers with the preference as the owner left it. Only this
+# tooling writes the marker. See lib/avatar_swap.rb.
 require_relative 'lib/avatar_swap'
 pref = if g.player.respond_to?(:ensure_break_escape_preference!)
          g.player.ensure_break_escape_preference!
@@ -540,9 +544,9 @@ begin
 rescue AvatarSwap::Error => e
   abort "AVATAR FAIL: #{e.message}"
 end
-# A run that aborts below (preflight) must not leave the swapped sprite behind.
+# Fallback only: restores a swap an older new-game.rb left (quiet no-op with no restore file).
 at_exit { AvatarSwap.restore!(g.id, dir: __dir__) if $!.is_a?(SystemExit) ? !$!.success? : !$!.nil? }
-puts "SPRITE_SWITCHED=#{orig.inspect} -> #{sprite} (#{ENV['BE_SPRITE'].to_s.strip.empty? ? 'neutral default' : 'BE_SPRITE'}; verified injected; restored by session-stop.sh / restore-sprite.rb #{g.id})"
+puts "SPRITE_PINNED=#{sprite} (#{ENV['BE_SPRITE'].to_s.strip.empty? ? 'neutral default' : 'BE_SPRITE'}; verified rendered; the saved sprite #{orig.inspect} is untouched)"
 
 valid = g.send(:extract_valid_flags_from_scenario)
 puts "MISSION=#{mission.name} (id #{mission.id})"

@@ -285,7 +285,7 @@ These layouts demonstrate the flexibility of the new grid system for creating en
 | Property | Description |
 |---------|-------------|
 | `globalVariables` | Key/value map of all game state variables. Required for Ink dialogue, event-driven logic, and objective tracking. |
-| `player` | Player sprite configuration: `id`, `displayName`, `spriteSheet`, `spriteTalk`, `spriteConfig` |
+| `player` | Player sprite configuration: `id`, `displayName`, `spriteSheet`, `spriteTalk`, `spriteConfig`. `pinnedSprite` is reserved for tooling (see the note below). |
 | `narrator` | Defines a narrator voice used for cutscenes. Include `id`, optional `skipTextValidation: true`, and a `voice` object. |
 | `objectives` | Array of objective `aims`, each containing `tasks`. Drives the objectives HUD. |
 | `startItemsInInventory` | Array of items the player starts with (e.g., a phone, lockpick, workstation). |
@@ -298,6 +298,8 @@ These layouts demonstrate the flexibility of the new grid system for creating en
 | `creditsOverlay` | Optional mission words for the `safetynet` credits overlay, which otherwise shows generic filler (rotating operation names, "ENTROPY CONTAINED ... WELL PLAYED, AGENT"). `{ "operation": "SCHRODINGER", "ticker": ["OPERATION SCHRODINGER: STOPPED", "THE ARCHITECT REMAINS AT LARGE"] }`: `operation` fills the header's OPERTN: row and stops the rotation (left out, the row shows the mission's display name in capitals); `ticker` replaces the footer ticker (an array is joined with the ██ separators). Either can be left out. |
 | `gameClock` | Optional in-game time: `{ "start": "Tue 07:30" }`. Phone message times, the command board and SIEM clocks show the start plus elapsed game time instead of the real wall clock, and board entries are stamped with it. Game time (and every scenario timer) resumes after a reload. Add `rate` and `anchors` to keep the clock in step with the story (see [The in-game clock](#the-in-game-clock-gameclock)). |
 | `music` | Dynamic music event system. See Music System section. |
+
+> **`player.pinnedSprite` is tooling-only.** `tools/playtest/new-game.rb` stamps it on the games it makes for takes and playtests, so the game wears that avatar without the shared demo account's saved sprite being swapped. When it names a real avatar sprite key, `games#show` uses it for the player's sprite and skips the "pick a character" redirect for that game; a missing or unknown key is ignored. No client request can write it (player_state sync, room and inventory updates and the configuration screen never touch `scenario_data`). A scenario author who adds it by hand only pins that one mission's avatar for every player, so don't, unless that is the intent.
 
 > **`formatVersion` is reserved.** You never write it. The server stamps each game with its current scenario-format version at creation and upgrades older saves on load, so every reader sees only the current field names. A template that sets `formatVersion` is a validator error. When a game is loaded by a server too old to read its format, that server refuses it rather than misreading it (an HTML page on the game screen, a `409 { "error": "format" }` on the JSON routes), and an open tab whose code no longer matches its server reloads once, or shows a banner and keeps saving, driven by the `X-Break-Escape-Format` response header and the client guard in `public/break_escape/js/format-guard.js`.
 

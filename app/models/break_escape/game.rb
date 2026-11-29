@@ -2352,6 +2352,33 @@ module BreakEscape
       room1_connections.include?(room2_id) || room2_connections.include?(room1_id)
     end
 
+    # Tooling-only pin of the player character (scenario_data['player']['pinnedSprite']).
+    # tools/playtest/new-game.rb stamps it on a take or playtest game so the game wears that
+    # avatar whatever the account's saved choice is, and the shared demo account never has to
+    # be swapped. Nothing a client sends can write it (proved in
+    # test/controllers/break_escape/pinned_sprite_client_paths_test.rb); a scenario author who
+    # adds it by hand only pins that mission's avatar. Returns the key when it is a real sprite in
+    # the avatar catalogue (the one the preference menu validates against), else nil, so a
+    # missing or bogus marker means today's behaviour, redirect included.
+    def pinned_sprite
+      self.class.pinned_sprite_in(scenario_data)
+    end
+
+    def self.pinned_sprite_in(sd)
+      key = sd.is_a?(Hash) && sd['player'].is_a?(Hash) ? sd['player']['pinnedSprite'] : nil
+      return nil unless key.is_a?(String) && key.match?(/\A[a-z0-9_]+\z/)
+
+      AvatarUnlocks.catalogue.key?(key) ? key : nil
+    end
+
+    # The sprite the game page puts in breakEscapeConfig.playerSprite: the pin, else the
+    # player's saved choice for this mission.
+    def player_sprite_for(preference)
+      pinned_sprite || preference&.sprite_for_scenario(scenario_data)
+    end
+
+    public :pinned_sprite, :player_sprite_for
+
     # Sprite sheet keys for every NPC with a world sprite (npcType person or both,
     # defaulting to 'hacker' as npc-sprites.js does) plus the scenario's player sprite.
     def character_sprite_keys
@@ -8288,7 +8315,7 @@ module BreakEscape
 
       # Map simplified sprite name to actual filename. A saved starter sprite the
       # mission no longer offers becomes the mission's first character.
-      sprite_filename = PlayerPreference.sprite_filename(player_pref.sprite_for_scenario(scenario_data))
+      sprite_filename = PlayerPreference.sprite_filename(self.class.pinned_sprite_in(scenario_data) || player_pref.sprite_for_scenario(scenario_data))
 
       scenario_data['player'] ||= {}
       scenario_data['player']['spriteSheet'] = sprite_filename

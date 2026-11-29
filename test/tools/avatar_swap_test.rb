@@ -5,7 +5,8 @@ require 'tmpdir'
 require BreakEscape::Engine.root.join('tools/playtest/lib/avatar_swap').to_s
 
 # The player character of a playtest/take game is always set explicitly (tools/playtest/lib/avatar_swap.rb,
-# used by new-game.rb): BE_SPRITE, else a neutral default, never the demo account's own saved avatar.
+# used by new-game.rb): BE_SPRITE, else a neutral default, pinned on the game (player.pinnedSprite) and never
+# the demo account's own saved avatar; the account's saved sprite is not written.
 # Runs against the test database's demo user, never the dev one.
 module BreakEscape
   class AvatarSwapTest < ActiveSupport::TestCase
@@ -52,44 +53,95 @@ module BreakEscape
       [out.string, status]
     end
 
-    test 'no BE_SPRITE still sets an explicit neutral sprite, not the saved one, and writes a restore file' do
+    def legacy_file(gid)
+      File.join(File.dirname(SCRIPT), "sprite-restore-#{gid}.txt")
+    end
+
+    def game_of(out)
+      Game.find(out[/GAME_ID=(\d+)/, 1])
+    end
+
+    test 'no BE_SPRITE pins a neutral sprite on the game and leaves the saved one, with no restore file' do
       out, status = run_new_game
       assert_nil status, out
-      gid = out[/GAME_ID=(\d+)/, 1]
-      assert gid, out
-      set = @pref.reload.read_attribute(:selected_sprite)
-      refute_equal OWNERS, set, 'the account sprite was inherited'
-      offered = @pref.available_sprites(Game.find(gid).scenario_data)
-      assert_includes offered, set
-      assert_equal 'female_office_worker_v2', set if offered.include?('female_office_worker_v2')
-      assert_equal set, AvatarSwap.injected_sprite(gid)
-      assert_match(/SPRITE_SWITCHED=.*#{set}.*neutral default/, out)
-      file = File.join(File.dirname(SCRIPT), "sprite-restore-#{gid}.txt")
-      assert File.exist?(file)
-      assert_equal [@pref.id.to_s, set, OWNERS], File.read(file).chomp.split("\t", 3)
+      game = game_of(out)
+      assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite), 'the account sprite was written'
+      marker = game.scenario_data.dig('player', 'pinnedSprite')
+      assert marker, out
+      refute_equal OWNERS, marker
+      assert_equal 'female_office_worker_v2', marker if @pref.available_sprites(game.scenario_data).include?('female_office_worker_v2')
+      assert_equal marker, game.scenario_data.dig('player', 'spriteSheet')
+      assert_equal marker, game.pinned_sprite
+      assert_equal marker, AvatarSwap.rendered_sprite(game.id, @pref)
+      refute AvatarSwap.show_redirects?(game.id, @pref)
+      assert_match(/SPRITE_PINNED=#{marker}.*neutral default/, out)
+      refute File.exist?(legacy_file(game.id)), 'a restore file was left'
     end
 
-    test 'restore puts the saved sprite back, and leaves a change made meanwhile alone' do
-      out, = run_new_game
-      gid = out[/GAME_ID=(\d+)/, 1]
-      AvatarSwap.restore!(gid, dir: File.dirname(SCRIPT))
+    test 'the pin works where the saved sprite is not valid for the mission (validSprites), without touching it' do
+      game = Game.create!(mission: Mission.find_by!(name: 'test_seating'), player: @player,
+                          scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } },
+                                           'validSprites' => ['male_nerd*'] },
+                          player_state: {})
+      assert AvatarSwap.show_redirects?(game.id, @pref), 'precondition: the saved sprite is refused here'
+      sprite, saved = AvatarSwap.apply!(game, @pref, nil, dir: File.dirname(SCRIPT))
+      assert_equal 'male_nerd_v2', sprite
+      assert_equal OWNERS, saved
       assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
-      refute File.exist?(File.join(File.dirname(SCRIPT), "sprite-restore-#{gid}.txt"))
-
-      out, = run_new_game
-      gid = out[/GAME_ID=(\d+)/, 1]
-      @pref.update_column(:selected_sprite, 'female_scientist_v2')
-      AvatarSwap.restore!(gid, dir: File.dirname(SCRIPT))
-      assert_equal 'female_scientist_v2', @pref.reload.read_attribute(:selected_sprite)
+      refute AvatarSwap.show_redirects?(game.id, @pref)
+      assert_equal 'male_nerd_v2', AvatarSwap.rendered_sprite(game.id, @pref)
     end
 
-    test 'overlapping runs keep the first original, so the owner choice survives out-of-order restores' do
+    test 'a failed verify removes the marker, leaves the saved sprite, leaves no file and exits non-zero' do
+      out = status = nil
+      AvatarSwap.stub(:rendered_sprite, 'somebody_else') { out, status = run_new_game }
+      assert_equal 1, status
+      assert_match(/AVATAR FAIL: pinned sprite .* not honoured/, out)
+      assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
+      game = Game.where(player: @player).order(:id).last # aborted before GAME_ID is printed
+      assert_nil game.scenario_data.dig('player', 'pinnedSprite')
+      refute File.exist?(legacy_file(game.id))
+    end
+
+    test 'a failed verify because the saved sprite moved aborts and removes the marker' do
+      game = Game.create!(mission: Mission.find_by!(name: 'test_seating'), player: @player,
+                          scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },
+                          player_state: {})
+      shifted = AvatarSwap.method(:show_redirects?)
+      AvatarSwap.stub(:show_redirects?, ->(*) { true }) do
+        err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
+        assert_match(/redirect to the configuration screen/, err.message)
+      end
+      assert_nil game.reload.scenario_data.dig('player', 'pinnedSprite')
+      assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
+      assert shifted
+    end
+
+    test 'restore! is a quiet no-op with no restore file' do
+      assert_nil AvatarSwap.restore!('999999999', dir: File.dirname(SCRIPT))
+      assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
+    end
+
+    test 'legacy restore puts the saved sprite back, and leaves a change made meanwhile alone' do
+      @pref.update_column(:selected_sprite, 'male_nerd_v2')
+      File.write(legacy_file(777_001), "#{@pref.id}\tmale_nerd_v2\t#{OWNERS}\n")
+      AvatarSwap.restore!(777_001, dir: File.dirname(SCRIPT))
+      assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
+      refute File.exist?(legacy_file(777_001))
+
+      File.write(legacy_file(777_002), "#{@pref.id}\tmale_nerd_v2\t#{OWNERS}\n")
+      @pref.update_column(:selected_sprite, 'female_scientist_v2')
+      AvatarSwap.restore!(777_002, dir: File.dirname(SCRIPT))
+      assert_equal 'female_scientist_v2', @pref.reload.read_attribute(:selected_sprite)
+      refute File.exist?(legacy_file(777_002))
+    end
+
+    test 'overlapping runs each pin their own game and the saved sprite never moves' do
       a, = run_new_game
+      ENV['BE_SPRITE'] = 'male_nerd_v2'
       b, = run_new_game
-      ga = a[/GAME_ID=(\d+)/, 1]
-      gb = b[/GAME_ID=(\d+)/, 1]
-      AvatarSwap.restore!(gb, dir: File.dirname(SCRIPT))
-      AvatarSwap.restore!(ga, dir: File.dirname(SCRIPT))
+      assert_equal 'male_nerd_v2', game_of(b).pinned_sprite
+      refute_equal game_of(a).pinned_sprite, game_of(b).pinned_sprite
       assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
     end
 
@@ -99,15 +151,16 @@ module BreakEscape
       assert_equal 1, status
       assert_match(/AVATAR FAIL: BE_SPRITE=no_such_avatar is not offered/, out)
       assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
-      assert_empty Dir.glob(File.join(File.dirname(SCRIPT), 'sprite-restore-*.txt')).select { |f| File.read(f).start_with?("#{@pref.id}\t") }
+      assert_nil Game.where(player: @player).order(:id).last.scenario_data.dig('player', 'pinnedSprite')
     end
 
-    test 'a valid BE_SPRITE is used as given' do
+    test 'a valid BE_SPRITE is pinned as given' do
       ENV['BE_SPRITE'] = 'male_nerd_v2'
       out, status = run_new_game
       assert_nil status, out
-      assert_equal 'male_nerd_v2', @pref.reload.read_attribute(:selected_sprite)
-      assert_equal 'male_nerd_v2', AvatarSwap.injected_sprite(out[/GAME_ID=(\d+)/, 1])
+      assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
+      assert_equal 'male_nerd_v2', game_of(out).pinned_sprite
+      assert_equal 'male_nerd_v2', AvatarSwap.rendered_sprite(game_of(out).id, @pref)
     end
 
     test 'with only NPC avatars on offer and no BE_SPRITE the default fails loudly' do

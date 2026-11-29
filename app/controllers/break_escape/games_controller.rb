@@ -222,8 +222,12 @@ module BreakEscape
       @player_preference.scenario_context = @game.scenario_data
       @avatar_menu = @player_preference.avatar_menu
 
-      # Guard: player must have selected a valid sprite before entering the game
-      if !@player_preference.sprite_selected?
+      # Guard: player must have selected a valid sprite before entering the game. A game carrying
+      # the tooling-only pinned-sprite marker (Game#pinned_sprite) wears that sprite whatever the
+      # saved choice is, so it skips the check; a missing or bogus marker is ignored.
+      if @game.pinned_sprite
+        # pinned: nothing to check
+      elsif !@player_preference.sprite_selected?
         flash[:alert] = 'Please select your character before starting.'
         redirect_to configuration_path(game_id: @game.id) and return
       elsif !@player_preference.sprite_valid_for_scenario?(@game.scenario_data)
