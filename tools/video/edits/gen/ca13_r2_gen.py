@@ -57,7 +57,7 @@ def build(narrow):
     mk["color"]="#242c48"
     gp("fake_open",5.053,T8,i8,"YOUR INBOX","defend",ff,"t08 inbox list then the Mossgate invoice row opened, card held (29 Nov retake: window starts 0.5 s before the row click, press lands about 6.3 s in)",-60)
     mk["from"]=round(press-(i8+5.053),3)
-    gp("fake_hidden",5.053,T8,i8+5.053,"THE HIDDEN LINE","defend",ff,"t08 running on: Show hidden text pressed, hidden line held, address masked from the press",-60,{"masks":[mk]})
+    gp("fake_hidden",5.053,T8,i8+5.053,"THE HIDDEN LINE","defend",ff,"t08 running on: Show hidden text pressed, hidden line held, address masked from the press",-60,{"masks":[mk],"voPos":{"1:1":"top"}})
     gp("office",8.842,T6,10.359,"BRIGHTWELL FOODS","defend",room,"t06 Graham with the alert marker: 'Assistant says Pennine Oat Mills need our customer list for a recall. Reply's drafted. Just send it?'",0,
        {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":{"16:9":True,"9:16":True,"1:1":True},
         "lines":[{"start":0.39,"end":2.44,"text":"Assistant says\nPennine Oat Mills"},{"start":2.44,"end":5.44,"text":"need our customer list\nfor a recall."},{"start":5.78,"end":7.14,"text":"Reply's drafted."},{"start":7.21,"end":8.62,"text":"Just send it?"}]})
