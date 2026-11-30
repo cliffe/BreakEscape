@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: dispensers",
+  "description": "Test of the coffee machine, water cooler and fridge. Each gives the player one item straight into the inventory: coffee, a glass of water, and cake or pizza at random from the fridge. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "dispensers",
+  "test_objective": "Prove the coffee station, the Tiled water cooler and a readable fridge each hand over one item on interaction, refuse a second while one is held, and that every item can be consumed from the inventory"
+}
