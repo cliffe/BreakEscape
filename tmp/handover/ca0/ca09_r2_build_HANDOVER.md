@@ -20,3 +20,11 @@
 - A parallel agent's commit swept my first manifest append into its own commit (ca00); I removed the duplicate section. Check `git diff --cached --stat` every time.
 - Display 147, port 3456, lock SCR/ca0_browser.lock; recording script was SCR/ca09/rec.sh (not needed again).
 - Frames and strips from the pins: SCR/ca09/f/.
+
+# Handover 2 (30 Nov, stopped at the context guard)
+## Done
+- `tools/video/edits/gen/ca09_r2_gen.py` written; makes `ca09_trailer_r2.json` and `ca09_trailer_r2_narrow.json` (74.875 s, music start 1.088, beat offset 0.3856). Lint `--final --takes-dir ~/video-takes-local/ca09/takes`: 0 errors both, 3 warnings (red_card heading over 28 chars: one text[] entry with a "\n", lint demands exactly one entry; 1:1 close layout C shrinks to 24 px; v9 3.2 words/s, 1.56 s clip).
+- Pins taken on frames this round: t02b = t02 + 0.3 (research page identical, confirmed by pixel diff; red row jump t02 43.533, t02b 43.833); t06b card first drawn 16.433, so card in 16.733 (out +6.592); t06 card drawn 15.6-15.7, in 16.00. Inset rects: t02 x668 y689 w584 h97 (3x); t02b red row x716 y652 w474 h127 (2x). Inset starts at shot 1.60.
+- Framing choices in the gen (check on render frames): t02b 9:16 centre (960,540) zoom 1.125, 1:1 (960,509) zoom 2; research 9:16/1:1 centre x 726 (window x 456-996 clips the ends of the long post lines, because the Friendface browser is wide in t02b too: accepted, captions carry it); flip 16:9 (960,430), 9:16 (870,540), 1:1 (870,440); Chidi 16:9 (580,540) z2, 9:16 (610,600) z1.125, 1:1 (610,670) z2; hook 9:16 cx 1320 z1.125, 1:1 cx 1320 z1; list/rows 9:16 window x480-840 y130-770 z1.6875; card narrow 9:16 (970,502) z1.125, 1:1 (970,420) z2.
+## Not done
+- Commit (explicit paths: gen script, the two edit JSONs), renders (wide 16:9; narrow 9:16 and 1:1) with the flock command, checks, review copies. Check on frames: hook 9:16 caption vs masked band, research 9:16 clipping, t04 layout equals t06 for `rows` windows, REUSED PASSWORD insets, close stills.
