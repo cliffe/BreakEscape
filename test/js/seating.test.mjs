@@ -2113,3 +2113,33 @@ test('rest need: a chair the need targets still refuses a sitter who is behind i
         assert.ok(!rig.behavior._seatMove, 'no walk onto the seat');
     } finally { rig.restore(); }
 });
+
+// A costume put on or taken off while sitting (the courier hi-vis): the pose sprite follows the
+// player's texture instead of keeping the avatar it was made from.
+test('seated pose sprite follows the player when the avatar texture changes (costume on/off)', async () => {
+    const castor = { x: 87, y: 260 };
+    const rig = await standRig({ castor, facing: 'south', approach: { x: 87, y: 232 } });
+    const made = [];
+    const orig = rig.scene.add.sprite;
+    rig.scene.add.sprite = (...a) => {
+        const sp = orig(...a);
+        sp.texture.key = 'rig_player';
+        sp.setTexture = (k) => { sp.texture.key = k; sp.textureSet = (sp.textureSet || 0) + 1; return sp; };
+        made.push(sp);
+        return sp;
+    };
+    try {
+        rig.sit();
+        const sp = made[0];
+        assert.equal(sp.texture.key, 'rig_player');
+        rig.player.texture.key = 'rig_costume'; // game.textures.get(..).has() is true in the rig
+        seating.place();
+        assert.equal(sp.texture.key, 'rig_costume', 'costume on: the pose sprite changes texture');
+        rig.player.texture.key = 'rig_player';
+        seating.place();
+        assert.equal(sp.texture.key, 'rig_player', 'costume off: and back');
+        assert.equal(sp.textureSet, 2);
+        seating.place();
+        assert.equal(sp.textureSet, 2, 'no change, no re-set');
+    } finally { rig.restore(); }
+});
