@@ -2272,3 +2272,12 @@ UNSHIPPED TRAILERS (owner: CA0 owns to ship): audit tmp/handover/ca0/UNSHIPPED_A
 - ca05 r2b CHECKED: 73.500 s, -14.0, TP -1.4 x3; srt 19 (Niamh split matches 2 burned screens, OK); fixes confirmed (9:16 padlock gap 7 px clean); review SCR/review/ca05_r2b_*. ca05 READY for r5. Page minors: fake/lesson inset URL truncated "...login?ret"; seat chip over top UI in send/reply/topic; 16:9 build caption over explanation text; 1:1 build fake preview out of frame (subject visible).
 - READY: ca00, ca05, ca09, ca18, ca19. Pending: ca02 r4b, ca12 r10b, ca15 r6c 9:16.
 - r5 assets UPLOADED to LDSHVzc9V2m44SAWkGpdoK for ca00/05/09/18/19 + ca18 v17 audio (mp3 not accepted → audio-only mp4): ids in tmp/handover/ca0/artifacts/r5_assets.json. Pending uploads: ca02 r4b, ca12 r10b, ca15 r6c narrow + r6 16:9 (SCR/review/ca15_r6_16x9_review.mp4).
+
+## Handoff #29 (30 Nov ~06:15): read first after compaction
+- r5 PAGE SOURCE built: tmp/handover/ca0/artifacts/build6.py + tmpl6.html → ca_trailers_review.html (619a8d7a2 + my edits). r5 tab first; db feedback/ca_trailers_r5, localStorage ca_trailers_r5. Ids in r5_assets.json (ca00/05/09/15/18/19 + ca18 audio uploaded). Figures in build6.py R5NUM. Missing ids show "Rendering, not up yet". NOT PUBLISHED yet.
+- To finish: when ca02 r4b + ca12 r10b renders are checked → review copies → upload (Artifact asset, url LDSHVzc9V2m44SAWkGpdoK) → add ids + R5NUM → `cd tmp/handover/ca0/artifacts && python3 -I build6.py` → publish file ca_trailers_review.html to url LDSHVzc9V2m44SAWkGpdoK → view → tell BE0 → INDEX.md row.
+- ca15 r6c READY (9:16 + 1:1 checked by me: 74.533, -14.1, -1.4; plug bubble whole letterboxed; owner Q on page). Commit 713b292fa.
+- Renders pending: ca02 r4b (runner 3510831, SCR/ca02rs/status_r4b.txt, watcher boxv1ovc2), ca12 r10b (runner 3872783, status_r10b.txt, watcher b2jr6khon). Each → fresh Sonnet checker (pattern: numbers, fixes, frames, copies <14 MB) → then they're the last two.
+- ca02 r4b checks: 9:16 define 1.6875 vs chip/captions; 9:16 hook/chidi + research moved; 9:16 lands/build top bar + Compose sliver (untouched, may need fixing); lands nub masks. ca12 r10b checks: door_ask last 3 frames black?; 9:16 tailgate mask; 16:9 watch/door pans; 1:1 watch end.
+- Design picks (feedback/ca_design_r1) still unanswered at 06:15 → ca13/16/20 held.
+- Adaeze done (VID2 used 15.25-22.55, e89088a79). Worktree has uncommitted regenerated dungeon_graph.* (not mine) — blocks `git merge main`; leave them.
