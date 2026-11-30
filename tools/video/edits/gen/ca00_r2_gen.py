@@ -43,7 +43,7 @@ def build(narrow):
     pf={"16:9":fr(.5,315/1080,2),"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)}
     d=round(4*B,3)
     s=gp("pretext",4,"t05_pretext_card.trimmed.mkv",5.30,"FROM A LATER EPISODE","attack",pf,"ca12 t05 pretext card: aim, found detail, three cover-story lines, recipient picked; 9:16 and 1:1 inset of cover-story line 2",-6)
-    s["insets"]=[{"src":{"x":686,"y":375,"w":512,"h":25},"from":0,"to":d,"label":"COVER STORY","at":{"9:16":{"x":28,"y":290,"scale":2},"1:1":{"x":28,"y":60,"scale":2}}}]
+    s["insets"]=[{"src":{"x":686,"y":375,"w":512,"h":25},"from":0,"to":d,"label":"COVER STORY","at":{"9:16":{"x":28,"y":290,"scale":2},"1:1":{"x":28,"y":700,"scale":2}}}]
     # call + door: one stretch of t06r
     s=gp("call",4,"t06r_the_call.trimmed.mkv",15.30,"FROM A LATER EPISODE","attack",chat,"ca12 t06r menu 2, second pick option 4 clicked at 16.633, then the player's own line in the bar (silent); masks: playtest name, Influence, HUD, Skip, X",-60,
        {"masks":chatmasks(infl,mk(355,955,185,40,frm=1.37)),"voPos":{"16:9":"top","9:16":"top","1:1":"top"}})
@@ -53,7 +53,7 @@ def build(narrow):
     ff={"16:9":fr(.5,470/1080,2),"9:16":fr(.5,.5,.5625),"1:1":fr(.5,.5,1)}
     d=round(6*B,3); fin=19.705
     s=gp("flip",6,"t07_flip.trimmed.mkv",fin,"FROM A LATER EPISODE","defend",ff,"ca12 t07 'Now you're the one on the desk' card to 21.867 then the Defend panel; out 23.66 before the panel closes at 23.70; 9:16 and 1:1 inset of body line 1",-60)
-    s["insets"]=[{"src":{"x":600,"y":548,"w":370,"h":26},"from":round(21.90-fin,3),"to":d,"label":"DEFEND","at":{"9:16":{"x":150,"y":290,"scale":2},"1:1":{"x":150,"y":60,"scale":2}}}]
+    s["insets"]=[{"src":{"x":600,"y":548,"w":370,"h":26},"from":round(21.90-fin,3),"to":d,"label":"DEFEND","at":{"9:16":{"x":150,"y":290,"scale":2},"1:1":{"x":150,"y":200,"scale":2}}}]
     gp("real",9,T3,19.49,"THE BRIEF","full",cardf,"t03/t03b card 3 Nothing real is asked for",-60)
     gp("record",10,T3,26.97,"THE BRIEF","full",cardf,"t03/t03b card 4 What we record, and who sees it",-60)
     rmf={"16:9":fr(.45,.5,1),"9:16":fr(.45,.5,.5625),"1:1":fr(.45,.5,1)}
