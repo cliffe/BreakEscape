@@ -24,3 +24,12 @@ Stopped at the context limit. Code, art and unit tests are done and committed. L
 - For the report: darkgray chair at NE and NW in open_plan; darkgreen (briefing) and grey-2 (archive) through all 8 facings with the player sat in at least one per room; walk-frame samples from the final approach. Optionally an NPC sit approach in open_plan (needs NPCs sit there).
 - Stop the server afterwards: tools/playtest/stop-keyless-server.sh 3402.
 - Do not merge into main. Send the hashes to AC0.
+
+## Live proof done (2026-11-30, second agent)
+Scripts: tools/playtest/seat-chairs-boot.mjs, seat-chairs-live-proof.mjs (phases facings / approach / npc). Output in tmp/handover/seat-chairs/live/.
+- darkgray accounts (open_plan, chair index 3): NE and NW chair and sitter match (sheet_darkgray_accounts.png).
+- darkgreen briefing (chair index 1, 8 facings, sat S, N, SE): sheet_darkgreen_briefing.png.
+- grey-2 archive P4: locked (server 403), so the script seeds window.roomDataCache with a bare P4 (type only) and calls loadRoom; 8 facings and sat S, N: sheet_grey2_archive.png.
+- Sit approach (walk-left frames 2,3,4,5,1,2,3,4 ... every 100 ms, no idle) and step-off (walk-down frames 1,2,3): approach_appr.json, strip_sit_approach.png, strip_step_off.png.
+- NPC seat walks (open_plan): hampshire walk frames cycle 1..6 on the approach (npc_npc.json); the final sit was not isolated.
+- Gotchas: isSeated() is true during the mount (use && !isMounting()); trial sits roll chairs about, so do not trial; the hud-info-label overlay hides in the boot.
