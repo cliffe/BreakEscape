@@ -22,7 +22,7 @@ def build(narrow):
     T2="t02n_attack_run_narrow.trimmed.mkv" if narrow else "t02_attack_run.trimmed.mkv"
     T10="t10n_inbox_narrow.trimmed.mkv" if narrow else "t10_inbox.trimmed.mkv"
     # Chidi room crop, centred on his PC (590, 630 source)
-    room={"16:9":fr(590,630,2),"9:16":fr(590,600,1.125),"1:1":fr(590,630,2)}
+    room={"16:9":fr(800,630,2),"9:16":fr(590,600,1.125),"1:1":fr(590,630,2)}
     nocap={"16:9":False,"9:16":False,"1:1":False}
     gp("hook",5,"t07r_chidi_prompt.trimmed.mkv",6.10,"TARROWBY LOGISTICS","full",room,"t07r Chidi seated at his PC, bubble hidden (bubble-state-check), first bark audio-start 6.359",0,
        {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":nocap,
