@@ -50,3 +50,4 @@ The account after the switch is the OLDER account, not a new one. `list` shows 2
 - 2026-11-29 Adaeze picks page v3 (same URL): step 2, mouths from init F; feedback/adaeze_visemes_r3 (r2 = init pick F)
 - 2026-11-29 Adaeze picks page v4 (same URL): step 3 medium/wide + final sheet; feedback/adaeze_visemes_r4
 | 30 Nov | r4 tab (ca13 r2, ca16 r3, ca20 r8), db feedback/ca_trailers_r4, localStorage ca_trailers_r4; r3 tab kept (shipped) | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK (v7) | ca_trailers_review.html (build4.py + tmpl4.html) |
+| 30 Nov | Design picks tab (ca13/ca16/ca20 6 picks each, ca02 inbox hint, FYI copy), db feedback/ca_design_r1, localStorage ca_design_r1; r4 + r3 tabs kept | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK (v8) | ca_trailers_review.html (build5.py + tmpl5.html, 552390607) |
