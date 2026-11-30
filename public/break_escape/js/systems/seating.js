@@ -990,6 +990,13 @@ export function place() {
     const { chair, seat, sprite, overlays, footOffset } = state;
     if (!chair.active || !player?.body) { standUp(null, { step: false }); return; }
 
+    // The avatar changed under the sitter (a costume put on or taken off while seated): the pose
+    // sprite was made from the old texture, so follow the player's.
+    if (player.texture?.key && sprite.texture.key !== player.texture.key && hasSitFrames(player.texture.key)) {
+        sprite.setTexture(player.texture.key);
+        state.shownAnim = null;
+    }
+
     if (seat.kind === 'swivel') {
         const want = snapFacing(PLAYER_TO_COMPASS[player.direction] || state.facing, seat.valid);
         if (want !== state.facing) {
