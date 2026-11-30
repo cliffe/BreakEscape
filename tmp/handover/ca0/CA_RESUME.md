@@ -2271,3 +2271,4 @@ UNSHIPPED TRAILERS (owner: CA0 owns to ship): audit tmp/handover/ca0/UNSHIPPED_A
 - READY: ca00, ca09, ca18, ca19. Pending renders: ca05 r2b, ca02 r4b, ca12 r10b, ca15 r6c 9:16.
 - ca05 r2b CHECKED: 73.500 s, -14.0, TP -1.4 x3; srt 19 (Niamh split matches 2 burned screens, OK); fixes confirmed (9:16 padlock gap 7 px clean); review SCR/review/ca05_r2b_*. ca05 READY for r5. Page minors: fake/lesson inset URL truncated "...login?ret"; seat chip over top UI in send/reply/topic; 16:9 build caption over explanation text; 1:1 build fake preview out of frame (subject visible).
 - READY: ca00, ca05, ca09, ca18, ca19. Pending: ca02 r4b, ca12 r10b, ca15 r6c 9:16.
+- r5 assets UPLOADED to LDSHVzc9V2m44SAWkGpdoK for ca00/05/09/18/19 + ca18 v17 audio (mp3 not accepted → audio-only mp4): ids in tmp/handover/ca0/artifacts/r5_assets.json. Pending uploads: ca02 r4b, ca12 r10b, ca15 r6c narrow + r6 16:9 (SCR/review/ca15_r6_16x9_review.mp4).
