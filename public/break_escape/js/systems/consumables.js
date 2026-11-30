@@ -47,7 +47,8 @@
 export const DEFAULT_HEAL_BY_TYPE = [
   [/^(coffee|tea)/, 15],
   [/^(energy|soda|cola|drink_can)/, 20],
-  [/^water_bottle/, 10],
+  // water_glass: the glass a water cooler gives (dispensers.js)
+  [/^water_(bottle|glass)/, 10],
   [/^(sandwich|lunch)/, 25],
   // pizza_boxes and cake1 are NPC magnets while on a table; once in the inventory the player
   // eats the whole box or cake in one go (servings only apply to NPCs on a table).
@@ -60,7 +61,7 @@ export const GENERIC_HEAL = 15;
 
 // What a consumable is, for the sound and the message. Drinks are coffee and
 // tea cups plus cans and bottles; first aid is a kit or bandage; the rest is food.
-const DRINK_TYPE = /^(coffee|tea|energy|soda|cola|drink_can|water_bottle)/;
+const DRINK_TYPE = /^(coffee|tea|energy|soda|cola|drink_can|water_bottle|water_glass)/;
 const AID_TYPE = /^(first_aid|medkit|bandage)/;
 
 // One sound per kind (sound-manager.js loads them)

@@ -30,7 +30,8 @@ const DESK = () => body(48, 264, 78, 16, { go: { name: 'desk1' } });
 
 // ── blocks ──────────────────────────────────────────────────────────────────
 test('blockFor: each swivel chair family has its measured block (slice 5)', () => {
-    for (const base of ['chair-darkgray-1-rotate', 'chair-grey-1-rotate', 'chair-grey-4-rotate']) {
+    for (const base of ['chair-darkgray-1-rotate', 'chair-grey-1-rotate', 'chair-grey-4-rotate',
+                        'chair-darkgreen-1-rotate', 'chair-grey-2-rotate']) {
         assert.deepEqual(sb.blockFor({ originalTexture: `${base}3` }), { w: 18, h: 8, cx: 20, cy: 35 }, base);
     }
     for (const base of ['chair-white-1-rotate', 'chair-white-2-rotate']) {

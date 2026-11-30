@@ -67,6 +67,7 @@ import { chosenPlayerSprite, playerTalkPath } from '../utils/player-avatar.js'; 
 import { pcSessions } from '../systems/pc-sessions.js';  // Sign-in PC sessions (access model 5.3; sets window.pcSessions)
 import { networkLinks } from '../systems/network-links.js';  // Footholds and the jack (slice 9.3a; sets window.networkLinks)
 import { plantHiding } from '../systems/plant-hiding.js';  // Hide a device in any plant (plant-hiding plan; sets window.plantHiding)
+import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
 
 // Global variables that will be set by main.js
@@ -568,7 +569,8 @@ export function preload() {
     for (const base of ['linen-cart-rotate', 'iv-stand-rotate', 'bed-empty-rotate', 'drug-trolley-rotate',
                         // wheeled props and office chairs that roll and spin (user, 2026-10-16)
                         'instrument-trolley-rotate', 'tool-trolley-rotate', 'book-trolley-rotate',
-                        'chair-grey-4-rotate', 'chair-darkgray-1-rotate', 'chair-grey-1-rotate']) {
+                        'chair-grey-4-rotate', 'chair-darkgray-1-rotate', 'chair-grey-1-rotate',
+                        'chair-darkgreen-1-rotate', 'chair-grey-2-rotate']) {
         for (let i = 1; i <= 8; i++) {
             this.load.image(`${base}${i}`, `objects/${base}${i}.png`);
         }
@@ -2277,6 +2279,7 @@ export async function create() {
         window.screenStates?.syncRoom?.(startRoomId);
         window.networkLinks?.syncRoom?.(startRoomId);
         window.plantHiding?.syncRoom?.(startRoomId);
+        window.dispensers?.syncRoom?.(startRoomId);
         window.compromiseMarks?.syncRoom?.(startRoomId);
         window.postitMarks?.syncRoom?.(startRoomId);
         // A propped door in the start room (slice 9.2 B); restore() covers it when the runner comes later

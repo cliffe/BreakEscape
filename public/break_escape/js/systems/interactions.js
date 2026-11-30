@@ -1030,6 +1030,14 @@ export function handleObjectInteraction(sprite) {
         return;
     }
 
+    // A coffee machine, water cooler or fridge with no other job (dispensers.js): the server
+    // builds the coffee, water, cake or pizza and the tray shows it. A readable one (the lab's
+    // fridge) gets the action menu above instead, and its "Read it" falls through to here.
+    if (window.dispensers?.claims?.(sprite)) {
+        window.dispensers.use(sprite);
+        return;
+    }
+
     // A network jack (slice 9.3a, 4.1): its click is the plant flow in network-links.js
     // (plant, or unplug a device already in it). It never runs the generic flow below.
     if (sprite.scenarioData.networkJack === true) {

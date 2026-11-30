@@ -932,6 +932,12 @@ const STATIC_SWIVEL_PROPS = {
         body: { w: 18, h: 8, x: 11, y: 31 } },
     'chair-grey-1': { base: 'chair-grey-1-rotate', frameNumber: 1, offsetX: -8, offsetY: -1,
         body: { w: 18, h: 8, x: 11, y: 31 } },
+    // the darkgray-1 chair in green and speckled grey: frames recoloured from the darkgray set
+    // (tools/recolour_chair_rotation.py); offsets line frame 1's base up with the static's
+    'chair-darkgreen-1': { base: 'chair-darkgreen-1-rotate', frameNumber: 1, offsetX: -8, offsetY: -1,
+        body: { w: 18, h: 8, x: 11, y: 31 } },
+    'chair-grey-2': { base: 'chair-grey-2-rotate', frameNumber: 1, offsetX: -7, offsetY: -2,
+        body: { w: 18, h: 8, x: 11, y: 31 } },
 };
 
 // Define scale factors for different object types
@@ -1039,6 +1045,8 @@ async function loadRoomOnce(roomId) {
     window.networkLinks?.syncRoom?.(roomId);
     // Plants that can take a held device, and the overlay of a hidden one (plant-hiding.js)
     window.plantHiding?.syncRoom?.(roomId);
+    // Coffee machines, water coolers and fridges in the room's decor become interactable (dispensers.js)
+    window.dispensers?.syncRoom?.(roomId);
     // The red tint and bolt on a PC, device or jack the player holds by compromise (compromise-marks.js);
     // after the planted look and the hiding, so the bolt is placed on the sprite's final size
     window.compromiseMarks?.syncRoom?.(roomId);

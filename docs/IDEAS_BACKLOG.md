@@ -328,3 +328,8 @@ From the wave 4 plan review (planning_notes/security_awareness_course/living_off
 
 ## Cyber Aware: copy-time role choice (after release; user, 22 Nov, D277 b)
 The HR, helpdesk, executive and mobile role check pairs are built and tested on Hacktivity branch feat/ca-seed-role-pairs (b6ea73b9, held). They are not listed in any template pool: the release seeds only the default pair, and the organiser note says so (fix/ca-organiser-note). After release, let an organiser choose role checks when they copy the template, so each event gets the pairs that fit its staff instead of the shipped pools gaining every pair. This needs a plan: where the choice appears in the copy flow, how it maps to pool checks, access tests per role, and the organiser note text for each choice.
+
+## Dispensers: delta review minors (T461 review, 30 Nov)
+From BE0's Sonnet delta review of the dispenser security fixes (feat/coffee-water-dispensers @ 26cfc1491). Neither affects a current scenario.
+- **Out-of-play fields read the stored scenario copy (S, authoring caveat).** `OUT_OF_PLAY_FIELDS` in `lib/break_escape/dispensers.rb` checks `active`, `visible` and `interactable` on the game's stored scenario. A dispenser authored with one of them false, which an event later switches on in the client, would still be refused (404) by the server while the client offers it. Fix when a scenario needs it: read the live state the event sets, or document that dispensers must start in play.
+- **The `held` answer returns the stored item whole (S).** `Dispensers.held_item` sends back `held.deep_dup`. Dispensed items carry no credentials or facts today, so nothing leaks, but an allow-list of fields (type, name, texture, id) would keep it that way if a dispensed item ever gains more.

@@ -1,0 +1,165 @@
+{
+  "scenario": "ceo_exfil",
+  "start_room": "reception",
+  "nodes": [
+    {
+      "id": "door_office1",
+      "label": "4A Hot Desks<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "office1",
+      "label": "4A Hot Desks",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_ceo",
+      "label": "Ceo<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "ceo",
+      "label": "Ceo",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_closet",
+      "label": "Closet<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "closet",
+      "label": "Closet",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_server1",
+      "label": "Server1<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "server1",
+      "label": "Server1",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_reception_computer",
+      "label": "Reception Computer<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_tablet_device",
+      "label": "Tablet Device<br/>Lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_reception_safe",
+      "label": "Reception Safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_office2_computer",
+      "label": "Office Computer<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_ceo_computer",
+      "label": "CEO Computer<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_ceo_briefcase",
+      "label": "CEO Briefcase<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_hidden_safe",
+      "label": "Hidden Safe<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "reception",
+      "label": "Reception",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office2",
+      "label": "Office2",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_office1",
+      "to": "office1",
+      "soft": false
+    },
+    {
+      "from": "door_ceo",
+      "to": "ceo",
+      "soft": false
+    },
+    {
+      "from": "door_closet",
+      "to": "closet",
+      "soft": false
+    },
+    {
+      "from": "door_server1",
+      "to": "server1",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "lock_reception_computer",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "lock_tablet_device",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "lock_reception_safe",
+      "soft": false
+    },
+    {
+      "from": "office2",
+      "to": "lock_office2_computer",
+      "soft": false
+    },
+    {
+      "from": "ceo",
+      "to": "lock_ceo_computer",
+      "soft": false
+    },
+    {
+      "from": "ceo",
+      "to": "lock_ceo_briefcase",
+      "soft": false
+    },
+    {
+      "from": "closet",
+      "to": "lock_hidden_safe",
+      "soft": false
+    }
+  ]
+}

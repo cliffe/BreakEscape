@@ -25,6 +25,7 @@ module BreakEscape
     include HelpdeskAccess
     include Wearables
     include PinDust
+    include DispenserUse # coffee, water and fridge dispensers (lib/break_escape/dispensers.rb)
 
     # Associations
     belongs_to :player, polymorphic: true
@@ -887,6 +888,8 @@ module BreakEscape
         # A notepad or a room-map cup is built by the client, with no scenario
         # copy to check its id against, so it never counts as a key (M6).
         next false if item['type'] == 'notepad' || item['decor'] == true
+        # A dispensed coffee, water or fridge item is minted by the server and opens nothing
+        next false if item['dispensed'] == true
         # An object added to a room with no server-known source is a bare client
         # hash: its id (which the key check accepts as a lock reference for
         # pre-rename scenarios) must never pass for a key (R1 B1).
