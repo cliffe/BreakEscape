@@ -253,11 +253,11 @@ export class Dispensers {
 }
 
 export const dispensers = new Dispensers();
-if (typeof window !== 'undefined') {
-    window.dispensers = {
-        claims, readableKind, label, kindOf, dispenserId,
-        use: (sprite) => dispensers.use(sprite),
-        syncRoom: (roomId) => dispensers.syncRoom(roomId),
-        ACTION_LABELS, READ_LABEL
-    };
-}
+/** What interactions.js, rooms.js, action-menu.js and info-label.js reach as window.dispensers. */
+export const dispenserHooks = {
+    claims, readableKind, label, kindOf, dispenserId,
+    use: (sprite) => dispensers.use(sprite),
+    syncRoom: (roomId) => dispensers.syncRoom(roomId),
+    ACTION_LABELS, READ_LABEL
+};
+if (typeof window !== 'undefined') window.dispensers = dispenserHooks;
