@@ -1,0 +1,10 @@
+{
+  "scenario": "test_dispensers",
+  "start_room": "kitchen",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

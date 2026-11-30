@@ -139,6 +139,8 @@ function targetText(pick) {
     }
     // A sign-in PC with a sticky note picture says so (slice 9.2 B)
     if (window.postitMarks?.label) text = window.postitMarks.label(t.scenarioData?.id, text);
+    // A coffee machine, water cooler or fridge says what E gives (dispensers.js)
+    if (window.dispensers?.label) text = window.dispensers.label(t, text);
     return text;
 }
 

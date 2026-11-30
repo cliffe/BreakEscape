@@ -168,12 +168,21 @@ module BreakEscape
       nil
     end
 
-    # Plant decor in a room map, with the skips the client applies before it draws decor
-    # (core/rooms.js: items and table_items layers only, image name from the tileset, items whose
-    # base type is a start-inventory type skipped, and a scenario object with no explicit
-    # position takes over the first Tiled item of its type). Returns [{ id:, image:, tiled_id: }]
-    # in layer order.
+    # Plant decor in a room map: the plant entries of drawn_decor that are default spots.
+    # Returns [{ id:, image:, tiled_id: }] in layer order.
     def decor_spots(map, room_id, scenario)
+      drawn_decor(map, room_id, scenario).select do |spot|
+        plant_family_key?(spot[:image]) && plant_key?(spot[:image])
+      end
+    end
+
+    # Every Tiled object the client draws as decor in a room, with the skips it applies first
+    # (core/rooms.js: items and table_items layers only, so never the conditional_* layers, which
+    # draw only as a scenario object; image name from the tileset; items whose base type is a
+    # start-inventory type skipped; and a scenario object with no explicit position takes over
+    # the first Tiled item of its type). Plant hiding and dispensers (Dispensers.resolve_decor)
+    # both resolve a decor id here. Returns [{ id:, image:, tiled_id: }] in layer order.
+    def drawn_decor(map, room_id, scenario)
       return [] unless map.is_a?(Hash)
 
       start_types = Array(scenario && scenario['startItemsInInventory']).filter_map do |i|
@@ -196,7 +205,7 @@ module BreakEscape
 
         Array(layer['objects']).each do |obj|
           image = tiled_image_name(obj, map)
-          next unless image && plant_family_key?(image)
+          next unless image
 
           base = image.sub(/\d+\z/, '')
           next if start_types.include?(base)
@@ -205,7 +214,6 @@ module BreakEscape
             reserved[base] -= 1
             next
           end
-          next unless plant_key?(image)
 
           out << { id: "#{room_id}_#{image}_#{obj['id']}", image: image, tiled_id: obj['id'] }
         end
