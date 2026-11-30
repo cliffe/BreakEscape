@@ -129,3 +129,4 @@ pizza at random, chosen by the server.
   rule is shared with plant hiding, so a change needs its own review.
 - Live proof: tools/playtest/dispensers-live-proof.mjs now writes <mode>-summary.json (FULL_LOG=<file> for the
   full log). Lab run on game 14708: 24/24, 0 page errors.
+- Results: rails (dispensers_test, dispense_test, policy_test, game_state_locking_test, hiding_spots_test) 91 runs, 548 assertions, 0 F/E/S; test-js dispensers 16, action-menu 17, consumables 21, validator-lock-step 59, all pass; rubocop 7 files clean; mapping drift 0 failures.
