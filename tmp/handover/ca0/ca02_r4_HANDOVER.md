@@ -19,3 +19,11 @@ Without 1 and 2 no edit can lint or render, so no edit list, no runner.
 2. Voice the nine clips (Sulafat, ca15 style; manifest style line in docs/video/ca_final5_vo_manifest.md), measure against the script's Max clip column, add a ca02 section to the manifest.
 3. Generator tools/video/edits/gen/ca02_r4_gen.py modelled on gen/ca05_r2_gen.py (113 beats x 0.6592 s = 74.49 s; shot table in script; close with timing, wordmark, chips, mark_y 1:1, stages.split 6.20; masks table in script). Edits ca02_trailer_r4.json and _narrow.json. Lint with --final --takes-dir ~/video-takes-local/ca02/takes.
 4. Renders with the flock ca0_render.lock runner from the brief, status in $SCR/ca02rs/status.txt.
+
+## Update: t10 takes recorded (30 Nov)
+- tools/video/takes/ca02/t10_inbox.mjs, t10n_inbox_narrow.mjs. Both check pass, drops 0.2 %. Outputs in ~/video-takes-local/ca02/takes (and _v3stage). t10 47.04 s, t10n 47.30 s.
+- Pinned from 30 fps frame-diff decode (trimmed file time): t10: list on screen 5.30-15.77 (nothing selected), item 15.77-22.93, choice 22.93-28.07, real_pdf (Tendai) 29.03-34.30, real_word (Darius) 34.30-39.50, trap 39.50-46.8.
+  t10n: list 5.43-16.03, item 16.03-23.27, choice 23.27-28.33, real_pdf 29.37-34.57, real_word 34.57-39.80, trap 39.80-47.1.
+- Frames checked: list (clean, no tally, no selection), item, choice (Trust/Report/Delete up, nothing pressed), Tendai, Darius (reads as ordinary application, no ask: use Darius), trap, on both takes.
+- Boxes in marks (css px): t10 label-box 835,286,259x52; paragraph = line-boxes lines 3-5 (y 401-467, x 835-1372); t10n label x 867, lines x 867-1303.
+- Game limits: no pointer drawn in the recording; the "Report" and "Delete" hint text shows on the buttons; selected row has an orange outline from click on (list section is clean); t10n list names truncate ("Jordan Ke..."); Jordan's email is seven lines (greeting, "Please find my CV...", the 3-line ask paragraph, Regards, name).
