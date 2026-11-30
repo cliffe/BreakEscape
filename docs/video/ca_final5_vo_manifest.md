@@ -220,3 +220,22 @@ Same voice, model, style and tools as above (Sulafat, gemini-3.8-flash-tts, en-G
 | n3 | Before you type a password, read the address bar. | 3.456 | 5.13 | pass |
 
 trim_vo.py also re-wrote the older ca05 trims (durations unchanged, v1 keeps its 0.08 preroll).
+
+## ca02 r4 (voiced 30 Nov 2026; script `ca02_trailer_script_r4.md`)
+
+Same voice, model, style and tools as above (Sulafat, gemini-3.8-flash-tts, en-GB, narrate.rb, trim_vo.py -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca02/vo/Sulafat/<id>.mp3`, trimmed `ca02/vo/Sulafat_v2/trim/<id>.mp3`. Gate = the script's "Max clip". The cached v1 (old line, 4.704 s) is untouched; the edit uses `ca02/vo/Sulafat_v2/trim/v1_ca16.mp3` (5.112 s, a copy of `ca16/vo/Sulafat_v2/trim/v1.mp3`). v2, v3 and v5 are the cached clips as before. Transcribed (gemini-3.8-flash): all nine match the text, punctuation and case aside; no style prompt spoken.
+
+| id | text | dur (s) | gate (s) | result | LUFS (trim) |
+|---|---|---|---|---|---|
+| v1_ca16 | Hacktivity Cyber Aware: Security awareness training you can play. | 5.112 | 5.53 | pass (copy) | n/a |
+| v30 | The only security awareness training where you play the attacker first. | 4.416 | 5.80 | pass | -15.2 |
+| v31 | Learn on Hacktivity.co.uk. | 2.832 | 2.73 | **over by 0.102** | -15.4 |
+| v20 | CV lures: a job application built to break into your firm. | 4.608 | 6.75 | pass | -15.7 |
+| v23 | Apply for that job. | 1.416 | 2.48 | pass | -16.6 |
+| v22 | Attach a CV. One step from her runs hidden code. | 4.320 | 5.95 | pass | -15.2 |
+| v24 | Now you're the recruiter. | 2.160 | 2.80 | pass | -15.3 |
+| v25 | Locked for privacy, it says. One more step. | 3.480 | 5.43 | pass | -15.8 |
+| v26a | A real CV just opens. | 2.328 | 2.90 | pass | -15.5 |
+| v26b | An extra step is the trap. Report it. | 2.928 | 4.87 | pass | -15.8 |
+
+v31 was re-voiced twice (one re-voice was the brief; the second was a try for a shorter read): 2.880 s and 3.600 s, both over, so the first take (2.832 s) stays. The three takes are in `Sulafat/spare_try1/` (`v31.mp3` first, `v31_try2.mp3`, `v31_try3.mp3`; first trim in `Sulafat_v2/trim/spare_try1/`). The script has no reserve for v31, but says what to do when it is over 2.73 s: move the split and v31 earlier together, to 74.19 minus its length (71.36 s at 2.832 s), and no earlier than 0.30 s after v30 ends; with v30 at 4.416 s there is room. v30 came in 1.38 s under its 5.80 s gate, so the close can start v30 1.00 s into the card (c = 5.90 - 4.416 = 1.48, held to 1.00), starting at 66.26 s. No reserve (v22, v26b) was needed.
