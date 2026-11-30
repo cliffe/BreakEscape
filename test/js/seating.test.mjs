@@ -20,12 +20,64 @@ test('rotation sheets map to facings per chair (they do not share one order)', (
         // anticlockwise from south
         'chair-grey-4-rotate': ['south', 'south-west', 'west', 'north-west', 'north', 'north-east', 'east', 'south-east'],
         'chair-darkgray-1-rotate': ['south', 'south-west', 'west', 'north-west', 'north', 'north-east', 'east', 'south-east'],
+        // recoloured from the darkgray-1 frames, same order
+        'chair-darkgreen-1-rotate': ['south', 'south-west', 'west', 'north-west', 'north', 'north-east', 'east', 'south-east'],
+        'chair-grey-2-rotate': ['south', 'south-west', 'west', 'north-west', 'north', 'north-east', 'east', 'south-east'],
         'chair-white-2-rotate': ['south', 'south-west', 'west', 'north-west', 'north', 'north-east', 'east', 'south-east'],
         // clockwise from north
         'chair-white-1-rotate': ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
     };
     for (const [base, facings] of Object.entries(cases)) {
         facings.forEach((f, i) => assert.equal(chairFacing(swivel(base, i + 1)), f, `${base}${i + 1}`));
+    }
+});
+
+// The facing tables above only hold if the art is in that order. chair-darkgray-1-rotate4 and 6
+// were swapped (frame 4 showed the NE view) until 2026-11-30: pin the files by where the
+// armrest pokes out past the backrest. Facing north-west, the chair's left side points
+// south-west, so the arm shows to the left of the backrest; north-east, to the right.
+test('office40 rotation art: frame 4 is north-west, frame 6 north-east', async () => {
+    const { readFileSync } = await import('node:fs');
+    const zlib = await import('node:zlib');
+    function overhang(file) {
+        // minimal PNG reader: 8-bit RGBA, non-interlaced (PixelLab/PIL output)
+        const buf = readFileSync(new URL(`../../public/break_escape/assets/objects/${file}`, import.meta.url));
+        const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+        assert.equal(buf[24], 8); assert.equal(buf[25], 6, `${file} is RGBA`);
+        const idat = [];
+        for (let o = 8; o < buf.length;) {
+            const len = buf.readUInt32BE(o), type = buf.toString('ascii', o + 4, o + 8);
+            if (type === 'IDAT') idat.push(buf.subarray(o + 8, o + 8 + len));
+            o += 12 + len;
+        }
+        const raw = zlib.inflateSync(Buffer.concat(idat)), stride = w * 4;
+        const px = Buffer.alloc(h * stride);
+        for (let y = 0; y < h; y++) {
+            const f = raw[y * (stride + 1)], line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+            for (let i = 0; i < stride; i++) {
+                const a = i >= 4 ? px[y * stride + i - 4] : 0, b = y ? px[(y - 1) * stride + i] : 0;
+                const c = i >= 4 && y ? px[(y - 1) * stride + i - 4] : 0;
+                let v = line[i];
+                if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
+                else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+                    v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+                px[y * stride + i] = v & 255;
+            }
+        }
+        // [min, max] opaque x in a row band of the 40x40 frame
+        const span = (y0, y1) => {
+            let lo = w, hi = -1;
+            for (let y = y0; y <= y1; y++) for (let x = 0; x < w; x++) if (px[y * stride + x * 4 + 3]) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+            return [lo, hi];
+        };
+        const [tLo, tHi] = span(2, 9), [bLo, bHi] = span(16, 25);   // backrest top, armrest band
+        return { left: tLo - bLo, right: bHi - tHi };                 // how far the arm pokes out each side
+    }
+    for (const base of ['chair-darkgray-1-rotate', 'chair-grey-1-rotate', 'chair-grey-4-rotate',
+                        'chair-darkgreen-1-rotate', 'chair-grey-2-rotate']) {
+        const nw = overhang(`${base}4.png`), ne = overhang(`${base}6.png`);
+        assert.ok(nw.left > nw.right + 4, `${base}4 should be the NW view (arm out to the left): ${JSON.stringify(nw)}`);
+        assert.ok(ne.right > ne.left + 4, `${base}6 should be the NE view (arm out to the right): ${JSON.stringify(ne)}`);
     }
 });
 

@@ -932,6 +932,12 @@ const STATIC_SWIVEL_PROPS = {
         body: { w: 18, h: 8, x: 11, y: 31 } },
     'chair-grey-1': { base: 'chair-grey-1-rotate', frameNumber: 1, offsetX: -8, offsetY: -1,
         body: { w: 18, h: 8, x: 11, y: 31 } },
+    // the darkgray-1 chair in green and speckled grey: frames recoloured from the darkgray set
+    // (tools/recolour_chair_rotation.py); offsets line frame 1's base up with the static's
+    'chair-darkgreen-1': { base: 'chair-darkgreen-1-rotate', frameNumber: 1, offsetX: -8, offsetY: -1,
+        body: { w: 18, h: 8, x: 11, y: 31 } },
+    'chair-grey-2': { base: 'chair-grey-2-rotate', frameNumber: 1, offsetX: -7, offsetY: -2,
+        body: { w: 18, h: 8, x: 11, y: 31 } },
 };
 
 // Define scale factors for different object types
