@@ -23,17 +23,18 @@ def build(narrow):
         shots.append(s); return s
     dlg={"gain_db":0,"dialogue":True,"duck_music":True}
     nocap={"16:9":False,"9:16":False,"1:1":False}
-    # chat shots: full frame in 16:9; window x 360-1440 in 9:16 (scale 0.5625) and 1:1 (scale 1)
-    chat={"16:9":fr(.5,.5,1),"9:16":fr(.46875,.5,.5625),"1:1":fr(.46875,.5,1)}
+    # chat shots: full frame in 16:9; window x 340-1420 (bar text starts x 360) in 9:16 (scale 0.5625) and 1:1 (scale 1)
+    chat={"16:9":fr(.5,.5,1),"9:16":fr(.458333,.5,.5625),"1:1":fr(.458333,.5,1)}
     hud=mk(0,0,1200,20); skip=mk(1377,972,185,68); xbtn=mk(1874,0,46,60)
     def chatmasks(*more): return [hud,skip,xbtn]+list(more)
     infl=mk(355,700,350,190)
     T3="t03b_brief_cards_narrow.trimmed.mkv" if narrow else "t03_brief_cards.trimmed.mkv"
     cardf={"16:9":fr(.5,.5,2),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.5,2)}
     # hook: Darren, whole bar line, out 6.705 (script: full-decode check)
-    gp("hook",6,"t02_darren_hello.trimmed.mkv",2.75,"THE TEAM","full",chat,"t02 Darren Price: 'Welcome aboard. Good to have you on the floor with us.' game bar is the caption in every aspect",0,
-       {"audio":dlg,"dialogue":True,"caption":nocap,"masks":chatmasks(),"lines":[{"start":0.44,"end":3.40,"speaker":"Darren","text":"Welcome aboard. Good to have you on the floor with us."}]})
-    shots.append({"preset":"ca-open","id":"open","join":{"type":"seam"},"ca":{"title":"How it works","company":"Quayholt Insurance","stripe":S},"duration":round(9*B,3)})
+    HOOK_IN=3.067; HOOK_D=round(6.705-HOOK_IN,3); LOST=round(6*B-HOOK_D,3)  # in 3.067 (Darren from 3.033; 0.28 s of map cut), out 6.705 unchanged; the lost time goes to the open card, which starts earlier
+    gp("hook",6,"t02_darren_hello.trimmed.mkv",HOOK_IN,"THE TEAM","full",chat,"t02 Darren Price: 'Welcome aboard. Good to have you on the floor with us.' game bar is the caption in every aspect",0,
+       {"audio":dlg,"dialogue":True,"caption":nocap,"masks":chatmasks(),"lines":[{"start":0.125,"end":3.10,"speaker":"Darren","text":"Welcome aboard. Good to have you on the floor with us."}]},HOOK_D)
+    shots.append({"preset":"ca-open","id":"open","join":{"type":"seam"},"ca":{"title":"How it works","company":"Quayholt Insurance","stripe":S},"duration":round(9*B+LOST,3)})
     gp("how",9,T3,10.44,"THE BRIEF","full",cardf,"t03/t03b card 2 How it works, 'In most episodes you play the attacker'",-60)
     # research
     rf={"16:9":fr(860/1920,570/1080,2),"9:16":fr(958/1920,.5,.5625),"1:1":fr(958/1920,.5,1)}
@@ -71,7 +72,7 @@ def build(narrow):
         return float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",f]).decode())
     def v(id,shot,off,text,cap,f,**k):
         a=round(st[shot]+off,3); e={"id":id,"start":a,"end":round(a+dur(f),3),"text":text,"caption":cap,"file":f}; e.update(k); return e
-    vo=[v("v1","open",0.2,"Hacktivity Cyber Aware: Security awareness training you can play.","Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",V+"v1.mp3"),
+    vo=[v("v1","open",round(0.2+LOST,3),"Hacktivity Cyber Aware: Security awareness training you can play.","Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",V+"v1.mp3"),
         v("v2","how",0.2,"Most episodes start with you playing the attacker.","Most episodes start with\nyou playing the attacker.",V+"v2.mp3"),
         v("v4","research",0.2,"Research the company and its people.","Research the company\nand its people.",V+"v4.mp3"),
         v("v5","pretext",0.2,"Write the cover story.","Write the cover story.",V+"v5.mp3"),

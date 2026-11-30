@@ -43,13 +43,13 @@
     {
       "id": "hook",
       "type": "gameplay",
-      "duration": 3.955,
+      "duration": 3.638,
       "join": {
         "type": "cut"
       },
       "source": {
         "file": "t02_darren_hello.trimmed.mkv",
-        "in": 2.75,
+        "in": 3.067,
         "out": 6.705
       },
       "audio": {
@@ -77,12 +77,12 @@
           "zoom": 1
         },
         "9:16": {
-          "cx": 0.46875,
+          "cx": 0.458333,
           "cy": 0.5,
           "zoom": 0.5625
         },
         "1:1": {
-          "cx": 0.46875,
+          "cx": 0.458333,
           "cy": 0.5,
           "zoom": 1
         }
@@ -118,8 +118,8 @@
       ],
       "lines": [
         {
-          "start": 0.44,
-          "end": 3.4,
+          "start": 0.125,
+          "end": 3.1,
           "speaker": "Darren",
           "text": "Welcome aboard. Good to have you on the floor with us."
         }
@@ -136,7 +136,7 @@
         "company": "Quayholt Insurance",
         "stripe": "#6b4c9a"
       },
-      "duration": 5.933
+      "duration": 6.25
     },
     {
       "id": "how",
@@ -336,12 +336,12 @@
           "zoom": 1
         },
         "9:16": {
-          "cx": 0.46875,
+          "cx": 0.458333,
           "cy": 0.5,
           "zoom": 0.5625
         },
         "1:1": {
-          "cx": 0.46875,
+          "cx": 0.458333,
           "cy": 0.5,
           "zoom": 1
         }
@@ -427,12 +427,12 @@
           "zoom": 1
         },
         "9:16": {
-          "cx": 0.46875,
+          "cx": 0.458333,
           "cy": 0.5,
           "zoom": 0.5625
         },
         "1:1": {
-          "cx": 0.46875,
+          "cx": 0.458333,
           "cy": 0.5,
           "zoom": 1
         }
@@ -782,12 +782,12 @@
           "zoom": 1
         },
         "9:16": {
-          "cx": 0.46875,
+          "cx": 0.458333,
           "cy": 0.5,
           "zoom": 0.5625
         },
         "1:1": {
-          "cx": 0.46875,
+          "cx": 0.458333,
           "cy": 0.5,
           "zoom": 1
         }
