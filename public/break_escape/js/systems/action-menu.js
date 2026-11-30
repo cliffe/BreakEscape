@@ -112,9 +112,10 @@ export function objectActions(sprite) {
     }
 
     // Built-in: a readable dispenser (dispensers.js; the lab's fridge with its rota clue) keeps
-    // its text and offers what it dispenses beside it.
+    // its text and offers what it dispenses beside it. readableKind answers only for a world
+    // object (isInventoryItem would count the fridge's takeable: false as held).
     const dispenserKind = (typeof window !== 'undefined' && window.dispensers?.readableKind?.(sprite)) || null;
-    if (dispenserKind && !isInventoryItem(sprite)) {
+    if (dispenserKind) {
         const labels = window.dispensers.ACTION_LABELS || {};
         actions.push({
             label: window.dispensers.READ_LABEL || 'Read it',
