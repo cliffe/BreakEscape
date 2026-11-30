@@ -33,9 +33,9 @@ def build(narrow):
     TOPALL={"16:9":"top","9:16":"top","1:1":"top"}
     # hook: beat 1 unpicked, frozen
     if narrow:
-        gp("hook",3.70,"t03c_choices_narrow.trimmed.mkv",6.2,"YOUR LAPTOP","full",F({"9:16":(690,100,2),"1:1":(690,350,2),"16:9":(640,405,3)}),"t03c beat 1 unpicked, frozen at 6.2, intro hidden","cut",-60,{"freezeAt":6.2,"masks":[xmask(323)]})
+        gp("hook",3.70,"t03c_choices_narrow.trimmed.mkv",6.2,"YOUR LAPTOP","full",F({"9:16":(690,100,2),"1:1":(690,350,2),"16:9":(640,420,3)}),"t03c beat 1 unpicked, frozen at 6.2, intro hidden","cut",-60,{"freezeAt":6.2,"masks":[xmask(323)]})
     else:
-        gp("hook",3.70,"t03_choices_reveal.trimmed.mkv",5.6,"YOUR LAPTOP","full",F({"16:9":(640,405,3)}),"t03 beat 1 unpicked, frozen at 5.60 (frame:c1-unpicked 5.582); intro ends y419, above the window","cut",-60,{"freezeAt":5.6})
+        gp("hook",3.70,"t03_choices_reveal.trimmed.mkv",5.6,"YOUR LAPTOP","full",F({"16:9":(640,420,3)}),"t03 beat 1 unpicked, frozen at 5.60 (frame:c1-unpicked 5.582); intro ends y419, above the window","cut",-60,{"freezeAt":5.6})
     add({"preset":"ca-open","id":"open","join":{"type":"seam"},"ca":{"title":"Malware, ransomware and updates","company":"Quayholt Insurance","stripe":S},"duration":5.70})
     # topic: beat 3, options hidden or out of frame, frozen
     if narrow:
@@ -56,14 +56,14 @@ def build(narrow):
         gp("led_restart",4.50,"t03_choices_reveal.trimmed.mkv",20.90,"LATER THAT AFTERNOON","attack",F({"16:9":(480,40,2)}),"t03 montage page, heading and card 1 only (card 2 out of frame)","cut",-6,{"voPos":{"16:9":"top","9:16":"top"}})
     # pick 2
     if narrow:
-        gp("pick_save",4.40,"t03c_choices_narrow.trimmed.mkv",15.97,"YOUR LAPTOP","attack",F({"9:16":(690,100,2),"1:1":(690,355,2),"16:9":(480,250,2)}),"t03c beat 4, 'Leave it on the desktop' lands at shot 1.43 (c4 pick 17.400); 'See where they led' pressed after 20.8 (out 20.37)","cut",-6,{"masks":[xmask(323,0,1.43),xmask(339,1.43,None)]})
+        gp("pick_save",4.40,"t03c_choices_narrow.trimmed.mkv",15.97,"YOUR LAPTOP","attack",F({"9:16":(690,100,2),"1:1":(690,355,2),"16:9":(480,270,2)}),"t03c beat 4, 'Leave it on the desktop' lands at shot 1.43 (c4 pick 17.400); 'See where they led' pressed after 20.8 (out 20.37)","cut",-6,{"masks":[xmask(323,0,1.43),xmask(339,1.43,None)]})
     else:
-        gp("pick_save",4.40,"t03_choices_reveal.trimmed.mkv",15.00,"YOUR LAPTOP","attack",F({"16:9":(480,250,2)}),"t03 beat 4, pick lands 16.433, 'See where they led' pressed 19.867 (out 19.40 clean)")
+        gp("pick_save",4.40,"t03_choices_reveal.trimmed.mkv",15.00,"YOUR LAPTOP","attack",F({"16:9":(480,270,2)}),"t03 beat 4, pick lands 16.433, 'See where they led' pressed 19.867 (out 19.40 clean)")
     # consequence 2
     if narrow:
-        gp("led_save",4.20,"t03b_choices_reveal_narrow.trimmed.mkv",27.0,"LATER THAT AFTERNOON","attack",F({"9:16":(690,120,2),"1:1":(690,390,2),"16:9":(480,520,2)}),"t03b montage, card 2 and Continue (never pressed)","cut",-6,{"voPos":{"9:16":"top"},"voY":{"1:1":1005}})
+        gp("led_save",4.20,"t03b_choices_reveal_narrow.trimmed.mkv",27.0,"LATER THAT AFTERNOON","attack",F({"9:16":(690,120,2),"1:1":(690,430,2),"16:9":(480,540,2)}),"t03b montage, card 2 and Continue (never pressed)","cut",-6,{"voPos":{"9:16":"top"},"voY":{"1:1":1005}})
     else:
-        gp("led_save",4.20,"t03_choices_reveal.trimmed.mkv",26.0,"LATER THAT AFTERNOON","attack",F({"16:9":(480,520,2)}),"t03 montage, card 2 and Continue (never pressed)","cut",-6,{"voPos":{"9:16":"top"}})
+        gp("led_save",4.20,"t03_choices_reveal.trimmed.mkv",26.0,"LATER THAT AFTERNOON","attack",F({"16:9":(480,540,2)}),"t03 montage, card 2 and Continue (never pressed)","cut",-6,{"voPos":{"9:16":"top"}})
     # niamh
     nm=gp("niamh",6.22,"t07_niamh_end.trimmed.mkv",5.26,"NIAMH'S DESK","full",F({"16:9":(288,400,2),"9:16":(340,75,2),"1:1":(340,400,2)}),"t07 Niamh beside Darren's desk, her PC isolated by IT; bubble hidden in the take, burned caption","cut",0,
        {"audio":{"gain_db":0,"dialogue":True,"duck_music":True},"dialogue":True,"caption_breaks":True,"caption":{"16:9":True,"9:16":True,"1:1":True},
@@ -75,10 +75,10 @@ def build(narrow):
     gp("list",4.05,L,6.733,"INBOX","defend",F({"16:9":(480,120,2),"9:16":(690,120,2),"1:1":(690,120,2)}),"t08b list, six rows, pointer parked, nothing opened (clear 6.733-10.783)")
     if narrow:
         gp("card",4.50,L,12.267,"INBOX","defend",F({"16:9":(480,125,2),"9:16":(690,120,2),"1:1":(690,470,2)}),"t08b the 15:30 card opened (row_open 11.660), From name and address, Time 15:30")
-        gp("lesson",6.20,L,16.767,"INBOX","defend",F({"16:9":(800,200,3),"9:16":(690,120,2),"1:1":(690,510,2)}),"t08b the body of the genuine notice (9:16 shares the card's frame, R4 n3)")
+        gp("lesson",6.20,L,16.767,"INBOX","defend",F({"16:9":(800,170,3),"9:16":(690,120,2),"1:1":(690,490,2)}),"t08b the body of the genuine notice (9:16 shares the card's frame, R4 n3)")
     else:
         gp("card",4.50,"t08_restart_notice.trimmed.mkv",12.60,"INBOX","defend",F({"16:9":(480,125,2)}),"t08 the 15:30 card opened (row_open 12.004), From name and address, Time 15:30")
-        gp("lesson",6.20,"t08_restart_notice.trimmed.mkv",17.10,"INBOX","defend",F({"16:9":(800,200,3)}),"t08 the body of the genuine notice, 3x window on the body")
+        gp("lesson",6.20,"t08_restart_notice.trimmed.mkv",17.10,"INBOX","defend",F({"16:9":(800,170,3)}),"t08 the body of the genuine notice, 3x window on the body")
     add({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Malware, ransomware and updates","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","only_pos":"top",
       "layout":{"1:1":{"mark_y":0.14}},"wordmark":["HACKTIVITY","CYBER AWARE"],
       "only":["The only security awareness","training where you play","the attacker first."],"alsoInside":["Macros in documents","Allowing what was blocked","Apps asking for access"],
