@@ -105,3 +105,8 @@ pizza at random, chosen by the server.
    reached by the click/E path once interactable=true (cups use the same path, so likely fine).
 3. `git merge main` (T456 landing), re-run the tests above, report final hash.
 4. Report: office-misc-cup4 (red tea glass) stands in for the missing glass-of-water art.
+
+# Handover 3 (2026-11-30)
+- scenarios/test_dispensers/ added (room "kitchen" on room_lw_kitchen: coffee_station, Tiled cooler id 61, readable fridge); validator 0 errors. new-game.sh cannot make a game for it (no Mission row; none added by instruction), so the live proof ran in lab_physical_pentest only.
+- Live proof: tools/playtest/dispensers-live-proof.mjs, run on a fresh game made with `new-game.sh lab_physical_pentest --unlock open_plan --unlock P2 --unlock hall --unlock reception` (the server refuses a dispense in a room it has not seen unlocked, so the placement shortcut alone gives 403). All checks pass, 0 page errors; log + screenshots in tmp/handover/dispensers/live/.
+- main had not moved (git merge main: already up to date). Offline checks passed: test-js 4/4 files, rubocop 9 files clean, mapping drift 0 failures. Rails dispenser tests were waiting on the shared tests.lock (another full suite held it).
