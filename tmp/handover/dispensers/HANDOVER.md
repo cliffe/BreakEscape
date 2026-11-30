@@ -71,3 +71,37 @@ pizza at random, chosen by the server.
    (`P2_water_cooler1_61`), fridge p2_fridge via the menu, each item drunk/eaten (sound, gone). Stub
    Dispensers.rng isn't reachable live: interact repeatedly (drink between) until both cake and pizza appear.
    Screenshots to tmp/handover/dispensers/. bin/rubocop on touched Ruby. No db: tasks.
+
+# Handover 2 (2026-11-30)
+
+## Done (committed on feat/coffee-water-dispensers)
+- cb44e3188 server + client: app/models/break_escape/dispenser_use.rb (Game#dispense!: 400 bad id, 404 not a
+  dispenser, 403 room not reached, 200 held:true notice, 200 success with added:[item]); include in game.rb;
+  has_key_in_inventory? skips item['dispensed']; controller `dispense` (games_controller.rb, before pin_dust) +
+  set_game list; inventory add refuses Dispensers.dispensed_id? (422, before validate_item_collectible);
+  route post 'dispense'; GamePolicy#dispense?; policy_test DEVICE_ACTIONS. Client systems/dispensers.js (no
+  imports, window.dispensers = dispenserHooks); hooks: core/game.js import + start-room syncRoom, rooms.js
+  syncRoom, interactions.js claim after plantHiding, action-menu.js readable-dispenser pair (Read it / Take
+  something to eat), ui/info-label.js label suffix; consumables.js water_(bottle|glass) + DRINK_TYPE (validator
+  reads the JS file, so no separate list to edit).
+- b123ef313 Ruby tests: test/unit/break_escape/dispensers_test.rb, test/controllers/break_escape/dispense_test.rb.
+- next commit: JS test test/js/dispensers.test.mjs + dispenserHooks export; then action-menu fix (isInventoryItem
+  treats takeable:false as held, so not used for the fridge pair).
+- Results: rails (dispensers, dispense, policy) 62 runs 0 F/E; bin/test-js dispensers, action-menu,
+  consumables, validator-lock-step 4/4 files pass; rubocop 9 touched files, no offences.
+  Recipe: BUNDLE_PATH=<main>/vendor/bundle RBENV_VERSION=2.7.8, rails tests under
+  `flock -w 400 <main>/tmp/tests.lock bin/rails test ...`. rubocop works the same way (train-check uses 2.7.8 too).
+
+## Open (in order)
+1. BE0 extra: focused test scenario scenarios/test_dispensers/ (copy layout of another test_* scenario):
+   a room with a coffee_station object, a room on room_lw_kitchen (decor water_cooler1 id 61 -> decor id
+   `<roomId>_water_cooler1_61`) and a readable qdc_fridge1 object. Validate with scripts/validate_scenario.rb.
+   Grep Hacktivity test/ before renaming any scenario. No eventMappings added so far (if any: append last,
+   run tools/check_mapping_index_drift.rb main).
+2. Live headless proof on :3404 (start-keyless-server.sh 3404; PLAYTEST_PORT=3404 new-game.sh lab_physical_pentest
+   and the test scenario): coffee_station, P2_water_cooler1_61, p2_fridge menu (cake and pizza each once:
+   eat between takes), each consumed from inventory (sound, item gone), hold notice, fridge "Read it" shows
+   the rota. throttleFps(20). Screenshots here. Not yet checked live: that decor sprites in room.objects are
+   reached by the click/E path once interactable=true (cups use the same path, so likely fine).
+3. `git merge main` (T456 landing), re-run the tests above, report final hash.
+4. Report: office-misc-cup4 (red tea glass) stands in for the missing glass-of-water art.
