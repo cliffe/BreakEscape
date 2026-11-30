@@ -205,3 +205,18 @@ Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB, `nar
 | v6 | Make your approach. | 1.560 | cue 22.613, ends 24.173, cut 25.050 | 0.877 | -15.1 |
 | n1 | The course never asks for your real password. | 3.264 | slot 5.933 (0.2 + clip + 0.3) | 2.47 to the cut | -15.6 |
 | n2 | Your organiser sees your name, email, progress and results. | 4.992 | slot 6.592 | 1.40 to the cut | -15.3 |
+
+## ca05 r2 (voiced 30 Nov 2026; script r2 t1, n2, n1, n4, n5, n3)
+
+Same voice, model, style and tools as above (Sulafat, gemini-3.8-flash-tts, en-GB, narrate.rb, trim_vo.py -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca05/vo/Sulafat/<id>.mp3`, trimmed `ca05/vo/Sulafat_v2/trim/<id>.mp3`. Gate = script M3 cue-to-gate length. Reserves not voiced (no line over its gate). Not transcribed.
+
+| id | text | dur (s) | gate (s) | result |
+|---|---|---|---|---|
+| t1 | A copied sign-in page catches your password. | 3.384 | 3.99 | pass |
+| n2 | Add a padlock. | 1.152 | 1.89 | pass |
+| n1 | Her password is yours. | 1.920 | 2.28 | pass |
+| n4 | One sits at the address you chose. | 2.544 | 3.99 | pass |
+| n5 | The real one looks the same. | 1.752 | 3.42 | pass |
+| n3 | Before you type a password, read the address bar. | 3.456 | 5.13 | pass |
+
+trim_vo.py also re-wrote the older ca05 trims (durations unchanged, v1 keeps its 0.08 preroll).
