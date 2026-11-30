@@ -2249,3 +2249,10 @@ UNSHIPPED TRAILERS (owner: CA0 owns to ship): audit tmp/handover/ca0/UNSHIPPED_A
 - ca13/ca16 mechanical agent DONE: ca13 faea03d40 (fake_hidden 1:1 voPos top; BUT the 1:1 crop cx .5 cy .333 z2 never shows the "Show hidden text" button or the revealed note → reframe 1:1 fake_hidden in the post-picks build); ca16 878614cf6 (v30 re-voiced take a, "See where your" x2; old kept spare/v30_she; cue end 74.4). No renders: ca13/ca16 wait on design picks.
 - ca19 r2b DONE edits (6fc4fedce 56ab39a4e dcdb5820a; gen ca19_r2b_gen.py; edits ca19_trailer_r2b[_narrow].json); NEW engine field voY (per-aspect caption centre y) in remotion CaVo.tsx. Runner pid 2916678 SCR/ca19rs/status.txt → fresh checker. Accepted leftover: 16:9 lesson subject half-clipped.
 - ca05 r2b edits b014d8cae (ca05_trailer_r2b[_narrow].json, gen ca05_r2b_gen.py); runner bash 3266627 → SCR/ca05rs/status2.txt → fresh checker. Checker must eye: 1:1 research cy .46 heading; 1:1 reply; 1:1 build (zoom 2, fake page preview out of frame); 9:16 padlock gap only ~10 px (clamp). NOTE: larger cy moves content UP, larger cx LEFT.
+
+## Handoff #28 (30 Nov ~04:40)
+- Adaeze 6ef4752a9 GREEN (585 routes) → SENT to BE0. Next on its landing: merge into trailers branch, re-take ca01 t05_adaeze_end v4 → VID2.
+- Checkers RUNNING (Sonnet): ca02 r4 (3 aspects), ca15 r6b (9:16, 1:1) → review copies SCR/review/ca02_r4_*, ca15_r6b_*.
+- ca19 r2b 16:9 flock got SIGTERM while waiting (rc=143, empty log); re-queued SCR/ca19rs/run16.sh → status line "done 16:9b". 9:16/1:1 still in run.sh (2916678).
+- Lock queue: ca12 r10 narrow rendering; ca19 9:16/1:1, ca05 r2b (run2.sh 3266627), ca19 16:9b waiting.
+- feedback/ca_design_r1 still NOT answered (checked 04:40): hold ca13/16/20.
