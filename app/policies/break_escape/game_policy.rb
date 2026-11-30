@@ -170,6 +170,11 @@ module BreakEscape
       show?
     end
 
+    # Coffee, water and fridge dispensers (DispenserUse)
+    def dispense?
+      show?
+    end
+
     # Phish evidence Route 1 (docs/achitechture/PHISH_EVIDENCE_SERVER_PLAN.md): record a
     # landing-page build. Same access as viewing the game.
     def se_landing_page?

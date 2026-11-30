@@ -1039,6 +1039,8 @@ async function loadRoomOnce(roomId) {
     window.networkLinks?.syncRoom?.(roomId);
     // Plants that can take a held device, and the overlay of a hidden one (plant-hiding.js)
     window.plantHiding?.syncRoom?.(roomId);
+    // Coffee machines, water coolers and fridges in the room's decor become interactable (dispensers.js)
+    window.dispensers?.syncRoom?.(roomId);
     // The red tint and bolt on a PC, device or jack the player holds by compromise (compromise-marks.js);
     // after the planted look and the hiding, so the bolt is placed on the sprite's final size
     window.compromiseMarks?.syncRoom?.(roomId);

@@ -111,6 +111,22 @@ export function objectActions(sprite) {
         });
     }
 
+    // Built-in: a readable dispenser (dispensers.js; the lab's fridge with its rota clue) keeps
+    // its text and offers what it dispenses beside it.
+    const dispenserKind = (typeof window !== 'undefined' && window.dispensers?.readableKind?.(sprite)) || null;
+    if (dispenserKind && !isInventoryItem(sprite)) {
+        const labels = window.dispensers.ACTION_LABELS || {};
+        actions.push({
+            label: window.dispensers.READ_LABEL || 'Read it',
+            onSelect: () => runDefaultInteraction(sprite)
+        });
+        actions.push({
+            label: labels[dispenserKind] || 'Take one',
+            icon: takeIcon(),
+            onSelect: () => { try { window.dispensers.use(sprite); } catch (e) { console.error('[ActionMenu] dispense failed:', e); } }
+        });
+    }
+
     return actions;
 }
 

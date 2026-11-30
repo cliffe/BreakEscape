@@ -35,7 +35,7 @@ module BreakEscape
     before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
                                         :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                         :log_rows, :crack, :harvest_credentials,
-                                        :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :se_landing_page, :se_phish_send,
+                                        :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send,
                                         :helpdesk_request] # S8b unit 13
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
@@ -1469,6 +1469,11 @@ module BreakEscape
             held_entries = @game.earned_fact_entries(stored_item_fact_ids(item.to_unsafe_h))
             return render json: held_entries.empty? ? { success: true, already: true } : { success: true, already: true, facts: held_entries }
           end
+          # A dispensed coffee, water or fridge item comes only from POST dispense, which builds it
+          if BreakEscape::Dispensers.dispensed_id?(client_item['id'])
+            return render json: { success: false, message: "Item not found in scenario: #{item['type']}" },
+                          status: :unprocessable_entity
+          end
           validation_error = validate_item_collectible(item, source_npc_id, source_pc_id: source_pc_id, transfer: transfer,
                                                                           source_resource_id: source_resource_id)
           # S8c unit 14: an item below a closed step, or out of reach, reads as an invented item
@@ -1960,6 +1965,19 @@ module BreakEscape
       end
 
       result = @game.wear!(item_id, worn)
+      render json: result[:body], status: result[:status]
+    end
+
+    # POST /games/:id/dispense { dispenser_id } -- take a coffee, a glass of water or something
+    # from the fridge (DispenserUse). The server resolves the id to a dispenser in a room the
+    # player has reached, keeps one item of each kind held and builds the item itself; the
+    # answer's added list is the inventory delta. A fridge's cake or pizza is picked here.
+    def dispense
+      authorize @game if defined?(Pundit)
+
+      dispenser_id = params[:dispenser_id]
+      dispenser_id = nil unless dispenser_id.is_a?(String)
+      result = @game.dispense!(dispenser_id)
       render json: result[:body], status: result[:status]
     end
 
