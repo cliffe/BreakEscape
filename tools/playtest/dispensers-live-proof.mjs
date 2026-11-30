@@ -155,6 +155,10 @@ const readText = await page.evaluate(() => document.body.innerText);
 check('fridge: Read it shows the rota clue', /FRIDGE DOOR/i.test(readText), { snippet: (readText.match(/FRIDGE DOOR[^\n]*/i) || [])[0] }, await shot('fridge-read'));
 
 check('page errors 0', errs.length === 0, { errs });
-fs.writeFileSync(`${outDir}/${mode}-log.json`, JSON.stringify(log, null, 1));
+// Committed evidence stays short: pass/fail per check. The full log only when FULL_LOG names a file.
+const summary = { gid, mode, passed: log.checks.filter(c => c.pass).length, failed: log.checks.filter(c => !c.pass).length,
+    pageErrors: errs.length, checks: log.checks.map(c => ({ name: c.name, pass: c.pass, shot: c.shot })) };
+fs.writeFileSync(`${outDir}/${mode}-summary.json`, JSON.stringify(summary, null, 1) + '\n');
+if (process.env.FULL_LOG) fs.writeFileSync(process.env.FULL_LOG, JSON.stringify(log, null, 1));
 await browser.close();
 process.exit(log.checks.every(c => c.pass) ? 0 : 1);
