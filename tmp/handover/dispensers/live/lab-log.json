@@ -1,0 +1,376 @@
+{
+ "gid": "14702",
+ "mode": "lab",
+ "checks": [
+  {
+   "name": "coffee: item reached inventory with a toast",
+   "pass": true,
+   "room": {
+    "walked": false,
+    "now": "open_plan"
+   },
+   "res": {
+    "ok": true,
+    "picked": {
+     "kind": "object",
+     "id": "coffee_station",
+     "name": "Coffee station",
+     "matches": true
+    }
+   },
+   "items": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_coffee:coffee"
+   ],
+   "toasts": [
+    "You pour a coffee."
+   ],
+   "shot": null
+  },
+  {
+   "name": "coffee: server holds it (second dispense answers held)",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "coffee: already-holding notice, no second item",
+   "pass": true,
+   "toasts": [
+    "You already have a coffee."
+   ],
+   "items": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_coffee:coffee"
+   ],
+   "shot": "tmp/handover/dispensers/live/lab-coffee-held.png"
+  },
+  {
+   "name": "coffee: consumed from inventory (item gone, sound fired)",
+   "pass": true,
+   "before": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_coffee:coffee"
+   ],
+   "after": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad"
+   ],
+   "sounds": [
+    "drink_gulp"
+   ],
+   "toasts": [],
+   "r": {
+    "ok": true,
+    "item": "dispensed_coffee",
+    "matched": {
+     "index": 4,
+     "id": "dispensed_coffee",
+     "type": "coffee",
+     "name": "Coffee"
+    },
+    "matchedBy": "id",
+    "confirmed": true,
+    "via": "event",
+    "events": [
+     "item_consumed"
+    ]
+   },
+   "menu": [],
+   "shot": null
+  },
+  {
+   "name": "coffee: after consuming, the server dispenses another (removal synced)",
+   "pass": true,
+   "status": 200,
+   "held": false,
+   "success": true,
+   "item": "dispensed_coffee",
+   "shot": null
+  },
+  {
+   "name": "water: item reached inventory with a toast",
+   "pass": true,
+   "room": {
+    "walked": true,
+    "now": "P2"
+   },
+   "res": {
+    "ok": true,
+    "picked": {
+     "kind": "object",
+     "id": "P2_water_cooler1_61",
+     "name": "water_cooler",
+     "matches": true
+    }
+   },
+   "items": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_water:water_glass"
+   ],
+   "toasts": [
+    "You fill a glass of water."
+   ],
+   "shot": null
+  },
+  {
+   "name": "water: already-holding notice, no second item",
+   "pass": true,
+   "toasts": [
+    "You already have a glass of water."
+   ],
+   "items": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_water:water_glass"
+   ],
+   "shot": "tmp/handover/dispensers/live/lab-water-held.png"
+  },
+  {
+   "name": "water: consumed from inventory (item gone, sound fired)",
+   "pass": true,
+   "before": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_water:water_glass"
+   ],
+   "after": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad"
+   ],
+   "sounds": [
+    "drink_gulp"
+   ],
+   "toasts": [],
+   "r": {
+    "ok": true,
+    "item": "dispensed_water",
+    "matched": {
+     "index": 4,
+     "id": "dispensed_water",
+     "type": "water_glass",
+     "name": "Glass of water"
+    },
+    "matchedBy": "id",
+    "confirmed": true,
+    "via": "event",
+    "events": [
+     "item_consumed"
+    ]
+   },
+   "menu": [],
+   "shot": null
+  },
+  {
+   "name": "fridge0: menu offers Read it and Take something to eat",
+   "pass": true,
+   "menu": [
+    "Read it",
+    "Take something to eat"
+   ],
+   "shot": null
+  },
+  {
+   "name": "fridge0: item reached inventory with a toast",
+   "pass": true,
+   "room": {
+    "walked": false,
+    "now": "P2"
+   },
+   "res": {
+    "ok": true,
+    "picked": {
+     "kind": "object",
+     "id": "p2_fridge",
+     "name": "Staff fridge, rota and leaving card",
+     "matches": true
+    }
+   },
+   "items": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_food:cake1"
+   ],
+   "toasts": [
+    "You take a cake from the fridge."
+   ],
+   "shot": null
+  },
+  {
+   "name": "fridge: already-holding notice, no second item",
+   "pass": true,
+   "toasts": [
+    "You already have something from the fridge."
+   ],
+   "items": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_food:cake1"
+   ],
+   "shot": "tmp/handover/dispensers/live/lab-fridge-held.png"
+  },
+  {
+   "name": "fridge cake1: consumed from inventory (item gone, sound fired)",
+   "pass": true,
+   "before": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_food:cake1"
+   ],
+   "after": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad"
+   ],
+   "sounds": [
+    "eat_snack"
+   ],
+   "toasts": [],
+   "r": {
+    "ok": true,
+    "item": "dispensed_food",
+    "matched": {
+     "index": 4,
+     "id": "dispensed_food",
+     "type": "cake1",
+     "name": "Cake"
+    },
+    "matchedBy": "id",
+    "confirmed": true,
+    "via": "event",
+    "events": [
+     "item_consumed"
+    ]
+   },
+   "menu": [],
+   "shot": null
+  },
+  {
+   "name": "fridge1: menu offers Read it and Take something to eat",
+   "pass": true,
+   "menu": [
+    "Read it",
+    "Take something to eat"
+   ],
+   "shot": null
+  },
+  {
+   "name": "fridge1: item reached inventory with a toast",
+   "pass": true,
+   "room": {
+    "walked": false,
+    "now": "P2"
+   },
+   "res": {
+    "ok": true,
+    "picked": {
+     "kind": "object",
+     "id": "p2_fridge",
+     "name": "Staff fridge, rota and leaving card",
+     "matches": true
+    }
+   },
+   "items": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_food:pizza_boxes1"
+   ],
+   "toasts": [
+    "You take a pizza from the fridge."
+   ],
+   "shot": null
+  },
+  {
+   "name": "fridge pizza_boxes1: consumed from inventory (item gone, sound fired)",
+   "pass": true,
+   "before": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad",
+    "dispensed_food:pizza_boxes1"
+   ],
+   "after": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad"
+   ],
+   "sounds": [
+    "eat_snack"
+   ],
+   "toasts": [],
+   "r": {
+    "ok": true,
+    "item": "dispensed_food",
+    "matched": {
+     "index": 4,
+     "id": "dispensed_food",
+     "type": "pizza_boxes1",
+     "name": "Pizza"
+    },
+    "matchedBy": "id",
+    "confirmed": true,
+    "via": "event",
+    "events": [
+     "item_consumed"
+    ]
+   },
+   "menu": [],
+   "shot": null
+  },
+  {
+   "name": "fridge: both cake and pizza appeared",
+   "pass": true,
+   "fridgeRuns": [
+    "cake1",
+    "pizza_boxes1"
+   ],
+   "shot": null
+  },
+  {
+   "name": "fridge: Read it shows the rota clue",
+   "pass": true,
+   "snippet": "FRIDGE DOOR, rota and leaving card",
+   "shot": "tmp/handover/dispensers/live/lab-fridge-read.png"
+  },
+  {
+   "name": "page errors 0",
+   "pass": true,
+   "errs": [],
+   "shot": null
+  }
+ ],
+ "errs": [],
+ "closed": [
+  "notes"
+ ]
+}
