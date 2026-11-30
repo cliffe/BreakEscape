@@ -207,10 +207,10 @@ DZ={'eps':[
 # ---- r5 data: every id read from r5_assets.json; a missing id shows "Rendering, not up yet." ----
 R5=json.load(open(HERE+'r5_assets.json'))
 R5ORDER=['ca00','ca02','ca05','ca09','ca12','ca15','ca18','ca19']
-R5ROUND={'ca00':'r2','ca02':'r4b','ca05':'r2b','ca09':'r2','ca12':'r10b','ca15':'r6c','ca18':'r2','ca19':'r2b'}
+R5ROUND={'ca00':'r2','ca02':'r4b (9:16 r4c)','ca05':'r2b','ca09':'r2','ca12':'r10c','ca15':'r6c','ca18':'r2','ca19':'r2b'}
 # length, LUFS, true peak measured by CA0 on the 16:9 render; shown only when the cut is up
 R5NUM={'ca00':(71.067,'-14.0','-1.5'),'ca05':(73.500,'-14.0','-1.4'),'ca09':(74.867,'-14.0','-1.2'),
-       'ca18':(73.433,'-14.0','-1.2'),'ca19':(71.333,'-14.0','-1.5'),'ca15':(74.533,'-14.1','-1.4'),'ca02':(74.500,'-14.0','-1.3')}
+       'ca18':(73.433,'-14.0','-1.2'),'ca19':(71.333,'-14.0','-1.5'),'ca15':(74.533,'-14.1','-1.4'),'ca02':(74.500,'-14.0','-1.3'),'ca12':(73.600,'-14.0','-1.4')}
 def okid(v): return isinstance(v,str) and re.fullmatch(r'[0-9a-f]{32}',v) is not None
 assets5={};meta5={}
 for ep in R5ORDER:
