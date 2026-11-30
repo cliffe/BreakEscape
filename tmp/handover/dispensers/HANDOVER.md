@@ -110,3 +110,22 @@ pizza at random, chosen by the server.
 - scenarios/test_dispensers/ added (room "kitchen" on room_lw_kitchen: coffee_station, Tiled cooler id 61, readable fridge); validator 0 errors. new-game.sh cannot make a game for it (no Mission row; none added by instruction), so the live proof ran in lab_physical_pentest only.
 - Live proof: tools/playtest/dispensers-live-proof.mjs, run on a fresh game made with `new-game.sh lab_physical_pentest --unlock open_plan --unlock P2 --unlock hall --unlock reception` (the server refuses a dispense in a room it has not seen unlocked, so the placement shortcut alone gives 403). All checks pass, 0 page errors; log + screenshots in tmp/handover/dispensers/live/.
 - main had not moved (git merge main: already up to date). Offline checks passed: test-js 4/4 files, rubocop 9 files clean, mapping drift 0 failures. Rails dispenser tests were waiting on the shared tests.lock (another full suite held it).
+
+# Handover 4 (2026-11-30): security-review fixes
+- Merged main 90fc11b7d (20f5b5d08, clean).
+- M1: `dispense` is on the with_game_lock list (games_controller.rb around_action); with_lock reloads the row, so the
+  hold check and save see writes that committed after set_game. game_state_locking_test STATE_WRITERS now lists
+  `dispense!` (the static guard had missed it). Tests inject a commit right after Game.find returns.
+- m1: the held answer carries `item` (the server's held copy); dispensers.js applies it as a delta when the tray
+  lacks it, so a retried 5xx whose first try committed still shows the item. Retry kept.
+- m2: decor ids resolve through HidingSpots.drawn_decor (decor_spots is now its plant filter): items/table_items
+  only, start-item skip, no-position takeover. map_has_object? removed.
+- m3: server role rule Dispensers::ROLE_FIELDS / READ_ROLE_FIELDS / offered? mirrors dispensers.js offers()
+  (claims or readableKind); OUT_OF_PLAY_FIELDS (active/visible/interactable false) on both sides. Parity test
+  compares the three lists.
+- Not acted on: drawn_decor's takeover rule is an approximation of core/rooms.js. The client matches every
+  scenario object (position or not) by as-type, then type; and it hides every Tiled item with the same image
+  name as one taken over. So a positioned scenario fridge's Tiled twin still resolves on the server. The
+  rule is shared with plant hiding, so a change needs its own review.
+- Live proof: tools/playtest/dispensers-live-proof.mjs now writes <mode>-summary.json (FULL_LOG=<file> for the
+  full log). Lab run on game 14708: 24/24, 0 page errors.
