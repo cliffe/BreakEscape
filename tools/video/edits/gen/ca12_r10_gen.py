@@ -25,20 +25,23 @@ def build(narrow):
         add(s); return s
     dlg={"gain_db":0,"dialogue":True,"duck_music":True}
     T23="t23_tailgate.trimmed.mkv"
-    wf=F(fr(.5,.55,2),fr(.5,.55,1.125),fr(.5,.55,2))
-    gp("hook",5,T23,22.96,"THE BADGE DOOR","full",wf,"t23 hook: Jun through the open badge door, courier at it","cut",-6)
+    # source 1920x1080; t23 world top wall at y~400 (22-26s) and the map right edge at x~1200 (18-21s); 9:16 zoom 1.6875 (n*0.5625) so the black out-of-map band is not shown
+    hk=F(fr(.5,.63,2),fr(.495,.667,1.6875),fr(.5,.66,2))
+    wt=F(fr(.4,.58,2),fr(.5,.56,1.6875),fr(.48,.6,2))
+    tg=F(fr(.5,.59,2),fr(.5,.667,1.6875),fr(.5,.62,2))
+    gp("hook",5,T23,22.96,"THE BADGE DOOR","full",hk,"t23 hook: Jun through the open badge door, courier at it","cut",-6)
     add({"preset":"ca-open","id":"open","join":{"type":"seam"},"ca":{"title":"Visitors and tailgating","company":"Merrin & Sallow Architects","stripe":S},"duration":bt(9)})
-    gp("topic",8,"t22_door_holds.trimmed.mkv",1.32,"THE BADGE DOOR","full",F(fr(.3125,.37,2),fr(.5,.5,.5625),fr(.3125,.5,1)),"t22 door holds open with nobody near it, then swings shut","cut",-6)
+    gp("topic",8,"t22_door_holds.trimmed.mkv",1.32,"THE BADGE DOOR","full",F(fr(.3125,.37,2),fr(.14,.45,1.125),fr(.3125,.5,1)),"t22 door holds open with nobody near it, then swings shut","cut",-6)
     add({"id":"red_card","type":"card","style":"ca","chapter":"attack","duration":bt(5),"join":{"type":"seam"},"text":["Get in without a badge"],"spoiler":sp("Attack chapter card, title only")})
     gp("kit_a",5,"t17r_kit_bag_v3.trimmed.mkv",8.907-bt(5),None,"attack",F(fr(.5,.5,2),fr(.5,.5,.5625),fr(.5,.5,1)),"t17r kit dialog offering the hi-vis","cut",-6)
-    gp("kit_b",3,"t17r_kit_bag_v3.trimmed.mkv",8.92,"COURIER'S HI-VIS","attack",F(fr(.5,.47,2),fr(.5,.47,1.125),fr(.5,.47,2)),"t17r the figure changes to a courier in yellow","cut",-6)
-    gp("watch",5,T23,21.809-bt(5),"THE BADGE DOOR","attack",wf,"t23 courier waits at the desk end while Jun heads for the door","cut",-6)
-    gp("tailgate",9,T23,22.904,"THE BADGE DOOR","attack",wf,"t23 Jun goes through, the courier follows while the door holds; Yusuf lets him pass","cut",0,
-       {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":{"16:9":True,"9:16":True,"1:1":True},"lines":[{"start":3.6,"end":5.87,"speaker":"Yusuf","text":"Delivery?\nStudio's straight through."}]})
-    gp("flip",5,"t21r_flip_tailgated.trimmed.mkv",3.670+0.15,None,"full",F(fr(.5,.549,2),fr(.5,.549,1.125),fr(.5,.549,2)),"t21r panel heading In behind a member of staff","cut",-6)
+    gp("kit_b",3,"t17r_kit_bag_v3.trimmed.mkv",8.92,"COURIER'S HI-VIS","attack",F(fr(.5,.63,2),fr(.51,.667,1.6875),fr(.5,.66,2)),"t17r the figure changes to a courier in yellow","cut",-6)
+    gp("watch",5,T23,21.809-bt(5),"THE BADGE DOOR","attack",wt,"t23 courier waits at the desk end while Jun heads for the door","cut",-6)
+    gp("tailgate",9,T23,22.904,"THE BADGE DOOR","attack",tg,"t23 Jun goes through, the courier follows while the door holds; Yusuf lets him pass","cut",0,
+       {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":{"16:9":False,"9:16":False,"1:1":False},"lines":[{"start":3.6,"end":5.87,"speaker":"Yusuf","text":"Delivery?\nStudio's straight through."}]})
+    gp("flip",5,"t21r_flip_tailgated.trimmed.mkv",3.670+0.15,None,"full",F(fr(.5,.549,2),fr(.5,.5,.5625),fr(.5,.5,1)),"t21r panel heading In behind a member of staff","cut",-6)
     add({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":bt(4),"join":{"type":"seam"},"text":["You run the front desk"],"spoiler":sp("Defend chapter card, title only")})
     gp("same_trick",7,"t12r_tailgater_card.trimmed.mkv",6.087+0.3,"THE SAME TRICK, YOUR DESK","defend",F(fr(.5,.4,2),fr(.5,.4,1.125),fr(.5,.4,2)),"t12r tailgater card, verdict buttons hidden","cut",-6)
-    gp("choice",5,"t11r_colleague_card.trimmed.mkv",6.063+0.3,"NO BADGE. LET THEM IN?","defend",F(fr(.583,.335,2),fr(.583,.335,1.125),fr(.583,.335,1)),"t11r colleague card, pointer hovers the three answers","cut",-6)
+    gp("choice",5,"t11r_colleague_card.trimmed.mkv",6.063+0.3,"NO BADGE. LET THEM IN?","defend",F(fr(.583,.335,2),fr(.5,.5,.5625),fr(.583,.335,1)),"t11r colleague card, pointer hovers the three answers","cut",-6)
     gp("door_ask",5,"t24b_studio_door.trimmed.mkv",0.2,"A VISITOR YOU DON'T KNOW","defend",F(fr(.5,.5,1),fr(.5,.5,.5625),fr(.5,.5,1)),"t24b visitor on the studio floor, learner nearby","cut",-6,
        chips=[{"from":0,"to":1.0,"text":"LATER, ON THE STUDIO FLOOR"},{"from":1.0,"to":bt(5),"text":"A VISITOR YOU DON'T KNOW"}])
     cf=F(fr(.5,.5,1),fr(.692708,.555556,1.125),fr(.692708,.5,1))
