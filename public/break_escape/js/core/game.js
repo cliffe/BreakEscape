@@ -569,7 +569,8 @@ export function preload() {
     for (const base of ['linen-cart-rotate', 'iv-stand-rotate', 'bed-empty-rotate', 'drug-trolley-rotate',
                         // wheeled props and office chairs that roll and spin (user, 2026-10-16)
                         'instrument-trolley-rotate', 'tool-trolley-rotate', 'book-trolley-rotate',
-                        'chair-grey-4-rotate', 'chair-darkgray-1-rotate', 'chair-grey-1-rotate']) {
+                        'chair-grey-4-rotate', 'chair-darkgray-1-rotate', 'chair-grey-1-rotate',
+                        'chair-darkgreen-1-rotate', 'chair-grey-2-rotate']) {
         for (let i = 1; i <= 8; i++) {
             this.load.image(`${base}${i}`, `objects/${base}${i}.png`);
         }
