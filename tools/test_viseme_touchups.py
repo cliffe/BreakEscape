@@ -71,6 +71,33 @@ class Touchups(unittest.TestCase):
         with self.assertRaises(SystemExit):
             vt.apply_touchups("x", self.cells, top=60, log=lambda *_: None)
 
+    def test_rest_and_blink_hand_cells(self):
+        (self.d / "cells").mkdir()
+        self.cells["blink"] = cell((90, 90, 90))
+        rest = cell((90, 90, 90), (np.s_[70:73, 60:70]))  # redrawn lips below the top row
+        blink = np.asarray(cell((90, 90, 90), (np.s_[70:73, 60:70]))).copy()
+        blink[40, 50, :3] = (1, 2, 3)  # closed eyes: differs above top, allowed for blink
+        rest.save(self.d / "cells" / "rest.png")
+        Image.fromarray(blink).save(self.d / "cells" / "blink.png")
+        self.assertEqual(vt.hand_cell_shapes("x"), ["rest", "blink"])
+        out = vt.apply_touchups("x", self.cells, top=60, log=lambda *_: None)
+        self.assertTrue(self.same(out["rest"], rest))
+        self.assertTrue(self.same(out["blink"], blink))
+        self.assertTrue(self.same(out["teeth"], self.cells["teeth"]))
+
+    def test_rest_hand_cell_head_and_blink_silhouette_checked(self):
+        (self.d / "cells").mkdir()
+        a = np.asarray(cell((90, 90, 90))).copy()
+        a[40, 50, :3] = (1, 2, 3)
+        Image.fromarray(a).save(self.d / "cells" / "rest.png")
+        with self.assertRaises(SystemExit):
+            vt.apply_touchups("x", self.cells, top=60, log=lambda *_: None)
+        (self.d / "cells" / "rest.png").unlink()
+        a[40, 50, 3] = 0  # silhouette differs
+        Image.fromarray(a).save(self.d / "cells" / "blink.png")
+        with self.assertRaises(SystemExit):
+            vt.apply_touchups("x", self.cells, top=60, log=lambda *_: None)
+
     def test_parse_keep_hair(self):
         p = self.d / "keep_hair.txt"
         p.write_text("# comment\n\n584a3d #76624E  # trailing\nxlim 60 75\n")

@@ -1311,7 +1311,7 @@ def write_talk_viseme_sheet(run, assets, backup, frames_spec, blink=None, omit=N
     hand = set(hand_cell_shapes(run.name))
     touched = apply_touchups(run.name, cells, top=top)
     for shape in touched:
-        if shape in hand and shape in MOUTH_SHAPES:
+        if shape in hand:
             sources[shape] = f"hand cell (tools/pixellab_overrides/{run.name}/visemes/cells/{shape}.png)"
         elif touched[shape] is not cells[shape]:
             sources[shape] = sources.get(shape, shape) + " + touch-up"
