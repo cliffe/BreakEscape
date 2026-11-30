@@ -38,8 +38,15 @@ export const OFFICE_TYPE_KINDS = { coffee: 'coffee', kettle: 'coffee', cooler: '
 export const DISPENSED_IDS = { coffee: 'dispensed_coffee', water: 'dispensed_water', fridge: 'dispensed_food' };
 
 // Fields that give a dispenser another job: it is then not claimed (a readable one gets the menu).
-const ROLE_FIELDS = ['readable', 'text', 'contents', 'locked', 'lockType', 'triggerOnInteract',
+// The server holds the same rule (Dispensers::ROLE_FIELDS, offered?), so a crafted POST naming
+// a container or a trigger is refused there too.
+export const ROLE_FIELDS = ['readable', 'text', 'contents', 'locked', 'lockType', 'triggerOnInteract',
     'onInteract', 'actions', 'requires', 'interactionGate', 'hasFingerprint'];
+// The only other job a dispenser may have and still be taken from (the Read / Take menu).
+export const READ_ROLE_FIELDS = ['readable', 'text'];
+// rooms.js copies these scenario fields onto the sprite, and a sprite that is inactive, hidden
+// or not interactable is never interacted with: false on any of them, and it is no dispenser.
+export const OUT_OF_PLAY_FIELDS = ['active', 'visible', 'interactable'];
 
 export const ACTION_LABELS = {
     coffee: 'Pour a coffee',
@@ -72,12 +79,14 @@ export function kindForName(name) {
     return null;
 }
 
+/** Whether a role field is set: a non-empty list, or anything but undefined, null, false and ''. */
+function roleSet(v) {
+    if (Array.isArray(v)) return v.length > 0;
+    return v !== undefined && v !== null && v !== false && v !== '';
+}
+
 function hasRole(data) {
-    return ROLE_FIELDS.some(f => {
-        const v = data[f];
-        if (Array.isArray(v)) return v.length > 0;
-        return v !== undefined && v !== null && v !== false && v !== '';
-    });
+    return ROLE_FIELDS.some(f => roleSet(data[f]));
 }
 
 /** True for a scenario room object (core/rooms.js gives those a roomId), false for Tiled decor. */
@@ -96,6 +105,7 @@ export function kindOf(sprite) {
     if (isScenarioObject(sprite)) {
         if (!d || typeof d.id !== 'string' || !d.id) return null;
         if (d.takeable === true || d.locked === true || typeof d.lockType === 'string') return null;
+        if (OUT_OF_PLAY_FIELDS.some(f => d[f] === false)) return null;
         if (d.dispenses === false) return null;
         if (typeof d.dispenses === 'string' && DISPENSER_KINDS[d.dispenses]) return d.dispenses;
         return kindForName(d.sprite) || kindForName(d.type) || OFFICE_TYPE_KINDS[String(d.officeType || '')] || null;
@@ -123,12 +133,13 @@ export function readableKind(sprite) {
     const d = sprite?.scenarioData;
     if (!kind || !d || d.readable !== true) return null;
     // Only readable is allowed as the other job: anything else keeps its own interaction
-    const others = ROLE_FIELDS.filter(f => f !== 'readable' && f !== 'text');
-    return others.some(f => {
-        const v = d[f];
-        if (Array.isArray(v)) return v.length > 0;
-        return v !== undefined && v !== null && v !== false && v !== '';
-    }) ? null : kind;
+    const others = ROLE_FIELDS.filter(f => !READ_ROLE_FIELDS.includes(f));
+    return others.some(f => roleSet(d[f])) ? null : kind;
+}
+
+/** True when the player may take from this sprite at all: claimed, or a readable dispenser. */
+export function offers(sprite) {
+    return claims(sprite) || !!readableKind(sprite);
 }
 
 /** The hover/proximity line: the object's own text plus what E does here. */
@@ -165,7 +176,11 @@ export class Dispensers {
 
     _gameId() { return win().breakEscapeConfig?.gameId || null; }
 
-    /** POST the dispense, one retry on a network error or a 5xx. { status, body } or { error }. */
+    /**
+     * POST the dispense, one retry on a network error or a 5xx. { status, body } or { error }.
+     * A first try can commit and still fail on the way back, so the retry may answer `held`
+     * with the server's item: use() then shows it (the tray would otherwise miss it).
+     */
     async _post(id) {
         const gid = this._gameId();
         if (!gid || typeof fetch !== 'function') return { error: true };
@@ -199,7 +214,7 @@ export class Dispensers {
     async use(sprite) {
         const kind = kindOf(sprite);
         const id = dispenserId(sprite);
-        if (!kind || !id) return { action: 'none' };
+        if (!kind || !id || !offers(sprite)) return { action: 'none' };
         if (holdsKind(kind)) {
             this._toast(HELD_MESSAGES[kind]);
             return { action: 'held', kind };
@@ -214,8 +229,12 @@ export class Dispensers {
             }
             const body = res.body;
             if (body.held) {
+                // The server holds one the tray lacks (a retry after a committed first try):
+                // show it. applyInventoryDelta skips an id the tray already has.
+                const heldItem = body.item && typeof body.item === 'object' ? body.item : null;
+                if (heldItem && !holdsKind(kind)) win().applyInventoryDelta?.({ added: [heldItem], removed: [] });
                 this._toast(body.message || HELD_MESSAGES[kind]);
-                return { action: 'held', kind };
+                return { action: 'held', kind, item: heldItem };
             }
             if (!body.success) {
                 this._toast(res.status === 403 ? MSG_OUT_OF_REACH : MSG_RETRY, 'info');
@@ -255,7 +274,7 @@ export class Dispensers {
 export const dispensers = new Dispensers();
 /** What interactions.js, rooms.js, action-menu.js and info-label.js reach as window.dispensers. */
 export const dispenserHooks = {
-    claims, readableKind, label, kindOf, dispenserId,
+    claims, readableKind, offers, label, kindOf, dispenserId,
     use: (sprite) => dispensers.use(sprite),
     syncRoom: (roomId) => dispensers.syncRoom(roomId),
     ACTION_LABELS, READ_LABEL

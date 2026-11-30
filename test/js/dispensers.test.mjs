@@ -126,6 +126,51 @@ test('use: the server\'s held answer, a 403 and a network error each add nothing
     assert.deepEqual(toasts.map(t => t.msg), ['You already have a coffee.', D.MSG_OUT_OF_REACH, D.MSG_RETRY]);
 });
 
+test('use: a 5xx whose first try committed retries into held; the server item still reaches the tray', async () => {
+    resetWindow();
+    const served = { id: 'dispensed_coffee', type: 'coffee', name: 'Coffee', dispensed: true, dispensedFrom: 'coffee' };
+    const answers = [
+        { status: 502, body: null },
+        { status: 200, body: { success: false, held: true, kind: 'coffee', item: served, message: 'You already have a coffee.' } }
+    ];
+    responder = () => answers.shift();
+    const r = await new D.Dispensers().use(station());
+    assert.equal(posts.length, 2, 'the 5xx is retried once');
+    assert.equal(r.action, 'held');
+    assert.equal(deltas.length, 1, 'the held item is applied as a delta');
+    assert.deepEqual(deltas[0], { added: [served], removed: [] });
+    assert.deepEqual(toasts.map(t => t.msg), ['You already have a coffee.']);
+});
+
+test('use: a held answer while the tray already shows the item adds nothing more', async () => {
+    resetWindow();
+    let first = true;
+    responder = () => ({ status: 200, body: { success: false, held: true, kind: 'coffee', item: { id: 'dispensed_coffee' } } });
+    window.applyInventoryDelta = (d) => { deltas.push(d); };
+    const d = new D.Dispensers();
+    // Tray gains the item between the client's own check and the answer (another tab's sync)
+    window.inventory = { get items() { if (first) { first = false; return []; } return [{ scenarioData: { id: 'dispensed_coffee' } }]; } };
+    assert.equal((await d.use(station())).action, 'held');
+    assert.equal(deltas.length, 0);
+});
+
+test('offers: out-of-play, container and trigger dispensers are never taken from (the server rule)', async () => {
+    resetWindow();
+    const with_ = (extra) => { const s = station(); Object.assign(s.scenarioData, extra); return s; };
+    for (const f of D.OUT_OF_PLAY_FIELDS) {
+        assert.equal(D.kindOf(with_({ [f]: false })), null, `${f}: false`);
+        assert.equal(D.kindOf(with_({ [f]: true })), 'coffee', `${f}: true`);
+    }
+    assert.equal(D.offers(station()), true);
+    assert.equal(D.offers(fridge()), true, 'the readable fridge offers Take');
+    for (const extra of [{ contents: [{ id: 'x' }] }, { triggerOnInteract: 'x' }, { text: 'no readable flag' }, { readable: 'yes' }, { active: false }]) {
+        assert.equal(D.offers(with_(extra)), false, JSON.stringify(extra));
+        assert.equal((await new D.Dispensers().use(with_(extra))).action, 'none', JSON.stringify(extra));
+    }
+    assert.equal(D.offers(with_({ contents: [] })), true, 'an empty contents list is no role');
+    assert.equal(posts.length, 0);
+});
+
 test('use: a non-dispenser does nothing', async () => {
     resetWindow();
     assert.equal((await new D.Dispensers().use({ roomId: 'r', scenarioData: { id: 'desk', type: 'desk' } })).action, 'none');

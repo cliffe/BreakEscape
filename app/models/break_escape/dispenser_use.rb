@@ -23,9 +23,10 @@ module BreakEscape
       return dispense_answer(:forbidden, success: false, reason: 'out_of_reach') unless player_reached_room?(found[:room_id])
 
       kind = found[:kind]
-      if BreakEscape::Dispensers.held?(player_state['inventory'], kind)
-        return dispense_answer(:ok, success: false, held: true, kind: kind, message: HELD_MESSAGES[kind])
-      end
+      held = BreakEscape::Dispensers.held_item(player_state['inventory'], kind)
+      # The held item rides along so a client whose tray missed it (a retried POST whose first
+      # try committed) can show it. It is the server's own minted item: no secrets in it.
+      return dispense_answer(:ok, success: false, held: true, kind: kind, item: held.deep_dup, message: HELD_MESSAGES[kind]) if held
 
       item = BreakEscape::Dispensers.item_for(kind)
       add_inventory_item!(item)

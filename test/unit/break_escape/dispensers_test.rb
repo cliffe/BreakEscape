@@ -137,5 +137,75 @@ module BreakEscape
       expected = Dispensers::DISPENSED_ITEMS.transform_values { |items| items.map { |i| i['id'] }.uniq }
       assert_equal expected, ids.transform_values { |id| [id] }
     end
+
+    # The client's role rule (dispensers.js offers): no other job, or readable: true as the only one.
+    test 'resolve: objects with another job or out of play are not dispensers; a readable-only fridge is' do
+      objects = [
+        { 'id' => 'box', 'type' => 'fridge', 'contents' => [{ 'id' => 'x' }] },
+        { 'id' => 'empty_box', 'type' => 'fridge', 'contents' => [] },
+        { 'id' => 'trap', 'type' => 'coffee_machine', 'triggerOnInteract' => 'alarm' },
+        { 'id' => 'gate', 'type' => 'coffee_machine', 'interactionGate' => { 'global' => 'g' } },
+        { 'id' => 'texty', 'type' => 'coffee_machine', 'text' => 'Out of order' },
+        { 'id' => 'readable_yes', 'type' => 'fridge', 'readable' => 'yes' },
+        { 'id' => 'readable_text', 'type' => 'fridge', 'readable' => true, 'text' => 'Rota' },
+        { 'id' => 'readable_box', 'type' => 'fridge', 'readable' => true, 'contents' => [{ 'id' => 'x' }] },
+        { 'id' => 'off', 'type' => 'fridge', 'active' => false },
+        { 'id' => 'hidden', 'type' => 'fridge', 'visible' => false },
+        { 'id' => 'inert', 'type' => 'water_cooler', 'interactable' => false },
+        { 'id' => 'on', 'type' => 'fridge', 'active' => true, 'visible' => true, 'interactable' => true }
+      ]
+      sc = { 'rooms' => { 'r' => { 'type' => 'room_office', 'objects' => objects } } }
+      offered = objects.map { |o| o['id'] }.select { |id| Dispensers.resolve(sc, id) }
+      assert_equal %w[empty_box readable_text on], offered
+    end
+
+    # A fake map: tile 1 is a qdc_fridge1, tile 2 a water_cooler1.
+    def fake_map(layers)
+      {
+        'tilesets' => [{ 'firstgid' => 1, 'name' => 'objects',
+                         'tiles' => [{ 'id' => 0, 'image' => 'objects/qdc_fridge1.png' },
+                                     { 'id' => 1, 'image' => 'objects/water_cooler1.png' }] }],
+        'layers' => layers.map { |name, objs| { 'name' => name, 'type' => 'objectgroup', 'objects' => objs } }
+      }
+    end
+
+    test 'resolve: decor in a conditional layer is never drawn as decor, so its id is refused' do
+      map = fake_map('items' => [{ 'id' => 5, 'gid' => 2 }],
+                     'conditional_items' => [{ 'id' => 7, 'gid' => 1 }],
+                     'conditional_table_items' => [{ 'id' => 8, 'gid' => 2 }],
+                     'tables' => [{ 'id' => 9, 'gid' => 1 }])
+      sc = { 'rooms' => { 'k' => { 'type' => 'fake', 'objects' => [] } } }
+      loader = ->(_type) { map }
+      assert_equal({ kind: 'water', room_id: 'k' }, Dispensers.resolve(sc, 'k_water_cooler1_5', map_loader: loader))
+      %w[k_qdc_fridge1_7 k_water_cooler1_8 k_qdc_fridge1_9].each do |id|
+        assert_nil Dispensers.resolve(sc, id, map_loader: loader), id
+      end
+    end
+
+    test 'resolve: the Tiled twin a scenario object takes over is not decor (HidingSpots.drawn_decor)' do
+      map = fake_map('items' => [{ 'id' => 5, 'gid' => 1 }, { 'id' => 6, 'gid' => 1 }])
+      loader = ->(_type) { map }
+      # A locked scenario fridge with no position takes over the first Tiled fridge (5);
+      # the second is drawn as decor and is a dispenser
+      sc = { 'rooms' => { 'k' => { 'type' => 'fake', 'objects' => [
+        { 'id' => 'safe_fridge', 'type' => 'qdc_fridge', 'locked' => true, 'lockType' => 'key' }
+      ] } } }
+      assert_nil Dispensers.resolve(sc, 'safe_fridge', map_loader: loader)
+      assert_nil Dispensers.resolve(sc, 'k_qdc_fridge1_5', map_loader: loader)
+      assert_equal({ kind: 'fridge', room_id: 'k' }, Dispensers.resolve(sc, 'k_qdc_fridge1_6', map_loader: loader))
+      # A start-inventory type is never drawn
+      start = sc.merge('startItemsInInventory' => [{ 'type' => 'water_cooler' }])
+      start['rooms'] = { 'k' => { 'type' => 'fake', 'objects' => [] } }
+      both = fake_map('items' => [{ 'id' => 5, 'gid' => 2 }])
+      assert_nil Dispensers.resolve(start, 'k_water_cooler1_5', map_loader: ->(_t) { both })
+    end
+
+    test 'dispensers.js holds the same role and out-of-play fields' do
+      js = File.read(JS_PATH)
+      list = ->(name) { js[/export const #{name} = \[([^\]]*)\]/m, 1].scan(/'([^']+)'/).flatten }
+      assert_equal Dispensers::ROLE_FIELDS, list.call('ROLE_FIELDS')
+      assert_equal Dispensers::READ_ROLE_FIELDS, list.call('READ_ROLE_FIELDS')
+      assert_equal Dispensers::OUT_OF_PLAY_FIELDS, list.call('OUT_OF_PLAY_FIELDS')
+    end
   end
 end

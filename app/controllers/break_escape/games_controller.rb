@@ -110,9 +110,12 @@ module BreakEscape
     # its own key and saved its stale copy back, reverting the sync's globalVariables
     # se_landing_pages.built to false (observed on the branch; main has no such route). It
     # takes the lock so it reloads under it, like the others.
+    # dispense reads the inventory to keep one item of each kind held, then saves the whole
+    # player_state: unlocked, two parallel dispenses both passed the hold check, and a
+    # dispense saved over an inventory POST or sync_state that committed after set_game.
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
-                                          :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send]
+                                          :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :dispense]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -1972,6 +1975,8 @@ module BreakEscape
     # from the fridge (DispenserUse). The server resolves the id to a dispenser in a room the
     # player has reached, keeps one item of each kind held and builds the item itself; the
     # answer's added list is the inventory delta. A fridge's cake or pizza is picked here.
+    # Under :with_game_lock (around_action above): with_lock reloads the row, so the hold check
+    # and the save see every write that committed first.
     def dispense
       authorize @game if defined?(Pundit)
 

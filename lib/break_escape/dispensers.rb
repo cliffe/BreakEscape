@@ -9,12 +9,13 @@ module BreakEscape
   # (a fridge picks cake or pizza here, never on the client), and the one-held-per-kind limit.
   # The item is built here from DISPENSED_ITEMS, so nothing in the request reaches the inventory.
   #
-  # The kind rule is written twice, here and in public/break_escape/js/systems/dispensers.js
-  # (DISPENSER_KINDS). test/unit/break_escape/dispensers_test.rb compares the lists.
+  # The kind and role rules are written twice, here and in public/break_escape/js/systems/
+  # dispensers.js (DISPENSER_KINDS, ROLE_FIELDS, OUT_OF_PLAY_FIELDS, offers()).
+  # test/unit/break_escape/dispensers_test.rb compares the lists.
   #
   # A dispenser is either a scenario room object, by its id, or Tiled decor in the room's map,
   # by the client's decor id "<roomId>_<imageName>_<tiledObjectId>" (core/rooms.js). Decor ids
-  # are checked against the map file itself: the Tiled object must exist with that image.
+  # are checked against the decor the client draws from the map (HidingSpots.drawn_decor).
   module Dispensers
     module_function
 
@@ -43,6 +44,16 @@ module BreakEscape
       ]
     }.freeze
 
+    # Fields that give an object another job. One with any of these set does not dispense,
+    # except a readable one (readable: true, maybe with text) and nothing else: the client
+    # offers it "Take something to eat" beside "Read it" (the lab's p2_fridge).
+    ROLE_FIELDS = %w[readable text contents locked lockType triggerOnInteract onInteract actions requires
+                     interactionGate hasFingerprint].freeze
+    READ_ROLE_FIELDS = %w[readable text].freeze
+    # rooms.js copies these onto the sprite, and the client never interacts with a sprite that
+    # is inactive, hidden or not interactable, so false on any of them means not a dispenser.
+    OUT_OF_PLAY_FIELDS = %w[active visible interactable].freeze
+
     ID_PATTERN = /\A[A-Za-z0-9_.\-]+\z/.freeze
     ID_MAX = 160
     ROOM_TYPE_PATTERN = /\A[A-Za-z0-9_\-]+\z/.freeze
@@ -67,16 +78,33 @@ module BreakEscape
     end
 
     # The kind of a scenario room object, or nil. `dispenses` wins ("coffee", "water", "fridge"
-    # or false); then its sprite, type and officeType. A takeable or locked object never is one.
+    # or false); then its sprite, type and officeType. A takeable or locked object never is one,
+    # nor one out of play (OUT_OF_PLAY_FIELDS false).
     def kind_for_object(obj)
       return nil unless obj.is_a?(Hash)
       return nil if obj['takeable'] == true || obj['locked'] == true || obj['lockType'].is_a?(String)
+      return nil if OUT_OF_PLAY_FIELDS.any? { |f| obj[f] == false }
 
       explicit = obj['dispenses']
       return nil if explicit == false
       return explicit if explicit.is_a?(String) && DISPENSER_KINDS.key?(explicit)
 
       kind_for_name(obj['sprite']) || kind_for_name(obj['type']) || OFFICE_TYPE_KINDS[obj['officeType'].to_s]
+    end
+
+    # Whether a role field is set: a non-empty list, or anything but nil, false and ''
+    # (dispensers.js roleSet).
+    def role_set?(value)
+      return !value.empty? if value.is_a?(Array)
+
+      !value.nil? && value != false && value != ''
+    end
+
+    # Whether the client lets the player take from this object: no other job, or readable
+    # (true) as its only one (dispensers.js offers: claims or readableKind).
+    def offered?(obj)
+      roles = ROLE_FIELDS.select { |f| role_set?(obj[f]) }
+      roles.empty? || (obj['readable'] == true && (roles - READ_ROLE_FIELDS).empty?)
     end
 
     def valid_id?(id)
@@ -90,44 +118,24 @@ module BreakEscape
       found = HidingSpots.find_object(scenario, dispenser_id)
       if found
         kind = kind_for_object(found[:object])
-        return kind ? { kind: kind, room_id: found[:room_id] } : nil
+        return kind && offered?(found[:object]) ? { kind: kind, room_id: found[:room_id] } : nil
       end
 
       resolve_decor(scenario, dispenser_id, map_loader)
     end
 
-    # A decor id: some room's prefix, then "<image>_<tiledId>" naming a placed map object with
-    # that image, whose image is a dispenser.
+    # A decor id: some room's prefix, then the id of a Tiled object the client draws in that
+    # room (HidingSpots.drawn_decor: the takeover and start-item skips, never a conditional
+    # layer), whose image is a dispenser.
     def resolve_decor(scenario, dispenser_id, map_loader)
       scenario['rooms'].each do |room_id, room|
-        prefix = "#{room_id}_"
-        next unless room.is_a?(Hash) && dispenser_id.start_with?(prefix)
+        next unless room.is_a?(Hash) && dispenser_id.start_with?("#{room_id}_")
 
-        m = dispenser_id[prefix.length..].match(/\A(.+)_(\d+)\z/)
-        next unless m
-
-        kind = kind_for_name(m[1])
-        next unless kind
-
-        map = map_loader.call(room['type'])
-        next unless map_has_object?(map, m[1], m[2].to_i)
-
-        return { kind: kind, room_id: room_id }
+        spot = HidingSpots.drawn_decor(map_loader.call(room['type']), room_id, scenario).find { |d| d[:id] == dispenser_id }
+        kind = spot && kind_for_name(spot[:image])
+        return { kind: kind, room_id: room_id } if kind
       end
       nil
-    end
-
-    # Whether the map places an object with this Tiled id and image (items and table_items layers,
-    # where core/rooms.js draws decor).
-    def map_has_object?(map, image, tiled_id)
-      return false unless map.is_a?(Hash)
-
-      %w[items table_items tables conditional_items conditional_table_items].any? do |layer_name|
-        layer = Array(map['layers']).find { |l| l['name'] == layer_name && l['type'] == 'objectgroup' }
-        layer && Array(layer['objects']).any? do |obj|
-          obj['id'] == tiled_id && HidingSpots.tiled_image_name(obj, map) == image
-        end
-      end
     end
 
     # A room map by room type, parsed once per file and mtime.
@@ -161,8 +169,13 @@ module BreakEscape
 
     # Whether the inventory already holds this kind's item.
     def held?(inventory, kind)
+      !held_item(inventory, kind).nil?
+    end
+
+    # The inventory's item of this kind, or nil.
+    def held_item(inventory, kind)
       ids = DISPENSED_ITEMS.fetch(kind, []).map { |i| i['id'] }.uniq
-      Array(inventory).any? { |item| item.is_a?(Hash) && ids.include?(item['id']) }
+      Array(inventory).find { |item| item.is_a?(Hash) && ids.include?(item['id']) }
     end
 
     # Ids the server mints; a client add naming one is refused (it never comes from a scenario).

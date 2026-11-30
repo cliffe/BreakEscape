@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 
 module BreakEscape
   # POST dispense (DispenserUse): a coffee, a glass of water, or a cake or pizza from a fridge.
@@ -31,7 +32,17 @@ module BreakEscape
               { 'type' => 'coffee_station', 'id' => 'coffee_station', 'name' => 'Coffee station',
                 'sprite' => 'coffee_station1', 'takeable' => false },
               { 'type' => 'notes', 'id' => 'memo', 'name' => 'Memo', 'takeable' => true },
-              { 'type' => 'desk', 'id' => 'desk', 'name' => 'Desk', 'takeable' => false }
+              { 'type' => 'desk', 'id' => 'desk', 'name' => 'Desk', 'takeable' => false },
+              # Dispensers with another job (the client never offers Take on these): a container,
+              # one out of play, one that fires a trigger, one with text but no readable flag
+              { 'type' => 'fridge', 'id' => 'evidence_fridge', 'name' => 'Evidence fridge', 'takeable' => false,
+                'contents' => [{ 'type' => 'notes', 'id' => 'fridge_note', 'name' => 'Note', 'takeable' => true }] },
+              { 'type' => 'fridge', 'id' => 'dead_fridge', 'name' => 'Unplugged fridge', 'takeable' => false, 'active' => false },
+              { 'type' => 'coffee_machine', 'id' => 'alarm_coffee', 'name' => 'Coffee machine', 'takeable' => false,
+                'triggerOnInteract' => 'coffee_alarm' },
+              { 'type' => 'coffee_machine', 'id' => 'texty_coffee', 'name' => 'Coffee machine', 'takeable' => false,
+                'text' => 'Out of order' },
+              { 'type' => 'water_cooler', 'id' => 'decor_cooler', 'name' => 'Cooler', 'takeable' => false, 'interactable' => false }
             ]
           },
           # room_lw_kitchen.json places water_cooler1 as Tiled object 61
@@ -209,6 +220,134 @@ module BreakEscape
       post "/break_escape/games/#{other.id}/dispense", params: { dispenser_id: 'coffee_station' }, as: :json
       assert_includes [403, 404], response.status
       assert_equal [], other.reload.player_state['inventory'] || []
+    end
+
+    # ─── m3: the client's role rule, held on the server ──────────────────────────
+    test 'a dispenser with another job, or out of play, is refused through a crafted POST' do
+      %w[evidence_fridge dead_fridge alarm_coffee texty_coffee decor_cooler].each do |id|
+        body = dispense(id)
+        assert_response :not_found, id
+        assert_equal 'not_a_dispenser', body['reason'], id
+      end
+      assert_equal [], inventory
+      # The readable fridge (readable: true and text only) still offers Take, as the client does
+      assert_equal true, dispense('kitchen_fridge')['success']
+    end
+
+    # ─── M1: dispense holds the row lock ─────────────────────────────────────────
+    # set_game loads the row; another request then commits before dispense runs. Without
+    # the lock, dispense saved its stale copy over that write (or passed the hold check on
+    # it). with_game_lock reloads the row under the lock, so both are seen. The commit is
+    # made right after Game.find returns, which is where a parallel request lands.
+    def with_write_after_load(&write)
+      original = Game.method(:find)
+      fired = false
+      finder = lambda do |*args|
+        record = original.call(*args)
+        unless fired
+          fired = true
+          other = Game.find_by(id: record.id)
+          write.call(other)
+          other.save!
+        end
+        record
+      end
+      Game.stub(:find, finder) { yield }
+      assert fired, 'the parallel write ran'
+    end
+
+    test 'a write that commits while dispense is in flight is kept' do
+      memo = { 'type' => 'notes', 'id' => 'memo', 'name' => 'Memo', 'takeable' => true }
+      with_write_after_load { |g| g.player_state['inventory'] = [memo] } do
+        assert_equal true, dispense('coffee_station')['success']
+      end
+      assert_equal %w[memo dispensed_coffee], inventory.map { |i| i['id'] }
+    end
+
+    test 'two parallel dispenses cannot both grant: the second sees the first under the lock' do
+      first = Dispensers.item_for('coffee')
+      with_write_after_load { |g| g.player_state['inventory'] = [first] } do
+        body = dispense('coffee_station')
+        assert_equal false, body['success']
+        assert_equal true, body['held']
+        # The held answer carries the server's item, so a client that missed it can show it
+        assert_equal 'dispensed_coffee', body.dig('item', 'id')
+      end
+      assert_equal ['dispensed_coffee'], inventory.map { |i| i['id'] }
+    end
+
+    test 'dispense goes through Game#with_lock' do
+      locked = []
+      spy = Module.new do
+        define_method(:with_lock) do |*args, &block|
+          locked << id
+          super(*args, &block)
+        end
+      end
+      record = Game.find(@game.id)
+      record.singleton_class.prepend(spy)
+      Game.stub(:find, record) { dispense('coffee_station') }
+      assert_response :success
+      assert_includes locked, @game.id
+    end
+
+    # ─── m4: who may dispense ────────────────────────────────────────────────────
+    test 'an unauthenticated request is refused and adds nothing' do
+      GamesController.define_method(:current_player) { nil }
+      post path('dispense'), params: { dispenser_id: 'coffee_station' }, as: :json
+      assert_response :forbidden
+      assert_equal [], inventory
+    ensure
+      GamesController.remove_method(:current_player)
+    end
+
+    test 'an account manager is treated as GamePolicy says (managing staff are let in on a host without orgs)' do
+      manager = break_escape_demo_users(:test_user)
+      theirs = create_access_game(
+        mission: break_escape_missions(:ceo_exfil),
+        player: break_escape_demo_users(:other_user),
+        scenario: scenario,
+        player_state: { 'currentRoom' => 'office', 'unlockedRooms' => ['office'] }
+      )
+      manager.update!(role: 'account_manager')
+      post "/break_escape/games/#{theirs.id}/dispense", params: { dispenser_id: 'coffee_station' }, as: :json
+      assert_response :success
+      assert GamePolicy.new(manager, theirs).dispense?, 'the policy and the controller agree'
+      assert_equal ['dispensed_coffee'], (theirs.reload.player_state['inventory'] || []).map { |i| i['id'] }
+
+      # Back to a plain user: the same request is refused
+      manager.update!(role: 'user')
+      post "/break_escape/games/#{theirs.id}/dispense", params: { dispenser_id: 'coffee_station' }, as: :json
+      assert_includes [403, 404], response.status
+    ensure
+      break_escape_demo_users(:test_user).update!(role: 'user')
+    end
+
+    # ─── m4: no other route carries a dispensed item into the inventory ──────────
+    test 'sync_state cannot write a dispensed item into the inventory' do
+      forged = { 'id' => 'dispensed_coffee', 'type' => 'coffee', 'name' => 'Coffee', 'dispensed' => true }
+      put path('sync_state'), params: { inventory: [forged], playerState: { inventory: [forged] },
+                                        player_state: { inventory: [forged] } }, as: :json
+      assert_includes [200, 204], response.status, response.body
+      assert_equal [], inventory
+    end
+
+    test 'a player_drop of a dispensed item is refused, and a plain room add gets a fresh id' do
+      dispense('coffee_station')
+      post path('update_room'), params: { roomId: 'office', actionType: 'add_object', sourceType: 'player_drop',
+                                          data: { id: 'dispensed_coffee', type: 'coffee', name: 'Coffee', x: 10, y: 10 } }, as: :json
+      added = @game.reload.player_state.dig('room_states', 'office', 'objects_added') || []
+      assert_not added.any? { |o| o['id'] == 'dispensed_coffee' }, 'not droppable, so not dropped'
+
+      # An unheld id with no source: stored, but under a server id the client cannot choose
+      post path('update_room'), params: { roomId: 'office', actionType: 'add_object',
+                                          data: { id: 'dispensed_food', type: 'cake1', name: 'Cake', x: 10, y: 10 } }, as: :json
+      added = @game.reload.player_state.dig('room_states', 'office', 'objects_added') || []
+      assert_not added.any? { |o| o['id'] == 'dispensed_food' }
+      # Picking it up by the minted id is the normal inventory add, refused for a dispensed id
+      post path('inventory'), params: { action_type: 'add', item: { id: 'dispensed_food', type: 'cake1', name: 'Cake' } }, as: :json
+      assert_response :unprocessable_entity
+      assert_equal ['dispensed_coffee'], inventory.map { |i| i['id'] }
     end
   end
 end

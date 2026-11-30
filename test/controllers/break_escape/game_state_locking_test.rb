@@ -50,6 +50,7 @@ module BreakEscape
       settle_session_at_keyboard!
       build_landing_page!
       send_phish!
+      dispense!
     ].freeze
 
     # create builds a brand new record that nothing else can hold a reference
