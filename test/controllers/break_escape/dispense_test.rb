@@ -239,7 +239,7 @@ module BreakEscape
     # the lock, dispense saved its stale copy over that write (or passed the hold check on
     # it). with_game_lock reloads the row under the lock, so both are seen. The commit is
     # made right after Game.find returns, which is where a parallel request lands.
-    def with_write_after_load(&write)
+    def with_write_after_load(write)
       original = Game.method(:find)
       fired = false
       finder = lambda do |*args|
@@ -258,7 +258,7 @@ module BreakEscape
 
     test 'a write that commits while dispense is in flight is kept' do
       memo = { 'type' => 'notes', 'id' => 'memo', 'name' => 'Memo', 'takeable' => true }
-      with_write_after_load { |g| g.player_state['inventory'] = [memo] } do
+      with_write_after_load(->(g) { g.player_state['inventory'] = [memo] }) do
         assert_equal true, dispense('coffee_station')['success']
       end
       assert_equal %w[memo dispensed_coffee], inventory.map { |i| i['id'] }
@@ -266,7 +266,7 @@ module BreakEscape
 
     test 'two parallel dispenses cannot both grant: the second sees the first under the lock' do
       first = Dispensers.item_for('coffee')
-      with_write_after_load { |g| g.player_state['inventory'] = [first] } do
+      with_write_after_load(->(g) { g.player_state['inventory'] = [first] }) do
         body = dispense('coffee_station')
         assert_equal false, body['success']
         assert_equal true, body['held']
