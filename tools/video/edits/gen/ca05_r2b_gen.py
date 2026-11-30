@@ -37,7 +37,7 @@ def build(narrow):
     # build
     if narrow:
         # address pick 6.700 and padlock 8.733 in the take: padlock lands at shot 5.2 (trailer 27.61)
-        bf={"16:9":fr(.5,.5,1),"9:16":fr(.5,0.588,1.125),"1:1":fr(.5,0.674,1)}
+        bf={"16:9":fr(.5,.5,1),"9:16":fr(.5,0.64,1.125),"1:1":fr(.5,0.75,2)}
         s=gp("build",7.387,"t03b_page_builder_narrow_v3.trimmed.mkv",3.533,"PAGE BUILDER","attack",bf,"t03b v3 builder: Quayholt (take 5.967), quayholt-sso.example (6.700), secure padlock (8.733); step row hidden by CSS")
         s["insets"]=[ins({"x":716,"y":234,"w":480,"h":36},3.0,7.387,{"1:1":{"x":60,"y":120,"scale":2}})]
     else:
@@ -48,7 +48,7 @@ def build(narrow):
     # send, reply
     sf={"16:9":fr(966/1920,792/1080,2),"9:16":fr(770/1920,596/1080,1.125),"1:1":fr(770/1920,792/1080,2)}
     gp("send",3.16,"t02_attack_run.trimmed.mkv",43.24,"THE EMAIL","attack",sf,"t02 compose lower half: sign-on chip, ask line, Link attached (take 44.667), Send; result panel (46.500) not in the cut")
-    pf={"16:9":fr(1146/1920,350/1080,3),"9:16":fr(0.5425,0.44,1.6875),"1:1":fr(0.5425,0.31,3)}
+    pf={"16:9":fr(1146/1920,350/1080,3),"9:16":fr(0.534,0.572,1.125),"1:1":fr(0.534,0.378,2)}
     gp("reply",3.955,"t02_attack_run.trimmed.mkv",53.40,"THE EMAIL","attack",pf,"t02 reader pane: Select a message, then Hana's reply (take 54.233); flip panel (57.467) not in the cut")
     # niamh
     nf={"16:9":fr(.5,.5,1),"9:16":fr(.708333,.472222,1.125),"1:1":fr(.692708,.5,1)}
