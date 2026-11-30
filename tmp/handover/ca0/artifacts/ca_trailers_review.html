@@ -63,16 +63,54 @@ details.ep{margin-top:8px}details.ep .body p{margin:6px 0}
 .tr .now{color:var(--sugg)}
 .shot{max-width:100%;height:auto;image-rendering:pixelated;border:2px solid var(--line);display:block;margin:8px 0}
 .q .ctx,.q p{overflow-wrap:anywhere}
+.known{margin:6px 0;padding-left:22px}.known li{margin:3px 0;overflow-wrap:anywhere}
+.pl audio{width:100%}.auds{display:grid;gap:8px;margin:8px 0}.aud{display:grid;gap:4px}
+.noasset{border:2px dashed var(--soft);padding:14px;color:var(--warn)}
 </style>
 
 <div class="wrap">
 <div class="rtabs" role="tablist" id="rtabs">
-<button class="tab" role="tab" type="button" id="rtab_dz" aria-selected="true" aria-controls="round_dz">Design picks, 30 Nov</button>
+<button class="tab" role="tab" type="button" id="rtab_r5" aria-selected="true" aria-controls="round_r5">r5, 30 Nov</button>
+<button class="tab" role="tab" type="button" id="rtab_dz" aria-selected="false" aria-controls="round_dz">Design picks, 30 Nov</button>
 <button class="tab" role="tab" type="button" id="rtab_r4" aria-selected="false" aria-controls="round_r4">r4, 30 Nov</button>
 <button class="tab" role="tab" type="button" id="rtab_r3" aria-selected="false" aria-controls="round_r3">r3, shipped 29 Nov</button>
 </div>
 
-<div id="round_dz" role="tabpanel" aria-labelledby="rtab_dz">
+<div id="round_r5" role="tabpanel" aria-labelledby="rtab_r5">
+<header class="hdr" style="margin-top:20px">
+<div class="chips"><span class="chip">Round r5</span><span class="chip">30 Nov 2026</span><span class="chip">Cyber Aware</span><span class="chip">8 trailers, 24 cuts</span></div>
+<h1>Cyber Aware trailers, round 5</h1>
+<div class="box">
+<p>Round 5, 30 Nov. Eight episodes: ca00, ca02, ca05, ca09, ca12, ca15, ca18 and ca19, each in 16:9, 9:16 and 1:1. Each episode lists the small things CA0 already knows about, then the few questions that need your call. An episode whose render is not finished shows a note where its players will be.</p>
+<p>What changed since r4:</p>
+<ul class="checked">
+<li>Framing fixes, so the shots no longer show black bands.</li>
+<li>Captions moved off the game text.</li>
+<li>Duplicate subtitle cues removed.</li>
+</ul>
+<p class="mute small">Checked by CA0: numbers (length, −14 LUFS, true peak), contact sheets and frames at every shot; not watched end to end.</p>
+</div>
+</header>
+
+<h2>The trailers</h2>
+<div class="tabs" role="tablist" id="r5-tabs"></div>
+<div id="r5-panels"></div>
+
+<h2>What next</h2>
+<div id="r5-next"></div>
+
+<div class="save"><button class="btn primary" id="r5-savebtn" type="button">Save feedback</button><span id="r5-status" class="small mute" role="status">Not saved yet.</span></div>
+
+<div class="sect">
+<h2>Copy answers</h2>
+<p class="mute small">One line per question: key (question title): choice - note. Paste it into the chat if the saved copy is not enough.</p>
+<textarea id="r5-copybox" class="copybox" readonly aria-label="Answers as text"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn" id="r5-copybtn" type="button">Copy answers</button><span id="r5-copystatus" class="small mute"></span></div>
+</div>
+</div>
+
+
+<div id="round_dz" role="tabpanel" aria-labelledby="rtab_dz" hidden>
 <header class="hdr" style="margin-top:20px">
 <div class="chips"><span class="chip">Design picks</span><span class="chip">30 Nov 2026</span><span class="chip">ca13, ca16, ca20, ca02</span><span class="chip">20 picks</span></div>
 <h1>Design picks, round 1</h1>
@@ -309,10 +347,11 @@ $('r4-copybtn').addEventListener('click',async()=>{
 
 // round tabs
 function showRound(r){
- ['dz','r4','r3'].forEach(x=>{$('round_'+x).hidden=x!==r;$('rtab_'+x).setAttribute('aria-selected',String(x===r))});
+ ['r5','dz','r4','r3'].forEach(x=>{$('round_'+x).hidden=x!==r;$('rtab_'+x).setAttribute('aria-selected',String(x===r))});
  document.querySelectorAll('video').forEach(v=>{if(!v.closest('#round_'+r))v.pause()});
  try{localStorage.setItem('ca_round_tab',r)}catch(e){}
 }
+$('rtab_r5').addEventListener('click',()=>showRound('r5'));
 $('rtab_dz').addEventListener('click',()=>showRound('dz'));
 $('rtab_r4').addEventListener('click',()=>showRound('r4'));
 $('rtab_r3').addEventListener('click',()=>showRound('r3'));
@@ -492,6 +531,201 @@ $('dz-copybtn').addEventListener('click',async()=>{
  }catch(e){statusEl.textContent='Could not reach the shared store; answers kept in this browser.'}
 })();
 })();
+</script>
+
+<script>
+(function(){
+const ASSETS = {"ca00": {"w": "/_blob/e893f3246e937c16ba1b738732079643", "n9": "/_blob/068b58611543eabfd4858176063f9487", "n1": "/_blob/6a984587cf536e8b80a162a839936098"}, "ca02": {"w": null, "n9": null, "n1": null}, "ca05": {"w": "/_blob/f42ee3f6a2662b3b2c911b3537c6e108", "n9": "/_blob/24ad791fc430207edb11577212253d68", "n1": "/_blob/7b731e5fa90225e0557aaca9a81e6718"}, "ca09": {"w": "/_blob/cf28777eda06ea6ad75ebfde8e71be8f", "n9": "/_blob/42dedf356785d4b94fd3306da640380d", "n1": "/_blob/2e2b3c02d1e0c3a866d80bbe30ae38dc"}, "ca12": {"w": null, "n9": null, "n1": null}, "ca15": {"w": null, "n9": null, "n1": null}, "ca18": {"w": "/_blob/4dfd7154fcaeebe5e194b139aaa531fd", "n9": "/_blob/983b4781ce79d70e3c90c1a4d6f0d922", "n1": "/_blob/425cd474043fae4cca9ec45b2a5731b0"}, "ca19": {"w": "/_blob/c4d17e8db26b2f1bfc607a1e56a11977", "n9": "/_blob/0107cc78faa62c5beb487dd9499931e0", "n1": "/_blob/7ec12232fa87c198d9ba02e685d6bf5f"}};
+const META = {"ca00": {"round": "r2", "len": 71.067, "lufs": "-14.0", "tp": "-1.5"}, "ca02": {"round": "r4b"}, "ca05": {"round": "r2b", "len": 73.5, "lufs": "-14.0", "tp": "-1.4"}, "ca09": {"round": "r2", "len": 74.867, "lufs": "-14.0", "tp": "-1.2"}, "ca12": {"round": "r10b"}, "ca15": {"round": "r6c"}, "ca18": {"round": "r2", "len": 73.433, "lufs": "-14.0", "tp": "-1.2"}, "ca19": {"round": "r2b", "len": 71.333, "lufs": "-14.0", "tp": "-1.5"}};
+const AUDIO = {"v17_current": "/_blob/3be6cf7e3d193f2059a8ea1d6865c796", "v17alt_b2": "/_blob/277daa637322f42ec59ac6901b6f86f4", "v17alt_a1": "/_blob/23f25311a3be29301d5882c5f46717b5"};
+const LS='ca_trailers_r5', DOC='feedback/ca_trailers_r5';
+const VERDICT=[["ship","Ship it","The cut is ready as it stands."],["revise","Revise","Small fixes, then another round."],["rethink","Rethink","The idea or structure needs work."]];
+// opt: [value, label, description, suggested]
+const EPS = [
+{id:'ca00',title:'Welcome / first play',
+ known:["1:1: the pretext chip sits over the top of the panel.","1:1: captions sit over the Next/Continue buttons at 11.5, 30.6 and 41.5 s.","Narrow: Delphine's choice buttons are clipped on the right at 23.4 s."],
+ qs:[]},
+{id:'ca02',title:'CV lures',
+ known:["Chidi's four lines are spoken (game audio and .srt) but have no on-screen caption.","Chidi says \"Microsoft's blocked it\" in the game audio.","A thin orange selection outline shows at the left edge of the inbox shots."],
+ qs:[
+  {key:'ca02_q1',title:"ca02 Chidi's lines on screen",ctx:"Chidi's four lines are spoken but nothing is written on screen for them.",
+   opts:[["a","(a) Add burned captions for his 4 lines","They carry the hook.",true],["b","(b) Leave as spoken only"]]},
+  {key:'ca02_q2',title:"ca02 Real company name in game audio",ctx:"Chidi says \"Microsoft's blocked it\" in the game audio.",
+   opts:[["a","(a) Keep","It is the game's own line and says nothing bad about them.",true],["b","(b) Cut that line from the trailer"]]}]},
+{id:'ca05',title:'Sign-in pages',
+ known:["The fake address inset URL is cut at \"…login?ret\".","The seat chip covers the top UI in the send, reply and topic shots.","16:9 build: the caption sits over the explanation text.","1:1 build: the fake page preview is out of frame (the address options carry the line)."],
+ qs:[]},
+{id:'ca09',title:'Passwords',
+ known:["16:9: captions sit over the reuse row at 12.5 and 31.5 s.","1:1: a thin top band in the hook.","1:1: the end tagline is small.","Narrow: the Friendface lines are clipped."],
+ qs:[
+  {key:'ca09_q1',title:"ca09 Closing line",ctx:"The narrator line after the flip. The earlier cut said f1, \"Now it's your reused password.\" The current cut uses f1r, \"Now it's yours.\"",
+   opts:[["a","(a) Keep f1r: \"Now it's yours.\"","Shorter, fits with 1.2 s to spare.",true],["b","(b) Go back to f1: \"Now it's your reused password.\""]]}]},
+{id:'ca12',title:'Visitor tailgater',
+ known:["9:16 kit_a, door_ask and door_walk are small.","1:1 door_ask and kit_a: zoom 2 can't hold both people or the whole dialog, so they stay wide.","Camila's bubble is cut on the right in door_ask.","1:1 same_trick loses the tab row.","1:1 topic has a bottom strip."],
+ qs:[
+  {key:'ca12_q1',title:"ca12 Camila's bubble in door_ask",ctx:"Her bubble is cut on the right in the door_ask shot.",
+   opts:[["a","(a) Keep","",true],["b","(b) Remove"]]},
+  {key:'ca12_q2',title:"ca12 5/3/7 split",ctx:"The door scene is split into three shots of 5, 3 and 7 beats: door_ask 5, door_reply 3, door_walk 7 (one beat moved from door_ask to door_walk).",
+   opts:[["a","(a) Keep","",true],["b","(b) Change (say how in the note)"]]}]},
+{id:'ca15',title:'Shadow IT',
+ round16:'The 16:9 is r6, already approved. The 9:16 and 1:1 are r6c.',
+ known:["1:1: a small black strip under the map in the plug shot."],
+ qs:[
+  {key:'ca15_q1',title:"ca15 9:16 plug shot",ctx:"To keep Joanne's whole speech bubble, the 9:16 shows the room letterboxed and small at about 48 to 51 s.",
+   opts:[["a","(a) Keep the letterbox, bubble whole","",true],["b","(b) Tighter crop that clips the bubble edge"],["c","(c) Split the shot with a pan in each half","This cuts mid-line."]]}]},
+{id:'ca18',title:'Password manager and credential stuffing',
+ known:["16:9: captions sit over game text at 24.0, 29.5 and 58.5 s.","1:1: chips sit over the alerts title strip.","1:1: the hook dialogue strip is cut at both edges."],
+ qs:[
+  {key:'ca18_q1',title:"ca18 Line v17 wording",ctx:"The current second sentence, \"A different password for every account. None off the website.\", is heard as \"none of the websites\". Only the second sentence changes. Listen to the three below.",
+   audio:[["(a) \"Not one from the website.\" (b2)","v17alt_b2"],["(b) \"None taken from your website.\" (a1)","v17alt_a1"],["(c) The current line","v17_current"]],
+   opts:[["a","(a) \"Not one from the website.\"","Fits the slot.",true],["b","(b) \"None taken from your website.\"","Needs a 0.3 s re-time."],["c","(c) Keep the current line"]]},
+  {key:'ca18_q2',title:"ca18 Bubble only",ctx:"In the Lorna question shot the line shows as a speech bubble alone. The toast and the \"!\" ask cue are not visible in the recorded frames, because the recording hides them.",
+   opts:[["a","(a) Keep it as is","",true],["b","(b) Bubble only, no toast","Keep the bubble as the only cue; nothing else added."]]}]},
+{id:'ca19',title:'Updates',
+ known:["1:1 led_restart: the caption sits close to a body line.","16:9 pick_save: the caption grazes a button corner.","9:16 led_save: the top caption sits over the window title.","1:1 topic: the chip covers \"Choi…\".","1:1 led_save: the top is clipped.","Under the inbox panel there is the game's own dark backdrop, not a black bar.","16:9 lesson: the subject line is half clipped (accepted before)."],
+ qs:[]}
+];
+const ALLQ=[];
+EPS.forEach(e=>{
+ e.qs.forEach(q=>ALLQ.push(q));
+ ALLQ.push({key:"r5_"+e.id+"_verdict",title:e.id+" verdict ("+e.title+")",opts:VERDICT.map(o=>[o[0],o[1],o[2]])});
+ ALLQ.push({key:"r5_"+e.id+"_change",title:e.id+" biggest change?",free:true});
+});
+const NEXTQ={key:"r5_next",title:"What next",ctx:"Anything else: what to do next, what to drop, what you would like to see in round 6.",free:true};
+ALLQ.push(NEXTQ);
+
+const state={};
+const el=(t,a,...k)=>{const e=document.createElement(t);for(const [x,v] of Object.entries(a||{})){if(x==='class')e.className=v;else if(x==='text')e.textContent=v;else e.setAttribute(x,v)}k.forEach(c=>c!=null&&e.append(c));return e};
+const $=id=>document.getElementById(id);
+const optLabel=(q,c)=>{const o=(q.opts||[]).find(o=>o[0]===c);return o?o[1]:c};
+const statusEl=$('r5-status');
+
+function noteArea(q){
+ const ta=el('textarea',{id:'r5n_'+q.key,'aria-label':(q.free?q.title:'Note for '+q.title),placeholder:q.free?'Your answer':'Note (optional)'});
+ ta.addEventListener('input',()=>{(state[q.key]=state[q.key]||{}).note=ta.value;changed()});
+ return ta;
+}
+function buildQuestion(q,withTitle){
+ const box=el('div',{class:'q box'});
+ if(withTitle!==false) box.append(el('h3',{text:q.title}));
+ if(q.ctx) box.append(el('p',{class:'ctx',text:q.ctx}));
+ if(q.audio){
+  const au=el('div',{class:'auds'});
+  q.audio.forEach(a=>{
+   const id=AUDIO[a[1]];
+   const w=el('div',{class:'aud'},el('span',{text:a[0]}));
+   if(id) w.append(el('audio',{controls:'',preload:'metadata',src:id,'aria-label':a[0]}));
+   else w.append(el('div',{class:'noasset',text:'Audio not up yet.'}));
+   au.append(w);
+  });
+  box.append(au);
+ }
+ if(q.opts){
+  const g=el('div',{class:'opts',role:'radiogroup','aria-label':q.title});
+  q.opts.forEach(o=>{
+   const id='r5f_'+q.key+'_'+o[0];
+   const inp=el('input',{type:'radio',name:'r5_'+q.key,id,value:o[0]});
+   inp.addEventListener('change',()=>{(state[q.key]=state[q.key]||{}).choice=o[0];changed()});
+   const lab=el('label',{class:'opt',for:id},inp);
+   const txt=el('span',{class:'opt-t'},el('strong',{text:o[1]}));
+   if(o[3]===true) txt.append(el('span',{class:'sugg',text:'suggested'}));
+   if(o[2]) txt.append(el('span',{class:o[3]===true?'rec':'mute small',text:o[2]}));
+   lab.append(txt);g.append(lab);
+  });
+  box.append(g);
+ }
+ box.append(noteArea(q));
+ return box;
+}
+function player(e,aspect,label){
+ const src=ASSETS[e.id]&&ASSETS[e.id][aspect];
+ const m=META[e.id]||{};
+ const wrap=el('div',{class:'pl'},el('h3',{text:label}));
+ if(src){
+  wrap.append(el('video',{controls:'',preload:'metadata',playsinline:'',src:src,'aria-label':e.id+' '+label}));
+  wrap.append(el('div',{class:'meta',text:m.len?m.len.toFixed(3)+' s · '+m.lufs+' LUFS · TP '+m.tp+' dBTP':''}));
+ } else wrap.append(el('div',{class:'noasset',text:'Rendering, not up yet.'}));
+ return wrap;
+}
+const tabs=$('r5-tabs'),panels=$('r5-panels');
+EPS.forEach((e,i)=>{
+ const m=META[e.id]||{};
+ const tab=el('button',{class:'tab',role:'tab',type:'button','aria-selected':String(i===0),id:'r5tab_'+e.id,text:e.id+' '+e.title});
+ tab.addEventListener('click',()=>show(e.id));tabs.append(tab);
+ const p=el('section',{role:'tabpanel',id:'r5p_'+e.id,'aria-labelledby':'r5tab_'+e.id});
+ if(i) p.hidden=true;
+ p.append(el('h3',{style:'margin-top:16px',text:e.id+' "'+e.title+'" ('+(m.round||'')+')'}));
+ if(e.round16) p.append(el('p',{class:'mute small',text:e.round16}));
+ p.append(el('div',{class:'players'},player(e,'w','16:9'),player(e,'n9','9:16'),player(e,'n1','1:1')));
+ p.append(el('h3',{style:'margin-top:22px',text:'Known small things'}));
+ p.append(el('p',{class:'mute small',text:'CA0 has seen these already. Say in the note if any of them matters to you.'}));
+ const ul=el('ul',{class:'known box'});e.known.forEach(k=>ul.append(el('li',{text:k})));p.append(ul);
+ if(e.qs.length){
+  p.append(el('h3',{style:'margin-top:22px',text:'Questions about specific shots'}));
+  p.append(el('p',{class:'mute small',text:'Each question has at most one suggested option. You pick; nothing is pre-selected.'}));
+  e.qs.forEach(q=>p.append(buildQuestion(q)));
+ }
+ p.append(el('h3',{style:'margin-top:22px',text:'Your call on '+e.id}));
+ p.append(buildQuestion(ALLQ.find(q=>q.key==='r5_'+e.id+'_verdict'),false));
+ const ch=ALLQ.find(q=>q.key==='r5_'+e.id+'_change');
+ p.append(el('div',{class:'q box'},el('h3',{text:'Biggest change you want to '+e.id+'?'}),el('p',{class:'ctx',text:'The one thing that would improve this trailer most. Leave empty if none.'}),noteArea(ch)));
+ panels.append(p);
+});
+function show(id){EPS.forEach(e=>{$('r5p_'+e.id).hidden=e.id!==id;$('r5tab_'+e.id).setAttribute('aria-selected',String(e.id===id));if(e.id!==id)document.querySelectorAll('#r5p_'+e.id+' video').forEach(v=>v.pause())});try{localStorage.setItem('ca_trailers_r5_tab',id)}catch(x){}}
+$('r5-next').append(buildQuestion(NEXTQ,false));
+
+let dbDoc=null,timer=null,saving=false;
+function apply(){
+ for(const q of ALLQ){const s=state[q.key]||{};
+  if(q.opts) document.querySelectorAll('input[name="r5_'+q.key+'"]').forEach(r=>{r.checked=r.value===s.choice});
+  const ta=$('r5n_'+q.key); if(ta&&ta.value!==(s.note||'')) ta.value=s.note||'';
+ }
+ render();
+}
+function lines(){return ALLQ.map(q=>{const s=state[q.key]||{};if(!s.choice&&!s.note)return null;return q.key+' ('+q.title+'): '+(s.choice?optLabel(q,s.choice):'-')+(s.note?' - '+s.note.replace(/\s*\n\s*/g,' / '):'')}).filter(Boolean).join('\n')}
+function render(){$('r5-copybox').value=lines()}
+function changed(){
+ render();
+ try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
+ statusEl.textContent='Unsaved changes.';
+ clearTimeout(timer);timer=setTimeout(save,900);
+}
+async function save(){
+ if(!dbDoc){statusEl.textContent='Saved in this browser only (shared saving not available).';return}
+ if(saving){timer=setTimeout(save,500);return}
+ saving=true;
+ try{
+  const out={};for(const q of ALLQ){const s=state[q.key];if(s&&(s.choice||s.note))out[q.key]={title:q.title,choice:s.choice||null,choiceLabel:s.choice?optLabel(q,s.choice):null,note:s.note||''}}
+  out._savedAt=new Date().toISOString();
+  await dbDoc.set(out);statusEl.textContent='Saved '+new Date().toLocaleTimeString('en-GB')+'.';
+ }catch(e){statusEl.textContent='Could not save to the shared store ('+(e&&e.code||'error')+'). Your answers are kept in this browser; use Copy answers.'}
+ saving=false;
+}
+$('r5-savebtn').addEventListener('click',()=>{clearTimeout(timer);save()});
+$('r5-copybtn').addEventListener('click',async()=>{
+ const b=$('r5-copybox'),m=$('r5-copystatus');
+ try{await navigator.clipboard.writeText(b.value);m.textContent='Copied.'}catch(e){b.select();m.textContent='Select and copy (Ctrl+C).'}
+});
+(async function init(){
+ try{const d=localStorage.getItem(LS);if(d)Object.assign(state,JSON.parse(d))}catch(e){}
+ try{const t=localStorage.getItem('ca_trailers_r5_tab');if(t&&EPS.some(x=>x.id===t))show(t)}catch(e){}
+ apply();
+ try{
+  const db=await claude.use('db');
+  if(db){
+   dbDoc=db.doc(DOC);
+   const to=setTimeout(()=>{statusEl.textContent='Shared store slow to answer; answers kept in this browser.'},10000);
+   const snap=await dbDoc.get();clearTimeout(to);
+   const data=snap&&(typeof snap.data==='function'?snap.data():snap.data!==undefined?snap.data:snap);
+   if(data&&typeof data==='object'){
+    for(const q of ALLQ){const r=data[q.key];if(r&&typeof r==='object'){const cur=state[q.key]||{};if(!cur.choice&&!cur.note)state[q.key]={choice:r.choice||undefined,note:r.note||''}}}
+    apply();statusEl.textContent='Loaded saved answers.';
+   } else statusEl.textContent='Nothing saved yet.';
+  } else statusEl.textContent='Shared saving is not available here; answers are kept in this browser.';
+ }catch(e){statusEl.textContent='Could not reach the shared store; answers kept in this browser.'}
+})();
+})();
+
 </script>
 
 <script>
