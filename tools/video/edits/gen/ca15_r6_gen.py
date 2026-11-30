@@ -18,12 +18,16 @@ def gp(id,beats,file,tin,chip,seat,framing,note,gain=-6,extra=None,dur=None):
     s={"id":id,"type":"gameplay","duration":d,"join":{"type":"cut"},"source":{"file":file,"in":round(tin,3),"out":round(tin+d+0.0005,3)},"audio":{"gain_db":gain},"spoiler":sp(note),"seat":{"seat":seat,"chip":chip,"stripe":S},"framing":framing}
     if extra: s.update(extra)
     add(s); return s
+# r6b: the game's speech bubble follows Joanne and is wider than the 540 px 9:16/1:1 window at zoom 2, so it is masked there (floor colour) and the burned caption carries the line.
+# [x, y, w, h], from, to (shot-local s): bubble bbox measured per 0.1 s on t11b 46.688 to 49.9 (+8 px border, +22 px tail), union with the next sample.
+PLUG_BUBBLE=[[[199, 277, 411, 110], 0.0, 0.2], [[199, 277, 429, 116], 0.2, 0.3], [[217, 283, 450, 125], 0.3, 0.4], [[256, 298, 435, 119], 0.4, 0.5], [[280, 295, 429, 122], 0.5, 0.6], [[298, 271, 429, 134], 0.6, 0.7], [[316, 271, 441, 119], 0.7, 0.8], [[346, 280, 423, 125], 0.8, 0.9], [[358, 295, 411, 110], 0.9, 1.0], [[343, 277, 426, 128], 1.0, 1.1], [[325, 259, 429, 128], 1.1, 1.2], [[307, 244, 429, 125], 1.2, 1.3], [[286, 244, 432, 125], 1.3, 1.4], [[280, 259, 417, 116], 1.4, 1.5], [[271, 262, 420, 113], 1.5, 1.6], [[247, 262, 434, 110], 1.6, 1.7], [[220, 262, 438, 110], 1.7, 1.8], [[199, 262, 432, 110], 1.8, 1.9], [[184, 262, 426, 110], 1.9, 2.0], [[184, 262, 411, 110], 2.0, 2.5], [[184, 256, 411, 116], 2.5, 2.6], [[184, 241, 411, 125], 2.6, 2.7], [[181, 241, 414, 125], 2.7, 2.8], [[181, 256, 411, 110], 2.8, 3.2]]
+PLUG_MASKS=[{"x":r[0],"y":r[1],"w":r[2],"h":r[3],"from":a,"to":b,"color":"#8792a2","aspects":["9:16","1:1"]} for r,a,b in PLUG_BUBBLE]
 dlg={"gain_db":0,"dialogue":True,"duck_music":True}
 if True:
     # ---- beats 1-2: t19 kettle hook (Joanne's own take audio at beat 1, muted at beat 2) ----
     T19="t19_kettle_hook.trimmed.mkv"; OFF="THE OFFICE"
     close19={"16:9":fr(1395/1920,.55,2),"9:16":fr(1395/1920,.55,1.125),"1:1":fr(1395/1920,.55,2)}
-    wide19={"16:9":fr(.5,.5,1),"9:16":fr(1380/1920,.5,.5625),"1:1":fr(1380/1920,.5,1)}
+    wide19={"16:9":fr(.5,.5,1),"9:16":fr(1420/1920,.4444,1.125),"1:1":fr(1380/1920,.5,1)}  # r6b: 9:16 at 1.125 on the kettle pair (window 540x960 source px = frame top to bottom of the room)
     gp("hook",6,T19,9.263,OFF,"full",close19,"t19 Joanne's kettle line (Joanne's audio onset 10.263 minus 1.0, full-decode measure on the 29 Nov re-take with female_office_worker_v2; bubble on 9.733 to 13.6), take audio; bubble is the subtitle in 16:9 and 1:1, burned caption in 9:16 only",0,
        {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":{"16:9":False,"9:16":True,"1:1":False},
         "lines":[{"start":1.0,"end":2.63,"text":"The file share's\ncrawling again."}]})
@@ -44,11 +48,13 @@ if True:
        {"insets":[inset({"x":865,"y":602,"w":255,"h":18},0.4,B(8),"SIX MONTHS LATER",None,104,160)]})
     # ---- 9a, 9b: t11b (29 Nov re-take) ----
     T11="t11b_drop.trimmed.mkv"
-    f9a={"16:9":fr(1080/1920,.54,2),"9:16":fr(1080/1920,480/1080,1.125),"1:1":fr(1080/1920,.54,2)}
-    gp("drop",7,T11,33.691,"NO LABEL, NO NOTE","attack",f9a,"t11b learner walks to the kettle and drops the unlabelled USB stick (drop_land 36.721), no bubble",-6)
+    f9a={"16:9":fr(1080/1920,.54,2),"9:16":fr(1080/1920,585/1080,1.125),"1:1":fr(1080/1920,.54,2)}  # r6b 9:16: window top = room frame top, which scrolls from y 105 (take 0 s) to 30 (take 1.6 s); pan in "drop" below
+    gp("drop",7,T11,33.691,"NO LABEL, NO NOTE","attack",f9a,"t11b learner walks to the kettle and drops the unlabelled USB stick (drop_land 36.721), no bubble; 9:16 pans cy .5417 to .4722 over the room scroll (take 0 to 1.6 s) so no black void above the wall",-6,
+       {"pushin":{"start":0,"end":round(1.6/B(7),4),"from_zoom":1,"to_zoom":1,"focus_by_aspect":{"9:16":{"x":1080/1920,"y":510/1080}}}})
     f9b={"16:9":fr(480/1920,420/1080,2),"9:16":fr(480/1920,480/1080,1.125),"1:1":fr(480/1920,420/1080,2)}
     gp("plug",5,T11,46.688,"TO FIND ITS OWNER","attack",f9b,"t11b Joanne with the stick in hand at her PC: 'I'll just plug it in and see whose it is.' (pc_line 46.738), take audio",0,
-       {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":{"16:9":False,"9:16":True,"1:1":False},
+       {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":{"16:9":False,"9:16":True,"1:1":True},
+        "masks":PLUG_MASKS,
         "lines":[{"start":0.05,"end":2.33,"text":"I'll just plug it in\nand see whose it is."}]})
     add({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":B(5),"join":{"type":"seam"},"text":["Now you defend"],"spoiler":sp("Blue chapter card")})
     # ---- 11: inbox (half a beat borrowed by Nilesh) ----
@@ -87,8 +93,8 @@ vo=[v("onlya",4.000,2.470,"The only security awareness training","The only\nsecu
     v("cta",70.600,3.048,"Learn on Hacktivity.co.uk.","Learn on Hacktivity.co.uk.",VOB+"cta.mp3",onCard="hide")]
 base=json.load(open(R+'ca11_trailer_r1.json'))
 L=round(118*BP,3)
-e={"mission":"ca15","kind":"product","id":"ca15_trailer_r6","theme":"ca",
-   "title":"Cyber Aware ca15 trailer (Shadow IT), round 6: attacker then defender, 118 beats, Sulafat VO",
+e={"mission":"ca15","kind":"product","id":"ca15_trailer_r6b","theme":"ca",
+   "title":"Cyber Aware ca15 trailer (Shadow IT), round 6b (narrow reframes): attacker then defender, 118 beats, Sulafat VO",
    "script":{"heading":"ca15 trailer script r11 (Shadow IT)","owner_card":"none yet","brief":"docs/video/scripts/ca15_trailer_script_r11.md; takes t19, t16, t11b (29 Nov), t06b, t09c; handover tmp/handover/ca0/ca15_r6_HANDOVER.md. Nilesh borrows half a beat (0.316 s) from the inbox. 118 beats of 0.6316 s, 74.526 s."},
    "fps":30,"length":L,
    "music":{"track":"PeaceFolk/Guitar Motif.mp3","analysis":"guitar_motif_75.json","start":37.442,"length":L,"gain_db":-5,"fade_in":0,"fade_out":2.5,"alternatives":[]},
