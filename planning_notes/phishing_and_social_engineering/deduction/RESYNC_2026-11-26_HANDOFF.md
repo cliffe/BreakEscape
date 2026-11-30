@@ -5,9 +5,9 @@ plan's §14 moved to `PLAN_REVIEW_HISTORY.md` so the plan stands alone. Current 
 rest of this note is kept as a record.
 
 User's request (26 Nov): review and update `DEDUCTION_IMPLEMENTATION_PLAN.md` against the current code
-base, and make sure the feature is a safe opt-in for new scenarios. Plan only; nothing is built. No
-commit was asked for; main is a shared tree and side sessions do not commit on main, so the result stays
-uncommitted and that is flagged to the user.
+base, and make sure the feature is a safe opt-in for new scenarios. Plan only; nothing is built. The
+join was committed on branch `be0/deduction-resync-join` on 2026-11-30 (join set in
+`resync_slices_2026-11-26/JOIN_SET.md`); BE0 lands it.
 
 ## State
 
