@@ -35,7 +35,7 @@
   "v17alt_a1": "23f25311a3be29301d5882c5f46717b5"
  },
  "_pending": [
-  "ca02 r4b",
+  "ca02 9:16 r4c",
   "ca12 r10b"
  ],
  "ca15": {
@@ -43,5 +43,11 @@
   "n9": "749fda7cb6b8fea7523dbc59c7cd4645",
   "n1": "a624fcb58a5143da44c99f6fe4049d3e",
   "round": "r6c"
+ },
+ "ca02": {
+  "w": "390bf2c58c3fe545eef7067cce94069c",
+  "n9": "__CA02_N9_R4C__",
+  "n1": "e0027c7e0fc63153d372c99ffcd45647",
+  "round": "r4b (9:16 r4c)"
  }
 }
