@@ -71,3 +71,7 @@ Gotcha: the scratch rm guard blocks `rm -f dir/*`; use fresh directories.
 ## Not done
 Everything after the research above: generator, JSONs, lint, commit, 3 renders, loudness, frame checks, review copies. No file written this session except this note.
 Model files: tools/video/edits/gen/ca17_r2_gen.py (structure, vo helper v(), json dump) and ca18_trailer_r1.json (music, beat, duck, masks). Scratch stills/helper in SCR/ca18g (fr.sh = full-decode frame grab).
+
+# Handover 4 (30 Nov, build agent)
+Done: tools/video/edits/gen/ca18_r2_gen.py, ca18_trailer_r2.json and _narrow.json, committed 861e741df. Lint 0 errors, 6 warnings on each (close 1:1 text 24 px; v4, v6, v8b over 3.0 words/s; v17a/v17b caption only). Music Gently Decaying Again.mp3 is 191.64 s (needs 137.8). Chips: hook THE TRAINING ROOM, ama_flip YOUR INBOX (both as r1), lorna THE OFFICE (script).
+Renders: SCR/ca18rs/run.sh runs 16:9, 9:16, 1:1 in turn under ca0_render.lock (scratch dirs ca18rs/a,b,c; logs a.log b.log c.log; status.txt gets one "done <aspect> rc=N" line each). Was still queued behind other agents at hand-off. Outputs to ~/video-takes-local/ca18/renders/ca18_trailer_r2*. Not done: loudness/duration checks, frame views, review copies (SCR/review/ca18_r2_*_review.mp4).
