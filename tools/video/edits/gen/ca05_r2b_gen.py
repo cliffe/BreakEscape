@@ -32,12 +32,12 @@ def build(narrow):
         gp("topic",5.10,"t03_page_builder_v3.trimmed.mkv",9.10,"PAGE BUILDER","full",tf,"t03 v3 finished copy, padlock up from take 9.000; step row out of the window")
     add({"id":"red_card","type":"card","style":"ca","chapter":"attack","duration":2.958,"join":{"type":"seam"},"text":["You build the fake page"],"spoiler":sp("Attack chapter card, title only")})
     # research
-    rf={"16:9":fr(.5,480/1080,3),"9:16":fr(.5,0.48,1.125),"1:1":fr(.5,0.50,2)}
+    rf={"16:9":fr(.5,480/1080,3),"9:16":fr(.5,0.48,1.125),"1:1":fr(.5,0.46,2)}
     gp("research",3.955,"t02b_research_narrow.trimmed.mkv",3.467,"RESEARCH","attack",rf,"t02b Quayholt Company news in a narrow column, highlighted and Noted (take 5.900); first frame is the news page (take 3.467)")
     # build
     if narrow:
         # address pick 6.700 and padlock 8.733 in the take: padlock lands at shot 5.2 (trailer 27.61)
-        bf={"16:9":fr(.5,.5,1),"9:16":fr(.5,0.50,1.125),"1:1":fr(.5,0.54,1)}
+        bf={"16:9":fr(.5,.5,1),"9:16":fr(.5,0.588,1.125),"1:1":fr(.5,0.674,1)}
         s=gp("build",7.387,"t03b_page_builder_narrow_v3.trimmed.mkv",3.533,"PAGE BUILDER","attack",bf,"t03b v3 builder: Quayholt (take 5.967), quayholt-sso.example (6.700), secure padlock (8.733); step row hidden by CSS")
         s["insets"]=[ins({"x":716,"y":234,"w":480,"h":36},3.0,7.387,{"1:1":{"x":60,"y":120,"scale":2}})]
     else:
@@ -48,7 +48,7 @@ def build(narrow):
     # send, reply
     sf={"16:9":fr(966/1920,792/1080,2),"9:16":fr(770/1920,596/1080,1.125),"1:1":fr(770/1920,792/1080,2)}
     gp("send",3.16,"t02_attack_run.trimmed.mkv",43.24,"THE EMAIL","attack",sf,"t02 compose lower half: sign-on chip, ask line, Link attached (take 44.667), Send; result panel (46.500) not in the cut")
-    pf={"16:9":fr(1146/1920,350/1080,3),"9:16":fr(0.55,490/1080,1.6875),"1:1":fr(0.55,350/1080,3)}
+    pf={"16:9":fr(1146/1920,350/1080,3),"9:16":fr(0.5425,0.44,1.6875),"1:1":fr(0.5425,0.31,3)}
     gp("reply",3.955,"t02_attack_run.trimmed.mkv",53.40,"THE EMAIL","attack",pf,"t02 reader pane: Select a message, then Hana's reply (take 54.233); flip panel (57.467) not in the cut")
     # niamh
     nf={"16:9":fr(.5,.5,1),"9:16":fr(.708333,.472222,1.125),"1:1":fr(.692708,.5,1)}
