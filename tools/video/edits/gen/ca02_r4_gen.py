@@ -22,7 +22,7 @@ def build(narrow):
     T2="t02n_attack_run_narrow.trimmed.mkv" if narrow else "t02_attack_run.trimmed.mkv"
     T10="t10n_inbox_narrow.trimmed.mkv" if narrow else "t10_inbox.trimmed.mkv"
     # Chidi room crop, centred on his PC (590, 630 source)
-    room={"16:9":fr(800,630,2),"9:16":fr(590,600,1.125),"1:1":fr(590,630,2)}
+    room={"16:9":fr(980,630,2),"9:16":fr(590,600,1.125),"1:1":fr(590,630,2)}
     nocap={"16:9":False,"9:16":False,"1:1":False}
     gp("hook",5,"t07r_chidi_prompt.trimmed.mkv",6.10,"TARROWBY LOGISTICS","full",room,"t07r Chidi seated at his PC, bubble hidden (bubble-state-check), first bark audio-start 6.359",0,
        {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":nocap,
@@ -30,10 +30,10 @@ def build(narrow):
     add({"preset":"ca-open","id":"open","join":{"type":"seam"},"ca":{"title":"CV lures","company":"Tarrowby Logistics","stripe":S},"duration":bt(9)})
     # define: the list, nothing selected
     if narrow:
-        df={"16:9":fr(800,360,2),"9:16":fr(730,480,1.125),"1:1":fr(730,374,2)}
+        df={"16:9":fr(800,360,2),"9:16":fr(820,480,1.125),"1:1":fr(730,374,2)}
         gp("define",11,T10,6.50,"CV LURES","full",df,"t10n list section: seven unread applications, nothing selected, no tally (take 5.43 to 16.03)")
     else:
-        df={"16:9":fr(800,360,2),"9:16":fr(730,480,1.125),"1:1":fr(730,374,2)}
+        df={"16:9":fr(800,360,2),"9:16":fr(820,480,1.125),"1:1":fr(730,374,2)}
         gp("define",11,T10,6.50,"CV LURES","full",df,"t10 list section: seven unread applications, nothing selected, no tally (take 5.30 to 15.77)")
     add({"id":"red_card","type":"card","style":"ca","chapter":"attack","duration":bt(5),"join":{"type":"seam"},"text":["You play the attacker"],"spoiler":sp("Attack chapter card, title only")})
     rs=12.01 if narrow else 11.82
@@ -41,7 +41,7 @@ def build(narrow):
     gp("research",7,T2,rs,"THEIR CAREERS PAGE","attack",rf,"t02 careers page, vacancy noted about 2.85 s in (take mark 14.663)")
     # build
     bf_a={"16:9":fr(960,374,2),"9:16":fr(960,480,1.125),"1:1":fr(960,416,2)}
-    bf_b={"16:9":fr(960,446,2),"9:16":fr(960,480,1.125),"1:1":fr(960,536,2)}
+    bf_b={"16:9":fr(960,521,2),"9:16":fr(960,480,1.125),"1:1":fr(960,589,2)}
     PB="#161c2f"
     if narrow:
         bm=[mr(722,98,1196,162,PB),mr(725,328,795,346,PB),mr(716,716,1204,880,PB),mr(1204,58,1232,112,PB)]
@@ -73,7 +73,7 @@ def build(narrow):
         it_in,ch_in,la_in,lb_in=16.90,24.10,34.85,40.20
         itf={"16:9":fr(1116,442,3),"9:16":fr(1100,600,1.125),"1:1":fr(1100,516,2)}
         chf={"16:9":fr(1116,522,3),"9:16":fr(1100,600,1.125),"1:1":fr(1100,636,2)}
-        laf={"16:9":fr(1116,350,3),"9:16":fr(1100,600,1.125),"1:1":fr(1085,400,2)}
+        laf={"16:9":fr(1116,325,3),"9:16":fr(1100,600,1.125),"1:1":fr(1085,400,2)}
     else:
         x0,x1=830,1398
         hm=[mr(x0,220,x1,284,PC),mr(x0,351,x1,397,PC),mr(x0,471,x1,522,PC)]
@@ -81,7 +81,7 @@ def build(narrow):
         it_in,ch_in,la_in,lb_in=16.60,23.90,34.55,39.90
         itf={"16:9":fr(1116,442,3),"9:16":fr(1100,600,1.125),"1:1":fr(1100,516,2)}
         chf={"16:9":fr(1116,522,3),"9:16":fr(1100,600,1.125),"1:1":fr(1100,636,2)}
-        laf={"16:9":fr(1116,350,3),"9:16":fr(1100,600,1.125),"1:1":fr(1085,400,2)}
+        laf={"16:9":fr(1116,325,3),"9:16":fr(1100,600,1.125),"1:1":fr(1085,400,2)}
     s=gp("item",9,T10,it_in,"A JOB APPLICATION ARRIVES","defend",itf,"t10 Jordan Kerr's Job application: label and the two-sentence ask; header lines, greeting and sign-off masked; verdict row hidden"); s["masks"]=hm
     s=gp("choice",5,T10,ch_in,"WHAT WOULD YOU DO?","defend",chf,"t10 choice section: same ask with Trust, Report, Delete; hint text under the buttons masked; nothing pressed; no caption"); s["masks"]=hm+hint
     gp("chidi_end",10,"t07r_chidi_prompt.trimmed.mkv",11.594,"TARROWBY LOGISTICS","full",room,"t07r Chidi seated at his PC, bubble hidden, second bark audio-start 11.724",0,
