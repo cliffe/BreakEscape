@@ -101,7 +101,10 @@ test('a first-shot seam is rejected (nothing to wipe away)', () => {
 });
 test('SAFETYNET edits are unchanged: glitch joins still lint, seam is rejected there', () => {
   for (const f of ['m01_trailer60.json', 'm02_trailer60.json']) {
-    const r = spawnSync('node', [path.join(root, 'scripts/lint-edit.mjs'), path.join(root, '../edits', f), '--takes-dir', path.join(tmp, 'none')], { encoding: 'utf8' });
+    // final-footage clips (placeholder: false) live outside the repo; stand-in files keep this a join-rules test
+    const clips = fs.mkdtempSync(path.join(tmp, 'clips-'));
+    for (const s of JSON.parse(fs.readFileSync(path.join(root, '../edits', f), 'utf8')).shots) if (s.source?.type === 'clip') fs.writeFileSync(path.join(clips, s.source.file), '');
+    const r = spawnSync('node', [path.join(root, 'scripts/lint-edit.mjs'), path.join(root, '../edits', f), '--takes-dir', path.join(tmp, 'none')], { encoding: 'utf8', env: { ...process.env, BE_CLIPS_DIR: clips } });
     assert.equal(r.status, 0, r.stdout);
   }
 });

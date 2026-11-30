@@ -9,7 +9,7 @@ re-import reproduces them. Two kinds, both kept under tools/pixellab_overrides/<
                   any pixel outside the face run on its row (scanned out from the mouth until a
                   hair colour) is put back to the rest cell's pixel, so hair beside the jaw never
                   moves when the mouth does (Lorna Easton; owner, CA product trailer, Nov 2026).
-  cells/<shape>.png  a whole 128px cell that replaces the pasted one (hand-drawn mouths, e.g. the
+  cells/<shape>.png  (shape: a mouth shape, or rest / blink) a whole 128px cell that replaces the pasted one (hand-drawn mouths, e.g. the
                   openings on Adaeze Okafor's small/medium/wide/round cells). Only this folder is read:
                   loose visemes/*.png are reference copies and are ignored. Each cell must match the
                   bust's size and alpha outline (and the rows above the pick's --top), or the pick stops.
@@ -33,6 +33,11 @@ REPO = Path(__file__).resolve().parent.parent
 CHARACTERS_DIR = REPO / "public/break_escape/assets/characters"
 OVERRIDES = REPO / "tools/pixellab_overrides"
 MOUTH_SHAPES = ("teeth", "round", "small_open", "medium_open", "wide_open")
+# rest and blink can be hand cells too (Adaeze's redrawn lips): rest is checked like a mouth cell
+# (same head above --top), blink only for size and silhouette (its eyes are closed, so it differs
+# from the bust above the mouth rows). Both are applied last, after the mouth cells are checked
+# against the bust.
+HAND_SHAPES = MOUTH_SHAPES + ("rest", "blink")
 
 
 def keep_hair(cell, rest, hair_hex, centre, xlim=None):
@@ -125,7 +130,7 @@ def mirror_cells(cells, skip=()):
 
 def hand_cell_shapes(key):
     d = overrides_dir(key) / "cells"
-    return [s for s in MOUTH_SHAPES if (d / f"{s}.png").exists()]
+    return [s for s in HAND_SHAPES if (d / f"{s}.png").exists()]
 
 
 def override_note(key):
@@ -141,7 +146,7 @@ def _rel(p):
         return p
 
 
-def check_hand_cell(path, cell, rest, top=None):
+def check_hand_cell(path, cell, rest, top=None, head=True):
     """A hand cell replaces a whole 128px cell, so it must still fit the current bust."""
     if cell.size != rest.size:
         sys.exit(f"{path}: hand cell is {cell.size[0]}x{cell.size[1]}, the bust is {rest.size[0]}x{rest.size[1]}")
@@ -150,7 +155,7 @@ def check_hand_cell(path, cell, rest, top=None):
     if alpha:
         sys.exit(f"{path}: {alpha} pixels differ in transparency from the bust's silhouette; "
                  "redraw the hand cell on the current bust")
-    if top:
+    if top and head:
         head = int((np.abs(a[:top] - r[:top]).sum(2) > 0).sum())
         if head:
             sys.exit(f"{path}: {head} pixels above row {top} differ from the bust; the hand cell was "
@@ -179,6 +184,14 @@ def apply_touchups(key, cells, top=None, log=print):
         cx = mouth_centre([cells[s] for s in shapes], cells["rest"], top or 28)
         for s in shapes:
             cells[s] = keep_hair(cells[s], cells["rest"], hair, cx, xlim)
+    bust = cells["rest"]
+    for shape in ("rest", "blink"):
+        p = d / "cells" / f"{shape}.png"
+        if p.exists():
+            cell = Image.open(p).convert("RGBA")
+            check_hand_cell(_rel(p), cell, bust, top, head=(shape == "rest"))
+            cells[shape] = cell
+            log(f"  {shape:12s} hand cell {_rel(p)}")
     return cells
 
 

@@ -889,7 +889,20 @@
         "keypad_partial": null,
         "note": "conversation with choices; choices solid from 11.4 s (last 0.77 s); no suspect named; take audio muted; fallback m06 t15_kemal from 31.5. 9:16 and 1:1 framing to be set at the frame check"
       },
-      "note": "conversation with choices; choices solid from 11.4 s (last 0.77 s); no suspect named; take audio muted; fallback m06 t15_kemal from 31.5. 9:16 and 1:1 framing to be set at the frame check"
+      "note": "conversation with choices; choices solid from 11.4 s (last 0.77 s); no suspect named; take audio muted; fallback m06 t15_kemal from 31.5. 9:16 and 1:1 framing to be set at the frame check | 29 Nov r9 ship: game subtitle strip masked in 9:16 and 1:1 (cut at the left edge there); 16:9 unchanged.",
+      "masks": [
+        {
+          "x": 0,
+          "y": 937,
+          "w": 1920,
+          "h": 143,
+          "color": "#040606",
+          "aspects": [
+            "9:16",
+            "1:1"
+          ]
+        }
+      ]
     },
     {
       "id": "S17_g_tracer",
