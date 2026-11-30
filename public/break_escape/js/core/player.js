@@ -1120,13 +1120,17 @@ export function updatePlayerMovement() {
     if (isKeyboardMoving) {
         window.seating?.onMoveIntent(); // a static chair: hop off first
         updatePlayerKeyboardMovement();
+    } else if (window.seating?.drivesPlayer?.()) {
+        // seating.js walks the player onto a seat or off it (afterPlayerMovement, next): the
+        // no-target branch below would stop the walk and play idle each frame, so the walk
+        // cycle restarted every frame and the last stretch to the chair glided.
     } else {
         // Handle mouse-based movement (original behavior)
         updatePlayerMouseMovement();
     }
     
     // Final check: if velocity is 0 and player is marked as moving, switch to idle
-    if (player.body.velocity.x === 0 && player.body.velocity.y === 0 && player.isMoving) {
+    if (player.body.velocity.x === 0 && player.body.velocity.y === 0 && player.isMoving && !window.seating?.drivesPlayer?.()) {
         player.isMoving = false;
         const animDir = getAnimationKey(player.direction);
         // Don't interrupt special animations: punch, death, hit, etc.
