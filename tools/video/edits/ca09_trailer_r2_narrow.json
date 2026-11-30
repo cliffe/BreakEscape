@@ -331,6 +331,9 @@
                 "seat": "attack",
                 "chip": "PASSWORD GUESSER",
                 "stripe": "#3b5b8c"
+            },
+            "voPos": {
+                "1:1": "top"
             }
         },
         {
