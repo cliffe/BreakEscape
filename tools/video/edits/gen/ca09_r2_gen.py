@@ -46,8 +46,7 @@ def build(narrow):
     gp("research",T02,17.03+off,"OPEN-SOURCE RESEARCH","attack",rf,"t02 Colin's Friendface posts, team and dog posts noted")
     gp("build",T02,36.10+off,"PASSWORD GUESSER","attack",gf,"t02 three guesses turn to did not work")
     s=gp("lands",T02,42.03+off,"PASSWORD GUESSER","attack",gf,"t02 reuse row turns red, one breach opened the work account")
-    if narrow:
-        s["insets"]=[{"src":{"x":716,"y":652,"w":474,"h":127},"from":1.6,"to":D["lands"],"label":"REUSED PASSWORD","at":{"9:16":{"x":66,"y":140,"scale":2},"1:1":{"x":66,"y":60,"scale":2}}}]
+    if narrow: pass  # CA0: no inset in the narrow edit (same 2x as the main view, red row would show twice)
     else:
         s["insets"]=[{"src":{"x":668,"y":689,"w":584,"h":97},"from":1.6,"to":D["lands"],"label":"REUSED PASSWORD","at":{"16:9":{"x":84,"y":60,"scale":3}}}]
     # ---- flip (attacker seat to defender seat), no mask

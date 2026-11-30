@@ -331,32 +331,7 @@
                 "seat": "attack",
                 "chip": "PASSWORD GUESSER",
                 "stripe": "#3b5b8c"
-            },
-            "insets": [
-                {
-                    "src": {
-                        "x": 716,
-                        "y": 652,
-                        "w": 474,
-                        "h": 127
-                    },
-                    "from": 1.6,
-                    "to": 5.933,
-                    "label": "REUSED PASSWORD",
-                    "at": {
-                        "9:16": {
-                            "x": 66,
-                            "y": 140,
-                            "scale": 2
-                        },
-                        "1:1": {
-                            "x": 66,
-                            "y": 60,
-                            "scale": 2
-                        }
-                    }
-                }
-            ]
+            }
         },
         {
             "id": "flip",
