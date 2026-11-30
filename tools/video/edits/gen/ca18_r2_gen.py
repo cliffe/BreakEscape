@@ -16,7 +16,7 @@ def build(narrow):
     dlg={"gain_db":0,"dialogue":True,"duck_music":True}
     top={"16:9":"top","9:16":"top","1:1":"top"}
     # hook
-    hf={"16:9":fr(.5,.5,1),"9:16":fr(1270/1920,.444444,1.125),"1:1":fr(840/1920,.5,1)}
+    hf={"16:9":fr(.5,.5,1),"9:16":fr(1270/1920,.444444,1.125),"1:1":fr(1000/1920,.5,1)}
     m16=[{"x":1378,"y":972,"w":186,"h":68,"color":"#161614","aspects":["16:9"]},{"x":1868,"y":12,"w":44,"h":8,"color":"#000000","aspects":["16:9"]},{"x":1868,"y":20,"w":44,"h":34,"color":"#a89d8c","aspects":["16:9"]}]
     gp("hook",3.60,"t01_ama_hook.trimmed.mkv",9.995,"THE TRAINING ROOM","full",hf,"t01 Ama hook line, bar masked in 9:16, burned caption in 9:16","cut",0,
        {"audio":dlg,"dialogue":True,"caption_breaks":True,"caption":{"16:9":False,"9:16":True,"1:1":False},
@@ -47,8 +47,8 @@ def build(narrow):
        {"audio":dlg,"dialogue":True,"caption":{"16:9":False,"9:16":False,"1:1":False},"voPos":top,
         "lines":[{"start":0.15,"end":5.14,"speaker":"Lorna","text":"Kept my old one, changed the season. One less thing to remember. That'll do, won't it?"}]})
     s=gp("lesson",5.40,"t02b_attack_run_narrow.trimmed.mkv",54.00,"THE GUESS LIST","full",{"16:9":fr(.5,.618519,3),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.5,1)},"t02b reused-password rows, scroll at the end",extra={"voPos":top})
-    s["insets"]=[{"src":{"x":692,"y":716,"w":536,"h":130},"label":"REUSED AT WORK","from":0.33,"to":2.97,"at":{"1:1":{"x":4,"y":180,"scale":2}}},
-                 {"src":{"x":692,"y":716,"w":536,"h":130},"label":"USED NOWHERE ELSE","from":2.97,"to":4.20,"at":{"1:1":{"x":4,"y":180,"scale":2}}}]
+    s["insets"]=[{"src":{"x":692,"y":716,"w":536,"h":130},"label":"REUSED AT WORK","from":0.33,"to":2.97,"at":{"1:1":{"x":4,"y":240,"scale":2}}},
+                 {"src":{"x":692,"y":716,"w":536,"h":130},"label":"USED NOWHERE ELSE","from":2.97,"to":4.20,"at":{"1:1":{"x":4,"y":240,"scale":2}}}]
     add({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Password guessing at scale","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","only_pos":"top","layout":{"1:1":{"mark_y":0.14},"16:9":{"mark_y":0.12}},"wordmark":["HACKTIVITY","CYBER AWARE"],
       "only":["The only security awareness","training where you play","the attacker first."],"alsoInside":["Free breach checkers","'New sign-in' alerts","Prompts you didn't start"],
       "stages":{"split":6.40},"timing":{"slide_end":0.4,"shrink_end":0.8,"text":0.8,"url":0.9,"tag":1.0}},"duration":10.45})
@@ -73,7 +73,7 @@ def build(narrow):
         v("only",63.98,4.752,"The only security awareness training where you play the attacker first.","The only security awareness\ntraining where you play\nthe attacker first.",VOB+"only.mp3",onCard="hide"),
         v("cta",69.58,3.048,"Learn on Hacktivity.co.uk.","Learn on Hacktivity.co.uk.",VOB+"cta.mp3",onCard="hide")]
     for c in vo:
-        if c["id"] in("v17",): c["caption"]=False
+        if c["id"] in("v17",): c["caption"]=False; c["srt"]=False
     base=json.load(open(R+'ca18_trailer_r1.json'))
     mus=dict(base["music"]); mus["length"]=73.43; mus["alternatives"]=[]
     e={"mission":"ca18","id":"ca18_trailer_r2"+("_narrow" if narrow else ""),"theme":"ca",

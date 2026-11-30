@@ -82,7 +82,7 @@
                     "zoom": 1.125
                 },
                 "1:1": {
-                    "cx": 0.4375,
+                    "cx": 0.520833,
                     "cy": 0.5,
                     "zoom": 1
                 }
@@ -423,7 +423,7 @@
                     "zoom": 1.125
                 },
                 "1:1": {
-                    "cx": 0.4375,
+                    "cx": 0.520833,
                     "cy": 0.5,
                     "zoom": 1
                 }
@@ -734,7 +734,7 @@
                     "at": {
                         "1:1": {
                             "x": 4,
-                            "y": 180,
+                            "y": 240,
                             "scale": 2
                         }
                     }
@@ -752,7 +752,7 @@
                     "at": {
                         "1:1": {
                             "x": 4,
-                            "y": 180,
+                            "y": 240,
                             "scale": 2
                         }
                     }
@@ -893,7 +893,8 @@
             "end": 61.348,
             "text": "A different password for every account. None off the website.",
             "caption": false,
-            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v17.mp3"
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v17.mp3",
+            "srt": false
         },
         {
             "id": "v17a",
