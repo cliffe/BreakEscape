@@ -252,7 +252,8 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-11-30",
+    "sit_from": "dab17d58-1925-4802-b0af-c5e77572b8fe",
     "poses": {
       "drink": "94456765-9322-483e-861a-696b4c9ac16c",
       "phone": "203c0987-92de-483c-a765-60d4d6cda372",
