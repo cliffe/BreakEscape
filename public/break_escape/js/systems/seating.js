@@ -325,6 +325,13 @@ let ghosts = [];
 export function isSeated() { return !!state; }
 /** True while the player is walking onto a seat (isSeated() is already true). */
 export function isMounting() { return state?.phase === 'mount'; }
+/**
+ * True while seating.js walks the player itself (onto a seat, or the step off one), from
+ * afterPlayerMovement. player.js then leaves the velocity and animation alone: its no-target
+ * branch zeroed the velocity and played idle every frame, so playWalk restarted the walk at
+ * frame 0 each frame and the final stretch glided with no walk cycle.
+ */
+export function drivesPlayer() { return state?.phase === 'mount' || !!(stepOff && !stepOff.arrived); }
 export function currentSeat() { return state?.chair || null; }
 export function currentPose() { return state?.pose || null; }
 /** A chair the map marked fixed (Tiled property `fixed`, rooms.js sets `fixedChair`): it never moves. */
@@ -2611,7 +2618,7 @@ export function installSeating(scene) {
 
 const seating = {
     seatSpec, isSeat, isStaticSeatTexture, hasSitFrames, canPlayerSit, trySit, standUp, onJumpKey, queueSit,
-    isSeated, isMounting, currentSeat, currentPose, canRoll, afterPlayerMovement, onMoveIntent, place, installSeating,
+    isSeated, isMounting, drivesPlayer, currentSeat, currentPose, canRoll, afterPlayerMovement, onMoveIntent, place, installSeating,
     chairFacing, setChairFacing, snapFacing, seatNPC, unseatNPC, endNpcBreath, updateSeatedNPC, cancelFetch
 };
 window.seating = seating;

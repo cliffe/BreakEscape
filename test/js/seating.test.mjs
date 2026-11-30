@@ -789,6 +789,42 @@ function maxStep(rig, frames) {
     return worst;
 }
 
+// User, 2026-11-30: the last stretch onto a chair glided with no walk cycle. player.js's no-target
+// branch zeroed the velocity and played idle every frame, then seating's playWalk restarted the
+// walk at frame 0. seating.drivesPlayer() tells player.js to keep out while seating walks the player.
+test('walking onto a chair: drivesPlayer holds for the whole walk and the walk animation plays once, uninterrupted', async () => {
+    const castor = { x: 87, y: 260 };
+    const rig = await standRig({ castor, facing: 'south', approach: { x: 87, y: 232 }, statics: [] });
+    const plays = [];
+    rig.player.anims = { isPlaying: false, currentAnim: null, stop() { this.currentAnim = null; },
+        play(k) { plays.push(k); this.currentAnim = { key: k }; }, animationManager: { exists: () => true } };
+    try {
+        assert.equal(seating.drivesPlayer(), false, 'nothing to drive before the sit');
+        assert.equal(seating.trySit(rig.chair), true);
+        let frames = 0;
+        while (seating.isMounting() && frames < 90) {
+            assert.equal(seating.drivesPlayer(), true, `frame ${frames}: seating drives the walk on`);
+            rig.run(1);
+            frames++;
+        }
+        assert.ok(frames > 5, `a real walk (${frames} frames)`);
+        assert.equal(seating.isMounting(), false, 'sat down');
+        assert.deepEqual(plays, ['walk-down'], 'one walk, started once and never restarted or swapped for idle');
+        assert.equal(seating.drivesPlayer(), false, 'seated: the player drives (rolling)');
+    } finally { rig.restore(); }
+});
+
+test('player.js leaves the velocity and animation to seating while seating drives the player', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../../public/break_escape/js/core/player.js', import.meta.url), 'utf8');
+    const frame = src.slice(src.indexOf('export function updatePlayerMovement('), src.indexOf('function updatePlayerKeyboardMovement('));
+    const guard = frame.indexOf('window.seating?.drivesPlayer?.()');
+    const mouse = frame.indexOf('updatePlayerMouseMovement();');
+    assert.ok(guard > 0 && guard < mouse, 'the mouse branch (which stops a walk with no click target) is skipped');
+    const idle = frame.indexOf('// Final check: if velocity is 0');
+    assert.ok(frame.indexOf('drivesPlayer', idle) > idle, 'the velocity-0 idle switch is skipped too');
+});
+
 test('getting on a swivel chair: the player walks onto it with the seated block, collider on, then sits', async () => {
     const castor = { x: 87, y: 260 };
     const rig = await standRig({ castor, facing: 'south', approach: { x: 87, y: 232 }, statics: [] });
