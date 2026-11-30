@@ -61,7 +61,7 @@ def build(narrow):
         gp("pick_save",4.40,"t03_choices_reveal.trimmed.mkv",15.00,"YOUR LAPTOP","attack",F({"16:9":(480,270,2)}),"t03 beat 4, pick lands 16.433, 'See where they led' pressed 19.867 (out 19.40 clean)")
     # consequence 2
     if narrow:
-        gp("led_save",4.20,"t03b_choices_reveal_narrow.trimmed.mkv",27.0,"LATER THAT AFTERNOON","attack",F({"9:16":(690,120,2),"1:1":(690,430,2),"16:9":(480,540,2)}),"t03b montage, card 2 and Continue (never pressed)","cut",-6,{"voPos":{"9:16":"top"},"voY":{"1:1":1005}})
+        gp("led_save",4.20,"t03b_choices_reveal_narrow.trimmed.mkv",27.0,"LATER THAT AFTERNOON","attack",F({"9:16":(690,120,2),"1:1":(690,450,2),"16:9":(480,540,2)}),"t03b montage, card 2 and Continue (never pressed)","cut",-6,{"voPos":{"9:16":"top"},"voY":{"1:1":985}})
     else:
         gp("led_save",4.20,"t03_choices_reveal.trimmed.mkv",26.0,"LATER THAT AFTERNOON","attack",F({"16:9":(480,540,2)}),"t03 montage, card 2 and Continue (never pressed)","cut",-6,{"voPos":{"9:16":"top"}})
     # niamh
@@ -75,10 +75,10 @@ def build(narrow):
     gp("list",4.05,L,6.733,"INBOX","defend",F({"16:9":(480,120,2),"9:16":(690,120,2),"1:1":(690,120,2)}),"t08b list, six rows, pointer parked, nothing opened (clear 6.733-10.783)")
     if narrow:
         gp("card",4.50,L,12.267,"INBOX","defend",F({"16:9":(480,125,2),"9:16":(690,120,2),"1:1":(690,470,2)}),"t08b the 15:30 card opened (row_open 11.660), From name and address, Time 15:30")
-        gp("lesson",6.20,L,16.767,"INBOX","defend",F({"16:9":(800,170,3),"9:16":(690,120,2),"1:1":(690,490,2)}),"t08b the body of the genuine notice (9:16 shares the card's frame, R4 n3)")
+        gp("lesson",6.20,L,16.767,"INBOX","defend",F({"16:9":(800,150,3),"9:16":(690,120,2),"1:1":(690,470,2)}),"t08b the body of the genuine notice (9:16 shares the card's frame, R4 n3)")
     else:
         gp("card",4.50,"t08_restart_notice.trimmed.mkv",12.60,"INBOX","defend",F({"16:9":(480,125,2)}),"t08 the 15:30 card opened (row_open 12.004), From name and address, Time 15:30")
-        gp("lesson",6.20,"t08_restart_notice.trimmed.mkv",17.10,"INBOX","defend",F({"16:9":(800,170,3)}),"t08 the body of the genuine notice, 3x window on the body")
+        gp("lesson",6.20,"t08_restart_notice.trimmed.mkv",17.10,"INBOX","defend",F({"16:9":(800,150,3)}),"t08 the body of the genuine notice, 3x window on the body")
     add({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"Malware, ransomware and updates","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","only_pos":"top",
       "layout":{"1:1":{"mark_y":0.14}},"wordmark":["HACKTIVITY","CYBER AWARE"],
       "only":["The only security awareness","training where you play","the attacker first."],"alsoInside":["Macros in documents","Allowing what was blocked","Apps asking for access"],
