@@ -1,0 +1,45 @@
+{
+ "order": [
+  "ca12",
+  "ca18"
+ ],
+ "intro": [
+  "Round 7, 1 Dec. Two trailers, each in 16:9, 9:16 and 1:1: ca12 with the end walking shots re-taken, and ca18 with Ama's new mouth shapes and the line you picked. Each tab quotes your note, says what changed, lists the small things CA0 already knows about, then asks for your verdict.",
+  "ca15 shipped in round 6 and is exported. ca13, ca16 and ca20 wait on the design picks.",
+  "Checked by CA0: numbers (length, -14 LUFS, true peak), contact sheets and frames at every changed shot in all three aspects; not watched end to end."
+ ],
+ "eps": [
+  {
+   "id": "ca12",
+   "title": "Visitor tailgater",
+   "noteRound": 6,
+   "note": "The walking clips at the end need redoing, 0:47 so we don't see the NPC appear, and don't have the player walking up against a wall.",
+   "changed": [
+    "About 0:47 to 0:58: the three closing shots at the studio door are re-recorded. The visitor is already standing at the gate when the shot starts, so she no longer fades in.",
+    "The player walks up to the door, stops and stands still. No shot shows her walking into the wall or the gate.",
+    "The visitor then goes through the gate to the reception desk, as in round 6."
+   ],
+   "known": [
+    "9:16 and 1:1: the player is out of frame in the visitor's arrival shot (about 0:47) and in the last door shot (about 0:55), which frames the visitor and the receptionist at the desk. No window that fits these aspects holds the player and the visitor's speech bubble together. 16:9 shows all of them.",
+    "9:16 and 1:1: the visitor's arrival shot is drawn at a smaller pixel scale than the shots around it, so the characters look a little smaller there. This keeps her whole speech bubble in the narrow frame.",
+    "9:16: in the watch shot (about 0:26) a black strip shows below the lobby for a moment."
+   ]
+  },
+  {
+   "id": "ca18",
+   "title": "Password manager and credential stuffing",
+   "noteRound": 5,
+   "note": "Re-do Ama's visemes (her mouth doesn't move, her chin does). Also make her face the right direction.",
+   "changed": [
+    "Ama has new mouth shapes: her lips open and close as she speaks, and her chin stays still.",
+    "She now faces the other way, into the conversation instead of out of the frame.",
+    "Her two shots (the opening hook and the flip at about 0:34) are re-recorded with the new art.",
+    "The narrator's line now ends with your pick from round 5: \"Not one from the website.\"",
+    "1:1: the hook and the flip are framed tight on Ama with her line as a caption, because the full dialogue strip does not fit the square."
+   ],
+   "known": [
+    "16:9: in the flip the dialogue box shows both of Ama's lines at once for a moment, as in round 2."
+   ]
+  }
+ ]
+}
