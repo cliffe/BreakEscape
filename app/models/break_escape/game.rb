@@ -1321,10 +1321,14 @@ module BreakEscape
       # A dropped dispensed copy was never a scenario object: forget it whole (no objects_removed
       # entry, which would grow with every finished drop), with its droppedItems id and servings.
       if BreakEscape::Dispensers.drop_copy_id?(item_id)
+        # Only a copy in THIS room is forgotten: naming a live drop id with another room must not
+        # reset its servings global (the magnet would serve again).
         found = player_state['room_states'][room_id]['objects_added'].any? { |obj| obj['id'] == item_id }
+        return false unless found
+
         forget_dispensed_drop!(room_id, item_id)
-        save! if found
-        return found
+        save!
+        return true
       end
 
       # Check if item exists in room (scenario or added)
