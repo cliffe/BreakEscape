@@ -1,5 +1,5 @@
 {
- "gid": "14746",
+ "gid": "14764",
  "passed": 9,
  "failed": 0,
  "pageErrors": 0,
@@ -51,14 +51,14 @@
   }
  ],
  "magnetEvents": [
-  "magnet_placed::dispensed_food__drop_mx413wohsh:\"open_plan\"",
-  "magnet_seen:hampshire:dispensed_food__drop_mx413wohsh:\"\"",
-  "magnet_seen:lord:dispensed_food__drop_mx413wohsh:\"\"",
-  "magnet_seen:pierce:dispensed_food__drop_mx413wohsh:\"\"",
-  "serving_taken:hampshire:dispensed_food__drop_mx413wohsh:\"\"",
-  "used:hampshire:dispensed_food__drop_mx413wohsh:\"\"",
-  "serving_taken:lord:dispensed_food__drop_mx413wohsh:\"\"",
-  "used:lord:dispensed_food__drop_mx413wohsh:\"\"",
-  "magnet_finished::dispensed_food__drop_mx413wohsh:\"\""
+  "magnet_placed::dispensed_food__drop_mx45s2pn5x:\"open_plan\"",
+  "magnet_seen:hampshire:dispensed_food__drop_mx45s2pn5x:\"\"",
+  "magnet_seen:lord:dispensed_food__drop_mx45s2pn5x:\"\"",
+  "magnet_seen:pierce:dispensed_food__drop_mx45s2pn5x:\"\"",
+  "serving_taken:pierce:dispensed_food__drop_mx45s2pn5x:\"\"",
+  "serving_taken:hampshire:dispensed_food__drop_mx45s2pn5x:\"\"",
+  "used:hampshire:dispensed_food__drop_mx45s2pn5x:\"\"",
+  "used:pierce:dispensed_food__drop_mx45s2pn5x:\"\"",
+  "magnet_finished::dispensed_food__drop_mx45s2pn5x:\"\""
  ]
 }

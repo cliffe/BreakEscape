@@ -1,21 +1,21 @@
 [
  {
-  "t": 49,
+  "t": 46,
   "npc": "hampshire",
   "ev": "registered"
  },
  {
-  "t": 49,
+  "t": 46,
   "npc": "lord",
   "ev": "registered"
  },
  {
-  "t": 49,
+  "t": 46,
   "npc": "pierce",
   "ev": "registered"
  },
  {
-  "t": 50,
+  "t": 47,
   "npc": "hampshire",
   "ev": "fetch_start",
   "chair": "open_plan_chair-darkgray-1_71",
@@ -25,7 +25,7 @@
   "y": 160
  },
  {
-  "t": 50,
+  "t": 47,
   "npc": "lord",
   "ev": "seat_walk_routed",
   "legs": 1,
@@ -33,7 +33,7 @@
   "y": 256
  },
  {
-  "t": 50,
+  "t": 47,
   "npc": "pierce",
   "ev": "seat_walk_routed",
   "legs": 2,
@@ -41,10 +41,10 @@
   "y": 160
  },
  {
-  "t": 60,
+  "t": 56,
   "npc": null,
   "ev": "magnet_placed",
-  "target": "dispensed_food__drop_mx413wohsh",
+  "target": "dispensed_food__drop_mx45s2pn5x",
   "room": "open_plan",
   "reachable": [
    "hampshire",
@@ -54,221 +54,226 @@
   "servings": 2
  },
  {
-  "t": 61,
+  "t": 57,
   "npc": "hampshire",
   "ev": "magnet_seen",
-  "target": "dispensed_food__drop_mx413wohsh"
+  "target": "dispensed_food__drop_mx45s2pn5x"
  },
  {
-  "t": 61,
+  "t": 57,
   "npc": "hampshire",
   "ev": "job_start",
   "need": "hunger",
-  "target": "dispensed_food__drop_mx413wohsh"
+  "target": "dispensed_food__drop_mx45s2pn5x"
  },
  {
-  "t": 61,
+  "t": 57,
   "npc": "hampshire",
   "ev": "windup",
-  "target": "dispensed_food__drop_mx413wohsh"
+  "target": "dispensed_food__drop_mx45s2pn5x"
  },
  {
-  "t": 61,
+  "t": 57,
   "npc": "lord",
   "ev": "magnet_seen",
-  "target": "dispensed_food__drop_mx413wohsh"
+  "target": "dispensed_food__drop_mx45s2pn5x"
  },
  {
-  "t": 61,
+  "t": 57,
+  "npc": "lord",
+  "ev": "avoided",
+  "avoided": "hampshire",
+  "target": "dispensed_food__drop_mx45s2pn5x"
+ },
+ {
+  "t": 57,
   "npc": "pierce",
   "ev": "magnet_seen",
-  "target": "dispensed_food__drop_mx413wohsh"
+  "target": "dispensed_food__drop_mx45s2pn5x"
  },
  {
-  "t": 61,
+  "t": 57,
+  "npc": "pierce",
+  "ev": "job_start",
+  "need": "hunger",
+  "target": "dispensed_food__drop_mx45s2pn5x"
+ },
+ {
+  "t": 57,
+  "npc": "pierce",
+  "ev": "windup",
+  "target": "dispensed_food__drop_mx45s2pn5x"
+ },
+ {
+  "t": 57,
   "npc": "hampshire",
   "ev": "fetch_end",
   "reason": "no_stop",
   "phase": "to_chair",
-  "x": 1028,
-  "y": 139
+  "x": 1078,
+  "y": 290
  },
  {
-  "t": 65,
+  "t": 57,
+  "npc": "pierce",
+  "ev": "seat_move_end",
+  "reason": "no_stop",
+  "stage": "pull",
+  "x": 1164,
+  "y": 172
+ },
+ {
+  "t": 57,
+  "npc": "hampshire",
+  "ev": "arrival",
+  "pathLeft": 3,
+  "dist": null
+ },
+ {
+  "t": 61,
   "npc": "hampshire",
   "ev": "left_behind",
   "item": "hampshire_badge",
   "leave": 1
  },
  {
-  "t": 89,
-  "npc": "hampshire",
-  "ev": "arrival",
-  "pathLeft": 1,
-  "dist": 3
+  "t": 61,
+  "npc": "pierce",
+  "ev": "left_behind",
+  "item": "pierce_comms_card",
+  "leave": 1
  },
  {
-  "t": 90,
+  "t": 61,
+  "npc": "pierce",
+  "ev": "left_behind",
+  "item": "pierce_printout",
+  "leave": 1
+ },
+ {
+  "t": 61,
   "npc": "hampshire",
+  "ev": "pair_side_swap",
+  "target": "dispensed_food__drop_mx45s2pn5x",
+  "with": "pierce"
+ },
+ {
+  "t": 81,
+  "npc": "pierce",
+  "ev": "arrival",
+  "pathLeft": 2,
+  "dist": 12
+ },
+ {
+  "t": 82,
+  "npc": "pierce",
   "ev": "serving_taken",
-  "target": "dispensed_food__drop_mx413wohsh",
+  "target": "dispensed_food__drop_mx45s2pn5x",
   "left": 1
  },
  {
+  "t": 82,
+  "npc": "pierce",
+  "ev": "using",
+  "need": "hunger",
+  "target": "dispensed_food__drop_mx45s2pn5x"
+ },
+ {
+  "t": 89,
+  "npc": "hampshire",
+  "ev": "arrival",
+  "pathLeft": 2,
+  "dist": 16
+ },
+ {
+  "t": 90,
+  "npc": "hampshire",
+  "ev": "serving_taken",
+  "target": "dispensed_food__drop_mx45s2pn5x",
+  "left": 0
+ },
+ {
   "t": 90,
   "npc": "hampshire",
   "ev": "using",
   "need": "hunger",
-  "target": "dispensed_food__drop_mx413wohsh"
+  "target": "dispensed_food__drop_mx45s2pn5x"
  },
  {
-  "t": 138,
+  "t": 102,
   "npc": "hampshire",
-  "ev": "used",
-  "need": "hunger",
-  "target": "dispensed_food__drop_mx413wohsh",
-  "level": 100,
-  "payloadPresent": true
+  "ev": "exchange_started",
+  "knot": "coffee_exchange",
+  "with": "pierce"
  },
  {
-  "t": 138,
-  "npc": "lord",
-  "ev": "job_start",
-  "need": "hunger",
-  "target": "dispensed_food__drop_mx413wohsh"
- },
- {
-  "t": 138,
-  "npc": "lord",
-  "ev": "windup",
-  "target": "dispensed_food__drop_mx413wohsh"
- },
- {
-  "t": 151,
-  "npc": "hampshire",
-  "ev": "return_resumed",
-  "x": 1545,
-  "y": 84
- },
- {
-  "t": 168,
-  "npc": "lord",
-  "ev": "arrival",
-  "pathLeft": 1,
-  "dist": 4
- },
- {
-  "t": 169,
-  "npc": "lord",
-  "ev": "serving_taken",
-  "target": "dispensed_food__drop_mx413wohsh",
-  "left": 0
- },
- {
-  "t": 169,
-  "npc": "lord",
-  "ev": "using",
-  "need": "hunger",
-  "target": "dispensed_food__drop_mx413wohsh"
- },
- {
-  "t": 174,
-  "npc": "hampshire",
-  "ev": "arrival",
-  "pathLeft": 3,
-  "dist": 29
- },
- {
-  "t": 175,
-  "npc": "hampshire",
-  "ev": "returned_post"
- },
- {
-  "t": 175,
-  "npc": "hampshire",
-  "ev": "stowed",
-  "item": "hampshire_badge",
-  "reason": "collected"
- },
- {
-  "t": 209,
+  "t": 206,
   "npc": "hampshire",
   "ev": "urgent",
   "need": "caffeine",
   "level": 50
  },
  {
-  "t": 209,
-  "npc": "hampshire",
-  "ev": "job_start",
-  "need": "caffeine",
-  "target": "coffee_station"
- },
- {
-  "t": 209,
-  "npc": "hampshire",
-  "ev": "windup",
-  "target": "coffee_station"
- },
- {
-  "t": 209,
+  "t": 206,
   "npc": "pierce",
   "ev": "urgent",
   "need": "work",
   "level": 50
  },
  {
-  "t": 209,
-  "npc": "pierce",
-  "ev": "job_start",
-  "need": "work",
-  "target": "staff_pc_2"
- },
- {
-  "t": 210,
-  "npc": "pierce",
-  "ev": "using",
-  "need": "work",
-  "target": "staff_pc_2"
+  "t": 211,
+  "npc": "hampshire",
+  "ev": "exchange_heard",
+  "knot": "coffee_exchange",
+  "complete": true
  },
  {
   "t": 213,
   "npc": "hampshire",
-  "ev": "left_behind",
-  "item": "hampshire_badge",
-  "leave": 2
- },
- {
-  "t": 217,
-  "npc": "lord",
   "ev": "used",
   "need": "hunger",
-  "target": "dispensed_food__drop_mx413wohsh",
-  "level": 100,
+  "target": "dispensed_food__drop_mx45s2pn5x",
+  "level": 99.91,
   "payloadPresent": true
  },
  {
-  "t": 218,
+  "t": 213,
+  "npc": "pierce",
+  "ev": "used",
+  "need": "hunger",
+  "target": "dispensed_food__drop_mx45s2pn5x",
+  "level": 99.93,
+  "payloadPresent": true
+ },
+ {
+  "t": 214,
   "npc": null,
   "ev": "magnet_finished",
-  "target": "dispensed_food__drop_mx413wohsh"
+  "target": "dispensed_food__drop_mx45s2pn5x"
  },
  {
-  "t": 230,
-  "npc": "lord",
-  "ev": "return_resumed",
-  "x": 1544,
-  "y": 86
+  "t": 214,
+  "npc": "hampshire",
+  "ev": "job_start",
+  "need": "caffeine",
+  "target": "coffee_station"
  },
  {
-  "t": 231,
+  "t": 214,
+  "npc": "pierce",
+  "ev": "job_start",
+  "need": "work",
+  "target": "staff_pc_2"
+ },
+ {
+  "t": 222,
   "npc": "hampshire",
   "ev": "arrival",
   "pathLeft": 0,
-  "dist": 5
+  "dist": 4
  },
  {
-  "t": 232,
+  "t": 223,
   "npc": "hampshire",
   "ev": "using",
   "need": "caffeine",
