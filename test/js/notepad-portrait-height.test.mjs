@@ -99,7 +99,7 @@ test('portrait: the page body scrolls inside the notepad with a scrollbar and a 
     const cue = rule(notes, '.notes-minigame-more');
     assert.equal(cue['font-size'], '16px');
     assert.equal(cue['line-height'], '24px');
-    assert.equal(cue['pointer-events'], 'none');
+    assert.equal(cue['pointer-events'], 'auto'); // a button now (click scrolls one page)
     assert.match(cue['font-family'], /Press Start 2P/, 'has U+25BC; GNF does not');
     assert.equal(cue.bottom, 'calc(100% * 14 / 205)', 'in the paper-foot margin (paper ends at art row 190)');
 });
