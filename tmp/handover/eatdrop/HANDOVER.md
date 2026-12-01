@@ -47,3 +47,9 @@ check which NPCs have hunger need; a drop in another room (reception/hall) may d
 - Live proof game 14746: hampshire and lord serving_taken/used the dropped pizza; screenshots tmp/handover/eatdrop/live/. Proof script fixed.
 - ops-unchanged fixture re-recorded for lab. Full bin/test-js: 1176 pass; m01-decode-task fails only without BUNDLE_PATH (env), passes with it.
 - Rails run log /tmp/claude-1000/rt2.log (queued behind shared lock). Server on :3407 stopped.
+
+## Paused for production deploy (coordinator request)
+- Queued Rails run (rt2, dispense_test + dispensers_test + game_state_locking_test + 11 lab tests) CANCELLED before it started; no Rails result yet.
+- Server on :3407 already stopped. No browser runs active.
+- To resume after the deploy: run, under the shared lock, `bin/rails test test/controllers/break_escape/dispense_test.rb test/unit/break_escape/dispensers_test.rb test/controllers/break_escape/game_state_locking_test.rb $(grep -rl lab_physical_pentest test/controllers test/unit test/lib)` with BUNDLE_PATH/RBENV_VERSION as in the brief; record counts; commit.
+- Everything else done: see Update section above. JS full run 1176 pass; rubocop clean; drift 0 failures.
