@@ -629,3 +629,49 @@ test('S8c: "Unlock" calls handleUnlock(item, "item"), never handleObjectInteract
 test('S8c: a locked wearable or item with Use keeps its Use entry after "Unlock"', () => {
     assert.deepEqual(labels(menu(held({ ...BRIEFCASE, id: 'tr', triggerOnInteract: [{ do: 'x' }] }))), ['Unlock', 'Use', 'Drop here', 'Examine']);
 });
+
+// Fridge food from POST dispense (Dispensers::DISPENSED_ITEMS): the shape the server answers with.
+const DISPENSED = {
+    cake: { id: 'dispensed_food', type: 'cake1', name: 'Cake', sprite: 'cake1', droppable: true, takeable: true, consumable: true,
+        dispensed: true, dispensedFrom: 'fridge',
+        affordance: { satisfies: ['hunger', 'social'], restores: 40, useSeconds: 12, capacity: 3, chatter: 'cake', useSound: 'eat_snack',
+            magnet: { tempt: 45, servings: 2, perPerson: 1 } } },
+    pizza: { id: 'dispensed_food', type: 'pizza_boxes1', name: 'Pizza', sprite: 'pizza_boxes1', droppable: true, takeable: true, consumable: true,
+        dispensed: true, dispensedFrom: 'fridge',
+        affordance: { satisfies: ['hunger'], restores: 60, useSeconds: 12, magnet: { tempt: 60, servings: 2, perPerson: 1 } } },
+    coffee: { id: 'dispensed_coffee', type: 'coffee', name: 'Coffee', sprite: 'office-misc-cup2', takeable: true, consumable: true,
+        dispensed: true, dispensedFrom: 'coffee' },
+    water: { id: 'dispensed_water', type: 'water_glass', name: 'Glass of water', sprite: 'office-misc-cup4', takeable: true, consumable: true,
+        dispensed: true, dispensedFrom: 'water' }
+};
+
+test('dispensed fridge cake and pizza offer Drop here and Eat (and Examine)', () => {
+    for (const key of ['cake', 'pizza']) {
+        const entries = menu(held(DISPENSED[key]));
+        assert.deepEqual(labels(entries), ['Drop here', 'Eat', 'Examine'], key);
+        assert.deepEqual(entries.map(e => e.id), ['drop', 'use', 'examine'], key);
+    }
+});
+
+test('dispensed coffee and water keep the one-click drink: no menu', () => {
+    assert.equal(menu(held(DISPENSED.coffee)), null);
+    assert.equal(menu(held(DISPENSED.water)), null);
+});
+
+test('Drink / Drop for coffee and water is one field: droppable true on the dispensed item', () => {
+    // Dispensers::DISPENSED_ITEMS would add 'droppable' => true; the menu already does the rest
+    assert.deepEqual(labels(menu(held({ ...DISPENSED.coffee, droppable: true }))), ['Drink', 'Drop here', 'Examine']);
+});
+
+test('Eat on dispensed food consumes it with the eating sound, at full health', async () => {
+    const { useConsumable } = await import(pathToFileURL(join(js, 'systems/consumables.js')).href);
+    const sprite = { scenarioData: { ...DISPENSED.pizza } };
+    const sounds = [], used = [], notes = [];
+    useConsumable(sprite, {
+        inventoryItems: [sprite], playerHealth: { isKO: () => false, getHP: () => 100, getMaxHP: () => 100, heal() {} },
+        playSound: (n) => sounds.push(n), useUp: (s) => used.push(s), notify: (m) => notes.push(m), noCombat: false
+    });
+    assert.deepEqual(sounds, ['eat_snack']);
+    assert.deepEqual(used, [sprite]);
+    assert.match(notes[0], /eat the pizza/i);
+});

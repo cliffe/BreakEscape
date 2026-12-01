@@ -15,7 +15,7 @@ for (const k of ['log', 'info', 'warn', 'debug']) console[k] = () => {};
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 globalThis.window = globalThis.window || {};
 globalThis.document = globalThis.document || { querySelector: () => null };
-const { dropTextureKey, ensureDropTexture, dropInventoryItem, persistDrop, DROPPED_ITEM_TEXTURE } =
+const { dropTextureKey, ensureDropTexture, dropInventoryItem, persistDrop, evictOldDrops, MAX_DROP_COPIES_PER_ROOM, DROPPED_ITEM_TEXTURE } =
     await import(pathToFileURL(join(js, 'systems/item-drop.js')).href);
 
 // A Phaser-like scene: textures that exist, and a loader whose files on disk are `onDisk`.
@@ -495,4 +495,45 @@ test('UX slice 15 (R15): a 16x16 drop sits with its bottom below the feet, so it
     const s = scene.sprites.at(-1);
     assert.ok(s.y + s.displayHeight / 2 > 60 + 8, 'its bottom is clearly below the feet');
     assert.ok(s.depth > 60 + 8, 'its depth is past the feet line');
+});
+
+test('evictOldDrops keeps the newest five dropped copies and drops the evicted servings globals', () => {
+    const scene = fakeScene(['x']);
+    world(scene);
+    const room = window.rooms.lab;
+    const globals = {};
+    window.gameState = { globalVariables: globals };
+    room.objects.tbl = { objectId: 'tbl' };
+    const destroyed = [];
+    for (let n = 0; n < 8; n++) {
+        const id = `dispensed_food__drop_t${n}`;
+        room.objects[id] = { destroy() { destroyed.push(id); } };
+        globals[`${id}_servings`] = 2;
+    }
+    globals.other = 1;
+    const evicted = evictOldDrops(window, room);
+    assert.equal(MAX_DROP_COPIES_PER_ROOM, 5);
+    assert.deepEqual(evicted, ['dispensed_food__drop_t0', 'dispensed_food__drop_t1', 'dispensed_food__drop_t2']);
+    assert.deepEqual(destroyed, evicted);
+    assert.deepEqual(Object.keys(room.objects).sort(), ['dispensed_food__drop_t3', 'dispensed_food__drop_t4', 'dispensed_food__drop_t5', 'dispensed_food__drop_t6', 'dispensed_food__drop_t7', 'tbl']);
+    assert.deepEqual(Object.keys(globals).sort(), ['dispensed_food__drop_t3_servings', 'dispensed_food__drop_t4_servings', 'dispensed_food__drop_t5_servings', 'dispensed_food__drop_t6_servings', 'dispensed_food__drop_t7_servings', 'other']);
+    assert.deepEqual(evictOldDrops(window, room), [], 'nothing more to evict');
+});
+
+test('persistDrop of a dispensed copy evicts the oldest sprite and its servings global, and names the held id in the remove', async () => {
+    const scene = fakeScene(['x']);
+    const w = world(scene);
+    const room = window.rooms.lab;
+    window.gameState = { globalVariables: {} };
+    for (let n = 0; n < 5; n++) {
+        room.objects[`dispensed_food__drop_o${n}`] = { destroy() {} };
+        window.gameState.globalVariables[`dispensed_food__drop_o${n}_servings`] = 1;
+    }
+    room.objects.dispensed_food__drop_new = { destroy() {} };
+    const ok = await persistDrop(window, 'lab', room, {}, { id: 'dispensed_food__drop_new', heldId: 'dispensed_food', type: 'cake1', name: 'Cake' }, { x: 1, y: 2 }, { x: 0, y: 0 });
+    assert.equal(ok, true);
+    assert.deepEqual(w.fetches[0].body.item, { id: 'dispensed_food' });
+    assert.equal(room.objects.dispensed_food__drop_o0, undefined, 'the oldest is gone');
+    assert.ok(room.objects.dispensed_food__drop_new);
+    assert.equal('dispensed_food__drop_o0_servings' in window.gameState.globalVariables, false);
 });

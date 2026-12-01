@@ -39,7 +39,7 @@ test('the visualiser: missionOver blocks every close and turns the control into 
     assert.match(src, /import \{ returnToMissions \} from '\.\.\/ui\/success-screen\.js';/);
     // Esc, toggle() and the end-of-track auto-close all go through _close_overlay.
     assert.match(src, /function _close_overlay\(\) \{\s+if \(_disableClose \|\| _missionOver\) return;/);
-    assert.match(src, /if \(opts\.missionOver\) _missionOver = true;/);
+    assert.match(src, /if \(opts\.missionOver\) \{?\s*_missionOver = true;/);
     assert.equal(src.match(/_missionOver\s*=\s*false/g).length, 1, 'only the declaration: never reset once set');
     assert.match(src, /_missionOver \? 'EXIT MISSION' : '✕ CLOSE'/);
     const click = src.slice(src.indexOf("getElementById('bv-close-btn').addEventListener"), src.indexOf('// Skip / Pause'));

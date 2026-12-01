@@ -2110,7 +2110,11 @@ function _open_overlay(opts = {}) {
     if (opts.autoClose !== undefined) _autoCloseOnEnd = !!opts.autoClose;
 
     // missionOver — the mission has concluded: no way back into the game
-    if (opts.missionOver) _missionOver = true;
+    if (opts.missionOver) {
+        _missionOver = true;
+        // Past the point of no return: queued and held NPC barks must not play over the credits
+        try { window.barkSystem?.silence?.(); } catch (e) { console.warn('[bond-visualiser] silence failed:', e); }
+    }
     // The end note belongs to one set of credits: a new set replaces it (or clears it).
     if (opts.credits?.length) _endNote = (typeof opts.endNote === 'string' && opts.endNote) ? opts.endNote : null;
     _applyCloseLabel();
