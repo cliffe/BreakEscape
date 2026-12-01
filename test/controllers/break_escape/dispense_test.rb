@@ -482,6 +482,20 @@ module BreakEscape
       assert_not_includes @game.player_state.dig('room_states', 'kitchen', 'objects_removed'), 'dispensed_food__drop_a'
     end
 
+    test 'a remove naming a drop id from the wrong room leaves the copy and its servings global alone' do
+      dispense('kitchen_fridge')
+      @game.reload.player_state['globalVariables'] ||= {}
+      @game.player_state['globalVariables']['dispensed_food__drop_a_servings'] = 1
+      @game.save!
+      drop_food('dispensed_food__drop_a')
+      assert_response :success
+      post path('update_room'), params: { roomId: 'office', actionType: 'remove_object', data: { id: 'dispensed_food__drop_a' } }, as: :json
+      state = @game.reload.player_state
+      assert_equal ['dispensed_food__drop_a'], room_added.map { |o| o['id'] }
+      assert_equal ['dispensed_food__drop_a'], state['droppedItems']
+      assert_equal 1, state['globalVariables']['dispensed_food__drop_a_servings']
+    end
+
     test 'a drop of a held coffee is still refused' do
       dispense('coffee_station')
       post path('update_room'), params: { roomId: 'office', actionType: 'add_object', sourceType: 'player_drop',
