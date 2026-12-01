@@ -1,4 +1,4 @@
-"""ca03 trailer r2 generator. Run: python3 tools/video/edits/gen/ca03_r2_gen.py
+"""ca03 trailer r3 generator (t02_call re-taken with avatar, no message_sent blip; gp in-points re-keyed). Run: python3 tools/video/edits/gen/ca03_r2_gen.py
 Spec: docs/video/scripts/ca03_trailer_script_r7.md; takes: docs/video/takes_ca03.md. Beat 0.6815, hook 4.10, total 74.98 s."""
 import json
 R='/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-trailers-next/tools/video/edits/'
@@ -47,16 +47,16 @@ def build(narrow):
     T="t02_call.trimmed.mkv"
     def L(a,b,sp_,t): return {"start":a,"end":b,"speaker":sp_,"text":t}
     cs={"audio":dlg,"dialogue":True}
-    gp("hold",3.41,T,51.823,"THE CALL","attack",holdf,"t02 hold: staff reference question, 'One second...', 'No rush, I'll wait.'","cut",0,dict(cs,lines=[L(2.03,3.17,"Leila","No rush, I'll wait.")]))
-    gp("research",3.41,T,55.356,"LOOKING IT UP","attack",resf,"t02 research window on the public events page, click on Gordon's line","cut",-6)
-    gp("accept",4.09,T,59.64,"THE CALL","attack",call,"t02 staff reference answer accepted","cut",0,dict(cs,lines=[L(1.47,3.96,"Leila","Got it, that reference matches our record.")]))
-    gp("dodge",9.54,T,64.28,"THE CALL","attack",call,"t02 ring-back offer, conference dodge, reply","cut",0,dict(cs,lines=[L(1.43,4.42,"Leila","Last thing, I'll ring you back on your desk line to check it's you."),L(7.68,9.38,"Leila","Oh, the conference, of course.")]))
-    gp("lands",8.86,T,76.671,"THE CALL","attack",call,"t02 reset payoff to 'forty-one,', debrief after the cut","cut",0,dict(cs,lines=[L(0.80,8.645,"Leila","All done, I've reset it. Your temporary password is harbour, seven, delta, forty-one,")]))
+    gp("hold",3.41,T,48.563,"THE CALL","attack",holdf,"t02 hold: staff reference question, 'One second...', 'No rush, I'll wait.'","cut",0,dict(cs,lines=[L(2.03,3.17,"Leila","No rush, I'll wait.")]))
+    gp("research",3.41,T,51.904,"LOOKING IT UP","attack",resf,"t02 research window on the public events page, click on Gordon's line","cut",-6)
+    gp("accept",4.09,T,55.953,"THE CALL","attack",call,"t02 staff reference answer accepted","cut",0,dict(cs,lines=[L(1.47,3.96,"Leila","Got it, that reference matches our record.")]))
+    gp("dodge",9.54,T,60.487,"THE CALL","attack",call,"t02 ring-back offer, conference dodge, reply","cut",0,dict(cs,lines=[L(1.43,4.42,"Leila","Last thing, I'll ring you back on your desk line to check it's you."),L(7.68,9.38,"Leila","Oh, the conference, of course.")]))
+    gp("lands",8.86,T,72.477,"THE CALL","attack",call,"t02 reset payoff to 'forty-one,', debrief after the cut","cut",0,dict(cs,lines=[L(0.80,8.645,"Leila","All done, I've reset it. Your temporary password is harbour, seven, delta, forty-one,")]))
     shots.append({"id":"blue_card","type":"card","style":"ca","chapter":"defend","duration":2.72,"join":{"type":"seam"},"text":["You take Leila's seat"],"spoiler":sp("Defend chapter card, title only")})
     gp("list",2.05,TF,lst,"SERVICE DESK","defend",lsf,"t04 list hold, four rows, nothing opened, tally out","cut",-6,{})
     gp("lesson",6.13,TF,c2,"SERVICE DESK","defend",tf,"t04 second Gordon card held, claims box, buttons out","cut",-6,ex())
-    # office
-    OUTT=6.23+3.29; INT=round(OUTT-5.452,3)
+    # office (t06 re-taken 29 Nov with the office-worker avatar: speech onset 6.23 -> 5.52 by audio cross-correlation, so the in-point moved -0.71 and all else is relative to it)
+    OUTT=5.52+3.29; INT=round(OUTT-5.452,3)
     mk=[{"x":1273,"y":955,"w":100,"h":37,"color":BAR,"from":1.5},{"x":352,"y":996,"w":240,"h":42,"color":BAR,"from":1.5}]
     narrowmask=[{"x":0,"y":895,"w":1920,"h":185,"color":BAR,"from":1.5}]
     om={"16:9":mk+xmask}
@@ -81,8 +81,8 @@ def build(narrow):
         v("only",65.75,4.752,"The only security awareness training where you play the attacker first.","The only security awareness\ntraining where you play\nthe attacker first.",VOB+"only.mp3",onCard="hide"),
         v("cta",71.09,3.048,"Learn on Hacktivity.co.uk.","Learn on Hacktivity.co.uk.",VOB+"cta.mp3",onCard="hide")]
     base=json.load(open(R+'ca03_trailer_r1.json'))
-    e={"mission":"ca03","id":"ca03_trailer_r2"+("_narrow" if narrow else ""),"theme":"ca",
-       "title":"Cyber Aware ca03 trailer, round 2 ("+("narrow file for 9:16 and 1:1" if narrow else "16:9; 9:16 and 1:1 render from ca03_trailer_r2_narrow.json")+")",
+    e={"mission":"ca03","id":"ca03_trailer_r3"+("_narrow" if narrow else ""),"theme":"ca",
+       "title":"Cyber Aware ca03 trailer, round 3 ("+("narrow file for 9:16 and 1:1" if narrow else "16:9; 9:16 and 1:1 render from ca03_trailer_r3_narrow.json")+")",
        "script":{"heading":"ca03 trailer script r7 (Help desk resets)","owner_card":"none yet","brief":"See docs/video/scripts/ca03_trailer_script_r7.md, docs/video/takes_ca03.md and tmp/handover/ca0/ca03_edit_HANDOVER.md. Total 74.98 s."},
        "fps":30,"length":74.98,
        "music":{"track":"PeaceFolk/Gently Decaying.mp3","analysis":"gently_decaying_75.json","start":104.4665,"length":74.98,"gain_db":-5,"fade_in":0,"fade_out":2.5,"alternatives":[]},

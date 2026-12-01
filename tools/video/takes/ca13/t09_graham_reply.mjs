@@ -37,6 +37,7 @@ async function glide(page, from, to, ms) {
 }
 
 export async function body(page, bridge, mark) {
+  await (await import('../lib/lib.mjs')).setPlayerName(page, mark);
   const bw = await watchBubbles(page, mark), aw = await watchBarkAudio(page, mark), tw = watchTts(page, mark);
   const stop = async () => { await bw.stop(); await aw.stop(); tw.stop(); };
   await checkSprite(page, mark);

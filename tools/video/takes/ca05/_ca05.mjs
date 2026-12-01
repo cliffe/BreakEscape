@@ -9,7 +9,7 @@ export { sleep, buttons, clickText, pressButton, waitButton, prepare, openKiosk,
 export async function checkSprite(page, mark) {
   const key = await page.evaluate(() => { const p = window.player; return p && p.texture && p.texture.key; }).catch(() => null);
   mark('player-sprite', { key });
-  if (process.env.BE_SPRITE && key && !/female_office_worker_v2/.test(key)) throw new Error('player sprite is ' + key + ', expected female_office_worker_v2 (BE_SPRITE)');
+  if (process.env.BE_SPRITE && key && !/female_office_worker_v2/.test(key) && key !== process.env.BE_SPRITE) throw new Error('player sprite is ' + key + ', expected female_office_worker_v2 or ' + process.env.BE_SPRITE + ' (BE_SPRITE)');
   return key;
 }
 

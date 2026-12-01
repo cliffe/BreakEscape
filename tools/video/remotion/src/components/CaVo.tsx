@@ -65,9 +65,11 @@ export const CaVo: React.FC<{ edit: any; tl: any; frame: number; w: number; h: n
   // shot.voPos: "top" (or per aspect {"16:9": "top"}) lifts the plate to the top, under the seat tab, where the game UI fills the foot (defend panel buttons, call choices)
   const vp = typeof shot.voPos === 'string' ? shot.voPos : shot.voPos?.[aspect];
   const top = vp === 'top' ? 12 * u + Math.round(tabFont(w, h) * 1.8) + gap : null;
+  // shot.voY: {"1:1": 960}: the plate's vertical centre in output px (overrides voPos and the bottom default; for clearing game text the bottom default covers)
+  const vy = typeof shot.voY === 'number' ? shot.voY : shot.voY?.[aspect];
   const padX = Math.round(size * 0.5), padY = Math.round(size * 0.22);
   return (
-    <div style={{ position: 'absolute', left: 0, right: 0, ...(top != null ? { top } : { bottom }), display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
+    <div style={{ position: 'absolute', left: 0, right: 0, ...(vy != null ? { top: vy, transform: 'translateY(-50%)' } : top != null ? { top } : { bottom }), display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
       <div style={{ maxWidth: Math.round(w * (portrait ? 0.9 : w === h ? 0.9 : 0.74)), boxSizing: 'border-box', padding: `${padY}px ${padX}px`, background: CA.surface, border: `${2 * u}px solid ${CA.ink}`, fontFamily: VT_FONT, fontSize: size, lineHeight: 1, color: CA.ink, textAlign: 'center', whiteSpace: cue.caption ? 'pre-line' : undefined, ...crisp }}>
         {cue.caption ?? cue.text /* cue.caption: burned text with chosen line breaks (\n) where the spoken text would wrap badly */}
       </div>

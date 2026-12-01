@@ -976,5 +976,115 @@
    "tail_ok": true,
    "note": "ca03 script r5 gate: slot - 0.5 s; time gate passes (reserve, not needed)"
   }
+ ],
+ "ca02": [
+  {
+   "id": "v30",
+   "text": "The only security awareness training where you play the attacker first.",
+   "words": 11,
+   "dur": 4.416,
+   "max": 5.8,
+   "wps": 2.49,
+   "gate": "pass",
+   "tail": 1.684,
+   "tail_ok": true,
+   "note": "ca02 r4 script Max clip."
+  },
+  {
+   "id": "v31",
+   "text": "Learn on Hacktivity.co.uk.",
+   "words": 3,
+   "dur": 2.832,
+   "max": 2.73,
+   "wps": 1.06,
+   "gate": "FAIL",
+   "tail": 0.198,
+   "tail_ok": false,
+   "note": "ca02 r4 script Max clip, over by 0.102 s. first take; two re-rolls 2.880 and 3.600 also over; first take kept"
+  },
+  {
+   "id": "v20",
+   "text": "CV lures: a job application built to break into your firm.",
+   "words": 11,
+   "dur": 4.608,
+   "max": 6.75,
+   "wps": 2.39,
+   "gate": "pass",
+   "tail": 2.442,
+   "tail_ok": true,
+   "note": "ca02 r4 script Max clip."
+  },
+  {
+   "id": "v23",
+   "text": "Apply for that job.",
+   "words": 4,
+   "dur": 1.416,
+   "max": 2.48,
+   "wps": 2.82,
+   "gate": "pass",
+   "tail": 1.364,
+   "tail_ok": true,
+   "note": "ca02 r4 script Max clip."
+  },
+  {
+   "id": "v22",
+   "text": "Attach a CV. One step from her runs hidden code.",
+   "words": 10,
+   "dur": 4.32,
+   "max": 5.95,
+   "wps": 2.31,
+   "gate": "pass",
+   "tail": 1.93,
+   "tail_ok": true,
+   "note": "ca02 r4 script Max clip."
+  },
+  {
+   "id": "v24",
+   "text": "Now you're the recruiter.",
+   "words": 4,
+   "dur": 2.16,
+   "max": 2.8,
+   "wps": 1.85,
+   "gate": "pass",
+   "tail": 0.94,
+   "tail_ok": true,
+   "note": "ca02 r4 script Max clip."
+  },
+  {
+   "id": "v25",
+   "text": "Locked for privacy, it says. One more step.",
+   "words": 8,
+   "dur": 3.48,
+   "max": 5.43,
+   "wps": 2.3,
+   "gate": "pass",
+   "tail": 2.25,
+   "tail_ok": true,
+   "note": "ca02 r4 script Max clip."
+  },
+  {
+   "id": "v26a",
+   "text": "A real CV just opens.",
+   "words": 5,
+   "dur": 2.328,
+   "max": 2.9,
+   "wps": 2.15,
+   "gate": "pass",
+   "tail": 0.872,
+   "tail_ok": true,
+   "note": "ca02 r4 script Max clip."
+  },
+  {
+   "id": "v26b",
+   "text": "An extra step is the trap. Report it.",
+   "words": 8,
+   "dur": 2.928,
+   "max": 4.87,
+   "wps": 2.73,
+   "gate": "pass",
+   "tail": 2.242,
+   "tail_ok": true,
+   "note": "ca02 r4 script Max clip."
+  }
  ]
 }

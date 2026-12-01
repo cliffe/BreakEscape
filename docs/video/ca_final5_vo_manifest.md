@@ -163,3 +163,83 @@ Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB). Raw
 | v15r | Look it up. She waits. | 2.376 | 2.91 | 2.10 | pass | 0.834 | 0.00 to 2.38 (0.72 s pause at 0.95 to 1.67) |
 
 Listen-proxy only (no transcribe check; the repo has no Gemini transcription script): durations and pause positions match the word count and punctuation. v15 (3.62 words a second) and v16b (3.65) read fast, a little over the script's 3.5 limit; both are short phrases with long tails, the time gates pass, and no re-roll was made because the brief re-rolls only for a gate miss or transcript mismatch. Their reserves are v15r (2.10 w/s) and v16r (one clip in place of v16a + v16b, 2.14 w/s) if the owner finds them hurried. v16a has a trailing -40 dB dip at 2.60 to 2.91 (end of "online"), not a pause. Every tail is 0.83 s or more, so no new accepted-tail exceptions beyond v15r at 0.834.
+
+## ca18 (voiced 29 Nov 2026; script r2 v12, v12r, v15, v16, v17)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB, `tools/video/scripts/narrate.rb` then `trim_vo.py`, -15 LUFS target, no `--preroll`). Raw `~/video-takes-local/ca18/vo/Sulafat/<id>.mp3`, trimmed `ca18/vo/Sulafat_v2/trim/<id>.mp3`. Gate = script M3 slot (cue to next cut or voice, less the tail gate).
+
+| id | text | dur (s) | gate (s) | result | measured LUFS (trim) |
+|---|---|---|---|---|---|
+| v12 | Attackers try one password firm-wide. Weak ones open. | 4.992 | 4.56 | FAIL (0.43 s over); one re-roll 4.680, still over (kept in `Sulafat/spare_try1/` is the first take) | -15.5 |
+| v12r | Attackers try one password firm-wide. | 3.504 | 4.56 | pass, USE THIS (script reserve; caption becomes "Attackers try one password" / "firm-wide.") | -15.6 |
+| v15 | Now defend the firm. | 1.920 | 2.28 | pass | -16.0 |
+| v16 | IT spots it. Then come the lockout alerts. | 3.744 | 4.56 | pass | -16.3 |
+| v17 | A different password for every account. None off the website. | 4.368 | 5.70 | pass | -16.4 |
+
+Not transcribed (no transcription step run). No re-roll of v15, v16, v17.
+
+## ca19 r2 (29 Nov 2026)
+
+Same voice, model, style and tools as above (Sulafat, gemini-3.8-flash-tts, en-GB, narrate.rb, trim_vo.py -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca19/vo/Sulafat/<id>.mp3`, trimmed `ca19/vo/Sulafat_v2/trim/<id>.mp3`. Durations by ffprobe: v14 4.752 (gate 5.70), v15 2.016 (3.42), v16 2.976 (3.42), v17 2.856 (3.42), v18 1.632 (2.28), v19 2.496 (3.42), v20 3.120 (3.99), v21 4.800 (rate-read estimate 4.56, but the slot to the 60.87 cut minus 0.3 allows 5.70, so it fits with 1.20 s tail). Reserves not voiced. Not listened to or transcribed.
+
+## ca09 r2 (29 Nov 2026)
+
+Same voice, model, style and tools as above (Sulafat, gemini-3.8-flash-tts, en-GB, narrate.rb, trim_vo.py -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca09/vo/Sulafat/<id>.mp3`, trimmed `ca09/vo/Sulafat_v2/trim/<id>.mp3`. Durations by ffprobe; gate = the script's cue-to-gate length.
+
+| id | text | dur (s) | gate (s) | result |
+|---|---|---|---|---|
+| t1 | A password reused elsewhere is a free way in. | 3.480 | 5.13 | pass |
+| t2 | Get into Colin's work account. | 2.088 | 2.85 | pass |
+| f1 | Now it's your reused password. | 3.096 | 2.85 | FAIL (0.25 s over; tail would be 0.10 s) |
+| f1r | Now it's yours. | 1.248 | 2.85 | pass, USE THIS (script reserve; caption "Now it's yours.") |
+| n5 | A prompt you didn't start means someone has your password. | 4.056 | 5.70 | pass |
+
+No re-rolls. Not transcribed.
+
+## ca00 (voiced 29 Nov 2026; script r2 v6, n1, n2)
+
+Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB, `narrate.rb` then `trim_vo.py`, -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca00/vo/Sulafat/<id>.mp3`, trimmed `ca00/vo/Sulafat_v2/trim/<id>.mp3`. The r1 v6 ("Make the call.") is kept in `Sulafat/r1old/`. v6 was voiced twice: the first take trimmed to 0.864 s only because `trim_vo.py` reused the old r1 trim's in/out points (`Sulafat/trim/v6.mp3`, now moved to `r1old/v6_trim.mp3`); first take kept in `Sulafat/spare_try1/` and `Sulafat_v2/trim/spare_try1/`. Reserves not voiced (no gate missed). Not transcribed.
+
+| id | text | dur (s) | gate | tail (s) | LUFS (trim) |
+|---|---|---|---|---|---|
+| v6 | Make your approach. | 1.560 | cue 22.613, ends 24.173, cut 25.050 | 0.877 | -15.1 |
+| n1 | The course never asks for your real password. | 3.264 | slot 5.933 (0.2 + clip + 0.3) | 2.47 to the cut | -15.6 |
+| n2 | Your organiser sees your name, email, progress and results. | 4.992 | slot 6.592 | 1.40 to the cut | -15.3 |
+
+## ca05 r2 (voiced 30 Nov 2026; script r2 t1, n2, n1, n4, n5, n3)
+
+Same voice, model, style and tools as above (Sulafat, gemini-3.8-flash-tts, en-GB, narrate.rb, trim_vo.py -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca05/vo/Sulafat/<id>.mp3`, trimmed `ca05/vo/Sulafat_v2/trim/<id>.mp3`. Gate = script M3 cue-to-gate length. Reserves not voiced (no line over its gate). Not transcribed.
+
+| id | text | dur (s) | gate (s) | result |
+|---|---|---|---|---|
+| t1 | A copied sign-in page catches your password. | 3.384 | 3.99 | pass |
+| n2 | Add a padlock. | 1.152 | 1.89 | pass |
+| n1 | Her password is yours. | 1.920 | 2.28 | pass |
+| n4 | One sits at the address you chose. | 2.544 | 3.99 | pass |
+| n5 | The real one looks the same. | 1.752 | 3.42 | pass |
+| n3 | Before you type a password, read the address bar. | 3.456 | 5.13 | pass |
+
+trim_vo.py also re-wrote the older ca05 trims (durations unchanged, v1 keeps its 0.08 preroll).
+
+## ca02 r4 (voiced 30 Nov 2026; script `ca02_trailer_script_r4.md`)
+
+Same voice, model, style and tools as above (Sulafat, gemini-3.8-flash-tts, en-GB, narrate.rb, trim_vo.py -15 LUFS, no `--preroll`). Raw `~/video-takes-local/ca02/vo/Sulafat/<id>.mp3`, trimmed `ca02/vo/Sulafat_v2/trim/<id>.mp3`. Gate = the script's "Max clip". The cached v1 (old line, 4.704 s) is untouched; the edit uses `ca02/vo/Sulafat_v2/trim/v1_ca16.mp3` (5.112 s, a copy of `ca16/vo/Sulafat_v2/trim/v1.mp3`). v2, v3 and v5 are the cached clips as before. Transcribed (gemini-3.8-flash): all nine match the text, punctuation and case aside; no style prompt spoken.
+
+| id | text | dur (s) | gate (s) | result | LUFS (trim) |
+|---|---|---|---|---|---|
+| v1_ca16 | Hacktivity Cyber Aware: Security awareness training you can play. | 5.112 | 5.53 | pass (copy) | n/a |
+| v30 | The only security awareness training where you play the attacker first. | 4.416 | 5.80 | pass | -15.2 |
+| v31 | Learn on Hacktivity.co.uk. | 2.832 | 2.73 | **over by 0.102** | -15.4 |
+| v20 | CV lures: a job application built to break into your firm. | 4.608 | 6.75 | pass | -15.7 |
+| v23 | Apply for that job. | 1.416 | 2.48 | pass | -16.6 |
+| v22 | Attach a CV. One step from her runs hidden code. | 4.320 | 5.95 | pass | -15.2 |
+| v24 | Now you're the recruiter. | 2.160 | 2.80 | pass | -15.3 |
+| v25 | Locked for privacy, it says. One more step. | 3.480 | 5.43 | pass | -15.8 |
+| v26a | A real CV just opens. | 2.328 | 2.90 | pass | -15.5 |
+| v26b | An extra step is the trap. Report it. | 2.928 | 4.87 | pass | -15.8 |
+
+v31 was re-voiced twice (one re-voice was the brief; the second was a try for a shorter read): 2.880 s and 3.600 s, both over, so the first take (2.832 s) stays. The three takes are in `Sulafat/spare_try1/` (`v31.mp3` first, `v31_try2.mp3`, `v31_try3.mp3`; first trim in `Sulafat_v2/trim/spare_try1/`). The script has no reserve for v31, but says what to do when it is over 2.73 s: move the split and v31 earlier together, to 74.19 minus its length (71.36 s at 2.832 s), and no earlier than 0.30 s after v30 ends; with v30 at 4.416 s there is room. v30 came in 1.38 s under its 5.80 s gate, so the close can start v30 1.00 s into the card (c = 5.90 - 4.416 = 1.48, held to 1.00), starting at 66.26 s. No reserve (v22, v26b) was needed.
+
+## ca16 v30 re-voice (30 Nov)
+
+Owner round 4: "See where your choices lead." sounded like "she where". Same voice, model, style and tools (Sulafat, gemini-3.8-flash-tts, en-GB, narrate.rb, trim_vo.py -15 LUFS). Three takes of the whole line in `~/video-takes-local/ca16/vo/Sulafat/spare_see/` (trimmed in `spare_see_v2/trim/`): v30a 4.800 s, v30b 5.280 s (over the 5.20 s gate), v30c 5.160 s. The first 0.5 s of each clip was transcribed twice with gemini-3.8-flash to hear the opening word. Old clip: "She", "She" (0.8 s: "She wore your", "She where you"). v30a: "See", "see" (0.8 s: "See where your", "See where you're"). v30b: "six six", "six hundred and seventy-eight". v30c: "c'est un bon début", "C". Full-line transcripts of v30a: "See where your choices lead. Learn on hacktivity.co.uk" (twice, one with a full stop). v30a kept as `Sulafat_v2/trim/v30.mp3` (4.800 s, gate 5.20, pass; was 4.992 s); the old clip is in `Sulafat/spare/v30_she.mp3` and `Sulafat_v2/trim/spare/v30_she.mp3`. The v30 cue `end` in `ca16_trailer_r3.json` and `_narrow.json` is 74.4 (was 74.592).

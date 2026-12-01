@@ -1,0 +1,56 @@
+{
+ "ca00": {
+  "w": "e893f3246e937c16ba1b738732079643",
+  "n9": "068b58611543eabfd4858176063f9487",
+  "n1": "6a984587cf536e8b80a162a839936098",
+  "round": "r2"
+ },
+ "ca05": {
+  "w": "f42ee3f6a2662b3b2c911b3537c6e108",
+  "n9": "24ad791fc430207edb11577212253d68",
+  "n1": "7b731e5fa90225e0557aaca9a81e6718",
+  "round": "r2b"
+ },
+ "ca09": {
+  "w": "cf28777eda06ea6ad75ebfde8e71be8f",
+  "n9": "42dedf356785d4b94fd3306da640380d",
+  "n1": "2e2b3c02d1e0c3a866d80bbe30ae38dc",
+  "round": "r2"
+ },
+ "ca18": {
+  "w": "4dfd7154fcaeebe5e194b139aaa531fd",
+  "n9": "983b4781ce79d70e3c90c1a4d6f0d922",
+  "n1": "425cd474043fae4cca9ec45b2a5731b0",
+  "round": "r2"
+ },
+ "ca19": {
+  "w": "c4d17e8db26b2f1bfc607a1e56a11977",
+  "n9": "0107cc78faa62c5beb487dd9499931e0",
+  "n1": "7ec12232fa87c198d9ba02e685d6bf5f",
+  "round": "r2b"
+ },
+ "ca18_audio": {
+  "v17_current": "3be6cf7e3d193f2059a8ea1d6865c796",
+  "v17alt_b2": "277daa637322f42ec59ac6901b6f86f4",
+  "v17alt_a1": "23f25311a3be29301d5882c5f46717b5"
+ },
+ "_pending": [],
+ "ca15": {
+  "w": "853887461c85068fe251b9736c3bd9f5",
+  "n9": "749fda7cb6b8fea7523dbc59c7cd4645",
+  "n1": "a624fcb58a5143da44c99f6fe4049d3e",
+  "round": "r6c"
+ },
+ "ca02": {
+  "w": "390bf2c58c3fe545eef7067cce94069c",
+  "n9": "a59df836ea2ef6a960516217ff7facdc",
+  "n1": "e0027c7e0fc63153d372c99ffcd45647",
+  "round": "r4b (9:16 r4c)"
+ },
+ "ca12": {
+  "w": "541b4c5441ec5da2bce58f47a36ab468",
+  "n9": "893191ef3ceb0af50b119f6813d83743",
+  "n1": "4ddb16c254107d7c6584aa6542248f04",
+  "round": "r10c"
+ }
+}

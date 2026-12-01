@@ -44,3 +44,15 @@ Videos on the new page are the existing review copies (ca13 from S/review/b49, c
 ## Correction (27 Nov late, CA0)
 The account after the switch is the OLDER account, not a new one. `list` shows 291bbSCj (B2), DGNRvynf (pilots), X3ShiM5R (B1), QhesEHvY (end-card logo), 4UyuDXfV (Anjali visemes) again, so the "Older account" table above is readable again. Today's Gj2y/MYVv/8J95/PC55 are the ones gone. New page on this account: https://claude.ai/artifact/YUuy6dCMgGSXWEmWttxHgb (CA trailers open reviews: ca13 r1.2 + ca02 r1.2).
 - 28 Nov 2026: CA trailers r2 review page (ca03, ca07, ca08, ca11, ca17): https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK  (source: ca_trailers_r2_review.html)
+| 29 Nov | r3 tab (ca03, ca07, ca11, ca17), db feedback/ca_trailers_r3 | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK | ca_trailers_review.html (build3.py + tmpl3.html) |
+| Adaeze viseme picks | https://claude.ai/artifact/XNWbAuV6gC8ab81kXdUKHv | artifacts/adaeze/build.py (sources in b-ca0-adaeze/tmp/adaeze_visemes) | db feedback/adaeze_visemes_r1, localStorage adz_visemes_r1 | 29 Nov |
+- 2026-11-29 Adaeze picks page v2 (same URL XNWbAuV6gC8ab81kXdUKHv): step 1 clearer-lip inits A/E/F; feedback doc feedback/adaeze_visemes_r2 (r1 kept: owner picked teeth_1, small_open_3, medium_open_2 before the init idea)
+- 2026-11-29 Adaeze picks page v3 (same URL): step 2, mouths from init F; feedback/adaeze_visemes_r3 (r2 = init pick F)
+- 2026-11-29 Adaeze picks page v4 (same URL): step 3 medium/wide + final sheet; feedback/adaeze_visemes_r4
+| 30 Nov | r4 tab (ca13 r2, ca16 r3, ca20 r8), db feedback/ca_trailers_r4, localStorage ca_trailers_r4; r3 tab kept (shipped) | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK (v7) | ca_trailers_review.html (build4.py + tmpl4.html) |
+| 30 Nov | Design picks tab (ca13/ca16/ca20 6 picks each, ca02 inbox hint, FYI copy), db feedback/ca_design_r1, localStorage ca_design_r1; r4 + r3 tabs kept | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK (v8) | ca_trailers_review.html (build5.py + tmpl5.html, 552390607) |
+| 2026-11-30 07:20 | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK | CA trailers review, r5 tab complete (v9): ca00 r2, ca02 r4b + 9:16 r4c, ca05 r2b, ca09 r2, ca12 r10c, ca15 r6c (16:9 r6), ca18 r2, ca19 r2b; feedback/ca_trailers_r5 | ca_trailers_review.html (build6.py + tmpl6.html, r5_assets.json) |
+| 1 Dec | Ama talk portrait picks (ca18): current vs A-D mirrored inits | https://claude.ai/artifact/VUhU4DvMMUHacavH6uBmiq (v1) | artifacts/ama/build.py (images in SCR/ama_talk/) | db feedback/ama_talk_r1, localStorage ama_talk_r1 |
+| 2026-12-01 | Ama mouth-shape picks (ca18) | https://claude.ai/artifact/2addkubXBXUkz3THgzfczr | ama/build_vis.py → ama/ama_visemes_picks.html | feedback/ama_visemes_r1 |
+| 2026-12-01 | Ama mouth shapes round 2 (same link, v2) | https://claude.ai/artifact/2addkubXBXUkz3THgzfczr | ama/build_vis2.py | feedback/ama_visemes_r2 |
+| 2026-12-01 | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK | CA trailers review, Round 6 tab (v10): ca12 r10g (9:16, 1:1 r10h), ca15 r7; feedback/ca_trailers_r6 | ca_trailers_review.html (build7.py + tmpl7.html, r6_assets.json) |

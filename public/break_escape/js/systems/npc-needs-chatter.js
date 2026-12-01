@@ -213,6 +213,8 @@ export class NpcChatterVoice {
 
     /** Is a person-chat or phone-chat open? Chatter is silent for the whole of it. */
     conversationOpen() {
+        // Mission over (the bark system is silenced): chatter and exchanges stay quiet for good
+        if (!this.deps.conversation && win().barkSystem?.silenced) return true;
         if (this.deps.conversation) return !!this.deps.conversation();
         return conversationOpen(win());
     }

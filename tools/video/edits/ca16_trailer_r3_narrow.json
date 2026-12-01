@@ -1,0 +1,865 @@
+{
+    "mission": "ca16",
+    "id": "ca16_trailer_r3_narrow",
+    "theme": "ca",
+    "title": "Cyber Aware ca16 trailer, round 2 (narrow takes; render 9:16 and 1:1 from this file)",
+    "script": {
+        "heading": "ca16 trailer script r2 (insider risk)",
+        "owner_card": "none yet",
+        "brief": "See docs/video/scripts/ca16_trailer_script_r2.md (rev R4/R5) and tmp/handover/ca0/ca16_render_handover.md. Takes t07, t09/t09b, t04c/t04d, t05c/t05d, t04/t04b; Sulafat_v2 VO. Close accepted by CA0: stage 1 silent over music, split 2.8 s, v30 from 2.9 s into the close, 8.3 s; total 75.0 s."
+    },
+    "fps": 30,
+    "length": 75.0,
+    "music": {
+        "track": "PeaceFolk/Quiet Reflection.mp3",
+        "analysis": "quiet_reflection_75.json",
+        "start": 52.667,
+        "length": 75.0,
+        "gain_db": -5,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": [
+            "PeaceFolk/Quiet Reflection.mp3 @74.576",
+            "PeaceFolk/Gently Decaying.mp3 @66.314"
+        ]
+    },
+    "beat": {
+        "bpm": 142.4,
+        "period": 0.4213,
+        "offset": 0
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "YOUR CHOICES",
+        "defend": "DEFENDER"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 3.5,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t07_niamh_ask.trimmed.mkv",
+                "in": 6.49,
+                "out": 9.99
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t07 bark 1, bubble hidden | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "QUAYHOLT INSURANCE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.43125,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.4,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "lines": [
+                {
+                    "start": 0.1,
+                    "end": 3.2,
+                    "text": "Hang on, my screen's\nthrown me out."
+                }
+            ],
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            }
+        },
+        {
+            "preset": "ca-open",
+            "id": "open",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "title": "Insider risk",
+                "company": "Quayholt Insurance",
+                "stripe": "#6b4c9a"
+            },
+            "duration": 5.5
+        },
+        {
+            "id": "define",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 8.5,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Insider risk"
+            ],
+            "body": [
+                "Harm from people who\nalready have access",
+                "Mostly accidents",
+                "Sometimes on purpose"
+            ],
+            "reveal": {
+                "at": [
+                    0.2,
+                    5.4,
+                    6.5
+                ]
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Definition card | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "id": "pick_login",
+            "type": "gameplay",
+            "duration": 4.1,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t09b_cases_narrow.trimmed.mkv",
+                "in": 6.572,
+                "out": 10.672
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Reuben card, pick 0.4 s in | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "1 · BY ACCIDENT",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.597222,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "led_login",
+            "type": "gameplay",
+            "duration": 5.2,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t09b_cases_narrow.trimmed.mkv",
+                "in": 33.4,
+                "out": 38.6
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "First sentence only, Continue button masked, other cards hidden in the take | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "1 · BY ACCIDENT",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.502778,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.502778,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.527778,
+                    "zoom": 2
+                }
+            },
+            "voPos": {
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "masks": [
+                {
+                    "x": 740,
+                    "y": 728,
+                    "w": 114,
+                    "h": 52,
+                    "color": "#f4f6f6"
+                }
+            ]
+        },
+        {
+            "id": "pick_export",
+            "type": "gameplay",
+            "duration": 4.5,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t09b_cases_narrow.trimmed.mkv",
+                "in": 24.17,
+                "out": 28.67
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Ross card, pick 0.4 s in | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "2 · A CARELESS FAVOUR",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.592593,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "led_export",
+            "type": "gameplay",
+            "duration": 4.2,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t09b_cases_narrow.trimmed.mkv",
+                "in": 39.6,
+                "out": 43.8
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "First sentence only, Continue button masked, other cards hidden in the take | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "2 · A CARELESS FAVOUR",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.502778,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.502778,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.527778,
+                    "zoom": 2
+                }
+            },
+            "voPos": {
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "masks": [
+                {
+                    "x": 740,
+                    "y": 728,
+                    "w": 114,
+                    "h": 52,
+                    "color": "#f4f6f6"
+                }
+            ]
+        },
+        {
+            "id": "pick_offer",
+            "type": "gameplay",
+            "duration": 3.4,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t09b_cases_narrow.trimmed.mkv",
+                "in": 17.138,
+                "out": 20.538
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Offer card, pick 0.4 s in | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "3 · ON PURPOSE STARTS HERE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.583333,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "led_offer",
+            "type": "gameplay",
+            "duration": 5.0,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t09b_cases_narrow.trimmed.mkv",
+                "in": 45.0,
+                "out": 50.0
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "First sentence only, Continue button masked, other cards hidden in the take | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "3 · ON PURPOSE STARTS HERE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.502778,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.502778,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.527778,
+                    "zoom": 2
+                }
+            },
+            "voPos": {
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "masks": [
+                {
+                    "x": 740,
+                    "y": 728,
+                    "w": 114,
+                    "h": 52,
+                    "color": "#f4f6f6"
+                }
+            ]
+        },
+        {
+            "id": "flip",
+            "type": "gameplay",
+            "duration": 3.2,
+            "join": {
+                "type": "flip"
+            },
+            "source": {
+                "file": "t04b_concern_form_narrow.trimmed.mkv",
+                "in": 3.6,
+                "out": 6.8
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Launch panel | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "NOW REPORT IT",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.583333,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "lesson",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 5.9,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Facts, not a verdict"
+            ],
+            "body": [
+                "To the right person"
+            ],
+            "reveal": {
+                "at": [
+                    0.8
+                ]
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Lesson card | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "id": "concern",
+            "type": "gameplay",
+            "duration": 4.5,
+            "join": {
+                "type": "seam"
+            },
+            "source": {
+                "file": "t04d_concern_facts_narrow.trimmed.mkv",
+                "in": 8.1,
+                "out": 12.6
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Two fact chips only, no colleague or conclusion chips | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "THE OFFER, AS FACTS",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.564815,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "inbox",
+            "type": "gameplay",
+            "duration": 3.6,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t05d_inbox_same_narrow.trimmed.mkv",
+                "in": 3.2,
+                "out": 6.8
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Six unread rows, nothing opened | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "YOUR INBOX",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.375,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.4,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "niamh_end",
+            "type": "gameplay",
+            "duration": 5.6,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t07_niamh_ask.trimmed.mkv",
+                "in": 10.03,
+                "out": 15.63
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t07 Niamh asks, cut before any reply | CA: spoilers not an issue (owner) | reviewed CA0 27 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "QUAYHOLT INSURANCE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.43125,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.4,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "lines": [
+                {
+                    "start": 1.59,
+                    "end": 3.26,
+                    "text": "It won't take my password\nat all."
+                },
+                {
+                    "start": 3.58,
+                    "end": 5.26,
+                    "text": "Could I borrow your login\nfor an hour?"
+                }
+            ],
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            }
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "name": "Insider risk",
+                "tagline": "Make the choices · See where they lead",
+                "hacktivity": "Hacktivity",
+                "cta": "Learn on Hacktivity.co.uk",
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.14
+                    }
+                },
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "only": [
+                    "The only security awareness",
+                    "training where you play",
+                    "the attacker first."
+                ],
+                "alsoInside": [
+                    "Sign-in prompt floods",
+                    "Fake IT service desk emails",
+                    "A genuine call for help"
+                ],
+                "stages": {
+                    "split": 2.8
+                },
+                "timing": {
+                    "slide_end": 0.4,
+                    "shrink_end": 0.8,
+                    "text": 0.8,
+                    "url": 0.9,
+                    "tag": 1.0
+                }
+            },
+            "duration": 8.3
+        }
+    ],
+    "vo": [
+        {
+            "id": "v1",
+            "start": 3.52,
+            "end": 8.632,
+            "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+            "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v1.mp3"
+        },
+        {
+            "id": "v20",
+            "start": 9.05,
+            "end": 13.466,
+            "text": "Insider risk: harm from people who already have access.",
+            "caption": "Insider risk: harm from\npeople who already\nhave access.",
+            "onCard": "hide",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v20.mp3"
+        },
+        {
+            "id": "v21",
+            "start": 14.35,
+            "end": 17.182,
+            "text": "Mostly accidents. Sometimes on purpose.",
+            "caption": "Mostly accidents.\nSometimes on purpose.",
+            "onCard": "hide",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v21.mp3"
+        },
+        {
+            "id": "v22",
+            "start": 17.7,
+            "end": 20.028,
+            "text": "A colleague asks to borrow your login.",
+            "caption": "A colleague asks\nto borrow your login.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v22.mp3"
+        },
+        {
+            "id": "v23",
+            "start": 21.8,
+            "end": 24.32,
+            "text": "His wrong click is logged under your name.",
+            "caption": "His wrong click is logged\nunder your name.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v23.mp3"
+        },
+        {
+            "id": "v24",
+            "start": 26.9,
+            "end": 30.188,
+            "text": "A leaver wants the client list emailed home.",
+            "caption": "A leaver wants the\nclient list emailed home.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v24.mp3"
+        },
+        {
+            "id": "v31",
+            "start": 31.5,
+            "end": 33.804,
+            "text": "The client list has left the firm.",
+            "caption": "The client list\nhas left the firm.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v31.mp3"
+        },
+        {
+            "id": "v3",
+            "start": 35.7,
+            "end": 38.268,
+            "text": "Someone offers you money for access.",
+            "caption": "Someone offers you\nmoney for access.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v3.mp3"
+        },
+        {
+            "id": "v25",
+            "start": 39.1,
+            "end": 41.884,
+            "text": "Reply, and they know you might say yes.",
+            "caption": "Reply, and they know\nyou might say yes.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v25.mp3"
+        },
+        {
+            "id": "v26",
+            "start": 44.1,
+            "end": 46.236,
+            "text": "Now you report that offer.",
+            "caption": "Now you report\nthat offer.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v26.mp3"
+        },
+        {
+            "id": "v28",
+            "start": 47.3,
+            "end": 51.044,
+            "text": "Facts to the right person, not a verdict on anyone.",
+            "caption": "Facts to the right person,\nnot a verdict on anyone.",
+            "onCard": "hide",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v28.mp3"
+        },
+        {
+            "id": "v27",
+            "start": 53.2,
+            "end": 55.096,
+            "text": "You don't have to solve anything.",
+            "caption": "You don't have to\nsolve anything.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v27.mp3"
+        },
+        {
+            "id": "v29",
+            "start": 57.7,
+            "end": 60.052,
+            "text": "Then the same requests come back.",
+            "caption": "Then the same requests\ncome back.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v29.mp3"
+        },
+        {
+            "id": "v30",
+            "start": 69.6,
+            "end": 74.4,
+            "text": "See where your choices lead. Learn on Hacktivity.co.uk.",
+            "caption": "See where your\nchoices lead.\nLearn on Hacktivity.co.uk.",
+            "onCard": "hide",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v30.mp3"
+        }
+    ]
+}
