@@ -6,7 +6,7 @@ Usage: python3 -I v2_clean.py [IN.mkv] [OUT.mkv]. Prints per-frame shifts for th
 import numpy as np, subprocess, sys
 T = sys.argv[1] if len(sys.argv) > 1 else '/home/cliffe/video-takes-local/ca12/takes/t23_tailgate_v2.trimmed.mkv'
 O = sys.argv[2] if len(sys.argv) > 2 else '/home/cliffe/video-takes-local/ca12/takes/t23_tailgate_v2_clean.trimmed.mkv'
-PLATE_T, START_T, END_T = 21.73, 21.75, 26.0
+PLATE_T, START_T, END_T = 21.73, 21.75, 99.0
 W, H = 1920, 1080
 p = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(PLATE_T), '-i', T, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True)
 plate = np.frombuffer(p.stdout, np.uint8).reshape(H, W, 3)
