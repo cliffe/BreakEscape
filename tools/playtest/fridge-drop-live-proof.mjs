@@ -143,7 +143,18 @@ await clearLogs();
 const c0 = await page.evaluate(() => window.npcNeedsSystem.clockMs);
 await page.evaluate(() => { const it = window.inventory.items.find(i => /cake|pizza/.test(i.scenarioData?.type)); return window.__test.interactInventory(it.scenarioData.id); });
 await page.waitForTimeout(700);
+// Hold the client's inventory remove back, so the server state after the drop alone can be read
+const heldRemoves = [];
+await page.route('**/inventory', async route => {
+    const b = route.request().postData() || '';
+    if (/"action_type":"remove"/.test(b) && /dispensed_food/.test(b)) heldRemoves.push(route); else await route.continue();
+});
 await pick('Drop here'); await page.waitForTimeout(2500);
+const srvHeld = await page.evaluate(async () => { const g = window.breakEscapeConfig.gameId; const r = await fetch(`/break_escape/games/${g}/scenario`, { headers: { Accept: 'application/json' } }); const j = await r.json(); return (j.playerInventory || []).map(i => (i.scenarioData || i).id); });
+check('server no longer holds the food after the drop, before the client remove is sent', heldRemoves.length === 1 && !srvHeld.some(i => /dispensed_food/.test(i)), { heldRemoves: heldRemoves.length, srvHeld });
+await page.unroute('**/inventory');
+for (const rt of heldRemoves) await rt.continue().catch(() => {});
+await page.waitForTimeout(800);
 const after = await foodInv();
 const dropped = await page.evaluate(() => Object.values(window.rooms.open_plan.objects).filter(o => /^dispensed_food/.test(o.scenarioData?.id || '')).map(o => ({ id: o.scenarioData.id, takeable: o.scenarioData.takeable, x: Math.round(o.x), y: Math.round(o.y) })));
 check('Drop here: tray empty, food standing in open_plan under its own id, not takeable', after.length === 0 && dropped.length === 1 && /__drop_/.test(dropped[0].id) && dropped[0].takeable === false, { room: r, after, dropped }, await shot('dropped'));

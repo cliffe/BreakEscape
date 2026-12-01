@@ -59,3 +59,7 @@ check which NPCs have hunger need; a drop in another room (reception/hall) may d
 - Snack machine moved: it overlapped the photocopier (544..579 x 192..238) and its south approach was the floor edge. Now at (17.7, 0.44) on the open_plan back wall, east end, useFrom dy 1.5. Shots: tmp/handover/eatdrop/live/open_plan_east_before.png / _after.png.
 - Fresh live proof game 14764: 9/9 pass, 0 page errors; pierce and hampshire serving_taken then used. JS 1179/1179, rubocop clean, drift 0 failures.
 - Rails run queued behind other sessions' runs (log in session scratchpad); result in the final report. Server :3407 stopped.
+
+## Security delta fixes (1 Dec)
+- Server frees the held dispensed item in the drop (game.rb add_item_to_room!), requires __drop_ ids, refuses a reused id, caps 5 drop copies per room (oldest evicted with droppedItems id and servings global); remove_object of a drop copy forgets it fully. Client: item-drop.js evictOldDrops, npc-needs removeMagnet deletes the servings global.
+- Live proof game 14769: 10/10, 0 page errors, new check "server no longer holds the food after the drop" (client remove held back via page.route).

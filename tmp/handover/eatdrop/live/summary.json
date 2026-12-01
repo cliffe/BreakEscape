@@ -1,6 +1,6 @@
 {
- "gid": "14764",
- "passed": 9,
+ "gid": "14769",
+ "passed": 10,
  "failed": 0,
  "pageErrors": 0,
  "checks": [
@@ -13,6 +13,11 @@
    "name": "tray menu on fridge food offers Drop here and Eat",
    "pass": true,
    "shot": "tmp/handover/eatdrop/live/drop-menu.png"
+  },
+  {
+   "name": "server no longer holds the food after the drop, before the client remove is sent",
+   "pass": true,
+   "shot": null
   },
   {
    "name": "Drop here: tray empty, food standing in open_plan under its own id, not takeable",
@@ -51,14 +56,14 @@
   }
  ],
  "magnetEvents": [
-  "magnet_placed::dispensed_food__drop_mx45s2pn5x:\"open_plan\"",
-  "magnet_seen:hampshire:dispensed_food__drop_mx45s2pn5x:\"\"",
-  "magnet_seen:lord:dispensed_food__drop_mx45s2pn5x:\"\"",
-  "magnet_seen:pierce:dispensed_food__drop_mx45s2pn5x:\"\"",
-  "serving_taken:pierce:dispensed_food__drop_mx45s2pn5x:\"\"",
-  "serving_taken:hampshire:dispensed_food__drop_mx45s2pn5x:\"\"",
-  "used:hampshire:dispensed_food__drop_mx45s2pn5x:\"\"",
-  "used:pierce:dispensed_food__drop_mx45s2pn5x:\"\"",
-  "magnet_finished::dispensed_food__drop_mx45s2pn5x:\"\""
+  "magnet_placed::dispensed_food__drop_mx46u15qse:\"open_plan\"",
+  "magnet_seen:hampshire:dispensed_food__drop_mx46u15qse:\"\"",
+  "magnet_seen:lord:dispensed_food__drop_mx46u15qse:\"\"",
+  "magnet_seen:pierce:dispensed_food__drop_mx46u15qse:\"\"",
+  "serving_taken:hampshire:dispensed_food__drop_mx46u15qse:\"\"",
+  "used:hampshire:dispensed_food__drop_mx46u15qse:\"\"",
+  "serving_taken:lord:dispensed_food__drop_mx46u15qse:\"\"",
+  "used:lord:dispensed_food__drop_mx46u15qse:\"\"",
+  "magnet_finished::dispensed_food__drop_mx46u15qse:\"\""
  ]
 }
