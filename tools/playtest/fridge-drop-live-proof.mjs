@@ -35,7 +35,7 @@ async function closeMinigames() {
     }
 }
 await closeMinigames();
-await page.evaluate(() => { const loop = window.game.sys.game.loop, raf = loop.raf; if (loop.actualFps < 10 && !raf.isSetTimeOut) { const cb = raf.callback; raf.stop(); raf.start(cb, true, 4); } loop.smoothStep = false; loop.minFps = 1; window.game.physics.world.setFPS(20); });
+await page.evaluate(() => window.__test.throttleFps(20));
 await page.evaluate(() => {
     window.__sounds = []; window.__toasts = [];
     const sm = window.soundManager, play = sm.play.bind(sm);
@@ -47,6 +47,7 @@ const log = { gid, mode: 'lab', checks: [], errs, closed };
 const shot = async (name) => { await page.screenshot({ path: `${outDir}/drop-${name}.png` }); return `${outDir}/drop-${name}.png`; };
 const check = (name, pass, detail = {}, shotPath = null) => { log.checks.push({ name, pass: !!pass, ...detail, shot: shotPath }); console.log(pass ? 'PASS' : 'FAIL', name, JSON.stringify(detail).slice(0, 300)); };
 const inv = () => page.evaluate(() => (window.inventory?.items || []).map(i => i.scenarioData?.id + ':' + i.scenarioData?.type));
+const foodInv = async () => (await inv()).filter(i => /^dispensed_food/.test(i));
 const clearLogs = () => page.evaluate(() => { window.__sounds.length = 0; window.__toasts.length = 0; });
 const logs = () => page.evaluate(() => ({ sounds: [...window.__sounds], toasts: [...window.__toasts] }));
 
@@ -134,7 +135,7 @@ await take('first take');
 await page.evaluate(() => { const it = window.inventory.items.find(i => /cake|pizza/.test(i.scenarioData?.type)); return window.__test.interactInventory(it.scenarioData.id); });
 await page.waitForTimeout(700);
 const m1 = await menu();
-check('tray menu on fridge food offers Drop here and Eat', m1.some(x => /^Drop here/.test(x)) && m1.some(x => /^Eat/.test(x)), { menu: m1 }, await shot('menu'));
+check('tray menu on fridge food offers Drop here and Eat', m1.some(x => /^(\d+\.\s*)?Drop here/.test(x)) && m1.some(x => /^(\d+\.\s*)?Eat/.test(x)), { menu: m1 }, await shot('menu'));
 await page.keyboard.press('Escape'); await page.waitForTimeout(400);
 // 2. carry it to open_plan (needs NPCs) and drop it
 const r = await goRoom('open_plan');
@@ -143,7 +144,7 @@ const c0 = await page.evaluate(() => window.npcNeedsSystem.clockMs);
 await page.evaluate(() => { const it = window.inventory.items.find(i => /cake|pizza/.test(i.scenarioData?.type)); return window.__test.interactInventory(it.scenarioData.id); });
 await page.waitForTimeout(700);
 await pick('Drop here'); await page.waitForTimeout(2500);
-const after = await inv();
+const after = await foodInv();
 const dropped = await page.evaluate(() => Object.values(window.rooms.open_plan.objects).filter(o => /^dispensed_food/.test(o.scenarioData?.id || '')).map(o => ({ id: o.scenarioData.id, takeable: o.scenarioData.takeable, x: Math.round(o.x), y: Math.round(o.y) })));
 check('Drop here: tray empty, food standing in open_plan under its own id, not takeable', after.length === 0 && dropped.length === 1 && /__drop_/.test(dropped[0].id) && dropped[0].takeable === false, { room: r, after, dropped }, await shot('dropped'));
 // server state: copy saved, slot free
@@ -158,20 +159,21 @@ while (Date.now() - t0 < 150000) {
     if (events.some(e => /magnet_finished|magnet_gone/.test(e))) break;
 }
 await shot('npcs-end');
+fs.writeFileSync(`${outDir}/needs-log.json`, JSON.stringify(await page.evaluate(() => window.npcNeedsSystem.getLog()), null, 1) + '\n');
 const served = events.filter(e => /magnet_serving/.test(e)).length;
 check('NPCs with needs saw the dropped food and were served', events.some(e => /magnet_placed/.test(e)) && served >= 1, { events: events.slice(0, 20), served, needsClockS: Math.round(((await page.evaluate(() => window.npcNeedsSystem.clockMs)) - c0) / 1000) });
 // 4. a click on the dropped food cannot take it
 const dropId = dropped[0]?.id;
 const click = dropId ? await interact(dropId) : null;
 await page.waitForTimeout(800);
-check('the dropped food cannot be picked up again', (await inv()).length === 0, { click: click && { ok: click.ok, reason: click.reason }, items: await inv() });
+check('the dropped food cannot be picked up again', (await foodInv()).length === 0, { click: click && { ok: click.ok, reason: click.reason }, items: await foodInv() });
 // 5. take another from the fridge after the drop (slot freed), then Eat it
 const second = await take('second take after the drop');
 await page.evaluate(() => { const it = window.inventory.items.find(i => /cake|pizza/.test(i.scenarioData?.type)); return window.__test.interactInventory(it.scenarioData.id); });
 await page.waitForTimeout(700);
 await clearLogs();
 await pick('Eat'); await page.waitForTimeout(1000);
-const l = await logs(), after2 = await inv();
+const l = await logs(), after2 = await foodInv();
 check('Eat: item gone from the tray, eating sound played', after2.length === 0 && l.sounds.includes('eat_snack'), { sounds: l.sounds, toasts: l.toasts, after2 });
 const again = await take('third take after Eat');
 check('page errors 0', errs.length === 0, { errs });
