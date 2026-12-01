@@ -12,7 +12,15 @@
 #   TRAIN_CHECK_PRINT_LOCK=1 tools/playtest/train-check.sh ...   (dry mode: checks the arguments, prints
 #   TESTS_LOCK=<path or none> and BUNDLE_PATH=<value or (unset)>, exits 0; no lock, server or test)
 #
-# Under the lock it records HEAD, starts a keyless server from the worktree
+# First it sorts the changed files (main...HEAD; TRAIN_TIER_BASE overrides main) with train-tier.sh:
+#   light  only markdown that no test or script names, and tools/video/ files: no lock, server or
+#          suite; test/js/video-*.test.mjs when tools/video/ changed; then the HEAD and tree checks
+#   tts    the same plus voice audio (tts_cache/): under the lock, every *_test.rb and test/js file
+#          that names tts_cache
+#   full   anything else: everything below. TRAIN_CHECK_TIER=full forces it.
+# The summary's "tier" line says which ran and why. A light or tts GREEN lands like a full one.
+#
+# For a full check, under the lock it records HEAD, starts a keyless server from the worktree
 # on <port>, makes games for m01_first_contact, sis01_healthcare and sis02_energy, then runs:
 #   0. tools/playtest/shell-x-check.mjs on the m01 game, once, in the background beside step 1 (shellx.txt),
 #      only when the train changes a UI path (SHELLX_PATHS below, compared with main...HEAD); otherwise
@@ -38,6 +46,7 @@
 #      main checkout cannot be worked out the script exits 2 and asks for TESTS_LOCK;
 #      TESTS_LOCK=none runs unlocked, with a warning in summary.txt and on stderr),
 #      TRAIN_CHECK_JS_JOBS (JS files run at once; default 8, lower it on a loaded machine),
+#      TRAIN_CHECK_RAILS_WORKERS (Rails test processes, each on its own break_escape_test-<n>; default 8, 1 = serial),
 #      TRAIN_CHECK_SKIP_RAILS=1 / _SKIP_JS=1 / _SKIP_CORPUS=1 for a partial run (summary says SKIPPED;
 #      a partial run exits 3 and is not a green train).
 # Green also needs a clean tree afterwards (nothing in git status but node_modules and .bundle): the
@@ -101,11 +110,28 @@ if [ "${TRAIN_CHECK_PRINT_LOCK:-0}" = 1 ]; then
   echo "BUNDLE_PATH=${BUNDLE_PATH:-(unset)}"
   exit 0
 fi
+# ---- tier: which checks this train needs (tools/playtest/train-tier.sh) ----
+# light: only markdown no test reads, or tools/video/ files; no lock, server or suite, video JS tests if any.
+# tts: light files plus voice audio (tts_cache/); the tests that name tts_cache, under the lock.
+# full: everything below. TRAIN_CHECK_TIER=full forces the full check.
+TIER_BASE="${TRAIN_TIER_BASE:-main}"
+TIER_FILES="$(git -C "$WT" diff --name-only "$TIER_BASE...HEAD" 2>/dev/null)" || TIER_FILES=""
+case "${TRAIN_CHECK_TIER:-auto}" in
+  full) TIER=full; TIER_WHY="TRAIN_CHECK_TIER=full" ;;
+  auto)
+    TIER_LINE="$(printf '%s\n' "$TIER_FILES" | (cd "$WT" && bash "$WT/tools/playtest/train-tier.sh"))" || TIER_LINE="full tier script failed"
+    TIER="${TIER_LINE%% *}"; TIER_WHY="${TIER_LINE#* }"
+    case "$TIER" in light|tts|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
+  *) echo "TRAIN_CHECK_TIER must be auto or full" >&2; exit 2 ;;
+esac
+# A light train uses no test database, so it neither waits for nor holds the shared lock.
+[ "$TIER" = light ] && TESTS_LOCK=none && LIGHT_NOLOCK=1
+
 if [ "$TESTS_LOCK" != none ]; then
   exec 9>"$TESTS_LOCK" || { echo "cannot open the lock file $TESTS_LOCK: set TESTS_LOCK" >&2; exit 2; }
   flock 9 || { echo "cannot take the lock $TESTS_LOCK" >&2; exit 2; }
   [ "${TRAIN_CHECK_LOCK_ONLY:-0}" = 1 ] && exit 0
-else
+elif [ "${LIGHT_NOLOCK:-0}" != 1 ]; then
   echo "WARNING: TESTS_LOCK=none; another train check or test batch may share the test database" >&2
   NOLOCK_WARN=1
 fi
@@ -140,6 +166,67 @@ trap 'exit 130' INT TERM
 HEAD0="$(git rev-parse HEAD)"
 echo "HEAD $HEAD0" > "$SUM"
 [ "${NOLOCK_WARN:-0}" = 1 ] && echo "WARNING: TESTS_LOCK=none, test database not serialised" >> "$SUM"
+echo "tier $TIER: $TIER_WHY" >> "$SUM"
+
+# HEAD, tree and stray-file checks, then the verdict line; exits.
+finish() {
+  HEAD1="$(git rev-parse HEAD)"
+  echo "HEAD after $HEAD1" >> "$SUM"
+  [ "$HEAD1" != "$HEAD0" ] && RED+=("HEAD moved during the run")
+  echo "git status:" >> "$SUM"
+  DIRTY="$(git status --short | grep -vE '^\?\? (node_modules|\.bundle)/?$')"
+  [ -n "$DIRTY" ] && echo "$DIRTY" >> "$SUM"
+  [ -n "$DIRTY" ] && RED+=("git status not clean")
+  STRAY="$(find scenarios -name '*.tmp-*' 2>/dev/null)"
+  if [ -n "$STRAY" ]; then
+    echo "stray temp files (a validator or test was killed mid-compile):" >> "$SUM"; echo "$STRAY" >> "$SUM"
+    RED+=("stray *.tmp-* files")
+  fi
+  echo DONE >> "$SUM"
+  if [ "${#RED[@]}" -gt 0 ]; then
+    RC=1; VERDICT="RED: $(IFS=';'; echo "${RED[*]}" | sed 's/;/; /g')"
+  elif [ "${#SKIPPED[@]}" -gt 0 ]; then
+    RC=3; VERDICT="PARTIAL: skipped ${SKIPPED[*]}"
+  else
+    RC=0; VERDICT="GREEN"
+  fi
+  echo "$VERDICT" >> "$SUM"
+  cat "$SUM"
+  exit "$RC"
+}
+
+# JS test files through bin/test-js in their own temp dir; $1 names the step in the summary.
+run_js_files() {
+  local label="$1"; shift
+  JS_TMP="$(mktemp -d "${TRAIN_CHECK_TMP_BASE:-/tmp}/be-train-js.XXXXXX")"
+  TMPDIR="$JS_TMP" bin/test-js "$@" > "$OUT/$label.txt" 2>&1; rc=$?
+  echo "$label exit $rc: $(grep -E '^Files: ' "$OUT/$label.txt" | tail -1)" >> "$SUM"
+  grep -E '^Failed: ' "$OUT/$label.txt" >> "$SUM" || true
+  [ "$rc" -ne 0 ] && RED+=("$label exit $rc")
+  rm -rf -- "$JS_TMP"; JS_TMP=""
+}
+
+# ---- light and tts tiers: only the checks those files can affect ----
+if [ "$TIER" != full ]; then
+  if grep -q '^tools/video/' <<< "$TIER_FILES"; then
+    mapfile -t VIDEO_JS < <(ls test/js/video-*.test.mjs 2>/dev/null)
+    if [ "${#VIDEO_JS[@]}" -gt 0 ]; then run_js_files video-js "${VIDEO_JS[@]}"; else echo "video-js: no test/js/video-*.test.mjs" >> "$SUM"; fi
+  fi
+  if [ "$TIER" = tts ]; then
+    # Every test that names tts_cache, found afresh each run so a new one joins without an edit here.
+    mapfile -t TTS_RB < <(grep -rlF tts_cache test --include='*_test.rb' | sort)
+    mapfile -t TTS_JS < <(grep -rlF tts_cache test/js --include='*.test.mjs' | sort)
+    if [ "${#TTS_RB[@]}" -gt 0 ]; then
+      RBENV_VERSION=2.7.8 bin/rails test "${TTS_RB[@]}" > "$OUT/tts_rails.txt" 2>&1; rc=$?
+      echo "tts-rails exit $rc (${#TTS_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/tts_rails.txt" | tail -1)" >> "$SUM"
+      [ "$rc" -ne 0 ] && RED+=("tts-rails exit $rc")
+    else
+      echo "tts-rails FAILED: no test names tts_cache" >> "$SUM"; RED+=("tts-rails: no tests found")
+    fi
+    [ "${#TTS_JS[@]}" -gt 0 ] && run_js_files tts-js "${TTS_JS[@]}"
+  fi
+  finish
+fi
 
 # ---- keyless server on <port> ----
 if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:${PORT}/"; then
@@ -194,7 +281,8 @@ RUBOCOP_PID=$!
 if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
   echo "rails SKIPPED" >> "$SUM"; SKIPPED+=(rails)
 else
-  RBENV_VERSION=2.7.8 bin/rails test > "$OUT/rails.txt" 2>&1; rc=$?
+  # Parallel workers on break_escape_test-<n> (test/test_helper.rb guards the names); 1 runs it in one process.
+  RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-8}" bin/rails test > "$OUT/rails.txt" 2>&1; rc=$?
   echo "rails exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/rails.txt" | tail -1)" >> "$SUM"
   [ "$rc" -ne 0 ] && RED+=("rails exit $rc")
 fi
@@ -310,26 +398,4 @@ else
   [ "$rc" -ne 0 ] && RED+=("ink-routes exit $rc (see ink_routes.txt)")
 fi
 
-HEAD1="$(git rev-parse HEAD)"
-echo "HEAD after $HEAD1" >> "$SUM"
-[ "$HEAD1" != "$HEAD0" ] && RED+=("HEAD moved during the run")
-echo "git status:" >> "$SUM"
-DIRTY="$(git status --short | grep -vE '^\?\? (node_modules|\.bundle)/?$')"
-[ -n "$DIRTY" ] && echo "$DIRTY" >> "$SUM"
-[ -n "$DIRTY" ] && RED+=("git status not clean")
-STRAY="$(find scenarios -name '*.tmp-*' 2>/dev/null)"
-if [ -n "$STRAY" ]; then
-  echo "stray temp files (a validator or test was killed mid-compile):" >> "$SUM"; echo "$STRAY" >> "$SUM"
-  RED+=("stray *.tmp-* files")
-fi
-echo DONE >> "$SUM"
-if [ "${#RED[@]}" -gt 0 ]; then
-  RC=1; VERDICT="RED: $(IFS=';'; echo "${RED[*]}" | sed 's/;/; /g')"
-elif [ "${#SKIPPED[@]}" -gt 0 ]; then
-  RC=3; VERDICT="PARTIAL: skipped ${SKIPPED[*]}"
-else
-  RC=0; VERDICT="GREEN"
-fi
-echo "$VERDICT" >> "$SUM"
-cat "$SUM"
-exit "$RC"
+finish
