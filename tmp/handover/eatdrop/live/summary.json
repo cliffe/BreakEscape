@@ -1,0 +1,111 @@
+{
+ "gid": "14743",
+ "passed": 4,
+ "failed": 5,
+ "pageErrors": 0,
+ "checks": [
+  {
+   "name": "first take: fridge food reached the tray",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "tray menu on fridge food offers Drop here and Eat",
+   "pass": false,
+   "shot": "tmp/handover/eatdrop/live/drop-menu.png",
+   "menu": [
+    "1.Drop here",
+    "2.Eat",
+    "3.Examine"
+   ]
+  },
+  {
+   "name": "Drop here: tray empty, food standing in open_plan under its own id, not takeable",
+   "pass": false,
+   "shot": "tmp/handover/eatdrop/live/drop-dropped.png",
+   "room": {
+    "walked": true,
+    "now": "open_plan"
+   },
+   "after": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad"
+   ],
+   "dropped": [
+    {
+     "id": "dispensed_food__drop_mx40th7qta",
+     "takeable": false,
+     "x": 1549,
+     "y": 85
+    }
+   ]
+  },
+  {
+   "name": "NPCs with needs saw the dropped food and were served",
+   "pass": false,
+   "shot": null,
+   "events": [
+    "magnet_placed::dispensed_food__drop_mx40th7qta:\"open_plan\"",
+    "magnet_unreachable::dispensed_food__drop_mx40th7qta:\"open_plan\"",
+    "magnet_seen:hampshire:dispensed_food__drop_mx40th7qta:\"\"",
+    "magnet_seen:lord:dispensed_food__drop_mx40th7qta:\"\"",
+    "magnet_seen:pierce:dispensed_food__drop_mx40th7qta:\"\""
+   ],
+   "served": 0,
+   "needsClockS": 154
+  },
+  {
+   "name": "the dropped food cannot be picked up again",
+   "pass": false,
+   "shot": null,
+   "click": {
+    "ok": true
+   },
+   "items": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad"
+   ]
+  },
+  {
+   "name": "second take after the drop: fridge food reached the tray",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "Eat: item gone from the tray, eating sound played",
+   "pass": false,
+   "shot": null,
+   "sounds": [
+    "eat_snack"
+   ],
+   "toasts": [],
+   "after2": [
+    "undefined:phone",
+    "kit_lockpick:lockpick",
+    "captures_terminal:page-builder",
+    "undefined:notepad"
+   ]
+  },
+  {
+   "name": "third take after Eat: fridge food reached the tray",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "page errors 0",
+   "pass": true,
+   "shot": null
+  }
+ ],
+ "magnetEvents": [
+  "magnet_placed::dispensed_food__drop_mx40th7qta:\"open_plan\"",
+  "magnet_unreachable::dispensed_food__drop_mx40th7qta:\"open_plan\"",
+  "magnet_seen:hampshire:dispensed_food__drop_mx40th7qta:\"\"",
+  "magnet_seen:lord:dispensed_food__drop_mx40th7qta:\"\"",
+  "magnet_seen:pierce:dispensed_food__drop_mx40th7qta:\"\""
+ ]
+}
