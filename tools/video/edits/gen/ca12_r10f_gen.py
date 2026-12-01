@@ -17,3 +17,15 @@ rep("'round 10e (\"'", "'round 10f (\"'")
 rep("'render from ca12_trailer_r10e_narrow.json)'", "'render from ca12_trailer_r10f_narrow.json)'")
 rep("INNER = [\n", "INNER = [\n    ('\"lines\":[{\"start\":3.6,\"end\":5.87,', '\"lines\":[{\"start\":1.3,\"end\":3.57,'),\n")
 exec(compile(src, 'ca12_r10e_gen.py', 'exec'))
+# r10f: Yusuf's line now starts 1.3 s into the tailgate (28.56 s), so v23 moves 6 beats earlier
+# (26.41 s, after v22 ends 26.14, ends 28.26) to stop the narrator talking over him.
+import json as _j, os as _o
+_d = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), '..')
+for _f in ('ca12_trailer_r10f.json', 'ca12_trailer_r10f_narrow.json'):
+    _p = _o.path.join(_d, _f); _t = open(_p).read()
+    _e = _j.loads(_t); _n = 0
+    for _v in _e['vo']:
+        if _v['id'] == 'v23':
+            _v['end'] = round(26.41 + (_v['end'] - _v['start']), 3); _v['start'] = 26.41; _n += 1
+    assert _n == 1, _f
+    open(_p, 'w').write(_j.dumps(_e, indent=4 if '\n    "' in _t else 2) + '\n')
