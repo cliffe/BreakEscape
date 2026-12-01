@@ -1172,9 +1172,13 @@ module BreakEscape
       # be flagged droppable. Persist the held (already validated) copy, never the client's
       # fields, so a client cannot invent an object. Only placement comes from the client.
       if source_data['source_type'] == 'player_drop'
+        # A dropped dispensed food stands under its own id ("<held id>__drop_<token>"), looked up
+        # by the held id it was made from (Dispensers::DROP_ID_SEPARATOR).
+        client_drop_id = item['id']
+        held_id = BreakEscape::Dispensers.minted_id_for(client_drop_id) || client_drop_id
         held = (player_state['inventory'] || []).find do |inv|
           data = inv['scenarioData'] || inv
-          item['id'].present? && data['id'] == item['id']
+          held_id.present? && data['id'] == held_id
         end
         held_data = held && (held['scenarioData'] || held)
         unless held_data && held_data['droppable'] == true
@@ -1185,6 +1189,13 @@ module BreakEscape
         item = held_data.deep_dup.except('texture').merge(
           item.slice('x', 'y', 'position')
         ).merge('takeable' => true, 'interactable' => true, 'active' => true, 'visible' => true)
+        # Dispensed food stays where it is put: not takeable again (a pickup would be refused,
+        # the dispensed ids never enter by an add), so only NPCs eat it. The copy keeps the
+        # unique id the client chose, validated above by its held id.
+        if held_data['dispensed'] == true
+          item['takeable'] = false
+          item['id'] = client_drop_id
+        end
         # The worn item leaves the inventory here and comes off (Wearables), so a client that
         # sends no inventory remove after the drop cannot keep the costume
         release_dropped_worn_item!(held_data['id'])

@@ -373,7 +373,7 @@ export async function persistDrop(w, roomId, room, obj, worldData, at, position)
             // Room-relative tile position of the top-left (and elevation on a table):
             // what rooms.js uses to place it on reload (table-drop.js savedPosition)
             position,
-            takeable: true,
+            takeable: worldData.takeable !== false,
             interactable: true
         }, { sourceType: 'player_drop' });
         if (!added) return false;
@@ -386,7 +386,7 @@ export async function persistDrop(w, roomId, room, obj, worldData, at, position)
                 'Accept': 'application/json',
                 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
             },
-            body: JSON.stringify({ action_type: 'remove', item: { id: worldData.id } })
+            body: JSON.stringify({ action_type: 'remove', item: { id: worldData.heldId || worldData.id } })
         });
         const result = await resp.json();
         return !!result.success;
@@ -462,12 +462,20 @@ export function dropInventoryItem(sprite) {
 
     const obj = scene.add.sprite(at0.x, at0.y, firstTexture);
     obj.setOrigin(0.5, 0.5);
-    const worldData = { ...data, takeable: true, active: true, visible: true, interactable: true };
+    // A dispensed food stands under its own id (the server's "<held id>__drop_<token>") and is
+    // not picked up again: the server refuses a dispensed id in the inventory, so only NPCs
+    // eat it. heldId is the inventory id the drop's remove names.
+    const dispensed = data.dispensed === true && typeof data.id === 'string';
+    const worldData = { ...data, takeable: !dispensed, active: true, visible: true, interactable: true };
+    if (dispensed) {
+        worldData.heldId = data.id;
+        worldData.id = `${data.id}__drop_${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+    }
     obj.scenarioData = worldData;
-    obj.objectId = data.id || `dropped_${data.type || 'item'}_${Date.now()}`;
+    obj.objectId = worldData.id || `dropped_${data.type || 'item'}_${Date.now()}`;
     obj.name = worldData.name || worldData.type;
     obj.type = worldData.type;
-    obj.takeable = true;
+    obj.takeable = !dispensed;
     obj.interactable = true;
     obj.roomId = roomId;
     obj.setInteractive({ useHandCursor: true });

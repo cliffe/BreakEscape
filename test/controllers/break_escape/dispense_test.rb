@@ -349,5 +349,116 @@ module BreakEscape
       assert_response :unprocessable_entity
       assert_equal ['dispensed_coffee'], inventory.map { |i| i['id'] }
     end
+
+    # ─── Drop: fridge food is droppable and an NPC magnet; coffee and water are not ─────
+    def drop_food(drop_id, room: 'kitchen', x: 40, y: 50)
+      post path('update_room'), params: { roomId: room, actionType: 'add_object', sourceType: 'player_drop',
+                                          data: { id: drop_id, type: 'cake1', name: 'Cake', x: x, y: y } }, as: :json
+    end
+
+    def room_added(room = 'kitchen')
+      @game.reload.player_state.dig('room_states', room, 'objects_added') || []
+    end
+
+    test 'fridge food comes droppable with the magnet numbers of the placed cake and pizza' do
+      Dispensers.rng = StubRng.new(0, 1)
+      cake = dispense('kitchen_fridge')['added'].first
+      assert_equal true, cake['droppable']
+      assert_equal({ 'tempt' => 45, 'servings' => 2, 'perPerson' => 1 }, cake.dig('affordance', 'magnet'))
+      remove('dispensed_food')
+      pizza = dispense('kitchen_fridge')['added'].first
+      assert_equal true, pizza['droppable']
+      assert_equal({ 'tempt' => 60, 'servings' => 2, 'perPerson' => 1 }, pizza.dig('affordance', 'magnet'))
+      assert_nil dispense('coffee_station')['added'].first['droppable'], 'coffee stays as it was'
+    end
+
+    test 'dropping fridge food puts a not-takeable copy in the room under its own id; removing the held item frees the slot' do
+      Dispensers.rng = StubRng.new(0, 1)
+      dispense('kitchen_fridge')
+      drop_food('dispensed_food__drop_abc12')
+      assert_response :success
+      copy = room_added.find { |o| o['id'] == 'dispensed_food__drop_abc12' }
+      assert copy, 'the dropped copy is stored under the client drop id'
+      assert_equal false, copy['takeable']
+      assert_equal true, copy['dispensed']
+      assert_equal({ 'tempt' => 45, 'servings' => 2, 'perPerson' => 1 }, copy.dig('affordance', 'magnet'))
+      assert_includes @game.player_state['droppedItems'], 'dispensed_food__drop_abc12'
+
+      # The client then removes the held item; the slot is free and the next take is a new item
+      assert_equal 1, inventory.size, 'the drop alone leaves the held item until the remove'
+      remove('dispensed_food')
+      assert_equal [], inventory
+      body = dispense('kitchen_fridge')
+      assert_equal true, body['success']
+      assert_equal 'pizza_boxes1', body['added'].first['type']
+    end
+
+    test 'a second drop leaves the first copy standing' do
+      dispense('kitchen_fridge')
+      drop_food('dispensed_food__drop_one')
+      remove('dispensed_food')
+      dispense('kitchen_fridge')
+      drop_food('dispensed_food__drop_two', x: 90)
+      assert_equal %w[dispensed_food__drop_one dispensed_food__drop_two], room_added.map { |o| o['id'] }
+    end
+
+    test 'eating (the inventory remove) frees the slot too' do
+      dispense('kitchen_fridge')
+      assert_equal false, dispense('kitchen_fridge')['success']
+      remove('dispensed_food')
+      assert_equal true, dispense('kitchen_fridge')['success']
+    end
+
+    test 'a drop of food not held is refused, and so is a forged copy id' do
+      drop_food('dispensed_food__drop_abc12')
+      assert_equal [], room_added, 'nothing held, nothing dropped'
+
+      dispense('kitchen_fridge')
+      ['dispensed_food__drop_', 'dispensed_food__drop_UP', 'dispensed_food__drop_a/b', 'dispensed_coffee__drop_x', 'cake__drop_x'].each do |bad|
+        drop_food(bad)
+        assert_equal [], room_added, bad
+      end
+    end
+
+    test 'a drop of a held coffee is still refused' do
+      dispense('coffee_station')
+      post path('update_room'), params: { roomId: 'office', actionType: 'add_object', sourceType: 'player_drop',
+                                          data: { id: 'dispensed_coffee__drop_x', type: 'coffee', name: 'Coffee', x: 1, y: 1 } }, as: :json
+      assert_equal [], room_added('office')
+    end
+
+    test 'a dropped copy cannot be picked up: the inventory add is refused and the slot is not taken twice' do
+      dispense('kitchen_fridge')
+      drop_food('dispensed_food__drop_abc12')
+      remove('dispensed_food')
+      post path('inventory'), params: { action_type: 'add', item: { id: 'dispensed_food__drop_abc12', type: 'cake1', name: 'Cake' } }, as: :json
+      assert_response :unprocessable_entity
+      assert_equal [], inventory
+    end
+
+    test 'another player cannot drop food into this game' do
+      dispense('kitchen_fridge')
+      other = create_access_game(
+        mission: break_escape_missions(:ceo_exfil),
+        player: break_escape_demo_users(:other_user),
+        scenario: scenario,
+        player_state: { 'currentRoom' => 'office', 'unlockedRooms' => %w[office kitchen],
+                        'inventory' => inventory.map(&:deep_dup) }
+      )
+      post "/break_escape/games/#{other.id}/update_room", params: { roomId: 'kitchen', actionType: 'add_object', sourceType: 'player_drop',
+                                                                    data: { id: 'dispensed_food__drop_x', type: 'cake1', x: 1, y: 1 } }, as: :json
+      assert_includes [403, 404], response.status
+      assert_nil other.reload.player_state.dig('room_states', 'kitchen', 'objects_added')&.first
+    end
+
+    test 'an unauthenticated drop is refused' do
+      dispense('kitchen_fridge')
+      GamesController.define_method(:current_player) { nil }
+      drop_food('dispensed_food__drop_abc12')
+      assert_response :forbidden
+      assert_equal [], room_added
+    ensure
+      GamesController.remove_method(:current_player)
+    end
   end
 end
