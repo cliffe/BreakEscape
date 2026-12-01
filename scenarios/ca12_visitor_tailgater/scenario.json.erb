@@ -1701,7 +1701,7 @@
               "eventPattern": "npc_arrived:kit_camila_ospina",
               "condition": "data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_door_choice === 'reception'",
               "onceOnly": true,
-              "walkOut": { "to": "lobby" },
+              "setVisible": false,
               "setGlobal": {
                 "kit_ca12_done": true
               }
@@ -1763,7 +1763,7 @@
               "eventPattern": "npc_arrived:kit_camila_ospina",
               "condition": "data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_door_choice === 'letin' && globalVars.kit_ca12_visitor_leaving === true",
               "onceOnly": true,
-              "walkOut": { "to": "lobby" },
+              "setVisible": false,
               "setGlobal": {
                 "kit_ca12_done": true
               }
@@ -1791,7 +1791,7 @@
               "eventPattern": "npc_arrived:kit_camila_ospina",
               "condition": "data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_door_choice === 'silent'",
               "onceOnly": true,
-              "walkOut": { "to": "lobby" },
+              "setVisible": false,
               "setGlobal": {
                 "kit_ca12_done": true
               }
@@ -1800,7 +1800,7 @@
               "eventPattern": "global_variable_changed:kit_ca12_done",
               "condition": "value === true",
               "onceOnly": true,
-              "walkOut": { "to": "lobby" }
+              "setVisible": false
             },
             {
               "eventPattern": "global_variable_changed:kit_ca12_done",
