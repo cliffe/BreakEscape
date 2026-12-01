@@ -6301,6 +6301,8 @@ export function createEngineWorld() {
             const sp = f.sp;
             if (f.sp.proximityGhost) { try { f.sp.proximityGhost.destroy(); } catch (e) { /* ok */ } delete f.sp.proximityGhost; }
             delete W().rooms[f.roomId].objects[f.key];
+            // A dropped dispensed copy's servings global goes with it (a delta sends the delete); the server forgets it too
+            if (String(id).includes('__drop_')) delete W().gameState?.globalVariables?.[`${id}_servings`];
             try { sp.destroy?.(); } catch (e) { /* already gone */ }
             try { Promise.resolve(W().RoomStateSync?.removeItemFromRoom?.(sp.roomId || f.roomId, id)).catch(() => {}); } catch (e) { /* offline */ }
             return true;

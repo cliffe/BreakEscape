@@ -9,9 +9,15 @@
  * real dispenser in a room the player has reached, the item, the fridge's random pick and the
  * one-held-per-kind limit. The client keeps the interaction range, as for any object.
  *
- * The item is then a plain consumable: used from the inventory it is drunk or eaten with a
- * sound (consumables.js), at any health. NPC needs are untouched: the player's use never joins
- * or waits on the NPC queue. No spoken text, toasts only.
+ * Coffee and water are plain consumables: used from the inventory they are drunk with a sound
+ * (consumables.js), at any health. Fridge cake and pizza are also droppable NPC magnets (the
+ * placed-cake and pizza affordance in Dispensers::DISPENSED_ITEMS): the tray menu offers Drop
+ * here, Eat and Examine. Eat consumes it with a sound. Drop here puts it in the room as
+ * "dispensed_food__drop_<token>" (item-drop.js), not takeable, for staff with a hunger need to
+ * crowd round and eat a serving at a time (npc-needs.js magnets); a room with no NPC that has
+ * such a need logs magnet_unreachable and nobody comes. Eating or dropping frees the
+ * one-held-per-kind slot. The player's own use never joins or waits on the NPC queue.
+ * No spoken text, toasts only.
  *
  * A dispenser is a scenario object (its id) or Tiled decor (its object id,
  * "<roomId>_<imageName>_<tiledId>", core/rooms.js). A dispenser with a scenario role (readable,

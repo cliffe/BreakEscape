@@ -39,10 +39,30 @@ module BreakEscape
         { 'id' => 'dispensed_water', 'type' => 'water_glass', 'name' => 'Glass of water', 'sprite' => 'office-misc-cup4' }
       ],
       'fridge' => [
-        { 'id' => 'dispensed_food', 'type' => 'cake1', 'name' => 'Cake', 'sprite' => 'cake1' },
-        { 'id' => 'dispensed_food', 'type' => 'pizza_boxes1', 'name' => 'Pizza', 'sprite' => 'pizza_boxes1' }
+        # Food is droppable and an NPC magnet, like the cake and pizza scenarios hand out
+        # (test_needs_sims, m06): the player can put it down where hungry staff crowd round it.
+        # Same affordance numbers as those placed copies.
+        { 'id' => 'dispensed_food', 'type' => 'cake1', 'name' => 'Cake', 'sprite' => 'cake1', 'droppable' => true,
+          'affordance' => {
+            'satisfies' => %w[hunger social], 'restores' => 40, 'useSeconds' => 12, 'capacity' => 3, 'chatter' => 'cake',
+            'useSound' => 'eat_snack', 'magnet' => { 'tempt' => 45, 'servings' => 2, 'perPerson' => 1 }
+          } },
+        { 'id' => 'dispensed_food', 'type' => 'pizza_boxes1', 'name' => 'Pizza', 'sprite' => 'pizza_boxes1', 'droppable' => true,
+          'affordance' => {
+            'satisfies' => %w[hunger], 'restores' => 60, 'useSeconds' => 12,
+            'magnet' => { 'tempt' => 60, 'servings' => 2, 'perPerson' => 1 }
+          } }
       ]
     }.freeze
+
+    # A dropped dispensed item stands in the room under "<held id>__drop_<token>", so a second
+    # drop never shares an id (and a room object) with the first. The held id is still the one
+    # the inventory and the one-held limit know.
+    DROP_ID_SEPARATOR = '__drop_'
+    DROP_TOKEN_PATTERN = /\A[a-z0-9]{1,16}\z/.freeze
+    # Dropped dispensed copies kept per room (Game#add_item_to_room!): a further drop evicts the
+    # oldest, with its droppedItems id and its <id>_servings global. Mirrored in item-drop.js.
+    MAX_DROP_COPIES_PER_ROOM = 5
 
     # Fields that give an object another job. One with any of these set does not dispense,
     # except a readable one (readable: true, maybe with text) and nothing else: the client
@@ -179,8 +199,27 @@ module BreakEscape
     end
 
     # Ids the server mints; a client add naming one is refused (it never comes from a scenario).
+    # A dropped copy's id ("dispensed_food__drop_x") counts too.
     def dispensed_id?(id)
-      DISPENSED_ITEMS.values.flatten.any? { |i| i['id'] == id }
+      !minted_id_for(id).nil?
+    end
+
+    # True for a dropped copy's id ("dispensed_food__drop_x"), not the held id itself.
+    def drop_copy_id?(id)
+      id.is_a?(String) && id.include?(DROP_ID_SEPARATOR) && !minted_id_for(id).nil?
+    end
+
+    # The held id behind an id the server mints: the id itself, or a dropped copy's prefix.
+    # nil for anything else.
+    def minted_id_for(id)
+      return nil unless id.is_a?(String)
+
+      held, sep, token = id.partition(DROP_ID_SEPARATOR)
+      held = id if sep.empty?
+      return nil unless DISPENSED_ITEMS.values.flatten.any? { |i| i['id'] == held }
+      return nil unless sep.empty? || token.match?(DROP_TOKEN_PATTERN)
+
+      held
     end
   end
 end
