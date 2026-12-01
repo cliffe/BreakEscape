@@ -1,0 +1,1036 @@
+{
+    "mission": "ca12",
+    "id": "ca12_trailer_r10d",
+    "theme": "ca",
+    "title": "Cyber Aware ca12 trailer, round 10d (16:9; 9:16 and 1:1 render from ca12_trailer_r10d_narrow.json)",
+    "script": {
+        "heading": "ca12 trailer script r10 (visitors and tailgating)",
+        "owner_card": "none yet",
+        "brief": "See docs/video/scripts/ca12_trailer_script_r10.md and tmp/handover/ca0/ca12_r10_HANDOVER.md. t24b retake (muted Delphine bark, learner walks to the door). door_ask 5 beats, door_reply 3, door_walk 7 (t24b timings differ from the script)."
+    },
+    "fps": 30,
+    "length": 73.609,
+    "music": {
+        "track": "PeaceFolk/Gently Decaying.mp3",
+        "analysis": "gently_decaying_75.json",
+        "start": 88.123,
+        "length": 73.603,
+        "gain_db": -5,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": []
+    },
+    "beat": {
+        "bpm": 88.04,
+        "period": 0.6815,
+        "offset": 0
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "ATTACKER",
+        "defend": "DEFENDER"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 3.408,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t23_tailgate.trimmed.mkv",
+                "in": 22.96,
+                "out": 26.368
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t23 hook: Jun through the open badge door, courier at it | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "full",
+                "stripe": "#6b4c9a",
+                "chip": "THE BADGE DOOR"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.63,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.495,
+                    "cy": 0.667,
+                    "zoom": 1.6875
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.66,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "preset": "ca-open",
+            "id": "open",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "title": "Visitors and tailgating",
+                "company": "Merrin & Sallow Architects",
+                "stripe": "#6b4c9a"
+            },
+            "duration": 6.134
+        },
+        {
+            "id": "topic",
+            "type": "gameplay",
+            "duration": 5.452,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t22_door_holds.trimmed.mkv",
+                "in": 1.32,
+                "out": 6.772
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t22 door holds open with nobody near it, then swings shut | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "full",
+                "stripe": "#6b4c9a",
+                "chip": "THE BADGE DOOR"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.3125,
+                    "cy": 0.37,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.14,
+                    "cy": 0.45,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.3125,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "red_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 3.408,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Get in without a badge"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Attack chapter card, title only | CA: spoilers not an issue (owner)"
+            }
+        },
+        {
+            "id": "kit_a",
+            "type": "gameplay",
+            "duration": 3.408,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t17r_kit_bag_v3.trimmed.mkv",
+                "in": 5.4990000000000006,
+                "out": 8.907
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t17r kit dialog offering the hi-vis | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "attack",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "kit_b",
+            "type": "gameplay",
+            "duration": 2.045,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t17r_kit_bag_v3.trimmed.mkv",
+                "in": 8.92,
+                "out": 10.965
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t17r the figure changes to a courier in yellow | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "attack",
+                "stripe": "#6b4c9a",
+                "chip": "COURIER'S HI-VIS"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.63,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.51,
+                    "cy": 0.667,
+                    "zoom": 1.6875
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.66,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "watch",
+            "type": "gameplay",
+            "duration": 3.408,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t23_tailgate.trimmed.mkv",
+                "in": 18.401,
+                "out": 21.809
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t23 courier waits at the desk end while Jun heads for the door | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "attack",
+                "stripe": "#6b4c9a",
+                "chip": "THE BADGE DOOR"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.37,
+                    "cy": 0.513889,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.56,
+                    "zoom": 1.6875
+                },
+                "1:1": {
+                    "cx": 0.48,
+                    "cy": 0.513889,
+                    "zoom": 2
+                }
+            },
+            "pushin": {
+                "start": 0.42,
+                "end": 0.8,
+                "from_zoom": 1,
+                "to_zoom": 1,
+                "focus_by_aspect": {
+                    "16:9": {
+                        "x": 0.37,
+                        "y": 0.648148
+                    },
+                    "1:1": {
+                        "x": 0.48,
+                        "y": 0.648148
+                    }
+                }
+            }
+        },
+        {
+            "id": "tailgate",
+            "type": "gameplay",
+            "duration": 6.134,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t23_tailgate.trimmed.mkv",
+                "in": 22.904,
+                "out": 29.038
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t23 Jun goes through, the courier follows while the door holds; Yusuf lets him pass | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "attack",
+                "stripe": "#6b4c9a",
+                "chip": "THE BADGE DOOR"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.59,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.667,
+                    "zoom": 1.6875
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.62,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": true,
+                "1:1": false
+            },
+            "lines": [
+                {
+                    "start": 3.6,
+                    "end": 5.87,
+                    "speaker": "Yusuf",
+                    "text": "Delivery?\nStudio's straight through."
+                }
+            ]
+        },
+        {
+            "id": "flip",
+            "type": "gameplay",
+            "duration": 3.408,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t21r_flip_tailgated.trimmed.mkv",
+                "in": 3.82,
+                "out": 7.228
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t21r panel heading In behind a member of staff | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "full",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.549,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "blue_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 2.726,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "You run the front desk"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Defend chapter card, title only | CA: spoilers not an issue (owner)"
+            }
+        },
+        {
+            "id": "same_trick",
+            "type": "gameplay",
+            "duration": 4.771,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t12r_tailgater_card.trimmed.mkv",
+                "in": 6.387,
+                "out": 11.158
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t12r tailgater card, verdict buttons hidden | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "defend",
+                "stripe": "#6b4c9a",
+                "chip": "THE SAME TRICK, YOUR DESK"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.4,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.4,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.4,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "choice",
+            "type": "gameplay",
+            "duration": 3.408,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t11r_colleague_card.trimmed.mkv",
+                "in": 6.3629999999999995,
+                "out": 9.771
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t11r colleague card, pointer hovers the three answers | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "defend",
+                "stripe": "#6b4c9a",
+                "chip": "NO BADGE. LET THEM IN?"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.583,
+                    "cy": 0.335,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.583,
+                    "cy": 0.335,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "door_ask",
+            "type": "gameplay",
+            "duration": 3.408,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t24b_studio_door.trimmed.mkv",
+                "in": 0.05,
+                "out": 3.458
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t24b visitor on the studio floor, learner nearby | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "defend",
+                "stripe": "#6b4c9a",
+                "chip": "A VISITOR YOU DON'T KNOW",
+                "chips": [
+                    {
+                        "from": 0,
+                        "to": 1.0,
+                        "text": "LATER, ON THE STUDIO FLOOR"
+                    },
+                    {
+                        "from": 1.0,
+                        "to": 3.408,
+                        "text": "A VISITOR YOU DON'T KNOW"
+                    }
+                ]
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.572917,
+                    "cy": 0.314815,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "pushin": {
+                "start": 0.235,
+                "end": 0.645,
+                "from_zoom": 1,
+                "to_zoom": 1,
+                "focus_by_aspect": {
+                    "16:9": {
+                        "x": 0.572917,
+                        "y": 0.546296
+                    }
+                }
+            }
+        },
+        {
+            "id": "door_reply",
+            "type": "gameplay",
+            "duration": 2.045,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t24b_studio_door.trimmed.mkv",
+                "in": 11.7,
+                "out": 13.745
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t24b Camila: Oh, of course | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "defend",
+                "stripe": "#6b4c9a",
+                "chip": "YOU POINT HER TO RECEPTION"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.692708,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.692708,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": true,
+                "1:1": true
+            },
+            "masks": [
+                {
+                    "x": 1873,
+                    "y": 17,
+                    "w": 34,
+                    "h": 31,
+                    "color": "#aea596",
+                    "aspects": [
+                        "16:9"
+                    ]
+                },
+                {
+                    "x": 700,
+                    "y": 925,
+                    "w": 1220,
+                    "h": 155,
+                    "color": "#1c1a18",
+                    "aspects": [
+                        "9:16",
+                        "1:1"
+                    ]
+                }
+            ],
+            "lines": [
+                {
+                    "start": 0.07,
+                    "end": 2.02,
+                    "speaker": "Camila",
+                    "text": "Oh, of course.\nI'll do that."
+                }
+            ]
+        },
+        {
+            "id": "door_walk",
+            "type": "gameplay",
+            "duration": 1.363,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t24b_studio_door.trimmed.mkv",
+                "in": 14.037,
+                "out": 15.4
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t24b the chat closes and Camila walks off toward the desk; cut away at source 15.400 s, before the game despawns her at 15.42 s | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "defend",
+                "stripe": "#6b4c9a",
+                "chip": "SHE SIGNS IN"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.520833,
+                    "cy": 0.555556,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.59375,
+                    "cy": 0.555556,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "door_sign",
+            "type": "gameplay",
+            "duration": 3.408,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t24b_studio_door.trimmed.mkv",
+                "in": 16.9,
+                "out": 20.308
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t24b cut-away to the reception desk and the badge door, Delphine at the desk, Julian crossing; nobody despawns | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "defend",
+                "stripe": "#6b4c9a",
+                "chip": "SHE SIGNS IN"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.651042,
+                    "cy": 0.555556,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.59375,
+                    "cy": 0.555556,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "lorna",
+            "type": "gameplay",
+            "duration": 4.089,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t14_lorna_noblame.trimmed.mkv",
+                "in": 17.7,
+                "out": 21.789
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t14 Lorna: Nobody's in trouble for slowing a pushy visitor down | CA: spoilers not an issue (owner)"
+            },
+            "seat": {
+                "seat": "full",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.692708,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.692708,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": true,
+                "1:1": true
+            },
+            "masks": [
+                {
+                    "x": 1873,
+                    "y": 17,
+                    "w": 34,
+                    "h": 31,
+                    "color": "#aea596",
+                    "aspects": [
+                        "16:9"
+                    ]
+                },
+                {
+                    "x": 700,
+                    "y": 925,
+                    "w": 1220,
+                    "h": 155,
+                    "color": "#1c1a18",
+                    "aspects": [
+                        "9:16",
+                        "1:1"
+                    ]
+                }
+            ],
+            "lines": [
+                {
+                    "start": 0.33,
+                    "end": 3.58,
+                    "speaker": "Lorna",
+                    "text": "Nobody's in trouble\nfor slowing a pushy\nvisitor down."
+                }
+            ]
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "name": "Visitors and tailgating",
+                "hacktivity": "Hacktivity",
+                "cta": "Learn on Hacktivity.co.uk",
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.14
+                    }
+                },
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "only": [
+                    "The only security awareness",
+                    "training where you play",
+                    "the attacker first."
+                ],
+                "alsoInside": [
+                    "Fake fire inspectors",
+                    "A cover story at the desk"
+                ],
+                "stages": {
+                    "split_frames": 224
+                },
+                "timing": {
+                    "slide_end": 0.6,
+                    "shrink_end": 1.0,
+                    "text": 1.1,
+                    "url": 1.2,
+                    "tag": 1.4
+                }
+            },
+            "duration": 11.586
+        }
+    ],
+    "vo": [
+        {
+            "id": "v19",
+            "start": 0.2,
+            "end": 2.288,
+            "text": "He badged in. You didn't.",
+            "caption": "He badged in.\nYou didn't.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v19.mp3"
+        },
+        {
+            "id": "v1",
+            "start": 3.608,
+            "end": 8.72,
+            "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+            "caption": "Hacktivity Cyber Aware:\nSecurity awareness\ntraining you can play.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v1.mp3"
+        },
+        {
+            "id": "v20",
+            "start": 9.741,
+            "end": 13.821,
+            "text": "Tailgating: a stranger follows staff through the door.",
+            "caption": "Tailgating: a stranger\nfollows staff\nthrough the door.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v20.mp3"
+        },
+        {
+            "id": "v2",
+            "start": 15.193,
+            "end": 17.593,
+            "text": "First, you play the attacker.",
+            "caption": "First, you play\nthe attacker.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v2.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "v21",
+            "start": 18.601,
+            "end": 20.905,
+            "text": "Pull on a courier's hi-vis.",
+            "caption": "Pull on a courier's hi-vis.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v21.mp3"
+        },
+        {
+            "id": "v22",
+            "start": 24.053,
+            "end": 26.141,
+            "text": "Wait for someone with a badge.",
+            "caption": "Wait for someone\nwith a badge.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v22.mp3"
+        },
+        {
+            "id": "v23",
+            "start": 27.46,
+            "end": 29.308,
+            "text": "Then walk in behind him.",
+            "caption": "Then walk in behind him.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v23.mp3"
+        },
+        {
+            "id": "v24",
+            "start": 33.594,
+            "end": 35.802,
+            "text": "You're in, among the client plans.",
+            "caption": "You're in, among\nthe client plans.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v24.mp3"
+        },
+        {
+            "id": "v7",
+            "start": 37.001,
+            "end": 38.633,
+            "text": "Now swap seats.",
+            "caption": "Now swap seats.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_r3_v2/trim/v7.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "v25",
+            "start": 41.009,
+            "end": 43.049,
+            "text": "Watch someone try it on you.",
+            "caption": "Watch someone\ntry it on you.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v25.mp3"
+        },
+        {
+            "id": "v26a",
+            "start": 47.906,
+            "end": 50.09,
+            "text": "Ask: can I help you find someone?",
+            "caption": "Ask: can I help you\nfind someone?",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v26a.mp3"
+        },
+        {
+            "id": "v26b",
+            "start": 55.402,
+            "end": 56.938,
+            "text": "Walk them to reception.",
+            "caption": "Walk them to reception.",
+            "file": "/home/cliffe/video-takes-local/ca12/vo/Sulafat_v2/trim/v26b.mp3"
+        },
+        {
+            "id": "only",
+            "start": 63.417,
+            "end": 68.169,
+            "text": "The only security awareness training where you play the attacker first.",
+            "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "cta",
+            "start": 69.714,
+            "end": 72.762,
+            "text": "Learn on Hacktivity.co.uk.",
+            "caption": "Learn on Hacktivity.co.uk.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+            "onCard": "hide"
+        }
+    ]
+}
