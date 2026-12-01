@@ -17,6 +17,13 @@ function setObservationText(div, text) {
 }
 
 
+// How far a MORE click scrolls: one page (the visible height) less two lines of overlap, so
+// reading carries on; never less than half a page on a tiny box
+export function moreScrollStep(clientHeight, lineHeight = 18) {
+    const overlap = 2 * (lineHeight > 0 ? lineHeight : 18);
+    return Math.max(Math.round(clientHeight / 2), Math.round(clientHeight - overlap));
+}
+
 // Whether a page has text below its visible part (the MORE cue). Pure.
 // lastBottom: bottom edge of the last thing on the page; visibleBottom: bottom edge of the
 // text area. Its own bottom padding and the last box's margin are blank paper: scrollHeight
@@ -248,6 +255,17 @@ export class NotesMinigame extends MinigameScene {
         moreCue.className = 'notes-minigame-more';
         moreCue.textContent = 'MORE \u25BC';
         moreCue.hidden = true;
+        // A button: click, tap, Enter or Space scrolls the page down by one page
+        moreCue.tabIndex = 0;
+        moreCue.setAttribute('role', 'button');
+        moreCue.setAttribute('aria-label', 'Scroll down to read more');
+        this.addEventListener(moreCue, 'click', (e) => { e.stopPropagation(); e.preventDefault(); this._scrollMore(); });
+        this.addEventListener(moreCue, 'pointerdown', (e) => e.stopPropagation());
+        this.addEventListener(moreCue, 'keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                e.stopPropagation(); e.preventDefault(); this._scrollMore();
+            }
+        });
         notepadContainer.appendChild(moreCue);
         this._moreCue = moreCue;
         this._contentArea = contentArea;
@@ -413,6 +431,17 @@ export class NotesMinigame extends MinigameScene {
         this.updateCounter();
     }
     
+    _scrollMore() {
+        const area = this._contentArea;
+        if (!area) return;
+        let line = 18;
+        try { line = parseFloat(window.getComputedStyle(area).lineHeight) || parseFloat(window.getComputedStyle(area).fontSize) * 1.3 || 18; } catch (e) { /* default */ }
+        const top = area.scrollTop + moreScrollStep(area.clientHeight, line);
+        try { area.scrollTo({ top, behavior: 'smooth' }); } catch (e) { area.scrollTop = top; }
+        // The scroll event re-checks the cue; this covers a box that cannot scroll further
+        this._syncMore();
+    }
+
     _syncMore() {
         const area = this._contentArea;
         if (!this._moreCue || !area) return;
