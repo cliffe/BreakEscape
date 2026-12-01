@@ -454,11 +454,11 @@ module BreakEscape
     end
 
     test 'at most five dropped copies stand in a room: the oldest goes with its droppedItems id and servings' do
-      globals = @game.player_state['globalVariables'] ||= {}
       7.times do |n|
         dispense('kitchen_fridge')
         id = "dispensed_food__drop_t#{n}"
-        globals["#{id}_servings"] = 2
+        @game.reload.player_state['globalVariables'] ||= {}
+        @game.player_state['globalVariables']["#{id}_servings"] = 2
         @game.save!
         drop_food(id, x: 20 + n)
         assert_response :success
