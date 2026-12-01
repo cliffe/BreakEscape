@@ -57,6 +57,10 @@ export default class NPCBarkSystem {
     this.deferredBarkQueue = [];
     this.isDrainingDeferred = false;
 
+    // Set once the mission-over screen opens (BondVisualiser.open with missionOver): nothing
+    // speaks or toasts for the rest of the session. See silence().
+    this.silenced = false;
+
     this.clearAllButton = null;
     this.speechContainer = null;
   }
@@ -150,6 +154,22 @@ export default class NPCBarkSystem {
   }
 
   /**
+   * The mission is over and the closing screen is up: stop every voice, drop every queued and
+   * held bark, take down what is on screen, and refuse new ones for the rest of the session.
+   * One hook (bond-visualiser.js, missionOver) instead of a guard in every caller. The
+   * ending's own audio (music, credits) does not go through the bark system.
+   */
+  silence() {
+    if (this.silenced) return;
+    this.silenced = true;
+    this.barkQueue.length = 0;
+    this.deferredBarkQueue.length = 0;   // in place: a running release holds this array
+    for (const mgr of this.ttsManagers.values()) { try { mgr.stop(); } catch (e) { /* already stopped */ } }
+    try { if (this.container) this._clearAllBarks(); } catch (e) { /* DOM gone */ }
+    console.log('🔇 Mission over: barks silenced');
+  }
+
+  /**
    * Speak bark text via TTS for a specific NPC.
    * Each NPC gets its own TTSManager (and therefore its own <audio> element)
    * so multiple NPCs can bark simultaneously without sharing audio state.
@@ -161,6 +181,7 @@ export default class NPCBarkSystem {
    *   phone's sound when there is no voice (slice 5 R1 m3)
    */
   async _speakBark(npcId, text, { beep = true, delivery = null } = {}) {
+    if (this.silenced) return null;
     if (!this.ttsManagers.has(npcId)) {
       this.ttsManagers.set(npcId, new TTSManager());
     }
@@ -226,6 +247,7 @@ export default class NPCBarkSystem {
    * plays (one at a time) after the conversation closes.
    */
   showBark(payload = {}) {
+    if (this.silenced) return null;   // mission over: no new barks, toasts or voices
     if (!this.container) this.init();
     // A text for another thread is already in its history: the open phone's back button counts it
     this._refreshPhoneUnread();
@@ -421,6 +443,7 @@ export default class NPCBarkSystem {
   async drainDeferredBarks() {
     this._foldHeldIntoOpenThread();
     if (!this._shouldDefer()) this._dropStaleVisibleBarks();
+    if (this.silenced) { this.deferredBarkQueue.length = 0; return; }
     if (this.isDrainingDeferred || this.deferredBarkQueue.length === 0) return;
     // Another minigame opened (drained when it closes), or a dialog is open: a minigame that
     // closes under a dialog drains here, so the dialog's watch must start now or nothing
@@ -477,6 +500,7 @@ export default class NPCBarkSystem {
    * OPTIMIZATION: Process queued barks with limits
    */
   async _processBarkQueue() {
+    if (this.silenced) { this.barkQueue.length = 0; return; }
     if (this.isProcessingQueue || this.barkQueue.length === 0) return;
     
     if (this.activeBarkCount >= this.maxSimultaneousBarks) {
@@ -502,6 +526,7 @@ export default class NPCBarkSystem {
    * Actually render the bark to DOM
    */
   async _renderBark(payload = {}) {
+    if (this.silenced) return null;
     const { npcId, npcName, avatar } = payload;
     // The popup and its voice carry only the NPC's own words: no "You: …" line (U3) and no
     // "Name:" prefix naming the NPC, which the popup already shows and TTS would read out
