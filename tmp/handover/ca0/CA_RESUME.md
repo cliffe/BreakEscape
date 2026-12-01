@@ -2312,3 +2312,4 @@ UNSHIPPED TRAILERS (owner: CA0 owns to ship): audit tmp/handover/ca0/UNSHIPPED_A
 
 - 1 Dec: Round 6 published (v10, 7305e6346), BE0 told with hash 7305e6346. Waiting on feedback/ca_trailers_r6, feedback/ama_visemes_r2 (artifact 2addkubXBXUkz3THgzfczr), feedback/ca_design_r1. Next on Ama picks: install per SCR/ama_edit/NOTES.md, re-take, ca18 r3, round 7.
 - BE0: 7305e6346 in T472, b9e3c3788 in T469 (queued), ca12 Camila exit fix in T471. Round 6 passed to owner.
+- BE0: b9e3c3788 + 7305e6346 in combined T473 (merge b4ab75d01) for the prod deploy. HOLD heavy tests, renders and playtests until BE0 says T473 has landed.
