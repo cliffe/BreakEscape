@@ -79,10 +79,10 @@ details.ep{margin-top:8px}details.ep .body p{margin:6px 0}
 
 <div id="round_r6" role="tabpanel" aria-labelledby="rtab_r6">
 <header class="hdr" style="margin-top:20px">
-<div class="chips"><span class="chip">Round 6</span><span class="chip">1 Dec 2026</span><span class="chip">Cyber Aware</span><span class="chip">2 trailers, 6 cuts</span></div>
+<div class="chips"><span class="chip">Round 6</span><span class="chip">1 Dec 2026</span><span class="chip">Cyber Aware</span><span class="chip">2 trailers</span></div>
 <h1>Cyber Aware trailers, round 6</h1>
 <div class="box">
-<p>Round 6, 1 Dec. Only ca12 and ca15 are in this round, each in 16:9, 9:16 and 1:1. Each episode quotes your round 5 note, says what changed, lists the small things CA0 already knows about, then asks for your verdict.</p>
+<p>Round 6, 1 Dec. Only ca12 and ca15 are in this round, each in 16:9, 9:16 and 1:1; the ca12 cut is still being re-recorded, so its players are not up yet. Each episode quotes your round 5 note, says what changed, lists the small things CA0 already knows about, then asks for your verdict.</p>
 <p>ca00, ca02, ca05, ca09 and ca19 shipped in round 5 and are exported. ca18 waits on Ama's mouth shapes and comes in round 7.</p>
 <p class="mute small">Checked by CA0: numbers (length, -14 LUFS, true peak), contact sheets and frames at every shot; not watched end to end.</p>
 </div>
@@ -565,16 +565,16 @@ $('dz-copybtn').addEventListener('click',async()=>{
 
 <script>
 (function(){
-const ASSETS = {"ca12": {"w": "/_blob/0aae7b2592a508e517dcba140b1b5bb8", "n9": "/_blob/a268471f141ce6682ad5926112f75a9f", "n1": "/_blob/a18fe3e51e13e139232501d83798c829"}, "ca15": {"w": "/_blob/f177e2d6a36a1936b42bad39a8a0d255", "n9": "/_blob/ae7a927297c85ad1a79a602ca7296af6", "n1": "/_blob/69a0457402dd0ade8d6d1034be1ec852"}};
-const META = {"ca12": {"round": "r10f", "len": 73.6, "lufs": "-14.0", "tp": "-1.4"}, "ca15": {"round": "r7", "len": 74.533, "lufs": "-14.0", "tp": "-1.36"}};
+const ASSETS = {"ca12": {"w": null, "n9": null, "n1": null}, "ca15": {"w": "/_blob/f177e2d6a36a1936b42bad39a8a0d255", "n9": "/_blob/ae7a927297c85ad1a79a602ca7296af6", "n1": "/_blob/69a0457402dd0ade8d6d1034be1ec852"}};
+const META = {"ca12": {"round": "r10g (re-recording)"}, "ca15": {"round": "r7", "len": 74.533, "lufs": "-14.0", "tp": "-1.36"}};
 const LS='ca_trailers_r6', DOC='feedback/ca_trailers_r6';
 const VERDICT=[["ship","Ship it","The cut is ready as it stands."],["revise","Revise","Small fixes, then another round."],["rethink","Rethink","The idea or structure needs work."]];
 // opt: [value, label, description, suggested]
 const EPS = [
 {id:'ca12',title:'Visitor tailgater',
  note:"at 0:54 the NPC disappears -- a bit janky, would be better to cut away or have the NPC walk further out of line of sight",
- changed:["At 0:53 the visitor walk is cut short before she leaves. It cuts away to a new desk shot of her signing in (chip \"SHE SIGNS IN\").","The tailgate shot (about 0:27 to 0:33) is re-recorded, so the hi-vis kit on the lobby wall no longer shows through the wall.","The narrator's \"Then walk in behind him\" moved slightly earlier so it no longer talks over Yusuf."],
- known:["9:16: the top of the watch shot (about 0:26) shows a black strip above the lobby wall, as in round 5.","16:9: the game's dialogue box appears about 0.15 s before Yusuf speaks."]},
+ changed:["Re-recording the visitor's walk so she leaves the camera's view before she goes.","The tailgate shot (about 0:27 to 0:33) is re-recorded, so the hi-vis kit on the lobby wall no longer shows through the wall.","The narrator's \"Then walk in behind him\" moved slightly earlier so it no longer talks over Yusuf."],
+ known:["9:16: the top of the watch shot (about 0:26) shows a black strip above the lobby wall, as in round 5."]},
 {id:'ca15',title:'Shadow IT',
  note:"Use the same title screen as all the others",
  changed:["The opening now uses the same Cyber Aware title screen as the other trailers (\"Shadow IT\", Tarrowby Logistics). It comes straight after the cold-open hook, as in the others."],

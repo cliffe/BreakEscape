@@ -225,7 +225,7 @@ for k in ('v17_current','v17alt_b2','v17alt_a1'): audio5.setdefault(k,None)
 R6=json.load(open(HERE+'r6_assets.json'))
 R6NUM={'ca12':(73.600,'-14.0','-1.4'),'ca15':(74.533,'-14.0','-1.36')}
 assets6={ep:{k:(A+R6[ep][k] if okid(R6[ep].get(k)) else None) for k in ('w','n9','n1')} for ep in R6NUM}
-meta6={ep:dict(round=R6[ep]['round'],len=R6NUM[ep][0],lufs=R6NUM[ep][1],tp=R6NUM[ep][2]) for ep in R6NUM}
+meta6={ep:dict(round=R6[ep]['round'],**(dict(len=R6NUM[ep][0],lufs=R6NUM[ep][1],tp=R6NUM[ep][2]) if assets6[ep]['w'] else {})) for ep in R6NUM}
 import base64
 DZIMG=HERE+'ca02_hint.jpg'
 dzimg='data:image/jpeg;base64,'+base64.b64encode(open(DZIMG,'rb').read()).decode()
