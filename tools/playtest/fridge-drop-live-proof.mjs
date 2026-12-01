@@ -118,7 +118,7 @@ async function heldNotice(label, id, room, menuLabel) {
 
 
 const mode = 'lab';
-const log2 = () => page.evaluate(() => window.npcNeedsSystem.getLog().filter(e => /^magnet_/.test(e.ev)).map(e => `${e.ev}:${e.npc || ''}:${e.target || ''}:${JSON.stringify(e.room || '')}`));
+const log2 = () => page.evaluate(() => window.npcNeedsSystem.getLog().filter(e => /^magnet_|^serving_taken$|^used$/.test(e.ev)).map(e => `${e.ev}:${e.npc || ''}:${e.target || ''}:${JSON.stringify(e.room || '')}`));
 const trayEl = (re) => page.evaluate(re => { const it = (window.inventory.items || []).find(i => new RegExp(re).test(i.scenarioData?.type)); return it ? it.scenarioData.id : null; }, 'cake|pizza');
 async function take(label) {
     const rr = await goRoom('P2'); await clearLogs();
@@ -155,13 +155,14 @@ const t0 = Date.now();
 while (Date.now() - t0 < 150000) {
     await page.waitForTimeout(5000);
     events = await log2();
-    if (shots < 4 && events.some(e => /magnet_serving|magnet_seen/.test(e)) ) { await shot(`npcs-${shots++}`); }
+    const nServ = events.filter(e => /^serving_taken/.test(e)).length;
+    if (nServ > (log.lastServ || 0) || (shots === 0 && events.some(e => /magnet_seen/.test(e)))) { log.lastServ = nServ; await shot(`npcs-${shots++}`); }
     if (events.some(e => /magnet_finished|magnet_gone/.test(e))) break;
 }
 await shot('npcs-end');
 fs.writeFileSync(`${outDir}/needs-log.json`, JSON.stringify(await page.evaluate(() => window.npcNeedsSystem.getLog()), null, 1) + '\n');
-const served = events.filter(e => /magnet_serving/.test(e)).length;
-check('NPCs with needs saw the dropped food and were served', events.some(e => /magnet_placed/.test(e)) && served >= 1, { events: events.slice(0, 20), served, needsClockS: Math.round(((await page.evaluate(() => window.npcNeedsSystem.clockMs)) - c0) / 1000) });
+const served = events.filter(e => /^serving_taken/.test(e)).length;
+check('NPCs with hunger saw the dropped food and were served', events.some(e => /magnet_placed/.test(e)) && served >= 1, { events: events.slice(0, 20), served, needsClockS: Math.round(((await page.evaluate(() => window.npcNeedsSystem.clockMs)) - c0) / 1000) });
 // 4. a click on the dropped food cannot take it
 const dropId = dropped[0]?.id;
 const click = dropId ? await interact(dropId) : null;
