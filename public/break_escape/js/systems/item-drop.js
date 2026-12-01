@@ -389,11 +389,37 @@ export async function persistDrop(w, roomId, room, obj, worldData, at, position)
             body: JSON.stringify({ action_type: 'remove', item: { id: worldData.heldId || worldData.id } })
         });
         const result = await resp.json();
+        // The server evicted its own oldest copies (and servings) on the add; the sprites go too
+        if (worldData.heldId) evictOldDrops(w, room);
         return !!result.success;
     } catch (err) {
         console.error('[drop] failed to sync the drop to the server:', err);
         return false;
     }
+}
+
+/** Dropped dispensed copies kept per room; the server holds the same cap (Dispensers::MAX_DROP_COPIES_PER_ROOM). */
+export const MAX_DROP_COPIES_PER_ROOM = 5;
+const DROP_ID_SEPARATOR = '__drop_';
+
+/**
+ * Keep at most MAX_DROP_COPIES_PER_ROOM dropped dispensed copies in a room, oldest first (insertion
+ * order of room.objects, which a reload rebuilds from the server's objects_added order). An evicted
+ * copy's sprite goes and so does its <id>_servings global, so neither is re-sent or comes back.
+ * Returns the evicted ids.
+ */
+export function evictOldDrops(w, room, keep = MAX_DROP_COPIES_PER_ROOM) {
+    const objects = room?.objects || {};
+    const ids = Object.keys(objects).filter(id => id.includes(DROP_ID_SEPARATOR));
+    const evicted = ids.slice(0, Math.max(0, ids.length - keep));
+    for (const id of evicted) {
+        const sp = objects[id];
+        delete objects[id];
+        try { sp?.proximityGhost?.destroy?.(); } catch (e) { /* already gone */ }
+        try { sp?.destroy?.(); } catch (e) { /* already gone */ }
+        if (w?.gameState?.globalVariables) delete w.gameState.globalVariables[`${id}_servings`];
+    }
+    return evicted;
 }
 
 /**

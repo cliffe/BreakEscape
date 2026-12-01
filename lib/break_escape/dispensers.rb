@@ -60,6 +60,9 @@ module BreakEscape
     # the inventory and the one-held limit know.
     DROP_ID_SEPARATOR = '__drop_'
     DROP_TOKEN_PATTERN = /\A[a-z0-9]{1,16}\z/.freeze
+    # Dropped dispensed copies kept per room (Game#add_item_to_room!): a further drop evicts the
+    # oldest, with its droppedItems id and its <id>_servings global. Mirrored in item-drop.js.
+    MAX_DROP_COPIES_PER_ROOM = 5
 
     # Fields that give an object another job. One with any of these set does not dispense,
     # except a readable one (readable: true, maybe with text) and nothing else: the client
@@ -199,6 +202,11 @@ module BreakEscape
     # A dropped copy's id ("dispensed_food__drop_x") counts too.
     def dispensed_id?(id)
       !minted_id_for(id).nil?
+    end
+
+    # True for a dropped copy's id ("dispensed_food__drop_x"), not the held id itself.
+    def drop_copy_id?(id)
+      id.is_a?(String) && id.include?(DROP_ID_SEPARATOR) && !minted_id_for(id).nil?
     end
 
     # The held id behind an id the server mints: the id itself, or a dropped copy's prefix.

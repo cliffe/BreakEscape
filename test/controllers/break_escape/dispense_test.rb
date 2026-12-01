@@ -384,10 +384,14 @@ module BreakEscape
       assert_equal({ 'tempt' => 45, 'servings' => 2, 'perPerson' => 1 }, copy.dig('affordance', 'magnet'))
       assert_includes @game.player_state['droppedItems'], 'dispensed_food__drop_abc12'
 
-      # The client then removes the held item; the slot is free and the next take is a new item
-      assert_equal 1, inventory.size, 'the drop alone leaves the held item until the remove'
+      # The server took the held item in the drop itself, so the slot is already free; the
+      # client's later remove is a harmless no-op that still answers success
+      assert_equal [], inventory, 'the drop alone frees the held item'
       remove('dispensed_food')
+      assert_response :success
+      assert_equal true, response.parsed_body['success']
       assert_equal [], inventory
+      assert_equal 1, room_added.size, 'the remove leaves the dropped copy standing'
       body = dispense('kitchen_fridge')
       assert_equal true, body['success']
       assert_equal 'pizza_boxes1', body['added'].first['type']
@@ -418,6 +422,64 @@ module BreakEscape
         drop_food(bad)
         assert_equal [], room_added, bad
       end
+    end
+
+    test 'a drop with no inventory remove leaves nothing held, and the same kind cannot be dropped again' do
+      dispense('kitchen_fridge')
+      drop_food('dispensed_food__drop_a')
+      assert_equal [], inventory
+      %w[dispensed_food__drop_b dispensed_food__drop_c].each do |id|
+        drop_food(id)
+        assert_not room_added.any? { |o| o['id'] == id }, "#{id} refused: nothing held"
+      end
+      assert_equal %w[dispensed_food__drop_a], room_added.map { |o| o['id'] }
+      assert_equal %w[dispensed_food__drop_a], @game.player_state['droppedItems']
+    end
+
+    test 'a bare held id is not a drop id: the room copy never takes the held item id' do
+      dispense('kitchen_fridge')
+      drop_food('dispensed_food')
+      assert_equal [], room_added
+      assert_equal 1, inventory.size, 'a refused drop keeps the held item'
+    end
+
+    test 'a drop id already used is refused, never a silent replace' do
+      dispense('kitchen_fridge')
+      drop_food('dispensed_food__drop_a')
+      first = room_added.first
+      dispense('kitchen_fridge')
+      drop_food('dispensed_food__drop_a', x: 99, y: 99)
+      assert_equal [first], room_added
+      assert_equal 1, inventory.size, 'a refused drop keeps the held item'
+    end
+
+    test 'at most five dropped copies stand in a room: the oldest goes with its droppedItems id and servings' do
+      globals = @game.player_state['globalVariables'] ||= {}
+      7.times do |n|
+        dispense('kitchen_fridge')
+        id = "dispensed_food__drop_t#{n}"
+        globals["#{id}_servings"] = 2
+        @game.save!
+        drop_food(id, x: 20 + n)
+        assert_response :success
+      end
+      state = @game.reload.player_state
+      assert_equal %w[dispensed_food__drop_t2 dispensed_food__drop_t3 dispensed_food__drop_t4 dispensed_food__drop_t5 dispensed_food__drop_t6],
+                   room_added.map { |o| o['id'] }
+      assert_equal room_added.map { |o| o['id'] }, state['droppedItems']
+      assert_nil state['globalVariables']['dispensed_food__drop_t0_servings']
+      assert_nil state['globalVariables']['dispensed_food__drop_t1_servings']
+      assert_equal 2, state['globalVariables']['dispensed_food__drop_t6_servings']
+    end
+
+    test 'removing a dropped copy (a finished magnet) forgets it without an objects_removed entry' do
+      dispense('kitchen_fridge')
+      drop_food('dispensed_food__drop_a')
+      post path('update_room'), params: { roomId: 'kitchen', actionType: 'remove_object', data: { id: 'dispensed_food__drop_a' } }, as: :json
+      assert_response :success
+      assert_equal [], room_added
+      assert_equal [], @game.player_state['droppedItems']
+      assert_not_includes @game.player_state.dig('room_states', 'kitchen', 'objects_removed'), 'dispensed_food__drop_a'
     end
 
     test 'a drop of a held coffee is still refused' do

@@ -1185,6 +1185,17 @@ module BreakEscape
           Rails.logger.warn "[BreakEscape] player_drop rejected: #{item['id'].inspect} is not a held droppable item"
           return false
         end
+        # A dispensed food drops only under a "__drop_<token>" id: the bare held id would put the
+        # room copy under the held item's own id. A token already used by a stored drop is a
+        # refusal, never a silent replace (the client picks the token; a server-minted one would
+        # change the sprite's id after the sprite is in use).
+        if held_data['dispensed'] == true &&
+           (!BreakEscape::Dispensers.drop_copy_id?(client_drop_id) ||
+            Array(player_state['droppedItems']).include?(client_drop_id) ||
+            player_state['room_states'].values.any? { |rs| Array(rs['objects_added']).any? { |o| o['id'] == client_drop_id } })
+          Rails.logger.warn "[BreakEscape] player_drop rejected: #{client_drop_id.inspect} is not a fresh drop id for a dispensed item"
+          return false
+        end
         # No client texture: a reload draws the object from its sprite or type (rooms.js).
         item = held_data.deep_dup.except('texture').merge(
           item.slice('x', 'y', 'position')
@@ -1195,6 +1206,10 @@ module BreakEscape
         if held_data['dispensed'] == true
           item['takeable'] = false
           item['id'] = client_drop_id
+          # The held item leaves the inventory in this request (as a worn one does below), so a
+          # client that sends no inventory remove cannot drop the same food again and again.
+          # The client's later remove finds nothing and does nothing.
+          Array(player_state['inventory']).reject! { |inv| inv.is_a?(Hash) && (inv['scenarioData'].is_a?(Hash) ? inv['scenarioData'] : inv)['id'] == held_id }
         end
         # The worn item leaves the inventory here and comes off (Wearables), so a client that
         # sends no inventory remove after the drop cannot keep the costume
@@ -1242,6 +1257,7 @@ module BreakEscape
 
       # Add to room state
       player_state['room_states'][room_id]['objects_added'] << item
+      evict_old_dispensed_drops!(room_id) if BreakEscape::Dispensers.drop_copy_id?(item['id'])
       save!
 
       Rails.logger.info "[BreakEscape] Added item #{item['type']} (#{item['id']}) to room #{room_id}"
@@ -1267,6 +1283,23 @@ module BreakEscape
     end
 
     # Remove an item from a room (e.g., player picks up)
+    # Keep at most Dispensers::MAX_DROP_COPIES_PER_ROOM dropped dispensed copies in a room; the
+    # oldest go first. The client mirrors this (item-drop.js evictOldDrops), so a reload agrees.
+    def evict_old_dispensed_drops!(room_id)
+      drops = player_state['room_states'][room_id]['objects_added'].select { |o| BreakEscape::Dispensers.drop_copy_id?(o['id']) }
+      drops.first([drops.size - BreakEscape::Dispensers::MAX_DROP_COPIES_PER_ROOM, 0].max).each do |o|
+        forget_dispensed_drop!(room_id, o['id'])
+      end
+    end
+
+    # Drop a dispensed copy's stored traces: the room copy, the droppedItems id, the servings global.
+    def forget_dispensed_drop!(room_id, id)
+      player_state['room_states'][room_id]['objects_added'].reject! { |o| o['id'] == id }
+      Array(player_state['droppedItems']).delete(id)
+      globals = player_state['globalVariables']
+      globals.delete("#{id}_servings") if globals.is_a?(Hash)
+    end
+
     def remove_item_from_room!(room_id, item_id)
       player_state['room_states'] ||= {}
       player_state['room_states'][room_id] ||= { 'objects_added' => [], 'objects_removed' => [], 'object_states' => {}, 'npc_states' => {} }
@@ -1283,6 +1316,15 @@ module BreakEscape
           save!
         end
         return true
+      end
+
+      # A dropped dispensed copy was never a scenario object: forget it whole (no objects_removed
+      # entry, which would grow with every finished drop), with its droppedItems id and servings.
+      if BreakEscape::Dispensers.drop_copy_id?(item_id)
+        found = player_state['room_states'][room_id]['objects_added'].any? { |obj| obj['id'] == item_id }
+        forget_dispensed_drop!(room_id, item_id)
+        save! if found
+        return found
       end
 
       # Check if item exists in room (scenario or added)
