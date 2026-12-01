@@ -2314,3 +2314,4 @@ UNSHIPPED TRAILERS (owner: CA0 owns to ship): audit tmp/handover/ca0/UNSHIPPED_A
 - BE0: 7305e6346 in T472, b9e3c3788 in T469 (queued), ca12 Camila exit fix in T471. Round 6 passed to owner.
 - BE0: b9e3c3788 + 7305e6346 in combined T473 (merge b4ab75d01) for the prod deploy. HOLD heavy tests, renders and playtests until BE0 says T473 has landed.
 - BE0 task, AFTER T473 lands: redo the ca12 Camila walkOut (orig 4676d33b3, reverted 5f523229f) through the office-kit tool, add walkOut to the kit-chain mapping allow-list (test social-awareness-office-kit), and re-record the ops-unchanged-validator recording for ca12. Do it on a new branch from main (Sonnet agent, own worktree), then send the hash to BE0 listing the engine/scenario/test changes. The trailer edit is unaffected.
+- T473 landed (main 20d532da0, 1.0.29). ca12 walkOut redo d62f1692c on fix/ca12-walkout-kit (worktree .claude/worktrees/b-ca12-walkout) sent to BE0. No live proof yet; offered.
