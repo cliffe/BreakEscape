@@ -53,3 +53,9 @@ check which NPCs have hunger need; a drop in another room (reception/hall) may d
 - Server on :3407 already stopped. No browser runs active.
 - To resume after the deploy: run, under the shared lock, `bin/rails test test/controllers/break_escape/dispense_test.rb test/unit/break_escape/dispensers_test.rb test/controllers/break_escape/game_state_locking_test.rb $(grep -rl lab_physical_pentest test/controllers test/unit test/lib)` with BUNDLE_PATH/RBENV_VERSION as in the brief; record counts; commit.
 - Everything else done: see Update section above. JS full run 1176 pass; rubocop clean; drift 0 failures.
+
+## Resumed (third agent, 1 Dec)
+- Merged main 20d532da0 (d83b1e240); only the ops-unchanged fixture conflicted, took main's and re-recorded the lab entry.
+- Snack machine moved: it overlapped the photocopier (544..579 x 192..238) and its south approach was the floor edge. Now at (17.7, 0.44) on the open_plan back wall, east end, useFrom dy 1.5. Shots: tmp/handover/eatdrop/live/open_plan_east_before.png / _after.png.
+- Fresh live proof game 14764: 9/9 pass, 0 page errors; pierce and hampshire serving_taken then used. JS 1179/1179, rubocop clean, drift 0 failures.
+- Rails run queued behind other sessions' runs (log in session scratchpad); result in the final report. Server :3407 stopped.
