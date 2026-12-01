@@ -133,6 +133,8 @@ FINDING (window): with the 1.5 s reply delay the reply speech ends 1.24 s (t06) 
 
 Frames viewed: t01r at hook in (bubble G1 whole, Graham seated, two colleagues, player right), G2 page 1 and page 2; t06 and t06b at the hover (answers, wrong one yellow) and at the reply (subtitle bar, Graham). Sidecars finished (`_draft` false).
 
+Re-take 28 Nov (r3, owner avatar out): t01r, t06 and t06b re-recorded with BE_SPRITE=female_office_worker_v2 (the scenario's own avatar; the owner's cliffe_schreuders must not appear in trailers). All three passed (drop 0.16/0.08/0.08 per cent). Originals are in `takes/pre_avatar_2811/`; the earlier cliffe-avatar t06/t06b are in `takes/pre_name_2811/`. t06 and t06b also set the player's page-only display name to Player (the demo user's name was the test handle; `player-name` mark). New marks: t01r G1 speech 5.519 (hook in 5.250), G2 speech 11.208 (office in 10.911); t06 pick 30.679, audio 32.261 to 35.855; t06b pick 31.129, audio 32.881 to 36.480. The other takes in the cut (t02c/d, t04c, t05c/d) show no player avatar (minigame screens only).
+
 ## t02c_attack_reply, t02d_attack_reply_narrow and t04c_finance_line_listonly_narrow (r10 beats 3, 5, 6), captured 28 Nov
 
 Scripts `tools/video/takes/ca07/t02c_attack_reply.mjs`, `t02d_attack_reply_narrow.mjs`, `t04c_finance_line_listonly_narrow.mjs`. Entry: t02c/t02d fresh game, no flags; t04c defend flags (`episode_e7_voice_ceo_state` done brief/osint/write/flip, `phish_ceo_voice_target_attempts=1`); `--hide-hud --zoom-step 1`, BE_SPRITE not set, keyless :3456, HEAD code. Footage `~/video-takes-local/ca07/takes/`. Dry runs first (500 ms POST delay on `/tts` pathname only).

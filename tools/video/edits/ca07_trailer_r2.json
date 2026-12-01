@@ -49,8 +49,8 @@
             },
             "source": {
                 "file": "t01r_graham_call.trimmed.mkv",
-                "in": 5.88,
-                "out": 8.829
+                "in": 5.25,
+                "out": 8.199
             },
             "audio": {
                 "gain_db": 0,
@@ -405,8 +405,8 @@
             },
             "source": {
                 "file": "t01r_graham_call.trimmed.mkv",
-                "in": 11.476,
-                "out": 18.639
+                "in": 10.911,
+                "out": 18.074
             },
             "audio": {
                 "gain_db": 0,
@@ -476,8 +476,8 @@
             },
             "source": {
                 "file": "t06_graham_pick.trimmed.mkv",
-                "in": 30.561,
-                "out": 38.146
+                "in": 29.029,
+                "out": 36.614
             },
             "audio": {
                 "gain_db": 0,
@@ -517,8 +517,8 @@
             "dialogue": true,
             "lines": [
                 {
-                    "start": 3.84,
-                    "end": 6.77,
+                    "start": 3.23,
+                    "end": 6.83,
                     "text": "You're right. I'll hang up and ring them both myself."
                 }
             ],
@@ -532,7 +532,7 @@
                     },
                     "label": "YOUR CALL",
                     "from": 0,
-                    "to": 3.1,
+                    "to": 1.6,
                     "at": {
                         "16:9": {
                             "x": 16,

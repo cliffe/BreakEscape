@@ -144,3 +144,26 @@ test('B4: the full ca11 scenario carries the play stage, practice, landed global
     const ids = d.social.triageSets[0].messages.map((m) => m.id);
     assert.deepEqual(ids, ['e11_wrong_sam_breach', 'e11_payroll_notice', 'e11_payroll_lookalike', 'e11_wychbourne_inbound', 'e11_cardigan_update', 'e11_rota_sent']);
 });
+
+test('ca11 notepad UX: the covering email, the speakers and the call lines are scenario data; the Payroll clerk is a cast sprite not already in ca11', () => {
+    const raw = readFileSync(join(root, 'scenarios/ca11_misdirected_data/scenario.json.erb'), 'utf8');
+    const d = JSON.parse(raw);
+    const taker = d.social.awarenessEpisode.play.params.taker;
+    assert.equal(taker.email.subject, "Overtime for Friday's run");
+    assert.match(taker.email.from, /Yusuf Demir <yusuf\.demir@/);
+    assert.match(taker.email.to, /^Sam W </);
+    assert.ok(!/Covering email/.test(raw), 'the quoted "Covering email:" prefix is gone');
+    assert.equal(taker.strings.pickRow, undefined);
+    assert.equal(taker.strings.briefing, undefined);
+    assert.equal(taker.strings.title, "Sam W's overtime sheet", 'the scene title is scenario data; the engine default is generic');
+    assert.match(taker.plan, /^Ring Payroll as one of these people/);
+    assert.equal(taker.speakers.you, undefined, 'the player face is the learner avatar');
+    assert.ok(taker.strings.hint1 && taker.strings.hint2 && taker.strings.step1 && taker.strings.step2 && taker.strings.step3, 'steps and nudges are scenario data');
+    assert.ok(!/give up/i.test(taker.strings.stopButton));
+    const clerk = taker.speakers.payroll.spriteSheet;
+    const inScenario = JSON.stringify(d.rooms);
+    assert.ok(!inScenario.includes(`"${clerk}"`), 'the clerk is not on screen in ca11');
+    assert.ok(readFileSync(join(root, `public/break_escape/assets/characters/${clerk}_headshot.png`)).length > 0, 'the clerk has a headshot file');
+    assert.equal(d.social.awarenessEpisode.stepLabels.play, 'The notepad', 'stage name unchanged');
+    for (const k of ['opener', 'securityLine', 'doneLine', 'ringing']) assert.ok(taker.strings[k], k);
+});

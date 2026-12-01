@@ -35,12 +35,12 @@ def build(narrow):
     cardfr={"16:9":fr(.5,.5,2),"9:16":fr(.5,.5,1.125),"1:1":fr(.5,.5,2)}
     top3={"16:9":"top","9:16":"top","1:1":"top"}
     cardfr2=dict(cardfr); cardfr2["16:9"]=fr(.5,.5-21/1080,2); cardfr2["1:1"]=fr(.5,.5-21/1080,2)  # two-line captions: panel 42 px lower so the caption clears the frame top
-    def card(id,dur,tin_w,tin_n,chip,patch_w,patch_n,note,extra=None,cf=None):
+    def card(id,dur,tin_w,tin_n,chip,patch_w,patch_n,note,extra=None,cf=None,gain=-6):
         f,tin=("t04b_sort_narrow.trimmed.mkv",tin_n) if narrow else ("t04_sort_cards.trimmed.mkv",tin_w)
         m=[patch_n if narrow else patch_w] if (patch_w or patch_n) else None
         e=dict(extra or {})
         if m: e["masks"]=m
-        gp(id,dur,f,tin,'"CAN I?" CARDS',"defend",cf or cardfr,note,"cut",-6,e)
+        gp(id,dur,f,tin,'"CAN I?" CARDS',"defend",cf or cardfr,note,"cut",gain,e)
     card("topic",4.80,16.55,16.65,0,pw,pn,"S11 USB card, held, bins patched out, nothing pressed")
     gp("format",5.21,"t01_nilesh_talk.trimmed.mkv",14.09,"SERVICE DESK","full",hf,"t01 Nilesh sentence 3, bar masked, burned captions","cut",0,{"audio":dlg,"masks":bar,"dialogue":True,"caption_breaks":True,"caption":capall,
       "lines":[{"start":0.11,"end":2.72,"text":"First the dispatch desk,\nas an outsider,"},{"start":2.72,"end":3.66,"text":"then the week,"},{"start":3.66,"end":5.21,"text":"then the 'can I?' cards."}]})
@@ -60,7 +60,7 @@ def build(narrow):
     card("card_a",2.60,0.55,0.55,0,pw,pn,"S01 football card, bins patched",{"voPos":top3})
     pwb=dict(pw,y=592); 
     card("card_b",3.40,11.7,11.75,0,pwb,pn,"S09 chatbot card, bins patched",{"voPos":top3},cardfr2)
-    card("card_c",3.00,22.15,22.35,0,pw,pn1,"S12 holiday laptop card, bins patched",{"voPos":top3},cardfr2)
+    card("card_c",3.00,22.15,22.35,0,pw,pn1,"S12 holiday laptop card, bins patched; take audio muted (NPC chatter audible at 0:50, owner r3)",{"voPos":top3},cardfr2,-60)
     # inbox
     if narrow:
         TT=6.667; src="t05b_inbox_narrow.trimmed.mkv"
@@ -85,9 +85,9 @@ def build(narrow):
         v("v1b",10.81,2.136,"A working day at a haulage firm.","A working day\nat a haulage firm.",VO+"v1b.mp3"),
         v("v1c",14.01,3.792,"Acceptable use: the rules for work kit and data.","Acceptable use: the rules\nfor work kit and data.",VO+"v1c.mp3"),
         v("v11",24.02,2.160,"You play the attacker first.","You play the attacker first.",VO+"v11.mp3"),
-        v("v12",27.22,3.816,"Your converter's on the dispatch PC. What can it reach?",False,VO+"v12.mp3",caption=False),
-        v("v12a",27.22,2.72,"Your converter's on the dispatch PC.","Your converter's\non the dispatch PC.",None),
-        v("v12b",29.94,1.096,"What can it reach?","What can it reach?",None),
+        v("v12",27.22,4.584,"Someone installed your free app on a work PC. What can it reach?",False,VO+"v12.mp3",caption=False),
+        v("v12a",27.22,3.08,"Someone installed your free app on a work PC.","Someone installed your\nfree app on a work PC.",None),
+        v("v12b",30.886,0.918,"What can it reach?","What can it reach?",None),
         v("v2",34.22,1.824,"Then you make the calls.","Then you make the calls.",VO+"v2.mp3"),
         v("v13",37.22,3.072,"Set five calls, then see what held.","Set five calls,\nthen see what held.",VO+"v13.mp3"),
         v("v4",43.42,1.584,"Football at lunch.","Football at lunch.",VO+"v4.mp3"),
@@ -103,8 +103,8 @@ def build(narrow):
     for c in vo:
         if c["id"]=="v12": c["caption"]=False
     base=json.load(open(R+'ca17_trailer_r1.json'))
-    e={"mission":"ca17","id":"ca17_trailer_r2"+("_narrow" if narrow else ""),"theme":"ca",
-       "title":"Cyber Aware ca17 trailer, round 2 (16:9"+("" if not narrow else "; narrow file for 9:16 and 1:1")+")" if narrow else "Cyber Aware ca17 trailer, round 2 (16:9; 9:16 and 1:1 render from ca17_trailer_r2_narrow.json)",
+    e={"mission":"ca17","id":"ca17_trailer_r3"+("_narrow" if narrow else ""),"theme":"ca",
+       "title":"Cyber Aware ca17 trailer, round 3 (16:9"+("" if not narrow else "; narrow file for 9:16 and 1:1")+")" if narrow else "Cyber Aware ca17 trailer, round 3 (16:9; 9:16 and 1:1 render from ca17_trailer_r3_narrow.json)",
        "script":{"heading":"ca17 trailer script r7 (Acceptable use)","owner_card":"none yet","brief":"See docs/video/scripts/ca17_trailer_script_r7.md, docs/video/takes_ca17.md (r7 fold-in) and tmp/handover/ca0/ca17_edit_HANDOVER.md. Takes t01, t04/t04b, t05, t06, t08, t09; Sulafat_v2 VO. Total 74.95 s."},
        "fps":30,"length":74.95,
        "music":{"track":"PeaceFolk/Gently Decaying.mp3","analysis":"gently_decaying_75.json","start":74.492,"length":74.95,"gain_db":-5,"fade_in":0,"fade_out":2.5,"alternatives":[]},

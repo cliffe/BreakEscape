@@ -44,15 +44,19 @@ export function fmt(template, vars) {
     return String(template ?? '').replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 }
 
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** 4 -> "four" for small counts, else the digits. */
+export const numberWord = (n) => (Number.isInteger(n) && n >= 0 && n < NUMBER_WORDS.length ? NUMBER_WORDS[n] : String(n));
+
 export const columnLabel = (sheet, key) => (sheet.columns.find((c) => c.key === key) || { label: key }).label;
 
 // ------------------------------------------------------------------ taker
 
 export function newTaker(config) {
-    return { row: null, pad: [], callsUsed: 0, log: [], status: 'active' };
+    return { row: null, pad: [], pads: {}, callsUsed: 0, log: [], status: 'active' };
 }
 
-const cloneState = (s) => ({ ...s, pad: [...s.pad], log: [...s.log] });
+const cloneState = (s) => ({ ...s, pad: [...s.pad], pads: { ...(s.pads || {}) }, log: [...s.log] });
 
 export function callsLeft(config, state) {
     return Math.max(0, config.taker.tries - state.callsUsed);
@@ -65,14 +69,15 @@ export function ruleForRow(config, i) {
     return (config.taker.rowRules || []).find((r) => r.row === i || (typeof r.row === 'string' && r.row === row.name)) || null;
 }
 
-/** Pick or change the row. Clears the pad, costs nothing. */
+/** Pick or change the row. Costs nothing. Each row keeps its own pad, so a stray click on another row loses nothing. */
 export function pickRow(config, state, i) {
     if (state.status !== 'active') return state;
     if (!Number.isInteger(i) || i < 0 || i >= config.sheet.rows.length) return state;
     if (state.row === i) return state;
     const s = cloneState(state);
+    if (s.row !== null) s.pads[s.row] = [...s.pad];
     s.row = i;
-    s.pad = [];
+    s.pad = [...(s.pads[i] || [])];
     return s;
 }
 
@@ -88,6 +93,33 @@ export function togglePad(config, state, key) {
     return s;
 }
 
+/** Who the caller is pretending to be: the row's first name and department, for the call's opening line. */
+export function callerOf(row) {
+    const name = String((row && row.name) || '');
+    return { name, first: name.split(/\s+/)[0] || name, department: String((row && row.department) || '') };
+}
+
+/**
+ * Which nudges to show after the calls so far. No hint names a column: they only point at the kind of
+ * answer Payroll wants (hint1) and, if the pad still held none of the questions Payroll has asked, at
+ * the kind of column (hint2).
+ *   hint1: at least one call has stopped.
+ *   hint2: at least two calls have stopped and the latest stopped call's pad held none of the columns
+ *          Payroll has asked about so far.
+ */
+export function hintsFor(config, state) {
+    const stopped = state.log.filter((e) => e.outcome === 'stopped');
+    const hint1 = stopped.length >= 1;
+    let hint2 = false;
+    if (stopped.length >= 2) {
+        const asked = new Set();
+        for (const e of state.log) for (const st of e.steps) asked.add(st.column);
+        const last = stopped[stopped.length - 1];
+        hint2 = ![...asked].some((c) => (last.padColumns || []).includes(c));
+    }
+    return { hint1, hint2 };
+}
+
 /** One call to Payroll. Returns the new state; the call is the last log entry. */
 export function ringPayroll(config, state) {
     if (state.status !== 'active' || state.row === null || callsLeft(config, state) <= 0) return state;
@@ -97,16 +129,16 @@ export function ringPayroll(config, state) {
     const rule = ruleForRow(config, s.row);
     let entry;
     if (rule && rule.costsTry !== false) {
-        entry = { n, outcome: 'rowFail', reply: String(rule.reply || ''), steps: [] };
+        entry = { n, outcome: 'rowFail', row: s.row, reply: String(rule.reply || ''), steps: [], who: callerOf(row), padColumns: [...s.pad] };
     } else {
         const steps = [];
         let outcome = 'landed';
         for (const q of config.taker.questions) {
             const ok = s.pad.includes(q.column) && isAnswerable(row[q.column]);
-            steps.push({ column: q.column, ask: q.ask, answered: ok, stall: ok ? '' : q.stall, dash: !ok && s.pad.includes(q.column) && !isAnswerable(row[q.column]) });
+            steps.push({ column: q.column, ask: q.ask, answered: ok, value: ok ? String(row[q.column]) : '', stall: ok ? '' : q.stall, dash: !ok && s.pad.includes(q.column) && !isAnswerable(row[q.column]) });
             if (!ok) { outcome = 'stopped'; break; }
         }
-        entry = { n, outcome, steps };
+        entry = { n, outcome, row: s.row, steps, who: callerOf(row), padColumns: [...s.pad] };
     }
     s.callsUsed = n;
     s.log.push(entry);
@@ -128,13 +160,17 @@ export const isLanded = (state) => state.status === 'landed';
 
 /** What the end panel reveals: each of Payroll's questions and whether the pad could have answered it. */
 export function reveal(config, state) {
-    if (state.row === null) return [];
-    const row = config.sheet.rows[state.row];
+    // Payroll heard the last call: its row and its pad, whatever the player has clicked since
+    const last = state.log[state.log.length - 1];
+    const at = last && Number.isInteger(last.row) ? last.row : state.row;
+    const pad = last && Array.isArray(last.padColumns) ? last.padColumns : state.pad;
+    if (at === null || at === undefined) return [];
+    const row = config.sheet.rows[at];
     return config.taker.questions.map((q) => ({
         column: q.column,
         ask: q.ask,
         value: String(row[q.column] ?? ''),
-        had: state.pad.includes(q.column) && isAnswerable(row[q.column])
+        had: pad.includes(q.column) && isAnswerable(row[q.column])
     }));
 }
 

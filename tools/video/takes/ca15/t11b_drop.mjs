@@ -12,7 +12,7 @@
 //   picked_up, find_line (bubble text, bubble-measure), walk_to_pc, pc_line (bubble-measure with fits), stick-check, frame:pc_line+0.5, hold-end, end.
 import { sleep, prepare, toWorldBeatPanel, pressButton, checkSprite, watchBubbles, watchTts } from './_ca15.mjs';
 import { J, N, ORIGIN, KETTLE_STAND, setChattiness, bubbleInfo, spriteBox, fitPerAspect, assertNoWording, hudNoise, npcPos } from './_kettle.mjs';
-import { watchVoice, awaitChoice } from '../lib/lib.mjs';
+import { watchVoice, awaitChoice, setPlayerName } from '../lib/lib.mjs';
 import { triggerNeed, camState } from '../lib/camlib.mjs';
 
 const STAND = { x: ORIGIN.x + 12.4 * 32, y: ORIGIN.y + 6.3 * 32 };
@@ -45,6 +45,7 @@ const objBox = (page, id) => page.evaluate((id) => {
 }, id);
 
 export default async (page, bridge, mark) => {
+  await setPlayerName(page, mark);
   watchTts(page, mark);
   const vw = await watchVoice(page, mark);
   const bw = await watchBubbles(page, mark);

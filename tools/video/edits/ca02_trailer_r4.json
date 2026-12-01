@@ -1,0 +1,950 @@
+{
+    "mission": "ca02",
+    "id": "ca02_trailer_r4",
+    "theme": "ca",
+    "title": "Cyber Aware ca02 trailer, round 4 (16:9; 9:16 and 1:1 render from ca02_trailer_r4_narrow.json)",
+    "script": {
+        "heading": "ca02 trailer script r4 (CV lures)",
+        "owner_card": "none yet",
+        "brief": "See docs/video/scripts/ca02_trailer_script_r4.md and tmp/handover/ca0/ca02_r4_HANDOVER.md. Takes t02/t02n (retaken), t07r, t10/t10n; Sulafat_v2 VO; 113 beats x 0.6592 s. Close split 6.10 and v31 at 71.36 (v31 measured 2.832 s over its 2.73 gate; CA0 ruling)."
+    },
+    "fps": 30,
+    "length": 74.4896,
+    "music": {
+        "track": "PeaceFolk/Quietly Cinematic.mp3",
+        "analysis": "quietly_cinematic_75.json",
+        "start": 29.82,
+        "length": 74.4896,
+        "gain_db": -5,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": []
+    },
+    "beat": {
+        "bpm": 91.02,
+        "period": 0.6592,
+        "offset": 0
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "ATTACKER",
+        "defend": "DEFENDER"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 3.296,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t07r_chidi_prompt.trimmed.mkv",
+                "in": 6.1,
+                "out": 9.396
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t07r Chidi seated at his PC, bubble hidden (bubble-state-check), first bark audio-start 6.359 | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "TARROWBY LOGISTICS",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.338542,
+                    "cy": 0.611111,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.307292,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.307292,
+                    "cy": 0.583333,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": false,
+                "1:1": false
+            },
+            "lines": [
+                {
+                    "start": 0.4,
+                    "end": 2.6,
+                    "text": "Got a CV in\nfor the driver job."
+                }
+            ]
+        },
+        {
+            "preset": "ca-open",
+            "id": "open",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "title": "CV lures",
+                "company": "Tarrowby Logistics",
+                "stripe": "#6b4c9a"
+            },
+            "duration": 5.9328
+        },
+        {
+            "id": "define",
+            "type": "gameplay",
+            "duration": 7.2512,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t10_inbox.trimmed.mkv",
+                "in": 6.5,
+                "out": 13.752
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t10 list section: seven unread applications, nothing selected, no tally (take 5.30 to 15.77) | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "CV LURES",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.416667,
+                    "cy": 0.333333,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.427083,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.380208,
+                    "cy": 0.346296,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "red_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 3.296,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "You play the attacker"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            }
+        },
+        {
+            "id": "research",
+            "type": "gameplay",
+            "duration": 4.6144,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02_attack_run.trimmed.mkv",
+                "in": 11.82,
+                "out": 16.435
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 careers page, vacancy noted about 2.85 s in (take mark 14.663) | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THEIR CAREERS PAGE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.442708,
+                    "cy": 0.388889,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.37037,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "build_a",
+            "type": "gameplay",
+            "duration": 6.592,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02_attack_run.trimmed.mkv",
+                "in": 27.03,
+                "out": 33.622
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 application being written; To Fatima Begum on screen; role fills about 0.4 s in, manager about 4.0 s | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "YOUR JOB APPLICATION",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.346296,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.385185,
+                    "zoom": 2
+                }
+            },
+            "masks": [
+                {
+                    "x": 528,
+                    "y": 96,
+                    "w": 868,
+                    "h": 24,
+                    "color": "#161c2f"
+                },
+                {
+                    "x": 525,
+                    "y": 262,
+                    "w": 75,
+                    "h": 19,
+                    "color": "#161c2f"
+                }
+            ]
+        },
+        {
+            "id": "build_b",
+            "type": "gameplay",
+            "duration": 2.6368,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02_attack_run.trimmed.mkv",
+                "in": 33.62,
+                "out": 36.257
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 lower framing of the same form: Attach field takes CV (Word document) | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THE ATTACHMENT",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.482407,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.54537,
+                    "zoom": 2
+                }
+            },
+            "masks": [
+                {
+                    "x": 528,
+                    "y": 96,
+                    "w": 868,
+                    "h": 24,
+                    "color": "#161c2f"
+                },
+                {
+                    "x": 525,
+                    "y": 262,
+                    "w": 75,
+                    "h": 19,
+                    "color": "#161c2f"
+                }
+            ]
+        },
+        {
+            "id": "lands",
+            "type": "gameplay",
+            "duration": 3.9552,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02_attack_run.trimmed.mkv",
+                "in": 37.43,
+                "out": 41.386
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 result panel up 0.10 s in, 3.86 s visible; header, reply line, Done and ticks masked | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "ONE MORE STEP, FROM HER",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.25,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.25,
+                    "zoom": 2
+                }
+            },
+            "masks": [
+                {
+                    "x": 524,
+                    "y": 66,
+                    "w": 872,
+                    "h": 22,
+                    "color": "#161c2f"
+                },
+                {
+                    "x": 524,
+                    "y": 104,
+                    "w": 22,
+                    "h": 76,
+                    "color": "#161c2f"
+                },
+                {
+                    "x": 524,
+                    "y": 192,
+                    "w": 872,
+                    "h": 22,
+                    "color": "#161c2f"
+                },
+                {
+                    "x": 526,
+                    "y": 224,
+                    "w": 88,
+                    "h": 58,
+                    "color": "#161c2f"
+                }
+            ]
+        },
+        {
+            "id": "blue_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 3.296,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Now you're the recruiter"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Defend chapter card, title only | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            }
+        },
+        {
+            "id": "item",
+            "type": "gameplay",
+            "duration": 5.9328,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t10_inbox.trimmed.mkv",
+                "in": 16.6,
+                "out": 22.533
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t10 Jordan Kerr's Job application: label and the two-sentence ask; header lines, greeting and sign-off masked; verdict row hidden | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "A JOB APPLICATION ARRIVES",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.58125,
+                    "cy": 0.409259,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.572917,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.572917,
+                    "cy": 0.477778,
+                    "zoom": 2
+                }
+            },
+            "masks": [
+                {
+                    "x": 830,
+                    "y": 220,
+                    "w": 568,
+                    "h": 64,
+                    "color": "#242c48"
+                },
+                {
+                    "x": 830,
+                    "y": 351,
+                    "w": 568,
+                    "h": 46,
+                    "color": "#242c48"
+                },
+                {
+                    "x": 830,
+                    "y": 471,
+                    "w": 568,
+                    "h": 51,
+                    "color": "#242c48"
+                }
+            ]
+        },
+        {
+            "id": "choice",
+            "type": "gameplay",
+            "duration": 3.296,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t10_inbox.trimmed.mkv",
+                "in": 23.9,
+                "out": 27.196
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t10 choice section: same ask with Trust, Report, Delete; hint text under the buttons masked; nothing pressed; no caption | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "WHAT WOULD YOU DO?",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.58125,
+                    "cy": 0.483333,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.572917,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.572917,
+                    "cy": 0.588889,
+                    "zoom": 2
+                }
+            },
+            "masks": [
+                {
+                    "x": 830,
+                    "y": 220,
+                    "w": 568,
+                    "h": 64,
+                    "color": "#242c48"
+                },
+                {
+                    "x": 830,
+                    "y": 351,
+                    "w": 568,
+                    "h": 46,
+                    "color": "#242c48"
+                },
+                {
+                    "x": 830,
+                    "y": 471,
+                    "w": 568,
+                    "h": 51,
+                    "color": "#242c48"
+                },
+                {
+                    "x": 845,
+                    "y": 597,
+                    "w": 163,
+                    "h": 65,
+                    "color": "#556b8b"
+                },
+                {
+                    "x": 1035,
+                    "y": 597,
+                    "w": 163,
+                    "h": 65,
+                    "color": "#556b8b"
+                },
+                {
+                    "x": 1225,
+                    "y": 597,
+                    "w": 163,
+                    "h": 65,
+                    "color": "#556b8b"
+                }
+            ]
+        },
+        {
+            "id": "chidi_end",
+            "type": "gameplay",
+            "duration": 6.592,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t07r_chidi_prompt.trimmed.mkv",
+                "in": 11.594,
+                "out": 18.186
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t07r Chidi seated at his PC, bubble hidden, second bark audio-start 11.724 | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "TARROWBY LOGISTICS",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.338542,
+                    "cy": 0.611111,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.307292,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.307292,
+                    "cy": 0.583333,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": false,
+                "1:1": false
+            },
+            "lines": [
+                {
+                    "start": 0.1,
+                    "end": 1.95,
+                    "text": "Microsoft's blocked it."
+                },
+                {
+                    "start": 2.1,
+                    "end": 4.8,
+                    "text": "He's sent steps\nto get round it."
+                },
+                {
+                    "start": 4.9,
+                    "end": 6.25,
+                    "text": "Do I?"
+                }
+            ]
+        },
+        {
+            "id": "lesson_a",
+            "type": "gameplay",
+            "duration": 3.296,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t10_inbox.trimmed.mkv",
+                "in": 34.55,
+                "out": 37.846
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t10 Darius Petrauskas's genuine Word CV, an ordinary application with no ask (real_word section) | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "A REAL CV",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.58125,
+                    "cy": 0.300926,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.572917,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.565104,
+                    "cy": 0.37037,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "lesson_b",
+            "type": "gameplay",
+            "duration": 5.2736,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t10_inbox.trimmed.mkv",
+                "in": 39.9,
+                "out": 45.174
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t10 trap section: Jordan Kerr's email again, frames the item shot did not use | CA: spoilers not an issue (owner) | script r4, built 30 Nov, windows pinned from 30 fps frame-diff decodes"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "THE EXTRA STEP",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.58125,
+                    "cy": 0.409259,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.572917,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.572917,
+                    "cy": 0.477778,
+                    "zoom": 2
+                }
+            },
+            "masks": [
+                {
+                    "x": 830,
+                    "y": 220,
+                    "w": 568,
+                    "h": 64,
+                    "color": "#242c48"
+                },
+                {
+                    "x": 830,
+                    "y": 351,
+                    "w": 568,
+                    "h": 46,
+                    "color": "#242c48"
+                },
+                {
+                    "x": 830,
+                    "y": 471,
+                    "w": 568,
+                    "h": 51,
+                    "color": "#242c48"
+                }
+            ]
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "name": "CV lures",
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "only": [
+                    "The only security awareness",
+                    "training where you play",
+                    "the attacker first."
+                ],
+                "alsoInside": [
+                    "Password-protected zips",
+                    "Fake sign-in links",
+                    "Researching the recruiter"
+                ],
+                "stages": {
+                    "split": 6.1
+                },
+                "tagline": "Play the attack\nLearn to stop it",
+                "cta": "Learn on Hacktivity.co.uk",
+                "hacktivity": "Hacktivity",
+                "timing": {
+                    "slide_end": 0.4,
+                    "shrink_end": 0.8,
+                    "text": 0.8,
+                    "url": 0.9,
+                    "tag": 1.0
+                },
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.08
+                    }
+                }
+            },
+            "duration": 9.2288
+        }
+    ],
+    "vo": [
+        {
+            "id": "v1",
+            "start": 3.4,
+            "end": 8.512,
+            "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+            "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v1_ca16.mp3"
+        },
+        {
+            "id": "v20",
+            "start": 9.43,
+            "end": 14.038,
+            "text": "CV lures: a job application built to break into your firm.",
+            "caption": "CV lures: a job application\nbuilt to break into\nyour firm.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v20.mp3"
+        },
+        {
+            "id": "v2",
+            "start": 16.68,
+            "end": 19.08,
+            "text": "First, you play the attacker.",
+            "caption": "First, you play\nthe attacker.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v2.mp3"
+        },
+        {
+            "id": "v3",
+            "start": 19.98,
+            "end": 24.036,
+            "text": "Their careers page names the job and the manager.",
+            "caption": "Their careers page names\nthe job and the manager.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v3.mp3"
+        },
+        {
+            "id": "v23",
+            "start": 24.59,
+            "end": 26.006,
+            "text": "Apply for that job.",
+            "caption": "Apply for that job.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v23.mp3"
+        },
+        {
+            "id": "v22",
+            "start": 27.37,
+            "end": 31.69,
+            "text": "Attach a CV. One step from her runs hidden code.",
+            "caption": "Attach a CV. One step\nfrom her runs hidden code.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v22.mp3"
+        },
+        {
+            "id": "v5",
+            "start": 33.82,
+            "end": 36.748,
+            "text": "Email it to Fatima, the recruiter.",
+            "caption": "Email it to Fatima,\nthe recruiter.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v5.mp3"
+        },
+        {
+            "id": "v24",
+            "start": 37.77,
+            "end": 39.93,
+            "text": "Now you're the recruiter.",
+            "caption": "Now you're the recruiter.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v24.mp3"
+        },
+        {
+            "id": "v25",
+            "start": 41.07,
+            "end": 44.55,
+            "text": "Locked for privacy, it says. One more step.",
+            "caption": "Locked for privacy, it says.\nOne more step.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v25.mp3"
+        },
+        {
+            "id": "v26a",
+            "start": 56.79,
+            "end": 59.118,
+            "text": "A real CV just opens.",
+            "caption": "A real CV just opens.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v26a.mp3"
+        },
+        {
+            "id": "v26b",
+            "start": 60.09,
+            "end": 63.018,
+            "text": "An extra step is the trap. Report it.",
+            "caption": "An extra step is the trap.\nReport it.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v26b.mp3"
+        },
+        {
+            "id": "v30",
+            "start": 66.26,
+            "end": 70.676,
+            "text": "The only security awareness training where you play the attacker first.",
+            "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v30.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "v31",
+            "start": 71.36,
+            "end": 74.192,
+            "text": "Learn on Hacktivity.co.uk.",
+            "caption": "Learn on Hacktivity.co.uk.",
+            "file": "/home/cliffe/video-takes-local/ca02/vo/Sulafat_v2/trim/v31.mp3",
+            "onCard": "hide"
+        }
+    ]
+}

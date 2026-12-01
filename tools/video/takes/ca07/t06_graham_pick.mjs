@@ -66,6 +66,12 @@ export async function body(page, bridge, mark, narrow) {
     const fix = () => document.querySelectorAll('.person-chat-choice-button').forEach(e => { if (/Say nothing/i.test(e.textContent)) e.style.setProperty('visibility', 'hidden', 'important'); });
     new MutationObserver(fix).observe(document.body, { childList: true, subtree: true, characterData: true }); fix();
   });
+  // Owner note (ca07 r2): the player's speaker label must read "Player", not the test account's saved code name ("playtest", PlayerPreference.in_game_name of the shared demo user).
+  // Set in the page only (no game row, no preference row): the chat copies the registry's player when it opens.
+  const nm = await page.evaluate(() => { const was = [window.characterRegistry?.player?.displayName, window.gameScenario?.player?.displayName];
+    if (window.characterRegistry?.player) window.characterRegistry.player.displayName = 'Player';
+    if (window.gameScenario?.player) window.gameScenario.player.displayName = 'Player'; return was; });
+  mark('player-name', { was: nm, now: 'Player' });
   await bridge.moveToNear(GID, { timeoutMs: 15000 }).catch(() => {});
   await talkTo(page, bridge, mark, GID, /Graham/i);
   let shown = false;
