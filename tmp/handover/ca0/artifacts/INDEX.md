@@ -55,3 +55,4 @@ The account after the switch is the OLDER account, not a new one. `list` shows 2
 | 1 Dec | Ama talk portrait picks (ca18): current vs A-D mirrored inits | https://claude.ai/artifact/VUhU4DvMMUHacavH6uBmiq (v1) | artifacts/ama/build.py (images in SCR/ama_talk/) | db feedback/ama_talk_r1, localStorage ama_talk_r1 |
 | 2026-12-01 | Ama mouth-shape picks (ca18) | https://claude.ai/artifact/2addkubXBXUkz3THgzfczr | ama/build_vis.py → ama/ama_visemes_picks.html | feedback/ama_visemes_r1 |
 | 2026-12-01 | Ama mouth shapes round 2 (same link, v2) | https://claude.ai/artifact/2addkubXBXUkz3THgzfczr | ama/build_vis2.py | feedback/ama_visemes_r2 |
+| 2026-12-01 | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK | CA trailers review, Round 6 tab (v10): ca12 r10g (9:16, 1:1 r10h), ca15 r7; feedback/ca_trailers_r6 | ca_trailers_review.html (build7.py + tmpl7.html, r6_assets.json) |
