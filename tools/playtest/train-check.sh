@@ -46,6 +46,7 @@
 #      main checkout cannot be worked out the script exits 2 and asks for TESTS_LOCK;
 #      TESTS_LOCK=none runs unlocked, with a warning in summary.txt and on stderr),
 #      TRAIN_CHECK_JS_JOBS (JS files run at once; default 8, lower it on a loaded machine),
+#      TRAIN_CHECK_RAILS_WORKERS (Rails test processes, each on its own break_escape_test-<n>; default 8, 1 = serial),
 #      TRAIN_CHECK_SKIP_RAILS=1 / _SKIP_JS=1 / _SKIP_CORPUS=1 for a partial run (summary says SKIPPED;
 #      a partial run exits 3 and is not a green train).
 # Green also needs a clean tree afterwards (nothing in git status but node_modules and .bundle): the
@@ -280,7 +281,8 @@ RUBOCOP_PID=$!
 if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
   echo "rails SKIPPED" >> "$SUM"; SKIPPED+=(rails)
 else
-  RBENV_VERSION=2.7.8 bin/rails test > "$OUT/rails.txt" 2>&1; rc=$?
+  # Parallel workers on break_escape_test-<n> (test/test_helper.rb guards the names); 1 runs it in one process.
+  RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-8}" bin/rails test > "$OUT/rails.txt" 2>&1; rc=$?
   echo "rails exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/rails.txt" | tail -1)" >> "$SUM"
   [ "$rc" -ne 0 ] && RED+=("rails exit $rc")
 fi
