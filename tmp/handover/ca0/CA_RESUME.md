@@ -2320,3 +2320,15 @@ UNSHIPPED TRAILERS (owner: CA0 owns to ship): audit tmp/handover/ca0/UNSHIPPED_A
 - Ama r2 picks: teeth c1, round c3, medium c1, wide teeth_t03_f1; small_open re-rolled (c4-c6 in SCR/ama_edit, raw3/; prompt "parted a little, small but clearly visible dark opening, eh"; 18 credits). Round 3 page v3, feedback/ama_visemes_r3. ca15 exported 1994fd4 (hacktivity-videos local); BE0 told.
 - Ama r3 pick small_open c6. INSTALLED 75e7071ab (hand cells in tools/pixellab_overrides/ama_owusu/visemes/cells incl mirrored blink; pick --top 20; mirrored talk/headshot/talk_init). Sonnet agent: ca18 r3 (Ama re-takes, v17alt_b2, gen ca18_r3_gen.py). ca12: t24d take 91844484d; Sonnet agent finishing r11 (gen, lint, render, frames) per ca12_r11_HANDOVER.md. Then r7 page with ca12 r11 + ca18 r3.
 - ca12 r11 f17409c89 rendered (16:9 good; review copy SCR/review/ca12_r11_16x9_review.mp4). 9:16 door_ask bubble clipped -> Sonnet r11b: narrow take t24e + gen ca12_r11b_gen.py (narrow only). ca18 r3: Sonnet finishing gen/render (takes t01_ama_hook_v2, t03_ama_flip_v2 e18971221; v17a kept, v17b=alt_b2).
+
+### NOW (1 Dec ~14:05) — post-compaction start here
+Running agents (Sonnet, background):
+- ca18 r3 finisher: reads tmp/handover/ca0/ca18_r3_HANDOVER.md; writes gen/ca18_r3_gen.py, ca18_trailer_r3{,_narrow}.json; renders 3 aspects to ~/video-takes-local/ca18/renders/; checks Ama shots + v17 (v17a kept "A different password for every account.", v17b = v17alt_b2 "Not one from the website."). If it hands over: ca18_r3_HANDOVER2.md.
+- ca12 r11b: narrow take t24e_studio_door_narrow so the 9:16 door_ask bubble is whole (r11 9:16 clips it); gen ca12_r11b_gen.py → ca12_trailer_r11b_narrow.json; renders 9:16 + 1:1. Handover file ca12_r11b_HANDOVER.md.
+Done today: ca12 r11 16:9 GOOD (f17409c89; review copy SCR/review/ca12_r11_16x9_review.mp4). Ama installed 75e7071ab. ca15 exported 1994fd4 (hacktivity-videos, local). ca12 walkOut d62f1692c in T474.
+Next when both report:
+1. View their frame sheets myself (Ama mouth/facing; ca12 bubble whole, no pop-in, no wall walk).
+2. Encode review copies (crf 26 etc; 9:16 scale 720 wide, 1:1 1080), upload to LDSHVzc9V2m44SAWkGpdoK as assets.
+3. Round 7 tab: copy build7.py/tmpl7.html -> build8/tmpl8, r7_assets.json; ca12 (quote owner r6 note: "The walking clips at the end need redoing, 0:47 so we don't see the NPC appear, and don't have the player walking up against a wall.") and ca18 (r5 notes: Not one from the website; Ama visemes/facing). feedback/ca_trailers_r7. Known items: 9:16 door_sign shows Camila + receptionist, not the player; 1:1 door_ask player out of frame (unless r11b fixes).
+4. Publish, screenshot 1280/390, commit, INDEX row, tell BE0 + one train hash (ca12 r11/r11b, ca18 r3, Ama 75e7071ab; no engine/scenario changes).
+Still pending on owner: feedback/ca_design_r1 (ca13/16/20 held).
