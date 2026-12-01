@@ -37,3 +37,13 @@ check which NPCs have hunger need; a drop in another room (reception/hall) may d
   refused' only if it fails (coffee drop is still refused, so it should pass).
 - Copy final screenshots into tmp/handover/eatdrop, `git add -f`, commit explicit paths.
 - Stop the server on :3407 (tools/playtest has a stop script or kill the pid in tmp/keyless-3407.log neighbours) when done.
+
+## Update (second agent)
+- CAUSE of "NPCs don't eat": lab_physical_pentest staff (hampshire, lord, pierce) had only work/caffeine needs. onItemDropped
+  (npc-needs.js ~:939) lists NPCs whose needs include a need the magnet satisfies (hunger/social); none did, so magnet_unreachable, and
+  _magnetsFor (~:1006) skips a magnet whose satisfies is not one of the NPC's needs. Not a drop-cell, takeable or __drop_ issue.
+- FIX (scenario only, no engine change): hunger need (decay 0.5/min, urgentAt 20, initial 60) on the three NPCs, plus snack_machine
+  (open_plan, 16,7; satisfies hunger) because the validator errors on a need with no source. test/js/lab-fridge-food-hunger.test.mjs.
+- Live proof game 14746: hampshire and lord serving_taken/used the dropped pizza; screenshots tmp/handover/eatdrop/live/. Proof script fixed.
+- ops-unchanged fixture re-recorded for lab. Full bin/test-js: 1176 pass; m01-decode-task fails only without BUNDLE_PATH (env), passes with it.
+- Rails run log /tmp/claude-1000/rt2.log (queued behind shared lock). Server on :3407 stopped.
