@@ -17,7 +17,7 @@ Gwen Morgan: Need me for something?
 + [I'll let you get on.] -> leave
 
 === rounds ===
-Gwen Morgan: Checks, mostly. My checks take me through the server room twice a shift, so that's in role. The rest is tea and paperwork.
+Gwen Morgan: Checks, mostly. Walking the server room twice a shift is part of the job. The rest is tea and paperwork.
 Gwen Morgan: What goes in the shift book stays there until it's signed off. Nothing personal.
 -> hub.topics
 

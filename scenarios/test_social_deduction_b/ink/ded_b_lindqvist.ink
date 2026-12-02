@@ -30,7 +30,7 @@ Erik Lindqvist: Still about? What can I do for you?
 }
 ~ complaint_given = true
 Erik Lindqvist: Overtime for the cooling checks has not been paid since August. Here, have a copy. #give_item:notes
-Erik Lindqvist: I filed it properly, so it's all in writing. Saves me going on about it.
+Erik Lindqvist: Filed it in writing, so there's nothing to add. Saves me going on about it.
 -> hub.topics
 
 === noises ===
