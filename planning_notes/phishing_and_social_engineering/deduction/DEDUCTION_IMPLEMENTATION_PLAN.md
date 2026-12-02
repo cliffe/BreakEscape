@@ -6360,6 +6360,13 @@ Persistence and the opt-in checks the board packets own (§4.10):
   - DL31: the mutation in its §8 row (Okoro grants her own device cell): the ⚠️; the same with a `_why`
     on the route is quiet.
   - DL32(c), two of three: C's credits with Novak's "taken down for nothing" line removed (the line stays for Ahmed and Baptiste, so each tested value has another suspect, but Novak has none) gives the error; a line for the innocents only does too. Quiet: the same value tested for all three.
+  - DL32(f): A's "taken off Okafor" credits line gives the warning; HaX's hook moved back onto
+    `se_intel_a_okafor_carry_1` gives the error; A's guests given no key but Okafor's, with her key named
+    "Brass key", gives the comparable-items error; quiet: clean A (role-worded lines, every guest a "Key").
+  - DL27, the text form: D's `d_devries_carry_2` timeline entry in the text form gives the error; clean D
+    (fact form) is quiet.
+  - DL14, `onEarn`: an `unlock_door` in `onEarn.a_okafor_carry_1`, and a key that is not a cell, each an
+    error.
   - DL32: the mutations in its §8 row ((a), (c), (d) and (e)), each the fixture-level error; quiet cases: B's
     `b_okoro_grievance` (a slot word), A's ten all-guest credits lines, a credits line on
     `deduction_wrong_calls >= 1`, a condition testing `right_guilty || right_clear` for one suspect, and
@@ -6556,7 +6563,7 @@ fix (§10.3) and, after it, runs `test/js/dialoguelint.test.mjs` and
   node; `action_condition_test.rb` runs the condition conformance file; `deduction_route_rooms_test.rb` one
   case per *room of a route* rule, the KO drop's none among them.
 - **Public view** (`deduction_bootstrap_test.rb`): every removed key of §4.1 absent (`solution`, every
-  action list, `reward`, `onBackfire`, `debriefLine`, `debrief.notes`, `twistNote`, `allowEarly`); the kept
+  action list, `onEarn`, `reward`, `onBackfire`, `debriefLine`, `debrief.notes`, `twistNote`, `debrief.closingLine`, `allowEarly`); `closingLine` in `deductionReveal` once disclosed; the kept
   keys as authored (`guiltyCount`, `strings` and `nudge` included); the skeleton exact; unearned cells
   absent from `intelFacts` and an earned cell present with its `deduction` field; `deductionReveal` only
   once disclosed; bootstrap and `player_state` for `test_simple_success`, m01 and sis01 byte-identical
@@ -6568,7 +6575,18 @@ fix (§10.3) and, after it, runs `test/js/dialoguelint.test.mjs` and
   fact and the favour route are refused; a faded cell's route without `closedBy` still grants; a repeat
   returns the stored entry; a `revealsFacts` pickup and a `flagRewards` `grant_fact` earn a cell with no
   claim, and earn nothing once `deduction_faded_<f>` is true; earned cells stay outside
-  `EARNED_FACTS_CAP`.
+  `EARNED_FACTS_CAP`; a route claim with no `fact` earns every cell of that route that passes and none
+  that does not; `onEarn.<cell>` runs once on each earn path (claim, `revealsFacts`, flag reward, favour,
+  a server list), writes its `set_global` only when its condition holds, and a repeat earn runs nothing;
+  a case's inventory add answer carries `serverGlobals`, and a non-case add answer is unchanged.
+- **Room data** (`deduction_room_data_test.rb`): in a small case, `GET /room/:id`, the door answer and
+  `GET /container` hold no `revealsFacts` id of an unearned cell (and keep it once earned), no cell id
+  in any `grant_fact` or `grant_facts` (the route form in its place, non-cell ids kept), no
+  `eventMappings` entry, trigger or timer reading `se_intel_<cell>`, and no text-form timeline entry on
+  a cell; the same for the bootstrap's NPCs, triggers and timers; an evidence item taken through the
+  inventory add still earns its cell and answers its entry (the stored copy keeps `revealsFacts`); for
+  `test_simple_success`, m01 and sis01 every room answer is byte-identical to a golden saved before the
+  change.
 - **The lock** (`deduction_routes_test.rb`): for each of the six routes, a route request and a
   `sync_state` interleaved keep both writes (the route's record and the sync's globals).
 - **Verdicts, close, retry, favour** (`deduction_case_test.rb`, `deduction_routes_test.rb`): every
