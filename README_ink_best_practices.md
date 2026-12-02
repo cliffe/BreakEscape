@@ -1559,7 +1559,7 @@ A report from someone else's conversation names the suspect, and the choice that
 Narrator: You give Nair a name. #verdict:report:ded_b_okoro
 ```
 
-- `<kind>` is one the case allows. In ink use `accuse`, `report` or `trust`; `ko` and `act` come from the engine and from devices. A `final` case allows no ink verdicts (DL12). Any kind except `trust` records a call that the suspect is guilty. `trust` records a call that they are clear ("I vouch for this person").
+- `<kind>` is one the case allows. In ink use `accuse`, `report`, `trust` or `act:<suspect>`; `ko` comes from a knock-out. In a case with `verdicts.when: "final"` the ink tags `accuse`, `act` and `trust` are errors (DL12); `report` is still fine. Any kind except `trust` records a call that the suspect is guilty. `trust` records a call that they are clear ("I vouch for this person").
 - With no suspect the tag names the NPC in the conversation. From anyone else's conversation, name the suspect after the kind.
 - The tag waits for the server, so the next line can read `deduction_verdict_<suspect>`. If the server is unreachable that variable stays empty, so write the reaction so that a neutral line reads well.
 - Offer each verdict once per suspect (`deduction_verdict_<s> == ""`), and say in the choice that it cannot be undone.
