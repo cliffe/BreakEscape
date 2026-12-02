@@ -606,44 +606,45 @@ test('notes mode renders: the notes line, a pencil and "Your note:" before each 
     assert.equal(st.notesLine, line.textContent);
 });
 
-test('notes mode: the first mark of a visit toasts how to make the call, once, and says it in the live region', async () => {
+test('notes mode: after a mark, with no call made, the banner says so in place and the live region reads it once', async () => {
     const alerts = [];
     window.gameAlert = (...a) => alerts.push(a);
     try {
         const { scene } = await open(pub('A'));
         const [s1, s2] = FX.A.deduction.suspects;
+        const banner = () => scene.container.querySelector('.ded-notes');
+        assert.equal(banner().dataset.marked, 'false');
+        const cardsIndex = () => { const c = scene.container.querySelector('.ded-cards'); return [...c.parentNode.children].indexOf(c); };
+        const at = cardsIndex();
         ctl(scene, 'mark-guilty', s1).click();
         await tick(); await tick();
-        assert.equal(alerts.length, 1);
-        assert.equal(alerts[0][0], 'Pencilled in: a note, not a call. To name a cultist, accuse them to their face.');
-        assert.equal(alerts[0][2], 'Case file');
+        assert.equal(banner().textContent, 'Pencilled in: a note, not a call. To name a cultist, accuse them to their face.');
+        assert.equal(banner().dataset.marked, 'true');
+        assert.equal(cardsIndex(), at, 'the banner is swapped, not added: the cards keep their place');
         assert.match(scene.getTestState().board.deduction.live, /Pencilled in: a note, not a call\./);
-        // the notes line stays put, the same text
-        assert.equal(scene.container.querySelector('.ded-notes').textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+        assert.equal(alerts.length, 0, 'no toast: it would sit behind the board');
         ctl(scene, 'mark-clear', s2).click();
         await tick(); await tick();
-        assert.equal(alerts.length, 1, 'once a visit');
-        assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/);
+        assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/, 'read out once a visit');
+        assert.match(banner().textContent, /^Pencilled in/);
+        // back to nothing marked: the plain notes line
+        ctl(scene, 'mark-undecided', s1).click(); await tick(); await tick();
+        ctl(scene, 'mark-undecided', s2).click(); await tick(); await tick();
+        assert.equal(banner().textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
     } finally { delete window.gameAlert; }
 });
 
 test('notes mode: no pointer once a call has been made, and none for an Undecided mark', async () => {
-    const alerts = [];
-    window.gameAlert = (...a) => alerts.push(a);
-    try {
-        const [s1, s2] = FX.A.deduction.suspects;
-        const { scene } = await open({ ...pub('A'), caseView: { verdicts: { [s2]: { value: 'guilty', kind: 'accuse' } } } });
-        ctl(scene, 'mark-clear', s1).click();
-        await tick(); await tick();
-        assert.equal(alerts.length, 0);
-        assert.ok(scene.container.querySelector('.ded-notes'), 'the line stays while calls are still to make');
-    } finally { delete window.gameAlert; }
+    const [s1, s2] = FX.A.deduction.suspects;
+    const { scene } = await open({ ...pub('A'), caseView: { verdicts: { [s2]: { value: 'guilty', kind: 'accuse' } } } });
+    ctl(scene, 'mark-clear', s1).click();
+    await tick(); await tick();
+    assert.equal(scene.container.querySelector('.ded-notes').textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+    assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/);
 });
 
 test('the board that makes the call (allowSubmit, final): verdict marks, no notes line, no pointer', async () => {
-    const alerts = [];
-    window.gameAlert = (...a) => alerts.push(a);
-    try {
+    {
         const { scene } = await open({ ...pub('B', [], finalB), params: { allowSubmit: true } });
         assert.ok(ctl(scene, 'make-call'));
         assert.equal(scene.container.querySelector('.ded-notes'), null);
@@ -653,9 +654,10 @@ test('the board that makes the call (allowSubmit, final): verdict marks, no note
         const s1 = FX.B.deduction.suspects[0];
         ctl(scene, 'mark-clear', s1).click();
         await tick(); await tick();
-        assert.equal(alerts.length, 0);
+        assert.equal(scene.container.querySelector('.ded-notes'), null);
+        assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/);
         assert.equal(scene.getTestState().board.deduction.notesMode, false);
-    } finally { delete window.gameAlert; }
+    }
 });
 
 test('the same final-call case opened without allowSubmit is notes: the call comes later', async () => {

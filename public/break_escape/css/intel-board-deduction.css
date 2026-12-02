@@ -169,6 +169,19 @@
     gap: 8px;
 }
 
+/* The banner sits on the cork, so it is a paper slip of its own, like the cards */
+.ded-root .ded-notes {
+    margin: 8px 0;
+    padding: 8px 12px;
+    background: #fffaf0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
+}
+
+.ded-root .ded-notes[data-marked="true"] {
+    background: #f3e7c9;
+}
+
 .ded-root .ded-notes-label {
     margin: 8px 0 0;
     color: #5a4632;

@@ -228,7 +228,12 @@ export function renderDeductionBoard(root, model, handlers) {
     if (model.introLine) root.appendChild(h('p', { class: 'se-notice ded-intro', text: model.introLine }));
     root.appendChild(profileCard(model));
     if (model.clearsByDefaultLine && !model.closed) root.appendChild(h('p', { class: 'se-notice ded-clears', text: model.clearsByDefaultLine }));
-    if (model.notesLine) root.appendChild(h('p', { class: 'se-notice ded-notes' }, icon('pencil'), h('span', { text: model.notesLine })));
+    // Notes mode: one banner above the cards. After a mark, with no call made yet, it says so in the same
+    // place (one line swapped for one of the same length, so no row moves).
+    if (model.notesLine) {
+        root.appendChild(h('p', { class: 'ded-notes', 'data-marked': String(!!model.notesMarkedLine) },
+            icon('pencil'), h('span', { text: model.notesMarkedLine || model.notesLine })));
+    }
     root.appendChild(h('ul', { class: 'ded-cards' }, model.suspects.map((s) => suspectCard(s, model, handlers.social, handlers))));
 
     const foot = h('footer', { class: 'ded-foot' });
@@ -478,12 +483,9 @@ export class DeductionBoard {
         if (mark === 'guilty') { if (o.profile && s.confirmations.guilty[o.profile]) said = s.confirmations.guilty[o.profile]; }
         else if (mark === 'clear') { if (!opts.because) said = s.confirmations.clear; }
         else said = s.confirmations.undecided;
-        // The first note of a visit, with no call made yet: once, say how a call is made (a toast, so no row moves)
+        // The first note of a visit, with no call made yet: the banner now says how a call is made; read it out once
         const pointer = mark !== 'undecided' && !this._notesPointed ? this.model.notesMarkedLine : null;
-        if (pointer) {
-            this._notesPointed = true;
-            try { window.gameAlert?.(txt(pointer), 'info', this.S.toastTitle, 7000); } catch (e) { /* a toast never stops the board */ }
-        }
+        if (pointer) this._notesPointed = true;
         if (said || pointer) this.announce([said, pointer].filter(Boolean).join(' '));
     }
 
