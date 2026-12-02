@@ -2030,7 +2030,7 @@ Back-compat checklist for any of these changes: `applyActions` `set_global` stil
 turns hostile through `#hostile`; m02 guards and ward nurse are not turned hostile by ink arithmetic; m04 Vance and m05
 Patricia pairs need no change; `neye-eve.json` is untouched; a story with none of the new externals
 or variables loads with no warning; a story that declares the new externals loads from the phone
-preload, the bark path and a dry run. See §4.10 of the deduction plan for what stays dormant without `social.deduction` or `triggers`.
+preload, the bark path and a dry run. See §4.10 of the deduction plan for what stays dormant without `social.deduction` or a non-empty top-level `triggers` array.
 
 ---
 
