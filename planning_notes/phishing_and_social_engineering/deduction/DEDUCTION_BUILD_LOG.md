@@ -193,7 +193,8 @@ Notes for later packets:
 | P10-S2 verdicts, close, retry, favour | opus55 | 95a214537, c125db4ab, cae36f769, f5e469652, 635066ac3 | routes 21 runs, case 3 runs, 0 failures; with S1's tests 54 runs 0 failures; related existing 283 runs 0 failures; T5 goldens 7/7; rubocop clean |
 | P10-S2b server tests | Sonnet | bfda378ae, 9b0db2cd3, bfd218be0 | full-body goldens for the four no-case earn answers (recorded at 4d230b298 in a temporary sparse worktree, now removed); lock test (4 routes against `sync_state`); onEarn via feed post; request-level door gate on `deduction_wrong_calls`; 35 runs 0 failures |
 | P10-U1a runtime core | opus55 | e3ec8fe51, 2596236d2, 159307042 (+ 07892fefc `verdictNoted`, orchestrator) | runtime test 28/28; 132/133 related files (the failure is B0's pre-existing `capture-log`) |
-| P10-S3, P10-U1b, P10-C2a | opus55 | running | |
+| P10-S3 Finish and the action split | opus55 | 8004d720d, 8f7a9be73, 5c9adb95b | Finish tests 9 runs 0 failures; all deduction Rails tests 108 runs 753 assertions 0 failures (S1 and S2 goldens included); rubocop clean |
+| P10-U1b, P10-C2a | opus55 | running | |
 
 - **The `#report` question (for §3.3/§7.2, the press-a-wary-witness pattern), read by the orchestrator in
   `social-influence.js:714-737`:** the first forced report latches `reports`, writes the forced band, runs the
@@ -229,3 +230,11 @@ For the wave 2 review:
   not add them again.
 - S2 choices for review: `retry` also clears the `none` verdicts the close filled in; verdict refusals answer
   200 with `recorded: false`, favour and retry refusals 422.
+- **S3 found and fixed a stale-record bug** (`deduction_case.rb`, "the record afresh"): `complete_task!` and
+  `skip_task!` call `save!`, which replaces `player_state`'s hashes, so a case-record reference taken earlier
+  lost its writes (Finish's `finished`; S2's `wrongCount` after a verdict-timed `complete_task`, which would
+  have stopped escalation). Test added.
+- **S3 corrected S2's `finishEnds` music walk**: an ending is a `music.events[]` entry whose trigger is
+  `global_variable_changed:<key>` with non-empty `credits` or a `closingCard` (`hasEnding` in
+  `scenario-music-events.js`), not any node mentioning the global. A skipped solved task in the conclusion
+  aim also counts.
