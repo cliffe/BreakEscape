@@ -119,6 +119,7 @@ const TABLE = {
     noteBecause: ', because of <labels>',
     placeUnknown: 'the scene',
     reachFailed: "Couldn't reach the case file. Try again.",
+    verdictNoted: 'Your call is noted; it will be filed when the connection is back.',
     placeResearch: 'your research',
     placeMail: 'your mail',
     placeFavour: "<name>'s favour",
