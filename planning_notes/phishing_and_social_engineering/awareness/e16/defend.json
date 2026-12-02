@@ -14,7 +14,7 @@
       "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
       "id": "e16_leaver_week_inbox",
       "title": "A leaver's week",
-      "brief": "It's a colleague's last week and messages are waiting: an offer, a request to borrow a login, a sign-in prompt, a favour, an email from IT and a phone call. For each one, choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold), then tick what you noticed. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check, and you are not being asked to investigate anyone. Company data stays in company systems, even in someone's last week, so a request to move it out is one to report.",
+      "brief": "It's a colleague's last week and messages are waiting: an offer, a request to borrow a login, a sign-in prompt, a favour, an email from IT and a phone call. For each one, choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold), then tick what you noticed. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check, and you are not being asked to investigate anyone.",
       "scoringProfile": "awareness",
       "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
       "verifyVerdict": true,

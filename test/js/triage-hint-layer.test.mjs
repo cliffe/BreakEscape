@@ -308,12 +308,42 @@ test('end mode: a wrong lock does not leak, the pause still shows', () => {
     assert.ok(allShown(s));
 });
 
-test('reload: restored answers ending wrong show the lines on the resumed message', () => {
-    const restoreAnswers = [{ id: 'p1', verdict: 'trust', flags: [], ms: 1, action: 'trust' }];
-    const s = open(setOf([mail('p1', true), mail('e1', false)]), { restoreAnswers });
-    pick(s, 'e1');
-    assert.ok(allShown(s));
+test('reload: the most recent restored answer decides, and the resumed message gets the lines', () => {
+    const ans = (id, verdict) => ({ id, verdict, flags: [], ms: 1, action: verdict });
+    const msgs = () => [mail('p1', true), mail('p2', true), mail('e1', false)];
+    // [wrong, right]: the last answer is right, so the resumed message (e1) is hidden, no click needed
+    let s = open(setOf(msgs()), { restoreAnswers: [ans('p1', 'trust'), ans('p2', 'report')] });
+    assert.equal(s.reader.selectedId, 'e1');
+    assert.ok(allHidden(s), '[wrong, right] hides');
+    assert.equal(hv(s).shown, false);
+    // [right, wrong]: shown, and no pause is waiting
+    s = open(setOf(msgs()), { restoreAnswers: [ans('p2', 'report'), ans('p1', 'trust')] });
+    assert.equal(s.reader.selectedId, 'e1');
+    assert.ok(allShown(s), '[right, wrong] shows');
     assert.equal(hv(s).shown, true);
+    assert.equal(hv(s).pending, false, 'no extra timer when the carry already shows the lines');
+    // a restored wrong choice card last
+    const cx = choiceCard('cx', { verdictPoints: { report: 30 } });
+    s = open(setOf([mail('p2', true), cx, mail('e1', false)]), { restoreAnswers: [ans('p2', 'report'), ans('cx', 'report')] });
+    assert.equal(s.reader.selectedId, 'e1');
+    assert.ok(allShown(s), 'a restored not-full-marks choice shows');
+});
+
+test('restart clears the carry and the pause record', () => {
+    const s = start(open(setOf([mail('p1', true), mail('p2', true), mail('e1', false)])));
+    pick(s, 'p1');
+    s.sched.fire(); // the pause fires on p1
+    assert.ok(s.hintShownFor.has('p1'));
+    answer(s, 'p1', 'trust'); // wrong lock
+    pick(s, 'p2');
+    assert.ok(allShown(s), 'carry is on');
+    s._restart(s.set);
+    assert.equal(s.hintShownFor.size, 0);
+    assert.equal(s.answers.size, 0);
+    click($(s, '.tri-start'));
+    pick(s, 'p1');
+    assert.ok(allHidden(s), 'first message after a restart is hidden');
+    assert.equal(hv(s).pending, true, 'with a fresh timer');
 });
 
 // ── 16: always mode renders what main renders ────────────────────────────────────────────────

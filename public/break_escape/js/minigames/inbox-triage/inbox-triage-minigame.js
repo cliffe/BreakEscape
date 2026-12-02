@@ -230,6 +230,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const pol = this.hintPolicy;
         if (!pol || pol.mode !== 'layer' || pol.afterMs <= 0 || this.step !== 'sort') return;
         if (this.answers.has(rec.id) || kindOf(rec) === 'choice' || this.hintShownFor.has(rec.id)) return;
+        // The carry already shows the lines for this message: no pause to wait out.
+        if (this._hintsShownFor(rec.id)) return;
         const gen = ++this._hintGen;
         const id = rec.id;
         const schedule = typeof this.params?.hintSchedule === 'function' ? this.params.hintSchedule : defaultHintSchedule;
@@ -515,8 +517,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * How to word the round for the kind of queue it is (E3-4/E5-7/D4/D5, Cut C). An email or
      * mixed-with-email queue keeps the inbox wording; a queue that is all calls, prompts or
      * voicemails gets its own label, item noun, "real X" noun and report-line wording, and drops
-     * the generic Trust/Report/Delete/Verify legend (the per-message buttons already explain
-     * themselves, and the email verbs do not apply to those kinds).
+     * the generic Trust/Report/Delete/Verify legend (the email verbs do not apply to those kinds;
+     * under the hint layer the brief's own "On a call:" / "On a sign-in prompt:" lines say what
+     * the actions mean, and a voicemail-only queue defaults to always-visible hints).
      */
     _queueInfo() {
         const kinds = this.messages.map((m) => kindOf(m));
@@ -599,7 +602,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (typeof this.set.brief === 'string' && this.set.brief) p.appendChild(el('p', 'tri-brief-text', this.set.brief));
 
         // The email verdict legend is dropped on a call/prompt/voicemail queue (Cut C/D5): those
-        // kinds show their own action buttons (or self-describing verdict buttons) during the sort.
+        // kinds show their own action buttons during the sort; under the hint layer the brief's
+        // own "On a call:" / "On a sign-in prompt:" lines explain them, since their hints start hidden.
         if (!info.dropLegend) {
             const dl = el('dl', 'tri-brief-buttons');
             const verdicts = ['trust', 'report', 'delete', ...(this.verifyEnabled ? ['verify'] : [])];
