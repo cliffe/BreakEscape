@@ -1502,7 +1502,9 @@ game created before a scenario opts in never gains the feature.
    that alters behaviour for a scenario without the switches is a defect. (T7, T8)
 10. **No hidden truth before disclosure.** The bootstrap of an open case has no `solution`, no action
    list, no unearned cell entry, no `onBackfire`, `reward`, `debrief.notes` or `twistNote`, and no
-   outcome-based global under `reveal: "end"`; the runtime never calls `truth`, `grade`, `gradeVerdict`,
+   outcome-based global under `reveal: "end"`; no skeleton key names its clue; and what ships (the
+   bootstrap and the served ink) tests the same `deduction_outcome_<s>` values for every suspect (outcome
+   parity, §3.9); the runtime never calls `truth`, `grade`, `gradeVerdict`,
    `settlingFacts` or `deciders` before disclosure. (T10)
 
 **Pattern for new modules.** Copy `watchReadinessGlobals` (`systems/social-intel.js`): read the config
@@ -1531,7 +1533,7 @@ disclosure. This is best effort: ink is served whole, and the cell-claim check i
 | T7 Corpus diff: T0's validator runs repeated after each wave on the same `scenarios/` content (the R0 method of `IMPLEMENTATION_PLAN.md` §2.4), over every scenario, not only those with `social`; zero changed lines outside the fixtures | invariants 8, 9 | P10-C1, P10-C2a, P10-C2b, P10-Q |
 | T8 Full suites and the train check (`tools/playtest/train-check.sh`, with its m01, sis01 and sis02 smoke) green at each landing hash, compared with T0; the dialoguelint fix shows count changes only on non-ASCII speaker lines and no new `ERROR` line | invariant 9 | each landing packet, P10-K-B, P10-Q |
 | T9 Gate pin: the two install calls in `core/game.js` are lifted and evaluated: `{}` and `{ social: {} }` install nothing; `{ social: { deduction: {} } }` installs the runtime; `{ triggers: [] }` installs nothing; `{ triggers: [{…}] }` installs triggers | invariant 1 | P10-U1 |
-| T10 No hidden truth: Rails, each fixture's bootstrap for an open case lacks every removed key of §4.1, has the exact skeleton and no unearned cell entry, and under `reveal: "end"` a wrong verdict writes no outcome-based global before close; node, a spy on the evaluator module shows the runtime never calls `truth`, `grade`, `gradeVerdict`, `settlingFacts` or `deciders` before disclosure; live, each fixture's playtest reads the bootstrap JSON in the page and asserts the same | invariant 10 | P10-S1 (bootstrap), P10-S2 (timing), P10-U1 (spy), P10-T-<x> (live) |
+| T10 No hidden truth: Rails, each fixture's bootstrap for an open case lacks every removed key of §4.1, has the exact skeleton and no unearned cell entry, and under `reveal: "end"` a wrong verdict writes no outcome-based global before close; Rails, the outcome-parity scan over that bootstrap (music and credits entries, closing cards, `triggers` conditions and `where` values, timers, `eventMappings`, objectives, `textVariants`) and over each ink file the game serves: the set of values tested against `deduction_outcome_<s>` is the same for every suspect, and no skeleton key names its clue (DL32(a)'s word check), so A and C pass only with their all-suspect credits lines and the (c) mutation of §8 fails it; node, a spy on the evaluator module shows the runtime never calls `truth`, `grade`, `gradeVerdict`, `settlingFacts` or `deciders` before disclosure; live, each fixture's playtest reads the bootstrap JSON in the page and asserts the same | invariant 10 | P10-S1 (bootstrap), P10-S2 (timing), P10-U1 (spy), P10-T-<x> (live) |
 
 A separate check, owned by P10-S1: in the browser of an open case, no unearned cell is present in
 `intelFacts`, and every earned one is.
@@ -4074,8 +4076,10 @@ profile is "Insider", what an ENTROPY agent working inside looks like. **Data:**
 the route places listed after the block, and its hand check against every lint.
 
 **Rooms.** `b_office` (start; the board `b_board`, `mode: "deduction"`; the HR cabinet `hr_cabinet`, PIN
-lock 7310, holding the notes item `hr_summary` with `id: "hr_summary"`, `takeable: true`, `readable: true`
-and its `text`, so taking it emits `item_picked_up:notes` with that `itemId`, `systems/interactions.js`
+lock 7310, holding the notes item `hr_summary` with `id: "hr_summary"`, `takeable: true`, `readable: true`,
+`"revealsFacts"` naming the four grievance cells (the server earns them when the take reaches its
+inventory record, `add_inventory_item!` with `fact_source: true`, `games_controller.rb:4524`, the
+server-earned route of §3.2 and DL30) and its `text`, so taking it emits `item_picked_up:notes` with that `itemId`, `systems/interactions.js`
 notes pickup; Okoro and Haddad; Nair, the SAFETYNET handler, as a phone NPC in this room's `npcs` (id `ded_b_security_manager`), with
 `"phoneId": "player_phone"`, whose opening message, a `timedConversation` with `skipIfGlobal` and
 `setGlobalOnStart` `b_briefed` that opens the thread (§7.8), says "HR's cabinet code is 7310 if you need the files")
@@ -4103,7 +4107,9 @@ Start inventory: the player's phone (`type: "phone"`, `phoneId: "player_phone"`,
 
 Triggers: `t_b_badge_log` on `global_variable_changed:b_badge_log_done` (`where: { value: true }`) grants
 the four access facts; `t_b_hr_summary` on `item_picked_up:notes` (`where: { itemId: "hr_summary" }`)
-grants the four grievance facts with one `grant_facts` (`place` "the HR summary in the cabinet", §5.4);
+grants the four grievance facts with one `grant_facts` (`place` "the HR summary in the cabinet", §5.4):
+the item's `revealsFacts` is what earns them on the server, and the trigger shows the one batch toast (a
+claim it sends finds the cell earned or its declared route, so either order holds);
 `t_b_complaint_copy` on `item_picked_up:notes` (`where: { itemId: "b_overtime_complaint" }`) grants
 Lindqvist's. `t_b_device_list` on `global_variable_changed:b_device_list_reviewed` (`where: { value:
 true }`, `once`) grants the four device facts with one `grant_facts` (`place` "the network device list in
@@ -4372,7 +4378,7 @@ lift costs a question, not the ring (the hand check's lift-lost line). Every `hi
 | Okafor, Venn wants | bar staff (hall) |
 | Marsh, Ishikawa, Delacroix wants | intern (hall) |
 | Delacroix `wants_codex`, second route (P1) | the lodge laptop `a_lodge_laptop` in the hall: an `osint-workstation` object whose `siteIds` name one forum site, `a_lodge_forum`; a post signed by Delacroix's bookseller handle ("Any copy of the R'lyeh Codex, any condition. Serious collector.") has a metadata block with `fact: "a_delacroix_want"`, which `selectBlock` grants through `grantFact`. The fact's `routes` gain `{ "via": "osint", "id": "a_lodge_forum", "room": "a_hall" }` (an `osint` route is not traced, so its `room` is set, §4.2; it prints "your research"). The handle belongs to an innocent (P1's risk), and the fact's `text` reads true from either route |
-| Okafor `brass_key` | `{ "via": "object", "id": "a_camera" }`: the monitor's `triggerOnInteract` shows Okafor pocketing the key on the lecture hall feed and grants the fact (archive; an object route, not a trigger); `t_a_key_drop`: `item_picked_up:key`, `where: { itemId: "brass_tesseract_key" }`, after a KO (room none); its actions also `set_global a_key_dropped` (declared false) |
+| Okafor `brass_key` | `{ "via": "object", "id": "a_camera" }`: the monitor's `triggerOnInteract` shows Okafor pocketing the key on the lecture hall feed and grants the fact (archive; an object route, not a trigger); after a KO, the dropped item `brass_tesseract_key` carries `"revealsFacts": ["a_okafor_carry_1"]`, so the server earns the cell when the pickup reaches its inventory record (`add_inventory_item!`, `games_controller.rb:4524`; a server-earned route, no claim); a trigger `t_a_key_dropped` on `item_picked_up:key` (`where: { itemId: "brass_tesseract_key" }`) only runs `set_global a_key_dropped` (declared false) and grants nothing |
 | Okafor `notebook` | the reading desk's `triggerOnInteract` (archive) |
 | Delacroix `umbrella` ("a folded umbrella") | bar staff (hall) |
 | Venn `ward_charm` | `t_a_coat_venn` (cloakroom, condition `!globalVars.a_lodge_suspicious`, `closedBy: "a_lodge_suspicious"`) |
@@ -4893,7 +4899,10 @@ guilty count sends the player there (the brief stays silent on it, §3.1).
   arrives at once ("You've turned on two of our own…"); choose "Not yet". C3 the office through HaX's code: Novak's bag. C4 ask Novak to wait in the comms room
   without cloning her badge first: she leaves the badge (now in the inventory); the garage reader opens with
   it; the door log. Then use the exit phone without locking: the confirm sets `c_leaving`, locks the comms room, Novak gets her
-  `act` verdict, HaX sends no message, and the case closes (no softlock: the exit is in the lounge). Debrief: Ahmed and Baptiste `wrong_guilty`,
+  `act` verdict, HaX sends no message, and the case closes; the bridge records the deduction requests in
+  order (the page's request log) and asserts that `deduction/close` is sent after the `deduction/verdict`
+  for every contact waiting in the comms room, and that the close's response holds Novak's `act` verdict,
+  not `none` (no softlock: the exit is in the lounge). Debrief: Ahmed and Baptiste `wrong_guilty`,
   Novak `right_guilty`; Ahmed's card carries "The profile needs both: the trip and no alibi. Being somewhere
   suspicious isn't enough."; Finish; `c_case_solved` skipped; credits with the trust, network lines and both
   "<Full name> was taken down for nothing." lines (Ahmed's and Baptiste's). With Ahmed out before his gossip,
@@ -4990,7 +4999,7 @@ the player sees (§7.1). Cell ids name the suspect and the slot, never the clue 
 | `d_devries_carry_2` (burner ✦) | 3 | `t_d_phone` (his phone, a non-takeable object, on `d_phone_checked`, gated, `closedBy`); `t_d_backup` (a `backup_recovery` object in car 4; the trigger keys on `global_variable_changed:backup_restore_initiated`, `where: { value: true }`, the fixed global that minigame writes). D declares `network_isolated: true` (with `backup_restore_initiated` false, `backup_recovery_source` "", `recovery_eta_hours` 0 and `backup_reinfected` false, as m02 does), so the restore schedules no reinfection. The object is the railway's lost-phone kiosk, with one ready source of its own (`needs: []`, its own bullets) and no key slots |
 | `d_volkov_pass` (garden) | 4 | the conductor |
 | `d_volkov_want` (funding) | 4 | the conductor |
-| `d_volkov_carry_1` (brass ✦) | 4 | `t_d_briefcase` (his briefcase, a key lock: picked with the lockpick, or opened with the luggage master key the conductor gives by `#give_item` after his kind word, no skill check; a notes item inside); `t_d_key_drop` (KO drop, room none) |
+| `d_volkov_carry_1` (brass ✦) | 4 | `t_d_briefcase` (his briefcase, a key lock: picked with the lockpick, or opened with the luggage master key the conductor gives by `#give_item` after his kind word, no skill check; a notes item inside); after a KO, the key Volkov holds in `itemsHeld` drops and carries `"revealsFacts": ["d_volkov_carry_1"]`, so its pickup earns the cell on the server (no trigger route) |
 | `d_volkov_carry_2` (ward) | 4 | Volkov's ink, "what's that charm?" (a `Narrator:` line, shown; `_why`: "he turns the charm over in his hand") |
 | `d_mensah_pass` (lecture) | 5 | Mensah's ticket (`triggerOnInteract`) |
 | `d_mensah_carry_1` (umbrella) | 5 | Mensah's ink (a `Narrator:` line, shown; `_why`: "he leans the folded umbrella on the seat") |
@@ -5259,7 +5268,7 @@ a witness, as in A; a loss that ends in honest credits.
 | DL26 to DL29 | validator cases only, each a one-change mutation of B (§8; DL25 and DL26 also on `social_triggers/good/`, P10-C1's); all four fixtures quiet on them | | | |
 | DL30 (a cell the server can neither earn nor check is an error) | validator case only (§8): a one-change mutation of B whose fact `b_okoro_access` drops its declared trigger route while the trigger still grants it must report DL30 as an error; the unmutated fixtures declare every route, so all four are quiet | ✓ (the negative case) | | |
 | DL32 (a cell id, hidden foe or one-suspect outcome condition names the answer; an error in the fixtures) | ✓ (cell ids by suspect and slot; hidden foes by role; credits lines for all five guests; Venn's help lost on either outcome; the (c) and (d) mutations are the negative cases) | ✓ (cell ids by suspect and slot; the (a) mutation is the negative case) | ✓ (cell ids by suspect and slot; credits lines for all three contacts) | ✓ (cell ids by suspect and slot) |
-| T10 no hidden truth (Rails, node and live, §4.10): each fixture's bootstrap of an open case has the public view only (no `solution`, no action list, no unearned cell), with the exact skeleton; under `reveal: "end"` no outcome-based global before close; the live playtest reads the bootstrap JSON in the page and checks the same, then reloads before and after close | ✓ | ✓ | ✓ | ✓ |
+| T10 no hidden truth (Rails, node and live, §4.10): each fixture's bootstrap of an open case has the public view only (no `solution`, no action list, no unearned cell), with the exact skeleton; no skeleton key names its clue; the bootstrap and the served ink test the same outcome values for every suspect (outcome parity); under `reveal: "end"` no outcome-based global before close; the live playtest reads the bootstrap JSON in the page and checks the same, then reloads before and after close | ✓ | ✓ | ✓ | ✓ |
 | The server routes live: B's report-then-close is the first live check of `deduction/verdict` and `deduction/close`; A's favour backfire the first of `deduction/favour` | ✓ (favour) | ✓ (report, close) | | |
 | Phase 10b (E3 to E12, §10.4) | each packet's unit test and its re-run of the shipped scenarios that use the minigame; fixture follow-ups: C's `t_c_badge` re-key after E4, B's concern-form report route after E3 (optional: B keeps Nair's thread as its report route); the showcase scenarios (P10b-SC) | | | |
 | S21 Finish under the engine's ending warning (step 0, `finishEnds`) | unit tests and P10-F3 only (§11.3); the fixtures have no optional task | | | |
@@ -6343,7 +6352,7 @@ not only over scenarios that use the new keys.
 | T3 Import test: import every new module in a bare context and assert no `window`, DOM or dispatcher change | invariant 2 | P10-U1 and P10-D |
 | T4 Shared-function regressions: an existing recon case-file's starter params deep-equal before and after; `inventoryBlockedByForcedMinigame` unchanged with no runtime (`forced-minigame-guard.test.mjs` unchanged and green); the existing `remove_item` tests (`grep -rl remove_item test/js` at build time) green with all seven scenarios' shapes unchanged | invariants 4, 5 | P10-W (starter), P10-U1 (guard), P10-E (`remove_item`) |
 | T5 Rails: the bootstrap and `player_state` for `test_simple_success`, m01 and sis01 are byte-identical before and after; the six deduction routes answer 404 for them | invariant 6 | P10-S1 (routes: P10-S2, P10-S3) |
-| T10 No hidden truth: Rails (each fixture's open-case bootstrap has the public view only, the exact skeleton and no unearned cell; no outcome-based global before close under `reveal: "end"`), node (the evaluator spy), live (each fixture's playtest reads the bootstrap JSON in the page) | invariant 10 | P10-S1, P10-S2, P10-U1, P10-T-<x> |
+| T10 No hidden truth: Rails (each fixture's open-case bootstrap has the public view only, the exact skeleton and no unearned cell; no skeleton key names its clue; the outcome-parity scan over the bootstrap and the served ink; no outcome-based global before close under `reveal: "end"`), node (the evaluator spy), live (each fixture's playtest reads the bootstrap JSON in the page) | invariant 10 | P10-S1, P10-S2, P10-U1, P10-T-<x> |
 | T6 CSS check: the deduction stylesheet is not linked by the layout, or every selector starts with the deduction root class | invariant 3 | P10-H2 |
 | T7 Corpus diff: T0's validator runs repeated after each wave on the same `scenarios/` content (the R0 method of `IMPLEMENTATION_PLAN.md` §2.4), over every scenario, not only those with `social`; zero changed lines outside the fixtures | invariants 8, 9 | P10-C1, P10-C2a, P10-C2b, P10-Q |
 | T8 Full suites and the train check (`tools/playtest/train-check.sh`, with its m01, sis01 and sis02 smoke) green at each landing hash, compared with T0; the dialoguelint fix shows count changes only on non-ASCII speaker lines and no new `ERROR` line | invariant 9 | each landing packet, P10-K-B, P10-Q |
