@@ -303,11 +303,12 @@ puts JSON.generate(cases.map { |(ref, a)| JSON::Validator.fully_validate({ 'defi
     ['action', { type: 'remove_world_items', item: 'mug' }],
     ['flagReward', { type: 'grant_fact', fact: 'f' }],
     ['flagReward', { type: 'grant_facts', facts: ['f'] }],
+    ['flagReward', { type: 'grant_facts', facts: 'f' }], // review R2-1: the server withholds only an array
   ];
   const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   assert.equal(r.status, 0, r.stderr);
   const n = JSON.parse(r.stdout.trim().split('\n').pop());
-  assert.deepEqual(n.map((x) => x > 0), [false, false, true, true, false, false]);
+  assert.deepEqual(n.map((x) => x > 0), [false, false, true, true, false, false, true]);
 });
 
 // lints_extra X20 (P10-C2b): an action's facts, place and route are known only on the types apply-actions.js reads

@@ -59,6 +59,18 @@ module BreakEscape
       assert_not npc['itemsHeld'][0].key?('revealsFacts')
     end
 
+    test 'a string facts on a grant_facts flag reward is coerced and withheld, never shipped raw (X3 R2-1)' do
+      scenario = DeductionCaseScenario.scenario
+      st = scenario['rooms']['lobby']['objects'].find { |o| o['id'] == 'station' }
+      st['flagRewards'] = [{ 'type' => 'grant_facts', 'facts' => 'c_b_flag', 'place' => 'the station' }]
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: scenario)
+      body = room(game, 'lobby')
+      assert_not_includes JSON.generate(body), 'c_b_flag'
+      assert_empty DeductionCaseScenario.cell_ties(body)
+      station = objects_of(body).find { |o| o['id'] == 'station' }
+      assert_equal [], Array(station['flagRewards'])
+    end
+
     test 'an earned cell keeps its revealsFacts id and its board lines' do
       body = room(case_game('deduction' => { 'v' => 1, 'earned' => %w[c_a_item c_a_motive c_a_said] }), 'lobby')
       objects = objects_of(body)

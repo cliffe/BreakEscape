@@ -1054,7 +1054,7 @@ module BreakEscape
 
       case action['type']
       when 'grant_fact' then cells.include?(action['fact'])
-      when 'grant_facts' then action['facts'].is_a?(Array) && action['facts'].any? { |f| cells.include?(f) }
+      when 'grant_facts' then Array(action['facts']).any? { |f| cells.include?(f) }
       when 'confirm_action' then Array(action['onConfirm']).any? { |a| cell_grant?(a, cells) }
       else false
       end
@@ -1071,7 +1071,7 @@ module BreakEscape
           action.delete('fact')
           action.delete('entry')
         else
-          action['facts'] = action['facts'].reject { |f| cells.include?(f) }
+          action['facts'] = Array(action['facts']).reject { |f| cells.include?(f) }
           action.delete('entries')
         end
         action['route'] = g['n']
@@ -1084,9 +1084,10 @@ module BreakEscape
       strip = lambda do |r|
         next r unless r.is_a?(Hash)
         next nil if r['type'] == 'grant_fact' && cells.include?(r['fact'])
-        next r unless r['type'] == 'grant_facts' && r['facts'].is_a?(Array)
+        next r unless r['type'] == 'grant_facts'
 
-        kept = r['facts'].reject { |f| cells.include?(f) }
+        # A non-array facts (a string) is coerced, as the earning side does, so it is withheld too.
+        kept = Array(r['facts']).reject { |f| cells.include?(f) }
         kept.empty? ? nil : r.merge('facts' => kept)
       end
       case rewards

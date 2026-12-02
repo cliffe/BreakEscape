@@ -1518,6 +1518,17 @@ test('X18 DL38: a trigger route with no traceable room and no explicit room is a
   expectOnly(r[0], 38, "❌ ERROR: SOCIAL: deduction: DL38: 'b_haddad_grievance' trigger route 't_b_late' has no room the routes can infer, " +
     'so the server never grants its claim: add "room" to the route');
   assert.ok(!r[1].some((s) => rule(s) === 38), r[1].join('\n'));
+  // review R2 DL38: a typo'd room on a trigger route is caught by the general x-ref check (the route room has an x-ref)
+  const refs = (j) => {
+    const script = `$PROGRAM_NAME = 'x'
+require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+puts JSON.generate(check_references(JSON.parse(STDIN.read)).map(&:to_s))`;
+    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j) });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+  };
+  assert.ok(refs(mut(late('b_nowhere'))).some((s) => /b_nowhere/.test(s)), 'a typo room is caught');
+  assert.ok(!refs(mut(late('b_office'))).some((s) => /b_office/.test(s)), 'a real room is quiet');
   // no double report: a KO drop (a bare #give_item) is DL30's alone
   const bare = (dir) => {
     const f = join(dir, 'ded_b_lindqvist.ink');
