@@ -754,11 +754,20 @@ module BreakEscape
       body
     end
 
-    # §5.14: whether Finish reaches the mission's ending: a conclusion-aim task among the tasks Finish
-    # completes or skips (a skipped solved task can complete its aim with a gap), or an onClose set_global
-    # that a credits or closing-card music entry keys on.
+    # §5.14: whether Finish reaches the mission's ending: a conclusion aim whose every task Finish settles
+    # (completes, or skips: a skipped solved task can complete its aim with a gap) or that is already settled,
+    # so Finish itself finishes the aim (R2-3: one task among several, with another still open, does not end
+    # it), or an onClose set_global that a credits or closing-card music entry keys on.
     def deduction_finish_ends?
-      return true if deduction_finish_plan[:tasks].any? { |t| deduction_conclusion_task_ids.include?(t) }
+      finish_tasks = deduction_finish_plan[:tasks]
+      statuses = player_state.dig('objectivesState', 'tasks')
+      statuses = {} unless statuses.is_a?(Hash)
+      settled = ->(id) { finish_tasks.include?(id) || %w[completed skipped].include?(statuses.dig(id, 'status')) }
+      closes_aim = deduction_conclusion_aims.any? do |aim|
+        ids = Array(aim['tasks']).map { |t| t.is_a?(Hash) ? t['taskId'].to_s : nil }.compact
+        ids.any? { |id| finish_tasks.include?(id) } && ids.all?(&settled)
+      end
+      return true if closes_aim
 
       sets = Array(deduction_config.dig('stakes', 'onClose')).select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }
       sets.any? { |a| music_ending_keys_on?(a['key'].to_s) }

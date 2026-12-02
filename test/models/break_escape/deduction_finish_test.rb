@@ -274,6 +274,28 @@ module BreakEscape
       assert_equal(%w[v:ded_a c:ded_a c:ded_b], record(game)['effects'].map { |e| e['token'] })
     end
 
+    # R2-3: a conclusion aim ends the mission only when every one of its tasks is settled by Finish or
+    # already done. One of two tasks, with the other open and no credits, leaves the mission going.
+    test 'finishEnds: a conclusion aim with another open task and no credits does not end the mission' do
+      objectives = [
+        { 'aimId' => 'aim_case', 'title' => 'Case',
+          'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'custom' },
+                      { 'taskId' => 'close_task', 'title' => 'Close', 'type' => 'custom' }] },
+        { 'aimId' => 'aim_end', 'title' => 'End', 'missionConclusion' => true,
+          'tasks' => [{ 'taskId' => 'wrap_up', 'title' => 'Wrap up', 'type' => 'custom' },
+                      { 'taskId' => 'still_open', 'title' => 'Still open', 'type' => 'custom' }] }
+      ]
+      game = game_for(scenario(gate: [], objectives: objectives))
+      assert_equal false, won(game)['finishEnds']
+
+      # The same aim with its second task already complete: Finish does end it
+      ready = game_for(scenario(gate: [], objectives: objectives))
+      state = ready.player_state
+      state['objectivesState'] = { 'tasks' => { 'still_open' => { 'status' => 'completed' } } }
+      ready.update!(player_state: state)
+      assert_equal true, won(ready)['finishEnds']
+    end
+
     test 'a credits ending: the onClose global comes back in serverGlobals; finishEnds reads the music trigger only' do
       config = case_config
       config['stakes']['onClose'] = [sg('case_credits'), sg('case_line')]
