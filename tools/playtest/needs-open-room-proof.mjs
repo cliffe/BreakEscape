@@ -10,6 +10,12 @@
 //             = the click first, the NPC defers (player_opened, one door_opened, no door_opened_by_npc);
 //             'npc' = the NPC first, the click waits on the claim (one door_opened_by_npc, no door_opened,
 //             no second handshake). Exactly one /unlock request either way.
+//   race-real <unloaded|loaded> <office|kitchen>   the NPC first, held at the after_handshake point so its claim
+//             is certainly live, then the player's click comes through the game's real input path
+//             (window.__test.clickAt: canvas pointer/mouse events, the door zone and the scene pointerdown),
+//             not a direct handleDoorInteraction call. Asserts: one handleDoorInteraction run (the repeat
+//             is swallowed), the 'lock' click sound before the wait, the click waits (no second /unlock),
+//             then on release exactly one /unlock, one door_opened_by_npc, no door_opened.
 //   hold      window.__test.doors.holdNpcOpen('kitchen'): the open parks after the handshake with the
 //             room loaded and granted but the door shut; a click meanwhile waits; release opens once.
 // Usage: PLAYTEST_PORT=3431 tools/playtest/new-game.sh test_needs_open_room   (prints the game id)
@@ -26,6 +32,9 @@ const browser = await chromium.launch({ headless: true, executablePath: EXEC });
 const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });
 const errs = [];
 const unlockReqs = [];
+const interacts = [];
+const repeats = [];
+page.on('console', m => { const x = m.text(); if (x.startsWith('Interacting with door: office -> kitchen') || x.startsWith('Interacting with door: kitchen -> office')) interacts.push(x); if (x.startsWith('Door interaction already handled')) repeats.push(x); });
 page.on('pageerror', e => errs.push(String(e).slice(0, 300)));
 page.on('request', r => { if (r.method() === 'POST' && /\/unlock(\?|$)/.test(r.url())) unlockReqs.push(r.postData()); });
 await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
@@ -105,7 +114,7 @@ if (variant === 'refusals') {
     check('kitchen loaded, door sprite gone', st.loaded && st.doorsToKitchen === 0, st);
     check('kitchen open to the server', (await roomStatus('kitchen')) === 200);
     await page.screenshot({ path: shotPath(loaded ? 'loaded' : 'unloaded') });
-} else if (variant === 'race' || variant === 'hold') {
+} else if (variant === 'race' || variant === 'hold' || variant === 'race-real') {
     const loaded = variant === 'hold' ? false : loadedArg === 'loaded';
     const twin = twinArg;
     if (loaded) {
@@ -130,7 +139,37 @@ if (variant === 'refusals') {
     // the NPC always acts on the office-side sprite (the opener a needs NPC would use)
     const npcCall = () => ev(() => { const o = window.rooms.office.doorSprites.find(d => d.doorProperties.connectedRoom === 'kitchen' && d.active !== false); window.__npcP = window.openRoomForNpc(o, 'ann').then(r => (window.__npcR = r)); });
     const clickCall = () => ev(() => { window.__clickDone = false; window.__clickP = window.handleDoorInteraction(window.__sp).then(() => { window.__clickDone = true; }); });
-    if (variant === 'race') {
+    if (variant === 'race-real') {
+        await ev(() => {
+            window.__pr.sounds = [];
+            const orig = window.playUISound;
+            window.playUISound = (type, o) => { window.__pr.sounds.push(type); return orig?.(type, o); };
+            window.__test.doors.holdNpcOpen('kitchen');
+        });
+        await npcCall();
+        for (let i = 0; i < 60 && !(await ev(() => window.__test.doors.heldAt('kitchen').waiting)); i++) await t(100);
+        check('NPC parked at the hold, its claim live', await ev(() => window.__test.doors.heldAt('kitchen').waiting));
+        const sp = await ev(() => ({ x: window.__sp.x, y: window.__sp.y }));
+        await t(600);   // the camera follows the player to the doorway
+        const clicked = await ev(([x, y]) => window.__test.clickAt(x, y), [sp.x, sp.y]);
+        check('real click dispatched on the canvas', clicked?.ok === true, clicked);
+        await t(800);
+        const during = await ev(() => ({ sounds: window.__pr.sounds, events: window.__pr.events, npcR: window.__npcR || null }));
+        check('the real click reached handleDoorInteraction once (the repeat was swallowed)', interacts.length === 1, { interacts: interacts.length, repeats: repeats.length });
+        check("the click sounded 'lock' before waiting", during.sounds.filter(x => x === 'lock').length === 1, during.sounds);
+        check('the click waits on the claim: no second /unlock, nothing opened', unlockReqs.length - reqs0 === 1 && during.events.length === 0 && !during.npcR, { reqs: unlockReqs.length - reqs0, ...during });
+        await page.screenshot({ path: `${outDir}/race-real-${loadedArg}-${twin}-waiting.png` });
+        check('releaseNpcOpen ok', (await ev(() => window.__test.doors.releaseNpcOpen('kitchen'))).ok === true);
+        await ev(async () => { await window.__npcP; });
+        await t(1500);
+        const end = await ev(() => ({ events: window.__pr.events, npc: window.__npcR, doors: window.rooms.office.doorSprites.filter(s => s.doorProperties.connectedRoom === 'kitchen' && s.active !== false).length, loaded: !!window.rooms.kitchen }));
+        check('NPC opened: opened', end.npc?.ok === true && end.npc?.why === 'opened', end.npc);
+        check('one door_opened_by_npc, no door_opened', end.events.filter(e => e === 'door_opened_by_npc').length === 1 && !end.events.includes('door_opened'), end.events);
+        check('exactly one /unlock request in all', unlockReqs.length - reqs0 === 1, unlockReqs.slice(reqs0));
+        check('kitchen loaded, no door sprite left', end.loaded && end.doors === 0, end);
+        check('kitchen open to the server', (await roomStatus('kitchen')) === 200);
+        await page.screenshot({ path: `${outDir}/race-real-${loadedArg}-${twin}-done.png` });
+    } else if (variant === 'race') {
         if (orderArg === 'click') { await ev(() => { window.__sp && (window.__clickDone = false); }); await ev(() => {
             const o = window.rooms.office.doorSprites.find(d => d.doorProperties.connectedRoom === 'kitchen' && d.active !== false);
             window.__clickP = window.handleDoorInteraction(window.__sp).then(() => { window.__clickDone = true; });

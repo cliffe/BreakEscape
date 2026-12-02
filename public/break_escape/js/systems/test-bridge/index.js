@@ -2320,6 +2320,8 @@ const bridge = {
         holdNpcOpen(roomId) {
             if (!roomId) return { ok: false, reason: 'no-room' };
             if (!(window._npcOpenHolds instanceof Map)) window._npcOpenHolds = new Map();
+            // A second hold would strand an open already parked on the first: keep the live one
+            if (window._npcOpenHolds.has(roomId)) return { ok: true, existing: true, roomId, point: 'after_handshake' };
             let release;
             const promise = new Promise((r) => { release = r; });
             window._npcOpenHolds.set(roomId, { promise, release, waiting: false });

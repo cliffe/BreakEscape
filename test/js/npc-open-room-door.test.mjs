@@ -17,12 +17,13 @@ stub('../utils/constants.js', 'export const TILE_SIZE = 32, GRID_UNIT_WIDTH_PX =
 stub('./unlock-system.js', 'export const handleUnlock = (...a) => globalThis.__unlock?.(...a), notifyServerUnlock = (...a) => globalThis.__notify(...a), playerHoldsRfidCredentialFor = () => false;');
 stub('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t;');
 stub('./interaction-repeat.js', 'export const isRepeatInteraction = () => false;');
-stub('./room-ready.js', 'export const waitForRoomReady = () => Promise.resolve({ ready: true });');
+stub('./room-ready.js', 'export const waitForRoomReady = (...a) => globalThis.__ready ? globalThis.__ready(...a) : Promise.resolve({ ready: true });');
 globalThis.window = {};
 globalThis.Phaser = { Math: { Distance: { Between: (a, b, c, d) => Math.hypot(c - a, d - b) } } };
 const D = await import(dataUrl(src));
 const { gateSoundVolume } = await import(pathToFileURL(join(js, 'systems/door-gates.js')));
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let notifies;
 let plays;
 function world({ locked = false, loaded = false, secondStep = false, gate = false, response = { success: true }, extra = {} } = {}) {
@@ -125,6 +126,18 @@ test('server and load failures leave the door shut', async () => {
     assert.equal(w.destroyed(), 0);
 });
 
+test('a refused handshake loads nothing (m3); a granted one loads the room', async () => {
+    let loads = 0;
+    let w = world({ response: { success: false } });
+    window.loadRoom = async (r) => { loads++; window.rooms[r] = { doorSprites: [] }; };
+    assert.deepEqual(await D.openRoomForNpc(w.sprite, 'ann'), { ok: false, why: 'server' });
+    assert.equal(loads, 0, 'no GET /room after a refusal');
+    w = world();
+    window.loadRoom = async (r) => { loads++; window.rooms[r] = { doorSprites: [] }; };
+    assert.deepEqual(await D.openRoomForNpc(w.sprite, 'ann'), { ok: true, why: 'opened' });
+    assert.equal(loads, 1);
+});
+
 test('opened: handshake, one open, door_opened_by_npc not door_opened, sound through door_release', async () => {
     for (const loaded of [false, true]) {
         const w = world({ loaded });
@@ -140,7 +153,7 @@ test('opened: handshake, one open, door_opened_by_npc not door_opened, sound thr
         assert.match(plays[0][1].key, /^lock_interact_[1-4]$/);
         assert.equal(plays[0][1].key, `lock_interact_${D.npcDoorSoundIndex('ann', 'kitchen') + 1}`);
         assert.ok(plays[0][1].volume > 0);
-        assert.equal(D.doorwayOps.get('kitchen|office').npcClaim, null, 'claim cleared');
+        assert.equal(D.doorwayOps.size, 0, 'claim cleared and the idle entry deleted (m4)');
     }
 });
 
@@ -162,10 +175,49 @@ test('a second NPC awaits the first claim and answers already_open', async () =>
     assert.deepEqual(w.events.map(e => e[0]), ['door_opened_by_npc']);
 });
 
-test('openDoor/unlockDoor guards: a second unlock on an open door builds nothing and emits nothing', () => {
+// Three guards stop a second open: unlockDoor (before openDoor), finishOpeningDoor (before the
+// far-room load) and processRoomDoors (two opens that both passed the first two while the room
+// loaded). Each test below fails with only its own guard removed.
+test('unlockDoor guard alone: an open door never reaches openDoor', () => {
     const w = world({ loaded: true, locked: true });
-    window.unlockDoor(w.sprite, null);
-    window.unlockDoor(w.sprite, null);
+    const logs = [];
+    const orig = console.log;
+    console.log = (...a) => { logs.push(String(a[0])); };
+    try {
+        window.unlockDoor(w.sprite, null);
+        logs.length = 0;
+        window.unlockDoor(w.sprite, null);
+    } finally { console.log = orig; }
+    assert.equal(logs.filter(l => l.startsWith('Opening door')).length, 0, 'openDoor not reached');
+    assert.equal(w.destroyed(), 1);
+    assert.equal(w.events.filter(e => e[0] === 'door_opened').length, 1);
+});
+
+test('finishOpeningDoor guard alone: a door opened while the scene was not ready loads no room', async () => {
+    const w = world({ locked: true });   // room unloaded: only past the guard does the open call loadRoom
+    let loads = 0;
+    window.loadRoom = async (r) => { loads++; window.rooms[r] = { doorSprites: [] }; };
+    let active = false;
+    window.game = { scene: { isActive: () => active } };
+    window.unlockDoor(w.sprite, null);      // passes the unlockDoor guard, waits for the scene
+    w.sprite.doorProperties.open = true;    // another open finished meanwhile
+    active = true;
+    await sleep(120);
+    assert.equal(loads, 0, 'no far-room load for an already open door');
+    assert.equal(w.destroyed(), 0);
+});
+
+test('processRoomDoors guard: two opens racing a room load give one destroy and one door_opened', async () => {
+    const w = world({ locked: true });
+    let ready;
+    globalThis.__ready = () => new Promise((r) => { ready = r; });
+    try {
+        window.unlockDoor(w.sprite, null);   // room unloaded: waits for the room
+        window.unlockDoor(w.sprite, null);   // the room now exists: opens at once
+        assert.equal(w.destroyed(), 1);
+        ready({ ready: true });              // the first open resumes and must find the door open
+        await sleep(30);
+    } finally { delete globalThis.__ready; }
     assert.equal(w.destroyed(), 1);
     assert.equal(w.events.filter(e => e[0] === 'door_opened').length, 1);
 });
@@ -192,7 +244,6 @@ test('doors.js gained no import (6.4)', () => {
 // ---------------------------------------------------------------------------------------------
 // Stage 1b: the player's stamp, the click path, the defer and the hold.
 // ---------------------------------------------------------------------------------------------
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function twinOf(sprite) {
     const p = sprite.doorProperties;
     return { ...sprite, doorProperties: { ...p, roomId: p.connectedRoom, connectedRoom: p.roomId } };
@@ -290,13 +341,128 @@ test('the click awaits an NPC claim (made via the twin) and sends no second hand
     assert.equal(unlocks.length, 0, 'the click did not run its own unlock');
 });
 
-test('the click carries on when the NPC claim ends with the door still shut', async () => {
-    const w = clickWorld({ loaded: true, response: { success: false } });
-    const npc = D.openRoomForNpc(w.sprite, 'ann');
+// A claim whose handshake the test settles by hand: the NPC's open sits at notifyServerUnlock.
+function gatedClaim(w, then = { success: false }) {
+    let settle;
+    const gate = new Promise((r) => { settle = r; });
+    globalThis.__notify = async (s, type, method) => { notifies.push([type, method]); await gate; return then; };
+    return () => settle();
+}
+
+test('the click carries on when the NPC claim ends with the door still shut, and only then', async () => {
+    const w = clickWorld({ loaded: true });
+    const settle = gatedClaim(w);
+    let npcDone = false;
+    globalThis.__unlock = (...a) => { unlocks.push([npcDone, ...a]); };
+    const npc = D.openRoomForNpc(w.sprite, 'ann').then((r) => { npcDone = true; return r; });
     const click = window.handleDoorInteraction(w.sprite);
+    await sleep(60);
+    assert.equal(unlocks.length, 0, 'the click is waiting on the claim, not unlocking');
+    assert.equal(plays.filter(p => p[0] === 'lock').length, 1, 'the click sounded before it waited (M1)');
+    settle();
     assert.deepEqual(await npc, { ok: false, why: 'server' });
     await click;
     assert.equal(unlocks.length, 1);
+    assert.equal(unlocks[0][0], true, 'handleUnlock ran after the claim settled');
+});
+
+test('M1: a claim that never settles holds the click for PLAYER_OPEN_WAIT_MS, not for ever', async () => {
+    const w = clickWorld({ loaded: true });
+    D.doorwayOps.set('kitchen|office', { playerAt: 0, preLoad: null, npcClaim: new Promise(() => {}) });
+    const t0 = Date.now();
+    const click = window.handleDoorInteraction(w.sprite);
+    await sleep(200);
+    assert.equal(unlocks.length, 0, 'waiting');
+    await click;
+    const waited = Date.now() - t0;
+    assert.equal(unlocks.length, 1, 'then carried on to handleUnlock');
+    assert.ok(waited >= D.PLAYER_OPEN_WAIT_MS - 100 && waited < D.PLAYER_OPEN_WAIT_MS + 1500, `waited ${waited} ms`);
+});
+
+test('M1: a second NPC is not blocked for ever by a claim that never settles', async () => {
+    const w = world();
+    D.doorwayOps.set('kitchen|office', { playerAt: 0, preLoad: null, npcClaim: new Promise(() => {}) });
+    const t0 = Date.now();
+    assert.deepEqual(await D.openRoomForNpc(w.sprite, 'ben'), { ok: true, why: 'opened' });
+    const waited = Date.now() - t0;
+    assert.ok(waited >= D.PLAYER_OPEN_WAIT_MS - 100 && waited < D.PLAYER_OPEN_WAIT_MS + 1500, `waited ${waited} ms`);
+    assert.equal(notifies.length, 1);
+});
+
+test('M1: a click that walked out of range while it waited sends nothing', async () => {
+    const w = clickWorld({ loaded: true });
+    const settle = gatedClaim(w);
+    const npc = D.openRoomForNpc(w.sprite, 'ann');
+    const click = window.handleDoorInteraction(w.sprite);
+    await sleep(40);
+    window.player.x = 5000;
+    settle();
+    await npc;
+    await click;
+    assert.equal(unlocks.length, 0);
+});
+
+test('m1: a claim that ends with the sprite adopted into a gate sends the click down the gate path', async () => {
+    const w = clickWorld();   // room unloaded
+    const outcomes = [];
+    window.doorGates = {
+        isGate: () => !!window.rooms.kitchen, groups: new Map(),
+        groupAtPosition: () => (window.rooms.kitchen ? { id: 'g', securedRoom: 'kitchen' } : null),
+        clickOutcome: (g) => { outcomes.push(g.id); return 'exit'; }
+    };
+    const settle = gatedClaim(w, { success: true });
+    const npc = D.openRoomForNpc(w.sprite, 'ann');
+    const click = window.handleDoorInteraction(w.sprite);
+    await sleep(40);
+    settle();
+    assert.deepEqual(await npc, { ok: false, why: 'gate' });
+    await click;
+    assert.deepEqual(outcomes, ['g'], 'the gate outcome ran');
+    assert.equal(unlocks.length, 0, 'no handleUnlock on a gate');
+    assert.equal(w.destroyed(), 0);
+});
+
+test('m2: waiters on a failed claim loop back, so only one of them sends a handshake', async () => {
+    const w = world();
+    let n = 0;
+    globalThis.__notify = async (s, type, method) => { notifies.push([type, method]); await sleep(20); return ++n === 1 ? { success: false } : { success: true }; };
+    const ann = D.openRoomForNpc(w.sprite, 'ann');
+    const ben = D.openRoomForNpc(w.sprite, 'ben');
+    const cat = D.openRoomForNpc(w.sprite, 'cat');
+    assert.deepEqual(await ann, { ok: false, why: 'server' });
+    const rs = [await ben, await cat].map(r => r.why).sort();
+    assert.deepEqual(rs, ['already_open', 'opened']);
+    assert.equal(notifies.length, 2, 'the failed one plus one retry, not one per waiter');
+    assert.equal(w.destroyed(), 1);
+    assert.deepEqual(w.events.map(e => e[0]), ['door_opened_by_npc']);
+});
+
+test('m2: a waiter re-checks the player stamp after a failed claim', async () => {
+    const w = world();
+    const settle = gatedClaim(w);
+    const ann = D.openRoomForNpc(w.sprite, 'ann');
+    const ben = D.openRoomForNpc(w.sprite, 'ben');
+    await sleep(10);
+    D.doorwayOps.get('kitchen|office').playerAt = Date.now() - 4850;   // the player clicked meanwhile; 150 ms of window left
+    settle();
+    assert.deepEqual(await ann, { ok: false, why: 'server' });
+    assert.deepEqual(await ben, { ok: false, why: 'player_pending' });
+    assert.equal(notifies.length, 1, 'ben sent no handshake of his own');
+});
+
+test('m4: idle doorway entries are deleted, a live pre-load is not cleared by an older click', async () => {
+    const w = world();
+    D.doorwayOps.set('a|b', { playerAt: Date.now() - 6000, preLoad: null, npcClaim: null });
+    D.doorwayOps.set('c|d', { playerAt: Date.now(), preLoad: null, npcClaim: null });
+    await D.openRoomForNpc(w.sprite, 'ann');
+    assert.equal(D.doorwayOps.has('a|b'), false, 'stale idle entry pruned');
+    assert.equal(D.doorwayOps.has('c|d'), true, 'fresh stamp kept');
+    assert.equal(D.doorwayOps.has('kitchen|office'), false, 'the opened doorway is idle');
+    const w2 = clickWorld();
+    const mine = Promise.resolve();
+    globalThis.__notify = async () => { await null; D.doorwayOps.get('kitchen|office').preLoad = mine; return { success: true }; };
+    await window.handleDoorInteraction(w2.sprite);
+    assert.equal(D.doorwayOps.get('kitchen|office').preLoad, mine, 'a later click\'s pre-load survives');
 });
 
 test('no claim, no extra tick: the click reaches handleUnlock synchronously after its checks', async () => {
@@ -338,7 +504,15 @@ test('the bridge doors namespace writes and releases window._npcOpenHolds', asyn
     assert.deepEqual(doors.heldAt('kitchen'), { held: true, waiting: false });
     window._npcOpenHolds.get('kitchen').waiting = true;
     assert.deepEqual(doors.heldAt('kitchen'), { held: true, waiting: true });
+    // m5: a second hold keeps the live one, so an open parked on it can still be released
+    const first = window._npcOpenHolds.get('kitchen');
+    assert.deepEqual(doors.holdNpcOpen('kitchen'), { ok: true, existing: true, roomId: 'kitchen', point: 'after_handshake' });
+    assert.equal(window._npcOpenHolds.get('kitchen'), first);
+    let freed = false;
+    first.promise.then(() => { freed = true; });
     assert.deepEqual(doors.releaseNpcOpen('kitchen'), { ok: true });
+    await sleep(5);
+    assert.equal(freed, true, 'the first hold was released');
     assert.deepEqual(doors.releaseNpcOpen('kitchen'), { ok: false });
     delete window._npcOpenHolds;
 });
