@@ -25,6 +25,8 @@
     "hint":              { "required": ["message"], "optional": ["title"] },
     "grant_foothold":    { "required": ["pc"], "optional": ["needsSession", "path", "needsDropped", "needsHeld", "name"] },
     "start_patrol":      { "required": ["npc"], "optional": ["speed"] },
-    "resume_patrol":     { "required": ["npc"], "optional": ["speed"] }
+    "resume_patrol":     { "required": ["npc"], "optional": ["speed"] },
+    "open_wifi_panel":   { "required": [], "optional": ["objectId"] },
+    "lock_screen":       { "required": [], "optional": ["objectId"] }
   }
 }
