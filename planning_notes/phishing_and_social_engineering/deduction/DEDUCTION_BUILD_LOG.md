@@ -80,3 +80,29 @@ Findings: scratch `ded-F2/F2_findings.md`.
      after `game_loaded`. A restored non-notes item re-emits `item_picked_up` (id kept, room null) before
      `game_loaded`; a restored notes item emits nothing.
   2. `reconcileKOs()` exists in no JS file. The reload KO path is `restoreHostility` plus `redropPending`.
+
+### P10-F3 end-of-case ordering (opus55, 2026-12-02): checks pass, four plan corrections, one owner question
+
+Games 369, 370, 373 (ca01); 366, 375-381 (spike; 379 a scratch copy with `creditsTheme` cyber). Spike edits
+(untracked): optional aim `spike_extras`, `disableClose`, credits lines as `{text, style}`. Findings:
+scratch `ded-F3/F3_findings.md`.
+
+- Pass: a refused gate (server `success: true` with a warning, "Not Yet…", task stays completed); a success
+  overlay waits for an open chat; "MISSION COMPLETE" absent everywhere under both credits themes; two music
+  entries on one trigger, only the matching one fires; the ending warning (X and "Keep going" resolve false;
+  a held ending persists and is restored on `game_loaded`).
+- **Corrections for the plan:**
+  1. §5.5 Finish: a sync never rechecks a pending conclusion (game.rb:5860, :5970, :6023, :7530). After a
+     refused gate, Finish must call `recheck_pending_mission_conclusions!` even when every token is recorded.
+  2. §5.5 order: `mission_concluded` and the conclusion screen fire **before** `objective_task_completed:<id>`
+     (objectives-manager.js:889 before :944); `bond_visualiser` opens at once over anything, only `success`
+     waits for idle (:1455). The client ignores a skip's warning (objectives-manager.js:1063-1065): read the
+     gate only from `settled`.
+  3. §5.4: loss credits **are** replayed on reload, rebuilt from saved globals with "MISSION FAILED"
+     (objectives-manager.js:1461-1467); AP-2 looks done; main.js references are now :229-239.
+  4. §5.5: a `/conclude` from a credits entry concludes with no conclusion task and no live
+     `mission_concluded`; a concluded game reloads with the visualiser open, so an idle rule for the debrief
+     would wait forever on a closed-but-unfinished case in a concluded game.
+- **Owner question:** with the conclude request offline, the credits still roll and the retry records the
+  result, but the credits list starts "MISSION COMPLETE: NOT YET RECORDED", on a loss too
+  (conclude-mission.js:23, :111). Either an owner change to that file or a DL9(h) exemption.
