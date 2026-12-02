@@ -333,3 +333,8 @@ The HR, helpdesk, executive and mobile role check pairs are built and tested on 
 From BE0's Sonnet delta review of the dispenser security fixes (feat/coffee-water-dispensers @ 26cfc1491). Neither affects a current scenario.
 - **Out-of-play fields read the stored scenario copy (S, authoring caveat).** `OUT_OF_PLAY_FIELDS` in `lib/break_escape/dispensers.rb` checks `active`, `visible` and `interactable` on the game's stored scenario. A dispenser authored with one of them false, which an event later switches on in the client, would still be refused (404) by the server while the client offers it. Fix when a scenario needs it: read the live state the event sets, or document that dispensers must start in play.
 - **The `held` answer returns the stored item whole (S).** `Dispensers.held_item` sends back `held.deep_dup`. Dispensed items carry no credentials or facts today, so nothing leaks, but an allow-list of fields (type, name, texture, id) would keep it that way if a dispensed item ever gains more.
+
+## Deduction features (user, 2026-12-02, `planning_notes/phishing_and_social_engineering/deduction/SIGNOFF_ANSWERS_2026-12-02.md`)
+- **Phase 10b minigame fixes (plan §10.4, catalogue E3 to E11).** Out of the Phase 10 core at first, so the core stays simple. All of them are to be built before the first real deduction mission, together with showcase scenarios that demonstrate and test every new feature.
+- **Unreliable witnesses.** An NPC whose word may be wrong. Until then the rule is truth only: a lying NPC never grants a clue, so a granted clue is always true and everything else is narrative.
+- **Seeded random setup for replay.** Randomise which suspects are guilty and where clues sit, per game (design 12 "Randomisation").
