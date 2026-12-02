@@ -416,9 +416,9 @@ test('8. a chat at the door pauses the hold: a chat longer than the hold does no
         w.step(sys, 1);
         assert.equal(sys.getState('ana').mode === 'frozen', false);
         if (settleAfterChat !== null) {
-            w.step(sys, secs(settleAfterChat) - 2);
-            if (expect === 'done') assert.equal(w.log(sys, 'ana', 'open_room_failed').length, 0, `${name}: still waiting`);
-            w.step(sys, 2);
+            w.step(sys, secs(19) - 2);
+            assert.equal(w.log(sys, 'ana', 'open_room_failed').length, 0, `${name}: still waiting 19 s after the chat (the hold shifted by the chat)`);
+            w.step(sys, secs(settleAfterChat) - secs(19) + 2);
             w.settle(h, 'opened');
             w.bumpGrid();
         }
@@ -475,7 +475,8 @@ test('11b. the opener is frozen in a chat on the way: the second counts it absen
     w.step(sys, 12);
     assert.equal(realOpens, 1, 'one real open');
     const states = w.handles.map(h => h.why);
-    assert.ok(!states.includes('opened') || states.filter(x => x === 'opened').length === 1, `at most one handle opened the door: ${states}`);
+    assert.equal(states.filter(x => x === 'opened').length, 1, `exactly one handle opened the door: ${states}`);
+    assert.ok(w.log(sys, 'ana', 'open_room_superseded').length === 1 || w.handles.some(h => h.npcId === 'ana' && h.why === 'already_open'), 'ana was superseded or found the door already open');
 });
 
 test('12. a colleague parked, the room loads first: the load wake finds the door shut and parks again; the grid wake unparks it', () => {
@@ -773,4 +774,64 @@ test('n1. a colleague waits on an opener in its wind-up only for the wind-up and
     assert.equal(sys.getState('ben').parked.length, 0);
     w.until(sys, () => onTrip(sys, 'ben'), secs(6));
     assert.equal(onTrip(sys, 'ben'), true, 'then makes its own trip');
+});
+
+test('m1. a trip that opened the door and is aborted during the grid wait announces npc_opened_room once', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    const h = toDoor(w, sys);
+    w.settle(h, 'opened');
+    w.step(sys, 1);   // the handle leaves the set; the trip still waits for the grid
+    sys.isAvailable = id => id !== 'ana';
+    w.step(sys, 1);
+    assert.equal(w.log(sys, 'ana', 'visit_dropped').length, 1, 'aborted in the grid wait');
+    w.bumpGrid();
+    w.step(sys, 12);
+    const ev = w.calls.emits.filter(e => e.name === 'npc_opened_room:ana');
+    assert.equal(ev.length, 1, 'announced exactly once');
+    assert.deepEqual(ev[0].data, { npcId: 'ana', roomId: 'P2', need: 'hunger', why: 'opened' });
+    // the finish path and the late path never double-emit
+    const w2 = makeOpenRoomWorld();
+    const s2 = w2.start(NPCNeedsSystem);
+    openAndMove(w2, s2, toDoor(w2, s2));
+    w2.step(s2, 12);
+    assert.equal(w2.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 1, 'a finished trip announces once');
+});
+
+test('n1. a second handle opening while a wake is armed keeps the highest seq and the earliest at', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    const h1 = toDoor(w, sys);
+    w.settle(h1, 'opened');
+    w.step(sys, 1);
+    const first = { ...sys._gridWake };
+    assert.equal(first.seq, 0, 'armed for the first doorway');
+    w.bumpGrid();   // the first doorway's rebuild, not yet noticed; a second door opens after it
+    const h2 = { state: 'opened', why: 'opened', seqAtOpen: w.grid(), openedAt: sys.clockMs, npcId: 'ben' };
+    sys._openHandles.add(h2);
+    sys._handleMeta.set(h2, { npcId: 'ben', roomId: 'P3', need: 'hunger' });
+    sys._tickOpenHandles();
+    assert.ok(sys._gridWake, 'the wake waits for the second doorway too');
+    assert.equal(sys._gridWake.seq, 1);
+    assert.equal(sys._gridWake.at, first.at, 'the earliest at is kept, so the 2 s cap still bounds it');
+    w.bumpGrid();
+    sys._tickOpenHandles();
+    assert.equal(sys._gridWake, null, 'fires once the grid has passed both');
+});
+
+test('n4. a need met during the wind-up: the NPC never leaves its post, no workstation return, no walk', () => {
+    const w = makeOpenRoomWorld({ windupMs: 700 });
+    const sys = w.start(NPCNeedsSystem);
+    w.step(sys, 1);
+    assert.ok(sys.states.get('ana').job?.windupUntil, 'ana winding up');
+    assert.equal(sys.control('ana', { set: { hunger: 100 } }), true);
+    w.step(sys, secs(2));
+    assert.equal(w.log(sys, 'ana', 'open_room_superseded')[0]?.why, 'met');
+    assert.equal(w.workstation.filter(x => x === 'left:ana').length, 0, 'never left the post');
+    assert.equal(w.workstation.filter(x => x === 'workstation_owner_returned:ana').length, 0, 'so no owner-returned');
+    assert.equal(w.events(sys, 'ana').includes('left_post'), false);
+    assert.equal(sys.getState('ana').job, null);
+    assert.equal(sys.getState('ana').atPost, true);
+    assert.equal(w.opens.length, 0);
+    assert.equal(w.calls.moves.filter(m => m.id === 'ana').length, 0, 'ana never walked');
 });

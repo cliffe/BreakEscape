@@ -1623,6 +1623,16 @@ export class NPCNeedsSystem {
             // Slice 18b-i: a magnet picked up, finished or emptied during the windup is a `gone`
             // turn-back now, not a silent no_approach failure (and its fail cooldown) on leaving
             if (s.job.magnet && (!this._shownMagnets()?.has(s.job.targetId) || this._servingsLeft(s.job.targetId) <= 0)) { this._turnBack(s, 'gone'); return; }
+            // an open_room trip whose need was met during the wind-up never leaves the post (review n4)
+            if (this._isOpenRoomJob(s.job)) {
+                const need = s.job.need, n = s.needs[need];
+                if (!n || (!(s.levels[need] <= n.urgentAt) && !this._starved(s, need))) {
+                    this._log(s.npcId, 'open_room_superseded', { room: s.job.visit.at.room, need, why: 'met' });
+                    this._abortJob(s, 'superseded', { cancel: false });
+                    this._goHome(s);
+                    return;
+                }
+            }
             this._leavePost(s);
             return;
         }
@@ -2218,10 +2228,12 @@ export class NPCNeedsSystem {
             this._handleMeta.delete(h);
             // a trip that ended before its handle opened (timeout, abort) announces the open here, once;
             // a running trip announces it in its own finish
-            if (h.state === 'opened' && h.why === 'opened' && meta && ![...this.states.values()].some(o => o.job?.openHandle === h)) {
+            if (h.state === 'opened' && h.why === 'opened' && meta && !h.announced && ![...this.states.values()].some(o => o.job?.openHandle === h)) {
+                h.announced = true;
                 this._emit(`npc_opened_room:${meta.npcId}`, { npcId: meta.npcId, roomId: meta.roomId, need: meta.need, why: 'opened' });
             }
-            if (h.state === 'opened' && !this._gridWake) this._gridWake = { seq: h.seqAtOpen, at: this.clockMs };   // the earliest wins
+            // the highest seq (every doorway must be in the grid) and the earliest at (the 2 s cap still bounds it)
+            if (h.state === 'opened') { const w0 = this._gridWake; this._gridWake = { seq: w0 ? Math.max(w0.seq, h.seqAtOpen) : h.seqAtOpen, at: w0 ? w0.at : this.clockMs }; }
         }
         const w = this._gridWake;
         if (!w) return;
@@ -2290,7 +2302,7 @@ export class NPCNeedsSystem {
                 this._log(id, 'open_room_done', { room: roomId, need: job.need });
                 this._emit(`npc_visit_done:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data });
                 // only when this NPC opened the door: already_open and player_opened were someone else's doing
-                if (h.why === 'opened') this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why });
+                if (h.why === 'opened' && !h.announced) { h.announced = true; this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why }); }
                 this._clearBackoffs();
                 s.job = null;
                 this._nextOrHome(s);
@@ -4409,6 +4421,12 @@ export class NPCNeedsSystem {
         // A slot is filed rather than dropped: the server cannot save where an NPC left it
         if (job.carrying && job.slot && typeof this.world.stowHeld === 'function') { this.world.stowHeld(s.npcId, job.itemId); this._worldChanged(); }
         else if (job.carrying) { this.world.dropHeld(s.npcId, job.itemId); this._worldChanged(); }
+        // an open_room trip aborted after its handle opened (e.g. in the grid wait) still announces the open, once
+        const oh = job.openHandle;
+        if (oh && oh.state === 'opened' && oh.why === 'opened' && !oh.announced && this._isOpenRoomJob(job)) {
+            oh.announced = true;
+            this._emit(`npc_opened_room:${s.npcId}`, { npcId: s.npcId, roomId: job.visit.at.room, need: job.need, why: 'opened' });
+        }
         this._log(s.npcId, failed ? 'job_failed' : 'job_aborted', { need: job.need || undefined, tag: job.tag || undefined, target: job.targetId, reason });
         // User decision q43: a borrow cut short after the borrower sat down (a script move, a
         // suspend, a knock-out or hide, a turn-back; a conversation only freezes it) counts as
