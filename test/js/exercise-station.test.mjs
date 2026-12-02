@@ -415,3 +415,16 @@ test('recordCompletion: concern-form writes picked_<chip> before done, only for 
     Station.recordCompletion({ ...resolved, scene: 'sort-drill' }, result, { write, emit, globals: {}, sync: () => {} });
     assert.deepEqual(order, ['ex_cf_done'], 'other scenes write none');
 });
+
+test('recordCompletion: a reopen with different chips clears the dropped pick', () => {
+    reset();
+    const resolved = { scene: 'concern-form', prefix: 'ex_cf_', exerciseId: null, config: { title: 'Form' } };
+    const g = {};
+    const order = [];
+    const write = (n, v) => { order.push([n, v]); g[n] = v; };
+    const args = { write, emit: () => {}, globals: g, sync: () => {} };
+    Station.recordCompletion(resolved, { factIds: ['f1', 'f2'] }, args);
+    order.length = 0;
+    Station.recordCompletion(resolved, { factIds: ['f2', 'f3'] }, args);
+    assert.deepEqual(order, [['ex_cf_picked_f1', false], ['ex_cf_picked_f3', true], ['ex_cf_done', true]]);
+});

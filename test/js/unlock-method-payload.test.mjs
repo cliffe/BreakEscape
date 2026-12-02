@@ -36,7 +36,7 @@ for (const [spec, url] of Object.entries(stubs)) {
 
 globalThis.window = {};
 const {
-    unlockTarget
+    unlockTarget, handleUnlock
 } = await import(dataUrl(src));
 
 const events = [];
@@ -66,4 +66,20 @@ test('item_unlocked carries the explicit method, else the lock type', () => {
     }
     unlockTarget(item('pin'), 'item', null, {});
     assert.equal(last('item_unlocked').method, 'pin');
+});
+
+test('a pass through an already-open keyed door does not report key', () => {
+    // doors.js pre-load handshake: the door was not locked client-side
+    unlockTarget(door('key'), 'door', null, {}, { method: 'unlocked' });
+    assert.equal(last('door_unlocked').method, 'unlocked');
+    assert.equal(last('door_unlocked').lockType, 'key');
+    // the real handleUnlock paths for a door that is already open
+    const d = door('key');
+    handleUnlock(d, 'door', { handshake: { response: { success: true } } });
+    assert.equal(last('door_unlocked').method, 'unlocked');
+    assert.notEqual(last('door_unlocked').method, 'key');
+    window.DISABLE_LOCKS = true;
+    handleUnlock(door('pin'), 'door');
+    delete window.DISABLE_LOCKS;
+    assert.equal(last('door_unlocked').method, 'disabled');
 });

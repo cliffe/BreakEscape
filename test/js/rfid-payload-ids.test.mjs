@@ -84,3 +84,14 @@ test('card_cloned carries cardId and cardOwner', () => {
     assert.equal(p.cardId, 'c_novak_badge');
     assert.equal(p.cardOwner, 'novak');
 });
+
+test('card_cloned.cardId falls back to the lock ref, as card_emulated does', () => {
+    events.length = 0;
+    const m = make({ mode: 'clone', cloneSource: { npc_id: 'novak' } });
+    window.lockRef = () => 'ref_x';
+    m.dataManager = { canClone: () => ({ ok: true, success: true }), saveCardToCloner: () => ({ success: true, message: 'ok' }) };
+    m.recordCloneOnServer = () => {};
+    m.complete = () => {};
+    m.handleSaveCard({ name: 'N', rfid_hex: 'AB' });
+    assert.equal(events[0][1].cardId, 'ref_x');
+});

@@ -75,7 +75,13 @@ export class MixerMatchBoard {
             this.traced = true;
             for (const d of requiredDeposits(this.deposits)) {
                 const c = candidatesFor(d, this.withdrawals, this.mixer);
-                if (c.length === 1) this.matches[d.id] = c[0];
+                if (c.length === 1) {
+                    this.matches[d.id] = c[0];
+                    // change-only emit: harmless when already true, and grants the per-deposit
+                    // global if onTraced was set another way
+                    const g = (this.stateWrites.onMatched || {})[d.id];
+                    if (g) writeGlobal(g, true);
+                }
             }
         }
         if (!this.traced) this.selected = this.deposits[0]?.id ?? null;

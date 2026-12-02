@@ -943,6 +943,12 @@ export class LogFilterMinigame extends MinigameScene {
     /** A record's optional `onOpen: { key, value }` is written when the record is looked up, anomaly or not. */
     _applyOnOpen(record) {
         const o = record?.onOpen;
+        if (o && o.key) {
+            // once per record per instance: a later change to the global by another path is not undone by a re-render
+            this._openApplied = this._openApplied || new Set();
+            if (this._openApplied.has(record)) return;
+            this._openApplied.add(record);
+        }
         if (o && o.key) writeGlobal(o.key, o.value === undefined ? true : o.value);
     }
 

@@ -111,6 +111,11 @@ export function recordCompletion(resolved, result, deps = {}) {
     // concern-form: one bool per picked fact and conclusion chip, before `done`, so a trigger on
     // `<prefix>done` can read them. Already-true ones (a reopen) are not written again.
     if (prefix && scene === 'concern-form') {
+        // a chip the player removed on a later submission is cleared, so the globals mirror the last picks
+        const now = new Set([...(Array.isArray(result?.factIds) ? result.factIds : []), ...(Array.isArray(result?.conclusionIds) ? result.conclusionIds : [])].map((id) => `${prefix}picked_${id}`));
+        for (const name of Object.keys(globals)) {
+            if (name.startsWith(`${prefix}picked_`) && globals[name] === true && !now.has(name)) { write(name, false, { openChat: false }); written.push(name); }
+        }
         for (const id of [...(Array.isArray(result?.factIds) ? result.factIds : []), ...(Array.isArray(result?.conclusionIds) ? result.conclusionIds : [])]) {
             const name = `${prefix}picked_${id}`;
             if (isStr(id) && id && globals[name] !== true && !written.includes(name)) { write(name, true, { openChat: false }); written.push(name); }

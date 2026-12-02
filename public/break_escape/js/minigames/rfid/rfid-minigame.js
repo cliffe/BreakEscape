@@ -569,7 +569,7 @@ export class RFIDMinigame extends MinigameScene {
                 window.eventDispatcher.emit('card_cloned', {
                     cardName: cardData.name,
                     cardHex: cardData.rfid_hex,
-                    cardId: cardData.card_id,
+                    cardId: cardData.card_id || window.lockRef?.(cardData),
                     cardOwner: (this.cloneSource && this.cloneSource.npc_id) || cardData.owner,
                     timestamp: Date.now()
                 });

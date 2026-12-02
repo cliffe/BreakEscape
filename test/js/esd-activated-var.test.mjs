@@ -36,10 +36,13 @@ test('writes the authored activatedVar, and a reopen reads it as activated', () 
     window.gameState.globalVariables = {};
     confirm({ activatedVar: 'plant_shutdown' });
     assert.deepEqual(globalThis.__written, [['plant_shutdown', true]]);
-    const init = Object.create(EsdPushbuttonMinigame.prototype);
-    assert.equal(window.gameState.globalVariables.plant_shutdown === true, true);
-    assert.ok(readFileSync(join(js, 'minigames/esd-pushbutton/esd-pushbutton-minigame.js'), 'utf8')
-        .includes("this.alreadyActivated     = globals[activatedVar] === true"), init && 'init reads activatedVar');
+    // run the real init on a stub: the saved global makes the button start activated
+    const stub = Object.create(EsdPushbuttonMinigame.prototype);
+    Object.assign(stub, { _sd: { activatedVar: 'plant_shutdown' }, container: { className: '' }, gameContainer: { className: '' }, headerElement: { style: {} }, render() {}, applyInitialState() {} });
+    const base = Object.getPrototypeOf(EsdPushbuttonMinigame.prototype);
+    base.init = function () {};
+    stub.init();
+    assert.equal(stub.alreadyActivated, true);
 });
 
 test('authored actions run first: the flag is set before the activatedVar change, one event', () => {

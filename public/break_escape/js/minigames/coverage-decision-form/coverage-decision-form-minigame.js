@@ -81,8 +81,10 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
     _restoreSubmitted() {
         if (!this._submittedVar) return;
         const saved = window.gameState?.globalVariables?.[this._submittedVar];
-        if (!saved) return;
-        const answers = (typeof saved === 'object') ? saved : {};
+        // A `{}` default is not a submission: only `true` or an object with an answer counts
+        const isObj = typeof saved === 'object' && saved !== null;
+        if (!(saved === true || (isObj && Object.keys(saved).length > 0))) return;
+        const answers = isObj ? saved : {};
         this._sections.forEach(section => {
             const radio = this._radios(section.id).find(r => r.value === String(answers[section.id]));
             if (radio) {

@@ -92,3 +92,11 @@ test('headerOrg replaces the insurer name; default unchanged', () => {
     assert.match(make(base()).consoleSubtitle(), /^Meridian Cyber Insurance — Policy Ref: REF-1/);
     assert.match(make(base({ headerOrg: 'Acme Re' })).consoleSubtitle(), /^Acme Re — Policy Ref: REF-1/);
 });
+
+test('a {} default for submittedVar is not a submission; a non-empty object is', () => {
+    const open = make(base({ submittedVar: 'form_answers' }), { form_answers: {} });
+    assert.equal(open._submitted, false);
+    assert.ok(open._radios('s1').every(r => !r.disabled));
+    const done = make(base({ submittedVar: 'form_answers' }), { form_answers: { s1: 's1a', s2: 's2b' } });
+    assert.equal(done._submitted, true);
+});

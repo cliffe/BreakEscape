@@ -12,7 +12,7 @@ const writes = [];
 globalThis.__w = writes;
 // Load the board with stubbed imports (no DOM, no Phaser).
 let board = src('minigames/blockchain-explorer/mixer-match-board.js')
-    .replace(/import \{ writeGlobal, readGlobal \}[^\n]*\n/, 'const writeGlobal = (n, v) => globalThis.__w.push([n, v]); const readGlobal = () => false;\n')
+    .replace(/import \{ writeGlobal, readGlobal \}[^\n]*\n/, 'const writeGlobal = (n, v) => globalThis.__w.push([n, v]); const readGlobal = (n) => !!globalThis.__traced && n === globalThis.__traced;\n')
     .replace(/import \{ escapeHtml as esc \}[^\n]*\n/, 'const esc = String;\n')
     .replace(/import \{[^}]*\} from '\.\/mixer-match-model\.js';/, "import * as MM from '__MODEL__';\nconst { evaluateLink, expectedPayout, formatHold, payoutPercent, holdMinutes, requiredDeposits, reusedSlot, candidatesFor, checkCase, problemText, parseTime } = MM;");
 const modelUrl = 'data:text/javascript;base64,' + Buffer.from(src('minigames/blockchain-explorer/mixer-match-model.js')).toString('base64');
@@ -50,4 +50,12 @@ test('without onMatched nothing is written; onTraced is unchanged', () => {
     assert.deepEqual(writes, []);
     b.nameSlot('4471');
     assert.deepEqual(writes, [['traced', true]]);
+});
+
+test('the already-solved restore writes the onMatched globals too (change-only, so harmless)', () => {
+    globalThis.__traced = 'traced';
+    const b = make({ onTraced: 'traced', onMatched: { a: 'matched_a', b: 'matched_b' } });
+    b.init();
+    delete globalThis.__traced;
+    assert.deepEqual(writes.sort(), [['matched_a', true], ['matched_b', true]]);
 });
