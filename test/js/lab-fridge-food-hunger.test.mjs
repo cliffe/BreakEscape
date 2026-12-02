@@ -67,3 +67,17 @@ test('P2 holds a hunger source for the known-room trip', () => {
 test('a hunger source exists in open_plan so the needs validator accepts the need', () => {
     assert.match(scen, /"id": "snack_machine"[\s\S]{0,600}"satisfies": "hunger"/);
 });
+
+// 4b review M1: with the machine off the staff must be away from their desks for MORE time, not less.
+// Away fraction ~ (trip seconds) / (minutes between trips); the gap is restores / decayPerMin.
+test('the fridge gives more desk-empty time than the snack machine (restores no higher, longer use)', () => {
+    const aff = (id) => {
+        const i = scen.indexOf(`"id": "${id}"`);
+        const m = scen.slice(i, i + 4000).match(/"affordance":\s*\{[^}]*"restores":\s*(\d+),\s*"useSeconds":\s*(\d+)/);
+        assert.ok(m, `${id} affordance`);
+        return { restores: Number(m[1]), useSeconds: Number(m[2]) };
+    };
+    const fridge = aff('p2_fridge'), machine = aff('snack_machine');
+    assert.ok(fridge.restores <= machine.restores, `fridge restores ${fridge.restores} <= machine ${machine.restores}`);
+    assert.ok(fridge.useSeconds >= machine.useSeconds + 30, `fridge use ${fridge.useSeconds}s at least 30 s longer than machine ${machine.useSeconds}s`);
+});
