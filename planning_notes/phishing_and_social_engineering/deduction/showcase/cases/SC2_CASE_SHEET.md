@@ -22,7 +22,7 @@ vouching for someone is an access decision with the same weight as an accusation
 | Features (plan §3) | `trust` verdict (vouch) with `onRightClear` / `onMissedGuilty`; own-story `#verdict:accuse`; handler `#verdict:act:<s>` and named `#verdict:accuse:<s>` on a `count: 1` unique-item clue (§3.5); KO verdict `anytime` with the first-punch warning and KO reconcile; warned `#verdict_close`; `reveal: "now"`; costly stakes with `cost: true`; escalation (`lose_ally`, `deduction_tamper`, a forced warned close); `onEarn`; `markedAtLeast`; `all` + `has`; server-earned cell route (`revealsFacts` on a KO drop); end-game gate on the count globals (§0.4) with `reveal_hostiles` into an unloaded room; `player_ko` loss trigger and a `once: false` trigger; nudge; `closeHint`, `closeRoute`; debrief notes |
 | Cast | 4 suspects, 1 witness (curator), 1 phone handler (HaX), 3 hidden foes by role |
 | Rooms | 5 |
-| Critical path | 24 interactions, every confirm counted (§13.0, R2); target play time 9 min |
+| Critical path | 25 interactions, every confirm counted (§13.0, R2); target play time 9 min |
 | Combat | **on** (no `disableAttacks`); the curator is `koImmune` |
 | Prefixes | every id, global, task and trigger in this case starts `sc2_` or `t_sc2_` |
 
@@ -243,7 +243,7 @@ Write it as below, key order as in fixture A. Every `text` and `label` is final.
     "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them."
   },
   "debrief": {
-    "closingLine": "One sign is never proof: Morrow's tattoo came from the same studio as Penhallow's, and only the profile's combination told them apart. Trust is a call too. Vouching for someone is an access decision, and it is as final as an accusation.",
+    "closingLine": "One sign is never proof: Morrow's lantern tattoo was real, and only the profile's combination told her apart from the guilty. Trust is a call too. Vouching for someone is an access decision, and it is as final as an accusation.",
     "notes": [
       { "suspect": "sc2_archivist", "condition": "globalVars.deduction_outcome_sc2_archivist === 'wrong_guilty'", "text": "Ines Calloway was on the stair because the stores are hers, and the forum shows she asked about registers and maps, never the Codex." },
       { "suspect": "sc2_lecturer", "condition": "globalVars.deduction_outcome_sc2_lecturer === 'wrong_guilty'", "text": "Thea Morrow's tattoo is one sign. She gave the lecture in the hall and asked for her slides, not the Codex: one sign, no profile." },
@@ -452,7 +452,7 @@ No credits line names a member (DL32 tie). DL32(c) quiet: no shipped string test
 ```json
 {
   "display_name": "Showcase: Lamplight",
-  "description": "A deduction showcase: a cult hides among four members of a lantern society. Accuse to their faces, vouch through the curator, seize a ring, or knock someone out, then go down and face the lantern your calls have built.",
+  "description": "A deduction showcase: a cult hides among four members of a lantern society. Accuse to their faces, vouch through the curator, have HaX act on a sign you've seen, or knock someone out, then go down and face the lantern your calls have built.",
   "difficulty_level": 1,
   "secgen_scenario": null,
   "collection": "testing",
@@ -590,10 +590,8 @@ VARs: `sc2_briefed`, `sc2_ring_sighted`, `sc2_photo_sighted`, `sc2_found_out`, `
 | `hub_wait` | Short line, `#exit_conversation` | `#exit_conversation` | → `hub` |
 | `board` | "Open your notes, I'll wait" on a line tagged `#trigger_minigame:case-file|mode=deduction`, then a resume line | `#trigger_minigame:case-file|mode=deduction` | → `hub` |
 | `nudge` | One line per member in suspect order, same template: `{deduction_decidable_<s>: <surname> can be settled on what you hold. - else: Don't name <surname> on a hunch; it isn't settled yet.}` (multi-line blocks); one closing line: a vouch is a call too | none | → `hub` |
-| `ring_seen` | Opens with `{deduction_closed: -> after_close}` (the mapping can open it directly; KA-R2-1). HaX saw the ring on the hall camera (or in the coats); there is only one like it; Quist is wearing it. Three choices, **in this order**: "Watch where it goes." → `~ sc2_ring_choice = "watch"`, line tagged `#set_global:sc2_ring_choice:watch` (he still needs naming) → `hub`; "Have it seized at the door. This can't be taken back." → `~ sc2_ring_choice = "seize"`, line tagged `#set_global:sc2_ring_choice:seize #verdict:act:sc2_collector` → `ring_after`; "Confront him now. This can't be taken back." → `~ sc2_ring_choice = "confront"`, line tagged `#set_global:sc2_ring_choice:confront #verdict:accuse:sc2_collector` → `ring_after` | as stated | entry gate as in `hub.choices` (also the mapping's condition, §3) |
-| `ring_after` | One choice "Go on" → `hub` | none | — |
-| `photo_seen` (R1, F1) | The twin of `ring_seen`, the same shape: opens with `{deduction_closed: -> after_close}`; the tattoo turned up, a lantern on the wrist, and Thea Morrow is wearing it tonight; "One sign isn't a profile. But I can act on what's seen." Three choices in this order: "Watch where she goes." → `~ sc2_photo_choice = "watch"`, line tagged `#set_global:sc2_photo_choice:watch` → `hub`; "Have her held at the door." → `hold_check` ("Not yet." first, then "Hold her. This can't be taken back." → `~ sc2_photo_choice = "seize"`, line tagged `#set_global:sc2_photo_choice:seize #verdict:act:sc2_lecturer` → `photo_after`); "Confront her now." → `confront_check` ("Not yet." first, then line tagged `#set_global:sc2_photo_choice:confront #verdict:accuse:sc2_lecturer` → `photo_after`). Holding Morrow on one sign is the case's playable "one sign is never proof" mistake (`wrong_guilty`, escalation 1) | as stated | entry gate as in `hub.choices` (also mapping 1b) |
-| `photo_after` | One choice "Go on" → `hub` | none | — |
+| `ring_seen` | Opens with `{deduction_closed: -> after_close}` (the mapping can open it directly; KA-R2-1). HaX saw the ring on the hall camera (or in the coats); there is only one like it; Quist is wearing it. Three choices, **in this order**: "Watch where it goes." → `~ sc2_ring_choice = "watch"`, line tagged `#set_global:sc2_ring_choice:watch` (he still needs naming) → `hub`; "Have it seized at the door." → `seize_check` ("Not yet." first, then "Seize it. This can't be taken back." → `~ sc2_ring_choice = "seize"`, line tagged `#set_global:sc2_ring_choice:seize #verdict:act:sc2_collector #exit_conversation` → `hub`); "Confront him now." → `confront_check` ("Not yet." first, then line tagged `#set_global:sc2_ring_choice:confront #verdict:accuse:sc2_collector #exit_conversation` → `hub`) | as stated | entry gate as in `hub.choices` (also the mapping's condition, §3) |
+| `photo_seen` (R1, F1) | The twin of `ring_seen`, the same shape: opens with `{deduction_closed: -> after_close}`; the tattoo turned up, a lantern on the wrist, and Thea Morrow is wearing it tonight; "One sign isn't a profile. But I can act on what's seen." Three choices in this order: "Watch where she goes." → `~ sc2_photo_choice = "watch"`, line tagged `#set_global:sc2_photo_choice:watch` → `hub`; "Have her held at the door." → `hold_check` ("Not yet." first, then "Hold her. This can't be taken back." → `~ sc2_photo_choice = "seize"`, line tagged `#set_global:sc2_photo_choice:seize #verdict:act:sc2_lecturer #exit_conversation` → `hub`); "Confront her now." → `confront_check` ("Not yet." first, then line tagged `#set_global:sc2_photo_choice:confront #verdict:accuse:sc2_lecturer #exit_conversation` → `hub`). Holding Morrow on one sign is the case's playable "one sign is never proof" mistake (`wrong_guilty`, escalation 1) | as stated | entry gate as in `hub.choices` (also mapping 1b) |
 | `close_check` | Warned close: going down closes the case; anyone not named goes down with you. "Not yet, I want to check something" → `hub`; "Go down." → line tagged `#verdict_close` → `after_close` | `#verdict_close` | — |
 | `found_out` | Opens with `{deduction_closed: -> after_close}`. "They know. We go now." The close words again. "Not yet." → a line that it will not wait long → `hub`; "Go down." → line tagged `#verdict_close` → `after_close` | `#verdict_close` | mapping or hub |
 | `after_close` | When `sc2_in_undercroft`: point at the lantern; else: the case is closed, and the way down opens when they finish with the case notes (the Finish); the stair is through the reading room. Then `rest`: "Signing off." → `signing_off`; `{sc2_in_undercroft and not sc2_won and not sc2_lost}` "At the lantern." → `lantern` | none | — |
@@ -659,21 +657,21 @@ agent starts, and pastes the DL8 opening-room list and the full finding list int
 
 ## 13. Bridge-script outline
 
-### 13.0 Critical path (24 interactions, §0.5)
+### 13.0 Critical path (25 interactions, §0.5)
 
 R1 (F2): the path verifies before it acts. At the ring call Quist holds one sign and no `want` cell, so he is not
 decidable; the demo watches first, reads the forum, then has HaX act.
 
 1 Dunmore: the kind word (key); 2 the security office door; 3 the CCTV monitor; 4 HaX's ring call (opens by itself):
-"Watch where it goes."; 5 the shift notes; 6 the Society office keypad (3107); 7 the Society PC; 8–11 the four
-signatures on the forum (Quist now decidable: ring + Codex); 12 phone HaX: "About that ring."; 13 "Have it seized at
-the door."; 14 "Seize it." (confirm); 15 "Go on"; 16 Dunmore: vouch for Morrow; 17 its confirm; 18 Penhallow: "I know
-what you are."; 19 "Say it." (confirm); 20 phone HaX: "I'm going down."; 21 "Go down."; 22 the debrief's Finish; 23 the
-Undercroft stair and the lantern; 24 "Break the last seal." Every choice, confirm, "Go on", pickup and keypad entry
-counts once (R2, S1: 26 before the cut; one vouch, for Morrow, saves two). One right vouch sets `sc2_lifted`; Calloway left
-unnamed is stored `clear` / `none` at the close, which is neither a wrong call nor a miss, so the path is unaffected.
-Optional: the vouch for Calloway (as for Morrow), the sign-in sheet, the flyer (opens HaX's tattoo call: "Watch
-where she goes." keeps the path clean), the coats (cupboard 0412), Dunmore's topics, the members' talk, the board
+"Watch where it goes."; 5 the flyer; 6 HaX's tattoo call (opens by itself): "Watch where she goes."; 7 the shift
+notes; 8 the Society office keypad (3107); 9 the Society PC; 10-13 the four signatures on the forum (Quist now
+decidable: ring + Codex); 14 phone HaX: "About that ring."; 15 "Have it seized at the door."; 16 "Seize it."
+(confirm; the line ends the call, so no "Go on"); 17 Dunmore: vouch for Morrow; 18 its confirm; 19 Penhallow: "I
+know what you are."; 20 "Say it." (confirm); 21 phone HaX: "I'm going down."; 22 "Go down."; 23 the debrief's Finish;
+24 the Undercroft stair and the lantern; 25 "Break the last seal." Every choice, confirm, pickup and keypad entry
+counts once (R2, S1, R3 T2: 26 before the vouch cut; one vouch, for Morrow, saves two). One right vouch sets `sc2_lifted`;
+Calloway left unnamed is stored `clear` / `none` at the close, which is neither a wrong call nor a miss, so the path is
+unaffected. With the flyer seen, Morrow holds one sign and a vouch on "other books" is still the call to weigh. Optional: the vouch for Calloway (as for Morrow), the sign-in sheet, the coats (cupboard 0412), Dunmore's topics, the members' talk, the board
 from HaX, the nudge.
 
 ### 13.1 Jobs
@@ -692,7 +690,7 @@ asserting **all four** `deduction_outcome_<s>` values (SR1-5).
 4. Security office (key). CCTV: assert one toast "Noted: 3 clues from the CCTV monitor in the security office",
    `sc2_ring_sighted` true, HaX's `ring_seen` opens with **"Watch where it goes." first**; choose it. Assert
    `sc2_ring_choice` "watch", no verdict for Quist, and that the hub **still offers** "About that ring." (R1, F2).
-   Then the flyer (bridge-only): `sc2_photo_sighted` true, HaX's `photo_seen` opens (queued behind the ring call when
+   Then the flyer (on the path since R3, T2): `sc2_photo_sighted` true, HaX's `photo_seen` opens (queued behind the ring call when
    both land together) with "Watch where she goes." first; choose it; the hub offers "About that tattoo." (parity:
    both sighting scenes have the same three choices in the same order).
 5. Shift notes; Society office 3107; the PC; select the four signatures. Assert each cell lands **on the board**
@@ -705,7 +703,8 @@ asserting **all four** `deduction_outcome_<s>` values (SR1-5).
    `sc2_vouched_lecturer` true and `sc2_vouched_archivist` false, the vouch choice for Morrow gone, and HaX's hub no longer
    offers "About that tattoo." (Morrow has a verdict).
 8. Penhallow: "I know what you are." → assert the "Not yet." sibling → "Say it."; `right_guilty`.
-9. Assert the `closeHint` toast. Phone HaX → "I'm going down." → assert "Not yet" offered → "Go down." Assert in one
+9. Calloway is unnamed, so the `closeHint` toast does not fire (it needs a verdict on every member); assert the board footer shows
+   `closeRoute` instead (R3, T1). Phone HaX → "I'm going down." → assert "Not yet" offered → "Go down." Assert in one
    server state: `deduction_closed` true, W 0, M 0, then `sc2_rite` "guttering", `sc2_seals` 1, no foe revealed.
    Debrief: four right rows, the `closingLine`, the `stakesCostly` override, no note lines. Finish: assert the mission
    has **not** concluded and `sc2_undercroft` is unlocked.
@@ -749,7 +748,7 @@ Outcomes: Morrow `wrong_guilty`, Quist `right_guilty`, Penhallow `right_guilty`,
 1. Get the key, CCTV; HaX: "Have it seized" (Quist `right_guilty`).
 2. Dunmore: vouch Penhallow → `missed_guilty`, `sc2_inside_help` true (server; `cost: true`), `sc2_lifted` false. Vouch
    Calloway and Morrow → `right_clear`, `sc2_lifted` true.
-3. Go down: W 0, M 1, `sc2_rite` "kindled", `sc2_seals` 2, the lamplighter revealed, no acolytes.
+3. Assert the `closeHint` toast (all four have verdicts: Quist, Penhallow, Calloway, Morrow; R3, T1). Go down: W 0, M 1, `sc2_rite` "kindled", `sc2_seals` 2, the lamplighter revealed, no acolytes.
 4. Finish, stair, lantern: assert "Cut the cord they tied." is offered and no seal choice is; cut it (the HaX line);
    then "Break a seal." once and "Break the last seal.".
    Before the last seal: let the lamplighter knock the player out → the game-over overlay with HaX's hint, Respawn
@@ -822,7 +821,7 @@ done for the osint, CCTV and coat routes instead (job 1 step 5, job 2 step 1).
    warned in its choice text with "Step back for now." beside it, so the clean path's lantern is one choice.
 8. **Dunmore has two clue topics plus one free lore topic**, not three clue topics: there are only four `where` cells,
    and two topics of two grants each keep P-c exact.
-9. **Critical path 21**, not 20: the forum takes four selections (one per signature; `osint-browser-minigame.js:903-935`
+9. **Critical path 25**, not 20 (plan §0.5, §3): one vouch, for Morrow, not two (S1; the plan's §3 counts vouches for Morrow and Calloway); the flyer and its "Watch where she goes." are on the path (R3, T2) so the vouch is the aha call; the forum takes four selections (one per signature; `osint-browser-minigame.js:903-935`
    grants one `fact` per block), and the accusation has its confirm. Still within 25.
 10. **Debrief notes are per suspect**, each keyed on that member's own outcome (the note needs `suspect`, DL14,
     `deduction.rb:1205-1222`); they are server-held, so they ship nothing before the close.

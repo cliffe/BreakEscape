@@ -204,7 +204,7 @@ own steps) with each minigame's expected play time added from its own playtests.
 time is not the measure. A case sheet over budget cuts a source before it cuts a lesson.
 
 Rev 4 hand counts of each critical path (the sections below list them step by step; optional sources and
-bridge-only beats are not counted): SC1 17, SC2 20, SC3 13, SC4 17 (24 on the path that needs both
+bridge-only beats are not counted): SC1 17, SC2 25 (SC2 sheet §13.0, R3: one vouch not two, the flyer on the path), SC3 13, SC4 17 (24 on the path that needs both
 recoveries: the safe adds 2, SR4-2), SC5 19 (23 with the BLE recovery: the tracker's pair and log add one,
 SR4-4), SC6 25 (26 with the live console, which is optional; 24 when the composer auto-selects the only
 contact; SC6 R1 F4: HaX's concern reply asks "Go through the names." before the list). A feature a showcase covers only through a named bridge job is marked so in the coverage table (§9).

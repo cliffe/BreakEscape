@@ -2,7 +2,7 @@
 // Two clue topics, each naming all four members once (two granting lines, two neutral); one free lore topic;
 // four vouch knots (the trust verdict), each a confirm with "Not yet." first; the kind word lends the security
 // office key inside { sc2_curator_thanked: }. The first clue question is free, each later one costs 15 (charge).
-// The vouch records which member was vouched for in sc2_vouched_<role> (HaX's lantern line reads it).
+// The vouch records which member was vouched for in sc2_vouched_<role> (the curator's own act global; HaX's lantern line reads sc2_lifted and sc2_inside_help, not this).
 EXTERNAL se_influence(delta, reason)
 VAR sc2_curator_influence = 0
 VAR sc2_curator_questions = 0

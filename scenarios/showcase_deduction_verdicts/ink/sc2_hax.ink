@@ -113,8 +113,8 @@ Seizing it names Quist a cultist. No apologies afterwards, and no giving it back
     -> hub
 + {deduction_verdict_sc2_collector == "" and not deduction_closed} [Seize it. This can't be taken back.]
     ~ sc2_ring_choice = "seize"
-    Done. They'll take it at the door. Politely, then less politely. #set_global:sc2_ring_choice:seize #verdict:act:sc2_collector
-    -> ring_after
+    Done. They'll take it at the door. Politely, then less politely. #set_global:sc2_ring_choice:seize #verdict:act:sc2_collector #exit_conversation
+    -> hub
 
 = confront_check
 Confronting him names Quist a cultist, to his face. There's no taking it back.
@@ -123,11 +123,8 @@ Confronting him names Quist a cultist, to his face. There's no taking it back.
     -> hub
 + {deduction_verdict_sc2_collector == "" and not deduction_closed} [Confront him. This can't be taken back.]
     ~ sc2_ring_choice = "confront"
-    Done. You said it to his face. He didn't say a word back. #set_global:sc2_ring_choice:confront #verdict:accuse:sc2_collector
-    -> ring_after
-
-=== ring_after ===
-+ [Go on] -> hub
+    Done. You said it to his face. He didn't say a word back. #set_global:sc2_ring_choice:confront #verdict:accuse:sc2_collector #exit_conversation
+    -> hub
 
 === photo_seen ===
 { deduction_closed:
@@ -149,8 +146,8 @@ Holding her names Morrow a cultist. No apologies afterwards, and no letting her 
     -> hub
 + {deduction_verdict_sc2_lecturer == "" and not deduction_closed} [Hold her. This can't be taken back.]
     ~ sc2_photo_choice = "seize"
-    Done. They'll hold her at the door. Politely, then less politely. #set_global:sc2_photo_choice:seize #verdict:act:sc2_lecturer
-    -> photo_after
+    Done. They'll hold her at the door. Politely, then less politely. #set_global:sc2_photo_choice:seize #verdict:act:sc2_lecturer #exit_conversation
+    -> hub
 
 = confront_check
 Confronting her names Morrow a cultist, to her face. There's no taking it back.
@@ -159,11 +156,8 @@ Confronting her names Morrow a cultist, to her face. There's no taking it back.
     -> hub
 + {deduction_verdict_sc2_lecturer == "" and not deduction_closed} [Confront her. This can't be taken back.]
     ~ sc2_photo_choice = "confront"
-    Done. You said it to her face. She didn't say a word back. #set_global:sc2_photo_choice:confront #verdict:accuse:sc2_lecturer
-    -> photo_after
-
-=== photo_after ===
-+ [Go on] -> hub
+    Done. You said it to her face. She didn't say a word back. #set_global:sc2_photo_choice:confront #verdict:accuse:sc2_lecturer #exit_conversation
+    -> hub
 
 === close_check ===
 Going down closes the case. Anyone you haven't named goes down with you, as they are.

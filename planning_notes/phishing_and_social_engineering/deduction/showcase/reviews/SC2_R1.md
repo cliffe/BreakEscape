@@ -474,3 +474,22 @@ the player will do, and the ring has one owner, who is guilty. Since F1 both sig
 No blocker or major: the loop can close after this round (AGENTS.md: round 2 or later with none). The minors can be
 fixed without another review round; T2's ink change wants a recompile, inkcheck on HaX `ring_seen` / `photo_seen` and
 dialoguelint.
+
+## Round 3 outcomes
+
+Fixed 2026-12-02 on `build/deduction`.
+
+- **T1:** sheet §13.1 job 1 step 9 now asserts the `closeRoute` footer (Calloway stays unnamed, so no `closeHint`
+  toast); the toast assertion moved to job 3 step 3, where all four have verdicts.
+- **T2:** the flyer and its "Watch where she goes." are on the critical path; the one-choice "Go on" knots
+  (`ring_after`, `photo_after`) are gone, the act and confront lines end with `#exit_conversation` and `-> hub`
+  (`sc2_hax.ink`). Count: 24 - 1 + 2 = **25** (still within 25). The debrief `closingLine`
+  (`scenario.json.erb`) no longer names Penhallow's tattoo, which only the optional coats show; it now says
+  Morrow's lantern tattoo was real and only the profile's combination told her apart.
+- **T3:** `mission.json` description (and sheet §10) says "have HaX act on a sign you've seen" in place of "seize a ring".
+- **T4:** counts now 25 in sheet §1, §13.0, §15 item 9 and plan §0.5 (the one-vouch path recorded as a §15 difference
+  from the plan); the `ring_seen` row goes through `seize_check` / `confront_check`; the `ring_after` and
+  `photo_after` rows are gone; the `sc2_curator.ink:5` comment is corrected.
+- Proof: validator `--strict-social --no-graph` 0 errors (8 warnings, unchanged set); dialoguelint none; inkcheck clean on
+  `sc2_hax` at `start`, `hub` (both sightings), `ring_seen`, `photo_seen`; `sc2_hax` recompiled with `bin/inklecate`
+  (`sc2_curator.json` unchanged, comment only).
