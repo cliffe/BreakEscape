@@ -933,6 +933,7 @@
         "exercises": {"type": "array", "description": "Named exercise configs an exercise-station object (or an ink tag, or an event mapping) opens by id: each { id, scene, config }. Linted by scripts/validate_social/exercises.rb.", "items": {"$ref": "#/definitions/socialExercise"}},
         "pretextNpcs": {"type": "array", "items": {"$ref": "#/definitions/socialPretextCall"}},
         "awarenessEpisode": {"$ref": "#/definitions/socialAwarenessEpisode"},
+        "deduction": {"$ref": "#/definitions/socialDeduction"},
         "awareness": {
           "type": "object",
           "description": "Deployment settings the awareness episodes read (FUN_DECISIONS aw1, aw4, aw6). The host page's window.breakEscapeConfig.awareness wins key by key. Plain text only, at most 600 characters each",
@@ -1079,6 +1080,28 @@
       "patternProperties": {"^_": {}},
       "additionalProperties": false
     },
+    "triggers": {
+      "type": "array",
+      "description": "Scenario triggers (deduction plan 4.6): each runs its actions when the event `on` fires. Installs only with a non-empty array. Action types are checked by the validator's TRIGGERS lints against scripts/action_key_table.json, not by this schema.",
+      "items": {
+        "x-id-map": false,
+        "type": "object",
+        "required": ["id", "on", "actions"],
+        "properties": {
+          "id": {"type": "string", "description": "Unique trigger id; its fired state is the boolean global trig_fired:<id>."},
+          "on": {"type": "string", "description": "An event name; a trailing * matches a prefix."},
+          "where": {"type": "object", "x-free-data": true, "description": "Equality checks on payload fields."},
+          "condition": {"type": "string", "description": "Globals only, the strict action-condition grammar."},
+          "once": {"type": "boolean", "description": "Default true."},
+          "actions": {
+            "type": "array",
+            "items": {"x-id-map": false, "type": "object", "required": ["type"], "description": "An action. Its type and keys are checked by DL16, not declared here, so the schema warns of no unknown key.", "additionalProperties": true}
+          }
+        },
+        "patternProperties": {"^_": {}},
+        "additionalProperties": false
+      }
+    },
     "timers": {
       "type": "array",
       "description": "Optional timer system configuration for the scenario (array of timer objects)",
@@ -1153,7 +1176,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "revoke_card"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -1164,6 +1187,7 @@
         "condition": { "type": "string", "minLength": 1, "description": "Any action: run it only while this holds, read when the action is reached. globalVars terms (globalVars.x, !globalVars.x, or a comparison with true, false, null, a number or a quoted string) joined by && and ||, no parentheses. Anything else never holds. Read by the client only: the server ignores it." },
         "message": { "type": "string", "description": "hint: the toast text. Its heading is `title` (default 'Intelligence Received')." },
         "fact": { "type": "string", "description": "grant_fact: the social intel fact id (00 S15)" },
+        "emptyText": { "type": "string", "description": "deduction_tamper: the optional text shown when the faded evidence leaves nothing to name (deduction plan 4.1)." },
         "value": {"x-free-data": true},
         "event_name": { "type": "string" },
         "text": { 
@@ -1345,6 +1369,265 @@
       "patternProperties": {"^_": {}},
       "additionalProperties": false
     },
+    "socialDeductionCell": {
+      "type": "object",
+      "description": "A deduction cell on an intel fact (deduction plan 4.2).",
+      "required": ["suspect", "clue", "routes"],
+      "properties": {
+        "suspect": {"type": "string"},
+        "clue": {"type": "string"},
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["via"],
+            "properties": {
+              "via": {"type": "string", "enum": ["npc", "object", "trigger", "timer", "osint", "mail", "favour"]},
+              "id": {"type": "string"},
+              "place": {"type": "string"},
+              "closedBy": {"type": "string"},
+              "room": {"type": "string"}
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        }
+      },
+      "patternProperties": {"^_": {}},
+      "additionalProperties": false
+    },
+    "socialDeductionActions": {
+      "type": "array",
+      "description": "An applyActions list run by the server (deduction plan 4.1). Each action may carry at and cost, read by the deduction lints.",
+      "items": {"$ref": "#/definitions/action"}
+    },
+    "socialDeduction": {
+      "type": "object",
+      "description": "The deduction board's case (deduction plan 4.1, scripts/validate_social/deduction.rb). Closed. Keys starting with _ are notes.",
+      "properties": {
+        "title": {"type": "string"},
+        "verdictNoun": {
+          "type": "object",
+          "required": ["guilty", "clear"],
+          "properties": {"guilty": {"type": "string", "minLength": 1}, "clear": {"type": "string", "minLength": 1}},
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
+        "suspects": {"type": "array", "items": {"type": "string"}},
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "perSuspect"],
+            "properties": {
+              "id": {"type": "string"},
+              "label": {"type": "string"},
+              "perSuspect": {"type": "string", "enum": ["exactlyOne", "oneOrMore"]}
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        },
+        "clues": {
+          "type": "object",
+          "x-id-map": true,
+          "description": "Clue id -> clue. Ids are authored, so no _ note keys here.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["slot", "label", "count"],
+            "properties": {
+              "slot": {"type": "string"},
+              "label": {"type": "string"},
+              "marked": {"type": "boolean"},
+              "count": {"type": "integer", "minimum": 1},
+              "countLine": {"type": "string"},
+              "clause": {"type": "string"}
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "text", "rule"],
+            "properties": {
+              "id": {"type": "string"},
+              "label": {"type": "string"},
+              "text": {"type": "string"},
+              "rule": {"type": "object", "x-free-data": true, "description": "The rule language of deduction plan 4.3, checked by the deduction lints."},
+              "parts": {
+                "type": "object",
+                "required": ["join", "items"],
+                "properties": {
+                  "join": {"type": "string", "enum": ["any", "all"]},
+                  "items": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+                },
+                "patternProperties": {"^_": {}},
+                "additionalProperties": false
+              }
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        },
+        "guiltyCount": {"type": ["integer", "null"], "minimum": 0},
+        "solution": {
+          "type": "object",
+          "x-id-map": true,
+          "description": "Suspect id -> the first matching profile id, or null for a clear suspect. Never shipped.",
+          "additionalProperties": {"type": ["string", "null"]}
+        },
+        "brief": {
+          "type": "object",
+          "properties": {"source": {"type": "string", "enum": ["scenario_brief", "ink"]}, "file": {"type": "string"}},
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
+        "verdicts": {
+          "type": "object",
+          "properties": {
+            "allowed": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": ["accuse", "report", "ko", "act", "trust", "final"]}},
+            "when": {"type": "string", "enum": ["anytime", "final"]},
+            "reveal": {"type": "string", "enum": ["now", "end"]},
+            "finalCall": {
+              "type": "object",
+              "properties": {"requiresAll": {"type": "boolean"}, "requireGlobal": {"type": ["string", "null"]}},
+              "patternProperties": {"^_": {}},
+              "additionalProperties": false
+            }
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
+        "closeHint": {"type": "string"},
+        "closeRoute": {"type": "string"},
+        "stakes": {
+          "type": "object",
+          "properties": {
+            "rigidity": {"type": "string", "enum": ["strict", "costly", "light"]},
+            "disclosure": {"type": "string", "enum": ["brief", "hidden"]},
+            "briefText": {"type": "string"},
+            "twistNote": {"type": ["string", "null"]},
+            "onRightGuilty": {"$ref": "#/definitions/socialDeductionActions"},
+            "onWrongGuilty": {"$ref": "#/definitions/socialDeductionActions"},
+            "onMissedGuilty": {"$ref": "#/definitions/socialDeductionActions"},
+            "onRightClear": {"$ref": "#/definitions/socialDeductionActions"},
+            "suspects": {
+              "type": "object",
+              "x-id-map": true,
+              "description": "Suspect id -> extra action lists, run in addition to the shared ones.",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "onRightGuilty": {"$ref": "#/definitions/socialDeductionActions"},
+                  "onWrongGuilty": {"$ref": "#/definitions/socialDeductionActions"},
+                  "onMissedGuilty": {"$ref": "#/definitions/socialDeductionActions"},
+                  "onRightClear": {"$ref": "#/definitions/socialDeductionActions"}
+                },
+                "patternProperties": {"^_": {}},
+                "additionalProperties": false
+              }
+            },
+            "escalation": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["wrongCount", "actions"],
+                "properties": {
+                  "wrongCount": {"type": "integer", "minimum": 1},
+                  "actions": {"$ref": "#/definitions/socialDeductionActions"}
+                },
+                "patternProperties": {"^_": {}},
+                "additionalProperties": false
+              }
+            },
+            "solvedTask": {"type": "string"},
+            "scoreLine": {"type": "boolean"},
+            "onClose": {"$ref": "#/definitions/socialDeductionActions"},
+            "retry": {"type": "integer", "minimum": 0, "maximum": 1}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
+        "onEarn": {
+          "type": "object",
+          "x-id-map": true,
+          "description": "Cell fact id -> set_global actions the server runs once when the cell is earned.",
+          "additionalProperties": {"$ref": "#/definitions/socialDeductionActions"}
+        },
+        "favours": {
+          "type": "object",
+          "x-id-map": true,
+          "description": "Suspect id -> a favour the suspect asks.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "unlockFact": {"type": "string"},
+              "room": {"type": "string"},
+              "item": {"type": "string"},
+              "reward": {"$ref": "#/definitions/socialDeductionActions"},
+              "onBackfire": {"$ref": "#/definitions/socialDeductionActions"},
+              "debriefLine": {"type": "string"}
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        },
+        "tamperText": {"type": "string"},
+        "nudge": {"type": "boolean"},
+        "strings": {
+          "type": "object",
+          "description": "The mission's own text for the eleven overridable engine rows (deduction plan 6.3).",
+          "properties": {
+            "stakesStrict": {"type": "string", "minLength": 1},
+            "stakesCostly": {"type": "string", "minLength": 1},
+            "stakesHidden": {"type": "string", "minLength": 1},
+            "verdictRecorded": {"type": "string", "minLength": 1},
+            "finalConfirm": {"type": "string", "minLength": 1},
+            "favourNoLine": {"type": "string", "minLength": 1},
+            "retryBody": {"type": "string", "minLength": 1},
+            "noBlameMissedClue": {"type": "string", "minLength": 1},
+            "noBlameRuleMisread": {"type": "string", "minLength": 1},
+            "noBlameAllRight": {"type": "string", "minLength": 1},
+            "noBlameWorkedOut": {"type": "string", "minLength": 1}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
+        "markedLabel": {"type": "string"},
+        "earlyCollapse": {
+          "type": "object",
+          "properties": {"maxGuilty": {"type": "integer", "minimum": 0}, "minOpen": {"type": "number", "minimum": 0, "maximum": 1}},
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
+        "allowEarly": {"type": "array", "items": {"type": "string"}},
+        "debrief": {
+          "type": "object",
+          "properties": {
+            "heading": {"type": "string"},
+            "closingLine": {"type": "string"},
+            "notes": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "required": ["suspect", "condition", "text"],
+                "properties": {"suspect": {"type": "string"}, "condition": {"type": "string"}, "text": {"type": "string"}},
+                "patternProperties": {"^_": {}},
+                "additionalProperties": false
+              }
+            }
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        }
+      },
+      "patternProperties": {"^_": {}},
+      "additionalProperties": false
+    },
     "socialIntelFact": {
       "type": "object",
       "properties": {
@@ -1354,7 +1637,9 @@
         "provides": {"type": "array", "items": {"$ref": "#/definitions/socialProvides"}},
         "reduceNote": {"type": "string"},
         "label": {"type": "string"},
-        "stale": {"type": "boolean"}
+        "stale": {"type": "boolean"},
+        "timeline": {"type": "string", "description": "A deduction cell: the line a case display's fact-form timeline entry shows (defaults to text)."},
+        "deduction": {"$ref": "#/definitions/socialDeductionCell"}
       },
       "patternProperties": {"^_": {}},
       "additionalProperties": false

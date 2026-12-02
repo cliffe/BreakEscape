@@ -94,7 +94,7 @@ function schemaRun(list) {
 }
 
 test('the base fixture has every social block and passes the schema', { skip }, () => {
-  assert.deepEqual(Object.keys(base.social).sort(), ['characters', 'conceptCards', 'engagement', 'influenceDisplay',
+  assert.deepEqual(Object.keys(base.social).sort(), ['characters', 'conceptCards', 'deduction', 'engagement', 'influenceDisplay',
     'intelBoard', 'intelFacts', 'landingPages', 'mailClient', 'osint', 'people', 'phishTargets', 'pretextNpcs',
     'templates', 'triageSets']);
   const [r] = schemaRun([base]);
@@ -171,4 +171,111 @@ test('social.awareness (aw1, aw4, aw6): the schema takes the three settings and 
   assert.deepEqual(r1, { social: [], other: [] });
   assert.ok(r2.social.some((e) => e.includes('#/social/awareness') && e.includes('reportRoot')), r2.social.join('\n'));
   assert.ok(r2.social.some((e) => e.includes('/teamSize')), r2.social.join('\n'));
+});
+
+// ---- social.deduction, the fact's deduction field, the root triggers array (P10-C1, DL19) ------------------
+
+const DED_CASES = [
+  ['verdicts.allowed: trust is allowed', (s) => { s.deduction.verdicts.allowed = ['accuse', 'report', 'ko', 'act', 'trust', 'final']; }, null],
+  ['verdicts.reveal: an unknown value', (s) => { s.deduction.verdicts.reveal = 'later'; }, '/verdicts/reveal'],
+  ['verdicts.allowed: an unknown kind', (s) => { s.deduction.verdicts.allowed = ['vote']; }, '/verdicts/allowed/0'],
+  ['strings: an unknown key', (s) => { s.deduction.strings = { stakesLight: 'x' }; }, 'stakesLight'],
+  ['strings: an empty value', (s) => { s.deduction.strings = { stakesStrict: '' }; }, '/strings/stakesStrict'],
+  ['strings: all eleven keys', (s) => {
+    s.deduction.strings = Object.fromEntries(['stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm',
+      'favourNoLine', 'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut']
+      .map((k) => [k, 'Text.']));
+  }, null],
+  ['guiltyCount: negative', (s) => { s.deduction.guiltyCount = -1; }, '/guiltyCount'],
+  ['guiltyCount: null is allowed', (s) => { s.deduction.guiltyCount = null; }, null],
+  ['guiltyCount: not a whole number', (s) => { s.deduction.guiltyCount = 1.5; }, '/guiltyCount'],
+  ['profiles[].parts: any and all pass', (s) => { s.deduction.profiles.push({ id: 'p2', label: 'Other', text: 't', rule: { any: [] }, parts: { join: 'any', items: ['a', 'b'] } }); }, null],
+  ['profiles[].parts: join either', (s) => { s.deduction.profiles[0].parts.join = 'either'; }, '/parts/join'],
+  ['profiles[].parts: no items', (s) => { s.deduction.profiles[0].parts.items = []; }, '/parts/items'],
+  ['debrief.notes: a note missing text', (s) => { delete s.deduction.debrief.notes[0].text; }, '/debrief/notes/0'],
+  ['debrief.notes: thirteen notes', (s) => { s.deduction.debrief.notes = Array.from({ length: 13 }, () => ({ suspect: 'pierce', condition: 'globalVars.done', text: 'n' })); }, '/debrief/notes'],
+  ['debrief: an unknown key', (s) => { s.deduction.debrief.footer = 'x'; }, '/debrief'],
+  ['markedLabel and closeRoute: not strings', (s) => { s.deduction.markedLabel = 3; }, '/markedLabel'],
+  ['favours.<s>.reward: not an action list', (s) => { s.deduction.favours.baker.reward = 'x'; }, '/favours/baker/reward'],
+  ['stakes.rigidity: an unknown value', (s) => { s.deduction.stakes.rigidity = 'harsh'; }, '/stakes/rigidity'],
+  ['deduction: a mistyped key', (s) => { s.deduction.verdictNouns = {}; }, 'verdictNouns'],
+  ['deduction: a note key is allowed', (s) => { s.deduction._why2 = 'note'; }, null],
+  ['clues: a note key is a clue, not a note', (s) => { s.deduction.clues._note = 'x'; }, '/clues/_note'],
+  ['intelFacts[].deduction: an unknown route kind', (s) => { s.intelFacts.pierce_role.deduction.routes[0].via = 'dream'; }, '/routes/0/via'],
+  ['intelFacts[].deduction: a typo', (s) => { s.intelFacts.pierce_role.deduction.sospect = 'x'; }, 'sospect'],
+];
+
+test('social.deduction and the fact deduction field: closed shapes and enums (DL19)', { skip }, () => {
+  const scenarios = DED_CASES.map(([, mutate]) => { const j = clone(); mutate(j.social); return j; });
+  const results = schemaRun(scenarios);
+  DED_CASES.forEach(([name, , path], i) => {
+    const { social, other } = results[i];
+    assert.deepEqual(other, [], `${name}: an error outside #/social`);
+    if (path === null) assert.deepEqual(social, [], name);
+    else assert.ok(social.some((e) => e.includes(path)), `${name}: no error naming ${path}\n${social.join('\n')}`);
+  });
+});
+
+const TRIG_OK = { id: 't_a', on: 'global_variable_changed:x', where: { value: true }, condition: 'globalVars.x', once: true, actions: [{ type: 'grant_fact', fact: 'f' }] };
+
+test('triggers: the root array takes the §4.6 shape, and a shape error is not under #/social', { skip }, () => {
+  const bad = (mutate) => { const j = clone(); j.triggers = [structuredClone(TRIG_OK)]; mutate(j.triggers[0]); return j; };
+  const ok = clone(); ok.triggers = [TRIG_OK, { ...TRIG_OK, id: 't_b', where: { objectId: 'x', n: 3, deep: { a: 1 } }, _note: 'n' }];
+  const cases = [
+    ['a typo', bad((t) => { t.onn = 'x'; }), 'onn'],
+    ['no id', bad((t) => { delete t.id; }), 'id'],
+    ['once a string', bad((t) => { t.once = 'yes'; }), '/once'],
+    ['actions not an array', bad((t) => { t.actions = {}; }), '/actions'],
+    ['an action with no type', bad((t) => { t.actions = [{ fact: 'f' }]; }), '/actions/0'],
+  ];
+  const res = schemaRun([ok, ...cases.map((c) => c[1])]);
+  assert.deepEqual(res[0], { social: [], other: [] });
+  cases.forEach(([name, , needle], i) => {
+    const { social, other } = res[i + 1];
+    assert.deepEqual(social, [], `${name}: a shape error must not be a social issue`);
+    assert.ok(other.some((e) => e.includes('#/triggers') && e.includes(needle)), `${name}: ${other.join('\n')}`);
+  });
+});
+
+test('triggerOnInteract: the seven section 5.4 types are in the action enum; the others keep passing', { skip }, () => {
+  const j = (type, extra = {}) => {
+    const c = clone();
+    c.rooms.office.objects = [{ type: 'notes', name: 'n', takeable: false, triggerOnInteract: [{ type, ...extra }] }];
+    return c;
+  };
+  const types = ['grant_facts', 'verdict', 'verdict_close', 'deduction_tamper', 'fail_mission', 'reveal_hostiles', 'lose_ally', 'hint', 'remove_item', 'grant_fact'];
+  const res = schemaRun([...types.map((t) => j(t)), j('grant_fact_all')]);
+  types.forEach((t, i) => assert.deepEqual(res[i].other.filter((e) => e.includes('/type')), [], `${t}: ${res[i].other.join('\n')}`));
+  assert.ok(res[types.length].other.some((e) => e.includes('/type')), 'an unknown type still fails the enum');
+});
+
+test('confirm_action.onConfirm holding verdict_close passes (regression)', { skip }, () => {
+  const c = clone();
+  c.rooms.office.objects = [{ type: 'notes', name: 'n', triggerOnInteract: [{ type: 'confirm_action', text: 'Sure?', onConfirm: [{ type: 'verdict_close' }] }] }];
+  const [r] = schemaRun([c]);
+  assert.deepEqual(r.other, []);
+});
+
+test('a shredder or shredded_document object: minigameData has a schema (no "no schema is defined" warning)', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ded-shred-'));
+  try {
+    const run = (obj) => {
+      const j = clone();
+      j.rooms.office.objects = [{ name: 'Shredded pages', ...obj }];
+      const file = join(dir, 'scenario.json.erb');
+      writeFileSync(file, JSON.stringify(j));
+      writeFileSync(join(dir, 'mission.json'), JSON.stringify({ display_name: 'Schema fixture', description: 'Test only', difficulty_level: 1 }));
+      return spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file, '--no-graph', '--skip-ink', '--no-lint'],
+        { encoding: 'utf8', env, cwd: root }).stdout;
+    };
+    const md = { documentTitle: 'Memo', content: 'One two three four five six', stripCount: 4, allowRotation: false, successMessage: 'Done', stateWrites: { onComplete: 'shredded_done' } };
+    for (const obj of [{ type: 'shredder', minigameData: md }, { type: 'notes', interactionType: 'shredded_document', minigameData: md }]) {
+      const out = run(obj);
+      assert.doesNotMatch(out, /no schema is defined/, out);
+      assert.doesNotMatch(out, /undeclared field/, out);
+    }
+    assert.match(run({ type: 'shredder', minigameData: { ...md, stripcount: 3 } }), /undeclared field 'stripcount'/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -578,6 +578,8 @@ def check_mission_ending_check(mission, json_data, scenario_dir)
   return [] unless aims.any? { |aim| (aim['tasks'] || []).any? { |t| t.is_a?(Hash) && t['optional'] == true } }
 
   return [] if scenario_has_ending_check_mapping?(json_data)
+  # A deduction case asks before Finish (its debrief's step 0), so social.deduction is a warning route too
+  return [] if json_data['social'].is_a?(Hash) && json_data['social']['deduction'].is_a?(Hash)
 
   # The engine runs the compiled .json, not the .ink source. A #ending_check tag compiles to
   # "^ending_check" in the sibling .json, so accept the tag only when that compiled .json carries
@@ -9612,7 +9614,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   # keys, object id uniqueness) apply to every scenario; the rest need a `social` key.
   social_issues = report.run_check('social', 'ValidateSocial') do
     ValidateSocial.check(json_data, repo_root: repo_root, valid_item_types: valid_item_types,
-                                    imports: carry_imports, raw: rendered_json)
+                                    imports: carry_imports, raw: rendered_json, scenario_dir: File.dirname(erb_path))
   end
   # Schema errors under /social are listed with the social lints. Like every ❌ line they fail the run.
   # The schema report under its own rescue: if splitting or formatting raises, the raw messages

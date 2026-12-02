@@ -291,13 +291,41 @@
   "case-file": {
     "required": [],
     "optional": [
-      "mode"
+      "mode",
+      "allowSubmit"
     ],
     "modes": [
       "recon",
       "defender",
       "scope",
-      "plan"
+      "plan",
+      "deduction"
+    ]
+  },
+  "shredder": {
+    "required": [],
+    "optional": [
+      "title",
+      "documentTitle",
+      "content",
+      "stripCount",
+      "strips",
+      "allowRotation",
+      "successMessage",
+      "stateWrites"
+    ]
+  },
+  "shredded_document": {
+    "required": [],
+    "optional": [
+      "title",
+      "documentTitle",
+      "content",
+      "stripCount",
+      "strips",
+      "allowRotation",
+      "successMessage",
+      "stateWrites"
     ]
   },
   "report-workstation": {

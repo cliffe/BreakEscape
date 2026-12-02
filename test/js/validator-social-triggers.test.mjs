@@ -1,0 +1,251 @@
+// scripts/validate_social/triggers.rb: the scenario `triggers` lints (DL16) and the triggerOnInteract grant lints
+// DL25 and DL26 (deduction plan 5.10, 5.13, 8). The fixture test/js/fixtures/social_triggers/good/ has a top-level
+// triggers array, a locked container holding the evidence, a forensic_data_platform object and a takeable notes item,
+// and no `social` block. The lints are called in-process through ValidateSocial.check; the exit-status cases run the
+// CLI (--no-graph --skip-ink --no-lint) on a temp copy.
+// Run with: bundle exec node --test test/js/validator-social-triggers.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const good = JSON.parse(readFileSync(join(root, 'test/js/fixtures/social_triggers/good/scenario.json.erb'), 'utf8'));
+const goodMission = readFileSync(join(root, 'test/js/fixtures/social_triggers/good/mission.json'), 'utf8');
+const table = JSON.parse(readFileSync(join(root, 'scripts/action_key_table.json'), 'utf8')).actions;
+const ruby = spawnSync('ruby', ['--version']);
+const skip = ruby.status !== 0 && 'ruby not found';
+const env = { ...process.env, LANG: 'C.UTF-8' };
+
+if (ruby.status !== 0 && process.env.CI) {
+  test('ruby is available (required under CI)', () => {
+    assert.fail('ruby not found: the validator tests cannot run, and CI must not skip them');
+  });
+}
+
+const clone = () => structuredClone(good);
+
+// ValidateSocial.check on several scenario objects in one Ruby process; repoRoot is where ink is looked up.
+function lintAll(list, repoRoot = root) {
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+    out = JSON.parse($stdin.read).map { |j| ValidateSocial.check(j, repo_root: ${JSON.stringify(repoRoot)}, valid_item_types: nil) }
+    puts JSON.generate(out)`;
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(list), maxBuffer: 64 << 20 });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+const lint = (j, repoRoot) => lintAll([j], repoRoot)[0];
+const rule = (s) => Number((s.match(/: DL(\d+): /) || [])[1]);
+const only = (issues, n) => issues.filter((s) => rule(s) === n);
+
+test('the clean fixture raises no issue of any kind', { skip }, () => {
+  assert.deepEqual(lint(good), []);
+});
+
+test('a scenario with no triggers key and no clue grants gives no issue (nothing changes for the corpus)', { skip }, () => {
+  const j = clone();
+  delete j.triggers;
+  j.rooms.office.objects = j.rooms.office.objects.filter((o) => !o.triggerOnInteract);
+  assert.deepEqual(lint(j), []);
+});
+
+// ---- DL16 -------------------------------------------------------------------------------------------------------
+
+const withTrigger = (mutate) => { const j = clone(); mutate(j.triggers); return j; };
+
+test('DL16: shape errors, each one change from the clean fixture', { skip }, () => {
+  const cases = [
+    ['a misspelled action type', (t) => { t[0].actions[0].type = 'grant_fact_all'; }, "trigger 't_badge_log' action type 'grant_fact_all' is unknown"],
+    ['a duplicate id', (t) => { t[1].id = 't_badge_log'; }, "trigger id 't_badge_log' is used more than once"],
+    ['an empty id', (t) => { t[0].id = ''; }, 'has no id'],
+    ['no on', (t) => { delete t[0].on; }, 'has no `on` event name'],
+    ['an empty on', (t) => { t[0].on = ' '; }, 'has no `on` event name'],
+    ['no actions', (t) => { t[0].actions = []; }, 'needs `actions`, a non-empty array'],
+    ['where holding an object', (t) => { t[0].where = { value: { a: 1 } }; }, '`where.value` must be a string, number'],
+    ['where not an object', (t) => { t[0].where = 'x'; }, '`where` must be an object'],
+    ['a condition outside the grammar', (t) => { t[0].condition = 'globalVars.a && (globalVars.b)'; }, 'condition has a term the engine cannot read'],
+    ['an empty condition term', (t) => { t[0].condition = 'globalVars.a &&'; }, 'condition has an empty term'],
+    ['at on a trigger action (not allowed here)', (t) => { t[0].actions[0].at = 'verdict'; }, "unknown key(s): at"],
+    ['cost on a trigger action (not allowed here)', (t) => { t[0].actions[1].cost = true; }, "unknown key(s): cost"],
+    ['a missing required key', (t) => { delete t[0].actions[0].fact; }, "missing required key 'fact'"],
+    ['an unknown key on an action', (t) => { t[0].actions[0].room = 'lab'; }, "unknown key(s): room"],
+    ['an unknown key on the trigger', (t) => { t[0].repeat = 2; }, "unknown key 'repeat'"],
+    ['once not a boolean', (t) => { t[0].once = 'no'; }, '`once` must be true or false'],
+    ['an unknown type inside onConfirm', (t) => { t[3].actions[0].onConfirm[0].type = 'grant_fact_all'; }, "action type 'grant_fact_all' is unknown"],
+    ['a bad key inside onConfirm', (t) => { t[3].actions[0].onConfirm[0].room = 'x'; }, 'unknown key(s): room'],
+  ];
+  const results = lintAll(cases.map(([, m]) => withTrigger(m)));
+  cases.forEach(([name, , needle], i) => {
+    const hits = only(results[i], 16).filter((s) => s.startsWith('❌ ERROR: TRIGGERS: DL16: '));
+    assert.ok(hits.some((s) => s.includes(needle)), `${name}: no DL16 error naming "${needle}"\n${results[i].join('\n')}`);
+    assert.deepEqual(results[i].filter((s) => rule(s) !== 16), [], `${name}: a non-DL16 issue fired`);
+  });
+});
+
+test('DL16: known types come from scripts/action_key_table.json, with no list of its own', { skip }, () => {
+  const types = Object.keys(table);
+  const acts = types.map((type) => {
+    const a = { type };
+    for (const k of table[type].required) a[k] = type === 'confirm_action' ? 'x' : (k === 'facts' || k === 'npcs' ? ['x'] : 'x');
+    return a;
+  });
+  const j = clone();
+  j.triggers = acts.map((a, i) => ({ id: `t${i}`, on: 'x', actions: [a] }));
+  const unknown = lint(j).filter((s) => /is unknown|missing required key/.test(s));
+  assert.deepEqual(unknown, [], 'every type in the table is accepted with its required keys');
+  // a table type the plan never names, and a type the table lacks
+  const j2 = clone();
+  j2.triggers = [
+    { id: 'a', on: 'x', actions: [{ type: 'add_capture', capture: { id: 'c' } }, { type: 'remove_item', item: 'k' }] },
+    { id: 'b', on: 'x', actions: [{ type: 'not_in_the_table' }] },
+  ];
+  const issues = lint(j2);
+  assert.ok(types.includes('add_capture') && types.includes('remove_item'));
+  assert.equal(issues.filter((s) => /action type '/.test(s)).length, 1, issues.join('\n'));
+  assert.match(issues.join('\n'), /trigger 'b' action type 'not_in_the_table' is unknown/);
+  // the lint keeps no copy of the vocabulary: no table type appears as a quoted literal in triggers.rb
+  const src = readFileSync(join(root, 'scripts/validate_social/triggers.rb'), 'utf8');
+  for (const t of ['lighting_dip', 'revoke_card', 'tint_objects', 'show_end_screen', 'start_patrol', 'lose_ally']) {
+    assert.ok(!src.includes(`'${t}'`) && !src.includes(`"${t}"`), `${t} is listed in triggers.rb`);
+  }
+});
+
+test('DL16: warnings for a loop, a pickup event, and a double grant', { skip }, () => {
+  const loopSet = withTrigger((t) => {
+    t[0].once = false;
+    t[0].actions.push({ type: 'set_global', key: 'badge_log_done', value: true });
+  });
+  const loopWild = withTrigger((t) => {
+    t[0].on = 'global_variable_changed:*';
+    t[0].once = false;
+    t[0].actions = [{ type: 'set_global', key: 'anything', value: true }];
+  });
+  const pickup = withTrigger((t) => { t[1].once = false; });
+  const quietRepeat = withTrigger((t) => { t[0].once = false; }); // sets case_note, not badge_log_done: no loop
+  const mapped = clone();
+  mapped.rooms.office.npcs = [{ id: 'npc_a', displayName: 'A', npcType: 'phone', phoneId: 'p', eventMappings: [
+    { eventPattern: 'global_variable_changed:badge_log_done', actions: [{ type: 'grant_fact', fact: 'f_badge' }] }] }];
+  const r = lintAll([loopSet, loopWild, pickup, quietRepeat, mapped]);
+  assert.ok(r[0].some((s) => s.startsWith('⚠️ TRIGGERS: DL16: ') && /sets 'badge_log_done'.*can loop/.test(s)), r[0].join('\n'));
+  assert.ok(r[1].some((s) => /can loop/.test(s)), r[1].join('\n'));
+  assert.ok(r[2].some((s) => s.startsWith('⚠️ TRIGGERS: DL16: ') && /item_picked_up/.test(s)), r[2].join('\n'));
+  assert.deepEqual(r[3], []);
+  assert.ok(r[4].some((s) => s.startsWith('⚠️ TRIGGERS: DL16: ') && /both grant 'f_badge'/.test(s)), r[4].join('\n'));
+  [r[0], r[1], r[2], r[4]].forEach((issues) => assert.ok(issues.every((s) => s.startsWith('⚠️')), issues.join('\n')));
+});
+
+test('DL16: a door_unlocked trigger on a room an NPC opens with #unlock_door warns; also listening for door_unlocked_by_npc is quiet', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'trig-door-'));
+  try {
+    mkdirSync(join(dir, 'ink'));
+    writeFileSync(join(dir, 'ink', 'opener.ink'), 'VAR x = 0\n=== start ===\nHere you go. # unlock_door:lab\n-> END\n');
+    const j = clone();
+    j.rooms.office.npcs = [{ id: 'opener', displayName: 'Opener', npcType: 'phone', phoneId: 'p', storyPath: 'ink/opener.json' }];
+    const r = lint(j, dir);
+    const hits = r.filter((s) => s.startsWith('⚠️ TRIGGERS: DL16: ') && /listens for door_unlocked on 'lab', which NPC 'opener' opens: also listen for door_unlocked_by_npc/.test(s));
+    assert.equal(hits.length, 1, r.join('\n'));
+    assert.equal(r.length, 1, r.join('\n'));
+    const quiet = clone();
+    quiet.rooms.office.npcs = j.rooms.office.npcs;
+    quiet.triggers[2].on = 'door_unlocked_by_npc';
+    assert.deepEqual(lint(quiet, dir), []);
+    assert.deepEqual(lint(clone(), dir), [], 'no NPC opens the room: quiet');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- DL25, DL26 -------------------------------------------------------------------------------------------------
+
+const grant = [{ type: 'grant_fact', fact: 'f_hr' }];
+const objects = (j) => j.rooms.office.objects;
+const byId = (j, id) => objects(j).find((o) => o.id === id);
+
+test('DL25: a grant on triggerOnInteract of a locked object warns; the pickup route in the container is clean', { skip }, () => {
+  const bad = clone();
+  byId(bad, 'hr_cabinet').triggerOnInteract = grant;
+  const badMany = clone();
+  byId(badMany, 'hr_cabinet').triggerOnInteract = [{ type: 'grant_facts', facts: ['f_a', 'f_b'] }];
+  const [r, r2] = lintAll([bad, badMany]);
+  assert.deepEqual(r, ["⚠️ TRIGGERS: DL25: triggerOnInteract on locked 'hr_cabinet' grants 'f_hr' before the lock: put the evidence in contents"]);
+  assert.equal(r2.length, 1);
+  assert.match(r2[0], /DL25: .*grants 'f_a'/);
+  // the clean fixture already holds the evidence in the locked container, granted by the notes item's pickup trigger
+  assert.deepEqual(lint(clone()), []);
+});
+
+test('DL26: a grant on triggerOnInteract that returns before contents, a minigame or a pickup warns', { skip }, () => {
+  const mk = (id) => { const j = clone(); byId(j, id).triggerOnInteract = grant; return j; };
+  const unlockedBox = clone();
+  const box = byId(unlockedBox, 'hr_cabinet');
+  box.locked = false; box.triggerOnInteract = grant;
+  const [platform, takeable, box_, plainOk] = lintAll([mk('device_list'), mk('loose_notes'), unlockedBox, clone()]);
+  for (const [name, r] of [['forensic_data_platform', platform], ['takeable item', takeable], ['unlocked container', box_]]) {
+    assert.equal(r.length, 1, `${name}: ${r.join('\n')}`);
+    assert.match(r[0], /^⚠️ TRIGGERS: DL26: triggerOnInteract on '.+' grants 'f_hr' and returns before its contents, minigame or pickup: grant from a trigger on the scene's event$/);
+  }
+  assert.deepEqual(plainOk, []);
+  // the plain object with a grant (wall_chart) is the documented good case: unlocked, not takeable, no contents
+  assert.ok(byId(clone(), 'wall_chart').triggerOnInteract);
+});
+
+test('DL25 and DL26 also read a nested container item', { skip }, () => {
+  const j = clone();
+  byId(j, 'hr_cabinet').contents[0].locked = true;
+  byId(j, 'hr_cabinet').contents[0].triggerOnInteract = grant;
+  const r = lint(j);
+  assert.equal(r.length, 1, r.join('\n'));
+  assert.match(r[0], /DL25: .*locked 'hr_notes'/);
+});
+
+// ---- the CLI ------------------------------------------------------------------------------------------------------
+
+function cli(mutate, ...flags) {
+  const dir = mkdtempSync(join(tmpdir(), 'trig-cli-'));
+  try {
+    const j = clone();
+    mutate(j);
+    writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(j));
+    writeFileSync(join(dir, 'mission.json'), goodMission);
+    return spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(dir, 'scenario.json.erb'),
+      '--no-graph', '--skip-ink', '--no-lint', ...flags], { encoding: 'utf8', env, cwd: root });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('CLI: a TRIGGERS error exits 1 with and without --strict-social, and the Result line counts it', { skip }, () => {
+  const bad = (j) => { j.triggers[0].actions[0].type = 'grant_fact_all'; };
+  for (const flags of [[], ['--strict-social']]) {
+    const r = cli(bad, ...flags);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /❌ ERROR: TRIGGERS: DL16: trigger 't_badge_log' action type 'grant_fact_all' is unknown/);
+    const n = r.stdout.match(/❌ ERROR: TRIGGERS:/g).length;
+    assert.match(r.stdout, new RegExp(`Result: ${n} errors`));
+  }
+});
+
+test('CLI: a clean triggers-only scenario exits 0 with Result: 0 errors and no "not recognized" warning', { skip }, () => {
+  for (const flags of [[], ['--strict-social']]) {
+    const r = cli(() => {}, ...flags);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /Result: 0 errors/);
+    assert.doesNotMatch(r.stdout, /not recognized|TRIGGERS/);
+  }
+});
+
+test('CLI: a shape error in a trigger is a schema error outside #/social and fails the run', { skip }, () => {
+  const r = cli((j) => { j.triggers[0].once = 'yes'; });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /#\/triggers\/0\/once/);
+  assert.doesNotMatch(r.stdout, /SOCIAL: schema/);
+});
+
+test('CLI: DL25 and DL26 are warnings and never change the exit code', { skip }, () => {
+  const r = cli((j) => { byId(j, 'hr_cabinet').triggerOnInteract = grant; }, '--strict-social');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /⚠️ TRIGGERS: DL25: /);
+});
