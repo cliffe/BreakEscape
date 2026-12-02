@@ -2,7 +2,7 @@
 
 # ca16_insider_risk_defend — Scenario Graph Reference
 
-You're on an authorised exercise at Quayholt Insurance, a fictional firm, during a leaver's last week. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.
+You're on a training exercise at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.
 
 ## Scenario Statistics
 
@@ -197,13 +197,23 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_anjali_rao_2("Anjali Rao")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_kit_ca16_pc_3{"Niamh's PC"}
+  rc_kit_ca16_binders_4{"Binders"}
+  rc_npc_anjali_rao_5("Anjali Rao")
+  rc_npc_darren_price_6("Darren Price")
+  rc_npc_niamh_doherty_7("Niamh Doherty")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_anjali_rao_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_kit_ca16_pc_3
+  training_room --> rc_kit_ca16_binders_4
+  training_room --> rc_npc_anjali_rao_5
+  training_room --> rc_npc_darren_price_6
+  training_room --> rc_npc_niamh_doherty_7
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_anjali_rao_2 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2,rc_kit_ca16_pc_3,rc_kit_ca16_binders_4 item
+  class rc_npc_anjali_rao_5,rc_npc_darren_price_6,rc_npc_niamh_doherty_7 npc
   class node_start start
 ```
