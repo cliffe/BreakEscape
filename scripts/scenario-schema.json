@@ -5372,6 +5372,10 @@
           "minimum": 0,
           "description": "Run the whole mapping this many ms after the event. Checks run at the event and again when the delay is up (a condition that stopped holding cancels it); waits for an open minigame or conversation to close."
         },
+        "fireDuringMinigame": {
+          "type": "boolean",
+          "description": "ca20 E6: with delayMs, the delayed mapping fires even while a minigame is open instead of waiting for it to close (NPCManager.firesDuringMinigame). Not for a mapping that opens something: the validator warns on that, and on a fireDuringMinigame without delayMs. A ring mapping never waits, so the flag does nothing there."
+        },
         "fireOnlyWhenLoaded": {
           "type": "boolean",
           "description": "Validator opt-out, no effect in the game. An NPC outside the start room only listens once its room has loaded, so a global change, pickup, KO or objective event that fires earlier passes unheard, and the validator warns. Set true when missing the event is acceptable (a reaction that only matters if the player is in the room)."
@@ -5431,7 +5435,7 @@
         "actions": {
           "type": "array",
           "description": "E4: apply-actions.js actions (hint, take_off, remove_item, remove_world_item, start_patrol, resume_patrol, ...) run once per firing, after the mapping's own condition, onceOnly and cooldown. Each may carry its own `condition`. The validator checks each action's keys against scripts/action_key_table.json.",
-          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}}, "additionalProperties": true}
+          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
         },
         "patrolOverride": {
           "type": "object",
@@ -6251,6 +6255,7 @@
               }
             },
             "spotAt": { "type": "object", "description": "Per-spot anchors, keyed by spot id (the way to anchor a decor plant, which cannot carry fields).", "additionalProperties": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": 0, "maximum": 100 }, "y": { "type": "number", "minimum": 0, "maximum": 100 } } } },
+            "retireOnGlobal": { "type": "string", "description": "ca20 E4: once this global is truthy the hiding spot is retired: the overlay is not drawn, no hide is offered, and the server refuses a hide with 403. Plant hiding only; the global is read through the usual global writer/reader." },
             "confirm": { "type": "string", "description": "The confirm text (default \"Hide the <item name> in this plant?\")." },
             "onHidden": { "type": "array", "items": { "x-free-data": true, "type": "object" }, "description": "Actions run once the server accepts the hide, through applyActions. Read from the held item, so the bootstrap's hideables map leaves it out." }
           }
@@ -6288,7 +6293,7 @@
         "pinLength": {"type": "number", "description": "The length of a PIN that is not 4 digits; the server strips requires, so the keypad needs it (minigame-starters.js)."},
         "onOwnerNoticesMissing": {"x-id-map": false, "description": "Actions run when the owner notices this left-behind card is missing (left-card-consequence.js)."},
         "hasContents": {"type": "boolean", "description": "A container whose contents the server serves only to its holder. The server sets it; a declared grant may set it too (interactions.js)."},
-        "actions": {"x-id-map": false, "description": "The object's action menu entries (action-menu.js)."},
+        "actions": {"x-id-map": false, "description": "The object's action menu entries (action-menu.js). Each: { label, detail?, do|actions: [...], default?: true }. default: true runs the object's normal interaction (the take) when chosen (ca20 E2)."},
         "storyPath": {"type": "string", "description": "A phone object's ink story; a phone with one is not converted to simple messages (phone-message-converter.js)."},
         "screenLocked": {"type": "boolean", "description": "A workstation's starting screen lock. Absent, the engine decides when the owner leaves (workstation-state.js)."},
         "onInteract": {"x-id-map": false, "description": "Deprecated: use triggerOnInteract and observationDisplay. The page still runs it (setVariable, actions, display, confirmationText) and logs a deprecation warning (interactions.js)."}
