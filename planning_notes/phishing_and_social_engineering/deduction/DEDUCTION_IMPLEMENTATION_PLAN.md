@@ -243,7 +243,7 @@ Adapted from `IMPLEMENTATION_PLAN.md` "How this plan is run" and AGENTS.md.
   `scripts/validator_known_failures.json` or `test/fixtures/files/payload_scan_exceptions.json` gets a
   dated, signed section in `docs/agents/VALIDATOR_DECISIONS.md`.
 - **Exit gate for each wave** (§10.1). Unit tests; the focused test scenario (the fixtures); a live
-  browser proof on Haiku through the real path; the delta-sync size check; the opt-in tests T0 to T9 that
+  browser proof on Haiku through the real path; the delta-sync size check; the opt-in tests T0 to T10 that
   the wave owns (§4.10); and the train check GREEN on the hash sent to AC0.
 - **Playtests** on a keyless server (`tools/playtest/start-keyless-server.sh [PORT]`), never the user's
   :3000. The orchestrator assigns each Phase 10 worktree one port (never 3000, 3085 or 3086; not 3001 or
@@ -5405,16 +5405,17 @@ needs the rest.
 The layers are those of `IMPLEMENTATION_PLAN.md` §2.1. Every test uses copied fixtures, never live
 mission files. Each file runs with `bin/test-js <file>`.
 
-Saved state is one small global per thing (§4.5), so a test that reads or asserts it names the global:
-`ded_v:<suspect>` for a verdict, `ded_mark:<suspect>`, `ded_fav:<suspect>`, `ded_nudged:<suspect>`,
+The case record is the server's (§5.14); the browser's saved state is one small global per thing (§4.5),
+so a test that reads or asserts it names the global: `ded_mark:<suspect>`, `ded_nudged:<suspect>`,
 `ded_kow:<suspect>`, `ded_seen:<fact>`, `ded_faded:<fact>`, `ded_saved:<fact>`, `ded_ran:<token>`,
-`deduction_case` for its scalars, and `trig_fired:<triggerId>` for a fired trigger. No test reads a
+`ded_pv:<suspect>`, `ded_pf:<fact>`, `ded_pc`, `ded_hint`, and `trig_fired:<triggerId>` for a fired
+trigger. No test reads a
 `deduction_state` or `scenario_triggers_fired` object.
 
 How a new node test loads engine modules follows the module loading rule of §5: it either copies each
 imported file (and their static imports) into its temp folder, or rewrites each static import to a
 `data:` stub, as `test/js/add-capture-action.test.mjs` does. A test file for a new module copies the
-module's full static closure. The opt-in tests T0 to T9 are defined in §4.10; the cases below that carry
+module's full static closure. The opt-in tests T0 to T10 are defined in §4.10; the cases below that carry
 a T number are those tests, and each is owned by the packet that names it.
 
 ### 11.1 Evaluator (`social-deduction-eval.test.mjs`, P10-A)
@@ -5425,6 +5426,10 @@ The reference for the conformance cases and the two whole-fixture checks below i
 seeds `conformance.json` from it.
 
 - Every case in `conformance.json` gives the expected status and per-profile values.
+- **Held cells are enough** (property test, §5.1): for every case, an input built from the skeleton plus
+  only the held cells' entries gives the same result as the full table for `evalRule`, `evaluateSuspect`,
+  `evaluateAll`, `isDecidable`, `decidedBy`, `byCount`, `matchedClause`, `brokenClause` and
+  `heldDeciders`, with and without `guiltyCount`. The Ruby port runs the same property in its Rails test.
 - `has`: T from a revealed cell; T from the pigeonhole step (`remaining(c) > others(s, y)`, the §4.3
   Sato case); F from a fully revealed slot; F from an exhausted count while the suspect's own slot is
   hidden (fixture B's Morgan); U otherwise, including the edge where `remaining(c)` equals `others`.
@@ -5617,80 +5622,67 @@ seeds `conformance.json` from it.
   verdict changes nothing; `wrongCount` and `escalation` at 2. Reveal end: no outcome global until close.
 - `at` overrides: an `at: "verdict"` action runs at the verdict under `reveal: "end"`; an `at: "close"`
   action waits under `reveal: "now"`.
-- Verdict-time order: the non-task actions run in the same tick as `recordVerdict` and
-  `ded_ran:v:<sid>` is written right after them (each write sends one key); a verdict-time `complete_task` left `active` (a stubbed failed save) is run
-  again by the next Finish and only once. A right reveal-now verdict given while undetermined toasts "Right
-  call, but the evidence hadn't decided it yet."; `decidedAtVerdict` is stored either way.
-- Under `when: "final"` with an `escalation` step at 2: two `wrong_guilty` outcomes at close set
-  `wrongCount` 2 and Finish runs the step.
-- `setMark`: persists to `ded_mark:<suspect>` and syncs that one key; returns `{ ok: false }` and changes nothing
-  after that suspect's verdict (a KO included) or after close. `submitFinal`: refused without writing when
-  `final` is not allowed, the case is closed, `requireGlobal` is false or `requiresAll` is unmet (as a
-  console call would try); otherwise `reconcileKOs`, a `final` verdict from each mark (undecided as clear),
-  `close()`, and one `showView` call on the stub board. `grantFact`: synchronous (`se_intel_x` true in the
-  same tick), flip-only, the same "Noted" and "Ready to approach" toasts as `apply-actions.js` on the first
-  grant and nothing on a repeat. `getState`: `{ state, truth, held, decidable }` with ids only.
+- **Against the route stub** (P10-S1's `route-stub.mjs`, §5.14's answer shapes). The runtime never runs a
+  deduction action list itself: every verdict, close, retry, favour and Finish is one request, and the
+  stub's answer drives what follows. Grading, stake timing, escalation and task order are the server's and
+  are tested in Rails (§11.9); here the tests check that the runtime sends the right request and applies
+  the answer.
+- Verdicts: the local refusals (unknown suspect, case closed, verdict given) send nothing; otherwise one
+  `deduction/verdict` request; on `recorded`, the mark is locked, the effects run in order with
+  `ded_ran:<token>` written as each starts (an effect whose token is marked is skipped), and the toast
+  matches `reveal` ("Right call: …" from the answer's `outcome` and `truth` under `"now"`, "Verdict
+  recorded: …" under `"end"`). `ded_pv:<s>` is written before the request and cleared by the answer.
+- Ink waits: a `#verdict` tag awaits the request; a stub answer after 300 ms lets the next line read the
+  `serverGlobals` value; a stub that never answers releases the tag at 5 s, keeps `ded_pv:<s>`, toasts the
+  "noted" line, and files the verdict after the next successful sync (one request, not two).
+- Cells: `grantFact` on a cell id with no entry calls `claimCell` and returns `{ granted: false, pending:
+  true }`; on `granted` the entry is merged and `se_intel_<id>`, the note and `intel_collected` follow as
+  for any fact; a refused claim logs and grants nothing; a failed claim is kept as `ded_pf:<fact>` and
+  retried. A non-cell fact, and every fact in a scenario with no skeleton, takes the old path unchanged.
+- `setMark`: persists to `ded_mark:<suspect>` and syncs that one key; returns `{ ok: false }` and changes
+  nothing after that suspect's verdict (a KO included) or after close. `submitFinal`: refused without a
+  request when `final` is not allowed, the case is closed, `requireGlobal` is false or `requiresAll` is
+  unmet; otherwise `reconcileKOs`, then one `deduction/close` carrying a `final` verdict from each mark
+  (undecided as clear) and the KO list, and one `showView` call on the stub board. `getState`: `{ case,
+  truth, held, decidable }` with ids only, and `truth` null until the case view says disclosed.
+- No truth before disclosure (T10): with a spy on the evaluator module, no runtime path calls `truth`,
+  `grade`, `gradeVerdict`, `settlingFacts` or `deciders` until a reveal has been merged.
 - The debrief opens once (`openDebrief`): `showView` on the current deduction board when there is one,
   otherwise a launch after the idle wait; never twice; the flag clears when the board closes.
 - No auto-close: every suspect with a verdict shows `closeHint` once and leaves the case open.
-- Close: globals written (`deduction_case.closed`, the `ded_v:<suspect>` records), the debrief opened through `openDebrief()` (with the stub board
-  current: one `showView`; from a stub chat that is open: no launch until it closes, and a tag after
-  `#verdict_close` on the same line still sees the chat's NPC id), `syncConfirmed` started alongside; no
-  close-time action and no task has run before Finish. With a retry due, only `deduction_case` and the `ded_*` globals are written:
-  a stub listener on `global_variable_changed:deduction_closed` (and on an outcome global) has not fired
-  when the panel shows; it fires once after "See the debrief", or after the retried close.
-- Finish order: collected non-task actions (so `mission_failed` is written), then `syncConfirmed`, then
-  the tasks awaited one at a time (`completeTask` or `skipTask` for `solvedTask`, then the collected and
-  `onClose` tasks), then `onClose`'s non-task actions last (the ending global after every task); each list
-  runs once; `syncConfirmed` returning `false` still runs the tasks outside the conclusion aim and logs
-  (the conclusion aim's wait, "Conclusion gates" below); a "reload" with
-  `debriefPending` reopens the debrief.
-- Finish failures: a second call while the first is running returns at once (`finishing`); a task left
-  `active` after its call (a failed save) stops before step 4, keeps `debriefPending`, toasts; so does a
-  conclusion-aim task left `completed` while the stubbed server returned a `warning` and the conclusion
-  aim's `concludeRequires` names a task or global not yet met (the gate check, §5.5 step 3, success-screen
-  endings only), and a later
-  Finish runs only what is not yet recorded (`ded_ran:t:<taskId>`, `ded_ran:c:<sid>`, `ded_ran:e:<n>`); a "reload" in the middle of
-  step 3 runs the unsettled tasks on the next Finish and never repeats a settled one; movement is disabled
-  from the call until step 4 and given back on every path.
-- Engine ending warning (§5.5 step 0; `window.endingCheck` stubbed): with `needsAnswer()` false,
-  Finish never calls `confirm`; with it true and "Keep going", nothing is collected, run or recorded,
-  `debriefPending` stays true, movement and the guard are given back, the step 0 toast shows, and the next
-  Finish asks again; with "End the mission now", Finish runs through. Held conclusion task: the stub
-  `completeTask` leaves the conclusion task `active` with `hasHeld()` true; the run is held (no step 4,
-  the step 0 toast, not the "could not be closed" one), and a later
-  `objective_task_completed:<taskId>` runs Finish again, which reaches steps 4 and 5 with `onClose` run once.
-  With `__ending_held` naming that task in the saved globals, the runtime's `game_loaded` listener, added
-  after a stub `restoreHeld` listener on the same dispatcher, re-arms that listener and opens the debrief.
+- Close: one `deduction/close` request; with a stub answer that discloses, the reveal is merged (the cells
+  join `intelFacts`, the stored results join `social.deduction`) and the debrief opens through
+  `openDebrief()` (with the stub board current: one `showView`; from a stub chat that is open: no launch
+  until it closes, and a tag after `#verdict_close` on the same line still sees the chat's NPC id); with
+  `retry: "due"`, the panel shows and nothing outcome-based is in the browser. A close from ink writes
+  `ded_pc` before the request and is retried after a failure.
+- Retry: "Try again" sends `{ choice: "retry" }`, unlocks the final marks and calls `showView('board')`
+  once; "See the debrief" (and Close or Esc on the panel) sends `{ choice: "decline" }` and shows the
+  debrief from the answer's reveal. A "reload" with the stub case view at `retry: "due"` reopens the panel;
+  at `used` it reopens the debrief. A board opened with no `view` while the retry is due opens on the
+  panel, and its footer has no "View the debrief" until the retry is resolved.
+- Finish: step 0 (`window.endingCheck` stubbed) asks only when the close answer's `finishEnds` is true and
+  `needsAnswer()` is true; "Keep going" sends nothing, gives movement and the guard back and toasts the
+  step 0 line; otherwise one `syncConfirmed()`, then one `deduction/finish` with `endingConfirmed`, then
+  the effects in two groups (`collected`, then `onClose`). `settled: false` toasts the "could not be closed
+  yet" line and leaves the debrief and Finish on offer; a second call while one is running returns at once
+  (`finishing`); movement is disabled from the call and given back on every path.
 - The debrief launch goes through the registry (S24): with a stub `minigame-registry.js`, `openDebrief()`
   calls `startRegisteredMinigame('case-file', { minigameData: { mode: 'deduction' } }, { view })`; the
   ending-check overlay present in the DOM counts as busy for the idle wait.
 - The view closes the overlay before calling `finishDebrief()` and does not await it.
-- Retry (`retry: 1`, `when: "final"`): a losing final call shows the retry panel before any debrief, with
-  no suspect named; "Try again" clears the final verdicts (each `ded_v:<s>` written `null`), their verdict globals, `closed` and
-  `debriefPending`, unlocks those marks, and calls `showView('board')`, once; a loss resting on a
-  KO or a report shows no panel; `retry: 0` shows none; a "reload" at the panel reopens the panel, not the
-  debrief; after "See the debrief" (`declineRetry()`, which sets `retryUsed`, writes the held-back globals
-  and awaits the sync before `showView('debrief')`), a "reload" reopens the debrief, never the panel, and so
-  does the next load after a Finish stopped on an unsettled task. Close or Esc on the panel calls
-  `declineRetry()`. A board opened with no `view` while the retry is due opens on the panel, and its footer
-  has no "View the debrief" until the retry is resolved.
-- Task collection: a suspect's own `complete_task` in a close-time list, a "reload" between step 2 and step
-  3, and the task runs on the next Finish (task actions are filtered by `ded_ran:t:<taskId>` only).
-- The solved task belongs to the runtime: after a lost case has called `skipTask` for `solvedTask`, a
-  later Finish, a retry panel's "See the debrief" and a reload each leave it skipped (the stub
-  `completeTask` is never called with that task id by any runtime path); only a won case calls
-  `completeTask` for it. The rule that no ink tag, mapping or action may name it is a validator case
-  (DL14, §11.5), not a runtime one.
-- Movement and the success screen: with a stub success screen that opens after 1 s idle and a sync that
-  takes 3 s, movement is given back right after step 4's actions and before the sync, so the screen saves
-  `false` and Close leaves the player able to move; the runtime restores only the value it found. With a
-  stub where a conclusion-aim task concludes the mission and two other tasks take 1.5 s each, the
-  conclusion-aim task is called last in step 3, so the screen cannot open while movement is held. With a
-  credits ending set in step 4, movement stays held until the stub `BondVisualiser.isOpen()` turns true,
-  and is given back after 10 s if it never does.
-- The debrief and the credits visualiser: with `debriefPending` and a concluded game both set on load, the
-  debrief opens only after `BondVisualiser.isOpen()` turns false.
+- Movement and the success screen: with a stub answer carrying `serverMissionConcluded` and a stub success
+  screen that opens after 1 s idle, movement is given back right after the effects run, so the screen
+  saves `false`; the runtime restores only the value it found. With a credits global in the answer's
+  `serverGlobals`, movement stays held until the stub `BondVisualiser.isOpen()` turns true, and is given
+  back after 10 s if it never does.
+- The debrief and the credits visualiser: with a closed, unfinished case and a concluded game both set on
+  load, the debrief opens only after `BondVisualiser.isOpen()` turns false.
+- Reload: `deductionEffects` in the bootstrap run once on `game_loaded` (a stub `reveal_hostiles` is called
+  once; after its `ded_ran:<token>` is set, a second load does not call it again); `ded_pv`, `ded_pf` and
+  `ded_pc` entries are sent again once.
+- Failed requests: close, retry, favour and Finish that fail leave the stub case view unchanged and show
+  "Couldn't reach the case file. Try again." (Finish: the "could not be closed yet" line).
 - The debrief's idle wait: with a fake clock and a 250 ms poll, `openDebrief()` launches only after 1 s of
   continuous idle (a minigame that opens at 600 ms and closes at 700 ms restarts the second); with a stub
   `npcManager._delayedMappings` holding a pending entry it does not launch until the entry is gone and a
@@ -5754,7 +5746,8 @@ seeds `conformance.json` from it.
   suspect and `onBackfire` only for a guilty suspect, each only once (a second `doFavour` runs neither); a "reload" with the favour recorded and the item restored re-removes it
   when the restore's `item_picked_up` for that id arrives (not on install), through the runtime's own
   `item_picked_up:*` listener with no `triggers` block in the scenario, again with the key `item`. The
-  favour is recorded in `ded_fav:<suspect>`. A favour stays on offer after a non-KO verdict on its suspect (`doFavour` checks no verdict).
+  favour is recorded in the server's case view (`favours`); the runtime sends one `deduction/favour` and
+  runs the answer's effects with the `remove_item` first. A favour stays on offer after a non-KO verdict on its suspect (`doFavour` checks no verdict).
 - Nudge: one toast per suspect when it first becomes decidable, carrying the how line ("Check the counts."
   for `decidedBy` `count`, "Check what's on their card." for `card`) as one message, and "Check your mark
   against the profiles." after it when the suspect is already marked; `deduction_decidable_<s>` written
@@ -5771,7 +5764,7 @@ seeds `conformance.json` from it.
   is one `writeGlobal(name, value)` call and one changed key, each value a scalar, a short string or a
   small record of ids only. For six suspects and the largest fixture's cell facts, with every list full,
   the count of `ded_*` globals is bounded by suspects and facts, and the largest single value stays tens
-  of bytes. Retry clears each `final` verdict by writing `null` to `ded_v:<s>` (the global is deleted).
+  of bytes. The case record never travels in a sync body (the server ignores a `deduction` key there).
   The same assertion for the triggers module (`social-scenario-triggers.test.mjs`): one `trig_fired:<id>`
   write per firing. No test reads a `deduction_state` or `scenario_triggers_fired` global; the
   `deduction_state` name is absent from every written key.
@@ -5843,8 +5836,8 @@ On the debrief model:
 - Count lines in the colon form for count 1, count 2 and above two; the pigeonhole line; the
   "This would have ruled them out: <label>, from <place>." line.
 - The verdict's moment: on A's data (`when: "anytime"`), an early wrong accusation of Delacroix at H, then
-  the badge log granted after it; the card's settling line, `alreadyHeld` and `byCount` are those stored in
-  `ded_v:<s>` at the verdict, unchanged by the later grants and by a "reload"; a
+  the badge log granted after it; the card's settling line, `alreadyHeld` and `byCount` are those the
+  server stored at the verdict and sent in the reveal, unchanged by the later grants and by a "reload"; a
   kind `none` card uses the ids stored at close.
 
 `social-deduction-board.test.mjs` (jsdom, P10-H2): one card per suspect; every cell's text reads its
@@ -6080,8 +6073,9 @@ Persistence and the opt-in checks the board packets own (§4.10):
   (or to `docs/agents/VALIDATOR_DECISIONS.md`) for this build's lints or fixtures; fixtures are fixed, never
   listed. `test/js/validator-known-failures.test.mjs` stays green.
 - `bin/rubocop` (`RBENV_VERSION=2.7.8 bin/rubocop <files>`) reports no offence on every new or touched Ruby
-  file: `scripts/validate_social/deduction.rb`, `scripts/validate_social/triggers.rb`, the P10-S server
-  change and its test.
+  file: `scripts/validate_social/deduction.rb`, `scripts/validate_social/triggers.rb`,
+  `lib/break_escape/deduction_eval.rb`, `lib/break_escape/action_condition.rb`, and the P10-S1 to S3
+  server files and their tests.
 
 ### 11.6 Bridge checks and playtests
 
@@ -6127,6 +6121,13 @@ Persistence and the opt-in checks the board packets own (§4.10):
   the right verdict on at least four of five suspects in each fixture, and every point of confusion either
   fixed in the fixture or recorded as a lesson for real missions. B and C stay on regression playtests.
 
+**Live proof of the server-held solution** (Haiku, in each fixture's playtest, P10-T-<x>): read the
+bootstrap JSON the page received and assert invariant 10 (no `solution`, no action list, no unearned
+cell, the skeleton present); play to the debrief with a reload before the close and another after it, and
+check that the debrief, the retry panel (where the fixture has one) and the issued effects survive both.
+B's report-then-close is the first live check of the verdict and close routes, A's favour backfire the
+first of the favour route.
+
 ### 11.7 Back-compat additions (`IMPLEMENTATION_PLAN.md` §2.3)
 
 | # | Item | Enforced by |
@@ -6137,7 +6138,7 @@ Persistence and the opt-in checks the board packets own (§4.10):
 | 12 | No shipped ink or scenario uses the new tag names or keys; `remove_item` appears only in its existing `item` form | a grep in the P10-B0, P10-Q0 and P10-Q reports (`#grant_fact`, `#verdict`, `#deduction_`, `"triggers"`, and `remove_item` checked for the `item` key alone) over `scenarios/`, excluding `scenarios/test_social_deduction_*` and `test/` (T1) |
 | 13 | `show_end_screen` is unchanged, measured against P10-B0's run at its `HEAD` (the success screen now honours a host shell's `shellReturnUrl` / `shellReturnLabel`) | `social-apply-actions-deduction`; the `test_simple_success` run in P10-B0 and again in P10-Q0 and P10-Q (or `lockpick_gauntlet`; m04 does not use the action, only a comment names it) |
 
-**Opt-in tests T0 to T9.** They prove the invariants of §4.10 (not restated here) over the whole corpus,
+**Opt-in tests T0 to T10.** They prove the invariants of §4.10 (not restated here) over the whole corpus,
 not only over scenarios that use the new keys.
 
 | Test | Proves | Owner |
@@ -6147,7 +6148,8 @@ not only over scenarios that use the new keys.
 | T2 Node boot test: a scenario with no switch through the installers with a recording dispatcher; zero listeners, zero `window` keys added, zero `writeGlobal` calls, zero DOM nodes; the same with a saved game whose globals lack every new name | invariants 1, 7 | P10-U1 (runtime) and P10-D (triggers) |
 | T3 Import test: import every new module in a bare context and assert no `window`, DOM or dispatcher change | invariant 2 | P10-U1 and P10-D |
 | T4 Shared-function regressions: an existing recon case-file's starter params deep-equal before and after; `inventoryBlockedByForcedMinigame` unchanged with no runtime (`forced-minigame-guard.test.mjs` unchanged and green); the existing `remove_item` tests (`grep -rl remove_item test/js` at build time) green with all seven scenarios' shapes unchanged | invariants 4, 5 | P10-W (starter), P10-U1 (guard), P10-E (`remove_item`) |
-| T5 Rails: the bootstrap for `test_simple_success`, m01 and sis01 is byte-identical before and after; a deduction fixture's bootstrap has no `solution`; every cell fact is present | invariant 6 | P10-S |
+| T5 Rails: the bootstrap and `player_state` for `test_simple_success`, m01 and sis01 are byte-identical before and after; the six deduction routes answer 404 for them | invariant 6 | P10-S1 (routes: P10-S2, P10-S3) |
+| T10 No hidden truth: Rails (each fixture's open-case bootstrap has the public view only, the exact skeleton and no unearned cell; no outcome-based global before close under `reveal: "end"`), node (the evaluator spy), live (each fixture's playtest reads the bootstrap JSON in the page) | invariant 10 | P10-S1, P10-S2, P10-U1, P10-T-<x> |
 | T6 CSS check: the deduction stylesheet is not linked by the layout, or every selector starts with the deduction root class | invariant 3 | P10-H2 |
 | T7 Corpus diff: T0's validator runs repeated after each wave on the same `scenarios/` content (the R0 method of `IMPLEMENTATION_PLAN.md` §2.4), over every scenario, not only those with `social`; zero changed lines outside the fixtures | invariants 8, 9 | P10-C1, P10-C2a, P10-C2b, P10-Q |
 | T8 Full suites and the train check (`tools/playtest/train-check.sh`, with its m01, sis01 and sis02 smoke) green at each landing hash, compared with T0; the dialoguelint fix shows count changes only on non-ASCII speaker lines and no new `ERROR` line | invariant 9 | each landing packet, P10-K-B, P10-Q |
@@ -6195,6 +6197,36 @@ fix lands, K-B's proof is "dialoguelint reports a non-zero line count for every 
 fix (§10.3) and, after it, runs `test/js/dialoguelint.test.mjs` and
 `test/js/dialoguelint-voiced-variable.test.mjs` (both green) and the before/after run above.
 
+### 11.9 Server (Rails, P10-B and P10-S1 to S3)
+
+- **Port:** `deduction_eval_test.rb` runs every conformance case and the held-cells property with no
+  node; `action_condition_test.rb` runs the condition conformance file.
+- **Public view** (`deduction_bootstrap_test.rb`): every removed key of §4.1 absent (`solution`, every
+  action list, `reward`, `onBackfire`, `debriefLine`, `debrief.notes`, `twistNote`, `allowEarly`); the kept
+  keys as authored (`guiltyCount`, `strings` and `nudge` included); the skeleton exact; unearned cells
+  absent from `intelFacts` and an earned cell present with its `deduction` field; `deductionReveal` only
+  once disclosed; byte-identical bootstrap and `player_state` for `test_simple_success`, m01 and sis01.
+- **Cells** (`deduction_fact_test.rb`): a declared route with the NPC met or the room reached grants; an
+  undeclared route, an unmet NPC, an unreached room, a faded cell, a non-cell fact and the favour route
+  are refused; a repeat returns the stored entry; a `revealsFacts` pickup and a `flagRewards` `grant_fact`
+  earn a cell with no claim; earned cells stay outside `EARNED_FACTS_CAP`.
+- **Verdicts, close, retry, favour** (`deduction_case_test.rb`, `deduction_routes_test.rb`): every
+  refusal rule; both `when`s and both `reveal`s; under `reveal: "end"` no `deduction_outcome_<s>`, count,
+  `deduction_solved` or outcome-based `set_global` before close, except an `at: "verdict"` action; the
+  counts (`deduction_wrong_calls`, `deduction_missed`, `deduction_right`) and `deduction_solved` at
+  disclosure, and per verdict under `"now"`; escalation once per step; retry due, used and declined, and
+  never after `used`; a favour's reward for an innocent and reward then backfire for a guilty suspect,
+  once; `debrief.notes` filtered by their conditions in the reveal; every route idempotent and 404 without
+  a case.
+- **Server-written globals:** a sync body that writes `deduction_closed`, an outcome, a count or a
+  deduction `set_global` target is ignored; `mission_failed` from a browser write is accepted until the
+  server has written it, then ignored; a door gate on `deduction_wrong_calls` is server-checked.
+- **Finish** (`deduction_finish_test.rb`): collection by token; task order with the conclusion aim last
+  and `onClose`'s gate `set_global`s just before it; the solved task completed when every outcome is
+  right and skipped otherwise, and the browser's own completion of it refused; `serverMissionConcluded`
+  on a success-screen ending; the unsettled path and a second Finish that skips every recorded token; a
+  lost answer replayed.
+
 ## 12. Risks and spikes
 
 The code answers most of the questions about the end of a case (ordering, server gates,
@@ -6230,10 +6262,14 @@ own `/conclude` call checks the gate, and step 4 is where `onClose` may set a ga
 | 18 | The nudge's how line gives the direction away | the §11.1 direction table; P10-BL | Only two hows, `card` and `count` (a separate found line is always guilty, §13.1 Q7); if a fixture's `card` or `count` runs one way, the K packet notes it; B's one-way `count` is accepted |
 | 19 | A fixture names a sprite, object image, item type or room type that does not exist, or lockpicking, PIN, dusting, RFID or timers do not behave as the fixtures assume | A first-wave check, before any fixture is built: every name the four fixtures use (item types such as `ward_charm`, `sigil_ring`, `burner_sim`, `archive_pass`, `field_kit`, `brass_key`) is looked up under `assets/` and in the room types; each of those mechanics is run once in a small scenario | Replace the name with an existing one, or list the missing art for the user; a mechanic that behaves differently changes the fixture's route in the K packet before it is built |
 | 20 | The dialoguelint `SPEAKER` fix (an engine-wide change) turns the train red on content that did not opt in | A corpus run of the fix before its hash is sent: the dialogue-lint `ERROR` lines over every scenario, with and without the fix | The hash waits, and the list of new `ERROR` lines goes to the integrator so the Cyber Aware session fixes those lines first |
-| 21 | The server withholds a cell fact because an author awarded it by a withheld route (`revealsFacts`, a `flagRewards` `grant_fact`, a feed post), so the client's cell table is short and the evaluator calls a guilty suspect clear | DL30 (§8); P10-U1's case that boots a fixture's bootstrap-shaped scenario through the real filter and asserts every cell fact is present | Award the fact with `#grant_fact`, a `grant_fact` action or a trigger (for a pickup, a trigger on `item_picked_up`) |
+| 21 | The browser's evaluator, working from the skeleton and held cells, gives a different status, nudge or `decidedBy` from the server's port on the full table, so the nudge or the board disagrees with the grade | The held-cells property test in node and Rails (§11.1, §11.9); the conformance file shared by both ports | Fix the port or the module to the conformance case; the server's grade is the record |
 | 22 | Saved deduction state grows and is re-sent whole on every sync | The delta-sync size check of the exit gate (§10.1); the size case in the unit tests | One small global per thing, each synced as a delta, bounded by the number of suspects and cell facts |
-| 23 | A Phase 10 change leaks into a scenario that did not opt in | The opt-in contract (§4.10); tests T0 to T9, with the corpus runs of §11.5 and §11.8 | A switch absent means the installer returns `null` before any listener, `window` write, DOM node, global write or `import()`; a leak found in a corpus run blocks the hash |
+| 23 | A Phase 10 change leaks into a scenario that did not opt in | The opt-in contract (§4.10); tests T0 to T10, with the corpus runs of §11.5 and §11.8 | A switch absent means the installer returns `null` before any listener, `window` write, DOM node, global write or `import()`; a leak found in a corpus run blocks the hash |
 | 24 | After a reload, a favour's item is not removed: restored pickups emit `item_picked_up` before `game_loaded`, so the runtime's listener may not be armed when they arrive | P10-F2 extends to it: take a favour item, reload, and check the removal with the listener armed at install and again armed at `game_loaded` | The runtime reconciles on install: for each suspect whose `ded_fav:<s>` is unset, it checks the inventory for `favours[s].item` and runs the removal then, so no event is needed after a reload |
+| 25 | A cell claim is refused for an honest player (a route's room inferred wrongly, an NPC met only by phone), so a clue never shows | DL8 and DL30 place every route; the Rails claim tests; each fixture's live playtest grants every cell once | Set the route's `room` override; the refusal is logged with the route, so the playtest names it |
+| 26 | A lost answer or an offline spell leaves the browser and the server apart (a verdict filed twice, effects run twice or never) | Idempotent routes; `ded_pv`, `ded_pf`, `ded_pc` and `deductionEffects` with `ded_ran:<token>`; the reload tests (§11.3) and the live reloads (§11.6) | The server's record wins; a reload rebuilds the browser's view from the bootstrap |
+| 27 | A client route writes a global the server now owns, and the write silently does nothing (an author sets `deduction_closed` from ink) | DL33 (error) | Move the write into a deduction action list, or use a different global |
+| 28 | The cheap checks stop casual reading of the case, not a player who forges requests or reads the ink files | Accepted as best effort (§13.8) | None needed for a teaching game; the ink review keeps tone parity (§7.1) |
 
 Spike findings are in the build log (written by the orchestrator from the spikes' reports, with file:line evidence) before wave 1 starts; F3's correction, if any, before P10-U1. Any spike that fails
 changes this plan (the planner is resumed) before the packet that depends on it.
@@ -6396,7 +6432,7 @@ The user's answers are in §13.1; what is still open is in §13.8. Two approvals
 | Phase 10 runs on its own branch in a hand-made worktree, never in the shared tree, and never commits on main. Each landing is a hash for the integrator (AC0) to put on a train, `tools/playtest/train-check.sh` GREEN is the gate, main is merged into the branch after every landing, and `bin/rubocop` runs on touched Ruby before a hash is sent. The brief is `docs/agents/DEDUCTION_BUILD_BRIEF.md`. Fixture mission rows come from `tools/playtest/ensure-mission-rows.rb --apply <name>` once the integrator agrees; before that, `tools/playtest/swap-scenario-game.rb`; no global `db:seed`; deleting means moving to `tmp/delete/` | The tree is shared, other sessions land on main, and the worktrees share the dev database |
 | The dialoguelint `SPEAKER` fix is an engine-wide change and lands as its own hash, after a corpus run with the fix shows no new dialogue-lint `ERROR` line; if one appears, the hash waits and the list goes to the integrator for the Cyber Aware session to fix first | The train check counts every dialogue-lint `ERROR` against green, and the fix newly reads lines in scenarios that did not opt in |
 | The board uses pixel fonts only (GNF, no Source Sans), its pixel icons for marks (no ✦ or ✗ glyphs), the shared pixel × from `buildCloseControl()` with no text Close or Cancel button, confirms through `pushLayer` and the shared confirm look, and NPC headshots on suspect cards through `utils/npc-headshot.js`. The `ops-log` minigame supplies a real door log, so Phase 10b's E8 packet shrinks; the Q11 answer is not changed (§13.8) | The UI rules of the project (pixel-art UI, one look per concept); the engine now has the log |
-| Each wave's exit gate is: unit tests; the focused test scenario (the fixtures); a live browser proof on Haiku; the delta-sync size check; the opt-in tests T0 to T9 that the wave owns; train check GREEN. It is stated once, at the top of §10.1 | One gate, so no packet leaves it to be inferred |
+| Each wave's exit gate is: unit tests; the focused test scenario (the fixtures); a live browser proof on Haiku; the delta-sync size check; the opt-in tests T0 to T10 that the wave owns; train check GREEN. It is stated once, at the top of §10.1 | One gate, so no packet leaves it to be inferred |
 | `reveal_hostiles` is `setNPCVisible(id, true)` for each id plus its event; `deferHostile`, `pendingHostiles`, the `room` key and DL14's runtime restriction for it are removed, and there is no `ded_ph:<npc>` global. The first build wave proves reveal-then-reload live | The engine already turns an `initiallyHidden` NPC with `hostile.startHostile` hostile on its first reveal, loaded room or not, and keeps that over a reload (`systems/npc-behavior.js`, `_startHostileOnReveal`; `systems/npc-manager.js`, `_npcVisibility`) |
 | No new static import of `apply-actions.js`; callers use `window.applyActions`. The module loading rule covers both ways node tests load engine modules: copying files into a temp folder with a copy list, and rewriting static imports to `data:` stubs | `window.applyActions` already exists, and a new static import would break the tests that copy fixed file lists |
 | `stakes.solvedTask` is completed only by the deduction runtime; DL14 makes it an error for any ink `#complete_task`, mapping `completeTask`, `taskOnKO` or `complete_task` action to name it | A skipped task can still be completed later, and that would undo a lost case's cost |
