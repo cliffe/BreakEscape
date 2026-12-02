@@ -439,9 +439,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
-        this._cancelHintTimer();
         this._closeSheet(false);
         clearKindTimers();
+        this._cancelHintTimer();
         this._stopCallbacks();
         this.reader?.destroy?.();
         this.reader = null;
