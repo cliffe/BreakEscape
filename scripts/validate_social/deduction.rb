@@ -908,7 +908,7 @@ module ValidateSocial
           issues << err("DL30: cell '#{f}' is granted by #{via} '#{id}', which its routes do not declare: the server would refuse the claim")
         end
         routes.select { |r| r['via'] == 'trigger' }.each do |r|
-          next if ROUTES.room_of(d.json, r)
+          next unless route_room(d, r) == ROUTES::NONE
 
           issues << err("DL30: cell '#{f}': trigger route '#{r['id']}' has no room (a KO drop); award it by the dropped item's revealsFacts")
         end
@@ -1673,13 +1673,10 @@ module ValidateSocial
 
     # ---- *room of a route*, read through the ink sources --------------------------------------------------
 
-    # A bare `#give_item` (no parameter) hands nothing over: chat-helpers.js refuses it ("give_item requires item
-    # type parameter"), so the lints drop it before DeductionRoutes judges a gift (the port alone would give the
-    # NPC's first held item). `#give_npc_inventory_items` stays a hand-over, as the port reads it.
-    BARE_GIVE_ITEM = /#\s*give_item(?![\w-])(?!\s*:)/.freeze
-
+    # The port judges a gift from the ink source (a bare `#give_item` hands nothing over, as chat-helpers.js
+    # refuses it; `#give_npc_inventory_items` is a hand-over)
     def self.story_texts(d)
-      d.memo[:story_texts] ||= ->(npc) { [story_source(d, npc['storyPath']).gsub(BARE_GIVE_ITEM, '')] }
+      d.memo[:story_texts] ||= ->(npc) { [story_source(d, npc['storyPath'])] }
     end
 
     # The room of a route (a room id, ROUTES::NONE for a KO drop, or nil when unknown)

@@ -520,6 +520,15 @@ test('DL30: every cell can be earned or checked by the server', { skip }, () => 
   expectOnly(r[1], 30, "cell 'b_morgan_device' is granted by eventMappings of 'ded_b_okoro', which cannot claim a cell");
 });
 
+test('DL30: a trigger route on an item its NPC never hands over is a KO drop (a bare #give_item gives nothing)', { skip }, () => {
+  const bare = (dir) => {
+    const f = join(dir, 'ded_b_lindqvist.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('#give_item:notes', '#give_item'));
+  };
+  const r = lintAll([{ json: B(), inkEdit: bare }]);
+  expectOnly(r[0], 30, "cell 'b_lindqvist_grievance': trigger route 't_b_complaint_copy' has no room (a KO drop)");
+});
+
 test('DL30: a start item never earns a cell; a room item\'s revealsFacts does', { skip }, () => {
   // b_okoro_access leaves the badge log and its routes; the only award is an item's revealsFacts
   const award = (place) => (j) => {
