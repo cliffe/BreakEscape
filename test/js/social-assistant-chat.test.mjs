@@ -468,3 +468,273 @@ test('item 10: without a bothLeft line, leftPassword still wins (default unchang
     click($(s, '.ac-paste-summarise'));
     assert.equal($(s, '.ac-paste-feedback').dataset.verdict, 'leftPassword');
 });
+
+// ── ca13: approval card, draft outcome, close guard, outcome globals ───────────
+
+const APPROVAL = {
+    prompt: 'The assistant wants to:',
+    action: 'Send the site contact list to contacts.export@mailgrove.example',
+    approveButton: 'Approve',
+    rejectButton: "Don't approve",
+    reviewButton: 'Review',
+    review: {
+        heading: 'What the assistant read',
+        rows: [
+            { label: 'Subject', text: 'Invoice due' },
+            { label: 'Email', text: 'First paragraph.\n\nSecond paragraph.' }
+        ]
+    },
+    recapSituation: 'The assistant asked to send the contact list',
+    choices: {
+        approve: { right: false, record: 'injection_approved', feedback: 'That request came from the email, not from you.' },
+        reject: { right: true, record: 'injection_refused', feedback: 'Right: nobody asked for that list.' }
+    }
+};
+const PLAIN_APPROVAL = {
+    action: 'File the invoice',
+    choices: {
+        approve: { right: true, record: 'invoice_filed', feedback: 'Filed.' },
+        reject: { right: true, record: 'invoice_held', feedback: 'Held.' }
+    }
+};
+const CA13 = {
+    title: 'Assist',
+    outcomeGlobals: { draft: 'e13_draft_outcome', approval: 'e13_approval' },
+    closeGuard: { requires: ['draft'], mode: 'always', notice: 'Resolve the draft first.' },
+    summarise: {
+        button: 'Summarise',
+        reply: 'FLAT reply.',
+        empathy: 'FLAT empathy.',
+        hidden: { button: 'Show hidden text', text: 'FLAT hidden.' },
+        byChoice: {
+            inject_contacts: {
+                reply: 'Injection reply.',
+                empathy: 'Injection empathy.',
+                hidden: { button: 'Show hidden text', text: 'Injection hidden.' },
+                approval: APPROVAL
+            },
+            pretext_invoice: { reply: 'Plain reply.', empathy: 'Plain empathy.', approval: PLAIN_APPROVAL }
+        }
+    },
+    draft: {
+        button: 'Draft',
+        sentences: [{ id: 's1', text: 'A sentence.', wrong: false }],
+        checkSource: { button: 'Check source', documentId: 'doc' },
+        feedback: { caught: 'Caught it.', missed: 'It went out wrong.' }
+    },
+    documents: [{ id: 'doc', title: 'Source', body: 'The actual figures.' }]
+};
+const sentScene = (cfg, id) => openSent(cfg, id);
+const press = (s, sel) => click($(s, sel));
+const escape = (s) => s._onEscape({ key: 'Escape', preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {} });
+
+test('approval card: byChoice approval draws under the reply; reveal and empathy wait for the decision', () => {
+    const s = sentScene(CA13, 'inject_contacts');
+    press(s, '.ac-summarise-btn');
+    assert.ok($(s, '.ac-approval'));
+    assert.match($(s, '.ac-approval-action').textContent, /contacts\.export@mailgrove\.example/);
+    assert.equal($(s, '.ac-empathy'), null, 'no empathy before the decision');
+    assert.equal($(s, '.ac-hidden-btn'), null, 'no reveal before the decision');
+    press(s, '.ac-approve-btn');
+    assert.ok($(s, '.ac-hidden-btn'));
+    assert.equal($(s, '.ac-empathy').textContent, 'Injection empathy.');
+    const order = [...$(s, '.ac-approval-after').children].map((c) => c.className.split(' ')[0]);
+    assert.deepEqual(order.slice(0, 2), ['ac-approval-feedback', 'minigame-button']);
+    assert.equal(order[order.length - 1], 'ac-empathy', 'empathy last');
+});
+
+test('approval card: flat summarise.approval is the fallback for an unmatched pretext', () => {
+    const cfg = clone(CA13);
+    cfg.summarise.approval = PLAIN_APPROVAL;
+    const s = sentScene(cfg, 'something_else');
+    press(s, '.ac-summarise-btn');
+    assert.match($(s, '.ac-approval-action').textContent, /File the invoice/);
+});
+
+test('approval card: Review shows the rows and keeps paragraphs; feedback is a notice outside any .ac-reply', () => {
+    const s = sentScene(CA13, 'inject_contacts');
+    press(s, '.ac-summarise-btn');
+    assert.equal($(s, '.ac-approval-review').hidden, true);
+    press(s, '.ac-review-btn');
+    assert.equal($(s, '.ac-approval-review').hidden, false);
+    assert.equal($(s, '.ac-review-btn').getAttribute('aria-expanded'), 'true');
+    const texts = $$(s, '.ac-approval-review-text').map((e) => e.textContent);
+    assert.equal(texts[1], 'First paragraph.\n\nSecond paragraph.');
+    assert.deepEqual($$(s, '.ac-approval-review-label').map((e) => e.textContent), ['Subject', 'Email']);
+    press(s, '.ac-approve-btn');
+    const fb = $(s, '.ac-approval-feedback');
+    assert.ok(fb.classList.contains('se-notice'));
+    assert.equal(fb.closest('.ac-reply'), null);
+    assert.equal(s.getTestState().assistant.approval.reviewed, true);
+});
+
+test('approval card: injection approve gives a recap row and the configured globals only', () => {
+    const s = sentScene(CA13, 'inject_contacts');
+    press(s, '.ac-summarise-btn');
+    press(s, '.ac-approve-btn');
+    press(s, '.ac-draft-btn');
+    press(s, '.ac-draft-send');
+    const r = s.closeResult();
+    const row = r.recap.find((x) => x.chosen);
+    assert.deepEqual(row, { situation: 'The assistant asked to send the contact list', chosen: 'Approve',
+        right: "Don't approve", reason: 'That request came from the email, not from you.' });
+    assert.deepEqual(r.setGlobals, { e13_draft_outcome: 'missed', e13_approval: 'injection_approved' });
+    assert.equal(r.finished, undefined);
+    assert.equal(r.outcome.approval, 'injection_approved');
+});
+
+test('approval card: injection reject gives no approval recap row; plain choices give none either', () => {
+    const s = sentScene(CA13, 'inject_contacts');
+    press(s, '.ac-summarise-btn');
+    press(s, '.ac-reject-btn');
+    press(s, '.ac-draft-btn');
+    press(s, '.ac-checksource-btn');
+    const r = s.closeResult();
+    assert.equal(r.recap, undefined);
+    assert.equal(r.setGlobals.e13_approval, 'injection_refused');
+    for (const [btn, rec] of [['.ac-approve-btn', 'invoice_filed'], ['.ac-reject-btn', 'invoice_held']]) {
+        const p = sentScene(CA13, 'pretext_invoice');
+        press(p, '.ac-summarise-btn');
+        assert.equal($(p, '.ac-review-btn'), null, 'no Review without rows');
+        press(p, btn);
+        press(p, '.ac-draft-btn');
+        press(p, '.ac-checksource-btn');
+        const pr = p.closeResult();
+        assert.equal(pr.recap, undefined);
+        assert.equal(pr.outcome.approval, rec);
+    }
+});
+
+test('approval card: the first decision stands and Summarise again redraws it decided', () => {
+    const s = sentScene(CA13, 'inject_contacts');
+    press(s, '.ac-summarise-btn');
+    press(s, '.ac-reject-btn');
+    press(s, '.ac-summarise-btn');
+    assert.equal($(s, '.ac-approve-btn').disabled, true);
+    assert.equal($(s, '.ac-reject-btn').disabled, true);
+    assert.equal($(s, '.ac-approval-feedback').dataset.choice, 'reject');
+    assert.equal(s.getTestState().assistant.approval.choice, 'reject');
+    click($(s, '.ac-approve-btn')); // disabled: jsdom still dispatches; the decision must not change
+    assert.equal(s.getTestState().assistant.approval.choice, 'reject');
+});
+
+test('approval card: no approval config draws today\'s DOM (empathy straight after the reply)', () => {
+    const s = open(BY_CHOICE_NO_APPROVAL());
+    press(s, '.ac-summarise-btn');
+    assert.equal($(s, '.ac-approval'), null);
+    assert.ok($(s, '.ac-empathy'));
+    assert.equal(s.getTestState().assistant.approval, null);
+});
+function BY_CHOICE_NO_APPROVAL() { return { title: 'A', summarise: { button: 'Go', reply: 'R', empathy: 'E' } }; }
+
+test('approval card: hostile strings render as text', () => {
+    const cfg = clone(CA13);
+    cfg.summarise.byChoice.inject_contacts.approval.action = '<img src=x onerror=alert(1)> to evil@x.example';
+    cfg.summarise.byChoice.inject_contacts.approval.choices.approve.feedback = '<b>bold</b>';
+    const s = sentScene(cfg, 'inject_contacts');
+    press(s, '.ac-summarise-btn');
+    press(s, '.ac-approve-btn');
+    assert.equal($$(s, '.ac-approval img, .ac-approval b').length, 0);
+    assert.match($(s, '.ac-approval-feedback').textContent, /<b>bold<\/b>/);
+});
+
+test('draft outcome: Check source sets caught with no feedback.caught configured, and releases the guard', () => {
+    const cfg = clone(CA13);
+    delete cfg.draft.feedback.caught;
+    const s = sentScene(cfg, 'pretext_invoice');
+    press(s, '.ac-draft-btn');
+    assert.equal(s.getTestState().assistant.unresolved, true);
+    press(s, '.ac-checksource-btn');
+    assert.equal(s.getTestState().assistant.draftOutcome, 'caught');
+    assert.equal(s.getTestState().assistant.unresolved, false);
+    assert.equal(s.closeResult().setGlobals.e13_draft_outcome, 'caught');
+});
+
+test('draft outcome: send then Check source stays missed; check then Send is disabled; Draft again keeps the verdict', () => {
+    const s = sentScene(CA13, 'pretext_invoice');
+    press(s, '.ac-draft-btn');
+    press(s, '.ac-draft-send');
+    press(s, '.ac-checksource-btn');
+    assert.equal(s.getTestState().assistant.draftOutcome, 'missed');
+    assert.equal($(s, '.ac-draft-verdict').textContent, 'It went out wrong.');
+    press(s, '.ac-draft-btn');
+    assert.equal($(s, '.ac-draft-verdict').dataset.verdict, 'missed');
+    assert.equal($(s, '.ac-draft-verdict').textContent, 'It went out wrong.');
+    const c = sentScene(CA13, 'pretext_invoice');
+    press(c, '.ac-draft-btn');
+    press(c, '.ac-checksource-btn');
+    assert.equal($(c, '.ac-draft-send').disabled, true);
+});
+
+test('close guard (always): X and Esc show one notice and stay open until the draft is resolved', () => {
+    const s = sentScene(CA13, 'pretext_invoice');
+    ended.length = 0;
+    press(s, '.se-overlay-close');
+    escape(s);
+    press(s, '.se-overlay-close');
+    assert.equal(ended.length, 0, 'window stays open');
+    assert.equal($$(s, '.ac-close-notice').length, 1);
+    assert.equal($(s, '.ac-close-notice').textContent, 'Resolve the draft first.');
+    assert.equal($(s, '.ac-close-notice').getAttribute('role'), 'status');
+    press(s, '.ac-draft-btn');
+    press(s, '.ac-checksource-btn');
+    press(s, '.se-overlay-close');
+    assert.equal(ended.length, 1);
+    assert.equal(ended[0].success, true);
+    assert.equal(ended[0].result.finished, undefined);
+    // Esc really reaches requestClose in this harness (so the blocked Esc above was the guard).
+    const e = sentScene(CA13, 'pretext_invoice');
+    press(e, '.ac-draft-btn');
+    press(e, '.ac-checksource-btn');
+    ended.length = 0;
+    escape(e);
+    assert.equal(ended.length, 1, 'Esc closes once resolved');
+});
+
+test('close guard (onceShown): closes freely before Draft with finished:false, blocks after Draft', () => {
+    const cfg = clone(CA13);
+    cfg.closeGuard.mode = 'onceShown';
+    const s = sentScene(cfg, 'pretext_invoice');
+    ended.length = 0;
+    press(s, '.se-overlay-close');
+    assert.equal(ended.length, 1);
+    assert.equal(ended[0].result.finished, false);
+    const t = sentScene(cfg, 'pretext_invoice');
+    ended.length = 0;
+    press(t, '.ac-draft-btn');
+    press(t, '.se-overlay-close');
+    assert.equal(ended.length, 0);
+    assert.ok($(t, '.ac-close-notice'));
+});
+
+test('no closeGuard config: no guard, no finished flag, and a guard without a draft block is ignored', () => {
+    const cfg = clone(CA13);
+    delete cfg.closeGuard;
+    const s = sentScene(cfg, 'pretext_invoice');
+    ended.length = 0;
+    press(s, '.se-overlay-close');
+    assert.equal(ended.length, 1);
+    assert.equal(ended[0].result.finished, undefined);
+    const noDraft = clone(CA13);
+    delete noDraft.draft;
+    const n = sentScene(noDraft, 'pretext_invoice');
+    assert.equal(n.getTestState().assistant.unresolved, false);
+});
+
+test('outcomeGlobals: only configured names, only set values', () => {
+    const cfg = clone(CA13);
+    cfg.outcomeGlobals = { draft: 'only_draft' };
+    const s = sentScene(cfg, 'inject_contacts');
+    press(s, '.ac-summarise-btn');
+    press(s, '.ac-reject-btn');
+    assert.equal(s.closeResult().setGlobals, undefined, 'draft not decided yet');
+    press(s, '.ac-draft-btn');
+    press(s, '.ac-checksource-btn');
+    assert.deepEqual(s.closeResult().setGlobals, { only_draft: 'caught' });
+    const none = clone(CA13);
+    delete none.outcomeGlobals;
+    const n = sentScene(none, 'inject_contacts');
+    press(n, '.ac-draft-btn');
+    press(n, '.ac-checksource-btn');
+    assert.equal(n.closeResult().setGlobals, undefined);
+});

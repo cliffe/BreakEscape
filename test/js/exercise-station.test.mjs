@@ -169,6 +169,8 @@ test('completedEventName and isFinished', () => {
     assert.equal(Station.isFinished('sort-drill', true, { aborted: true }), false);
     assert.equal(Station.isFinished('password-guesser', true, { finished: false }), false);
     assert.equal(Station.isFinished('password-guesser', true, { finished: true }), true);
+    assert.equal(Station.isFinished('assistant-chat', true, { finished: false }), false, 'a guard left unmet is not finished');
+    assert.equal(Station.isFinished('assistant-chat', true, { finished: true }), true);
 });
 
 // ── sort-drill (scored, by exerciseId) ──────────────────────────────────────────────
@@ -294,6 +296,65 @@ test('assistant-chat: opened by a station; a normal close finishes it', () => {
     assert.equal(globals().ex_assistant_done, true);
     const ev = completed('assistant_chat_completed')[0];
     assert.equal(ev.data.exerciseId, 'assistant_demo');
+});
+
+// ── assistant-chat outcome globals (ca13) ──────────────────────────────────────────────
+const guardConfig = (mode = 'always') => ({
+    title: 'Practice Assistant',
+    outcomeGlobals: { draft: 'ex_assist_draft', approval: 'ex_assist_approval' },
+    closeGuard: { requires: ['draft'], mode, notice: 'Resolve the draft first.' },
+    summarise: { button: 'Summarise', reply: 'Reply.',
+        approval: { action: 'File the invoice', choices: {
+            approve: { right: false, record: 'filed', feedback: 'No.' },
+            reject: { right: true, record: 'held', feedback: 'Yes.' } } } },
+    draft: { button: 'Draft', sentences: [{ id: 's1', text: 'A.', wrong: false }],
+        checkSource: { button: 'Check source', documentId: 'doc' }, feedback: { caught: 'Caught.', missed: 'Missed.' } },
+    documents: [{ id: 'doc', title: 'Doc', body: 'Body.' }]
+});
+
+test('assistant-chat outcomes: configured globals are written before done; a stray name and non-strings are not', () => {
+    reset();
+    Station.startExerciseStation(station({ scene: 'assistant-chat', setGlobalPrefix: 'ex_ag_', config: guardConfig() }));
+    click(q('.ac-summarise-btn'));
+    click(q('.ac-reject-btn'));
+    click(q('.ac-draft-btn'));
+    click(q('.ac-checksource-btn'));
+    cur().requestClose();
+    assert.equal(globals().ex_assist_draft, 'caught');
+    assert.equal(globals().ex_assist_approval, 'held');
+    assert.equal(globals().ex_ag_done, true);
+    const names = events.filter((e) => /^global_variable_changed:/.test(e.name)).map((e) => e.name.split(':')[1]);
+    assert.ok(names.indexOf('ex_assist_draft') < names.indexOf('ex_ag_done'), 'outcomes land before done');
+});
+
+test('recordCompletion: ignores a stray setGlobals name and non-string values', () => {
+    reset();
+    const resolved = { scene: 'assistant-chat', prefix: 'ex_rc_', exerciseId: null, config: guardConfig() };
+    Station.recordCompletion(resolved, { setGlobals: { ex_assist_draft: 'missed', ex_assist_approval: 7, stray: 'x' } });
+    assert.equal(globals().ex_assist_draft, 'missed');
+    assert.equal(globals().ex_assist_approval, undefined);
+    assert.equal(globals().stray, undefined);
+    assert.equal(globals().ex_rc_done, true);
+    reset();
+    Station.recordCompletion({ ...resolved, config: { title: 'No outcome globals' } }, { setGlobals: { ex_assist_draft: 'missed' } });
+    assert.equal(globals().ex_assist_draft, undefined, 'an exercise without outcomeGlobals writes none');
+});
+
+test('assistant-chat guard (onceShown): leaving before Draft is not finished; after Draft the window holds', () => {
+    reset();
+    Station.startExerciseStation(station({ scene: 'assistant-chat', setGlobalPrefix: 'ex_ag2_', config: guardConfig('onceShown') }));
+    cur().requestClose();
+    assert.equal(globals().ex_ag2_done, undefined, 'no done, the task stays open');
+    assert.equal(completed('assistant_chat_completed').length, 0);
+    Station.startExerciseStation(station({ scene: 'assistant-chat', setGlobalPrefix: 'ex_ag2_', config: guardConfig('onceShown') }));
+    click(q('.ac-draft-btn'));
+    cur().requestClose();
+    assert.ok(q('.ac-close-notice'), 'the notice shows and the window stays open');
+    assert.equal(globals().ex_ag2_done, undefined);
+    click(q('.ac-draft-send'));
+    cur().requestClose();
+    assert.equal(globals().ex_ag2_done, true);
+    assert.equal(globals().ex_assist_draft, 'missed');
 });
 
 // ── password-guesser ────────────────────────────────────────────────────────────────
