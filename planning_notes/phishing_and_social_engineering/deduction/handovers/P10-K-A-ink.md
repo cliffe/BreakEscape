@@ -148,3 +148,52 @@ K-packet rule:
 - The Acolyte and the Warden wear `male_hacker_hood_down_v2` and `female_hacker_hood_down_v2`. These are not in
   `PlayerPreference::HOOD_STARTERS` (`player_preference.rb:51`). In fixtures B, C and D, only the player uses a starter hood;
   no NPC does.
+
+## Review round 3 fixes (P10-K-A, KA_R1.md "Round 3")
+
+Commit `P10-K-A: review R3 fixes`. Proof: validator `--strict-social --no-graph` 0 errors, the same 4 warnings, no DL
+finding (DL6 and DL8 clean); 9 of 9 ink compile; dialoguelint "Totals by rule: none"; inkcheck and loopcheck clean
+(matrix in KA_R1.md "Round 3 outcomes"); door alignment OK.
+
+### First-available hall menus (inkjs, the five guests at `start`)
+
+| Stage | Okafor | Venn | Marsh | Ishikawa | Delacroix |
+|---|---|---|---|---|---|
+| Hall only | 4 | 4 | 4 | 4 | 4 |
+| After the cloakroom | 5 (`advice`) | 5 (`code`) | 4 | 4 | 4 |
+| After the badge log | 5 | 5 | 5 (ask) | 4 | 5 (ask) |
+
+Each new choice is the second in its menu. Each stage adds one guilty and one clear guest.
+
+### Changed for T0-A (gates, choice order, knots, cells, globals)
+
+- **Marsh:** "Do you need anything?" is now gated on `se_intel_a_marsh_pass` (badge log), not `se_intel_a_marsh_carry_1`.
+  VAR `se_intel_a_marsh_carry_1` is replaced by `se_intel_a_marsh_pass`. Data: `favours.ded_a_marsh.unlockFact` is now
+  `a_marsh_pass`. The favour can't be done before the archive now.
+- **Okafor:** `advice` also needs the new global `a_in_cloakroom` (new VAR). It is now the **second** choice, before "What do
+  you make of the Codex?".
+- **New global and trigger:** `a_in_cloakroom` (false), set by `t_a_in_cloakroom` (`room_entered:a_cloakroom`, once), the
+  same shape as fixture D's `t_d_in_car2`.
+- **HaX:** the reversible choice is now **first** in `key_seen` ("Leave her be and watch where she goes", then confront,
+  then seize), `close_check` ("Not yet, I want to check something", then "Go in") and `thrown_out` ("Not yet", then the
+  labelled `get_out` "Get out"). `thrown_out` was not in the review, but it is also an unasked prompt.
+- **Delacroix:** the ask now says "a secret about the sanctum". `favour_done` says that nobody comes back out of the sanctum
+  to ask questions. Cell `a_delacroix_tip`: the id is unchanged. The text is new, and the label is "Delacroix: a tip about the sanctum".
+- **Data:** `favours.ded_a_delacroix` keeps its `debriefLine` and adds a `_why` (KA-R3-4). It is not public
+  (`PUBLIC_FAVOUR_KEYS`, `deduction_case.rb:28`).
+- No knot was renamed or removed.
+
+### For the shared files (owner applies)
+
+- **`atoms.js` fixture A** (`test/js/fixtures/social_deduction/atoms.js:157-158`): the Marsh favour atom now needs the pass.
+  ```js
+    req: (S, m) => S.has('phone') && S.held('a_marsh_pass') && marshFavourOpen(m), place: "Marsh's favour" },
+  ```
+  Also update the comment on `:156` to "ask gated on her pass fact (KA-R3-1: unlockFact a_marsh_pass, from the badge log)".
+  With this line in a scratch copy, `social-deduction-eval.test.mjs` passes 87 of 87.
+  - The plan states `H+C+F`, `H+F` and `H+C+F (byCount/decidedBy case)` (`:174`, `:177`, `:180`) are no longer reachable in
+    play, because the favour now comes after the badge log. Their claims still hold as fact sets, which is why the test
+    passes.
+  - The owner should drop these states or add `badge_log` and `code_note` to them. The plan's §9.2 hand check (the lines
+    those states cite) needs the same note.
+- **`conformance.json`:** no change.

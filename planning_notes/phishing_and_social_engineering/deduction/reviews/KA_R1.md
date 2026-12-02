@@ -475,3 +475,33 @@ so "This time it was only a catalogue." is never seen. It is harmless, and serve
 | **Total** | **0** | **4** | **4** |
 
 Five of the six R2 findings are fixed. KA-R2-3's shapes now match, and its remaining timing tell is KA-R3-1.
+
+## Round 3 outcomes
+
+Fixer: P10-K-A. Commit `P10-K-A: review R3 fixes`. Details and the list of changes for T0-A are in
+`handovers/P10-K-A-ink.md`, "Review round 3 fixes".
+
+| Finding | Status | Note |
+|---|---|---|
+| KA-R3-1 | Fixed | Marsh's ask is gated on `se_intel_a_marsh_pass` and `unlockFact: a_marsh_pass`, the same trigger and moment as Delacroix's. Okafor's `advice` also needs `a_in_cloakroom`, a new neutral global set by `t_a_in_cloakroom` (`room_entered:a_cloakroom`). It is not gated on Venn's coat, because the coat can be lost to `a_lodge_suspicious`. First menus (inkjs): hall 4/4/4/4/4; after the cloakroom Okafor and Venn have 5; after the badge log Marsh and Delacroix have 5 too. Each stage adds one guilty and one clear guest. The new choice is second in every menu (Okafor's `advice` moved up). The `atoms.js` change is in the handover. |
+| KA-R3-2 | Fixed | Delacroix's tip says nobody comes back out of the sanctum to ask questions, so settle every account first. It is true (HaX's `close_check` says the same), it looks ahead of the player when it arrives, and it names no guest. The ask says "a secret about the sanctum", the same as Marsh's. Cell id `a_delacroix_tip` is unchanged; its text and label are new. |
+| KA-R3-3 | Fixed | The reversible choice is first in `key_seen`, `close_check` and also `thrown_out` (also unasked). |
+| KA-R3-4 | By design; kept with `_why` | The debrief shows favours for the guilty only (plan §3.10 l.697, §6.7 l.3511; `deduction-model.js:566-568`). The server sends every `debriefLine` only after disclosure (`deduction_case.rb:135-137`, `:692`), so keeping the line for shape parity leaks nothing. Engine unchanged. |
+
+Proof:
+- Validator `--strict-social --no-graph`: 0 errors, the same 4 warnings, no DL finding (DL6 and DL8 clean). All 9 ink files compile, and the validator's recompile leaves the JSON byte-identical.
+- dialoguelint: "Totals by rule: none".
+- inkcheck clean at `start` for:
+  - Marsh: plain; with the pass and the phone; the same with `deduction_closed`.
+  - Okafor: want, with and without `a_in_cloakroom`.
+  - Delacroix: pass and catalogue, open and closed.
+  - Venn (coat) and Ishikawa.
+  - HaX: at `start` (key and thrown out), at `key_seen` (open and closed), and at `close_check` and `thrown_out`.
+- loopcheck (200 x 6) clean on the same hubs and HaX knots.
+- Door alignment OK.
+
+Blind read (fresh Sonnet, truth not told, ink only):
+- Tone matched across all five guests.
+- Extras are spread over four guests, and all three HaX prompts are safe first.
+- Guess from tone, mechanics and timing: "no basis". Forced, it named the favour pair, Marsh and Delacroix (low confidence). That pair is one guilty and one clear, so it carries no signal.
+- Its residual note: Ishikawa alone never gains a choice. She is clear, but so are Venn and Delacroix, who do gain one, so her empty menu names nobody.
