@@ -54,7 +54,7 @@ Claire Baptiste: Standard issue. Same as everyone's.
     Claire Baptiste: I think I've said all I'm going to. Ask someone else.
     -> hub.topics
 }
-Claire Baptiste: Out for a while, then home. I'd rather not go through it again.
+Claire Baptiste: Out for the shopping, then home for my crossword. Why, who's asking?
 -> charge
 
 === door ===

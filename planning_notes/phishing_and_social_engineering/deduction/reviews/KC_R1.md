@@ -151,3 +151,20 @@ owner the payload half is already in.
 | Blocker | 0 | |
 | Major | 4 | F1, F2, F3, F4 |
 | Minor | 6 | F5, F6, F7, F8, F9, F10 |
+
+## Round 1 outcomes (P10-K-C: review R1 fixes)
+
+All ten fixed; none withdrawn or deferred. Line numbers are as committed.
+
+- F1 fixed: new sticky charged `press` knot ("Where were you the night of the leak?"), `ink/ded_c_ahmed.ink` (hub choice and `=== press`), `ink/ded_c_baptiste.ink` (same); each grants nothing, goes to `charge`, and gives the wary line while wary. Novak gets the same question uncharged (`ded_c_novak.ink` `=== press`). A blind sonnet read first found Baptiste's answer the vaguest and most evasive; her line was reworded to match Ahmed's specificity and counter-question, and the answer is consistent with the door log (out and back by 21:15).
+- F2 fixed: gossip narrowed to the quarry in `ded_c_ahmed.ink` (choice and grant line) and the cell text `scenario.json.erb` (`c_baptiste_travel`).
+- F3 fixed: `instructionText` and `flagRejectedBody` on `c_door_log.minigameData`; both added to `log_filter_terminal.optional` in `scripts/minigame-data-schemas.json`; `validator-schema-known-keys.test.mjs` passes.
+- F4 fixed: `missed_guilty` note split on `se_intel_c_novak_kit_2` (two notes, end of `debrief.notes`).
+- F5 fixed: trigger `t_c_bedroom_open` on `door_unlocked`, `connectedRoom: c_bedroom`, sets `c_bedroom_opened`. The validator gives DL16 warning (listen for `door_unlocked_by_npc` too); left as is because the NPC path already sets the global through the ink tag.
+- F6 fixed: lock warning (`ded_c_handler.ink`, `=== lock_comms`) now says "nobody else goes in. That's once only."
+- F7 fixed: SAFETYNET in the three kit lines. Plan owner: the same "SAFENET" typo is in the plan's §9.3 route table.
+- F8 fixed: closing card line gated on `!c_sleeper_escaped`; new line for `c_sleeper_escaped && !c_hax_trust_down`.
+- F9 fixed: new object `c_garage_sign` in the lounge (x 2, y 6), text "Garage: Irena Novak's badge only. The reader logs every swipe."
+- F10 fixed: `t_c_badge` now keyed on `{ cardId: "c_novak_badge", targetId: "c_garage", success: true }` (payload checked in `rfid-minigame.js:339,427-428,455-456`; the clone keeps the card id).
+
+Proof: validator `--strict-social --no-graph` 0 errors, 6 warnings; ink compiled; dialoguelint none; inkcheck and loopcheck clean.
