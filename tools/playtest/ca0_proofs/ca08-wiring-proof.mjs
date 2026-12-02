@@ -158,12 +158,13 @@ if (SLICE_B[part]) {
     const mg = window.MinigameFramework?.currentMinigame;
     const tri = mg?.getTestState?.()?.triage ?? null;
     if (!tri) return null;
-    // Per card: the verdict, its tone as the game judges it, and the points the scorer gives it (null where the engine does not expose them before Finish).
+    // Per card: the verdict, its tone as the game judges it, and the points the scorer gives it (the minigame's _scoreOne).
     const cards = (mg.messages ?? []).map((m) => {
       const a = mg.answers?.get?.(m.id) ?? null;
       let tone = null; try { tone = a ? mg._verdictTone?.(m, a.verdict) ?? null : null; } catch { tone = null; }
-      const row = (tri.comparison?.rows ?? tri.comparison?.items ?? []).find?.((r) => r.id === m.id) ?? null;
-      return { id: m.id, verdict: a?.verdict ?? null, tone, points: row?.points ?? row?.score ?? a?.points ?? null };
+      // The comparison panel only holds percentages, so ask the minigame's own per-item scorer (the one the review cards use).
+      let per = null; try { per = mg._scoreOne?.(m) ?? null; } catch { per = null; }
+      return { id: m.id, verdict: a?.verdict ?? null, tone, points: per?.verdictPoints ?? null, score: per?.score ?? null };
     });
     return { ...JSON.parse(JSON.stringify(tri)), cards };
   }).catch(() => null));
