@@ -375,18 +375,20 @@ module BreakEscape
     def join_network!(ap_id, key = nil, delta: false)
       ap = find_wifi_ap(ap_id)
       return { status: :not_found, body: { success: false, error: AP_NOT_FOUND } } unless ap
-      unless object_reachable?(ap)
+      unless object_reachable?(ap) && !hidden_until_reveal?(ap[:object])
         return { status: :forbidden, body: { success: false, reason: 'unreachable', error: 'Access point not reachable' } }
       end
 
       network_id = ap[:network]
       ap_object_id = ap[:object]['id'].to_s
       foothold_id = wifi_foothold_id(network_id)
+      no_link = ap[:object]['wifiLinkItem'] == false
       if network_footholds.key?(foothold_id)
         record_gained_ap!(ap_object_id)
+        touched = network_footholds[foothold_id].is_a?(Hash) && network_footholds[foothold_id]['wifiLinkItem'] == false ? [] : [link_item_id(foothold_id)]
         return { status: :ok, body: { success: true, already: true, first: false,
                                       foothold: foothold_for_client(foothold_id)
-                                    }.merge(inventory_answer_fields(delta, [link_item_id(foothold_id)])) }
+                                    }.merge(inventory_answer_fields(delta, touched)) }
       end
 
       psk = ap[:wifi]['psk']
@@ -403,18 +405,21 @@ module BreakEscape
                  'seq' => seq }
       ap_sprite = ap[:object]['sprite']
       record['sprite'] = ap_sprite if ap_sprite.is_a?(String) && !ap_sprite.empty?
+      record['wifiLinkItem'] = false if no_link # a venue network: no link item, no network view
       player_state['footholds'][foothold_id] = record
       player_state['gainedFootholds'] = gained_footholds
       player_state['gainedFootholds'] << ap_object_id if first
       start_token_clocks!(foothold_id) # keyring K5 (plan 10)
-      player_state['inventory'] = Array(player_state['inventory'])
-      player_state['inventory'] << link_item_for(foothold_id)
+      unless no_link
+        player_state['inventory'] = Array(player_state['inventory'])
+        player_state['inventory'] << link_item_for(foothold_id)
+      end
       # Ops log L3: one row per join (a network already held, or a wrong key, returned above)
       write_log_row!('net_wifi_join', as: nil, where: { kind: 'ap', id: ap_object_id })
       save!
 
       { status: :ok, body: { success: true, foothold: foothold_for_client(foothold_id), first: first
-                           }.merge(inventory_answer_fields(delta, [link_item_id(foothold_id)])) }
+                           }.merge(inventory_answer_fields(delta, no_link ? [] : [link_item_id(foothold_id)])) }
     end
 
     # Add an access point id to gainedFootholds if absent, and save (5.3, N9): a task or
@@ -767,8 +772,14 @@ module BreakEscape
     def foothold_for_client(foothold_id)
       foothold = network_footholds[foothold_id] || {}
       link = link_item_for(foothold_id)
-      { 'id' => foothold_id, 'via' => foothold['via'], 'name' => link['name'], 'itemId' => link['id'],
-        'sourceId' => foothold['source'], 'network' => { 'id' => foothold['network'], 'name' => network_name(foothold['network']) } }
+      out = { 'id' => foothold_id, 'via' => foothold['via'], 'name' => link['name'], 'itemId' => link['id'],
+              'sourceId' => foothold['source'], 'network' => { 'id' => foothold['network'], 'name' => network_name(foothold['network']) } }
+      # A foothold with no link item (a venue's Wi-Fi, wifiLinkItem: false) names no item id.
+      if foothold['wifiLinkItem'] == false
+        out.delete('itemId')
+        out['wifiLinkItem'] = false
+      end
+      out
     end
 
     def held_foothold_ids

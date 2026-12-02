@@ -1153,7 +1153,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "revoke_card"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "revoke_card", "open_wifi_panel", "lock_screen"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -3416,6 +3416,12 @@
             "worldBeatHeading": {"type": "string", "description": "E3: the heading for a worldBeat panel"},
             "worldBeatWaiting": {"type": "string", "description": "E3: a worldBeat panel's line while its doneGlobal has not landed"},
             "worldBeatReadyWait": {"type": "string", "description": "E3: a worldBeat panel's line while Look up is not ready yet"},
+            "worldBeatTrap": {"type": "string", "description": "ca20: worldBeatTrap (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
+            "worldBeatTrapHeading": {"type": "string", "description": "ca20: worldBeatTrapHeading (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
+            "worldBeatTrapWaiting": {"type": "string", "description": "ca20: worldBeatTrapWaiting (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
+            "worldBeatCafe": {"type": "string", "description": "ca20: worldBeatCafe (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
+            "worldBeatCafeHeading": {"type": "string", "description": "ca20: worldBeatCafeHeading (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
+            "worldBeatCafeWaiting": {"type": "string", "description": "ca20: worldBeatCafeWaiting (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
             "defendIntro": {"type": "string", "description": "Replaces the runner's fixed defend-stage intro, which talks about an inbox (wrong for a page or call set)"},
             "writeReloadNote": {"type": "string", "description": "batch-6 (E14 F11): the write-stage launch note that a close/reload starts the compose draft again (default 'If you close or reload before you send, your draft starts again.'). '' suppresses it"},
             "flipMissed": {"type": "string", "description": "The flip's line after a send that did not land"},
@@ -3535,6 +3541,14 @@
                 "properties": {
                   "id": {"type": "string", "description": "Stable beat id; the montage and strings.flipMontageByChoice key on it"},
                   "situation": {"type": "string", "description": "The on-screen prompt for this everyday choice"},
+                  "world": {
+                    "type": "object",
+                    "description": "ca20 E3: the beat is played in the world, not as a card. optionGlobal names a declared global that the scenario sets to the chosen option id (a string); the sandbox leaves the beat out, and the montage and the debrief recap read the global. An unset or unknown value counts as unplayed",
+                    "properties": {"optionGlobal": {"type": "string"}},
+                    "required": ["optionGlobal"],
+                    "patternProperties": {"^_": {}},
+                    "additionalProperties": false
+                  },
                   "options": {
                     "type": "array",
                     "items": {
@@ -5392,6 +5406,10 @@
           "minimum": 0,
           "description": "Run the whole mapping this many ms after the event. Checks run at the event and again when the delay is up (a condition that stopped holding cancels it); waits for an open minigame or conversation to close."
         },
+        "fireDuringMinigame": {
+          "type": "boolean",
+          "description": "ca20 E6: with delayMs, the delayed mapping fires even while a minigame is open instead of waiting for it to close (NPCManager.firesDuringMinigame). Not for a mapping that opens something: the validator warns on that, and on a fireDuringMinigame without delayMs. A ring mapping never waits, so the flag does nothing there."
+        },
         "whenPerceivable": {
           "type": "boolean",
           "description": "With delayMs: when the delay is up, also wait until the player could notice the NPC (systems/ask-cue.js perceivable) before the mapping runs."
@@ -5472,7 +5490,7 @@
         "actions": {
           "type": "array",
           "description": "E4: apply-actions.js actions (hint, take_off, remove_item, remove_world_item, start_patrol, resume_patrol, ...) run once per firing, after the mapping's own condition, onceOnly and cooldown. Each may carry its own `condition`. The validator checks each action's keys against scripts/action_key_table.json.",
-          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "item": {"type": "string", "description": "remove_item / remove_world_item: the item id"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}}, "additionalProperties": true}
+          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
         },
         "patrolOverride": {
           "type": "object",
@@ -6142,6 +6160,26 @@
         "panelPorts": { "type": "array", "description": "Pentest B1: this object is a patch panel. Each entry is a port; an entry with no jack is an unpatched port.", "items": { "type": "object", "required": ["port"], "additionalProperties": false, "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 24 }, "label": { "type": "string", "maxLength": 3 }, "desk": { "type": "string" }, "jack": { "type": "string", "description": "Id of a top-level networkJack in the same room." } } } },
         "rogueDevice": { "type": "boolean", "description": "Networks 3.3: a takeable item with an id that can be planted in a jack. Not droppable." },
         "wifiAp": { "type": "boolean", "description": "Slice 9.3b (Wi-Fi, 5.3): true marks this object a Wi-Fi access point on its network (which must define a wifi block). Its click is the join flow; it is not a sign-in host, a jack or a lock." },
+        "ssid": { "type": "string", "minLength": 1, "description": "ca20 E1: on a wifiAp, the name the Wi-Fi panel shows (else the object's name). It must equal networks.<network>.wifi.ssid (the validator errors otherwise). Writing it here publishes the name to the browser; SSIDs are not counted as secrets by the payload scan. The client never reads networks.<id>.wifi.ssid." },
+        "wifiOpen": { "type": "boolean", "description": "ca20 E1: on a wifiAp, true shows it as an open network (no lock mark) on the Wi-Fi panel. The validator refuses it on an AP whose network has a psk." },
+        "wifiSignal": { "type": "integer", "description": "ca20 E1: on a wifiAp, signal strength for the Wi-Fi panel's sort order (higher first)." },
+        "wifiLinkItem": { "type": "boolean", "description": "ca20 E1: on a wifiAp, false joins record the foothold but give no network_link item and open no network view (a venue's Wi-Fi). Absent: the lab's behaviour." },
+        "portal": { "type": "object", "description": "ca20 E1: on a wifiAp, a captive page shown in the device frame after a join: { page, button, submitGlobals, closeGlobals }. It opens again until a submit or close global is true.", "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": {
+          "page": { "x-free-data": true, "type": "object", "description": "The captive page's social-exercise page definition (brands, purposes, wordings, fields, choices), shown in the device frame." },
+          "button": { "type": "string", "description": "The portal button's label." },
+          "submitGlobals": { "x-id-map": true, "type": "object", "additionalProperties": true, "description": "{ global name: value } written on submit; the portal stays answered once one is true." },
+          "closeGlobals": { "x-id-map": true, "type": "object", "additionalProperties": true, "description": "{ global name: value } written on close; the portal stays answered once one is true." }
+        } },
+        "wifiPanel": { "type": "object", "description": "ca20 E1: on a laptop (object or held item), opens the Wi-Fi panel from its Wi-Fi action; may carry an authored extra row.", "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": {
+          "extraRows": { "type": "array", "description": "Extra panel rows (a phone hotspot, say). Picking one writes its setGlobal true and posts nothing.", "items": { "type": "object", "required": ["id", "ssid"], "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "ssid": { "type": "string", "minLength": 1 },
+            "signal": { "type": "number", "description": "Sort order (higher first)." },
+            "setGlobal": { "type": "string", "description": "The global set to true when the row is picked." }
+          } } }
+        } },
+        "playerOwned": { "type": "boolean", "description": "ca20 E2: with workstation: true, the laptop belongs to the player. Presence is tracked: workstation_owner_left:<id> and workstation_owner_returned:<id> fire when the player walks beyond playerLeaveRadius. ownerOf stays null, so no NPC path sees it." },
+        "playerLeaveRadius": { "type": "number", "description": "ca20 E2: tiles from a playerOwned object inside which the player counts as present (default 4)." },
         "wifiTwin": { "type": "boolean", "description": "Physical pentest A1 (4.3): true marks the planted rogue access point. Its click opens the rogue-ap console minigame (Recon, Clone, Log) through the minigame registry. It is not a jack, an access point to join or a lock." },
         "apScan": {
           "type": "array",
@@ -6296,6 +6334,7 @@
               }
             },
             "spotAt": { "type": "object", "description": "Per-spot anchors, keyed by spot id (the way to anchor a decor plant, which cannot carry fields).", "additionalProperties": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": 0, "maximum": 100 }, "y": { "type": "number", "minimum": 0, "maximum": 100 } } } },
+            "retireOnGlobal": { "type": "string", "description": "ca20 E4: once this global is true (=== true, not merely truthy) the hiding spot is retired: the overlay is not drawn, no hide is offered, and the server refuses a hide with 403. Plant hiding only; the global is read through the usual global writer/reader." },
             "confirm": { "type": "string", "description": "The confirm text (default \"Hide the <item name> in this plant?\")." },
             "onHidden": { "type": "array", "items": { "x-free-data": true, "type": "object" }, "description": "Actions run once the server accepts the hide, through applyActions. Read from the held item, so the bootstrap's hideables map leaves it out." }
           }
@@ -6333,7 +6372,7 @@
         "pinLength": {"type": "number", "description": "The length of a PIN that is not 4 digits; the server strips requires, so the keypad needs it (minigame-starters.js)."},
         "onOwnerNoticesMissing": {"x-id-map": false, "description": "Actions run when the owner notices this left-behind card is missing (left-card-consequence.js)."},
         "hasContents": {"type": "boolean", "description": "A container whose contents the server serves only to its holder. The server sets it; a declared grant may set it too (interactions.js)."},
-        "actions": {"x-id-map": false, "description": "The object's action menu entries (action-menu.js)."},
+        "actions": {"x-id-map": false, "description": "The object's action menu entries (action-menu.js). Each: { label, detail?, do|actions: [...], default?: true }. default: true runs the object's normal interaction (the take) when chosen (ca20 E2)."},
         "storyPath": {"type": "string", "description": "A phone object's ink story; a phone with one is not converted to simple messages (phone-message-converter.js)."},
         "screenLocked": {"type": "boolean", "description": "A workstation's starting screen lock. Absent, the engine decides when the owner leaves (workstation-state.js)."},
         "onInteract": {"x-id-map": false, "description": "Deprecated: use triggerOnInteract and observationDisplay. The page still runs it (setVariable, actions, display, confirmationText) and logs a deprecation warning (interactions.js)."}

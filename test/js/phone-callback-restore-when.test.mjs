@@ -44,3 +44,25 @@ test('item 7 follow-up: no ring config for the knot leaves callbackWhen unset (s
         assert.equal(cb.callbackWhen, undefined, 'no condition recovered when the config has none');
     } finally { w.restore(); }
 });
+
+test('a ring that was still ringing at the reload leaves its callback with callbackWhen recovered', () => {
+    const ringing = { live: { knot: 'ring_knot', state: 'ringing', onMissed: 'callback', callLabel: 'Ops desk' } };
+    const w = makeWorld({ npcs: [{ id: 'hax', displayName: 'HaX', eventMappings: structuredClone(ringMappingArray), pendingCall: structuredClone(ringing) }] });
+    try {
+        w.nm.resumePendingCalls();
+        const cb = w.ringer.callbackFor('hax');
+        assert.ok(cb, 'the unanswered ring became a callback');
+        assert.equal(cb.callbackWhen, 'globalVars.esd_authorized !== true', 'the porch-only style condition survives the reload');
+    } finally { w.restore(); }
+});
+
+test('a call that was connected at the reload leaves its callback with callbackWhen recovered', () => {
+    const connected = { live: { knot: 'ring_knot', state: 'connected', answered: true, onMissed: 'callback', callLabel: 'Ops desk' } };
+    const w = makeWorld({ npcs: [{ id: 'hax', displayName: 'HaX', eventMappings: structuredClone(ringMappingArray), pendingCall: structuredClone(connected) }] });
+    try {
+        w.nm.resumePendingCalls();
+        const cb = w.ringer.callbackFor('hax');
+        assert.ok(cb, 'the cut-off call became a callback');
+        assert.equal(cb.callbackWhen, 'globalVars.esd_authorized !== true', 'callbackWhen is recovered for a connected call too');
+    } finally { w.restore(); }
+});

@@ -157,7 +157,9 @@ export class PlantHiding {
                 deviceData: def.deviceData && typeof def.deviceData === 'object' ? def.deviceData : {},
                 overlay: def.overlay && typeof def.overlay === 'object' ? def.overlay : {},
                 spotAt: def.spotAt && typeof def.spotAt === 'object' ? def.spotAt : {},
-                confirm: typeof def.confirm === 'string' ? def.confirm : null
+                confirm: typeof def.confirm === 'string' ? def.confirm : null,
+                // ca20 E4: while this global is true the device is retired: no hide offer, no console tap, no overlay
+                retireOnGlobal: typeof def.retireOnGlobal === 'string' && def.retireOnGlobal ? def.retireOnGlobal : null
             });
         }
         for (const h of Array.isArray(hiddenDevices) ? hiddenDevices : []) {
@@ -174,6 +176,30 @@ export class PlantHiding {
         if (!d?.on || this._subscribed === d) return;
         this._subscribed = d;
         d.on('inventory_changed', () => this.onInventoryChanged());
+        // ca20 E4: a retiring global going true takes the overlay off the plant at once
+        for (const def of this.hideables.values()) {
+            if (def.retireOnGlobal) d.on(`global_variable_changed:${def.retireOnGlobal}`, () => this.applyRetirement());
+        }
+    }
+
+    // ------------------------------------------------------------------ retirement (ca20 E4)
+
+    _retired(def) {
+        return !!def?.retireOnGlobal && win().gameState?.globalVariables?.[def.retireOnGlobal] === true;
+    }
+
+    /** Hide the overlay of every retired device (live, from global_variable_changed). */
+    applyRetirement() {
+        for (const entry of this.hidden.values()) {
+            const def = this.hideables.get(entry.item);
+            if (!this._retired(def)) continue;
+            const overlay = win().rooms?.[entry.room]?.objects?.[def.device || `${entry.item}_hidden`];
+            if (overlay?._plantOverlay) {
+                overlay.setVisible?.(false);
+                overlay.setActive?.(false);
+                overlay.disableInteractive?.();
+            }
+        }
     }
 
     // ------------------------------------------------------------------ queries
@@ -181,7 +207,7 @@ export class PlantHiding {
     _heldEntries() {
         return (win().inventory?.items || []).filter(it => {
             const id = it?.scenarioData?.id;
-            return id && this.hideables.has(id) && !this.hidden.has(id);
+            return id && this.hideables.has(id) && !this.hidden.has(id) && !this._retired(this.hideables.get(id));
         });
     }
 
@@ -246,7 +272,7 @@ export class PlantHiding {
         const info = this._spotInfo(sprite);
         if (!info) return null;
         for (const entry of this.hidden.values()) {
-            if ((entry.hostId ?? entry.on) === info.id) return entry;
+            if ((entry.hostId ?? entry.on) === info.id && !this._retired(this.hideables.get(entry.item))) return entry;
         }
         return null;
     }
@@ -343,6 +369,7 @@ export class PlantHiding {
         const def = this.hideables.get(entry.item);
         const room = win().rooms?.[entry.room];
         if (!def || !room) return null;
+        if (this._retired(def)) return null;   // ca20 E4: a reload on day two never draws the tucked box
         const deviceId = def.device || `${entry.item}_hidden`;
         const existing = room.objects?.[deviceId];
         if (existing && existing._plantOverlay && existing.active !== false) {
@@ -459,6 +486,7 @@ export class PlantHiding {
         const info = this._spotInfo(sprite);
         if (!info) return { action: 'none' };
         const entry = this.hostedEntry(sprite);
+        if (entry && this._retired(this.hideables.get(entry.item))) return { action: 'none' };
         const held = this._heldEntries().filter(it => this.spotsFor(sprite).includes(it.scenarioData.id));
 
         if (entry) {

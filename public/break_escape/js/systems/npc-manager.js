@@ -944,6 +944,19 @@ export default class NPCManager {
    * repeat of the event meanwhile is ignored. When the delay is up while a minigame
    * or conversation is open, it waits for that to close rather than cutting it off.
    */
+  /**
+   * Whether a delayed mapping may fire while a minigame is open (ca20 E6): its fireDuringMinigame
+   * flag is set and it opens nothing: no conversationMode, ring, openMinigame or endingCheck, and
+   * no confirm_action, open_wifi_panel or show_end_screen action. Any other mapping keeps waiting.
+   */
+  static firesDuringMinigame(config) {
+    if (!config || config.fireDuringMinigame !== true) return false;
+    if (config.conversationMode || config.ring || config.openMinigame || config.endingCheck === true) return false;
+    const opening = ['confirm_action', 'open_wifi_panel', 'show_end_screen'];
+    if (Array.isArray(config.actions) && config.actions.some(a => a && opening.includes(a.type))) return false;
+    return true;
+  }
+
   _scheduleDelayedMapping(npcId, eventPattern, config, eventData) {
     const check = this._mappingWouldFire(npcId, eventPattern, config, eventData);
     if (!check.fire) {
@@ -959,7 +972,9 @@ export default class NPCManager {
       // Nor does an interrupt video call: it goes on to _queueScriptedConversation, which
       // closes the open minigame (or queues behind a scripted conversation).
       const cutsIn = config.interrupt === true && config.conversationMode === 'video-call';
-      if (!config.ring && !cutsIn && window.MinigameFramework?.currentMinigame) {
+      // fireDuringMinigame: a mapping that only writes globals or barks does not wait for the open minigame
+      const passesMinigame = NPCManager.firesDuringMinigame(config);
+      if (!config.ring && !cutsIn && !passesMinigame && window.MinigameFramework?.currentMinigame) {
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
@@ -1501,6 +1516,7 @@ export default class NPCManager {
         cooldown: mapping.cooldown,
         condition: mapping.condition,
         delayMs: Number(mapping.delayMs) > 0 ? Number(mapping.delayMs) : 0,  // fire this long after the event, re-checking then
+        fireDuringMinigame: mapping.fireDuringMinigame === true,   // with delayMs: fire at the delay even with a minigame open (only for a mapping that opens nothing)
         whenPerceivable: mapping.whenPerceivable === true,   // with delayMs: also wait until the player could notice it (ask-cue.js)
         askCue: mapping.askCue === true,                     // show the colleague-is-asking cue (marker and toast) when it fires
         askCueMs: Number(mapping.askCueMs) > 0 ? Number(mapping.askCueMs) : 0,   // how long the marker stays: the reply window (0: the default)
@@ -3572,7 +3588,10 @@ export default class NPCManager {
       setTimeout(() => {
         this.eventDispatcher?.emit?.(`phone_call_missed:${npc.id}`, { npcId: npc.id, knot: live.knot, reload: true });
       }, 0);
-      // onMissed (callback or voicemail) as for any missed call, without a toast (A6)
+      // onMissed (callback or voicemail) as for any missed call, without a toast (A6). The ringing or
+      // connected call's callbackWhen is recovered from the ring config too, or the callback it leaves
+      // would be offered everywhere instead of only where its ring says.
+      live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
       ringer.missedOffline?.(npc.id, live);
     }
     if (forced.length) {

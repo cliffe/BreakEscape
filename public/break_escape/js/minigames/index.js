@@ -125,6 +125,8 @@ import { LandingPageBuilderMinigame } from './landing-page-builder/landing-page-
 import './capture-log/capture-log-minigame.js';
 // The pocket rogue AP's console (physical pentest A1): registers its scene and window.startRogueApMinigame.
 import './rogue-ap/rogue-ap-minigame.js';
+// The Wi-Fi panel and network portal page (ca20 E1): opened through window.wifiPanel only.
+import './wifi-panel/wifi-panel-minigame.js';
 import { SortDrillMinigame } from './sort-drill/sort-drill-minigame.js';
 import { ConcernFormMinigame } from './concern-form/concern-form-minigame.js';
 import { HelpdeskRequestMinigame } from './helpdesk-request/helpdesk-request-minigame.js';

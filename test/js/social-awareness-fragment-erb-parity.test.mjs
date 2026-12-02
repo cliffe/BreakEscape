@@ -86,6 +86,7 @@ const STRINGS_VALUE_EXEMPT = new Set(['defendIntro', 'conceptPanel']);
 //     montage lines gated on what the learner did in the room; the defend twin has no world and no beat.
 const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageIntro', 'flipPageHeading', 'voicePanel', 'defendIntro', 'flipDefenderLineByChoice', 'flipMontageByChoice', 'flipMontageIntro', 'sandbox', 'stages',
     'sandboxRecapHeading', 'sandboxRecapMove', 'assistantRecapHeading', 'assistantRecapMove', 'stepAwayHeading', 'stepAway', 'worldBeat', 'worldBeatHeading', 'worldBeatWaiting', 'worldBeatCorner', 'worldBeatCornerHeading', 'worldBeatCornerWaiting', 'flipMontageWorld',
+    'worldBeatTrap', 'worldBeatTrapHeading', 'worldBeatTrapWaiting', 'worldBeatCafe', 'worldBeatCafeHeading', 'worldBeatCafeWaiting',
     'flipGuessIntroNoSpray', 'flipDefenderLineNoSpray', 'flipPageIntroByHost', 'flipDefenderLineByHost', 'flipDefenderLineByGlobal', 'debriefHostLineByHost',
     'flipPlay']);
 // triage-set-level keys allowed to exist only in the erb.

@@ -995,7 +995,7 @@ function wifiBars(signal) {
     return null;
 }
 
-function wifiRow(n, labels) {
+export function wifiRow(n, labels) {
     const row = el('li', 'tri-wifi-row');
     row.appendChild(el('span', 'tri-wifi-ssid', n.ssid));
     const meta = el('div', 'tri-wifi-meta');

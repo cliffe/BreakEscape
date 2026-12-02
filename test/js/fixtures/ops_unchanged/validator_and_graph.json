@@ -2029,7 +2029,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "812e52eee5c34409ca9e459cefc11d2480f0533efe74dc515ad926a27deca0b1",
+      "sourceHash": "0ed4018f58db4b3a4002c5a5c588356afb98d02d9fa24063d63642b1afca2f7f",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2062,7 +2062,21 @@
         "✓ All ink files valid",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "✓ No dialogue lint findings",
+        "⚠️ WARNING: 15 dialogue lint finding(s)",
+        "  Totals by rule: phone-self-prefix=10 exit-no-reply=4 blank-reentry=1",
+        "  phone-self-prefix (10):",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/lorna_easton.ink:19  drop \"Lorna Easton:\" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)  | Lorna Easton: No rush. Ring me back when you're somewhere qu...",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/lorna_easton.ink:29  drop \"Lorna Easton:\" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)  | Lorna Easton: Hello, it's Lorna at Merrin and Sallow. Have y...",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/lorna_easton.ink:30  drop \"Lorna Easton:\" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)  | Lorna Easton: The cleaners are locked out of the new buildin...",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/lorna_easton.ink:31  drop \"Lorna Easton:\" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)  | Lorna Easton: Can you read me the alarm code and which rooms...",
+        "    ...and 6 more",
+        "  exit-no-reply (4):",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:30  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | That's all, thanks.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:108  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:133  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:148  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
+        "  blank-reentry (1):",
+        "    CHECK <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:31  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
         "",
         "Checking objective task wiring...",
         "✓ Objective task wiring OK",
@@ -2077,62 +2091,144 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 34 issue(s) and suggestion(s):",
+        "⚠️ Found 40 issue(s) and suggestion(s):",
         "",
-        "1. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
-        "2. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
-        "3. 💡 SUGGESTION: Consider adding flag station terminals (type: 'flag-station') for VM flag submission. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
-        "4. 💡 SUGGESTION: Consider adding at least one PC container (type: 'pc') with files (type: 'text_file') in 'contents' array. Use collection_group on files and a matching targetGroup task to track reading progress. See scenarios/m01_first_contact/scenario.json.erb (it_room/kevin_office) for example",
-        "5. 💡 SUGGESTION: Consider adding at least one phone NPC (npcType: 'phone') with timedMessages and eventMappings. Phone NPCs are contacts in the player's phone that send messages, respond to events, and drive narrative. See scenarios/m01_first_contact/scenario.json.erb (agent_0x99) for a full example",
+        "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 3 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
+        "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
+        "3. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
+        "4. 💡 SUGGESTION: Consider adding flag station terminals (type: 'flag-station') for VM flag submission. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
+        "5. 💡 SUGGESTION: Consider adding at least one PC container (type: 'pc') with files (type: 'text_file') in 'contents' array. Use collection_group on files and a matching targetGroup task to track reading progress. See scenarios/m01_first_contact/scenario.json.erb (it_room/kevin_office) for example",
         "6. 💡 SUGGESTION: Consider adding an opening briefing cutscene — a person NPC with timedConversation (delay: 0, targetKnot: '...', waitForEvent: 'game_loaded', skipIfGlobal: 'briefing_played', setGlobalOnStart: 'briefing_played') in the starting room. See scenarios/m01_first_contact/scenario.json.erb (briefing_cutscene) for example",
-        "7. 💡 SUGGESTION: Consider adding event-driven closing debrief cutscene using this architecture:",
-        "8.    1. Add global variable to scenario.globalVariables (e.g., 'start_debrief_cutscene': false)",
-        "9.    2. In phone NPC's Ink story, add tags: #set_global:start_debrief_cutscene:true and #exit_conversation",
-        "10.    3. Create person NPC with eventMappings: [{eventPattern: 'global_variable_changed:start_debrief_cutscene', condition: 'value === true', conversationMode: 'person-chat', targetKnot: 'start', background: 'assets/backgrounds/hq1.png', onceOnly: true}]",
-        "11.    4. Add behavior: {initiallyHidden: true} to person NPC so it doesn't appear in-world",
-        "12.    See scenarios/m01_first_contact/scenario.json.erb (closing_debrief_person) for complete reference implementation",
-        "13. 💡 SUGGESTION: Consider adding patrol waypoints to at least one person NPC for dynamic movement. Add behavior.patrol.waypoints array with {x, y} coordinates, or behavior.patrol.route for multi-room patrols. See scenarios/m01_first_contact/scenario.json.erb for NPCs with hostile behavior and movement.",
-        "14. 💡 SUGGESTION: Consider adding variety in lock types — scenarios typically use 3+ different mechanisms (key, pin, rfid, password, flag). Currently using: none. m01 uses all five lock types: key (doors/briefcases), pin (safes/cabinets), rfid (server room), password (computers), flag (encrypted archive). See scenarios/m01_first_contact/scenario.json.erb for examples",
-        "15. 💡 SUGGESTION: Consider adding RFID locks (lockType: 'rfid') for high-security areas. Requires an rfid_cloner tool and an NPC or item with a card_id. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
-        "16. 💡 SUGGESTION: Consider adding PIN locks (lockType: 'pin') for safes, cabinets, and doors — PIN codes are found as clues elsewhere in the scenario. See scenarios/m01_first_contact/scenario.json.erb (storage_safe, filing cabinets) for examples",
-        "17. 💡 SUGGESTION: Consider adding password locks (lockType: 'password') for computers and workstations — passwords are discovered through investigation. See scenarios/m01_first_contact/scenario.json.erb (derek_computer, kevin workstation) for examples",
-        "18. 💡 SUGGESTION: Consider adding security tools (lockpick, fingerprint_kit, pin-cracker, bluetooth_scanner, rfid_cloner) for interactive gameplay. In m01, a lockpick is held by kevin_park and obtained by defeating him, enabling key-locked doors. See scenarios/m01_first_contact/scenario.json.erb for examples",
-        "19. 💡 SUGGESTION: Consider adding containers (safe, bin, pc, briefcase, suitcase) with contents for hidden items and layered puzzle design. In m01, multiple safes and bins contain key evidence items. See scenarios/m01_first_contact/scenario.json.erb for examples",
-        "20. 💡 SUGGESTION: Consider adding readable items (notes, notes2, notes5, text_file) for storytelling and clues. Readable items with onRead.setVariable can trigger story events when a player reads them. See scenarios/m01_first_contact/scenario.json.erb for examples",
-        "21. 💡 SUGGESTION: Consider adding at least one hostile NPC (behavior: { hostile: true }) to create physical danger and tension. In m01, sarah_martinez, derek_lawson, and kevin_park are all hostile. See scenarios/m01_first_contact/scenario.json.erb for examples",
-        "22. 💡 SUGGESTION: Consider adding puzzle_graph_unlocks to key items (clue notes inside locked containers, NPC-held keys, submit_flags tasks) to enable the dungeon graph generator. Run 'ruby scripts/generate_dungeon_graph.rb <scenario>' to visualise puzzle flow. See README_scenario_design.md §Dungeon Graph Metadata for field reference.",
-        "23. ⚠️ WARNING: 'scenarios/_office_kit/ink/fatima_begum_ambient.ink': VAR kit_ca15_asked is read but never set (no '~ kit_ca15_asked = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
-        "24. ⚠️ WARNING: 'scenarios/_office_kit/ink/fatima_begum_ambient.ink': VAR kit_ca15_done is read but never set (no '~ kit_ca15_done = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
-        "25. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca09_asked is read but never set (no '~ kit_ca09_asked = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
-        "26. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca09_note_seen is read but never set (no '~ kit_ca09_note_seen = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
-        "27. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca09_done is read but never set (no '~ kit_ca09_done = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
-        "28. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca02_asked is read but never set (no '~ kit_ca02_asked = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
-        "29. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca02_moved is read but never set (no '~ kit_ca02_moved = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
-        "30. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca02_done is read but never set (no '~ kit_ca02_done = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
-        "31. ℹ️ NPC needs kit_fatima_begum.thirst: T1 = 0.5 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
-        "32. ℹ️ NPC needs kit_chidi_okeke.thirst: T1 = 0.33 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
-        "33. 💡 SUGGESTION: global 'kit_quiet' is set (/rooms/training_room/npcs[0]/eventMappings[1]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "34. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "7. 💡 SUGGESTION: Consider adding patrol waypoints to at least one person NPC for dynamic movement. Add behavior.patrol.waypoints array with {x, y} coordinates, or behavior.patrol.route for multi-room patrols. See scenarios/m01_first_contact/scenario.json.erb for NPCs with hostile behavior and movement.",
+        "8. 💡 SUGGESTION: Consider adding timedMessages to phone contacts for narrative delivery — timed messages drive the story forward at key moments. Phone NPCs without timed messages: rooms/training_room/npcs[3] (Lorna Easton). See scenarios/m01_first_contact/scenario.json.erb (agent_0x99) for example",
+        "9. 💡 SUGGESTION: Consider adding variety in lock types — scenarios typically use 3+ different mechanisms (key, pin, rfid, password, flag). Currently using: none. m01 uses all five lock types: key (doors/briefcases), pin (safes/cabinets), rfid (server room), password (computers), flag (encrypted archive). See scenarios/m01_first_contact/scenario.json.erb for examples",
+        "10. 💡 SUGGESTION: Consider adding RFID locks (lockType: 'rfid') for high-security areas. Requires an rfid_cloner tool and an NPC or item with a card_id. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
+        "11. 💡 SUGGESTION: Consider adding PIN locks (lockType: 'pin') for safes, cabinets, and doors — PIN codes are found as clues elsewhere in the scenario. See scenarios/m01_first_contact/scenario.json.erb (storage_safe, filing cabinets) for examples",
+        "12. 💡 SUGGESTION: Consider adding password locks (lockType: 'password') for computers and workstations — passwords are discovered through investigation. See scenarios/m01_first_contact/scenario.json.erb (derek_computer, kevin workstation) for examples",
+        "13. 💡 SUGGESTION: Consider adding security tools (lockpick, fingerprint_kit, pin-cracker, bluetooth_scanner, rfid_cloner) for interactive gameplay. In m01, a lockpick is held by kevin_park and obtained by defeating him, enabling key-locked doors. See scenarios/m01_first_contact/scenario.json.erb for examples",
+        "14. 💡 SUGGESTION: Consider adding containers (safe, bin, pc, briefcase, suitcase) with contents for hidden items and layered puzzle design. In m01, multiple safes and bins contain key evidence items. See scenarios/m01_first_contact/scenario.json.erb for examples",
+        "15. 💡 SUGGESTION: Consider adding readable items (notes, notes2, notes5, text_file) for storytelling and clues. Readable items with onRead.setVariable can trigger story events when a player reads them. See scenarios/m01_first_contact/scenario.json.erb for examples",
+        "16. 💡 SUGGESTION: Consider adding at least one hostile NPC (behavior: { hostile: true }) to create physical danger and tension. In m01, sarah_martinez, derek_lawson, and kevin_park are all hostile. See scenarios/m01_first_contact/scenario.json.erb for examples",
+        "17. 💡 SUGGESTION: Consider adding puzzle_graph_unlocks to key items (clue notes inside locked containers, NPC-held keys, submit_flags tasks) to enable the dungeon graph generator. Run 'ruby scripts/generate_dungeon_graph.rb <scenario>' to visualise puzzle flow. See README_scenario_design.md §Dungeon Graph Metadata for field reference.",
+        "18. ⚠️ WARNING: 'rooms/cafe/objects[8]/hiddenWith' references item 'ca20_kit_rogue_ap', which is not defined in this scenario.",
+        "19. 💡 SUGGESTION: spriteSheet 'chidi_okeke' is shared by different characters: Chidi Okeke (kit_chidi_okeke), Kofi Mensah (cafe_barista). On screen and in the portrait they look like the same person. Fine for a uniformed crew; otherwise give each their own sheet (m04 gate guard vs operatives, m08 Phantom vs Netherton).",
+        "20. ⚠️ WARNING: rooms/cafe: objects[0] 'BeanBarrow counter' and objects[2] 'Cups' are pinned 3 px apart, inside the 32 px interaction range (constants.js INTERACTION_RANGE), so one click can open the other. Move them at least a tile apart. (Objects placed by Tiled slots aren't checked here; walk up to each one in a playtest.)",
+        "21. ⚠️ WARNING: 'scenarios/_office_kit/ink/fatima_begum_ambient.ink': VAR kit_ca15_asked is read but never set (no '~ kit_ca15_asked = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "22. ⚠️ WARNING: 'scenarios/_office_kit/ink/fatima_begum_ambient.ink': VAR kit_ca15_done is read but never set (no '~ kit_ca15_done = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "23. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca09_asked is read but never set (no '~ kit_ca09_asked = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "24. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca09_note_seen is read but never set (no '~ kit_ca09_note_seen = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "25. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca09_done is read but never set (no '~ kit_ca09_done = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "26. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca02_asked is read but never set (no '~ kit_ca02_asked = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "27. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca02_moved is read but never set (no '~ kit_ca02_moved = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "28. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca02_done is read but never set (no '~ kit_ca02_done = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "29. ⚠️ WARNING: 'scenarios/_office_kit/ink/graham_whitfield_ambient.ink': VAR kit_ca13_asked is read but never set (no '~ kit_ca13_asked = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "30. ⚠️ WARNING: 'scenarios/_office_kit/ink/graham_whitfield_ambient.ink': VAR kit_ca13_moved is read but never set (no '~ kit_ca13_moved = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "31. ⚠️ WARNING: 'scenarios/_office_kit/ink/graham_whitfield_ambient.ink': VAR kit_ca13_done is read but never set (no '~ kit_ca13_done = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "32. ⚠️ WARNING: 'scenarios/_office_kit/ink/graham_whitfield_ambient.ink': VAR kit_ca07_asked is read but never set (no '~ kit_ca07_asked = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "33. ⚠️ WARNING: 'scenarios/_office_kit/ink/graham_whitfield_ambient.ink': VAR kit_ca07_moved is read but never set (no '~ kit_ca07_moved = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "34. ⚠️ WARNING: 'scenarios/_office_kit/ink/graham_whitfield_ambient.ink': VAR kit_ca07_done is read but never set (no '~ kit_ca07_done = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "35. ⚠️ WARNING: 'scenarios/_office_kit/ink/agnieszka_duda_ambient.ink': VAR kit_ca13_moved is read but never set (no '~ kit_ca13_moved = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
+        "36. ℹ️ NPC needs kit_fatima_begum.thirst: T1 = 0.5 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
+        "37. ℹ️ NPC needs kit_chidi_okeke.thirst: T1 = 0.33 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
+        "38. 💡 SUGGESTION: global 'kit_quiet' is set (/rooms/training_room/npcs[0]/eventMappings[1]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "39. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "40. 💡 SUGGESTION: global 'ca20_laptop_read' is set (/rooms/cafe/npcs[2]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "",
+        "ℹ Office-life sync budget (V8): office-life onceOnly mappings 1/10; small keys 1/64",
         "",
         "⚠️ Found 1 missing recommended field(s):",
         "",
         "1. Missing recommended: No NPCs with 'timedConversation' - consider adding one for immersive starting cut-scenes",
         "",
-        "ℹ Desk boxes: legacy in 1 map(s) (room_aw_tarrowby); footprint in 0",
+        "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 10 warnings",
+        "Result: 0 errors (0 known), 20 warnings",
         ""
       ],
       "graphExit": 0,
       "graph": {
         "scenario": "ca20_remote_and_mobile_working",
         "start_room": "training_room",
-        "nodes": [],
-        "edges": []
+        "nodes": [
+          {
+            "id": "wifiap_cafe_guest_ap",
+            "label": "BeanBarrow Guest access point<br/>Wi-Fi access point",
+            "kind": "lock",
+            "optional": false
+          },
+          {
+            "id": "cafe",
+            "label": "BeanBarrow",
+            "kind": "room",
+            "optional": false
+          },
+          {
+            "id": "net_beanbarrow_guest",
+            "label": "BeanBarrow Guest<br/>Network",
+            "kind": "room",
+            "optional": false
+          },
+          {
+            "id": "wifiap_cafe_copy_ap",
+            "label": "BeanBarrow Guest access point (second)<br/>Wi-Fi access point",
+            "kind": "lock",
+            "optional": false
+          },
+          {
+            "id": "net_beanbarrow_copy",
+            "label": "BeanBarrow Guest<br/>Network",
+            "kind": "room",
+            "optional": false
+          },
+          {
+            "id": "training_room",
+            "label": "Training Room",
+            "kind": "room",
+            "optional": false
+          },
+          {
+            "id": "cafe_porch",
+            "label": "BeanBarrow porch",
+            "kind": "room",
+            "optional": false
+          }
+        ],
+        "edges": [
+          {
+            "from": "cafe",
+            "to": "wifiap_cafe_guest_ap",
+            "soft": false
+          },
+          {
+            "from": "wifiap_cafe_guest_ap",
+            "to": "net_beanbarrow_guest",
+            "soft": false
+          },
+          {
+            "from": "cafe",
+            "to": "wifiap_cafe_copy_ap",
+            "soft": false
+          },
+          {
+            "from": "wifiap_cafe_copy_ap",
+            "to": "net_beanbarrow_copy",
+            "soft": false
+          },
+          {
+            "from": "training_room",
+            "to": "cafe",
+            "soft": false
+          },
+          {
+            "from": "cafe",
+            "to": "cafe_porch",
+            "soft": false
+          }
+        ]
       },
-      "graphMdHash": "c3360ff56d0d08180a95a2b115a2ebe56934cbe292e9cffb57bfaba75372d2e7",
-      "graphHtmlHash": "efe7f10c401c08b321be209c1c857e35a2a1514c3c841f7c8ca8f21cc8bb12e6"
+      "graphMdHash": "fb01327c914727307ebe1c1dbce7181a96d225f0756a090e03a7911900b7ef54",
+      "graphHtmlHash": "baa76a122f715fcc3705d77b83a006d4cfe14a62ae24f8a73709c45e4d73ed22"
     },
     "ca20_remote_and_mobile_working_defend": {
       "sourceHash": "0e0e8a8b0a23d8dae3d24470bed122798662e5d5162a79580746a8d486414e7a",
@@ -2241,7 +2337,7 @@
       "graphHtmlHash": "eb8b6b03e66201e99b9e63cea5dee670a4a628e6adfccc31be3acd4070e3a670"
     },
     "demo_access_tour": {
-      "sourceHash": "9904e6ddb7fc3f1bdb5c345074876430fb7f14f821a9231ddf073cb5967a4de3",
+      "sourceHash": "e82cbfc78a55f11b0ab09023234bd5f5335d1328fb641ae16928145c1bce9eaa",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/demo_access_tour/scenario.json.erb",
@@ -3010,7 +3106,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "0edeb6649c2c7fbb4de590d36edcb1ff5385d262d3f6f642a492336b42a190ce",
+      "sourceHash": "00d702750ec92ef2f80813d99268373c853b217cafec5cdcb778189363bc77a5",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3585,7 +3681,7 @@
       "graphHtmlHash": "848e8fbfc4175da0b17be063d9c7a7186d4e9558df390fed6a3a54babda12e83"
     },
     "lab_social_engineering": {
-      "sourceHash": "d6596cb7549684a0b23d90844cce06db7fa87b508545e5e608fc8bc0b0c488aa",
+      "sourceHash": "a87e1a54594f1ce0063b63277b8df3e471d0f62193c908c9f83f77a90591c913",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_social_engineering/scenario.json.erb",
@@ -3950,7 +4046,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "d0e22fa3f512f1fe726dfa9e50f7bee6af64c3ebbedfc15bd37f975908c29e3a",
+      "sourceHash": "3b96197398a995bb09ae65aa6a3ba8b60b9cf54b3b1afb30339c8447f52749a1",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4781,7 +4877,7 @@
       "graphHtmlHash": "ffc4ce6c7421c9372c05b737bc4ede09c600338e79cc9ffb1123f70dbec4d3e8"
     },
     "m01_first_contact": {
-      "sourceHash": "27b07f0a77d5e5c875fd0ca2653cd7a03668c3fe2930e9072f8920b53d4d3bd5",
+      "sourceHash": "798d3f388d43a73c153e7f05cda30d5eb78d2bf9592270a4f58512ed862b27d5",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -5559,7 +5655,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "f6b8ee670ef0a8444d0d4a1582e8a0ae44c8d796bf06fa056d0d395873c0a8b8",
+      "sourceHash": "932f18074e0e70e91d9f5f78d218896f3322433e07837d41ab7c19f56a75e343",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",

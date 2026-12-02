@@ -66,6 +66,7 @@ import { watchReadinessGlobals } from '../systems/social-intel.js';  // needsGlo
 import { chosenPlayerSprite, playerTalkPath } from '../utils/player-avatar.js';  // aw9: the chosen avatar wins, the portrait follows
 import { pcSessions } from '../systems/pc-sessions.js';  // Sign-in PC sessions (access model 5.3; sets window.pcSessions)
 import { networkLinks } from '../systems/network-links.js';  // Footholds and the jack (slice 9.3a; sets window.networkLinks)
+import { wifiPanel } from '../systems/wifi-panel.js';  // Wi-Fi panel rows and portal (ca20 E1; sets window.wifiPanel)
 import { plantHiding } from '../systems/plant-hiding.js';  // Hide a device in any plant (plant-hiding plan; sets window.plantHiding)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
@@ -203,6 +204,7 @@ export function preload() {
     this.load.tilemapTiledJSON('room_qdc_hall', 'rooms/room_qdc_hall.json'); // m05 QDC main corridor: noticeboard, posters, vending (2x1 GU, 10x6)
     this.load.tilemapTiledJSON('room_qdc_server_hall', 'rooms/room_qdc_server_hall.json'); // m05 QDC server hallway: badge reader, notices, comms cabinet (2x1 GU, 10x6)
     this.load.tilemapTiledJSON('room_qdc_break', 'rooms/room_qdc_break.json'); // m05 QDC break room: kitchenette, espresso, tables, sofa (2x2 GU)
+    this.load.tilemapTiledJSON('room_ca20_cafe', 'rooms/room_ca20_cafe.json'); // ca20 BeanBarrow café: a copy of room_qdc_break under its own name (10x10)
     this.load.tilemapTiledJSON('room_qdc_open', 'rooms/room_qdc_open.json'); // m05 QDC open-plan office: desk banks, IT corner, rollout screen (2x2 GU)
     this.load.tilemapTiledJSON('room_qdc_torres', 'rooms/room_qdc_torres.json'); // m05 QDC Torres' office: desk, bookcase, lattice board, family drawing (2x2 GU)
     this.load.tilemapTiledJSON('room_qdc_security', 'rooms/room_qdc_security.json'); // m05 QDC security office (Patricia): CCTV wall, suspects board, filing (2x2 GU)
@@ -323,6 +325,7 @@ export function preload() {
     this.load.image('room_qdc_hall', 'tiles/rooms/room_qdc_hall.png'); // m05 Quantum Dynamics: slate carpet tiles
     this.load.image('room_qdc_server_hall', 'tiles/rooms/room_qdc_server_hall.png'); // m05 Quantum Dynamics: grey vinyl, trunking
     this.load.image('room_qdc_break', 'tiles/rooms/room_qdc_break.png'); // m05 Quantum Dynamics: wood-effect vinyl, kitchen strip
+    this.load.image('room_ca20_cafe', 'tiles/rooms/room_ca20_cafe.png'); // ca20 BeanBarrow café: copy of room_qdc_break's tiles
     this.load.image('room_qdc_open', 'tiles/rooms/room_qdc_open.png'); // m05 Quantum Dynamics: blue-grey carpet, walkway
     this.load.image('room_qdc_torres', 'tiles/rooms/room_qdc_torres.png'); // m05 Quantum Dynamics: oak, blue rug
     this.load.image('room_qdc_security', 'tiles/rooms/room_qdc_security.png'); // m05 Quantum Dynamics: plum carpet
@@ -1806,6 +1809,7 @@ export async function create() {
     // Footholds and the jacks they were gained at (slice 9.3a, 4.1): publishes
     // <jackId>_planted before any room loads; no request.
     networkLinks.load(gameScenario.footholds || [], gameScenario.gainedFootholds || []);
+    wifiPanel.attach();
     // Hideable devices and where each hidden one sits (plant-hiding plan, section 7): no request
     plantHiding.load(gameScenario.hideables || {}, gameScenario.hiddenDevices || []);
     // A save never overrides an imported value.
