@@ -133,7 +133,7 @@ module BreakEscape
       body = dispense('kitchen_water_cooler1_61')
       assert_response :success
       item = body['added'].first
-      assert_equal %w[dispensed_water water_glass office-misc-cup4], item.values_at('id', 'type', 'sprite')
+      assert_equal %w[dispensed_water water_glass water_glass1], item.values_at('id', 'type', 'sprite')
     end
 
     test 'the fridge picks on the server: cake, then pizza after the cake is eaten' do

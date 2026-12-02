@@ -96,7 +96,7 @@ module BreakEscape
       assert_equal 'Coffee', Dispensers.item_for('coffee')['name'], 'the table is not mutated'
 
       water = Dispensers.item_for('water')
-      assert_equal %w[dispensed_water water_glass office-misc-cup4], water.values_at('id', 'type', 'sprite')
+      assert_equal %w[dispensed_water water_glass water_glass1], water.values_at('id', 'type', 'sprite')
 
       rng = StubRng.new(0, 1)
       assert_equal 'cake1', Dispensers.item_for('fridge', rng: rng)['type']
