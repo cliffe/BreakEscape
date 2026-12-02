@@ -149,3 +149,11 @@ show the core loop works. Every run understood the stake, every run that made ca
 debrief's closing lines ("Counting what was left settled as much as finding it") taught the lesson in the player's
 own words. The authoring rules are argued rather than imposed: each one gives its reason, often the blind-playtest
 moment that taught it, and the lint messages say what to change.
+
+## Round 1 outcomes (docs)
+
+- **R1-W1 fixed.** `README_scenario_design.md` has a new "The case data, key by key" section: an annotated worked example of a whole `social.deduction` block, built from fixture A trimmed to two suspects. It also shows a top-level `triggers` entry and the intel facts with their `deduction.routes`. It covers `clues`, `profiles`, `solution`, `guiltyCount`, `verdicts` and `finalCall`, `stakes` (including `at`, `escalation`, per-suspect lists, `retry`, `solvedTask`, `scoreLine`, `onClose`), `onEarn`, `favours`, `strings` (including `notesHow`), `nudge` and `debrief`. Proof: the same data, in a scratch scenario under `/data/tmp/scratch/ded-R2docs/good/`, gives 0 errors under `--strict-social --no-graph --skip-ink`. The only warnings are DL8's "one room decides every suspect" (expected for two suspects) and the unused-sheet suggestions.
+- **R1-W2 fixed** (notes mode, `notesHow`, the nudge's lines, the `deduction_decidable_<s>` global). **R1-W3 fixed.** **E11-m2 folded in** (an object-valued `submittedVar` is not an ink global; declare it `null` or `false`).
+- Also added: a "Which lint catches what" table (DL1 to DL40, one line each) and a "Models to copy" list (the good fixture, fixtures A to D, the showcases).
+- **Skipped (not docs):** every R1-S, R1-O, R1-F finding (code, scenarios or plan). R1-O2 (invariant 9's list) is a plan edit, not a README one.
+- **Left alone on purpose:** the README line numbers quoted in R1-F6 and R1-W1 have shifted (the new section sits before "Authoring notes").
