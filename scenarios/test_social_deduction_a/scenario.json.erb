@@ -960,7 +960,7 @@
         "a_venn_carry_1": [ { "type": "set_global", "key": "a_coatcheck_1", "value": true } ],
         "a_ishikawa_carry_1": [ { "type": "set_global", "key": "a_coatcheck_2", "value": true } ],
         "a_okafor_carry_1": [
-          { "type": "set_global", "key": "a_key_sighted", "value": true, "condition": "globalVars.deduction_verdict_ded_a_okafor === '' && !globalVars.deduction_closed" }
+          { "type": "set_global", "key": "a_key_sighted", "value": true, "condition": "!globalVars.deduction_verdict_ded_a_okafor && !globalVars.deduction_closed" }
         ]
       },
       "favours": {
