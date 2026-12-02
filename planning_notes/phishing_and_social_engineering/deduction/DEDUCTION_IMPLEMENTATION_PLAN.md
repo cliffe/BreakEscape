@@ -654,7 +654,7 @@ Eldritch Hacker case** (user Q10): they stay in sector missions. Gaps E3 to E8, 
 | Clue source: logs and records | ops-log `door_controller` (EH-S, SN, and EH-C for a lodge door; server-held rows, needs a `gameClock`, one anomaly flag only); log-filter (SN strong, EH-S; EH-C only once E8 gives it a ledger look, Q11); forensic-data-platform (EH, SN); claims-management-system (EH-S HR files, EH-C a membership roll, SN) |
 | Clue source: money | blockchain-explorer `mixer_match` (EH, SN) |
 | Evidence gate | biometric reader, rfid, lockpicking, pin, password, combination, cryptex (EH; SN for pin, password, rfid) |
-| Tamper target | dusting (a smudge), password (three wrong tries), log-filter (`stateOverrides`), notes and examine (`textVariants`, `observationVariants` show the loss) |
+| Tamper target | dusting (a smudge), log-filter (`stateOverrides`), notes and examine (`textVariants`, `observationVariants` show the loss) |
 | Recovery route | shredded-document (EH, SN: best); backup-recovery (EH, SN); forensic-data-platform (`showIf` on the recovered fact) |
 | Verdict `report` | phone-chat (the handler's thread); concern-form (SN, EH-S HR; after E3); coverage-decision-form (SN; EH-S once E11 makes the header a key) |
 | Verdict `act` (a device, Q12) | esd-pushbutton (EH-C a seal lever, SN isolate a host); network-segmentation-map (SN only, Q10; after E12) |
@@ -719,11 +719,16 @@ the debrief or handler can make in one line, and the risk an author must design 
   clues by time. Lesson: building an incident timeline, and the gap between when something happened and
   when you learned it. Risks: the board stamps discovery time, so event time goes in the text; conditions
   read only held facts and public globals, never a grade (DL27). Fixture D's guard's log (§9.4).
-- **P12 Three tries.** a password-locked laptop holding a text-file; `password_failed:<id>` with
-  `where: { attemptsRemaining: 0 }` runs `deduction_tamper`; the second route is a witness who knows what
-  the password means, or the post-it. Slot: the file's. Lesson: lockout exists to stop guessing; the route
-  to a locked device is the people who hold the credential. Risk: it needs the second route (DL7), and the
-  file sits in `contents`, never on the laptop's `triggerOnInteract` (DL25).
+- **P12 Three tries.** A password-locked laptop holding a text-file, and a suspect who can be accused.
+  A wrong guess at a code, password or lock never burns evidence: a password strong enough is already
+  proof against guessing, and the lockout itself (the laptop locks for a while, or until the owner is
+  away) is the cost. A wrong accusation can: an innocent's `onWrongGuilty` (or an `escalation` step) runs
+  `deduction_tamper` on the facts the guilty still want hidden, because the real cultists now know who is
+  asking. The routes to the laptop are the people who hold the credential (a witness who knows what the
+  password means, the post-it, drawing the owner away). Slot: the file's. Lesson: lockout exists to stop
+  guessing, so the way in is the people, not more guesses; and acting on a hunch warns the opposition.
+  Risk: a fade after a wrong accusation needs the second, ungated route (DL7); the file sits in
+  `contents`, never on the laptop's `triggerOnInteract` (DL25).
 
 ## 4. Data contract
 
@@ -1081,7 +1086,8 @@ Made by packets P10-X1 and P10-X2 (§10), not by this plan.
   tags; S20 new `applyActions` cases; S21 deduction runtime; S22 board `deduction` mode and debrief; S23
   deduction lints DL1 to DL31 (defined in this plan's §8; they are lint ids, not design-12 work items);
   S24 the board through the launch routes (§5.12); S25 deduction authoring notes, DL25 and the `shredder`
-  schema entry (§5.13); Phase 10b, the optional minigame packets E3 to E12 (§10.4).
+  schema entry (§5.13); Phase 10b (outside the core, before the first real mission), the minigame packets
+  E3 to E12 and the showcase scenarios (§10.4).
   The back-compat sentence at the end of `00` §12 gains: "see §4.10 of the deduction plan for
   what stays dormant without `social.deduction` or `triggers`".
 - **`00` §13 settled values:** suspects 1–6 (fixtures 3–5); the evaluator rules of §4.3 (sound, with the
@@ -3188,9 +3194,10 @@ the K packets and the reviewers.
   global, never from `deduction_decidable_*`, and no trigger on a `deduction_decidable_*` global runs a
   `verdict` (DL29). Author a `set_global` of the esd-pushbutton's `activatedVar` in its `completionActions`
   until E6.
-- **Lockouts (P12).** A `password_failed:<id>` trigger with `where: { attemptsRemaining: 0 }` that runs
-  `deduction_tamper` makes the file's facts fadable, so DL7 already requires the second, ungated route (a
-  witness who knows the password's meaning, or the post-it).
+- **Lockouts (P12).** A failed guess or a lockout (`password_failed:<id>`, `where: { attemptsRemaining: 0
+  }`) never runs `deduction_tamper`; at most it starts a wait or sends the player to the people who hold
+  the credential. A fade belongs on a wrong accusation (`onWrongGuilty`, `escalation`), and DL7 then
+  requires the second, ungated route (a witness who knows the password's meaning, or the post-it).
 - **Gates that signal only.** inbox-triage is a round gate, never a per-message clue source; a concern form
   can open a step on `<prefix>done` but cannot be the `report` channel until E3.
 - **Backups (P6).** One restore per game (fixed global names); declare `network_isolated: true` (§5.13); a
@@ -4983,12 +4990,22 @@ before any packet that owns one of them starts. Nobody in Phase 10 edits `system
 `systems/social-influence.js`, `ui/scenario-timer-dispatcher.js`, any minigame other than the intel board
 (except P10-I1's `_beginSocialRun` hunks in the person and phone chats, above), or any shipped mission. `minigames/person-chat/person-chat-pending-reply.js` is read, not edited (§5.3).
 
-### 10.4 Phase 10b: optional minigame packets
+### 10.4 Phase 10b: minigame packets and showcase scenarios
 
-**When.** Phase 10b runs **after the Phase 10 core passes** (P10-R2 clean and P10-Q green). That is the
-default; the timing is still open with the user (sign-off page question `q_10b`), and the orchestrator
-follows the answer once it is given. Nothing in Phase 10 waits on 10b: every pattern of §3.12 that needs a
-gap has a Phase 10 workaround (§7.11). The `ops-log` minigame (object type `ops_log_terminal`, with a
+**Where it sits.** Phase 10b is not part of the Phase 10 core: the core is complete and ships without it,
+and its items are listed in `docs/IDEAS_BACKLOG.md` under deduction features. It runs **after the Phase 10
+core passes** (P10-R2 clean and P10-Q green) and **all of it is built before the first real mission**
+(§1). Nothing in Phase 10 waits on 10b: every pattern of §3.12 that needs a gap has a Phase 10 workaround
+(§7.11).
+
+**Showcase scenarios.** Phase 10b ends with showcase scenarios that demonstrate and test every new
+feature, both the core's and 10b's, in a short playable form: `scenarios/showcase_deduction_<topic>/`
+(collection `testing`), one per group of features (for example: the board, counts and the nudge;
+verdict routes and stakes, with an end-game gate on the outcome counts; favours with a reward; tampering
+and recovery; the physical kit and minigames as clue sources, with each 10b hook in use). Each has a
+bridge script and a playtest, and between them they use every packet of the table below and every row of
+§9.5. A showcase is a teaching demo as well as a test: one framing each (§3.11), placeholder names, and
+the house rules for briefs and endings. Packet P10b-SC builds them after the last 10b packet lands. The `ops-log` minigame (object type `ops_log_terminal`, with a
 `door_controller` source of `badge_swipe` rows, held on the server, needing the game clock) supplies a real
 door log, so E8 is needed only if a visitor or ledger log in log-filter is still wanted; otherwise it moves
 to the backlog. The user's Q11 answer is not changed here; the question stays open in §13.8.
@@ -5017,6 +5034,7 @@ scenario for the object type at build time; the list below is from 2026-11-03). 
 | **P10b-E10** Mixer-match per deposit | `stateWrites.onMatched: { <depositId>: <global> }`, written in `tryLink` after a correct link, so each match can grant its own sender (P7) | `minigames/blockchain-explorer/mixer-match-board.js` (`tryLink`) | `writeGlobal` (already imported there) | Sonnet | Phase 10 core | Unit test: a correct link writes its deposit's global once, a wrong link writes nothing, `onTraced` unchanged; re-run m06 and `test-blockchain-explorer` |
 | **P10b-E11** Coverage form keeps its answer | Restore `_submitted` and the radios from a `submittedVar` global, so a reopen neither blanks the form nor re-runs its actions; a `headerOrg` key replaces the hard-coded insurer name | `minigames/coverage-decision-form/coverage-decision-form-minigame.js` | Config keys `submittedVar`, `headerOrg` | Sonnet | Phase 10 core | Unit test: submit, reopen, the answers shown read-only and no second action run; without `headerOrg` the header is unchanged; re-run sis03 |
 | **P10b-E12** nsm writes through the writer | The network-segmentation-map's local `setGlobal` helpers (the sever path's, which writes `auth.resultVar` and `severVar`, and the second one below it) call `writeGlobal` (`systems/global-writer.js`), as mixer-match does, so ink sees its globals live. nsm only; siem and scada stay in the backlog | `minigames/network-segmentation-map/network-segmentation-map-minigame.js` (those helpers only) | `writeGlobal` | Sonnet | Phase 10 core | Unit test: a sever writes through the writer and emits `global_variable_changed:<severVar>` once; re-run sis01 and `test-network-segmentation-plan` (the two scenarios with a `network-segmentation-map` object; sis02 has none) |
+| **P10b-SC** Showcase scenarios | The showcase scenarios of this section: every Phase 10 feature and every 10b hook in use, each scenario validator-clean with a bridge script and a playtest | `scenarios/showcase_deduction_*/`, their bridge scripts | the landed core and 10b packets; §9.5's rows as the checklist | Opus writes, Sonnet builds; playtests on Haiku 5.5 | every other 10b packet | validator clean; every bridge passes; a coverage table, like §9.5, with no empty row |
 
 E9 and E13 to E17 stay in the backlog (`docs/IDEAS_BACKLOG.md`, catalogue §4): phone calls and the
 concern form cover reporting, triggers do what an `applyActions` delegation would, and nothing in a case
