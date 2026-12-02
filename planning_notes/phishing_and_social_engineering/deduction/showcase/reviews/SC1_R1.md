@@ -200,3 +200,176 @@ Validator `--strict-social --no-graph`: 0 errors, 4 warnings (2 `grant_facts` sc
 - **m10.** Credits now read "The inspector has her poisoner." plus "It took a second look to be sure." when `deduction_wrong_calls >= 1`. Bridge job 2 must check that `deduction_wrong_calls` counts a wrong first attempt before a right retry.
 - **Blind read** (fresh Sonnet): fair but absence-based; Thorne 6 rising to 9 by elimination; no contradiction. Raised and not fixed: all four guests' "Where at nine?" answers are evasive filler; Ashdown says she kept guests in the dining room though they roam; the stakes warning repeats three times; the 20:58 log time versus the 21:02 photo. Watch-line duplicate fixed.
 - **For the bridge writer.** No knot, cell or global renamed. Added: global `se_intel_sc1_partner_at_nine`; fact `sc1_partner_at_nine` now earned only after the close; the print no longer grants it; keypad at (3,2); credits line added.
+
+## Round 2
+
+Reviewer: fresh read-only reviewer, 2026-12-02. Scope: fix commit `c4d500fb4`, the scenario at that head, the case
+sheet, and the engine paths the fixes lean on (`deduction_case.rb`, `deduction_eval.rb`, `deduction-model.js`).
+
+### Proof run
+
+- Validator `--strict-social --no-graph`: **0 errors, 4 warnings**. These are the 2 `grant_facts` schema warnings
+  (m9), the 60 s `timedConversation`, and `DL12: witness 'sc1_inspector' has no social.characters entry with a
+  reports threshold`. No DL6 or DL8 finding.
+- dialoguelint: "Totals by rule: none".
+- inkcheck: all six stories are clean at `start`. `sc1_inspector` is also clean at `start` with `deduction_closed=true`.
+- loopcheck: `start` and `hub` are clean in all six.
+- The compiled JSON carries the new lines. `For the file` is in `sc1_inspector.json`, and `every small lock` is in
+  `sc1_housekeeper.json`.
+
+### R1 findings: status
+
+| R1 | Status | Check |
+|---|---|---|
+| M1 | **Fixed in play, not yet in the debrief.** See R2-M1. | The print (`scenario.json.erb:615`) names no one. `t_sc1_landing_print` grants only `sc1_niece_at_nine` (`:289-299`). Thorne's `at_nine` is now known only by count, in every play order. |
+| M2 | Fixed | The log lists the police emergency code (`:669`). The sheet matches (§2.1 `:79`). |
+| m1 | Fixed | `sc1_housekeeper.ink:66` |
+| m2 | Partly fixed; the rest is open (engine) | The hint says "when you're sure" (`:328`). The arrival is still immediate (`sc1_inspector.ink:101-102`). |
+| m3 | Fixed on paper | The keypad is at (3,2). The screenshot check is still owed. |
+| m4 | Fixed | Key observations, and `sc1_housekeeper.ink:98` |
+| m5 | Fixed | `puzzle_graph_unlocks` is on the lockpick. The validator's lockpick warning is gone. |
+| m6 | Fixed | `sc1_doctor.ink:11`, `sc1_inspector.ink:55` |
+| m7 | Fixed | The letter's closing line (`:703`) is within the cap. |
+| m8 | Fixed | `sc1_inspector.ink:90` |
+| m9 | Deferred to the schema owner (X20), as agreed | |
+| m10 | **Not fixed: the new credit line can never show.** See R2-m1. | |
+
+### Answers to the round's questions
+
+- **Is M1's "aha" earned in every play order?** Yes. The garden photo (`t_sc1_photo`) grants `seen_elsewhere` to
+  both Kestrel and Lark at once. That uses up the slot's count of 2, so Thorne's "not seen elsewhere" is settled
+  by count the moment the photo is read, whatever came before. Nothing else grants it before the call.
+- **Does Dace's `after_close` line read naturally, and is it honest?** Not quite. She says it after the call, so
+  it is honest in itself, but in practice no player hears it. The cell's route also leaks into the debrief as an
+  untrue "where to find it" (R2-M1). The line also comes straight after "Go and get some sleep", which makes it a
+  non-sequitur.
+- **DL12 on Dace:** see R2-M1. The warning is acceptable, but do **not** give Dace a `reports` threshold. She is a
+  handler with no influence model. A threshold would make her a witness who can withhold, which is false to the
+  role and adds influence noise. Keep the warning, and add a short note on it in the sheet's §15. The proper fix
+  is engine-side (below).
+- **m10:** the line is dead, as R2-m1 sets out.
+
+### New findings
+
+#### Blockers
+
+None.
+
+#### Major
+
+**R2-M1. The debrief can name Inspector Dace as where Thorne's place "would have" come from.**
+- Where: `scenario.json.erb:821-835` (`sc1_partner_at_nine`, the only route `via: npc, id: sc1_inspector`, with no
+  `place`) and `sc1_inspector.ink:110-114`.
+- The problem:
+  - `settle_search` tries the suspect's **own** unheld cells first (`lib/break_escape/deduction_eval.rb:495-497`,
+    `:523-526`). For Thorne, his own `sc1_partner_at_nine` alone settles him, so it is picked first.
+  - The debrief then fills the place from the route. A bare npc route gives the NPC's name
+    (`deduction-model.js:302-306`).
+  - Two cases follow:
+    - Thorne named Poisoner early (the slip, log and briefcase held, but not the tablet). The debrief reads
+      "Right call, made before the evidence settled it. Thorne: in the study corridor at nine, from Inspector
+      Dace, would have." (`deduction-strings.js:105`).
+    - Thorne cleared without the tablet (`missed_guilty`). The settling list says the same.
+  - Dace never said it before the call, so the debrief misdirects the player. It points away from the photo and
+    the count, which are the lesson.
+  - In addition, `after_close` is practically unreachable. `onClose` sets `sc1_ending`, which opens an ending card
+    with `disableClose: true` (`scenario.json.erb:91-97`). So the route exists only to satisfy the lint.
+  - On the failure path, the knot would also say "You did the hard part" (`sc1_inspector.ink:111`).
+- Fix (smallest, data only): give the route an honest place, for example
+  `"place": "elimination: the garden photo puts Kestrel and Lark on the terrace"`.
+  - The early-call line then reads "… from elimination: the garden photo puts Kestrel and Lark on the terrace,
+    would have." That is true and teaches the count.
+  - Optionally, rewrite the Dace line so it does not hang: "He's talking, for what it's worth. He was the figure at
+    the end of that corridor." Put it behind `{ deduction_solved: }` and change `:111` to
+    `{ deduction_solved: You did the hard part. | It's with me now. I'll do what I can. }`. Add `deduction_solved`
+    as an ink VAR.
+- For the plan owner (engine/lint): a cell that is meant to be known only by count needs a sanctioned shape. One
+  option is a route `via: "count"` that DL3, DL30 and DL12 accept. Another is to make `settle_search` skip cells
+  whose only routes cannot be earned before the call. SC1 should not have to invent a witness.
+
+**R2-M2. Ashdown's opening line is false, and she is the clue-granting witness.**
+- Where: `sc1_housekeeper.ink:23`: "I've kept the guests in the dining room since Sir Aubrey fell."
+- The problem:
+  - Only Thorne and Pellow are in `sc1_dining` (`scenario.json.erb:425`, `:439`). Kestrel is in the kitchen
+    (`:356`) and Lark is in the library (`:496`). The player sees the line is wrong within a minute.
+  - It is not a marked lie and it is not in character. Ashdown's whole voice is "I'll answer plainly, and I won't
+    guess" (`:24`).
+  - Under the truth-only rule, an unmarked false statement from the NPC whose words grant three cells teaches the
+    player to doubt true grants.
+- Fix: make it true and turn it into wayfinding. It names all four, neutrally, which keeps P-c's spirit:
+  "Mrs Ashdown: You're the one who did the locks. Good. Nobody has left the house since Sir Aubrey fell." /
+  "Mrs Ashdown: Mr Thorne and Miss Pellow are in here with me. Cook's in her kitchen, and Dr Lark has taken the
+  library." Then `:24` as now. Each line is 23 words or fewer.
+
+**R2-M3. The log's time undercuts the photo's timestamp, which is the lesson.**
+- Where: `scenario.json.erb:669` ("Last used 20:58"), against `:382` (slip "21:00. Terrace.") and `:563` (photo
+  21:02).
+- The problem:
+  - A careful player does the sums. The door was opened at 20:58, and Kestrel holds a code. A photo of her on the
+    terrace at 21:02, or a slip at 21:00, does not rule out a trip upstairs at 20:58.
+  - The board's abstract "at nine" slot clears her, but the closing line claims "a photo's timestamp placed the
+    others" (`:1192`). Here the timestamp does not place her at the moment that matters.
+  - The fixer and the R1 blind reader both raised this, and it is still open.
+- Fix (one string): "Last used 21:01." Kestrel is then on the terrace from 21:00 to 21:02 (slip and photo), so
+  she cannot be at the study door at 21:01. Thorne's blurred figure at 20:57 sits before the entry. Make the
+  matching edit to sheet §2.1 `:79`.
+
+#### Minor
+
+**R2-m1. m10's retry credit line can never show.**
+- Where: `scenario.json.erb:122-125`.
+- The problem:
+  - At the first close, `deduction_retry_due?` holds the disclosure, so no count globals are written
+    (`deduction_case.rb:420-424`).
+  - On "retry", every final verdict is **deleted** (`:442-451`).
+  - At the second close, `disclose_deduction_case!` writes `deduction_wrong_calls` from the *current* verdicts
+    only (`:713-718`, `:668-671`). `rec['wrongCount']` is overwritten too (`:419`).
+  - So a right retry gives `deduction_wrong_calls = 0`, and "It took a second look to be sure." is dead. No global
+    records that a retry was used (`FIXED_SERVER_GLOBALS`, `:284`).
+- Fix: delete the line, and the sheet's mention at `:315` and `:533`. Bridge job 2 can then assert that the
+  success credits show only "The inspector has her poisoner." after a retry.
+- If the line is wanted, it needs an engine change: a server global such as `deduction_retry_used`, which only the
+  plan owner can add.
+
+**R2-m2. The guests' "Where at nine?" answers are filler.** (`sc1_niece.ink:20-21`, `sc1_partner.ink:20-21`,
+`sc1_cook.ink:20-21`, `sc1_doctor.ink:20-21`.)
+- Keep each first line as it is, so the parity and the blind-read balance hold.
+- Replace each second line with one true pointer to a **record**, a different one for each guest. That teaches
+  "check the record, not the word", grants nothing (P-b), and gives every guest the same shape:
+  - Pellow: "My prints have the time written on. Look at them if you don't believe me." (the print)
+  - Thorne: "Aubrey's gadgets log every door now, don't they? You'd know better than me." (the keypad log)
+  - Kestrel: "I write every tray on a slip. The kitchen will tell you where the coffee went." (the slip)
+  - Lark: "Ask the garden album. Miss Pellow's tablet photographs everything that moves." (the tablet)
+- Thorne pointing at the log that implicates him is a bluff, but all four now point at something. Re-run the
+  blind read to confirm P-g still holds.
+
+**R2-m3. The stakes are said four times, and the authored `stakesStrict` is dead.**
+- Where the warning appears:
+  - The brief (`:4`) and the board's `briefText` line (`deduction-view.js:116`). DL9(d) and DL10 require both.
+  - Dace's first call: `sc1_inspector.ink:30`, almost word for word.
+  - Her nudge: "One call, so make it count." (`:85`).
+- With `retry: 1`, the board ignores the authored `stakesStrict` (`:1186`) and shows the engine default
+  (`deduction-model.js:71`).
+- Fix:
+  - Cut `:30` to "I act on every name you give me, so make it the right one."
+  - Change `:85` to "Settle what you can before I get there."
+  - Drop the dead `stakesStrict` key, or keep it with a sheet note that it applies only without a retry.
+  - P-l still holds, through the brief, the board, `finalConfirm` and the shortened `:30`.
+
+**R2-m4. The closing line puts the figure in the wrong place.**
+- Where: `scenario.json.erb:1192` says "A figure too dark to see on the landing". The print puts the figure "at
+  the far end of the study corridor" (`:615`). Pellow is the one on the landing.
+- Fix: "A figure too dark to make out in the corridor was still a fact you could be sure of." Make the same edit in
+  the sheet (`:188`).
+
+**R2-m5. The sheet has stale cell ids.** §2.1 `:79` still lists `sc1_partner_door_code` and its three siblings.
+The scenario uses `sc1_<role>_door` (DL32). This is a doc fix only.
+
+### Count (round 2)
+
+| Severity | Count | Items |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 3 | R2-M1 (debrief place for Thorne's count cell), R2-M2 (Ashdown's false line), R2-M3 (log time 20:58) |
+| Minor | 5 | R2-m1 (dead retry credit), R2-m2 (guest answers), R2-m3 (stakes repeats), R2-m4 (closing line place), R2-m5 (sheet ids) |
+| R1 carried open | 3 | m2 arrival delay (engine), m3 screenshot, m9 schema (X20) |
