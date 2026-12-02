@@ -268,3 +268,54 @@ test('DL33: a client route writes a server-written global', { skip }, () => {
   expectOnly(r[3], 33, "global 'deduction_solved' is written by the server; an eventMappings setGlobal sets it too",
     [[13, "global 'deduction_solved' is not declared"]]);
 });
+
+// ---- the gate_splits? mirrors (§5.14 "Mirrors"): a gate on a case global splits only for a case ----------------
+
+const caseGate = (withCase) => ({
+  globalVariables: { deduction_solved: false, staff_entered: false },
+  objectives: [{ aimId: 'a', tasks: [{ taskId: 'enter_staff', type: 'enter_room', targetRoom: 'staff' }] }],
+  rooms: {
+    office: {
+      connections: { north: 'staff' },
+      doors: [{ connectedRoom: 'staff', direction: 'north',
+        gate: { openFor: ['sam'], playerMayPassIf: 'deduction_solved', creditOnPass: { viaPass: { setGlobal: { staff_entered: true } } } } }],
+      npcs: [{ id: 'sam', eventMappings: [{ eventPattern: 'sam_never', unlockDoor: 'staff' }] }],
+      objects: []
+    },
+    staff: { connections: { south: 'office' }, locked: true, lockType: 'key', requires: 'staff_key', objects: [] }
+  },
+  ...(withCase ? { social: { deduction: { suspects: ['sam'], stakes: { solvedTask: 'enter_staff' } } } } : {})
+});
+
+test('mirror: check_gated_door_credit counts a case global as server-owned only with social.deduction', { skip }, () => {
+  const run = (scenario) => {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      puts JSON.generate(check_gated_door_credit(JSON.parse(STDIN.read)))`;
+    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+  };
+  const plain = run(caseGate(false));
+  assert.ok(plain.some((s) => s.includes('names a creditOnPass but the gate does not split')), plain.join('\n'));
+  assert.deepEqual(run(caseGate(true)), [], 'with a case, deduction_solved is server-owned and the gate splits');
+  const completer = caseGate(true);
+  completer.rooms.office.npcs[0].eventMappings.push({ eventPattern: 'sam_done', completeTask: 'enter_staff' });
+  assert.ok(run(completer).some((s) => s.includes("task 'enter_staff' is completed by the deduction case (server-completed only)")));
+});
+
+test('mirror: the dungeon graph labels a gate on deduction_solved a server pass only with social.deduction', { skip }, () => {
+  const label = (scenario) => {
+    const dir = mkdtempSync(join(tmpdir(), 'ded-graph-'));
+    try {
+      writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(scenario));
+      const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')], { encoding: 'utf8', env });
+      assert.equal(r.status, 0, r.stderr);
+      const g = JSON.parse(readFileSync(join(dir, 'dungeon_graph.json'), 'utf8'));
+      return (g.nodes.find((n) => n.id === 'door_staff') || {}).label || '';
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  assert.ok(!label(caseGate(false)).includes('gated:'), 'no case: the gate does not split');
+  assert.match(label(caseGate(true)), /gated: server pass/);
+});

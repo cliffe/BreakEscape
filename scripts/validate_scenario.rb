@@ -7633,7 +7633,10 @@ def check_gated_door_credit(json_data)
     end
   end
 
-  server_owned = (worn + imported + credit_globals.to_a + GATED_SERVER_OWNED_GLOBALS).to_set
+  # Deduction plan §5.14 "Mirrors" (P10-C2a): a case's server-written globals (Game#server_owned_global_name?) and
+  # its solved and complete_task tasks (Game.completed_only_task_ids_in); none without social.deduction.
+  ded_globals, ded_tasks = ValidateSocial::Deduction.server_owned_names(json_data)
+  server_owned = (worn + imported + credit_globals.to_a + GATED_SERVER_OWNED_GLOBALS + ded_globals).to_set
   has_cloner = scenario_contains_rfid_cloner?(json_data)
 
   split_rooms = {}  # connected_room -> open_for set (only splitting gates)
@@ -7725,7 +7728,8 @@ def check_gated_door_credit(json_data)
   # guard on a not-yet-completed task and surfaces a hard "Objective Blocked" to an honest player.
   # Mirrors the credit-global client-writer warning above. The creditOnPass blocks themselves (the
   # server writer) are pruned, so only a genuine client completer trips it.
-  unless credited_task_ids.empty?
+  server_completed_ids = credited_task_ids + ded_tasks # serverCompletedOnly, with the case's tasks (P10-C2a)
+  unless server_completed_ids.empty?
     walk_client_complete = lambda do |node|
       case node
       when Array then node.each { |n| walk_client_complete.call(n) }
@@ -7735,6 +7739,9 @@ def check_gated_door_credit(json_data)
           issues << "⚠️ WARNING: task '#{ct}' is credited by a gate's creditOnPass (server-completed only) but is " \
                     "also completed by a client completeTask. Remove the client completer, or the credited task is " \
                     "shown as 'Objective Blocked' to an honest player when the client fires before the server credit."
+        elsif ct.is_a?(String) && ded_tasks.include?(ct)
+          issues << "⚠️ WARNING: task '#{ct}' is completed by the deduction case (server-completed only) but is " \
+                    "also completed by a client completeTask, which the server refuses ('Objective Blocked')."
         end
         node.each do |k, v|
           next if k.to_s == 'creditOnPass' # the server writer itself, not a client completer

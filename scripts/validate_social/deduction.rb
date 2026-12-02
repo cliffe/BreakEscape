@@ -614,6 +614,47 @@ module ValidateSocial
       out
     end
 
+    # ---- the gate_splits? mirrors (§5.14 "Mirrors") --------------------------------------------------------
+
+    SERVER_FIXED = %w[deduction_closed deduction_wrong_calls deduction_missed deduction_right deduction_solved].freeze
+    OUTCOME_KEYS = %w[onRightGuilty onWrongGuilty onMissedGuilty onRightClear].freeze
+
+    # [globals, tasks] the server owns for a case, as DeductionCase.deduction_global_names_in and
+    # deduction_task_ids_in build them; [[], []] unless social.deduction is a Hash. check_gated_door_credit
+    # (validate_scenario.rb) and DG_SERVER_OWNED_GLOBALS (generate_dungeon_graph.rb) add them.
+    def self.server_owned_names(json)
+      config = json.is_a?(Hash) && json['social'].is_a?(Hash) ? json['social']['deduction'] : nil
+      return [[], []] unless config.is_a?(Hash)
+
+      actions = action_lists(config).flatten.grep(Hash)
+      globals = SERVER_FIXED.dup
+      Array(config['suspects']).grep(String).each do |s|
+        globals.push("deduction_verdict_#{s}", "deduction_outcome_#{s}", "deduction_favour_#{s}")
+      end
+      actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
+      tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && text?(a['taskId']) }
+      solved = config['stakes'].is_a?(Hash) ? config['stakes']['solvedTask'] : nil
+      tasks << solved if text?(solved)
+      [globals.uniq.sort, tasks.uniq.sort]
+    end
+
+    # Every deduction action list (DeductionCase.deduction_action_lists_in): the outcome lists, per-suspect
+    # lists, escalation steps, onClose, onEarn and the favours' reward and onBackfire.
+    def self.action_lists(config)
+      stakes = config['stakes'].is_a?(Hash) ? config['stakes'] : {}
+      lists = OUTCOME_KEYS.map { |k| stakes[k] }
+      (stakes['suspects'].is_a?(Hash) ? stakes['suspects'] : {}).each_value do |own|
+        lists.concat(OUTCOME_KEYS.map { |k| own[k] }) if own.is_a?(Hash)
+      end
+      Array(stakes['escalation']).each { |step| lists << step['actions'] if step.is_a?(Hash) }
+      lists << stakes['onClose']
+      (config['onEarn'].is_a?(Hash) ? config['onEarn'] : {}).each_value { |l| lists << l }
+      (config['favours'].is_a?(Hash) ? config['favours'] : {}).each_value do |f|
+        lists.push(f['reward'], f['onBackfire']) if f.is_a?(Hash)
+      end
+      lists.grep(Array)
+    end
+
     # ---- helpers -------------------------------------------------------------------------------------------
 
     def self.strings(value)
