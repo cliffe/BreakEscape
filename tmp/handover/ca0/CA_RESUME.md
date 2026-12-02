@@ -2500,3 +2500,7 @@ Browser rule: max 2 CA0 browsers; count by parent cmdline matching b-ca02-hint|c
 - ca02: full train GREEN on cf3d28bea (docs a8ecc5465 on top). Hash SENT to BE0 (lands first). Q2 sentences held in q2_optional_sentences.patch. Flake: AvatarSwapTest sprite-restore ENOENT race (told BE0). Never export TRAIN_CHECK_TIER.
 - ca16: merged main → a17f7768a (b-ca16-r2), mapdrift 0. Dirty dungeon_graph copies in b-ca16-r2 tmp/delete/ca16_dirty_dg/. Sonnet train-check agent RUNNING (af398b8d61924ca00); on GREEN send BE0 the hash + LANDING_NOTES (row 317, reseed, sealed-box).
 - ca20: Sonnet agent a041940c6cec81c61 still RUNNING (R2 minors + live runs, then R3 delta, merge main, hash).
+- UPDATE: ca02 LANDED (main ff to cf3d28bea). ca16 re-merged → 7c7bfdc98, quick checks pass (val 0e/16w, node 58/58, routes 592/0, drift 0); queued by BE0 as T489 after T488. Landing notes 1+2 in the deploy reseed list.
+- e8-full stale bridge: CA0 took it. Sonnet agent a63767937611d2ee0 on worktree b-ca08-e8 (fix/ca08-e8-bridge off main). Send BE0 its hash separately.
+- ca20: 06b6df3ba = R2 minors (m1 m2 m3 m4 m6; no voiced line changed). Run (a) PASS. Haiku agent aef1380f8cd6fb102 is finishing the AP click + run (b) on :3447 (owned by b-ca20-cafe) and the BUILD_HANDOVER section. NEXT: R3 Sonnet delta review → merge main → own checks → hash to BE0 (BE0 trains; don't chase main with full trains).
+- The old ca20 agent kill -9'd PID 3374098 (another session's bash); BE0 told.
