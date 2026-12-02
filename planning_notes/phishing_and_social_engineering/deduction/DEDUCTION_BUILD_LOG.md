@@ -189,6 +189,7 @@ Notes for later packets:
 | P10-B Ruby port | opus55 | ac8b51df1, 5789ccad7, e2cc6b333 | Rails 90 runs, 0 failures; rubocop clean; JS-Ruby agreement on all 62 conformance cases (every key) and 77 condition cases; orchestrator re-ran the two cross-language tests: PASS |
 | P10-C1 schema and triggers lints | Sonnet | 678e81770, 1853ca55c | new triggers lint test 13/13; schema 11/11; mission-result 11/11; Rails schema test 10 runs 0 failures; **corpus diff vs B0: 0 differences over 230 scenarios, plain and strict** |
 | P10-S1 public view and cells | opus55 | 83085494b (T5 goldens at base 1853ca55c), c1cd4ca53 (route stub), e4c7ee48e, c8825aea2, e5ca5efd0, a831ba2ba, c5f1682c6 | new Rails tests 33 runs 0 failures; 584 related runs 0 failures; rubocop clean; **invariant 6 goldens byte-identical** for test_simple_success, m01, sis01 (bootstrap, player_state, 17 room and 21 container answers). Missing request tests go to S1b (Sonnet, running) |
+| P10-S1b request tests | Sonnet | 70005a530, da78dccea, 364c33695 | 25 room-request tests (each withholding path: unearned, earned, no case) and 10 T10 parity tests; S1's five deduction test files 68 runs 0 failures; no code bug found |
 | P10-S2, P10-U1a | opus55 | running | |
 
 - **The `#report` question (for §3.3/§7.2, the press-a-wary-witness pattern), read by the orchestrator in
@@ -213,3 +214,6 @@ For the wave 2 review:
   DL19). The shredder `stateWrites.onComplete` "number is an error" case is not implemented (a key-name check
   only). Suspect-count and `guiltyCount` limits are left to C2a's lints. (The spike scenario it found missing
   was moved by the orchestrator after wave 0.)
+- S1b: a faded cell's feed post still carries `post.fact` (the cell id). Kept: cell ids are neutral
+  (`<f>_<suspect>_<slot>`) and the skeleton already ships them. T10's scans run over test-built cases until
+  fixtures A to D land; `DeductionParity` must then point at their bootstraps and served ink (P10-T).
