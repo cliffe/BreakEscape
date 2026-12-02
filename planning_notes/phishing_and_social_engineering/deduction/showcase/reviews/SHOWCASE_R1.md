@@ -1450,3 +1450,20 @@ the server.
 
 **Loop closed after round 5.** One major (SR5-1) and five minors are open. All are fixed in the plan's text with
 the values named above, and no design decision or engine packet is left before the case sheets start.
+
+# Final fix pass outcomes
+
+Applied to `SHOWCASE_PLAN.md`, now **rev 5: review loop closed, final fix pass applied**. No design decision or engine
+work was needed; each fix used the value the round 5 text names.
+
+| Finding | Outcome |
+|---|---|
+| SR5-1 (major) | New §0.6 rule: every trigger route whose trigger listens on a global declares `room`; the server refuses a route it cannot place (`deduction_routes.rb:273-301`, `deduction_case.rb:958-961`). SC4: nine routes (four minutes -> `sc4_vestry`; four ledger and the letter -> `sc4_library`). SC5: ten routes (four mixer -> `sc5_stores`; two forensic and four network-log -> `sc5_comms`). Room ids are named in each section's room list. Each bridge job asserts the cell lands on the board |
+| SR5-2 | §0.6 rule: clue notes in `contents` are `takeable: true`, `readable: true` with `text`. Applied to SC1 (tablet photo and three notes), SC3 (parcel book, Lunt's scanner) and SC5 (`sc5_tracker_log`) |
+| SR5-3 | SC5 tracker `maxPinAttempts: 10`; job 3 asserts a wrong PIN shows "Incorrect PIN", the count goes down, and the right PIN still pairs |
+| SR5-4 | SC6's review-form confirm has its own text ("Send the review to HR? Anyone you marked 'Referred' but did not refer to HaX is recorded as no further action."); the outbox keeps its text |
+| SR5-5 | §0.6 line: `place` on every `object`, `trigger` and `timer` route; `deduction_faded_<cell>` declared `false` (SC3 three, SC4 twelve, SC5 two). Also stated in the SC4 and SC5 data rows |
+| SR5-6 | Container line refs now `container-minigame.js:2557-2584`; the re-read wording now says a re-read re-emits the event but the fade condition still fails |
+
+Still open (unchanged, not plan edits): SC5 arc screenshot look check; §11 points 5 and 6; the optional engine
+follow-up to teach `writes_global?` the four shapes or add a DL30 error for a `nil` trigger-route room.
