@@ -38,16 +38,34 @@
       }
     },
     {
-      "bark": {
+      "noBark": {
         "npc": "sofia",
         "event": "npc_arrived:sofia_marchetti",
-        "data": {},
-        "has": "client list"
+        "data": {}
       }
     },
     {
       "expect": {
         "ca16_list_to": "found"
+      }
+    },
+    {
+      "bark": {
+        "npc": "sofia",
+        "event": "global_variable_changed:ca16_list_to",
+        "data": {
+          "value": "found"
+        },
+        "has": "client list"
+      }
+    },
+    {
+      "noBark": {
+        "npc": "sofia",
+        "event": "global_variable_changed:ca16_list_to",
+        "data": {
+          "value": "folder"
+        }
       }
     },
     {

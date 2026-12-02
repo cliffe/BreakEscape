@@ -932,27 +932,27 @@
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'gone'"
           },
           {
-            "heading": "The copy on the printer",
+            "heading": "The copy on the copier",
             "text": "The spare client list went in the handover folder, where his manager wanted it.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'folder'"
           },
           {
-            "heading": "The copy on the printer",
+            "heading": "The copy on the copier",
             "text": "The spare client list went in the confidential waste. A duplicate, so that's fine.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'waste'"
           },
           {
-            "heading": "The copy on the printer",
+            "heading": "The copy on the copier",
             "text": "Sofia found the client list on the copier and put it with Ross's handover. A client list left on a copier is for anyone who walks past.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'found'"
           },
           {
-            "heading": "The copy on the printer",
+            "heading": "The copy on the copier",
             "text": "You still had the client list when the moment passed. A client list belongs with its owner's manager or in confidential waste, never in your bag.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'kept'"
           },
           {
-            "heading": "The copy on the printer",
+            "heading": "The copy on the copier",
             "text": "The client list was still lying about when the moment passed. A client list belongs with its owner's manager or in confidential waste.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'left'"
           },
@@ -1473,6 +1473,7 @@
               "actions": [
                 {
                   "type": "hint",
+                  "title": "Ross's desk",
                   "message": "That was Ross's own. It could have gone home with him."
                 }
               ]
@@ -1486,6 +1487,7 @@
               "actions": [
                 {
                   "type": "hint",
+                  "title": "Ross's desk",
                   "message": "That was Ross's own. It could have gone home with him."
                 }
               ]
@@ -1513,6 +1515,7 @@
               "actions": [
                 {
                   "type": "hint",
+                  "title": "Ross's desk",
                   "message": "That was Ross's own. It could have gone home with him."
                 }
               ]
@@ -1526,6 +1529,7 @@
               "actions": [
                 {
                   "type": "hint",
+                  "title": "Ross's desk",
                   "message": "That was Ross's own. It could have gone home with him."
                 }
               ]
@@ -2721,7 +2725,22 @@
               "eventPattern": "npc_exchange_heard:ca16_cooler_talk",
               "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked",
               "onceOnly": true,
-              "delayMs": 30000,
+              "delayMs": 45000,
+              "setGlobal": {
+                "ca16_craig_asked": true
+              },
+              "bark": "She'd know, wouldn't she? What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "npc_chatted:ca16_op_cooler",
+              "condition": "data.lineId === 'ca16_cooler_talk:5' && globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked",
+              "onceOnly": true,
+              "delayMs": 1500,
               "setGlobal": {
                 "ca16_craig_asked": true
               },
@@ -2896,7 +2915,6 @@
                   "roomId": "open_plan"
                 }
               ],
-              "bark": "Someone's left a client list on the copier. I'll put it with Ross's handover.",
               "setGlobal": {
                 "ca16_list_to": "found"
               }
@@ -2907,6 +2925,12 @@
               "onceOnly": true,
               "delayMs": 4000,
               "needs": "resume"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_list_to",
+              "condition": "value === 'found'",
+              "onceOnly": true,
+              "bark": "Someone's left a client list on the copier. I'll put it with Ross's handover."
             }
           ]
         }
