@@ -104,3 +104,12 @@ Plan/handover problems:
 - Sofia's find tile (17.5, 8.0) is not an object; it is a goToAndStay target for the W2 mappings. Sofia's NPC position (5.75, 8.0) and Craig/Samira positions are my guesses, verify in the render.
 - Ink files (craig_pickering, samira_nawaz, sofia_marchetti_ca16, ross_garside .json) are not copied yet; storyPaths point at them.
 - Next chunk: strings pool `ca16_open_plan` chatter, the exchange, then Anjali mappings.
+
+## Chunk B (run 6)
+Anjali mappings 8-80 spliced last by scratchpad ca16splice/b.py (row N is at index N; list now has 81). Commits: 7fb24bca5 (8-40), 407ccb95f (41-80), e0e7f7045 (30 globals declared: the plan's Globals list minus the three from chunk A), then the final commit "ca16 build: chunk B Anjali mappings 8-80" (validator fixes). `tools/check_mapping_index_drift.rb main`: "MAPDRIFT-CHECK 1 scenarios, 0 failures". Validator --no-graph --skip-ink: 0 errors, 38 warnings. No `||` in any mapping condition.
+Found / done outside the plan:
+- Validator requires `remove_world_item` targets to be `droppable: true`; ca16_ross_box and ca16_ross_box_sealed (non-takeable) now carry `droppable: true`.
+- The validator also needs the tasks to exist, so I added the `leaver_desk_aim` aim (optional, locked tasks clear_ross_desk, answer_craig, deal_with_printout) after leaver_week_aim in objectives. Do not add it again in the aim chunk.
+- Mapping 51 has no `!ca16_w1_done` term, as written in the plan (harmless, onceOnly).
+- Row 52 (guard 1a) is 25000 ms; row 80 (guard 1b) is keyed on ca16_ross_walking, 23500 ms.
+Next: timers, stepAway/strings, Craig/Samira/Sofia/Ross mappings, ink files, ledger.
