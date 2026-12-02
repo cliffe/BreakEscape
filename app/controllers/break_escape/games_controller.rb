@@ -2014,7 +2014,8 @@ module BreakEscape
     # POST /games/:id/deduction/fact { fact?, via, id, n? } (P10-S1, deduction plan §5.14 "Earning a
     # cell"): earns one cell, or with no `fact` the cells of grant `n` of that source. 404 without a case.
     def deduction_fact
-      authorize @game if defined?(Pundit)
+      # The player's own game, as show (no policy method of its own, so GamePolicy stays unchanged)
+      authorize @game, :show? if defined?(Pundit)
 
       # The body's `id` names the route's source; params[:id] is the game, so read the body itself
       result = @game.claim_deduction_fact!(request.request_parameters.slice('fact', 'via', 'id', 'n'))

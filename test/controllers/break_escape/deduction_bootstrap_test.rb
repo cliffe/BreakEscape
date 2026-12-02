@@ -76,7 +76,7 @@ module BreakEscape
       game = case_game
       skeleton = bootstrap(game).dig('social', 'deduction', 'skeleton')
       # fact order is the stored scenario's (jsonb keeps its own key order)
-      assert_equal DeductionRoutes.cell_ids(game.scenario_data), skeleton.keys
+      assert_equal DeductionRoutes.cell_ids(game.reload.scenario_data), skeleton.keys
       assert_equal DeductionCaseScenario::CELLS.sort, skeleton.keys.sort
       assert_equal({ 'suspect' => 'ded_a', 'slot' => 'motive' }, skeleton['c_a_motive'])
       assert(skeleton.values.all? { |v| v.keys.sort == %w[slot suspect] })
