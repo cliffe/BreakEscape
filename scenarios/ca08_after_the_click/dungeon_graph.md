@@ -2,14 +2,14 @@
 
 # ca08_after_the_click — Scenario Graph Reference
 
-You're on an authorised exercise at Quayholt Insurance, a fictional company. First you're on the red team: look at what's public about a Quayholt colleague, then write one email, dressed up as the IT service desk, that asks them to sign in again. Then you swap seats. The colleague clicked, and now you're the one whose account is being used. Sort the signs that follow. Only that second part is scored.
+You are at Quayholt Insurance, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 2 |
-| Total tasks | 2 (0 optional) |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
@@ -98,11 +98,11 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_red_team_aim{{"Send the takeover email"}}
+  aim_first_hour_aim{{"See the first hour"}}
   aim_used_account_aim{{"Sort the signs that follow"}}
 
 
-  class aim_red_team_aim,aim_used_account_aim aim
+  class aim_first_hour_aim,aim_used_account_aim aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -130,12 +130,12 @@ flowchart TD
   node_start(("▶"))
   node_start --> training_room
 
-  aim_red_team_aim{{"Send the takeover email"}}
+  aim_first_hour_aim{{"See the first hour"}}
   aim_used_account_aim{{"Sort the signs that follow"}}
   training_room("Training Room")
 
 
-  class aim_red_team_aim,aim_used_account_aim aim
+  class aim_first_hour_aim,aim_used_account_aim aim
   class training_room room
   class node_start start
 ```
@@ -199,13 +199,23 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_anjali_rao_2("Anjali Rao")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_kit_ca08_screen_3{"Darren's workstation"}
+  rc_kit_ca08_journals_4{"Journal stack"}
+  rc_npc_anjali_rao_5("Anjali Rao")
+  rc_npc_darren_price_6("Darren Price")
+  rc_npc_niamh_doherty_7("Niamh Doherty")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_anjali_rao_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_kit_ca08_screen_3
+  training_room --> rc_kit_ca08_journals_4
+  training_room --> rc_npc_anjali_rao_5
+  training_room --> rc_npc_darren_price_6
+  training_room --> rc_npc_niamh_doherty_7
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_anjali_rao_2 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2,rc_kit_ca08_screen_3,rc_kit_ca08_journals_4 item
+  class rc_npc_anjali_rao_5,rc_npc_darren_price_6,rc_npc_niamh_doherty_7 npc
   class node_start start
 ```

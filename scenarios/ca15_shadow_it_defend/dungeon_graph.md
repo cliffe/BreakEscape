@@ -2,7 +2,7 @@
 
 # ca15_shadow_it_defend — Scenario Graph Reference
 
-You're on an authorised exercise at Tarrowby Logistics, a fictional firm. A pack is due by Monday and the share is slow. Found sticks and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.
+You're on a training exercise at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.
 
 ## Scenario Statistics
 
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_nilesh_solanki_2("Nilesh Solanki")
+  rc_kit_vending_2{"Drinks machine"}
+  rc_npc_nilesh_solanki_3("Nilesh Solanki")
+  rc_npc_fatima_begum_4("Fatima Begum")
+  rc_npc_chidi_okeke_5("Chidi Okeke")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_nilesh_solanki_2
+  training_room --> rc_kit_vending_2
+  training_room --> rc_npc_nilesh_solanki_3
+  training_room --> rc_npc_fatima_begum_4
+  training_room --> rc_npc_chidi_okeke_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_nilesh_solanki_2 npc
+  class rc_training_kiosk_1,rc_kit_vending_2 item
+  class rc_npc_nilesh_solanki_3,rc_npc_fatima_begum_4,rc_npc_chidi_okeke_5 npc
   class node_start start
 ```
