@@ -525,7 +525,8 @@ module BreakEscape
 
       pass_global = gate['playerMayPassIf']
       return false unless pass_global.present? && server_owned_global_name?(pass_global)
-      return false unless global_variable_value(pass_global)
+      # Truthy as the client counts it: a server-written count of 0 (deduction_wrong_calls) is no pass
+      return false if [nil, false, 0, ''].include?(global_variable_value(pass_global))
 
       promote_route_room!(room_id, 'viaPass')
     end
