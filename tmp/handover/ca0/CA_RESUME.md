@@ -2550,3 +2550,12 @@ Browser rule: max 2 CA0 browsers; count by parent cmdline matching b-ca02-hint|c
 - ca13: ab9a749cc (TTS 10 clips, graphs, routes; no line changes). Sonnet running live proofs + full Rails + rubocop.
 - ca16-owner c5b7b8644 waits on Haiku natural q8 proof.
 - T499 queued (kit 3bada1875 then art cff1f8514) after T497/T498. BE0 asked: fix test_proof5 generator drift + tier it; Sonnet on b-proof5 (fix/awareness-proof5 off kit fix). Send after ca16-owner unless quick.
+
+## SNAPSHOT 15 (2 Dec ~13:00): authoritative after compaction
+RUNNING (wait for notifications; don't duplicate):
+- ca13 live proofs + full Rails + rubocop: Sonnet on b-ca13-r2 (head ab9a749cc before it). On GREEN: read its screenshots myself, then send hash to BE0 (ca13 build: approval card, close guard, draft check, D desk PC, 10 TTS clips; owner q1 A q2 A q3 none).
+- ca16 q8 natural proof: Haiku run 4 (game 15078) reached the right state (w1_on true, w1_seen false) but stopped at stage 5 concern form; Sonnet now finishing it to the debrief + control game, server :3440 (b-ca16-owner). On PASS send BE0 feat/ca16-owner-r8 c5b7b8644 (q8 W1+W2 panels, 46 clips, Craig Fenrir, Samira Autonoe; Rails 1 flake log_rows_test:60 passes alone). Merge main first if behind (it was 11 behind; trial merge with kit+art clean).
+- proof5 generator drift: Sonnet on b-proof5 (fix/awareness-proof5 off kit fix). Committed scenarios/ink are truth; port drift into generators; tier test_proof5 via Rails like training_room_kit_python_test.rb. Send own hash after ca16-owner.
+QUEUED by BE0: T499 = kit fix 3bada1875 then art cff1f8514 (after T497/T498).
+LANDED: T496 ca02 Q2 sentences (main 71ae76eaa).
+NEXT after reset (3 Dec): character pipelines for kofi_mensah/ross_garside/craig_pickering/samira_nawaz from picked busts (b04/b01/b04/b04, state tmp/pixellab/<key>/ in b-ca-art-r8); four talk-init options per character go to the owner via BE0 before visemes; then walk atlas stock six + seated; then wire into ca16/ca20 replacing placeholders. ca13 trailer r9 later: un-hide paste-line text in t02 take.
