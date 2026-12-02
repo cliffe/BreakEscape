@@ -773,7 +773,9 @@ export class IntelBoardMinigame extends SocialOverlayScene {
             const link = document.createElement('link');
             link.id = 'intel-board-deduction-css';
             link.rel = 'stylesheet';
-            link.href = '/break_escape/css/intel-board-deduction.css';
+            // Versioned like the layout's be_asset_path links (config.js ASSETS_VERSION), so a deploy is not served stale (F9, milestone R1)
+            const ver = typeof window !== 'undefined' ? window.breakEscapeConfig?.assetsVersion : null;
+            link.href = `/break_escape/css/intel-board-deduction.css${ver ? `?v=${encodeURIComponent(ver)}` : ''}`;
             document.head.appendChild(link);
         }
         this.deductionReady = Promise.all([import('./deduction-model.js'), import('./deduction-view.js')])

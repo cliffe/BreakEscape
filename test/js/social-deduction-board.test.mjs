@@ -138,6 +138,8 @@ test('the dispatch loads the deduction modules and stylesheet by import(); one c
     const { social, globals } = pub('B', ['b_okoro_access']);
     const { scene } = await open({ social, globals });
     assert.ok(document.getElementById('intel-board-deduction-css'), 'the deduction stylesheet is linked at run time');
+    // F9 (milestone R1): the run-time link carries the assets version like the layout's links, and is bare without one
+    assert.equal(document.getElementById('intel-board-deduction-css').getAttribute('href'), '/break_escape/css/intel-board-deduction.css');
     assert.ok(scene.root.classList.contains('ded-root'));
     const cards = scene.container.querySelectorAll('.ded-card');
     assert.equal(cards.length, 4);
@@ -564,4 +566,14 @@ test('a repeated live message toggles a zero-width space so it is announced agai
     assert.equal(live.textContent, 'Saved.​', 'the second identical message differs');
     view.announce('Saved.');
     assert.equal(live.textContent, 'Saved.', 'the third returns to the plain text');
+});
+
+test('the deduction stylesheet link carries window.breakEscapeConfig.assetsVersion as ?v=', async () => {
+    document.getElementById('intel-board-deduction-css')?.remove();
+    window.breakEscapeConfig = { assetsVersion: 'abc123' };
+    try {
+        const { social, globals } = pub('B', ['b_okoro_access']);
+        await open({ social, globals });
+        assert.equal(document.getElementById('intel-board-deduction-css').getAttribute('href'), '/break_escape/css/intel-board-deduction.css?v=abc123');
+    } finally { delete window.breakEscapeConfig; }
 });
