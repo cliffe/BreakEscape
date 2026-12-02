@@ -447,6 +447,7 @@ export class AssistantChatMinigame extends SocialOverlayScene {
                         if (verdict && isStr(fb.caught)) { verdict.textContent = fb.caught; verdict.dataset.verdict = 'caught'; this._scrollIntoView(verdict); }
                     }
                     if (sendBtn) sendBtn.disabled = true; // checked, so "send without checking" no longer applies
+                    this._markDone(sec);
                 });
                 out.append(csBtn, docPanel);
                 // A redraw after the draft was checked shows the document open again.
@@ -464,6 +465,7 @@ export class AssistantChatMinigame extends SocialOverlayScene {
                         verdict.dataset.verdict = 'missed';
                     }
                     sendBtn.disabled = true;
+                    this._markDone(sec);
                     this._scrollIntoView(verdict);
                 });
                 out.appendChild(sendBtn);
@@ -477,7 +479,9 @@ export class AssistantChatMinigame extends SocialOverlayScene {
                     verdict.dataset.verdict = this._draftOutcome;
                 }
             }
-            this._markDone(sec);
+            // The learner's decision on the draft (Send, or Check source instead) completes the beat.
+            // A draft with neither control has no decision to wait for, so it is done once shown.
+            if (this._draftOutcome || (!doc && !sendBtn)) this._markDone(sec);
             this._scrollIntoView(out);
         });
         sec.append(btn, out);

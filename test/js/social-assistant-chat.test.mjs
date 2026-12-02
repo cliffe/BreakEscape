@@ -391,6 +391,23 @@ test('draft feedback: sending without checking lands the missed verdict', () => 
     assert.match(verdict.textContent, /gone out wrong/);
 });
 
+test('draft: Done shows only after Send or Check source, not when the draft appears; one badge on redraw', () => {
+    const s = open(DRAFT_FB);
+    const sec = $(s, '.ac-draft');
+    click($(s, '.ac-draft-btn'));
+    assert.ok(!sec.classList.contains('ac-done'), 'not done while the draft is undecided');
+    assert.equal(sec.querySelector('.ac-done-badge'), null);
+    click($(s, '.ac-draft-send'));
+    assert.ok(sec.classList.contains('ac-done'), 'Send completes it');
+    click($(s, '.ac-draft-btn'));
+    assert.equal(sec.querySelectorAll('.ac-done-badge').length, 1, 'a redraw of a decided draft stays done, one badge');
+    const s2 = open(DRAFT_FB);
+    click($(s2, '.ac-draft-btn'));
+    assert.ok(!$(s2, '.ac-draft').classList.contains('ac-done'));
+    click($(s2, '.ac-checksource-btn'));
+    assert.ok($(s2, '.ac-draft').classList.contains('ac-done'), 'Check source (not sending) completes it too');
+});
+
 test('draft with no feedback is unchanged (no verdict, no send button)', () => {
     const s = open(); // CONFIG has no draft.feedback
     click($(s, '.ac-draft-btn'));
@@ -431,10 +448,12 @@ test('a beat gains its done marker once it has produced a result (F-7)', () => {
     click($(s, '.ac-summarise-btn'));
     assert.equal(summarise.querySelectorAll('.ac-done-badge').length, 1);
 
-    // The paste and draft beats mark done on their result too.
+    // The paste beat marks done on its result; the draft beat once the learner decides on it.
     click($(s, '.ac-paste-summarise'));
     assert.ok($(s, '.ac-paste').classList.contains('ac-done'));
     click($(s, '.ac-draft-btn'));
+    assert.ok(!$(s, '.ac-draft').classList.contains('ac-done'), 'the draft on screen is not yet a decision');
+    click($(s, '.ac-checksource-btn'));
     assert.ok($(s, '.ac-draft').classList.contains('ac-done'));
 });
 
