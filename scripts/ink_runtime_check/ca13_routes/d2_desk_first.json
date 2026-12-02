@@ -1,0 +1,15 @@
+{
+  "mission": "ca13_ai_assistant_defend",
+  "globals": {},
+  "steps": [
+    { "note": "Desk first, draft sent unchecked: welcome plus the missed line, no pointer" },
+    { "set": { "e13_draft_outcome": "missed" } },
+    { "talk": "gwen", "knot": "start" },
+    { "said": ["Brightwell's switched on its assistant", "That client report went out with a figure nobody checked"], "notSaid": ["open on the desk PC"] },
+    { "note": "Triage done after: the key line only, the draft line is not repeated" },
+    { "set": { "episode_e13_ai_assistant_defend_defend_complete": true, "kit_key_caught": true } },
+    { "talk": "gwen" },
+    { "said": ["You didn't take the assistant's word for that one"], "notSaid": ["went out with a figure nobody checked", "You checked that report before it went", "open on the desk PC"] },
+    { "maxRun": 9 }
+  ]
+}

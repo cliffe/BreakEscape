@@ -129,7 +129,9 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
+    /* The Strike out button stays on the right of every row; a long line shrinks and wraps
+       its own text instead of pushing the button underneath. */
+    flex-wrap: nowrap;
     padding: 6px 8px;
     background: #ffffff;
     border: 2px solid #e0e8e5;
@@ -142,7 +144,15 @@
 }
 
 .ac-paste-line-text {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ac-paste-line .ac-class-tag,
+.ac-paste-line .ac-strike-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
 .ac-class-tag {
@@ -204,4 +214,81 @@
 .ac-exchange-prompt {
     margin: 10px 0 0;
     font-weight: normal;
+}
+
+/* Approval card: what the assistant wants to do, with Approve / Don't approve / Review. */
+.ac-approval {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #fff7e6;
+    border: 2px solid #c9a227;
+    border-radius: 0;
+}
+
+.ac-approval-prompt {
+    margin: 0 0 2px;
+    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ac-approval-action {
+    margin: 0 0 8px;
+}
+
+.ac-approval-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ac-approval-review {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #ffffff;
+    border: 2px solid #cfe0d9;
+    border-radius: 0;
+}
+
+.ac-approval-review-heading {
+    margin: 0 0 6px;
+    font-weight: normal;
+}
+
+.ac-approval-review-label {
+    margin: 6px 0 0;
+    font-size: 16px;
+    color: #35564d;
+}
+
+.ac-approval-review-text {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.ac-approval-after {
+    margin-top: 8px;
+}
+
+.ac-approval-feedback {
+    margin: 8px 0 0;
+}
+
+/* Shown when X or Esc is pressed before the draft is resolved. */
+.ac-close-notice {
+    margin: 0 0 8px;
+    background: #fdf3d8;
+    color: #10241f;
+    border-color: #b08a1c;
+}
+
+/* The shared .se-notice dims its text for a dark scene; the chat sits on a light card. */
+.ac-root .se-notice {
+    color: #1f2933;
+    border-color: #8a9a95;
+}
+.ac-root .ac-close-notice {
+    background: #fdf3d8;
+    color: #10241f;
+    border-color: #b08a1c;
 }

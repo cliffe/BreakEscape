@@ -5,8 +5,33 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+// renderBodyText, the real mail-bridge function, from a temp copy (the copy list of social-mail-bridge).
+const jsDir = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
+const tmp = mkdtempSync(join(tmpdir(), 'ca-regate-'));
+writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
+for (const rel of [
+  'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
+  'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
+  'systems/phish-rules.js', 'systems/global-writer.js', 'systems/captures.js', 'systems/capture-client.js', 'systems/social-influence.js', 'ui/influence-bar.js', 'systems/mail-scheduler.js',
+  'systems/mail-ink.js', 'minigames/mail-client/mail-client-minigame.js', 'minigames/mail-client/mail-reader.js',
+  'minigames/mail-client/mail-data.js', 'minigames/mail-client/mail-notification.js',
+  'minigames/mail-client/mail-composer.js', 'minigames/mail-client/mail-bridge.js', 'minigames/landing-page-builder/landing-page-model.js'
+]) {
+  mkdirSync(dirname(join(tmp, rel)), { recursive: true });
+  writeFileSync(join(tmp, rel), readFileSync(join(jsDir, rel), 'utf8'));
+}
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+const { renderBodyText } = await import(pathToFileURL(join(tmp, 'minigames/mail-client/mail-bridge.js')));
+const json = (n) => JSON.parse(erb(n));
+
 const erb = (n) => readFileSync(join(root, 'scenarios', n, 'scenario.json.erb'), 'utf8');
 
 test('ca11: only data-rights, disputes, complaints and breaches go to the DPO; contact updates are ordinary work', () => {
@@ -139,4 +164,59 @@ test('ca10 D286: the shell has a debrief line per host and the schema knows the 
   const b = t.match(/"debriefHostLineByHost": \{([^}]*)\}/)[1];
   for (const h of ['genuine', 'lookalike', 'unrelated']) assert.match(b, new RegExp('"' + h + '": "'));
   assert.match(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'), /"debriefHostLineByHost"/);
+});
+
+// ── ca13 build (assistant approval, draft guard) ─────────────────────────────────
+
+test('ca13 (a): D has the desk station, its exercise with draft and closeGuard, the task, the conclude global and the desk mapping last', () => {
+  const D = json('ca13_ai_assistant_defend');
+  const ex = D.social.exercises.find((e) => e.id === 'e13_assist_desk');
+  assert.ok(ex, 'exercise e13_assist_desk');
+  assert.equal(ex.scene, 'assistant-chat');
+  assert.ok(ex.config.draft && ex.config.closeGuard, 'draft and closeGuard');
+  const desk = D.rooms.training_room.objects.find((o) => o.type === 'exercise-station');
+  assert.equal(desk.minigameData.exerciseId, 'e13_assist_desk');
+  const tasks = D.objectives.flatMap((o) => o.tasks.map((t) => t.taskId));
+  assert.ok(tasks.includes('check_assistant_draft'));
+  const aim = D.objectives.find((o) => o.tasks.some((t) => t.taskId === 'check_assistant_draft'));
+  assert.ok(aim.concludeRequires.globals.includes('e13_assist_desk_done'));
+  const maps = D.rooms.training_room.npcs.find((n) => n.id === 'gwen_pritchard').eventMappings;
+  assert.equal(maps[maps.length - 1].eventPattern, 'global_variable_changed:e13_assist_desk_done', 'appended last: the server keys mappings by index');
+});
+
+test("ca13 (b): S's two \"as you'd read it\" rows equal the rendered body of the sent templates", () => {
+  const S = json('ca13_ai_assistant');
+  const templates = S.social.templates;
+  const by = S.social.awarenessEpisode.assistant.summarise.byChoice;
+  for (const id of ['inject_contacts', 'pretext_invoice']) {
+    const rows = by[id].approval.review.rows;
+    const row = rows.find((r) => /as you'd read it/.test(r.label));
+    const expected = renderBodyText({ templates: { greeting: 'greet_plain', pretext: id, ask: 'ask_attach' } }, templates, null);
+    assert.equal(row.text, expected, id);
+  }
+});
+
+test('ca13 (c): neither Gwen ink file says red team or authorised exercise', () => {
+  for (const n of ['ca13_ai_assistant', 'ca13_ai_assistant_defend']) {
+    const ink = readFileSync(join(root, 'scenarios', n, 'ink/gwen_pritchard.ink'), 'utf8');
+    assert.ok(!/red team|authorised exercise/i.test(ink), n);
+  }
+});
+
+test('ca13 (d): draft.feedback.missed is the same in S and D and does not say "would have"', () => {
+  const s = json('ca13_ai_assistant').social.awarenessEpisode.assistant.draft.feedback;
+  const d = json('ca13_ai_assistant_defend').social.exercises.find((e) => e.id === 'e13_assist_desk').config.draft.feedback;
+  assert.equal(s.missed, d.missed);
+  assert.ok(!/would have/.test(s.missed));
+  assert.equal(s.caught, d.caught);
+});
+
+test("ca13 (e): S's button and both \"You asked for\" rows mention filing invoices; the plain reply does not say nothing else to action", () => {
+  const sum = json('ca13_ai_assistant').social.awarenessEpisode.assistant.summarise;
+  assert.match(sum.button, /file invoices/i);
+  const asked = [sum.approval, sum.byChoice.inject_contacts.approval, sum.byChoice.pretext_invoice.approval]
+    .map((a) => a.review.rows.find((r) => /You asked for/.test(r.label)).text);
+  for (const t of asked) assert.match(t, /invoices filed/i);
+  assert.ok(!/Nothing else to action/.test(sum.byChoice.pretext_invoice.reply));
+  assert.match(sum.byChoice.pretext_invoice.reply, /file it/i, 'the plain reply offers the filing');
 });

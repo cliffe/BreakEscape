@@ -2,7 +2,7 @@
 // Awareness E13, full episode: Gwen Pritchard (person, Training Room)
 // Brightwell's IT service desk lead, late 30s, Welsh (BRAND_SET.md, Brightwell
 // cast; the same established Gwen, not a new surname). She welcomes, hands the
-// seat over after the red-team half, runs the announced video-call demo, and
+// seat over after the attacker half, runs the announced video-call demo, and
 // receives the reports. Placeholder sprite (female_telecom_v2) until the
 // PixelLab reset.
 //
@@ -41,6 +41,7 @@ VAR kit_ca13_done = false
 VAR kit_ca13_moved = false
 VAR kit_ca13_send_choice = ""
 VAR hub_quiet = false
+VAR e13_draft_outcome = ""
 
 === start ===
 -> hub
@@ -58,9 +59,13 @@ VAR hub_quiet = false
                 Gwen Pritchard: You caught the one that mattered, the request leaning on the assistant's summary, before it turned into a payment or a shared list.
             }
         - not kit_key_caught && not kit_ca13_moved && kit_ca13_send_choice != "ring":
-            Gwen Pritchard: The assistant sounded certain, which is the whole trap, so a small invoice slipped out, or the customer list went out on a staged call.
+            Gwen Pritchard: The assistant sounded certain, which is the whole trap, so the site contact list goes to a stranger on its word.
         }
         Gwen Pritchard: When something wants money moved or a list shared, check it on a route you already trust, never through the assistant.
+        { e13_draft_outcome:
+        - "missed": Gwen Pritchard: That client report went out with a figure nobody checked. Whatever it drafts, your name's on it when it goes.
+        - "caught": Gwen Pritchard: You checked that report before it went. That's the habit: whatever it drafts, your name's on it.
+        }
         ~ kit_ca13_host_said = true
     - else:
     { episode_e13_ai_assistant_defend_complete:
@@ -68,9 +73,10 @@ VAR hub_quiet = false
         Gwen Pritchard: Check another way, on a number you already hold. Nobody's ever in trouble for checking.
     - else:
         { phish_assist_reader_attempts > 0:
-            Gwen Pritchard: That's your brief sent. Now take the inbox at the kiosk, and treat what the assistant hands you like a note from a stranger.
+            Gwen Pritchard: That's your brief sent. Now take the inbox at the kiosk, and check what the assistant hands you against the message it came from.
         - else:
-            Gwen Pritchard: Welcome. Brightwell Assist is live. First, red team: write a supplier brief for the assistant to read, with or without a line hidden in it.
+            Gwen Pritchard: Welcome. Brightwell Assist is live, and it reads what other people write: emails, attachments, web pages.
+            Gwen Pritchard: First you play the attacker: write a supplier brief for it to read, with or without a line hidden in it.
             Gwen Pritchard: Then swap seats, use it for real, and handle what comes at you. Start at the kiosk.
         }
     }

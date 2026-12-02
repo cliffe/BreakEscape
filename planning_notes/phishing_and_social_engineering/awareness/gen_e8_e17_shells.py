@@ -300,6 +300,14 @@ def scenario(mission, name, brief, end_goal, aim, task, done, globals_, social, 
     return sc
 
 
+def welcome_text(before, name):
+    """`before` is one welcome line, or a tuple of lines (ca15 has two); the ink templates put it
+    after '{name}: ' at an 8-space indent, so later lines carry their own speaker prefix."""
+    if isinstance(before, str):
+        return before
+    return ('\n        %s: ' % name).join(before)
+
+
 def ink_source_ask(header, host, done, lines, ask):
     """caepfix ca17: the hub with one optional question once the episode is done. `ask` holds the global
     that says whether the player got something out of the desk (`landedGlobal`), the two offer lines
@@ -307,6 +315,7 @@ def ink_source_ask(header, host, done, lines, ask):
     line (`before`) is untouched. The question is offered until it has been asked; then the plain finished
     line (`after`) returns."""
     before, after, choice, reply = lines
+    before = welcome_text(before, host['displayName'])
     n = host['displayName']
     landed = ask['landedGlobal']
     qs = ''.join(f"+ {{{done} and not asked_one}} [{label}]\n    -> answer_{i}\n" for i, (label, _) in enumerate(ask['choices'], 1))
@@ -365,6 +374,7 @@ def ink_source_lever(header, host, done, lines):
     and for the kiosk episode to end (kit_quiet), and a lender never hears that they kept their sign-in.
     Mirrors scenarios/ca16_insider_risk/ink/anjali_rao.ink's gate."""
     before, after, choice, reply = lines
+    before = welcome_text(before, host['displayName'])
     n = host['displayName']
 
     def signoff(ind):
@@ -438,6 +448,7 @@ def lines_wait(n):
 
 def ink_source(header, host, done, lines, ask=None):
     before, after, choice, reply = lines
+    before = welcome_text(before, host['displayName'])
     n = host['displayName']
     # `after` is normally one line. When it is a {'catch': (c1, c2), 'miss': (m1, m2)} dict
     # (ca12 only, mirroring the ca01 twin), the done-branch splits on kit_key_caught into a
@@ -616,11 +627,12 @@ LINES = {
          'quiet_wait': "There's a little left at the kiosk. Finish that first, then come and find me."},
         'Thanks, Tomasz.', 'Any time.'),
     ('e15', 'defend'): (
-        "Nilesh, service desk. Found sticks, 'quicker way' messages, then a board to match each shortcut to its approved swap. Ask us first, we'd rather help than clean up.",
+        ("Nilesh, service desk. Today's about shadow IT. That's work done on devices, apps or accounts IT doesn't know about, usually as a shortcut.",
+         "On the kiosk there are USB sticks that turned up and 'quicker way' messages to sort. Ask us first, we'd rather help than clean up."),
         {'catch': ('You passed that posted stick to us without plugging it in, so nothing on it ran on a work machine.',
                    "A stick in the post is a found stick, whatever the note says. It comes to us, and nobody plugs it in."),
          'miss': ('That stick posted in, marked from the client, was the one to bring to us.',
-                  "The moment someone opens a file on that stick, it could run malware, first on that machine and then on the share.")},
+                  "A stick like that can run code the moment it's plugged in, and from that machine it can reach the share.")},
         'Thanks, Nilesh.', 'Any time.'),
     # E20: the brief's drafted lines ran over the 30-word cap, so they are trimmed here.
     ('e20', 'defend'): (
@@ -832,6 +844,9 @@ EPISODES = {
     'e20': {
         'frag': f'{AW}/e20/defend.json',
         'full_id': 'e20_remote_and_mobile_working',
+        # ca20 defend was reworded by hand (café build): "a network named like the café". The full
+        # episode erb and the fragment keep "with the café's name" until the owner decides.
+        'strings_override': {'noBlameLine': "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change."},
         'defend_set': 'e20_on_the_road_inbox',
         'defend_host': 'zainab',
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
@@ -882,16 +897,16 @@ EPISODES = {
                    'keywords': ['Removable media', 'Cloud storage', 'Shadow IT', 'Security awareness']}],
         'defend': {
             'name': 'Shadow IT: the shortcuts',
-            'brief': "You're on a training exercise at Tarrowby Logistics. A pack is due by Monday and the share is slow. Found sticks and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.",
+            'brief': "You're on a training exercise at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.",
             'endGoal': 'Sort the inbox and match the swaps at the training kiosk.',
-            'aim': ('shortcuts_aim', 'Sort the shortcuts', 'Go through the found sticks and shortcut messages and match each to the approved way at the training kiosk.'),
+            'aim': ('shortcuts_aim', 'Sort the shortcuts', 'Sort the USB sticks that turned up and the shortcut messages, and match each shortcut to the approved way at the training kiosk.'),
             'task': ('sort_shortcuts', 'Sort the shortcuts'),
-            'kiosk': ("A touch-screen kiosk showing a Tarrowby desktop: found sticks, shortcut messages and the approved swaps to match.",
+            'kiosk': ("A touch-screen kiosk showing a Tarrowby desktop: USB sticks that turned up, shortcut messages and the approved swaps to match.",
                       "A touch-screen kiosk showing a Tarrowby desktop. That's this one finished."),
             'display': 'Shadow IT: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sort found sticks and shortcut messages at Tarrowby Logistics, and match each shortcut to its approved way. Each answer is explained, and reporting when you're unsure is always fine, though a real message does take a colleague's time to check.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only, on shadow IT: the devices, apps, accounts and services staff use without IT knowing, usually as a shortcut. Sort USB sticks that turned up and shortcut messages at Tarrowby Logistics, and match each shortcut to its approved way. Each answer is explained, and reporting when you're unsure is always fine, though a real message does take a colleague's time to check.",
             'minutes': 8,
-            'defendIntro': "Now go through the found sticks and 'quicker way' messages and decide what to do with each. A found or posted stick goes to IT unplugged; if the official way is slow, ask IT rather than build a way round it. There's no clock on you here.",
+            'defendIntro': "Now go through the USB sticks that turned up and the 'quicker way' messages and decide what to do with each. A found or posted stick goes to IT unplugged; if the official way is slow, ask IT rather than build a way round it. There's no clock on you here.",
             'conclusion': ('Shortcuts done', "You've worked through the inbox and the approved swaps. The debrief goes through each one."),
         },
     },
@@ -1109,6 +1124,9 @@ def defend_only(ekey):
         strings.pop(_drop, None)
     strings['brief'] = EP['_defendOnly']['brief']
     strings['defendIntro'] = d['defendIntro']
+    # Optional per-episode defend-shell wording that differs from the fragment (which the full episode's
+    # erb shares: test/js social-awareness-fragment-erb-parity). Absent, nothing changes.
+    strings.update(cfg.get('strings_override', {}))
     if 'voicePanel' in d:
         strings['voicePanel'] = copy.deepcopy(d['voicePanel'])
     defend = strip_private(copy.deepcopy(EP['defend']))

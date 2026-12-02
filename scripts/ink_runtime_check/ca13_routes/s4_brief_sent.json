@@ -1,0 +1,10 @@
+{
+  "mission": "ca13_ai_assistant",
+  "globals": { "phish_assist_reader_attempts": 1, "kit_defend_done": false },
+  "steps": [
+    { "note": "A brief has been sent, the kiosk is not done: the new :71 line" },
+    { "talk": "gwen", "knot": "start" },
+    { "said": ["check what the assistant hands you against the message it came from"], "notSaid": ["a note from a stranger"] },
+    { "maxRun": 9 }
+  ]
+}

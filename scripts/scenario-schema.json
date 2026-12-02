@@ -2814,6 +2814,57 @@
       "patternProperties": {"^_": {}},
       "additionalProperties": false
     },
+    "socialAssistantApproval": {
+      "type": "object",
+      "description": "ca13: the approval card drawn under the Summarise reply: what the assistant wants to do, with Approve / Don't approve / Review. Each choice carries the trainer's feedback and a short record. All text is literal, authored copy",
+      "required": ["action", "choices"],
+      "properties": {
+        "prompt": {"type": "string"},
+        "action": {"type": "string"},
+        "approveButton": {"type": "string"},
+        "rejectButton": {"type": "string"},
+        "reviewButton": {"type": "string"},
+        "review": {
+          "type": "object",
+          "required": ["rows"],
+          "properties": {
+            "heading": {"type": "string"},
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["label", "text"],
+                "properties": {"label": {"type": "string"}, "text": {"type": "string"}},
+                "patternProperties": {"^_": {}},
+                "additionalProperties": false
+              }
+            }
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
+        "recapSituation": {"type": "string"},
+        "choices": {
+          "type": "object",
+          "required": ["approve", "reject"],
+          "properties": {
+            "approve": {"$ref": "#/definitions/socialAssistantApprovalChoice"},
+            "reject": {"$ref": "#/definitions/socialAssistantApprovalChoice"}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        }
+      },
+      "patternProperties": {"^_": {}},
+      "additionalProperties": false
+    },
+    "socialAssistantApprovalChoice": {
+      "type": "object",
+      "required": ["right", "record", "feedback"],
+      "properties": {"right": {"type": "boolean"}, "record": {"type": "string"}, "feedback": {"type": "string"}},
+      "patternProperties": {"^_": {}},
+      "additionalProperties": false
+    },
     "socialAssistant": {
       "type": "object",
       "description": "ENG-06 (E13): the authored AI-assistant overlay, opened in the flip region (assistant-chat-minigame.js). AUTHORED replies only, no runtime language model and no network. Linted by awareness.rb: no model/free-text field, and every reply is a literal string.",
@@ -2822,6 +2873,25 @@
         "intro": {"type": "string"},
         "disclaimer": {"type": "string", "description": "The 'can make mistakes, check important information' line shown under each answer"},
         "reloadNote": {"type": "string", "description": "batch-11: the assistant window restart warning; an empty string suppresses it"},
+        "outcomeGlobals": {
+          "type": "object",
+          "description": "ca13: the declared string globals the window may write on close, by outcome. `draft` receives 'caught' or 'missed'; `approval` receives the chosen approval record. Only these names are ever written, and only string values",
+          "properties": {"draft": {"type": "string"}, "approval": {"type": "string"}},
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
+        "closeGuard": {
+          "type": "object",
+          "description": "ca13: keeps the window open (X and Esc) until the named task is resolved. `always` guards from the start; `onceShown` guards only once the draft answer is on screen, and an earlier close returns finished: false",
+          "required": ["requires", "notice"],
+          "properties": {
+            "requires": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": ["draft"]}},
+            "mode": {"type": "string", "enum": ["always", "onceShown"]},
+            "notice": {"type": "string"}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
         "summarise": {
           "type": "object",
           "description": "The 'summarise my emails' mode: the reply surfaces the planted hidden instruction as a suggestion; hidden reveals the original white line",
@@ -2835,6 +2905,7 @@
               "patternProperties": {"^_": {}},
               "additionalProperties": false
             },
+            "approval": {"$ref": "#/definitions/socialAssistantApproval"},
             "byChoice": {
               "type": "object",
               "description": "E13 MA3: the surfacing per sent pretext, keyed by the template id the learner picked (state.sent.templateId, a social.templates id). The matching branch's reply/empathy/hidden win; any field it omits (and the whole block, if the learner's branch is absent) falls back to the flat summarise above",
@@ -2848,7 +2919,8 @@
                     "properties": {"button": {"type": "string"}, "text": {"type": "string"}},
                     "patternProperties": {"^_": {}},
                     "additionalProperties": false
-                  }
+                  },
+                  "approval": {"$ref": "#/definitions/socialAssistantApproval"}
                 },
                 "patternProperties": {"^_": {}},
                 "additionalProperties": false
