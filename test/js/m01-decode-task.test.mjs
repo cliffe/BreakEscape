@@ -11,8 +11,11 @@ import assert from 'node:assert/strict';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const raw = readFileSync(join(root, 'scenarios/m01_first_contact/scenario.json.erb'), 'utf8');
-// Render the ERB with the engine's own helpers, as the validator does.
-const rendered = execFileSync('bin/rails', ['runner', 'puts BreakEscape::TtsLineExtractor.for_scenario("m01_first_contact").scenario_data.to_json'], { cwd: root, encoding: 'utf8' }).split('\n').filter(l => l.startsWith('{')).pop();
+// Render the ERB file with the validator's renderer (BreakEscape::ScenarioBinding, as the server).
+// Not via Rails: that reads a Mission row from the database, which CI's node job has none of,
+// and locally it would test the database copy instead of the file.
+const rendered = execFileSync('ruby', ['-e', 'require "./scripts/validate_scenario.rb"; puts render_erb_to_json(ARGV[0]).to_json',
+    'scenarios/m01_first_contact/scenario.json.erb'], { cwd: root, encoding: 'utf8' }).split('\n').filter(l => l.startsWith('{')).pop();
 const scenario = JSON.parse(rendered);
 
 const mappings = [];

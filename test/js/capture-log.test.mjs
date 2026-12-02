@@ -186,6 +186,11 @@ test('the three sections from a fixture inventory and se_captures', async () => 
     assert.match(device().root.textContent, /Remote session/);
     assert.match(device().root.textContent, /A desktop on LW-OPEN-07/);
     assert.doesNotMatch(device().root.textContent, /more/, 'only the first line of observations');
+    // Let this device's /capture_secrets ask land here. The api-client stub looks up window.__api
+    // when the call is made, so an ask still waiting on the sync or the first import of
+    // api-client.js would land in the next test's api.get and count as a second request.
+    for (let i = 0; i < 500 && api.calls === 0; i++) await settle(10);
+    assert.equal(api.calls, 1, 'the device asked for the secrets');
 });
 
 test('the secret is masked until /capture_secrets answers, after the sync', async () => {
