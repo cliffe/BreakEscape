@@ -1,6 +1,6 @@
 <%# Showcase SC6, "Referral" (case sheet SC6_CASE_SHEET.md): an authorised phishing-awareness simulation run under signed rules of engagement, then a referral with three clears. Not part of the campaign. %>
 {
-  "scenario_brief": "A second Brightwater Optics design file has leaked from the design office. HR's insider-risk lead, Dr Priya Hale-Okoro, has asked SAFETYNET to help. The leaked file was shared from a phone outside device management, and it left through the company mail.\n\nThis week is also the design team's quarterly phishing-awareness test, and HR wants you to run it. It is in Brightwater's staff policy and calendar: one email to the whole team list, nobody singled out, and everyone told the same day. Dr Hale-Okoro will take you through the signed rules of engagement first. Nothing is sent before they are signed.\n\nLeak: Opened the pack on an unmanaged phone, and sent design files outside.\n\nAnyone you refer will be interviewed. Anyone you don't is cleared.\n\nRefer through HaX, record a call on everyone on HR's review form, and send the review from the HR office.",
+  "scenario_brief": "A second Brightwater Optics design file has leaked from the design office. HR's insider-risk lead, Dr Priya Hale-Okoro, has asked SAFETYNET to help. The leaked file was shared from a phone outside device management, and it left through the company mail.\n\nThis week is also the design team's quarterly phishing-awareness test, and HR wants you to run it. It is in Brightwater's staff policy and calendar: one email to the whole team list, nobody singled out, and everyone told the same day. Dr Hale-Okoro will take you through the signed rules of engagement first. Nothing is sent before they are signed.\n\nLeak: Uses a phone outside device management, and sent design files outside.\n\nAnyone you refer will be interviewed. Anyone you don't is cleared.\n\nRefer through HaX, record a call on everyone on HR's review form, and send the review from the HR office.",
   "show_scenario_brief": "once",
   "startRoom": "sc6_lobby",
   "startPosition": {
@@ -171,7 +171,7 @@
             "sc6_lead_device",
             "sc6_admin_device"
           ],
-          "place": "the simulation results in the HR office"
+          "place": "the device-enrolment check on the HR office console"
         },
         {
           "type": "complete_task",
@@ -564,7 +564,7 @@
             {
               "type": "hint",
               "title": "Posted to design-team",
-              "message": "This week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing you typed was collected. The real pack is on the intranet as usual."
+              "message": "This week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing was collected but device and enrolment. The pack is real and stays on the intranet; the email just came from the test sender."
             }
           ]
         }
@@ -673,7 +673,7 @@
                   {
                     "condition": "globalVars.sc6_console_row_4",
                     "state": "CONNECTED",
-                    "label": "4 of 4 opened the pack on the intranet. Device and enrolment per visit only: no visit times kept, no passwords asked for or stored."
+                    "label": "4 of 4 opened the pack on the intranet, and that is never a finding. Device and enrolment per visit only: no visit times kept, no passwords asked for or stored."
                   }
                 ],
                 "default": {
@@ -1103,7 +1103,7 @@
     ],
     "intelFacts": {
       "sc6_designer_device": {
-        "text": "The simulation logged Callum Reyes's visit to the pack page from a personal phone that is not enrolled.",
+        "text": "The device-enrolment check (purpose 2 of the signed rules) logged Callum Reyes's personal phone: not enrolled in device management.",
         "label": "Reyes: personal phone, not enrolled",
         "subject": "sc6_designer",
         "source": "sc6_sim_console",
@@ -1115,13 +1115,13 @@
               "via": "trigger",
               "id": "t_sc6_pack_visited",
               "room": "sc6_hr_office",
-              "place": "the simulation results in the HR office"
+              "place": "the device-enrolment check on the HR office console"
             }
           ]
         }
       },
       "sc6_intern_device": {
-        "text": "The simulation logged Joss Amari's visit to the pack page from a personal phone that is not enrolled.",
+        "text": "The device-enrolment check (purpose 2 of the signed rules) logged Joss Amari's personal phone: not enrolled in device management.",
         "label": "Amari: personal phone, not enrolled",
         "subject": "sc6_intern",
         "source": "sc6_sim_console",
@@ -1133,13 +1133,13 @@
               "via": "trigger",
               "id": "t_sc6_pack_visited",
               "room": "sc6_hr_office",
-              "place": "the simulation results in the HR office"
+              "place": "the device-enrolment check on the HR office console"
             }
           ]
         }
       },
       "sc6_lead_device": {
-        "text": "The simulation logged Fern Whitlock's visit to the pack page from an enrolled, managed laptop.",
+        "text": "The device-enrolment check (purpose 2 of the signed rules) logged Fern Whitlock's managed laptop: enrolled.",
         "label": "Whitlock: managed laptop",
         "subject": "sc6_lead",
         "source": "sc6_sim_console",
@@ -1151,13 +1151,13 @@
               "via": "trigger",
               "id": "t_sc6_pack_visited",
               "room": "sc6_hr_office",
-              "place": "the simulation results in the HR office"
+              "place": "the device-enrolment check on the HR office console"
             }
           ]
         }
       },
       "sc6_admin_device": {
-        "text": "The simulation logged Ollie Baird's visit to the pack page from an enrolled, managed desktop.",
+        "text": "The device-enrolment check (purpose 2 of the signed rules) logged Ollie Baird's managed desktop: enrolled.",
         "label": "Baird: managed desktop",
         "subject": "sc6_admin",
         "source": "sc6_sim_console",
@@ -1169,7 +1169,7 @@
               "via": "trigger",
               "id": "t_sc6_pack_visited",
               "room": "sc6_hr_office",
-              "place": "the simulation results in the HR office"
+              "place": "the device-enrolment check on the HR office console"
             }
           ]
         }
@@ -1282,7 +1282,7 @@
       "slots": [
         {
           "id": "device",
-          "label": "Opened the pack on an unmanaged phone",
+          "label": "Uses a phone outside device management",
           "perSuspect": "exactlyOne"
         },
         {
@@ -1294,13 +1294,13 @@
       "clues": {
         "unmanaged": {
           "slot": "device",
-          "label": "opened the pack on an unmanaged phone",
+          "label": "uses a phone outside device management",
           "count": 2,
-          "clause": "opened the pack on an unmanaged phone"
+          "clause": "uses a phone outside device management"
         },
         "managed": {
           "slot": "device",
-          "label": "opened the pack on a managed device",
+          "label": "uses managed devices only",
           "count": 2
         },
         "sent_out": {
@@ -1319,11 +1319,11 @@
         {
           "id": "leak",
           "label": "Leak",
-          "text": "Opened the pack on an unmanaged phone, and sent design files outside.",
+          "text": "Uses a phone outside device management, and sent design files outside.",
           "parts": {
             "join": "all",
             "items": [
-              "Opened the pack on an unmanaged phone",
+              "Uses a phone outside device management",
               "sent design files outside"
             ]
           },
@@ -1375,7 +1375,7 @@
       "closeRoute": "How this case closes: send the review to HR, from the review form's confirm or the outbox in the HR office. Anyone you have not referred is recorded as no further action.",
       "nudge": true,
       "debrief": {
-        "closingLine": "A phishing simulation is the organisation's own test, run by signed rules: work addresses only, nothing collected, everyone told, and a click is never a finding. Everyone opened the pack, so the visit showed devices, not intent. The gateway log and the contract did the rest: you sent HR facts, referred one person and recorded the clears.",
+        "closingLine": "A phishing simulation is the organisation's own test, run by signed rules: work addresses only, nothing collected, everyone told, and a click is never a finding. Everyone opened the pack, and that counted against nobody: the inquiry read only device and enrolment, the one purpose the data protection officer signed for. The gateway log and the contract did the rest: facts to HR first, then a call on everyone.",
         "notes": [
           {
             "suspect": "sc6_designer",
@@ -1385,12 +1385,12 @@
           {
             "suspect": "sc6_designer",
             "condition": "!globalVars.sc6_concern_done",
-            "text": "You never sent HR the facts. A referral with nothing behind it is a name, not a case."
+            "text": "You never sent HR the facts, so there was nothing to refer him on."
           },
           {
             "suspect": "sc6_designer",
             "condition": "globalVars.deduction_outcome_sc6_designer === 'missed_guilty'",
-            "text": "Callum Reyes opened the pack on an unmanaged phone and his account sent design files to personal webmail: both parts of the profile."
+            "text": "Callum Reyes uses a phone outside device management, and his account sent design files to personal webmail: both parts of the profile."
           },
           {
             "suspect": "sc6_intern",
@@ -1405,7 +1405,7 @@
           {
             "suspect": "sc6_intern",
             "condition": "globalVars.deduction_outcome_sc6_intern === 'wrong_guilty'",
-            "text": "Joss Amari opened the pack on a personal phone too, but the gateway log shows nothing sent outside. A visit shows a device, not intent."
+            "text": "Joss Amari uses a phone outside device management too, but the gateway log shows nothing sent outside. An unenrolled phone is a fix for IT, not a leak."
           },
           {
             "suspect": "sc6_lead",
@@ -1415,7 +1415,7 @@
           {
             "suspect": "sc6_admin",
             "condition": "globalVars.deduction_outcome_sc6_admin === 'wrong_guilty'",
-            "text": "Ollie Baird opened the pack on a managed desktop and sent nothing outside."
+            "text": "Ollie Baird uses managed devices only and sent nothing outside."
           }
         ]
       }
@@ -1496,7 +1496,7 @@
           },
           "to": "brand-studio@brightwater-sim.example",
           "subject": "Simulation sender ready",
-          "body": "Hello,\n\nThis account sends the quarter 4 awareness test. It can reach the design-team work list once the rules of engagement are signed, and nothing else. There are no links and no forms: the email names the intranet page in plain text.\n\nPriya Hale-Okoro\nInsider-risk lead, HR",
+          "body": "Hello,\n\nThis account sends the quarter 4 awareness test. It can reach the design-team work list once the rules of engagement are signed, and nothing else. There are no links and no forms: the email names the intranet page in plain text.\n\nThe list holds every email from this account for my sign-off. I release one, the one that fits the simulation brief. Anything else stays a draft and never reaches the team.\n\nPriya Hale-Okoro\nInsider-risk lead, HR",
           "time": "09:10",
           "unread": true,
           "folder": "inbox"
@@ -1583,8 +1583,24 @@
           }
         },
         "replies": {
-          "landed": "Auto-reply: delivered to 4 members of design-team.",
-          "missed": "Auto-reply: delivered to 4 members of design-team. No visits to the pack page so far."
+          "landed": "Auto-reply: released by HR and delivered to 4 members of design-team. Visits will show on the simulation console.",
+          "missed": "Auto-reply: held for HR sign-off, not delivered. Nobody on the team has seen it. HR releases one email only, and the team isn't expecting this one, so it wouldn't be a fair test. Edit the draft and try again.",
+          "byChoice": {
+            "sc6_pre_brand_pack": {
+              "landed": "Auto-reply: released by HR and delivered to 4 members of design-team. Visits will show on the simulation console.",
+              "missed": "Auto-reply: held for HR sign-off, not delivered. Nobody on the team has seen it. HR releases one email only, and the team isn't expecting this one, so it wouldn't be a fair test. Edit the draft and try again.",
+              "sentLine": {
+                "landed": "Released by HR and sent: the one email the rules allow.",
+                "missed": "Held as a draft for HR. Nothing went to the team."
+              }
+            },
+            "sc6_pre_desk_pass": {
+              "missed": "Auto-reply: held for HR sign-off, not delivered. Nobody on the team has seen it. HR releases one email only, and the team isn't expecting this one, so it wouldn't be a fair test. Edit the draft and try again.",
+              "sentLine": {
+                "missed": "Held as a draft for HR. Nothing went to the team."
+              }
+            }
+          }
         },
         "hints": [
           "The team is waiting on one thing this week: the brand pack.",

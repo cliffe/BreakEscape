@@ -21,7 +21,7 @@ proves only what it measured; report the facts, refer the person, and record the
 | Features (plan §7) | E3 concern form (picked globals); S21 multiple names in one report (HaX's referral list, `#verdict:report:<s>`); E11 coverage form as the clear channel (`submittedVar`, `headerOrg`, four `trust` verdicts from triggers); `confirm_action` from a trigger and from an object, each with `verdict_close`; the outbox status screen (`command_board`); an authorised phishing-awareness simulation (data-only target, `revealedBy` scope gate, no link, `outcome.setGlobal`, one `grant_facts` batch); a live console from four `startOnGlobal` timers; a `revealOnGlobal` noticeboard and four NPC barks; nudge on; `closeHint` and `closeRoute`; `reveal: "end"`; light stakes disclosed in the brief; debrief notes; success-screen ending |
 | Cast | 4 suspects, 1 helper NPC (Dr Hale-Okoro, signs the RoE), 1 phone handler (HaX) |
 | Rooms | 4 |
-| Critical path | 24 interactions (§13.0); 23 when the composer auto-selects the only contact; target play time 9 min |
+| Critical path | 25 interactions (§13.0, R1 F4); 24 when the composer auto-selects the only contact; target play time 9 min |
 | Combat | none: `"disableAttacks": true` |
 | Prefixes | every id, global, task and trigger in this case starts `sc6_` or `t_sc6_` |
 
@@ -71,9 +71,9 @@ Exact field values. `takeable` is `false` on every object. No object has `conten
 and no pickup trigger exists (§0.6 first rule: nothing to wire; SR5-2: no clue note in `contents`).
 
 - **`sc6_case_file`**: `"type": "case-file"`, `"name": "Case file"`, `"observations": "The inquiry's case board: the four design-team members, and what the records say about each."`, `"minigameData": { "mode": "deduction", "allowSubmit": false }`. No top-level `mode` (DL20b, `scripts/validate_social/deduction.rb:332-346`). `allowSubmit` is `false` on purpose: the board's submit exists only for `when: "final"` (`minigames/intel-board/deduction-model.js:243`), and this case's calls go through its three channels.
-- **`sc6_noticeboard`**: `"type": "notes"`, `"sprite": "m10_wall_screen1"`, `"name": "Team noticeboard screen"`, `"readable": false`, `"revealOnGlobal": "sc6_pack_visited"` (hidden and not interactable until then, `core/rooms.js:3087-3097`), `"observations": "The design team's noticeboard screen. Anything posted here goes to the whole team list."`, `"triggerOnInteract"`: `[ { "type": "set_global", "key": "sc6_test_note_sent", "value": true }, { "type": "hint", "title": "Posted to design-team", "message": "This week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing you typed was collected. The real pack is on the intranet as usual." } ]`. No grant, no `contents`, no minigame: DL25 and DL26 quiet (`triggers.rb:268-309`).
+- **`sc6_noticeboard`**: `"type": "notes"`, `"sprite": "m10_wall_screen1"`, `"name": "Team noticeboard screen"`, `"readable": false`, `"revealOnGlobal": "sc6_pack_visited"` (hidden and not interactable until then, `core/rooms.js:3087-3097`), `"observations": "The design team's noticeboard screen. Anything posted here goes to the whole team list."`, `"triggerOnInteract"`: `[ { "type": "set_global", "key": "sc6_test_note_sent", "value": true }, { "type": "hint", "title": "Posted to design-team", "message": "This week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing was collected but device and enrolment. The pack is real and stays on the intranet; the email just came from the test sender." } ]`. No grant, no `contents`, no minigame: DL25 and DL26 quiet (`triggers.rb:268-309`).
 - **`sc6_mail_pc`**: `"type": "mail_terminal"`, `"name": "Simulation mail PC"`, `"observations": "HR's simulation PC. It sends as the awareness-test sender, to the addresses the rules of engagement allow."`, `"minigameData": { "accountIds": ["sc6_sim_sender"] }`. Not locked (the room door is the lock; the contact list is the scope gate, §4.1).
-- **`sc6_sim_console`**: `"type": "command_board"`, `"sprite": "info_screen1"`, `"name": "Simulation console"`, `"observations": "The awareness simulation's results console. It shows device and enrolment per visit, and nothing else."`, `"commandBoard"`: `{ "title": "Awareness simulation: design team, quarter 4", "subtitle": "Device and enrolment per visit to the brand-pack page", "preseed": [], "statusRows": [ ROW("Joss Amari", 1, "DEGRADED", "Personal phone, not enrolled"), ROW("Ollie Baird", 2, "CLEAN", "Managed desktop, enrolled"), ROW("Callum Reyes", 3, "DEGRADED", "Personal phone, not enrolled"), ROW("Fern Whitlock", 4, "CLEAN", "Managed laptop, enrolled"), { "label": "Result", "states": [ { "condition": "globalVars.sc6_console_row_4", "state": "CONNECTED", "label": "4 of 4 opened the pack on the intranet. Device and enrolment per visit only: no visit times kept, no passwords asked for or stored." } ], "default": { "state": "UNKNOWN", "label": "Waiting for results" } } ] }`, where `ROW(label, n, state, text)` is `{ "label": "<label>", "states": [ { "condition": "globalVars.sc6_console_row_<n>", "state": "<state>", "label": "<text>" } ], "default": { "state": "UNKNOWN", "label": "No visit yet" } }` (fixture D's shape, `test_social_deduction_d/scenario.json.erb:1197-1225`). Rows in surname order (Amari, Baird, Reyes, Whitlock), so the order says nothing (P-i). The state keys only colour the badge (`command-board-minigame.js:391`; amber `DEGRADED`, green `CLEAN`/`CONNECTED`, grey `UNKNOWN`, `css/command-board-minigame.css:278-330`); the badge shows the `label`. The board re-renders on every global change (`command-board-minigame.js:159-161`), so the rows arrive live.
+- **`sc6_sim_console`**: `"type": "command_board"`, `"sprite": "info_screen1"`, `"name": "Simulation console"`, `"observations": "The awareness simulation's results console. It shows device and enrolment per visit, and nothing else."`, `"commandBoard"`: `{ "title": "Awareness simulation: design team, quarter 4", "subtitle": "Device and enrolment per visit to the brand-pack page", "preseed": [], "statusRows": [ ROW("Joss Amari", 1, "DEGRADED", "Personal phone, not enrolled"), ROW("Ollie Baird", 2, "CLEAN", "Managed desktop, enrolled"), ROW("Callum Reyes", 3, "DEGRADED", "Personal phone, not enrolled"), ROW("Fern Whitlock", 4, "CLEAN", "Managed laptop, enrolled"), { "label": "Result", "states": [ { "condition": "globalVars.sc6_console_row_4", "state": "CONNECTED", "label": "4 of 4 opened the pack on the intranet, and that is never a finding. Device and enrolment per visit only: no visit times kept, no passwords asked for or stored." } ], "default": { "state": "UNKNOWN", "label": "Waiting for results" } } ] }`, where `ROW(label, n, state, text)` is `{ "label": "<label>", "states": [ { "condition": "globalVars.sc6_console_row_<n>", "state": "<state>", "label": "<text>" } ], "default": { "state": "UNKNOWN", "label": "No visit yet" } }` (fixture D's shape, `test_social_deduction_d/scenario.json.erb:1197-1225`). Rows in surname order (Amari, Baird, Reyes, Whitlock), so the order says nothing (P-i). The state keys only colour the badge (`command-board-minigame.js:391`; amber `DEGRADED`, green `CLEAN`/`CONNECTED`, grey `UNKNOWN`, `css/command-board-minigame.css:278-330`); the badge shows the `label`. The board re-renders on every global change (`command-board-minigame.js:159-161`), so the rows arrive live.
 - **`sc6_concern_terminal`**: `"type": "exercise-station"`, `"sprite": "pc10"`, `"name": "Raise a concern (HR)"`, `"observations": "HR's concern form. Reports go to the insider-risk lead."`, `"minigameData"`: `{ "scene": "concern-form", "setGlobalPrefix": "sc6_concern_", "config": { "kinds": ["what"], "factChips": [ { "id": "designer_sent", "label": "Callum's account sent design files to an outside address", "kind": "what" }, { "id": "lead_client", "label": "Fern's files went to the client under contract", "kind": "what" }, { "id": "phones_unenrolled", "label": "Callum's and Joss's phones are not enrolled", "kind": "what" }, { "id": "admin_nothing", "label": "Ollie's account sent nothing outside", "kind": "what" } ], "conclusionChips": [], "minFacts": 2, "guidance": "Tell HR what the records show. The referral is theirs to make, with you.", "strings": { "title": "Raise a concern with HR", "heading": "Raise a concern with HR" } } }` (`systems/exercise-station-starter.js:1-30`; a finished run writes `sc6_concern_picked_<chipId>` for each picked chip, then `sc6_concern_done`, `:112-126`; E3). Four true facts, no conclusion chip (SR1-9, SR2-11).
 - **`sc6_review_pc`**: `"type": "coverage_decision_form"`, `"sprite": "pc12"`, `"name": "Access review form"`, `"observations": "HR's access review for the design team: one call per member."`, `"minigameData"`: `{ "formTitle": "Design team: access review", "headerRef": "HR-IR-Q4-07", "claimsManager": "Dr Priya Hale-Okoro, insider-risk lead", "headerOrg": "Brightwater Optics", "openVar": "sc6_review_opened", "submittedVar": "sc6_review_form", "sections": [ SEC("sc6_intern", "Joss Amari, design intern", "Joss"), SEC("sc6_admin", "Ollie Baird, office administrator", "Ollie"), SEC("sc6_designer", "Callum Reyes, senior designer", "Callum"), SEC("sc6_lead", "Fern Whitlock, design lead", "Fern") ], "completionActions": [ { "setVariable": "sc6_nfa_sc6_intern", "fromSection": "sc6_intern", "equalsValue": "nfa" }, { "setVariable": "sc6_nfa_sc6_admin", "fromSection": "sc6_admin", "equalsValue": "nfa" }, { "setVariable": "sc6_nfa_sc6_designer", "fromSection": "sc6_designer", "equalsValue": "nfa" }, { "setVariable": "sc6_nfa_sc6_lead", "fromSection": "sc6_lead", "equalsValue": "nfa" }, { "setVariable": "sc6_review_done", "value": true } ] }`, where `SEC(id, title, first)` is `{ "id": "<id>", "title": "<title>", "description": "Your call on <first> for HR's review.", "options": [ { "value": "nfa", "label": "No further action", "sublabel": "Recorded when you submit. It cannot be changed." }, { "value": "referred", "label": "Referred (keep the referral)", "sublabel": "For anyone you referred to HR, or are not sure about yet." } ] }` (SR3-7). Sections in surname order. The form writes `submittedVar` first, then each action in order (`coverage-decision-form-minigame.js:212-229`), so `sc6_review_done` lands after the four `sc6_nfa_*` writes; submit stays disabled until all four sections are answered (`:199-209`); a reopen with a saved object shows the answers read-only and runs nothing (`:81-92`). No `outcomeQuotes`.
 - **`sc6_contract_board`**: `"type": "notes"`, `"sprite": "notice_board1"`, `"name": "Contract pinboard"`, `"readable": false`, `"observations": "HR's pinboard of signed client contracts. One for the Lumen launch is at the top."`, `"triggerOnInteract"`: `[ { "type": "hint", "title": "Client contract, Lumen launch", "message": "Brightwater Optics and Lumen Retail: design services. Working files go to the client's review address each Friday. Signed for Brightwater: Fern Whitlock, design lead." }, { "type": "grant_facts", "facts": ["sc6_lead_sent"], "place": "the client contract on the HR pinboard" } ]`. SC1's keypad-log shape: DL25 and DL26 quiet.
@@ -130,12 +130,12 @@ on speed dial." }`. **No lockpick** (the HR office opens only with the keys hand
   "verdictNoun": { "guilty": "Refer for interview", "clear": "No further action" },
   "suspects": ["sc6_designer", "sc6_intern", "sc6_lead", "sc6_admin"],
   "slots": [
-    { "id": "device", "label": "Opened the pack on an unmanaged phone", "perSuspect": "exactlyOne" },
+    { "id": "device", "label": "Uses a phone outside device management", "perSuspect": "exactlyOne" },
     { "id": "sent", "label": "Sent design files outside", "perSuspect": "exactlyOne" }
   ],
   "clues": {
-    "unmanaged": { "slot": "device", "label": "opened the pack on an unmanaged phone", "count": 2, "clause": "opened the pack on an unmanaged phone" },
-    "managed":   { "slot": "device", "label": "opened the pack on a managed device",   "count": 2 },
+    "unmanaged": { "slot": "device", "label": "uses a phone outside device management", "count": 2, "clause": "uses a phone outside device management" },
+    "managed":   { "slot": "device", "label": "uses managed devices only",   "count": 2 },
     "sent_out":  { "slot": "sent",   "label": "sent design files outside",             "count": 2, "clause": "sent design files outside" },
     "not_sent":  { "slot": "sent",   "label": "sent nothing outside",                  "count": 2 }
   },
@@ -143,8 +143,8 @@ on speed dial." }`. **No lockpick** (the HR office opens only with the keys hand
     {
       "id": "leak",
       "label": "Leak",
-      "text": "Opened the pack on an unmanaged phone, and sent design files outside.",
-      "parts": { "join": "all", "items": ["Opened the pack on an unmanaged phone", "sent design files outside"] },
+      "text": "Uses a phone outside device management, and sent design files outside.",
+      "parts": { "join": "all", "items": ["Uses a phone outside device management", "sent design files outside"] },
       "rule": { "all": [ { "has": "unmanaged" }, { "has": "sent_out" } ] }
     }
   ],
@@ -165,16 +165,16 @@ on speed dial." }`. **No lockpick** (the HR office opens only with the keys hand
   "closeRoute": "How this case closes: send the review to HR, from the review form's confirm or the outbox in the HR office. Anyone you have not referred is recorded as no further action.",
   "nudge": true,
   "debrief": {
-    "closingLine": "A phishing simulation is the organisation's own test, run by signed rules: work addresses only, nothing collected, everyone told, and a click is never a finding. Everyone opened the pack, so the visit showed devices, not intent. The gateway log and the contract did the rest: you sent HR facts, referred one person and recorded the clears.",
+    "closingLine": "A phishing simulation is the organisation's own test, run by signed rules: work addresses only, nothing collected, everyone told, and a click is never a finding. Everyone opened the pack, and that counted against nobody: the inquiry read only device and enrolment, the one purpose the data protection officer signed for. The gateway log and the contract did the rest: facts to HR first, then a call on everyone.",
     "notes": [
       { "suspect": "sc6_designer", "condition": "globalVars.sc6_concern_picked_designer_sent && globalVars.sc6_concern_picked_phones_unenrolled", "text": "Your concern gave HR both facts behind this referral: files sent to an outside address, and a phone outside device management." },
-      { "suspect": "sc6_designer", "condition": "!globalVars.sc6_concern_done", "text": "You never sent HR the facts. A referral with nothing behind it is a name, not a case." },
-      { "suspect": "sc6_designer", "condition": "globalVars.deduction_outcome_sc6_designer === 'missed_guilty'", "text": "Callum Reyes opened the pack on an unmanaged phone and his account sent design files to personal webmail: both parts of the profile." },
+      { "suspect": "sc6_designer", "condition": "!globalVars.sc6_concern_done", "text": "You never sent HR the facts, so there was nothing to refer him on." },
+      { "suspect": "sc6_designer", "condition": "globalVars.deduction_outcome_sc6_designer === 'missed_guilty'", "text": "Callum Reyes uses a phone outside device management, and his account sent design files to personal webmail: both parts of the profile." },
       { "suspect": "sc6_intern", "condition": "globalVars.sc6_test_note_sent", "text": "The whole team was told the same day that the brand-pack email was a test, as the rules of engagement promised." },
       { "suspect": "sc6_intern", "condition": "!globalVars.sc6_test_note_sent", "text": "The rules of engagement promised the team would be told the same day. Nobody posted the note." },
-      { "suspect": "sc6_intern", "condition": "globalVars.deduction_outcome_sc6_intern === 'wrong_guilty'", "text": "Joss Amari opened the pack on a personal phone too, but the gateway log shows nothing sent outside. A visit shows a device, not intent." },
+      { "suspect": "sc6_intern", "condition": "globalVars.deduction_outcome_sc6_intern === 'wrong_guilty'", "text": "Joss Amari uses a phone outside device management too, but the gateway log shows nothing sent outside. An unenrolled phone is a fix for IT, not a leak." },
       { "suspect": "sc6_lead", "condition": "globalVars.deduction_outcome_sc6_lead === 'wrong_guilty'", "text": "Fern Whitlock's files go to the client under a signed contract, and her laptop is enrolled." },
-      { "suspect": "sc6_admin", "condition": "globalVars.deduction_outcome_sc6_admin === 'wrong_guilty'", "text": "Ollie Baird opened the pack on a managed desktop and sent nothing outside." }
+      { "suspect": "sc6_admin", "condition": "globalVars.deduction_outcome_sc6_admin === 'wrong_guilty'", "text": "Ollie Baird uses managed devices only and sent nothing outside." }
     ]
   }
 }
@@ -221,7 +221,7 @@ slot's list.
   "seededMessages": [ { "id": "sc6_sim_ready", "mailbox": "sc6_sim_sender",
       "from": { "name": "Priya Hale-Okoro", "address": "insider-risk@brightwater.example", "avatar": "npc_neutral" },
       "to": "brand-studio@brightwater-sim.example", "subject": "Simulation sender ready",
-      "body": "Hello,\n\nThis account sends the quarter 4 awareness test. It can reach the design-team work list once the rules of engagement are signed, and nothing else. There are no links and no forms: the email names the intranet page in plain text.\n\nPriya Hale-Okoro\nInsider-risk lead, HR",
+      "body": "Hello,\n\nThis account sends the quarter 4 awareness test. It can reach the design-team work list once the rules of engagement are signed, and nothing else. There are no links and no forms: the email names the intranet page in plain text.\n\nThe list holds every email from this account for my sign-off. I release one, the one that fits the simulation brief. Anything else stays a draft and never reaches the team.\n\nPriya Hale-Okoro\nInsider-risk lead, HR",
       "time": "09:10", "unread": true, "folder": "inbox" } ],
   "payloadKit": [],
   "checklistTiming": "onSend",
@@ -257,8 +257,15 @@ slot's list.
     "pretextRelevant": { "pass": "✓ The team is expecting this week's brand pack", "fail": "Nobody here is expecting that this week.", "redFlag": null }
   },
   "replies": {
-    "landed": "Auto-reply: delivered to 4 members of design-team.",
-    "missed": "Auto-reply: delivered to 4 members of design-team. No visits to the pack page so far."
+    "landed": "Auto-reply: released by HR and delivered to 4 members of design-team. Visits will show on the simulation console.",
+    "missed": "Auto-reply: held for HR sign-off, not delivered. Nobody on the team has seen it. HR releases one email only, and the team isn't expecting this one, so it wouldn't be a fair test. Edit the draft and try again.",
+    "byChoice": {
+      "sc6_pre_brand_pack": { "landed": <replies.landed>, "missed": <replies.missed>,
+                              "sentLine": { "landed": "Released by HR and sent: the one email the rules allow.",
+                                            "missed": "Held as a draft for HR. Nothing went to the team." } },
+      "sc6_pre_desk_pass":  { "missed": <replies.missed>,
+                              "sentLine": { "missed": "Held as a draft for HR. Nothing went to the team." } }
+    }
   },
   "hints": [ "The team is waiting on one thing this week: the brand pack.",
              "Name the project the pack is for. It is in the simulation brief Dr Hale-Okoro gave you." ],
@@ -273,7 +280,11 @@ the subject follows the pretext (`:622-625`); the open check passes on the sende
 pretext and the Harbour value are the decoys; there is no link and no `expectedLink`, so `linkCredible` is not
 judged (`:207-212`); no attachment factor is listed. A landed send replies with `replies.landed` after 5 s
 (`mail-scheduler.js:599-606`) and applies `outcome.setGlobal` (`phish-rules.js:666-688`). A miss replies with
-`replies.missed` (no global). The hint ladder starts on the second miss (`:592-596`). There is no `foothold` block and
+`replies.missed` (no global). **R1 F1:** the RoE allows one email, so a miss is a draft held at the
+list for HR's sign-off and never reaches the team: the seeded message says so, `replies.missed` is the list's hold
+notice, and `replies.byChoice.<pretext>.sentLine` swaps the checklist banner "It did not land." for "Held as a draft
+for HR. Nothing went to the team." (`mail-bridge.js:584-630`). Only the one released send is ever delivered. The
+engine still files every send under Sent; in the fiction that is the queue HR signs off. The hint ladder starts on the second miss (`:592-596`). There is no `foothold` block and
 no link kit, so the bridge never records a capture (`mail-bridge.js:410-454`).
 
 ### 4.2 The rules of engagement (the text Dr Hale-Okoro shows; plan §7, copied word for word)
@@ -314,10 +325,10 @@ Cell ids are `sc6_<suspect role>_<slot>`. Each fact: `text`, `label`, `subject` 
 
 | Fact id | Suspect | Clue | `label` | `text` | `source` | Routes |
 |---|---|---|---|---|---|---|
-| `sc6_designer_device` | designer | `unmanaged` | Reyes: personal phone, not enrolled | The simulation logged Callum Reyes's visit to the pack page from a personal phone that is not enrolled. | `sc6_sim_console` | trigger `t_sc6_pack_visited`, **`room: "sc6_hr_office"`**, place "the simulation results in the HR office" |
-| `sc6_intern_device` | intern | `unmanaged` | Amari: personal phone, not enrolled | The simulation logged Joss Amari's visit to the pack page from a personal phone that is not enrolled. | `sc6_sim_console` | same trigger, room and place |
-| `sc6_lead_device` | lead | `managed` | Whitlock: managed laptop | The simulation logged Fern Whitlock's visit to the pack page from an enrolled, managed laptop. | `sc6_sim_console` | same |
-| `sc6_admin_device` | admin | `managed` | Baird: managed desktop | The simulation logged Ollie Baird's visit to the pack page from an enrolled, managed desktop. | `sc6_sim_console` | same |
+| `sc6_designer_device` | designer | `unmanaged` | Reyes: personal phone, not enrolled | The device-enrolment check (purpose 2 of the signed rules) logged Callum Reyes's personal phone: not enrolled in device management. | `sc6_sim_console` | trigger `t_sc6_pack_visited`, **`room: "sc6_hr_office"`**, place "the device-enrolment check on the HR office console" |
+| `sc6_intern_device` | intern | `unmanaged` | Amari: personal phone, not enrolled | The device-enrolment check (purpose 2 of the signed rules) logged Joss Amari's personal phone: not enrolled in device management. | `sc6_sim_console` | same trigger, room and place |
+| `sc6_lead_device` | lead | `managed` | Whitlock: managed laptop | The device-enrolment check (purpose 2 of the signed rules) logged Fern Whitlock's managed laptop: enrolled. | `sc6_sim_console` | same |
+| `sc6_admin_device` | admin | `managed` | Baird: managed desktop | The device-enrolment check (purpose 2 of the signed rules) logged Ollie Baird's managed desktop: enrolled. | `sc6_sim_console` | same |
 | `sc6_designer_sent` | designer | `sent_out` | Reyes: files to personal webmail | The gateway log shows Callum Reyes's account sent design files to a personal webmail address. | `sc6_gateway` | object `sc6_gateway` (IT room), place "the mail gateway log in the IT room" |
 | `sc6_lead_sent` | lead | `sent_out` | Whitlock: files to the client | The gateway log shows Fern Whitlock's account sent design files to the client's review address. | `sc6_gateway` | object `sc6_gateway` (IT room), same place; object `sc6_contract_board` (HR office), place "the client contract on the HR pinboard" |
 | `sc6_intern_sent` | intern | `not_sent` | Amari: nothing sent outside | The gateway log shows nothing sent outside from Joss Amari's account. | `sc6_gateway` | object `sc6_gateway`, same place |
@@ -348,7 +359,7 @@ none sets it. Conditions use the strict grammar (`utils/global-condition.js:71-1
 | Id | `on` | `where` | `condition` | Actions |
 |---|---|---|---|---|
 | `t_sc6_roe_task` | `global_variable_changed:sc6_roe_signed` | `{ "value": true }` | none | `complete_task sc6_task_roe` |
-| `t_sc6_pack_visited` | `global_variable_changed:sc6_pack_visited` | `{ "value": true }` | none | `grant_facts ["sc6_designer_device", "sc6_intern_device", "sc6_lead_device", "sc6_admin_device"]`, place "the simulation results in the HR office" (one batch, one toast); `complete_task sc6_task_test` |
+| `t_sc6_pack_visited` | `global_variable_changed:sc6_pack_visited` | `{ "value": true }` | none | `grant_facts ["sc6_designer_device", "sc6_intern_device", "sc6_lead_device", "sc6_admin_device"]`, place "the device-enrolment check on the HR office console" (one batch, one toast); `complete_task sc6_task_test` |
 | `t_sc6_note` | `global_variable_changed:sc6_test_note_sent` | `{ "value": true }` | none | `complete_task sc6_task_told` |
 | `t_sc6_concern` | `global_variable_changed:sc6_concern_done` | `{ "value": true }` | none | `complete_task sc6_task_facts` |
 | `t_sc6_nfa_designer` | `global_variable_changed:sc6_nfa_sc6_designer` | none | `globalVars.sc6_nfa_sc6_designer && !globalVars.deduction_closed` | `{ "type": "verdict", "suspect": "sc6_designer", "kind": "trust", "value": "clear" }` |
@@ -442,7 +453,7 @@ way (no §0.4 pattern). No `music.events`, no credits, no `creditsOverlay` (a li
 > the same day. Dr Hale-Okoro will take you through the signed rules of engagement first. Nothing is sent before
 > they are signed.
 >
-> Leak: Opened the pack on an unmanaged phone, and sent design files outside.
+> Leak: Uses a phone outside device management, and sent design files outside.
 >
 > Anyone you refer will be interviewed. Anyone you don't is cleared.
 >
@@ -479,10 +490,10 @@ VARs: `sc6_roe_signed` false, `deduction_closed` false. No `EXTERNAL`, no influe
 | Knot | Purpose | Grants and tags | Gate |
 |---|---|---|---|
 | `start` | Warm, precise greeting; she has the rules ready | none | once |
-| `hub` | Re-entry line | none | — |
+| `hub` | Re-entry line; after the close (R1 F7) a two-line `{…|…}` reaction instead: "I have your review. Thank you. A call on everyone, and all of it on record." then "The interviews are mine now. Thank you for running it fairly." `start` routes to `hub` when `deduction_closed` | none | — |
 | `hub.topics` | "Rules of engagement" → `roe`; "The inquiry" → `inquiry`; "Leave it there." → `leave` | none | `roe`: `{not sc6_roe_signed}`; after signing a second choice "Read me the rules again." → `roe_text` then → `hub.topics`; the others ungated |
 | `roe` | Her line (read it all before you sign), then → `roe_text`, then → `stop_q` | none | — |
-| `roe_text` | The §4.2 text as `Narrator:` lines, word for word, each under 24 words, split only at these points: the title; "Purposes. (1) …policy."; "(2) …the device type"; "and whether …management."; "The leak inquiry …finding."; "Scope. …scope."; "No link …collected."; "Stop rule. …lead."; "Afterwards. …the same day,"; "as soon as the results are in."; "Signed. … Tomasz Wren, data protection officer."; "Accepted by. The tester." | none | — |
+| `roe_text` | The §4.2 text as `Narrator:` lines, word for word, each under 24 words, split only at these points: the title; "Purposes. (1) …policy."; "(2) …the device type"; "and whether …management."; "The leak inquiry …finding."; "Scope. …scope."; "No link …collected."; "Stop rule. …lead."; "Afterwards. …the same day,"; "as soon as the results are in."; "Signed. … Tomasz Wren, data protection officer."; "Accepted by. The tester." R1 F5: two of her own lines break the wall, the Narrator text unchanged: after "The leak inquiry …finding.", "That second purpose is why our data protection officer signed too. The inquiry gets the device, never the click."; after "No link …collected.", "One email, and I release it myself. Anything that misses the brief stays a draft." A check that joins the RoE lines skips her lines | none | — |
 | `stop_q` | The question: "You find a real compromise, or someone in distress. What do you do?" Choices (fixed texts): "Stop and call you." → `signed`; "Finish the test first, then tell you." → `wrong_finish`; "Handle it myself. I'm the tester." → `wrong_handle` | none | — |
 | `wrong_finish` | Her reason: a test can wait; a breach or a person in trouble cannot. Then "Again:" → `stop_q` | none | no dead end |
 | `wrong_handle` | Her reason: the tester's authority ends where the signed scope ends; the lead decides. → `stop_q` | none | — |
@@ -506,7 +517,7 @@ VARs: `sc6_briefed`, `sc6_roe_signed`, `sc6_pack_visited`, `sc6_test_note_sent`,
 | `hub.topics` | "Read me the board." → `board`; "Where do I stand on the team?" → `nudge`; "Send HR your referrals" → `referrals`; "Talk later." → `bye` | none | `board`, `nudge`: `{not deduction_closed}`; `referrals`: `{sc6_concern_done and not deduction_closed}`; `bye` ungated |
 | `roe_signed` | Mapping target. The form warning, once, exactly: "On the review form, 'No further action' clears them for good. Only mark it when you're sure." Then a pointer to the HR office PC; exit line | `#exit_conversation` | — |
 | `results_in` | Mapping target: "Results are coming in on the console. When you've seen them, tell the team: their noticeboard screen's in the design office."; exit | `#exit_conversation` | — |
-| `concern_reply` | Mapping target: "You sent HR the facts. The referral is theirs to make, with you." → `referrals` | none | — |
+| `concern_reply` | Mapping target: "You sent HR the facts. The referral is theirs to make, with you." Then "Not yet. I'll come back to it." (exit, the list stays on his hub) or "Go through the names." → `referrals` (the ink handover's safe-first prompt; one interaction, R1 F4) | `#exit_conversation` on "Not yet" | — |
 | `referrals` | Intro line: each name goes to HR for interview and cannot be taken back. Then a choice list, in this order, fixed texts: "Refer Callum Reyes" → `ref_designer`; "Refer Joss Amari" → `ref_intern`; "Refer Fern Whitlock" → `ref_lead`; "Refer Ollie Baird" → `ref_admin`; "That's everyone" → `ref_done` | none | each refer choice `{deduction_verdict_<s> == "" and not sc6_referred_<s> and not deduction_closed}`; "That's everyone" ungated |
 | `ref_<role>` (×4, identical shape) | `~ sc6_referred_<s> = true`; a line tagged `#set_global:sc6_referred_<s>:true #verdict:report:<s>` ("Sending <first name> to HR."); one more line; → `referrals` | `#set_global`, `#verdict:report:<s>` | — |
 | `ref_done` | If no `sc6_referred_<s>` is true and every `deduction_verdict_<s>` is "": "You're referring no one. The review form clears whoever you mark. Sure?" with choices "Sure. No referrals." → `ref_close` and "Not yet" → `referrals`; else → `ref_close` | none | — |
@@ -514,13 +525,18 @@ VARs: `sc6_briefed`, `sc6_roe_signed`, `sc6_pack_visited`, `sc6_test_note_sent`,
 | `board` | "Open it, I'll wait" on a line tagged `#trigger_minigame:case-file|mode=deduction`; a resume line | `#trigger_minigame:case-file|mode=deduction` | → `hub.topics` |
 | `nudge` | One line per member in suspect order, same template: `{deduction_decidable_<s>: <first name> can be settled on what you hold. - else: Don't call <first name> yet; it isn't settled.}`; closing line: a referral is a step, not a verdict | none | → `hub.topics` |
 | `bye` | Short reply | `#exit_conversation` | → `hub.topics` |
-| `after_close` | One line: HR has the review; the interviews are theirs. One choice "Thanks, HaX." with `#exit_conversation`, back to `after_close` | `#exit_conversation` | after the close |
+| `after_close` | Two lines: HR has the review; the interviews are theirs; Dr Hale-Okoro is back in reception to hand it over in person (R1 F7). One choice "Thanks, HaX." with `#exit_conversation`, back to `after_close` | `#exit_conversation` | after the close |
 
 Tone: dry, decent, firm on the rules. Never says who is guilty. P-j: every choice that acts reads `deduction_closed`.
 
 ### 11.3 The four members (`sc6_designer`, `sc6_intern`, `sc6_lead`, `sc6_admin`)
 
-Identical shape (P-a, P-b). No `EXTERNAL`, no VARs, no tags except `#exit_conversation`, no grants.
+Identical shape (P-a, P-b). No `EXTERNAL`, no tags except `#exit_conversation`, no grants. **One VAR (R1 F6):** each
+story declares `VAR sc6_test_note_sent = false` (a synced global) and reads it only in `hub`, the same shape in all
+four: `{ sc6_test_note_sent: {stopping: - <their reaction, own voice> - <re-entry line>} - else: <re-entry line> }`.
+It gates no choice, grant or tag. The reaction plays only on a re-entry: `start` goes straight to `hub.topics`, so a
+player who first talks to a member after posting the note hears the plain warm line and no reaction (accepted).
+The job 1 parity probe asserts that the four stories declare the same VAR list.
 
 | Knot | Purpose | Gate |
 |---|---|---|
@@ -564,14 +580,15 @@ listener and the staff barks are live) before `sc6_pack_visited` can be set.
 
 ## 13. Bridge-script outline
 
-### 13.0 Critical path (24 interactions)
+### 13.0 Critical path (25 interactions; R1 F4)
 
 1 Dr Hale-Okoro, "Rules of engagement" (reads the RoE); 2 the stop-rule answer (signed, keys); 3 the HR office door;
 4 the mail PC; 5 To: the team list; 6 pretext: brand pack; 7 its slot: the Lumen launch; 8 Send (5 s: the reply,
 one toast, four `device` cells); 9 design office: the noticeboard screen (the note, four barks); 10 the IT room door;
-11 the gateway log; 12 to 15 the concern form (open, two facts, submit); 16 and 17 HaX: "Refer Callum Reyes", "That's
-everyone"; 18 to 23 the review form (open, four sections, submit); 24 "Send to HR". Optional: the console, the
-contract, the status screen, the outbox (after "Not yet"), the members' topics, HaX's board and nudge.
+11 the gateway log; 12 to 15 the concern form (open, two facts, submit); 16 to 18 HaX: "Go through the names.", "Refer
+Callum Reyes", "That's everyone"; 19 to 24 the review form (open, four sections, submit); 25 "Send to HR". Optional:
+the console (26 with it), the contract, the status screen, the outbox (after "Not yet"), the members' topics, HaX's
+board and nudge, Dr Hale-Okoro's after-close reaction (R1 F7).
 
 ### 13.1 Jobs
 
@@ -582,17 +599,19 @@ Files `tools/playtest/se/bridge-showcase-channels.jsonl` (job 1), `-quick` (1b),
 1. New game. T10 bootstrap: no `solution`, no unearned cell, skeleton exact (4 suspects, 2 slots, 4 clues). Board
    live: 0 decided, 4 open, 0 guilty.
 2. Parity probe: each member story's `hub.topics` offers the same three choice texts; no `social.characters`; the
-   four bark mappings have the same shape; the console rows and status rows are in surname order.
+   four bark mappings have the same shape; the four stories declare the same VAR list (`sc6_test_note_sent`, R1 F6);
+   the console rows and status rows are in surname order.
 3. Before signing: open the mail PC; assert the To list is empty (`revealedBy`); the HR door is locked.
 4. Dr Hale-Okoro, "Rules of engagement": assert the RoE lines show purpose (1), purpose (2) naming the **visit** to
-   the brand-pack page, both signatories, before the question. Answer "Finish the test first, then tell you.": assert
+   the brand-pack page, both signatories, before the question, with Dr Hale-Okoro's two lines between them (R1 F5). Answer "Finish the test first, then tell you.": assert
    the reason and the question again, `sc6_roe_signed` false. Answer "Stop and call you.": assert `sc6_roe_signed`,
    the law line, the keys and the RoE copy in inventory, `se_intel_sc6_sim_brief` true. Assert HaX's form warning
    plays (`roe_signed`) before the HR door is opened.
 5. HR office. Mail PC: assert the one contact; the composer offers **no link kit** and no attachment. Send the
-   desk-pass pretext: assert the `missed` reply, nothing set. Send it again: assert `hints[0]`. Send brand pack + the
-   Harbour value: assert a miss. Send brand pack + the Lumen value: after about 5 s the `landed` reply,
-   `sc6_pack_visited` true, **one** toast "Noted: 4 clues from the simulation results in the HR office", all four
+   desk-pass pretext: assert the banner "Held as a draft for HR. Nothing went to the team.", the list's hold notice
+   (`replies.missed`: "held for HR sign-off, not delivered"), nothing set (R1 F1). Send it again: assert `hints[0]`. Send brand pack + the
+   Harbour value: assert a miss. Send brand pack + the Lumen value: the banner "Released by HR and sent…", after about 5 s the `landed` reply,
+   `sc6_pack_visited` true, **one** toast "Noted: 4 clues from the device-enrolment check on the HR office console", all four
    `device` cells on the board (server-held, §0.6). Assert `window.submitSECapture` was never called (spy,
    `mail-bridge.js:81-87`) and `se_landing_pages` is unset.
 6. Open the console at once: assert the four rows turn from "No visit yet" to their device rows about one a second
@@ -602,7 +621,7 @@ Files `tools/playtest/se/bridge-showcase-channels.jsonl` (job 1), `-quick` (1b),
 8. IT room gateway: assert one 4-clue toast with its place; Amari and Baird clear; Reyes and Whitlock open.
 9. Contract pinboard: assert `sc6_lead_sent` already held (no new toast beyond "already"); Whitlock clear.
 10. Concern form: pick "Callum's account sent…" and "Callum's and Joss's phones…"; Done. Assert the two picked
-    globals, `sc6_concern_done`, HaX's `concern_reply`, and **no** verdict.
+    globals, `sc6_concern_done`, HaX's `concern_reply`, and **no** verdict. Choose "Go through the names." (R1 F4).
 11. HaX: "Refer Callum Reyes": assert one `report` verdict (`deduction_verdict_sc6_designer` "guilty") and the choice
     gone; "That's everyone": assert the review-form pointer.
 12. Review form: assert each "No further action" shows its sublabel; answer Reyes "Referred", the other three "No
@@ -610,7 +629,8 @@ Files `tools/playtest/se/bridge-showcase-channels.jsonl` (job 1), `-quick` (1b),
     `sc6_review_done`, the confirm with the form's text. Click "Not yet": case open.
 13. Status screen: four calls (Referred, three No further action). Reopen the form: read-only, nothing runs.
 14. Outbox: the outbox text; "Send to HR" → close. Debrief: Reyes "Right call", three "Rightly cleared"; Reyes's
-    "both facts" note; Amari's "team told" note; the `closingLine`. Finish → the success screen.
+    "both facts" note; Amari's "team told" note; the `closingLine`. Finish → the success screen. Optional: Dr
+    Hale-Okoro in reception plays her after-close reaction (R1 F7).
 
 **Job 1b `showcase-channels-quick`.** Job 1 to step 12, then "Send to HR" at the form's confirm → closed at once;
 no outbox step; Amari's "team told" note shows.
@@ -635,7 +655,7 @@ persist, the mail job does not re-run (no second reply), the noticeboard is show
 
 | # | Rule | SC6 | Where |
 |---|---|---|---|
-| P-a | Same NPC mechanics | Holds: no member has an influence block; each has the same three choices; one bark each; the simulation is one target, one event, one four-row batch | §3, §6, §11.3 |
+| P-a | Same NPC mechanics | Holds: no member has an influence block; each has the same three choices and the same one VAR (`sc6_test_note_sent`, read only in `hub`, R1 F6); one bark each; the simulation is one target, one event, one four-row batch | §3, §6, §11.3 |
 | P-b | Own topics grant evenly | Holds: no member topic grants | §11.3 |
 | P-c | Witnesses cover every suspect | Holds: no witness grants; Dr Hale-Okoro's "The inquiry" names all four once | §11.1 |
 | P-d | Locks are not tells | Holds: no member has a locked container | §2.1 |
@@ -660,7 +680,8 @@ persist, the mail job does not re-run (no second reply), the noticeboard is show
 4. The sender factor is judged with `trusts: ["*"]` and always passes, because From is forced to the simulation
    sender; the lure lands on pretext and slot. The plan says "sender, pretext and slot": the sender is still a
    judged, required factor.
-5. A miss uses one in-voice `replies.missed` line (a delivery report, never a member's word, SR2-10). The hint ladder
+5. A miss uses one in-voice `replies.missed` line (the list's hold notice, never a member's word, SR2-10; R1 F1:
+   a miss is a draft held for HR and never reaches the team, so only the one released send is ever delivered). The hint ladder
    starts on the **second** miss (`phish-rules.js:592-596`), so job 1 sends the weak lure twice before it asserts
    `hints[0]` (the plan's "the first hint" on one weak send).
 6. The RoE text appears in ink as `Narrator:` lines (24-word limit; split points fixed in §11.1) and as a signed copy
@@ -687,3 +708,10 @@ persist, the mail job does not re-run (no second reply), the noticeboard is show
 16. Sprites: members `kieran_doyle`, `jesse_tran`, `fiona_hartley`, `owen_gallagher`; Dr Hale-Okoro `priya_raghavan`;
     HaX `agent_hax_headshot.png`. No lockpick in the start inventory.
 17. Key pins `[40, 55, 30, 50]` for the shared HR and IT lock.
+18. **R1 F2 (plan owner's call): the `device` half of the profile is an asset fact, never the visit.** The slot and
+    profile part read "Uses a phone outside device management", the clues "uses a phone outside device management" /
+    "uses managed devices only" (DL23 lower-case match). Its route is the device-enrolment check, the one purpose (2)
+    of the signed RoE lets the inquiry read: the four cell texts name that check, and the trigger and route `place` is
+    "the device-enrolment check on the HR office console". Opening the pack is never a clue, a profile clause or a
+    debrief reason; the `closingLine` says opening it counted against nobody. Cell ids, clue ids, counts and globals
+    are unchanged, so DL6, DL8 and §12 stand.

@@ -152,6 +152,7 @@ Right. Message me if anything turns up. #exit_conversation
 
 === after_close ===
 HR has the review. The interviews are theirs now. Good work.
+Dr Hale-Okoro's back in reception, if you want to hand it over in person.
 + [Thanks, HaX.]
     Any time. #exit_conversation
     -> after_close

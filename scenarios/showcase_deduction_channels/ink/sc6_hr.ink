@@ -6,11 +6,18 @@ VAR sc6_roe_signed = false
 VAR deduction_closed = false
 
 === start ===
+{ deduction_closed:
+    -> hub
+}
 Dr Priya Hale-Okoro: Thank you for coming. I have the rules of engagement ready, and the inquiry file beside them.
 -> hub.topics
 
 === hub ===
-Dr Priya Hale-Okoro: Back again. What can I help with?
+{ deduction_closed:
+    Dr Priya Hale-Okoro: {I have your review. Thank you. A call on everyone, and all of it on record.|The interviews are mine now. Thank you for running it fairly.}
+- else:
+    Dr Priya Hale-Okoro: Back again. What can I help with?
+}
 -> topics
 
 = topics
@@ -29,8 +36,10 @@ Narrator: Purposes. (1) The quarterly awareness test in the staff IT policy.
 Narrator: (2) A device-enrolment check: for each visit to the brand-pack page this week, the device type
 Narrator: and whether it is enrolled in Brightwater device management.
 Narrator: The leak inquiry may read that result and nothing else. No visit times, no message content. A click is never a disciplinary finding.
+Dr Priya Hale-Okoro: That second purpose is why our data protection officer signed too. The inquiry gets the device, never the click.
 Narrator: Scope. One email to the design-team work list, design-team@brightwater.example. Personal addresses are out of scope.
 Narrator: No link to a sign-in page; no passwords or typed input are collected.
+Dr Priya Hale-Okoro: One email, and I release it myself. Anything that misses the brief stays a draft.
 Narrator: Stop rule. If you find a real compromise, or someone in distress, stop and call the insider-risk lead.
 Narrator: Afterwards. The tester posts the "This was a test" note to everyone on the list the same day,
 Narrator: as soon as the results are in.
@@ -48,11 +57,11 @@ Dr Priya Hale-Okoro: One question before you sign. You find a real compromise, o
 + [Handle it myself. I'm the tester.] -> wrong_handle
 
 === wrong_finish ===
-Dr Priya Hale-Okoro: No. A test can wait. A breach, or a person in trouble, cannot.
+Dr Priya Hale-Okoro: Not quite. A test can wait. A breach, or a person in trouble, cannot.
 + [Again.] -> stop_q
 
 === wrong_handle ===
-Dr Priya Hale-Okoro: No. A tester's authority ends where the signed scope ends. The insider-risk lead decides what happens next.
+Dr Priya Hale-Okoro: Not quite. A tester's authority ends where the signed scope ends. The insider-risk lead decides what happens next.
 + [Again.] -> stop_q
 
 === signed ===

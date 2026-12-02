@@ -202,3 +202,48 @@ makes the visit itself sound incriminating).
 | Blocker | 0 |
 | Major | 2 (F1, F2) |
 | Minor | 6 (F3 to F8) |
+
+## Round 1 outcomes
+
+Fixed 2026-12-02, commit "Showcase SC6: review R1 fixes".
+
+- **F1, fixed.** A miss is a draft that the list holds for HR's sign-off, and it never reaches the team. The seeded
+  "Simulation sender ready" mail says so. `replies.missed` is the list's hold notice. `replies.byChoice.<pretext>.sentLine`
+  replaces the banner "It did not land." with "Held as a draft for HR. Nothing went to the team." Only the one released
+  send says "delivered". Dr Hale-Okoro also says it during the RoE ("Anything that misses the brief stays a draft").
+  Engine limit, recorded in §4.1: every send is still filed under Sent; in the story that is the sign-off queue.
+- **F2, fixed (orchestrator's decision).**
+  - The slot, the clues, the clause, the profile and the brief now read "uses a phone outside device management" or
+    "uses managed devices only".
+  - The four device cells name the device-enrolment check (RoE purpose 2) instead of the visit. The route `place` is
+    "the device-enrolment check on the HR office console", so the toast text changes.
+  - The Reyes, Amari and Baird debrief notes and the `closingLine` no longer use opening the pack as a reason. The
+    closing line says opening it "counted against nobody", and the console's Result row adds "and that is never a
+    finding".
+  - Sheet §15 item 18 records the change. The clue ids, counts and globals are unchanged, so DL6, DL8 and §12 still
+    hold. Validator `--strict-social`: 0 errors, the same 5 warnings, no DL finding.
+- **F3, fixed.** The noticeboard now says "nothing was collected but device and enrolment. The pack is real and stays
+  on the intranet; the email just came from the test sender."
+- **F4, fixed.** The count is 25 (26 with the console). Updated: sheet §1, §13.0 and job 1 step 10 ("Go through the
+  names."), and SHOWCASE_PLAN §0.5 and the §7 steps.
+- **F5, fixed.** Two lines from Dr Hale-Okoro break up the RoE: one after the purposes (purpose limitation) and one
+  after the scope (one email, drafts held). The Narrator text is word for word. A join check must skip her lines.
+- **F6, fixed.** §11.3 records the one `VAR sc6_test_note_sent` (read only in `hub`, the same shape in all four, and
+  playing only on re-entry). The job 1 parity probe asserts that the four stories have the same VAR list, and P-a
+  notes it.
+- **F7, fixed.** After the close, Dr Hale-Okoro's `hub` gives a two-line reaction in person, and `start` routes to it.
+  HaX's `after_close` points the player to her in reception.
+- **F8, fixed.** The note now reads "You never sent HR the facts, so there was nothing to refer him on."
+- **Blind read** (fresh Sonnet, read-only). It found no line that ties a click to guilt, and it judged the held
+  draft consistent with "one email". From its comments I also:
+  - made the `closingLine` tail outcome-neutral ("facts to HR first, then a call on everyone");
+  - softened the miss reply ("wouldn't be a fair test");
+  - changed the stop-rule rebukes to "Not quite."
+  I declined two of its suggestions: closing beats for the four members (they would put parity at risk) and changes to
+  the guarded lines (they are P-g by design).
+- **For the bridge writer:**
+  - Changed: the toast place text, the banners and replies for a miss and a landing, `sc6_hr` `start`/`hub` after the
+    close, and HaX `after_close`, which now has two lines.
+  - Unchanged: knot names, cell ids and globals.
+- **Proof.** Ink compiled 6/0. dialoguelint: "Totals by rule: none". inkcheck and loopcheck are clean on all six
+  (`sc6_hr` also with `deduction_closed=true`). Door alignment OK.
