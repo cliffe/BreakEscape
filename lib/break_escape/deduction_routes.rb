@@ -111,10 +111,11 @@ module BreakEscape
 
     # The itemsHeld entry a `#give_item` parameter hands over, as giveItem does
     # (npc-game-bridge.js giveItem): the first entry of the type and, if given, the selector (id,
-    # opens_lock, key_id or name, case-insensitive); a bare tag gives the first entry
+    # opens_lock, key_id or name, case-insensitive); a bare tag gives nothing, since the game refuses it
+    # (chat-helpers.js: "give_item requires item type parameter")
     def given_entry(held, param)
       param = param.to_s.strip
-      return held.first if param.empty?
+      return nil if param.empty?
 
       type, selector = param.split(/[|:]/).map(&:strip)
       selector = nil if selector.nil? || selector.empty?

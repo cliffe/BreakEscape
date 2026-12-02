@@ -155,9 +155,9 @@ module BreakEscape
       assert_equal R::NONE, R.trigger_room(scenario, { 'on' => 'x', 'where' => { 'itemId' => 'a_marsh_ring' } })
     end
 
-    test 'a bare #give_item hands over the first entry only' do
+    test 'a bare #give_item hands nothing over (the game refuses it)' do
       bare = ->(_npc) { ['# give_item'] }
-      assert_equal 'a_hall', R.item_room(scenario, 'a_marsh_note', story_texts: bare)
+      assert_equal R::NONE, R.item_room(scenario, 'a_marsh_note', story_texts: bare)
       assert_equal R::NONE, R.item_room(scenario, 'a_marsh_ring', story_texts: bare)
     end
 
