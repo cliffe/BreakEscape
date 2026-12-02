@@ -1038,3 +1038,186 @@ Revision: `EH_LODGE_PLAN.md` rev 4 (commit "EH lodge plan: R4 revision"). Sectio
 | n5 repeatable | Fixed | §6.1 "Repeatable" (`_npcPlacedBy`, `npc-needs.js:6398`); hand-over once per item, carry as often as wanted |
 | DL8 recheck | Passes, unchanged | §5.3, with X11 landed (3397e43a7): a locked `phone` or `laptop` is closed even if a route names it. Rev 4's moves (phone type, item text, barks, hand-over copies, the plate, moved `accepts` objects, `onClose` hints) grant nothing and give no code: 11 facts, 2 clear, 0 guilty, 3 open. New condition 8: no locked device has a `triggerOnInteract` (fires before the lock, `interactions.js:1108-1205`; DL25 warns, X13 will error) |
 | §17 and §18 | Updated | D21 (lever menu) and D22 (phone feed) in plain words; two settled lines (doors at Finish, plain phones). §18 adds two-door carries, a dead-drop hint, a walking hand-over, the phone feed and per-person magnets |
+
+## Round 5 (final)
+
+Reviewer: fresh adversarial read-only reviewer, 2026-12-02. Target: `EH_LODGE_PLAN.md` rev 4 (commit
+1027bb899). Plan line numbers below are rev 4's. Bar unchanged: fun, engaging and fair, not hard.
+
+Overall: rev 4 is in good shape. Every R4 fix holds on the code, the close flow is verified end to end, and
+DL8 still passes by hand. Two of the planner's three open questions come back **yes** (with small build
+notes). The third does not: **the shared plate, as written, would mostly not work** (F1): it is live on
+Gwen's desk from minute one, misses a required global, names its announce line wrongly, and the "seeded
+roll" it relies on does not exist, so a drop can draw nobody, which is the silent-lever problem R4 N3 fixed
+for the carry. Everything else is minor.
+
+### R4 findings: status
+
+| Finding | Status | Note |
+|---|---|---|
+| **N1** onClose condition grammar | **Holds** | Every server-run condition in §8.2, §10.2 and §10.3 parses under `ActionCondition` (`lib/break_escape/action_condition.rb:10-23`; `true` is a literal, so `=== true` is fine). Read at `deduction_case.rb:534` before each action |
+| **N2** phone type | **Holds** | Plain `phone`, locked, `contents`; no feed fields. D22 states the trade-off |
+| **N3** silent lever | **Holds for the carry; fails for the plate** (F1) | Item text, per-voice barks on `npc_picked_up:<itemId>` (`npc-needs.js:3894`) and never-busy `accepts` objects are right. The plate is the new silent case |
+| n1 onClose timing | **Holds**, verified | See "§8.2 walked" below. One gap: nothing persistent tells the player where to go after Finish (f3) |
+| n2 cross-room carry slice | **Holds** | Still the right first slice; nothing shipped walks a carry through a door |
+| n3 one-door parity | **Holds for the five suspects; not for Siobhan** (f2) | Her carry is office → foyer → hall: two doors each way |
+| n4 lectern | **Holds** | |
+| n5 repeatable | **Holds for the carry** | The holding trigger must be `once: false` or the hand-over branch dies after the first drop (f1); the plate is one serving per person for life (F1) |
+| DL8 | **Confirmed by hand again** | 11 opening facts, 2 clear, 0 guilty, 3 open = ceil(0.5 × 5). Rev 4's additions (item `observations`, eventMappings barks, hidden copies, the hand-over knot, the plate, `onClose` hints) grant nothing and carry no code. Watch one thing: the tide table is the one lever item whose text naturally holds numbers; condition 2 already forbids a PIN's digits (0906-style dates) in any opening-room text, and `code_in?` would catch it |
+
+### The three questions, settled from the code
+
+**1. Can a trigger `where` on `item_picked_up:<type>` match the item's id? Yes.** The world-pickup emit is
+`item_picked_up:${type}` with payload `{ itemType, itemName, itemId: scenarioData.id || lockRef, lockRef,
+collectionGroup, roomId }` (`systems/inventory.js:1103-1108`; the reward path at `:661-668` carries `itemId:
+item.id` too). `matchesWhere` requires every `where` key to be `===` the payload's key
+(`systems/scenario-triggers.js:22-30`), so `"where": { "itemId": "lodge_clicker" }` matches exactly that
+item, whatever else shares its type. A dropped item keeps its id (`item-drop.js:501-502`, `objectId =
+worldData.id`), so a re-pickup matches too. Three build notes (f1): triggers default to **once**
+(`scenario-triggers.js:108-110`), so both the holding and the clearing trigger need `"once": false`; a
+lever item must not be a notes-family type (`notes`, `notes2`, …), because those go to the notepad and
+never become a held, droppable item (`inventory.js:984-993`), and paper props (the speaker's notes, the
+sign-in sheet, the tide table) are the obvious candidates; and the floor drop emits
+`item_dropped:<id>` at `item-drop.js:551` (the plan cites `:609`, which is the put-in-a-receptacle path).
+
+**2. Can the needs system pick up an item revealed later by `revealOnGlobal`? Yes, within about a
+second.** The world list is rebuilt from `window.rooms[*].objects` every tick (`listObjects`,
+`npc-needs.js:5837-5853`; `_objects`, `:1423-1430`, cached for one tick only), and an item is `pickable`
+only while `sp.visible !== false` (`:5668`). The hidden copy is set invisible and non-interactive when its
+room is revealed (`hideUntilReveal`, `core/rooms.js:3087-3097`, called from `revealRoom`, `:3170`), and a
+listener on `global_variable_changed:<name>` shows it the moment the global turns true
+(`showRevealedObject`, `:3116-3123`); a room loaded after that shows it at once (`:3170`). So the copy is
+**not** carried early (invisible), and is carried as soon as it shows: an idle NPC re-selects every
+250 ms tick, or after at most a 1 s back-off (`SELECT_BACKOFF_TICKS = 4`, `npc-needs.js:43`, `:1692-1696`).
+The reveal does not clear back-offs (`onGlobalChanged`, `:912-933`, wakes only `offWhen` sources), but 1 s
+is fine. The remove of the player's copy (`remove_item`, `apply-actions.js:412-440`) emits no
+`item_dropped`, so `lodge_holding_<item>` stays true after a hand-over: harmless if the branch reads
+`lodge_holding_<item> && !lodge_sent_<item>`; write it so (f1).
+
+**3. Does the plate magnet or the `snack` need work as written? No; it needs five changes** (F1). How the
+shipped magnet is built (`test_needs_sims/scenario.json.erb:93-105`, globals `:53`, pool `:22`; validator
+`scripts/validate_npc_needs.rb:256-334`; engine `npc-needs.js:297-308`, `:950-1011`):
+- the cake is a **start inventory item**, not a room object. A magnet lying in a room is registered as a
+  live source by the scan (`_noteMagnets`, `:985-991`; `_shownMagnets` takes any shown magnet with a room,
+  `:1001-1011`), so a plate on Gwen's desk is a snack table in the foyer from minute one: Menon and Siobhan
+  (foyer in their leashes) eat from it on their own before the player ever moves it. The validator also
+  warns (`:275-277`, "only a dropped magnet is built");
+- `<plate_id>_servings` must be declared in `globalVariables` at the starting count, or the validator
+  **errors** (`:286-292`);
+- `announce` names a **scenario-level chatter pool** with lines (`"news_cakes": ["Gwen's Welsh cakes are
+  out!", …]`), not a line; anything else errors (`:314-322`). `onItemDropped` is an engine method, not a
+  setting; the real keys are `tempt`, `servings`, `perPerson`, `announce`, `newsRadius`, plus the
+  affordance's `restores`, `useSeconds`, `capacity`;
+- **there is no seeded roll for start levels**: `initial` defaults to 100 for every NPC (`npc-needs.js:449`).
+  With one shared rate, all six reach the tempt band in the same minute: a plate dropped before then draws
+  **nobody** (`magnet_placed` lists them as reachable, so not even `magnet_unreachable` fires), and once
+  their `snack` turns urgent with no plate out they park `no_source` (`:2133-2153`);
+- `perPerson` counts for the whole game (`s.ate`, `:1027`, `:1156-1158`): with servings 6 and perPerson 1,
+  each person comes **once ever**. Drop the plate early in the wrong room and that lever is spent for the
+  people who ate.
+
+### §8.2 walked: "Go below" to the open doors
+
+Verified on the code. `openDebrief` waits for idle and launches the case file on the debrief
+(`deduction-runtime.js:779-806`, `IDLE_MS` 1000 at `:29`); × and Esc on the debrief run Finish
+(`intel-board/deduction-view.js:516-526`); `finishDebrief` holds movement, asks the ending question only
+when `finishEnds` is not false **and** open optional tasks exist (`:843`; `ending-check.js:173-178`), runs
+the server Finish, which runs `onClose` only once settled (`deduction_case.rb:490-521`), then the client
+effects, and gives movement back (`:829-889`). `finishEnds` is true only for a conclusion-aim task among
+Finish's tasks or an `onClose` `set_global` that a credits or closing-card music entry keys on
+(`deduction_finish_ends?`, `deduction_case.rb:725-733`); condition 5 states this correctly in plain words.
+
+For a player: **clear, and not stuck-looking**, because the board opens by itself one second after the
+phone closes, and the player cannot walk again until the doors are already open. Two weak spots (f3): the
+handler says "Read **my** notes first", but what opens is the player's own case file, so a player may wait
+in the phone for notes that never come; and after Finish the only pointers are two toasts, which vanish. A
+player who was in the bar and missed them sees no objective telling them to go to the vestry, and the
+vestry door looks exactly as locked as it did all night until tried. That is the one place someone could
+think the game had stopped.
+
+### New findings
+
+#### Major
+
+**F1. The shared plate does not work as written** (:498-506; also §2.2 :93, §16 :986, D21 :1070-1079). See
+answer 3. **Fix, all on shipped shapes, no engine change:**
+1. The plate is a **start inventory item** ("Gwen pressed a plate of Welsh cakes on you at the door")
+   with a fixed id, `droppable`, no `needsTag`; Gwen's line "Put them out somewhere. You'll soon see who
+   comes." moves to her opener. (Or Gwen gives it by a free `#give_item`; the validator then warns, a false
+   positive, because it collects NPC-held items as room objects, `validate_npc_needs.rb:32`.)
+2. Declare `<id>_servings` at the starting count.
+3. A scenario-level chatter pool for `announce`, one to three lines naming no room.
+4. `snack` the same for all six: `initial` **inside** the tempt band (for example `urgentAt` 30, `tempt` 40,
+   `initial` 55) and `decayPerMin` 0 or near it, so any drop at any minute draws whoever is nearest and no
+   one ever parks `no_source`. This replaces "seeded roll" in :502.
+5. State the serving rule in the item's text and in §6.1: either "one each" (servings 6, perPerson 1) or,
+   better for "nothing punishes experimenting", two each (servings 12, perPerson 2). That choice is the
+   owner's: **suggested D23** below.
+Play check (:559-560) becomes: dropped at minute 2 **and** at minute 15, over three seeds, at least one
+suspect comes within 30 s each time. Severity: major, because it is the declared fallback for every lever
+if the first build slice fails (:544-547) and one of the three menu items D21 sells to the owner.
+
+#### Minor
+
+- **f1** (:488-497) The hand-over's trigger details: both `lodge_holding_<item>` triggers `"once": false`;
+  the branch condition written as `lodge_holding_<item> && !lodge_sent_<item>`; no lever item of a
+  notes-family type; cite `item-drop.js:551` for the floor drop. Add the three to §5.3's build checklist.
+- **f2** (:527, :20, :161) Siobhan's carry crosses **two** doors each way (office → foyer to pick it up,
+  foyer → hall to the door table), so her play check fails the 20 to 40 s band, and "every carry crosses
+  exactly one door" is untrue. She is a witness, so parity does not need her, but the check would stop the
+  build. **Fix:** put the sheet's `accepts` in the foyer (a visitors'-book stand by the front door; observations
+  "It lives on the stand by the front door"), so her trip is office → foyer, one door; the empty-office
+  window stays a one-door window like everyone's.
+- **f3** (:682-700) After Finish, give the player something that stays: an `onClose` `set_global
+  lodge_gone_below` (a global no music credits entry keys on, so `finishEnds` stays false) unlocking a
+  "Stop the rite" aim through `unlockCondition.globalVariable` (`objectives-manager.js:1082-1133`), first
+  task "Go down through the vestry". The plan already mentions "the undercroft objective" (:623) but never
+  defines its aim. And reword the handler's line to "Your case file will open on my debrief. When you've
+  read it, the way down will open."
+- **f4** (:495, :988, :1077) Kwame's "It'll be there before you are" is odd when the copy appears in the bar
+  he is standing in (the catalogue and the tide table, whose notice room is the bar); use one line that
+  fits both rooms ("Leave it with me; they'll have it."). D21 says "five hidden copies"; there are six
+  (Siobhan's sheet).
+
+### §17: can the owner decide from the page?
+
+Yes for D1, D2, D4, D6, D7, D12, D15, D16, D17, D19, D20, D22: each states the question, the options, a
+recommendation and why, in plain words. D21 needs two plain facts added so the choice is honest: the cakes
+draw each person a limited number of times (F1), and if the first build slice shows the engine cannot carry
+an item through a door, (a) and (b) collapse to the cakes alone. **Suggested new item:**
+
+**D23. How often will the cakes draw the same person?** (a) Once each: six cakes, and when a person has had
+one they ignore the plate. (b) Twice each: twelve cakes. (c) Gwen refills the plate whenever it is empty
+(needs a small extra: a refill line in her ink and a second plate item). **Recommend (b):** a player who puts
+the cakes out too early, or in the wrong room, still has a second go, and nothing in the build changes but two
+numbers.
+
+### Count, round 5
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 1 (F1 the plate magnet) |
+| Minor | 4 (f1 trigger details, f2 Siobhan's two-door carry, f3 after-Finish objective and handler line, f4 hand-over line and count) |
+| **Total new** | **5** |
+| R4 findings | N1, N2, n1, n2, n4 hold; N3 holds for the carry, fails for the plate (F1); n3 holds for the suspects, not Siobhan (f2); n5 holds for the carry (f1, F1) |
+| Questions | 1 yes (`where` on `itemId`); 2 yes (revealed copy carried within ~1 s); 3 no as written (F1 fix) |
+| DL8 | Confirmed by hand: 11 opening facts, 2 clear, 0 guilty, 3 open |
+
+### Everything still open at the close of the loop
+
+| Item | Severity | Owner | What closes it |
+|---|---|---|---|
+| F1 plate magnet | Major | Planner (rev 5), then build | The five changes above; D23 |
+| f1 to f4 | Minor | Planner or build | The fixes above; f1 into §5.3's checklist |
+| First build slice: a carry through a door | Major risk, unproven | Build | Menon's clicker hall → foyer with a needs trace (§6.1); if refused, the plate (fixed per F1) carries every lever |
+| G15 `beyond_close` reads `onClose` | Must land before this mission's validator run | Validator owner | One line in DL6 (§15) |
+| X12, X13, X14 lints | Minor until landed (hand checks stand in) | Lint owner (`reviews/lints_extra.md`) | Land; until then §5.3 conditions 5 and 8 by hand, any DL25 warning a stop |
+| G16 server does not check closure before an NPC unlock | Engine question, not this mission | Engine owner | Logged; this plan sidesteps it |
+| D1 to D23 (D23 new) | Owner decisions | Owner | §17 |
+| Sign-off leftovers: board headshots, "Go back" on the final-call confirm, Eldritch Hacker `creditsTheme` | Not this mission's call | Owner | Sign-off form |
+| Live play checks (carry band, in-conversation, hand-over, plate, pairs, Gwen) and the end-to-end Finish walk both ways down | Build proof | Build | §6.1 and §8.2 checks with a needs trace |
+
+**Loop closed after round 5.** Open: one major (F1, the plate), four minors (f1 to f4), the unproven
+cross-room carry (first build slice), G15 before the validator run, lints X12 to X14, engine question G16,
+and the owner's D1 to D23.
