@@ -315,3 +315,56 @@ regressions. Under the round rules (round 2, no blocker or major) the loop can s
 
 R2-1 (one batch toast), R2-3 (the `finishEnds` shape), R2-4 (the README `flagCue` line), R1-F3, R1-F6 and R1-F7,
 then the fresh blind run (R1-F4) and the plan folds.
+
+## Pre-mission outcomes
+
+Engine work from round 2's "before the first real mission" list. Tests: each fix has one; deduction Rails 143 runs, 0 failures; the `social-deduction-*`, `social-intel*`, `social-apply-actions*` and `validator-social-*` JS tests are run (see the commits).
+
+| Item | Result |
+|---|---|
+| R2-1 batch toast | **Fixed.** `grant_facts` makes one batch (`apply-actions.js`). `grantFact` passes it to `claimCell`, and a route claim carries it in its options. `claimJob` (`deduction-runtime.js`) holds it open until the claim settles; the answer's cells are counted into it with no "Noted" toast, and the one "Noted: N clues from <place>" toast shows when the last claim resolves. A lone `grant_fact` route keeps its own toast. Tests: `social-apply-actions-deduction.test.mjs` (3 withheld cells give 1 toast; a held fact plus a cell gives 1), `social-deduction-runtime.test.mjs` (claim holds the batch open, then flushes once). |
+| R2-3 `finishEnds` | **Fixed.** `deduction_finish_ends?` is true only when a conclusion aim has a task Finish settles and every other task of that aim is also settled by Finish or already completed/skipped; the music-ending clause is unchanged. Test: `deduction_finish_test.rb` (open second task gives false; the same aim with it complete gives true). |
+| R1-F3 nudge | **Fixed (engine).** `nudgeHowLine` in `deduction-strings.js`, used by the board model and the runtime toast: "Check the counts: <clue label>." (a held clue from `byCount`), "Check how many there are." (guilty count), "Check what's on their card against the profiles." (card). Falls back to "Check the counts." when the clue has no label. Held information only. Tests in `social-deduction-board-model.test.mjs`; three existing expectations updated. |
+| R1-F6, R1-F7 | **Fixture A (ink), not touched.** Exact text below. |
+| Uncalled member | **Already stored, as specified.** Plan :520, :2313, :3059, :1387: at close every suspect with no verdict is stored `clear`/`none` ("Not named"). The server does it (`deduction_case.rb` close, the `store_deduction_verdict!(s, 'clear', 'none')` line; tested at `deduction_routes_test.rb:343-354`). `close()` sending no verdict list is also as specified: only `submitFinal()` sends `verdicts`. So the debrief's "Not named (innocent)" is the stored `clear`/`none`, graded `right_clear`. The one catch for sheets: kind `none` writes no `deduction_verdict_<s>` global (`deduction_case.rb` `unless kind == 'none'`), so ink cannot read it; SC2's wording "stored clear" is right if it says "stored as clear, kind none, shown as Not named, with no verdict global". No code change. |
+
+### Fixture text for the owner of A (R1-F6, R1-F7)
+
+R1-F7, `close_check`: take the notes line out of the `- 5:` branch and show it after the switch:
+
+```
+{ unnamed_count():
+- 5: You haven't made a call on anyone yet; they'd all walk free.
+- 1: One guest has no verdict yet, and would walk free.
+- 0: Every guest has a verdict.
+- else: {unnamed_count()} guests have no verdict yet, and would walk free.
+}
+{ unnamed_count() > 0:
+    Marks on the case board are only your notes: to name a guest, accuse them to their face.
+}
+```
+
+R1-F6, `key_seen`: replace "There's only one. Your call." with "What do you want to do?", and send both irreversible choices through a one-step confirm, "Not yet" first (as fixture C does):
+
+```
++ [Confront her now.] -> key_confront_confirm
++ [Have it taken off her at the door tonight.] -> key_seize_confirm
+
+=== key_confront_confirm ===
+Face her down? That can't be taken back.
++ [Not yet] -> key_seen
++ [Confront her] 
+    ~ a_key_choice = "confront"
+    Then go and face her down. I'll be listening. #verdict:accuse:ded_a_okafor
+    -> key_after
+
+=== key_seize_confirm ===
+Have it taken at the door? That can't be taken back.
++ [Not yet] -> key_seen
++ [Have it taken]
+    ~ a_key_choice = "seize"
+    Consider it done. She won't leave the building with it. #verdict:act:ded_a_okafor
+    -> key_after
+```
+
+(Keep the "Leave her be and watch where she goes" choice as it is. The A bridges that pick these choices need the extra confirm step.)
