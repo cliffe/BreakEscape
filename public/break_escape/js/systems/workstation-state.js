@@ -112,6 +112,18 @@ export function isWorkstation(data) {
          data.lockType === 'login');
 }
 
+/**
+ * ca20 E2: a laptop the player owns (`playerOwned: true` beside `workstation: true`). A separate
+ * field, so `ownerOf` stays null for it and no NPC path (habits, _stationsOf, guests, needs,
+ * the access validator) ever sees it. Only the presence check below does.
+ */
+export function isPlayerOwned(data) {
+    return !!data && typeof data === 'object' && !!data.id && data.playerOwned === true && data.workstation === true;
+}
+
+/** Default radius, in tiles, inside which the player counts as at their own laptop. */
+export const PLAYER_LEAVE_RADIUS = 4;
+
 /** The NPC id that owns a workstation: its `owner` (a single NPC id), else null. */
 export function ownerOf(data) {
     if (data && typeof data.owner === 'string' && data.owner) return data.owner;
@@ -198,6 +210,8 @@ export class WorkstationState {
         this.pendingLocks = new Map(); // objectId -> data, open screens with a policy lockAt
         this.idle = new Map(); // objectId -> needs-clock ms the idle clock started (open, owner away)
         this.guests = new Map(); // pcId -> { npcId, lockAt? }: a borrower left the session open (9.2 H)
+        this.player = new Map(); // ca20 E2: playerOwned objectId -> 'notArrived' | 'present' | 'away'
+        this.carried = new Set(); // playerOwned objectIds in the tray (presence checks pause)
         this.signingOut = new Map(); // pcId -> the guest record there when a sign-out's /logout was sent (q44)
     }
 
@@ -222,6 +236,12 @@ export class WorkstationState {
         // displaced or switched session at that PC during a slow /logout does not spend it
         this.env.on('pc_signed_out', (d) => this.onSignedOut(d?.pcId, SIGNING_OUT_REASONS.has(d?.reason)));
         this.env.on('pc_signed_in', (d) => { if (d?.via !== 'claim') this.onSignedOut(d?.pcId); });
+        // ca20 E2: carrying the laptop ends presence checks; dropping it resumes them from present
+        this.env.on('item_picked_up:*', (d) => { if (this._playerStation(d?.itemId)) this.carried.add(d.itemId); });
+        this.env.on('item_dropped:*', (d) => {
+            const id = d?.objectId || d?.itemId;
+            if (id && this.carried.delete(id)) this.player.set(id, 'present');
+        });
         if (typeof this.env.onTick === 'function') this.env.onTick(() => this.checkAutoLocks());
         this.resetGlobals();
         return this;
@@ -492,6 +512,7 @@ export class WorkstationState {
      * and the away map is empty, but saved globals may still say "away"/"locked" from the save.
      */
     resetGlobals() {
+        this.player.clear();
         const seen = new Set();
         for (const data of this.env.objects()) {
             if (!isWorkstation(data) || seen.has(data.id)) continue;
@@ -587,12 +608,55 @@ export class WorkstationState {
         }
     }
 
+    _playerStation(id) {
+        if (!id) return null;
+        const data = this.env.objects().find(d => d?.id === id);
+        return isPlayerOwned(data) ? data : null;
+    }
+
+    /**
+     * ca20 E2: presence at a player-owned laptop. notArrived -> present is silent (the player
+     * has first come to it); present -> away emits `workstation_owner_left:<id>` with ownerId
+     * "player" and the lock state the player left it in; away -> present emits
+     * `workstation_owner_returned:<id>`. Returning never unlocks the screen. The
+     * `<id>_owner_away` global is written before the event, as for an NPC owner.
+     */
+    tickPlayer() {
+        if (typeof this.env.playerDistanceTiles !== 'function') return;
+        const seen = new Set();
+        for (const data of this.env.objects()) {
+            if (!isPlayerOwned(data) || seen.has(data.id)) continue;
+            seen.add(data.id);
+            if (this.carried.has(data.id)) continue;
+            const d = this.env.playerDistanceTiles(data.id);
+            if (d === null || d === undefined) { this.player.set(data.id, 'notArrived'); continue; }
+            const radius = typeof data.playerLeaveRadius === 'number' && data.playerLeaveRadius > 0 ? data.playerLeaveRadius : PLAYER_LEAVE_RADIUS;
+            const state = this.player.get(data.id) || 'notArrived';
+            this.player.set(data.id, state);
+            const globals = typeof this.env.globals === 'function' ? (this.env.globals() || {}) : {};
+            if (state === 'notArrived') {
+                if (d <= radius) this.player.set(data.id, 'present');
+            } else if (state === 'present') {
+                if (d > radius) {
+                    this.player.set(data.id, 'away');
+                    this.env.setGlobal(`${data.id}_owner_away`, true);
+                    this.env.emit(`workstation_owner_left:${data.id}`, { objectId: data.id, ownerId: 'player', screenLocked: globals[`${data.id}_screen_locked`] === true, reason: 'walked_away' });
+                }
+            } else if (d <= radius) {
+                this.player.set(data.id, 'present');
+                this.env.setGlobal(`${data.id}_owner_away`, false);
+                this.env.emit(`workstation_owner_returned:${data.id}`, { objectId: data.id, ownerId: 'player' });
+            }
+        }
+    }
+
     /**
      * After every needs tick (needs-clock ms): the object's idle auto-lock. An open station whose
      * owner is away locks once its idle clock passes the object's autoLockSeconds; a minigame open
      * on it keeps restarting the clock, so it never locks under a player using it.
      */
     tick(nowMs = this._now()) {
+        this.tickPlayer();   // before the idle early return: a scene with no NPC clocks still has a laptop
         if (!this.idle.size) return;
         for (const [objectId, since] of [...this.idle]) {
             const data = this._find(objectId);
@@ -698,6 +762,18 @@ export function installWorkstationState() {
             w.eventDispatcher?.emit(`global_variable_changed:${k}`, { name: k, value: v, oldValue: old });
         },
         roll: (npcId, salt) => (w.npcNeedsSystem ? w.npcNeedsSystem.roll(npcId, salt) : 0.5),
+        // ca20 E2: tiles between the player and a loaded, visible object; null when it is not there
+        playerDistanceTiles: (objectId) => {
+            const p = w.player;
+            if (!p || typeof p.x !== 'number') return null;
+            for (const room of Object.values(w.rooms || {})) {
+                const sp = room?.objects?.[objectId];
+                if (sp && sp.visible !== false && sp.active !== false && typeof sp.x === 'number') {
+                    return Math.hypot(sp.x - p.x, sp.y - p.y) / 32;
+                }
+            }
+            return null;
+        },
         inMinigame: (objectId) => minigameOnObject(w.MinigameFramework?.currentMinigame?.params, objectId)
     };
     w.workstationState = new WorkstationState(env).install();

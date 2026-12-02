@@ -81,7 +81,9 @@ export function objectActions(sprite) {
             actions.push({
                 label: a.label,
                 detail: a.detail,
-                onSelect: () => { try { window.applyActions?.(list, { source: 'action_menu' }); } catch (e) { console.error('[ActionMenu] action failed:', e); } }
+                // ca20 E2: `default: true` runs the object's normal interaction (the take)
+                onSelect: a.default === true ? () => runDefaultInteraction(sprite)
+                    : () => { try { window.applyActions?.(list, { source: 'action_menu' }); } catch (e) { console.error('[ActionMenu] action failed:', e); } }
             });
         }
     }
