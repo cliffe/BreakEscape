@@ -184,3 +184,28 @@ Scratch: scratchpad/ca16g/ (r4 = variant A, r5 = variant B, debrief_pages.json, 
 PASS: V3b Craig ask barks (She'd know / You heard) shown with askCue toast; exchange bubbles shown (6 lines, ink not 4); reload mid-W2 asks again once; W2 Craig chat (route, join); printout left on copier: Sofia barks and finds it (Sofia 2 shown), list_to found; printout into folder (list_to folder); montage lines match drops (stick in folder, pass lying about, notes left in bag); debrief Craig/printout panels match globals; receptacle spread box/waste/folder/returns across runs. moveToNear on a receptacle: helper limit, not a game bug (receptacle sprites have interactable false, so findEntity says unknown-entity); the script walks to points around the sprite bounds with __test.moveTo.
 NOT run: a kiosk-within-20s variant, e held-chat guards and kiosk return, d reload mid-W1/after goodbye/in Ross walk-in, W1-in-training-room Samira gating variants, printout held/dropped/waste, carry-on-before-look-up, skip variants, h twin and skipper panels, step b (test_receptacle_drop scenario).
 Open: Craig starts seated at his chair beside the cooler (607,243; cooler 656,224), so "walks to the cooler when thirsty" is not demonstrable (he never moves); consider starting him at his desk. Exchange line before ask: delay fix not live-verified.
+
+## R1 fixes (after BUILD_REVIEW_R1.md)
+
+Commits: a9f1123d0 (M1, M2, m11 mapping, m12 copier heading, r6; this commit took every ca16 ERB edit because `git commit -- <path>` commits the whole file, so the ERB parts of M2, m11 and m12 are in it), 07fe7fc02 (r4 for m11), b4c7a829a (schema ask-cue keys, m2), affe7bbb9 (m4: ink_knot_texts and Sofia's sentence), fc4ed29fe (m7), 268afc8d4 (Sofia's work need), 9f5780bd9 (m6 `data.into` guard), 664ac7cde (m1 validator custom-type warning and tests).
+
+- M1: Sofia eventMappings[2] keeps the removal and sets `ca16_list_to: "found"` with no bark. New last mapping [4] on `global_variable_changed:ca16_list_to`, condition `value === 'found'`, onceOnly, barks the find line. r6 now checks no bark on arrival, the global set, then the bark on the change event. Drift check: 0 failures. The live variant (chat held open across Sofia's arrival) is for the later agent.
+- M2: `"title": "Ross's desk"` on the four personal-item hints (Anjali 26, 27, 30, 31).
+- m2: whenPerceivable, askCue, askCueUntil (string), askCueMs (number, min 0), askCueQuiet added to definitions/eventMapping. ca16 validator warnings 57 to 19 (18 after the PC owners below); test in test/unit/validate_declared_fields_test.rb.
+- m4: `ink_knot_texts` tracks `#` ... `/#` and skips tag text; two tests in test/js/validator-exchange-line-length.test.mjs. Craig's exchange knot stays tagless. Sofia's split sentence, before and after (voices not generated, owner pending):
+  - Before: "I can't talk about anyone's situation," / "Craig. You know that."
+  - After: "I can't discuss anyone, Craig." (30 chars) / "You know that, surely." (22 chars)
+  The panel wording "HR can't discuss anyone's situation" still matches. craig_pickering.json recompiled; the other four ink files recompiled unchanged. Line count unchanged at 28. The npc-dialog-review pass should see the new pair.
+- m7: awareness.rb `world_beat_key_checks`: a strings key starting worldBeat[A-Z] must be `worldBeat` or a stepAways beat's `strings` prefix, plus none or one of Heading, Waiting, ReadyWait; otherwise an error. Test in validator-social-holds-beats.test.mjs (good set, two misspelt suffixes, an unnamed prefix).
+- m11: new last mapping on Craig, `npc_chatted:ca16_op_cooler`, condition `data.lineId === 'ca16_cooler_talk:5' && ca16_w2_live && ca16_craig_choice === '' && !ca16_craig_asked`, onceOnly, delayMs 1500, whenPerceivable, same bark and ask cue. The `npc_exchange_heard` mapping is the backstop at delayMs 45000. r4 checks line :4 stays quiet, line :5 asks, and the backstop is quiet after. The new mapping adds one more V3b warning (it reads ca16_craig_asked, which it sets) like Craig's other asks; same stale-bark trade-off as m5, accepted.
+- m12: the five panel headings read "The copy on the copier".
+- m6 small part: the needs `item_dropped:*` listener returns early when `data.into` is set.
+- m9 Sofia's work need: ca16_op_pc_samira and ca16_op_pc_sofia now carry `private: true` with their owner, so each work need resolves to its own PC (validator info lines 33 and 35).
+- m1: validator warns when a custom type (type == id, sprite exact) carries text, readable, onRead, lockType or contents; tests for a custom type nested in contents and for the warning (test/unit/validate_custom_item_type_test.rb).
+
+Skipped:
+- m3 (office-kit filter by "reads a kit_ global"): the kit panel entries read the shell's own choice global (ca13_choice etc.), not kit_ globals, so the suggested classifier dropped real entries (ca13: 3 counted instead of 5). The ca16 exemption stays as it was.
+- m5 (split pattern for Craig/Ross/Samira stale barks, or an engine fix in _barkStillValid): optional in the review and an engine change; not small.
+- m6 live step b (test_receptacle_drop) and the check-13 live variants: need a browser, for the later agent.
+- m9 `ca16_room_live` "nothing reads it" suggestion: it is a validator gap (NPC chatter requireGlobal is not counted); fixing the validator was not asked for. Open-plan listener warnings, droppable-without-needsTag on the boxes and the objective-wiring warning are the review's harmless set.
+- m10, m8: no change asked.
