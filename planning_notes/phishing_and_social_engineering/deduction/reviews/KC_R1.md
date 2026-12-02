@@ -367,3 +367,5 @@ Note, not a finding: `ded_c_novak.ink:2` runs past the header's wrap width; rewr
 | Minor | 2 | N5, N6 |
 | R2 fixed | 4 | N1, N2, N3, N4 (F9 closed) |
 | Parity differences judged a tell | 0 | bedroom ask, wary-by-press |
+
+**Round 3 outcomes:** N5 and N6 fixed by the orchestrator (scenario.json.erb:425, :578). Loop closed after round 3 (0B/0M).
