@@ -259,7 +259,7 @@ C.planSingleRoom = { c_office: { open: ['ahmed'] }, c_garage: { open: ['ahmed', 
 C.verdictModes = () => {
   // Ahmed, Baptiste (lounge, from the start) and Novak (office, on arrival): none / ko / wait+locked / wait unlocked
   // (locked by the exit phone at close) / wait then released (L-85, Q6: gone, no verdict, no wrong call)
-  // C3: times wary or not, per contact (the contacts who can open the bedroom): 125 x 4 = 500 combinations
+  // Times wary or not, per contact (the contacts who can open the bedroom): 125 x 4 = 500 combinations
   const out = []; const kinds = ['none', 'ko', 'waitL', 'waitU', 'release'];
   for (const a of kinds) for (const b of kinds) for (const n of kinds) for (const w of [[], ['ahmed'], ['baptiste'], ['ahmed', 'baptiste']]) {
     const k = { ahmed: a, baptiste: b, novak: n };
