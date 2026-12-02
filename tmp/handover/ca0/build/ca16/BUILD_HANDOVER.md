@@ -177,3 +177,10 @@ Done:
   d, f, g, h NOT run (reloads, montage lines, W2 exchange/printout, debrief panels).
   V3b: ross_garside_intro 0 SHOWN; Craig 0 (W1) SHOWN; Samira 0 SHOWN; Craig 2-5 and Sofia 2 NOT yet checked (W2 not started).
 Next: extend ca16-live-proof.mjs for W2 (after the play stage the kiosk shows the corner Look up), then steps f-h, d, the kiosk-in-20 s variant, V3b Craig 2-5 and Sofia 2, restore nothing (sprite untouched).
+
+## Chunk G (run 11, live proof continued; keyless :3491 stopped)
+Commits: 53d970bb2 (proof script: W2, reload, printout, debrief, variant B via VARIANT=B), b1dac7f49 (Craig ask delay 20000 to 30000 on the npc_exchange_heard mapping; validator 0 errors, drift 0 failures; ca16 routes not re-run, no ink change).
+Scratch: scratchpad/ca16g/ (r4 = variant A, r5 = variant B, debrief_pages.json, kiosk_pages_after_w1.json, screenshots).
+PASS: V3b Craig ask barks (She'd know / You heard) shown with askCue toast; exchange bubbles shown (6 lines, ink not 4); reload mid-W2 asks again once; W2 Craig chat (route, join); printout left on copier: Sofia barks and finds it (Sofia 2 shown), list_to found; printout into folder (list_to folder); montage lines match drops (stick in folder, pass lying about, notes left in bag); debrief Craig/printout panels match globals; receptacle spread box/waste/folder/returns across runs. moveToNear on a receptacle: helper limit, not a game bug (receptacle sprites have interactable false, so findEntity says unknown-entity); the script walks to points around the sprite bounds with __test.moveTo.
+NOT run: a kiosk-within-20s variant, e held-chat guards and kiosk return, d reload mid-W1/after goodbye/in Ross walk-in, W1-in-training-room Samira gating variants, printout held/dropped/waste, carry-on-before-look-up, skip variants, h twin and skipper panels, step b (test_receptacle_drop scenario).
+Open: Craig starts seated at his chair beside the cooler (607,243; cooler 656,224), so "walks to the cooler when thirsty" is not demonstrable (he never moves); consider starting him at his desk. Exchange line before ask: delay fix not live-verified.
