@@ -1062,3 +1062,13 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **Wave 1 text (W0R2-5, -6, -8, -9, -7).** No-runtime wording, singular clue toasts, ignore-map key fields, bare `#deduction_favour` names the conversation's NPC, nested action lists keep the caller's options.
 - **Code follow-ups.** P10-E commit 2ae534573 (toast singular, `onConfirm` and gated-remove options); P10-G commit 0fe2e646b (bare favour suspect).
 - **Left.** Nothing.
+
+## Wave 1 R1 fixes
+
+2026-12-02. Fixer for `reviews/W1_R1.md` (1 major, 8 minors; all fixed, outcome lines in the review).
+
+- **"(after the call)" dropped (H1-1, H1-5).** Orchestrator's decision: no `reveal.fadedAfterClose`, no `afterCall` string. A destroyed cell reads "Evidence destroyed"; the debrief judges closed routes and destroyed cells on the current globals (§6.2, §6.3, model header). Code: P10-H1 commit 9b3d66caf.
+- **Code (E-1, E-2, E-3).** Route form with no runtime warns once; `grant_facts` loses `entries` in the key table; `grant_fact`'s `fact` is optional there (§5.4 note). P10-E commit c3b2f21f9.
+- **Plan text.** G-1 (§5.3: `#grant_fact` works without a case), H1-2 (§5.14 reveal key layout), H1-3 (§11.4 Venn quote with the room suffix), H1-4 (§6.3 `noteBecause`, `placeUnknown`).
+- **Seams.** P10-U1's row gains §5.2's gate pin test and `grantFact` taking `objectId`; P10-B's row gains `matchedClause.forced`.
+- **Left.** Nothing.
