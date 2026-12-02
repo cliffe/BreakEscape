@@ -2029,7 +2029,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "f8bf551209d1bad326f9e4a0031242231a3ed7fddcb7f047df47fb4904dd5cfa",
+      "sourceHash": "e8fb0790a59d7f2f0ecfa363c93f27d2ecbc815d5668877e00627469fd38674f",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2337,7 +2337,7 @@
       "graphHtmlHash": "eb8b6b03e66201e99b9e63cea5dee670a4a628e6adfccc31be3acd4070e3a670"
     },
     "demo_access_tour": {
-      "sourceHash": "9904e6ddb7fc3f1bdb5c345074876430fb7f14f821a9231ddf073cb5967a4de3",
+      "sourceHash": "e82cbfc78a55f11b0ab09023234bd5f5335d1328fb641ae16928145c1bce9eaa",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/demo_access_tour/scenario.json.erb",
@@ -3106,7 +3106,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "0edeb6649c2c7fbb4de590d36edcb1ff5385d262d3f6f642a492336b42a190ce",
+      "sourceHash": "00d702750ec92ef2f80813d99268373c853b217cafec5cdcb778189363bc77a5",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3681,7 +3681,7 @@
       "graphHtmlHash": "848e8fbfc4175da0b17be063d9c7a7186d4e9558df390fed6a3a54babda12e83"
     },
     "lab_social_engineering": {
-      "sourceHash": "d6596cb7549684a0b23d90844cce06db7fa87b508545e5e608fc8bc0b0c488aa",
+      "sourceHash": "a87e1a54594f1ce0063b63277b8df3e471d0f62193c908c9f83f77a90591c913",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_social_engineering/scenario.json.erb",
@@ -4046,7 +4046,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "d0e22fa3f512f1fe726dfa9e50f7bee6af64c3ebbedfc15bd37f975908c29e3a",
+      "sourceHash": "3b96197398a995bb09ae65aa6a3ba8b60b9cf54b3b1afb30339c8447f52749a1",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4877,7 +4877,7 @@
       "graphHtmlHash": "ffc4ce6c7421c9372c05b737bc4ede09c600338e79cc9ffb1123f70dbec4d3e8"
     },
     "m01_first_contact": {
-      "sourceHash": "27b07f0a77d5e5c875fd0ca2653cd7a03668c3fe2930e9072f8920b53d4d3bd5",
+      "sourceHash": "798d3f388d43a73c153e7f05cda30d5eb78d2bf9592270a4f58512ed862b27d5",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -5655,7 +5655,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "f6b8ee670ef0a8444d0d4a1582e8a0ae44c8d796bf06fa056d0d395873c0a8b8",
+      "sourceHash": "932f18074e0e70e91d9f5f78d218896f3322433e07837d41ab7c19f56a75e343",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
