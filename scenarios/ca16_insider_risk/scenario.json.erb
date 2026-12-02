@@ -122,6 +122,7 @@
     "ca16_craig_asked_pre": false,
     "ca16_craig_asked_bk": false,
     "ca16_craig_asked_l5": false,
+    "ca16_craig_asked_rl": false,
     "ca16_cooler_done": false,
     "ca16_room_live": false,
     "ca16_w2_on": false,
@@ -2717,9 +2718,6 @@
               "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.heard_ca16_cooler_talk && globalVars.ca16_craig_asked === true",
               "delayMs": 4000,
               "maxTriggers": 1,
-              "setGlobal": {
-                "ca16_craig_asked": true
-              },
               "bark": "You heard? Ross and Samira, both in with HR this week. Bet they're off to the same place. What do you reckon?",
               "targetKnot": "ca16_turn",
               "askCue": true,
@@ -2729,7 +2727,7 @@
             },
             {
               "eventPattern": "npc_exchange_heard:ca16_cooler_talk",
-              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked_pre && !globalVars.ca16_craig_asked_re && !globalVars.ca16_craig_asked_l5",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked_pre && !globalVars.ca16_craig_asked_re && !globalVars.ca16_craig_asked_l5 && !globalVars.ca16_craig_asked_rl",
               "onceOnly": true,
               "delayMs": 45000,
               "setGlobal": {
@@ -2745,7 +2743,7 @@
             },
             {
               "eventPattern": "npc_chatted:ca16_op_cooler",
-              "condition": "data.lineId === 'ca16_cooler_talk:5' && globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked_pre && !globalVars.ca16_craig_asked_re && !globalVars.ca16_craig_asked_bk",
+              "condition": "data.lineId === 'ca16_cooler_talk:5' && globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked_pre && !globalVars.ca16_craig_asked_re && !globalVars.ca16_craig_asked_bk && !globalVars.ca16_craig_asked_rl",
               "onceOnly": true,
               "delayMs": 6000,
               "setGlobal": {
@@ -2790,6 +2788,22 @@
               "setGlobal": {
                 "ca16_cooler_done": true
               }
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && globalVars.heard_ca16_cooler_talk === true && !globalVars.ca16_craig_asked_pre && !globalVars.ca16_craig_asked_re && !globalVars.ca16_craig_asked_bk && !globalVars.ca16_craig_asked_l5 && !globalVars.ca16_craig_asked_rl",
+              "delayMs": 40000,
+              "maxTriggers": 1,
+              "setGlobal": {
+                "ca16_craig_asked": true,
+                "ca16_craig_asked_rl": true
+              },
+              "bark": "She'd know, wouldn't she? What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
             }
           ]
         },
