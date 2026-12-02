@@ -435,8 +435,6 @@ module BreakEscape
       return { status: :unprocessable_entity, body: { error: 'no favour', case: deduction_client_case } } unless favour.is_a?(Hash)
 
       rec = deduction_record!
-      return { status: :unprocessable_entity, body: { error: 'case closed', case: deduction_client_case } } if rec['closed'] == true
-
       rec['favours'] ||= []
       token = "f:#{s}"
       cells = deduction_cell_ids.select { |c| BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(c, 'deduction', 'suspect') == s }
@@ -444,6 +442,8 @@ module BreakEscape
         return { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells),
                                       effects: deduction_effects_for(token) } }
       end
+      return { status: :unprocessable_entity, body: { error: 'case closed', case: deduction_client_case } } if rec['closed'] == true
+
       item = favour['item']
       if item.is_a?(String) && !item.empty? && !deduction_holds_item?(item)
         return { status: :unprocessable_entity, body: { error: 'item not held', case: deduction_client_case } }

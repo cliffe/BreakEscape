@@ -578,6 +578,19 @@ module BreakEscape
       assert_empty Array(game.reload.player_state.dig('deduction', 'favours'))
     end
 
+    test 'N1: a favour done before close replays after close; a new favour is still refused' do
+      game = ded_game(verdict_when: 'final')
+      first = ded(game, 'favour', suspect: 'ded_b')
+      ded(game, 'close', {})
+      again = ded(game, 'favour', suspect: 'ded_b')
+      assert_response :ok
+      assert_equal first['facts'], again['facts']
+      assert_equal 1, game.reload.player_state.dig('deduction', 'ran').count('f:ded_b')
+      refused = ded(game, 'favour', suspect: 'ded_a')
+      assert_response :unprocessable_entity
+      assert_equal 'case closed', refused['error']
+    end
+
     test 'm7: a case with an invalid profile rule refuses to grade instead of grading everyone clear' do
       s = flag_scenario
       cfg = case_config

@@ -99,8 +99,8 @@ module DeductionT5
   end
 
   # W2 server review R1 m2: goldens for the no-case sync_state answer, the unlock and npc_workaround room
-  # data and the inventory echo, recorded at 1853ca55c (before P10-S1's first app edit) from a sparse
-  # worktree. Write mode: DEDUCTION_W2_WRITE=1.
+  # data and the inventory echo, recorded at 1853ca55c (before P10-S1's first app edit) from a
+  # `git archive` extract. Write mode: DEDUCTION_W2_WRITE=1.
   W2_DIR = File.expand_path('../fixtures/deduction_w2', __dir__)
 
   def w2_golden(name, body, game)
