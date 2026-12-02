@@ -1,6 +1,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml as escapeTitle } from '../../utils/escape-html.js';
+import { writeGlobal } from '../../systems/global-writer.js';
 
 // The title is plain text (scenario or server data): escaped before it reaches HTML.
 
@@ -306,18 +307,7 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         const globals = window.gameState?.globalVariables || {};
         const bothAuthorised = globals[auth.itsecVar] === true && globals[auth.clinicalVar] === true;
 
-        const setGlobal = (name, value) => {
-            if (window.npcManager && window.npcManager.setGlobalVariable) {
-                window.npcManager.setGlobalVariable(name, value);
-            } else if (window.gameState?.globalVariables) {
-                window.gameState.globalVariables[name] = value;
-                if (window.eventDispatcher) {
-                    window.eventDispatcher.emit(`global_variable_changed:${name}`, {
-                        name, value, oldValue: false
-                    });
-                }
-            }
-        };
+        const setGlobal = (name, value) => { writeGlobal(name, value); };
 
         if (bothAuthorised && auth.resultVar) {
             setGlobal(auth.resultVar, true);
@@ -345,16 +335,7 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         if (!this.rulesReviewedSet) {
             this.rulesReviewedSet = true;
             const rulesReviewedVar = this.params.rulesReviewedVar || 'network_rules_reviewed';
-            if (window.npcManager && window.npcManager.setGlobalVariable) {
-                window.npcManager.setGlobalVariable(rulesReviewedVar, true);
-            } else if (window.gameState?.globalVariables) {
-                window.gameState.globalVariables[rulesReviewedVar] = true;
-                if (window.eventDispatcher) {
-                    window.eventDispatcher.emit(`global_variable_changed:${rulesReviewedVar}`, {
-                        name: rulesReviewedVar, value: true, oldValue: false
-                    });
-                }
-            }
+            writeGlobal(rulesReviewedVar, true);
             const btn = this.container.querySelector('#nsm-sever-btn');
             if (btn && !this.severed) {
                 btn.disabled = false;
