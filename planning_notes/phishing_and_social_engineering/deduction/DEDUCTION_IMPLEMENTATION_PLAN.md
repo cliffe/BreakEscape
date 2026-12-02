@@ -1151,8 +1151,9 @@ only, no free text. These are separate from the public globals of §4.4, and the
 | Global | Value | Written when | Cleared when |
 |---|---|---|---|
 | `ded_hint` | scalars only: `hinted` (closeHint shown), `debriefSeen` | the hint shows; the debrief is first seen | never |
-| `ded_pv:<suspect>` | a verdict waiting for the server: `{ value, kind }` | a verdict request fails or passes its 5 s limit | the server records it |
+| `ded_pv:<suspect>` | a verdict waiting for the server: `{ value, kind }` | before each verdict request | the server answers it |
 | `ded_pf:<fact>` | a cell claim waiting for the server: `{ via, id }` | a claim request fails | the server answers it |
+| `ded_pc` | `true`, a close from ink or an action waiting for the server | written before the close request | the server answers it |
 | `ded_mark:<suspect>` | the board mark: `{ mark: "guilty", profile }` or `{ mark: "clear", because: [fact ids] }` | the player marks a suspect | the player clears the mark |
 | `ded_nudged:<suspect>` | `"pending"` while the nudge toast waits for a chat to close, then `true` once shown | the suspect becomes decidable (`"pending"` if a chat is open; `true` when the toast shows) | never |
 | `ded_kow:<suspect>` | `true`, first-punch warning shown | the first punch on that suspect | never |
@@ -1361,7 +1362,7 @@ and the other `06` character globals the existing lints require, `ded_b_tomas_wa
 `ded_b_tomas_reported` (false), `ded_b_tomas_questions` (0) and `ded_b_tomas_kind_given` (false) (§7.2's
 sample), `deduction_decidable_*` for the four suspects (false; the nudge is on, §4.4, DL13), `b_briefed`
 (false; Nair's first call is a `timedConversation`, §7.8). The runtime's own state globals (§4.5:
-`deduction_case`, `ded_*:<id>`, `trig_fired:<id>`) are not declared. No tamper and
+`ded_*:<id>`, `trig_fired:<id>`) are not declared. No tamper and
 no favour, so no `deduction_faded_*` or `deduction_favour_*`. Objectives: one aim "Night shift" with `missionConclusion: true`,
 `conclusionScreen: { "type": "success", ... }` (a training episode, `README_scenario_design.md` "The ending convention", the training-episode list),
 tasks `b_case_solved` "Get every call right" and `b_case_closed` "Send the shift report" (titles are
@@ -1784,10 +1785,10 @@ tag names are names no shipped ink uses, so they are new cases only; an unknown 
 | Tag | Behaviour |
 |---|---|
 | `#grant_fact:<factId>` | **Never awaits.** With the runtime installed: `window.deductionRuntime.grantFact(id, { source: 'ink' })`, synchronous (the runtime imports `social-intel.js` statically and shows the same "Noted" and "Ready to approach" toasts as the `grant_fact` case in `systems/apply-actions.js`, whose ready title now comes from `readyToastTitle()` in `systems/social-intel.js` and `intelBoard.labels`; reuse that function, never the literal). Without it: `import('../../systems/apply-actions.js').then(({ applyActions }) => applyActions([{ type: 'grant_fact', fact: id }], { source: 'ink' }))`, not awaited. The writer puts the value into the open chat's story itself (`systems/global-writer.js` step 3), so no engine needs passing. Unknown fact: the existing warning, nothing else |
-| `#verdict:<kind>` | Verdict on the conversation's NPC: `window.deductionRuntime?.recordVerdict(npcId, kind === 'trust' ? 'clear' : 'guilty', kind, { source: 'ink' })` |
+| `#verdict:<kind>` | Verdict on the conversation's NPC: `await window.deductionRuntime?.recordVerdict(npcId, kind === 'trust' ? 'clear' : 'guilty', kind, { source: 'ink' })`. **Awaited**, like `#give_item`, with the runtime's 5 s limit (§5.5), so the next line sees the server's `deduction_verdict_<s>` |
 | `#verdict:<kind>:<suspect>` | The same on a named suspect (a report to a manager, a confrontation from a handler's call) |
-| `#verdict_close` | `window.deductionRuntime?.close({ source: 'ink' })`, not awaited (its steps 1 and 2 run synchronously) |
-| `#deduction_favour[:<suspect>]` | `window.deductionRuntime?.doFavour(suspect)`, not awaited: grant every clue on the suspect, run `reward`, run `onBackfire` if guilty |
+| `#verdict_close` | `await window.deductionRuntime?.close({ source: 'ink' })` (the request to `deduction/close`, §5.5) |
+| `#deduction_favour[:<suspect>]` | `window.deductionRuntime?.doFavour(suspect)`, not awaited: the server grants every clue on the suspect and runs `reward`, and `onBackfire` if guilty |
 
 **Decision on the verdict tag's name:** `verdict`, not `report`. `#report[:reason]` is already the forced
 influence report for social characters (`processGameActionTags`, and the `case 'report'` branch of
@@ -1819,10 +1820,13 @@ are state tags and are flushed. That is the behaviour wanted: the player chose t
 grant or favour stands. On a close, a flushed `#verdict_close` closes the case and the debrief opens once
 the chat has gone (the runtime's idle wait, §5.5). On `pagehide`, the flush is best effort, as for every
 state tag. The flush relies on the reply's "fast" tags finishing in one synchronous call
-(`_flushPendingReply` in `person-chat-minigame.js`); `processGameActionTags` awaits each tag in turn, so
-**none of the new cases awaits anything** (table above): `#grant_fact:x #set_global:y:true` sets `y` in
-the same tick. `close()`'s steps 1 and 2 are synchronous and write `deduction_case` with
-`debriefPending`, so a flushed `#verdict_close` on `pagehide` reopens the debrief on load. `deduction_favour` is not added to `SLOW_TAGS`: the
+(`_flushPendingReply` in `person-chat-minigame.js`); `processGameActionTags` awaits each tag in turn.
+`#grant_fact` never awaits (a cell's claim runs in the background), so `#grant_fact:x #set_global:y:true`
+sets `y` in the same tick. The verdict tags and `#verdict_close` await the server, but each does its
+state write **synchronously before** the request: a verdict writes `ded_pv:<s>`, a close writes `ded_pc`
+(§4.5), and the answer clears it. So a flushed verdict or close on `pagehide` is in the offline queue and
+is filed on the next load (§5.5 "Offline and failed requests"), and any tag after it in the same reply
+runs once the answer (or the 5 s limit) is in. `deduction_favour` is not added to `SLOW_TAGS`: the
 favour's grants and its item removal are safe in any order with the tags around it. Phase 10 does not edit
 `person-chat-pending-reply.js`; P10-G's tests cover the flushed path.
 
@@ -1857,11 +1861,11 @@ lists themselves (the table's keys for the action's type, plus `at` and `cost`);
 
 | Type | Params | Behaviour |
 |---|---|---|
-| `verdict` | `suspect`, `value` (`"guilty"` default, or `"clear"`), `kind` (default `act` for guilty, `trust` for clear) | `window.deductionRuntime?.recordVerdict(suspect, value, kind, { source })` |
-| `verdict_close` | none | `window.deductionRuntime?.close({ source })`. Use it inside a `confirm_action` (DL12) |
+| `verdict` | `suspect`, `value` (`"guilty"` default, or `"clear"`), `kind` (default `act` for guilty, `trust` for clear) | `window.deductionRuntime?.recordVerdict(suspect, value, kind, { source })` (a server request, §5.5; `applyActions` does not wait for it, and the runtime's queue covers a failure) |
+| `verdict_close` | none | `window.deductionRuntime?.close({ source })` (a server request). Use it inside a `confirm_action` (DL12) |
 | `grant_facts` | `facts[]`, `place` | grants each fact through `grantFact` with no per-fact toast, then one toast for the batch, title "Case file", "Noted: <n> clues from <place>" (§6.3), counting only the facts newly granted; nothing granted, no toast. The "Ready to approach" toast still shows as `grant_fact`'s does. For a record that holds several clues (an HR summary, a printout). Built by P10-E |
 | `deduction_tamper` | `facts[]`, `text?`, `emptyText?` (toasted when nothing is left to fade; default none) | `window.deductionRuntime?.tamper(facts, { text, emptyText, source })` (§5.5) |
-| `fail_mission` | `reason` | write `mission_failed` = `reason` (a string) with `writeGlobal`. Nothing else: the case's normal ending carries the loss (§5.5 "Endings"). No end card |
+| `fail_mission` | `reason` | outside a deduction action list: write `mission_failed` = `reason` (a string) with `writeGlobal`. Inside one, the server runs it (§4.1 "Who runs each action") and the browser case is never reached; once the server has written `mission_failed`, a browser write to it is ignored. Nothing else: the case's normal ending carries the loss (§5.5 "Endings"). No end card |
 | `reveal_hostiles` | `npcs[]` | `window.npcBehaviorManager.setNPCVisible(id, true)` for each id, then emit `npc_became_hostile { npcId }` for it. No `room` key. The foe is placed with `behavior.initiallyHidden: true` and `behavior.hostile.startHostile: true`; the engine turns it hostile on its first reveal whether or not its room has loaded, and keeps that over a reload (`_startHostileOnReveal` in `systems/npc-behavior.js`, `_npcVisibility` in `systems/npc-manager.js`). See §5.7 |
 | `lose_ally` | `npc`, `global?`, `leave?` (default true), `text?` | `set_global` `global` to true if given (the gate on the ally's help, §5.6); if `leave`: `window.npcBehaviorManager.walkNPCOut(npc, {})` when the NPC is registered and that function exists, else `setNPCVisible(npc, false)` (a hide is recorded and applied whenever the NPC registers, so it works for an ally whose room has not loaded); toast `text` if given |
 
@@ -2008,8 +2012,9 @@ the verdict, grades it, and answers `{ recorded, reason?, case, outcome?, truth?
 **Awaited from ink.** A verdict tag or action awaits the request like `#give_item` (`processGameActionTags`
 is async and awaits `giveItem`, `minigames/helpers/chat-helpers.js`), with a 5 s limit, so ink that reads
 `deduction_verdict_<s>` (or, under `reveal: "now"`, `deduction_outcome_<s>`) on the next line sees the
-server's value, which arrives in `serverGlobals`. On a failure or the limit the verdict joins the offline
-queue ("Offline and failed requests" below) and the call returns `{ recorded: false, pending: true }`.
+server's value, which arrives in `serverGlobals`. The runtime writes `ded_pv:<s>` before the request
+and clears it on the answer; on a failure or the limit it stays in the offline queue ("Offline and failed
+requests" below) and the call returns `{ recorded: false, pending: true }`.
 
 What the server runs at a verdict (§5.14): under `when: "anytime"`, the outcome's lists and the suspect's
 own lists whose **effective timing** is `verdict` (an action's `at`, else `verdict` under `reveal: "now"`
@@ -2204,7 +2209,7 @@ gets its client view in the bootstrap (`deductionCase`), with the earned cells' 
 `deductionReveal` once disclosed, and `deductionEffects` (issued effects whose tokens the browser has not
 marked). The runtime's own globals of §4.5 (`ded_hint`, `ded_mark:<suspect>`, `ded_nudged:<suspect>`,
 `ded_kow:<suspect>`, `ded_seen:<fact>`, `ded_faded:<fact>`, `ded_saved:<fact>`, `ded_ran:<token>`,
-`ded_pv:<suspect>`, `ded_pf:<fact>`) go through `writeGlobal` and sync as per-key deltas; a `null` value
+`ded_pv:<suspect>`, `ded_pf:<fact>`, `ded_pc`) go through `writeGlobal` and sync as per-key deltas; a `null` value
 deletes the global. The runtime reads them on install, so a reload resumes. **On `game_loaded`** it runs
 `deductionEffects` (so an answer lost to a reload or a `pagehide` still has its effects: the hostile still
 appears), retries the offline queue, and calls `openDebrief()` when the case is closed and not finished;
@@ -2213,13 +2218,15 @@ holds a timer except the debrief's idle wait, the 5 s verdict limit and Finish's
 
 **Offline and failed requests.**
 
-- A verdict that fails or passes its 5 s limit is kept as `ded_pv:<s>` (`{ value, kind }`); the runtime
+- A verdict that fails or passes its 5 s limit stays as `ded_pv:<s>` (`{ value, kind }`); the runtime
   toasts "Your call is noted; it will be filed when the connection is back.", locks the mark, and retries
   after each successful `stateSync` sync and on `game_loaded`. The server keeps the first verdict, so a
   repeat is harmless.
 - A cell claim that fails is kept as `ded_pf:<fact>` (`{ via, id }`) and retried the same way; the fact
   shows only once the server answers.
-- Close, retry, favour and Finish that fail leave the case as it was on the server; the board shows the
+- A close from ink or an action writes `ded_pc` before its request and is retried the same way until the
+  server answers; the server ignores a second close.
+- The board's close, retry, favour and Finish that fail leave the case as it was on the server; the board shows the
   "could not be closed yet" line (Finish) or "Couldn't reach the case file. Try again." (the others), and
   the player tries again. All six routes are idempotent, so a request that reached the server but whose
   answer was lost replays the stored result.
@@ -2293,19 +2300,36 @@ a health bar on entry, and stays so after a reload both before and after the roo
 P10-E's test use a bootstrap-shaped scenario (rooms' `npcs` stripped, as the server sends it). No change to
 `npc-hostile.js`.
 
-### 5.8 S17 (validator half) — The Ruby port
+### 5.8 S17 (server and validator half) — The Ruby port
 
-**Decision:** a Ruby port, `scripts/validate_social/deduction_eval.rb` (`module
-ValidateSocial::DeductionEval`, the same function names in snake_case), held in step by the shared
-conformance file, rather than shelling out to node. Reasons: the validator's one node call (the dialogue lint,
-`run_dialogue_lint` in `scripts/validate_scenario.rb`) is optional and skips when no node is found, and the
-deduction checks must never skip, so they run in Ruby; and the evaluator is small (about 180 lines with the pigeonhole step), so a drift between the two would show
-at once in the conformance tests that both sides run on the same JSON.
+**Decision:** a Ruby port, `lib/break_escape/deduction_eval.rb` (`module BreakEscape::DeductionEval`, the
+same function names in snake_case), plain Ruby with no ActiveSupport, in the pattern of
+`lib/break_escape/network_model.rb`, `capture_model.rb` and `credential_model.rb` (their headers say the
+validator `require_relative`s them). The server grades with it (§5.14), and the validator's
+`scripts/validate_social/deduction.rb` `require_relative`s it from `lib/`, so there is one port. It is held
+in step with the JS module by the shared conformance file, rather than shelling out to node. Reasons: the
+validator's one node call (the dialogue lint, `run_dialogue_lint` in `scripts/validate_scenario.rb`) is
+optional and skips when no node is found, and the deduction checks must never skip; the server must not
+need node; and the evaluator is small (about 180 lines with the pigeonhole step), so a drift between the
+two would show at once in the conformance tests that both sides run on the same JSON.
 
-**Test:** `test/js/validator-social-deduction-eval.test.mjs` spawns `ruby -e` (as the other validator
+Besides the evaluator (`eval_rule`, `evaluate_suspect`, `evaluate_all`, `decided_by`, `by_count`,
+`matched_clause`, `broken_clause`, `validate_rule`, `profile_satisfiable`), the port has what the server
+needs: `truth`, `grade`, `grade_verdict`, `settling_facts`, `deciders` and `held_deciders`, all driven by
+the conformance file. It returns `nil` on a rule `validate_rule` rejects (§5.1).
+
+**`lib/break_escape/action_condition.rb`**: a Ruby port of the strict `evaluateActionCondition`
+(`utils/global-condition.js`: `globalVars.x`, `!`, `===`, `!==`, `>=`, `<=`, `>`, `<` against a literal,
+`&&`, `||`, no parentheses; a malformed condition is false). No Ruby evaluator exists today. The server
+needs it for the `condition` on actions it runs itself and on `debrief.notes`. A shared conformance file,
+`test/js/fixtures/action_condition/conformance.json`, keeps the two in step.
+
+**Tests:** `test/js/validator-social-deduction-eval.test.mjs` spawns `ruby -e` (as the other validator
 tests do) to run every conformance case through the port and compares with `expect`. CI fails, not skips,
-when Ruby is missing (`IMPLEMENTATION_PLAN.md` §2.1), unlike the other `validator-*` tests, which skip.
-`bin/rubocop` runs on `deduction_eval.rb` before a hash is sent.
+when Ruby is missing (`IMPLEMENTATION_PLAN.md` §2.1), unlike the other `validator-*` tests, which skip. A
+Rails minitest, `test/lib/break_escape/deduction_eval_test.rb`, runs the same file through the port with
+no node; `test/lib/break_escape/action_condition_test.rb` and a node test run the condition conformance
+file through both evaluators. `bin/rubocop` runs on both files before a hash is sent.
 
 ### 5.9 S22 — The board's `deduction` mode
 
@@ -2468,6 +2492,165 @@ Docs and validator only; no engine change.
   grant on `triggerOnInteract`; the same grant on the notes item's pickup trigger is clean); a schema case
   in `validator-social-schema.test.mjs` with a shredder object whose `stateWrites.onComplete` is a number
   (error) and a string (clean); P10-X2's reviewer checks (a) to (d) against the code.
+
+### 5.14 The server's part: the case, grading and consequences
+
+The server holds the case. The browser gets a public view (§4.1 "What the browser receives") and asks the
+server for everything that needs the truth. It reuses three existing mechanisms rather than adding new
+ones: server-written globals the client cannot overwrite, server-completed-only tasks, and the
+`serverGlobals` / `serverCompletedTasks` / `serverMissionConcluded` answer fields the client already
+applies (§1 "Status of the parts it builds on").
+
+**Files.**
+
+- `lib/break_escape/deduction_eval.rb` and `lib/break_escape/action_condition.rb` (§5.8).
+- `app/models/break_escape/deduction_case.rb`: a concern included in `Game`, like `EarnedFacts`. It owns
+  the public view and withholding, the case record, grading, the action runner and the client view. Every
+  method returns at once when `scenario_data.dig('social', 'deduction')` is not a Hash.
+- `app/models/break_escape/earned_facts.rb`: cells join the award set (the union below).
+- `app/models/break_escape/game.rb`: the public-view step in `filtered_scenario_for_bootstrap`, the
+  `serverDeductionGlobals` memo seed, and its union into `server_owned_global_name?` and the read-only
+  list of `merge_global_variables!`; nothing else.
+- Six member routes in `config/routes.rb` beside the `network/*` and `mfa/*` ones, each a thin action in
+  `app/controllers/break_escape/games_controller.rb` that calls the concern and answers through
+  `add_server_writes_to_answer!`, plus the bootstrap keys in the scenario action.
+
+**Routes.** Every route is idempotent (a repeat gets the stored result, never a second run) and answers
+`404 { error: 'no case' }` for a scenario without `social.deduction`. `case` is the client view;
+`effects` is a list of `{ token, actions }` for the browser's `applyActions`.
+
+| Route | Body | Does | Answer (besides the server-writes fields) |
+|---|---|---|---|
+| `POST deduction/fact` | `{ fact, via, id }` | Earn one cell (below) | `{ granted, facts: { id: entry } }` |
+| `POST deduction/verdict` | `{ suspect, value, kind, source }` | Record one verdict | `{ recorded, reason?, case, outcome?, truth?, effects }` |
+| `POST deduction/close` | `{ verdicts?: [{ suspect, value }], ko?: [suspect] }` | The board's final call (its `final` verdicts in the same request) or a close from ink or an action | `{ case, retry?, reveal?, finishEnds? }` |
+| `POST deduction/retry` | `{ choice: "retry" \| "decline" }` | Clear the `final` verdicts, or decline and disclose | `{ case, reveal?, finishEnds? }` |
+| `POST deduction/favour` | `{ suspect }` | The favour | `{ case, facts, effects }` |
+| `POST deduction/finish` | `{ endingConfirmed }` | The debrief's Finish: every close-time action and task | `{ case, settled, effects }` |
+
+**The case record.** `player_state['deduction']`, created on the first deduction request, server-written
+only, never accepted from a sync body, never sent whole:
+
+```jsonc
+{ "v": 1,
+  "earned": ["<factId>", ...],
+  "verdicts": { "<s>": { "value": "guilty|clear", "kind": "...", "at": <gameMs>,
+                         "outcome": "...",            // stored at once, disclosed per §3.8
+                         "decided": true, "deciders": [...], "settling": [...], "byCount": [...] } },
+  "wrongCount": 0,                                    // private until disclosure
+  "closed": false, "retry": "none|due|used", "disclosed": false, "finished": false,
+  "favours": ["<s>"],
+  "ran": ["v:<s>", "e:<n>", "c:<s>", "t:<task>", "f:<s>", "close"],
+  "effects": [ { "token": "...", "actions": [...] } ] } // issued client effects, for reload
+```
+
+Bounded by authoring (at most six suspects, the declared cells, the escalation steps, the lists' tasks).
+The client view, `case` (and `deductionCase` in the bootstrap), is `{ verdicts: { <s>: { value, kind } },
+closed, retry, disclosed, finished, favours, outcomes }`, where `outcomes` holds only disclosed outcomes
+(every suspect once `disclosed`; under `reveal: "now"`, each judged suspect).
+
+**Earning a cell** (`deduction/fact`). The cell must exist, not be faded (`deduction_faded_<fact>` is not
+true in the stored globals), and the claimed `{ via, id }` must be one of its declared `routes`. Then, per
+`via`: `npc`, `npc_encountered?(id)`; `object` and `trigger`, the route's room (the `room` override, else
+the room the validator would infer, precomputed into a memo at game creation) passes
+`player_reached_room?`; `timer`, `osint`, `mail`, accepted. The favour route is granted only by
+`deduction/favour`. A refused claim answers `granted: false` and the browser logs it; an honest client
+never hits it, because DL8 places every route. This light check is best effort (§13.8): it stops reading
+the case out of the bootstrap, not a player who forges requests. Earned ids are kept in
+`player_state['deduction']['earned']` and unioned into `earned_fact_ids`, so the withholding steps and
+`earned_fact_entries` treat cells like any earned fact; a separate list keeps cells out of
+`EARNED_FACTS_CAP`. Server-earned routes (`revealsFacts`, a `flagRewards` `grant_fact`, a feed post) add
+to the same list on the request that earns them. The browser still writes `se_intel_<id>` itself (ink
+reads it); the server never reads that global to decide anything.
+
+**Verdicts** (`deduction/verdict`). The server applies §5.5's refusal rules and answers `{ recorded: false,
+reason }` on a refusal. A `ko` verdict is accepted whenever the scenario has attacks on. Otherwise it
+stores the verdict with `decided`, `deciders`, `settling` and `byCount` computed by the port on `earned`,
+grades it against `truth`, stores the outcome, writes `deduction_verdict_<s>`, and:
+
+- under `when: "anytime"`, runs the outcome's lists (and the suspect's own) whose effective timing is
+  `verdict`, as token `v:<s>`; counts `wrongCount`; runs each escalation step reached whose effective
+  timing is `verdict` (`e:<n>`). Under `reveal: "now"` it also writes `deduction_outcome_<s>` and the
+  outcome counts (§4.4) and answers `outcome` and `truth: { status, profile }` for this suspect only;
+- under `when: "final"`, stores the verdict; nothing runs and the answer carries no outcome.
+
+Under `reveal: "end"` the answer carries nothing derived from the outcome, except the effects and globals
+of actions the author timed `at: "verdict"`.
+
+**Close, retry and disclosure** (`deduction/close`, `deduction/retry`). Close refuses if closed. It
+records the body's `final` verdicts and `ko` suspects, then `none` verdicts for every unnamed suspect (with
+`decided`, `settling` and the rest taken now), grades all, and under `when: "final"` sets `wrongCount`.
+Then either a retry is due (`stakes.retry: 1`, `retry` is `none`, some outcome is wrong or missed, and
+every such outcome comes from a `final` verdict): `closed: true`, `retry: "due"`, answer `{ case, retry:
+"due" }` and nothing else, no global written; or it discloses: `closed` and `disclosed` true, write
+`deduction_outcome_<s>` for every suspect, `deduction_closed`, `deduction_wrong_calls`,
+`deduction_missed`, `deduction_right` and `deduction_solved`, and answer `reveal` and `finishEnds`.
+Retry with `retry` is allowed only when `retry` is `due`: it deletes every `final` verdict (and its `v:<s>`
+token) and sets `closed: false`, `retry: "used"`. With `decline` it sets `retry: "used"` and discloses.
+`reveal` is everything the debrief needs and the server held back: every cell entry (with `deduction`,
+`routes`, `place`), the `debrief.notes` whose condition holds (evaluated with `ActionCondition` after the
+outcome globals are written), `favours.<s>.debriefLine`, `twistNote`, and per suspect the stored
+`deciders`, `settling`, `byCount`, `decided` and `outcome`. The bootstrap carries `deductionReveal`
+whenever `disclosed` is true, so a reload shows the same debrief. `finishEnds` says whether Finish will
+reach the mission's ending (a conclusion-aim task among the tasks Finish completes, or an `onClose`
+`set_global` that a `credits` or `closingCard` music entry keys on), for the browser's step 0.
+
+**Running the consequences.** The server runs every deduction action list with the split of §4.1 "Who
+runs each action": `set_global` through `write_server_globals!` (the `apply_credit_on_pass!` path),
+`complete_task` through `complete_task!(id, trusted: true)`, `fail_mission` as a server write of
+`mission_failed`, and every other action returned as a client effect under the list's token. A server-run
+action's `condition` is read with `ActionCondition`. Each token is recorded in `ran` as it runs, and each
+client effect in `effects` until the browser marks it run.
+
+**Finish** (`deduction/finish`). Refuses unless `disclosed` and not `finished`. In this order: collect by
+token (a suspect judged before close collects the actions whose effective timing is `close`; a suspect
+judged at close collects every action of its lists; **task actions are always collected**, filtered only
+by `t:<task>`, so a verdict-time task that never settled is not lost; non-task actions are filtered by
+`c:<s>` / `e:<n>`); run the collected non-task server actions; then the tasks one at a time: the solved
+task (`complete_task!(trusted: true)` when every outcome is right, else `skip_task!`), each collected
+`complete_task`, then `onClose`'s `complete_task`s, **moving every task of the mission's conclusion aim to
+the end** and running `onClose`'s `set_global`s that a conclusion gate names just before them; then
+`onClose`'s remaining actions (`close`). Each step records its token as it runs. The client effects come
+back in two groups, `collected` then `onClose`.
+
+- **Conclusion.** When a conclusion-aim task concludes the mission inside this request, the handler calls
+  `record_server_mission_concluded` and the answer carries `serverMissionConcluded`, so the browser shows
+  the ending as it does for a credit. A credits ending is unchanged: the server writes the credits global,
+  it comes back in `serverGlobals`, and the music entry calls `/conclude`.
+- **Unsettled.** If a task is refused or the conclusion gate is unmet (`unmet_conclude_requirements`), the
+  server stops before `onClose`'s remaining actions and answers `settled: false`; `finished` stays false.
+  The next Finish skips every recorded token.
+- **`endingConfirmed`** is passed to nothing on the server; the browser asks the ending question before
+  the request (§5.5 step 0), and a request without it after `finishEnds` was true is still run.
+
+**Favours** (`deduction/favour`). Refuses unless `favours[s]` exists and `s` is not in `favours`.
+Best-effort check: the favour `item`, if set, is in the server's inventory record. Then it earns every cell
+of `s`, records the favour, writes `deduction_favour_<s>`, runs `reward` (if any), and if `truth[s]` is
+guilty runs `onBackfire`, both through the split, under token `f:<s>`. The answer carries the cell entries
+and the effects, the `remove_item` of the favour item first. A backfire discloses guilt by consequence,
+which is the favour's design (§3.4).
+
+**Server-written globals** (§4.4). A memo `player_state['serverDeductionGlobals']` holds every global the
+server writes for the case: `deduction_verdict_<s>`, `deduction_outcome_<s>`, `deduction_closed`,
+`deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved`,
+`deduction_favour_<s>`, and every `set_global` target in a deduction action list. It is derived at game
+creation like `serverCreditGlobals`, and unioned into `server_owned_global_name?` and the read-only list of
+`merge_global_variables!`, so a browser sync cannot change them. `mission_failed` is **sticky**, not
+read-only: a browser may set it (a `fail_mission` outside the case), but once the server has written it, a
+browser change is ignored. None is added to `SERVER_OWNED_GLOBAL_NAMES`, so the browser still sees them.
+
+**Reload.** The bootstrap carries `deductionCase`, the earned cells' entries, the skeleton,
+`deductionReveal` once disclosed, and `deductionEffects` (issued effects whose tokens the browser has not
+marked; the browser's `ded_ran:<token>` marks are read from the synced globals). The runtime runs those on
+`game_loaded` (§5.5).
+
+**Opt-in.** Without `social.deduction`: the public-view step returns before touching the payload,
+`initialize_player_state` seeds no `serverDeductionGlobals` key, `player_state['deduction']` is never
+created, the read-only unions add nothing, and the six routes answer 404 (§4.10 invariant 6). A game
+created before its scenario opts in never gains the feature.
+
+**Back-compat:** the bootstrap, `player_state` and every route are unchanged for a scenario without
+`social.deduction` (T5).
 
 ## 6. The board: `deduction` mode
 
