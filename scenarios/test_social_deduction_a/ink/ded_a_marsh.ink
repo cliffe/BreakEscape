@@ -15,6 +15,7 @@ VAR se_intel_a_marsh_pass = false
 VAR deduction_favour_ded_a_marsh = false
 VAR has_marsh_phone = false
 VAR marsh_asked = false
+VAR marsh_phone_given = false
 VAR deduction_closed = false
 
 === start ===
@@ -32,7 +33,7 @@ Imogen Marsh: Oh, hello! Are you a member? No? Good, members never ask me anythi
 = topics
 + {deduction_verdict_ded_a_marsh == ""} [How are you finding the evening?] -> small_talk
 + {se_intel_a_marsh_pass and not deduction_favour_ded_a_marsh and not marsh_asked and not deduction_closed} [Do you need anything?] -> ask_favour
-+ {marsh_asked and not deduction_favour_ded_a_marsh and has_marsh_phone and not deduction_closed} [Give Marsh her phone] -> favour_done
++ {marsh_asked and not marsh_phone_given and not deduction_favour_ded_a_marsh and has_marsh_phone and not deduction_closed} [Give Marsh her phone] -> favour_done
 + {deduction_verdict_ded_a_marsh == ""} [What's the oddest thing in the library?] -> oddest
 + {deduction_verdict_ded_a_marsh == ""} [Accuse Marsh. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
@@ -59,6 +60,7 @@ Imogen Marsh: A shelf mark with no shelf. The catalogue swears it's on the secon
 
 === favour_done ===
 Narrator: You hand the phone over. #deduction_favour
+~ marsh_phone_given = true
 Imogen Marsh: Saved my evening. Here's your secret, filed under oddities: that sanctum door takes no key. It opens by arrangement, or not at all.
 -> hub.topics
 

@@ -15,6 +15,7 @@ VAR se_intel_a_delacroix_pass = false
 VAR deduction_favour_ded_a_delacroix = false
 VAR has_delacroix_catalogue = false
 VAR delacroix_asked = false
+VAR delacroix_catalogue_given = false
 VAR deduction_closed = false
 
 === start ===
@@ -32,7 +33,7 @@ Luc Delacroix: Good evening. You have the look of someone who reads the footnote
 = topics
 + {deduction_verdict_ded_a_delacroix == ""} [How are you finding the evening?] -> small_talk
 + {se_intel_a_delacroix_pass and not deduction_favour_ded_a_delacroix and not delacroix_asked and not deduction_closed} [Do you need anything?] -> ask_favour
-+ {delacroix_asked and not deduction_favour_ded_a_delacroix and has_delacroix_catalogue and not deduction_closed} [Give Delacroix his catalogue] -> favour_done
++ {delacroix_asked and not delacroix_catalogue_given and not deduction_favour_ded_a_delacroix and has_delacroix_catalogue and not deduction_closed} [Give Delacroix his catalogue] -> favour_done
 + {deduction_verdict_ded_a_delacroix == ""} [Ever sold anything strange?] -> strange_sale
 + {deduction_verdict_ded_a_delacroix == ""} [Accuse Delacroix. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
@@ -64,6 +65,7 @@ Luc Delacroix: Once, a sermon nobody could read aloud. I sold it three times. It
 
 === favour_done ===
 Narrator: You hand the catalogue over. #deduction_favour
+~ delacroix_catalogue_given = true
 Luc Delacroix: Merci. Here is your secret: nobody comes back out of the sanctum to ask questions. Settle every account before you go in.
 -> hub.topics
 
