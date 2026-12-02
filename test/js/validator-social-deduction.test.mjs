@@ -29,7 +29,7 @@ if (ruby.status !== 0 && process.env.CI) {
 }
 
 // The rules P10-C2b builds: their co-fires are not asserted yet, and they are ignored by the "no other rule" check.
-const AFTER_C2B = new Set([6, 9]);
+const AFTER_C2B = new Set([9]);
 
 // A temp repo_root holding a copy of the named fixture folder at its own relative path; inkEdit(dir) may change
 // the copy's ink. Returns [repoRoot, scenarioDir].
@@ -722,4 +722,112 @@ test('DL8: an NPC unlock counts with unlockable; the one-closed-place warning ne
   expectOnly(r[1], 8, "NPC 'ded_b_lindqvist' unlocks 'b_server' but its unlockable does not list it", [[14, "NPC 'ded_b_lindqvist' unlocks 'b_server'"]]);
   // the HR cabinet's code is no longer given: the cabinet and the server room are both closed places
   expectOnly(r[2], 8, "⚠️ SOCIAL: deduction: DL8: the opening rooms and 'b_server' decide every suspect");
+});
+
+// ---- DL6: every suspect can be decided in the worst case (P10-C2b) ----------------------------------------------
+
+const CONFORMANCE = JSON.parse(readFileSync(join(root, FIX, 'conformance.json'), 'utf8'));
+const npcOf = (j, id) => Object.values(j.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === id);
+const attacksOn = (j) => { j.disableAttacks = false; ded(j).verdicts.allowed.push('ko'); };
+
+// §8 DL6's mutation: Lindqvist's and Haddad's device facts reachable only as KO drops (Haddad's held phone and laptop)
+const koDrops = (j) => {
+  npcOf(j, 'ded_b_haddad').itemsHeld = [
+    { type: 'phone', id: 'b_haddad_phone', name: 'Phone', takeable: true, revealsFacts: ['b_lindqvist_device'] },
+    { type: 'laptop', id: 'b_haddad_laptop', name: 'Laptop', takeable: true, revealsFacts: ['b_haddad_device'] },
+  ];
+  for (const f of ['b_lindqvist_device', 'b_haddad_device']) j.social.intelFacts[f].deduction.routes = [];
+  const list = j.triggers.find((t) => t.id === 't_b_device_list').actions[0];
+  list.facts = list.facts.filter((f) => !['b_lindqvist_device', 'b_haddad_device'].includes(f));
+};
+
+test('DL6: the KO-drop mutation is an error with attacks off and a warning with attacks on (conformance statuses)', { skip }, () => {
+  const r = lintAll([{ json: mut(koDrops) }, { json: mut((j) => { koDrops(j); attacksOn(j); }) }]);
+  const off = CONFORMANCE.find((c) => c.name.startsWith('B DL6 mutation: '));
+  const on = CONFORMANCE.find((c) => c.name.startsWith('B DL6 mutation, attacks on'));
+  assert.equal(off.expect.ded_b_lindqvist.status, 'undetermined');
+  assert.ok(Object.values(on.expect).every((e) => e.status !== 'undetermined'), 'the KO drops decide everyone');
+  const needs = off.expect.ded_b_lindqvist.deciders.join(', ');
+  // co-fire not in the plan's list (DL32 postdates it): each held item is the only one of its type
+  const only = [[32, "item 'b_haddad_phone' (phone) reveals 'b_lindqvist_device'"], [32, "item 'b_haddad_laptop' (laptop) reveals"]];
+  expectOnly(r[0], 6, `'ded_b_lindqvist' cannot be decided once every tampering has happened: needs one of ${needs}`, only);
+  assert.equal(r[0].filter((s) => rule(s) === 6).length, 1, r[0].join('\n'));
+  const ko = r[1].filter((s) => rule(s) === 6);
+  assert.deepEqual(ko, ["⚠️ SOCIAL: deduction: DL6: 'ded_b_lindqvist' can only be decided by knocking someone out"]);
+});
+
+test('DL6: a witness with more charged topics than answers needs a recovery that re-arms wary', { skip }, () => {
+  const noKind = (dir) => {
+    const f = join(dir, 'ded_b_tomas.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('~ se_influence(20, "kind_word")', '~ se_influence(5, "kind_word")'));
+  };
+  const r = lintAll([
+    { json: B(), inkEdit: noKind },
+    { json: mut((j) => { j.social.characters.ded_b_tomas.thresholds[0].effects[0].clearOnRearm = false; }) },
+    { json: mut((j) => { j.social.characters.ded_b_tomas.influence.start = 20; }), inkEdit: noKind },
+  ]);
+  const msg = "witness 'ded_b_tomas' holds 4 clue topics but answers 3 before turning wary, with no way to win them back";
+  expectOnly(r[0], 6, msg);
+  expectOnly(r[1], 6, msg);
+  // from 20, the first question is free and three more are answered before -20: four answers for four topics
+  assert.deepEqual(r[2].filter((s) => rule(s) === 6), [], 'a higher start covers the topics');
+});
+
+test('DL6: a progress topic that is once-only or tests wary before its global write', { skip }, () => {
+  const edit = (from, to) => (dir) => {
+    const f = join(dir, 'ded_b_tomas.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace(from, to));
+  };
+  const r = lintAll([
+    { json: B(), inkEdit: edit('+ {not b_heard_alarm}', '* {not b_heard_alarm}') },
+    { json: B(), inkEdit: edit('=== ask_alarm ===\n', '=== ask_alarm ===\n{ ded_b_tomas_wary:\n    -> wary\n}\n') },
+    { json: B(), inkEdit: edit('two. Lindqvist has the code for that door; ask him. #set_global:b_heard_alarm:true', 'two. #set_global:b_heard_alarm:true\n{ ded_b_tomas_wary:\n    -> wary\n}') },
+  ]);
+  const msg = "progress topic 'Anything odd last night?' in 'ded_b_tomas' is a once-only choice or has a wary branch; wariness can close 'b_heard_alarm' for good";
+  expectOnly(r[0], 6, msg);
+  expectOnly(r[1], 6, msg);
+  assert.deepEqual(r[2].filter((s) => rule(s) === 6), [], 'a wary test after the global write is quiet');
+});
+
+test('DL6: after one wrong call an innocent can still be decided', { skip }, () => {
+  const gate = (cond) => (j) => { j.triggers.find((t) => t.id === 't_b_device_list').condition = cond; };
+  const r = lintAll([
+    { json: mut(gate('!globalVars.b_wrong_name')) },
+    { json: mut(gate('globalVars.b_device_list_reviewed === true')) },
+  ]);
+  expectOnly(r[0], 6, "after one wrong call, 'ded_b_lindqvist' can only be decided by b_lindqvist_device");
+  assert.deepEqual(r[1].filter((s) => rule(s) === 6), [], 'a gate the wrong call does not touch');
+});
+
+test('DL6: a KO of the only witness to a needed fact strands a suspect; koImmune is quiet', { skip }, () => {
+  const tomasOnly = (j) => {
+    ded(j).verdicts.allowed.push('ko');
+    j.disableAttacks = false;
+    // two device cells only from Tomás: without him the one personal_device copy left could be either's
+    for (const f of ['b_okoro_device', 'b_lindqvist_device']) j.social.intelFacts[f].deduction.routes = [{ via: 'npc', id: 'ded_b_tomas' }];
+    const list = j.triggers.find((t) => t.id === 't_b_device_list').actions[0];
+    list.facts = list.facts.filter((f) => !['b_okoro_device', 'b_lindqvist_device'].includes(f));
+  };
+  const ink = sayInk('ded_b_tomas', '#grant_fact:b_okoro_device', ' #grant_fact:b_lindqvist_device');
+  const r = lintAll([
+    { json: mut(tomasOnly), inkEdit: ink },
+    { json: mut((j) => { tomasOnly(j); npcOf(j, 'ded_b_tomas').koImmune = true; }), inkEdit: ink },
+  ]);
+  const six = (i) => r[i].filter((s) => rule(s) === 6);
+  assert.deepEqual(six(0), ['ded_b_okoro', 'ded_b_lindqvist'].map((s) => `⚠️ SOCIAL: deduction: DL6: knocking out 'ded_b_tomas' would leave '${s}' undecidable`));
+  assert.deepEqual(six(1), [], 'a koImmune witness');
+});
+
+test('DL6: removing an NPC who holds the only key to a room with routes', { skip }, () => {
+  const key = { type: 'key', id: 'b_server_key', key_id: 'b_server_key', name: 'Server room key', takeable: true };
+  const hold = (j) => { lockServer({ lockType: 'key', requires: 'b_server_key' })(j); npcOf(j, 'ded_b_lindqvist').itemsHeld = [key]; };
+  const remove = sayInk('ded_b_security_manager', 'HR\'s cabinet code is 7310 if you need the files.', ' #remove_npc:ded_b_lindqvist');
+  const give = sayInk('ded_b_lindqvist', 'Here, have a copy. #give_item:notes', ' #give_item:key');
+  const r = lintAll([
+    { json: mut(hold), inkEdit: remove },
+    { json: mut(hold), inkEdit: (dir) => { remove(dir); give(dir); } },
+  ]);
+  const six = (i) => r[i].filter((s) => rule(s) === 6);
+  assert.deepEqual(six(0), ["⚠️ SOCIAL: deduction: DL6: 'ded_b_lindqvist' can be removed while holding the only way into 'b_server', which holds routes; give it first"]);
+  assert.deepEqual(six(1), [], 'the key is handed over first');
 });

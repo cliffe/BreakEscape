@@ -55,6 +55,7 @@ module ValidateSocial
       issues.concat(shape)
       shape_ok = shape.none? { |i| ValidateSocial.error?(i) }
       issues.concat(dl5(d)) if shape_ok
+      issues.concat(dl6(d)) if shape_ok
       issues.concat(dl7(d))
       issues.concat(dl8(d)) if shape_ok
       issues.concat(dl10(d))
@@ -1737,7 +1738,8 @@ module ValidateSocial
         if block.zero? && (m = line.match(/\A((?:[*+]\s*)+)(.*)\z/))
           depth = m[1].count('*+')
           open = open.reject { |c| c[:depth] >= depth }
-          c = { knot: knot, depth: depth, text: choice_text(m[2]), parent: open.last, lines: [], cond: choice_cond(m[2]) }
+          c = { knot: knot, depth: depth, text: choice_text(m[2]), parent: open.last, lines: [], cond: choice_cond(m[2]),
+                star: m[1].lstrip.start_with?('*') }
           out[:choices] << c
           open += [c]
         elsif block.zero? && (m = line.match(/\A((?:-(?!>)\s*)+)/))
@@ -2088,6 +2090,427 @@ module ValidateSocial
 
         warn_("DL8: the opening rooms and '#{id}' decide every suspect: the rest of the map would not matter")
       end
+    end
+
+    # ---- *reachable facts* and *after a wrong call* (§8 derived sets, DL6) -------------------------------------
+
+    UNLOCK_TAG = /#\s*unlock_door\s*:\s*(\w+)/.freeze
+
+    # Rooms *beyond the close*: every unlock of the room sits beside a close (an ink line with both tags, or an
+    # action list with both actions), and the room has no lock a held item or a code could open
+    def self.beyond_close(d)
+      d.memo[:beyond_close] ||= begin
+        by_close = Set.new
+        other = Set.new
+        ValidateSocial.rooms(d.json).each_key { |r| other << r if lock_opened_by_item?(d, r) }
+        stories(d).each do |path, _|
+          story_source(d, path).each_line do |l|
+            l.scan(UNLOCK_TAG).flatten.each { |r| (l.match?(CLOSE_TAG) ? by_close : other) << r }
+          end
+        end
+        each_hash(d.json) do |h|
+          h.each_value do |list|
+            next unless list.is_a?(Array) && list.any? { |a| a.is_a?(Hash) && a['type'] == 'unlock_door' }
+
+            close = list.any? { |a| a.is_a?(Hash) && a['type'] == 'verdict_close' }
+            list.grep(Hash).each { |a| (close ? by_close : other) << a['room_id'].to_s if a['type'] == 'unlock_door' }
+          end
+        end
+        by_close - other
+      end
+    end
+
+    # A room whose lock a code or an item in the scenario (not removed) opens
+    def self.lock_opened_by_item?(d, rid, removed = [])
+      lock = lock_of(ValidateSocial.rooms(d.json)[rid] || {})
+      return false unless lock
+      return true if %w[pin password].include?(lock[0]) && !lock[1].to_s.empty?
+
+      keys = (lock[1].is_a?(Array) ? lock[1] : [lock[1]]).map(&:to_s).reject(&:empty?)
+      all_items(d).any? { |i| !removed.include?(i['id']) && (%w[id key_id card_id].map { |k| i[k]&.to_s } & keys).any? }
+    end
+
+    # Every item hash: room objects (nested), NPC-held items and start items
+    def self.all_items(d)
+      d.memo[:all_items] ||= room_objects(d) + d.npcs.flat_map { |n| Array(n['itemsHeld']).grep(Hash) } +
+                             Array(d.json['startItemsInInventory']).grep(Hash)
+    end
+
+    # The facts reachable in the worst case: [reachable, ko] (ko: the facts only a KO drop adds). w is nil, or the
+    # state after a wrong call: { set: globals set true, removed: item ids, gone: NPC ids whose routes drop,
+    # accused: the NPC wrongly accused }
+    def self.reach(d, w = nil)
+      return d.memo[:reach] ||= reach_sets(d, nil) unless w
+
+      reach_sets(d, w)
+    end
+
+    def self.reach_sets(d, w)
+      held = Set.new
+      ko = Set.new
+      [false, true].each do |favours|
+        d.cells.each_key do |f|
+          next if held.include?(f)
+
+          rooms = d.routes_of(f).filter_map { |r| reach_room(d, f, r, w, favours ? held : nil) }
+          rooms.concat(reveal_rooms(d, f, w))
+          if rooms.any? { |r| r != ROUTES::NONE } then held << f
+          elsif rooms.include?(ROUTES::NONE) then ko << f
+          end
+        end
+      end
+      [held, ko - held]
+    end
+
+    # The room a route opens in the worst case (ROUTES::NONE for a KO drop, :unknown when it has no room), or nil
+    # when it is closed
+    def self.reach_room(d, fact, route, w, held)
+      if route['via'] == 'favour'
+        fav = d.hash_at('favours')[route['id']] || {}
+        return nil unless held&.include?(fav['unlockFact'])
+      end
+      cb = route['closedBy']
+      return nil if cb.is_a?(String) && (d.fadable.any? { |f| cb == "deduction_faded_#{f}" } || w&.dig(:set)&.include?(cb))
+
+      room = route_room(d, route)
+      return nil if room.is_a?(String) && beyond_close(d).include?(room)
+      return nil if w && !after_wrong_open?(d, fact, route, room, w)
+
+      room || :unknown
+    end
+
+    # The rooms an item's revealsFacts opens the fact in (a room item: its room; a held item: NONE unless handed over)
+    def self.reveal_rooms(d, fact, w)
+      ROUTES.revealing_items(d.json, fact, story_texts: story_texts(d)).filter_map do |e|
+        next if w && (w[:removed].include?(e['item']['id']) || w[:gone].include?(e['holder']))
+        next if e['room'].is_a?(String) && (beyond_close(d).include?(e['room']) || (w && room_shut?(d, e['room'], w)))
+
+        e['room']
+      end
+    end
+
+    # After a wrong call: a route stays open unless its NPC left, its item was removed, its door needs a removed
+    # item, or its gate fails with the wrong-call globals set
+    def self.after_wrong_open?(d, fact, route, room, w)
+      return false if room.is_a?(String) && room_shut?(d, room, w)
+
+      case route['via']
+      when 'npc'
+        return false if w[:gone].include?(route['id'])
+
+        npc = route_source(d, 'npc', route['id'])
+        grant = /#\s*grant_fact\s*:\s*#{Regexp.escape(fact)}\b/
+        st = npc ? npc_structure(d, npc) : { lines: [] }
+        return true unless st[:lines].any? { |e| e[:text].match?(grant) }
+
+        free_lines(st, ->(c) { !gate_fails?(c, w[:set]) }).any? { |e| e[:text].match?(grant) }
+      when 'object' then !w[:removed].include?(route['id'])
+      when 'trigger', 'timer'
+        src = route_source(d, route['via'], route['id'])
+        return true unless src.is_a?(Hash)
+
+        where = src['where'].is_a?(Hash) ? src['where'] : {}
+        !w[:removed].include?(where['itemId']) && !gate_fails?(src['condition'].to_s, w[:set])
+      else true
+      end
+    end
+
+    # A locked room whose only opener (an item) was removed after the wrong call, with no NPC unlock left
+    def self.room_shut?(d, rid, w)
+      lock = lock_of(ValidateSocial.rooms(d.json)[rid] || {})
+      return false unless lock && w[:removed].any?
+      return false if lock_opened_by_item?(d, rid, w[:removed])
+
+      keys = (lock[1].is_a?(Array) ? lock[1] : [lock[1]]).map(&:to_s)
+      return false unless all_items(d).any? { |i| w[:removed].include?(i['id']) && (%w[id key_id card_id].map { |k| i[k]&.to_s } & keys).any? }
+
+      d.npcs.none? do |n|
+        n['id'] != w[:accused] && !w[:gone].include?(n['id']) && strings(n['unlockable']).include?(rid) &&
+          story_source(d, n['storyPath'].to_s).match?(/#\s*unlock_door\s*:\s*#{Regexp.escape(rid)}\b/)
+      end
+    end
+
+    # Whether a condition (ink or action grammar) fails once every global in set is true: some conjunct naming
+    # only those globals is false
+    def self.gate_fails?(cond, set)
+      return false if set.empty? || cond.to_s.strip.empty?
+
+      cond.split(/&&|\band\b/).any? do |part|
+        t = part.gsub('globalVars.', '').delete('()').strip
+        names = t.scan(/[A-Za-z_]\w*/) - %w[not and or true false]
+        next false if names.empty? || !(names - set.to_a).empty?
+
+        conjunct_false?(t)
+      end
+    end
+
+    def self.conjunct_false?(text)
+      case text
+      when /\A(?:!|not\s)\s*\w+\z/ then true
+      when /\A\w+\s*(?:==|===)\s*false\z/, /\A\w+\s*(?:!=|!==)\s*true\z/ then true
+      else false
+      end
+    end
+
+    # The wrong-guilty lists: the global ones, the per-suspect ones and the escalation steps
+    def self.wrong_lists(d)
+      stakes = d.hash_at('stakes')
+      lists = [stakes['onWrongGuilty']]
+      d.hash_at('stakes', 'suspects').each_value { |own| lists << own['onWrongGuilty'] if own.is_a?(Hash) }
+      Array(stakes['escalation']).each { |st| lists << st['actions'] if st.is_a?(Hash) }
+      lists.select { |l| l.is_a?(Array) }.flat_map { |l| flat_actions(l) }
+    end
+
+    # The state after a wrong call on the accused
+    def self.after_wrong(d, accused)
+      acts = wrong_lists(d)
+      set = Set.new
+      removed = []
+      gone = []
+      acts.each do |a|
+        case a['type']
+        when 'set_global' then set << a['key'].to_s
+        when 'remove_item' then removed.concat(strings(a['item']))
+        when 'lose_ally'
+          set << a['global'].to_s if text?(a['global'])
+          gone << a['npc'].to_s if a['leave'] == true
+        end
+      end
+      { set: set, removed: removed, gone: gone, accused: accused }
+    end
+
+    # ---- *progress topic*, *clue topic*, *recovery choice* and *gate readers* (§8 derived sets, DL6, DL9) -------
+
+    # Every global some gate reads: trigger and timer conditions, eventMappings conditions, aim unlockConditions,
+    # ink choice conditions and conditional block heads
+    def self.gate_readers(d)
+      d.memo[:gate_readers] ||= begin
+        texts = []
+        (Array(d.json['triggers']) + Array(d.json['timers'])).grep(Hash).each { |t| texts << t['condition'] }
+        each_hash(d.json) do |h|
+          Array(h['eventMappings']).grep(Hash).each { |m| texts << m['condition'] }
+          texts << h['unlockCondition']
+        end
+        stories(d).each do |path, _|
+          st = ink_structure(d, path)
+          texts.concat(st[:choices].map { |c| c[:cond] })
+          texts.concat(st[:lines].flat_map { |e| e[:blocks] })
+        end
+        texts.grep(String).flat_map { |t| t.gsub('globalVars.', ' ').scan(/[A-Za-z_]\w*/) }.to_set
+      end
+    end
+
+    # The lines of a choice's *topic flow*: its body, then every knot reached by divert (in order, transitively,
+    # never through a choice), stopping at the hub knot that holds the choice
+    def self.topic_flow(structure, choice)
+      seen = Set[choice[:knot]]
+      out = []
+      walk = lambda do |lines|
+        lines.each do |text|
+          out << text
+          text.scan(DIVERT).flatten.map { |t| t.split('.').last }.each do |k|
+            next if seen.include?(k) || %w[DONE END].include?(k)
+
+            seen << k
+            walk.call(structure[:lines].select { |e| e[:knot] == k && e[:open].empty? }.map { |e| e[:text] })
+          end
+        end
+      end
+      walk.call(choice[:lines])
+      out
+    end
+
+    def self.charges?(flow, npc_id)
+      flow.any? { |l| l.match?(/se_influence\(\s*-|#\s*influence_lost\b|\b#{Regexp.escape(npc_id)}_questions\s*\+=/) }
+    end
+
+    def self.global_writes(flow)
+      flow.flat_map { |l| l.scan(/\A~\s*(\w+)\s*=(?!=)|#\s*set_global\s*:\s*(\w+)/).flatten.compact }
+    end
+
+    def self.clue_topic?(d, flow)
+      flow.any? { |l| l.scan(/#\s*grant_fact\s*:\s*(\w+)/).flatten.any? { |f| d.cells.key?(f) } }
+    end
+
+    # [clue topics, progress topics] of a witness's story
+    def self.charged_topics(d, structure, npc_id)
+      clue = []
+      progress = []
+      structure[:choices].each do |c|
+        flow = topic_flow(structure, c)
+        next unless charges?(flow, npc_id)
+
+        if clue_topic?(d, flow) then clue << c
+        elsif global_writes(flow).any? { |g| gate_readers(d).include?(g) } then progress << [c, flow]
+        end
+      end
+      [clue, progress]
+    end
+
+    # The influence a *recovery choice* lifts to from v (nil when none raises it)
+    def self.recovery_lift(structure, v)
+      structure[:choices].filter_map do |c|
+        flow = topic_flow(structure, c)
+        ups = flow.flat_map { |l| l.scan(/se_influence\(\s*\+?(\d+)/).flatten.map { |n| v + n.to_i } }
+        ups.concat(flow.flat_map { |l| l.scan(/#\s*influence_gained\s*:\s*(\d+)/).flatten.map { |n| v + n.to_i } })
+        ups.concat(flow.flat_map { |l| l.scan(/#\s*influence\s*:\s*(-?\d+)/).flatten.map(&:to_i).select { |n| n > v } })
+        ups.max
+      end.max
+    end
+
+    # ---- DL6: every suspect can be decided, in the worst case --------------------------------------------------
+
+    def self.dl6(d)
+      t = truth(d)
+      return [] unless t
+
+      issues = dl6_decided(d, t)
+      issues.concat(dl6_witnesses(d))
+      issues.concat(dl6_after_wrong(d, t))
+      issues.concat(dl6_ko_witness(d, t))
+      issues.concat(dl6_removals(d))
+      issues
+    end
+
+    def self.decided_as?(ev, t, s)
+      ev && ev[s] && ev[s]['status'] == t[s]['status'] && ev[s]['status'] != EVAL::OPEN
+    end
+
+    def self.needs(d, s, held)
+      facts = EVAL.deciders(s, held.to_a, d.ded, d.intel_facts)
+      facts = EVAL.settling_facts(s, held.to_a, d.ded, d.intel_facts) if facts.empty?
+      facts.join(', ')
+    end
+
+    def self.dl6_decided(d, t)
+      held, ko = reach(d)
+      ev = EVAL.evaluate_all(held.to_a, d.ded, d.intel_facts)
+      attacks = d.json['disableAttacks'] != true
+      with_ko = attacks && ko.any? ? EVAL.evaluate_all((held + ko).to_a, d.ded, d.intel_facts) : nil
+      d.suspects.filter_map do |s|
+        next if decided_as?(ev, t, s) || t[s]['status'] == EVAL::OPEN
+        next warn_("DL6: '#{s}' can only be decided by knocking someone out") if decided_as?(with_ko, t, s)
+
+        err("DL6: '#{s}' cannot be decided once every tampering has happened: needs one of #{needs(d, s, held)}")
+      end
+    end
+
+    def self.dl6_witnesses(d)
+      chars = d.social['characters'].is_a?(Hash) ? d.social['characters'] : {}
+      witnesses = d.cells.keys.flat_map { |f| d.routes_of(f).select { |r| r['via'] == 'npc' }.map { |r| r['id'] } }.uniq
+      witnesses.flat_map do |n|
+        ch = chars[n]
+        npc = route_source(d, 'npc', n)
+        next [] if d.suspects.include?(n) || !ch.is_a?(Hash) || !npc
+
+        st = npc_structure(d, npc)
+        clue, progress = charged_topics(d, st, n)
+        wary = Array(ch['thresholds']).grep(Hash).find { |th| th['id'] == 'wary' }
+        dl6_budget(d, n, ch, wary, st, clue.size + progress.size) + dl6_progress(n, ch, wary, progress)
+      end
+    end
+
+    # ⚠️ more charged topics than answers before wary, with no recovery choice that re-arms
+    def self.dl6_budget(_d, n, ch, wary, st, charged)
+      return [] unless wary && wary['at'].is_a?(Numeric)
+
+      inf = ch['influence'].is_a?(Hash) ? ch['influence'] : {}
+      start = inf['start'].is_a?(Numeric) ? inf['start'] : 0
+      margin = inf['rearmMargin'].is_a?(Numeric) ? inf['rearmMargin'] : 10
+      answers = 0
+      answers += 1 while answers < 50 && start - (15 * [answers - 1, 0].max) > wary['at']
+      return [] if charged <= answers
+
+      low = start - (15 * [answers - 1, 0].max)
+      lift = recovery_lift(st, low)
+      rearm = Array(wary['effects']).grep(Hash).any? { |e| e['clearOnRearm'] == true }
+      return [] if lift && lift >= wary['at'] + margin && rearm
+
+      [warn_("DL6: witness '#{n}' holds #{charged} clue topics but answers #{answers} before turning wary, with no way to win them back")]
+    end
+
+    # ⚠️ a progress topic that is once-only, or whose wary test comes before its global write
+    def self.dl6_progress(n, _ch, wary, progress)
+      wg = Array(wary && wary['effects']).grep(Hash).map { |e| e['global'] }.grep(String).first || "#{n}_wary"
+      progress.filter_map do |c, flow|
+        g = global_writes(flow).first
+        at = flow.index { |l| global_writes([l]).include?(g) } || flow.size
+        tested = flow[0...at].any? { |l| l.match?(/\{\s*(?:not\s+|!)?#{Regexp.escape(wg)}\b/) }
+        next unless c[:star] || tested
+
+        warn_("DL6: progress topic '#{c[:text]}' in '#{n}' is a once-only choice or has a wary branch; wariness can close '#{g}' for good")
+      end
+    end
+
+    # ⚠️ an innocent who can no longer be decided after a wrong call on another innocent
+    def self.dl6_after_wrong(d, t)
+      return [] if wrong_lists(d).empty?
+
+      base = EVAL.evaluate_all(reach(d)[0].to_a, d.ded, d.intel_facts)
+      innocents = d.suspects.select { |s| t[s]['status'] == EVAL::CLEAR }
+      out = []
+      innocents.each do |accused|
+        held = reach(d, after_wrong(d, accused))[0]
+        ev = EVAL.evaluate_all(held.to_a, d.ded, d.intel_facts)
+        (innocents - [accused]).each do |s|
+          next if !decided_as?(base, t, s) || decided_as?(ev, t, s)
+
+          msg = warn_("DL6: after one wrong call, '#{s}' can only be decided by #{needs(d, s, held)}")
+          out << msg unless out.include?(msg)
+        end
+      end
+      out
+    end
+
+    # ⚠️ a non-suspect witness whose npc route is the only one still open to a fact some suspect needs
+    def self.dl6_ko_witness(d, t)
+      return [] if d.json['disableAttacks'] == true
+
+      held = reach(d)[0]
+      base = EVAL.evaluate_all(held.to_a, d.ded, d.intel_facts)
+      witnesses = d.cells.keys.flat_map { |f| d.routes_of(f).select { |r| r['via'] == 'npc' }.map { |r| r['id'] } }.uniq
+      witnesses.flat_map do |n|
+        npc = route_source(d, 'npc', n)
+        next [] if d.suspects.include?(n) || npc.nil? || npc['koImmune'] == true
+
+        w = { set: Set.new, removed: [], gone: [n], accused: nil }
+        ev = EVAL.evaluate_all(reach(d, w)[0].to_a, d.ded, d.intel_facts)
+        d.suspects.select { |s| decided_as?(base, t, s) && !decided_as?(ev, t, s) }.map do |s|
+          warn_("DL6: knocking out '#{n}' would leave '#{s}' undecidable")
+        end
+      end
+    end
+
+    # ⚠️ an NPC removed (#remove_npc or lose_ally) while it holds the only key, card or code to a room with routes
+    def self.dl6_removals(d)
+      removed = []
+      stories(d).each { |path, _| removed.concat(story_source(d, path).scan(/#\s*remove_npc\s*:\s*(\w+)/).flatten) }
+      each_hash(d.json) { |h| removed << h['npc'].to_s if h['type'] == 'lose_ally' }
+      route_rooms = d.cells.keys.flat_map { |f| d.routes_of(f).map { |r| route_room(d, r) } }.grep(String).to_set
+      removed.uniq.flat_map do |n|
+        npc = d.npcs.find { |x| x['id'] == n }
+        next [] unless npc
+
+        src = story_source(d, npc['storyPath'].to_s)
+        held = Array(npc['itemsHeld']).grep(Hash) + [npc['rfidCard']].grep(Hash)
+        route_rooms.select { |rid| only_opener?(d, rid, held, src) }.map do |rid|
+          warn_("DL6: '#{n}' can be removed while holding the only way into '#{rid}', which holds routes; give it first")
+        end
+      end
+    end
+
+    def self.only_opener?(d, rid, held, src)
+      lock = lock_of(ValidateSocial.rooms(d.json)[rid] || {})
+      return false unless lock
+
+      keys = (lock[1].is_a?(Array) ? lock[1] : [lock[1]]).map(&:to_s).reject(&:empty?)
+      mine = held.select { |i| (%w[id key_id card_id].map { |k| i[k]&.to_s } & keys).any? || code_in?(i['text'], lock[1].to_s) }
+      return false if mine.empty?
+      return false if mine.any? { |i| src.scan(ROUTES::GIVE_ITEM_RE).any? { |(p)| ROUTES.given_entry(held, p).equal?(i) } }
+
+      others = all_items(d) - mine
+      others.none? { |i| (%w[id key_id card_id].map { |k| i[k]&.to_s } & keys).any? } &&
+        !(%w[pin password].include?(lock[0]) && others.any? { |i| code_in?(i['text'], lock[1].to_s) })
     end
 
     # ---- DL12: verdict and close wiring ----------------------------------------------------------------------
