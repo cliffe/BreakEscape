@@ -1,0 +1,13 @@
+{
+  "key": "c563119c2a9afd992b1eb28a7063db63",
+  "npc": "ross_garside",
+  "text": "That's me, then. Mind how you go.",
+  "voice": "Charon",
+  "style": "Ross Garside, Quayholt's account manager, in his 50s, white, calm and a little weary after twelve years at the firm. Speak with a consistent north-east England accent from Tyneside throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:48:08Z"
+}
