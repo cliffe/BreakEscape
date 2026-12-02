@@ -230,6 +230,7 @@ export function installDeductionRuntime({
 
     // ---- effects (§5.5 "Talking to the server") ---------------------------------------------------
     const waitingTamper = [];
+    const tamperBusy = new Set(); // tokens whose tamper effect is mid-wait or mid-run (one run per token)
     const holdsTamper = (e) => Array.isArray(e?.actions) && e.actions.some((a) => a && a.type === 'deduction_tamper');
     async function runActions(actions, opts) {
         if (typeof window.applyActions !== 'function') { console.warn('[deduction] applyActions missing; effect not run'); return; }
@@ -241,23 +242,48 @@ export function installDeductionRuntime({
             const key = `${PREFIX.ran}${e.token}`;
             if (readG(key) === true) continue;
             if (holdsTamper(e)) {
-                // At most once: the mark must reach the server before the fade runs (§5.5, risk 26).
-                // ded_ran is written only after the wait, so a reload while it waits re-runs the effect.
-                if (waitingTamper.some((w) => w.token === e.token)) continue;
-                const ok = await (window.stateSync?.syncConfirmed?.() ?? Promise.resolve(true));
-                if (!ok) { waitingTamper.push(e); continue; }
+                // At most once. The confirm covers the state before the mark; ded_ran is written after
+                // it, and writeState syncs it (stateSync.sync()) before the fade's own writes, so the
+                // server never gets the fade without the mark (state-sync sends stay in order; §5.5,
+                // risk 26). A reload while the wait is open re-runs the effect. Overlapping calls with
+                // one token (a repeat answer during game_loaded's wait) run it once: tamperBusy.
+                if (tamperBusy.has(e.token) || waitingTamper.some((w) => w.token === e.token)) continue;
+                tamperBusy.add(e.token);
+                try {
+                    const ok = await (window.stateSync?.syncConfirmed?.() ?? Promise.resolve(true));
+                    if (!ok) { waitingTamper.push(e); continue; }
+                    writeState(key, true);
+                    await runActions(e.actions, { source: 'deduction_server' });
+                } finally {
+                    tamperBusy.delete(e.token);
+                }
+                continue;
             }
             writeState(key, true);
             await runActions(e.actions, { source: 'deduction_server' });
         }
     }
+    let waitingRunning = false;
     async function runWaitingTamper() {
-        while (waitingTamper.length && installed) {
-            const ok = await (window.stateSync?.syncConfirmed?.() ?? Promise.resolve(true));
-            if (!ok) return;
-            const e = waitingTamper.shift();
-            writeState(`${PREFIX.ran}${e.token}`, true);
-            await runActions(e.actions, { source: 'deduction_server' });
+        if (waitingRunning) return; // one at a time: a second caller must not shift an empty list
+        waitingRunning = true;
+        try {
+            while (waitingTamper.length && installed) {
+                const ok = await (window.stateSync?.syncConfirmed?.() ?? Promise.resolve(true));
+                if (!ok) return;
+                const e = waitingTamper.shift();
+                if (!e) return;
+                if (readG(`${PREFIX.ran}${e.token}`) === true) continue;
+                tamperBusy.add(e.token);
+                try {
+                    writeState(`${PREFIX.ran}${e.token}`, true);
+                    await runActions(e.actions, { source: 'deduction_server' });
+                } finally {
+                    tamperBusy.delete(e.token);
+                }
+            }
+        } finally {
+            waitingRunning = false;
         }
     }
 
@@ -618,7 +644,7 @@ export function installDeductionRuntime({
     /** "See the debrief": the server discloses; `show: false` (a concluded mission) shows nothing. */
     async function declineRetry({ show = true } = {}) {
         const { answer, error } = await queued('retry', { choice: 'decline' });
-        if (error) { if (show) warn(S.reachFailed); return { ok: false, reason: 'request' }; }
+        if (error) { if (show) warn(S.reachFailed); return { ok: false, reason: 'request', retryable: keepsEntry(error) }; }
         applyCloseAnswer(answer);
         if (show) showView('debrief');
         return { ok: true };
@@ -640,7 +666,7 @@ export function installDeductionRuntime({
         try {
             if (kase.retry === 'due' && !kase.disclosed) {
                 const out = await declineRetry({ show: false });
-                if (!out.ok) { scheduleFinishRetry(); return; }
+                if (!out.ok) { if (out.retryable) scheduleFinishRetry(); return; }
             }
             if (kase.disclosed) await finishDebrief({ concluded: true });
         } finally {

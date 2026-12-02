@@ -1006,3 +1006,55 @@ test('a 403 on a verdict keeps ded_pv (state-sync treats 403 as a refusal to ret
     assert.equal(t.g['ded_pv:ded_x'].kind, 'accuse');
     t.rt.uninstall();
 });
+
+// ---- wave 2 client R2 (R2-1 to R2-3) ---------------------------------------------------------------
+const TAMPER = (token) => ({ token, actions: [{ type: 'deduction_tamper', facts: ['x_debt'] }] });
+
+test('R2-1: two overlapping runs of one tamper token (game_loaded waiting on syncConfirmed, then a server repeat) run the effect once', async () => {
+    const e = TAMPER('v:ded_x');
+    const t = setup({ bootstrap: { deductionEffects: [e] } });
+    window.stateSync.syncConfirmed = async () => { await wait(20); return true; };
+    t.dispatcher.emit('game_loaded', {});
+    await wait(5);
+    await t.rt.runEffects([clone(e)]); // the repeat answer's effects, same token, while the first still waits
+    await wait(60);
+    assert.equal(t.ran.length, 1, 'one fade');
+    assert.equal(t.g['ded_ran:v:ded_x'], true);
+    t.rt.uninstall();
+});
+
+test('R2-2: overlapping runWaitingTamper calls do not throw, and the game_loaded chain still flushes and launches the debrief', async () => {
+    const rejections = [];
+    const onRej = (r) => rejections.push(r);
+    process.on('unhandledRejection', onRej);
+    const t = finishSetup('D');
+    window.stateSync.confirmed = false;
+    await t.rt.runEffects([TAMPER('e:1:v')]);
+    assert.equal(t.ran.length, 0);
+    window.stateSync.syncConfirmed = async () => { await wait(15); return true; };
+    window.dispatch('break-escape:sync-ok'); // a first waiting-tamper run starts
+    t.dispatcher.emit('game_loaded', {}); // the chain's run overlaps it
+    await wait(120);
+    process.off('unhandledRejection', onRej);
+    assert.deepEqual(rejections, []);
+    assert.equal(t.ran.length, 1, 'the effect ran once');
+    assert.equal(t.launches.length, 1, 'the chain reached the debrief launch');
+    t.rt.uninstall();
+});
+
+test('R2-3: a concluded mission\'s failed decline step with a 4xx is not retried; a 503 is', async () => {
+    const mk = () => finishSetup('D', { kase: { disclosed: false, retry: 'due' }, stub: { case: { closed: true, retry: 'due' } }, opts: { finishRetryMs: 20 }, win: { breakEscapeConfig: { missionConcludedAt: 'x' } } });
+    const t = mk();
+    for (let i = 0; i < 10; i++) t.stub.fail('retry', 422);
+    t.dispatcher.emit('game_loaded', {});
+    await wait(150);
+    assert.equal(t.log.filter((l) => l.route === 'retry').length, 1, 'one decline, no forever-retry');
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 0);
+    t.rt.uninstall();
+    const u = mk();
+    for (let i = 0; i < 10; i++) u.stub.fail('retry', 503);
+    u.dispatcher.emit('game_loaded', {});
+    await wait(150);
+    assert.ok(u.log.filter((l) => l.route === 'retry').length >= 2, 'a 503 retries on the finish cadence');
+    u.rt.uninstall();
+});
