@@ -296,3 +296,240 @@ Revision: `EH_LODGE_PLAN.md` rev 1 (commit "EH lodge plan: R1 revision"). Sectio
 Also applied (orchestrator rule after R1): **mechanics parity**, §2.2. Every suspect has the same beats,
 influence, wary path, one witness topic about them, one bag with the same lock, one window and one lever,
 one cloakroom favour; allowed differences are listed and none lines up with guilt.
+
+## Round 2
+
+Reviewer: fresh adversarial read-only reviewer, 2026-12-02. Target: `EH_LODGE_PLAN.md` rev 1 (commit
+f1316d53e). Line numbers below are rev 1's. Bar unchanged: fun, engaging and fair, not hard.
+
+Overall: rev 1 is a real improvement. The opening rooms now decide no cultist, the case is smaller, and the
+parity table is the right tool. What is left is one parity break the table misses (the two phones), the
+"hasten" signal resting on a clock feature that does not work the way the plan assumes, a phishing lure
+that earns nothing, an end-game door the lockpick can open, and a run of small consistency fixes.
+
+### R1 findings: status
+
+| Finding | Status | Note |
+|---|---|---|
+| B1 | **Holds** | Hand-checked again against DL8's own definition (plan :4262-4305): 11 opening facts, 2 clear, 0 guilty, 3 open; passes with no `allowEarly`. Two conditions keep it true: N6 (the keypad code) and the `!eh_circle_warned` gate on Gwen's keys (a gated `#give_item` is not "given freely", plan :4285). The §5.3 single-place table has one wrong row (n1) |
+| M1 | Holds | |
+| M2 | Holds, with a residue | The lesson "a print is not a person" still sits next to the print row the case trusts. See n6 for a cheap fix that turns it into a moment |
+| M3 | Holds, with a residue | 21:13 and 21:14 are consistent. Two witness lines still use chimes (Kwame "when the clock chimed", Gwen "the quarter-past chime"), and no chime falls at 21:13 (n4) |
+| M4 | Holds | The wording at :220 now contradicts the show-me and O routes (n7) |
+| M5 | **Partly** | The bags are fixed. The phones are not: N1 |
+| M6 | Holds | Oduya's backfire text puts a leaf in the cloakroom (n9) |
+| M7 | Holds | |
+| M8 | Holds | |
+| M9 | Holds | |
+| M10 | Holds | Ledgers check out (13.1: 17 cells, 16 held; 13.2: Menon cleared by count). One nit, n11 |
+| M11 | Holds | |
+| M12 | Holds | |
+| M13 | Holds | G12 is answered yes below, so the string form works and the boolean fallback is not needed |
+| M14 | Holds for the case; the end game is still a build | The case is about right for a first mission now. G5 (boss art and an area attack, needing approval) is the largest single item left; see n12 (missing D20) |
+| M15 | Holds | |
+| m1 to m12 | Hold | m1: the two sigil routes are now one system twice (n3). m6: see N1 |
+| Fun 1 to 3 | Used | Fun 3's sound half needs a change of form (G13 below) |
+
+### Engine questions settled
+
+**G12: can `onEarn` write a string value? Yes.** `onEarn` runs only `set_global` actions
+(`app/models/break_escape/deduction_case.rb:85-96`), and the runner writes `action['value']` as given
+(`deduction_case.rb:518-520` → `write_server_globals!`, `app/models/break_escape/wearables.rb:136-139`). The
+schema leaves `value` free (`scripts/scenario-schema.json:1191`, `x-free-data`); DL14 only requires the key
+to be declared (`scripts/validate_social/deduction.rb:1067-1074`). The written global goes back to the
+browser as `serverGlobals` (`app/models/break_escape/game.rb:258-261`) and through `writeGlobal` into ink and
+listeners (`public/break_escape/js/main.js:163`). `onEarn` stays server-side. Declare
+`lodge_sigil_holder` as `""`; `deduction_verdict_<s>` defaults to `''` (`deduction.rb:476`), so §8.3's
+`== ""` test is right. Drop the five-boolean fallback from §8.3 and G12 from §15.
+
+**G2: can the SE mail client offer a lure only once an address is known? Yes, two ways.**
+(1) A mail contact with `revealedBy: "<global>"` is left out of the To list and the contacts panel until
+that global is true (`public/break_escape/js/minigames/mail-client/mail-data.js:58-71`, used by the
+composer at `mail-client-minigame.js:643`; schema `scenario-schema.json:1892`). (2) A target's
+`requiresIntelToAttempt` blocks the send with a neutral line until the fact is held
+(`public/break_escape/js/systems/phish-rules.js:631-655`, linted at `scripts/validate_social/mail.rb:681-684`).
+Use (1) for "offered only once known", with (2) as a belt. Have the roll's reading grant the intel fact
+whose global (`se_intel_oduya_address`) is the `revealedBy`. DL8 still needs the route's `room:
+lodge_office` with a `_why`, because DL8 infers no room for `mail` (plan :4238-4245). The gap closes; no
+P13 engine work is needed, only the pattern and a showcase.
+
+**G13: ambient or lighting change on a global, and an "NPC back at post" event.**
+- *Lighting on a global: yes.* Room `variants` and per-object `emitters` variants take a `condition` in
+  globalVars syntax (`public/break_escape/js/systems/lighting.js:26-39`), and they are checked again on a
+  timer (`lighting.js:805-821` room, `:939-949` emitters). Comparisons work
+  (`public/break_escape/js/utils/conditional-text.js:48-62`), so the hall window's green glow can step down
+  on `globalVars.deduction_right >= 1`, `>= 2`. A one-off brownout is the `lighting_dip` action
+  (`public/break_escape/js/systems/apply-actions.js:619-625`), and a top-level trigger can fire it on
+  `global_variable_changed:deduction_wrong_calls` (triggers take any event name and a condition:
+  `public/break_escape/js/systems/scenario-triggers.js:103-150`).
+- *Ambient sound on a global: no, the gap stands.* A room's `ambientSound` is fixed
+  (`public/break_escape/js/systems/ambient-choice.js:18-30`), room tone has no global keying
+  (`office-room-tone.js`), and `applyActions` has no play-sound action (list at `apply-actions.js:186-212`).
+  What exists is a **music** playlist switch on `global_variable_changed:<var>`
+  (`public/break_escape/js/music/scenario-music-events.js:9-13`). For v1, do "the sea quietens" and "wet
+  knocking" as a music-layer change on `deduction_right` and `deduction_wrong_calls`, plus a `lighting_dip`
+  and a `hint` line ("Something knocks, under the floor."). Otherwise cut the sound half.
+- *"NPC back at post": yes.* The needs system emits `npc_left_post:<id>` (`npc-needs.js:3405-3416`, with
+  `expectedAwayMs`) and `npc_returned_post:<id>` (`npc-needs.js:1580-1586`, `:3677`). Two birds is three
+  triggers: on `npc_left_post:ded_l_secretary` set `lodge_siobhan_away` true (`once: false`); on
+  `npc_returned_post:ded_l_secretary` set it false; on `npc_left_post:ded_l_menon` with condition
+  `globalVars.lodge_siobhan_away` run the handler's line (a `hint` or a phone message). **Caveat:**
+  `_leavePost` fires only for a needs job (`npc-needs.js:3406`), so the phone-ring and projector levers must
+  be needs jobs or magnets, not scripted walks. State that in §6.1.
+
+### New findings
+
+#### Major
+
+**N1. The two phones break parity, and the break lines up with guilt** (:130, :273-274, :327-329, :347).
+Both phones sit on the bar shelf. Oduya's post is the bar stool next to it, so her phone is guarded and
+opens in her window. Hargreaves's post is the library desk, so her phone is never guarded, at any time.
+With one phone each way, "the guarded phone is the cultist's" holds exactly: the kind of structural tell
+§2.2 forbids. The lockout rule "until the owner next leaves it" also means nothing for a phone whose owner
+is never there.
+**Fix:** each phone charges beside its owner's post and opens in that owner's window: Oduya's on the bar
+shelf by her stool, Hargreaves's on the library desk by her tote. Both then work the same way (same PIN
+shape, same lockout, same window). Add "phone beside its owner's post" to the §2.2 table.
+
+**N2. "Hasten" rests on a clock that cannot do what §10.1 says** (:38, :451-454, D7).
+`gameClock` anchors are **absolute times, forward only**. Each one jumps the clock *to* its time the first
+time its condition holds, never back (`public/break_escape/js/systems/game-clock.js:15-21`). So:
+- "clock anchor +30 min" (:454) cannot be written;
+- `eh_tide_trusted` is one boolean, so a second vouched cultist adds nothing;
+- at `rate: 1` from 21:30, a careful player is past 22:40 after 70 minutes, and a wrong call after that
+  jumps nowhere. The "phone clock jumps" feeling (:451) is then silent, for exactly the patient player.
+**Fix:** make the tide itself the visible signal. A tide board in the foyer (`textVariants` on server
+counts: "Low water 23:50" → "23:10" → "22:40") and the handler's line carry the hasten. The clock anchors
+become absolute times on count conditions, ordered so that later rungs are later:
+`globalVars.deduction_missed >= 1`, `deduction_wrong_calls >= 1`, `>= 2`. These counts are written at
+each verdict under `reveal: "now"` (:443-444). Drop "+30 min" and the `eh_tide_trusted` boolean. D7's text
+should say "a tide board and the handler", not "clock jumps".
+
+**N3. Menon's lure earns nothing, and the vestry print hunt has no source** (:238, :260-263, :342).
+Menon's lure grants only `posts_as_deepone`, which "show me", Siobhan and the printout already give from
+the opening rooms. That makes the costliest piece of v1 (a lure and a landing page, written on opus48 under
+CVP) pure flavour, and a player who works it out feels cheated. Separately, nothing tells the player whose
+prints the vestry reader accepts (Quayle, Menon, Siobhan). Kwame "points out glasses to dust" (:100), but
+which glasses, and why those?
+**Fix:** one fix serves both. Menon's mailbox holds the reader vendor's "enrolment confirmed" email listing
+the three enrolled members. That is a hint, not a cell and not a code, so DL8 does not move. Kwame's
+dusting tip names all three glasses alike (sherry glass, coffee cup, Siobhan's mug), so the tip itself
+leans on no one. The phish then pays off with "now I know whose print to lift", and the defender beat
+(m11) stays.
+
+**N4. The sea door and the vestry stairs can be lockpicked unless the plan says otherwise** (:119, :131,
+:135, :404-405). The player carries a lockpick, and "a lockpick opens every key lock" (plan :4276-4280).
+If either door is built as a key lock, the player walks into the undercroft mid-case, into hidden hostiles
+and the end game.
+**Fix:** state both as the plan's NPC-only pattern: an RFID door whose `requires` names a card that exists
+nowhere in the scenario, opened only by the close's `#unlock_door` (the stairs; the sea door when
+`eh_by_sea`). Add both to §3's table.
+
+#### Minor
+
+- **n1** (:295) The §5.3 office row is wrong. Oduya's mail route has `room: lodge_office` (:242), so the
+  office alone gives her leaf too: Quayle guilty (Tidemarked), **Oduya guilty** (Scribe), Wrona and
+  Hargreaves clear, and Menon open ({sigil, keys} over Quayle's second `have` and Menon's). That is four
+  decided, not three, so there is no DL8 warning, but the simulator will disagree with the table. Fix the
+  row. Accept it as pacing: the office is the strong room, and the fast route goes there.
+- **n2** (:345, :347, :374) The keypad code is "the founding year" of the Society, and Oduya's PIN is "her
+  shop's founding year". Two founding years invite confusion. Worse, a society's founding year is what a
+  lodge prints on its notice board or a foundation plaque. If it appears in the text of any loose object
+  in an opening room, it counts as "given freely" (plan :4291-4296), the office opens from the start, and
+  DL8 fails (the office decides four). **Fix:** make the keypad code something no one can guess (for
+  example Siobhan's daughter's birthday, given only by the pretext call or Menon). Add to §5.3: "the
+  keypad code appears in no opening-room text, and the pretext call's code line is gated on the pretext
+  passing". Give Oduya's PIN another source word.
+- **n3** (:236, :251) Quayle's sigil now has two routes in one system (C handbag, C robing chest) plus
+  her favour, the same shape as Wrona's flask. The exception sentence names only the flask. Add the sigil
+  with a `_why`. Any device route for the sigil outside the vestry would let one place decide all five
+  (§5.3's own rule), so accept the shape rather than add a route.
+- **n4** (:240, :243, :247) Time words in the evidence. Oduya's door-log row is "in 21:05" with no out,
+  yet she is on a bar stool at 21:30, so a careful reader cannot place her in the hall at 21:13. Give her
+  "in 21:05, out 21:25" (the lecture break). Kwame's "when the clock chimed" and Gwen's "quarter-past
+  chime" point to 21:15, not 21:13. Use "just after ten past, when the tide bell rang" in both, and say
+  once in the brief that the tide bell rang at 21:13.
+- **n5** (:374) Menon's favour reward (the keypad code) is nearly always redundant. His `unlockFact` is
+  `where`, which comes from the office door log, unless the player used the AV laptop. **Fix:** reward a
+  print hint ("Kwame never washes my cup till closing; my print's on the vestry reader"), or keep the code
+  and note that it serves only the AV-laptop path.
+- **n6** (:256-258, :343) The lesson "a print is not a person" sits next to the 21:13 print row the case
+  trusts. Make it a moment: when the player opens the vestry with a lifted print, the panel adds a live row
+  under the victim's name ("print accepted: R. Menon, 21:52"), with a handler line: "That's you, under his
+  name. Which is why the 21:13 row is only half the story without the tattoo." This needs no engine work
+  if the panel text is a `textVariants` value keyed on the biometric unlock's global.
+- **n7** (:220) "A suspect's own claim or post never grants" contradicts Oduya's show-me (her DeepOne
+  posts) and the O routes that read own-name posts. Reword it: "what a post *says* never grants; that a
+  post exists under a handle, with its metadata, is a record".
+- **n8** (:432-433, :348) T2's surviving route for Menon's keys is the AV laptop, whose password is on a
+  card in his laptop bag, the place T2 just emptied. State that the tamper takes only the keys item, and
+  that the password card stays. Otherwise the only way left is Oduya's favour, which backfires.
+- **n9** (:375, :366) Oduya's backfire says "the envelope held the leaf the rite reads from". That
+  contradicts the briefcase and the insurer's note ("leaf 213 travels with you tonight"), and the
+  cloakroom "holds no evidence". Make it "the envelope was the buyer's cash; with it in hand she slips down
+  to the vestry: one more voice at the rite".
+- **n10** (:63, :373) Quayle's look includes "cane with a silver head", but her cane is the errand item
+  left with Gwen. Drop the cane from her look ("walks stiffly; her cane is with Gwen"), or make the errand
+  her coat.
+- **n11** (:529) Step 5 lists "Q, M, O, W where", but W's `where` was held at step 4. The count (14) is
+  right; the label is not.
+- **n12** (§17) The decision table is hard to decide from the page alone. D4 says "with the M7 wording", D9
+  "(G4)", D14 "(Q11)", D16 "(B1)", and D17 "(5 DL11 warnings)" are review shorthand. Give each one a plain
+  line on what the owner gets, either way. A decision is missing: **D20 the manifestation**, (a) new
+  boss art plus an area attack (G5, needs approval) or (b) reuse existing hostile sprites at scaled HP,
+  with the "dread wave" as a `lighting_dip` and a line. Recommend (b) for v1, so the end game does not
+  wait on art.
+- **n13** (:469, :477) A solved case gets "a short victory lap" against a low-HP manifestation: the best
+  play gets the flattest finale. Keep it short, but make it the most spectacular: the circle is short of
+  voices, the rite falters on screen (`lighting_dip`, the Codex marginalia line), and the tide gate is the
+  climax, not a mop-up.
+- **n14** (:100, :432) T1 fires on "Kwame or Gwen" reaching `reports`, but §2.3 makes only Kwame
+  pressable. Say whether Gwen can be pressed. If she can, her keys route and her press both bite on her;
+  check that this is intended.
+- **n15** (:278) "The witnesses" in the opening places includes Siobhan, whose post is the closed office.
+  By DL8 her topics are not opening facts (plan :4291-4296's opening-room NPC rule). It is harmless here,
+  because both of her cells have other opening routes. Say "Gwen and Kwame" so the simulator's expectation
+  matches.
+
+### Fairness walks (hand-checked)
+
+- **Every cell has two routes through different systems**, except Wrona's flask and Quayle's sigil (C and
+  C, plus the favour; n3). Each cell also has a route outside the four T1/T2 tamper lists, or an ungated
+  survivor (T1: bench, robe, phone and mailbox, photocopy; T2: AV laptop with n8, selfie, vestry panel).
+- **A cultist, Oduya, in full.** `where`: door log (office; n4 fixes its times) or the phone selfie. `online`:
+  show-me, Siobhan, the printout or the live post. `have`: the briefcase, the phone note, or the mailbox
+  after the roll gives her address. **Scribe** follows from DeepOne plus the leaf. Fair, and the shared
+  handle (Menon) stops DeepOne alone proving anything.
+- **An innocent, Menon, in full.** `online`: DeepOne (opening). `have`: the keys from his bag or the AV
+  laptop, or by count once the sigil, both leaves and the flask are placed. `where`: the door log or the AV
+  recording. Every profile fails on a clause the player can see: no leaf, no tattoo, no sigil. Fair,
+  and the count route is the "clever, not lucky" moment.
+- **Parity row by row** (§2.2): ink beats, influence, wary path, one witness topic each, one bag each with
+  one cell inside, one lever each, one cloakroom favour each, same verdict routes. All hold except the
+  phones (N1). Needs *counts* differ (Menon 3, Oduya and Hargreaves 2, Quayle and Wrona 1). This does not
+  line up with guilt, but the table's "one natural needs rhythm" wording should say "one or more needs; one
+  window that takes them from their bag". Favour `unlockFact` slots are mixed as stated. Vestry enrolment
+  (Quayle guilty, Menon innocent, Siobhan a witness) is mixed.
+
+### Fun
+
+- **Scope:** right for a first mission now: 17 cells, a 20-minute fast route, and every system the user
+  named. The one build that does not earn its cost is Menon's lure (N3, fixed cheaply). The end-game art
+  (n12, D20) is the only item that could hold up v1.
+- **Dead time:** low. Every window has a lever, nothing is on a timer, and the nudge marks progress. Two
+  risks: the phone lockout "until the owner next leaves it" (fine once N1 gives each phone an owner
+  nearby, since the lever then reopens it), and a player who misses the live DeepOne post. That post is
+  bonus only, because the printout carries the same fact.
+- **Does the end game feel earned?** Mostly. Counts, favours and rewards visibly shape what waits below.
+  Two gaps: the hasten signal (N2) is the player's main feedback on a wrong call, and today it can be
+  silent; and the solved finale is the flattest (n13).
+
+### Count, round 2
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 4 (N1 to N4) |
+| Minor | 15 (n1 to n15) |
+| **Total new** | **19** |
+| R1 findings | 27 hold, 1 partly (M5, carried as N1) |
