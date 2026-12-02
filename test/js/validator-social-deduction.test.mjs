@@ -944,7 +944,10 @@ test('trust/ is clean; DL12 trust cases, DL14 verdict kind, DL9(c) and DL10 on i
       j.triggers.push({ id: 't_trust_bad', on: 'global_variable_changed:b_badge_log_done', where: { value: true },
         actions: [{ type: 'verdict', suspect: 'ded_b_haddad', value: 'clear', kind: 'act' }] });
     }),
-    on((j) => { ded(j).verdicts.allowed.push('accuse'); }, nair('+ [That\'s everyone]', '+ [Accuse Gwen Morgan] #verdict:accuse:ded_b_morgan\n    -> go_on\n+ [That\'s everyone]')),
+    on((j) => { ded(j).verdicts.allowed.push('accuse'); }, (dir) => {
+      nair('+ [That\'s everyone]', '+ [Accuse Gwen Morgan] -> accuse_morgan\n+ [That\'s everyone]')(dir);
+      nair('=== go_on ===', '=== accuse_morgan ===\n+ [Not yet] -> report_hub\n+ [Accuse her] #verdict:accuse:ded_b_morgan\n    -> go_on\n\n=== go_on ===')(dir);
+    }),
     on((j) => { ded(j).debrief.notes[0].text = 'One of them was lying.'; }),
     on((j) => { ded(j).closeRoute = 'Name the one who did it.'; }),
   ]);
@@ -1538,4 +1541,40 @@ test('X19 DL39: a plain fact in a flag reward grant_facts that a trigger or ink 
   expectOnly(r[0], 39, "⚠️ SOCIAL: deduction: DL39: fact 'b_vpn_note' is a flag reward (flagRewards) and 't_b_vpn' grants it too");
   expectOnly(r[1], 39, "fact 'b_vpn_note' is a flag reward (flagRewards) and NPC 'ded_b_security_manager' ink grants it too");
   assert.ok(!r[2].some((s) => rule(s) === 39), r[2].join('\n'));
+});
+
+// ---- lints_extra X21 (P10-C2b): DL40, an ink call with no "Not yet" confirm --------------------------------------
+test('X21 DL40: a #verdict tag or a verdict-trigger global set straight from a choice warns; a "Not yet"-first confirm is quiet', { skip }, () => {
+  const hubTag = (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('+ [Report Ngozi Okoro] -> confirm_report_ded_b_okoro',
+      '+ [Report Ngozi Okoro] #verdict:report:ded_b_okoro\n    -> go_on'));
+  };
+  const lateYet = (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace("+ [Not yet] -> report_hub\n+ [Report Ngozi Okoro. It can't be undone.] #verdict:report:ded_b_okoro",
+      "+ [Report Ngozi Okoro. It can't be undone.] #verdict:report:ded_b_okoro\n+ [Not yet] -> report_hub"));
+  };
+  // a trigger runs the verdict on b_wrong_name; Nair's ink sets it from a plain choice, or behind a confirm knot
+  const viaGlobal = (j) => {
+    j.globalVariables.b_flag_morgan = false;
+    j.triggers.push({ id: 't_b_name_global', on: 'global_variable_changed:b_flag_morgan', where: { value: true },
+      actions: [{ type: 'verdict', suspect: 'ded_b_morgan', value: 'clear', kind: 'trust' }] });
+  };
+  const setFrom = (confirm) => appendInk('ded_b_security_manager', { after: '+ [I\'m still looking.] -> END\n',
+    add: confirm
+      ? '+ [Flag Morgan] -> flag_ask\n\n=== flag_ask ===\n+ [Not yet] -> report_hub\n+ [Flag her] -> flag_go\n\n=== flag_go ===\n#set_global:b_flag_morgan:true\n-> go_on\n'
+      : '+ [Flag Morgan]\n    #set_global:b_flag_morgan:true\n    -> go_on\n' });
+  const r = lintAll([
+    { json: B(), inkEdit: hubTag },
+    { json: B(), inkEdit: lateYet },
+    { json: mut(viaGlobal, T), fixture: 'trust', inkEdit: setFrom(false) },
+    { json: mut(viaGlobal, T), fixture: 'trust', inkEdit: setFrom(true) },
+    { json: B() },
+  ]);
+  expectOnly(r[0], 40, "⚠️ SOCIAL: deduction: DL40: NPC 'ded_b_security_manager' ink (knot 'report_hub') has #verdict:report:ded_b_okoro with no confirm");
+  expectOnly(r[1], 40, "NPC 'ded_b_security_manager' ink (knot 'confirm_report_ded_b_okoro') has #verdict:report:ded_b_okoro with no confirm");
+  expectOnly(r[2], 40, "NPC 'ded_b_security_manager' ink (knot 'report_hub') sets 'b_flag_morgan', which a verdict reads with no confirm");
+  assert.ok(!r[3].some((s) => rule(s) === 40), r[3].join('\n'));
+  assert.deepEqual(r[4], [], 'the confirmed stub is clean');
 });

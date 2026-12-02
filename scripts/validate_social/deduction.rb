@@ -94,6 +94,7 @@ module ValidateSocial
       issues.concat(dl37(d))
       issues.concat(dl38(d))
       issues.concat(dl39(d))
+      issues.concat(dl40(d))
       issues
     end
 
@@ -3528,6 +3529,77 @@ module ValidateSocial
         story_source(d, n['storyPath']).scan(/#\s*grant_fact\s*:\s*(\w+)/) { |(f)| out << [f, "NPC '#{n['id']}' ink"] }
       end
       out
+    end
+
+    # ---- lints_extra X21: DL40, an ink call with no confirm --------------------------------------------------------
+
+    # A choice that makes a call (a #verdict tag, or a write of a global a verdict trigger or mapping reads) should sit
+    # in a confirm: a choice menu whose first option is a safe "Not yet". Without it, choice numbers shift as options
+    # vanish and a player can make a call by accident (fixture C newcomer playtest). The call line passes when it, or a
+    # choice it sits under, is a confirmed option, or when its knot is reached only through confirmed options (bare
+    # diverts followed through other knots).
+    def self.dl40(d)
+      globals = verdict_globals(d)
+      stories(d).flat_map do |path, n|
+        st = ink_structure(d, path)
+        st[:lines].filter_map do |e|
+          call = e[:text][VERDICT_TAG] && "##{e[:text][VERDICT_TAG].sub(/\A#\s*/, '')}"
+          call ||= call_write(e[:text], globals)&.then { |g| "sets '#{g}', which a verdict reads," }
+          next unless call
+          next if confirmed_line?(st, e, Set.new)
+
+          warn_("DL40: NPC '#{n['id']}' ink (knot '#{e[:knot]}') #{call.end_with?(',') ? call.chomp(',') : "has #{call}"} with no " \
+                'confirm: put the call behind a choice menu whose first option is a safe "Not yet"')
+        end.uniq
+      end
+    end
+
+    # The globals whose true value makes a verdict: the event global and the positive condition terms of every trigger
+    # or event mapping that runs a verdict action (deduction_* globals are the server's)
+    def self.verdict_globals(d)
+      out = Set.new
+      each_hash(d.json) do |h|
+        event = [h['on'], h['eventPattern']].grep(String).first
+        next unless event
+        next unless (h['actions'].is_a?(Array) || h.any? { |_, v| v.is_a?(Array) }) && verdict_in?(h)
+
+        out << Regexp.last_match(1) if event =~ /\Aglobal_variable_changed:(\w+)\z/
+        h['condition'].to_s.scan(/(?<![!\w.])globalVars\.(\w+)/) { |(g)| out << g }
+      end
+      out.reject { |g| g.start_with?('deduction_') }.to_set
+    end
+
+    def self.verdict_in?(node)
+      found = false
+      each_hash(node) { |x| found ||= x['type'] == 'verdict' }
+      found
+    end
+
+    # The global a line sets to a true value (#set_global:g[:v] or ~ g = v), when a verdict reads it
+    def self.call_write(text, globals)
+      return nil if globals.empty?
+
+      text.scan(/#\s*set_global\s*:\s*(\w+)(?:\s*:\s*([^#\s]+))?/).each do |g, v|
+        return g if globals.include?(g) && !%w[false 0 "" ''].include?(v.to_s.strip)
+      end
+      m = text.match(/\A~\s*(\w+)\s*=(?!=)\s*(.+)\z/)
+      m && globals.include?(m[1]) && !%w[false 0 "" ''].include?(m[2].strip) ? m[1] : nil
+    end
+
+    # A choice is confirmed when its menu's first option is "Not yet" and it is not that option
+    def self.confirmed_choice?(st, choice)
+      first = siblings(st, choice).first
+      first && !first.equal?(choice) && first[:text].start_with?('Not yet')
+    end
+
+    def self.confirmed_line?(st, entry, seen)
+      return true if entry[:open].any? { |c| confirmed_choice?(st, c) }
+      return false if entry[:knot].nil? || seen.include?(entry[:knot])
+
+      seen << entry[:knot]
+      to_knot = /->\s*(?:\w+\.)?#{Regexp.escape(entry[:knot])}\b(?!\.)/
+      into = st[:lines].select { |l| l[:knot] != entry[:knot] && l[:text].match?(to_knot) }
+      into.any? && into.all? { |l| confirmed_line?(st, l, seen.dup) }
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------
