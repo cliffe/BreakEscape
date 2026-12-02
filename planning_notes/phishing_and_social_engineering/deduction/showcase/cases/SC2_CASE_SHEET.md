@@ -22,7 +22,7 @@ vouching for someone is an access decision with the same weight as an accusation
 | Features (plan §3) | `trust` verdict (vouch) with `onRightClear` / `onMissedGuilty`; own-story `#verdict:accuse`; handler `#verdict:act:<s>` and named `#verdict:accuse:<s>` on a `count: 1` unique-item clue (§3.5); KO verdict `anytime` with the first-punch warning and KO reconcile; warned `#verdict_close`; `reveal: "now"`; costly stakes with `cost: true`; escalation (`lose_ally`, `deduction_tamper`, a forced warned close); `onEarn`; `markedAtLeast`; `all` + `has`; server-earned cell route (`revealsFacts` on a KO drop); end-game gate on the count globals (§0.4) with `reveal_hostiles` into an unloaded room; `player_ko` loss trigger and a `once: false` trigger; nudge; `closeHint`, `closeRoute`; debrief notes |
 | Cast | 4 suspects, 1 witness (curator), 1 phone handler (HaX), 3 hidden foes by role |
 | Rooms | 5 |
-| Critical path | 22 interactions (§13.0, R1); target play time 9 min |
+| Critical path | 24 interactions, every confirm counted (§13.0, R2); target play time 9 min |
 | Combat | **on** (no `disableAttacks`); the curator is `koImmune` |
 | Prefixes | every id, global, task and trigger in this case starts `sc2_` or `t_sc2_` |
 
@@ -659,7 +659,7 @@ agent starts, and pastes the DL8 opening-room list and the full finding list int
 
 ## 13. Bridge-script outline
 
-### 13.0 Critical path (22 interactions, §0.5)
+### 13.0 Critical path (24 interactions, §0.5)
 
 R1 (F2): the path verifies before it acts. At the ring call Quist holds one sign and no `want` cell, so he is not
 decidable; the demo watches first, reads the forum, then has HaX act.
@@ -667,9 +667,12 @@ decidable; the demo watches first, reads the forum, then has HaX act.
 1 Dunmore: the kind word (key); 2 the security office door; 3 the CCTV monitor; 4 HaX's ring call (opens by itself):
 "Watch where it goes."; 5 the shift notes; 6 the Society office keypad (3107); 7 the Society PC; 8–11 the four
 signatures on the forum (Quist now decidable: ring + Codex); 12 phone HaX: "About that ring."; 13 "Have it seized at
-the door." and its confirm; 14 Dunmore: vouch for Morrow; 15 vouch for Calloway; 16 Penhallow: "I know what you
-are."; 17 "Say it."; 18 phone HaX: "I'm going down."; 19 "Go down."; 20 the debrief's Finish; 21 the Undercroft stair
-and the lantern; 22 "Break the last seal." Optional: the sign-in sheet, the flyer (opens HaX's tattoo call: "Watch
+the door."; 14 "Seize it." (confirm); 15 "Go on"; 16 Dunmore: vouch for Morrow; 17 its confirm; 18 Penhallow: "I know
+what you are."; 19 "Say it." (confirm); 20 phone HaX: "I'm going down."; 21 "Go down."; 22 the debrief's Finish; 23 the
+Undercroft stair and the lantern; 24 "Break the last seal." Every choice, confirm, "Go on", pickup and keypad entry
+counts once (R2, S1: 26 before the cut; one vouch, for Morrow, saves two). One right vouch sets `sc2_lifted`; Calloway left
+unnamed is stored `clear` / `none` at the close, which is neither a wrong call nor a miss, so the path is unaffected.
+Optional: the vouch for Calloway (as for Morrow), the sign-in sheet, the flyer (opens HaX's tattoo call: "Watch
 where she goes." keeps the path clean), the coats (cupboard 0412), Dunmore's topics, the members' talk, the board
 from HaX, the nudge.
 
@@ -698,9 +701,9 @@ asserting **all four** `deduction_outcome_<s>` values (SR1-5).
    `deduction_verdict_sc2_collector` "guilty", `deduction_outcome_sc2_collector` `right_guilty` at once
    (`reveal: "now"`), `sc2_ring_choice` "seize", and that the hub no longer offers the ring.
 6. Coats (bridge-only): cupboard 0412, pick up all four; assert four grants.
-7. Dunmore: vouch Morrow, then Calloway. Assert `right_clear` for both, `sc2_lifted` true (server), `sc2_vouched_lecturer`
-   and `sc2_vouched_archivist` true, the vouch choices for them gone, and HaX's hub no longer offers "About that
-   tattoo." (Morrow has a verdict).
+7. Dunmore: vouch Morrow only (R2, S1; Calloway stays unnamed). Assert `right_clear` for Morrow, `sc2_lifted` true (server),
+   `sc2_vouched_lecturer` true and `sc2_vouched_archivist` false, the vouch choice for Morrow gone, and HaX's hub no longer
+   offers "About that tattoo." (Morrow has a verdict).
 8. Penhallow: "I know what you are." → assert the "Not yet." sibling → "Say it."; `right_guilty`.
 9. Assert the `closeHint` toast. Phone HaX → "I'm going down." → assert "Not yet" offered → "Go down." Assert in one
    server state: `deduction_closed` true, W 0, M 0, then `sc2_rite` "guttering", `sc2_seals` 1, no foe revealed.

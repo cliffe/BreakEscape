@@ -356,3 +356,16 @@ twenty years before he joined, and two since."
 | Major | 1 | S1 |
 | Minor | 1 | N1 |
 | Round 1 still open | 0 | F0-F6 and the lantern leak fixed |
+
+## Round 2 outcomes
+
+- **S1: fixed (sheet only, no game data change).** The critical path now vouches for Morrow only. One right vouch sets
+  `sc2_lifted`, and Calloway left unnamed is stored `clear` / `none`, so nothing else moves. Case sheet §13.0 counts every
+  choice, confirm, "Go on", pickup and keypad entry once: **24** interactions (was 26 counted the same way). Calloway's
+  vouch is optional. Bridge job 1 step 7 vouches Morrow only and asserts `sc2_vouched_archivist` false. The escalation
+  stays in jobs 2 and 2b, and Watch, forum, act is unchanged. A live timing run is still to do; if it is over 10 minutes,
+  the next cut is HaX's briefing (`sc2_hax.ink:39-45`), not steps.
+- **N1: fixed.** `sc2_curator.ink:93` now reads "twenty years before he joined, and two since", which agrees with
+  Penhallow's "Twenty-two years". Recompiled with `bin/inklecate`.
+- **Proof.** Validator `--strict-social --no-graph`: 0 errors, 8 warnings (the known set). dialoguelint: none. inkcheck
+  on the curator at `start` and `hub`: 528 of 528 paths clean. loopcheck on `hub`: no runtime errors.
