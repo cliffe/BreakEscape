@@ -68,7 +68,16 @@
     "kit_ca16_done": false,
     "kit_ca16_signin_choice": "",
     "kit_ca16_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "ca16_desk_show": false,
+    "ca16_box_sealed_show": false,
+    "ca16_list_show": false
+  },
+  "disguises": {
+    "ross": {
+      "sprite": "male_office_worker_v2",
+      "talk": "assets/characters/male_office_worker_talk.png"
+    }
   },
   "ttsPregenerateChatter": true,
   "timers": [
@@ -1250,6 +1259,26 @@
               "askCueQuiet": true
             }
           ]
+        },
+        {
+          "id": "ross_garside_intro",
+          "displayName": "Ross Garside",
+          "npcType": "person",
+          "position": {
+            "x": 8.6,
+            "y": 2.7
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/ross_garside.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Charon",
+            "style": "Ross Garside, Quayholt's account manager, in his 50s, white, calm and a little weary after twelve years at the firm. Speak with a consistent north-east England accent from Tyneside throughout, do not shift to any other accent.",
+            "language": "en-GB",
+            "_comment": "placeholder voice, pending owner"
+          }
         }
       ],
       "objects": [
@@ -1371,8 +1400,398 @@
       "connections": {
         "west": "training_room"
       },
-      "npcs": [],
-      "objects": []
+      "npcs": [
+        {
+          "id": "ross_garside",
+          "displayName": "Ross Garside",
+          "npcType": "person",
+          "position": {
+            "x": 2.4,
+            "y": 5.4
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/ross_garside.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Charon",
+            "style": "Ross Garside, Quayholt's account manager, in his 50s, white, calm and a little weary after twelve years at the firm. Speak with a consistent north-east England accent from Tyneside throughout, do not shift to any other accent.",
+            "language": "en-GB",
+            "_comment": "placeholder voice, pending owner"
+          },
+          "behavior": {
+            "initiallyHidden": true
+          }
+        },
+        {
+          "id": "craig_pickering",
+          "displayName": "Craig Pickering",
+          "npcType": "person",
+          "position": {
+            "x": 8.6,
+            "y": 7.6
+          },
+          "spriteSheet": "male_nerd_v2",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/craig_pickering.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Fenrir",
+            "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+            "language": "en-GB",
+            "_comment": "placeholder voice, pending owner"
+          },
+          "needsHome": "ca16_op_cooler",
+          "needsRooms": [
+            "open_plan"
+          ],
+          "needsSpeed": 95,
+          "chatterCooldownMin": 5,
+          "needs": {
+            "thirst": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            }
+          }
+        },
+        {
+          "id": "samira_nawaz",
+          "displayName": "Samira Nawaz",
+          "npcType": "person",
+          "position": {
+            "x": 10.75,
+            "y": 5.0
+          },
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/samira_nawaz.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Aoede",
+            "style": "Samira Nawaz, a Quayholt colleague in her 30s, quick, practical and observant. Speak with a consistent southern English accent throughout, do not shift to any other accent.",
+            "language": "en-GB",
+            "_comment": "placeholder voice, pending owner"
+          },
+          "needsHome": "ca16_op_pc_samira",
+          "needsRooms": [
+            "open_plan"
+          ],
+          "needsSpeed": 95,
+          "chatterCooldownMin": 5,
+          "needs": {
+            "thirst": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            },
+            "work": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            }
+          }
+        },
+        {
+          "id": "sofia_marchetti",
+          "displayName": "Sofia Marchetti",
+          "npcType": "person",
+          "position": {
+            "x": 5.75,
+            "y": 8.0
+          },
+          "spriteSheet": "sofia_marchetti",
+          "spriteTalk": "assets/characters/sofia_marchetti_talk.png",
+          "spriteVisemes": "assets/characters/sofia_marchetti_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/sofia_marchetti_ca16.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Despina",
+            "style": "Quayholt's HR adviser, in her 30s, warm and approachable; second-generation Italian-British. Speak with a consistent southern English accent with a light Italian-British lilt throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "needsHome": "ca16_op_pc_sofia",
+          "needsRooms": [
+            "open_plan"
+          ],
+          "needsSpeed": 90,
+          "chatterCooldownMin": 5,
+          "needs": {
+            "thirst": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            },
+            "work": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "ca16_ross_mug",
+          "id": "ca16_ross_mug",
+          "name": "Ross's mug",
+          "sprite": "office-misc-cup2",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_desk_item",
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "My mug. Twelve years of tea out of this.",
+          "position": {
+            "x": 1.9,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "ca16_ross_photo",
+          "id": "ca16_ross_photo",
+          "name": "Photo",
+          "sprite": "picture3",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_desk_item",
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "The kids at Whitley Bay. That's coming home.",
+          "position": {
+            "x": 2.6,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "ca16_ross_usb",
+          "id": "ca16_ross_usb",
+          "name": "USB stick (account notes)",
+          "sprite": "usb_storage_swivel",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_desk_item",
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "Twelve years of contacts. Whoever takes over won't know who to ring. It's only notes.",
+          "position": {
+            "x": 3.3,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "ca16_ross_pass",
+          "id": "ca16_ross_pass",
+          "name": "Ross's pass",
+          "sprite": "id_badge",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_desk_item",
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "My pass. I'll need it to get out of the building, won't I?",
+          "position": {
+            "x": 2.2,
+            "y": 4.7
+          }
+        },
+        {
+          "type": "ca16_ross_notes",
+          "id": "ca16_ross_notes",
+          "name": "Handover notes",
+          "sprite": "notes1",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_desk_item",
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "Handover notes. Half of this is in my head anyway.",
+          "position": {
+            "x": 3.0,
+            "y": 4.7
+          }
+        },
+        {
+          "type": "ca16_ross_box",
+          "id": "ca16_ross_box",
+          "name": "Ross's box",
+          "sprite": "m09_box_open1",
+          "takeable": false,
+          "interactable": false,
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "Ross's box.",
+          "position": {
+            "x": 4.5,
+            "y": 4.7
+          },
+          "receptacle": {
+            "label": "Ross's box",
+            "accepts": [
+              "ca16_desk_item"
+            ]
+          }
+        },
+        {
+          "type": "ca16_ross_box_sealed",
+          "id": "ca16_ross_box_sealed",
+          "name": "Ross's box (sealed)",
+          "sprite": "m09_box_taped1",
+          "takeable": false,
+          "interactable": false,
+          "revealOnGlobal": "ca16_box_sealed_show",
+          "observations": "Ross's box, taped shut.",
+          "position": {
+            "x": 4.5,
+            "y": 4.7
+          }
+        },
+        {
+          "type": "ca16_handover_folder",
+          "id": "ca16_handover_folder",
+          "name": "Handover folder",
+          "sprite": "m09_folder1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "Handover folder.",
+          "position": {
+            "x": 4.5,
+            "y": 3.4
+          },
+          "receptacle": {
+            "label": "the handover folder",
+            "accepts": [
+              "ca16_desk_item",
+              "ca16_printout"
+            ]
+          }
+        },
+        {
+          "type": "ca16_it_returns",
+          "id": "ca16_it_returns",
+          "name": "IT and security returns",
+          "sprite": "drop_box1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "IT and security returns.",
+          "position": {
+            "x": 4.5,
+            "y": 6.0
+          },
+          "receptacle": {
+            "label": "IT and security returns",
+            "accepts": [
+              "ca16_desk_item"
+            ]
+          }
+        },
+        {
+          "type": "ca16_conf_waste",
+          "id": "ca16_conf_waste",
+          "name": "Confidential waste",
+          "sprite": "hq_confidential_bin1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "Confidential waste.",
+          "position": {
+            "x": 5.1,
+            "y": 6.6
+          },
+          "receptacle": {
+            "label": "confidential waste",
+            "accepts": [
+              "ca16_desk_item",
+              "ca16_printout"
+            ]
+          }
+        },
+        {
+          "type": "ca16_client_list",
+          "id": "ca16_client_list",
+          "name": "Client list (spare copy)",
+          "sprite": "notes1",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_printout",
+          "revealOnGlobal": "ca16_list_show",
+          "observations": "A spare printout of the client list, left on the copier tray.",
+          "position": {
+            "x": 17.5,
+            "y": 6.5
+          }
+        },
+        {
+          "type": "water_cooler",
+          "id": "ca16_op_cooler",
+          "name": "Water cooler",
+          "sprite": "water_cooler1",
+          "position": {
+            "x": 9.5,
+            "y": 7.0
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "The water cooler.",
+          "affordance": {
+            "satisfies": "thirst",
+            "restores": 60,
+            "useSeconds": 6,
+            "capacity": 2,
+            "chatter": "ca16_open_plan",
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.25
+            }
+          }
+        },
+        {
+          "type": "pc",
+          "id": "ca16_op_pc_samira",
+          "name": "Samira's PC",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 10.75,
+            "y": 3.5
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Samira's workstation.",
+          "affordance": {
+            "satisfies": "work",
+            "restores": 60,
+            "useSeconds": 8,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.5
+            }
+          }
+        },
+        {
+          "type": "pc",
+          "id": "ca16_op_pc_sofia",
+          "name": "Sofia's PC",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 5.75,
+            "y": 6.5
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Sofia's workstation.",
+          "affordance": {
+            "satisfies": "work",
+            "restores": 60,
+            "useSeconds": 8,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.5
+            }
+          }
+        }
+      ]
     }
   }
 }
