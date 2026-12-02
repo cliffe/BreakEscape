@@ -206,3 +206,137 @@ Otherwise leave it.
   so the 12 tests that copy the minigame file need no new import. Tests in `social-deduction-board.test.mjs`.
 - **EQ5 (47b9e47ef):** `run-suite.sh` line 17 falls back to `command -v node` when the playwright-go node is not
   executable. Committed as that one line only; the other agents' uncommitted `JOBS` lines stay in the working tree.
+
+## Round 2
+
+Reviewer: fresh read-only reviewer (Opus 5.5). Scope: 382038381 (EQ1, F4, F8), 5718d5b0c (F2), 978425fc5 (F3),
+3e7b2ce4e (F5), 1465dd558 (F6), 365f3ec15 (F9), 47b9e47ef (EQ5), 3397e43a7 (X11). Review head 8ef9403e0.
+
+Proof:
+- Rails, under the shared lock, the 15 files `grep -rl deduction test --include=*_test.rb` (R1's 14 plus
+  `test/models/break_escape/deduction_scenario_schema_test.rb` from F5): deduction_bootstrap, _fact, _lock,
+  _parity, _room_data, _room_requests, _routes controller tests; action_condition, deduction_eval,
+  deduction_route_rooms lib tests; deduction_case, _finish, _scenario_schema, _skeleton model tests;
+  validate_cracking. **258 runs, 5860 assertions, 0 failures, 0 errors, 0 skips** (P10-S's 256/5857 plus the
+  F5 file's 2 runs and 3 assertions).
+- JS (Node 22), every `test/js` file matching `deduction`, `dialoguelint` or `^validator` (141 files): **141/141 files PASS** (names overlap: 12 match `deduction`, 3 `dialoguelint`, 128 `^validator`), 0 failures.
+
+### R1 findings: status
+
+| R1 | Status | Evidence |
+|---|---|---|
+| F1 | accepted, queued | `PLAN_OWNER_QUEUE.md:24` names `check_action_keys` for invariant 9. Closed for this review. |
+| F2 | fixed, tested | `scenario-schema.json:1176-1183` `not` (type not remove_item/remove_world_item, and `item` a string or list). Test in `validator-schema-known-keys.test.mjs`. Corpus check: see below. |
+| F3 | fixed, tested | `dialoguelint.mjs:1097-1109` `objectStart`, used at `:1120`. The one reclassification is right (see below). |
+| F4 | fixed, tested | `deduction_case.rb:595-597`, used at `:358`, `:405`, `:621`. Test `F4: a case with no verdicts.when behaves as anytime`, including an unknown value. |
+| F5 | partly fixed | 8 fixtures and `DeductionCaseScenario` (minus its deduction block) are checked. The loose `case_config` shape in `deduction_routes_test.rb` and the support block are still unchecked. The owner has this as finding (a) in the outcomes. Stays minor and open. |
+| F6 | fixed, tested | `osint-browser-minigame.js:921` pushes once. `_feedback` is keyed by block id, so there is one Noted line per block. A refused claim still says Noted, which is accepted as in EQ6. |
+| F7 | accepted, queued | `PLAN_OWNER_QUEUE.md:24` names E3 and E6 as deviations. Closed for this review. |
+| F8 | fixed, tested | `deduction_case.rb:395-401`. Test `F8: close ignores a ko the server has no record of`, plus the case where a stored `/verdict` ko stands. Honest-browser analysis is below. |
+| F9 | fixed, tested | `intel-board-minigame.js:776-778`. `assetsVersion` is set by `show.html.erb:227`. |
+| EQ1 | fixed, tested; the DL warning is open | `deduction_case.rb:87-103`, `:439-440`. Three tests: after disclosure, held then run on reopen, held then declined. The DL warning for an unguarded `onEarn` reader is not built (see R2-3). |
+| EQ5 | partly fixed | See R2-1. |
+
+### EQ1 edge cases (all checked against the code; none is a defect)
+
+- **Earned at the moment of close.** Every earn path and every deduction route runs under `with_game_lock`
+  (`games_controller.rb:119-123`). An earn is therefore wholly before the close, where it runs normally, or
+  wholly after it, where it is held or skipped. In the browser, `closeJob` waits for any pending claim or
+  verdict first (`deduction-runtime.js:545-549`), so a claim queued before the close runs as an open earn.
+- **Retry declined, then Finish.** The decline discloses (`:425-427`), and the held lists are never run and
+  never marked. A later earn of another cell marks `g:<cell>` and runs nothing (`:98`). Finish only runs the
+  collected, task and `onClose` lists (`:490-525`), and none of them re-enters `run_on_earn!` for an earned
+  cell, because `earn_cells!` skips cells that are already earned. Covered by the declined test.
+- **Reload while a retry is due.** The held state is just `earned` without a `g:` token in `player_state`.
+  The bootstrap runs nothing, and the retry after the reload runs the list. No client state is involved.
+- **An `onEarn` global that another trigger reads.** While a list is held, its global is not written, so a
+  trigger reading it stays false until the retry reopens the case. The retry answer then carries
+  `serverGlobals` (`games_controller.rb:2796`). `request` applies it (`deduction-runtime.js:203-205`) through
+  `applyServerWrites`, which goes through `writeGlobal` and so fires `global_variable_changed`
+  (`state-sync.js:372-393`). The trigger therefore fires on reopen, inside the reopened case. This is the
+  intended behaviour.
+  - Two semantics notes (no change needed): a held list's `condition` and its suspect's KO check are read
+    at the reopen, not at the earn. The retry clears the old `deduction_verdict_<s>` globals before it runs
+    the lists (`:428-440`), so a condition on them sees the reopened state.
+
+### F8: can an honest browser lose a KO verdict? No.
+
+- `reconcileKOs` (`deduction-runtime.js:400-412`) queues `/verdict kind ko` for each knocked-out suspect
+  with no stored verdict, before `closeJob` is queued, on the same ordered queue.
+- `closeJob` will not send `close` while any `ded_pv:` or claim is pending (`:545-549`). After one inline
+  retry it reports `offline` and does not close.
+- So a KO queued offline reaches `/verdict` first and is stored there, without the server's KO record
+  (`/verdict` ko is unchecked, the known §13.8 note). The close's `ko` entry for that suspect is then
+  skipped by `!rec['verdicts'].key?(s)`.
+- On a reload between the KO and the close, the `ded_pv:` global is either synced, and retried on
+  `game_loaded`, or lost along with the browser's KO state itself. In the second case `isNPCKO` is false
+  after the reload too, so that is a lost knockout, not a lost verdict.
+- The body's `ko` list matters only to a client that skips `/verdict`, which is the forged case F8 meant to
+  close.
+
+### F2 corpus check
+
+- Scanned every `scenarios/**/*.json` and `*.json.erb` (dungeon graphs skipped) for `"item":` followed by a
+  string, a list or ERB, and took the enclosing object's own `type`. There were 53 hits:
+  - 20 `remove_item` and 20 `remove_world_item`, which are allowed.
+  - 13 with no `type` in their object, which the `not` cannot match because of `required: ["type","item"]`:
+    the ca20 report labels, the ca17 and test_shared_desk send lists, the test_social_deduction_a reward rows,
+    the m02 slots, and the test_ops_* needs.
+- No Ruby-built `item` key appears in any ERB.
+- No shipped scenario can be rejected by the new `not`, and invariant 8 holds for it. No other client or
+  server reader takes a string `item` on another action type (`apply-actions.js:385-533`; the
+  `deduction_case.rb:467` favour `item` is not an action).
+
+### F3 reclassification
+
+`scenarios/test-tesseract-probes/scenario.json.erb:137-141`: `keyholder` is `npcType: phone` and has no
+`currentKnot`. The NPC before it, `tom` (`:116`), has `currentKnot: start`, which the old 1500-character
+window read as keyholder's. The new home knot is the default. `keyholder.ink:4` is `=== start ===`, so the
+effective knot is the same. The reclassification is right.
+
+### Invariant 6
+
+It still holds. Every new server line is reached only from a deduction case:
+- `run_on_earn!` is reached from `earn_cells!`, which returns `[]` unless `deduction_case?` (`:66`).
+- close, retry and verdict return `deduction_no_case` first.
+- `deduction_when` is private and called only inside those methods.
+
+No bootstrap or `player_state` key is added for a scenario without `social.deduction`. X11
+(`validate_social/deduction.rb:2087-2110`) runs only inside the deduction lints (DL8).
+
+### New findings
+
+#### R2-1 minor: EQ5's fallback picks this VM's Node v10
+`tools/playtest/se/run-suite.sh:17` falls back to `command -v node`, which here is `/usr/bin/node` v10.19.0.
+The build brief says v10 fails the tests. So on the very VM that raised EQ5, the suite still needs
+`NODE=` or a `PATH` prefix. A `NODE` that points at a missing path also falls back silently.
+**Fix:** after the fallback, check `"$NODE" -e 'process.exit(+process.versions.node.split(".")[0] < 18)'`.
+On failure, try `$HOME/.local/node-v22.11.0-linux-x64/bin/node`. Otherwise exit 2 with "Node 18+ needed;
+set NODE=". Note that the working tree holds other agents' uncommitted `JOBS` lines in this file, so edit
+only line 17.
+
+#### R2-2 minor: the F2 schema `not` is an engine-wide change that is not on the invariant-9 list
+`scripts/scenario-schema.json:1176-1183` tightens the `action` definition for every scenario. It is safe:
+the corpus check above found no shipped scenario that it rejects. But `PLAN_OWNER_QUEUE.md:24` names only
+`check_action_keys` and dialoguelint.
+**Fix:** add the action `item` `not` to that queue line, with this corpus check as its proof. At the same
+time, add `remove_world_item` to the action `type` enum (`:1187`), the gap the F2 fixer recorded. A
+schema-typed list (`triggerOnInteract`, `socialDeductionActions`) using it fails the enum today.
+
+#### R2-3 minor: EQ1's DL warning for an unguarded `onEarn` reader is still not built
+R1 asked for a DL warning on an `onEarn` global that ink or a trigger reads to change an outcome-bearing
+choice with no closed guard. The engine guard now covers the period after disclosure. A held list that runs
+on reopen is in an open case, so the remaining risk is only the client `eventMappings`/`se_intel_<cell>`
+side.
+**Fix:** either build it as an X-lint in `validate_social/deduction.rb`, or record it in the build log as
+not needed now that the server guard exists.
+
+## Count (Round 2)
+
+| Severity | Count | Findings |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 0 | |
+| Minor (new) | 3 | R2-1 EQ5 fallback is Node v10, R2-2 F2 schema change not on the invariant-9 list (plus the `remove_world_item` enum gap), R2-3 EQ1 DL warning not built |
+| R1 closed | 9 | F2, F3, F4, F6, F8, F9, EQ1 engine guard fixed and tested; F1, F7 accepted and queued |
+| R1 still open | 2 | F5 (loose `case_config` unchecked), EQ5 (see R2-1) |
