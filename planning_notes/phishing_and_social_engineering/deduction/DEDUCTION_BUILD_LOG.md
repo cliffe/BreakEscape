@@ -303,3 +303,13 @@ For the wave 2 review:
 - EH lodge mission plan draft 4c8b5e7dd (`missions/EH_LODGE_PLAN.md`; 14 open decisions D1-D14, gaps G1-G7) -> review R1 running. Fixture B ink done (d75400092..58e2a6942): review KB_R1 and T0-B write running. 10b R2 (Opus) running.
 - **10b review loop closed** after R2 (Opus): R1 0B/1M/21m -> 73b52d390 (+29a3dd952 `method: 'action'`); R2 0B/0M/4m (test gaps N1-N4, being added). E5's new method values change no shipped listener (none reads `method`). Deferred to P10-X2 README list: E11 object-valued `submittedVar` cannot live in an ink var.
 - Fixture C ink f3428fc8f/34b5b9d46 (accepted `c_bedroom_opened`: no double charge for an open door). KC_R1 review and T0-C write (port 3043) running.
+
+### Review loops (fixtures, mission plan), 2026-12-02 night
+| Loop | R1 B/M/m | Fix | R2 |
+|---|---|---|---|
+| Fixture B | 1/1/10 (B = R2-4 false positive, fixed elsewhere) | Sonnet: all but F2 (withdrawn) and F12 (deferred, X9); orchestrator caught a softlock in the fix (cabinet code once-only) -> free `ask_code` topic | Opus running |
+| Fixture C | 0/4/6 | Sonnet: all 10 fixed; `t_c_badge` re-keyed on cardId+targetId (E4) | Opus running (checking charged vs free `press` per suspect for parity) |
+| Fixture D | 0/1/8 | Sonnet running (knockout warning in the brief; plan-text slips fixed as deviations) | - |
+| Fixture A | 0/3/12 | Opus running (handle on `author`, post-close guard, anomaly off the garden door, horror texture) | - |
+| EH lodge plan | 1/15/12 | Opus revision running (no early collapse, event-driven tamper, no combat among suspects, lock parity, scope cut) | - |
+- Q0 (Haiku): 14/21 same as B0; 4 blocked by `new-game.rb` "AVATAR FAIL vivian_ashby" (m01, m04, m09, m10); reopencheck 492 problems, no baseline. Sonnet diagnosing.
