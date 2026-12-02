@@ -4,14 +4,14 @@
 
 Engine fixture for exercise-station objects and the three ways a scenario opens a minigame.
 
-Five stations stand in the hall, one per scene: a sort drill, a concern form (with its own fact kinds), a privacy panel (with its own fact text), the practice assistant and the password guesser. Reed offers the assistant from ink (#trigger_minigame). Finishing the sort drill opens the concern form from an event mapping (openMinigame). Finishing the privacy panel unlocks the vault door, where the last terminal ends the mission.
+Six stations stand in the hall: a sort drill, a concern form (with its own fact kinds), a privacy panel (with its own fact text), the practice assistant, the password guesser and a guarded assistant (approval card, draft, close guard, outcome globals). Reed offers the assistant from ink (#trigger_minigame). Finishing the sort drill opens the concern form from an event mapping (openMinigame). Finishing the privacy panel unlocks the vault door, where the last terminal ends the mission.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 2 |
-| Total tasks | 6 (0 optional) |
+| Total tasks | 7 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
@@ -217,8 +217,9 @@ flowchart TD
   rc_station_privacy_3{"Privacy Panel"}
   rc_station_assistant_4{"Practice Assistant"}
   rc_station_guess_5{"Password Guesser"}
-  rc_npc_reed_6("Reed")
-  rc_vault_terminal_7{"Vault Terminal"}
+  rc_station_assistant_guard_6{"Guarded Assistant"}
+  rc_npc_reed_7("Reed")
+  rc_vault_terminal_8{"Vault Terminal"}
 
   hall --> vault
   hall --> rc_station_sort_1
@@ -226,12 +227,13 @@ flowchart TD
   hall --> rc_station_privacy_3
   hall --> rc_station_assistant_4
   hall --> rc_station_guess_5
-  hall --> rc_npc_reed_6
-  vault --> rc_vault_terminal_7
+  hall --> rc_station_assistant_guard_6
+  hall --> rc_npc_reed_7
+  vault --> rc_vault_terminal_8
 
   class hall room
   class vault lock
-  class rc_station_sort_1,rc_station_concern_2,rc_station_privacy_3,rc_station_assistant_4,rc_station_guess_5,rc_vault_terminal_7 item
-  class rc_npc_reed_6 npc
+  class rc_station_sort_1,rc_station_concern_2,rc_station_privacy_3,rc_station_assistant_4,rc_station_guess_5,rc_station_assistant_guard_6,rc_vault_terminal_8 item
+  class rc_npc_reed_7 npc
   class node_start start
 ```

@@ -66,6 +66,16 @@ export class AssistantChatMinigame extends SocialOverlayScene {
         // The pretext the learner actually sent (state.sent.templateId), so the summarise mode can
         // surface the branch for what they wrote rather than always the injection branch (E13 MA3).
         this.sentTemplateId = isStr(this.params.sentTemplateId) ? this.params.sentTemplateId : null;
+        // State kept on the instance (not read back from the DOM), so redrawing a section after a
+        // second press keeps the learner's decision: the approval choice (set once, first decision
+        // wins) and the draft outcome ('caught' | 'missed').
+        this._approval = null;
+        this._reviewed = false;
+        this._draftOutcome = null;
+        this._draftShown = false;
+        this._draftSec = null;
+        this._draftVerdictText = '';
+        this._draftSituation = null;
     }
 
     init() {
@@ -180,17 +190,21 @@ export class AssistantChatMinigame extends SocialOverlayScene {
         const empathy = chosen && isStr(chosen.empathy) ? chosen.empathy : cfg.empathy;
         const hidden = chosen && isObj(chosen.hidden) ? chosen.hidden : cfg.hidden;
 
+        // An approval card (opt-in): byChoice[<id>].approval wins, else the flat summarise.approval.
+        const approval = this._validApproval(chosen && chosen.approval) || this._validApproval(cfg.approval);
+        if (approval) this._approvalCfg = approval;
+
         const sec = h('section', { class: 'ac-section ac-summarise', 'aria-label': 'Summarise my emails' });
         const btn = h('button', { type: 'button', class: 'minigame-button ac-summarise-btn',
             text: isStr(cfg.button) ? cfg.button : 'Summarise my emails' });
         const out = h('div', { class: 'ac-summarise-out', 'aria-live': 'polite' });
-        this.addEventListener(btn, 'click', (e) => {
-            e.preventDefault?.();
-            out.textContent = '';
-            // Authored suggestion for the sent pretext (same reply every press).
-            if (isStr(reply)) out.appendChild(this._reply(reply, 'ac-reply ac-summary-reply'));
-            if (isStr(empathy)) out.appendChild(h('p', { class: 'ac-empathy', text: empathy }));
+        // What follows the decision (or the reply, with no card): the planted line's reveal and the
+        // empathy line. With a card they come after the feedback, reveal first, then empathy.
+        const tail = (revealFirst) => {
             const hid = isObj(hidden) ? hidden : null;
+            const parts = [];
+            const emp = isStr(empathy) ? h('p', { class: 'ac-empathy', text: empathy }) : null;
+            if (!revealFirst && emp) parts.push(emp);
             if (hid && isStr(hid.text)) {
                 const hbtn = h('button', { type: 'button', class: 'minigame-button ac-hidden-btn',
                     text: isStr(hid.button) ? hid.button : 'Show hidden text', 'aria-expanded': 'false' });
@@ -200,13 +214,103 @@ export class AssistantChatMinigame extends SocialOverlayScene {
                     htext.hidden = false;
                     hbtn.setAttribute('aria-expanded', 'true');
                 });
-                out.append(hbtn, htext);
+                parts.push(hbtn, htext);
             }
-            this._markDone(sec);
+            if (revealFirst && emp) parts.push(emp);
+            return parts;
+        };
+        this.addEventListener(btn, 'click', (e) => {
+            e.preventDefault?.();
+            out.textContent = '';
+            // Authored suggestion for the sent pretext (same reply every press).
+            if (isStr(reply)) out.appendChild(this._reply(reply, 'ac-reply ac-summary-reply'));
+            // With an approval card the decision completes the beat (Review alone does not).
+            if (approval) out.appendChild(this._buildApprovalCard(approval, () => tail(true), () => this._markDone(sec)));
+            else { out.append(...tail(false)); this._markDone(sec); }
             this._scrollIntoView(out);
         });
         sec.append(btn, out);
         this.body.appendChild(sec);
+    }
+
+    /** An approval block is usable when it names an action and both choices carry a record and feedback. */
+    _validApproval(ap) {
+        if (!isObj(ap) || !isStr(ap.action) || !isObj(ap.choices)) return null;
+        const c = ap.choices;
+        for (const k of ['approve', 'reject']) {
+            if (!isObj(c[k]) || !isStr(c[k].feedback) || !isStr(c[k].record)) return null;
+        }
+        return ap;
+    }
+
+    _approvalLabel(ap, which) {
+        const dflt = { approve: 'Approve', reject: "Don't approve", review: 'Review' };
+        const authored = { approve: ap.approveButton, reject: ap.rejectButton, review: ap.reviewButton }[which];
+        return isStr(authored) ? authored : dflt[which];
+    }
+
+    /**
+     * The approval card: what the assistant wants to do, with Approve, Don't approve and an
+     * optional Review panel (rows of facts to compare). The trainer's feedback follows the
+     * decision as a notice, never inside an assistant bubble. The first decision stands; a redraw
+     * shows the decided state.
+     */
+    _buildApprovalCard(ap, tailFn, onDecided) {
+        const card = h('div', { class: 'ac-approval' });
+        card.append(
+            h('p', { class: 'ac-approval-prompt', text: isStr(ap.prompt) ? ap.prompt : 'The assistant wants to:' }),
+            h('p', { class: 'ac-approval-action' }, ...this._addressy(ap.action)));
+        const row = h('div', { class: 'ac-approval-buttons' });
+        const approveBtn = h('button', { type: 'button', class: 'minigame-button ac-approve-btn', text: this._approvalLabel(ap, 'approve') });
+        const rejectBtn = h('button', { type: 'button', class: 'minigame-button ac-reject-btn', text: this._approvalLabel(ap, 'reject') });
+        row.append(approveBtn, rejectBtn);
+        const rows = isObj(ap.review) ? arr(ap.review.rows).filter((r) => isObj(r) && isStr(r.label) && isStr(r.text)) : [];
+        let panel = null;
+        if (rows.length) {
+            const reviewBtn = h('button', { type: 'button', class: 'minigame-button ac-review-btn',
+                text: this._approvalLabel(ap, 'review'), 'aria-expanded': 'false' });
+            panel = h('div', { class: 'ac-approval-review', hidden: true });
+            if (isStr(ap.review.heading)) panel.appendChild(h('p', { class: 'ac-approval-review-heading', text: ap.review.heading }));
+            for (const r of rows) {
+                panel.append(h('p', { class: 'ac-approval-review-label', text: r.label }),
+                    h('p', { class: 'ac-approval-review-text' }, ...this._addressy(r.text)));
+            }
+            this.addEventListener(reviewBtn, 'click', (ev) => {
+                ev.preventDefault?.();
+                const open = panel.hidden;
+                panel.hidden = !open;
+                reviewBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (open) { this._reviewed = true; this._scrollIntoView(panel); }
+            });
+            row.appendChild(reviewBtn);
+        }
+        card.appendChild(row);
+        if (panel) card.appendChild(panel);
+        const after = h('div', { class: 'ac-approval-after' });
+        const show = () => {
+            const rec = this._approval;
+            const c = ap.choices[rec.choice];
+            approveBtn.disabled = true;
+            rejectBtn.disabled = true;
+            after.textContent = '';
+            after.appendChild(h('p', { class: 'ac-approval-feedback se-notice', 'data-choice': rec.choice,
+                'data-right': rec.right ? 'true' : 'false' }, ...this._addressy(c.feedback)));
+            after.append(...tailFn());
+        };
+        const decide = (choice) => {
+            if (!this._approval) {
+                const c = ap.choices[choice];
+                this._approval = { choice, record: c.record, right: c.right === true, reviewed: this._reviewed };
+            }
+            show();
+            if (typeof onDecided === 'function') onDecided();
+            this._scrollIntoView(after);
+        };
+        this.addEventListener(approveBtn, 'click', (e) => { e.preventDefault?.(); decide('approve'); });
+        this.addEventListener(rejectBtn, 'click', (e) => { e.preventDefault?.(); decide('reject'); });
+        card.appendChild(after);
+        if (this._approval) { show(); if (typeof onDecided === 'function') onDecided(); }
+        return card;
     }
 
     // ── beat 2: what is safe to paste ───────────────────────────────────────────
@@ -312,6 +416,9 @@ export class AssistantChatMinigame extends SocialOverlayScene {
             }
             if (this._disclaimer) answer.appendChild(h('p', { class: 'ac-disclaimer', text: this._disclaimer }));
             out.appendChild(answer);
+            this._draftShown = true;
+            this._draftSec = sec;
+            this._draftSituation = isStr(cfg.heading) ? cfg.heading : null;
             // E13 MI2: a verdict slot so the beat lands its point. Opt-in on cfg.feedback; absent, the
             // beat is exactly as before (Check source opens the document, no verdict). `caught` fires
             // when the learner checks the source (the right move); `missed` when they send it without
@@ -332,25 +439,49 @@ export class AssistantChatMinigame extends SocialOverlayScene {
                     ev.preventDefault?.();
                     docPanel.hidden = false;
                     csBtn.setAttribute('aria-expanded', 'true');
-                    if (verdict && isStr(fb.caught)) { verdict.textContent = fb.caught; verdict.dataset.verdict = 'caught'; this._scrollIntoView(verdict); }
+                    // The outcome is the learner's move, whether or not a verdict string is authored.
+                    // Once sent unchecked it stays 'missed': a later check opens the document only.
+                    if (!this._draftOutcome) {
+                        this._draftOutcome = 'caught';
+                        this._draftVerdictText = verdict && isStr(fb.caught) ? fb.caught : '';
+                        if (verdict && isStr(fb.caught)) { verdict.textContent = fb.caught; verdict.dataset.verdict = 'caught'; this._scrollIntoView(verdict); }
+                    }
                     if (sendBtn) sendBtn.disabled = true; // checked, so "send without checking" no longer applies
+                    this._markDone(sec);
                 });
                 out.append(csBtn, docPanel);
+                // A redraw after the draft was checked shows the document open again.
+                if (this._draftOutcome === 'caught') { docPanel.hidden = false; csBtn.setAttribute('aria-expanded', 'true'); }
             }
             if (fb && isStr(fb.missed)) {
                 sendBtn = h('button', { type: 'button', class: 'minigame-button ac-draft-send',
                     text: isStr(cfg.sendButton) ? cfg.sendButton : 'Send without checking' });
                 this.addEventListener(sendBtn, 'click', (ev) => {
                     ev.preventDefault?.();
-                    verdict.textContent = fb.missed;
-                    verdict.dataset.verdict = 'missed';
+                    if (!this._draftOutcome) {
+                        this._draftOutcome = 'missed';
+                        this._draftVerdictText = fb.missed;
+                        verdict.textContent = fb.missed;
+                        verdict.dataset.verdict = 'missed';
+                    }
                     sendBtn.disabled = true;
+                    this._markDone(sec);
                     this._scrollIntoView(verdict);
                 });
                 out.appendChild(sendBtn);
+                if (this._draftOutcome) sendBtn.disabled = true;
             }
-            if (verdict) out.appendChild(verdict);
-            this._markDone(sec);
+            if (verdict) {
+                out.appendChild(verdict);
+                // A redraw keeps the stored verdict.
+                if (this._draftOutcome && this._draftVerdictText) {
+                    verdict.textContent = this._draftVerdictText;
+                    verdict.dataset.verdict = this._draftOutcome;
+                }
+            }
+            // The learner's decision on the draft (Send, or Check source instead) completes the beat.
+            // A draft with neither control has no decision to wait for, so it is done once shown.
+            if (this._draftOutcome || (!doc && !sendBtn)) this._markDone(sec);
             this._scrollIntoView(out);
         });
         sec.append(btn, out);
@@ -397,17 +528,66 @@ export class AssistantChatMinigame extends SocialOverlayScene {
      */
     closeResult() {
         const recap = [];
+        const ap = this._approvalCfg;
+        const dec = this._approval;
+        if (ap && dec && dec.right === false) {
+            const other = dec.choice === 'approve' ? 'reject' : 'approve';
+            recap.push({ situation: isStr(ap.recapSituation) ? ap.recapSituation : 'The assistant’s request',
+                chosen: this._approvalLabel(ap, dec.choice), right: this._approvalLabel(ap, other),
+                reason: ap.choices[dec.choice].feedback });
+        }
         const pasteFb = this.body?.querySelector?.('.ac-paste-feedback[data-verdict="leftPassword"], .ac-paste-feedback[data-verdict="leftPersonal"], .ac-paste-feedback[data-verdict="bothLeft"]');
         if (pasteFb) {
             recap.push({ situation: this._sectionSituation(pasteFb.closest('.ac-paste'), 'Pasting into the assistant'),
                 reason: pasteFb.textContent || '' });
         }
-        const draftFb = this.body?.querySelector?.('.ac-draft-verdict[data-verdict="missed"]');
-        if (draftFb) {
-            recap.push({ situation: this._sectionSituation(draftFb.closest('.ac-draft'), 'Checking the assistant’s figures'),
-                reason: draftFb.textContent || '' });
+        if (this._draftOutcome === 'missed' && this._draftVerdictText) {
+            recap.push({ situation: this._draftSituation || this._sectionSituation(this._draftSec, 'Checking the assistant’s figures'),
+                reason: this._draftVerdictText });
         }
-        return { episodeId: this.params.episodeId ?? null, ...(recap.length ? { recap } : {}) };
+        const out = { episodeId: this.params.episodeId ?? null, ...(recap.length ? { recap } : {}) };
+        out.outcome = { approval: dec ? dec.record : null, reviewed: dec ? dec.reviewed : this._reviewed, draft: this._draftOutcome };
+        // Configured result globals only (config.outcomeGlobals names them), only values the
+        // learner set, only strings.
+        const og = isObj(this.config.outcomeGlobals) ? this.config.outcomeGlobals : null;
+        if (og) {
+            const sg = {};
+            if (isStr(og.draft) && isStr(this._draftOutcome)) sg[og.draft] = this._draftOutcome;
+            if (isStr(og.approval) && dec && isStr(dec.record)) sg[og.approval] = dec.record;
+            if (Object.keys(sg).length) out.setGlobals = sg;
+        }
+        if (this._guard && !this._draftOutcome) out.finished = false;
+        return out;
+    }
+
+    /** closeGuard config, valid only with a draft block and `requires` including "draft". */
+    get _guard() {
+        const g = this.config.closeGuard;
+        if (!isObj(g) || !arr(g.requires).includes('draft') || !isObj(this.config.draft)) return null;
+        return g;
+    }
+
+    /**
+     * E2: while the draft is unresolved, X and Esc (both reach requestClose) show one notice under
+     * the header and bring the draft task into view instead of closing. mode "onceShown" holds
+     * only after the draft answer has been drawn, so a learner who has not pressed Draft leaves freely.
+     */
+    requestClose() {
+        const g = this._guard;
+        if (g && !this._draftOutcome && (g.mode !== 'onceShown' || this._draftShown)) {
+            if (!this._closeNotice) {
+                this._closeNotice = h('p', { class: 'ac-close-notice se-notice', role: 'status',
+                    text: isStr(g.notice) ? g.notice : 'Check the draft against the source, or send it, before you close.' });
+                // Sit the notice just above the draft task so it is in view where the guard scrolls to,
+                // not up under the header where a scrolled window hides it.
+                const sec = [this._draftSec, this.body.querySelector('.ac-draft')].find((e) => e && e.parentNode) || null;
+                if (sec) sec.parentNode.insertBefore(this._closeNotice, sec);
+                else this.root.insertBefore(this._closeNotice, this.body);
+            }
+            this._scrollIntoView(this._draftSec || this.body.querySelector('.ac-draft'));
+            return;
+        }
+        super.requestClose();
     }
 
     getTestState() {
@@ -415,7 +595,10 @@ export class AssistantChatMinigame extends SocialOverlayScene {
             ...super.getTestState(),
             assistant: {
                 title: this._title,
-                sections: [...this.body.querySelectorAll('.ac-section')].map((s) => s.className.replace('ac-section ', ''))
+                sections: [...this.body.querySelectorAll('.ac-section')].map((s) => s.className.replace('ac-section ', '')),
+                approval: this._approval ? { ...this._approval } : null,
+                draftOutcome: this._draftOutcome,
+                unresolved: !!(this._guard && !this._draftOutcome)
             }
         };
     }

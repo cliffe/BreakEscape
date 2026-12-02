@@ -194,6 +194,12 @@ test('item 11: sandboxRecap and assistantRecap render their sections; absent ren
     assert.ok(c.querySelector('.aw-assistant-recap'), 'assistant recap section');
     assert.ok(!c.querySelector('.aw-assistant-recap-move'), 'no move line without chosen/right');
 });
+test('ca13: an assistant approval row prints the move line from chosen and right', () => {
+    const { c } = debrief({
+        assistantRecap: [{ situation: 'The assistant asked to send the contact list', chosen: 'Approve', right: "Don't approve", reason: 'It came from the email.' }]
+    });
+    assert.match(c.querySelector('.aw-assistant-recap-move').textContent, /You chose .Approve.\. The safer move was .Don't approve.\./);
+});
 test('item 11: no recap sections when the lists are empty (defend-only unaffected)', () => {
     const { c } = debrief();
     assert.ok(c.querySelector('.aw-sandbox-recap') === null);
