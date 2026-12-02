@@ -94,5 +94,311 @@ module BreakEscape
       body = response.parsed_body
       assert_equal %w[done fact index npcId person post seq site], body.keys.sort
     end
+
+    # ---------------------------------------------------------------- a schema-shaped case
+    def sg(key, value = true, extra = {})
+      { 'type' => 'set_global', 'key' => key, 'value' => value }.merge(extra)
+    end
+
+    # ded_a is guilty (holds the motive clue), ded_b is clear.
+    def case_config(verdict_when: 'anytime', reveal: 'end', retry: 0)
+      {
+        'title' => 'Who', 'suspects' => %w[ded_a ded_b],
+        'slots' => [{ 'id' => 'motive', 'label' => 'Motive', 'perSuspect' => 'oneOrMore' },
+                    { 'id' => 'office', 'label' => 'Office', 'perSuspect' => 'oneOrMore' }],
+        'clues' => { 'clue_motive' => { 'slot' => 'motive', 'label' => 'Motive', 'count' => 1 },
+                     'clue_office' => { 'slot' => 'office', 'label' => 'Office', 'count' => 1 } },
+        'profiles' => [{ 'id' => 'insider', 'label' => 'Insider', 'text' => 'Has a motive.', 'rule' => { 'has' => 'clue_motive' } }],
+        'verdicts' => { 'allowed' => %w[accuse report trust ko final], 'when' => verdict_when, 'reveal' => reveal },
+        'stakes' => {
+          'retry' => retry, 'solvedTask' => 'solve_it',
+          'onRightGuilty' => [sg('right_a')],
+          'onWrongGuilty' => [sg('wrong_now', true, 'at' => 'verdict'), sg('wrong_later'),
+                              { 'type' => 'show_notification', 'message' => 'Oops', 'at' => 'verdict' }],
+          'onMissedGuilty' => [{ 'type' => 'fail_mission', 'reason' => 'missed', 'at' => 'verdict' }],
+          'onRightClear' => [{ 'type' => 'grant_fact', 'fact' => 'c_b_office', 'at' => 'verdict' }],
+          'escalation' => [{ 'wrongCount' => 1, 'actions' => [sg('esc_one', 1, 'at' => 'verdict')] }],
+          'onClose' => [sg('closed_x')]
+        },
+        'onEarn' => { 'c_a_motive' => [sg('a_sighted')],
+                      'c_a_item' => [sg('a_item_seen', true, 'condition' => 'globalVars.gate_ok === true')],
+                      'c_b_flag' => [sg('b_flagged')] },
+        'debrief' => { 'heading' => 'Debrief', 'closingLine' => 'The end.',
+                       'notes' => [{ 'suspect' => 'ded_a', 'condition' => "globalVars.deduction_outcome_ded_a === 'right_guilty'", 'text' => 'n_right' },
+                                   { 'suspect' => 'ded_b', 'condition' => 'globalVars.deduction_solved === false', 'text' => 'n_lost' }] },
+        'favours' => { 'ded_a' => { 'item' => 'mug', 'reward' => [{ 'type' => 'unlock_door', 'room_id' => 'office' },
+                                                                  { 'type' => 'unlock_object', 'objectId' => 'drawer' }],
+                                    'onBackfire' => [sg('a_backfired')] },
+                       'ded_b' => { 'reward' => [sg('b_helped')], 'onBackfire' => [sg('b_backfired')] } }
+      }
+    end
+
+    def ded_game(state = {}, **opts)
+      s = flag_scenario
+      s['social']['deduction'] = case_config(**opts)
+      s['objectives'] = [{ 'aimId' => 'aim_case', 'title' => 'Case', 'missionConclusion' => true,
+                           'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'manual' }] }]
+      game_for(s, state)
+    end
+
+    def ded(game, route, body)
+      post public_send("deduction_#{route}_game_url", game), params: body, as: :json
+      response.parsed_body
+    end
+
+    def globals(game)
+      game.reload.player_state['globalVariables']
+    end
+
+    test 'the four routes answer 404 without a case' do
+      game = game_for(flag_scenario(with_case: false))
+      %w[verdict close retry favour].each do |route|
+        assert_equal({ 'error' => 'no case' }, ded(game, route, suspect: 'ded_a'), route)
+        assert_response :not_found
+      end
+      assert_nil game.reload.player_state['deduction']
+      assert_nil game.player_state['serverDeductionGlobals']
+    end
+
+    test 'every verdict refusal rule' do
+      game = ded_game
+      [[{ suspect: 'nobody', value: 'guilty', kind: 'accuse' }, 'unknown suspect'],
+       [{ suspect: 'ded_a', value: 'guilty', kind: 'act' }, 'kind not allowed'],
+       [{ suspect: 'ded_a', value: 'clear', kind: 'none' }, 'unknown kind'],
+       [{ suspect: 'ded_a', value: 'clear', kind: 'accuse' }, 'value does not fit the kind'],
+       [{ suspect: 'ded_a', value: 'guilty', kind: 'trust' }, 'value does not fit the kind']].each do |body, reason|
+        answer = ded(game, 'verdict', body)
+        assert_equal false, answer['recorded'], body.inspect
+        assert_equal reason, answer['reason'], body.inspect
+        assert answer.key?('case')
+      end
+      assert ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')['recorded']
+      again = ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'report')
+      assert_equal 'verdict already given', again['reason']
+      assert_equal({ 'value' => 'guilty', 'kind' => 'accuse' }, again.dig('case', 'verdicts', 'ded_b'))
+      final = ded_game(verdict_when: 'final')
+      assert_equal 'not before the final call', ded(final, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'accuse')['reason']
+      no_ko = ded_game
+      no_ko.scenario_data['disableAttacks'] = true
+      no_ko.save!
+      assert_equal 'kind not allowed', ded(no_ko, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'ko')['reason']
+      closed = ded_game
+      ded(closed, 'close', {})
+      assert_equal 'case closed', ded(closed, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'accuse')['reason']
+    end
+
+    test 'anytime and reveal end: only at-verdict actions before close, and a repeat replays' do
+      game = ded_game
+      body = ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse', source: 'board')
+      assert body['recorded']
+      assert_nil body['outcome']
+      assert_nil body['truth']
+      assert_equal({ 'deduction_verdict_ded_b' => 'guilty', 'wrong_now' => true, 'esc_one' => 1 }, body['serverGlobals'])
+      assert_equal [{ 'token' => 'v:ded_b', 'actions' => [{ 'type' => 'show_notification', 'message' => 'Oops' }] }], body['effects']
+      g = globals(game)
+      assert_nil g['wrong_later']
+      %w[deduction_outcome_ded_b deduction_wrong_calls deduction_solved deduction_closed].each { |k| assert_not g.key?(k), k }
+      rec = game.player_state['deduction']
+      assert_equal 1, rec['wrongCount']
+      assert_equal %w[v:ded_b e:0:v], rec['ran']
+      # Repeat: the stored answer, the verdict's globals read back, the unmarked effects, nothing run twice
+      again = ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
+      assert again['recorded']
+      assert_equal body['effects'], again['effects']
+      assert_equal({ 'deduction_verdict_ded_b' => 'guilty', 'wrong_now' => true }, again['serverGlobals'])
+      assert_equal 1, game.reload.player_state.dig('deduction', 'wrongCount')
+      assert_equal 1, game.player_state.dig('deduction', 'effects').length
+      # The browser marks the effect run: the next request prunes it and the repeat carries none
+      put sync_state_game_url(game), params: { globalVariables: { 'ded_ran:v:ded_b' => true } }, as: :json
+      assert_equal [], ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')['effects']
+      assert_equal [], game.reload.player_state.dig('deduction', 'effects')
+    end
+
+    test 'anytime and reveal now: outcome, truth and counts per verdict; escalation once' do
+      game = ded_game(reveal: 'now')
+      body = ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
+      assert_equal 'wrong_guilty', body['outcome']
+      assert_equal 'clear', body.dig('truth', 'status')
+      sg = body['serverGlobals']
+      assert_equal 'wrong_guilty', sg['deduction_outcome_ded_b']
+      assert_equal 1, sg['deduction_wrong_calls']
+      assert_equal 0, sg['deduction_right']
+      assert_equal true, sg['wrong_later'] # default timing is verdict under reveal now
+      assert_equal({ 'ded_b' => 'wrong_guilty' }, body.dig('case', 'outcomes'))
+      a = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      assert_equal 'right_guilty', a['outcome']
+      assert_equal 'insider', a.dig('truth', 'profile')
+      assert_equal 1, a.dig('serverGlobals', 'deduction_right')
+      assert_equal ['e:0:v'], game.reload.player_state.dig('deduction', 'ran').grep(/\Ae:/)
+    end
+
+    test 'a missed guilty at verdict writes mission_failed, and it is sticky' do
+      game = ded_game
+      body = ded(game, 'verdict', suspect: 'ded_a', value: 'clear', kind: 'trust')
+      assert_equal 'missed', body.dig('serverGlobals', 'mission_failed')
+      assert game.reload.player_state.dig('deduction', 'missionFailed')
+      put sync_state_game_url(game), params: { globalVariables: { 'mission_failed' => '' } }, as: :json
+      assert_equal 'missed', globals(game)['mission_failed']
+      # Before the server writes it, a browser write is accepted
+      other = ded_game
+      put sync_state_game_url(other), params: { globalVariables: { 'mission_failed' => 'elsewhere' } }, as: :json
+      assert_equal 'elsewhere', globals(other)['mission_failed']
+    end
+
+    test 'a stakes grant_fact of a cell earns it and its effect carries the entry' do
+      game = ded_game
+      body = ded(game, 'verdict', suspect: 'ded_b', value: 'clear', kind: 'trust')
+      action = body['effects'].first['actions'].first
+      assert_equal 'grant_fact', action['type']
+      assert_equal 'ded_b', action.dig('entry', 'deduction', 'suspect')
+      assert_includes game.reload.player_state.dig('deduction', 'earned'), 'c_b_office'
+    end
+
+    test 'final: close discloses with outcomes, counts, reveal and finishEnds; a repeat close replays' do
+      game = ded_game(verdict_when: 'final')
+      assert ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')['recorded']
+      assert_nil globals(game)['deduction_outcome_ded_a']
+      body = ded(game, 'close', verdicts: [{ suspect: 'ded_b', value: 'clear' }])
+      sg = body['serverGlobals']
+      assert_equal 'right_guilty', sg['deduction_outcome_ded_a']
+      assert_equal 'right_clear', sg['deduction_outcome_ded_b']
+      assert_equal [true, true, 2, 0, 0], sg.values_at('deduction_closed', 'deduction_solved', 'deduction_right',
+                                                       'deduction_wrong_calls', 'deduction_missed')
+      assert_equal true, body['finishEnds']
+      assert_equal %w[n_right], body.dig('reveal', 'notes').map { |n| n['text'] }
+      assert_equal 'final', body.dig('case', 'verdicts', 'ded_b', 'kind')
+      assert body.dig('case', 'disclosed')
+      assert_nil globals(game)['right_a'] # close-timed: waits for Finish
+      again = ded(game, 'close', {})
+      assert_equal body.except('serverGlobals'), again
+    end
+
+    test 'close fills unnamed suspects with none and takes ko' do
+      game = ded_game(verdict_when: 'final')
+      body = ded(game, 'close', ko: ['ded_b'])
+      v = body.dig('case', 'verdicts')
+      assert_equal({ 'value' => 'guilty', 'kind' => 'ko' }, v['ded_b'])
+      assert_equal({ 'value' => 'clear', 'kind' => 'none' }, v['ded_a'])
+      assert_equal false, body.dig('serverGlobals', 'deduction_solved')
+      assert_equal 1, game.reload.player_state.dig('deduction', 'wrongCount')
+      assert_equal %w[n_lost], body.dig('reveal', 'notes').map { |n| n['text'] }
+    end
+
+    test 'retry due, then used: verdicts cleared, nothing outcome-based written, never due again' do
+      game = ded_game(verdict_when: 'final', retry: 1)
+      body = ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'clear' }, { suspect: 'ded_b', value: 'guilty' }])
+      assert_equal 'due', body['retry']
+      assert_nil body['reveal']
+      assert_equal({ 'deduction_verdict_ded_a' => 'clear', 'deduction_verdict_ded_b' => 'guilty' }, body['serverGlobals'])
+      assert_equal body.except('serverGlobals'), ded(game, 'close', {})
+      retried = ded(game, 'retry', choice: 'retry')
+      assert_equal({}, retried.dig('case', 'verdicts'))
+      assert_equal [false, 'used'], retried['case'].values_at('closed', 'retry')
+      assert_equal({ 'deduction_verdict_ded_a' => '', 'deduction_verdict_ded_b' => '' }, retried['serverGlobals'])
+      second = ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'clear' }])
+      assert second.dig('case', 'disclosed')
+      assert_nil second['retry']
+      assert_equal 'missed_guilty', second.dig('serverGlobals', 'deduction_outcome_ded_a')
+      assert_equal second.except('serverGlobals'), ded(game, 'retry', choice: 'retry').except('serverGlobals')
+    end
+
+    test 'retry declined discloses; retry refused when none is due' do
+      game = ded_game(verdict_when: 'final', retry: 1)
+      ded(game, 'close', verdicts: [{ suspect: 'ded_b', value: 'guilty' }])
+      body = ded(game, 'retry', choice: 'decline')
+      assert body.dig('case', 'disclosed')
+      assert_equal 'used', body.dig('case', 'retry')
+      assert_equal 'wrong_guilty', body.dig('serverGlobals', 'deduction_outcome_ded_b')
+      assert body.key?('reveal')
+      fresh = ded_game(verdict_when: 'final', retry: 1)
+      assert_equal 'no retry due', ded(fresh, 'retry', choice: 'retry')['error']
+      assert_response :unprocessable_entity
+    end
+
+    test 'a favour for an innocent runs the reward only, once' do
+      game = ded_game
+      body = ded(game, 'favour', suspect: 'ded_b')
+      assert_equal({ 'deduction_favour_ded_b' => true, 'b_helped' => true }, body['serverGlobals'])
+      assert_includes body['facts'].keys, 'c_b_office'
+      assert_equal ['ded_b'], body.dig('case', 'favours')
+      again = ded(game, 'favour', suspect: 'ded_b')
+      assert_equal body['facts'], again['facts']
+      assert_nil globals(game)['b_backfired']
+      assert_equal 1, game.player_state.dig('deduction', 'ran').count('f:ded_b')
+    end
+
+    test 'a favour for a guilty suspect needs the item, runs reward then backfire, and opens what it unlocks' do
+      game = ded_game
+      assert_equal 'item not held', ded(game, 'favour', suspect: 'ded_a')['error']
+      game.player_state['inventory'] = [{ 'type' => 'mug', 'name' => 'Mug', 'id' => 'mug' }]
+      game.save!
+      body = ded(game, 'favour', suspect: 'ded_a')
+      assert_equal true, body.dig('serverGlobals', 'a_backfired')
+      actions = body['effects'].first['actions']
+      assert_equal %w[remove_item unlock_door unlock_object], actions.map { |a| a['type'] }
+      state = game.reload.player_state
+      assert_includes state['unlockedRooms'], 'office'
+      assert_includes state['unlockedObjects'], 'drawer'
+      get room_game_url(game, room_id: 'office'), as: :json
+      assert_response :success
+      assert_equal true, body.dig('serverGlobals', 'a_sighted') # onEarn through the favour's earn
+    end
+
+    test 'a sync cannot write a server-written global; the solved task is server-completed only' do
+      game = ded_game
+      assert_includes game.player_state['serverDeductionGlobals'], 'deduction_closed'
+      assert_includes game.player_state['serverDeductionGlobals'], 'wrong_now'
+      put sync_state_game_url(game), params: { globalVariables: { 'deduction_closed' => true, 'deduction_outcome_ded_a' => 'x',
+                                                                  'deduction_wrong_calls' => 5, 'right_a' => true, 'free' => 1 } }, as: :json
+      g = globals(game)
+      assert_equal 1, g['free']
+      %w[deduction_closed deduction_outcome_ded_a deduction_wrong_calls right_a].each { |k| assert_not g.key?(k), k }
+      assert_includes game.player_state['serverCompletedOnly'], 'solve_it'
+      post complete_task_game_url(game, task_id: 'solve_it'), as: :json
+      assert_not response.parsed_body['success']
+      post skip_task_game_url(game, task_id: 'solve_it'), as: :json
+      assert_not response.parsed_body['success']
+      assert game.reload.skip_task!('solve_it', trusted: true)[:success]
+      plain = game_for(flag_scenario(with_case: false))
+      assert_equal [], plain.player_state['serverCompletedOnly']
+      assert_not plain.player_state.key?('serverDeductionGlobals')
+    end
+
+    # ---------------------------------------------------------------- onEarn on every earn path
+    test 'onEarn runs once on a claim, and its global survives a browser sync' do
+      game = ded_game
+      body = ded(game, 'fact', fact: 'c_a_motive', via: 'object', id: 'desk')
+      assert_equal({ 'a_sighted' => true }, body['serverGlobals'])
+      assert_nil ded(game, 'fact', fact: 'c_a_motive', via: 'object', id: 'desk')['serverGlobals']
+      put sync_state_game_url(game), params: { globalVariables: { 'a_sighted' => false } }, as: :json
+      assert_equal true, globals(game)['a_sighted']
+      assert_equal ['g:c_a_motive'], game.player_state.dig('deduction', 'ran')
+    end
+
+    test 'onEarn on a pickup writes only when its condition holds, and the add answer carries it' do
+      game = ded_game('globalVariables' => { 'gate_ok' => true })
+      body = add_item(game, { id: 'evidence', type: 'notes', name: 'Evidence' })
+      assert_equal({ 'a_item_seen' => true }, body['serverGlobals'])
+      off = ded_game
+      body = add_item(off, { id: 'evidence', type: 'notes', name: 'Evidence' })
+      assert_nil body['serverGlobals']
+      assert_includes off.reload.player_state.dig('deduction', 'earned'), 'c_a_item'
+      assert_includes off.player_state.dig('deduction', 'ran'), 'g:c_a_item'
+    end
+
+    test 'a knocked-out suspect: the earn records g:<cell> and writes nothing' do
+      game = ded_game('encounteredNPCs' => ['ded_a'])
+      game.define_singleton_method(:npc_defeated?) { |id| id == 'ded_a' }
+      game.earn_cells!(['c_a_motive'])
+      assert_includes game.player_state.dig('deduction', 'ran'), 'g:c_a_motive'
+      assert_nil game.player_state.dig('globalVariables', 'a_sighted')
+    end
+
+    test 'a flag reward onEarn global arrives on the submit_flag and the flag lock /unlock answers' do
+      body = submit(ded_game, FLAG_ONE)
+      assert_equal true, body.dig('serverGlobals', 'b_flagged'), body.inspect
+      body = unlock_flag_safe(ded_game, FLAG_ONE)
+      assert_equal true, body.dig('serverGlobals', 'b_flagged'), body.inspect
+    end
   end
 end
