@@ -360,19 +360,21 @@ function earn(t, fact) {
 
 test('nudge: one toast when a suspect first becomes decidable, with the card how line; deduction_decidable_<s> with it', () => {
     const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true } });
+    // x_badge and x_debt decide Okafor on her card; Okafor's badge (count 1) clears Venn by the count
     earn(t, 'x_debt');
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card."]);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card.", 'You have enough to decide about Ben Venn. Check the counts.']);
     assert.equal(t.toasts[0][2], 'Case file');
     assert.equal(t.g.deduction_decidable_ded_x, true);
     assert.equal(t.g['ded_nudged:ded_x'], true);
-    assert.equal(t.g.deduction_decidable_ded_y, undefined);
-    earn(t, 'y_debt'); // ded_x already nudged; ded_y not decidable on one cell
-    assert.equal(t.toasts.length, 1);
+    assert.equal(t.g.deduction_decidable_ded_y, true);
+    assert.equal(named(t, 'ded_nudged:ded_x').length, 1);
+    earn(t, 'y_debt'); // both already nudged
+    assert.equal(t.toasts.length, 2);
     t.rt.uninstall();
 });
 
 test('nudge: the count how line, and the marked line when the suspect is already marked', () => {
-    const t = setup({ deduction: { nudge: true, guiltyCount: 1 }, globals: { se_intel_x_badge: true, 'ded_mark:ded_y': { mark: 'clear', because: [] } } });
+    const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true, 'ded_mark:ded_y': { mark: 'clear', because: [] } } });
     earn(t, 'x_debt');
     assert.deepEqual(t.toasts.map((x) => x[0]), [
         "You have enough to decide about Ada Okafor. Check what's on their card.",
@@ -393,7 +395,7 @@ test('nudge: none with nudge false, none for a judged suspect, none after close'
     await settle();
     ko.toasts.length = 0;
     earn(ko, 'x_debt');
-    assert.equal(ko.toasts.length, 0);
+    assert.deepEqual(ko.toasts.map((x) => x[0]), ['You have enough to decide about Ben Venn. Check the counts.'], 'only the suspect with no verdict');
     assert.equal(ko.g.deduction_decidable_ded_x, undefined);
     ko.rt.uninstall();
     const closed = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true }, bootstrap: { deductionCase: { closed: true } } });
@@ -407,13 +409,16 @@ test('nudge: with a chat open the global is written at once and only the toast w
     earn(t, 'x_debt');
     assert.equal(t.g.deduction_decidable_ded_x, true);
     assert.equal(t.g['ded_nudged:ded_x'], 'pending');
+    assert.equal(t.g['ded_nudged:ded_y'], 'pending');
+    assert.equal(t.toasts.length, 0);
+    window.eventDispatcher.emit('minigame_ended', { success: true }); // a child closing; the chat is still current
     assert.equal(t.toasts.length, 0);
     window.MinigameFramework.currentMinigame = null;
     window.eventDispatcher.emit('minigame_ended', { success: true });
     assert.equal(t.g['ded_nudged:ded_x'], true);
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card."]);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card.", 'You have enough to decide about Ben Venn. Check the counts.']);
     window.eventDispatcher.emit('minigame_ended', { success: true });
-    assert.equal(t.toasts.length, 1);
+    assert.equal(t.toasts.length, 2);
     t.rt.uninstall();
 });
 
