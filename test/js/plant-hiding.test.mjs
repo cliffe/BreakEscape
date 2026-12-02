@@ -600,3 +600,44 @@ test('the tucked overlay art is on disk and preloaded', () => {
     assert.ok(readFileSync(join(js, '../assets/objects/rogue_ap_tucked.png')).length > 50);
     assert.match(src('core/game.js'), /this\.load\.image\('rogue_ap_tucked', 'objects\/rogue_ap_tucked\.png'\)/);
 });
+
+// ---------------------------------------------------------------- ca20 E4: retireOnGlobal
+
+const RETIRE = { ...hideables, [KIT]: { ...hideables[KIT], retireOnGlobal: 'ca20_cafe_open' } };
+function retireWorld(opts = {}) {
+    const w = world(opts);
+    globalThis.gameState = { globalVariables: opts.open ? { ca20_cafe_open: true } : {} };
+    w.ph._subscribed = null;   // the world helper already subscribed once with the plain definitions
+    w.ph.load(RETIRE, opts.hiddenDevices || []);
+    return w;
+}
+
+test('retireOnGlobal: a reload with the global true never draws the overlay, no hide offer, no console tap', async () => {
+    const w = retireWorld({ open: true, hiddenDevices: [{ item: KIT, on: SPOT, room: 'reception' }] });
+    w.ph.syncRoom('reception');
+    assert.equal(w.scene.made.length, 0, 'never drawn');
+    const opened = [];
+    globalThis.openWifiTwin = (sp) => opened.push(sp);
+    assert.equal((await w.ph.interact(w.p77)).action, 'none');
+    assert.equal(opened.length, 0);
+    const held = retireWorld({ open: true, held: true });
+    assert.deepEqual(held.ph.heldHideable(), [], 'no hide offer while retired');
+});
+
+test('retireOnGlobal: going true live hides the overlay; before that nothing changes', async () => {
+    const w = retireWorld({ hiddenDevices: [{ item: KIT, on: SPOT, room: 'reception' }] });
+    w.ph.syncRoom('reception');
+    const overlay = w.scene.made[0];
+    assert.equal(overlay.visible, true);
+    globalThis.gameState.globalVariables.ca20_cafe_open = true;
+    w.listeners['global_variable_changed:ca20_cafe_open']();
+    assert.equal(overlay.visible, false);
+    assert.equal(overlay.active, false);
+});
+
+test('a hideable without retireOnGlobal is untouched by the check', () => {
+    const w = world({ hiddenDevices: [{ item: KIT, on: SPOT, room: 'reception' }] });
+    globalThis.gameState = { globalVariables: { ca20_cafe_open: true } };
+    w.ph.syncRoom('reception');
+    assert.equal(w.scene.made.length, 1);
+});
