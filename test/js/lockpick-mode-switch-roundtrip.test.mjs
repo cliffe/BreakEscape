@@ -20,9 +20,11 @@ const { ToolManager } = await import(pathToFileURL(join(dir, 'tool-manager.mjs')
 mkdirSync(join(dir, 'utils'), { recursive: true });
 writeFileSync(join(dir, 'utils/display-dashes.js'), readFileSync(join(js, 'utils/display-dashes.js'), 'utf8'));
 mkdirSync(join(dir, 'minigames/lockpicking'), { recursive: true });
-for (const f of ['key-selection.js', 'key-operations.js']) writeFileSync(join(dir, 'minigames/lockpicking', f), readFileSync(join(js, 'minigames/lockpicking', f), 'utf8'));
+for (const f of ['key-selection.js', 'key-operations.js', 'pin-management.js']) writeFileSync(join(dir, 'minigames/lockpicking', f), readFileSync(join(js, 'minigames/lockpicking', f), 'utf8'));
 const { KeySelection } = await import(pathToFileURL(join(dir, 'minigames/lockpicking/key-selection.js')).href);
 const { KeyOperations } = await import(pathToFileURL(join(dir, 'minigames/lockpicking/key-operations.js')).href);
+// Imported before the first test() registers: a later top-level await lets the runner start tests that need it.
+const { PinManagement } = await import(pathToFileURL(join(dir, 'minigames/lockpicking/pin-management.js')).href);
 
 // ── minimal DOM: one strip that holds mode rows ──────────────────────────────
 function el(tag) {
@@ -565,9 +567,6 @@ function cssRule(css, selector) {
 
 // ── R5: the guard is the field, not tween.isPlaying() ─────────────────────────────────
 // Real PinManagement.setupInputHandlers: the handlers it registers are captured and driven
-mkdirSync(join(dir, 'minigames/lockpicking'), { recursive: true });
-writeFileSync(join(dir, 'minigames/lockpicking/pin-management.js'), readFileSync(join(js, 'minigames/lockpicking/pin-management.js'), 'utf8'));
-const { PinManagement } = await import(pathToFileURL(join(dir, 'minigames/lockpicking/pin-management.js')).href);
 function realHandlers(parent) {
     const handlers = {};
     const zoneHandlers = {};
