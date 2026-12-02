@@ -284,3 +284,28 @@ puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate(doc, a).size }
   const n = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.deepEqual(n.map((x) => x > 0), [false, true, true, false, false, true, false]);
 });
+
+// lints_extra X15 (P10-C2b): remove_world_item is an action type (apply-actions.js), with roomId or roomIds; a
+// flagRewards grant_facts stays rejected: the server's flag rewards (games_controller.rb process_flag_rewards) award
+// grant_fact only, so a grant_facts reward would come back as 'unknown' and earn nothing.
+test('X15 schema: remove_world_item is an action type; flagRewards still rejects grant_facts', { skip }, () => {
+  const script = `$PROGRAM_NAME = 'x'
+require 'json'
+require 'set'
+require 'json-schema'
+sch = JSON.parse(File.read(${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
+cases = JSON.parse(STDIN.read)
+puts JSON.generate(cases.map { |(ref, a)| JSON::Validator.fully_validate({ 'definitions' => sch['definitions'], '$ref' => "#/definitions/#{ref}" }, a).size })`;
+  const cases = [
+    ['action', { type: 'remove_world_item', item: 'mug' }],
+    ['action', { type: 'remove_world_item', item: 'mug', roomIds: ['a', 'b'] }],
+    ['action', { type: 'remove_world_item', item: { id: 'mug' } }], // apply-actions.js reads a string id only
+    ['action', { type: 'remove_world_items', item: 'mug' }],
+    ['flagReward', { type: 'grant_fact', fact: 'f' }],
+    ['flagReward', { type: 'grant_facts', facts: ['f'] }],
+  ];
+  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  assert.equal(r.status, 0, r.stderr);
+  const n = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepEqual(n.map((x) => x > 0), [false, false, true, true, false, true]);
+});

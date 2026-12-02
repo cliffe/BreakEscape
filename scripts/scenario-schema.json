@@ -1184,7 +1184,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "open_wifi_panel", "lock_screen"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "open_wifi_panel", "lock_screen"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -1229,6 +1229,7 @@
         "leave": { "type": "boolean", "description": "lose_ally: false keeps the NPC in place (default true)." },
         "reason": { "type": "string", "description": "fail_mission: written to mission_failed." },
         "roomId": { "type": "string", "x-ref": "room" },
+        "roomIds": { "type": "array", "items": { "type": "string", "x-ref": "room" }, "description": "remove_world_item: the rooms to take the dropped item back from (roomId for one)." },
         "textureKey": { "type": "string" },
         "color": { "type": "number" },
         "pulse": { "type": "boolean" },
