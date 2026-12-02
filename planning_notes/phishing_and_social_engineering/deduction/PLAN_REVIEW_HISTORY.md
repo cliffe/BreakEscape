@@ -1092,6 +1092,17 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **W2C-9.** Plan §5.5 note: client effects may run under the credits.
 - **W2C-2.** No code change: no person or phone ink calls `se_influence`, so binding changes nothing in existing SE scenarios. **Left:** W2C-7 (P10-S3), W2C-8 (P10-W).
 
+## Wave 2 client R2 fixes
+
+2026-12-02. Fixer for `reviews/W2_client_R2.md` (1 major, 4 minors). Code: P10-U1 commit (`deduction-runtime.js`, runtime and board tests).
+
+- **R2-1 (major).** A `tamperBusy` token set: two overlapping `runEffects` of one tamper token run the effect once. Test fails without the fix.
+- **R2-2.** `runWaitingTamper` is single-flight and guards an empty shift; the `game_loaded` chain still flushes and launches the debrief. Test added.
+- **R2-3.** A concluded mission's failed decline step retries only when `keepsEntry` (no forever-retry on a 4xx). Test added.
+- **R2-4.** Plan text (§5.5 effects paragraph, :2224, P10-U1 row, risk 26) and the runtime comment now give the real order: confirm, mark, fade; `stateSync.sync()` of the mark precedes the fade's writes.
+- **R2-5.** Board test for the repeated announcement (zero-width toggle).
+- Test files run: the six deduction files plus 61 others naming the touched modules pass; `capture-log` and `lab-ux-ui` fail with no link to deduction.
+
 ## Wave 2 server R1 fixes
 
 2026-12-02. Fixer for `reviews/W2_server_R1.md` (0 blocker, 0 major, 8 minors; outcome lines in the review). Code: 4f09eb2b5 (P10-S1), 25051d12a (P10-S2).

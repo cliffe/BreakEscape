@@ -80,27 +80,32 @@ The close test is not vacuous. The nudge text starts with "You have enough" (`de
 
     Keep writing `ded_ran` after the wait.
   - **Test.** Two overlapping `runEffects` calls with a slow `syncConfirmed` run the effect once.
+  - **Outcome:** Fixed (P10-U1): `tamperBusy` token set; overlapping-run test fails without it.
 - **R2-2 minor (P10-U1, existed before this change; the fix only changed the error message): overlapping `runWaitingTamper` calls throw.**
   - **Cause.** Both pass the `length` check and await `syncConfirmed`. The second then shifts `undefined`, and `e.token` throws (:259).
   - **Proof (probe F).** Two `sync-ok` events with one waiting tamper end in an unhandled rejection, "Cannot read properties of undefined (reading 'token')". Before the change the same failure read `'actions'`.
   - **Effect.** In the `game_loaded` chain (:864), this rejection skips `flushPending()` and `openDebrief()`, so the debrief does not launch after that load.
   - **Fix.** Add `if (!e) return;` after the shift, or make the loop single-flight. If R2-1's busy set is shared with this loop, it covers this case too.
+  - **Outcome:** Fixed (P10-U1): `runWaitingTamper` is single-flight and guards the empty shift; test checks no rejection and the debrief launch.
 - **R2-3 minor (P10-U1b, what W2C-5 left behind): in a concluded mission, the decline step still retries a 4xx forever.**
   - **Cause.** `onConcluded` calls `scheduleFinishRetry()` on any `declineRetry` failure (:643). `declineRetry` drops the error (:618).
   - **Proof (probe C).** With `missionConcludedAt`, retry due and `retry` failing 422, the run sent 10 decline requests in 400 ms at `finishRetryMs: 40`. In production that is one every 30 s.
   - **Mitigation.** The real 422 ("no retry due", :405) carries `case`, and `queued` copies it into `kase` (:604). The next `onConcluded` then usually skips the decline step. So this is close to theoretical against the live server, but not against a server error with no body.
   - **Fix.** Have `declineRetry` return `error`, and retry only when `keepsEntry(error)`, as Finish now does (:817-819).
+  - **Outcome:** Fixed (P10-U1): decline failure retries only when `keepsEntry`; test: 422 sends one decline, 503 retries.
 - **R2-4 minor (plan and comment drift from W2C-4).** The plan still describes the old order:
   - the P10-U1 row (:5848): "runs only after `syncConfirmed()` with its mark";
   - risk 26 (:7091): "a tamper effect run only once its mark is synced";
   - :2224: "writing `ded_ran:<token>` as each starts".
 
   The code comment at :244, "the mark must reach the server before the fade runs", is no longer true. The confirm now covers the state *before* the mark. "At most once" now rests on `writeState` calling `stateSync.sync()` for `ded_ran` (:150) before the fade's `writeTogether` (:892), so that state-sync never sends the fade without the mark. That holds if state-sync's sends stay in order, and it should be written down as the guarantee. Reword those three plan places and the comment.
+  - **Outcome:** Fixed (plan): §5.5, P10-U1 row, risk 26 and the code comment state confirm, mark, fade, with the sync order as the guarantee.
 - **R2-5 minor (P10-H2, test gap): W2C-14 is untested.** 82d95caac's board-test change covers only the aria change.
   - **Test.** Call `announce(x)` twice: the second text differs (it ends in U+200B). A third call returns to `x`.
 
 ## Tests run
 
+  - **Outcome:** Fixed (P10-H2 test): repeated announcement toggles U+200B and the third call returns.
 - **The six deduction files:** `social-deduction-runtime`, `-runtime-events`, `-runtime-hunks`, `social-deduction-board`, `social-influence-chat-binding` and `forced-minigame-guard`. All pass.
 - **Every `test/js` file that names `mail-client-minigame`, `deduction-view`, `deduction-runtime` or `intel-board`:** 42 files, all pass.
 
