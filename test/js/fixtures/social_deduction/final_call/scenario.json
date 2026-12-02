@@ -1,8 +1,27 @@
 {
   "_comment": "DL17's small fixture (deduction plan §8): fixture B with verdicts.allowed ['final'], when 'final', the board b_board with allowSubmit: true, and finalCall.requireGlobal 'b_ready' left undeclared. Nair's four #verdict:report: choices are removed from her stub ink; her #verdict_close step stays.",
-  "scenario_brief": "SAFETYNET believes ENTROPY has people on the night shift, and someone has been in the server room at night. You may read the badge log, the HR summary and the network device list. Insider: Went into the server room outside their role, had a personal device on the staff network, and raised a grievance in the last month. Anyone you name will be looked into. Anyone you don't is cleared. A profile match is a reason to refer someone and talk to them, not a finding. Name anyone the evidence supports.",
+  "scenario_brief": "SAFETYNET believes ENTROPY is working inside the night shift, and someone has been in the server room at night. You may read the badge log, the HR summary and the network device list. Insider: Went into the server room outside their role, had a personal device on the staff network, and raised a grievance in the last month. Anyone you name will be looked into. Anyone you don't is cleared. A profile match is a reason to refer someone and talk to them, not a finding. Name anyone the evidence supports.",
+  "show_scenario_brief": "once",
   "startRoom": "b_office",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
   "disableAttacks": true,
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Calm British narrator, quietly observant, a night-shift office.",
+      "language": "en-GB"
+    }
+  },
   "startItemsInInventory": [
     {
       "type": "phone",
@@ -59,9 +78,11 @@
     {
       "aimId": "b_night_shift",
       "title": "Night shift",
+      "description": "Find out who on the night shift fits the profile, then send Priya Nair the shift report.",
       "status": "active",
       "order": 0,
       "missionConclusion": true,
+      "concludeRequires": {},
       "conclusionScreen": {
         "type": "success",
         "title": "Case closed",
@@ -159,6 +180,7 @@
   "rooms": {
     "b_office": {
       "type": "room_office",
+      "door_sign": "Night office",
       "connections": {
         "north": "b_kitchen"
       },
@@ -191,12 +213,14 @@
           "id": "ded_b_security_manager",
           "displayName": "Priya Nair",
           "npcType": "phone",
+          "avatar": "assets/characters/priya_raghavan_headshot.png",
           "phoneId": "player_phone",
           "storyPath": "test/js/fixtures/social_deduction/final_call/ink/ded_b_security_manager.json",
           "currentKnot": "start",
           "timedConversation": {
-            "delay": 1000,
+            "delay": 1500,
             "targetKnot": "start",
+            "waitForEvent": "game_loaded",
             "skipIfGlobal": "b_briefed",
             "setGlobalOnStart": "b_briefed"
           }
@@ -209,8 +233,14 @@
           "name": "Case board",
           "takeable": false,
           "observations": "The night-shift case board.",
-          "mode": "deduction",
-          "allowSubmit": true
+          "allowSubmit": true,
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "minigameData": {
+            "mode": "deduction"
+          }
         },
         {
           "type": "safe",
@@ -241,7 +271,8 @@
       ]
     },
     "b_kitchen": {
-      "type": "room_office",
+      "type": "room_break",
+      "door_sign": "Kitchen",
       "connections": {
         "south": "b_office",
         "north": "b_server"
@@ -297,6 +328,7 @@
     },
     "b_server": {
       "type": "room_servers",
+      "door_sign": "Server room",
       "locked": true,
       "lockType": "pin",
       "requires": "4417",
@@ -322,6 +354,15 @@
               "value": true
             }
           ]
+        },
+        {
+          "type": "notes",
+          "id": "b_badge_printout",
+          "name": "Badge log printout",
+          "takeable": false,
+          "readable": true,
+          "observations": "A printout of the badge log, pinned.",
+          "text": "Server room door, last night. N. Okoro 02:10. E. Lindqvist 23:40, out before 01:00. S. Haddad, on her ticket. G. Morgan, on her supervisor checks."
         },
         {
           "type": "forensic_data_platform",
@@ -816,6 +857,7 @@
           }
         ]
       },
+      "closeRoute": "How this case closes: message Priya Nair with your report. Anyone you don't name is cleared.",
       "nudge": true,
       "debrief": {
         "closingLine": "The access log, the network and the HR file each cleared someone. Okoro fitted all three.",
