@@ -113,3 +113,15 @@ Found / done outside the plan:
 - Mapping 51 has no `!ca16_w1_done` term, as written in the plan (harmless, onceOnly).
 - Row 52 (guard 1a) is 25000 ms; row 80 (guard 1b) is keyed on ca16_ross_walking, 23500 ms.
 Next: timers, stepAway/strings, Craig/Samira/Sofia/Ross mappings, ink files, ledger.
+
+## Chunk C (run 7)
+Splice script: scratchpad ca16splice/c.py (steps 1, 2, 3). Commits: d3b72e736 (eventMappings: ross_garside_intro 4, ross_garside 7, craig 6, samira 3, sofia 4; each last on its own list), 148b27a06 (four timers, two stepAways), b5804052b (strings worldBeat*, flipMontageWorld, conceptPanel, chatter pool `ca16_open_plan` on Craig/Samira/Sofia, Craig's exchange with topic `ca16_open_plan`). The aim `leaver_desk_aim` was not re-added.
+Checks: `tools/check_mapping_index_drift.rb main`: "1 scenarios, 0 failures". Validator --no-graph --skip-ink: 2 errors, 63 warnings. Both errors are explained:
+1. Craig's exchange knot `ca16_cooler_talk` is not in craig_pickering.json (the ink is not copied or compiled yet). Clears with the ink chunk.
+2. Schema rejects `strings.worldBeatCornerHeading/worldBeatCorner/worldBeatCornerWaiting`: scripts/scenario-schema.json (about line 3415) lists only worldBeat, worldBeatHeading, worldBeatWaiting, worldBeatReadyWait ("custom prefixes are not in this schema"). The engine reads `<prefix>`, `Heading`, `Waiting` from `strings` by the beat's `strings` prefix, so the keys are right; the schema needs three more properties. Not edited (brief said ERB only).
+Plan wrong / deviations:
+- Plan panel conditions for "Ross's desk" use `||`; the brief says && only, so the good panel is two entries (usb folder or returns, with pass returns) and the complement is three entries (usb not folder/returns; usb folder with pass not returns; usb returns with pass not returns). Text repeats; the entries are mutually exclusive.
+- Patrol tiles are my guesses: Samira {9,3} (stairwell), Sofia {17,8} (copier). Check in the render run.
+- Craig's room_entered order: W1 bark, thirst set, fallback ask (30 s), re-ask heard, re-ask fallback, then the npc_exchange_heard ask last.
+- Plan's "chatter topic cooler" became `ca16_open_plan` (handover run 4). Pool lives on the three NPC records, as ca15_kettle does.
+- Validator warns `whenPerceivable`, `askCue*` unknown on NPC mappings (it does the same for Niamh); engine reads them.
