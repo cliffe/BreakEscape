@@ -2467,3 +2467,4 @@ RUNNING:
 - ca20 fix batch (Sonnet): Call back restore after reload, laptop lock persist, venue_accepted check, chatter -> onceOnly room_entered:cafe barks (CA0 decision; dead pools removed), then live (fixes, runs 11, 12, mid-cafe reload, run-7 leftovers). ca20 late results (SCR/ca20/split/late.md): run 10, 9 cap, montage verbatim, debrief, reload-at-flip, G3/Jun opt-outs all PASS. Then ca20 opus55 build review R1 (checklist in snapshot 10).
 Stopped: ca20 late retry (idle since 04:06, its :3487 server and browser killed).
 Browser rule: max 2 of mine at once; sweep after each agent.
+- 05:40 ca16 R3 delta (69c004c2f): 0 B, 1 M (live c/g/d/cap/e not run), 2 optional minors. Variants agent a6f9250 resumed to run B (14923) and C (14924); step e next on row 317, then merge main and send hash.
