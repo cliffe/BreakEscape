@@ -5,6 +5,7 @@
 {"cmd": "moveToNear", "id": "d_board_notes"}
 {"cmd": "interact", "id": "d_board_notes"}
 {"cmd": "waitFor", "kind": "minigame", "id": "intel-board", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* the case board has drawn */ const t0=Date.now(); while(Date.now()-t0<30000){ const mg=window.MinigameFramework.currentMinigame; const s=mg&&mg.getTestState&&mg.getTestState(); if(s&&s.board&&s.board.deduction&&s.board.deduction.suspects) return true; await new Promise(r=>setTimeout(r,300)); } return false; }"}
 {"cmd": "eval", "fn": "async () => { /* D0 car 1 notes board: title, 3 profile cards, 13 counts at 0 found, five suspects with 18 hidden cells, strict stakes with score line, brief text, NO Make the call, no nudge shown */ const mg=window.MinigameFramework.currentMinigame; const b=mg.getTestState().board.deduction; const G=window.gameState.globalVariables; const txt=mg.container.textContent; const cells=b.suspects.flatMap(s=>s.cells); return b.title==='Night train' && b.profiles.length===3 && Object.keys(b.counts).length===13 && Object.values(b.counts).every(x=>x.found===0) && b.suspects.length===5 && cells.length===18 && cells.every(x=>x.state==='hidden') && /one wrong or missed call loses the mission/i.test(txt) && /costs part of your score/i.test(txt) && txt.includes('Name an innocent, or leave a cultist unnamed, and the ritual completes.') && !/Make the call/.test(txt) && !b.canSubmit && b.suspects.every(s=>s.nudge===false || window.gameState.globalVariables['deduction_decidable_'+s.id]===false); }"}
 {"cmd": "eval", "fn": "async () => { /* D0 Space and E inert while the board is open */ const p=window.player; const x0=p.x,y0=p.y; for (const key of [' ','e']) { document.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true})); document.dispatchEvent(new KeyboardEvent('keyup',{key,bubbles:true})); } await new Promise(r=>setTimeout(r,400)); const st=window.__test.getState(); return p.x===x0 && p.y===y0 && st.activeMinigame && st.activeMinigame.id==='intel-board'; }"}
 {"cmd": "eval", "fn": "async () => { /* D0 Tab order: the profile card first, then the suspect cards in list order (DOM order of the focusable controls; roving radios) */ const root=window.MinigameFramework.currentMinigame.container; const order=[]; const nodes=[...root.querySelectorAll('button, [tabindex=\"0\"], summary')].filter(n=>n.offsetParent!==null); for (const n of nodes){ const card=n.closest('[data-suspect]'); if(card && !order.includes(card.dataset.suspect)) order.push(card.dataset.suspect);} return JSON.stringify(order)===JSON.stringify(['ded_d_sato','ded_d_chen','ded_d_devries','ded_d_volkov','ded_d_mensah']); }"}
@@ -14,6 +15,7 @@
 {"cmd": "moveToNear", "id": "d_board_notes"}
 {"cmd": "interact", "id": "d_board_notes"}
 {"cmd": "waitFor", "kind": "minigame", "id": "intel-board", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* the case board has drawn */ const t0=Date.now(); while(Date.now()-t0<30000){ const mg=window.MinigameFramework.currentMinigame; const s=mg&&mg.getTestState&&mg.getTestState(); if(s&&s.board&&s.board.deduction&&s.board.deduction.suspects) return true; await new Promise(r=>setTimeout(r,300)); } return false; }"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
 {"cmd": "note", "message": "D1 stay in car 1, do NOT touch the rack label; ask the steward three topics (Q1 free, Q2 -15, Q3 -30 and wary)"}
@@ -40,6 +42,7 @@
 {"cmd": "moveToNear", "id": "d_board_notes"}
 {"cmd": "interact", "id": "d_board_notes"}
 {"cmd": "waitFor", "kind": "minigame", "id": "intel-board", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* the case board has drawn */ const t0=Date.now(); while(Date.now()-t0<30000){ const mg=window.MinigameFramework.currentMinigame; const s=mg&&mg.getTestState&&mg.getTestState(); if(s&&s.board&&s.board.deduction&&s.board.deduction.suspects) return true; await new Promise(r=>setTimeout(r,300)); } return false; }"}
 {"cmd": "eval", "fn": "async () => { /* D0 the held Codex cell carries the cult sign label; no nudge */ const mg=window.MinigameFramework.currentMinigame; const b=mg.getTestState().board.deduction; const G=window.gameState.globalVariables; const sato=b.suspects.find(s=>s.id==='ded_d_sato'); const marked=mg.container.querySelector('.ded-cell-shown .ded-marked'); return sato.cells.filter(c=>c.state==='shown').length===1 && !!marked && /cult sign/i.test(marked.textContent) && b.suspects.every(s=>!s.nudge); }"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
@@ -54,6 +57,7 @@
 {"cmd": "moveToNear", "id": "d_board_notes"}
 {"cmd": "interact", "id": "d_board_notes"}
 {"cmd": "waitFor", "kind": "minigame", "id": "intel-board", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* the case board has drawn */ const t0=Date.now(); while(Date.now()-t0<30000){ const mg=window.MinigameFramework.currentMinigame; const s=mg&&mg.getTestState&&mg.getTestState(); if(s&&s.board&&s.board.deduction&&s.board.deduction.suspects) return true; await new Promise(r=>setTimeout(r,300)); } return false; }"}
 {"cmd": "eval", "fn": "async () => { /* D1 board: Sato's pass cell reads Evidence destroyed */ const mg=window.MinigameFramework.currentMinigame; const b=mg.getTestState().board.deduction; const G=window.gameState.globalVariables; const sato=b.suspects.find(s=>s.id==='ded_d_sato'); const cell=sato.cells.find(c=>c.fact==='d_sato_pass'); return cell.state==='destroyed' && sato.destroyed===1 && /Evidence destroyed/.test(mg.container.textContent); }"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
