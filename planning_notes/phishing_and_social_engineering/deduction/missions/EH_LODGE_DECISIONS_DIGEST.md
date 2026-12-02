@@ -1,5 +1,7 @@
 # Eldritch Hacker lodge: decisions for the owner
 
+*Updated after the carry spike (2026-12-02): D21 rewritten.*
+
 The first full deduction mission for Eldritch Hacker: a members' night at a seaside occult society, where the player finds which of five members are secretly cultists before a rite in the cellar.
 The player gathers clues by talking, snooping, phishing, picking locks and reading logs, then names, clears or vouches for each member; wrong calls make the tide (and the danger) rise.
 It ends below the lodge, where how well the player judged everyone decides what they face. Each item below is one choice; items marked "settled" are listed so nothing is lost.
@@ -84,9 +86,9 @@ It ends below the lodge, where how well the player judged everyone decides what 
 - Options: (a) new art and a new area attack; (b) reuse existing enemies, made tougher, with the lights dipping for the "dread wave".
 - Recommend (b). Why: the ending does not wait on art; (a) can come later.
 
-**D21. How many ways can the player draw a member away from their things?**
-- Options: (a) three: leave something of theirs in their room, ask the steward or barman to pass it on, or put out Gwen's cakes; (b) only the first; (c) the first and the cakes.
-- Recommend (a). Why: three kinds stay fresh, and asking a helper teaches pretexting. The cakes draw each person a limited number of times, and if the first build step shows people cannot carry things between rooms, it falls back to the cakes alone.
+**D21. How does the player draw a member away from their things?** (Updated after the carry spike.)
+- Options: (a) three goes each: three things of theirs (one lying about, one from Gwen's lost property, one from Kwame's) that the player leaves in their room for them to tidy away, each usable once, plus the cakes for a short break in the same room; (b) one thing each, plus the cakes; (c) the cakes only; (d) wait for engine changes so Gwen or Kwame can pass things on and things can be used again.
+- Recommend (a). Why: a test showed each thing is put away for good and asking a helper to pass it on does not work yet, so three things each lets a player fumble a go and still get in; the cakes alone pull people for only about 20 seconds, without them leaving the room.
 
 **D22. Should an unlocked phone also show its owner's social-media feed?**
 - Options: (a) no, the phone shows what is inside it and the feed stays on the library PC; (b) yes, with an engine change.
