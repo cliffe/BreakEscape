@@ -258,3 +258,29 @@ test('room-level password pad options doors.js reads are declared, so no unknown
   const w = unknownFields({ scenario_brief: 'x', startRoom: 'a', rooms: { a: room } });
   assert.deepEqual(w.filter((m) => /passwordHint|showHint|postitNote|showPostit|showKeyboard/.test(m)), []);
 });
+
+// F2 (deduction milestone R1): an id (string or list) as `item` belongs to remove_item and
+// remove_world_item only; give_item takes the item object (apply-actions.js).
+test('schema: give_item.item must be an object; string and list ids are for remove_item and remove_world_item', { skip }, () => {
+  const script = `$PROGRAM_NAME = 'x'
+require 'json'
+require 'set'
+require 'json-schema'
+sch = JSON.parse(File.read(${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
+doc = { 'definitions' => sch['definitions'], '$ref' => '#/definitions/action' }
+cases = JSON.parse(STDIN.read)
+puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate(doc, a).size })`;
+  const cases = [
+    { type: 'give_item', item: { type: 'key', name: 'Key' } },
+    { type: 'give_item', item: 'key_id' },
+    { type: 'give_item', item: ['key_id'] },
+    { type: 'remove_item', item: 'key_id' },
+    { type: 'remove_item', item: ['a', 'b'] },
+    { type: 'hint', item: 'key_id' },
+    { type: 'hint', message: 'x' },
+  ];
+  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  assert.equal(r.status, 0, r.stderr);
+  const n = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepEqual(n.map((x) => x > 0), [false, true, true, false, false, true, false]);
+});

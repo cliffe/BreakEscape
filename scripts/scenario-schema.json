@@ -1173,6 +1173,14 @@
     "action": {
       "type": "object",
       "additionalProperties": true,
+      "not": {
+        "description": "F2 (milestone R1): a string or list `item` is an id, which only remove_item and remove_world_item take (apply-actions.js). give_item takes the item object; no other action reads `item`.",
+        "properties": {
+          "type": { "not": { "enum": ["remove_item", "remove_world_item"] } },
+          "item": { "type": ["string", "array"] }
+        },
+        "required": ["type", "item"]
+      },
       "properties": {
         "type": {
           "type": "string",
