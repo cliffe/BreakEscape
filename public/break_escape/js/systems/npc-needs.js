@@ -519,6 +519,7 @@ export class NPCNeedsSystem {
         // which no NPC tries), and every open handle until it settles
         this._roomCool = new Map();
         this._openHandles = new Set();
+        this._lateMeta = new WeakMap(); // a timed-out handle -> its meta, kept for a late open (onLateOpen)
         this._handleMeta = new Map();   // handle -> { npcId, roomId, need }, for a late opener's npc_opened_room
         this._gridWake = null;   // { seq, at }: a handle of ours opened; wake parked colleagues once the grid has moved
         // Reveal slots set down at a target or shown as a cosmetic copy (slice 7): id -> clock ms
@@ -730,6 +731,7 @@ export class NPCNeedsSystem {
         this._exPlayed.clear();
         this._openHandles.clear();
         this._handleMeta.clear();
+        this._lateMeta = new WeakMap(); // a pre-reset late open must not wake or announce
         this._gridWake = null;
         this._roomCool.clear();
         this._rings.clear();
@@ -2182,7 +2184,7 @@ export class NPCNeedsSystem {
             if ((s.cooldowns[`open_room:${roomId}`] || 0) > this.clockMs) continue;
             if ((this._roomCool.get(roomId) || 0) > this.clockMs) continue;
             if (this._openRoomOpener(s, roomId)) { this._selectSearched = true; return { wait: true }; }
-            const d = this.world.knownRoomDoor(s.npcId, roomId);
+            const d = this.world.knownRoomDoor(s.npcId, roomId, { avoidRooms: this._avoidRooms(s) });
             if (!d) continue;
             const door = { fromRoom: d.fromRoom, roomId: d.roomId || roomId, x: d.x, y: d.y };
             const cell = d.cell ? { x: d.cell.x, y: d.cell.y } : null;
@@ -2226,6 +2228,7 @@ export class NPCNeedsSystem {
             this._openHandles.delete(h);
             const meta = this._handleMeta.get(h);
             this._handleMeta.delete(h);
+            if (meta && h.state === 'refused' && h.why === 'timeout') this._lateMeta.set(h, meta);
             // a trip that ended before its handle opened (timeout, abort) announces the open here, once;
             // a running trip announces it in its own finish
             if (h.state === 'opened' && h.why === 'opened' && meta && !h.announced && ![...this.states.values()].some(o => o.job?.openHandle === h)) {
@@ -2243,6 +2246,23 @@ export class NPCNeedsSystem {
             this._clearBackoffs();
             this._wakeParked();
         }
+    }
+
+    /**
+     * The world tells us a handle that the cap had settled 'timeout' has really opened its door (late,
+     * plan 2.3): announce it once if this NPC opened it, and arm the grid wake like any open (m3).
+     */
+    onLateOpen(h) {
+        const meta = this._lateMeta.get(h) || this._handleMeta.get(h);
+        const late = h?.lateOpen;
+        if (!meta || !late) return;
+        this._lateMeta.delete(h);
+        if (late.why === 'opened' && !h.announced) {
+            h.announced = true;
+            this._emit(`npc_opened_room:${meta.npcId}`, { npcId: meta.npcId, roomId: meta.roomId, need: meta.need, why: 'opened' });
+        }
+        const w0 = this._gridWake;
+        this._gridWake = { seq: w0 ? Math.max(w0.seq, late.seqAtOpen) : late.seqAtOpen, at: w0 ? w0.at : this.clockMs };
     }
 
     /**
@@ -4423,7 +4443,7 @@ export class NPCNeedsSystem {
         else if (job.carrying) { this.world.dropHeld(s.npcId, job.itemId); this._worldChanged(); }
         // an open_room trip aborted after its handle opened (e.g. in the grid wait) still announces the open, once
         const oh = job.openHandle;
-        if (oh && oh.state === 'opened' && oh.why === 'opened' && !oh.announced && this._isOpenRoomJob(job)) {
+        if (oh && oh.state === 'opened' && oh.why === 'opened' && !oh.announced && this._isOpenRoomJob(job) && reason !== 'reset') {
             oh.announced = true;
             this._emit(`npc_opened_room:${s.npcId}`, { npcId: s.npcId, roomId: job.visit.at.room, need: job.need, why: 'opened' });
         }
@@ -5870,14 +5890,16 @@ export function createEngineWorld() {
         // sprite in a loaded room's doorSprites whose connectedRoom is `roomId`, still shut, unlocked,
         // not a gate and with no second step. The cell is one tile in from the door on the loaded side.
         // Nearest by path length among the doors this NPC can reach; null when none.
-        knownRoomDoor(id, roomId) {
+        knownRoomDoor(id, roomId, opts) {
             const pm = W().pathfindingManager;
             const pos = this.npcPos(id);
             if (!pm?.findNearestWalkableWorldCell || !pos) return null;
             if (W().gameScenario?.rooms?.[roomId]?.secondStep) return null;
             const back = { north: [0, 1], south: [0, -1], east: [-1, 0], west: [1, 0] };
+            const avoidRooms = opts?.avoidRooms || [];
             let best = null;
             for (const [rid, room] of Object.entries(W().rooms || {})) {
+                if (avoidRooms.includes(rid)) continue;   // the NPC may not stand on the door's near side (leash, private)
                 for (const sp of room?.doorSprites || []) {
                     const p = sp?.doorProperties;
                     if (!p || p.connectedRoom !== roomId || (p.roomId || rid) === roomId) continue;
@@ -5888,7 +5910,7 @@ export function createEngineWorld() {
                     const b = back[p.direction] || [0, 0];
                     const cell = pm.findNearestWalkableWorldCell(wx + b[0] * TILE, wy + b[1] * TILE, 1);
                     if (!cell) continue;
-                    const len = this.routeLength(pos, cell);
+                    const len = this.routeLength(pos, cell, avoidRooms.length ? { avoidRooms } : undefined);
                     if (len == null) continue;
                     if (!best || len < best.len) best = { len, d: { fromRoom: p.roomId || rid, roomId, x: wx, y: wy, cell: { x: cell.x, y: cell.y } } };
                 }
@@ -5913,8 +5935,9 @@ export function createEngineWorld() {
             const room = door && W().rooms?.[door.fromRoom];
             const sprite = (room?.doorSprites || []).find(sp => sp?.doorProperties?.connectedRoom === door.roomId
                 && (sp.doorProperties.roomId || door.fromRoom) === door.fromRoom
-                && (sp.doorProperties.worldX ?? sp.x) === door.x && (sp.doorProperties.worldY ?? sp.y) === door.y)
-                || (room?.doorSprites || []).find(sp => sp?.doorProperties?.connectedRoom === door.roomId);
+                && (sp.doorProperties.worldX ?? sp.x) === door.x && (sp.doorProperties.worldY ?? sp.y) === door.y);
+            // no exact match: the chosen door's sprite is gone (the player opened it from the far side), so
+            // it is open. Never fall back to another door into the room: it may be locked or far away (m1)
             if (!sprite) { settle(!!room, room ? 'already_open' : 'no_door'); return h; }
             if (typeof W().openRoomForNpc !== 'function') { settle(false, 'no_door'); return h; }
             // doors.js can wait without bound (a stuck POST or load), so the handle is capped: refused
@@ -5929,7 +5952,16 @@ export function createEngineWorld() {
             arm(OPEN_ROOM_HANDLE_CAP_MS);
             let p;
             try { p = Promise.resolve(W().openRoomForNpc(sprite, id)); } catch (e) { p = Promise.reject(e); }
-            p.then(r => settle(!!r?.ok, r?.why || (r?.ok ? 'opened' : 'error')), () => settle(false, 'error'));
+            p.then(r => {
+                // a real open that lands after the cap: the handle stays refused 'timeout', but the needs
+                // system is told so it still wakes colleagues and announces the open once (plan 2.3, m3)
+                if (r?.ok && h.state === 'refused' && h.why === 'timeout') {
+                    h.lateOpen = { why: r.why || 'opened', openedAt: clock(), seqAtOpen: this.gridSeq() };
+                    W().npcNeedsSystem?.onLateOpen?.(h);
+                    return;
+                }
+                settle(!!r?.ok, r?.why || (r?.ok ? 'opened' : 'error'));
+            }, () => settle(false, 'error'));
             return h;
         },
         gridSeq() { return W().pathfindingManager?.gridSeq ?? 0; },

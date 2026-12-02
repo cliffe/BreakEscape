@@ -99,7 +99,10 @@ test('pickIconEntry: an open_room visit shows the need icon, else work; any othe
     const icons = { hunger: 'H', work: 'W' };
     const open = { kind: 'visit', visitKind: 'open_room', need: 'hunger' };
     assert.deepEqual(pickIconEntry(open, icons, null), { key: 'hunger', value: 'H' });
-    assert.equal(pickIconEntry({ ...open, need: 'caffeine' }, { work: 'W' }, null).key, 'work');
+    // a default icon exists for caffeine, so it beats the scenario's own work entry (review M1)
+    assert.equal(pickIconEntry({ ...open, need: 'caffeine' }, { work: 'W' }, null).key, 'caffeine');
+    // no default for the need: falls through to work
+    assert.deepEqual(pickIconEntry({ ...open, need: 'xyz' }, { work: 'W' }, null), { key: 'work', value: 'W' });
     assert.equal(pickIconEntry({ kind: 'visit', need: 'hunger' }, icons, null).key, 'work');
     assert.equal(pickIconEntry({ ...open, phase: 'queued' }, { ...icons, queue: 'Q' }, null).key, 'queue');
 });
@@ -153,6 +156,87 @@ test('openRoomForNpc: a call that never answers is capped refused "timeout"; a l
             held.win._npcOpenHolds.clear();
             mock.timers.tick(1000);
             assert.deepEqual([h.state, h.why], ['refused', 'timeout']);
+        });
+    } finally { mock.timers.reset(); }
+});
+
+test('pickIconEntry: the lab shape (its own work icon, no hunger entry) shows the default hunger icon on an open_room trip', () => {
+    const lab = { caffeine: '\u2615', work: '\ud83d\udda5', queue: '\u23f3', fallback: '\u2022' };
+    const e = pickIconEntry({ kind: 'visit', visitKind: 'open_room', need: 'hunger' }, lab, null);
+    assert.equal(e.key, 'hunger');
+    assert.notEqual(e.value, lab.work);
+    assert.equal(pickIconEntry({ kind: 'visit', visitKind: 'open_room', need: 'caffeine' }, lab, null).value, lab.caffeine, 'its own need entry still wins');
+});
+
+test('openRoomForNpc: the chosen door gone, another door into the room locked: already_open, the locked door is never tried (m1)', async () => {
+    const other = { active: true, doorProperties: { roomId: 'office', connectedRoom: 'kitchen', direction: 'north', worldX: 600, worldY: 32, open: false, locked: true } };
+    const { win, calls } = fakeWindow({ extraDoors: [other] });
+    await withWindow(win, async () => {
+        const w = createEngineWorld();
+        const d = w.knownRoomDoor('ann', 'kitchen');
+        assert.equal(d.x, 160);
+        win.rooms.office.doorSprites.shift();   // the player opened it from the far side: the near twin is spliced out
+        const h = w.openRoomForNpc(d, 'ann');
+        await new Promise(r => setTimeout(r, 5));
+        assert.deepEqual([h.state, h.why], ['opened', 'already_open']);
+        assert.equal(calls.open.length, 0, 'doors.js was never asked about the other door');
+    });
+});
+
+test('knownRoomDoor: honours avoidRooms (the door\'s own room and the route), so a door in a room the NPC may not enter is skipped (m2)', () => {
+    const corridorDoor = { active: true, doorProperties: { roomId: 'corridor', connectedRoom: 'kitchen', direction: 'north', worldX: 160, worldY: 32, open: false, locked: false } };
+    const officeFar = { active: true, doorProperties: { roomId: 'office', connectedRoom: 'kitchen', direction: 'north', worldX: 600, worldY: 32, open: false, locked: false } };
+    const { win } = fakeWindow({ door: { worldX: 600, worldY: 32 }, extraDoors: [] });
+    win.rooms.office.doorSprites = [officeFar];
+    win.rooms.corridor = { doorSprites: [corridorDoor] };
+    const routed = [];
+    const orig = win.pathfindingManager.findWorldPath;
+    win.pathfindingManager.findWorldPath = (sx, sy, ex, ey, cb, flag, opts) => { routed.push(opts?.avoidRooms || null); return orig(sx, sy, ex, ey, cb); };
+    const k = opts => withWindow(win, () => createEngineWorld().knownRoomDoor('ann', 'kitchen', opts));
+    assert.equal(k().fromRoom, 'corridor', 'unconstrained: the nearer corridor door');
+    routed.length = 0;
+    const d = k({ avoidRooms: ['corridor'] });
+    assert.equal(d.fromRoom, 'office', 'the corridor is forbidden: the other door');
+    assert.deepEqual(routed, [['corridor']], 'the route is planned round the forbidden room');
+    win.rooms.office.doorSprites = [];
+    assert.equal(k({ avoidRooms: ['corridor'] }), null, 'only a forbidden door: none');
+});
+
+test('openRoomForNpc: an open that lands after the 25 s cap leaves the handle refused but tells the needs system once (m3)', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        let release;
+        const stuck = new Promise(r => { release = r; });
+        const { win } = fakeWindow({ opener: () => stuck });
+        const told = [];
+        win.npcNeedsSystem = { clockMs: 777, onLateOpen: h => told.push(h) };
+        win.pathfindingManager.gridSeq = 5;
+        await withWindow(win, async () => {
+            const w = createEngineWorld();
+            const h = w.openRoomForNpc(w.knownRoomDoor('ann', 'kitchen'), 'ann');
+            mock.timers.tick(25500);
+            assert.deepEqual([h.state, h.why], ['refused', 'timeout']);
+            win.pathfindingManager.gridSeq = 6;
+            release({ ok: true, why: 'opened' });
+            await Promise.resolve(); await Promise.resolve();
+            assert.deepEqual([h.state, h.why], ['refused', 'timeout'], 'still refused');
+            assert.deepEqual(h.lateOpen, { why: 'opened', openedAt: 777, seqAtOpen: 6 });
+            assert.deepEqual(told, [h]);
+        });
+        // a late refusal tells nobody
+        let rel2;
+        const stuck2 = new Promise(r => { rel2 = r; });
+        const f2 = fakeWindow({ opener: () => stuck2 });
+        const told2 = [];
+        f2.win.npcNeedsSystem = { clockMs: 1, onLateOpen: h => told2.push(h) };
+        await withWindow(f2.win, async () => {
+            const w = createEngineWorld();
+            const h = w.openRoomForNpc(w.knownRoomDoor('ann', 'kitchen'), 'ann');
+            mock.timers.tick(25500);
+            rel2({ ok: false, why: 'server' });
+            await Promise.resolve(); await Promise.resolve();
+            assert.equal(told2.length, 0);
+            assert.equal(h.lateOpen, undefined);
         });
     } finally { mock.timers.reset(); }
 });

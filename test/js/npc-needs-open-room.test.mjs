@@ -835,3 +835,68 @@ test('n4. a need met during the wind-up: the NPC never leaves its post, no works
     assert.equal(w.opens.length, 0);
     assert.equal(w.calls.moves.filter(m => m.id === 'ana').length, 0, 'ana never walked');
 });
+
+test('m2. the selector hook hands the NPC\'s forbidden rooms to knownRoomDoor', () => {
+    const w = makeOpenRoomWorld({ leash: { ana: { needsAvoidRooms: ['corridor'] } } });
+    w.world.roomIds = () => ['open_plan', 'corridor'];
+    const seen = [];
+    const orig = w.world.knownRoomDoor;
+    w.world.knownRoomDoor = (id, room, opts) => { if (id === 'ana') seen.push(opts?.avoidRooms); return orig(id, room, opts); };
+    const sys = w.start(NPCNeedsSystem);
+    w.step(sys, 12);
+    assert.ok(seen.length > 0, 'ana asked for a door');
+    assert.ok(seen.every(a => Array.isArray(a) && a.includes('corridor')), 'with her avoid list');
+});
+
+test('m3. a handle the cap settled timeout that then really opens: onLateOpen announces once and arms the wake', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    const h = toDoor(w, sys);
+    w.settle(h, 'timeout');   // the wrapper's cap: refused 'timeout'
+    w.step(sys, 2);
+    assert.equal(sys._openHandles.size, 0);
+    assert.equal(w.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0);
+    h.lateOpen = { why: 'opened', openedAt: sys.clockMs, seqAtOpen: w.grid() };
+    sys.onLateOpen(h);
+    const ev = w.calls.emits.filter(e => e.name === 'npc_opened_room:ana');
+    assert.equal(ev.length, 1);
+    assert.deepEqual(ev[0].data, { npcId: 'ana', roomId: 'P2', need: 'hunger', why: 'opened' });
+    assert.ok(sys._gridWake, 'the wake is armed');
+    sys.onLateOpen(h);
+    assert.equal(w.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 1, 'no double emit');
+    w.step(sys, 12);
+    assert.equal(sys._gridWake, null, 'the wake fires after the cap');
+    // already_open (not this NPC\'s doing): wake, no announce
+    const w2 = makeOpenRoomWorld();
+    const s2 = w2.start(NPCNeedsSystem);
+    const h2 = toDoor(w2, s2);
+    w2.settle(h2, 'timeout');
+    w2.step(s2, 2);
+    h2.lateOpen = { why: 'already_open', openedAt: s2.clockMs, seqAtOpen: w2.grid() };
+    s2.onLateOpen(h2);
+    assert.equal(w2.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0);
+    assert.ok(s2._gridWake);
+});
+
+test('Nm1. a handle that timed out before reset() and then really opens neither announces nor wakes', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    const h = toDoor(w, sys);
+    w.settle(h, 'timeout');
+    w.step(sys, 2);
+    sys.reset(OPEN_ROOM_SEED);
+    h.lateOpen = { why: 'opened', openedAt: sys.clockMs, seqAtOpen: w.grid() };
+    sys.onLateOpen(h);
+    assert.equal(w.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0, 'no announce after reset');
+    assert.equal(sys._gridWake, null, 'no wake after reset');
+});
+
+test('n4. reset() inside the grid wait does not announce npc_opened_room', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    const h = toDoor(w, sys);
+    w.settle(h, 'opened');
+    w.step(sys, 1);
+    sys.reset(OPEN_ROOM_SEED);
+    assert.equal(w.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0);
+});
