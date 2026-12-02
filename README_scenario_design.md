@@ -4558,11 +4558,12 @@ Make it fun and fair. The player should always know there are clues to find, alw
 
 ### What a case is
 
-- **Suspects**: one to six NPCs, each also a `social.people` entry with a name.
+- **Suspects**: one to six NPCs, each also a `social.people` entry with a name. A case has up to four slots and up to four profiles (the validator checks).
 - **Slots and cells**: a slot is one question about a suspect ("how did they get into the server room?"). A cell is one possible answer to it ("went in outside their role"). A clue fact fills a cell for one suspect. A slot is `exactlyOne` (each suspect has one answer) or `oneOrMore`.
 - **Profiles**: the public rules for who is guilty ("an insider is anyone who went in outside their role and had a grievance"). The brief shows them. The player matches clues to profiles.
-- **Marked clues**: a cell may be `marked`, meaning "this is always a sign of guilt". Use it for a combination you want to be unambiguous (a sigil match, or a forum handle plus a codex). One marked clue on its own is a strong hint, not a verdict.
-- **Verdicts**: `accuse`, `report`, `ko`, `act` (a device), `trust` (vouch for someone), and `final` (the board's final call). The case says which are allowed and when.
+- **Always-guilty combinations**: a mission may say that some clues together always mean guilt (a sigil match; a forum handle plus a codex; a tattoo plus a location). Write it as a profile rule. `{ "all": [ {"has": "forum_handle"}, {"has": "codex"} ] }` matches a suspect who holds both clues. A clue may also be `marked: true`, and a profile rule `{ "markedAtLeast": 2 }` counts how many marked clues a suspect holds, so "any two cult signs" is one rule. Marking does nothing alone: only a profile rule that uses `markedAtLeast` reads it. Say in the brief what makes a clue marked (the validator warns if you do not). Use `markedLabel` for the word the board shows.
+- **`guiltyCount`** (optional): how many suspects are guilty. If the brief says a number, set `guiltyCount` to match, and if you set it the brief should say so (DL10 checks both). With no `guiltyCount` the brief must not say or imply how many.
+- **Verdicts**: `accuse`, `report`, `ko`, `act` (a device), `trust` (vouch for someone), and `final` (the board's final call). The case says which are allowed (`verdicts.allowed`) and when (`verdicts.when`): `anytime` (the player may name someone at any point, so you must give a `closeHint`), or `final` (only the board's final call decides, so no ink `#verdict` tags and no verdict devices, and `final` must be in `allowed`). Choose this before you write the handler ink.
 - **Stakes**: what a wrong call costs. The server grades the verdicts and runs the consequences.
 
 ### The main loop
@@ -4577,11 +4578,11 @@ The clues are ordinary intel facts, so they come from systems you already know: 
 
 **Clues come from what a lock hides.** Put the evidence behind the lock, in the thing the player picks up or reads, and grant the clue from that (a pickup, a read). Do not grant it from the act of unlocking. A `triggerOnInteract` that grants a clue runs before the lock check, so on a locked object it grants the clue on the first touch (the validator warns, DL25). The usual fix is a takeable notes item inside the container with an `item_picked_up` trigger.
 
-**A forum handle is never proof alone.** Sometimes an innocent shares a handle. Make a handle match one clue among several, and ask for a second (a codex, a login time, a badge) before the profile applies.
+**A forum handle is never proof alone.** Sometimes an innocent shares a handle. A single shared handle is never proof alone. Make a handle one clue among several, and write the profile rule so it needs a second (`all` over the handle and a codex, a login time or a badge) before it applies.
 
 **Favours may reward.** A suspect may ask the player for an errand: fetch a phone, return a key. Give most favours a reward the player actually wants (a tip, a shortcut, an item, an unlocked route) and name it in the ask ("do this and I'll tell you where the archive key hangs"). The reward is paid whatever the suspect's guilt. A guilty suspect also triggers the favour's `onBackfire`. The favour also grants the suspect's clues, so doing one is a real choice. Say once, in the brief or from the handler, not to do favours for anyone they have not cleared.
 
-**Stakes feed the end game.** The server writes globals the rest of the mission can read: `deduction_outcome_<suspect>`, `deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved` and `deduction_closed`. An encounter, timer, aim, door gate, ink choice or closing card can use them. A wrong call can hasten or strengthen the end game: hidden foes placed in advance and revealed by `onClose` on a `condition` on `deduction_wrong_calls`, for example. A case whose wrong-call cost is a gate on these globals counts as `costly`. Under `reveal: "end"` nothing outcome-based is written before the close, so a wrong call cannot be felt early. Use `reveal: "now"` if it should. A wrong guess at a code or password never burns evidence. A wrong accusation can.
+**Stakes feed the end game.** The server writes globals the rest of the mission can read: `deduction_outcome_<suspect>`, `deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved` and `deduction_closed`. An encounter, timer, aim, door gate, ink choice or closing card can use them. A wrong call can hasten or strengthen the end game: hidden foes placed in advance and revealed by `onClose` on a `condition` on `deduction_wrong_calls`, for example. A case whose wrong-call cost is a gate on these globals counts as `costly`: set `stakes.rigidity` to match (DL9 errors on a mismatch). Under `reveal: "end"` nothing outcome-based is written before the close, so a wrong call cannot be felt early. Use `reveal: "now"` if it should. A wrong guess at a code or password never burns evidence. A wrong accusation can.
 
 **The nudge is chosen per mission.** `nudge` is a required `true` or `false`: there is no default. On, the board helps the player see where they stand and warns before a call the clues cannot yet decide. Off, they work it out themselves. Pick the one that matches your audience, and write a per-suspect warning line in ink if you use it.
 
@@ -4595,8 +4596,11 @@ The clues are ordinary intel facts, so they come from systems you already know: 
 
 The board opens from three routes:
 
-- A placed object (a case-file on a desk) may carry `allowSubmit` to include the final call.
-- The ink tag `#trigger_minigame:case-file|mode=deduction`, and an `eventMappings` action `openMinigame: { "type": "case-file", "minigameData": { "mode": "deduction" } }`, open the board for viewing and marking only. A handler saying "let me see your board" is natural, and the chat resumes when it closes.
+1. A placed object (a case-file on a desk) may carry `allowSubmit` to include the final call. `final` must then be in `verdicts.allowed` (DL20).
+2. The ink tag `#trigger_minigame:case-file|mode=deduction`.
+3. An `eventMappings` action `openMinigame: { "type": "case-file", "minigameData": { "mode": "deduction" } }`.
+
+Routes 2 and 3 open the board for viewing and marking only. A handler saying "let me see your board" is natural, and the chat resumes when it closes.
 
 The tag and mapping routes never carry the final call (the validator errors on `allowSubmit` there), because closing the case over a paused conversation would run the debrief under a chat that then reopens.
 
@@ -4617,7 +4621,7 @@ A device can be the verdict: a seal lever, a network isolation map, a door locke
 
 ### Fixture examples
 
-<!-- P10-X2 part 2: fixture examples (one `trust` verdict example; the release pattern and `debrief.notes`; framing through `verdictNoun` and `strings`; verdict nouns that name a next step, "Refer to HR" / "No further action"; one worked marked-clue rule) -->
+<!-- P10-X2 part 2: fixture examples (one `trust` verdict example; the release pattern and `debrief.notes`; framing through `verdictNoun` and `strings`; verdict nouns that name a next step, "Refer to HR" / "No further action"; one worked marked-clue rule; a command board / case timeline only where the story has one, DL27) -->
 
 ### Ink tags
 

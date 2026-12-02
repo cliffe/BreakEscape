@@ -1528,11 +1528,11 @@ See `docs/NPC_INFLUENCE.md` for complete documentation.
 
 ## Deduction Tags
 
-These four tags work only in a mission with a deduction case (`social.deduction`). In any other mission `#verdict`, `#verdict_close` and `#deduction_favour` log a warning and do nothing. The case itself is described in `README_scenario_design.md` under "Deduction cases".
+`#verdict`, `#verdict_close` and `#deduction_favour` work only in a mission with a deduction case (`social.deduction`); elsewhere they log a warning and do nothing. `#grant_fact` also works in any mission with intel facts. The case itself is described in `README_scenario_design.md` under "Deduction cases".
 
 ### `#grant_fact:<factId>`
 
-Gives the player a clue, with the usual "Noted" toast. Put it on the line that says the clue, so the two land together.
+Gives the player a clue, with a "Noted" toast. Put it on the line that says the clue, so the two land together.
 
 ```ink
 Tomás Rivera: Okoro lost her appeal on the shift pattern. She took it badly. #grant_fact:b_okoro_grievance
@@ -1540,7 +1540,7 @@ Tomás Rivera: Okoro lost her appeal on the shift pattern. She took it badly. #g
 
 - Declare `VAR se_intel_<fact> = false` in the ink for any fact the story reads, and declare the same global in the scenario.
 - Truth only. Tag a line only if it is true whatever the speaker's motive. A character who might be lying, in either direction, grants nothing on that line.
-- A suspect's own word never clears them, and a suspect should not grant their own clue.
+- A suspect's own word never clears them, and a suspect should not grant their own clue (DL31 warns). If the suspect is only reading out a record the player also holds, give that route a `_why`.
 - The tag does not wait for the server. A choice gated on the fact must come at least one line after the tag.
 
 ### `#verdict:<kind>[:<suspect>]`
@@ -1549,10 +1549,17 @@ Records the player's call on a suspect.
 
 ```ink
 Narrator: You tell Okafor what you've found. #verdict:accuse
+```
+
+A report from someone else's conversation names the suspect, and the choice that offers it is gated once:
+
+```ink
++ {deduction_verdict_ded_b_okoro == ""} [Report Okoro. This cannot be undone.] -> name_okoro
+=== name_okoro ===
 Narrator: You give Nair a name. #verdict:report:ded_b_okoro
 ```
 
-- `<kind>` is one of the verdict kinds the case allows (`accuse`, `report`, `ko`, `act`, `trust`). Any kind except `trust` records a call that the suspect is guilty. `trust` records a call that they are clear ("I vouch for this person").
+- `<kind>` is one the case allows. In ink use `accuse`, `report` or `trust`; `ko` and `act` come from the engine and from devices. A `final` case allows no ink verdicts (DL12). Any kind except `trust` records a call that the suspect is guilty. `trust` records a call that they are clear ("I vouch for this person").
 - With no suspect the tag names the NPC in the conversation. From anyone else's conversation, name the suspect after the kind.
 - The tag waits for the server, so the next line can read `deduction_verdict_<suspect>`. If the server is unreachable that variable stays empty, so write the reaction so that a neutral line reads well.
 - Offer each verdict once per suspect (`deduction_verdict_<s> == ""`), and say in the choice that it cannot be undone.
@@ -1568,13 +1575,13 @@ Closes the case and opens the debrief.
 Done. I'll take it from here. #verdict_close #exit_conversation
 ```
 
-- Reach it only through a choice whose sibling is a "Not yet". The close warning belongs in the speaker's own voice.
+- Reach it only through a choice with a sibling choice whose text begins `Not yet` (DL12 checks the words). The close warning belongs in the speaker's own voice.
 - Make it the last action tag on its line. Put `#unlock_door`, `#set_global` and the rest before it, so they run while the chat still has its NPC. `#exit_conversation` may follow.
 - Do not also end the scene with `#complete_task` in the same knot. The debrief's Finish does that.
 
 ### `#deduction_favour[:<suspect>]`
 
-Marks a favour as done. It grants every clue on that suspect, pays the favour's reward and, if the suspect was guilty, runs the backfire. With no suspect it names the NPC in the conversation.
+Marks a favour as done. It grants every clue on that suspect (all their cells, not just the one the ask names), pays the favour's reward and, if the suspect was guilty, runs the backfire. With no suspect it names the NPC in the conversation.
 
 ```ink
 + {marsh_asked and not deduction_favour_ded_a_marsh and has_marsh_phone} [Give Marsh her phone]
