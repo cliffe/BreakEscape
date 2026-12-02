@@ -752,3 +752,16 @@ Scope: commits 3753b8f4f (`ded_a_handler.ink`: clue gate, `tips`, honest confirm
 | **Total** | **6** |
 
 Verdict: not clean (one major, KA2-1). The count mapping, the house rules and the stuck-path coverage otherwise hold.
+
+## Outcomes (KA2 fixes)
+
+| # | Outcome | Where |
+|---|---|---|
+| KA2-1 | Fixed: the sanctum choice shows when `clue_count() >= SANCTUM_MIN_CLUES or unnamed_count() == 0`. | `ded_a_handler.ink:156` |
+| KA2-2 | Fixed: `tips` says in HaX's voice that the sanctum call waits for a fair few clues (no number); `closeRoute` says the same and adds the "or every guest has a verdict" case. | `ded_a_handler.ink` tips; `scenario.json.erb` `closeRoute` |
+| KA2-3 | Fixed: W4 counts a fact only when `grantFact` returns `granted` and the global reads true afterwards; the forced `gv[...]=true` is gone, so a failed grant fails the step. | `bridge-deduction-a-wrong.jsonl:37` |
+| KA2-4 | Fixed: new trigger `t_a_phone_marsh` (`item_picked_up:phone`, `a_marsh_phone`) grants `a_marsh_carry_2`, truth-only, same shape as the coat triggers; the fact's route is now that trigger. The favour fetch picks up the same phone, so the favour and the clue share one object. All 18 clues are findable. | `scenario.json.erb` triggers, `a_marsh_carry_2` |
+| KA2-5 | Decided: a `clear` is a verdict, so it counts. The confirm now says "verdict" ("no verdict yet", "Every guest has a verdict"), not "named". The in-chat refresh is not simple (verdicts sync at conversation open): accepted and noted in the ink header. | `ded_a_handler.ink` close_check |
+| KA2-6 | Comment added (KEEP IN SYNC) beside the list; lint idea logged as X24 in `lints_extra.md`, not built. | `ded_a_handler.ink` header |
+| Extra | Done | After the close, `after_close` tells the player to go through the archive to the sanctum and use the altar; the task now reads "End the evening at the altar in the sanctum (or get out)" (`scenario.json.erb` task `a_evening_over`, active from the start). `close_check`'s "no verdict" line says marks are only notes; `strings.notesHow` added. |
+| Proof | | Validator `--strict-social --no-graph` 0 errors; dialoguelint none; inkcheck, loopcheck (hub, close_check) clean; `deduction-a-wrong` 25/25 on :3047 (W2 picks up Marsh's phone and holds the burner SIM; W4 earns eight clues through the intern, badge log and desk with nothing forced). The final two wording edits (notes line, `notesHow`) came after that run and were checked by validator and lints only. |

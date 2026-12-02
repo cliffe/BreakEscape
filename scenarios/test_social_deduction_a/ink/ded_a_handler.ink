@@ -13,7 +13,12 @@
 //   never offers an instant verdict or close as its first option.
 // - The sanctum call waits for clues (blind playtest): "I'm ready for the sanctum." shows once the player holds
 //   SANCTUM_MIN_CLUES of the 18 clue facts (the se_intel_a_* globals; the badge log alone gives 5). Until then
-//   "Where do I start?" is the nudge. close_check says how many guests are still unnamed (the five verdict
+//   "Where do I start?" is the nudge (and says the call waits for clues). It also shows once every guest has a
+//   verdict, so a player who names everyone early is never stuck (KA2-1). A `clear` verdict counts as a verdict
+//   (KA2-5): the wording says "verdict", not "named". Verdicts are synced at conversation open, so a verdict
+//   made in this same chat shows only after a reopen (accepted).
+// - KEEP IN SYNC (KA2-6): the 18 `se_intel_a_*` VARs and clue_count() below must equal the clue facts
+//   (those with a `deduction.clue`) in scenario.json.erb `social.facts`; add a fact there and here together. close_check says how many guests are still unnamed (the five verdict
 //   globals), and says plainly when none is named.
 // - close_check and thrown_out: warned closes, each with a "Not yet" sibling (DL12). #unlock_door and
 //   #set_global come before #verdict_close on the line (DL12).
@@ -148,10 +153,12 @@ Don't do favours for anyone you haven't cleared.
 + {a_key_sighted and not deduction_closed and deduction_verdict_ded_a_okafor == "" and a_key_choice == ""} [About the key] -> key_seen
 + {a_thrown_out and not deduction_closed} [They're onto me. Get me out.] -> thrown_out
 + {not deduction_closed} [Where do I start?] -> tips
-+ {not deduction_closed and clue_count() >= SANCTUM_MIN_CLUES} [I'm ready for the sanctum.] -> close_check
++ {not deduction_closed and (clue_count() >= SANCTUM_MIN_CLUES or unnamed_count() == 0)} [I'm ready for the sanctum.] -> close_check
 
 === tips ===
-Start with the archive: the badge log shows who went where. Then talk to the barstaff and the intern. Ask me again when you've got a feel for the guests.
+Start with the archive: the badge log shows who went where. Then talk to the barstaff and the intern.
+Ask me again when you've got a feel for the guests.
+I won't ring the sanctum in until you've turned up a fair few clues, so keep digging.
 -> hub
 
 === hub_wait ===
@@ -182,10 +189,11 @@ That's the brass key on the lecture hall feed, and Okafor is slipping it into he
 === close_check ===
 Once you go in, you can't come back out to question anyone.
 { unnamed_count():
-- 5: You haven't named anyone yet; they'd all walk free.
-- 1: One guest is still unnamed, and would walk free.
-- 0: You've named all five guests.
-- else: {unnamed_count()} guests are still unnamed, and would walk free.
+- 5: You haven't made a call on anyone yet; they'd all walk free.
+    Marks on the case board are only your notes: to name a guest, accuse them to their face.
+- 1: One guest has no verdict yet, and would walk free.
+- 0: Every guest has a verdict.
+- else: {unnamed_count()} guests have no verdict yet, and would walk free.
 }
 + [Not yet, I want to check something]
     Take your time. The candles will keep.
@@ -207,7 +215,7 @@ You've burned the evening. They know what you're asking, and they've stopped smi
 { thrown_out.get_out:
     You're clear of the lodge, and the case is closed. Whatever they light down there, they light it without you.
 - else:
-    The case is closed. The sanctum is through the archive, and the altar ends the evening.
+    The case is closed. Go through the archive to the sanctum, and use the altar there to end the evening.
 }
 -> rest
 

@@ -182,7 +182,7 @@
       "missionConclusion": true,
       "conclusionScreen": { "type": "bond_visualiser", "bondVisualiserOpts": { "headerText": "CASE CLOSED" } },
       "tasks": [
-        { "taskId": "a_evening_over", "title": "End the evening", "type": "manual", "status": "active" }
+        { "taskId": "a_evening_over", "title": "End the evening at the altar in the sanctum (or get out)", "type": "manual", "status": "active" }
       ]
     }
   ],
@@ -215,6 +215,12 @@
       "where": { "itemId": "a_coat_ishikawa" },
       "condition": "!globalVars.a_lodge_suspicious",
       "actions": [ { "type": "grant_facts", "facts": ["a_ishikawa_carry_1", "a_ishikawa_carry_2"] } ]
+    },
+    {
+      "id": "t_a_phone_marsh",
+      "on": "item_picked_up:phone",
+      "where": { "itemId": "a_marsh_phone" },
+      "actions": [ { "type": "grant_fact", "fact": "a_marsh_carry_2" } ]
     },
     {
       "id": "t_a_glass",
@@ -848,7 +854,7 @@
         "label": "Marsh: a burner SIM",
         "subject": "ded_a_marsh",
         "source": "a_marsh_phone",
-        "deduction": { "suspect": "ded_a_marsh", "clue": "burner_sim", "routes": [] }
+        "deduction": { "suspect": "ded_a_marsh", "clue": "burner_sim", "routes": [ { "via": "trigger", "id": "t_a_phone_marsh", "place": "Marsh's phone in the cloakroom" } ] }
       },
       "a_ishikawa_carry_1": {
         "text": "Yuki Ishikawa carries a ward charm on a red thread.",
@@ -930,7 +936,7 @@
       "brief": { "source": "scenario_brief" },
       "verdicts": { "allowed": ["accuse", "ko", "act"], "when": "anytime", "reveal": "now" },
       "closeHint": "Every guest has a verdict. Message HaX when you're ready for the sanctum.",
-      "closeRoute": "How this case closes: message HaX when you're ready for the sanctum. Anyone you haven't named stays free.",
+      "closeRoute": "How this case closes: message HaX when you're ready for the sanctum. HaX won't make that call until you have a fair few clues, or have named every guest. Anyone you haven't named stays free.",
       "stakes": {
         "rigidity": "costly",
         "disclosure": "brief",
@@ -987,6 +993,7 @@
       "tamperText": "Someone has been at the evidence, and a clue is gone. The case file shows what was lost.",
       "nudge": true,
       "strings": {
+        "notesHow": "To name a cultist, accuse them to their face.",
         "stakesStrict": "Stakes: one wrong or missed call loses the mission. There is no second chance.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next. They notice who is asking.",
         "stakesHidden": "The stakes are not known. Choose as if they matter.",
