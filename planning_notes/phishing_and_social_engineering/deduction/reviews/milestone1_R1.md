@@ -172,3 +172,37 @@ Otherwise leave it.
   deduction_route_rooms lib tests; deduction_case, _finish, _skeleton model tests; validate_cracking) give
   **256 runs, 5857 assertions, 0 failures, 0 errors**. JS (Node 22): 11/11 `test/js/*deduction*` PASS.
   Rubocop: no offences.
+
+## Client and tooling minors: outcomes (F2, F3, F5, F6, F9, EQ5)
+
+- **F2 (5718d5b0c):** `scripts/scenario-schema.json` action definition gains a `not`: an `item` that is a string or
+  list is an error unless `type` is `remove_item` or `remove_world_item` (the two types apply-actions.js reads an id
+  for). `give_item` keeps its object form. Chosen over `if/then` because the json-schema gem here is draft-4 style.
+  Invariant 6: validator output before and after is identical on m02_ransomed_trust (0 errors, 31 warnings) and
+  ca12_visitor_tailgater (0 errors, 8 warnings); the full-corpus run after the change shows only the known errors.
+  Test in `validator-schema-known-keys.test.mjs`: give_item string and list, and a hint with an `item`, error;
+  object give_item, remove_item string and list pass. `validator-social-schema` passes.
+  Gap seen, not fixed: the action `type` enum lacks `remove_world_item` (apply-actions.js:533 handles it), so a bare
+  action fragment of that type fails the enum; scenarios using it (ca16, test_receptacle_drop) validate because
+  their lists are not schema-typed.
+- **F3 (978425fc5):** `before` now starts at the NPC's own object (`objectStart`, string-aware, forward scan).
+  Corpus diff, all 238 scenario folders, old and new `scenarioInfo` (channels, names, homes) plus full `lintTargets`
+  findings: **one classification change**. `test-tesseract-probes` `keyholder.json` home knot `start` -> default
+  (it had read the previous NPC's `currentKnot`; same effective knot). Channels, names and every lint finding are
+  unchanged. Two tests added to `dialoguelint.test.mjs`.
+- **F5 (3e7b2ce4e):** `test/js/deduction-fixtures-schema.test.mjs` validates the 8 `social_deduction/*/scenario.json`
+  fixtures against the schema (all pass) and proves the EQ3 shape is caught. Rails test
+  `deduction_scenario_schema_test.rb` checks `DeductionCaseScenario.scenario` minus its `social.deduction` block.
+  Findings for the owner: (a) that block is the server tests' loose shape and fails the schema in about 20 places
+  (suspect hashes, no labels, `strings`, `escalation` and `onClose` at the top, `rigidity: firm`), so the authored
+  shape is only checked on the real fixtures; (b) `flagRewards` there uses `grant_facts`, which the schema's
+  flagRewards `type` enum rejects (allow-listed by path in the test). `deduction_routes_test.rb` `case_config` is the
+  same loose shape and is not checked.
+- **F6 (1465dd558):** `selectBlock` pushes a fact into `_collected` once, so a double click on a pending cell keeps
+  one entry and one Noted line. A refusal is not seen: `grantFact` (social-intel.js:217) drops the claim promise, so
+  the Noted stays as in EQ6 and the runtime warns. Test added to `social-osint-browser.test.mjs`.
+- **F9 (365f3ec15):** the run-time link takes `?v=<window.breakEscapeConfig.assetsVersion>` (the value config.js
+  exports as ASSETS_VERSION and the layout's `be_asset_path` uses); bare when no version is set. Read from the window
+  so the 12 tests that copy the minigame file need no new import. Tests in `social-deduction-board.test.mjs`.
+- **EQ5 (47b9e47ef):** `run-suite.sh` line 17 falls back to `command -v node` when the playwright-go node is not
+  executable. Committed as that one line only; the other agents' uncommitted `JOBS` lines stay in the working tree.
