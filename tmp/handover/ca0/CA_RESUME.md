@@ -2521,3 +2521,5 @@ Browser rule: max 2 CA0 browsers; count by parent cmdline matching b-ca02-hint|c
 - BACKLOG: ca08 planning full_only.json stale (old flipAftermath/2 panels), _notes.playerSentAuth looks dead.
 - RULES LEARNT 2 Dec: commit a changed scenario's own regenerated dungeon_graph (memory commit-own-dungeon-graph); pre-hash checks include full Rails under flock tmp/tests.lock with BE_TEST_WORKERS=8; never export TRAIN_CHECK_TIER; BE0 trains the landing run, so don't chase main with own full trains. Old agents (ca11 gate, ca01 retake, fictional-firm sweep, R4 proofs) still notify; results handled long ago, ignore.
 - ca12 door: REAL bug (side gates reverse door_side_open ends on frame 1). Fix c5960e619 + handover fae8c50ab on fix/ca12-tailgate-door-frame; Rails 6695/0, JS 1192/1192; SENT to BE0.
+
+- 2026-12-02: merged main 4e6601771 (T492) into video/ca-trailers-15-01 as 5cf22fdba. 96 stray validator graph files (other scenarios) copied to tmp/delete/graph-leftovers-pre-T492-merge/ and restored first. No live CA scenario branches open besides this one.
