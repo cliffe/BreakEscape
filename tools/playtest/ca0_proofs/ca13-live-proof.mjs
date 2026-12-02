@@ -56,6 +56,11 @@ try {
   await scrollTo('.ac-paste'); await shot('10-paste-task');
   const rows = await ev(() => [...document.querySelectorAll('.ac-paste-line')].map(li => { const t = li.querySelector('.ac-paste-line-text').getBoundingClientRect(), b = li.querySelector('.ac-strike-btn').getBoundingClientRect(), r = li.getBoundingClientRect(); return { tr: Math.round(t.right), bl: Math.round(b.left), br: Math.round(b.right), rowR: Math.round(r.right), h: Math.round(r.height) }; }));
   log('paste rows', JSON.stringify(rows));
+  // Long line: lengthen the first row's text in the DOM and check the button stays right-aligned on every row.
+  await ev(() => { const t = document.querySelector('.ac-paste-line-text'); t.textContent += ' ' + 'Customer also said the driver left the crate outside in the rain and nobody answered the door twice. '.repeat(3) + 'https://example.invalid/' + 'a'.repeat(90); });
+  const rows2 = await ev(() => [...document.querySelectorAll('.ac-paste-line')].map(li => { const b = li.querySelector('.ac-strike-btn').getBoundingClientRect(), r = li.getBoundingClientRect(); return { bR: Math.round(b.right), rowR: Math.round(r.right), bW: Math.round(b.width), h: Math.round(r.height) }; }));
+  log('paste rows long', JSON.stringify(rows2));
+  await shot('10b-paste-long-line');
   await click('.ac-paste-summarise'); await scrollTo('.ac-paste-summary'); await shot('11-paste-summary');
   // draft
   await click('.ac-draft-btn'); await scrollTo('.ac-draft'); await shot('12-draft');

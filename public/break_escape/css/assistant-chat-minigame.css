@@ -277,10 +277,18 @@
 /* Shown when X or Esc is pressed before the draft is resolved. */
 .ac-close-notice {
     margin: 0 0 8px;
+    background: #fdf3d8;
+    color: #10241f;
+    border-color: #b08a1c;
 }
 
 /* The shared .se-notice dims its text for a dark scene; the chat sits on a light card. */
 .ac-root .se-notice {
     color: #1f2933;
     border-color: #8a9a95;
+}
+.ac-root .ac-close-notice {
+    background: #fdf3d8;
+    color: #10241f;
+    border-color: #b08a1c;
 }

@@ -743,4 +743,5 @@ test('outcomeGlobals: only configured names, only set values', () => {
 test('css: notices inside the light assistant card use dark ink (not the dim scene token)', () => {
     const css = readFileSync(new URL('../../public/break_escape/css/assistant-chat-minigame.css', import.meta.url), 'utf8');
     assert.match(css, /\.ac-root \.se-notice\s*\{[^}]*color:\s*#1f2933/);
+    assert.match(css, /\.ac-root \.ac-close-notice\s*\{[^}]*background:\s*#fdf3d8/, 'the close notice has its own light background: it sits between the cards, on the dark window');
 });
