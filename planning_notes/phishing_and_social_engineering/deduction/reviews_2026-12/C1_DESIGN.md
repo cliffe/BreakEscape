@@ -57,6 +57,8 @@ the cell on the inventory add (`add_inventory_item!`, the server-earned route of
 `t_*_key_drop` trigger route; or define the check for a room-less route (accept when the item is in the
 server's inventory record). The second half is §5.14 (reviewer C2's scope). User decision: no.
 
+Outcome (C1 fix, 2026-12-02): Fixed, server half (engine fixer): a `trigger` route whose room is none cannot pass the claim check, and DL30 now errors on it, pointing at the dropped item's `revealsFacts` (§5.14 "Earning a cell"; §8 DL30; §11.5). Fixture half (A `t_a_key_drop`, D `t_d_key_drop` in §9) left to the design fixer.
+
 ### C1-4 (major) A close can overtake a pending verdict (fixture C's exit phone, B's report hub)
 
 Plan lines 4651-4655 (C's exit phone `onConfirm`: `set_global c_comms_locked` then `verdict_close`), 4644-4646
@@ -68,6 +70,8 @@ closes, records `none` for Novak (`missed_guilty`) and later refuses her queued 
 Fix: the runtime sends every deduction request through one ordered queue and a close waits for, or carries,
 pending `ded_pv:<s>` verdicts (the close body already has `verdicts`); add a §11.3 case and a C bridge check.
 Runtime half is C2's scope; C's proof depends on it. User decision: no.
+
+Outcome (C1 fix, 2026-12-02): Fixed with E4 as one ordered request queue: a verdict enqueued before a close is always sent first, and a close waits until no `ded_pv`/`ded_pf` is left (§5.5 "One ordered queue"; §11.3 case with C's exit-phone shape). C's bridge check (§9.3) left to the design fixer.
 
 ### C1-5 (major) Truth only (S12, DL31): own-suspect grants in C and D, and a grant on a lie
 
@@ -108,12 +112,16 @@ mutation has). Give B's `hr_summary` `revealsFacts` for its four grievance cells
 `item_picked_up`, so the pickup trigger stays covered) and add a §9.5 row. §11 is C2's scope; the fixture half
 is mine. User decision: no.
 
+Outcome (C1 fix, 2026-12-02): Fixed, §11 half (engine fixer): §11.5's DL30 cases flipped (award routes and a declared client route good; undeclared grant, no route, room-less trigger bad). Fixture half (B's `hr_summary` `revealsFacts`, §9.5 row) left to the design fixer.
+
 ### C1-8 (major) Cross-section: the guiltyCount validator case contradicts B's truth
 
 Plan lines 6018-6020: "B with `"guiltyCount": 2` and 'Two of them are working for ENTROPY.' in the brief is
 clean (the truth has two guilty)". B's truth has one guilty (line 4031: Okoro only), so that case gives DL5's
 error, and the "wrong number" case is backwards. Fix: the clean case is `guiltyCount` 1 with "One of them is
 working for ENTROPY."; the DL5/DL10 error case is `guiltyCount` 2. User decision: no.
+
+Outcome (C1 fix, 2026-12-02): Fixed (engine fixer): §11.5's case is now `guiltyCount` 1 with "One of them is working for ENTROPY." clean, `guiltyCount` 2 giving DL5's error and DL10's warning.
 
 ### C1-9 (minor) §3.4 line 416: "reward and backfire are both server-run lists that never reach the browser"
 Their client effects (`grant_fact`, `unlock_door`, `reveal_hostiles`, toasts) do reach it as `effects`

@@ -918,3 +918,33 @@ error); the schema's handling of a derived `skeleton` key (it is never authored;
 
 **Not done:** the confirmation review of the whole folded plan, now due before wave 0. It should stay on
 Opus for the server sections (§4.1, §4.10, §5.14, P10-S1 to S3).
+
+## Round C1 fixes (engine)
+
+2026-12-02. Findings: `reviews_2026-12/C1_ENGINE.md` (all but E22) and `C1_DESIGN.md` C1-3, C1-4, C1-7
+(§11 half), C1-8. Each finding has its outcome line in the review file.
+
+- **Server (§5.14, §4.1).** `skip_task!(trusted:)` and the deduction tasks in `serverCompletedOnly`, so a
+  lost case can finish (E1); the six routes on `with_game_lock` (E3); per-route repeat answers (E5); a
+  route's `closedBy` closes that route only, and award paths skip a faded cell (E6); *room of a route* in
+  `lib/break_escape/deduction_routes.rb` (P10-B), shared by the claim check and DL8, no memo (E8); the
+  `gate_splits?` mirrors owned by P10-C2a (E9); `game.rb` scope widened and the memo written only with a
+  case (E10); server-run `unlock_door`/`unlock_object` (E16) and cell grants (E17); the conclusion task's
+  token recorded only without a warning, and Finish records the conclusion itself (E18); `effects`
+  pruned against stored `ded_ran:*`.
+- **Runtime (§5.5, §4.5).** The route client applies server writes with a dispatch `clientTs` (E2); one
+  ordered request queue, a close never overtaking a verdict (E4, C1-4); claim options table for `{ via,
+  id }` (E20); `ded_pf` written before the request (E21); merges through `grant_fact` with `entry` (E12); a
+  tamper effect runs only once its mark has synced (E13, option (a), because client triggers also tamper);
+  the two fade globals in one delta with an install repair (E23).
+- **Lints and tests.** DL30 errors on a room-less trigger route (C1-3, server half); DL7 counts award
+  routes as closed by a fade; P10-C2a's DL30 text and §11.5's DL30 cases match §8 (E7, C1-7); §11.5's
+  `guiltyCount` case uses B's one guilty (C1-8); §11.3 and §11.9 cases for each fix; T5 goldens (E14);
+  T10's live check in P10-T-B (E15).
+- **Process.** §2 puts P10-B and P10-S1 to S3 on `opus55` (E19); §10.3's `social-intel.js` exception
+  (E11).
+
+**Left to the design fixer:** C1-3's fixture half (A's and D's KO-drop routes become the dropped item's
+`revealsFacts`), C1-4's C bridge check, C1-7's fixture half (B's `hr_summary` `revealsFacts`).
+`SERVER_SOLUTION_DESIGN.md` §3.1 and §3.2 still describe the route client as applying writes through
+`ApiClient.post` and name `mergeEarnedFactEntries`; the plan now supersedes both.
