@@ -264,18 +264,25 @@ if (variant === 'refusals') {
         check('reachable to the kitchen fridge is false before the open', reach === false, { reach });
     }
     if (variant === 'parked_wake') {
-        await ev(() => { window.npcNeedsSystem.states.get('ben').knownRooms = null; window.__test.needs.set('ben', 'hunger', 38); });
+        // no known rooms for ben now; his hunger goes up only once the snack machine is off (below), or he just uses it
+        await ev(() => { window.npcNeedsSystem.states.get('ben').knownRooms = null; });
     }
     if (variant === 'far_camera') {
         // the socket first (the player has to be near it), then away to the far corner with the camera cut loose
         check('socket switched off', (await snacks(true)) && (await flag()) === true, { flag: await flag() });
-        const far = await ev(() => {
-            const cam = window.game.scene.getScene('default').cameras.main;
+        await ev(() => {
+            const cam = window.game.cameras.main;
             const d = window.rooms.office.doorSprites.find(s => s.doorProperties.connectedRoom === 'kitchen');
             const p = window.player;
             p.body.reset(d.x + (window.rooms.office.doorSprites.length ? 0 : 0), d.y + 700);
             cam.stopFollow();
             cam.setScroll(d.x + 1500, d.y + 1500);
+        });
+        await t(400);   // worldView is recomputed on the next render
+        const far = await ev(() => {
+            const cam = window.game.cameras.main;
+            const d = window.rooms.office.doorSprites.find(s => s.doorProperties.connectedRoom === 'kitchen');
+            const p = window.player;
             const v = cam.worldView;
             return { distPx: Math.round(Math.hypot(p.x - d.x, p.y - d.y)), onScreen: d.x >= v.x && d.x <= v.x + v.width && d.y >= v.y && d.y <= v.y + v.height };
         });
@@ -287,6 +294,7 @@ if (variant === 'refusals') {
         check('socket switched off by a real click', (await snacks(true)) && (await flag()) === true, { flag: await flag() });
     }
     const t0log = (await NL()).length;
+    if (variant === 'parked_wake') await ev(() => { window.__test.needs.set('ben', 'hunger', 38); });
     // ann leaves her desk for the kitchen door
     const start = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'job_start' && /open_room/.test(String(x.target ?? x.targetId ?? x.kind ?? ''))) || window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'open_room_start'), null, 150000);
     check('ann started an open_room trip', !!start, start);
