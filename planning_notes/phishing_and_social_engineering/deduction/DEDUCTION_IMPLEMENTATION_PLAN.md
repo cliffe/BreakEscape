@@ -1306,7 +1306,7 @@ only, no free text. These are separate from the public globals of §4.4, and the
 | `ded_hint` | scalars only: `hinted` (closeHint shown), `debriefSeen` | the hint shows; the debrief is first seen | never |
 | `ded_pv:<suspect>` | a verdict waiting for the server: `{ value, kind }` | before each verdict request | the server answers it |
 | `ded_pf:<fact>` | a cell claim waiting for the server: `{ via, id }` | before each claim request | the server answers it, granted or refused |
-| `ded_pr:<via>:<id>:<n>` | `true`, a route claim (the route form of a shipped action, §4.1) waiting for the server; the key holds the whole claim | written when the claim is enqueued, synchronously, before any await | the server answers it (any HTTP answer except a network failure, a 5xx or the format conflict, as `ded_pc`) |
+| `ded_pr:<via>:<id>:<n>` | a route claim (the route form of a shipped action, §4.1) waiting for the server: `{ via, id, n }`, as `ded_pf` keeps its claim; the key only names the entry, and the retry reads the claim from the value, never by splitting the key (an object, trigger or timer id may hold `:`) | written when the claim is enqueued, synchronously, before any await | the server answers it (any HTTP answer except a network failure, a 5xx or the format conflict, as `ded_pc`) |
 | `ded_pc` | `true`, a close from ink or an action waiting for the server | written when the close is enqueued, synchronously, before any await (a queued close may wait behind unanswered `ded_pv`/`ded_pf`/`ded_pr` entries) | the server answers it (any HTTP answer except a network failure, a 5xx or the format conflict, so one bad claim cannot block every close) |
 | `ded_mark:<suspect>` | the board mark: `{ mark: "guilty", profile }` or `{ mark: "clear", because: [fact ids] }` | the player marks a suspect | the player clears the mark |
 | `ded_nudged:<suspect>` | `"pending"` while the nudge toast waits for a chat to close, then `true` once shown | the suspect becomes decidable (`"pending"` if a chat is open; `true` when the toast shows) | never |
@@ -2177,7 +2177,8 @@ refuses with "Couldn't reach the case file. Try again." and an ink or action clo
 `ded_pc`. A close can therefore never reach the server ahead of a verdict the player gave before it, so
 the server never records `none` for a suspect whose call is still in flight. On `game_loaded` the queue
 is rebuilt from the saved entries in a fixed order: every `ded_pf`, then every `ded_pr`, then every
-`ded_pv`, then `ded_pc`. Route claims matter most here: the actions that send them run once (a `once`
+`ded_pv`, then `ded_pc`; each entry's request is built from its stored value (`{ via, id }`, `{ via, id,
+n }`, `{ value, kind }`), never from its key. Route claims matter most here: the actions that send them run once (a `once`
 trigger whose `trig_fired:<id>` is already written, a timer, an object's `triggerOnInteract`), so a lost
 claim would never be sent again.
 
@@ -2457,7 +2458,8 @@ late and nothing waits on it.
 
 `applyActions`' `grant_fact` and `grant_facts` cases pass their `source` and the action's `objectId`
 through to `grantFact` (today the case passes `{ source }` only, `apply-actions.js:238-242`; P10-E), and
-P10-U1's cell branch in `grantFact` parses the options into the claim. Any other caller gets no claim and
+P10-U1's cell branch in `grantFact` parses the options into the claim (a `source` of `timer:<id>` or
+`trigger:<id>` splits on its first `:` only, so an id holding `:` stays whole). Any other caller gets no claim and
 the cell is not granted (logged). Each `via` has a node case. A server-earned cell (`revealsFacts`, a flag reward, a feed post)
 arrives in the answer that earns it, as any earned fact does. `getState().truth` is null until disclosure;
 the runtime calls `truth`, `grade`, `gradeVerdict`, `settlingFacts` and `deciders` only on the
@@ -6138,7 +6140,9 @@ seeds `conformance.json` from it.
   and retried after a reload that came before the answer. One case per row of §5.5's claim options table
   (`npc`, `object` with `objectId`, `timer`, `trigger`, `osint`, `mail`), each sending its `{ via, id }`;
   a `deduction_server` effect's `grant_fact` with `entry` sends no claim. A non-cell fact, and every fact in a scenario with no skeleton, takes the old path unchanged.
-- Route claims: `claimRoute({ source: 'trigger:t1' }, 2)` writes `ded_pr:trigger:t1:2` before the request,
+- Route claims: `claimRoute({ source: 'trigger:t1' }, 2)` writes `ded_pr:trigger:t1:2` with the value
+  `{ via: 'trigger', id: 't1', n: 2 }` before the request (a trigger id holding `:`, `t:1`, is saved and
+  resent from that value as `{ via: 'trigger', id: 't:1', n: 2 }` after a reload),
   posts `deduction/fact { via: 'trigger', id: 't1', n: 2 }` with no `fact`, and on `granted` runs
   `applyActions([{ type: 'grant_fact', fact, entry }])` for each entry of the answer's `facts` (two
   entries, two grants); a refused answer (`granted: false`) grants nothing, logs, and clears the entry; a
