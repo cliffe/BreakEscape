@@ -2,7 +2,7 @@
 // test/js/fixtures/social_deduction/good/ (fixture B's data, §4.9 and §9.1, with stub ink); final_call/ and layout/
 // are DL17's and DL21's small fixtures. Each bad case is a one-change mutation of B (or of its small fixture). A case
 // passes when the output holds the expected message and no message from any other DL rule but the listed co-fires.
-// Staged co-fires (§8): a co-fire from a P10-C2b rule (DL5 to DL9, DL12, DL18) is written as `afterC2b` and not
+// Staged co-fires (§8): a co-fire from a P10-C2b rule not yet built (of DL5 to DL9, DL12) is written as `afterC2b` and not
 // asserted yet, and those rules are ignored by the "no other DL rule" check until C2b turns them on.
 // The fixture is copied into a temp repo_root at the same relative path (as validator-social-pretext.test.mjs does)
 // and ValidateSocial.check runs in-process with valid_item_types: nil and scenario_dir: the temp copy.
@@ -29,7 +29,7 @@ if (ruby.status !== 0 && process.env.CI) {
 }
 
 // The rules P10-C2b builds: their co-fires are not asserted yet, and they are ignored by the "no other rule" check.
-const AFTER_C2B = new Set([5, 6, 7, 8, 9, 12, 18]);
+const AFTER_C2B = new Set([5, 6, 7, 8, 9, 12]);
 
 // A temp repo_root holding a copy of the named fixture folder at its own relative path; inkEdit(dir) may change
 // the copy's ink. Returns [repoRoot, scenarioDir].
@@ -214,6 +214,31 @@ test('DL17: final_call/ leaves finalCall.requireGlobal undeclared', { skip }, ()
   expectOnly(onB, 17, "verdicts.finalCall is set but 'final' is not in verdicts.allowed");
 });
 
+test('DL18: every cell has a route that exists, grants it and has a place', { skip }, () => {
+  const fact = (j, f) => j.social.intelFacts[f].deduction;
+  const r = lintAll([
+    { json: mut((j) => { fact(j, 'b_haddad_grievance').routes = [{ via: 'trigger', id: 't_b_badge_log', place: 'the badge log in the server room' }]; }) },
+    { json: mut((j) => { delete fact(j, 'b_okoro_access').routes[0].place; }) },
+    { json: mut((j) => { fact(j, 'b_morgan_device').routes.push({ via: 'timer', id: 't_b_nowhere', place: 'a timer' }); }) },
+    { json: mut((j) => { j.social.people.find((p) => p.id === 'ded_b_tomas').name = ''; }) },
+    { json: mut((j) => {
+      j.rooms.b_server.objects.push({ type: 'notes', id: 'b_mug', name: 'Mug', hasFingerprint: true, fingerprintOwner: 'ded_b_haddad' },
+        { type: 'notes', id: 'b_cup', name: 'Cup', hasFingerprint: true, fingerprintOwner: 'ded_b_haddad' });
+      j.triggers.push({ id: 't_b_prints', on: 'fingerprint_identified:ded_b_haddad', where: { objectId: 'b_mug' }, actions: [{ type: 'emit_event', event_name: 'b_prints' }] });
+    }) },
+  ]);
+  // §8's case: Haddad's cell leaves the opening facts, but both grievance copies are still seen there, so DL8 stays
+  // quiet; the HR summary's grant is now unlisted (DL18's warning, DL30's error).
+  expectOnly(r[0], 18, "fact 'b_haddad_grievance' lists route trigger 't_b_badge_log', which grants nothing of the kind", [
+    [18, "fact 'b_haddad_grievance' is granted by trigger 't_b_hr_summary', which its routes do not list"],
+    [30, "cell 'b_haddad_grievance' is granted by trigger 't_b_hr_summary', which its routes do not declare"],
+  ]);
+  expectOnly(r[1], 18, "route trigger 't_b_badge_log' of fact 'b_okoro_access' has no place");
+  expectOnly(r[2], 18, "fact 'b_morgan_device' lists route timer 't_b_nowhere', which does not exist");
+  expectOnly(r[3], 18, "route npc 'ded_b_tomas' of fact 'b_okoro_device' has no place, and 'ded_b_tomas' has no social.people name");
+  expectOnly(r[4], 18, "trigger 't_b_prints' fires on fingerprint_identified:ded_b_haddad, whose prints are on 2 objects");
+});
+
 test('DL21: layout/ gives the only guilty suspect more device cells than every innocent', { skip }, () => {
   const [issues] = lintAll([{ fixture: 'layout', json: load('layout') }]);
   expectOnly(issues, 21, "every guilty suspect has more 'device' cells than every innocent; the board shows it before any clue");
@@ -233,9 +258,11 @@ test('DL25 and DL26: B mutations', { skip }, () => {
   ]);
   // DL30 co-fires on both: a triggerOnInteract grant the cell's routes do not declare.
   expectOnly(r[0], 25, "triggerOnInteract on locked 'hr_cabinet' grants 'b_okoro_grievance' before the lock",
-    [[30, "cell 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not declare"]]);
+    [[30, "cell 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not declare"],
+      [18, "fact 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not list"]]);
   expectOnly(r[1], 26, "triggerOnInteract on 'b_device_list' grants 'b_okoro_device' and returns before its contents",
-    [[30, "cell 'b_okoro_device' is granted by object 'b_device_list', which its routes do not declare"]]); // (may) DL18, after C2b
+    [[30, "cell 'b_okoro_device' is granted by object 'b_device_list', which its routes do not declare"],
+      [18, "fact 'b_okoro_device' is granted by object 'b_device_list', which its routes do not list"]]);
 });
 
 // ---- DL27, DL33 ------------------------------------------------------------------------------------------------
@@ -358,6 +385,8 @@ test('DL30: every cell can be earned or checked by the server', { skip }, () => 
   ]);
   expectOnly(r[0], 30, "cell 'b_okoro_access' is granted by trigger 't_b_badge_log', which its routes do not declare: the server would refuse the claim", [
     [30, "cell 'b_okoro_access' has no route the server can earn or check"],
+    [18, "fact 'b_okoro_access' has no route"],
+    [18, "fact 'b_okoro_access' is granted by trigger 't_b_badge_log', which its routes do not list"],
   ]); // afterC2b: DL8 (the fact has no placed route)
   expectOnly(r[1], 30, "cell 'b_morgan_device' is granted by eventMappings of 'ded_b_okoro', which cannot claim a cell");
 });

@@ -59,6 +59,7 @@ module ValidateSocial
       issues.concat(dl14(d))
       issues.concat(dl15(d))
       issues.concat(dl17(d))
+      issues.concat(dl18(d))
       issues.concat(dl21(d)) unless shape.any? { |i| ValidateSocial.error?(i) }
       issues.concat(dl22(d))
       issues.concat(dl23(d))
@@ -1600,6 +1601,73 @@ module ValidateSocial
         lists.push(f['reward'], f['onBackfire']) if f.is_a?(Hash)
       end
       lists.grep(Array)
+    end
+
+    # ==== P10-C2b: the lints that derive sets or parse ink ======================================================
+
+    PLACED_VIAS = %w[object trigger timer].freeze
+
+    # ---- DL18: every cell has a route, and each route exists, grants the fact and has a place ---------------
+
+    def self.route_source(d, via, id)
+      case via
+      when 'trigger' then Array(d.json['triggers']).grep(Hash).find { |t| t['id'] == id }
+      when 'timer' then Array(d.json['timers']).grep(Hash).find { |t| t['id'] == id }
+      when 'object' then room_objects(d).find { |o| o['id'] == id }
+      when 'npc' then d.npcs.find { |n| n['id'] == id }
+      end
+    end
+
+    # Whether the route's source grants the fact (an object grants from its triggerOnInteract)
+    def self.route_grants?(d, fact, via, source)
+      case via
+      when 'npc' then story_source(d, source['storyPath']).match?(/grant_fact\s*:\s*#{Regexp.escape(fact)}\b/)
+      when 'object' then granted_cells(source['triggerOnInteract'], [fact]).any?
+      when 'trigger' then granted_cells(source['actions'], [fact]).any?
+      else granted_cells(source, [fact]).any?
+      end
+    end
+
+    def self.dl18(d)
+      issues = []
+      d.cells.each do |f, cell|
+        issues << err("DL18: fact '#{f}' has no route") if d.routes_of(f).empty?
+        Array(cell['routes']).grep(Hash).each { |r| issues.concat(dl18_route(d, f, r)) }
+      end
+      client_grants(d).each do |via, id, f|
+        next if Array(d.cells[f]['routes']).grep(Hash).any? { |r| r['via'] == via && r['id'] == id }
+
+        issues << warn_("DL18: fact '#{f}' is granted by #{via} '#{id}', which its routes do not list")
+      end
+      issues.concat(dl18_prints(d))
+    end
+
+    def self.dl18_route(d, fact, route)
+      via = route['via']
+      id = route['id']
+      return [] unless PLACED_VIAS.include?(via) || via == 'npc'
+
+      source = route_source(d, via, id)
+      return [err("DL18: fact '#{fact}' lists route #{via} '#{id}', which does not exist")] unless source
+      return [err("DL18: fact '#{fact}' lists route #{via} '#{id}', which grants nothing of the kind")] unless route_grants?(d, fact, via, source)
+      return [err("DL18: route #{via} '#{id}' of fact '#{fact}' has no place")] if PLACED_VIAS.include?(via) && !text?(route['place'])
+      return [] if via != 'npc' || text?(route['place']) || text?(d.people.dig(id, 'name'))
+
+      [err("DL18: route npc '#{id}' of fact '#{fact}' has no place, and '#{id}' has no social.people name to show")]
+    end
+
+    # ⚠️ a fingerprint_identified:<owner> trigger when that owner's prints are on more than one object (§7.7)
+    def self.dl18_prints(d)
+      Array(d.json['triggers']).grep(Hash).filter_map do |t|
+        owner = t['on'].to_s[/\Afingerprint_identified:(.+)\z/, 1]
+        next unless owner
+
+        surfaces = room_objects(d).count { |o| o['hasFingerprint'] && o['fingerprintOwner'] == owner }
+        next if surfaces <= 1
+
+        warn_("DL18: trigger '#{t['id']}' fires on fingerprint_identified:#{owner}, whose prints are on #{surfaces} objects: " \
+              'any of them sets it off')
+      end
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------
