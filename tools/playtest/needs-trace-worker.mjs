@@ -13,7 +13,7 @@ const fx = f => pathToFileURL(path.join(here, '../../test/js/fixtures', f)).href
 
 export const WORLDS = [
     'sims-6-default', 'sims-6-legacy', 'sims-30-default', 'sims-30-legacy',
-    'copier', 'chat', 'work', 'open-plan'
+    'copier', 'chat', 'work', 'open-plan', 'visits'
 ];
 const SAMPLE_EVERY = 40;
 const TICKS_PER_MIN = 240;
@@ -110,6 +110,32 @@ async function run(world, Base, requiredGlobalsHold, out) {
         at(1900, () => r.set('share_down', true));
         at(2100, () => r.set('share_down', false));
         while (sys.tickCount < 10 * TICKS_PER_MIN) sys.tick();
+    } else if (world === 'visits') {
+        // stage 2a-1 fix round (review m4): visits through the generic arrival and dwell, a holdVisit
+        // on one, and a visit_dropped (the NPC becomes unavailable mid-walk). The work world has no
+        // visits, so a slip in these paths would not diff there.
+        const ww = await import(fx('needs-work-world.mjs'));
+        const dana = ww.dana();
+        const npcs = { dana: { pos: { x: 100, y: 100 }, rec: dana }, omar: { pos: { x: 400, y: 100 }, rec: { id: 'omar' } } };
+        const r = ww.workWorld({ System: T, requiredGlobalsHold, npcs });
+        sys = r.sys;
+        r.w.world.cellBeside = id => (id === 'omar' ? { x: 432, y: 100 } : null);
+        sys.registerAll();
+        const at = (tick, fn) => { while (sys.tickCount < tick) sys.tick(); fn(); };
+        const note = (tick, what) => out.push(JSON.stringify({ k: 'script', t: tick, what }));
+        at(200, () => { note(200, 'check'); sys.enqueueVisit('dana', { kind: 'check', at: { objectId: 'office_printer' }, useSeconds: 4 }); });
+        at(500, () => { note(500, 'visit+hold'); sys.enqueueVisit('dana', { kind: 'workaround', at: { npcId: 'omar' }, useSeconds: 6 }); });
+        // hold the visit once it is dwelling (the result is part of the trace)
+        let held = false;
+        while (sys.tickCount < 900 && !held) {
+            sys.tick();
+            if (sys.getState('dana').job?.phase === 'using' && sys.getState('dana').visiting) { held = true; note(sys.tickCount, `hold=${sys.holdVisit('dana', 3000)}`); }
+        }
+        at(1000, () => { note(1000, 'visit, then unavailable'); sys.enqueueVisit('dana', { kind: 'check', at: { objectId: 'office_printer' }, useSeconds: 4 }); });
+        at(1004, () => { note(1004, 'unavailable'); sys.isAvailable = id => id !== 'dana'; });
+        at(1100, () => { note(1100, 'available'); sys.isAvailable = () => true; });
+        at(1300, () => { sys.enqueueVisit('dana', { kind: 'visit', at: { npcId: 'omar' }, useSeconds: 2 }); });
+        while (sys.tickCount < 6 * TICKS_PER_MIN) sys.tick();
     } else if (world === 'open-plan') {
         // stage 2a-1: feature OFF (no needsKnownRooms). The snack machine is switched off at tick
         // 100, so base and branch must both park with no_source and never ask for a door.
