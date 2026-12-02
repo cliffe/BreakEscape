@@ -1,6 +1,6 @@
 <%# Fixture A, "Open evening" (deduction plan §9.2), the Eldritch Hacker framing. Checkpoint 1 of P10-K-A:
     data, rooms, NPC records, social.deduction, triggers, objects and declared globals. The ink in ink/ is
-    a stub with every knot the data needs; checkpoint 2 writes the stories and the credits music event.
+    written in checkpoint 2, which also added the credits music event (below the creditsOverlay).
     Copied in structure from test_social_board_indicators, test_finale_calls_credits, sis02_energy (the log
     filter) and the fixture B validator fixture; no content copied.
 
@@ -17,7 +17,7 @@
     handle "antiquarius" is a shop account two people post from. The handle grants nothing; the signature
     under one post is what grants Delacroix's want, and Delacroix is innocent. %>
 {
-  "scenario_brief": "You are undercover at the Ashcombe Society's open evening. Five guests have come to see the R'lyeh Codex. Any of them might belong to the lodge that wants it. Find out who does.\n\nA guest who fits any one of these profiles is a cultist:\nKeyholder: Carries the brass Society key. There is only one.\nCourier: Was in the Archive, wants the Codex, and has no ward charm. A Courier carrying the Codex can't carry a ward charm with it.\nDevotee: Has three or more marked clues.\n\nA marked clue is one of the lodge's signs. The case board shows which clues are marked.\n\nName an innocent guest and the lodge will close ranks against you. Miss a cultist and they will be waiting at the ritual.\n\nDon't do favours for anyone you haven't cleared.",
+  "scenario_brief": "You are undercover at the Ashcombe Society's open evening. Five guests have come to see the Velloran Codex. Any of them might belong to the lodge that wants it. Find out who does.\n\nA guest who fits any one of these profiles is a cultist:\nKeyholder: Carries the brass Society key. There is only one.\nCourier: Was in the Archive, wants the Codex, and has no ward charm. A Courier carrying the Codex can't carry a ward charm with it.\nDevotee: Has three or more marked clues.\n\nA marked clue is one of the lodge's signs. The case board shows which clues are marked.\n\nName an innocent guest and the lodge will close ranks against you. Miss a cultist and they will be waiting at the ritual.\n\nDon't do favours for anyone you haven't cleared.",
   "show_scenario_brief": "on_resume",
   "startRoom": "a_hall",
   "startPosition": { "x": 5, "y": 7 },
@@ -37,6 +37,54 @@
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone", "npcIds": ["ded_a_handler"], "observations": "HaX is on speed dial." }
   ],
   "creditsOverlay": { "ticker": ["CASE CLOSED", "OPEN EVENING"] },
+  <%# Credits (§9.2 Stakes, §7.10; pattern from test_finale_calls_credits). One entry on the ending
+      global, which the altar's confirm and t_a_thrown_out_end set after a_evening_over. A is costly,
+      not strict, so there is no loss entry; nothing says MISSION COMPLETE (DL9(h)): a neutral
+      headerText here, on the conclusion screen and in creditsOverlay.ticker, and a neutral playlist.
+      Outcome parity (§3.9, DL32(c)): the walked-free and thrown-out lines exist for all five guests
+      alike. Text parity (DL32(f)): the key lines read only the player's choice or a neutral global and
+      name the role, never the guest. %>
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:a_ending",
+        "condition": "globalVars.a_ending === true",
+        "playlist": "end",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "CASE CLOSED",
+        "closingCard": {
+          "lines": [
+            { "text": "The Society's guests went home in ones and twos." },
+            { "text": "The Codex went back in its case, for now." }
+          ]
+        },
+        "credits": [
+          { "text": "CASE CLOSED", "style": "title" },
+          { "text": "OPEN EVENING", "style": "subtitle" },
+          { "text": "" },
+          { "text": "The rite in the sanctum came up short.", "style": "entry", "condition": "globalVars.a_ritual_weakened" },
+          { "text": "You faced the keyholder down in the hall.", "style": "entry", "condition": "globalVars.a_key_choice === 'confront'" },
+          { "text": "The key changed hands at the door.", "style": "entry", "condition": "globalVars.a_key_choice === 'seize'" },
+          { "text": "You watched the keyholder before you moved.", "style": "entry", "condition": "globalVars.a_key_choice === 'follow'" },
+          { "text": "A key came off a guest in the hall.", "style": "entry", "condition": "globalVars.a_key_dropped" },
+          { "text": "Ifeoma Okafor walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_okafor === 'missed_guilty'" },
+          { "text": "Helen Venn walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_venn === 'missed_guilty'" },
+          { "text": "Imogen Marsh walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_marsh === 'missed_guilty'" },
+          { "text": "Yuki Ishikawa walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_ishikawa === 'missed_guilty'" },
+          { "text": "Luc Delacroix walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_delacroix === 'missed_guilty'" },
+          { "text": "Ifeoma Okafor was thrown out of the lodge for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_okafor === 'wrong_guilty'" },
+          { "text": "Helen Venn was thrown out of the lodge for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_venn === 'wrong_guilty'" },
+          { "text": "Imogen Marsh was thrown out of the lodge for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_marsh === 'wrong_guilty'" },
+          { "text": "Yuki Ishikawa was thrown out of the lodge for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_ishikawa === 'wrong_guilty'" },
+          { "text": "Luc Delacroix was thrown out of the lodge for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_delacroix === 'wrong_guilty'" },
+          { "text": "The warden was waiting at the altar.", "style": "warning", "condition": "globalVars.deduction_wrong_calls >= 1" },
+          { "text": "You were thrown out before the ritual.", "style": "warning", "condition": "globalVars.a_got_out" }
+        ]
+      }
+    ]
+  },
 
   "globalVariables": {
     "se_intel_a_okafor_pass": false,
@@ -631,11 +679,11 @@
               "blocks": [
                 { "id": "wanted_head", "kind": "heading", "text": "Wanted board" },
                 { "id": "handle_note", "text": "antiquarius: shop account of Delacroix Rare Books, Paris. Two members of staff post from it." },
-                { "id": "post_codex", "kind": "post", "name": "antiquarius", "date": "12 October", "text": "Any copy of the R'lyeh Codex, any condition. Serious collector." },
+                { "id": "post_codex", "kind": "post", "name": "antiquarius", "date": "12 October", "text": "Any copy of the Velloran Codex, any condition. Serious collector." },
                 { "id": "post_codex_sig", "kind": "field", "label": "Signed", "value": "L. Delacroix, proprietor", "fact": "a_delacroix_want" },
                 { "id": "post_bindings", "kind": "post", "name": "antiquarius", "date": "3 October", "text": "Looking for a binder who can match calf for a 1790s quarto. Paris or London." },
                 { "id": "post_bindings_sig", "kind": "field", "label": "Signed", "value": "M. Aubert, shop manager" },
-                { "id": "post_maps", "kind": "post", "name": "harbourlights", "date": "28 September", "text": "Old charts of the Massachusetts coast, anything before 1900." }
+                { "id": "post_maps", "kind": "post", "name": "harbourlights", "date": "28 September", "text": "Old charts of the Cornish coast, anything before 1900." }
               ]
             }
           ]

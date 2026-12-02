@@ -1,37 +1,55 @@
-// Stub for checkpoint 1 of P10-K-A (fixture A data): knots, choices, conditions and tags only.
-// Checkpoint 2 writes the story. Tone parity (plan §7.1): same register guilty or clear.
+// Fixture A, "Open evening" (deduction plan §9.2, §7.1, §7.4): Yuki Ishikawa, graduate student.
+// A suspect. Her own words grant nothing. Tone parity: one warm line (start), one guarded line
+// (small talk), the same shape and register as the other four guests. The accusation reaction has
+// both arms in her voice. Resting point: hub.topics, re-entered through `hub`.
 VAR deduction_verdict_ded_a_ishikawa = ""
 VAR deduction_outcome_ded_a_ishikawa = ""
 VAR deduction_decidable_ded_a_ishikawa = false
 
 === start ===
--> hub
+Yuki Ishikawa: Hi! Sorry, I've been talking to the portraits. They're better listeners than my supervisor. Is this your first open evening too?
+-> hub.topics
 
 === hub ===
-+ [How are you finding the evening?] -> small_talk
+{ deduction_verdict_ded_a_ishikawa != "":
+    Yuki Ishikawa: I think we've said all we're going to say tonight.
+- else:
+    Yuki Ishikawa: You're back! The portraits were starting to judge me.
+}
+-> topics
+
+= topics
++ {deduction_verdict_ded_a_ishikawa == ""} [How are you finding the evening?] -> small_talk
 + {deduction_verdict_ded_a_ishikawa == ""} [Accuse Ishikawa. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
 
 === small_talk ===
-Yuki Ishikawa: Pleasant enough. The wine is better than the speeches.
--> hub
+Yuki Ishikawa: Amazing. Three hundred years of bookbinding in one building, and free wine. My thesis has never been so close.
+Yuki Ishikawa: Sorry, I keep checking the clock. I lose whole evenings to old books, and I promised myself not tonight.
+-> hub.topics
 
 === accuse ===
 { not deduction_decidable_ded_a_ishikawa:
-    Narrator: You've still got blanks on Ishikawa.
+    Narrator: You've still got blanks on Ishikawa. Name her anyway?
+- else:
+    Narrator: Once it's said, it stays said.
 }
-+ [Name her anyway. This can't be undone.] -> accuse_go
-+ [Not yet.] -> hub
++ [Name her. This can't be undone.] -> accuse_go
++ [Not yet.] -> hub.topics
 
 === accuse_go ===
 Narrator: You tell Ishikawa what you've found. #verdict:accuse
 -> accused
 
 === accused ===
-{ deduction_outcome_ded_a_ishikawa == "right_guilty": Yuki Ishikawa: How did you... | Yuki Ishikawa: You're making a mistake. }
+{ deduction_outcome_ded_a_ishikawa == "right_guilty":
+    Yuki Ishikawa: Oh. You checked everything, didn't you? I'd have marked your method as sound.
+- else:
+    Yuki Ishikawa: Four years on my thesis, and this is what my supervisor will hear about. You've got it wrong.
+}
 Yuki Ishikawa: We're done here. #exit_conversation
--> hub
+-> hub.topics
 
 === leave ===
-Yuki Ishikawa: Enjoy the evening. #exit_conversation
--> hub
+Yuki Ishikawa: Enjoy the evening. If you see my supervisor, I was never here. #exit_conversation
+-> hub.topics

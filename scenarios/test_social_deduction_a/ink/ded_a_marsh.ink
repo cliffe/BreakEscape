@@ -1,5 +1,10 @@
-// Stub for checkpoint 1 of P10-K-A (fixture A data): knots, choices, conditions and tags only.
-// Checkpoint 2 writes the story. Tone parity (plan §7.1): same register guilty or clear.
+// Fixture A, "Open evening" (deduction plan §9.2, §7.1, §7.3, §7.4): Imogen Marsh, assistant librarian.
+// A suspect. Her own words grant nothing. Her favour (§7.3): the ask is gated on her ring's cell
+// (`se_intel_a_marsh_carry_1`, from the glass) and names the reward; the hand-over needs the phone
+// (`has_marsh_phone`) and carries #deduction_favour. The ink stays neutral about what the favour did:
+// the cost and the debrief line come from the case data. The tip she gives is the favour's reward
+// fact, granted by the data, not by this ink. Tone parity: one warm line (start), one guarded line
+// (small talk), the same shape and register as the other four guests. Resting point: hub.topics.
 VAR deduction_verdict_ded_a_marsh = ""
 VAR deduction_outcome_ded_a_marsh = ""
 VAR deduction_decidable_ded_a_marsh = false
@@ -9,45 +14,62 @@ VAR has_marsh_phone = false
 VAR marsh_asked = false
 
 === start ===
--> hub
+Imogen Marsh: Oh, hello! Are you a member? No? Good, members never ask me anything except where the toilets are.
+-> hub.topics
 
 === hub ===
-+ [How are you finding the evening?] -> small_talk
+{ deduction_verdict_ded_a_marsh != "":
+    Imogen Marsh: I think we've said all we're going to say tonight.
+- else:
+    Imogen Marsh: Hello again. Still no idea where the toilets are, I hope?
+}
+-> topics
+
+= topics
++ {deduction_verdict_ded_a_marsh == ""} [How are you finding the evening?] -> small_talk
 + {se_intel_a_marsh_carry_1 and not deduction_favour_ded_a_marsh and not marsh_asked} [Do you need anything?] -> ask_favour
 + {marsh_asked and not deduction_favour_ded_a_marsh and has_marsh_phone} [Give Marsh her phone] -> favour_done
 + {deduction_verdict_ded_a_marsh == ""} [Accuse Marsh. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
 
 === small_talk ===
-Imogen Marsh: Pleasant enough. The wine is better than the speeches.
--> hub
+Imogen Marsh: Lovely. I catalogued half these books, and tonight people are finally looking at them. Mostly the wrong half, but still.
+Imogen Marsh: Please don't ask about the shelf marks. I've changed the same one four times tonight and I'm not proud.
+-> hub.topics
+
+=== ask_favour ===
+~ marsh_asked = true
+Imogen Marsh: Would you? My phone is on a hook in the cloakroom and the attendant has gone home.
+Imogen Marsh: Fetch it for me and I'll tell you a cloakroom secret. A small one, but useful.
+-> hub.topics
+
+=== favour_done ===
+Narrator: You hand the phone over. #deduction_favour
+Imogen Marsh: Thank you. As promised: the bar staff keep a spare cloakroom ticket under the till.
+-> hub.topics
 
 === accuse ===
 { not deduction_decidable_ded_a_marsh:
-    Narrator: You've still got blanks on Marsh.
+    Narrator: You've still got blanks on Marsh. Name her anyway?
+- else:
+    Narrator: Once it's said, it stays said.
 }
-+ [Name her anyway. This can't be undone.] -> accuse_go
-+ [Not yet.] -> hub
++ [Name her. This can't be undone.] -> accuse_go
++ [Not yet.] -> hub.topics
 
 === accuse_go ===
 Narrator: You tell Marsh what you've found. #verdict:accuse
 -> accused
 
 === accused ===
-{ deduction_outcome_ded_a_marsh == "right_guilty": Imogen Marsh: How did you... | Imogen Marsh: You're making a mistake. }
+{ deduction_outcome_ded_a_marsh == "right_guilty":
+    Imogen Marsh: Oh. You actually counted. Nobody here ever counts anything I do.
+- else:
+    Imogen Marsh: Eight years shelving their books, and this is what they'll say about me. You've got it wrong.
+}
 Imogen Marsh: We're done here. #exit_conversation
--> hub
-
-=== ask_favour ===
-~ marsh_asked = true
-Imogen Marsh: My phone is on a hook in the cloakroom and the attendant has gone home. Could you fetch it?
--> hub
-
-=== favour_done ===
-Narrator: You hand the phone over. #deduction_favour
-Imogen Marsh: Thank you. Here's something for your trouble: the bar staff keep a spare cloakroom ticket under the till.
--> hub
+-> hub.topics
 
 === leave ===
-Imogen Marsh: Enjoy the evening. #exit_conversation
--> hub
+Imogen Marsh: Enjoy the evening. Toilets are second left, before you ask. #exit_conversation
+-> hub.topics

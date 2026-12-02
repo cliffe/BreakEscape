@@ -1,5 +1,9 @@
-// Stub for checkpoint 1 of P10-K-A (fixture A data): knots, choices, conditions and tags only.
-// Checkpoint 2 writes the story. Tone parity (plan §7.1): same register guilty or clear.
+// Fixture A, "Open evening" (deduction plan §9.2, §7.1, §7.4): Helen Venn, independent researcher.
+// A suspect. Her own words grant nothing. Two extra topics, both from §9.2: `code` (gated on her coat's
+// cell and `not ded_a_ally_lost`; it gives the archive code and sets nothing) and `lectures` (flavour,
+// no fact). Tone parity: one warm line (start), one guarded line (small talk), the same shape and
+// register as the other four guests. Accusing her loses her help whatever her truth (lose_ally), so
+// reading `ded_a_ally_lost` names nobody. Resting point: hub.topics, re-entered through `hub`.
 VAR deduction_verdict_ded_a_venn = ""
 VAR deduction_outcome_ded_a_venn = ""
 VAR deduction_decidable_ded_a_venn = false
@@ -7,44 +11,60 @@ VAR se_intel_a_venn_carry_1 = false
 VAR ded_a_ally_lost = false
 
 === start ===
--> hub
+Helen Venn: Hello. You look like someone with a budget. No? Pity. Have a canapé anyway, they're the only free thing here.
+-> hub.topics
 
 === hub ===
-+ [How are you finding the evening?] -> small_talk
+{ deduction_verdict_ded_a_venn != "":
+    Helen Venn: I think we've said all we're going to say tonight.
+- else:
+    Helen Venn: You again. Good. You're the only one here who listens.
+}
+-> topics
+
+= topics
++ {deduction_verdict_ded_a_venn == ""} [How are you finding the evening?] -> small_talk
 + {se_intel_a_venn_carry_1 and not ded_a_ally_lost} [I saw your coat in the cloakroom.] -> code
-+ [What are the lodge's lectures like?] -> lectures
++ {deduction_verdict_ded_a_venn == ""} [What are the Society's lectures like?] -> lectures
 + {deduction_verdict_ded_a_venn == ""} [Accuse Venn. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
 
 === small_talk ===
-Helen Venn: Pleasant enough. The wine is better than the speeches.
--> hub
+Helen Venn: Productive. I've pitched my research to three trustees and a man who turned out to be the caterer.
+Helen Venn: I never stand with my back to the bookcases, mind. Don't ask. It isn't a party story.
+-> hub.topics
+
+=== code ===
+Helen Venn: You've been through my coat? Fine. The archive code is 2291.
+Helen Venn: Put everything back where you found it. I sewed that lining myself.
+-> hub.topics
+
+=== lectures ===
+Helen Venn: Long, and the slides are worse. Last month's speaker spent an hour on the history of a single comma. I come for the library.
+-> hub.topics
 
 === accuse ===
 { not deduction_decidable_ded_a_venn:
-    Narrator: You've still got blanks on Venn.
+    Narrator: You've still got blanks on Venn. Name her anyway?
+- else:
+    Narrator: Once it's said, it stays said.
 }
-+ [Name her anyway. This can't be undone.] -> accuse_go
-+ [Not yet.] -> hub
++ [Name her. This can't be undone.] -> accuse_go
++ [Not yet.] -> hub.topics
 
 === accuse_go ===
 Narrator: You tell Venn what you've found. #verdict:accuse
 -> accused
 
 === accused ===
-{ deduction_outcome_ded_a_venn == "right_guilty": Helen Venn: How did you... | Helen Venn: You're making a mistake. }
+{ deduction_outcome_ded_a_venn == "right_guilty":
+    Helen Venn: Ah. You were the one person here worth talking to. I should have known that was a warning.
+- else:
+    Helen Venn: Three years building trust in this room, and you've spent it in a sentence. You've got it wrong.
+}
 Helen Venn: We're done here. #exit_conversation
--> hub
-
-=== code ===
-Helen Venn: You've been through my coat? Fine. The archive code is 2291.
--> hub
-
-=== lectures ===
-// Flavour only: no clue fact.
-Helen Venn: Long, and the slides are worse. I come for the library.
--> hub
+-> hub.topics
 
 === leave ===
-Helen Venn: Enjoy the evening. #exit_conversation
--> hub
+Helen Venn: Enjoy the evening. If you meet anyone with a chequebook, send them my way. #exit_conversation
+-> hub.topics

@@ -1,5 +1,12 @@
-// Stub for checkpoint 1 of P10-K-A (fixture A data): HaX, a phone contact. Knots, choices, conditions and
-// tags only; checkpoint 2 writes the story. No speaker prefix on a phone contact's own lines.
+// Fixture A, "Open evening" (deduction plan §9.2, §7.3, §7.5, §7.8): HaX, a phone contact.
+// No speaker prefix on a phone contact's own lines; each line at most 25 words.
+// - start: the briefing (timedConversation on a_briefed): the charm line and "Don't do favours for
+//   anyone you haven't cleared." After the close, start goes to after_close.
+// - hub re-offers the key choice (neutral global, neutral words) and the forced exit.
+// - key_seen: the unique-item choice (§7.8), stored in a_key_choice. Confront and seize are verdicts
+//   (a phone verdict names the suspect); follow is not. The knot names Okafor and ships whole (§13.8).
+// - close_check and thrown_out: warned closes, each with a "Not yet" sibling (DL12). #unlock_door and
+//   #set_global come before #verdict_close on the line (DL12).
 VAR a_key_sighted = false
 VAR a_key_choice = ""
 VAR a_thrown_out = false
@@ -11,7 +18,8 @@ VAR deduction_verdict_ded_a_okafor = ""
 { deduction_closed:
     -> after_close
 }
-Five guests, three profiles. A Courier carrying the Codex can't carry a ward charm with it.
+You're in. Five guests, three profiles, and the board keeps count. Match the clues to the profiles, not the faces.
+A Courier carrying the Codex can't carry a ward charm with it. The charm and the book don't travel together.
 Don't do favours for anyone you haven't cleared.
 -> hub
 
@@ -22,18 +30,18 @@ Don't do favours for anyone you haven't cleared.
 + [Nothing for now.] -> hub_wait
 
 === hub_wait ===
-Stay sharp. #exit_conversation
+Stay sharp, and keep your drink in your hand. Nobody suspects someone holding a glass. #exit_conversation
 -> hub
 
 === key_seen ===
-That's the brass key on the feed, and Okafor is pocketing it. Your call.
+That's the brass key on the archive feed, and Okafor is slipping it into her pocket. There's only one. Your call.
 + [Confront her now. This can't be taken back.]
     ~ a_key_choice = "confront"
-    You face her down. #verdict:accuse:ded_a_okafor
+    Then go and face her down. I'll be listening. #verdict:accuse:ded_a_okafor
     -> key_after
 + [Have it taken off her at the door tonight. This can't be taken back.]
     ~ a_key_choice = "seize"
-    I'll have it done. #verdict:act:ded_a_okafor
+    Consider it done. She won't leave the building with it. #verdict:act:ded_a_okafor
     -> key_after
 + [Leave her be and watch where she goes]
     ~ a_key_choice = "follow"
@@ -46,19 +54,21 @@ That's the brass key on the feed, and Okafor is pocketing it. Your call.
 === close_check ===
 Once you go in, you can't come back out to question anyone. Anyone you haven't named stays free.
 + [Go in]
-    Opening the sanctum now. #unlock_door:a_sanctum #verdict_close
+    Opening the sanctum now. Mind the candles. #unlock_door:a_sanctum #verdict_close
     -> after_close
 + [Not yet, I want to check something]
+    Take your time. The candles will keep.
     -> hub
 
 === thrown_out ===
-You've burned the evening. Get out now?
+You've burned the evening. They know what you're asking, and they've stopped smiling. Get out now?
 + [Get out]
-    Out you come. #set_global:a_got_out:true #verdict_close
+    Out you come. Side door, then don't look back. #set_global:a_got_out:true #verdict_close
     -> after_close
 + [Not yet]
+    Your neck. Message me when you've had enough.
     -> hub
 
 === after_close ===
-The case is closed. Finish it.
+The case is closed. Finish it, then go and end the evening.
 -> hub_wait
