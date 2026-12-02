@@ -339,3 +339,6 @@ For the wave 2 review:
 - Showcase plan R1: 2B/11M/17m -> rev 1 on Opus. Milestone R2 running. Second batch of 54 regenerated graphs (from a corpus loop that ran without --no-graph) restored under the user's approval; 0 left.
 - **Engine milestone loop closed after R2** (42e82dc58): R1 0/0/9 (all fixed or queued) -> R2 0/0/3. Rails 15 files, 258 runs, 0 failures; JS 141/141. EQ1 edge cases and the F8 KO path confirmed safe; invariant 6 holds. R2-1 fixed 870de3c1a (run-suite Node fallback); R2-2 on the plan-owner queue + X15; R2-3 queued as X16.
 - Showcase plan: R2 0B/5M/8m (SC6 phishing must follow the authorised-simulation rules; length; cost:true; SC5 anomaly; SC4 margins) -> rev 2 on Opus.
+- **First slice sent to BE0:** ec182495e (365 commits; engine + lints + 10b + four fixtures + B bridges); mission rows a-d to create on BE0's PC.
+- **P10-T-B PASS** (Haiku, game 680): steps 1-16 pass, codes earned in game (7310 from Tomás, 4417 from Lindqvist), T10 bootstrap clean before close, reload views identical, verify-run records b_case_closed. **Fixture B complete through wave 4** (K, review, T0, T).
+- Showcase plan R3 0B/5M/6m -> rev 3 on Opus; new engine packet P10b-E13 (nsm `confirmText`) being built.
