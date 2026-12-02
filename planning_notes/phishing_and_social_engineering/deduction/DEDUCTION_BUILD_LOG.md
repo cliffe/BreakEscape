@@ -106,3 +106,28 @@ scratch `ded-F3/F3_findings.md`.
 - **Owner question:** with the conclude request offline, the credits still roll and the retry records the
   result, but the credits list starts "MISSION COMPLETE: NOT YET RECORDED", on a loss too
   (conclude-mission.js:23, :111). Either an owner change to that file or a DL9(h) exemption.
+
+### P10-B0 baseline (Haiku part a, Sonnet part b, 2026-12-02)
+
+Base `61ad3524d` (main `7c3512d20` plus the setup docs); port edit `f9c082aaf` (`run-suite.sh:18` reads
+`PLAYTEST_PORT`); train and SE runs at `f9c082aaf`. Table: scratch `ded-B0/B0_baseline.md`; T0 files in
+`ded-B0/t0/`.
+
+- **Train check: RED at the base**, so it is not yet a usable landing gate:
+  - JS 1176/1179. Three files fail on their own, pre-existing on main: `capture-log` (test 2, secret masked
+    until `/capture_secrets` answers), `lab-ux-ui` (test 27, pickup toast count 2 vs 1),
+    `lockpick-mode-switch-roundtrip` (test 23, `PinManagement` used before initialisation).
+  - opened-scan exit 134: a Ruby 2.7.0 GC crash (`[BUG] try to mark T_NONE object`, scenario_schema.rb:147);
+    passes alone (9 runs, 0 failures): environment.
+  - "HEAD moved" and "git status not clean": this session's log commits and the untracked spike, expected.
+  - Rails 6678 runs, 0 failures; rubocop, smoke (incl. game 340), corpus, ink routes clean.
+- **T0:** 231 scenarios; validator (both modes) and dialoguelint exit 0; 20 known ERROR lines in 5 scenarios,
+  1482 warnings, 2236 dialoguelint lines. (The train's corpus step counts 21 known errors; not yet explained.)
+- **T1:** 0 hits; `remove_item` only in its `item` form (7 uses).
+- **SE bridge subset** (Node 22; re-run one at a time, same counts): 1a 34/38, 3 24/32, 6 23/36,
+  board-indicators 3/13, p7-episode 37/37. All four failures are **stale bridge expectations**, not engine
+  regressions: the SE Close is now a "×" with its label in `aria-label` (e509a4091, social-overlay.js:55-58),
+  slice-triage globals are undefined rather than false, and the scope board has 5 items and 4 sorts.
+- **Board opens:** every case-file board in the row opens and closes cleanly (boards outside the start room
+  need an `enter` first). **Loads:** m09 and m10 load with no errors (diff and status hashes empty).
+  **showEndScreen** via `test_simple_success`: one "MISSION COMPLETE" overlay, "Return to Missions".
