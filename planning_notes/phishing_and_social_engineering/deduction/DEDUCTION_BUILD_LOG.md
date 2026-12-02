@@ -150,7 +150,7 @@ Spike scenario moved to `tmp/delete/test_social_deduction_spike-2026-12-02` (git
 | P10-G ink tags | Sonnet | 3070da295, 7d432bbbe | own test PASS (17); 16 chat-helpers tests pass |
 | P10-E actions | opus55 | 7a3875c8d, d077db208 | own test PASS (17); 34 apply-actions tests pass |
 | P10-A evaluator | opus55 | 651280409 | own test PASS (84); 62 conformance cases; full state walks of A, B, C (and D with `DEDUCTION_FULL=1`) agree with the sim oracle |
-| P10-H1 board model | Sonnet | running | |
+| P10-H1 board model | Sonnet | d75adfa98, 51500f634, 00400c3c1 | own test PASS (33); evaluator test still PASS |
 
 Notes for later packets:
 - **P10-U1:** `core/game.js` calls `installScenarioTriggers({ scenario: gameScenario, dispatcher:
@@ -162,3 +162,20 @@ Notes for later packets:
 - `applyActions` now takes an options object (`source, gameId, objectId, objectData, npcId`) and passes it
   to the route form unread; `null` options no longer throw.
 - P10-A ran `git checkout --` once on its own just-committed test file (restoring it); no other file touched.
+
+### Wave 1 review loop and exit gate (2026-12-02)
+
+- R1 (opus55, `reviews/W1_R1.md`): 0 blockers, 1 major, 8 minor. The orchestrator dropped the "(after the
+  call)" tag (H1-1: no source could tell a post-close fade). Fixes 9b3d66caf, c3b2f21f9, dc6f44254.
+- R2 (opus55, `reviews/W1_R2.md`): 0 blockers, 1 major (making `fact` optional on `grant_fact` removed the
+  missing-fact check for every scenario), 2 minor. Fixes 9ef2ce0ac, 0d8cab405. Orchestrator check: validator
+  output for m01 and ca01 identical to the B0 baseline.
+- R3 (opus55, `reviews/W1_R3.md`): 0 blockers, 0 majors, 1 minor (fixed decf9970b). Review loop closed.
+- Unit tests: 255/256 related JS files pass; `lab-ux-ui` test 27 is the pre-existing failure.
+- Live proof (Haiku, port 3043): m01 (game 401), ca01 (402), test_social_slice (403) load, talk, reload
+  with room and inventory held; `window.scenarioTriggers` and `window.deductionRuntime` undefined in all
+  three. A single console 404 at bootstrap did not reproduce in a clean probe (game 406: no response >= 400;
+  server log 2142 requests, all 200), so it is harness noise. Spare games 404 and 405 were made by mistake.
+- Delta-sync size check: not applicable yet (wave 1 writes no state through the runtime).
+- **Train check: not GREEN.** Main itself is red on this machine (B0: three JS files and an environment
+  crash). The wave 1 landing waits for BE0's view on those.
