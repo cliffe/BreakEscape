@@ -1012,28 +1012,56 @@ NPC `itemsHeld`, objects' `triggerOnInteract`, `commandBoard` configs and `event
 top-level `triggers` and timers ship in the bootstrap (`filtered_scenario_for_bootstrap`,
 `game.rb:2640-2777`). In a case, one method of `deduction_case.rb`, `withhold_case_ties!(payload)`,
 removes what ties an item, object or hook to a cell, and the server sends each part once it is earned or
-acts on it itself. It is called at the end of `filtered_room_data`, on the `GET /container` answer and in
-the bootstrap's public-view step, and returns at once without `social.deduction`, so every other scenario's
-payloads stay byte-identical (§4.10 invariant 6). It is never put inside
-`filter_requires_and_contents_recursive`, which `canonical_inventory_item` (`games_controller.rb:3811-3829`)
-also runs on the inventory's stored copy. What it removes:
+acts on it itself. It is called in three places, and returns at once without `social.deduction`, so every
+other scenario's payloads stay byte-identical (§4.10 invariant 6):
+
+- at the end of `filtered_room_data`, after the cross-room KO injection and `objects_added`, so every room
+  answer above is covered;
+- inside `filter_container_contents` (`games_controller.rb:3723-3757`), on each item copy just after the
+  recursive filter. That method builds every container answer there is, and these five calls are all of
+  its callers: `GET /container`'s scenario branch (:702) and its two scoped branches (:680, :686), the
+  object-unlock answer of `POST /unlock` (:1377, which returns a locked container's contents as it opens:
+  the usual path for a lockpicked drawer or briefcase) and the sign-in desktop (:3652);
+- in the bootstrap's public-view step, over the payload and over the bootstrap's copy of the inventory
+  (`playerInventory`, `games_controller.rb:509-510`, the reload-recovery echo; the stored inventory is never
+  changed).
+
+It is never put inside `filter_requires_and_contents_recursive`, which `canonical_inventory_item`
+(`games_controller.rb:3811-3829`) also runs on the inventory's stored copy, so the stored copy keeps its
+`revealsFacts` and the stamp still reads them. What it removes:
 
 - **An item's `revealsFacts`** ids that name a cell the player has not earned, on every item (room objects,
   contents, NPC `itemsHeld`, nested `itemsHeld`). Earning is unchanged: the inventory add stores the
   server's own copy of the item (`canonical_inventory_item`), the stamp reads that copy
   (`stamp_item_facts!`, `earned_facts.rb:100-114`), and the add's answer carries the earned entries as
-  `facts` (`games_controller.rb:1504-1508`). The client merges them (`inventory.js:901`) and
+  `facts` (`games_controller.rb:1514-1516`). The add's "already held" branch (`games_controller.rb:1466-1470`,
+  a retried pickup whose first answer was lost) reads the ids from the client's hash today, which no longer
+  carries them; in a case it reads them from the matching stored inventory copy, so the retry answers the
+  `facts` and the browser grants the cell at once. The client merges them (`inventory.js:901`) and
   `grantRevealedFacts` (`inventory.js:1169`) grants the ids of that `facts` map as well as the item's own
   list (P10-U1's hunk; for a scenario without a case the two lists are the same ids, so nothing changes).
   A KO drop is picked up through the same add, so a dropped evidence item earns its cell as before.
 - **A cell grant in a shipped action.** A `grant_fact` naming a cell, or a cell id in a `grant_facts`
-  list, inside an object's `triggerOnInteract`, a top-level `triggers` entry, a timer or an
-  `eventMappings` entry, is rewritten to the route form: `{ "type": "grant_fact", "route": true }`
-  (`grant_facts` keeps its `place` and any non-cell ids and gains `"route": true`). Run with the runtime
-  installed, the route form claims the route itself: `deduction/fact { via, id }` with no `fact`, and the
-  server earns every cell whose declared `routes` hold that `{ via, id }` and pass the checks of §5.14
-  "Earning a cell", answering their entries. Ink's `#grant_fact:<cell>` tags are not rewritten (ink is
-  served whole, §13.8).
+  list, anywhere in what ships (every action list in a room answer, a container answer or the bootstrap,
+  at any depth, a `confirm_action`'s `onConfirm` included) is rewritten to the route form:
+  `{ "type": "grant_fact", "route": <n> }` (`grant_facts` keeps its `place` and any non-cell ids and gains
+  `"route": <n>`). `<n>` numbers the cell grants of one source: walking the source's action list in
+  document order (nested `onConfirm` lists in place), each `grant_fact` naming a cell and each
+  `grant_facts` holding one takes the next number from 0. One plain-Ruby function,
+  `DeductionRoutes.cell_grants(scenario, via, id)` (P10-B), returns that numbered list from the stored
+  scenario, and the rewrite, the claim check and DL30 all call it, so the numbers cannot drift. The
+  sources that can claim are the three with a row in §5.5's claim table: an object's `triggerOnInteract`
+  (`via: "object"`, the object's id), a top-level `triggers` entry (`via: "trigger"`) and a timer
+  (`via: "timer"`). Run with the runtime installed, the route form claims its own grant:
+  `deduction/fact { via, id, n }` with no `fact`, and the server earns only the cells that grant `n` of
+  that source names in its own copy, each passing the checks of §5.14 "Earning a cell", answering their
+  entries. So a source holding two grants under different conditions earns each only when the browser
+  ran that action, as the author gated it. A cell grant in any other action list (an `eventMappings`
+  entry, which `npc-manager.js:2025` runs with `source: 'event_mapping'` and no NPC id; an object's
+  `onInteract.actions`; a warning's `onProceed` or `onDecline`; an ESD's `completionActions`; a
+  wearable's `onWear` or `onRemove`) is rewritten the same way, so no cell id ships, but its caller passes
+  no claimable route, so `claimRoute` logs and posts nothing; DL30 makes such a grant an error. Ink's
+  `#grant_fact:<cell>` tags are not rewritten (ink is served whole, §13.8).
 - **A handler hook on a cell.** An `eventMappings` entry, top-level trigger or timer whose event or
   `condition` reads a cell's `se_intel_<cell>` global is dropped from what ships, and DL32(f) makes it an
   error. Such a hook is authored as `onEarn.<cell>`, a server-held list the server runs once when the cell
@@ -1113,8 +1141,8 @@ Every cell is one `social.intelFacts` entry. `socialIntelFact` gains one optiona
     `osint`, `mail`. `grantFact` sees that the id is a cell with no entry yet and asks the runtime to claim
     it from the server (`deduction/fact`, §5.14); the server checks the claim against the cell's `routes`
     and grants the entry, and `grantFact` then runs as usual. A shipped action's cell grant reaches the
-    browser in the route form, with no cell id, and claims by route alone (§4.1 "Room and NPC data in a
-    case").
+    browser in the route form, with no cell id, and claims by its source and its grant number (§4.1
+    "Room and NPC data in a case").
   - **The favour** grants through its own route (`deduction/favour`).
   DL30 (error) requires every cell to have a route the server can earn or check.
 - A cell's id names its suspect and slot, never its clue (`b_lindqvist_device`, not
@@ -1262,7 +1290,8 @@ only, no free text. These are separate from the public globals of §4.4, and the
 | `ded_hint` | scalars only: `hinted` (closeHint shown), `debriefSeen` | the hint shows; the debrief is first seen | never |
 | `ded_pv:<suspect>` | a verdict waiting for the server: `{ value, kind }` | before each verdict request | the server answers it |
 | `ded_pf:<fact>` | a cell claim waiting for the server: `{ via, id }` | before each claim request | the server answers it, granted or refused |
-| `ded_pc` | `true`, a close from ink or an action waiting for the server | written when the close is enqueued, synchronously, before any await (a queued close may wait behind unanswered `ded_pv`/`ded_pf` entries) | the server answers it (any HTTP answer except a network failure, a 5xx or the format conflict, so one bad claim cannot block every close) |
+| `ded_pr:<via>:<id>:<n>` | `true`, a route claim (the route form of a shipped action, §4.1) waiting for the server; the key holds the whole claim | written when the claim is enqueued, synchronously, before any await | the server answers it (any HTTP answer except a network failure, a 5xx or the format conflict, as `ded_pc`) |
+| `ded_pc` | `true`, a close from ink or an action waiting for the server | written when the close is enqueued, synchronously, before any await (a queued close may wait behind unanswered `ded_pv`/`ded_pf`/`ded_pr` entries) | the server answers it (any HTTP answer except a network failure, a 5xx or the format conflict, so one bad claim cannot block every close) |
 | `ded_mark:<suspect>` | the board mark: `{ mark: "guilty", profile }` or `{ mark: "clear", because: [fact ids] }` | the player marks a suspect | the player clears the mark |
 | `ded_nudged:<suspect>` | `"pending"` while the nudge toast waits for a chat to close, then `true` once shown | the suspect becomes decidable (`"pending"` if a chat is open; `true` when the toast shows) | never |
 | `ded_kow:<suspect>` | `true`, first-punch warning shown | the first punch on that suspect | never |
@@ -2064,8 +2093,10 @@ runtime.recordVerdict(suspectId, value, kind, { source })   // async -> { record
 runtime.claimCell(factId, { via, id })                      // async: posts deduction/fact; on granted, runs
                                                             //   applyActions([{ type: 'grant_fact', fact, entry }]),
                                                             //   which merges the entry, then grants (§4.2)
-runtime.claimRoute({ via, id })                             // async: the same post with no fact (a route form,
-                                                            //   §4.1); grants each entry of the answer's facts
+runtime.claimRoute(options, n)                              // async: maps the caller's options to { via, id }
+                                                            //   (§5.5 claim table), writes ded_pr, posts
+                                                            //   { via, id, n } with no fact (a route form, §4.1);
+                                                            //   grants each entry of the answer's facts
 runtime.close({ source })                                   // async: posts deduction/close
 runtime.finishDebrief()                                     // async: posts deduction/finish (Finish)
 runtime.retryCall()                                         // async: posts deduction/retry { choice: "retry" }
@@ -2123,12 +2154,15 @@ never sees one.
 one first-in, first-out queue in the runtime, and a request is sent only when the one before it has an
 answer or has failed. The call enqueues synchronously, before its first `await`, so a `verdict` action
 fired by a trigger and a `verdict_close` run after it in the same action list are queued in that order.
-A close (from ink, an action, `submitFinal()` or the `ded_pc` retry) is sent only when no `ded_pv` or
-`ded_pf` entry is left: the queue retries those first, and if one is still unanswered, a board close
+A close (from ink, an action, `submitFinal()` or the `ded_pc` retry) is sent only when no `ded_pv`,
+`ded_pf` or `ded_pr` entry is left: the queue retries those first, and if one is still unanswered, a board close
 refuses with "Couldn't reach the case file. Try again." and an ink or action close stays queued as
 `ded_pc`. A close can therefore never reach the server ahead of a verdict the player gave before it, so
 the server never records `none` for a suspect whose call is still in flight. On `game_loaded` the queue
-is rebuilt from the saved entries in a fixed order: every `ded_pf`, then every `ded_pv`, then `ded_pc`.
+is rebuilt from the saved entries in a fixed order: every `ded_pf`, then every `ded_pr`, then every
+`ded_pv`, then `ded_pc`. Route claims matter most here: the actions that send them run once (a `once`
+trigger whose `trig_fired:<id>` is already written, a timer, an object's `triggerOnInteract`), so a lost
+claim would never be sent again.
 
 **Verdicts.** `recordVerdict` first applies the cheap local refusals with the case view (the id is not a
 suspect, the case is closed, the suspect already has a verdict, the suspect has a `ded_pv` entry) and
@@ -2348,7 +2382,7 @@ gets its client view in the bootstrap (`deductionCase`), with the earned cells' 
 `deductionReveal` once disclosed, and `deductionEffects` (issued effects whose tokens the browser has not
 marked). The runtime's own globals of §4.5 (`ded_hint`, `ded_mark:<suspect>`, `ded_nudged:<suspect>`,
 `ded_kow:<suspect>`, `ded_seen:<fact>`, `ded_faded:<fact>`, `ded_saved:<fact>`, `ded_ran:<token>`,
-`ded_pv:<suspect>`, `ded_pf:<fact>`, `ded_pc`) go through `writeGlobal` and sync as per-key deltas; a `null` value
+`ded_pv:<suspect>`, `ded_pf:<fact>`, `ded_pr:<via>:<id>:<n>`, `ded_pc`) go through `writeGlobal` and sync as per-key deltas; a `null` value
 deletes the global. The runtime reads them on install, so a reload resumes. **On `game_loaded`** it runs
 `deductionEffects` (so an answer lost to a reload or a `pagehide` still has its effects: the hostile still
 appears), retries the offline queue, and calls `openDebrief()` when the case is closed and not finished;
@@ -2369,6 +2403,11 @@ holds a timer except the debrief's idle wait, the 5 s verdict limit and Finish's
   writes `ded_pv`, and clears it on any answer, granted or refused; so a once-only `#grant_fact` line
   followed by a reload or a tab close before the answer is retried on `game_loaded`. The fact shows only
   once the server answers.
+- A route claim writes `ded_pr:<via>:<id>:<n>` the same way, synchronously when it is enqueued, and clears
+  it on any HTTP answer except a network failure, a 5xx or the format conflict; a refusal (`granted:
+  false`) clears it too, so a claim the server will never accept does not block every close. It is retried
+  after each successful sync and on `game_loaded`, and a repeat is harmless (an earned cell replays its
+  entry, §5.14 "Repeats").
 - A close from ink or an action writes `ded_pc` when it is enqueued (synchronously, before any await, so a tab closed while it waits behind a verdict does not lose it) and is retried the same way until the
   server answers; a repeat close gets the current case (§5.14 "Repeats").
 - The board's close, retry, favour and Finish that fail leave the case as it was on the server; the board shows the
@@ -2396,7 +2435,7 @@ late and nothing waits on it.
 | a timer's `grant_fact` (`scenario-timer-dispatcher.js` passes `source: 'timer:<id>'`) | `{ source: 'timer:<id>' }` | `{ via: 'timer', id: '<id>' }` |
 | a `triggers` entry's `grant_fact` (the triggers module passes `source: 'trigger:<id>'`, §5.2) | `{ source: 'trigger:<id>' }` | `{ via: 'trigger', id: '<id>' }` |
 | the OSINT and mail callers | `{ source: 'osint' }`, `{ source: 'mail' }` (P10-U1 also owns the one-line change in `minigames/mail-client/mail-client-minigame.js:1233`, which passes `{ source: highlight.id || 'highlight' }` today) | `{ via: 'osint' }`, `{ via: 'mail' }`; the server matches these two on `via` alone (they carry no `id`) |
-| the route form of a shipped action (`{ "type": "grant_fact", "route": true }`, or `grant_facts` with `route: true`, §4.1 "Room and NPC data in a case"), from any caller above | the caller's options, no fact id | the same `{ via, id }` with no `fact`: `runtime.claimRoute({ via, id })` posts `deduction/fact` and grants each entry the answer carries (P10-E's two cases call it when `route` is true; with no runtime installed they log and do nothing, which a scenario without a case never reaches) |
+| the route form of a shipped action (`{ "type": "grant_fact", "route": <n> }`, or `grant_facts` with `route: <n>`, §4.1 "Room and NPC data in a case"), from any caller above | the caller's options and the action's `route` number, no fact id | `runtime.claimRoute(options, n)` maps the options through this same table (the single mapping; P10-E passes the options unread) to `{ via, id }` and posts `deduction/fact { via, id, n }` with no `fact`, then grants each entry the answer carries. Options that map to no row (`event_mapping`, `object_interact` without an `objectId`, `interaction_warning`, `esd_minigame`, `wearable`) log once and post nothing. P10-E's two cases call it when `route` is a number; with no runtime installed they log and do nothing, which a scenario without a case never reaches |
 | a server effect (`deduction_server`) | entry already merged | no claim |
 
 `applyActions`' `grant_fact` and `grant_facts` cases pass their `source` and the action's `objectId`
@@ -4118,7 +4157,7 @@ modules.
 | DL10 | The brief: every profile `text`, and each `parts.items` entry of a profile that has `parts` (the board shows those in its place, §6.3), appears verbatim (whitespace-normalised) in `scenario_brief` (`brief.source: "scenario_brief"`) or in the named `.ink` file's *ink text* (§8 derived sets, the lines joined) (`"ink"`). ⚠️ when a case with a `markedAtLeast` rule has a brief that says "marked" (or the `markedLabel`) nowhere outside the profile text ("the brief never says what makes a clue marked", §7.9). ⚠️ when the brief, `briefText`, `verdictNoun`, `title`, `closeHint`, `closeRoute`, `debrief.closingLine`, `debrief.notes[].text`, the objectives' aim and task titles, the `mission.json` `display_name` and `description` (read through `ctx.scenario_dir`), or the *ink text* of any NPC whose story carries a `#verdict*` tag or the favour warning implies a number of guilty with no `guiltyCount` set, or a number other than `guiltyCount` when it is set (the "one of them is", "the one who" and "the <guilty noun>" patterns count as one); ⚠️ when `guiltyCount` is set and neither the brief nor `briefText` contains that number as a digit or a word. The patterns: case-insensitive `\b(exactly\|only)\s+(one\|two\|three\|\d)\s+(of (them\|you\|these\|the suspects)\|people\|persons?\|suspects?\|<guilty noun>s?)\b` (so a clue count such as "There is only one" in a profile does not match), `\bone of (them\|you\|these)\s+(is\|was)\b`, `\b(two\|three\|\d) of (them\|you\|these)\b`, `\bthe one who\b`, and `\bthe (real \|actual )?<guilty noun>\b` or `\bnot the <guilty noun>\b` with the case's own noun | "profile '<p>' text is not in the brief" / "⚠️ 'Not the ENTROPY agent' implies there is one ENTROPY agent" | set B's clear noun to "Not the ENTROPY agent" |
 | DL11 | KO: `ko` in `allowed` with `disableAttacks: true` is an error; attacks on and `ko` not in `allowed` is an error (a KO always counts, §5.11); a suspect with `koImmune: true` is ⚠️ | "verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out" / "attacks are on, so a knockout counts as a verdict: add 'ko' to verdicts.allowed" | add `ko` to B's `allowed` (first message; co-fires: DL12, no delivery route for `ko`) |
 | DL12 | Verdict and close wiring. Each allowed kind has a delivery route (`accuse`: an ink `#verdict:accuse` in a suspect's own story or `#verdict:accuse:<s>` anywhere; `report`: `#verdict:report:<s>`; `act`: a `verdict` action with value `guilty` (the default) or `#verdict:act:<s>`; `trust`: an ink `#verdict:trust` in a suspect's own story, `#verdict:trust:<s>` anywhere, or a `verdict` action with `value: "clear"`; `final`: a `case-file` with `mode: "deduction"` and `allowSubmit: true`; `ko`: attacks on). Every `#verdict:<kind>` without a suspect is in a suspect's own story; every `#verdict:<kind>:<s>` names a suspect and an allowed kind; with `when: "final"`, `accuse`, `act` and `trust` tags are errors, and so are `accuse`, `act` or `trust` in `allowed` and any `verdict` action (§4.1); `final` in `allowed` without `when: "final"` is an error. There is at least one close route (`#verdict_close`, a `verdict_close` action, or the final call). Each `#verdict_close` is in a *close knot* (§8, derived sets: in a choice body, or a knot reached only through choices, with a sibling choice starting "Not yet"); each `verdict_close` action is inside a `confirm_action`'s `onConfirm`; ⚠️ when such an `onConfirm` also holds a `verdict` (a device that closes the case, §3.8) and the confirm's text does not contain that suspect's `social.people` name. `when: "anytime"` needs a non-empty `closeHint`; ⚠️ when `when` is `anytime`, `allowed` has no `trust` and the case has no `closeRoute` ("nothing tells the player how this case closes or that anyone left unnamed is cleared: set closeRoute"). ⚠️ when ink reads `deduction_decidable_<s>` in a case with `nudge: false` (the runtime never writes it, §4.4). ⚠️ when a close route cannot reach *the ending*: after each close route, the ending must be set by `onClose`, by a trigger whose `on` is a global `onClose` sets (its condition may narrow it), or by an object in a room that the same close route unlocks ("close route in knot 'pull_out' leaves no way to the ending"). A witness (an `npc` route that is not a suspect) that is not a `social.characters` entry with a `reports` threshold is ⚠️. ⚠️ when a tag other than `#exit_conversation` follows `#verdict_close` on the same ink line ("tag '#unlock_door:a_sanctum' follows #verdict_close in knot 'go_in': put it first"; §7.5). ⚠️ when a line holding `#verdict_close` also holds `#ending_check` ("#ending_check on the close line in knot 'send': put it inside the brackets of the confirm choice"; §7.5). `act` may come from a **device** with no conversation (§13.1 Q12): a `verdict` action inside a `confirm_action`'s `onConfirm`, in a minigame's completion actions, or in a trigger, is a valid `act` route; ⚠️ when a `verdict` action sits directly in a plain object's `triggerOnInteract`, with no `confirm_action` around it ("device verdict on 'a_seal_lever' has no warned confirm: wrap it in confirm_action"; §7.4). ⚠️ when an NPC's `eventMappings` entry with a `conversationMode` (`person-chat`, `video-call` or `phone-chat`) is keyed on `global_variable_changed:deduction_closed` or `global_variable_changed:deduction_outcome_<s>` (any suspect): each of those branches of `_handleEventMapping` ends whatever minigame is open before it launches, delayed or not (`npc-manager.js`, the person-chat branch's "Close any currently running minigame" step and the phone branch of `_handleEventMapping`), so the call can end the debrief the close is opening ("conversation on 'deduction_closed' for '<n>' can end the debrief: key it on a global onClose sets at Finish"; §5.5 "The debrief, once") | "#verdict_close in knot 'send' has no 'Not yet' choice beside it" | drop `close_check`'s "Not yet" choice from Nair's ink (§7.5; co-fires: none) |
-| DL13 | Declared globals, not imported: `deduction_closed` (false), `deduction_verdict_<s>` and `deduction_outcome_<s>` (`""`) for every suspect, `deduction_favour_<s>` (false) for every favour, `deduction_wrong_calls`, `deduction_missed`, `deduction_right` (0) and `deduction_solved` (false) each only when a gate, ink or a credits condition reads it, `deduction_faded_<f>` (false) for every fadable fact, `se_intel_<f>` (false) for every cell, `deduction_decidable_<s>` (false) for every suspect when `nudge` is on (§4.4), `mission_failed` (`""`) when any `fail_mission` exists. The runtime's own state globals (`ded_hint`, `ded_mark:<s>`, `ded_nudged:<s>`, `ded_kow:<s>`, `ded_seen:<f>`, `ded_faded:<f>`, `ded_saved:<f>`, `ded_ran:<token>`, `ded_pv:<s>`, `ded_pf:<f>`, `ded_pc`) and the triggers module's `trig_fired:<triggerId>` are not declared: the runtime writes them and reads a missing one as its default | "global 'deduction_outcome_ded_b_morgan' is not declared" | delete one declaration |
+| DL13 | Declared globals, not imported: `deduction_closed` (false), `deduction_verdict_<s>` and `deduction_outcome_<s>` (`""`) for every suspect, `deduction_favour_<s>` (false) for every favour, `deduction_wrong_calls`, `deduction_missed`, `deduction_right` (0) and `deduction_solved` (false) each only when a gate, ink or a credits condition reads it, `deduction_faded_<f>` (false) for every fadable fact, `se_intel_<f>` (false) for every cell, `deduction_decidable_<s>` (false) for every suspect when `nudge` is on (§4.4), `mission_failed` (`""`) when any `fail_mission` exists. The runtime's own state globals (`ded_hint`, `ded_mark:<s>`, `ded_nudged:<s>`, `ded_kow:<s>`, `ded_seen:<f>`, `ded_faded:<f>`, `ded_saved:<f>`, `ded_ran:<token>`, `ded_pv:<s>`, `ded_pf:<f>`, `ded_pr:<via>:<id>:<n>`, `ded_pc`) and the triggers module's `trig_fired:<triggerId>` are not declared: the runtime writes them and reads a missing one as its default | "global 'deduction_outcome_ded_b_morgan' is not declared" | delete one declaration |
 | DL14 | References resolve: `verdict.suspect` is a suspect; `deduction_tamper.facts` are cells; `remove_item.item` (a string or an array) and every `favours.<s>.item` name an item in the scenario that is neither `type: "key"` (keys live on the key ring) nor a notes type (`/^notes\d*$/`, which goes to the notepad), since `remove_item` can remove neither; every NPC in `reveal_hostiles.npcs` is an NPC of some room with `behavior.initiallyHidden: true` and a `behavior.hostile` block with `startHostile: true` (the engine turns such an NPC hostile on its first reveal, §5.7); `lose_ally.npc` is an NPC and its `global` is declared; `favours` keys are suspects, `unlockFact` a cell of that suspect, `room` a room, `item` an item in that room or in a container there; ⚠️ (built by P10-C2b, reading *room of a route*) when the favour's room also holds a route, other than the favour itself, to one of that suspect's cells; `stakes.solvedTask` and every `complete_task` name tasks; no list holds `skip_task` (not an action; `solvedTask` covers it); no deduction list and no `triggers[].actions` list holds `give_item` (the server strips a `give_item`'s item from the bootstrap and accepts the grant only on its listed paths, which these lists are not on: "stakes list 'onRightGuilty' holds give_item; give the item from ink or a `triggerOnInteract`"); `stakes.solvedTask` is completed only by the runtime, so no ink `#complete_task`, mapping `completeTask`, `taskOnKO` or `complete_task` action names it (a skipped task can still be completed later, which would undo the stake); every action in `stakes`, `escalation`, per-suspect and favour lists, and recursively in any `confirm_action.onConfirm` among them, has a type in the action key table and only that type's keys plus `at` and `cost`, with the table's required keys present ("stakes list 'onWrongGuilty' action type 'reveal_hostile' is unknown"); `verdict.value` is `guilty` or `clear`, and `kind: "trust"` with `value: "guilty"`, or `value: "clear"` with a kind other than `trust`, is an error ("verdict action on '<s>' is clear but kind 'act'"); the kind is one of `allowed` (the Ruby known-kinds list holds `accuse`, `report`, `ko`, `act`, `trust`, `final`); `debrief.notes[].suspect` is a suspect, every `globalVars.<g>` its `condition` names is declared in `globalVariables`, and the condition parses in the strict action-condition grammar (`evaluateActionCondition` in `utils/global-condition.js`, checked by `action_condition_problem`: `globalVars.x`, `!`, `=== !== >= <= > <` against a literal, `&&`, `||`, no parentheses; a malformed condition is false at run time); every `#unlock_door:<r>` in an NPC's ink has `<r>` in that NPC's `unlockable` ("NPC '<n>' unlocks '<r>' in its ink but its unlockable does not list it": the server refuses the unlock, `validate_npc_unlock`). `onEarn` (§4.1): each key is a cell id, and each action is a `set_global` (an error otherwise: the list runs on a pickup or claim answer that carries no client effects, §5.14 "Earning a cell"), with its target declared in `globalVariables`. | "remove_item names 'b_cabinet_key', a key: keys cannot be removed" / "debrief note for '<s>' reads 'c_released_x', which is not declared" | add `{ "type": "remove_item", "item": "b_cabinet_key" }` to B's `onWrongGuilty`, with a `type: "key"` item of that id in the office (co-fires: DL9, the derived rigidity becomes `costly`) |
 | DL15 | Banned terms (§3.11) in player-facing strings: `title`, `verdictNoun`, slot and clue labels, clue `clause`, `countLine`, profile `label`, `text` and `parts.items`, `briefText`, `tamperText`, `closeHint`, `closeRoute`, `markedLabel`, every `strings` value, `debrief.*` (`notes[].text` included), favour `debriefLine`, every action `text`, route `place`, the facts' `text` and `label` for cells, and `scenario_brief`; and the *ink text* (§8 derived sets) of every suspect, every `npc`-route witness and every story carrying `#verdict*`, `#grant_fact` or `#deduction_favour`. Errors for the banned list, ⚠️ for the warned words (`quest`, `arkham`, and `herald`, `zealot`, `chosen` as profile labels). In ink, `token` and `tokens` are ⚠️ only (a "session token" is ordinary Cyber Security dialogue), the rest stay errors. `_allowTerms: [...]` on the deduction block exempts a listed word, with a `_why` note | "player-facing text uses 'token' (clue 'brass_key' label)" | a clue label "the brass token" |
 | DL16 | Triggers (any scenario): ids unique and non-empty; `on` non-empty; `actions` a non-empty array whose types are all in the action key table (`scripts/action_key_table.json`, which holds every `apply-actions.js` case including the new ones of §5.4; the one source, read by `triggers.rb` and reused by `deduction.rb` for stakes lists) and whose keys are that type's table keys (no `at` or `cost` here); `where` an object of scalars; `condition` parses in the strict action-condition grammar (as DL14's note conditions). Type checks recurse into `confirm_action.onConfirm`. No state global is declared for the module: it writes one boolean `trig_fired:<triggerId>` per fired trigger. ⚠️ when a trigger with `once: false` either has an action that can emit its own `on` event (a `set_global` of the global its `on` names, or any `set_global` under `global_variable_changed:*`) or has an `on` that is an `item_picked_up` event. ⚠️ when a trigger listens for `door_unlocked` on a room some NPC's ink opens with `#unlock_door` (that path emits `door_unlocked_by_npc`, §5.2): "trigger '<t>' listens for door_unlocked on '<r>', which NPC '<n>' opens: also listen for door_unlocked_by_npc". ⚠️ when one event grants the same fact from both an event mapping's `actions` and a trigger (the grant is harmless twice, but one route is dead weight and the two can drift apart) | "trigger 't_x' action type 'grant_fact_all' is unknown" | misspell an action type (`grant_fact_all`; never `grant_facts`, which is known) |
@@ -5761,7 +5800,7 @@ mission files. Each file runs with `bin/test-js <file>`.
 The case record is the server's (§5.14); the browser's saved state is one small global per thing (§4.5),
 so a test that reads or asserts it names the global: `ded_mark:<suspect>`, `ded_nudged:<suspect>`,
 `ded_kow:<suspect>`, `ded_seen:<fact>`, `ded_faded:<fact>`, `ded_saved:<fact>`, `ded_ran:<token>`,
-`ded_pv:<suspect>`, `ded_pf:<fact>`, `ded_pc`, `ded_hint`, and `trig_fired:<triggerId>` for a fired
+`ded_pv:<suspect>`, `ded_pf:<fact>`, `ded_pr:<via>:<id>:<n>`, `ded_pc`, `ded_hint`, and `trig_fired:<triggerId>` for a fired
 trigger. No test reads a
 `deduction_state` or `scenario_triggers_fired` object.
 
@@ -5943,6 +5982,12 @@ seeds `conformance.json` from it.
   titled "Case file", "Noted: <n> clues from <place>", counting only facts not held before; nothing new
   held, no toast.
 - `deduction_tamper` passes `emptyText` to the stub's `tamper`.
+- The route form: `{ type: 'grant_fact', route: 1 }` run with `{ source: 'object_interact', objectId:
+  'o1' }` calls the stub runtime's `claimRoute` once with those options unread and `1`, and calls
+  `grantFact` not at all; `{ type: 'grant_facts', facts: ['plain_1'], place: 'desk', route: 0 }` calls
+  `claimRoute(options, 0)` and still grants `plain_1` through `grantFact` with its batch toast; with no
+  runtime installed (`window.deductionRuntime` undefined) each logs once and grants nothing, and throws
+  nothing; a `grant_fact` with a `fact` and no `route` takes today's path unchanged.
 - `confirm_action` with `confirmLabel` and `cancelLabel`: both reach the stubbed `gameConfirm`; without
   them its defaults are used. This is the existing behaviour (with `closeX: true`); the case is a
   regression check, not new code.
@@ -5992,7 +6037,7 @@ seeds `conformance.json` from it.
   action then `verdict_close` in one action list, fixture C's exit-phone shape): the close request is
   sent only after the verdict's answer; with the verdict failing, the board's close refuses with
   "Couldn't reach the case file. Try again." and an ink close stays as `ded_pc`; on `game_loaded` with
-  `ded_pf`, `ded_pv` and `ded_pc` all saved, the requests go in that order.
+  `ded_pf`, `ded_pr`, `ded_pv` and `ded_pc` all saved, the requests go in that order.
 - Repeats: a queued verdict whose retry gets a replay (`recorded: true`) runs its unmarked effects once;
   one that gets "verdict already given" clears `ded_pv:<s>` and shows the mark from the answer's `case`.
 - Tamper replay: an effect holding `deduction_tamper` whose mark has not synced, then a reload: the
@@ -6007,6 +6052,24 @@ seeds `conformance.json` from it.
   and retried after a reload that came before the answer. One case per row of §5.5's claim options table
   (`npc`, `object` with `objectId`, `timer`, `trigger`, `osint`, `mail`), each sending its `{ via, id }`;
   a `deduction_server` effect's `grant_fact` with `entry` sends no claim. A non-cell fact, and every fact in a scenario with no skeleton, takes the old path unchanged.
+- Route claims: `claimRoute({ source: 'trigger:t1' }, 2)` writes `ded_pr:trigger:t1:2` before the request,
+  posts `deduction/fact { via: 'trigger', id: 't1', n: 2 }` with no `fact`, and on `granted` runs
+  `applyActions([{ type: 'grant_fact', fact, entry }])` for each entry of the answer's `facts` (two
+  entries, two grants); a refused answer (`granted: false`) grants nothing, logs, and clears the entry; a
+  network failure or a 5xx keeps it, and a reload sends it again once; a close queued behind it waits for
+  its answer. Options that map to no claim row (`{ source: 'event_mapping' }`, `{ source:
+  'object_interact' }` with no `objectId`) log once, write nothing and post nothing. One case per claimable
+  row (`object`, `timer`, `trigger`), each sending its `{ via, id, n }` from the one mapping `grantFact`
+  uses.
+- The `inventory.js` hunk, against a stubbed `fetch` answering the add: in a case, the ids of the
+  answer's `facts` map are granted even when the item sent carries no `revealsFacts` (two ids, two
+  `grantFact` calls), on each of the four call paths (keys, notes, a reward note, the general path); the
+  answer's `serverGlobals` reach the stubbed `stateSync.applyServerWrites` once with the request's
+  `clientTs`. In a scenario without a case (`test_simple_success`'s bootstrap, no runtime installed), the
+  list of `applyActions` and `grantFact` calls for a key, a note and a general item carrying
+  `revealsFacts` equals a spy recording saved at the packet's base hash before its first edit
+  (`test/js/fixtures/social_deduction/inventory-noncase-calls.json`), and `applyServerWrites` is not
+  called (invariant 6, live-code side).
 - `setMark`: persists to `ded_mark:<suspect>` and syncs that one key; returns `{ ok: false }` and changes
   nothing after that suspect's verdict (a KO included) or after close. `submitFinal`: refused without a
   request when `final` is not allowed, the case is closed, `requireGlobal` is false or `requiresAll` is
@@ -6047,8 +6110,8 @@ seeds `conformance.json` from it.
 - The debrief and the credits visualiser: with a closed, unfinished case and a concluded game both set on
   load, the debrief opens only after `BondVisualiser.isOpen()` turns false.
 - Reload: `deductionEffects` in the bootstrap run once on `game_loaded` (a stub `reveal_hostiles` is called
-  once; after its `ded_ran:<token>` is set, a second load does not call it again); `ded_pv`, `ded_pf` and
-  `ded_pc` entries are sent again once.
+  once; after its `ded_ran:<token>` is set, a second load does not call it again); `ded_pv`, `ded_pf`,
+  `ded_pr` and `ded_pc` entries are sent again once.
 - Failed requests: close, retry, favour and Finish that fail leave the stub case view unchanged and show
   "Couldn't reach the case file. Try again." (Finish: the "could not be closed yet" line).
 - The debrief's idle wait: with a fake clock and a 250 ms poll, `openDebrief()` launches only after 1 s of
