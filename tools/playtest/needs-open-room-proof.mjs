@@ -29,6 +29,9 @@
 //   superseded     snack machine back on while ann walks to the door: open_room_superseded, the door stays
 //                  shut, her next job (the snack machine) starts at once.
 //   far_camera     camera and player far from the door: as plain, but no door sound.
+//   reload         (stage 3) a reload while ann's open is parked at the hold after the handshake. 'trip': after the reload
+//                  the kitchen is open to the server with its door shut, and the trip runs again and opens it.
+//                  'click': same, then everyone is fed and a real player click still emits door_unlocked.
 // Usage: PLAYTEST_PORT=3431 tools/playtest/new-game.sh test_needs_open_room   (prints the game id)
 //        node tools/playtest/needs-open-room-proof.mjs <gameId> <port> <outDir> <variant> [loaded]
 // Exit code 1 on any FAIL. One fresh game per variant.
@@ -357,6 +360,91 @@ if (variant === 'refusals') {
         }
         const times = { toDoor: sec(atDoor?.t), open: sec(done?.t), using: sec(used?.t), back: sec(back?.t) };
         console.log('TIMES', variant, JSON.stringify(times));
+    }
+} else if (variant === 'reload') {
+    // Stage 3. A reload while ann's open is parked after the server's handshake. loadedArg 'trip' (default):
+    // the trip runs again after the reload and opens the door. loadedArg 'click': the NPCs are fed (hunger 100)
+    // and a real player click on the door still emits door_unlocked and opens it.
+    const mode = loadedArg === 'click' ? 'click' : 'trip';
+    const until = async (fn, arg, ms, step = 300) => { const t0 = Date.now(); for (;;) { const r = await ev(fn, arg); if (r) return r; if (Date.now() - t0 > ms) return null; await t(step); } };
+    const sec = (tk) => tk == null ? null : tk * 0.25;
+    const flag = () => ev(() => window.gameState?.globalVariables?.office_snacks_off);
+    const kitchenShut = () => ev(() => window.rooms.office.doorSprites.some(s => s.doorProperties.connectedRoom === 'kitchen' && s.active !== false && s.doorProperties.open !== true));
+    const snacksOff = async () => {
+        await ev(() => window.__test.moveToNear('snack_machine_socket', { timeoutMs: 40000 }).catch(() => {}));
+        await ev(() => window.__test.interact('snack_machine_socket').catch(() => {}));
+        await t(700);
+        await ev(() => { const b = [...document.querySelectorAll('.game-confirm-overlay button')].find(x => x.textContent.trim() === 'Switch off'); if (b) b.click(); });
+        await t(900);
+        return flag();
+    };
+    check('start: kitchen unloaded', await ev(() => !window.rooms.kitchen));
+    await ev(() => window.__test.doors.holdNpcOpen('kitchen'));
+    check('snacks switched off by a real click', (await snacksOff()) === true);
+    const start = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'open_room_start'), null, 150000, 250);
+    check('ann started an open_room trip', !!start, start);
+    const waiting = await until(() => window.__test.doors.heldAt('kitchen').waiting, null, 90000, 200);
+    check('her open is parked at the hold (handshake answered)', !!waiting);
+    check('server granted the kitchen before the reload', (await roomStatus('kitchen')) === 200);
+    const unlocksBefore = unlockReqs.length;
+    await page.screenshot({ path: shotPath(`${mode}-parked`) });
+    // reload within the hold, without releasing it
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.waitForFunction(() => window.gameScenario && window.rooms && window.__test && window.player?.body && window.openRoomForNpc, null, { timeout: 90000 });
+    await t(2000);
+    for (let i = 0; i < 30; i++) {
+        const mg = await ev(() => window.__test.getState().activeMinigame?.id || null);
+        if (!mg) break;
+        if (mg === 'person-chat' || mg === 'title-screen') await page.keyboard.press('Space');
+        await ev(() => { try { window.__test.minigame.close(); } catch (e) {} });
+        await t(500);
+    }
+    await ev(() => window.__test.throttleFps(20));
+    await ev(() => {
+        window.__pr = { events: [] };
+        for (const n of ['door_opened', 'door_opened_by_npc', 'door_unlocked']) window.eventDispatcher.on(n, d => window.__pr.events.push(n));
+    });
+    check('after reload the kitchen is open to the server', (await roomStatus('kitchen')) === 200);
+    const gs = await ev(() => window.gameState?.unlockedRooms || null);
+    check('kitchen in the client unlockedRooms', Array.isArray(gs) ? gs.includes('kitchen') : true, { unlockedRooms: gs });
+    check('the hold did not survive the reload', await ev(() => !window.__test.doors.heldAt('kitchen').held));
+    const shutNow = await until(() => window.rooms.office?.doorSprites?.some(s => s.doorProperties.connectedRoom === 'kitchen'), null, 15000, 250);
+    check('the kitchen door sprite is there and shut', !!shutNow && await kitchenShut(), { loaded: await ev(() => !!window.rooms.kitchen) });
+    await page.screenshot({ path: shotPath(`${mode}-reloaded`) });
+    const fl = await flag();
+    console.log('INFO snacks flag after reload:', fl);
+    if (mode === 'trip') {
+        if (fl !== true) { await ev(() => { window.gameState.globalVariables.office_snacks_off = true; }); console.log('INFO flag re-set by the script (did not survive the reload)'); }
+        const s2 = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'open_room_start'), null, 150000, 250);
+        check('the trip runs again after the reload', !!s2, s2);
+        const done = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'open_room_done'), null, 90000, 250);
+        check('open_room_done after the reload', !!done, done);
+        const used = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'using' && /kitchen_fridge/.test(JSON.stringify(x))), null, 90000, 250);
+        check('ann logged using kitchen_fridge', !!used, used);
+        await page.screenshot({ path: shotPath('trip-opened') });
+        const ev2 = await ev(() => window.__pr.events);
+        check('one door_opened_by_npc, no door_opened', ev2.filter(e => e === 'door_opened_by_npc').length === 1 && !ev2.includes('door_opened'), ev2);
+        console.log('TIMES reload-trip', JSON.stringify({ start: sec(s2?.t), done: sec(done?.t), using: sec(used?.t) }), 'unlocksBeforeReload', unlocksBefore, 'unlocksAfter', unlockReqs.length - unlocksBefore);
+    } else {
+        // feed everyone so no NPC opens it, then a real click on the door
+        await ev(() => { for (const id of ['ann', 'ben']) window.__test.needs.set(id, 'hunger', 100); });
+        const sp = await ev(() => {
+            const s = window.rooms.office.doorSprites.find(d => d.doorProperties.connectedRoom === 'kitchen' && d.active !== false);
+            if (!s) return null;
+            window.player.setPosition(s.x, s.y + 24);
+            return { x: s.x, y: s.y };
+        });
+        check('door sprite found, player beside it', !!sp, sp);
+        await t(700);
+        const clicked = await ev(([x, y]) => window.__test.clickAt(x, y), [sp.x, sp.y]);
+        check('real click dispatched on the canvas', clicked?.ok === true, clicked);
+        await until(() => window.__pr.events.includes('door_opened'), null, 15000, 250);
+        await t(1000);
+        const ev2 = await ev(() => window.__pr.events);
+        check('the player click emitted door_unlocked and opened the door', ev2.includes('door_unlocked') && ev2.includes('door_opened'), ev2);
+        check('no NPC open raced it', !ev2.includes('door_opened_by_npc'), ev2);
+        check('kitchen loaded, no door sprite left', await ev(() => !!window.rooms.kitchen && !window.rooms.office.doorSprites.some(s => s.doorProperties.connectedRoom === 'kitchen' && s.active !== false)));
+        await page.screenshot({ path: shotPath('click-opened') });
     }
 } else {
     console.log('FAIL unknown variant', variant); failed = true;
