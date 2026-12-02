@@ -2367,3 +2367,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - ca13 R2 review c30c295b8 (0B/7M/13m: schema, ledger rebuild, Review panel accuracy, answer-before-decision, trailer t04/t05, ink routes) -> R3 rewrite (opus55) running -> r2/ archived. R3 review: opus55 (R2 had Majors); R4+ Sonnet delta.
 - PEN01 OK'd ca16 costume reuse; notes b-ca16-r2 build/ca16/PEN01_NOTES.md (7756feaa2), forwarded to ca16 R2 reviewer.
 - Copy pass: Sonnet review c61fc8d96 clean (2 comma fixes 1fcc7760c); scenario hash c61fc8d96 SENT to BE0 with Qs (extend 'authorised exercise'/'red team' replacement beyond ca13/ca16? keep ca07 + annual 'fictional'?). Gwen ink :73 'red team' re-voice -> ca13 R3 plan (told planner).
+- ca02_hint R2 review eff3298ec (0B/3M/12m: 18 runner test scenarios get layer, unref timer, ca08 vs ca11 honesty) -> R3 rewrite (opus55) running -> r2/ archived. New owner Qs: Q4 ca08 Trust like ca11; Q5 pre/post keep always-on.
