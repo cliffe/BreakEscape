@@ -563,3 +563,250 @@ Revision: `EH_LODGE_PLAN.md` rev 2 (commit "EH lodge plan: R2 revision"). Sectio
 | n14 Gwen pressable? | Fixed | §2.3, §9. Only Kwame can be pressed; T1 fires on his report |
 | n15 Siobhan in the opening set | Fixed | §2.3, §5.3. Opening NPCs are Gwen, Kwame and the five suspects |
 | DL8 recheck | Passes | §5.3. 11 opening facts: 2 clear, 0 guilty, 3 open; each closed place alone decides at most 4; seven build conditions recorded |
+
+## Round 3
+
+Reviewer: fresh adversarial read-only reviewer, 2026-12-02. Target: `EH_LODGE_PLAN.md` rev 2 (commit
+9d537aa02). Line numbers below are rev 2's. Bar unchanged: fun, engaging and fair, not hard.
+
+Overall: the R2 fixes hold on paper, and the case logic (truth table, DL8 opening set, single-place table)
+is right. Rev 2's new weak point is the machinery around the case: the close's door unlocks rest on a
+handler form the validator rejects and the server cannot find; the office's "RFID or keypad" is one lock
+the server cannot check two ways; and several levers name "a job" the needs system has no way to start.
+Each has a cheap fix below. The planner's three doubts are settled in "Doubts settled".
+
+### R2 findings: status
+
+| Finding | Status | Note |
+|---|---|---|
+| N1 phones | **Holds**, with a residue | Each phone sits by its owner. But "three tries, lockout until the owner next leaves their post" (:89, :305-306) is not an engine feature (r1) |
+| N2 hasten | **Holds**, with a residue | The count-to-trigger path works (Doubt 3a). The vouch trigger also fires at the close and needs `once: false` written (r4) |
+| N3 Menon's lure | Holds | The enrolment list is a hint, DL8 unmoved |
+| N4 NPC-only doors | Holds | The close that opens them does not (B1) |
+| G2, G12, G13 | Hold | G13's levers: see M2 |
+| n1 | Holds | Office decides four, Menon open by one cell; re-walked below |
+| n2 | **Holds, but re-homed** | The keypad it guards cannot sit on the office door (M1); condition 1 moves with it |
+| n3, n4, n5, n7 to n15 | Hold | |
+| n6 live print row | **Partly** | One trigger cannot write "the owner's id": `set_global` writes a fixed value (`apply-actions.js:274-284`). Write one trigger per enrolled owner (r3) |
+| DL8 recheck | Holds | 11 opening facts, 2 clear, 0 guilty, 3 open; re-walked by hand against `deduction.rb:1975-2196`. Two modelling traps below (Doubt 1, r5) |
+
+### Doubts settled
+
+**Doubt 1: the PIN loophole. Accept a controlled early lead; do not change the phones' clues.**
+
+*The walk, in DL8's own sets.* A phone is a locked object in an opening room. Its PIN is not "a code given
+freely" (`code_given?`, `deduction.rb:2063-2069`; `code_in?` matches the digit string only, `:1936-1938`),
+so DL8 counts it as closed, like the bags. If the phones counted as open (a careful player reads the date
+on Tidings in the library):
+- Hargreaves's phone adds nothing: her `where` (Gwen) and leaf (show me) are already opening facts.
+- Oduya's phone adds her `where` (hall, from the selfie) and her leaf (the insurer's note). With DeepOne
+  (opening) that is **Scribe: Oduya guilty**. `where` left: {vestry 1, hall 1} for Quayle and Menon;
+  `have` left: {sigil, keys} for Quayle's second cell and Menon's. Quayle innocent (hall, keys) with Menon
+  guilty (vestry, sigil → Sworn) is consistent, and so is the reverse, so **both stay open**.
+- Result: 3 decided (Oduya guilty, Wrona and Hargreaves clear), 2 open. Under DL8 that would be an ERROR
+  (`maxGuilty` 0) and a `minOpen` ERROR (2 < 3). In play it is exactly the "Oduya's phone" row of §5.3's
+  single-place table (:347), and the same size as "Oduya's briefcase" (:346).
+
+*Judgement.* This is not a new collapse. The lockpick is a start item and opens Oduya's briefcase in her
+first window, also from minute one, and gives the same verdict. DL8's "opening" means "no lock beaten",
+and a PIN worked out from a post is a lock beaten by skill, as the lockpick is. Working a PIN out from a
+post is the OSINT lesson (§12, Privacy). Taking the leaf off the phone would protect a property the bags
+already lack, and would make the phone the one device that pays nothing decisive.
+
+*Recommendation.* Accept the controlled early lead: one cultist, never more, from any one lock. Keep the
+phones' clues. Then:
+1. Reword condition 2 (:361-362) to say what it is for: it keeps the PIN a puzzle and keeps DL8's model
+   honest (a literal PIN would make DL8 count the phone open and fail). It is not what keeps the case open.
+2. Note in §5.3 and D16 that "the opening rooms decide no cultist" holds, and that any one lock (a bag or a
+   phone) can name one cultist early, by design.
+3. Note a second PIN source the plan misses: the player carries a fingerprint kit, and dusting a PIN pad
+   returns the PIN's digits, unordered (`pin-minigame.js:18-23`). With a 4-digit date that leaves at most 24
+   orders. That is fine (it is another skill route), but say so, and see r1 on the lockout.
+
+**Doubt 2: the vestry unlocking at the close through "Go below". Not enforceable as written; fix it with
+the server's `onClose`.** (Finding B1.)
+- A top-level `phoneNPCs` entry is a validator ERROR ("Phone NPCs should be defined in
+  'rooms/{room_id}/npcs[]'", `scripts/validate_scenario.rb:4685-4691`; schema: "Legacy and wrong",
+  `scenario-schema.json:1159`).
+- A top-level `npcs` entry passes the validator, but the server never finds it: `validate_npc_unlock` looks
+  up `scenario_npc_records`, which is room NPCs plus headless email records only (`game.rb:5719-5726`,
+  `:5768-5785`). Every `#unlock_door` from that handler is refused, so "Go below" opens nothing and the
+  player is shut out of the end game.
+- With the handler in a room's `npcs` (`npcType: "phone"`, the start room: the foyer), DL8 reads its free
+  lines (`npc_unlocks?`, `deduction.rb:2076-2085`; `free_lines` with `STRICT`, `:1906-1917`). A "Go below"
+  choice reached with no condition is free, so the vestry becomes an opening room, the robe and panel make
+  Quayle guilty from the start, and DL8 fails. It is only safe if the choice carries a condition.
+- And it is not safe on the server either way: `validate_npc_unlock` checks "encountered" and `unlockable`,
+  never whether the case is closed (`game.rb:5729-5741`). A forged NPC unlock opens the vestry or the
+  undercroft mid-case (best effort, S7).
+
+**Fix (recommended).** Put the unlocks in `stakes.onClose`, which the server runs only at the close:
+`unlock_door` is a server action there (`deduction_case.rb:511-536`, `unlock_room!`). So:
+`onClose: [unlock_door lodge_vestry, unlock_door lodge_undercroft, unlock_door lodge_sea_steps with
+condition: "eh_sea_door_known"]`. The forced close at three wrong calls then opens the same doors with no
+extra ink. Take all three rooms out of the handler's `unlockable`, so no NPC route can open them. The
+handler (a phone NPC in the foyer's `npcs`) keeps "Go below" as `#verdict_close` only. Set `eh_by_sea`
+from a `room_entered`-style trigger on the sea steps, not on the close line, so its value never races the
+close. One validator change goes with it: `beyond_close` (`deduction.rb:2201-2221`) counts an
+`unlock_door` as beyond the close only when it shares an ink line or an action list with `verdict_close`.
+It should also count `stakes.onClose`, or DL6 treats the undercroft as reachable mid-case. Condition 5
+becomes "no NPC lists the vestry, sea steps or undercroft in `unlockable`, and they unlock only from
+`onClose`": one line to lint.
+
+**Doubt 3: engine questions.**
+
+*(a) Can a server-written count drive a top-level trigger? Yes.* The verdict answer's `serverGlobals`
+(`deduction_case.rb:357-360` writes the three counts under `reveal: "now"`) go through
+`api-client.js:129-130` → `state-sync.js:372-391` (`applyServerWrites` calls `this.writeGlobal`, set to
+the shared writer at `main.js:164`; the counts are not in `SERVER_OWNED_GLOBALS`, `state-sync.js:94`) →
+`global-writer.js:146-197`, which emits `global_variable_changed:<name>` when the value changes (:193-197)
+→ `scenario-triggers.js:136-146` subscribes each trigger's `on` and runs `handle` (:103-131), checking its
+`condition` against the globals. Four caveats for the build:
+1. `once` defaults to true (`scenario-triggers.js:108`). A trigger meant to fire on every vouched cultist
+   or every wrong call must say `once: false`.
+2. It fires on a change only. DL13 makes the counts start at 0 once anything reads them
+   (`deduction.rb:491-503`), so the first right call (writing 0 again) fires nothing. Good; keep them
+   declared.
+3. It also fires at the close: the close stores every unnamed suspect as `clear`/`none`
+   (`deduction_case.rb:393`), so an unnamed cultist becomes `missed_guilty` and disclosure rewrites the
+   counts (`:683-691`). See r4.
+4. Triggers arm on `game_loaded` (`scenario-triggers.js:149-151`); a reload restores the counts without a
+   change, so nothing replays. Good.
+
+*(b) Can the office take both RFID and a keypad? No.* (Finding M1.) The client reads a per-door
+`doors[]` entry's `lockType` before the room's (`doors.js:493-526`), but the server checks the room's one
+lock: `validate_unlock` reads `room['lockType']` and refuses a method that does not match it
+(`game.rb:5254-5275`, `UNLOCK_METHODS_BY_LOCK_TYPE` at `:5138-5154`: `rfid` takes only `rfid`, `pin` only
+`pin`). The secret-leak validator warns on exactly this ("the player sees one lock and the server checks
+another", `validate_secret_leaks.rb:698-735`). The office has one connection (the foyer), so a second
+door is not available either.
+
+### New findings
+
+#### Blocker
+
+**B1. The close's door unlocks cannot work as condition 5 describes** (:108, :365-367, :479-490).
+Detail and fix under Doubt 2: a top-level handler is a validator error (`phoneNPCs`) or invisible to the
+server (`npcs`); a room handler with a free "Go below" fails DL8; the server never checks the close.
+**Fix:** unlock the vestry, undercroft and sea steps from `stakes.onClose`; remove them from every
+`unlockable`; the handler lives in the foyer's `npcs` as a phone NPC; one `beyond_close` change in the
+validator. Rewrite condition 5 and §8.2.
+
+#### Major
+
+**M1. "RFID or keypad" on the office is one lock the server checks one way** (:143, :322, :358-360,
+:414; Doubt 3b). **Fix:** keep the office door RFID (Siobhan's card id). Move the keypad to a **key safe on
+the foyer wall** (a `pin`-locked container) holding a spare staff card whose `card_id` is the office's
+`requires`. The pretext call gives the safe's code, the card opens the door: both routes stay, one lock
+each. DL8 then checks condition 1 by itself (the safe is a container in an opening room; its code must not
+be given freely, `deduction.rb:2063-2069`), and condition 4's rule extends to the spare card (no loose
+copy). Update §3's table, §6.2 and §13.
+
+**M2. Several levers name "a job" the needs system cannot be told to start** (:388-401, :674-679). The
+needs system takes the player's influence through a few inputs only: a dropped magnet
+(`item_dropped:*`), a desk phone ringing, a door opening, and a global change that switches a source on
+(`npc-needs.js:6360-6381`, `onGlobalChanged` :887-909); no `applyActions` type sends an NPC on a job
+(action list in `apply-actions.js`). And a desk phone is **answered in place**: "the owner idle at its desk
+answers without moving; away it misses the call" (`scenario-schema.json:6497`; `npc-needs.js:4774-4787`).
+So "Ring her desk phone … she walks out to see who rang" (:399) keeps Siobhan at her desk; the office never
+empties; **two birds** (fun 2) never fires. "A job at the fuse board", "a job at the foyer phone", "a job
+at the stacks" and Kwame's kettle (:394-398) name no mechanism either. Oduya's catalogue magnet is the one
+lever that matches the engine as written.
+**Fix:** for every lever, name the engine input and its file:line in §6.1, and check each with a needs
+trace (mission-office-life's live proof). The workable forms: a magnet the player places (the catalogue;
+a fresh pot of tea for Quayle and Siobhan, set down by the player or Kwame), a source switched by a
+global (the fuse board's `set_global` turns the AV desk's power `offWhen`, if Menon's walk to it can be
+made a need), or the desk-phone colleague pattern (`answersPhones`: a ringing phone with its owner away is
+claimed by a colleague who walks to it, `npc-needs.js:4776-4797`; ring the **foyer** phone while Gwen is
+on her tea run and Siobhan comes out to answer it). Where none fits, either a small engine addition (one
+`npc_job` action, "send this NPC to this object as a needs job", which would fire `npc_left_post`) with
+approval, or swap the lever for a magnet. Two birds then pairs whichever two levers really empty the office
+and the AV desk.
+
+#### Minor
+
+- **r1** (:89, :305-306) "Three tries, then a lockout until the owner next leaves their post" is not in
+  the engine: the PIN pad counts attempts per opening of the pad, and reopening it starts again
+  (`pin-minigame.js:4-6`, :107-109, :928-940); nothing resets a lock on `npc_left_post`. With the dust
+  digits (Doubt 1, point 3) a wrong guess is cheap. **Fix:** drop the lockout claim from §2.2 and §5.2;
+  keep `maxAttempts: 3` per opening (the same for both phones). The window is the soft one every bag has:
+  the owner catches you (`npc_caught_at_post`, −15, wary).
+- **r2** (:305-307) "Posted 9 June" gives 0906 or 0609. Three tries per opening covers both, but a careful
+  player should not have to guess the date order. **Fix:** the lock screen hint reads "day and month" (DDMM)
+  on both phones alike; this does not leak the PIN.
+- **r3** (:420-424) n6's live row needs one trigger per enrolled owner, each with
+  `where: { targetId: "lodge_vestry", result: "accepted", owner: "<name>" }` (`biometric_scan` payload,
+  `fingerprint-reader-minigame.js:238-243`; `matchesWhere`, `scenario-triggers.js:23-30`), each writing
+  its fixed id. Three triggers, written alike, so nothing points at anyone.
+- **r4** (:555) The vouch line ("Whoever you just spoke for went straight to the vestry") fires at the
+  close too, whenever a cultist was left unnamed (Doubt 3a, caveat 3). A `!deduction_closed` condition does
+  not help: disclosure writes the counts before `deduction_closed` in the same hash (`deduction_case.rb:686-689`),
+  so the event fires first. **Fix:** send the line from `stakes.onMissedGuilty` with `at: "verdict"`
+  (server-run, only at a verdict, `deduction_case.rb:640-654`). It is also the S7 shape. The `lighting_dip`
+  trigger on `deduction_wrong_calls` is safe (the close never adds a wrong call); the `deduction_right`
+  glow and music steps will jump at the close for unnamed innocents, which is fine at that moment.
+- **r5** (:252-268, :324) A DL8 trap for the build. DL8 encloses a route's source only by its *parents*
+  (`closed_container` starts at the parent, `deduction.rb:1960-1969`; `route_place`, :2088-2098). A route
+  whose source is the locked phone or the AV laptop **itself** counts as open, so the phone rows would land
+  in the opening set and DL8 would fail (Doubt 1's walk), tempting a builder to reach for `allowEarly`.
+  **Fix:** the clue items (the selfie, the insurer's note, the recording, the key-safe app) sit in the
+  device's `contents`, and the route names the item. Better, a validator fix: let `closed_container`
+  include the source object's own lock.
+- **r6** (:753-757, :788-792) Two §17 entries do not stand on the page alone. **D2** ties two separate
+  settings together: option (b) says "two of them" *and* "answered only at the end". Telling the count and
+  revealing at once are independent; the real reason for (a) is that a stated count plus an instant answer
+  clears the rest the moment the player names two cultists. Say that, or offer three options. **D16**'s
+  "the clever count still exists, behind the AV laptop's password" is obscure and not quite true (§13.2
+  clears Menon by count after the vestry and the phone, no laptop). Reword: "What you reach without
+  beating a lock clears two innocents and names no cultist. Beating any one lock (a bag, a phone) can name
+  one cultist." (Doubt 1.)
+
+### The seven build conditions (§5.3): checkable?
+
+| # | Checkable by | Recommendation |
+|---|---|---|
+| 1 Keypad code | DL8 itself (`code_given?`) once the keypad is the foyer key safe (M1): a free line or loose text with the code makes the safe and so the office opening, and DL8 errors | No new lint. Checklist: the pretext line's condition is the pretext passing |
+| 2 PIN digits | DL8 itself (`code_in?`) | No new lint; reword its purpose (Doubt 1) |
+| 3 Gwen's keys | DL8 itself (`freely_given` with `STRICT`, `deduction.rb:2032-2043`; loose items, `:2023-2030`) | No new lint |
+| 4 Vestry `requires` | DL8 itself (`lock_open?`, `:2049-2060`) | No new lint; extend to the spare card (M1) |
+| 5 Close unlocks | Not as written (B1) | **New lint:** a room unlocked by `stakes.onClose` must appear in no NPC's `unlockable` and in no ink `#unlock_door`; plus the `beyond_close` change |
+| 6 Sigil and keys not in the office; no place places two of the trio | DL8's one-place ⚠ fires exactly when this breaks (the office would then decide all five) | **Promote** for this mission: the build checklist treats any DL8 ⚠ as a stop, or add an opt-in `earlyCollapse.onePlace: "error"` |
+| 7 No witness on Q, M, O `where`; hints grant nothing | Partly: every grant needs a declared route, so a stray grant shows in the route table | Checklist: the simulator asserts the opening set is exactly §5.3's 11 facts; npc-dialog-review checks the hint lines carry no `#grant_fact` |
+
+Lint changes worth making, in order: r5's `closed_container` (a real validator bug that hides closed
+devices), B1's `beyond_close` and `unlockable` rule, and the opt-in one-place error.
+
+### §17: can the owner decide from the page?
+
+D1, D4, D6, D7, D12, D15, D17, D19 and D20 can be decided from the page, with sound recommendations. D6's
+option (c) "Both" has no line on what it adds; one sentence would do. D2 and D16 need rewording (r6). No
+decision is missing; Doubt 1 (accept the phones' early lead) is a reviewer's call, not the owner's, but it
+belongs in D16's text.
+
+### Fun
+
+- **The tide board.** Good: a physical, glanceable object that reads the server's counts and never
+  contradicts the clock. It lives in the foyer, so the handler's line is what the player actually feels;
+  keep both. A small win: the vestry stairs' sign (already planned) and the hall window glow make three
+  places, so the player sees the tide without walking back.
+- **The levers.** The best idea in the plan and the user's main ask, but M2 means most are not built yet.
+  Two or three real levers that work beat seven that do not; the patient route (natural needs) still
+  opens every window.
+- **The finale.** The solved finale (n13) is right: spectacle, no grind. The worse cases keep a fight
+  shaped by the player's calls. Fine.
+- **Scope for a first mission.** Heavy but defensible as the showcase the user asked for (S10): 9 NPCs, 17
+  cells, 40 routes, 7 levers, 2 lures, 2 tampers, 3 end-game variants. If the build runs long, cut in this
+  order: the live DeepOne post (fun 1; the printout carries the fact), the sea door and sea steps (a room,
+  a favour reward and an ordering hazard for one first-strike bonus), then two birds. Keep the phones, the
+  phish payoff and the tide board: they are the user's named loop (S20).
+
+### Count, round 3
+
+| Severity | Count |
+|---|---|
+| Blocker | 1 (B1) |
+| Major | 2 (M1, M2) |
+| Minor | 6 (r1 to r6) |
+| **Total new** | **9** |
+| R2 findings | 15 hold, 3 hold with a residue (N1, N2, n2), 1 partly (n6) |
+| Planner's doubts | 1: accept the early lead (no change to clues); 2: not enforceable, use `onClose`; 3a: yes; 3b: no |
