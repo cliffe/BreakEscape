@@ -890,6 +890,39 @@ function applySocialInfluenceTag(action, param, result, options = {}) {
 }
 
 /**
+ * Copy the globals a line's #set_global tags just wrote into the story being read.
+ * The tag broadcasts only to stories in npcManager.inkEngineCache, and a chat reads its own
+ * InkEngine (phone and person chat both), so without this the open story keeps its old copy
+ * until the next talk and a choice gated on the global stays offered (F16). Only the names
+ * the tags set, and only declared globals.
+ */
+export function pushSetGlobalsToStory(tags, story) {
+    const vars = story?.variablesState;
+    const globals = window.gameState?.globalVariables;
+    if (!vars || !globals || !tags) return;
+    const manager = window.npcConversationStateManager;
+    for (const tag of tags) {
+        const text = String(tag).trim();
+        const i = text.indexOf(':');
+        if (i < 0 || text.slice(0, i).trim().toLowerCase() !== 'set_global') continue;
+        const name = text.slice(i + 1).split(':')[0].trim();
+        if (!name || !(name in globals)) continue;
+        if (manager?.isGlobalVariable && !manager.isGlobalVariable(name)) continue;
+        if (!vars.GlobalVariableExistsWithName(name)) continue;
+        // Quiet write, as the cache broadcast does: the observer would only echo it back
+        const observer = vars.variableChangedEvent;
+        try {
+            vars.variableChangedEvent = null;
+            vars[name] = globals[name];
+        } catch (err) {
+            console.warn(`⚠️ Could not push ${name} into the story:`, err.message);
+        } finally {
+            vars.variableChangedEvent = observer;
+        }
+    }
+}
+
+/**
  * Extract and filter game action tags from a tag array
  * Game action tags are those that trigger game mechanics (not speaker tags)
  * 

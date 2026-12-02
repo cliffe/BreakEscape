@@ -98,6 +98,9 @@ export function isDeferredLaunchTag(tag) {
 /** The params a chat reopens with: its own, less the knot jump and the callbacks. */
 function chatReopenParams(chat) {
     const { startKnot, onComplete, returnTo, suspended, ...keep } = chat.params || {};
+    // A phone opened from inventory has no npcId of its own; without one the reopened phone
+    // lands on the contact list, not the thread the minigame was launched from.
+    if (chat._sceneType !== 'person-chat' && !keep.npcId && chat.currentNPCId) keep.npcId = chat.currentNPCId;
     return { ...keep, fromTag: true };
 }
 
