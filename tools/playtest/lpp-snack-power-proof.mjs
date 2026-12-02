@@ -6,6 +6,10 @@
 //     --unlock hall --unlock reception --unlock P2
 // "opened": the player visits P2 (so the kitchen is loaded, as after any normal walk through it)
 //   and comes back to open_plan before the test starts.
+// "opened": the player really opens P2's door from open_plan (handleDoorInteraction, as a click does) and
+//   leaves it open: the door sprite is gone for good and P2 is loaded with an open doorway.
+// "shut": P2 is loaded (a teleport + loadRoom) but its door is never opened: the closed door blocks the path
+//   grid, so p2_fridge is unreachable and hampshire parks no_source (the finding this script exists to show).
 // "unopened": P2 is unlocked but the player never goes in, so only open_plan is loaded.
 //
 // Steps: the player walks to the socket and switches the snack machine off (real click, real confirm);
@@ -91,7 +95,20 @@ async function socket(which) {
     return { mv, interact: r?.ok ?? r, labels, clicked };
 }
 
-if (variant === 'opened') { await goRoom('P2'); await goRoom('open_plan'); }
+if (variant === 'shut') { await goRoom('P2'); await goRoom('open_plan'); }
+if (variant === 'opened') {
+    // stand south of the P2 door in open_plan, then click it as the player would
+    await ev(() => {
+        const d = window.rooms.open_plan.doorSprites.find(d => d.doorProperties.connectedRoom === 'P2');
+        const cell = window.pathfindingManager.findNearestWalkableStartCell(d.x + 16, d.y + 48);
+        const p = window.player; p.body.reset(p.x + cell.x - p.body.center.x, p.y + cell.y - p.body.center.y);
+    });
+    await t(800);
+    await ev(() => { const d = window.rooms.open_plan.doorSprites.find(d => d.doorProperties.connectedRoom === 'P2'); window.handleDoorInteraction(d); });
+    await t(3500); await closeMinigames();
+    const st = await ev(() => ({ loaded: !!window.rooms.P2, stillThere: window.rooms.open_plan.doorSprites.filter(d => d.active && d.doorProperties.connectedRoom === 'P2').map(d => d.doorProperties.open), p2: (window.rooms.P2?.doorSprites || []).map(d => d.doorProperties.open) }));
+    console.log('door opened by the player', JSON.stringify(st));
+}
 const rooms0 = await ev(() => Object.keys(window.rooms));
 console.log('rooms loaded at start', rooms0.join(','));
 
@@ -115,7 +132,7 @@ const sp = await ev(() => { const o = Object.values(window.rooms.open_plan.objec
 // 2. push hampshire's hunger urgent, everything else held high
 const hold = (npc) => ev(npc => { window.__test.needs.set(npc, 'caffeine', 100); window.__test.needs.set(npc, 'work', 100); window.__test.needs.set(npc, 'social', 100); }, npc);
 await hold('hampshire'); await hold('lord'); await hold('pierce');
-const posOf = (npc) => ev(npc => { const b = window.npcBehaviorManager.getBehavior(npc); const s = window.npcNeedsSystem.getState(npc); return { x: Math.round(b.sprite.x), y: Math.round(b.sprite.y), broom: b.roomId, mode: s.mode, job: s.job && { need: s.job.need, kind: s.job.kind, phase: s.job.phase }, parked: s.parked, hunger: s.levels.hunger, clock: window.npcNeedsSystem.clockMs, tick: window.npcNeedsSystem.tickCount }; }, npc);
+const posOf = (npc) => ev(npc => { const b = window.npcBehaviorManager.getBehavior(npc); const s = window.npcNeedsSystem.getState(npc); return { x: Math.round(b.sprite.x), y: Math.round(b.sprite.y), broom: b.roomId, mode: s.mode, job: s.job && { need: s.job.need, kind: s.job.kind, phase: s.job.phase, target: s.job.targetId }, parked: s.parked, hunger: s.levels.hunger, clock: window.npcNeedsSystem.clockMs, tick: window.npcNeedsSystem.tickCount }; }, npc);
 const home = await posOf('hampshire');
 const rects = await ROOM_AT();
 const roomOf = (x, y) => Object.entries(rects).find(([, r]) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)?.[0] || 'between/unloaded';
@@ -123,20 +140,21 @@ const t0Tick = home.tick;
 const setR = await ev(() => window.__test.needs.set('hampshire', 'hunger', 10));
 const wall0 = Date.now(), clock0 = home.clock;
 const track = [];
-let leftDesk = null, atFridge = null, shotFridge = false;
-const maxMs = variant === 'opened' ? 150000 : 120000;
+let leftDesk = null, atFridge = null, shotFridge = false, holdAt = Date.now();
+const maxMs = variant === 'unopened' ? 120000 : 150000;
 while (Date.now() - wall0 < maxMs) {
     await t(400);
+    if (Date.now() - holdAt > 4000) { holdAt = Date.now(); await hold('hampshire'); await hold('lord'); await hold('pierce'); }   // caffeine decays 30/min: keep it out of the way
     const p = await posOf('hampshire');
     const rect = await ROOM_AT();
     Object.assign(rects, rect);
     const room = roomOf(p.x, p.y);
-    const row = { wallS: +((Date.now() - wall0) / 1000).toFixed(1), gameS: +((p.clock - clock0) / 1000).toFixed(1), x: p.x, y: p.y, room, mode: p.mode, job: p.job && `${p.job.kind}/${p.job.need}/${p.job.phase}`, parked: p.parked.map(q => q.need + ':' + q.reason).join(',') };
+    const row = { wallS: +((Date.now() - wall0) / 1000).toFixed(1), gameS: +((p.clock - clock0) / 1000).toFixed(1), x: p.x, y: p.y, room, mode: p.mode, job: p.job && `${p.job.kind}/${p.job.need}/${p.job.phase}/${p.job.target || ''}`, parked: p.parked.map(q => q.need + ':' + q.reason).join(',') };
     track.push(row);
     const dist = Math.hypot(p.x - home.x, p.y - home.y);
-    if (!leftDesk && (dist > 24 || (p.job && p.job.need === 'hunger'))) leftDesk = row;
-    const log = await ev(() => window.npcNeedsSystem.getLog().filter(e => e.npc === 'hampshire' && /used|use_|serving|blocked|no_source|park|walk|arrive|queue|magnet|turn|source/.test(e.ev)).map(e => `${e.ev}:${e.target || ''}:${JSON.stringify(e.room || '')}`));
-    if (!atFridge && log.some(l => /^(used|use_start|arrived|using)[^:]*:p2_fridge/.test(l) || /p2_fridge/.test(l) && /^(used|use)/.test(l))) atFridge = row;
+    if (!leftDesk && p.job && p.job.need === 'hunger' && dist > 24) leftDesk = row;   // the hunger job only: another need's trip does not count
+    // at the fridge = the hunger job is in its `using` phase on p2_fridge (exact target, not a regexp over the log)
+    if (!atFridge && p.job && p.job.need === 'hunger' && p.job.target === 'p2_fridge' && p.job.phase === 'using') atFridge = row;
     if (room === 'P2' && !shotFridge && p.y < (rects.P2?.y ?? 0) + 120) { shotFridge = true; const rp = rects.P2; check.fridgeShot = await shot('hampshire-in-P2', rp.x + rp.w / 2, rp.y + rp.h / 2); }
     if (atFridge && p.mode && /idle|home|returning/.test(p.mode)) { await t(1000); break; }
     if (variant === 'unopened' && track.length > 40 && track.slice(-40).every(r => r.x === row.x && r.y === row.y) && row.wallS > 40) break;
@@ -144,8 +162,8 @@ while (Date.now() - wall0 < maxMs) {
 const fullLog = await ev(() => window.npcNeedsSystem.getLog().filter(e => e.npc === 'hampshire' || /snack|fridge/.test(String(e.target))));
 fs.writeFileSync(`${outDir}/${variant}-track.json`, JSON.stringify({ gid, variant, home, setR, leftDesk, atFridge, track, log: fullLog }, null, 1) + '\n');
 const roomsSeq = track.map(r => r.room).filter((r, i, a) => i === 0 || r !== a[i - 1]);
-const usedFridge = fullLog.some(e => /^used$/.test(e.ev) && e.target === 'p2_fridge' || (e.target === 'p2_fridge' && /use|serv/.test(e.ev)));
-const usedSnack = fullLog.some(e => e.target === 'snack_machine' && /use/.test(e.ev) && e.npc === 'hampshire');
+const usedFridge = fullLog.some(e => e.ev === 'used' && e.npc === 'hampshire' && e.target === 'p2_fridge');
+const usedSnack = fullLog.some(e => e.ev === 'used' && e.target === 'snack_machine' && e.npc === 'hampshire');
 console.log(JSON.stringify({ roomsSeq, leftDesk, atFridge, usedFridge, usedSnack, parked: track.at(-1).parked, last: track.at(-1) }, null, 0));
 const hlog = fullLog.filter(e => e.npc === 'hampshire').map(e => `${e.t}:${e.ev}:${e.target || ''}:${JSON.stringify({ ...e, t: undefined, ev: undefined, npc: undefined, target: undefined }).slice(0, 120)}`);
 console.log('hampshire log:\n' + hlog.slice(0, 40).join('\n'));
