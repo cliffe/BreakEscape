@@ -112,3 +112,26 @@ test('lighting: the laptop gets the indicator pair and a laptop1 anchor; NPC rul
     assert.ok(SCREEN_ANCHORS.laptop1);
     assert.deepEqual(screenAnchor('laptop1', {}), { offsetX: SCREEN_ANCHORS.laptop1[0], offsetY: SCREEN_ANCHORS.laptop1[1] });
 });
+
+test('reload keeps the player laptop locked (loaded object): presence resets, lock stays', () => {
+    const r = rig({ globals: { player_laptop_screen_locked: true, player_laptop_owner_away: true } });
+    r.ws.resetGlobals();
+    assert.equal(r.g.player_laptop_screen_locked, true, 'the lock the player left it in survives');
+    assert.equal(r.g.player_laptop_owner_away, false, 'presence is reset: the player respawns elsewhere');
+});
+
+test('reload keeps the lock of a player laptop in a room not loaded yet (marked by tickPlayer), but still resets an NPC station', () => {
+    // First session: the player is near the laptop, so tickPlayer marks it as the player's
+    const first = rig({ dist: { player_laptop: 1 } });
+    first.ws.tick(1);
+    assert.equal(first.g.player_laptop_player_owned, true, 'marked once, in the saved globals');
+    first.ws.tick(2);
+    assert.equal(first.emitted.length, 0, 'marking raises no events and is not rewritten');
+    // After the reload the bootstrap has no objects for the café, only the saved globals
+    const saved = { ...first.g, player_laptop_screen_locked: true, player_laptop_owner_away: true, desk_pc_owner_away: true, desk_pc_screen_locked: true };
+    const second = rig({ objects: [], globals: saved });
+    assert.equal(second.g.player_laptop_screen_locked, true, 'player laptop lock kept');
+    assert.equal(second.g.player_laptop_owner_away, false);
+    assert.equal(second.g.desk_pc_screen_locked, false, 'an NPC station is still reset by name');
+    assert.equal(second.g.desk_pc_owner_away, false);
+});

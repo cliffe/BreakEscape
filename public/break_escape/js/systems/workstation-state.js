@@ -517,6 +517,12 @@ export class WorkstationState {
         for (const data of this.env.objects()) {
             if (!isWorkstation(data) || seen.has(data.id)) continue;
             seen.add(data.id);
+            if (isPlayerOwned(data)) {
+                // The player's own laptop keeps the lock the player left it in: no NPC is "back at
+                // a post" for it. Only presence resets (the player respawns away from it).
+                this.env.setGlobal(`${data.id}_owner_away`, false);
+                continue;
+            }
             this._publish(data);   // the away map is empty here: both globals false
         }
         // Workstations in rooms not loaded yet: the client has no objects for them (the bootstrap
@@ -528,7 +534,9 @@ export class WorkstationState {
             const m = /^(.+)_owner_away$/.exec(key);
             if (!m || seen.has(m[1]) || !(`${m[1]}_screen_locked` in g)) continue;
             seen.add(m[1]);
-            this.env.setGlobal(`${m[1]}_screen_locked`, false);
+            // A player's laptop in a room not loaded yet is marked `<id>_player_owned` by tickPlayer
+            // (the bootstrap strips its object): it keeps its lock, only presence resets.
+            if (g[`${m[1]}_player_owned`] !== true) this.env.setGlobal(`${m[1]}_screen_locked`, false);
             this.env.setGlobal(`${m[1]}_owner_away`, false);
         }
     }
@@ -627,6 +635,11 @@ export class WorkstationState {
         for (const data of this.env.objects()) {
             if (!isPlayerOwned(data) || seen.has(data.id)) continue;
             seen.add(data.id);
+            // Marks the station as the player's in the saved globals, so a reload (which strips
+            // objects of rooms not loaded yet) can tell it from an NPC's and keep its lock. Set once.
+            if (typeof this.env.globals === 'function' && this.env.globals()?.[`${data.id}_player_owned`] !== true) {
+                this.env.setGlobal(`${data.id}_player_owned`, true);
+            }
             if (this.carried.has(data.id)) continue;
             const d = this.env.playerDistanceTiles(data.id);
             if (d === null || d === undefined) { this.player.set(data.id, 'notArrived'); continue; }
