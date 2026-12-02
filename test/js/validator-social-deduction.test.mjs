@@ -2,7 +2,7 @@
 // test/js/fixtures/social_deduction/good/ (fixture B's data, §4.9 and §9.1, with stub ink); final_call/ and layout/
 // are DL17's and DL21's small fixtures. Each bad case is a one-change mutation of B (or of its small fixture). A case
 // passes when the output holds the expected message and no message from any other DL rule but the listed co-fires.
-// Staged co-fires (§8): a co-fire from a P10-C2b rule not yet built (DL6, DL8, DL9, DL12) is written as `afterC2b` and not
+// Staged co-fires (§8): a co-fire from a P10-C2b rule not yet built (DL6, DL8, DL9) is written as `afterC2b` and not
 // asserted yet, and those rules are ignored by the "no other DL rule" check until C2b turns them on.
 // The fixture is copied into a temp repo_root at the same relative path (as validator-social-pretext.test.mjs does)
 // and ValidateSocial.check runs in-process with valid_item_types: nil and scenario_dir: the temp copy.
@@ -29,7 +29,7 @@ if (ruby.status !== 0 && process.env.CI) {
 }
 
 // The rules P10-C2b builds: their co-fires are not asserted yet, and they are ignored by the "no other rule" check.
-const AFTER_C2B = new Set([6, 8, 9, 12]);
+const AFTER_C2B = new Set([6, 8, 9]);
 
 // A temp repo_root holding a copy of the named fixture folder at its own relative path; inkEdit(dir) may change
 // the copy's ink. Returns [repoRoot, scenarioDir].
@@ -140,7 +140,8 @@ test('DL1: shape, suspects and names', { skip }, () => {
     [3, "fact 'b_morgan_access' names suspect 'ded_b_morgan', which is not a suspect"],
     [13, "global 'deduction_outcome_ded_b_morgen' is not declared"],
     [13, "global 'deduction_verdict_ded_b_morgen' is not declared"],
-  ]); // afterC2b: DL12 for Nair's #verdict:report: tag naming ded_b_morgan
+    [12, "#verdict:report:ded_b_morgan in 'test/js/fixtures/social_deduction/good/ink/ded_b_security_manager.json' names 'ded_b_morgan', which is not a suspect"],
+  ]);
   expectOnly(r[1], 1, "deduction has no 'nudge': each case says true or false");
   expectOnly(r[2], 1, 'guiltyCount must be a whole number from 0 to 4', [[10, 'guiltyCount is 5 but neither the brief nor briefText says so']]);
   expectOnly(r[3], 1, 'verdictNoun.clear must be a non-empty string');
@@ -185,9 +186,35 @@ test('DL11: ko against disableAttacks, and a koImmune suspect', { skip }, () => 
     { json: mut((j) => { delete j.disableAttacks; }) },
     { json: mut((j) => { j.rooms.b_office.npcs[0].koImmune = true; }) },
   ]);
-  expectOnly(r[0], 11, "verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out"); // afterC2b: DL12, no delivery route for ko
+  expectOnly(r[0], 11, "verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out",
+    [[12, "verdict kind 'ko' is allowed but nothing delivers it"]]);
   expectOnly(r[1], 11, "attacks are on, so a knockout counts as a verdict: add 'ko' to verdicts.allowed");
   expectOnly(r[2], 11, "suspect 'ded_b_okoro' is koImmune");
+});
+
+test('DL12: verdict and close wiring', { skip }, () => {
+  const nairInk = (from, to) => (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace(from, to));
+  };
+  const r = lintAll([
+    { json: B(), inkEdit: nairInk('+ [Not yet] -> END\n', '') },
+    { json: mut((j) => { ded(j).stakes.onClose = []; }) },
+    { json: B(), inkEdit: nairInk('Sent. #verdict_close', 'Sent. #verdict_close #set_global:b_heard_alarm:true') },
+    { json: mut((j) => {
+      j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_security_manager').eventMappings = [
+        { eventPattern: 'global_variable_changed:deduction_closed', conversationMode: 'phone-chat', targetKnot: 'report_hub', delayMs: 600 }];
+    }) },
+    { json: mut((j) => { j.social.characters.ded_b_tomas.thresholds = j.social.characters.ded_b_tomas.thresholds.filter((t) => t.id !== 'reports'); }) },
+    { json: mut((j) => { ded(j).verdicts.allowed.push('final'); }) },
+  ]);
+  // §8's case (co-fires: none) and §11.5's three
+  expectOnly(r[0], 12, "#verdict_close in knot 'send' has no 'Not yet' choice beside it");
+  expectOnly(r[1], 12, "close route in knot 'send' leaves no way to the ending");
+  expectOnly(r[2], 12, "tag '#set_global:b_heard_alarm:true' follows #verdict_close in knot 'send': put it first");
+  expectOnly(r[3], 12, "conversation on 'deduction_closed' for 'ded_b_security_manager' can end the debrief");
+  expectOnly(r[4], 12, "witness 'ded_b_tomas' has no social.characters entry with a reports threshold");
+  expectOnly(r[5], 12, "verdict kind 'final' is allowed but nothing delivers it");
 });
 
 test('DL13: every case global is declared, not imported', { skip }, () => {
@@ -295,8 +322,8 @@ test('DL29: a verdict armed by the nudge', { skip }, () => {
     }) },
     { json: mut((j) => { j.rooms.b_office.objects.push({ type: 'notes', id: 'b_seal', name: 'Seal', minigameData: { authVar: 'deduction_decidable_ded_b_okoro' } }); }) },
   ]);
-  expectOnly(r[0], 29, "trigger 't_b_auto' runs a verdict on 'deduction_decidable_ded_b_okoro': arm a verdict from a call or an earned global, never the nudge");
-  // afterC2b: DL12, a verdict action under when: "final"
+  expectOnly(r[0], 29, "trigger 't_b_auto' runs a verdict on 'deduction_decidable_ded_b_okoro': arm a verdict from a call or an earned global, never the nudge",
+    [[12, 'a verdict action under when: "final"']]);
   expectOnly(r[1], 29, "object 'b_seal' arms on 'deduction_decidable_ded_b_okoro'");
 });
 
@@ -429,7 +456,7 @@ test('DL14: references, keys and the solved task', { skip }, () => {
   expectOnly(r[3], 14, "stakes list 'onRightGuilty' holds give_item; give the item from ink or a triggerOnInteract");
   expectOnly(r[4], 14, "something completes solved task 'b_case_solved'");
   expectOnly(r[5], 14, "stakes list 'onRightGuilty' action 'set_global' has unknown key 'colour'");
-  expectOnly(r[6], 14, "verdict action on 'ded_b_okoro' is clear but kind 'report'");
+  expectOnly(r[6], 14, "verdict action on 'ded_b_okoro' is clear but kind 'report'", [[12, 'a verdict action under when: "final"']]);
   expectOnly(r[7], 14, "NPC 'ded_b_lindqvist' unlocks 'b_server' in its ink but its unlockable does not list it");
   expectOnly(r[8], 14, "onEarn.b_okoro_access holds 'emit_event'");
 });

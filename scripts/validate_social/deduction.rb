@@ -58,6 +58,7 @@ module ValidateSocial
       issues.concat(dl7(d))
       issues.concat(dl10(d))
       issues.concat(dl11(d))
+      issues.concat(dl12(d))
       issues.concat(dl13(d))
       issues.concat(dl14(d))
       issues.concat(dl14_favour_rooms(d))
@@ -1698,6 +1699,324 @@ module ValidateSocial
 
         warn_("DL14: favour of '#{s}' sends the player to '#{f['room']}', which already holds a route to their cells " \
               "(#{shared.join(', ')}): the errand is no detour")
+      end
+    end
+
+    # ---- the ink structure DL12's *close knot* reads ---------------------------------------------------------
+
+    VERDICT_TAG = /#\s*verdict\s*:\s*(\w+)(?:\s*:\s*([\w-]+))?/.freeze
+    CLOSE_TAG = /#\s*verdict_close\b/.freeze
+
+    # One story's source lines with their knot and the choices open around them:
+    # { lines: [{ text, knot, open }], choices: [{ knot, depth, text, parent, lines }] }. Knots and stitches are
+    # both "knots" here (a divert names a stitch by its last segment); `{ … }` blocks never close a choice.
+    def self.ink_structure(d, story_path)
+      d.memo[:ink_structure] ||= {}
+      d.memo[:ink_structure][story_path] ||= begin
+        src = ValidateSocial.ink_source_path(d.ctx.repo_root, story_path)
+        raw = src && File.exist?(src) ? ValidateSocial.ink_files(src).flat_map { |f| ValidateSocial.ink_lines(f).map(&:first) } : []
+        parse_ink(raw)
+      end
+    end
+
+    def self.parse_ink(raw)
+      out = { lines: [], choices: [] }
+      knot = nil
+      open = []
+      block = 0
+      raw.each do |l|
+        line = l.strip
+        if block.zero? && (m = line.match(/\A=+\s*(?:function\s+)?(\w+)/))
+          knot = m[1]
+          open = []
+          next
+        end
+        if block.zero? && (m = line.match(/\A((?:[*+]\s*)+)(.*)\z/))
+          depth = m[1].count('*+')
+          open = open.reject { |c| c[:depth] >= depth }
+          c = { knot: knot, depth: depth, text: choice_text(m[2]), parent: open.last, lines: [] }
+          out[:choices] << c
+          open += [c]
+        elsif block.zero? && (m = line.match(/\A((?:-(?!>)\s*)+)/))
+          open = open.reject { |c| c[:depth] >= m[1].count('-') }
+        end
+        open.each { |c| c[:lines] << line }
+        out[:lines] << { text: line, knot: knot, open: open }
+        block = [block + line.count('{') - line.count('}'), 0].max
+      end
+      out
+    end
+
+    # The words of a choice line after its markers: label, leading conditions and brackets removed
+    def self.choice_text(rest)
+      t = rest.sub(/\A\(\w+\)\s*/, '')
+      t = t.sub(/\A\{[^}]*\}\s*/, '') while t.start_with?('{')
+      t.sub(/->.*\z/, '').sub(/#.*\z/, '').delete('[]').strip
+    end
+
+    def self.siblings(structure, choice)
+      structure[:choices].select { |c| c[:knot] == choice[:knot] && c[:depth] == choice[:depth] && c[:parent].equal?(choice[:parent]) }
+    end
+
+    def self.not_yet?(structure, choice)
+      siblings(structure, choice).any? { |c| c[:text].start_with?('Not yet') }
+    end
+
+    # *A close knot* (§8): the close line sits in a choice body with a "Not yet" sibling, or in a knot reached only
+    # through choices that divert to it directly, each with a "Not yet" sibling
+    def self.close_warned?(structure, entry)
+      return not_yet?(structure, entry[:open].last) if entry[:open].any?
+
+      to_knot = /->\s*(?:\w+\.)?#{Regexp.escape(entry[:knot].to_s)}\b(?!\.)/
+      by_choice = structure[:choices].select { |c| c[:lines].any? { |l| l.match?(to_knot) } }
+      bare = structure[:lines].any? { |l| l[:open].empty? && l[:text].match?(to_knot) }
+      by_choice.any? && !bare && by_choice.all? { |c| not_yet?(structure, c) }
+    end
+
+    # Every story the scenario loads, once: [storyPath, npc]
+    def self.stories(d)
+      d.npcs.select { |n| text?(n['storyPath']) }.uniq { |n| n['storyPath'] }.map { |n| [n['storyPath'], n] }
+    end
+
+    # The NPC ids whose story is this storyPath
+    def self.story_owners(d, path)
+      d.npcs.select { |n| n['storyPath'] == path }.map { |n| n['id'] }
+    end
+
+    # ---- DL12: verdict and close wiring ----------------------------------------------------------------------
+
+    def self.dl12(d)
+      issues = []
+      tags = verdict_tags(d)
+      issues.concat(dl12_tags(d, tags))
+      issues.concat(dl12_delivery(d, tags))
+      issues.concat(dl12_when(d, tags))
+      issues.concat(dl12_close(d))
+      issues.concat(dl12_witnesses(d))
+      issues.concat(dl12_devices(d))
+      issues
+    end
+
+    # [{ kind, suspect, story, own (a suspect's own story) }] for every #verdict:<kind>[:<s>] tag
+    def self.verdict_tags(d)
+      stories(d).flat_map do |path, _|
+        own = (story_owners(d, path) & d.suspects).any?
+        ink_structure(d, path)[:lines].flat_map do |l|
+          l[:text].scan(VERDICT_TAG).map { |k, s| { kind: k, suspect: s, story: path, own: own } }
+        end
+      end
+    end
+
+    def self.verdict_actions(d)
+      out = []
+      each_hash(d.json) { |h| out << h if h['type'] == 'verdict' }
+      out
+    end
+
+    def self.dl12_tags(d, tags)
+      tags.filter_map do |t|
+        if t[:suspect].nil?
+          next if t[:own]
+
+          err("DL12: #verdict:#{t[:kind]} in '#{t[:story]}' names no suspect and is not in a suspect's own story")
+        elsif !d.suspects.include?(t[:suspect])
+          err("DL12: #verdict:#{t[:kind]}:#{t[:suspect]} in '#{t[:story]}' names '#{t[:suspect]}', which is not a suspect")
+        elsif !d.allowed.include?(t[:kind])
+          err("DL12: #verdict:#{t[:kind]}:#{t[:suspect]} in '#{t[:story]}': kind '#{t[:kind]}' is not in verdicts.allowed")
+        end
+      end
+    end
+
+    def self.dl12_delivery(d, tags)
+      actions = verdict_actions(d)
+      tagged = ->(kind, own_ok) { tags.any? { |t| t[:kind] == kind && (t[:suspect] || (own_ok && t[:own])) } }
+      routes = {
+        'accuse' => tagged.call('accuse', true),
+        'report' => tagged.call('report', false),
+        'act' => tagged.call('act', false) || actions.any? { |a| a['value'].nil? || a['value'] == 'guilty' },
+        'trust' => tagged.call('trust', true) || actions.any? { |a| a['value'] == 'clear' },
+        'final' => boards(d.ctx).any? { |b| b[:kind] == :object && b[:data]['allowSubmit'] == true },
+        'ko' => d.json['disableAttacks'] != true
+      }
+      d.allowed.grep(String).filter_map do |k|
+        err("DL12: verdict kind '#{k}' is allowed but nothing delivers it") if routes.key?(k) && !routes[k]
+      end
+    end
+
+    def self.dl12_when(d, tags)
+      v = d.hash_at('verdicts')
+      issues = []
+      if v['when'] == 'final'
+        tags.select { |t| %w[accuse act trust].include?(t[:kind]) }.each do |t|
+          issues << err("DL12: #verdict:#{t[:kind]} in '#{t[:story]}' under when: \"final\": only the final call decides")
+        end
+        (d.allowed & %w[accuse act trust]).each { |k| issues << err("DL12: verdict kind '#{k}' is allowed under when: \"final\"") }
+        issues << err('DL12: a verdict action under when: "final": only the final call decides') if verdict_actions(d).any?
+      elsif d.allowed.include?('final')
+        issues << err("DL12: 'final' is in verdicts.allowed but when is not \"final\"")
+      end
+      if v['when'] == 'anytime'
+        issues << err('DL12: when: "anytime" needs a closeHint') unless text?(v['closeHint'])
+        unless d.allowed.include?('trust') || text?(v['closeRoute']) || text?(d.ded['closeRoute'])
+          issues << warn_('DL12: nothing tells the player how this case closes or that anyone left unnamed is cleared: set closeRoute')
+        end
+      end
+      issues
+    end
+
+    # The close routes: [{ where, unlocks }] with the rooms each unlocks beside the close
+    def self.close_routes(d)
+      out = []
+      stories(d).each do |path, _|
+        s = ink_structure(d, path)
+        s[:lines].select { |l| l[:text].match?(CLOSE_TAG) }.each do |l|
+          rooms = l[:text].scan(/#\s*unlock_door\s*:\s*(\w+)/).flatten
+          out << { where: "knot '#{l[:knot]}'", unlocks: rooms, story: s, line: l }
+        end
+      end
+      each_hash(d.json) do |h|
+        next unless h['onConfirm'].is_a?(Array) || h['actions'].is_a?(Array) || h['triggerOnInteract'].is_a?(Array)
+
+        [h['onConfirm'], h['actions'], h['triggerOnInteract']].grep(Array).each do |list|
+          next unless list.grep(Hash).any? { |a| a['type'] == 'verdict_close' }
+
+          rooms = list.grep(Hash).filter_map { |a| a['roomId'] || a['room'] if a['type'] == 'unlock_door' }
+          out << { where: "'#{h['id'] || h['type']}'", unlocks: rooms }
+        end
+      end
+      out << { where: 'the final call', unlocks: [] } if d.allowed.include?('final')
+      out
+    end
+
+    def self.dl12_close(d)
+      issues = []
+      routes = close_routes(d)
+      issues << err('DL12: the case has no close route: add #verdict_close, a verdict_close action or the final call') if routes.empty?
+      routes.select { |r| r[:line] }.each do |r|
+        l = r[:line]
+        issues << err("DL12: #verdict_close in knot '#{l[:knot]}' has no 'Not yet' choice beside it") unless close_warned?(r[:story], l)
+        after = l[:text].split(CLOSE_TAG, 2)[1].to_s.scan(/#\s*([\w-]+(?::[^#]*)?)/).flatten.map(&:strip)
+        after.reject { |t| t == 'exit_conversation' }.first(1).each do |t|
+          issues << warn_("DL12: tag '##{t}' follows #verdict_close in knot '#{l[:knot]}': put it first")
+        end
+        if l[:text].match?(/#\s*ending_check\b/)
+          issues << warn_("DL12: #ending_check on the close line in knot '#{l[:knot]}': put it inside the brackets of the confirm choice")
+        end
+      end
+      issues.concat(dl12_confirms(d))
+      issues.concat(dl12_ending(d, routes))
+      issues.concat(dl12_close_calls(d))
+      issues.concat(dl12_nudge_reads(d))
+    end
+
+    # A verdict_close action sits in a confirm_action's onConfirm; a confirm that also runs a verdict names the suspect
+    def self.dl12_confirms(d)
+      issues = []
+      inside = Set.new
+      each_hash(d.json) do |h|
+        next unless h['type'] == 'confirm_action'
+
+        list = Array(h['onConfirm']).grep(Hash)
+        list.each { |a| inside.add(a.object_id) }
+        list.select { |a| a['type'] == 'verdict' }.each do |a|
+          name = d.people.dig(a['suspect'], 'name')
+          next if !text?(name) || strings_in(h).any? { |s| s.include?(name) }
+
+          issues << warn_("DL12: confirm_action closing on a verdict for '#{a['suspect']}' does not name #{name} in its text")
+        end
+      end
+      each_hash(d.json) do |h|
+        next unless h['type'] == 'verdict_close' && !inside.include?(h.object_id)
+
+        issues << err('DL12: a verdict_close action must sit in a confirm_action\'s onConfirm')
+      end
+      issues
+    end
+
+    def self.strings_in(node)
+      case node
+      when String then [node]
+      when Hash then node.reject { |k, _| k == 'onConfirm' }.values.flat_map { |v| strings_in(v) }
+      when Array then node.flat_map { |v| strings_in(v) }
+      else []
+      end
+    end
+
+    # What the close reaches: [globals set, tasks completed] by onClose and the triggers on what it sets or emits
+    def self.close_effects(d)
+      on_close = Array(d.hash_at('stakes')['onClose']).grep(Hash)
+      globals = on_close.filter_map { |a| a['key'] if a['type'] == 'set_global' }.to_set | indirect_close_globals(d, on_close)
+      events = on_close.filter_map { |a| a['event_name'] if a['type'] == 'emit_event' } + globals.map { |g| "global_variable_changed:#{g}" }
+      tasks = on_close.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' }
+      Array(d.json['triggers']).grep(Hash).select { |t| events.include?(t['on']) }.each do |t|
+        each_hash(t['actions']) { |a| tasks << a['taskId'] if a['type'] == 'complete_task' }
+      end
+      [globals, tasks.to_set]
+    end
+
+    def self.writes_ending?(node, ending)
+      hit = false
+      each_hash(node) do |a|
+        hit ||= a['type'] == 'set_global' && ending[:globals].include?(a['key'])
+        hit ||= a['type'] == 'complete_task' && ending[:tasks].include?(a['taskId'])
+      end
+      hit
+    end
+
+    def self.dl12_ending(d, routes)
+      e = ending(d)
+      return [] if e[:globals].empty? && e[:tasks].empty?
+
+      globals, tasks = close_effects(d)
+      return [] if e[:kind] == :credits ? (e[:globals] & globals.to_a).any? : (e[:tasks] - tasks.to_a).empty?
+
+      rooms = ValidateSocial.rooms(d.json)
+      routes.filter_map do |r|
+        next if r[:unlocks].any? { |id| writes_ending?(rooms[id], e) }
+
+        warn_("DL12: close route in #{r[:where]} leaves no way to the ending")
+      end
+    end
+
+    # ⚠️ a conversation keyed on deduction_closed or an outcome can end the debrief the close opens (§5.5)
+    def self.dl12_close_calls(d)
+      keys = ['deduction_closed'] + d.suspects.map { |s| "deduction_outcome_#{s}" }
+      d.npcs.flat_map do |n|
+        Array(n['eventMappings']).grep(Hash).filter_map do |m|
+          g = m['eventPattern'].to_s[/\Aglobal_variable_changed:(\w+)\z/, 1]
+          next unless keys.include?(g) && %w[person-chat video-call phone-chat].include?(m['conversationMode'])
+
+          warn_("DL12: conversation on '#{g}' for '#{n['id']}' can end the debrief: key it on a global onClose sets at Finish")
+        end
+      end
+    end
+
+    def self.dl12_nudge_reads(d)
+      return [] unless d.ded['nudge'] == false
+
+      stories(d).filter_map do |path, _|
+        name = story_source(d, path)[/\bdeduction_decidable_\w+/]
+        warn_("DL12: '#{path}' reads '#{name}', which the runtime never writes with nudge: false") if name
+      end
+    end
+
+    # ⚠️ an npc-route witness that cannot report (no social.characters entry with a reports threshold)
+    def self.dl12_witnesses(d)
+      chars = d.social['characters'].is_a?(Hash) ? d.social['characters'] : {}
+      d.cells.values.flat_map { |c| Array(c['routes']).grep(Hash) }.select { |r| r['via'] == 'npc' }.map { |r| r['id'] }.uniq.filter_map do |n|
+        next if d.suspects.include?(n)
+        next if Array(chars.dig(n, 'thresholds')).grep(Hash).any? { |t| t['id'] == 'reports' }
+
+        warn_("DL12: witness '#{n}' has no social.characters entry with a reports threshold")
+      end
+    end
+
+    # ⚠️ a device verdict straight in a plain object's triggerOnInteract, with no warned confirm (§7.4)
+    def self.dl12_devices(d)
+      room_objects(d).filter_map do |o|
+        next unless Array(o['triggerOnInteract']).grep(Hash).any? { |a| a['type'] == 'verdict' }
+
+        warn_("DL12: device verdict on '#{o['id']}' has no warned confirm: wrap it in confirm_action")
       end
     end
 
