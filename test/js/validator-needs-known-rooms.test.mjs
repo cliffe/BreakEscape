@@ -77,19 +77,34 @@ test('error 4: the leash forbids the room', opts, () => {
     assert.ok(errors(check(world({ npc: { needsRooms: ['hall'] } }))).some(s => /outside needsRooms/.test(s)));
 });
 
-test('error 5: a gated door touching the room, in either direction', opts, () => {
+test('error 5: a gate on the doorway the NPC uses, either side', opts, () => {
     const gate = { enabled: true, type: 'password' };
-    const own = world({ kitchen: { doors: [{ connectedRoom: 'store', gate }] } });
+    const own = world({ kitchen: { doors: [{ connectedRoom: 'office', gate }] } });
     assert.ok(errors(check(own)).some(s => /gated door/.test(s)));
     const other = world({ office: { doors: [{ connectedRoom: 'kitchen', gate }] } });
     assert.ok(errors(check(other)).some(s => /gated door/.test(s)));
+    const toStore = world({ kitchen: { doors: [{ connectedRoom: 'store', gate }] } });
+    assert.deepEqual(errors(check(toStore)), [], 'a gate on the kitchen-to-store doorway is not the NPC\'s doorway');
+    const storeSide = world({ rooms: { store: { type: 'room_office', connections: { north: 'kitchen' }, objects: [], doors: [{ connectedRoom: 'kitchen', gate }] } } });
+    assert.deepEqual(errors(check(storeSide)), [], 'nor is the store\'s own door back');
     const off = world({ office: { doors: [{ connectedRoom: 'kitchen', gate: { enabled: false } }] } });
     assert.deepEqual(errors(check(off)), []);
 });
 
+test('error 1b: a doors[] entry with locked: true on the NPC\'s doorway, either side', opts, () => {
+    const mine = world({ office: { doors: [{ connectedRoom: 'kitchen', locked: true, lockType: 'key', requires: 'k' }] } });
+    assert.ok(errors(check(mine)).some(s => /locked: true on the doorway/.test(s)), 'source-side entry');
+    const back = world({ kitchen: { doors: [{ connectedRoom: 'office', locked: true, lockType: 'key', requires: 'k' }] } });
+    assert.ok(errors(check(back)).some(s => /locked: true on the doorway/.test(s)), 'room-side entry');
+    const elsewhere = world({ kitchen: { doors: [{ connectedRoom: 'store', locked: true, lockType: 'key', requires: 'k' }] } });
+    assert.deepEqual(errors(check(elsewhere)), [], 'another doorway of the kitchen');
+    const open = world({ office: { doors: [{ connectedRoom: 'kitchen', locked: false }] } });
+    assert.deepEqual(errors(check(open)), []);
+});
+
 test('error 6: an unlock_room task targets the room', opts, () => {
     const w = world({ extra: { objectives: [{ aims: [{ tasks: [{ taskId: 't1', type: 'unlock_room', targetRoom: 'kitchen' }] }] }] } });
-    assert.ok(errors(check(w)).some(s => /unlock_room task 't1'.*never live/.test(s)));
+    assert.ok(errors(check(w)).some(s => /unlock_room task 't1'.*never door_unlocked|unlock_room task 't1'.*never completes/.test(s)));
     const other = world({ extra: { objectives: [{ aims: [{ tasks: [{ taskId: 't1', type: 'unlock_room', targetRoom: 'store' }] }] }] } });
     assert.deepEqual(errors(check(other)), []);
 });
@@ -99,10 +114,40 @@ test('error 7: door_unlocked / door_opened mappings naming the room', opts, () =
         const w = world({ extra: { eventMappings: [{ eventPattern: pattern, condition: "data.connectedRoom === 'kitchen'" }] } });
         assert.ok(errors(check(w)).some(s => /removes the door/.test(s)), pattern);
     }
+    for (const condition of ["'kitchen' === data.connectedRoom", "'kitchen' == data.roomId", "['kitchen'].includes(data.connectedRoom)"]) {
+        const w = world({ extra: { eventMappings: [{ eventPattern: 'door_opened', condition }] } });
+        assert.ok(errors(check(w)).some(s => /removes the door/.test(s)), condition);
+    }
+    const otherRev = world({ extra: { eventMappings: [{ eventPattern: 'door_opened', condition: "'store' === data.connectedRoom" }] } });
+    assert.deepEqual(errors(check(otherRev)), []);
     const npcMap = world({ npc: { eventMappings: [{ eventPattern: 'door_opened', condition: "data.roomId === 'kitchen'" }] } });
     assert.ok(errors(check(npcMap)).some(s => /removes the door/.test(s)), 'NPC-level mapping');
     const other = world({ extra: { eventMappings: [{ eventPattern: 'door_opened', condition: "data.connectedRoom === 'store'" }] } });
     assert.deepEqual(errors(check(other)), []);
+});
+
+// ann lives in the hall; the start room is the office, which is one door from the kitchen
+function hallWorld(start, extraNpc = {}) {
+    const w = world({ npc: extraNpc });
+    const [ann] = w.rooms.office.npcs;
+    w.rooms.office.npcs = [];
+    w.rooms.hall.objects = [{ id: 'ann_pc', type: 'pc' }];
+    w.rooms.hall.npcs = [ann];
+    w.rooms.office.objects = [];
+    w.startRoom = start;
+    return w;
+}
+
+test('error 3: the start room is a source when it is within the leash reach', opts, () => {
+    assert.deepEqual(errors(check(hallWorld('office'))), [], 'start office is one door from the kitchen');
+    assert.ok(errors(check(hallWorld('hall'))).some(s => /'kitchen' is not one door/.test(s)), 'start = home, two hops');
+    const noReach = hallWorld('office', { needsAvoidRooms: ['office'] });
+    assert.ok(errors(check(noReach)).some(s => /not one door|avoid|needsAvoidRooms/.test(s)), 'start outside the leash reach');
+});
+
+test('error 4: needsPrivateTo on the room forbids an NPC not listed', opts, () => {
+    assert.ok(errors(check(world({ kitchen: { needsPrivateTo: ['cook'] } }))).some(s => /private to/.test(s)));
+    assert.deepEqual(errors(check(world({ kitchen: { needsPrivateTo: ['ann'] } }))), []);
 });
 
 test('warning: the known room holds NPCs', opts, () => {

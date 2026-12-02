@@ -996,12 +996,12 @@ The room must be unlocked, not behind a gate, and have no second lock step. The 
 
 | # | Error when |
 |---|---|
-| 1 | the room does not exist, or is `locked` (a stepped room is always locked, so this covers steps) |
+| 1 | the room does not exist, or is `locked`, or a `doors[]` entry on the doorway the NPC would use has `locked: true` (doors.js reads the door entry before the room; a stepped room is always locked, so this covers steps) |
 | 2 | a listed need is not one of the NPC's needs, or no object in the room satisfies it |
 | 3 | the room is not one door from the NPC's home room or the start room |
 | 4 | the NPC's leash forbids the room |
-| 5 | a door between the room and a neighbour has an enabled `gate` |
-| 6 | the room is the `targetRoom` of an `unlock_room` task (an NPC open unlocks it on the server, so the task would complete on the next reload without the player) |
+| 5 | a `doors[]` entry on the doorway the NPC would use (the source room's entry to the room, or the room's entry back) has an enabled `gate` |
+| 6 | the room is the `targetRoom` of an `unlock_room` task (an NPC open unlocks it on the server and fires `door_opened_by_npc`, never `door_unlocked`, so the task never completes; the client has no unlocked-room list and `discoveredRooms` starts empty on a reload, so the reconcile does not complete it either) |
 | 7 | an eventMapping on `door_unlocked` or `door_opened` names the room (an NPC open removes the door sprite, so the player cannot fire it until a reload) |
 
 A malformed value is a schema-shaped error. A known room that holds NPCs is a warning (the open records them as met). A listed room and need pair no longer gets the "target may be unloaded" warning.

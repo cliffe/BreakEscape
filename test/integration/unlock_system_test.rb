@@ -298,6 +298,7 @@ module BreakEscape
     # 'unlocked' handshake. Pinned: no adjacency or reach check, and a repeat adds nothing.
     test "unlocked door: a room never reached and not adjacent is served and promoted" do
       assert_not_includes @game.player_state['unlockedRooms'], 'far_unlocked'
+      before = @game.reload.player_state.deep_dup
 
       post unlock_game_url(@game), params: { targetType: 'door', targetId: 'far_unlocked', attempt: nil, method: 'unlocked' }
 
@@ -307,6 +308,11 @@ module BreakEscape
       assert json['roomData'], "Expected roomData for the unreached unlocked room"
       @game.reload
       assert_includes @game.player_state['unlockedRooms'], 'far_unlocked'
+      # nothing else in the player state moves: only the room joins unlockedRooms
+      after = @game.player_state.deep_dup
+      assert_equal before['unlockedRooms'] + ['far_unlocked'], after['unlockedRooms']
+      assert_equal before.except('unlockedRooms'), after.except('unlockedRooms'),
+        "only unlockedRooms should change when a shut, unlocked room is opened"
     end
 
     test "unlocked door: the same handshake twice succeeds twice and records the room once" do

@@ -1491,7 +1491,7 @@ module ValidateNpcNeeds
       if has_on_use && t1 > T1_WARN_MIN
         issues << "⚠️ WARNING: #{where} need '#{name}' first fires after #{t1.round(1)} min (T1 > #{T1_WARN_MIN.round} min) and the NPC has an onUse hook; lower initial or raise decayPerMin, or a player may never see the beat."
       end
-        targets.each { |t| room_warnings(json, where, "need '#{name}' target '#{t.id}'", t, home_room, issues, known_for?(npc, t.room, name)) }
+      targets.each { |t| room_warnings(json, where, "need '#{name}' target '#{t.id}'", t, home_room, issues, known_for?(npc, t.room, name)) }
     end
 
     check_known_rooms(json, npc, where, home_room, needs, objs, npcs, issues) if npc.key?('needsKnownRooms')
@@ -1691,15 +1691,16 @@ module ValidateNpcNeeds
     k.is_a?(Hash) && k[room].is_a?(Array) && k[room].include?(need)
   end
 
-  # Door entries (any room) that carry an enabled gate and touch `room`: its own doors, or a door in
-  # another room that leads to it.
-  def self.known_room_gated?(json, room)
-    json['rooms'].any? do |rid, r|
-      next false unless r.is_a?(Hash)
+  # The doors[] entries on the doorway an NPC would use to reach `room` from one of `sources`: an
+  # entry in the source room that leads to `room`, or one in `room` that leads back to the source
+  # (doors.js reads the entry of whichever room's sprite it builds). Other neighbours do not count.
+  def self.known_room_doorway_entries(json, room, sources)
+    near = sources.select { |s| s != room && connected?(json, s, room) }
+    json['rooms'].flat_map do |rid, r|
+      next [] unless r.is_a?(Hash)
 
-      Array(r['doors']).any? do |d|
-        d.is_a?(Hash) && d['gate'].is_a?(Hash) && d['gate']['enabled'] != false &&
-          (rid == room || d['connectedRoom'] == room)
+      Array(r['doors']).select do |d|
+        d.is_a?(Hash) && ((near.include?(rid) && d['connectedRoom'] == room) || (rid == room && near.include?(d['connectedRoom'])))
       end
     end
   end
@@ -1759,20 +1760,28 @@ module ValidateNpcNeeds
       if (why = leash_rule(json, npc, room, home_room))
         issues << "❌ ERROR: #{tag} is #{why}; the leash forbids the NPC entering it."
       end
-      if known_room_gated?(json, room)
-        issues << "❌ ERROR: #{tag} has a gated door; a gate is the player's to pass, so an NPC may not open it."
+      doorway = known_room_doorway_entries(json, room, sources)
+      if doorway.any? { |d| d['gate'].is_a?(Hash) && d['gate']['enabled'] != false }
+        issues << "❌ ERROR: #{tag} has a gated door on the doorway the NPC would use; a gate is the player's to pass, so an NPC may not open it."
+      end
+      if doorway.any? { |d| d['locked'] == true }
+        issues << "❌ ERROR: #{tag} has a doors[] entry with locked: true on the doorway the NPC would use; the door stays locked though the room is not, and the NPC's open is refused."
       end
       each_hash(json['objectives']) do |h|
         next unless h['type'] == 'unlock_room' && h['targetRoom'] == room
 
-        issues << "❌ ERROR: #{tag} is the targetRoom of unlock_room task '#{h['taskId']}'; an NPC open unlocks the room on the server, so the task completes without the player on the next reload, and never live."
+        issues << "❌ ERROR: #{tag} is the targetRoom of unlock_room task '#{h['taskId']}'; an NPC open unlocks the room on the server and fires door_opened_by_npc, never door_unlocked, so the task never completes (and the client has no unlocked-room list to reconcile it from on a reload)."
       end
       each_hash(json) do |h|
         pat = h['eventPattern']
         next unless pat.is_a?(String) && pat =~ /\Adoor_(unlocked|opened)(:|\z)/
 
         text = "#{pat} #{h['condition']}"
-        next unless text =~ /(connectedRoom|roomId)\s*={2,3}\s*['"]#{Regexp.escape(room)}['"]/ || pat =~ /:#{Regexp.escape(room)}\z/
+        q = "['\"]#{Regexp.escape(room)}['\"]"
+        field = '(?:connectedRoom|roomId)'
+        named = text =~ /#{field}\s*={2,3}\s*#{q}/ || text =~ /#{q}\s*={2,3}\s*[\w.]*#{field}\b/ ||
+                text =~ /\[[^\]]*#{q}[^\]]*\]\.includes\(\s*[\w.]*#{field}\b/
+        next unless named || pat =~ /:#{Regexp.escape(room)}\z/
 
         issues << "❌ ERROR: #{tag} is named by an eventMapping on #{pat}; an NPC open removes the door, so the player can never fire this until a reload."
       end

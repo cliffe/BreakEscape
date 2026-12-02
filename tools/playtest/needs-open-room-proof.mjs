@@ -258,7 +258,6 @@ if (variant === 'refusals') {
         for (const n of ['door_opened', 'door_opened_by_npc']) window.eventDispatcher.on(n, d => window.__pr.events.push(n));
     });
     check('start: kitchen unloaded, snack machine on', await ev(() => !window.rooms.kitchen) && (await flag()) !== true);
-    const seq0 = await ev(() => window.pathfindingManager?.gridSeq ?? 0);
     if (variant === 'loaded_closed' || variant === 'parked_wake') {
         // parked_wake preloads too: with the kitchen already loaded, the room-load wake cannot explain ben's unpark,
         // so the grid wake (gridSeq moved by the door opening) is what is proven live.
@@ -298,6 +297,9 @@ if (variant === 'refusals') {
     } else {
         check('socket switched off by a real click', (await snacks(true)) && (await flag()) === true, { flag: await flag() });
     }
+    // sampled once the preload and the setup have settled, just before ann sets off, so the preload's own grid rebuild is not counted
+    await t(600);
+    const seq0 = await ev(() => window.pathfindingManager?.gridSeq ?? 0);
     const t0log = (await NL()).length;
     if (variant === 'parked_wake') await ev(() => { window.__test.needs.set('ben', 'hunger', 38); });
     // ann leaves her desk for the kitchen door
@@ -356,7 +358,8 @@ if (variant === 'refusals') {
             const unp = first(log, 'ben', 'unparked');
             check('ben parked no_source before ann set off', !!parkedB && !!start && parkedB.t <= start.t, { parked: sec(parkedB?.t), annStart: sec(start?.t), atDoor: sec(atDoor?.t) });
             // one 0.25 s tick of slack: the door open, the grid rebuild and the done log land in the same tick
-            check('ben unparked after the door opened (grid wake, gridSeq moved), not before', !!unp && !!atDoor && unp.t > atDoor.t && unp.t >= (done?.t ?? Infinity) - 1 && seq1 > seq0, { unp: sec(unp?.t), done: sec(done?.t), atDoor: sec(atDoor?.t), why: unp?.reason, seq0, seq1 });
+            // reason woken (not the 4-minute timer), and within 12 ticks (3 s) of the open; t is in 0.25 s ticks
+            check('ben unparked by the grid wake: reason woken, after the door opened and within 3 s of it', !!unp && !!atDoor && !!done && unp.reason === 'woken' && unp.t > atDoor.t && unp.t >= done.t - 1 && unp.t <= done.t + 12 && seq1 > seq0, { unp: sec(unp?.t), done: sec(done?.t), atDoor: sec(atDoor?.t), why: unp?.reason, seq0, seq1 });
             const bUsed = await until(() => window.__test.needs.log().find(x => x.npc === 'ben' && x.ev === 'using' && /kitchen_fridge/.test(JSON.stringify(x))), null, 120000, 500);
             check('ben ate at the kitchen fridge', !!bUsed, { ben: ben.slice(0, 14), bUsed: sec(bUsed?.t) });
             await page.screenshot({ path: shotPath('ben') });
@@ -416,8 +419,7 @@ if (variant === 'refusals') {
         for (const n of ['door_opened', 'door_opened_by_npc', 'door_unlocked']) window.eventDispatcher.on(n, d => window.__pr.events.push(n));
     });
     check('after reload the kitchen is open to the server', (await roomStatus('kitchen')) === 200);
-    const gs = await ev(() => window.gameState?.unlockedRooms || null);
-    check('kitchen in the client unlockedRooms', Array.isArray(gs) ? gs.includes('kitchen') : true, { unlockedRooms: gs });
+    // the client keeps no unlockedRooms list (main.js); the server GET above is the proof
     check('the hold did not survive the reload', await ev(() => !window.__test.doors.heldAt('kitchen').held));
     const shutNow = await until(() => window.rooms.office?.doorSprites?.some(s => s.doorProperties.connectedRoom === 'kitchen'), null, 15000, 250);
     check('the kitchen door sprite is there and shut', !!shutNow && await kitchenShut(), await ev(() => ({ loaded: !!window.rooms.kitchen, sprites: (window.rooms.office?.doorSprites || []).map(s => ({ to: s.doorProperties?.connectedRoom, active: s.active, open: s.doorProperties?.open, locked: s.doorProperties?.locked })) })));
