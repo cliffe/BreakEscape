@@ -3269,7 +3269,7 @@ export function buildDebriefModel(social, globals, caseView)
 //                notes: [string],                          // debrief.notes whose suspect is this card and whose condition holds
 //                otherProfile: { truthLabel, markedLabel } | null,   // right_guilty with marks.<s>.profile set and not truth.profile
 //                byCount: [{ label, how }] }],             // how: 'count' | 'pigeonhole' | 'markedForced' | 'guiltyCount' (§5.1), picks the §6.3 line
-//      favoursBackfired: [{ name, line }], destroyed: [{ label, place, recovered, line }], saved: [{ label, place }],
+//      favoursBackfired: [{ name, line }], destroyed: [{ label, place, recovered, line }], saved: [{ label, place, line }],
 //      closingLine, noBlame: 'allRight'|'missed'|'misread'|'notActed'|'early',
 //      summary: { right, total, early, reasonedClears,     // early: right calls made before the evidence decided them
 //                 rightGuilty, guiltyTotal, wrongGuilty, rightClear } }   // from grade().counts
