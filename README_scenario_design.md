@@ -4862,6 +4862,7 @@ Run `ruby scripts/validate_scenario.rb <scenario> --strict-social --no-graph`. E
 - **Real missions' shape:** the four fixtures in `scenarios/test_social_deduction_{a,b,c,d}/` (`scenario.json.erb`, with the ink beside them). A has marked clues, favours and costs; B a `report` verdict and light stakes; C releases, `at: "verdict"` and escalation; D a timed night with `deduction_tamper` fades, a command board and a strict final call.
 - **One feature at a time:** `scenarios/showcase_deduction_*`. `board` (case board, clue counts, a keypad), `favours` (favours and a suspicious forum account), `tamper` (clues that burn, and recovery), `verdicts` (accuse, vouch, act) and `kit` and `channels` (clues from a badge clone, a mail log and an awareness test).
 - The rules for the ink are in `README_ink_best_practices.md`.
+- **Don't copy fixture A's badge log.** It is a `log_filter_terminal` relabelled as a door log, kept only as an engine test. In the Eldritch Hacker setting, door and badge logs use the ops-log minigame (`ops_log_terminal`, `logSource: "door_controller"`); the log-filter (a VPN/auth log) is for SAFETYNET settings only.
 
 ### Authoring notes
 
