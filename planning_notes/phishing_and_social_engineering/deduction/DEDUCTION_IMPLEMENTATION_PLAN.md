@@ -2334,7 +2334,8 @@ says closed, disclosed and not finished. In this order:
 4. With `settled: false` (a task refused, or the conclusion gate unmet), movement and the guard are given
    back at once and the runtime toasts "The case file could not be closed yet. Open the case file to try
    again." Reopening the board shows the debrief and Finish again; the server's next Finish skips every
-   recorded token. With `settled: true` the case view says `finished`, and the board shows the closed
+   recorded token but still rechecks the pending conclusion (§5.14 "Unsettled"), even when no task step is
+   left, because a state sync never does. With `settled: true` the case view says `finished`, and the board shows the closed
    debrief from then on.
 
 The browser no longer orders tasks, pre-checks or post-checks the conclusion gate, or listens for a held
@@ -2994,7 +2995,7 @@ back in two groups, `collected` then `onClose`.
   re-posts it; `complete_task!`'s idempotent branch re-runs `recheck_pending_mission_conclusions!`, and
   the Finish handler, which notes `mission_concluded_at` before its task steps, calls
   `record_server_mission_concluded` itself when that goes from nil to set inside the request (the
-  idempotent branch does not), so the answer carries `serverMissionConcluded`. `skip_task!`'s "Already skipped" return runs no recheck and gives no `warning`, so the handler also calls `recheck_pending_mission_conclusions!` once after its task steps, whichever task steps ran; a conclusion-aim solved task skipped on an earlier Finish then concludes on the next one.
+  idempotent branch does not), so the answer carries `serverMissionConcluded`. `skip_task!`'s "Already skipped" return runs no recheck and gives no `warning`, so the handler also calls `recheck_pending_mission_conclusions!` once after its task steps, **always**: whichever task steps ran, and also when every token is already recorded and no task step runs at all. A state sync never rechecks a pending conclusion (the only callers are the task, skip and credits paths, `game.rb:5860`, `:5970`, `:6023`, `:7530`), so a gate met by a sync after its task was recorded (an ink global, say) concludes only through this call; without it the case would stay unsettled for good. A conclusion-aim solved task skipped on an earlier Finish then concludes on the next one. The handler answers `settled: true` only after that recheck, and `serverMissionConcluded` when it concluded the mission.
 - **The solved task's skip.** The skip is `skip_task!(id, trusted: true)`. The solved task is in the
   server-completed-only set, which `skip_task!` otherwise refuses outright; the keyword bypasses that guard
   only, and the `/skip_task` route never passes it. The answer names the skipped task in `skippedTasks`, so the browser can mark it skipped (§5.5 step 3).
@@ -6857,7 +6858,10 @@ fix (§10.3) and, after it, runs `test/js/dialoguelint.test.mjs` and
   browser's own completion of it refused; `serverMissionConcluded` on a success-screen ending; the
   unsettled path and a second Finish that skips every recorded token; a conclusion gate unmet at the first
   Finish (`settled: false`) and met at the second, which re-posts the conclusion task, concludes and
-  answers `serverMissionConcluded`; a lost answer replayed.
+  answers `serverMissionConcluded`; a gate met by a `sync_state` after every token is recorded (no task
+  step left on the second Finish), which concludes only through the handler's own
+  `recheck_pending_mission_conclusions!` and answers `settled: true` with `serverMissionConcluded`, and the
+  same `sync_state` alone leaves `mission_concluded_at` nil; a lost answer replayed.
 
 ## 12. Risks and spikes
 
