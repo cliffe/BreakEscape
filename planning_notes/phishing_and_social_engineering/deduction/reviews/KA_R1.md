@@ -160,3 +160,37 @@ the same for all five as Venn's `lectures` is for her (parity: give each guest o
 | Major | 3 |
 | Minor | 12 |
 | **Total** | **15** |
+
+## Round 1 outcomes (P10-K-A)
+
+All 15 fixed, in `P10-K-A: review R1 fixes` (two commits). Knot names, tags, cell ids and global names unchanged;
+new knots/stitches only: `ded_a_handler` `hub.choices`, `after_close.rest`, `signing_off`, label `thrown_out.get_out`;
+suspects `okafor.codex`, `delacroix.strange_sale`, `marsh.oddest`, `ishikawa.thesis`.
+
+- **KA-R1-1** Posts carry `author` (new `social.people` ids `a_handle_antiquarius`, `a_handle_harbourlights`, shown by
+  `osint-browser-minigame.js:663-667`); the handle note now says a post is only as sure as its signature (S16).
+- **KA-R1-2** `hub` opens with a `deduction_closed` guard, the key choice also reads `not deduction_closed`, `start`
+  has `{ start > 1: -> hub }`, and `after_close` is a resting knot (`rest` -> "Signing off." -> `signing_off`, back to
+  `after_close.rest`) with no outcome-changing choice.
+- **KA-R1-3** STAFF 07 now swipes FRONT DESK and CELLAR (no guest is tied to either); `threatIntel` on the cellar door;
+  log title "BADGE LOG".
+- **KA-R1-4** Every `accused` has three arms: `right_guilty`, `wrong_guilty`, and the neutral else (only "We're done here.").
+- **KA-R1-5** `after_close` reads `thrown_out.get_out` (ink visit label, so no race with `#set_global`) for the exit
+  wording; no `hub_wait` after the close.
+- **KA-R1-6** Backfire hint titled "Across the hall". **KA-R1-7** Marsh's reward (`a_marsh_tip`) is now true and
+  checkable: the sanctum door takes no key, it opens by arrangement; label "Marsh: a tip about the sanctum".
+- **KA-R1-8** `ask_favour` has a `has_marsh_phone` variant. **KA-R1-9** "lecture hall feed". **KA-R1-10** Okafor's guarded
+  line is a jet-lag quirk. **KA-R1-11** `after_close` names the archive and the altar; sign "Sanctum. Opened by
+  arrangement only." **KA-R1-12** Log observations "One of them doesn't add up: flag it."
+- **KA-R1-13** Credits "You chose to watch the keyholder first." **KA-R1-14** Confirmed: text resolves at read time
+  (`resolveObjectField`), so the coat variants now also read `!globalVars.se_intel_a_{venn,ishikawa}_carry_1`.
+- **KA-R1-15** Texture: Codex case in the hall and a sealed shelf in the archive (flavour bookcases, no grants), locker,
+  camera, witness tells, HaX's sign-off, closing card. Each guest has one flavour topic (Venn's `lectures` was the
+  model); two of them (Okafor, guilty; Delacroix, innocent) have a two-choice follow-up, so shape does not track guilt.
+  Helper mechanics are the plan's: Venn (innocent) gives the code, Marsh (guilty) asks a favour.
+
+Proof: validator `--strict-social --no-graph` 0 errors, the same 4 expected warnings; dialoguelint "Totals by rule: none";
+inkcheck clean at `start` for all 8 stories (HaX also with key sighted + thrown out, and closed; Marsh with carry + phone);
+loopcheck clean on every hub, HaX `after_close`, witnesses wary; door alignment OK. Blind Sonnet read (no truth):
+guesses Okafor 40, Venn 30, Marsh 35, Ishikawa 35, Delacroix 55; it flagged two Delacroix follow-up lines as
+sinister (innocent read as guilty) and they were rewritten as comedy; no line over 30 words.

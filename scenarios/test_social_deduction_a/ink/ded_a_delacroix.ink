@@ -33,10 +33,10 @@ Luc Delacroix: Forgive me if I don't shake hands. Old paper, old dust, and I am 
 === strange_sale ===
 Luc Delacroix: Once, a sermon nobody could read aloud. I sold it three times. It came back three times, in new paper, with no return address.
 + [What did you do?]
-    Luc Delacroix: Sold it a fourth time, at a better price. One must be practical about these things.
+    Luc Delacroix: Gave it to a museum. They write every Christmas, very politely, asking if I'd like it back.
     -> hub.topics
 + [I'd have burned it.]
-    Luc Delacroix: A bookseller never burns a book. We simply let it become someone else's problem.
+    Luc Delacroix: A bookseller never burns a book. Besides, I suspect it would not have let me.
     -> hub.topics
 
 === accuse ===
