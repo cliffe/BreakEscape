@@ -3808,6 +3808,10 @@ def check_common_issues(json_data, valid_item_types = nil)
       engine_type ||= t == 'helpdesk_form' && in_contents
       # The ops log terminal reuses the existing log terminal's sprite (log_filter_terminal.png)
       engine_type ||= t == 'ops_log_terminal'
+      # A custom item type (one with no handler of its own) names its picture in `sprite`, the way
+      # rooms.js reads it first. Allowed only when the type is the item's own id, so a typo in a real
+      # type still fails, and only when that sprite is a picture in assets/objects/ (ca16 desk items).
+      engine_type ||= item['sprite'].is_a?(String) && item['id'] == t && valid_item_types.include?(item['sprite'])
       unless exact_match || variant_match || engine_type
         issues << "❌ ERROR: '#{item_path}' has type '#{t}' but no matching sprite found at assets/objects/#{t}.png (nor any #{t}*.png variant) — check the spelling or add the asset"
       end
