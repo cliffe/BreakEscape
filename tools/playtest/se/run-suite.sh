@@ -56,6 +56,7 @@ JOBS=(
   deduction-c:test_social_deduction_c deduction-c-wrong:test_social_deduction_c deduction-c-wary:test_social_deduction_c deduction-c-release:test_social_deduction_c
   deduction-c:test_social_deduction_c deduction-c-wrong:test_social_deduction_c deduction-c-wary:test_social_deduction_c deduction-c-release:test_social_deduction_c
   sc1-board:showcase_deduction_board sc1-retry:showcase_deduction_board sc1-decline:showcase_deduction_board sc1-reload:showcase_deduction_board
+  sc6:showcase_deduction_channels sc6-quick:showcase_deduction_channels sc6-overlap:showcase_deduction_channels sc6-uncalled:showcase_deduction_channels sc6-noreferral:showcase_deduction_channels sc6-reload:showcase_deduction_channels
 )
 
 new_game() { # scenario -> game id
