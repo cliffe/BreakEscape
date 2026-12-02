@@ -27,9 +27,12 @@ function openAndMove(w, sys, h) {
 
 test('1. hungry, no loaded source, P2 known and unloaded: opens the door, waits for the grid, eats at the fridge', () => {
     const w = makeOpenRoomWorld();
+    const faced = [];
+    w.world.faceTo = (id, x, y) => faced.push({ id, x, y });
     const sys = w.start(NPCNeedsSystem);
     const h = toDoor(w, sys);
     assert.equal(w.opens.length, 1);
+    assert.deepEqual(faced.filter(f => f.id === 'ana').pop(), { id: 'ana', x: 300, y: 100 }, 'faces the door while it waits');
     assert.deepEqual(w.loaded().sort(), ['P2', 'open_plan'].sort(), 'the handshake loaded P2 (fake)');
     openAndMove(w, sys, h);
     w.until(sys, () => sys.getState('ana').job?.targetId === 'p2_fridge', 40);
@@ -44,6 +47,10 @@ test('1. hungry, no loaded source, P2 known and unloaded: opens the door, waits 
     assert.ok(doneAt < fridgeStart && fridgeStart < usingAt, 'open_room_done, job_start fridge, using, in order');
     assert.equal(ev.slice(doneAt, usingAt + 1).includes('returned_post'), false, 'no returned_post between them');
     assert.equal(w.opens.length, 1);
+    const names = w.calls.emits.map(e => e.name);
+    assert.ok(names.includes('npc_visit_done:ana'), 'npc_visit_done emitted when the trip finishes');
+    assert.ok(names.includes('npc_opened_room:ana'), 'npc_opened_room emitted when the trip finishes');
+    assert.equal(w.calls.emits.find(e => e.name === 'npc_opened_room:ana').data.roomId, 'P2');
 });
 
 test('2. no false return: returned_post and the workstation return fire once, on the real arrival at the desk', () => {
@@ -97,6 +104,16 @@ test('5. knownRoomDoor answers null (locked, stepped, gated) or the leash forbid
         const p = sys.getLog().find(e => e.npc === 'ana' && e.ev === 'parked');
         assert.equal(p?.reason, 'no_source');
     }
+});
+
+test('5b. a door answer without a cell gives no trip: parks no_source', () => {
+    const w = makeOpenRoomWorld();
+    const orig = w.world.knownRoomDoor;
+    w.world.knownRoomDoor = (...a) => { const d = orig(...a); if (d) delete d.cell; return d; };
+    const sys = w.start(NPCNeedsSystem);
+    w.step(sys, 12);
+    assert.equal(w.handles.length, 0);
+    assert.equal(w.log(sys, 'ana', 'parked')[0]?.reason, 'no_source');
 });
 
 test('6. refused (server, load, gate, step): open_room_failed, room cooled system-wide, park, walk home; either retries after', () => {
