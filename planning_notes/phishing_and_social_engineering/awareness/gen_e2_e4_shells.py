@@ -72,10 +72,12 @@ HOSTS = {
 LINES = {
     ('e2', 'defend'): (
         "Thanks for covering the recruitment inbox while I'm in interviews. Seven messages are waiting on the kiosk. Treat them the way you would on a normal day.",
-        {'catch': ('You held back that application whose CV wanted content switched on, so nothing ran on the HR machine.',
-                   'A real CV just opens. One that asks you to enable content first is the one to report.'),
-         'miss': ('That application whose CV wanted content switched on was the one to stop.',
-                  "Enable Content is the step that lets a file run a small program, and that could give the sender a way into Tarrowby's network.")},
+        {'catch': ('You held back the CVs that wanted a second step, so nothing ran on the HR machine.',
+                   'A real CV just opens. One that wants content switched on, or a zip unpacked with a password from the email, is the one to report.'),
+         # three miss lines (HEAD split the long one, dialogue lint cap 30); miss may hold any number
+         'miss': ('The CVs that wanted a second step were the ones to stop.',
+                  'Switching content on, or opening a file out of a zip, is the step that lets a file run a small program.',
+                  "That could give the sender a way into Tarrowby's network.")},
         'Thanks, Fatima.', 'Any time.'),
     ('e4', 'defend'): (
         "Morning, Tomás. Catherine flies out today, and her inbox and voicemail have filled up already. Five things are waiting on the kiosk. Take them one at a time.",
@@ -529,9 +531,8 @@ def ink_source(header, host, done, lines):
             f"            {n}: {after['catch'][0]}\n"
             f"            {n}: {after['catch'][1]}\n"
             '        - else:\n'
-            f"            {n}: {after['miss'][0]}\n"
-            f"            {n}: {after['miss'][1]}\n"
-            '        }'
+            + ''.join(f"            {n}: {m}\n" for m in after['miss'])
+            + '        }'
         )
     else:
         extra_var = ''
