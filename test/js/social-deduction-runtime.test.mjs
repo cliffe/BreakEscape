@@ -236,8 +236,9 @@ test('install: a second install uninstalls the first; one pair of announcement n
     assert.equal(window.deductionRuntime, rt2);
     const ons = a.dispatcher.calls.filter((c) => c[0] === 'on').length;
     const offs = a.dispatcher.calls.filter((c) => c[0] === 'off').length;
-    assert.equal(ons - offs, 1, 'one live game_loaded listener');
+    assert.equal(ons - offs, 2, 'one live listener each for game_loaded and mission_concluded');
     assert.equal(window.winEvents['break-escape:sync-ok'].length, 1);
+    assert.equal(window.winEvents.online.length, 1);
     rt2.uninstall();
     assert.equal(doc.children.length, 0);
     assert.equal(window.deductionRuntime, undefined);
