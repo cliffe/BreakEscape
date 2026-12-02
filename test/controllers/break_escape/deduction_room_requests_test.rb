@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../../support/deduction_case_scenario'
+require_relative '../../support/deduction_t5'
 require_relative '../../support/access_model_scenario'
 require_relative '../../support/access_social_scenario'
 require_relative '../../support/network_model_scenario'
@@ -15,6 +16,11 @@ module BreakEscape
     include NetworkRequests
 
     DCS = DeductionCaseScenario
+
+    def assert_w2_golden(name, body)
+      expected, live = DeductionT5.w2_golden(name, body, @game)
+      assert_equal expected, live
+    end
     HOOK = /se_intel_c_/.freeze
 
     setup do
@@ -98,6 +104,7 @@ module BreakEscape
       assert_equal DCS.cell_ties(stored).sort, DCS.cell_ties(room).sort
       assert_not_empty DCS.cell_ties(room)
       assert_match(/se_intel_c_a_motive/, JSON.generate(room))
+      assert_w2_golden('door_room_data', room)
     end
 
     # ---------------------------------------------------------------- POST /unlock object answer
@@ -132,9 +139,11 @@ module BreakEscape
 
     test 'without a case the POST /unlock object answer is unchanged' do
       build(drawer_scenario(with_case: false), 'unlockedObjects' => [])
-      memo = open_drawer['contents'][0]
+      body = open_drawer
+      memo = body['contents'][0]
       assert_equal ['c_a_item'], memo['revealsFacts']
       assert_equal 'c_b_trig', memo['triggerOnInteract'][0]['fact']
+      assert_w2_golden('unlock_object', body)
     end
 
     # ---------------------------------------------------------------- POST /npc_workaround
@@ -233,6 +242,7 @@ module BreakEscape
       stored = @game.reload.scenario_data['rooms']['store_room']
       assert_equal DCS.cell_ties(stored).sort, DCS.cell_ties(room).sort
       assert_not_empty DCS.cell_ties(room)
+      assert_w2_golden('npc_workaround_room_data', room)
     end
 
     # ---------------------------------------------------------------- scoped containers and the sign-in desktop

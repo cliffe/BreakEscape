@@ -18,7 +18,7 @@ module BreakEscape
     # Sorted, unique fact ids the player has earned. Reads only; a pre-S7 state with no keys is empty.
     def earned_fact_ids
       ids = Array(player_state['earnedFacts']).grep(String)
-      ids.concat(start_item_fact_ids)
+      start_ids = start_item_fact_ids
       feed = served_feed_fact_ids
       # P10-S1 (deduction plan §5.14): in a case a cell is earned only through the record's `earned`
       # (fade-checked), so a post served after its cell faded does not count; `earned` joins the union
@@ -26,8 +26,10 @@ module BreakEscape
       if deduction_case?
         cells = deduction_cell_ids
         feed -= cells unless cells.empty?
+        start_ids -= cells # m8: a start item never earns a cell; only the record's `earned` does
         ids.concat(deduction_earned_cells)
       end
+      ids.concat(start_ids)
       ids.concat(feed)
       ids.reject(&:empty?).uniq.sort
     end

@@ -97,4 +97,19 @@ module DeductionT5
     end
     File.read(path(name, kind)).chomp
   end
+
+  # W2 server review R1 m2: goldens for the no-case sync_state answer, the unlock and npc_workaround room
+  # data and the inventory echo, recorded at 1853ca55c (before P10-S1's first app edit) from a sparse
+  # worktree. Write mode: DEDUCTION_W2_WRITE=1.
+  W2_DIR = File.expand_path('../fixtures/deduction_w2', __dir__)
+
+  def w2_golden(name, body, game)
+    live = JSON.pretty_generate(mask(body, game.id))
+    path = File.join(W2_DIR, "#{name}.json")
+    if ENV['DEDUCTION_W2_WRITE'] == '1'
+      FileUtils.mkdir_p(W2_DIR)
+      File.write(path, "#{live}\n")
+    end
+    [File.read(path).chomp, live]
+  end
 end

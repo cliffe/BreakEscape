@@ -1,0 +1,127 @@
+{
+  "npcs": [
+    {
+      "id": "clerk",
+      "npcType": "person",
+      "itemsHeld": [
+        {
+          "id": "badge",
+          "name": "Badge",
+          "type": "keycard",
+          "revealsFacts": [
+            "c_a_said"
+          ]
+        }
+      ],
+      "displayName": "Clerk",
+      "eventMappings": [
+        {
+          "targetKnot": "x",
+          "eventPattern": "global_variable_changed:se_intel_c_a_motive"
+        },
+        {
+          "onTrigger": [
+            {
+              "fact": "c_a_said",
+              "type": "grant_fact"
+            }
+          ],
+          "targetKnot": "y",
+          "eventPattern": "item_picked_up:memo"
+        }
+      ]
+    }
+  ],
+  "type": "room_office",
+  "locked": true,
+  "objects": [
+    {
+      "id": "cabinet",
+      "name": "Cabinet",
+      "type": "filing_cabinet",
+      "triggerOnInteract": [
+        {
+          "fact": "c_b_office",
+          "type": "grant_fact"
+        }
+      ]
+    },
+    {
+      "id": "office_note",
+      "name": "Note",
+      "type": "notes",
+      "takeable": true,
+      "revealsFacts": [
+        "c_a_item",
+        "plain_fact"
+      ]
+    },
+    {
+      "id": "office_desk",
+      "name": "Desk",
+      "type": "desk",
+      "commandBoard": {
+        "timeline": [
+          {
+            "id": "tl_text",
+            "text": "secret line",
+            "condition": "globalVars.se_intel_c_a_motive"
+          },
+          {
+            "id": "tl_fact",
+            "fact": "c_a_motive"
+          },
+          {
+            "id": "tl_plain",
+            "text": "plain line"
+          }
+        ],
+        "statusRows": [
+          {
+            "id": "row",
+            "states": [
+              {
+                "label": "A flagged",
+                "condition": "globalVars.se_intel_c_a_said"
+              },
+              {
+                "label": "idle"
+              }
+            ]
+          }
+        ]
+      },
+      "triggerOnInteract": [
+        {
+          "fact": "c_a_motive",
+          "type": "grant_fact",
+          "condition": "globalVars.first_ok === true"
+        },
+        {
+          "key": "desk_seen",
+          "type": "set_global",
+          "value": true
+        },
+        {
+          "type": "confirm_action",
+          "onConfirm": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "c_a_means",
+                "plain_fact"
+              ],
+              "place": "desk",
+              "condition": "globalVars.second_ok === true"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "lockType": "pin",
+  "connections": {
+    "south": "lobby"
+  },
+  "pinLength": 4
+}
