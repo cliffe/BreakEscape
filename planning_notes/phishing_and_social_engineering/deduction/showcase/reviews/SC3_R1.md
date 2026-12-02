@@ -208,3 +208,104 @@ members' PC, drawer by pick) unprompted. Pike's lead came from the public eviden
 -you line and the lid label, both since neutralised. With the records, the reader named Pike and called Osei's
 signature "a good decoy, not a red herring". Open: the reader found Osei's and Lunt's warm topics flat; and the
 confirm still does not say what a favour costs, which is by design for hidden stakes.
+
+## Round 2 (delta)
+
+Reviewer: fresh, read-only (2026-12-02). Scope: the fix commit `c361e2a4f` and `scenarios/showcase_deduction_favours/`
+at that head, against `cases/SC3_CASE_SHEET.md` §12 to §16.
+
+### Proof run
+
+- Validator `--strict-social --no-graph`: **0 errors, 6 warnings**. The two DL8 one-place warnings
+  (`sc3_reception_drawer`, `sc3_corner_pedestal`) are the ones accepted in sheet §15.17; the rest are the older non-DL
+  notes (timed delay, `puzzle_graph_unlocks` on the two locked doors, the courier `setVisible` pop info).
+- inkcheck and loopcheck: clean on `start` and `hub` for all five stories, and on the state matrix (both askers
+  asked and holding the item; Lunt leaving; HaX closed). The compiled JSON carries every R1 line (thank-you, HaX's
+  rule, bacon roll, the members' PC tip, the router line).
+
+### Truth and the blind read
+
+Truth (`scenario.json.erb:1212-1217`): Pike is the Collector; Halloway, Osei and Lunt are clear.
+
+Fresh Sonnet reader, not told the truth, given the start lockpick, in three stages (ink and objects; then the public
+board; then the records):
+
+| Stage | Halloway | Pike | Osei | Lunt |
+|---|---|---|---|---|
+| Ink, objects, kit only | 30 | 30 | 15 | 25 |
+| + public board | 20 | **55** | 10 | 15 |
+| + records | clear | named | clear | clear |
+
+Tone and mechanics are flat: with only voices and structure, Pike and Halloway tie at 30 (tone 6 and 5; Lunt also 6).
+The thank-you line and the neutral box no longer read as tells. The reader planned floor plan, members' PC, pick,
+and no favour before clearing anyone. No red herring or unfair trick was found; Osei's Monday signature read as a
+fair near-miss.
+
+The whole jump to 55 comes from **the wording of the two public "Sent from" fields** (SC3-R2-1 below), not from voice.
+
+### R1 findings
+
+| Finding | Status |
+|---|---|
+| SC3-R1-1 (aha unreachable) | **Fixed in structure, reopened in wording.** `pub_src_front` and `pub_src_desk7` sit on the public board (`scenario.json.erb:1046-1062`), and the opening holds Halloway and Pike at 2 of 3 (walked: floor plan places all four desks, Lunt `far_side`; both `drop_handle` placed, so Osei and Lunt `own_name` by count; parcel open for both). HaX's tip names the members' PC (`ink/sc3_hax.ink:34`). But the field text pre-splits the two, so the book is no longer the separator for a careful reader: see SC3-R2-1 |
+| SC3-R1-2 (guilty favour solves, tamper free) | **Fixed.** Walked: `signed_drop` 2, `no_drop` 2 (`:1161-1171`). Pike first: the favour earns Pike's three cells, so the two tampers over `[manager, bookkeeper, developer, courier]_parcel` (`:1290-1311`) fade Halloway's and Osei's; the book then gives Lunt only, and Halloway stays open between `signed_drop` and `no_drop` with Osei: the scanner (`t_sc3_scanner`, no condition) is needed. Variant order puts Mon+Thu first (`:487`), matching. Halloway first: her cells are held, so the fades hit Osei and Lunt (Mon+Wed variant, `:491`), no decision lost. `twistNote` (`:1234`) and sheet §13.1 job 2 steps 2 to 4 match this |
+| SC3-R1-3 (OSINT second route) | **Fixed.** `sc3_courier_desk` has `object sc3_floor_plan` and `osint sc3_board_public` (`:821-833`), source `pub_lunt_desk` (`:1080-1085`). The dead `adm_src_lunt` is gone |
+| SC3-R1-4 to R1-9 | **Fixed** as listed in the R1 outcomes (book header, noticeboard, "Charger box", thank-you, router line, bacon roll) |
+| SC3-R1-10 (confirm) | **Fixed** (HaX's rule line in both `hand_over` knots); see the open item below |
+| DL8 | **Holds.** Opening: 2 decided, 2 open, 0 guilty. Exactly the two accepted one-place warnings appear |
+
+### New findings
+
+#### Major
+
+**SC3-R2-1. The two public "Sent from" fields are worded unequally, and the lean lines up with guilt.**
+`pub_src_front` reads "Front desk login (shared by everyone on reception; W. Halloway runs it)" (`:1049`);
+`pub_src_desk7` reads "Desk 7 PC (D. Pike)" (`:1060`). The board treats both as the same `drop_handle` clue, but the
+text tells the player one is a shared account and the other a personal machine. The blind reader moved Pike from 30
+to 55 on exactly this ("names one person at one machine, so strong"). The plan's aha is that Halloway looks exactly
+as guilty as Pike until the parcel record splits them; the qualifier gives the split away one step early, and
+towards the guilty member. It is also untrue to the setting: the floor plan calls desk 7 a hot desk (`:375`).
+Fix: word the two fields in parallel and put the "never proof alone" caveat where it covers both:
+- `pub_src_front`: "Front desk PC (W. Halloway's login)"; `pub_src_desk7`: "Desk 7 PC (D. Pike's login)".
+- Members' PC observation (`:398`): "... Each post shows where it was sent from. A login names an account, not who
+  was sitting at it."
+- `sc3_manager_handle` text: "The drop handle shelf_life posted from the front desk PC, on Wren Halloway's login."
+  (parallel to Pike's).
+- Keep the shared-login story in the `closingLine` and the Halloway wrong-guilty note, which show only at the end.
+
+**SC3-R2-2. The mission card names the shared login's owner as innocent.**
+`mission.json` `description`: "... a shared login on an innocent, a torn page ..." is shown on the missions index
+(`app/views/break_escape/missions/index.html.erb:131`). Only Halloway's match is a shared login, so the card clears
+her before play and leaves Pike as the only other handle match. Fix: "... favours with a reward and a backfire, a
+forum handle that posts from two desks, a torn page and its recovery, a one-way release and hidden stakes."
+
+#### Minor
+
+**SC3-R2-3. Osei's and Lunt's warm topics still read a notch flatter** (blind warmth 1-5: Halloway 4, Pike 5, Osei 3,
+Lunt 3). The café and the lighthouse game carry a small personal stake; Gerald and the bacon roll are jokes without
+one. Fix, one line each: Osei `ask_own` (`ink/sc3_bookkeeper.ink:23-24`) adds "Plot nine has been eyeing him. I've
+started locking the shed."; Lunt `ask_own` (`ink/sc3_courier.ink:36-37`) adds "One day I'll get a van with a radio
+that works. Till then it's me, singing." Not a parity issue: all four keep one warm topic of the same length.
+
+**SC3-R2-4. Pike's "I buzzed it from my phone" is a soft structural oddity.** (`ink/sc3_developer.ink:65`) A
+freelance member opening the staff-only IT cupboard remotely read to the blind reader as "an agent buying goodwill";
+Halloway's equivalent (a guest card from the community manager) is plausible. It is true and small, so not a
+major. Fix (optional): "The IT cupboard's open now. Wren gave me the door app for the printer. Go and say hello to
+that console." or record it under P-e in §14 as an accepted soft tell.
+
+### Open items (judged)
+
+- **Warm topics**: see SC3-R2-3 (minor).
+- **The hand-over confirm and hidden stakes.** The reader felt the choice was one-way but its cost unknown, and still
+  guessed it nearly right ("counts against me if that member is the agent", "helps the agent"). With HaX's rule in
+  the brief, the briefing and now the confirm itself, the player is informed enough to choose; naming the cost
+  would turn hidden stakes into stated ones. **Accepted as designed, no finding.**
+
+### Count (round 2)
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 2 (SC3-R2-1, SC3-R2-2) |
+| Minor | 2 (SC3-R2-3, SC3-R2-4) |
+| R1 findings fixed | 10 of 10 (SC3-R1-1 reopened in wording as SC3-R2-1) |
