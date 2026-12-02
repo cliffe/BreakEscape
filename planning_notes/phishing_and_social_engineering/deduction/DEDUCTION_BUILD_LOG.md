@@ -259,3 +259,18 @@ For the wave 2 review:
   (empty without a case); `check_gated_door_credit` adds the case's tasks to the server-completed set with a
   warning for a client `completeTask` on one. DL32 is an error only in `test_social_deduction*` folders (a
   warning elsewhere, so the unnamed showcase scenarios get warnings). DL32(f) also matches family names.
+
+### Wave 2 review loops (2026-12-02)
+
+- **Server** (opus55): R1 `reviews/W2_server_R1.md` 0/0/8 (no leaks before disclosure; gating holds; engine-wide
+  edges accepted), fixes 4f09eb2b5, 25051d12a, 1afe6a79c; R2 `W2_server_R2.md` 0/0/3 + 2 nits, loop closed;
+  minors fixed c257af45f, 72af155f0 (N2, DL30 and start items, passed to C2b). Orchestrator decision m4: a wrong
+  call at close in an `anytime` case does not count toward escalation (as the plan says). Deduction Rails tests
+  207 runs, 0 failures.
+- **Client** (opus55): R1 `W2_client_R1.md` 1 blocker (Finish re-sent every 250 ms after a credits ending) + 13
+  minor, fixes f36156f41, 82d95caac, 7cbc6853c; R2 `W2_client_R2.md` 0/1/4 (a double tamper from the R1 fix),
+  fixes 6899621aa, 00f81702d; R3 `W2_client_R3.md` 0/0/4, loop closed; minors fixed 8663a4255, 2ff6b1ab5. Every new
+  test was checked to fail without its fix. `aria-pressed` dropped from the board's radios.
+- W2C-2: binding `se_influence` in ordinary chats changes nothing for existing SE scenarios without a case (only
+  `*_mail.ink` files use it, and mail and pretext bind it themselves).
+- Still open from the reviews: W2C-8 (P10-W's starter must pass `view` through).
