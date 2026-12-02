@@ -393,7 +393,12 @@ if (variant === 'refusals') {
     await page.waitForFunction(() => window.gameScenario && window.rooms && window.__test && window.player?.body && window.openRoomForNpc, null, { timeout: 90000 });
     // Feed both at once (hunger reset to 50 by the reload would bring ann's trip in about 20 s), so the
     // checks below see the shut door; the trip mode lowers ann's hunger again afterwards
-    await ev(() => { for (const id of ['ann', 'ben']) window.__test.needs.set(id, 'hunger', 100); });
+    // needs.set does nothing until the NPC is registered, so set until the level reads back 100
+    for (let i = 0; i < 100; i++) {
+        const ok = await ev(() => { for (const id of ['ann', 'ben']) window.__test.needs.set(id, 'hunger', 100); return ['ann', 'ben'].every(id => Math.round(window.__test.needs.state(id)?.levels?.hunger ?? window.__test.needs.state(id)?.needs?.hunger ?? -1) === 100); });
+        if (ok) break;
+        await t(100);
+    }
     await t(2000);
     for (let i = 0; i < 30; i++) {
         const mg = await ev(() => window.__test.getState().activeMinigame?.id || null);
