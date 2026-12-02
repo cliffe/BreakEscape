@@ -2371,7 +2371,7 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 ### RUNNING (2 Dec ~01:30) — consolidated
 - ca13 PLAN SETTLED b5b4e0b06 (R5 minor fixes; CA0 checked the diff: clean, :824 is JSON, unvoiced). 8 Gwen clips. Owner Qs for batch: Q1 p6 B trailer thread; Q2 plain card keep/drop + (a) default/(b); Q3 O-a/O-b/O-c. No PixelLab. Build waits on the owner answers (Q2 changes copy and t02c/d).
 - ca02_hint R5 plan DONE bb3341966 (M1 -> opt-in genuineCopy.reportCostOnlyWhenMarkedDown, ca08 attack set only; truth table rows 1-9; Q2 final sentences in plan). Final R5 review running (opus55) -> settled if minors only.
-- ca16 R3 review DONE bcb2d6d61 (2B/5M/14m: B1 || in NPC mapping conditions; B2 "Sofia:" prefix; M1 Ross visible in W2; M3 debrief accuracy). R4 rewrite running (opus55) -> R4 review (Sonnet delta if targeted) -> R5 last. Owner Qs 1-8 (Q8 new: unvisited beat silent vs "didn't get to").
+- ca16 R4 plan DONE bebece9cc (Anjali mappings 8-79, no ||; full speaker prefixes; _seen gates; two stall guards; ca16_routes r1-r6 + 3 driver step types; 26 voiced). R4 Sonnet delta review running -> R5 last. Owner Qs 1-8.
 - ca20: PEN01 R3 notes e277cfe39 (wifiLinkItem keyed path via join() lookup; restoreHandles skip) -> fold into R4 rewrite.
 - ca20 R3 review DONE 3116cd52e (1B/9M/11m: B1 incoming-call read-out scored safe; M1 delayed mappings wait for minigame close -> fireDuringMinigame; M3 cafe NPC walk-in recovery; M9 exact-name copy -> owner Q7). R4 rewrite running (opus55, with PEN01 R3 notes) -> R4 review (opus55 if engine/server Majors remain, else Sonnet delta) -> R5.
 - BE0 holds: video hash 5ca758b9d (R8), scenario hash c61fc8d96 (copy). Awaiting R8 verdicts (feedback/ca_trailers_r8).
