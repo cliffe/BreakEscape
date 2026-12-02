@@ -932,3 +932,277 @@ recovery-path counts.
 - SC6's RoE text against the SE lab's wording;
 - the port map template against `network-segmentation-map-minigame.js`;
 - that E13(b)'s defaults reproduce sis01's text exactly.
+
+# Round 4
+
+Reviewer: fresh adversarial read-only reviewer. Target: `SHOWCASE_PLAN.md` rev 3 (commit `4571a84fb`). Line refs are
+rev 3's plan lines unless a file is named. Engine paths are under `public/break_escape/js/` unless they start with
+`app/`, `lib/`, `scripts/` or `scenarios/`. Focus: build readiness for the W2 case-sheet writers.
+
+## R3 findings: status
+
+| Finding | Status |
+|---|---|
+| SR3-1 | Holds: no link kit, no landing page, the capture row cites `mail-bridge.js:422-439`. But the fiction still has a click with nothing to click (SR4-5) |
+| SR3-2 | Holds. The RoE (:1047-1059) names both purposes and both signatories, and is shown before the stop-rule question and before anything is sent; HaX's line, the asset-fact chip and lesson (1) match |
+| SR3-3 | **Holds for the evaluator**, re-walked by hand below, in every play order. Three wiring gaps make the recoveries unbuildable or breakable as written (SR4-2, SR4-3, SR4-4) |
+| SR3-4 | Holds in shape. E13 has in fact landed (SR4-6). The template's `connectionType` stops the sever (SR4-1) |
+| SR3-5 | Holds. Checked all W × M × lifted cases against the four seal conditions (:428-431): each case lands in exactly one, and the table (:439-446) matches. Job 1 asserts 1 (lifted) and job 3b asserts 2 (no vouch), so the control proves the lift |
+| SR3-6, SR3-7, SR3-9, SR3-11 | Hold |
+| SR3-8 | Holds. The sublabel on every "No further action", HaX's line at signing and the no-referral question are all present (:1131). The third warning only fires when nobody is referred, which is right |
+| SR3-10 | Holds (17 counted). How "Ring it now" brings the bell-3 timer forward is not specified (SR4-7) |
+
+## SC4 and SC5 fades, walked by hand
+
+Rules used: a tamper fades the first cell in its list that is neither held nor faded (`deduction-runtime.js:963-985`).
+A hidden cell is T by pigeonhole only when `remaining > others hidden` (`deduction_eval.rb:262-266`). A route claim is
+refused when its `closedBy` global is true (`deduction_case.rb:955`). A route claim earns with `fade_check: false`
+(`:246`).
+
+- **SC4, bell 1 before the vestry.** Bell 1 fades Hale's and Vale's meeting cells. The minutes then give Crane and
+  Oakes. `closed_meeting` has 1 left with Hale and Vale hidden, so 1 > 1 is false and Hale is **U**. Vale is F by
+  `no_key`. The shredder has no `closedBy`, so it earns Hale's cell. Correct.
+- **SC4, bell 2 before the ledger.** Bell 2 fades Hale's `fund_paid` and Oakes's `not_paid`. `fund_paid` has 1 left
+  with Hale and Oakes hidden, so Hale is **U**. The backup restores both. Correct.
+- **SC4, play order.** Bells 1 and 2 never list a chalice or Pip cell, so job 2b's order cannot change what they
+  fade. Correct.
+- **SC4, the other lists.** Bell 3, the press and the accusation list do hit chalice and Pip cells. Each of those
+  routes has `closedBy` and a faded variant, and the shredder or the backup restores every one. Correct.
+- **SC4, the threat.** Bells 1 and 2 each threaten Hale's verdict, which is a verdict-changing cell, and the close
+  waits for the player. **But** the backup recovery is not always open: see SR4-2.
+- **SC5, the clean-up.** It fades Cole's and Dane's device cells. Forensic trigger 2 gives Ferro and Brack.
+  `own_device` has 1 left with Cole and Dane hidden, so Cole is **U**. Exfiltration needs `paid` T and `own_device`
+  U, so it is U and Cole stays open. Dane is F (`not_paid`). Correct.
+- **SC5, the BLE recovery.** It has no hook that fires (SR4-4).
+- **SC5, trigger conditions.** The two forensic triggers are exclusive and exhaustive, and each names the fade
+  globals (DL7(c), `scripts/validate_social/deduction.rb:1721-1752`).
+
+## SC2's KO and Respawn
+
+- On the blazing branch, the KO trigger completes the conclusion task. The server concludes, and
+  `handleMissionConcluded` opens the credits (`systems/objectives-manager.js:888-891`, `:1433-1470`). The credits
+  overlay is at z-index 200000 (`music/bond-visualiser.js:1757`) and the game-over overlay at 10000
+  (`ui/game-over-screen.js:44`), so the credits cover the KO screen.
+- If the conclude answer is slower than the 1 s delay and the player clicks Respawn first, the reload replays the
+  conclusion (`main.js:231-241`).
+- **So the assumption holds:** either way the player lands on the loss credits. Two details are wrong, though
+  (SR4-8).
+
+## SC6 against the brief
+
+- **RoE.** Both purposes and both signatories are up front (:1050-1058). The stop rule and the law line are
+  present.
+- **Nothing capturable.** No link kit and no landing page, so no capture record is possible
+  (`mail-bridge.js:422-439` never runs).
+- **The 24 steps.** 1-10, the concern form 11-14 (4), the referral 15-16, the review form 17-22 (open, four
+  sections, submit), and the outbox 23-24. This is one under the cap of 25, and the bridge's own weak-lure retry
+  is not counted.
+- **The clear warnings.** All three are present (SR3-8 above).
+- **The new problem is the click** (SR4-5).
+
+## SC5 against the engine
+
+- **Sign-offs.** Both are the client's, and the global names are unchanged.
+- **E13.** It **landed in `7f26edcda`** (`consequencesLabel`, `rulesIntro`). With a key absent, the default
+  branch is the old literal: "CLINICAL CONSEQUENCES:" at `network-segmentation-map-minigame.js:181`, and
+  "<n> legacy exception rule(s) currently bridge enterprise and clinical zones." at `:396-397`. So sis01's text is
+  reproduced. The test is `test/js/nsm-confirm-text.test.mjs`.
+- **The template.** `zones` (`{slot, label, devices}`), `severConsequences`, `defaultConsequences` (`{section,
+  items}`), `modalConsequences`, `auth` and the per-map `rulesReviewedVar` all match the code. `connectionType` does
+  not (SR4-1).
+
+## New findings
+
+### Major
+
+**SR4-1 (major). SC5's port map rule has `"connectionType": "legacy exception"`, so its line is never drawn and CUT
+PORT never unlocks.** Plan :914.
+- *The code.* The map draws a rule only when `connectionType === 'direct'` or `'curved'`
+  (`network-segmentation-map-minigame.js:490-491`). The rule's line, `!` marker and label are the only controls
+  that open it (`_wireRuleToggle`, `:505-512`, `:530-538`). Sever stays locked until a rule is opened (`:150-156`).
+- *The result.* With "legacy exception" there is nothing to click, and the map is a dead end.
+- *How the template got it.* The value reads like sis01's `rulesIntro` wording, not like the code's enum (sis01:
+  `scenarios/sis01_healthcare/scenario.json.erb:2193`, `:2207`).
+
+**Fix:**
+- Use `"connectionType": "curved"`, `"fromSlot": "legacy"`, `"toSlot": "clinical"`. The arc is drawn between the
+  tops of any two slots (`:523-528`), and it labels itself "NO SEGMENTATION".
+- The E13 owner, or SC5's data agent on its stub, takes one screenshot to prove the arc is clickable. If it is not,
+  use `"direct"` with the same slots.
+- Job 4 asserts `sc5_port_rules_<s>` after the click (it already plans to).
+
+**SR4-2 (major). SC4's compromised backup can lock Hale open for good, and the plan does not say how the backup
+grants.** Plan :713, :796, job 3 at :825.
+- *One restore per game.* The console locks to the first source picked: `backup_recovery_source` persists and sets
+  `choiceLocked` (`backup-recovery-minigame.js:108-113`).
+- *A compromised pick fails.* It writes `backup_reinfected` and shows "RESTORE FAILED" (`:346-349`, `:369-380`).
+- *What follows.* After bell 2 has faded Hale's `fund_paid`, a player who picks the network share can never reach
+  the clean stick. Unless the route fires on any restore, Hale stays U, so "never the case" (:713) is false.
+- *Also unspecified:*
+  - the route's trigger and condition;
+  - the second tamper's list and its event;
+  - the vestry safe's lock and where its code or key comes from;
+  - the steps to open the safe, which are not in the path count.
+
+**Fix (no choice left to the writer):**
+- *The route.* Copy fixture D's `t_d_backup`: a trigger on `global_variable_changed:backup_restore_initiated` with
+  `where: { value: true }` grants all four `fund` cells for **either** source, with no `closedBy`
+  (`scenarios/test_social_deduction_d/scenario.json.erb:403-415`).
+- *The network share's text.* Its `outcomeHeader`, `outcomeStatus` and `outcomeBullets` say the ledger came back,
+  but from a share the Chapter can reach ("Restored. The share is on the chapter's network: someone saw you do it.").
+  The engine allows authored outcome text (`:383-395`).
+- *The second tamper.* It runs on `global_variable_changed:backup_reinfected` (a compromised pick, or a clean pick
+  without isolation after 30 s). Its list holds **meeting cells only**, so it cannot race the restore's own claim:
+  - list: `[sc4_choir_meeting, sc4_verger_meeting, sc4_scholar_meeting, sc4_treasurer_meeting]`;
+  - text: "Someone on the network saw the restore. A page of the minutes is gone.";
+  - `emptyText`: "They saw the restore. There was nothing left to burn.";
+  - the shredder recovers it.
+- *The safe.* Its code is on the till post-it beside the laptop passwords, so there is no new route and no new
+  room. Count it: open the safe and take the stick (2). The path with both recoveries becomes about 24.
+
+**SR4-3 (major). SC4's minutes and ledger each grant four cells that fade one at a time, and the plan gives no wiring
+that keeps the unfaded cells.** Plan :710, :712, :735-737.
+- *What the lint needs.* DL7(c) needs each `closedBy` **trigger** route's `condition` to carry a closing term for
+  that cell (`scripts/validate_social/deduction.rb:1735-1741`). On an **object** route it is a warning (`:1747-1748`).
+- *Every cell can fade.* Every `meeting` cell is in some tamper list (Crane: bell 3; Oakes: press, accusation; Hale:
+  bells 1 and 3, press; Vale: bell 1, accusation), and so is every `fund` cell.
+- *The obvious wiring breaks.* One batch trigger gated `!a && !b && !c && !d` stops working as soon as bell 1 fades
+  Hale's cell. Crane's and Oakes's minutes route then depends on play order again, which is the problem SR3-3
+  removed.
+- *SC5's pattern does not scale.* SC5's two exclusive triggers suit two fadable cells, not four independent ones
+  (16 cases).
+
+**Fix:**
+- The minutes and the ledger file each set a read global (`sc4_minutes_read`, `sc4_ledger_read`) through
+  `triggerOnInteract` `set_global`, which is not a route.
+- **Four top-level triggers per source**, one per cell, each on that global with
+  `condition: "!globalVars.deduction_faded_<cell>"`, granting that cell alone. Each cell's route is
+  `via: "trigger"` with that trigger's id and `closedBy: "deduction_faded_<cell>"`.
+- The shredder and the backup keep one batch trigger each, with no `closedBy`.
+- The case sheet lists the eight triggers. The bridge asserts that after bell 1 the minutes still give Crane and
+  Oakes.
+
+**SR4-4 (major). SC5's BLE sweep, the recovery that makes the clean-up bite, has no hook.** Plan :899, path count :971.
+- *What the scanner can do.* `ble-scanner` changes the world only when a device is **paired**: `applyBlePairEffects`
+  sets `onPairSetGlobal` and `completesTask` (`ble-scanner-minigame.js:12-33`, called at `:612-626`). A scan that
+  only lists beacons writes nothing.
+- *What the plan leaves open.* "the devices still beacon; grants all four `device` cells" names no device, no PIN,
+  no global and no trigger.
+- *A scope trap.* Pairing a suspect's own phone would step outside the signed physical scope.
+
+**Fix:**
+- *The device.* One BLE object in the clean room: the client's own "Clean-room asset tracker", which logs every
+  device that beacons in the room.
+- *Pairing.* Its PIN is printed on its label, so it is in scope and there is no new route.
+- *The hook.* It has `onPairSetGlobal: { "sc5_ble_swept": true }`, and one top-level trigger on that global grants
+  the four `device` cells with no `closedBy`.
+- *The tracker's text.* It lists Cole's and Ferro's phones, and says nothing seen for Brack or Dane.
+- *Path count.* The BLE path is about 23 (scanner, open, pair).
+
+**SR4-5 (major). SC6's lure has no link, but the slot, the RoE, the console and lesson (2) all describe a click.**
+Plan :1050-1052, :1097 ("Clicked from an unmanaged phone"), :1107 ("pressed 'View the pack'"), :1192-1194.
+- *The contradiction.* The template body names the page in plain text: "on the intranet, Brand > Packs". So there is
+  no button and nothing to click, and no click to carry a device type. The RoE is to be copied word for word
+  (open point 7), so the writer inherits text that contradicts the mechanics.
+- *Why it matters.* The showcase teaches exactly this measurement.
+
+**Fix.** Measure the visit the email asks for, and keep the mechanics as they are:
+- the slot reads "Opened the pack on an unmanaged phone";
+- RoE purpose (2) reads "for each visit to the brand-pack page this week, the device type and whether it is
+  enrolled";
+- the console reads "4 of 4 opened the pack on the intranet. Device and enrolment per visit: …";
+- lesson (2) reads "A visit shows which device, not intent";
+- the concern chip and HaX's line stay as they are. "Click" is then gone from the plan, except in "a click is never
+  a disciplinary finding". That line can stay: it is the policy's wording.
+
+### Minor
+
+**SR4-6 (minor). E13 has landed, but the plan still says "to land" and makes SC5's data agent wait.** Plan :919-920,
+:925-927, :1403, :1412.
+- `7f26edcda` adds `consequencesLabel` and `rulesIntro`.
+- Each default is the old literal (`network-segmentation-map-minigame.js:179-181`, `:393-397`).
+
+**Fix:** mark both keys as landed and drop the W3 wait.
+
+**SR4-7 (minor). Timed beats: an early bell 3 can fire twice, and bells or the clean-up that ring after the close
+add "Evidence destroyed" lines to the debrief.** Plan :738-743, :898.
+- *After the close.* The runtime still records a fade after the close (`deduction-runtime.js:978-982`). The debrief
+  then lists it (`deduction-strings.js:49`, `:107`).
+- *When it happens.* A player who rings bell 3 at 2:00 and goes down still gets bell 2 at 5:00, and its debrief line
+  reads as if the player let evidence burn.
+- *Double fire.* An early ring plus the timer can run bell 3's tamper twice.
+
+**Fix.** Use fixture D's timer pattern (`timers[]` with `cancelOnGlobal`, `test_social_deduction_d/scenario.json.erb:540-560`):
+- the bell-3 timer sets `sc4_last_bell_go`, with `cancelOnGlobal: "sc4_last_bell"`;
+- the rope's "Ring it now" sets the same global;
+- one trigger on it (`once`) runs the tamper and sets `sc4_last_bell`;
+- bells 1 and 2 and SC5's clean-up carry `cancelOnGlobal: "deduction_closed"`.
+
+**SR4-8 (minor). SC2's blazing KO: an open optional objective puts the ending check above the KO screen, and the
+bridge plans a Respawn click the credits cover.** Plan :473-476.
+- *The ending check.* The ending-check overlay is at z-index 10001 (`css/notifications.css:462-463`), above the
+  game-over overlay. Any visible optional task asks "Before the mission ends" of a knocked-out player
+  (`systems/ending-check.js`, `objectives-manager.js:791-805`).
+- *The Respawn click.* The credits cover Respawn (z-index 200000), so "the loss credits after Respawn" can only be
+  checked on the slow path.
+
+**Fix:**
+- SC2's `mission.json` sets `"endingCheck": false`, or SC2 has no optional task (the coats are optional sources,
+  not tasks; the case sheet says so).
+- The bridge asserts the loss credits after the KO with no Respawn click, and does a separate reload to check the
+  replay.
+
+**SR4-9 (minor). SC4's press text names the ledger whatever it fades.** Plan :740.
+- The list is `[choir_fund, verger_meeting, treasurer_meeting, scholar_fund]`. Once Crane's fund is held, the press
+  fades a **meeting** cell, but the toast still says "A page is missing from the ledger".
+
+**Fix:** "Pip told someone you were asking. Something's gone from the records."
+
+**SR4-10 (minor, fun). SC6 reads as a test harness.**
+- *The numbers.* 12 of its 24 steps are form fields (concern form 4, review form 6, outbox 2).
+- *What is missing.* After the send, the most human beat (four colleagues finding out they clicked a test) happens
+  off screen, as one debrief line.
+
+**Fix:**
+- *Live results.* The simulation console fills in live, one row a second.
+- *A counted step.* The 17:00 "This was a test" note becomes something the player sends (one interaction).
+- *The reactions.* Each of the four members gives one reaction bark in their own voice in the design office:
+  relieved, sheepish, annoyed, amused. All four react, so P-a and P-e hold, and no bark grants anything.
+- *Paying for the step.* Merge the outbox into the review form's submit: `submittedVar` opens the same warned
+  confirm. That saves one step, so the path stays at 24.
+
+## Fun, after four revisions
+
+| Showcase | Verdict |
+|---|---|
+| SC2 | Lively. The calls build the boss room, and the lift now shows on the clean path |
+| SC4 | Lively. The bells burn records the player needs, and the two rescues matter. SR4-2 to SR4-3 keep them honest |
+| SC5 | Lively as a gadget tour. The clean-up bites only once SR4-4 gives the sweep a hook |
+| SC6 | **Checklist**: half of the path is form fields. Fix in SR4-10 |
+| SC1, SC3 | Not re-read in depth this round (no rev 3 change). Their R2 counts (17, 13) still fit |
+
+## Build readiness
+
+Could a case-sheet writer start tomorrow with no design decision?
+
+| Showcase | Ready? | Decisions left |
+|---|---|---|
+| SC2 | Ready once SR4-8 is applied | none of substance |
+| SC4 | **No** | the backup route trigger, the compromised outcome text, the second tamper and the safe (SR4-2); the per-cell trigger wiring for the minutes and the ledger (SR4-3); the bell-3 early-ring and post-close timer mechanism (SR4-7) |
+| SC5 | **No** | the BLE device, its pairing and its global (SR4-4); the rule's `connectionType` (SR4-1). E13 is no longer a wait (SR4-6) |
+| SC6 | **No (wording)** | the click/visit wording in the RoE, the slot and the console (SR4-5), which open point 7 says is copied word for word |
+
+Each fix above names its values, so applying them in rev 4 leaves no decision for the writers. No blocker: every gap
+can be settled in the plan without new engine work.
+
+## Round 4 counts
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 5 (SR4-1 to SR4-5) |
+| Minor | 5 (SR4-6 to SR4-10) |
+| **Total** | **10** |
+
+R3: 9 hold in full (SR3-2, SR3-5, SR3-6, SR3-7, SR3-8, SR3-9, SR3-10, SR3-11, and SR3-1 for capture). SR3-3 and
+SR3-4 hold in their logic, with the wiring follow-ups SR4-1 to SR4-4. None regressed.
