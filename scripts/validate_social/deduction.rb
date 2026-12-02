@@ -93,6 +93,7 @@ module ValidateSocial
       issues.concat(dl36(d))
       issues.concat(dl37(d))
       issues.concat(dl38(d))
+      issues.concat(dl39(d))
       issues
     end
 
@@ -3476,6 +3477,57 @@ module ValidateSocial
               "add \"room\" to the route (the room where the player earns it)")
         end
       end
+    end
+
+    # ---- lints_extra X19: DL39, a plain fact both a flag reward and a client grant award -----------------------------
+
+    # In a case the server withholds every fact a flagRewards grant_fact or grant_facts awards from the bootstrap
+    # (earned_facts.rb award_source_fact_ids), so the client cannot grant it: a client grant_fact of the same plain
+    # (non-cell) fact fails. A cell is claimed by its route instead (DL30).
+    def self.dl39(d)
+      rewards = Set.new
+      walk_flag_rewards(d.json) { |f| rewards << f }
+      rewards -= d.cells.keys
+      return [] if rewards.empty?
+
+      plain_client_grants(d).select { |f, _| rewards.include?(f) }.map do |f, where|
+        warn_("DL39: fact '#{f}' is a flag reward (flagRewards) and #{where} grants it too: the server withholds a " \
+              'flag-reward fact from the client, so that grant fails; award it by one route only')
+      end.uniq
+    end
+
+    def self.walk_flag_rewards(node, &block)
+      each_hash(node) do |h|
+        next unless h.key?('flagRewards')
+
+        list = h['flagRewards'].is_a?(Hash) ? h['flagRewards'].values : Array(h['flagRewards'])
+        list.grep(Hash).each do |r|
+          yield r['fact'] if r['type'] == 'grant_fact' && r['fact'].is_a?(String)
+          strings(r['facts']).each(&block) if r['type'] == 'grant_facts'
+        end
+      end
+    end
+
+    # [[fact, where]] for every grant_fact / grant_facts the client runs (outside flagRewards and the server-run
+    # social.deduction lists), and every ink #grant_fact tag
+    def self.plain_client_grants(d)
+      out = []
+      walk = lambda do |node, owner|
+        case node
+        when Hash
+          where = "'#{node['id'] || owner}'"
+          out << [node['fact'], where] if node['type'] == 'grant_fact' && node['fact'].is_a?(String)
+          strings(node['facts']).each { |f| out << [f, where] } if node['type'] == 'grant_facts'
+          own = node['id'].is_a?(String) ? node['id'] : owner
+          node.each { |k, v| walk.call(v, own) unless k == 'flagRewards' }
+        when Array then node.each { |v| walk.call(v, owner) }
+        end
+      end
+      walk.call(d.json.merge('social' => d.social.reject { |k, _| k == 'deduction' }), 'the scenario')
+      d.npcs.each do |n|
+        story_source(d, n['storyPath']).scan(/#\s*grant_fact\s*:\s*(\w+)/) { |(f)| out << [f, "NPC '#{n['id']}' ink"] }
+      end
+      out
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------

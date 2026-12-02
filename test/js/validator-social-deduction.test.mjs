@@ -1516,3 +1516,26 @@ test('X18 DL38: a trigger route with no traceable room and no explicit room is a
     'so the server never grants its claim: add "room" to the route');
   assert.ok(!r[1].some((s) => rule(s) === 38), r[1].join('\n'));
 });
+
+// ---- lints_extra X19 (P10-C2b): DL39, a plain fact both a flag reward and a client grant ------------------------------
+test('X19 DL39: a plain fact in a flag reward grant_facts that a trigger or ink also grants warns; a reward alone is quiet', { skip }, () => {
+  const reward = (j) => {
+    j.social.intelFacts.b_vpn_note = { text: 'The VPN log shows a late login.', label: 'VPN log', source: 'vpn_station' };
+    j.globalVariables.se_intel_b_vpn_note = false;
+    j.rooms.b_server.objects.push({ id: 'b_vpn_station', type: 'flag-station', name: 'VPN station',
+      flagRewards: [{ type: 'grant_facts', facts: ['b_vpn_note'], place: 'the VPN station' }] });
+  };
+  const trig = (j) => {
+    reward(j);
+    j.triggers.push({ id: 't_b_vpn', on: 'global_variable_changed:b_briefed', where: { value: true },
+      actions: [{ type: 'grant_fact', fact: 'b_vpn_note' }] });
+  };
+  const r = lintAll([
+    { json: mut(trig) },
+    { json: mut(reward), inkEdit: appendInk('ded_b_security_manager', { after: 'Priya Nair: Sent.', add: ' #grant_fact:b_vpn_note' }) },
+    { json: mut(reward) },
+  ]);
+  expectOnly(r[0], 39, "⚠️ SOCIAL: deduction: DL39: fact 'b_vpn_note' is a flag reward (flagRewards) and 't_b_vpn' grants it too");
+  expectOnly(r[1], 39, "fact 'b_vpn_note' is a flag reward (flagRewards) and NPC 'ded_b_security_manager' ink grants it too");
+  assert.ok(!r[2].some((s) => rule(s) === 39), r[2].join('\n'));
+});
