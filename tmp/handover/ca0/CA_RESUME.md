@@ -2568,3 +2568,4 @@ NEXT after reset (3 Dec): character pipelines for kofi_mensah/ross_garside/craig
 - proof5 agent ab085eb0249d182e1 still running (b-proof5); its hash goes after ca16-owner.
 - SENT ca16-owner 36663f42d to BE0 (js 1193, Rails 6696/0F/0E). proof5 merged main at c1475001e, suites running (bg b1mh8chni); agent stopped. TODO next ca20 round: full ca20 erb noBlameLine -> "named like the café", drop the defend-shell strings_override in gen_e8_e17_shells.py.
 - T500 landed ca16-owner (main 3334a857c). SENT proof5 c1475001e (py 207 OK, js 1193, Rails 6697/0F/0E). Waiting: ca13 agent 8.
+- SENT ca13 19df1133c (tested 9ce6059a5). ca13 r2 minors: relabel/hide 'Send without checking' after Check source; Gwen first (triage-outcome) line repeats each visit; apply_training_room --kit ca12 ledger mismatch (agent 4) — recheck now kit fix is on main. All three hashes sent; next after reset 3 Dec: character pipelines (4 talk-init options via BE0), ca13 trailer r9 (show paste text).
