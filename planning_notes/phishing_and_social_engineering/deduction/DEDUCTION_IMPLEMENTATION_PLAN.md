@@ -76,9 +76,11 @@ game").
   `player_state['deduction']`, and runs every consequential action itself (globals, tasks, the solved task,
   `mission_failed`). Six small routes (`deduction/fact`, `verdict`, `close`, `retry`, `favour`, `finish`,
   §5.14) and a concern, `app/models/break_escape/deduction_case.rb`. The board, the nudge and the debrief
-  run in the browser on held clues and public counts; the browser never learns who is guilty before the
-  case discloses it. Packets P10-S1 to P10-S3. Best effort: ink is served whole, and the cell-claim check
-  is light (§13.8). The supporting design note is `deduction/SERVER_SOLUTION_DESIGN.md`; this plan states
+  run in the browser on held clues and public counts; the server sends nothing that says who is guilty
+  before the case discloses it: unearned cells, the closing line and the room data that ties an item,
+  object or hook to a cell are withheld until earned (§4.1). Packets P10-S1 to P10-S3. Best effort: ink is
+  served whole, NPC inventories and object texts ship under authoring rules (comparable items, text
+  parity), and the cell-claim check is light (§13.8 "Best-effort limits"). The supporting design note is `deduction/SERVER_SOLUTION_DESIGN.md`; this plan states
   everything a builder needs.
 - The opt-in contract of §4.10: two switches only (`social.deduction` and a non-empty top-level
   `triggers`), with invariants and tests T0 to T10 proving that a scenario without them behaves exactly as
@@ -915,8 +917,8 @@ closed (`additionalProperties: false`), as the rest of `social` is (`scripts/sce
                                                              //   only with when "final" and "final" allowed (§5.5, DL9)
   },
   "onEarn": { },
-  //   { "<cell>": [ ... ] }: optional; a server-run list run once when that cell is earned on any route
-  //   (token "g:<cell>"), e.g. a set_global of a neutral global a handler's call keys on (§7.8)
+  //   { "<cell>": [ ... ] }: optional; set_global actions only, run by the server once when that cell is
+  //   earned on any route (token "g:<cell>"), e.g. a neutral global a handler's call keys on (§7.8)
   "favours": { },
   //   unlockFact: any cell of that suspect, the clue that opens the ask (§3.4)
   //   { "<suspect>": { "unlockFact": "<fact>", "room": "<errand room>", "item": "<item id fetched>",
@@ -2062,6 +2064,8 @@ runtime.recordVerdict(suspectId, value, kind, { source })   // async -> { record
 runtime.claimCell(factId, { via, id })                      // async: posts deduction/fact; on granted, runs
                                                             //   applyActions([{ type: 'grant_fact', fact, entry }]),
                                                             //   which merges the entry, then grants (§4.2)
+runtime.claimRoute({ via, id })                             // async: the same post with no fact (a route form,
+                                                            //   §4.1); grants each entry of the answer's facts
 runtime.close({ source })                                   // async: posts deduction/close
 runtime.finishDebrief()                                     // async: posts deduction/finish (Finish)
 runtime.retryCall()                                         // async: posts deduction/retry { choice: "retry" }
@@ -2392,6 +2396,7 @@ late and nothing waits on it.
 | a timer's `grant_fact` (`scenario-timer-dispatcher.js` passes `source: 'timer:<id>'`) | `{ source: 'timer:<id>' }` | `{ via: 'timer', id: '<id>' }` |
 | a `triggers` entry's `grant_fact` (the triggers module passes `source: 'trigger:<id>'`, §5.2) | `{ source: 'trigger:<id>' }` | `{ via: 'trigger', id: '<id>' }` |
 | the OSINT and mail callers | `{ source: 'osint' }`, `{ source: 'mail' }` (P10-U1 also owns the one-line change in `minigames/mail-client/mail-client-minigame.js:1233`, which passes `{ source: highlight.id || 'highlight' }` today) | `{ via: 'osint' }`, `{ via: 'mail' }`; the server matches these two on `via` alone (they carry no `id`) |
+| the route form of a shipped action (`{ "type": "grant_fact", "route": true }`, or `grant_facts` with `route: true`, §4.1 "Room and NPC data in a case"), from any caller above | the caller's options, no fact id | the same `{ via, id }` with no `fact`: `runtime.claimRoute({ via, id })` posts `deduction/fact` and grants each entry the answer carries (P10-E's two cases call it when `route` is true; with no runtime installed they log and do nothing, which a scenario without a case never reaches) |
 | a server effect (`deduction_server`) | entry already merged | no claim |
 
 `applyActions`' `grant_fact` and `grant_facts` cases pass their `source` and the action's `objectId`
@@ -2705,7 +2710,7 @@ client view; `effects` is a list of `{ token, actions }` for the browser's `appl
 
 | Route | Body | Does | Answer (besides the server-writes fields) |
 |---|---|---|---|
-| `POST deduction/fact` | `{ fact, via, id }` | Earn one cell (below) | `{ granted, facts: { id: entry } }` |
+| `POST deduction/fact` | `{ fact?, via, id }` | Earn one cell, or with no `fact` every cell of that route (below) | `{ granted, facts: { id: entry } }` |
 | `POST deduction/verdict` | `{ suspect, value, kind, source }` | Record one verdict | `{ recorded, reason?, case, outcome?, truth?, effects }` |
 | `POST deduction/close` | `{ verdicts?: [{ suspect, value }], ko?: [suspect] }` | The board's final call (its `final` verdicts in the same request) or a close from ink or an action | `{ case, retry?, reveal?, finishEnds? }` |
 | `POST deduction/retry` | `{ choice: "retry" \| "decline" }` | Clear the `final` verdicts, or decline and disclose | `{ case, reveal?, finishEnds? }` |
@@ -2725,7 +2730,7 @@ only, never accepted from a sync body, never sent whole:
   "closed": false, "retry": "none|due|used", "disclosed": false, "finished": false,
   "missionFailed": false,                             // true once the server has written mission_failed
   "favours": ["<s>"],
-  "ran": ["v:<s>", "e:<n>:v", "e:<n>:c", "c:<s>", "t:<task>", "f:<s>", "close"],
+  "ran": ["v:<s>", "e:<n>:v", "e:<n>:c", "c:<s>", "t:<task>", "f:<s>", "g:<cell>", "close"],
   "effects": [ { "token": "...", "actions": [...] } ] } // issued client effects, for reload
 ```
 
@@ -2734,7 +2739,10 @@ The client view, `case` (and `deductionCase` in the bootstrap), is `{ verdicts: 
 closed, retry, disclosed, finished, favours, outcomes }`, where `outcomes` holds only disclosed outcomes
 (every suspect once `disclosed`; under `reveal: "now"`, each judged suspect).
 
-**Earning a cell** (`deduction/fact`). The cell must exist, the claimed `{ via, id }` must be one of its
+**Earning a cell** (`deduction/fact`). A body with no `fact` is a route claim (the route form of a
+shipped action, §4.1 "Room and NPC data in a case"): the server takes every cell whose declared `routes`
+hold `{ via, id }`, runs the checks below on each, and earns those that pass; the answer's `facts` holds
+their entries (empty with `granted: false` when none pass). With a `fact`, the cell must exist, the claimed `{ via, id }` must be one of its
 declared `routes`, and that route must be open: its `closedBy` global, if it names one (a fade's
 `deduction_faded_<fact>`, or a stake's bool), is not true in the stored globals. A fade therefore closes
 only the routes marked `closedBy` it, and a route without one still earns the cell (§3.6). Then, per
@@ -2757,7 +2765,13 @@ paths, through one `deduction_case.rb` filter) skips a cell whose `deduction_fad
 award route is always closed by a fade, and DL7 counts it so. A cell named by a `grant_fact` or `grant_facts` in one of the server's own deduction lists is earned
 by the server as the list runs (added to `earned`, no route check: the list is the author's), and its
 client effect carries the entry (`grant_fact` with `entry`, which `applyActions` merges before it grants;
-`grant_facts` with an `entries` map, merged the same way). The browser still writes `se_intel_<id>`
+`grant_facts` with an `entries` map, merged the same way). Whenever a cell joins `earned`, on any of these
+paths, the server runs `onEarn.<cell>` if it is authored and token `g:<cell>` is not in `ran`, through the
+split, in the same request. `onEarn` lists hold `set_global` actions only (with a `condition` each if
+wanted; DL14 errors on any other type), so nothing in them is a client effect; the globals come back in the
+answer's `serverGlobals`. The inventory add answer calls `add_server_writes_to_answer!`
+(`game.rb:256-268`) only in a case, so other scenarios' answers are unchanged, and P10-U1's
+`inventory.js` hunk passes that answer to the runtime's `applyServerWrites`. The browser still writes `se_intel_<id>`
 itself (ink reads it); the server never reads that global to decide anything.
 
 **Repeats.** A repeat is a request that matches what the record already holds, and it replays rather
@@ -3223,7 +3237,7 @@ already held what settled it: <labels>. <clause>" or "The clue that would have s
 <place>."; for an `early` card, the early-call line of §6.3 ("You named them before the evidence decided
 it.", its clear form, or the right-call form); any count line (by `how`,
 §6.3). Then: favours done for a guilty suspect (the favour's `debriefLine`, else the §6.3 fallback),
-evidence destroyed (the §6.3 lines), the authored `closingLine`, the chosen no-blame line, the summary
+evidence destroyed (the §6.3 lines), the authored `closingLine` (read from `deductionReveal`, §4.1), the chosen no-blame line, the summary
 (§6.3: "Named and matched a profile: 1 of 1. Named but matched no profile: 1. Rightly left alone: 2, 2 with
 a reason; 1 named before the evidence decided it"),
 and "Finish". Every line comes from §6.3 or authored data. The opt-in retry is not on the debrief: it is the
@@ -6807,6 +6821,26 @@ to these answers):
   server-held list of ending lines that the server composes at close and sends with the reveal, would allow
   bespoke credits lines per suspect at the cost of a new mechanism; it can be added later without changing
   the parity rule. Parity covers conditions only: line texts and room payloads need their own rules (§3.9, §7.10), so "outcome parity" does not read as closing every leak.
+- **Room and NPC data: withhold, limited to what matters** (adopted (orchestrator, option a), pending the
+  user's confirmation). In a case the server strips from room answers, container answers and the
+  bootstrap's NPCs, triggers and timers what ties an item, object or hook to a cell: an item's
+  `revealsFacts` ids, cell grants in shipped actions (sent as a route claim the server resolves), hooks on
+  a cell's `se_intel_` global (run by the server as `onEarn` instead), and case-display timeline lines (sent
+  with the cell). Each part reaches the browser only once earned (§4.1 "Room and NPC data in a case").
+  `debrief.closingLine` is sent with the reveal. The other choice, accepting room payloads as a
+  best-effort limit, was not taken.
+
+**Best-effort limits.** What the server knowingly still ships before the case discloses it, each covered
+by an authoring rule and a reviewer rather than withheld:
+
+- Ink, served whole (above): a witness's lines, a handler's lines about a sighting, `#grant_fact` cell ids.
+- NPC inventories (each held item's type, name and id): the comparable-items rule (§3.9) makes an
+  inventory alone never decide a case; DL32(f) warns on an item name that states a marked clue.
+- Objects' names, observations and `textVariants`, and the words of credits lines, closing cards, hints,
+  toasts and barks: text parity (§3.9, §7.10), DL32(f) for names next to clue labels, the dialogue review
+  for the rest.
+- A cell id in the skeleton says a suspect has a cell in a slot (§4.1), never which clue.
+- The light cell-claim check (above): a player who forges requests can earn a declared route's cells.
 
 Still open:
 
