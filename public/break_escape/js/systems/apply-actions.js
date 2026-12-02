@@ -413,13 +413,12 @@ export function applyActions(actions, options = {}) {
                 if (objectId && id && objectData && window.pcPolicy?.gatedRemove?.(held, objectData, window.gameScenario) === true) {
                     // Gated: send, wait, and run the rest of the list only on success.
                     const rest = actions.slice(index + 1);
-                    const opts = { source, gameId, objectId, objectData };
                     stopped = true;
                     sendGatedRemove(id, objectId, { gameId }).then(ok => {
                         if (!ok) return;
                         try { window.removeFromInventory?.(held); } catch (err) { console.warn('[applyActions] remove_item failed:', err); }
                         console.log('[applyActions] remove_item:', id);
-                        applyActions(rest, opts);
+                        applyActions(rest, options);
                     }).catch(err => console.warn('[applyActions] gated remove follow-up failed:', err));
                     break;
                 }
@@ -631,7 +630,7 @@ export function applyActions(actions, options = {}) {
                 if (action.closeX === true) confirmArgs.push({ closeX: true });
                 window.gameConfirm(...confirmArgs).then(confirmed => {
                     if (confirmed && Array.isArray(onConfirm)) {
-                        applyActions(onConfirm, { source, gameId, objectId, objectData });
+                        applyActions(onConfirm, options);
                     }
                 });
                 break;
@@ -707,7 +706,8 @@ export function applyActions(actions, options = {}) {
                 }
                 if (count > 0) {
                     const place = (typeof action.place === 'string' && action.place.trim()) ? action.place : null;
-                    window.gameAlert?.(place ? `Noted: ${count} clues from ${place}` : `Noted: ${count} clues`, 'info', 'Case file', 4000);
+                    const clues = count === 1 ? '1 clue' : `${count} clues`;
+                    window.gameAlert?.(place ? `Noted: ${clues} from ${place}` : `Noted: ${clues}`, 'info', 'Case file', 4000);
                 }
                 if (ready.length) window.gameAlert?.(readyToastText(ready), 'success', readyToastTitle(), 6000);
                 break;

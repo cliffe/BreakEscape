@@ -220,7 +220,7 @@ test('route form: claimRoute gets the caller options unread and the number', () 
     applyActions([{ type: 'grant_facts', facts: ['plain_1'], place: 'desk', route: 0 }], o2);
     assert.deepEqual(named('claimRoute'), [['claimRoute', o2, 0]]);
     assert.deepEqual(window.__grants.map(g => g.id), ['plain_1']);
-    assert.deepEqual(toasts.map(t => t.msg), ['Noted: 1 clues from desk']);
+    assert.deepEqual(toasts.map(t => t.msg), ['Noted: 1 clue from desk']);
 });
 
 test('route form with no runtime: one log each, no claim, no throw; plain ids still granted', () => {
@@ -258,5 +258,28 @@ test('confirm_action passes confirmLabel and cancelLabel to gameConfirm, else it
     applyActions([{ type: 'confirm_action', text: 'Close the case?', confirmLabel: 'Close it', cancelLabel: 'Not yet', closeX: true, onConfirm: [{ type: 'verdict_close' }] }]);
     applyActions([{ type: 'confirm_action', text: 'Other?' }]);
     assert.deepEqual(seen, [['Close the case?', 'Close it', 'Not yet', { closeX: true }], ['Other?', 'Confirm', 'Cancel']]);
+    delete window.gameConfirm;
+});
+
+test('grant_facts toast: singular for one clue, plural otherwise, with and without a place', () => {
+    reset();
+    applyActions([{ type: 'grant_facts', facts: ['a'] }]);
+    assert.deepEqual(toasts.map(t => t.msg), ['Noted: 1 clue']);
+    reset();
+    applyActions([{ type: 'grant_facts', facts: ['a', 'b'] }]);
+    assert.deepEqual(toasts.map(t => t.msg), ['Noted: 2 clues']);
+    reset();
+    applyActions([{ type: 'grant_facts', facts: ['a', 'b'], place: 'desk' }]);
+    assert.deepEqual(toasts.map(t => t.msg), ['Noted: 2 clues from desk']);
+});
+
+test('confirm_action onConfirm runs with the caller options object, npcId included', async () => {
+    reset();
+    window.gameConfirm = () => Promise.resolve(true);
+    const o = { source: 'ink', npcId: 'ruth', objectId: 'o1' };
+    applyActions([{ type: 'confirm_action', text: 'Sure?', onConfirm: [{ type: 'grant_fact', fact: 'f1' }] }], o);
+    await new Promise(r => setImmediate(r));
+    assert.equal(window.__grants.length, 1);
+    assert.deepEqual(window.__grants[0].opts, { source: 'ink', objectId: 'o1', npcId: 'ruth' });
     delete window.gameConfirm;
 });
