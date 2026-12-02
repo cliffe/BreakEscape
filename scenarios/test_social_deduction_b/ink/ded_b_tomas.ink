@@ -62,6 +62,7 @@ Tomás Rivera: Says the signal's better. I wouldn't know. Mine's older than my g
 
 === ask_alarm ===
 Tomás Rivera: The server room alarm went off around two. Lindqvist has the code for that door; ask him. #set_global:b_heard_alarm:true
+~ b_heard_alarm = true
 Tomás Rivera: Made me jump. I dropped a whole bag of recycling down the stairs.
 -> charge
 
