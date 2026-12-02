@@ -131,7 +131,8 @@ module BreakEscape
     # ---------------------------------------------------------------- no skeleton key names its clue
     def clue_leaks(data, skeleton_keys)
       cells = data.dig('social', 'intelFacts').select { |_id, f| f['deduction'].is_a?(Hash) }
-      slots = cells.values.map { |f| f.dig('deduction', 'slot') }.uniq
+      # A fact's deduction names its clue; the slots come from the clue table (§4.1).
+      slots = data.dig('social', 'deduction', 'clues').values.map { |c| c['slot'] }.uniq
       skeleton_keys.flat_map do |id|
         clue = cells[id].dig('deduction', 'clue')
         DP.clue_name_words(id, clue, slots, SUSPECTS)

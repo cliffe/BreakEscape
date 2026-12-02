@@ -39,8 +39,9 @@ module BreakEscape
           assert_equal config['clues'][clue]['slot'], entry['slot'], id
           assert_includes config['slots'].map { |y| y['id'] }, entry['slot'], id
           assert_equal facts[id]['deduction']['suspect'], entry['suspect'], id
-          text = JSON.generate(entry)
-          assert_not text.include?(%("#{clue}")), "#{id}: skeleton names its clue"
+          # A clue may share its slot's id (B's `grievance`); otherwise neither value is the clue id.
+          assert_not_includes entry.values, clue, "#{id}: skeleton names its clue" unless clue == entry['slot']
+          assert_not_includes entry.values, config['clues'][clue]['label'], id
         end
 
         # The board's cells from the public view match the full table's (suspect, slot) one for one.

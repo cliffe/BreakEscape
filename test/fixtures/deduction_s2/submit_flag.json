@@ -17,7 +17,6 @@
         "subject": "ded_b",
         "deduction": {
           "clue": "clue_flag",
-          "slot": "flag",
           "routes": [],
           "suspect": "ded_b"
         }

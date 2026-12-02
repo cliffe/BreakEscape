@@ -7,7 +7,6 @@
       "subject": "ded_a",
       "deduction": {
         "clue": "clue_item",
-        "slot": "item",
         "routes": [],
         "suspect": "ded_a"
       }
