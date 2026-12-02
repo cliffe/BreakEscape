@@ -699,7 +699,7 @@ test('heading, closing line, favours, destroyed and saved lines', () => {
     const r = revealed('A', {
         heldNow: held,
         globals: { 'ded_faded:a_ishikawa_carry_1': true, 'ded_faded:a_venn_want': true, 'ded_saved:a_okafor_want': true },
-        reveal: { fadedAfterClose: ['a_venn_want'] }
+        reveal: {}
     }, (s) => { s.deduction.favours.ded_a_okafor = { unlockFact: 'a_okafor_want', room: 'r', item: 'i' }; });
     const d = M.buildDebriefModel(r.social, r.globals, { verdicts: {}, disclosed: true, favours: ['ded_a_marsh', 'ded_a_venn', 'ded_a_okafor'] });
     assert.equal(d.heading, 'How the case stood');
@@ -710,11 +710,10 @@ test('heading, closing line, favours, destroyed and saved lines', () => {
     assert.equal(d.favoursBackfired[1].line, 'You did Dr Adaeze Okafor a favour before you knew what they were.');
     const venn = d.destroyed.find((x) => x.label === 'Venn: wants funding');
     const ish = d.destroyed.find((x) => x.label === 'Ishikawa: ward charm');
-    assert.equal(venn.afterClose, true);
+    assert.equal(venn.afterClose, undefined, 'no after-the-call tag');
     assert.equal(venn.recovered, true);
-    assert.equal(venn.line, 'Evidence destroyed: Venn: wants funding, from the want notes in the hall. Recovered later. (after the call)');
+    assert.equal(venn.line, 'Evidence destroyed: Venn: wants funding, from the want notes in the hall. Recovered later.');
     assert.equal(ish.recovered, false);
-    assert.equal(ish.afterClose, false);
     assert.match(ish.line, /^Evidence destroyed: Ishikawa: ward charm, from .+\. Not recovered\.$/);
     assert.deepEqual(d.saved.map((x) => x.line), ['Saved before the stop: Okafor: wants the Codex, from the want notes in the hall.']);
     // no closing line sent: null

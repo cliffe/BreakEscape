@@ -14,7 +14,9 @@
 // Reveal shape this reads (`social.deduction.reveal`, sent at disclosure, §5.14):
 //   { suspects: { <s>: { outcome, decided, deciders: [fact], settling: [fact], byCount: [{ clue, how }] } },
 //     notes: [{ suspect, condition?, text }], favours: { <s>: { debriefLine } | 'text' },
-//     closingLine, fadedAfterClose: [fact] }
+//     closingLine }
+// Closed routes (`closedBy` globals) and destroyed cells are judged on the CURRENT globals, not on a
+// snapshot taken at close: a route that closed after the call reads as closed (plan §6.2).
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
 
 import * as D from '../../systems/social-deduction.js';
@@ -565,13 +567,11 @@ export function buildDebriefModel(social, globals, caseView) {
         .filter((s) => info[s] && truthAll[s] && truthAll[s].status === D.STATUS.GUILTY)
         .map((s) => ({ name: info[s].name, line: favourLine(s) }));
 
-    const afterClose = new Set(Array.isArray(reveal.fadedAfterClose) ? reveal.fadedAfterClose : []);
     const destroyed = cellList.filter((c) => isFaded(g, c.fact)).map((c) => {
         const p = placed(ctx, c.fact);
         const recovered = heldNow.has(c.fact);
-        const after = afterClose.has(c.fact);
-        const line = [fillString(S.destroyedLine, { label: p.label, place: p.place }), recovered ? S.recoveredLater : S.notRecovered, after ? S.afterCall : null].filter(Boolean).join(' ');
-        return { label: p.label, place: p.place, recovered, afterClose: after, line };
+        const line = [fillString(S.destroyedLine, { label: p.label, place: p.place }), recovered ? S.recoveredLater : S.notRecovered].join(' ');
+        return { label: p.label, place: p.place, recovered, line };
     });
     const saved = cellList.filter((c) => g[`ded_saved:${c.fact}`] === true).map((c) => {
         const p = placed(ctx, c.fact);

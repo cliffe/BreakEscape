@@ -107,7 +107,6 @@ const TABLE = {
     destroyedLine: 'Evidence destroyed: <label>, from <place>.',
     recoveredLater: 'Recovered later.',
     notRecovered: 'Not recovered.',
-    afterCall: '(after the call)',
     savedLine: 'Saved before the stop: <label>, from <place>.',
     favourNoLine: 'You helped <name> before checking them.',
     tamperDefault: 'Someone has been at the evidence: <name>, <slot label>. It may turn up elsewhere.',
