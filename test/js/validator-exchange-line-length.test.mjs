@@ -97,7 +97,7 @@ test('tag text in an exchange knot is not read as a line', { skip }, () => {
     assert.equal(out.filter(s => /delivery/.test(s)).length, 0, out.join('\n'));
 });
 
-test('a line that merely starts with # inside prose is still read', { skip }, () => {
+test('a plain long line is still counted', { skip }, () => {
     const out = issuesFor([], ['^Ernesto: ' + 'y'.repeat(41), '\n']);
     assert.equal(long(out).length, 1, out.join('\n'));
 });
