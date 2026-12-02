@@ -34,9 +34,9 @@ module BreakEscape
       'coffee' => [
         { 'id' => 'dispensed_coffee', 'type' => 'coffee', 'name' => 'Coffee', 'sprite' => 'office-misc-cup2' }
       ],
-      # No glass-of-water art exists yet; office-misc-cup4 (a glass) stands in until it does.
+      # water_glass1: office-misc-cup4's glass recoloured blue (owner pick, 2 Dec 2026).
       'water' => [
-        { 'id' => 'dispensed_water', 'type' => 'water_glass', 'name' => 'Glass of water', 'sprite' => 'office-misc-cup4' }
+        { 'id' => 'dispensed_water', 'type' => 'water_glass', 'name' => 'Glass of water', 'sprite' => 'water_glass1' }
       ],
       'fridge' => [
         # Food is droppable and an NPC magnet, like the cake and pizza scenarios hand out

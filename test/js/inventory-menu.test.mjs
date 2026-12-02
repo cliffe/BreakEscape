@@ -641,7 +641,7 @@ const DISPENSED = {
         affordance: { satisfies: ['hunger'], restores: 60, useSeconds: 12, magnet: { tempt: 60, servings: 2, perPerson: 1 } } },
     coffee: { id: 'dispensed_coffee', type: 'coffee', name: 'Coffee', sprite: 'office-misc-cup2', takeable: true, consumable: true,
         dispensed: true, dispensedFrom: 'coffee' },
-    water: { id: 'dispensed_water', type: 'water_glass', name: 'Glass of water', sprite: 'office-misc-cup4', takeable: true, consumable: true,
+    water: { id: 'dispensed_water', type: 'water_glass', name: 'Glass of water', sprite: 'water_glass1', takeable: true, consumable: true,
         dispensed: true, dispensedFrom: 'water' }
 };
 
