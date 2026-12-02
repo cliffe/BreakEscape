@@ -911,7 +911,7 @@ EPISODES = {
             'kiosk': ("A touch-screen kiosk set up as your Tarrowby account under attack: sign-in prompts to handle and password choices to make.",
                       "A touch-screen kiosk set up as your Tarrowby account. That's this one finished."),
             'display': 'Passwords and password managers: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Your own account at Tarrowby Logistics, is under attack: sign-in prompts you didn't start, a message dressed up as IT, and password choices to make. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real password is ever typed.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Your own account at Tarrowby Logistics is under attack: sign-in prompts you didn't start, a message dressed up as IT, and password choices to make. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real password is ever typed.",
             'minutes': 8,
             'defendIntro': "Go through the sign-in prompts and password choices one at a time. Deny any prompt you didn't start, and pick the stronger option each time.",
             'conclusion': ('Passwords: finished', "You've worked through the prompts and the account options; the debrief goes through each one."),
@@ -929,7 +929,7 @@ EPISODES = {
                    'keywords': ['Insider risk', 'Incident reporting', 'Access control', 'Security awareness']}],
         'defend': {
             'name': "Insider risk: a leaver's week",
-            'brief': "You're on a training exercise at Quayholt Insurance, during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+            'brief': "You're on a training exercise at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
             'endGoal': 'Raise a concern fairly, then sort the messages at the training kiosk.',
             'aim': ('leaver_week_aim', 'Handle the leaver week', 'Go through the messages and the raise-a-concern step at the training kiosk.'),
             'task': ('handle_leaver_week', 'Handle the messages at the kiosk'),

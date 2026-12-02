@@ -274,7 +274,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e16_insider_risk_defend), which has no mistake or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (flipHeading is popped, the flip strings are never shown). conceptPanel is carried over, so both concept cards show in the defend-only debrief (ENG-09b). This brief is identical to the gen EPISODES['e16'] defend brief (section 8b): keep them in step.",
-      "brief": "You're on a training exercise at Quayholt Insurance, during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+      "brief": "You're on a training exercise at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
       "scopeNote": "Training exercise at Quayholt Insurance. In scope: a fair way to raise a concern, and a short set of messages."
     }
   }
