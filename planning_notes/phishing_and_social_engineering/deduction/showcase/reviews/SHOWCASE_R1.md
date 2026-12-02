@@ -639,3 +639,262 @@ critical-path step or a named bridge job. Parity is re-checked in SC2, SC4, SC5 
 
 New for round 3 to check: SC6's simulation framing and the rule table against the SE docs; the SC2 condition
 enumeration (exhaustive and exclusive); SC4's DL8 numbers; SC5's port-map sign-offs.
+
+---
+
+# Round 3
+
+Reviewer: fresh adversarial read-only reviewer. Target: `SHOWCASE_PLAN.md` rev 2 (commit `ec3936d46`). Line refs are
+rev 2's plan lines unless a file is named. Engine paths are under `public/break_escape/js/` unless they start with
+`app/`, `lib/` or `scripts/`.
+
+## R2 findings: status
+
+| Finding | Status |
+|---|---|
+| SR2-1 | Holds in shape (one team target, composed once, `emailReplyDelay: 5`). The count of 24 includes step 8, a link that cannot be built as specified (SR3-1); without it the path is 23 |
+| SR2-2 | **Partly.** The rule table (:907-916), `revealedBy` gate and law line are right. Two gaps: the "no capture" row contradicts the link step (SR3-1), and the device data is put to a second purpose the RoE never states (SR3-2) |
+| SR2-3 | Holds in place (`onMissedGuilty`, read by the lantern's ink, which DL9's `gate_readers` scans, `deduction.rb:2403-2418`). The literal JSON uses `name`, not `key` (SR3-6) |
+| SR2-4 | Holds |
+| SR2-5 | **Partly.** The DL8 numbers are right (re-worked by hand below). But the bells still never change a verdict: count elimination refills each single faded cell, and which cell fades depends on play order (SR3-3) |
+| SR2-6 | Holds. Checked every case of W, M ∈ {0, 1, 2+} × `sc2_lifted`: each lands in exactly one rite trigger and one seal trigger. `!globalVars.x` and a bare `globalVars.x` are legal terms (`utils/global-condition.js:86-87`). The count globals are integers (`deduction_case.rb:654-657`), so `===` on a number works. Fun problem with the seal values: SR3-5 |
+| SR2-7 | Holds |
+| SR2-8 | Holds. `equalsValue` compares the option's `value`, not its label (SR3-7) |
+| SR2-9 | Holds for the logic. The E12 map's content is unspecified, and its modal text is hard-coded hospital text (SR3-4) |
+| SR2-10, SR2-11, SR2-12, SR2-13 | Hold |
+
+## SC4 DL8, re-checked by hand (`deduction_eval.rb:255-276`)
+
+- **Opening:** held = Crane `closed_meeting` (chalice); Pip's three grants: Hale `crypt_key`, Oakes `closed_meeting`,
+  Vale `fund_paid`.
+  - `closed_meeting`: 1 remaining, and others hidden ≥ 2 for each of Hale and Vale.
+  - `fund_paid`: 2 remaining, others hidden = 2 for each of Crane, Hale and Oakes, so 2 > 2 is false.
+  - `crypt_key`: 1 remaining, others hidden = 2.
+  - No pigeonhole fires and no count reaches 0. **0 / 4 / 0.** Correct.
+- **+ vestry:** 2 / 2 / 0. **+ library** (the backup console's network share): 1 / 3 / 0. Both correct, no warning.
+- **But the threat is not live.** Bell 2 fades Hale's `fund_paid`. Once the ledger gives the other three `fund` cells,
+  `remaining[fund_paid]` is 1 and Hale's `others_of` is 0, so `eval_has` returns T by pigeonhole (`:264-266`).
+  Bell 1 fades Vale's `absent`, but the register's `no_key` clears her anyway. See SR3-3.
+
+## SC6's simulation against the lab's rules
+
+- **What holds:** the RoE gate comes first and cannot be skipped. It has the stop-rule question and the law line
+  (`10_lab_social_engineering.md:111-128`). `revealedBy` filters the To list (`mail-data.js:63-66`). The only
+  address is a work list, and the domains end `.example` (rule S, `README.md:209-215`). The pretexts are
+  library-only with no distress (`:668-674`), retries are free (rule R), the whole team gets the same email,
+  and HaX's "a click is never a disciplinary finding" is present.
+- **What does not hold:**
+  - The link step contradicts "no capture". A link exists only as a `link` payload kit with a `landingPageId`,
+    built in the landing-page builder (`mail-composer.js:666-690`). A built page that lands records a
+    `credential` capture even when it has no `capture` block (`mail-bridge.js:415-439`). See SR3-1.
+  - The device data is reused for the inquiry, a purpose the RoE never states. See SR3-2.
+- **Verdict.** Sanctioned in form. It reads as covert phishing only through the purpose gap (SR3-2), and it
+  records a credential capture only if a builder adds a landing page to make step 8 work (SR3-1). Fix both
+  and it is clean.
+- **The step count.** 24 is real only with step 8. The composer auto-selects the only visible contact
+  (`mail-composer.js:425-430`), so step 5 may cost nothing. A realistic count is 22 or 23.
+
+## The planner's open points
+
+- **One seal lift (SC2, plan point 8).** The escalation reads clearly: the rite comes from W + M, the acolytes
+  from W, the lamplighter from M, and the seals from the rite band minus one lift. The enumeration is correct,
+  and two lifts are not needed. But on the clean path the lift does nothing you can see (SR3-5).
+- **E12 two sign-offs plus `resultVar` (SC5).** Correct against the engine:
+  - the sever is never blocked (`network-segmentation-map-minigame.js:296-316`);
+  - `resultVar` is written only when `itsecVar` and `clinicalVar` are both `=== true` (`:308-314`);
+  - the modal names the missing sign-offs (`:251-270`);
+  - on a reopen the map reads `severVar` (`:68-69`).
+
+  Two gaps the plan does not cover:
+  - the map needs content and the engine's modal text is hospital text (SR3-4);
+  - the tester signs off its own containment (SR3-11).
+
+## New findings
+
+### Major
+
+**SR3-1 (major). SC6 step 8 ("Link: the training link") cannot be built without a landing page, and any landing page
+breaks the "no capture" rule.** Plan :912, :951, :992.
+- The composer offers a link only as a `link` payload kit with a `landingPageId`. That page must be in
+  `social.landingPages`, must list the target, and must be built in the landing-page builder before it attaches
+  (`mail-composer.js:666-690`, `:1376-1391`). So "no `landingPage` object" means there is no link to add.
+- If a builder adds a page so that step 8 works, a landed send with a built page that meets its threshold
+  becomes `submitted` (`landing-page-builder/landing-page-model.js:705-714`). `recordCapture(..., kind:
+  'credential')` then runs whether or not the page has a `capture` block: `cap` is null, but the call is outside
+  that check (`mail-bridge.js:422-439`). The player also passes through the sign-in page builder.
+- Bridge job 1's "no capture record" would then fail.
+
+**Fix:**
+- Drop step 8. The target has no `expectedLink`, so `linkCredible` is not required (`phish-rules.js:207-212`), and
+  the lure lands on sender, pretext and slot alone.
+- The template body names the training page in plain text.
+- The console says "4 of 4 opened it and pressed 'View the pack'".
+- Recount to 23 or fewer.
+- State in the rule table: "no link kit, no landing page; a landed page always writes a capture record
+  (`mail-bridge.js:422-439`)".
+
+**SR3-2 (major). SC6 reuses awareness-test data for an insider inquiry without saying so in the RoE, which is the
+reading of covert phishing the rev 2 fix meant to remove.** Plan :894-902, :909, :975 (chip "clicks came from
+personal phones"), :1008-1009.
+- The player is the outside investigator and runs the client's awareness test during the leak inquiry. The plan
+  then feeds the click log into a referral.
+- That is purpose creep: using an awareness programme for an investigation undermines it in practice. It also
+  sits uneasily beside lesson (1), "a click is never a disciplinary finding", when a click-derived fact is one of
+  the two facts behind the referral.
+
+**Fix:**
+- The signed RoE states both purposes up front: the quarterly awareness test, and a device-enrolment check
+  whose result (device type and enrolment only, no click timing or content) the inquiry may read. It is signed
+  by HR and the client's legal or data-protection lead, and staff policy says so.
+- HaX's line becomes: "The log tells us which phones aren't enrolled. That's all we take from it."
+- The concern chip reads "Callum's and Joss's phones are not enrolled" (an asset fact), not "clicks came from…".
+- Lesson (1) adds: "Data collected for one purpose is used for another only when the paperwork says so."
+- Open point 7's word-for-word check gains this purpose line.
+
+**SR3-3 (major). SC4's bells, and SC5's clean-up, never change a verdict: count elimination refills one faded cell, and
+the faded cell depends on play order.** Plan :680-685, :714-716, :654, :808-809.
+
+*Refilled by count.* With fixed counts, fading one cell of a slot whose other cells are all held is undone by
+the pigeonhole (`deduction_eval.rb:264-266`):
+- Bell 2: Crane and Vale are `fund_paid` and Oakes is `not_paid`, so Hale is `fund_paid` by pigeonhole. The
+  backup console only clears the debrief's "Evidence destroyed".
+- Bell 1: Vale's `absent` does not matter, because the register's `no_key` clears her.
+- SC5's clean-up behaves the same way: the BLE sweep never changes a call.
+
+*Depends on play order.* Each list fades the first **unheld** cell (`deduction-runtime.js:964-976`). The plan
+assumes the chalice and Pip are done by 2:30. If they are not, bell 1 fades Oakes's meeting, which is Pip's grant.
+Pip's topic then grants nothing, and her lines carry no faded variant: a P-k gap.
+
+**Fix:**
+- Each bell runs **two** tampers, each list led by its target, so the slot cannot be completed by count:
+  - bell 1: Hale's `closed_meeting` and Vale's `absent` (remaining 1 for 2 hidden: open until the shredder);
+  - bell 2: Hale's `fund_paid` and Oakes's `not_paid` (open until the backup).
+- Every source of a listed cell (Pip's three topics, the chalice) checks `deduction_faded_<f>` and has a faded
+  variant (P-k).
+- The case sheet re-runs the evaluator after each bell and records that Hale stays open until the recovery.
+- SC5: either fade two `device` cells (Cole's `own_device` and Dane's `no_device`), or say plainly that the BLE
+  sweep restores the record and not a call.
+
+**SR3-4 (major). SC5's port maps cannot be built from the plan: the map's content is unspecified and its modal text is
+fixed to a hospital.**
+- *Where:* plan :810 and :877-880.
+- *Hospital text.* `_buildModalBodyHTML` hard-codes:
+  - "This will disconnect all clinical zone systems from the enterprise network.";
+  - the heading "CLINICAL CONSEQUENCES:".
+
+  See `network-segmentation-map-minigame.js:168-185`.
+- *Fixed slots.* The topology has four fixed slots: external, enterprise, clinical, legacy (`:11-16`).
+- *A rule to open first.* The sever button stays disabled until a rule is opened (`rulesReviewedVar`,
+  `:333-341`). That needs `rules[]`, `zones[]` and the consequence lists (`:16-26`). The plan names none of them.
+- *Shared variable.* Four maps share the default `network_rules_reviewed` unless each sets its own.
+
+**Fix:**
+- *Engine.* An E12 follow-up (owner: the E12 packet) adds a `modalIntro` and a `modalConsequencesLabel` param, with
+  today's text as the default.
+- *Content.* The SC5 case sheet gives one shared template for:
+  - zones: external = internet, enterprise = office LAN, clinical slot labelled "Lab network", legacy = the desk
+    port;
+  - one rule;
+  - the consequence strings;
+  - a per-map `rulesReviewedVar`.
+- *Path count.* The bridge's sever counts the rule-open step.
+
+**SR3-5 (major). SC2's headline "aha" (a right vouch lifts a seal) does nothing on the clean path.**
+- *Where:* plan :405-410, :443-446 and job 1 at :466.
+- *Why.* Guttering gives `sc2_seals 1` with or without `sc2_lifted`. The player who vouches for Morrow, the
+  scary right call, faces the same lantern as one who never vouched. Job 1 asserts 1 either way.
+- *Where it shows.* A lift is visible only after a wrong or missed call.
+
+**Fix:**
+- Keep one lift at most (no second lift is needed). Shift the values instead: guttering 2 / 1, kindled 3 / 2,
+  blazing 4 / 3 (unlifted / lifted).
+- The same six conditions apply; only the values and the lantern's four variants change.
+- Job 1 asserts `sc2_seals 1` with the lift.
+- Add a control job (or a step in job 3's twin) with no vouch, asserting 2.
+- The lantern's ink names the lift: "One seal is already loose. Morrow read it for you."
+
+### Minor
+
+**SR3-6 (minor). The `cost` global's JSON uses `name`.** Plan :370. `set_global` takes `key` (`scripts/action_key_table.json:4`).
+DL9 reads `action['key']` (`deduction.rb:2648`, `:2667`). With `name`, the validator errors "cost global '' is read by
+no gate", and the client warns of no key. **Fix:** `{ "type": "set_global", "key": "sc2_inside_help", "value": true, "cost": true }`.
+
+**SR3-7 (minor). SC6's `equalsValue` must match the option's `value`.** Plan :977. The form compares the selected option's
+`value` (`coverage-decision-form-minigame.js:223-226`), not its label. **Fix:** the case sheet gives options
+`{ "value": "nfa", "label": "No further action" }` and `{ "value": "referred", "label": "Referred (keep the referral)" }`
+with `equalsValue: "nfa"`.
+
+**SR3-8 (minor). SC6's review form records up to four `trust` verdicts on one submit with no warning (P-l).**
+Plan :977, :1018-1019. The parity line warns only the referral and the outbox. **Fix:** the form's lead line says
+"Submitting records 'No further action' for each member you mark. It cannot be changed." HaX says it once, before
+the player reaches the form.
+
+**SR3-9 (minor). Two rows in SC6's rule table are not the lab's.** Plan :909, :916.
+- Stage 0 has two steps: the scope-card sort and the stop-rule question (`10_lab_social_engineering.md:115-128`).
+  SC6 keeps only the second.
+- "Everyone told afterwards" cites the review, not an SE doc.
+
+**Fix:** mark the dropped scope sort as a budget cut, with the reason: the only address is the work list, so
+`revealedBy` and the mail config enforce the scope. Mark "everyone told" as SC6's own rule.
+
+**SR3-10 (minor). SC4's critical path omits the wait for bell 3.** Plan :700, :706-708. "Down to the crypt" appears only
+after bell 3 (~7:30). A player who is done at 5 minutes must ring the rope, which is one more interaction and brings
+bell 3's tamper forward. **Fix:** count "ring the bell" (17). Have HaX say once, "Ring it when you're sure."
+
+**SR3-11 (minor). SC5: the tester signs off its own containment.** Plan :810 (`itsecLabel` "SAFETYNET (HaX)"). Lesson (3) is
+"cutting a port needs both sign-offs". Authority to cut a client's port is the client's, not the tester's.
+**Fix:** `itsecLabel` "Brightwater IT security (on call)" and `clinicalLabel` "Design office manager". HaX and Tully
+obtain them, and the global names stay as they are.
+
+## Parity re-check (P-a to P-l)
+
+| Showcase | Result |
+|---|---|
+| SC2 | Holds. P-i: the seal and foe conditions read only counts and the shared `sc2_lifted` |
+| SC4 | P-k gap: Pip's topics and the chalice can be faded with no variant (SR3-3). The rest holds (P-c: Pip's grants hit one guilty and two clear) |
+| SC5 | Holds. P-d: the drawers are one per truth with one key, and four identical maps. P-l: the scope warns forced entry |
+| SC6 | P-l gap: the review form's clear verdicts (SR3-8). The rest holds (P-a: one target and one batch) |
+
+## Coverage spot-check (10 rows)
+
+| Row | Verdict |
+|---|---|
+| Phishing a suspect (SC6) | Real once step 8 is dropped (SR3-1) |
+| Mail contact gated by `revealedBy` (SC6 job 1) | Real (`mail-data.js:63-66`) |
+| `once: false` (SC2 job 3) | Real (`scenario-triggers.js:110-111`; the fired key is written only after `where` and `condition` pass) |
+| S20 `set_global` `cost: true` (SC2) | Real in a stakes list; the JSON needs `key` (SR3-6) |
+| S18 `condition` (SC2 rite and seals) | Real; exhaustive and exclusive |
+| S20 `verdict` action (SC6 form triggers) | Real (`apply-actions.js:690-696`; `value: "clear"` defaults the kind to `trust`) |
+| E11 `fromSection` / `equalsValue` (SC6) | Real (`coverage-decision-form-minigame.js:222-229`); matches on `value` (SR3-7) |
+| E12 sign-offs and `resultVar` (SC5 job 4) | Logic real (`:296-316`); content and modal text missing (SR3-4) |
+| S21 `at` override (SC4) | Real (`deduction_case.rb` `deduction_timing`) |
+| `command_board` status on `deduction_verdict_<s>` (SC6 job 3) | Real: the global is written only for a non-`none` call (`deduction_case.rb:644`), so an empty one reads "No call yet" |
+
+## Build readiness
+
+Data and ink agents start from the **case sheets** (W2), not from this plan (§10 step 1). So "tomorrow" means the five
+Opus case-sheet writers, who would still face these decisions:
+
+1. SC6: drop the link step, or keep it with a page, which breaks "no capture" (SR3-1). Also the RoE's second purpose
+   and its signatories (SR3-2).
+2. SC4: two-cell bell fades, list order and Pip's faded variants (SR3-3). SC5: whether the clean-up should bite.
+3. SC5: the port map's zones, rule, consequence text and per-map `rulesReviewedVar`, plus an engine param for the
+   modal text, which is outside a data agent's files (SR3-4). Also the sign-off parties (SR3-11).
+4. SC2: the seal values (SR3-5).
+5. SC6: the form's option `value`s (SR3-7). SC2: the engine's default KO handling on a non-blazing KO is left "to
+   the case sheet" (:432). That is a lookup, not a decision.
+
+Everything else (ids, routes, DL8 tables, triggers, conditions, bridge jobs) is specified well enough to write
+case sheets without a design call.
+
+## Round 3 counts
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 5 (SR3-1 to SR3-5) |
+| Minor | 6 (SR3-6 to SR3-11) |
+| **Total** | **11** |
+
+R2: 11 hold (SR2-1, SR2-3, SR2-4, SR2-6 to SR2-13 in substance, with follow-ups SR3-4, SR3-6, SR3-7), 2 hold in part
+(SR2-2, SR2-5), 0 regressed.
