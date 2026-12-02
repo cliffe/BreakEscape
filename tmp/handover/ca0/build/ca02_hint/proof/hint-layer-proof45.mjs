@@ -20,7 +20,7 @@ const openTriage = async (target = 'training_kiosk') => {
   }
   const ok = (await which())?.id === 'inbox-triage';
   await sleep(800);
-  const st = await L.page.$('.tri-start'); if (ok && st && await st.isVisible()) { await st.click(); await sleep(1200); }
+  const st = await L.page.$('.tri-start'); if (ok && st && await st.isVisible()) { if (globalThis.__onBrief) await globalThis.__onBrief(); await st.click(); await sleep(1200); }
   return ok;
 };
 const back = async () => { const bk = await L.page.$('.mail-back'); if (bk && await bk.isVisible()) { await bk.click(); await sleep(300); } };
@@ -94,6 +94,11 @@ if (part === 's7') {
   const t = await tri(); step('7 mode', t?.verdictHints?.mode === 'always', { vh: t?.verdictHints });
   for (const m of (t?.messages ?? []).slice(0, 4)) { await sel(m.id); const v = await vis(); const all = await L.page.evaluate(() => document.querySelectorAll('.tri-actions .tri-verdict-hint').length); step('7 lines on ' + m.id, v.length > 0 && v.length === all, { vis: v.length, all }); }
   await shot('lab');
+}
+if (part === 's8') { // slice C brief screenshots: the Brief step text and a screenshot before Start is pressed
+  await L.page.setViewportSize({ width: 1280, height: 800 });
+  globalThis.__onBrief = async () => { const txt = await L.page.evaluate(() => document.querySelector('.minigame-container, .minigame-overlay, #minigame-container')?.innerText ?? document.body.innerText); step('8 brief text', null, { txt: txt.replace(/\n+/g, ' | ').slice(0, 1500), onACall: txt.match(/On a call:[^\n]*/)?.[0] ?? null }); await shot('brief'); };
+  const ok = await openTriage(); step('8 open', ok, { which: await which() });
 }
 console.log('ERRS', JSON.stringify(L.errs).slice(0, 500));
 await L.browser.close();

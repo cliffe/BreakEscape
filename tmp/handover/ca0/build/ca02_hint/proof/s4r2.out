@@ -1,0 +1,6 @@
+STEP 4r after wrong answer, before reload INFO {"tag":"4r after wrong answer, before reload","vh":{"mode":"layer","afterMs":20000,"afterWrong":true,"shown":true,"pending":false},"vis":0,"names":[]}
+STEP 4r lines shown after wrong lock PASS {}
+STEP 4r reopen after reload PASS {}
+STEP 4r message after reload INFO {"tag":"4r message after reload","vh":{"mode":"layer","afterMs":20000,"afterWrong":true,"shown":true,"pending":true},"vis":3,"names":["Trust","Report","Delete"]}
+STEP 4r resumed message shows lines PASS {"vis":3}
+ERRS []
