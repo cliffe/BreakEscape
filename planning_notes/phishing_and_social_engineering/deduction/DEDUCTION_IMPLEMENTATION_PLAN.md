@@ -1940,22 +1940,26 @@ The tamper default, the close-hint default and every runtime toast come from
 `deductionStrings(deduction.strings)` (§6.3).
 
 ```js
-export function installDeductionRuntime({ scenario, dispatcher }) // -> runtime | null
-runtime.recordVerdict(suspectId, value, kind, { source })   // -> { recorded, outcome?, reason? }
-runtime.close({ source })                                   // async
-runtime.finishDebrief()                                     // async: runs close-time actions (Endings)
-runtime.retryCall()                                         // async: "Try again" on the retry panel (Retry)
-runtime.declineRetry()                                      // async: "See the debrief" on the panel: sets retryUsed,
-                                                            //   writes the held globals and deduction_case, returns
-                                                            //   the sync promise, then shows the debrief (Retry)
-runtime.tamper(factIds, { text, emptyText, source })        // -> faded fact id | null
-runtime.doFavour(suspectId)                                 // async inside; callers never await it
-runtime.grantFact(factId, { source })                       // synchronous grant with the "Noted" toasts (for #grant_fact)
+export function installDeductionRuntime({ scenario, dispatcher, api }) // -> runtime | null
+    // api: the route client (§5.14), injectable so node tests pass a stub with the answer shapes of §5.14
+runtime.recordVerdict(suspectId, value, kind, { source })   // async -> { recorded, outcome?, reason?, pending? }
+runtime.claimCell(factId, { via, id })                      // async: posts deduction/fact; on granted, merges the
+                                                            //   entry and calls grantFact again (§4.2)
+runtime.close({ source })                                   // async: posts deduction/close
+runtime.finishDebrief()                                     // async: posts deduction/finish (Finish)
+runtime.retryCall()                                         // async: posts deduction/retry { choice: "retry" }
+runtime.declineRetry()                                      // async: posts deduction/retry { choice: "decline" },
+                                                            //   merges the reveal, then shows the debrief
+runtime.tamper(factIds, { text, emptyText, source })        // -> faded fact id | null (browser only)
+runtime.doFavour(suspectId)                                 // async inside; callers never await it; posts deduction/favour
+runtime.grantFact(factId, { source })                       // the grant with the "Noted" toasts (for #grant_fact);
+                                                            //   a cell goes through claimCell first
 runtime.setMark(suspectId, mark, { profile, because })      // used by the board
 runtime.markSeen()                                          // the board calls it on close: writes ded_seen:<fact> = true for each held clue fact not yet seen
-runtime.submitFinal()                                       // board final call
+runtime.submitFinal()                                       // board final call: one deduction/close carrying every mark
 runtime.reconcileKOs()                                      // §5.5 "Knockouts"
-runtime.getState()                                          // { state, truth, held, decidable } for the board and the bridge
+runtime.getState()                                          // { case, truth, held, decidable } for the board and the bridge;
+                                                            //   case is the server's client view; truth is null until disclosure
 runtime.openDebrief()                                       // shows the retry panel (when due) or the debrief:
                                                             //   in the open board, else by launching the board
 runtime.uninstall()
@@ -1969,53 +1973,57 @@ the `busy()` check in `ui/success-screen.js` does): if it is the intel board wit
 `'retry'`, `'debrief'`; otherwise it goes through `openDebrief()`, which waits until no minigame is open
 and then launches the board with that `view` (§6.1; never at once, close step 3). The board never
 re-renders itself after calling `submitFinal()`, `retryCall()` or `declineRetry()`: the runtime's
-`showView` (or launch) does it, once. A board opened with no `view` while `debriefPending` is true (the
-case-file object, a reload) picks its own: `'retry'` when `buildRetryModel().offered` is true and
-`retryUsed` is false, else `'debrief'`; so no route shows the debrief past a due retry. The stub shape for
+`showView` (or launch) does it, once. A board opened with no `view` while the case view says closed and
+not finished (the case-file object, a reload) picks its own: `'retry'` when the case view's `retry` is
+`due`, else `'debrief'`; so no route shows the debrief past a due retry. The stub shape for
 the two parallel packets (P10-U2's and P10-H2's tests): a runtime stub with `setMark`, `submitFinal`,
 `retryCall`, `declineRetry`, `getState` and `finishDebrief`, and a board stub with `mode` and
 `showView(view)`.
 
-**Verdicts.** `recordVerdict` returns `{ recorded: false, reason }` and changes nothing when: the id is not
-a suspect; the kind is not in `verdicts.allowed` (except `ko`, below); the case is closed; the suspect
-already has a verdict; or `when` is `final` and the kind is `accuse`, `act` or `trust`; or the value does
-not fit the kind (`clear` is accepted only with kind `trust`, `final` or `none`, and `guilty` never with
-`trust`; `none` comes only from `close()`). Otherwise it stores the
-verdict with `decidedAtVerdict` (whether the held facts decided that suspect at that moment) and the
-debrief's ids from that moment (`deciders`, `settling`, `byCount`, §4.5), writes
-`deduction_verdict_<s>` and the record `ded_v:<s>` (written once), sets the suspect's mark to match and locks it, and grades it against `truth()`.
-Under `reveal: "end"` (so in every `when: "final"` case) it toasts "Verdict recorded: <name>, <kind
-word>…" (§6.3), except for the final call's verdicts, which close the case at once.
-**Kind `none` at close.** `close()` records each unnamed suspect's `{ value: 'clear', kind: 'none' }` through
-`recordVerdict` with an internal `fromClose` option that only `close()` passes: it skips the `allowed`
-check (`none` is never in `allowed`) and the "case is closed" check, shows no toast under either
-`reveal`, and otherwise stores the verdict like any other, with `decidedAtVerdict`, `deciders`,
-`settling` and `byCount` taken at that moment (the "worked out but not named" line reads
-`decidedAtVerdict`, §6.3). A call with kind `none` and no `fromClose` is refused (`reason: 'kind'`).
+**Talking to the server.** Every call that needs the truth goes to one of the six routes of §5.14 through
+the runtime's route client (`api`, a thin wrapper over the existing `api-client.js` POST helper, so the
+answer's `serverGlobals`, `serverCompletedTasks` and `serverMissionConcluded` are applied by the path the
+client already uses). Each answer carries `case`, the client view of the case record (§5.14), which the
+runtime keeps in memory and hands to the board; and may carry `effects`, a list of `{ token, actions }`
+that the runtime runs through `window.applyActions` in order, writing `ded_ran:<token>` as each starts.
+An effect whose token is already marked is skipped. The runtime never runs a deduction action list
+itself: it never sees one.
 
-- Under `when: "anytime"`: it runs the actions of that outcome's list and of the suspect's own list whose
-  **effective timing** is `verdict` (an action's `at`, else `verdict` when `reveal` is `now` and `close`
-  when it is `end`), recorded as `v:<sid>` (every such token `<t>` is the boolean global `ded_ran:<t>`). A
-  `wrong_guilty` outcome increments `wrongCount` in `deduction_case`, and any `escalation` step whose `wrongCount` is now reached runs once (`e:<n>`), on the
-  same timing rule. With `reveal: "now"` it also writes `deduction_outcome_<s>` and toasts the outcome in
-  words ("Right call: Okafor matched the Keyholder profile." / "Wrong call: Venn matched no profile."; a
-  right call given while the suspect was still undetermined: "Right call, but the evidence hadn't decided
-  it yet."). **Order and resume:** the non-task actions run first, in one synchronous `window.applyActions` call,
-  and `v:<sid>` / `e:<n>` is written in the same tick right after it,
-  so nothing can interleave and a reload never re-runs them. Task actions in these lists then run as in
-  "Endings" step 3 (awaited, one at a time, each recorded `t:<taskId>` as it settles); any not settled (a
-  reload, a refused gate, a failed save) is collected again at Finish, which always collects task actions
-  filtered only by `t:` (step 1), so none is dropped. A `trust` verdict on a guilty suspect is
-  `missed_guilty`: it runs `onMissedGuilty` on the same timing and does not add to `wrongCount` (only
-  `wrong_guilty` does). On an innocent it is `right_clear`, so an `onRightClear` action with `"at":
-  "verdict"` runs at the verdict under either `reveal` (the "Speak up" pattern: the stake sets a global a
-  timer's `cancelOnGlobal` reads).
-- Under `when: "final"`: the verdict is recorded and nothing runs; grading, outcomes and stakes all wait
-  for the close. A report or the final call can name several suspects (fixture B names one or more, then
-  closes).
-- If every suspect now has a verdict and the case is open, the runtime shows `closeHint` once
-  (`deduction_case.hinted`) and waits. It never closes by itself (§3.8). A strict case is always `when: "final"`
-  (DL9), so no single verdict can end it.
+**Verdicts.** `recordVerdict` first applies the cheap local refusals with the case view (the id is not a
+suspect, the case is closed, the suspect already has a verdict) and returns `{ recorded: false, reason }`
+without a request. Otherwise it posts `deduction/verdict` `{ suspect, value, kind, source }`. The server
+applies every refusal rule (§5.14: unknown suspect; kind not in `verdicts.allowed`, except `ko`; case
+closed; verdict already given; `when: "final"` with `accuse`, `act` or `trust`; value not fitting the kind:
+`clear` only with `trust` or `final`, `guilty` never with `trust`; kind `none` only from the close), records
+the verdict, grades it, and answers `{ recorded, reason?, case, outcome?, truth?, effects }`. On
+`recorded`, the runtime sets the suspect's mark to match and locks it, runs the effects, and toasts:
+
+- under `reveal: "now"`, the outcome in words from the answer's `outcome` and `truth: { status, profile }`
+  ("Right call: Okafor matched the Keyholder profile." / "Wrong call: Venn matched no profile."; a right
+  call given while the suspect was still undetermined: "Right call, but the evidence hadn't decided it
+  yet.");
+- under `reveal: "end"` (so in every `when: "final"` case), "Verdict recorded: <name>, <kind word>…"
+  (§6.3), except for the final call's verdicts, which close the case at once.
+
+**Awaited from ink.** A verdict tag or action awaits the request like `#give_item` (`processGameActionTags`
+is async and awaits `giveItem`, `minigames/helpers/chat-helpers.js`), with a 5 s limit, so ink that reads
+`deduction_verdict_<s>` (or, under `reveal: "now"`, `deduction_outcome_<s>`) on the next line sees the
+server's value, which arrives in `serverGlobals`. On a failure or the limit the verdict joins the offline
+queue ("Offline and failed requests" below) and the call returns `{ recorded: false, pending: true }`.
+
+What the server runs at a verdict (§5.14): under `when: "anytime"`, the outcome's lists and the suspect's
+own lists whose **effective timing** is `verdict` (an action's `at`, else `verdict` under `reveal: "now"`
+and `close` under `"end"`), as token `v:<s>`; a `wrong_guilty` adds to its private `wrongCount`, and each
+escalation step reached runs once (`e:<n>`) on the same timing rule. A `trust` verdict on a guilty suspect
+is `missed_guilty` and does not add to `wrongCount`; on an innocent it is `right_clear`, so an
+`onRightClear` action with `"at": "verdict"` runs at the verdict under either `reveal` (the "Speak up"
+pattern: the stake sets a global a timer's `cancelOnGlobal` reads). Under `when: "final"`, the verdict is
+recorded and nothing runs; grading, outcomes and stakes all wait for the close. A report or the final call
+can name several suspects (fixture B names one or more, then closes).
+
+If every suspect now has a verdict and the case is open, the runtime shows `closeHint` once (`ded_hint`)
+and waits. It never closes by itself (§3.8). A strict case is always `when: "final"` (DL9), so no single
+verdict can end it.
 
 **Knockouts.** The runtime listens to `npc_ko` (emitted in `systems/npc-hostile.js` with
 `CombatEvents.NPC_KO`; payload `{ npcId }`).
@@ -2029,187 +2037,100 @@ loads (the room-state restore in `systems/npc-lazy-loader.js`). A reload's `redr
 items still on the floor (`npc-hostile.js`) emits `item_picked_up` only when an item is picked up and no
 `npc_ko`, so `reconcileKOs()` stays the reload path. So `isNPCKO` is already true at `game_loaded`, and `reconcileKOs()` (every suspect with
 `npcHostileSystem.isNPCKO(id)` true and no verdict gets the `ko` verdict) runs: on `game_loaded`, on every
-`room_entered`, before grading in `close()` and `submitFinal()`, and whenever the board or debrief model
-is built. It is cheap and idempotent. `globalVarOnKO` and `taskOnKO` (`npc-hostile.js`) are untouched. The
+`room_entered`, before `close()` and `submitFinal()`, and whenever the board or debrief model
+is built. It is cheap and idempotent: it posts a `ko` verdict for each such suspect, and `close()` and
+`submitFinal()` also send the list in their request. A KO verdict is accepted whenever the scenario has
+attacks on (best effort: the server cannot see the punch). `globalVarOnKO` and `taskOnKO` (`npc-hostile.js`) are untouched. The
 runtime also listens to `npc_attacked:<suspect>` with `wasFriendly: true` (the calm-to-hostile turn in
 `systems/player-combat.js`) and toasts once per suspect "Knocking out a suspect counts as accusing them."
 (plus "A wrong one loses the mission." in a strict case; the once-only mark is `ded_kow:<suspect>`).
 
-**Closing** (`close()`, async). Returns if closed. In this order:
-
-1. `reconcileKOs()`. Every suspect with no verdict gets `{ value: 'clear', kind: 'none' }`, through
-   `recordVerdict` with `fromClose` ("Kind `none` at close" above: no `allowed` check, no toast). Every
-   verdict is graded. Under `when: "final"`, `wrongCount` is set here to the number of `wrong_guilty`
-   outcomes, so Finish collects every escalation step it reaches (under `final` nothing ran at the verdicts).
-2. Globals are written. When a retry is due (the conditions under "Retry" below), only `deduction_case`
-   is written (`closed: true`, `debriefPending: true`); `deduction_closed` and every
-   `deduction_outcome_<s>` are held back until the retry is declined (`declineRetry()`) or the retried
-   call closes, so no task, trigger, music entry or ink line keyed on them runs before the answer is final.
-   Otherwise all are written now: `deduction_outcome_<s>` for every suspect, `deduction_closed` = true,
-   `deduction_case` with `closed: true` and `debriefPending: true`.
-3. The runtime calls `openDebrief()` (below): `showView` when the deduction board is the current
-   minigame, else the idle wait, so the board never launches over an open chat. A launch here would end
-   that chat synchronously (`startMinigame` ends the current minigame, `minigame-manager.js:57-70`, and the
-   phone's cleanup nulls `currentConversationNPCId`, `phone-chat-minigame.js:1476`), and any fast tag after
-   `#verdict_close` on the same line, such as an `#unlock_door`, would then run with no NPC context and
-   fail (`npc-game-bridge.js:86-92`). `window.stateSync.syncConfirmed()` (`syncConfirmed` in `state-sync.js`) runs
-   alongside; the debrief needs only local state, so it does not wait.
-
-No close-time action runs here. They run from the debrief's Finish.
+**Closing** (`close()`, async). Returns if the case view says closed. `reconcileKOs()` first, then one
+`deduction/close` request carrying `ko` (the KO'd suspects with no verdict) and, from `submitFinal()`,
+`verdicts` (every mark as a `final` verdict). The server records them, records `{ value: 'clear', kind:
+'none' }` for every suspect still unnamed, grades every verdict, and either answers `{ case, retry: "due" }`
+(a retry is due; no global is written) or discloses: it writes `deduction_outcome_<s>` for every suspect,
+`deduction_closed` and the outcome counts (§4.4), and answers `{ case, reveal, finishEnds }` (§5.14). The
+runtime merges `reveal` into its `social` (the cells into `intelFacts`, the rest into `social.deduction`),
+so the debrief model runs on the full cells (§6.2), and then calls `openDebrief()` (below): `showView`
+when the deduction board is the current minigame, else the idle wait, so the board never launches over an
+open chat. A launch here would end that chat synchronously (`startMinigame` ends the current minigame,
+`minigame-manager.js:57-70`, and the phone's cleanup nulls `currentConversationNPCId`,
+`phone-chat-minigame.js:1476`), and any fast tag after `#verdict_close` on the same line, such as an
+`#unlock_door`, would then run with no NPC context and fail (`npc-game-bridge.js:86-92`). The ink route
+(`#verdict_close`) awaits the request like a verdict tag. No close-time action runs here. They run from
+the debrief's Finish.
 
 **Retry** (opt-in, `stakes.retry: 1`, user 2026-10-22; DL9 allows it only with `when: "final"` and
-`final` in `allowed`). At close, if some outcome is `wrong_guilty` or `missed_guilty`, `retryUsed` is
-false, and every such outcome comes from a `final` verdict (none rests on a KO or a report), the board shows
-a short panel before the debrief: "Some of your calls were not right. Try again once, or see the debrief."
-It names no suspect and no outcome. "Try again" (`retryCall()`): clears every `final` verdict and its
-`deduction_verdict_<s>` (each `ded_v:<s>` is written `null`, which deletes the global, and so is any `ded_ran:<token>` set for
-those verdicts, §4.5), `closed` and
-`debriefPending`; unlocks those marks; sets `retryUsed`; syncs; and
-calls `showView('board')`. "See the debrief" (`declineRetry()`) sets `retryUsed` too (the offer is
-declined), writes the held-back `deduction_closed` and `deduction_outcome_<s>` and `deduction_case`, and
-**awaits the sync before** `showView('debrief')`: it awaits `syncConfirmed()`, and on `false` shows the
-debrief anyway and logs, as Finish does. No stakes action had run, and the outcome and close
-globals were held back (close step 2), so no listener on them has fired: there is nothing to undo. **On
-the retry panel, the × and Escape act as "See the debrief"** (`declineRetry()`), so the panel can never be
-left with the case closed, the debrief pending and nothing open; the board routes them through its
-`requestClose()` override, not `close()` (§6.1). **On load** with `debriefPending` true,
-the board reopens on the retry panel only if `retryUsed` is false and the retry conditions still hold,
-which means no answer has been shown yet; once the player has chosen either button, a reload (or a Finish
-stopped on an unsettled task) always reopens the debrief, never the panel. The case-file object follows
-the same rule ("Runtime and board").
+`final` in `allowed`). The server decides it at close (§5.14): some outcome is `wrong_guilty` or
+`missed_guilty`, the case's `retry` is `none`, and every such outcome comes from a `final` verdict (none
+rests on a KO or a report). The board then shows a short panel before the debrief: "Some of your calls
+were not right. Try again once, or see the debrief." It names no suspect and no outcome, and nothing
+outcome-based has been written. "Try again" (`retryCall()`) posts `deduction/retry` `{ choice: "retry" }`:
+the server clears every `final` verdict, sets `closed: false` and `retry: "used"`; the runtime unlocks
+those marks and calls `showView('board')`. "See the debrief" (`declineRetry()`) posts `{ choice:
+"decline" }`: the server sets `retry: "used"` and discloses; the runtime merges the reveal and calls
+`showView('debrief')`. **On the retry panel, the × and Escape act as "See the debrief"**
+(`declineRetry()`), so the panel can never be left with the case closed and nothing open; the board routes
+them through its `requestClose()` override, not `close()` (§6.1). The retry state lives on the server, so a
+reload on the panel shows the panel again until a button is chosen, and never shows it after.
 
-**Endings** (`finishDebrief()`, async). The debrief view's Finish (and the pixel × or Escape there, which act as
-Finish) **closes the overlay first**, then calls `finishDebrief()` without awaiting it, so the credits or the
-success screen never open over the board. From the call, the runtime sets `window.player.disableMovement`
-itself, remembering the value it found, so the player cannot walk into a chat that the credits would then
-cover. Nothing in `music/` sets it; the pattern copied is the success screen's own save and restore
-(`movementBefore` in `ui/success-screen.js`). When it is given back is in step 4. Movement is not the only
-way in: Finish also sets the guard `inventoryBlockedByForcedMinigame()` reads until step 4 ends, so
-inventory clicks (the phone, a case-file item) cannot open a minigame during step 3's awaits. Today that
-guard reads only the current minigame's `disableClose` (`systems/forced-minigame-guard.js`), and the board
-is closed by then, so it gains one check of a flag the runtime holds from the call until step 4 ends
+**Endings** (`finishDebrief()`, async). The debrief view's Finish (and the pixel × or Escape there, which
+act as Finish) **closes the overlay first**, then calls `finishDebrief()` without awaiting it, so the
+credits or the success screen never open over the board. From the call, the runtime sets
+`window.player.disableMovement` itself, remembering the value it found, so the player cannot walk into a
+chat that the credits would then cover (the pattern of `movementBefore` in `ui/success-screen.js`). It
+also sets the guard `inventoryBlockedByForcedMinigame()` reads, so inventory clicks (the phone, a
+case-file item) cannot open a minigame while the request runs: that guard reads only the current
+minigame's `disableClose` today (`systems/forced-minigame-guard.js`), and the board is closed by then, so
+it gains one check of a flag the runtime holds until the run ends
 (`window.deductionRuntime?.blockingInventory`), which keeps the file import-free. The check goes **first**
-in `inventoryBlockedByForcedMinigame`, before its `!current` early return (with no minigame open it would
-never be reached otherwise): `if (deps.deductionBlocking ?? (typeof window !== 'undefined' &&
-window.deductionRuntime?.blockingInventory)) return true;`. An in-memory `finishing` flag
-makes a second call return at once while one is running. Returns unless `debriefPending`. In this order:
+in `inventoryBlockedByForcedMinigame`, before its `!current` early return: `if (deps.deductionBlocking ??
+(typeof window !== 'undefined' && window.deductionRuntime?.blockingInventory)) return true;`. An in-memory
+`finishing` flag makes a second call return at once while one is running. Returns unless the case view
+says closed, disclosed and not finished. In this order:
 
-0. **The engine's ending warning** (`systems/ending-check.js`). When this case's Finish leads to the
-   mission's ending (a task of the conclusion aim is among the tasks step 3 will call, or `onClose` sets a
-   global that a `credits` or `closingCard` music entry keys on) and `window.endingCheck?.needsAnswer?.()`
-   is true, the runtime awaits `window.endingCheck.confirm({ reason: 'deduction' })` before step 1. On
-   **Keep going** nothing runs and nothing is recorded: movement and the inventory guard are given back,
-   `debriefPending` stays true, and the runtime toasts "The case file stays open on the debrief. Finish it
-   when you're ready." (§6.3); reopening the case file shows the debrief and Finish again. The runtime
-   holds no ending of its own (`endingCheck.hold` is not called): Finish can always be run again, so there is
-   no one-shot trigger to rescue. On **End the mission now** the engine remembers the objectives agreed to,
-   so the `completeTask` check in step 3 and the credits entry's check in step 4 resolve at once without
-   asking again. With `mission.json` `"endingCheck": false`, or no optional objective open, `needsAnswer`
-   is false and step 0 does nothing. The question is asked once per Finish run, before the overlay's
-   absence matters: the overlay is already closed, and the ending-check modal is not a minigame.
+0. **The engine's ending warning** (`systems/ending-check.js`). When the close answer's `finishEnds` is
+   true (a task of the conclusion aim is among the tasks Finish will complete, or `onClose` sets a global
+   that a `credits` or `closingCard` music entry keys on; the server works it out because only it holds
+   the lists) and `window.endingCheck?.needsAnswer?.()` is true, the runtime awaits
+   `window.endingCheck.confirm({ reason: 'deduction' })`. On **Keep going** nothing is sent: movement and
+   the inventory guard are given back, and the runtime toasts "The case file stays open on the debrief.
+   Finish it when you're ready." (§6.3); reopening the case file shows the debrief and Finish again. On
+   **End the mission now** the request carries `endingConfirmed: true`. With `mission.json`
+   `"endingCheck": false`, or no optional objective open, step 0 does nothing.
+1. `await window.stateSync.syncConfirmed()`, so globals the browser wrote that a conclusion gate reads
+   (ink's, for example) are on the server.
+2. `deduction/finish` `{ endingConfirmed }`. The server runs every close-time action and task in the
+   plan's order (§5.14 "Finish") and answers `{ case, settled, effects }`, with `serverGlobals`,
+   `serverCompletedTasks` and, when the conclusion aim concluded inside the request,
+   `serverMissionConcluded`, which the browser applies as it does for a gate credit (the success screen
+   follows, `objectives-manager.js`).
+3. The runtime runs the effects in their two groups, `collected` then `onClose`. The ending global that
+   rolls the credits is server-written and arrives in `serverGlobals`, so the credits' `concludeMission()`
+   (`music/scenario-music-events.js`) runs only after every task has been saved and after
+   `mission_failed` has been written. **Movement:** for a success-screen ending, it is given back right
+   after the effects run, to the value the runtime found. When the answer sets the global a credits entry
+   keys on (C's and D's `onClose`), it stays held until `window.BondVisualiser?.isOpen()` turns true (the
+   credits are up) or 10 s pass (a refused `concludeMission()` shows its own alert and opens no credits),
+   checked each frame, then is given back. If the credits entry's own ending check holds the ending, the
+   10 s path applies and the engine's held ending owns the credits from there. When the ending comes from a
+   later beat (A's altar), it is given back at once.
+4. With `settled: false` (a task refused, or the conclusion gate unmet), movement and the guard are given
+   back at once and the runtime toasts "The case file could not be closed yet. Open the case file to try
+   again." Reopening the board shows the debrief and Finish again; the server's next Finish skips every
+   recorded token. With `settled: true` the case view says `finished`, and the board shows the closed
+   debrief from then on.
 
-1. For every suspect and every escalation step due: a suspect judged before close collects the actions
-   whose effective timing is `close`; a suspect judged at close (kind `none`, or every verdict under
-   `final`) collects every action of its lists, since it had no verdict moment. **Task actions are always
-   collected**, whatever their timing, and filtered only by `t:<taskId>` (so a reload between step 2 and
-   step 3, or a verdict-time task that never settled, is never lost); non-task actions are filtered by
-   `c:<sid>` / `e:<n>`.
-2. The collected **non-task** actions run through `applyActions` (this includes `fail_mission`, which writes
-   `mission_failed`). Each suspect's and step's non-task run is recorded (`c:<sid>`, `e:<n>`).
-3. `await syncConfirmed()`. Then the **task** actions, awaited one at a time and not through `applyActions`
-   (whose `complete_task` does not wait, the `complete_task` case in `systems/apply-actions.js`, and
-   parallel task posts cause write contention, see the task-save comments in `objectives-manager.js`):
-   `objectivesManager.completeTask(solvedTask)` when
-   every outcome is right, else `objectivesManager.skipTask(solvedTask)` (`skipTask`; server `def
-   skip_task!` in `app/models/break_escape/game.rb`, which drops that task's share under the `tasks`
-   scoring mode and lets its aim complete). Then each collected `complete_task`, then `onClose`'s
-   `complete_task` entries, in order, **except that every task of the mission's conclusion aim is moved to
-   the end** (in that same relative order), so the aim can only conclude on step 3's last call and the
-   success screen (which opens after 1 s idle) cannot open while step 3 is still running with movement
-   held. **The pre-check, for a success-screen ending only** (a credits ending concludes through the
-   credits' own `/conclude` call, which checks the gate itself): once every task outside the conclusion
-   aim has been called and has returned, immediately before the first conclusion-aim task, the runtime
-   runs `onClose`'s `set_global` actions whose global a conclusion gate (`concludeRequires.globals` or such
-   an `unlockCondition`) names, then `await syncConfirmed()`, so the server sees them at the conclusion
-   call, then runs the gate check below over everything but the conclusion aim's own tasks. Running it
-   this late means a gate whose `tasksCompleted` names an `onClose` or collected task in another aim (DL22
-   ⚠️) sees that task already saved, so the first Finish concludes. **For that ending, if that sync or the
-   step's first one returned `false`, or the pre-check fails, step 3 stops before the conclusion aim's
-   tasks**: they stay unrecorded and the run ends unsettled (below). The next Finish calls them after a
-   good sync, and the server concludes on that call. This matters because the server re-checks a pending
-   conclusion only inside a task save (`recheck_pending_mission_conclusions!` in `game.rb`), and for a
-   success-screen ending nothing else calls `conclude_mission!`: a re-run that called no task would leave
-   the mission `in_progress`. **Each task is recorded as it settles** (`t:<taskId>`), judged by
-   `objectivesManager.taskIndex[id]?.status` being `completed` or `skipped` after the call returns (an unknown
-   task id is a validator error, DL14, never a runtime case), because
-   `completeTask` returns nothing and on a failed save or a server refusal (`success: false`, from the
-   task-type checks) puts the task back to `active` (`completeTask` in `objectives-manager.js`). A task
-   already recorded is not called again. **A held conclusion task.** `completeTask` on a task that would
-   conclude the mission now awaits the engine's ending warning, and on "Keep going" returns with the task
-   still `active` and the ending held (`window.endingCheck.hasHeld()` true). Step 0 normally answers that
-   question first, but an optional objective that opened during step 3 can raise it again. So when a
-   conclusion-aim task is still `active` after its call **and** an ending is held, the runtime counts the run
-   as **held**, not refused: it records nothing for that task, counts the gate as "not concluded" (the
-   post-check below does not run), runs neither step 4 nor step 5, gives movement back, and toasts the
-   step 0 Keep-going line instead of the "could not be closed" one. It then listens once for
-   `objective_task_completed:<taskId>`: the engine's held ending completes that task by itself (the panel's
-   **End the mission** button, or once nothing optional is open, through `endHeldEnding`, whose held
-   `proceed` re-runs `completeTask`; after a reload the `aim` rebuilder supplies that `proceed`), and on that
-   event, with `debriefPending` still true, the runtime calls `finishDebrief()` again. That run skips every
-   recorded suspect, step and task, sees the conclusion task `completed`, and goes on to steps 4 and 5, so
-   `onClose` runs exactly once. **An unmet conclusion gate does not refuse the task**: `def
-   complete_task!` in `game.rb` saves it as completed and returns `success: true` with a `warning`, and the
-   client keeps it `completed` and shows "Not Yet…" (the `response.warning` branch of `completeTask`). So,
-   **for a success-screen ending only**, on every Finish run in which every task of the conclusion aim is
-   settled (completed or skipped) and the mission has not concluded (the runtime listens for
-   `mission_concluded`, emitted by the conclusion check in `objectives-manager.js`, and reads `window.breakEscapeConfig.missionConcludedAt`
-   on load), the runtime checks the conclusion aim's `concludeRequires` itself, the server's own test
-   (`unmet_conclude_requirements` in `game.rb`): every `tasksCompleted` id has status `completed` in
-   `taskIndex`, and every `globals` name is `true` in the synced globals. If any is unmet, the case counts
-   as **unsettled**. A credits ending has no post-check and no gate-caused "unsettled": its gate globals
-   may be set by step 4's own `onClose` `set_global` (DL22 ⚠️), which a post-check here would read as
-   false on every Finish, so step 4 would never run; the credits' `concludeMission()` (`music/scenario-music-events.js`) syncs before its
-   `/conclude` call, which runs through `concludeWithRetry` in `music/conclude-mission.js`. The server's
-   refusal shows its own "Not Yet" alert (`game.rb` `/conclude`). An unanswered conclude (offline) still
-   rolls the credits, marked "not recorded yet", and retries in the background, so the credits can open
-   whether or not the server has recorded the ending.
-4. Only if every task is settled and (for a success-screen ending) the gate check passed: `onClose`'s
-   **non-task** actions last, through
-   `applyActions` (recorded as `close`), except the gate `set_global`s step 3 already ran, which do not run
-   again. The ending global that rolls the credits sits here, so the credits'
-   `concludeMission()` (`music/scenario-music-events.js`) runs only after every task has been saved
-   and after `mission_failed` has been written, and the closing lines are chosen from the final globals
-   (the closing-line choice in the same file). **Movement:** for a success-screen ending, it is given back
-   synchronously right after step 4's `applyActions`, before any further await, to the value the runtime
-   found, so a success screen that opens during step 5's sync saves and restores the right value (`IDLE_MS`,
-   `POLL_MS`, `busy()` and `movementBefore` in `ui/success-screen.js`). When step 4 itself sets the global
-   a credits entry keys on (C's and D's `onClose`), it stays held until `window.BondVisualiser?.isOpen()`
-   turns true (the credits are up) or 10 s pass (a refused `concludeMission()` shows its own alert and
-   opens no credits; an offline one rolls them, so the credits are up and the first path applies), checked each frame,
-   then is given back to the remembered value. If the credits entry's own ending check holds the ending
-   (an objective opened after step 0), the 10 s path applies: the case is closed, step 5 runs, and the
-   engine's held ending owns the credits from there (its panel button rolls them). When the ending comes from a later beat (A's altar), it is
-   given back at once after step 4.
-5. Only if step 4 ran: `debriefPending: false`, `debriefSeen: true`, sync.
+The browser no longer orders tasks, pre-checks or post-checks the conclusion gate, or listens for a held
+conclusion task: the server holds every deduction global and runs every task, so nothing races. On load
+with the case closed and not finished, the runtime calls `openDebrief()` once the game is loaded
+(`game_loaded`, the pattern of the reload handlers in `main.js`). `main.js` registers
+`endingCheck.restoreHeld` on `game_loaded` before `core/game.js` `create()` installs the runtime, so a held
+ending is restored first.
 
-If a task is still unsettled after step 3 (a failed save, a type-check refusal, or, for a success-screen
-ending, the conclusion gate pre-check or post-check above), steps 4 and 5 do not run:
-`debriefPending` stays true, movement is given back at once (the same remembered value), and the runtime
-toasts "The case file could not be
-closed yet. Open the case file to try again." Reopening the board then shows the debrief and Finish again;
-the next run skips every suspect, escalation step and task already recorded. If `syncConfirmed()` returns
-`false` (six attempts with back-off, or a 403), the tasks outside the conclusion aim still run and the
-runtime logs it; the conclusion aim's tasks wait for a later Finish (step 3), and the toast above follows. On
-load with `debriefPending` true, the runtime calls `openDebrief()` once the game is loaded (`game_loaded`,
-the pattern of the reload handlers in `main.js`), which shows the retry panel if one is still due, else the
-debrief. **Order on `game_loaded`**: `main.js` registers `endingCheck.restoreHeld` on `game_loaded`
-during start-up, before `core/game.js` `create()` installs the runtime, so a held ending is restored first;
-the runtime's own `game_loaded` listener then re-arms the `objective_task_completed:<taskId>` listener above
-when the restored hold is the conclusion task's (read `__ending_held`'s `taskId`), and calls `openDebrief()`.
-P10-U1's test pins that order with both listeners on one dispatcher.
-
-**The debrief, once.** `openDebrief()` picks the view (`'retry'` when a retry is due and `retryUsed` is
-false, else `'debrief'`). When the board in deduction mode is the current minigame, it calls that board's
+**The debrief, once.** `openDebrief()` picks the view (`'retry'` when the case view's `retry` is `due`,
+else `'debrief'`). When the board in deduction mode is the current minigame, it calls that board's
 `showView(view)` and launches nothing ("Runtime and board"). Otherwise it waits for the success screen's
 rule, **1 s of continuous idle polled every 250 ms** (`IDLE_MS`, `POLL_MS` and the idle loop in
 `ui/success-screen.js`): idle means no
@@ -2242,21 +2163,20 @@ evidence: <name>, <slot label>. It may turn up elsewhere."), shown with type `wa
 With nothing left to fade, it logs, toasts `emptyText` if the action gives one, and returns null. Each fact
 of the list already held when it runs gets `ded_saved:<fact>` = true (once), for the debrief. A tamper after close is recorded for the debrief and changes nothing else.
 
-**Favours.** `doFavour(s)` (async): returns unless `favours[s]` is configured and `ded_fav:<s>`
-is not yet set (`doFavour` does not check verdicts). Removes `favours[s].item` from the inventory if set, **at once**
-(`applyActions` with the existing `remove_item` action, key `item`, unchanged: it removes at once and
-takes no wait option, and any wait for a minigame to close is the runtime's own, run before the
-unchanged action), grants every clue fact of `s` through
-`grantFact` (one note per fact, and one toast for the batch, as `grant_facts` shows it, with the place
-"<name>'s favour"), writes `ded_fav:<s>` = true, runs `favours[s].reward` (if any) whatever the truth, and
-then, if `truth()[s]` is guilty, runs `favours[s].onBackfire`. Both run once, because `ded_fav:<s>` guards
-the whole call. **Re-removal:** the runtime listens to
-`item_picked_up:*` itself (the triggers module installs nothing when `triggers` is empty and is not one of
-the runtime's imports, so there is no hook to share). For a suspect with `ded_fav:<s>` set whose
-`favours[s].item` id matches the payload's `itemId`, it removes the item (the same `remove_item`, key `item`). The
-restore's pickup arrives after install, which runs before `processInitialInventoryItems()`, so a removal
-lost to a reload or a `pagehide` flush is made good; any later pickup of a favour item is removed too,
-which is right because the item was handed over.
+**Favours.** `doFavour(s)` (async): returns unless `favours[s]` is configured in the public view and `s`
+is not in the case view's `favours`. Posts `deduction/favour` `{ suspect }`. The server checks the favour
+(§5.14), earns every cell of `s`, writes `deduction_favour_<s>`, runs `reward` (if any) whatever the truth
+and, if `s` is guilty, `onBackfire`, through the action split, and answers `{ case, facts, effects }`. The
+runtime merges the facts, grants them through `grantFact` (one note per fact, and one toast for the batch,
+as `grant_facts` shows it, with the place "<name>'s favour"), then runs the effects: the server puts the
+`remove_item` of `favours[s].item` first (the existing action, key `item`, unchanged; any wait for a
+minigame to close is the runtime's own, before it), then the reward's and the backfire's client effects.
+**Re-removal:** the runtime listens to `item_picked_up:*` itself (the triggers module installs nothing
+when `triggers` is empty and is not one of the runtime's imports, so there is no hook to share). For a
+suspect in the case view's `favours` whose `favours[s].item` id matches the payload's `itemId`, it removes
+the item (the same `remove_item`, key `item`). The restore's pickup arrives after install, which runs
+before `processInitialInventoryItems()`, so a removal lost to a reload or a `pagehide` flush is made good;
+any later pickup of a favour item is removed too, which is right because the item was handed over.
 
 **The nudge.** On `intel_collected` for a clue fact (payload `{ id }`, emitted in `social-intel.js`), when
 `nudge` is true and the case is open: for each suspect without `ded_nudged:<s>` that has no verdict and is
@@ -2279,30 +2199,45 @@ closes or on the next `game_loaded` (`ded_nudged:<s>` = `"pending"`, "The nudge"
 created only once the install gate has passed (§4.10), so a scenario without `social.deduction` gets none.
 The first-punch and close-failure toasts are type `warning` and stay 10 s.
 
-**Persistence.** The per-thing globals of §4.5 (`deduction_case`, `ded_v:<suspect>`, `ded_mark:<suspect>`,
-`ded_fav:<suspect>`, `ded_nudged:<suspect>`, `ded_kow:<suspect>`, `ded_seen:<fact>`, `ded_faded:<fact>`,
-`ded_saved:<fact>`, `ded_ran:<token>`) plus the ink-facing globals. Every write goes through
-`writeGlobal` and syncs as a per-key delta; a `null` value deletes the global (so a retry clearing a `final`
-verdict writes `null` to `ded_v:<s>`). The state follows `docs/achitechture/SYNC_DELTAS_PLAN.md` §11: it
-is client-owned (the server decides nothing from it), its size is bounded by authoring (suspects and cell
-facts), and one sync sends one key of tens of bytes. The runtime reads `globalVariables` on install, so a
-reload resumes. Nothing in the runtime holds a timer except the
-debrief's idle wait and Finish's wait for the credits before giving movement back (step 4).
+**Persistence.** The case record is the server's (`player_state['deduction']`, §5.14), and the browser
+gets its client view in the bootstrap (`deductionCase`), with the earned cells' entries, the skeleton,
+`deductionReveal` once disclosed, and `deductionEffects` (issued effects whose tokens the browser has not
+marked). The runtime's own globals of §4.5 (`ded_hint`, `ded_mark:<suspect>`, `ded_nudged:<suspect>`,
+`ded_kow:<suspect>`, `ded_seen:<fact>`, `ded_faded:<fact>`, `ded_saved:<fact>`, `ded_ran:<token>`,
+`ded_pv:<suspect>`, `ded_pf:<fact>`) go through `writeGlobal` and sync as per-key deltas; a `null` value
+deletes the global. The runtime reads them on install, so a reload resumes. **On `game_loaded`** it runs
+`deductionEffects` (so an answer lost to a reload or a `pagehide` still has its effects: the hostile still
+appears), retries the offline queue, and calls `openDebrief()` when the case is closed and not finished;
+the board picks `'retry'` when the case view's `retry` is `due`, else `'debrief'`. Nothing in the runtime
+holds a timer except the debrief's idle wait, the 5 s verdict limit and Finish's wait for the credits.
 
-**The answer key and facts.** The runtime never reads `social.deduction.solution`: it computes the truth
-from the evaluator with every cell fact held, and the validator uses `solution` only as a cross-check.
-That needs every cell fact on the client, but the server withholds from the bootstrap any `social.intelFacts`
-entry named by an item's `revealsFacts`, a `flagRewards` `grant_fact` or a feed post until the player earns it
-(`withhold_unearned_facts!` and `withhold_feed_facts!`, `app/models/break_escape/earned_facts.rb`). So a fact
-with a `deduction` field is never awarded by one of those three routes; it is granted by `#grant_fact`, a
-`grant_fact` action or a trigger (for a pickup, a trigger on `item_picked_up`). DL30 (error) enforces this.
-Grading stays in the browser; there is no server verdict route. Packet P10-S strips `social.deduction.solution`
-from `filtered_scenario_for_bootstrap` (once the user approves AP-1 in `deduction/APPROVAL_LOG.md`); it is
-required before any real mission sets a scored `solvedTask`, and the fixtures do not depend on it.
+**Offline and failed requests.**
 
-**The solved task.** `stakes.solvedTask` is completed only by the runtime (step 3). DL14 makes it an error for
-any ink `#complete_task`, mapping `completeTask`, `taskOnKO` or `complete_task` action to name it, because a
-skipped task can still be completed later and that would undo a lost case's cost.
+- A verdict that fails or passes its 5 s limit is kept as `ded_pv:<s>` (`{ value, kind }`); the runtime
+  toasts "Your call is noted; it will be filed when the connection is back.", locks the mark, and retries
+  after each successful `stateSync` sync and on `game_loaded`. The server keeps the first verdict, so a
+  repeat is harmless.
+- A cell claim that fails is kept as `ded_pf:<fact>` (`{ via, id }`) and retried the same way; the fact
+  shows only once the server answers.
+- Close, retry, favour and Finish that fail leave the case as it was on the server; the board shows the
+  "could not be closed yet" line (Finish) or "Couldn't reach the case file. Try again." (the others), and
+  the player tries again. All six routes are idempotent, so a request that reached the server but whose
+  answer was lost replays the stored result.
+- A 403 or a format conflict is handled as `state-sync.js` handles it today.
+
+**Cells and the answer key.** The browser never has the truth before disclosure (§4.10 invariant 10). It
+holds the skeleton, its earned cells and the public counts, which is enough for the board, the nudge and
+`deduction_decidable_<s>` (§5.1 "Held cells are enough"). A client-claimed grant of a cell (§4.2) goes
+`grantFact` → `claimCell` → `deduction/fact` → merge → `grantFact` again; the "Noted" toast comes a
+round trip late and nothing waits on it. A server-earned cell (`revealsFacts`, a flag reward, a feed post)
+arrives in the answer that earns it, as any earned fact does. `getState().truth` is null until disclosure;
+the runtime calls `truth`, `grade`, `gradeVerdict`, `settlingFacts` and `deciders` only on the
+reveal-merged cells in the debrief, and a unit test with a spy on the module asserts it (T10).
+
+**The solved task.** `stakes.solvedTask` is completed or skipped only by the server, at Finish. It joins
+the server-completed-only set, so the browser's own completion of it is refused; DL14 also makes it an
+error for any ink `#complete_task`, mapping `completeTask`, `taskOnKO` or `complete_task` action to name
+it, as a second line of defence.
 
 **Back-compat:** nothing is installed without `social.deduction` (§4.10). The `npc_ko`, `npc_attacked:*`,
 `room_entered*`, `game_loaded`, `intel_collected` and `item_picked_up:*` listeners are attached only by an installed runtime.
