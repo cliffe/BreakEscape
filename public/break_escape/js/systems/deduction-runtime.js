@@ -1,6 +1,6 @@
 /**
  * The deduction runtime (deduction plan §5.5; P10-U1a: the route client, verdicts, cell and route
- * claims, close, the offline queue and persistence).
+ * claims, close, the offline queue and persistence; P10-U1b: Finish, the retry and openDebrief).
  *
  * Opt-in (§4.10): `installDeductionRuntime` returns null before any listener, `window` write, DOM node,
  * global write or `import()` when the scenario has no `social.deduction`. Importing this module does
@@ -25,6 +25,14 @@ export const PREFIX = {
     pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:'
 };
 export const VERDICT_LIMIT_MS = 5000;
+/** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
+export const IDLE_MS = 1000;
+export const POLL_MS = 250;
+/** A concluded mission's Finish retry: the conclude's cadence (conclude-mission.js queueConcludeRetry). */
+export const FINISH_RETRY_MS = 30000;
+/** Finish holds movement until the credits are up, or this long. */
+export const CREDITS_WAIT_MS = 10000;
+const ENDING_CHECK_ID = 'ending-check-overlay'; // systems/ending-check.js ENDING_CHECK_ID
 // Not yet in deduction-strings.js (H1's table): the offline verdict line of §5.5. Read from the table
 // first, so the line moves there without a change here.
 const VERDICT_NOTED = 'Your call is noted; it will be filed when the connection is back.';
@@ -61,10 +69,16 @@ export function claimFor(options) {
     return null;
 }
 
-/** A request that failed in a way the queue keeps (no answer, a 5xx, the format conflict). */
+/**
+ * A request that failed in a way the queue keeps: no answer, a 5xx, the format conflict, or a 403. A 403
+ * is the engine's authorisation refusal (Pundit, a lost sign-in): state-sync treats it as a refusal, not
+ * a blip, and stops its confirm loop but keeps the unsaved state for a later sync (state-sync.js
+ * syncConfirmed and _syncOnce). The entry is kept the same way: it is resent only on the next successful
+ * sync or game_loaded, so it never loops while the refusal lasts.
+ */
 function keepsEntry(error) {
     const status = error && error.status;
-    return !status || status >= 500 || status === 409;
+    return !status || status >= 500 || status === 409 || status === 403;
 }
 
 /** The default transport: ApiClient.post, loaded with import() on the first request (after the gate). */
@@ -86,11 +100,17 @@ function defaultApi() {
  *                                   `deductionCase`, `deductionEffects` and `deductionReveal`
  * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
  * @param {number} [opts.verdictLimitMs] the ink wait for a verdict answer (5 s; tests shorten it)
+ * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs]  timings (tests shorten them)
+ * @param {Function} [opts.loadRegistry]  resolves the launch registry module (default: import('./minigame-registry.js'))
  * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
  *                                   (resolves the JSON of a 2xx, throws an error with `.status`)
  * @returns {Object|null} the runtime handle, also set on window.deductionRuntime
  */
-export function installDeductionRuntime({ scenario = null, dispatcher = null, api = null, verdictLimitMs = VERDICT_LIMIT_MS } = {}) {
+export function installDeductionRuntime({
+    scenario = null, dispatcher = null, api = null, verdictLimitMs = VERDICT_LIMIT_MS,
+    idleMs = IDLE_MS, pollMs = POLL_MS, finishRetryMs = FINISH_RETRY_MS, creditsWaitMs = CREDITS_WAIT_MS,
+    loadRegistry = null
+} = {}) {
     const deduction = scenario?.social?.deduction;
     if (!isObj(deduction)) return null;
     if (typeof window === 'undefined') return null;
@@ -180,6 +200,7 @@ export function installDeductionRuntime({ scenario = null, dispatcher = null, ap
             window.stateSync?.applyServerWrites?.(answer, clientTs);
         }
         if (answer && isObj(answer.case)) kase = Object.assign(emptyCaseView(), clone(answer.case));
+        syncPoll();
         return answer;
     }
 
@@ -466,7 +487,7 @@ export function installDeductionRuntime({ scenario = null, dispatcher = null, ap
             current.showView(view);
             return true;
         }
-        runtime.openDebrief({ view });
+        openDebrief({ view });
         return false;
     }
 
@@ -571,6 +592,259 @@ export function installDeductionRuntime({ scenario = null, dispatcher = null, ap
         };
     }
 
+    // ---- the retry (§5.5 "Retry") -----------------------------------------------------------------
+    /** One queued request; resolves { answer } or { error }, never throws. */
+    const queued = (route, body) => enqueue(async () => {
+        try { return { answer: await request(route, body) }; } catch (error) {
+            if (error && isObj(error.body) && isObj(error.body.case)) { kase = Object.assign(emptyCaseView(), clone(error.body.case)); syncPoll(); }
+            return { error };
+        }
+    });
+
+    /** "Try again": the server clears every final verdict and reopens the case; the marks unlock. */
+    async function retryCall() {
+        const { answer, error } = await queued('retry', { choice: 'retry' });
+        if (error) { warn(S.reachFailed); return { ok: false, reason: 'request' }; }
+        applyCloseAnswer(answer);
+        showView(kase.closed ? (kase.disclosed ? 'debrief' : 'retry') : 'board');
+        return { ok: true };
+    }
+
+    /** "See the debrief": the server discloses; `show: false` (a concluded mission) shows nothing. */
+    async function declineRetry({ show = true } = {}) {
+        const { answer, error } = await queued('retry', { choice: 'decline' });
+        if (error) { if (show) warn(S.reachFailed); return { ok: false, reason: 'request' }; }
+        applyCloseAnswer(answer);
+        if (show) showView('debrief');
+        return { ok: true };
+    }
+
+    // ---- a concluded mission (§5.5 "A concluded mission with the case closed and not finished") -----
+    let concludedSeen = !!window.breakEscapeConfig?.missionConcludedAt;
+    const missionConcluded = () => {
+        if (concludedSeen) return true;
+        try { return window.BondVisualiser?.isMissionOver?.() === true; } catch (e) { return false; }
+    };
+    const closedNotFinished = () => kase.closed === true && kase.finished !== true;
+
+    let concludedRunning = false;
+    /** Decline a due retry without a view, then Finish with step 0 skipped; once at a time. */
+    async function onConcluded() {
+        if (!installed || !closedNotFinished() || concludedRunning || finishing) return;
+        concludedRunning = true;
+        try {
+            if (kase.retry === 'due' && !kase.disclosed) {
+                const out = await declineRetry({ show: false });
+                if (!out.ok) { scheduleFinishRetry(); return; }
+            }
+            if (kase.disclosed) await finishDebrief({ concluded: true });
+        } finally {
+            concludedRunning = false;
+        }
+    }
+
+    // The poll of BondVisualiser.isMissionOver(): only while the case is closed and not finished.
+    let pollTimer = null;
+    function syncPoll() {
+        const want = installed && closedNotFinished() && !concludedSeen;
+        if (want && !pollTimer && typeof setInterval === 'function') {
+            pollTimer = setInterval(() => {
+                if (!installed || !closedNotFinished()) { syncPoll(); return; }
+                if (waiting) return; // openDebrief's idle loop polls it while it waits
+                if (missionConcluded()) onConcluded();
+            }, pollMs);
+            pollTimer.unref?.();
+        } else if (!want && pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+    }
+
+    // The concluded-mission Finish retry: every finishRetryMs and on `online`, one at a time, no toast.
+    let retryTimer = null;
+    const onOnline = () => { if (retryTimer || retryArmed) fireFinishRetry(); };
+    let retryArmed = false;
+    function scheduleFinishRetry() {
+        if (!installed || !closedNotFinished()) return;
+        retryArmed = true;
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(fireFinishRetry, finishRetryMs);
+        retryTimer.unref?.();
+    }
+    function fireFinishRetry() {
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        retryArmed = false;
+        if (!installed || !closedNotFinished() || finishing || concludedRunning) return;
+        onConcluded();
+    }
+    if (typeof window.addEventListener === 'function') window.addEventListener('online', onOnline);
+
+    // ---- the debrief launch (§5.5 "The debrief, once"; S24) --------------------------------------
+    let launching = false; // set while a launch waits or its board shows
+    let waiting = false;
+    let launchView = null;
+    let watchTimer = null;
+    const isDeductionBoard = (m) => !!m && m.mode === 'deduction' && typeof m.showView === 'function';
+    const currentMinigame = () => window.MinigameFramework?.currentMinigame || null;
+    function busy() {
+        if (currentMinigame()) return true;
+        try { if (window.BondVisualiser?.isOpen?.() === true) return true; } catch (e) { /* treat as closed */ }
+        if (typeof document !== 'undefined' && typeof document.getElementById === 'function' && document.getElementById(ENDING_CHECK_ID)) return true;
+        const delayed = window.npcManager?._delayedMappings;
+        if (delayed && typeof delayed.values === 'function') {
+            for (const inner of delayed.values()) if (inner && inner.size > 0) return true;
+        }
+        try { if (window.playerIsKnockedOut?.() === true) return true; } catch (e) { /* not knocked out */ }
+        return false;
+    }
+    /** Resolves 'idle' after idleMs of continuous idle, 'concluded' or 'gone'. */
+    function idleWait() {
+        return new Promise((resolve) => {
+            let idleFor = 0;
+            const tick = () => {
+                if (!installed) { resolve('gone'); return; }
+                if (closedNotFinished() && missionConcluded()) { resolve('concluded'); return; }
+                idleFor = busy() ? 0 : idleFor + pollMs;
+                if (idleFor >= idleMs) { resolve('idle'); return; }
+                setTimeout(tick, pollMs);
+            };
+            setTimeout(tick, pollMs);
+        });
+    }
+    async function launchRegistry() {
+        if (loadRegistry) return loadRegistry();
+        return import('./minigame-registry.js');
+    }
+    /** Clear the launch flag once the launched board is no longer the current minigame. */
+    function watchBoard(board) {
+        if (watchTimer) clearInterval(watchTimer);
+        watchTimer = setInterval(() => {
+            if (!installed || currentMinigame() !== board) {
+                clearInterval(watchTimer);
+                watchTimer = null;
+                launching = false;
+            }
+        }, pollMs);
+        watchTimer.unref?.();
+    }
+
+    /**
+     * Show the retry panel or the debrief: on the open deduction board, else by launching the board once
+     * the game is idle. In a concluded mission it launches nothing and runs Finish instead.
+     */
+    function openDebrief({ view = null } = {}) {
+        if (!installed) return false;
+        if (!view) {
+            if (!closedNotFinished()) return false;
+            view = kase.retry === 'due' && !kase.disclosed ? 'retry' : 'debrief';
+        }
+        if (closedNotFinished() && missionConcluded()) { onConcluded(); return false; }
+        const current = currentMinigame();
+        if (isDeductionBoard(current)) { current.showView(view); return true; }
+        launchView = view;
+        if (launching) return false;
+        launching = true;
+        waiting = true;
+        (async () => {
+            const why = await idleWait();
+            waiting = false;
+            if (why === 'concluded') { launching = false; onConcluded(); return; }
+            if (why !== 'idle') { launching = false; return; }
+            try {
+                const { startRegisteredMinigame } = await launchRegistry();
+                startRegisteredMinigame('case-file', { minigameData: { mode: 'deduction' } }, { view: launchView });
+            } catch (e) {
+                console.warn('[deduction] the case file could not be launched', e);
+            }
+            const board = currentMinigame();
+            if (isDeductionBoard(board)) watchBoard(board); else launching = false;
+        })();
+        return true;
+    }
+
+    // ---- Finish (§5.5 "Endings") ------------------------------------------------------------------
+    let finishing = false;
+    /** The globals a credits or closing-card music entry keys on (`global_variable_changed:<name>`). */
+    function creditsGlobals() {
+        const events = (window.gameScenario || scenario)?.music?.events;
+        const out = new Set();
+        for (const e of Array.isArray(events) ? events : []) {
+            if (!e || !(e.credits?.length || e.closingCard)) continue;
+            const m = /^global_variable_changed:(.+)$/.exec(String(e.trigger || ''));
+            if (m) out.add(m[1]);
+        }
+        return out;
+    }
+    const nextFrame = (fn) => (typeof window.requestAnimationFrame === 'function' ? window.requestAnimationFrame(fn) : setTimeout(fn, 16));
+
+    /**
+     * The debrief's Finish (async; the view closes the overlay first and does not await it). Holds
+     * movement and the inventory guard from the call; step 0's ending warning (skipped in a concluded
+     * mission); one syncConfirmed; one deduction/finish; skippedTasks; the effects in their order.
+     */
+    async function finishDebrief({ concluded = false } = {}) {
+        if (finishing) return { ok: false, reason: 'running' };
+        if (!(kase.closed && kase.disclosed && !kase.finished)) return { ok: false, reason: 'state' };
+        finishing = true;
+        const over = concluded || missionConcluded();
+        const player = window.player || null;
+        const found = player ? player.disableMovement : undefined;
+        if (player) player.disableMovement = true;
+        runtime.blockingInventory = true;
+        let holdForCredits = false;
+        const giveBack = () => { if (player) player.disableMovement = found; };
+        try {
+            // 0. the engine's ending warning
+            let endingConfirmed = false;
+            if (!over && finishEnds === true && window.endingCheck?.needsAnswer?.() === true) {
+                const endNow = await window.endingCheck.confirm({ reason: 'deduction' });
+                if (!endNow) {
+                    toast(S.toastFinishStays);
+                    return { ok: false, reason: 'keep going' };
+                }
+                endingConfirmed = true;
+            }
+            // 1. the browser's globals on the server first
+            try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* Finish still asks; the server rechecks */ }
+            // 2. the request
+            const { answer, error } = await queued('finish', { endingConfirmed });
+            if (error || !answer) {
+                if (over) scheduleFinishRetry(); else warn(S.toastFinishStopped);
+                return { ok: false, reason: 'request' };
+            }
+            // 3. skipped tasks, then the effects (one flat list: the collected group, then onClose)
+            for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
+                try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
+            }
+            const list = Array.isArray(answer.effects) ? answer.effects
+                : (isObj(answer.effects) ? [].concat(answer.effects.collected || [], answer.effects.onClose || []) : []);
+            await runEffects(list);
+            // 4. settled or not
+            if (answer.settled !== true) {
+                if (over) scheduleFinishRetry(); else warn(S.toastFinishStopped);
+                return { ok: false, reason: 'unsettled' };
+            }
+            const credits = creditsGlobals();
+            holdForCredits = !over && player && Object.keys(isObj(answer.serverGlobals) ? answer.serverGlobals : {}).some((g) => credits.has(g));
+            return { ok: true, settled: true };
+        } finally {
+            runtime.blockingInventory = false;
+            finishing = false;
+            if (holdForCredits) {
+                const start = Date.now();
+                const wait = () => {
+                    let open = false;
+                    try { open = window.BondVisualiser?.isOpen?.() === true; } catch (e) { open = false; }
+                    if (open || !installed || Date.now() - start >= creditsWaitMs) giveBack(); else nextFrame(wait);
+                };
+                wait();
+            } else {
+                giveBack();
+            }
+            syncPoll();
+        }
+    }
+
     // ---- listeners (after the gate) ---------------------------------------------------------------
     const listeners = [];
     function on(event, fn) {
@@ -580,7 +854,13 @@ export function installDeductionRuntime({ scenario = null, dispatcher = null, ap
     }
     on('game_loaded', () => {
         const effects = scenario.deductionEffects;
-        Promise.resolve(runEffects(effects)).then(() => runWaitingTamper()).then(() => flushPending());
+        Promise.resolve(runEffects(effects)).then(() => runWaitingTamper()).then(() => flushPending())
+            .then(() => { if (installed && closedNotFinished()) openDebrief(); });
+    });
+    on('mission_concluded', () => {
+        concludedSeen = true;
+        syncPoll();
+        if (closedNotFinished()) onConcluded();
     });
     const onSyncOk = () => { if (!installed) return; runWaitingTamper(); if (pendingCount() || readG(PREFIX.pc) === true) flushPending(); };
     if (typeof window.addEventListener === 'function') window.addEventListener(SYNC_OK_EVENT, onSyncOk);
@@ -604,11 +884,18 @@ export function installDeductionRuntime({ scenario = null, dispatcher = null, ap
         announce,
         isLocked,
         strings: S,
-        /** U1b replaces this with the idle-wait launch through the registry (S24). */
-        openDebrief({ view = null } = {}) { runtime.pendingView = view; return false; },
-        pendingView: null,
+        retryCall,
+        declineRetry,
+        finishDebrief,
+        openDebrief,
+        /** True while Finish runs (steps 0 to 4): forced-minigame-guard.js blocks inventory clicks. */
+        blockingInventory: false,
         uninstall() {
             installed = false;
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+            if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+            if (typeof window.removeEventListener === 'function') window.removeEventListener('online', onOnline);
             for (const [event, fn] of listeners) { try { events.off?.(event, fn); } catch (e) { /* gone */ } }
             listeners.length = 0;
             if (typeof window.removeEventListener === 'function') window.removeEventListener(SYNC_OK_EVENT, onSyncOk);
@@ -619,6 +906,7 @@ export function installDeductionRuntime({ scenario = null, dispatcher = null, ap
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
     window.deductionRuntime = runtime;
+    syncPoll();
     return runtime;
 }
 
