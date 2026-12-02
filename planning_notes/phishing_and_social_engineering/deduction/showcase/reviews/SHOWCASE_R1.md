@@ -1206,3 +1206,49 @@ can be settled in the plan without new engine work.
 
 R3: 9 hold in full (SR3-2, SR3-5, SR3-6, SR3-7, SR3-8, SR3-9, SR3-10, SR3-11, and SR3-1 for capture). SR3-3 and
 SR3-4 hold in their logic, with the wiring follow-ups SR4-1 to SR4-4. None regressed.
+
+## Round 4 outcomes
+
+Revision: `SHOWCASE_PLAN.md` rev 4 (2026-12-02). Section refs are rev 4's. All 10 findings are taken with the
+reviewer's named values; two small deviations are explained in the table. Every showcase is now marked
+**Build: ready** at the top of its section, and §8 has a readiness row.
+
+| Finding | Outcome |
+|---|---|
+| SR4-1 | Fixed. The template's rule is `"connectionType": "curved"`, `"fromSlot": "legacy"`, `"toSlot": "clinical"` (§6). SC5's data agent screenshots the arc on its stub; `"direct"` with the same slots is the named fallback. Job 4 clicks the arc and asserts `sc5_port_rules_<s>` |
+| SR4-2 | Fixed. `t_sc4_backup` copies fixture D's `t_d_backup`: `global_variable_changed:backup_restore_initiated`, `where: { value: true }`, one batch of the four `fund` cells, no `closedBy`, so either source restores Hale's line. The network share has authored `outcomeTone` / `outcomeHeader` / `outcomeStatus` / `outcomeBullets`. The second tamper `t_sc4_reinfected` on `backup_reinfected` uses the named meeting-only list, text and `emptyText`; the shredder recovers it. The stick sits in the vestry safe (`lockType: "pin"`, code on the till post-it), and the clean source `needs` the `stick` key slot (`backup-recovery-minigame.js:176-235`), so the safe is a real step. Fade table gains two rows; path with both recoveries is 24. Job 3 gains variants 3b (stick without isolation, 30 s), 3c (isolated, no tamper) |
+| SR4-3 | Fixed, with one deviation: the read globals are set through **`onRead.setVariable`**, not `triggerOnInteract` `set_global`. `triggerOnInteract` returns before the reader opens (`interactions.js:1198-1205`; DL26's reason), so the minutes and the ledger would never show; `onRead` fires for a `text_file` or note in the world or in a container (`interactions.js:2068-2090`, `container-minigame.js:2440-2464`). Eight per-cell triggers (`t_sc4_minutes_<role>`, `t_sc4_ledger_<role>`) and Vale's letter trigger, each with the fade condition and `closedBy`. A failed condition does not use a trigger up (`scenario-triggers.js:110-113`), but the read global never changes again, so the recovery is the only way back. The rule is general in new §0.6. Job 2 asserts the minutes still give Crane and Oakes after bell 1 |
+| SR4-4 | Fixed, with one deviation for SO-S3. The scanner can only pair (`ble-scanner-minigame.js:12-33`, `:547-626`), and a BLE object is a lock that opens when paired (`unlock-system.js:1504-1531`; server trusts it, `game.rb:5299-5303`). So the client's **clean-room asset tracker** is a BLE-locked box with PIN 4471 on its label (in scope). Its log is a `notes` item inside, granted by a pickup trigger with `where.itemId` (no `closedBy`), so the clue is what the lock hides and not the pair event, which `onPairSetGlobal` alone would have been. `onPairSetGlobal` sets `sc5_tracker_paired` for the debrief only. Path 23. Coverage row "A BLE lock paired with a PIN, the clue behind it"; the "Physical puzzles" row says "BLE pairing" |
+| SR4-5 | Fixed. The slot is "Opened the pack on an unmanaged phone"; RoE purpose (2) is "for each visit to the brand-pack page this week, the device type and whether it is enrolled"; the console reads "4 of 4 opened the pack on the intranet. Device and enrolment per visit only"; lesson (2) is "A visit shows which device, not intent". The global is renamed `sc6_pack_visited`. "Click" survives only in the policy line "a click is never a disciplinary finding" (HaX and the RoE), in SC2's Respawn click and in SC5's map controls |
+| SR4-6 | Fixed. E13's three keys are marked landed (`2e5d1b4b4`, `7f26edcda`) in §6, §9 and §10.1; the W3 wait is gone |
+| SR4-7 | Fixed. Fixture D's pattern in new §0.6 and SC4's tamper table: bells 1 and 2 and SC5's clean-up are timers with `"cancelOnGlobal": "deduction_closed"` that set a `_go` global, and their triggers also read `!globalVars.deduction_closed`; bell 3's timer has `"cancelOnGlobal": "sc4_last_bell"`, the rope sets the same `sc4_last_bell_go`, and one `once` trigger runs the tamper and sets `sc4_last_bell`. Job 3d (rope, then wait) and SC5 job 3 (early final call) assert it |
+| SR4-8 | Fixed. SC2's `mission.json` sets `"endingCheck": false`, and SC2 has no optional task (the coats, sheet and flyer are optional sources). Job 2 asserts the loss credits after the KO with no Respawn click, then reloads to check the replay |
+| SR4-9 | Fixed: "Pip told someone you were asking. Something's gone from the records." |
+| SR4-10 | Fixed. The console fills in live: four `startOnGlobal: "sc6_pack_visited"` timers at 1 to 4 s set row globals, and `statusRows` (fixture D's shape) go from "No visit yet" to each device row, in surname order. The player posts the "This was a test" note from the design office's noticeboard screen (one click, revealed on `sc6_pack_visited`), and all four staff react with one `eventMappings` bark each (relieved, sheepish, amused, annoyed; none grants). The review form's last completion action sets `sc6_review_done`, whose trigger opens the outbox's warned confirm, so the outbox becomes the optional fallback after "Not yet". Path 24 (25 with the console) |
+
+**SC1 and SC3 re-read (unchanged since rev 2) against the current engine and lints.**
+- *SC1, DL25:* the photo tablet is PIN-locked, so a `triggerOnInteract` grant on it would be a DL25 error. The
+  photo is now a `notes` item in the tablet's `contents` with a pickup trigger (`where.itemId`), and the desk,
+  briefcase and vanity case follow suit; the selfie is an instant-camera print, so no phone sits inside a case.
+  DL8 is unchanged (the pickup trigger's container counts, `deduction.rb:2101-2112`).
+- *SC3, P-k and DL7(c):* the backfire list holds three parcel cells, so the parcel book gets four per-cell pickup
+  triggers (three with a fade condition and `closedBy`), and Lunt's scanner is the one-batch recovery. Job 2
+  asserts the unfaded cells still land.
+- *Both, DL20b:* every case file writes `"minigameData": { "mode": "deduction" }`.
+- *Both, DL34 to DL36:* no stakes-list `condition`, no end-game room, no `onEarn`. Quiet. Timers carry
+  `cancelOnGlobal` (SC1's Dace call and car; SC3's van).
+- *Found on the way, SC2:* DL35 (the Undercroft opens only from `stakes.onClose`) and DL36 (HaX's ring choices
+  read the `onEarn` global `sc2_ring_sighted` under `not deduction_closed`) are stated.
+
+**Also checked.** SC6's noticeboard screen uses a `hint` to show the note, because `triggerOnInteract` returns
+before `observations` (`interactions.js:1198-1205`). DL8 tables for SC3, SC4, SC5 and SC6 each carry a rev 4
+line: the new objects add no opening fact, so every table and one-place check is unchanged. Coverage gains
+rows for per-cell triggers, the any-restore recovery, `keySlots`, timer cancels, `startOnGlobal`, the BLE lock,
+NPC barks, a trigger-run `confirm_action`, `endingCheck: false` and the rev 4 lints. §11 points 14 to 20 record
+the settlements.
+
+**For round 5 to check:**
+- the per-cell triggers in SC3 and SC4 against DL7(c) on a stub;
+- that the merged confirm in SC6 opens above the review form and that the four `trust` answers land before the
+  close (the bridge waits for them);
+- that the curved arc opens the port rule (the stub screenshot).
