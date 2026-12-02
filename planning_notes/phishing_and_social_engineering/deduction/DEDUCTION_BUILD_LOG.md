@@ -187,6 +187,7 @@ Notes for later packets:
 | P10-I1 influence externals | Sonnet | ccf910319 | own test PASS (5 cases); 71 existing chat tests pass |
 | P10-H2 board views | opus55 | b4cec239b, 0d3978fe1, 6289bbda8, e030456d4 (+ fae2b7ca8 `reachFailed` string, orchestrator) | 20/20 intel-board test files pass (21 new subtests) |
 | P10-B Ruby port | opus55 | ac8b51df1, 5789ccad7, e2cc6b333 | Rails 90 runs, 0 failures; rubocop clean; JS-Ruby agreement on all 62 conformance cases (every key) and 77 condition cases; orchestrator re-ran the two cross-language tests: PASS |
+| P10-C1 schema and triggers lints | Sonnet | 678e81770, 1853ca55c | new triggers lint test 13/13; schema 11/11; mission-result 11/11; Rails schema test 10 runs 0 failures; **corpus diff vs B0: 0 differences over 230 scenarios, plain and strict** |
 | P10-S1 public view and cells | opus55 | running | |
 
 - **The `#report` question (for §3.3/§7.2, the press-a-wary-witness pattern), read by the orchestrator in
@@ -206,3 +207,8 @@ For the wave 2 review:
   counts as giving the first held item (§8) although `chat-helpers.js` refuses a parameterless tag; a
   `global_variable_changed:<g>` writer is found in any `stateWrites` map. B returns nil where the JS throws on
   an invalid rule. C2a owns `scripts/validate_social/deduction.rb` and requires the three `lib/` files.
+- C1: 15 deduction keys sit in `NO_READER` (`test/js/validator-schema-known-keys.test.mjs`) until C2a's
+  readers land; that test fails on a stale entry. `debrief` stays a closed block (not an id map, per §4.1 and
+  DL19). The shredder `stateWrites.onComplete` "number is an error" case is not implemented (a key-name check
+  only). Suspect-count and `guiltyCount` limits are left to C2a's lints. (The spike scenario it found missing
+  was moved by the orchestrator after wave 0.)
