@@ -59,10 +59,8 @@ Pip Arden: Mr Oakes's keys are on the hook there. Ask what you like. I'll tell y
 { sc4_ringer_wary:
     -> wary_key
 }
-Pip Arden: Mr Hale. I rang him down to the crypt door at twenty to eleven and watched him go through with the key. #grant_fact:sc4_treasurer_key
-Pip Arden: Miss Crane was up in the choir loft when I came by.
-Pip Arden: Mr Oakes never takes that key. He says the crypt gives him the shivers, and he's a verger.
-Pip Arden: Dr Vale asked me where the crypt was, once. That's all.
+Pip Arden: I held the lamp while Mr Hale signed for the crypt key at twenty to eleven, then rang him down to the door. #grant_fact:sc4_treasurer_key
+Pip Arden: Miss Crane, Mr Oakes, Dr Vale? I only saw who I rang down. The register has the rest.
 -> charge
 
 === ask_meeting ===
@@ -71,8 +69,7 @@ Pip Arden: Dr Vale asked me where the crypt was, once. That's all.
 }
 { not deduction_faded_sc4_verger_meeting:
     Pip Arden: I carried Mr Oakes's minute book in myself. He was at the table with his pen, ready to write it all down. #grant_fact:sc4_verger_meeting
-    Pip Arden: Then the door shut on me. I heard Miss Crane's voice through it, and Mr Hale's laugh. I didn't see them.
-    Pip Arden: Dr Vale wasn't with them on the stair. I never saw her go in.
+    Pip Arden: The door shut on me before I saw who else sat down. Miss Crane, Mr Hale, Dr Vale: you'll want the minutes for them.
 - else:
     ~ sc4_ringer_meeting_moot = true
     Pip Arden: Mr Oakes's minute book? I carried something in. Someone's asked me, very nicely, not to say what.
@@ -86,8 +83,7 @@ Pip Arden: Dr Vale asked me where the crypt was, once. That's all.
 }
 { not deduction_faded_sc4_scholar_fund:
     Pip Arden: I pay Dr Vale's grant at the tower door every quarter-day. An envelope from the vigil fund. #grant_fact:sc4_scholar_fund
-    Pip Arden: Mr Hale pays himself; I never see how. Miss Crane's stipend goes through him as well.
-    Pip Arden: Mr Oakes says he wouldn't take a penny from that fund. Not one.
+    Pip Arden: The rest of the fund is Mr Hale's business, his and the ledger's. I only carry the scholar's envelope. Miss Crane and Mr Oakes I couldn't tell you.
 - else:
     ~ sc4_ringer_fund_moot = true
     Pip Arden: The scholar's grant? It's in the ledger. If the ledger's still there, after tonight.
@@ -100,7 +96,7 @@ Pip Arden: Dr Vale asked me where the crypt was, once. That's all.
 }
 { not deduction_faded_sc4_choir_meeting:
     Pip Arden: I set the chalice out for the closed meeting. Miss Crane drank first, as the senior member there. #grant_fact:sc4_choir_meeting
-    Pip Arden: Mr Hale and Mr Oakes never touched it. Dr Vale wasn't there to.
+    Pip Arden: Mr Hale, Mr Oakes, Dr Vale? I only set the cup down. I couldn't tell you who else lifted it.
 - else:
     ~ sc4_ringer_cup_moot = true
     Pip Arden: The chalice? Someone's polished it. Whoever drank, the silver doesn't remember now.
@@ -138,7 +134,7 @@ Pip Arden: I've said all I'm going to. Please. The bells need minding.
 
 === press_key ===
 Narrator: Pip looks at the stairs, as if someone might be standing on them.
-Pip Arden: Mr Hale. I rang him down to the crypt door at twenty to eleven, and he went through with the key. #grant_fact:sc4_treasurer_key
+Pip Arden: I held the lamp while Mr Hale signed for the crypt key at twenty to eleven, then rang him down to the door. #grant_fact:sc4_treasurer_key
 Pip Arden: There. That's what I saw. #report:pressed
 Pip Arden: I'll have to tell someone you pushed me. That's the rule up here. I'm sorry.
 -> hub.topics

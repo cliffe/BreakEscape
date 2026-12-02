@@ -215,3 +215,18 @@ not a blocker for the bridge.
 | Blocker | 0 | — |
 | Major | 1 | M1 |
 | Minor | 5 | m1, m2, m3, m4, m5 |
+
+## Round 1 outcomes
+
+All six findings fixed; ids stable (no knot, global, object or fact id changed).
+
+- **M1:** Pip's neutral lines now name members but carry no slot information (`ink/sc4_ringer.ink` ask_key, ask_meeting, ask_fund; the ask_cup neutral line was also neutralised). Oakes's relayed denials, Hale's laugh, "Hale pays himself" and the "Vale wasn't there" lines are gone. Case sheet §11.1 updated. Blind read (fresh Sonnet, not told the truth, Pip's file only): no member ruled out or ranked, about 25 % each, low confidence. Residual: "the rest of the fund is Mr Hale's business" reads as flavour (administrator, not payee).
+- **m1:** each member's `accuse` knot also sets `sc4_bell_<role>_tolled` true (`#set_global`), so their stall bell shows `alreadyActiveText` once they are named by word. Sheet §11.2 updated.
+- **m2:** key grant now reads "I held the lamp while Mr Hale signed for the crypt key at twenty to eleven, then rang him down to the door" (topic and press). The choir-loft line is gone.
+- **m3:** the wiped chalice moved to (8, 3), sharing the chalice's tile; the validator's 0 px warning is accepted (only one is visible at a time). Sheet §2 and §15 item 29 updated.
+- **m4:** `sc4_ringer_thanked` added to Pip's `syncedVars`.
+- **m5:** the bell pull uses `aes_hose_reel1` (a coiled reel; no rope sprite exists in `assets/objects`).
+
+Proof: validator `--strict-social --no-graph` 0 errors, 4 warnings (the 0 px chalice pair included); dialoguelint "Totals by rule: none"; inkcheck and loopcheck clean on all six stories; ink recompiled.
+
+For the bridge writer: Pip's key, meeting, fund and cup lines changed as above (any clip or assertion quoting the old hearsay or "go through with the key" needs updating); the wiped chalice position is now (8, 3); the bell pull sprite is `aes_hose_reel1`; accusing a member by word now closes their bell (`sc4_bell_<role>_tolled` true).

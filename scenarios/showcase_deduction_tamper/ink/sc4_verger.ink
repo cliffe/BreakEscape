@@ -41,7 +41,7 @@ Narrator: Naming Bertram Oakes to the wardens cannot be undone. The nave will he
 + [Name them. It can't be undone.] -> accuse
 
 === accuse ===
-Narrator: You give the wardens a name. #verdict:accuse
+Narrator: You give the wardens a name. #verdict:accuse #set_global:sc4_bell_verger_tolled:true
 Bertram Oakes: My name, then. Well. I've been called worse, by better, in colder weather.
 Bertram Oakes: The roof still leaks whoever they come for. I'll be by the buckets.
 -> hub.topics

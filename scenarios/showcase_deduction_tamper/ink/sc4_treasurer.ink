@@ -41,7 +41,7 @@ Narrator: Naming Gideon Hale to the wardens cannot be undone. The nave will hear
 + [Name them. It can't be undone.] -> accuse
 
 === accuse ===
-Narrator: You give the wardens a name. #verdict:accuse
+Narrator: You give the wardens a name. #verdict:accuse #set_global:sc4_bell_treasurer_tolled:true
 Gideon Hale: My name, then. Well. Write it in ink, then; pencil smudges in this damp.
 Gideon Hale: The sums still want doing, whoever is named. You'll find me at the table.
 -> hub.topics

@@ -41,7 +41,7 @@ Narrator: Naming Dr Linnet Vale to the wardens cannot be undone. The nave will h
 + [Name them. It can't be undone.] -> accuse
 
 === accuse ===
-Narrator: You give the wardens a name. #verdict:accuse
+Narrator: You give the wardens a name. #verdict:accuse #set_global:sc4_bell_scholar_tolled:true
 Dr Linnet Vale: My name, then. How theatrical; a nave suits it. It will make a fine footnote.
 Dr Linnet Vale: The records have outlived worse accusers. You'll find me among them.
 -> hub.topics

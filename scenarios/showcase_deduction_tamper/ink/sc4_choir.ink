@@ -41,7 +41,7 @@ Narrator: Naming Hester Crane to the wardens cannot be undone. The nave will hea
 + [Name them. It can't be undone.] -> accuse
 
 === accuse ===
-Narrator: You give the wardens a name. #verdict:accuse
+Narrator: You give the wardens a name. #verdict:accuse #set_global:sc4_bell_choir_tolled:true
 Hester Crane: My name, then. Well. The wardens may write it down; I shan't sing it for them.
 Hester Crane: I have eleven verses to finish. You'll find me in the loft.
 -> hub.topics
