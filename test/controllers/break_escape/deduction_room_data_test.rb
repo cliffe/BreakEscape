@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../../support/deduction_t5'
+require_relative '../../support/deduction_case_scenario'
 
 # P10-S1, plan §11.9 "Room data" and T10's room scan, server half: `withhold_case_ties!` over every room
 # and container answer in a case, and byte-identical answers for scenarios without `social.deduction`.
@@ -21,6 +22,82 @@ module BreakEscape
         live = DeductionT5.room_answers(self, name, @player)
         assert_equal DeductionT5.golden(name, 'rooms', live), JSON.pretty_generate(live)
       end
+    end
+
+    # ---------------------------------------------------------------- a small case
+    def case_game(state = {})
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, state: state)
+    end
+
+    def room(game, id)
+      get room_game_url(game, room_id: id)
+      assert_response :success
+      response.parsed_body
+    end
+
+    def objects_of(body)
+      body.dig('room', 'objects') || body['objects'] || []
+    end
+
+    test 'GET /room holds no cell tie, hook or text-form board line on a cell' do
+      body = room(case_game, 'lobby')
+      assert_empty DeductionCaseScenario.cell_ties(body)
+      text = JSON.generate(body)
+      assert_not_includes text, 'se_intel_c_a_motive'
+      assert_not_includes text, 'se_intel_c_a_said'
+      objects = objects_of(body)
+      assert_equal ['plain_fact'], objects.find { |o| o['id'] == 'evidence' }['revealsFacts']
+      board = objects.find { |o| o['id'] == 'desk' }['commandBoard']
+      assert_equal %w[tl_fact tl_plain], board['timeline'].map { |e| e['id'] }
+      assert_equal ['idle'], board['statusRows'][0]['states'].map { |st| st['label'] }
+      station = objects.find { |o| o['id'] == 'station' }
+      assert_equal [{ 'type' => 'set_global', 'key' => 'station_used', 'value' => true },
+                    { 'type' => 'grant_facts', 'facts' => ['plain_fact'] }], station['flagRewards']
+      npc = (body.dig('room', 'npcs') || body['npcs']).find { |n| n['id'] == 'witness' }
+      assert_equal ['item_picked_up:memo'], npc['eventMappings'].map { |m| m['eventPattern'] }
+      assert_equal({ 'type' => 'grant_fact', 'route' => 0 }, npc['eventMappings'][0]['onTrigger'][0])
+      assert_not npc['itemsHeld'][0].key?('revealsFacts')
+    end
+
+    test 'an earned cell keeps its revealsFacts id and its board lines' do
+      body = room(case_game('deduction' => { 'v' => 1, 'earned' => %w[c_a_item c_a_motive c_a_said] }), 'lobby')
+      objects = objects_of(body)
+      assert_equal %w[c_a_item plain_fact], objects.find { |o| o['id'] == 'evidence' }['revealsFacts']
+      board = objects.find { |o| o['id'] == 'desk' }['commandBoard']
+      assert_equal %w[tl_text tl_fact tl_plain], board['timeline'].map { |e| e['id'] }
+      assert_equal ['A flagged', 'idle'], board['statusRows'][0]['states'].map { |st| st['label'] }
+      # a cell grant still ships in the route form: the grant ties a source to a cell, earned or not
+      desk = objects.find { |o| o['id'] == 'desk' }
+      assert_equal 0, desk['triggerOnInteract'][0]['route']
+    end
+
+    test 'GET /container holds no unearned cell id and the stored scenario keeps it' do
+      game = case_game
+      get "/break_escape/games/#{game.id}/container/drawer"
+      assert_response :success
+      memo = response.parsed_body['contents'][0]
+      assert_not memo.key?('revealsFacts')
+      assert_equal({ 'type' => 'grant_fact', 'route' => 0 }, memo['triggerOnInteract'][0])
+      assert_equal ['c_a_item'], game.reload.scenario_data.dig('rooms', 'lobby', 'objects', 2, 'contents', 0, 'revealsFacts')
+    end
+
+    test 'item_for_answer and client_inventory withhold an unearned cell id; the stored inventory keeps it' do
+      item = { 'id' => 'card', 'type' => 'keycard', 'name' => 'Card', 'revealsFacts' => %w[c_a_said plain_fact] }
+      game = case_game('inventory' => [item])
+      assert_equal ['plain_fact'], game.item_for_answer(item)['revealsFacts']
+      assert_equal ['plain_fact'], game.client_inventory[0]['revealsFacts']
+      assert_equal %w[c_a_said plain_fact], game.player_state['inventory'][0]['revealsFacts']
+    end
+
+    test 'without a case, item_for_answer and client_inventory are unchanged' do
+      item = { 'id' => 'card', 'type' => 'keycard', 'name' => 'Card', 'revealsFacts' => %w[c_a_said plain_fact] }
+      scenario = DeductionCaseScenario.scenario
+      scenario['social'].delete('deduction')
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, state: { 'inventory' => [item] },
+                                                                                       scenario: scenario)
+      assert_equal %w[c_a_said plain_fact], game.item_for_answer(item)['revealsFacts']
+      assert_equal %w[c_a_said plain_fact], game.client_inventory[0]['revealsFacts']
+      assert_equal 'c_a_motive', objects_of(room(game, 'lobby')).find { |o| o['id'] == 'desk' }['triggerOnInteract'][0]['fact']
     end
   end
 end
