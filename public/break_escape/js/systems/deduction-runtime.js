@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, outcomeToast } from './deduction-strings.js';
+import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 
@@ -475,7 +475,13 @@ export function installDeductionRuntime({
     }
     function claimJob(key, body, options) {
         inFlight.add(key);
-        return enqueue(() => sendClaim(key, body, options).finally(() => inFlight.delete(key)));
+        // A grant_facts batch (R2-1): held open until this claim settles, then it may show its one toast
+        const batch = isObj(options) && isObj(options.batch) ? options.batch : null;
+        if (batch) batch.open += 1;
+        return enqueue(() => sendClaim(key, body, options).finally(() => {
+            inFlight.delete(key);
+            if (batch) { batch.open -= 1; if (typeof batch.flush === 'function') batch.flush(); }
+        }));
     }
 
     /** Claim one withheld cell: `ded_pf:<fact>` before the request; the entry merges then grants. */
@@ -1085,9 +1091,9 @@ export function installDeductionRuntime({
     const nudgedKey = (s) => `${PREFIX.nudged}${s}`;
     const nudgedRaw = (s) => globals()[nudgedKey(s)];
     function nudgeText(s) {
-        let by = null;
-        try { by = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()).decidedBy; } catch (e) { by = null; }
-        const parts = [fillString(S.nudge, { name: nameOf(s) }), by === 'card' ? S.nudgeHowCard : S.nudgeHowCount];
+        let ev = null;
+        try { ev = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()); } catch (e) { ev = null; }
+        const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues) || S.nudgeHowCount];
         if (['guilty', 'clear'].includes(markOf(s).mark)) parts.push(S.nudgeMarked);
         return parts.join(' ');
     }

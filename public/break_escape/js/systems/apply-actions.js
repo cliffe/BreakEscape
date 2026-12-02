@@ -294,7 +294,9 @@ export function applyActions(actions, options = {}) {
                     // along so a deduction cell claim knows its route (plan 5.5); npcId too, for an
                     // ink #grant_fact (chat helpers pass { source: 'ink', npcId }).
                     const granted = grantFact(action.fact, { source, objectId, npcId });
-                    if (granted.granted) {
+                    if (granted.granted && options?.batch) {
+                        options.batch.add(granted); // a claimed cell inside a grant_facts batch (R2-1)
+                    } else if (granted.granted) {
                         // Title "Noted", body the fact label: the toast reads "Noted: <label>"
                         // once, not doubled (P1-T T5).
                         window.gameAlert?.(granted.label, 'info', 'Noted', 4000);
@@ -712,23 +714,36 @@ export function applyActions(actions, options = {}) {
                     for (const [id, entry] of Object.entries(action.entries || {})) bare[String(id).replace(/^se_intel_/, '')] = entry;
                     mergeEarnedFactEntries(bare);
                 }
-                if (typeof action.route === 'number') claimDeductionRoute(options, action.route, 'grant_facts');
+                // One batch for the whole action. A withheld cell or a route is claimed from the server
+                // and resolves later; the runtime counts it in `open`, grants its answer into the batch
+                // with no toast of its own, and calls flush() as it settles. The one toast shows when
+                // the sync grants are counted (closed) and no claim is still open (R2-1).
+                const place = (typeof action.place === 'string' && action.place.trim()) ? action.place : null;
+                const batch = {
+                    open: 0, count: 0, ready: [], closed: false, shown: false,
+                    flush() {
+                        if (!this.closed || this.open > 0 || this.shown) return;
+                        this.shown = true;
+                        if (this.count > 0) {
+                            const clues = this.count === 1 ? '1 clue' : `${this.count} clues`;
+                            window.gameAlert?.(place ? `Noted: ${clues} from ${place}` : `Noted: ${clues}`, 'info', 'Case file', 4000);
+                        }
+                        if (this.ready.length) window.gameAlert?.(readyToastText(this.ready), 'success', readyToastTitle(), 6000);
+                    },
+                    add(granted) {
+                        this.count++;
+                        for (const t of granted?.readiness?.newlyReady || []) if (!this.ready.includes(t)) this.ready.push(t);
+                    },
+                };
+                if (typeof action.route === 'number') claimDeductionRoute({ ...options, batch }, action.route, 'grant_facts');
                 const ids = Array.isArray(action.facts) ? action.facts : [];
-                let count = 0;
-                const ready = [];
                 for (const fact of ids) {
                     if (typeof fact !== 'string' || !fact) continue;
-                    const granted = grantFact(fact, { source, objectId, npcId });
-                    if (!granted.granted) continue;
-                    count++;
-                    for (const t of granted.readiness?.newlyReady || []) if (!ready.includes(t)) ready.push(t);
+                    const granted = grantFact(fact, { source, objectId, npcId, batch });
+                    if (granted.granted) batch.add(granted);
                 }
-                if (count > 0) {
-                    const place = (typeof action.place === 'string' && action.place.trim()) ? action.place : null;
-                    const clues = count === 1 ? '1 clue' : `${count} clues`;
-                    window.gameAlert?.(place ? `Noted: ${clues} from ${place}` : `Noted: ${clues}`, 'info', 'Case file', 4000);
-                }
-                if (ready.length) window.gameAlert?.(readyToastText(ready), 'success', readyToastTitle(), 6000);
+                batch.closed = true;
+                batch.flush();
                 break;
             }
 

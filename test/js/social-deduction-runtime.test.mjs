@@ -499,6 +499,21 @@ test('cells: grantFact on a withheld cell claims it; granted merges the entry th
     t.rt.uninstall();
 });
 
+test('R2-1: a claim given a grant_facts batch holds it open until the answer lands, then flushes', async () => {
+    const t = setup();
+    let seenOpen = null;
+    t.api.gate = () => { seenOpen = batch.open; };
+    const batch = { open: 0, flushes: [], flush() { this.flushes.push(this.open); } };
+    intel.grantFact('y_debt', { source: 'ink', npcId: 'n1', batch });
+    assert.equal(batch.open, 1, 'held open at once');
+    await settle();
+    assert.equal(seenOpen, 1, 'still open when the request goes out');
+    assert.equal(batch.open, 0);
+    assert.deepEqual(batch.flushes, [0], 'one flush, with no claim left open');
+    assert.deepEqual(t.ran[0].opts.batch === undefined, false, 'the answer is granted with the batch in its options');
+    t.rt.uninstall();
+});
+
 test('cells: one claim per row; a refused claim grants nothing; a non-cell fact takes the old path', async () => {
     const rows = [
         [{ source: 'ink', npcId: 'n1' }, { via: 'npc', id: 'n1' }],
