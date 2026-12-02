@@ -2567,3 +2567,4 @@ NEXT after reset (3 Dec): character pipelines for kofi_mensah/ross_garside/craig
 - ca13: agent 7 stopped at 370b1f4b9 (Quarter 3; Summarise Done after decision; S1-S4, D1-D2 PASS). Agent 8 (Sonnet, a92a1310c1a94d707) running: Draft Done only after send/skip (CA0 decision), S DC line, station_assistant_guard live, D reopen, merge main, full checks. Then I review screenshots, send hash.
 - proof5 agent ab085eb0249d182e1 still running (b-proof5); its hash goes after ca16-owner.
 - SENT ca16-owner 36663f42d to BE0 (js 1193, Rails 6696/0F/0E). proof5 merged main at c1475001e, suites running (bg b1mh8chni); agent stopped. TODO next ca20 round: full ca20 erb noBlameLine -> "named like the café", drop the defend-shell strings_override in gen_e8_e17_shells.py.
+- T500 landed ca16-owner (main 3334a857c). SENT proof5 c1475001e (py 207 OK, js 1193, Rails 6697/0F/0E). Waiting: ca13 agent 8.
