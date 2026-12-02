@@ -20,7 +20,8 @@ VAR se_intel_sc1_niece_gain = false
 ~ return 0
 
 === start ===
-Mrs Ashdown: You're the one who did the locks. Good. I've kept the guests in the dining room since Sir Aubrey fell.
+Mrs Ashdown: You're the one who did the locks. Good. Nobody has left the house since Sir Aubrey fell.
+Mrs Ashdown: Mr Thorne and Miss Pellow are in here with me. Cook's in her kitchen, and Dr Lark has taken the library.
 Mrs Ashdown: Ask what you must. I'll answer plainly, and I won't guess. Guessing is how rumours start.
 -> hub.topics
 

@@ -18,7 +18,7 @@ Rufus Thorne: Still at it? Fair enough. Ask away.
 
 === ask_nine ===
 Rufus Thorne: About the house, here and there. I'd not noticed the clock; Aubrey hated people who did.
-Rufus Thorne: Dinner here always ran long. Between courses everybody drifted. That was half the charm.
+Rufus Thorne: Aubrey's gadgets log everything now, doors and photos and all. You'd know better than me.
 -> hub.topics
 
 === ask_own ===

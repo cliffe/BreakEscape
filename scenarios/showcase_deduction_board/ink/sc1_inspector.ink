@@ -27,7 +27,7 @@ VAR deduction_decidable_sc1_doctor = false
 ~ sc1_dace_briefed = true
 Inspector Dace. There's a tree across the Hollowmere road, so I'm a few minutes out. More if the tree wins. #set_global:sc1_dace_briefed:true
 Here's what I need: one name, and your reasons. The profile is on your board. Match it; don't guess at it.
-Name the wrong guest and the poisoner walks out with the storm. I act on every name you give me.
+I act on every name you give me, so make it the right one.
 { sc1_dace_briefed:
     You'll want the study. Sir Aubrey gave the station its door code after his break-in. It's 1847.
 }
@@ -82,7 +82,7 @@ Right. Keep going.
 - else:
     Don't name Lark on a hunch; it isn't settled yet.
 }
-One call, so make it count.
+Settle what you can before I get there.
 -> hub.topics
 
 === study ===

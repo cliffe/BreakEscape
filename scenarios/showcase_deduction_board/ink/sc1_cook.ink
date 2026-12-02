@@ -18,7 +18,7 @@ Mira Kestrel: Back again? Mind the stove. I'm making tea nobody will drink.
 
 === ask_nine ===
 Mira Kestrel: At nine? Everywhere. A cook at a dinner party is in four places at once, and blamed in all of them.
-Mira Kestrel: Between courses this house is a railway station. Doors everywhere, nobody where you left them.
+Mira Kestrel: I write every tray on a slip. The kitchen will tell you where the coffee went.
 -> hub.topics
 
 === ask_own ===

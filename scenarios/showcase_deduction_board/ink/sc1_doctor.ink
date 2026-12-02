@@ -18,7 +18,7 @@ Dr Edwin Lark: Yes? Ask away. The road isn't going anywhere, and neither am I.
 
 === ask_nine ===
 Dr Edwin Lark: Somewhere about the house. Doctors never wear a watch to dinner; it makes the guests nervous.
-Dr Edwin Lark: Dinners at Hollowmere run long. One stretches one's legs between courses, if one is lucky.
+Dr Edwin Lark: Ask the garden album. The house's tablet photographs everything that moves.
 -> hub.topics
 
 === ask_own ===

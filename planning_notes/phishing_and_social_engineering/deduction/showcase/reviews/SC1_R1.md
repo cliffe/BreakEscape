@@ -373,3 +373,12 @@ The scenario uses `sc1_<role>_door` (DL32). This is a doc fix only.
 | Major | 3 | R2-M1 (debrief place for Thorne's count cell), R2-M2 (Ashdown's false line), R2-M3 (log time 20:58) |
 | Minor | 5 | R2-m1 (dead retry credit), R2-m2 (guest answers), R2-m3 (stakes repeats), R2-m4 (closing line place), R2-m5 (sheet ids) |
 | R1 carried open | 3 | m2 arrival delay (engine), m3 screenshot, m9 schema (X20) |
+
+## Round 2 outcomes
+
+Validator `--strict-social --no-graph`: 0 errors, 4 warnings (2 schema, 60 s delay, DL12 on Dace, accepted). dialoguelint none; inkcheck and loopcheck clean on all six.
+
+- R2-M1: Thorne's `at_nine` npc route now has `place` "elimination: the garden photo puts Kestrel and Lark on the terrace". M2: Ashdown's opening says where each guest is. M3: log and outside keypad now say 21:01.
+- m1: retry credit deleted. m2: each guest's second "Where at nine?" line points at a different record (print, log, slip, tablet) and grants nothing. m3: Dace's two stakes lines trimmed (`stakesStrict` kept; the board shows the engine default while `retry: 1`). m4: closing line says "corridor". m5: sheet ids fixed.
+- Blind read (fresh Sonnet): guest files structurally identical; Thorne 6, Pellow 3, Kestrel 3, Lark 4. Thorne was a mild outlier because his pointer was the door log alone, so it now says "everything, doors and photos and all". Lark's pointer now says "the house's tablet".
+- Bridge writer: no id change since R1. Retry credit line removed, so job 2 should expect only "The inspector has her poisoner." Strings changed: keypad time 21:01, Ashdown's opening, guests' second lines. Still open: m2 arrival delay (engine), m3 keypad screenshot, m9 (X20).

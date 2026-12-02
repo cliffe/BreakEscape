@@ -18,7 +18,7 @@ Ada Pellow: Back again? Go on, then. I've nowhere to be. Nobody has.
 
 === ask_nine ===
 Ada Pellow: Upstairs, fetching my camera. Is that a crime now, or just interesting?
-Ada Pellow: Everyone wandered between courses. Uncle Aubrey called it the Hollowmere shuffle.
+Ada Pellow: My prints have the time written on them. Look at one if you don't believe me.
 -> hub.topics
 
 === ask_own ===
