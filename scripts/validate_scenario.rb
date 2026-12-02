@@ -3811,7 +3811,13 @@ def check_common_issues(json_data, valid_item_types = nil)
       # A custom item type (one with no handler of its own) names its picture in `sprite`, the way
       # rooms.js reads it first. Allowed only when the type is the item's own id, so a typo in a real
       # type still fails, and only when that sprite is a picture in assets/objects/ (ca16 desk items).
-      engine_type ||= item['sprite'].is_a?(String) && item['id'] == t && valid_item_types.include?(item['sprite'])
+      custom_type = !(exact_match || variant_match || engine_type) && item['sprite'].is_a?(String) && item['id'] == t && valid_item_types.include?(item['sprite'])
+      engine_type ||= custom_type
+      # type == id with a handler-only key usually means an engine type (notes, text_file) was meant: the
+      # item would silently lose that type's handlers.
+      if custom_type && (handler_keys = %w[text readable onRead lockType contents].select { |k| item.key?(k) }).any?
+        issues << "⚠️ WARNING: '#{item_path}' is a custom type ('#{t}' is its own id) but carries #{handler_keys.join(', ')}: a custom type has no handlers, so these do nothing. Did you mean an engine type (notes, text_file, safe, ...)?"
+      end
       unless exact_match || variant_match || engine_type
         issues << "❌ ERROR: '#{item_path}' has type '#{t}' but no matching sprite found at assets/objects/#{t}.png (nor any #{t}*.png variant) — check the spelling or add the asset"
       end

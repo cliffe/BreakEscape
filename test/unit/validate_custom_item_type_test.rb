@@ -43,4 +43,20 @@ class ValidateCustomItemTypeTest < ActiveSupport::TestCase
     out = validate { |objs| objs.find { |o| o['id'] == 'tr_item_a' }.delete('sprite') }
     assert_match(/has type 'tr_item_a'/, out)
   end
+
+  test 'a custom type nested in contents passes and a bad nested sprite fails' do
+    nest = lambda do |sprite|
+      lambda do |objs|
+        objs.find { |o| o['id'] == 'tr_box' }['contents'] = [{ 'type' => 'tr_nested', 'id' => 'tr_nested', 'name' => 'Nested', 'sprite' => sprite, 'takeable' => true }]
+      end
+    end
+    assert_no_match(/has type 'tr_nested'/, validate(&nest.call('picture3')))
+    assert_match(%r{contents\[0\]' has type 'tr_nested'}, validate(&nest.call('no_such_picture')))
+  end
+
+  test 'a custom type that carries handler-only keys warns' do
+    out = validate { |objs| objs.find { |o| o['id'] == 'tr_item_a' }['text'] = 'Dear diary' }
+    assert_match(/custom type \('tr_item_a' is its own id\) but carries text/, out)
+    assert_no_match(/custom type/, validate)
+  end
 end
