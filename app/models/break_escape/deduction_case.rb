@@ -339,7 +339,8 @@ module BreakEscape
         token = "v:#{s}"
         deduction_mark_ran!(token)
         effects.concat(run_deduction_actions!(outcome_actions(s, outcome, 'verdict'), token))
-        rec['wrongCount'] = rec['wrongCount'].to_i + 1 if outcome == 'wrong_guilty'
+        # the record afresh: a verdict-timed complete_task saves, which can replace player_state's hashes (P10-S3)
+        deduction_record!['wrongCount'] = deduction_record!['wrongCount'].to_i + 1 if outcome == 'wrong_guilty'
         effects.concat(run_escalation!('verdict'))
         if reveal_now?
           write_server_globals!("deduction_outcome_#{s}" => outcome)

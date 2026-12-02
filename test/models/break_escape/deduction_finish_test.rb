@@ -153,8 +153,15 @@ module BreakEscape
     end
 
     test 'a lost case: the solved task is skipped, Finish settles, and the escalation close half runs' do
-      game = game_for(scenario)
+      config = case_config
+      # A verdict-timed task saves mid-verdict; the wrong count and the escalation step must still land
+      config['stakes']['onWrongGuilty'] << ct('wrong_task', 'at' => 'verdict')
+      s = scenario(config: config)
+      s['objectives'][0]['tasks'] << { 'taskId' => 'wrong_task', 'title' => 'Wrong', 'type' => 'custom', 'optional' => true }
+      game = game_for(s)
       lost(game)
+      assert_equal 'completed', task_status(game, 'wrong_task')
+      assert_equal 1, record(game)['wrongCount']
       assert_equal true, game.reload.player_state.dig('globalVariables', 'esc_v')
       assert_nil game.player_state.dig('globalVariables', 'esc_c')
 
@@ -162,7 +169,7 @@ module BreakEscape
       assert_equal true, body['settled']
       assert_equal %w[solve_it], body['skippedTasks']
       assert_equal 'skipped', task_status(game, 'solve_it')
-      assert_equal %w[v:ded_b e:0:v c:ded_a c:ded_b e:0:c t:solve_it t:close_task t:wrap_up close], record(game)['ran']
+      assert_equal %w[v:ded_b e:0:v c:ded_a c:ded_b e:0:c t:solve_it t:wrong_task t:close_task t:wrap_up close], record(game)['ran']
       assert_equal true, body.dig('serverGlobals', 'esc_c')
       assert_equal true, body.dig('serverGlobals', 'wrong_later')
       assert_not body['serverGlobals'].key?('wrong_now') # its verdict-timed write is not run again
