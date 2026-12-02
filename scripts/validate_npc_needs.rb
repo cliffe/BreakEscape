@@ -1491,8 +1491,10 @@ module ValidateNpcNeeds
       if has_on_use && t1 > T1_WARN_MIN
         issues << "⚠️ WARNING: #{where} need '#{name}' first fires after #{t1.round(1)} min (T1 > #{T1_WARN_MIN.round} min) and the NPC has an onUse hook; lower initial or raise decayPerMin, or a player may never see the beat."
       end
-      targets.each { |t| room_warnings(json, where, "need '#{name}' target '#{t.id}'", t, home_room, issues) }
+        targets.each { |t| room_warnings(json, where, "need '#{name}' target '#{t.id}'", t, home_room, issues, known_for?(npc, t.room, name)) }
     end
+
+    check_known_rooms(json, npc, where, home_room, needs, objs, npcs, issues) if npc.key?('needsKnownRooms')
 
     (interests.is_a?(Hash) ? interests : {}).each do |tag, raw|
       w = raw.is_a?(Hash) ? raw['weight'] : raw
@@ -1684,12 +1686,108 @@ module ValidateNpcNeeds
     walk.call(json, nil)
   end
 
+  def self.known_for?(npc, room, need)
+    k = npc['needsKnownRooms']
+    k.is_a?(Hash) && k[room].is_a?(Array) && k[room].include?(need)
+  end
+
+  # Door entries (any room) that carry an enabled gate and touch `room`: its own doors, or a door in
+  # another room that leads to it.
+  def self.known_room_gated?(json, room)
+    json['rooms'].any? do |rid, r|
+      next false unless r.is_a?(Hash)
+
+      Array(r['doors']).any? do |d|
+        d.is_a?(Hash) && d['gate'].is_a?(Hash) && d['gate']['enabled'] != false &&
+          (rid == room || d['connectedRoom'] == room)
+      end
+    end
+  end
+
+  def self.connected?(json, a, b)
+    [[a, b], [b, a]].any? do |x, y|
+      conns = json.dig('rooms', x, 'connections')
+      conns.is_a?(Hash) && conns.values.flat_map { |v| Array(v) }.include?(y)
+    end
+  end
+
+  def self.each_hash(node, &blk)
+    case node
+    when Hash
+      yield node
+      node.each_value { |v| each_hash(v, &blk) }
+    when Array
+      node.each { |v| each_hash(v, &blk) }
+    end
+  end
+
+  # needsKnownRooms (NPC_UNLOADED_ROOM_PLAN section 5): room id => need names. Errors 1-7, plus the
+  # holds-NPCs warning.
+  def self.check_known_rooms(json, npc, where, home_room, needs, objs, npcs, issues)
+    kr = npc['needsKnownRooms']
+    unless kr.is_a?(Hash)
+      issues << "❌ ERROR: #{where} needsKnownRooms must be an object of room id to a list of need names."
+      return
+    end
+
+    start = json['startRoom']
+    reach = leash_reach(json, npc, home_room)
+    sources = [home_room]
+    sources << start if start.is_a?(String) && start != home_room && reach.include?(start)
+    kr.each do |room, list|
+      tag = "#{where} needsKnownRooms room '#{room}'"
+      unless list.is_a?(Array) && !list.empty? && list.all? { |n| n.is_a?(String) }
+        issues << "❌ ERROR: #{tag} must list one or more need names."
+        next
+      end
+      r = json.dig('rooms', room)
+      if !r.is_a?(Hash)
+        issues << "❌ ERROR: #{tag} does not exist."
+        next
+      end
+      issues << "❌ ERROR: #{tag} is locked; an NPC only opens an unlocked, shut room." if r['locked'] == true
+      list.each do |need|
+        if !(needs.is_a?(Hash) && needs.key?(need))
+          issues << "❌ ERROR: #{tag} lists need '#{need}', which is not one of the NPC's needs."
+        elsif objs.none? { |o| o.room == room && o.data['affordance'].is_a?(Hash) && list(o.data['affordance']['satisfies']).include?(need) }
+          issues << "❌ ERROR: #{tag} lists need '#{need}', but no object in that room satisfies it."
+        end
+      end
+      unless sources.any? { |s| s != room && connected?(json, s, room) }
+        issues << "❌ ERROR: #{tag} is not one door from the NPC's home room '#{home_room}'#{start ? " or the start room '#{start}'" : ''}; the trip starts from a room the NPC can be in with that room loaded."
+      end
+      if (why = leash_rule(json, npc, room, home_room))
+        issues << "❌ ERROR: #{tag} is #{why}; the leash forbids the NPC entering it."
+      end
+      if known_room_gated?(json, room)
+        issues << "❌ ERROR: #{tag} has a gated door; a gate is the player's to pass, so an NPC may not open it."
+      end
+      each_hash(json['objectives']) do |h|
+        next unless h['type'] == 'unlock_room' && h['targetRoom'] == room
+
+        issues << "❌ ERROR: #{tag} is the targetRoom of unlock_room task '#{h['taskId']}'; an NPC open unlocks the room on the server, so the task completes without the player on the next reload, and never live."
+      end
+      each_hash(json) do |h|
+        pat = h['eventPattern']
+        next unless pat.is_a?(String) && pat =~ /\Adoor_(unlocked|opened)(:|\z)/
+
+        text = "#{pat} #{h['condition']}"
+        next unless text =~ /(connectedRoom|roomId)\s*={2,3}\s*['"]#{Regexp.escape(room)}['"]/ || pat =~ /:#{Regexp.escape(room)}\z/
+
+        issues << "❌ ERROR: #{tag} is named by an eventMapping on #{pat}; an NPC open removes the door, so the player can never fire this until a reload."
+      end
+      held = json['rooms'].dig(room, 'npcs')
+      issues << "⚠️ WARNING: #{tag} holds NPCs; opening it records them as met for the player." if held.is_a?(Array) && !held.empty?
+    end
+  end
+
   # A target in another room may be unloaded when needed (rooms load lazily and the
   # system only sees loaded rooms); behind a locked room it may be unreachable.
-  def self.room_warnings(json, where, what, target, home_room, issues)
+  def self.room_warnings(json, where, what, target, home_room, issues, known = false)
     return if target.room.nil? || target.room == home_room
 
-    issues << "⚠️ WARNING: #{where} #{what} is in room '#{target.room}', not the NPC's home room '#{home_room}'; it may be unloaded when needed."
+    # A room the NPC knows to open (needsKnownRooms) is loaded by its own trip, so no unloaded warning
+    issues << "⚠️ WARNING: #{where} #{what} is in room '#{target.room}', not the NPC's home room '#{home_room}'; it may be unloaded when needed." unless known
     return unless json.dig('rooms', target.room, 'locked') == true
 
     issues << "⚠️ WARNING: #{where} #{what} is in locked room '#{target.room}'; the NPC cannot reach it until the door is open (the selector skips it until then)."
