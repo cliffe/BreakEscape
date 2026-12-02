@@ -611,3 +611,31 @@ on the critical path; Penhallow's Keeper verdict does not need a sign.
 | **Total** | **13** |
 
 R1: 27 hold, 2 hold in part (SR1-7, SR1-28), 1 regressed (SR1-17).
+
+## Round 2 outcomes
+
+Revision: `SHOWCASE_PLAN.md` rev 2 (2026-12-02). Section refs are rev 2's. All 13 findings are taken.
+
+| Finding | Outcome |
+|---|---|
+| SR2-1 | Fixed. One data-only target, the design-team list (`sc6_lure_team`), composed once; From forced and greeting/ask defaulted (`mail-composer.js:443-450`), so the lure is six interactions; `outcome.setGlobal sc6_team_clicked` and one trigger grant the four `device` cells in one batch; `emailReplyDelay: 5`; the asset register is dropped (rule R retries). The port maps (E12) move to SC5 (optional, bridge job 4). SC6's critical path is counted at 24 (§7), within §0.5's 25 |
+| SR2-2 | Fixed. SC6 is the design team's scheduled, sanctioned awareness simulation the player runs for HR; a table in §7 maps each SE rule to its source and to SC6: the RoE gate with the stop-rule question and the law line (`10_lab_social_engineering.md:111-128`), `revealedBy: "sc6_roe_signed"` on the only contact (`mail-data.js:58-70`), work list address only (`:117-118`, `:851-855`), no landing page so no capture or foothold (`README.md:217-221`, `mail-bridge.js:406-439`), `.example` invented brand (rule S), library-only pretexts with no distress (`:668-674`), everyone told the same day. HaX: "A click is never a disciplinary finding", also in lesson (1) |
+| SR2-3 | Fixed. SC6's `set_global` has no `cost`. The `cost: true` row moves to SC2's `onMissedGuilty` `sc2_inside_help` (a stakes list DL9 reads), and the lantern's ink gates the seals behind "Cut the cord they tied" while it is true (§3, job 3) |
+| SR2-4 | Fixed. The flaggable anomaly is an authored seed row (the cleaner's), closed by Tully. The clone's row is an ordinary play row naming Tully (one card sent, `game.rb:4666-4692`; game-clock start set), which Tully disowns; the bridge asserts it appears only after the first emulated swipe (§6) |
+| SR2-5 | Fixed as proposed. The register is in the vestry; Pip grants `crypt_key` Hale, `closed_meeting` Oakes, `fund_paid` Vale, each topic still naming all four. DL8: 0 / 4 / 0 (two above `minOpen`); + vestry 2 / 2 / 0; + library 1 / 3 / 0; no warning. Bell 1 fades Vale's meeting, bell 2 Hale's fund. SC4 leaves the pigeonhole row |
+| SR2-6 | Fixed. The rite and the seals are six triggers on `deduction_closed` with enumerated conditions in the strict grammar (`===`, `!`, DNF); the lantern reads only `sc2_seals`. Lifts are one shared `sc2_lifted` (open point 8). `room_entered:sc2_undercroft` sets `sc2_in_undercroft`; the restore trigger is `once: false` |
+| SR2-7 | Fixed. The accusation tamper has `emptyText` "They know who you suspect. There is nothing left for them to burn." (job 1 asserts it) |
+| SR2-8 | Fixed. Four `fromSection` / `equalsValue` writes and four triggers. The form's option is "Referred (keep the referral)"; an outbox status screen (`statusRows` on `deduction_verdict_<s>`, written at the call, `deduction_case.rb:644`) shows "No call yet", and the confirm names that state; job 3 covers it |
+| SR2-9 | Fixed in SC5, where E12 now lives: restore is HaX's ink choice setting the `severVar` false; the map reopens unsevered (job 4). Rev 1's "each needing HaX's sign-off" was wrong: the engine never blocks a sever (`network-segmentation-map-minigame.js:250-316`), so SC5 uses two sign-offs and `resultVar`, with a debrief note for a cut without them. The mail-PC refusal is moot (no port cost in SC6) |
+| SR2-10 | Fixed. One neutral in-voice `replies.landed` ("delivered to 4 members"); the device facts sit on the HR office simulation console (`command_board` `textVariants` on `sc6_team_clicked`); the grant stays on the global |
+| SR2-11 | Fixed. The concern form has a fixed list of four true fact chips, no red herrings; HaX's reply reads the picked globals |
+| SR2-12 | Fixed. §0.3 states the rule and lists every key and code line with its ink condition (SC1 to SC6); the data agent records the validator's opening-room list |
+| SR2-13 | Fixed. SC5's network-log lookups are optional (Wi-Fi tab on the path; job 1 still covers `onOpen`): 19. SC2's coats are optional: 20. Every showcase has a counted critical path (§0.5, §8) |
+
+Q1 to Q3: open points 1, 2 and 4 are settled with the reviewer's lines (§11). The coverage table (§9) is
+updated: pigeonhole SC1 only; `cost: true` SC2; E12 SC5; phishing SC6 under the SE rules; new rows for
+`once: false`, the `revealedBy` gate, the seed-row anomaly and the clone's play row. Every claimed row names a
+critical-path step or a named bridge job. Parity is re-checked in SC2, SC4, SC5 and SC6's sections.
+
+New for round 3 to check: SC6's simulation framing and the rule table against the SE docs; the SC2 condition
+enumeration (exhaustive and exclusive); SC4's DL8 numbers; SC5's port-map sign-offs.
