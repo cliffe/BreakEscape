@@ -1183,3 +1183,64 @@ export function renderKindSurface(rec, h, labels = null) {
     node.dataset.kindSurface = kindOf(rec);
     return node;
 }
+
+// ── verdict hint layer (ca02_hint) ────────────────────────────────────────────────────────────
+
+export const HINT_MODES = Object.freeze(['layer', 'always', 'off']);
+export const HINT_DEFAULT_AFTER_MS = 20000;
+export const HINT_MIN_AFTER_MS = 3000;
+export const HINT_MAX_AFTER_MS = 120000;
+
+/**
+ * How the verdict buttons' one-line definitions show under the buttons.
+ *   always  every button carries its line from the start (the long-standing behaviour)
+ *   layer   the buttons show only their word; the lines appear after a wrong lock or a pause
+ *   off     the lines never show under the buttons (the brief legend still teaches them)
+ * `set.verdictHints` ({ mode?, afterMs?, afterWrong? }) overrides. Absent, the default is `layer`
+ * where the overlay runs with the awareness skin, the stage is not a pre/post check and the queue
+ * is not voicemail-only; `always` everywhere else.
+ * @param {object|null} set the triage set
+ * @param {{ skin?: string|null, stage?: string|null, voicemailOnly?: boolean }} [ctx]
+ * @returns {{ mode: 'layer'|'always'|'off', afterMs: number, afterWrong: boolean }}
+ */
+export function hintPolicy(set, ctx = {}) {
+    const own = set && typeof set.verdictHints === 'object' && set.verdictHints !== null && !Array.isArray(set.verdictHints)
+        ? set.verdictHints : {};
+    const isCheck = ctx.stage === 'pre' || ctx.stage === 'post';
+    const byDefault = ctx.skin === 'awareness' && !isCheck && ctx.voicemailOnly !== true ? 'layer' : 'always';
+    const mode = HINT_MODES.includes(own.mode) ? own.mode : byDefault;
+    let afterMs = HINT_DEFAULT_AFTER_MS;
+    if (Number.isFinite(own.afterMs)) {
+        afterMs = own.afterMs <= 0 ? 0 : Math.min(HINT_MAX_AFTER_MS, Math.max(HINT_MIN_AFTER_MS, Math.round(own.afterMs)));
+    }
+    // End-of-round sets hide the marks until the review, so a wrong-lock trigger would leak one.
+    const afterWrong = set?.feedbackMode === 'end' ? false : own.afterWrong !== false;
+    return { mode, afterMs, afterWrong };
+}
+
+/**
+ * Whether the lines show under the buttons right now.
+ * @param {{ policy: { mode: string, afterWrong: boolean }, paused?: boolean, lastTone?: string|null }} state
+ * @returns {boolean}
+ */
+export function verdictHintShown(state) {
+    const policy = state?.policy;
+    if (!policy || policy.mode === 'always') return true;
+    if (policy.mode === 'off') return false;
+    return state.paused === true || (policy.afterWrong === true && state.lastTone === 'wrong');
+}
+
+/**
+ * Default pause scheduler for the verdict hint layer.
+ * Returns a cancel function, not a timer handle (unlike callbackDeps.schedule,
+ * minigame:1442, which returns a handle). The timer is unref'd so a pending pause
+ * never keeps a Node test process alive, as the alarm hint timer does (triage-kinds.js:970-971).
+ * @param {() => void} fn
+ * @param {number} ms
+ * @returns {() => void} cancel
+ */
+export function defaultHintSchedule(fn, ms) {
+    const t = setTimeout(fn, ms);
+    if (t && typeof t.unref === 'function') t.unref();
+    return () => clearTimeout(t);
+}
