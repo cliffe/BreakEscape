@@ -110,6 +110,15 @@ try {
     log('dismiss', JSON.stringify(await ev(() => window.__test.dismissBlockingUi('Close')).catch(e => String(e))).slice(0, 160)); await sleep(800); await closeAll();
     log('Gwen after both', JSON.stringify(await talk('gwen_pritchard')));
     log('final globals', JSON.stringify(await globals('episode_e13_ai_assistant_defend_defend_complete', 'e13_assist_desk_done', 'e13_draft_outcome')));
+    // Reopen the desk after done and choose the other way (Send without checking): the global is overwritten, Gwen's line does not repeat.
+    await ev(() => window.__test.moveToNear('e13_assist_desk')); await ev(() => window.__test.interact('e13_assist_desk')); await sleep(1500);
+    log('reopened desk:', await mgId()); await shot('d-reopen-01');
+    await click('.ac-draft-btn'); await click('.ac-draft-send'); await scrollTo('.ac-draft-verdict'); await shot('d-reopen-02-sent');
+    log('reopen verdict', await txt('.ac-draft-verdict'));
+    await click('.se-overlay-close'); await sleep(1500); await closeAll();
+    log('globals after reopen (expect missed)', JSON.stringify(await globals('e13_assist_desk_done', 'e13_draft_outcome')));
+    await shot('d-reopen-03-after');
+    log('Gwen second time (expect no draft line again)', JSON.stringify(await talk('gwen_pritchard')));
   }
   log('errs', L.errs.length, JSON.stringify(L.errs.slice(0, 3)));
 } catch (e) { log('ERROR', String(e).slice(0, 400)); await shot('zz-error').catch(() => {}); }
