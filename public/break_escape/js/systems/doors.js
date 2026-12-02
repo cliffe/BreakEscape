@@ -673,6 +673,19 @@ async function handleDoorInteraction(doorSprite) {
         || null;
     let gateGroup = findGateGroup();
     let preHandshake = null;   // the 'unlocked' handshake the pre-load below already sent (E1 R2 m3)
+    // An unlocked, ungated doorway the player is opening: stamp it so an NPC that wants the same
+    // door defers (openRoomForNpc step 3), and wait for an NPC already opening it. The wait is
+    // taken only when a claim exists, so an ordinary click gains no extra tick.
+    let opEntry = null;
+    if (!props.gate && !gateGroup && props.locked === false) {
+        opEntry = doorwayEntry(props);
+        opEntry.playerAt = Date.now();
+        if (opEntry.npcClaim) {
+            try { await opEntry.npcClaim; } catch (e) { /* the NPC's failure is its own */ }
+            // the NPC opened it (this sprite or its twin): no second handshake, no second open
+            if (doorSprite.doorProperties?.open === true || doorSprite.active === false) return;
+        }
+    }
     // A gate's config is on the outer room's door entry, so this sprite (the secured room's
     // own, when the learner starts inside it) cannot know the doorway is a gate until the room
     // on the other side has loaded and adopted it. Load that room first when it is unlocked
@@ -686,11 +699,14 @@ async function handleDoorInteraction(doorSprite) {
         try {
             // The click's feedback comes first; the load can take a while
             try { window.playUISound?.('lock'); } catch (e) { /* no audio */ }
-            const pre = await loadRoomBehindDoor(doorSprite, props.connectedRoom);
+            const preP = loadRoomBehindDoor(doorSprite, props.connectedRoom);
+            if (opEntry) opEntry.preLoad = preP;
+            const pre = await preP;
             if (pre.sent) preHandshake = { response: pre.response };
             gateGroup = findGateGroup();
         } finally {
             doorSprite._preLoadInFlight = false;
+            if (opEntry) opEntry.preLoad = null;
         }
     }
     if (props.gate || gateGroup) {
@@ -1162,12 +1178,21 @@ window.openDoorForNpc = openDoorForNpc;
 // ---------------------------------------------------------------------------------------------
 
 // Doorway state, keyed by the room pair so both twin sprites of a doorway share an entry.
-// Stage 1a holds only the NPC's claim; the player's stamp and pre-load arrive in stage 1b.
+// The click path (handleDoorInteraction) writes playerAt and preLoad; the opener writes npcClaim.
 // Entry: { playerAt, preLoad, npcClaim }. Entries are cleared in a finally (the claim).
 export const doorwayOps = new Map();
 export function doorwayKey(props) {
     return [props?.roomId, props?.connectedRoom].sort().join('|');
 }
+function doorwayEntry(props) {
+    const key = doorwayKey(props);
+    let entry = doorwayOps.get(key);
+    if (!entry) { entry = { playerAt: 0, preLoad: null, npcClaim: null }; doorwayOps.set(key, entry); }
+    return entry;
+}
+// How long a player's click on a doorway holds an NPC's open back (openRoomForNpc step 3).
+export const PLAYER_OPEN_WAIT_MS = 5000;
+const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const NPC_DOOR_SOUND_NEAR_PX = 96;
 export const NPC_DOOR_SOUND_FAR_PX = 384;
@@ -1238,7 +1263,6 @@ const doorIsOpen = (s) => s.doorProperties?.open === true || s.active === false;
  * An NPC opens a closed, unlocked, ungated, single-step room's door so the room loads, then
  * opens the door. Resolves { ok, why }: ok with 'opened', 'already_open'; not ok with 'locked',
  * 'step', 'gate', 'server', 'load', 'no_door'. Reuses loadRoomBehindDoor and openDoorForNpc.
- * (Stage 1a: the player-defer step arrives in stage 1b.)
  */
 export async function openRoomForNpc(doorSprite, npcId) {
     const props = doorSprite?.doorProperties;
@@ -1251,10 +1275,16 @@ export async function openRoomForNpc(doorSprite, npcId) {
     if (props.secondStep || window.gameScenario?.rooms?.[room]?.secondStep) return { ok: false, why: 'step' };
     if (npcDoorIsGate(doorSprite)) return { ok: false, why: 'gate' };
 
+    const entry = doorwayEntry(props);
+    // 3. the player is opening this doorway: defer to him for up to PLAYER_OPEN_WAIT_MS from his
+    // click. Nothing is cooled by 'player_pending' (the caller just tries again later).
+    if (entry.playerAt && Date.now() - entry.playerAt < PLAYER_OPEN_WAIT_MS) {
+        const deadline = entry.playerAt + PLAYER_OPEN_WAIT_MS;
+        if (entry.preLoad) { try { await entry.preLoad; } catch (e) { /* his failure is his own */ } }
+        while (!doorIsOpen(doorSprite) && Date.now() < deadline) await sleepMs(100);
+        return doorIsOpen(doorSprite) ? { ok: true, why: 'player_opened' } : { ok: false, why: 'player_pending' };
+    }
     // 4. claim the doorway
-    const key = doorwayKey(props);
-    let entry = doorwayOps.get(key);
-    if (!entry) { entry = { playerAt: 0, preLoad: null, npcClaim: null }; doorwayOps.set(key, entry); }
     if (entry.npcClaim) {
         try { await entry.npcClaim; } catch (e) { /* the first caller's failure is its own */ }
         if (doorIsOpen(doorSprite)) return { ok: true, why: 'already_open' };
@@ -1266,7 +1296,13 @@ export async function openRoomForNpc(doorSprite, npcId) {
         if (!window.rooms?.[room]) return { ok: false, why: 'load' };
         // 6. the far room may have adopted the sprite into a gate
         if (npcDoorIsGate(doorSprite)) return { ok: false, why: 'gate' };
-        // 7. (stage 1b) test hold point after_handshake
+        // 7. test hold point after_handshake (window._npcOpenHolds is written by the test bridge only)
+        const hold = window._npcOpenHolds?.get?.(room);
+        if (hold) {
+            hold.waiting = true;
+            console.log(`npc_open_hold after_handshake ${room}`);
+            await hold.promise;
+        }
         // 8. open
         if (!openDoorForNpc(doorSprite, npcId)) {
             return doorIsOpen(doorSprite) ? { ok: true, why: 'already_open' } : { ok: false, why: 'no_door' };
