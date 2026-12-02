@@ -348,6 +348,7 @@ export class SiemDashboardMinigame extends MinigameScene {
         if (this._holdTimerId) {
             clearTimeout(this._holdTimerId);
             this._holdTimerId = null;
+            this.announceVerdict(); // closed early: the toast still carries the verdict
         }
 
         this.unsubscribeScenarioEvents();
@@ -892,10 +893,12 @@ export class SiemDashboardMinigame extends MinigameScene {
         if (success) {
             this.setScenarioGlobal('siem_escalated', true);
             this.setScenarioGlobal('siem_missed_alerts', false);
+            this._verdict = { type: 'success', text: `INCIDENT TEAM NOTIFIED. ${siemResultCounts(this.alerts)}` };
             this.showResultBanner('INCIDENT TEAM NOTIFIED', true, siemResultCounts(this.alerts));
         } else {
             this.setScenarioGlobal('siem_escalated', false);
             this.setScenarioGlobal('siem_missed_alerts', true);
+            this._verdict = { type: 'warning', text: `CRITICAL ALERTS MISSED. ${siemResultCounts(this.alerts)}` };
             this.showResultBanner('CRITICAL ALERTS MISSED - INCIDENT ESCALATED', false, siemResultCounts(this.alerts));
         }
 
@@ -916,7 +919,15 @@ export class SiemDashboardMinigame extends MinigameScene {
         this._holdTimerId = setTimeout(() => {
             this._holdTimerId = null;
             super.complete(success);
+            this.announceVerdict();
         }, SIEM_RESULT_HOLD_MS);
+    }
+
+    /** The scene closes on its own, so the verdict also goes out as a toast that outlasts it (sis01 reading R3 minor). Once only. */
+    announceVerdict() {
+        if (!this._verdict || this._verdictShown) return;
+        this._verdictShown = true;
+        window.showNotification?.(displayDashes(this._verdict.text), this._verdict.type, '', 6000);
     }
 
     showResultBanner(message, success, countsText) {

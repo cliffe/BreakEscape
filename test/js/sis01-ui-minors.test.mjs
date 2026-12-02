@@ -300,3 +300,29 @@ test('m2: the banner CSS wraps (auto height, no nowrap or ellipsis), is centred,
     assert.ok(/transform: translateY\(-100%\)/.test(rule), 'starts one banner height above the panel, whatever the wrap');
     assert.ok(/\.siem-result-banner\.show \{[^}]*translateY\(0\)/.test(c), 'show slides it in');
 });
+
+test('SIEM verdict also goes out as a toast once, whether the hold runs out or the X closes early', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        const seen = [];
+        window.showNotification = (text, type) => seen.push([text, type]);
+        let { m } = siemHeld(true);
+        m.finalizeOutcome();
+        assert.equal(seen.length, 0, 'nothing until the scene closes');
+        mock.timers.tick(2100);
+        assert.equal(seen.length, 1);
+        assert.match(seen[0][0], /^INCIDENT TEAM NOTIFIED\./);
+        assert.equal(seen[0][1], 'success');
+        m.cleanup();
+        assert.equal(seen.length, 1, 'once only');
+
+        seen.length = 0;
+        ({ m } = siemHeld(false));
+        m.finalizeOutcome();
+        mock.timers.tick(500);
+        m.cleanup();
+        assert.equal(seen.length, 1, 'closed early still announces');
+        assert.match(seen[0][0], /^CRITICAL ALERTS MISSED\./);
+        assert.equal(seen[0][1], 'warning');
+    } finally { mock.timers.reset(); delete window.showNotification; }
+});

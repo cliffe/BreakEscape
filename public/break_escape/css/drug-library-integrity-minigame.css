@@ -464,7 +464,9 @@
 
 .dli-source-btn:hover:not(:disabled) { background: #1a4a2a; }
 
-.dli-source-btn:disabled {
+.dli-source-btn:disabled,
+.dli-source-btn-locked,
+.dli-source-btn-locked:hover {
   border-color: #21262d;
   color: #3d444d;
   cursor: not-allowed;
