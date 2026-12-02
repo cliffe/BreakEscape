@@ -403,7 +403,7 @@ if (variant === 'refusals') {
     for (let i = 0; i < 30; i++) {
         const mg = await ev(() => window.__test.getState().activeMinigame?.id || null);
         if (!mg) break;
-        if (mg === 'person-chat' || mg === 'title-screen') await page.keyboard.press('Space');
+        if (mg === 'person-chat') await page.keyboard.press('Space'); if (mg === 'title-screen') await page.keyboard.press('Enter');
         await ev(() => { try { window.__test.minigame.close(); } catch (e) {} });
         await t(500);
     }
@@ -447,7 +447,7 @@ if (variant === 'refusals') {
         for (let i = 0; i < 20; i++) {   // the title screen can open late after a reload
             const mg = await ev(() => window.__test.getState().activeMinigame?.id || null);
             if (!mg) break;
-            if (mg === 'person-chat' || mg === 'title-screen') await page.keyboard.press('Space');
+            if (mg === 'person-chat') await page.keyboard.press('Space'); if (mg === 'title-screen') await page.keyboard.press('Enter');
             await ev(() => { try { window.__test.minigame.close(); } catch (e) {} });
             await t(500);
         }
@@ -456,7 +456,7 @@ if (variant === 'refusals') {
         for (let i = 0; i < 12; i++) {   // the title screen can open late after a reload: dismiss it and retry
             clicked = await ev(([x, y]) => window.__test.clickAt(x, y), [sp.x, sp.y]);
             if (clicked?.ok || clicked?.reason !== 'minigame-active') break;
-            await page.keyboard.press('Space');
+            await page.keyboard.press('Enter');
             await ev(() => { try { window.__test.minigame.close(); } catch (e) {} });
             await t(800);
             await ev(([x, y]) => window.player.setPosition(x, y + 24), [sp.x, sp.y]);
