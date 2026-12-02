@@ -220,9 +220,17 @@ const C = {
 const CONTACTS = ['ahmed', 'baptiste'];
 const wary = (S, m, s) => (m.wary && m.wary.has(s)) || S.infl(s) <= C.witnesses[s].wary;
 const bedroom = (S, m) => !m.keycardRevoked || S.has('door_ask_ahmed') || S.has('door_ask_baptiste');
-// HaX's code (§9.3): keycard revoked and each contact waiting, KO'd or wary. HAX_NO_WARY=1 drops the wary
-// term (the gate before it), to show the stranded combinations it closes.
-const haxGate = (S, m) => !!m.keycardRevoked && CONTACTS.every(s => !present(m, s) || (!process.env.HAX_NO_WARY && wary(S, m, s)));
+// HaX's code (§9.3), modelled on the globals the ink reads, term for term:
+//   c_keycard_revoked and, per contact, (c_waiting_<s> or c_out_<s> or c_released_<s> or ded_c_<s>_wary)
+// c_waiting_<s>: sent to wait (locked in or not; release sets it false); c_out_<s>: the contact's
+// globalVarOnKO; c_released_<s>: let go from the comms room; wary: from the start or pressed in this run.
+// It does not read `present`, so a contact who is gone in a way the ink does not test shows as a strand.
+// HAX_NO_WARY=1 drops the wary term and HAX_NO_RELEASE=1 the release term (the gates before them), to
+// show the stranded combinations each closes.
+const inSet = (set, s) => !!(set && set.has(s));
+const haxGate = (S, m) => !!m.keycardRevoked && CONTACTS.every(s =>
+  inSet(m.waiting, s) || inSet(m.ko, s) || (!process.env.HAX_NO_RELEASE && inSet(m.released, s)) ||
+  (!process.env.HAX_NO_WARY && wary(S, m, s)));
 const office = (S, m) => S.has('bag') || (m.keycardRevoked && S.has('hax_code'));
 const novakBadge = (S, m) => S.has('clone') || (office(S, m) && !present(m, 'novak'));
 C.atoms = [
@@ -267,7 +275,7 @@ C.verdictModes = () => {
     const landed = Object.keys(k).filter(s => k[s] === 'ko' || k[s] === 'waitL');
     const wrongLanded = landed.filter(s => C.solution[s] === 'clear').length;
     out.push({ label: (Object.keys(k).filter(s => k[s] !== 'none').map(s => `${k[s]}:${s}`).join(' ') || 'none') + (w.length ? ` wary:${w.join('+')}` : ''),
-      m: { gone, ko, judged: new Set(landed), wrongLanded, keycardRevoked: wrongLanded > 0, released: new Set(Object.keys(k).filter(s => k[s] === 'release')), wary: new Set(w) } });
+      m: { gone, ko, judged: new Set(landed), wrongLanded, keycardRevoked: wrongLanded > 0, released: new Set(Object.keys(k).filter(s => k[s] === 'release')), waiting: new Set(Object.keys(k).filter(s => k[s] === 'waitL' || k[s] === 'waitU')), wary: new Set(w) } });
   }
   return out;
 };
