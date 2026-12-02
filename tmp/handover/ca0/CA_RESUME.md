@@ -2549,3 +2549,4 @@ Browser rule: max 2 CA0 browsers; count by parent cmdline matching b-ca02-hint|c
 - SENT to BE0: kit fix 3bada1875 (first), art cff1f8514 (second); trial merge with ca16-owner clean. Art: 9.75 gens left; busts picked (kofi b04, ross b01, craig b04, samira b04) in b-ca-art-r8 tmp/handover/ca0/art_r8/LOG.md; rest of pipelines after reset (talk inits -> owner via BE0 first).
 - ca13: ab9a749cc (TTS 10 clips, graphs, routes; no line changes). Sonnet running live proofs + full Rails + rubocop.
 - ca16-owner c5b7b8644 waits on Haiku natural q8 proof.
+- T499 queued (kit 3bada1875 then art cff1f8514) after T497/T498. BE0 asked: fix test_proof5 generator drift + tier it; Sonnet on b-proof5 (fix/awareness-proof5 off kit fix). Send after ca16-owner unless quick.
