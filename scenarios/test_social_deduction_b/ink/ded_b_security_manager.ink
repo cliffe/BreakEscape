@@ -1,38 +1,95 @@
-// Stub for the deduction lints (plan §8 "Fixtures and tests"): Nair's opening line and her report hub.
+// Fixture B, "Night shift" (deduction plan §9.1, §7.5, §7.8): Priya Nair, SAFETYNET handler, phone
+// texts only (no voiced, no ring). Her own lines carry no speaker prefix (phone-self-prefix).
+// start: the opening message (timedConversation at game_loaded), once; a reopen resumes at the knot
+// that held the last choices, so every resting knot reads deduction_closed at its top.
+// report_hub: one name choice per suspect, offered while that suspect has no verdict, each followed
+// by a one-choice "Go on" beat (phone chat batches tags, so the guard reads the verdict after it).
+// "That's everyone." leads to the warned close with its "Not yet" sibling; #verdict_close is the last
+// action tag on the send line. After close: only the one closing line. Nothing here implies how many
+// people are guilty, and her lines read no outcome (reveal: end; the debrief carries it).
 VAR deduction_closed = false
+VAR deduction_verdict_ded_b_okoro = ""
+VAR deduction_verdict_ded_b_lindqvist = ""
+VAR deduction_verdict_ded_b_haddad = ""
+VAR deduction_verdict_ded_b_morgan = ""
 
 === start ===
 { deduction_closed:
     -> after_close
 }
-Priya Nair: HR's cabinet code is 7310 if you need the files.
-Priya Nair: Message me when you're ready to report. Name anyone the evidence supports.
--> report_hub
+{ start > 1:
+    -> report_hub
+}
+You're in. As far as the night shift knows, you're cover from head office.
+HR's cabinet code is 7310 if you need the files.
+The profile needs all three: the server room outside their role, a personal device on the staff network, a grievance this month.
+A match means we refer someone and talk to them. It isn't proof on its own.
+Message me when you're ready to report. Name anyone the evidence supports.
+-> report_hub.names
 
 === report_hub ===
-+ [Report Ngozi Okoro] #verdict:report:ded_b_okoro
-    -> go_on
-+ [Report Erik Lindqvist] #verdict:report:ded_b_lindqvist
-    -> go_on
-+ [Report Samira Haddad] #verdict:report:ded_b_haddad
-    -> go_on
-+ [Report Gwen Morgan] #verdict:report:ded_b_morgan
-    -> go_on
-+ [That's everyone] -> close_check
-+ [I'm still looking.] -> END
+{ deduction_closed:
+    -> after_close
+}
+Ready to report? Name anyone the evidence supports.
+-> names
 
-=== go_on ===
-+ [Go on] -> report_hub
+= names
++ {deduction_verdict_ded_b_okoro == ""} [Name Ngozi Okoro. This can't be taken back.] -> name_okoro
++ {deduction_verdict_ded_b_lindqvist == ""} [Name Erik Lindqvist. This can't be taken back.] -> name_lindqvist
++ {deduction_verdict_ded_b_haddad == ""} [Name Samira Haddad. This can't be taken back.] -> name_haddad
++ {deduction_verdict_ded_b_morgan == ""} [Name Gwen Morgan. This can't be taken back.] -> name_morgan
++ [Remind me of the profile.] -> profile
++ [That's everyone.] -> close_check
++ [Not yet. I'm still looking.] -> still_looking
+
+=== profile ===
+All three, on the same person: the server room outside their role, a personal device on the staff network, a grievance this month.
+-> report_hub.names
+
+=== still_looking ===
+No rush. Message me when you're ready. #exit_conversation
+-> report_hub.names
+
+=== name_okoro ===
+Noted. Ngozi Okoro is on the report. #verdict:report:ded_b_okoro
++ [Go on] -> report_hub.names
+
+=== name_lindqvist ===
+Noted. Erik Lindqvist is on the report. #verdict:report:ded_b_lindqvist
++ [Go on] -> report_hub.names
+
+=== name_haddad ===
+Noted. Samira Haddad is on the report. #verdict:report:ded_b_haddad
++ [Go on] -> report_hub.names
+
+=== name_morgan ===
+Noted. Gwen Morgan is on the report. #verdict:report:ded_b_morgan
++ [Go on] -> report_hub.names
 
 === close_check ===
-Priya Nair: Anyone you haven't named is cleared, the shift report goes up tonight, and that ends the exercise. Send it?
+{ deduction_closed:
+    -> after_close
+}
+Anyone you haven't named is cleared, the shift report goes up tonight, and that ends the exercise. Send it?
 + [Yes, send it] -> send
-+ [Not yet] -> END
++ [Not yet] -> not_yet
+
+=== not_yet ===
+Fine. Take your time.
+-> report_hub.names
 
 === send ===
-Priya Nair: Sent. #verdict_close
--> END
+Sent. #verdict_close #exit_conversation
+-> after_close
 
 === after_close ===
-Priya Nair: The report has gone up. Thanks for tonight.
--> END
+The report has gone up. Thanks for tonight.
+-> rest
+
+= rest
++ [Goodnight, Priya.] -> goodnight
+
+=== goodnight ===
+Night. #exit_conversation
+-> after_close.rest
