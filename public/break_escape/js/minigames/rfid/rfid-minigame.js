@@ -313,6 +313,12 @@ export class RFIDMinigame extends MinigameScene {
         return this.gameState?.isActive !== false;
     }
 
+    /** The reader's id for the event payloads: the door's connected room, else the object's id. */
+    _targetId() {
+        const t = this.params.rfidLockTarget;
+        return t?.doorProperties?.connectedRoom || t?.scenarioData?.id || t?.objectId;
+    }
+
     /**
      * Ask the server whether this one card opens an access-list lock (UX slice 3b), and
      * follow its answer. The request is unlock-system.js requestRfidAccessUnlock, which waits
@@ -331,7 +337,7 @@ export class RFIDMinigame extends MinigameScene {
             if (!emulated || !window.eventDispatcher) return;
             window.eventDispatcher.emit('card_emulated', {
                 cardName, cardId, protocol: protocol || 'EM4100', uidOnly: !!isUIDOnly,
-                timestamp: Date.now(), ...fields
+                targetId: this._targetId(), timestamp: Date.now(), ...fields
             });
         };
         Promise.resolve()
@@ -420,6 +426,7 @@ export class RFIDMinigame extends MinigameScene {
                 window.eventDispatcher.emit('card_emulated', {
                     cardName: savedCard.name,
                     cardId: cardId,
+                    targetId: this._targetId(),
                     protocol: savedCard.rfid_protocol || 'EM4100',
                     success: false,
                     revoked: true,
@@ -447,6 +454,7 @@ export class RFIDMinigame extends MinigameScene {
                 window.eventDispatcher.emit('card_emulated', {
                     cardName: savedCard.name,
                     cardId: cardId,
+                    targetId: this._targetId(),
                     protocol: protocol,
                     uidOnly: true,
                     readerRejectsUIDOnly: true,
@@ -485,6 +493,7 @@ export class RFIDMinigame extends MinigameScene {
                 window.eventDispatcher.emit('card_emulated', {
                     cardName: savedCard.name,
                     cardId: cardId,
+                    targetId: this._targetId(),
                     protocol: protocol,
                     uidOnly: isUIDOnly,
                     success: true,
@@ -502,6 +511,7 @@ export class RFIDMinigame extends MinigameScene {
                 window.eventDispatcher.emit('card_emulated', {
                     cardName: savedCard.name,
                     cardId: cardId,
+                    targetId: this._targetId(),
                     protocol: protocol,
                     success: false,
                     timestamp: Date.now()
@@ -559,6 +569,8 @@ export class RFIDMinigame extends MinigameScene {
                 window.eventDispatcher.emit('card_cloned', {
                     cardName: cardData.name,
                     cardHex: cardData.rfid_hex,
+                    cardId: cardData.card_id,
+                    cardOwner: (this.cloneSource && this.cloneSource.npc_id) || cardData.owner,
                     timestamp: Date.now()
                 });
             }
