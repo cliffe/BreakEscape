@@ -379,6 +379,9 @@ test('draft feedback: checking the source lands the caught verdict and disables 
     assert.equal(verdict.dataset.verdict, 'caught');
     assert.match(verdict.textContent, /96\.1%/);
     assert.equal($(s, '.ac-draft-send').disabled, true, 'sending without checking no longer applies');
+    assert.equal($(s, '.ac-draft-send').hidden, true, 'the stale "Send without checking" button is hidden once checked');
+    click($(s, '.ac-draft-btn'));
+    assert.equal($(s, '.ac-draft-send').hidden, true, 'still hidden after a redraw');
     assert.equal($(s, '.ac-document').hidden, false);
 });
 
@@ -692,6 +695,7 @@ test('draft outcome: send then Check source stays missed; check then Send is dis
     press(s, '.ac-draft-btn');
     press(s, '.ac-draft-send');
     press(s, '.ac-checksource-btn');
+    assert.equal($(s, '.ac-draft-send').hidden, false, 'sent unchecked: the button stays visible (disabled)');
     assert.equal(s.getTestState().assistant.draftOutcome, 'missed');
     assert.equal($(s, '.ac-draft-verdict').textContent, 'It went out wrong.');
     press(s, '.ac-draft-btn');
@@ -701,6 +705,7 @@ test('draft outcome: send then Check source stays missed; check then Send is dis
     press(c, '.ac-draft-btn');
     press(c, '.ac-checksource-btn');
     assert.equal($(c, '.ac-draft-send').disabled, true);
+    assert.equal($(c, '.ac-draft-send').hidden, true);
 });
 
 test('close guard (always): X and Esc show one notice and stay open until the draft is resolved', () => {

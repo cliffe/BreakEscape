@@ -446,7 +446,8 @@ export class AssistantChatMinigame extends SocialOverlayScene {
                         this._draftVerdictText = verdict && isStr(fb.caught) ? fb.caught : '';
                         if (verdict && isStr(fb.caught)) { verdict.textContent = fb.caught; verdict.dataset.verdict = 'caught'; this._scrollIntoView(verdict); }
                     }
-                    if (sendBtn) sendBtn.disabled = true; // checked, so "send without checking" no longer applies
+                    // Checked, so "send without checking" no longer applies: disable and hide it (only when the check made the outcome).
+                    if (sendBtn) { sendBtn.disabled = true; if (this._draftOutcome === 'caught') sendBtn.hidden = true; }
                     this._markDone(sec);
                 });
                 out.append(csBtn, docPanel);
@@ -470,6 +471,7 @@ export class AssistantChatMinigame extends SocialOverlayScene {
                 });
                 out.appendChild(sendBtn);
                 if (this._draftOutcome) sendBtn.disabled = true;
+                if (this._draftOutcome === 'caught') sendBtn.hidden = true;
             }
             if (verdict) {
                 out.appendChild(verdict);
