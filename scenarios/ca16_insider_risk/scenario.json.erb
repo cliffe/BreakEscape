@@ -185,6 +185,45 @@
       "setGlobal": {
         "kit_ca16_done": true
       }
+    },
+    {
+      "id": "ca16_w1_t_cap",
+      "startOnGlobal": "ca16_w1_on",
+      "delayMs": 150000,
+      "condition": "!globalVars.ca16_w1_placed && !globalVars.ca16_w1_done",
+      "cancelOnGlobal": "ca16_w1_done",
+      "setGlobal": {
+        "ca16_w1_placed": true
+      }
+    },
+    {
+      "id": "ca16_w2_t_sofia",
+      "startOnGlobal": "ca16_w2_on",
+      "delayMs": 90000,
+      "condition": "globalVars.ca16_list_to === '' && !globalVars.ca16_list_moved && !globalVars.ca16_w2_done",
+      "cancelOnGlobal": "ca16_w2_done",
+      "setGlobal": {
+        "ca16_list_sofia": true
+      }
+    },
+    {
+      "id": "ca16_w2_t_craig",
+      "startOnGlobal": "ca16_w2_on",
+      "delayMs": 110000,
+      "condition": "globalVars.ca16_craig_choice === ''",
+      "cancelOnGlobal": "ca16_w2_done",
+      "setGlobal": {
+        "ca16_craig_choice": "gone"
+      }
+    },
+    {
+      "id": "ca16_w2_t_done",
+      "startOnGlobal": "ca16_w2_on",
+      "delayMs": 120000,
+      "condition": "!globalVars.ca16_w2_done",
+      "setGlobal": {
+        "ca16_w2_done": true
+      }
     }
   ],
   "resources": {
@@ -897,6 +936,28 @@
           "pickedKey": "stepAwayPicked",
           "strings": "stepAway",
           "resumeOnDone": true
+        },
+        {
+          "id": "ross_desk",
+          "after": "mistake",
+          "event": "episode_world_beat",
+          "readyGlobal": null,
+          "doneGlobal": "ca16_w1_done",
+          "pickedKey": "rossDeskPicked",
+          "strings": "worldBeat",
+          "resumeOnDone": true,
+          "facilitated": false
+        },
+        {
+          "id": "corner",
+          "after": "play",
+          "event": "episode_world_beat",
+          "readyGlobal": null,
+          "doneGlobal": "ca16_w2_done",
+          "pickedKey": "cornerPicked",
+          "strings": "worldBeatCorner",
+          "resumeOnDone": true,
+          "facilitated": false
         }
       ]
     },
