@@ -473,6 +473,18 @@ lib/break_escape/credential_model.rb#account_npc:
 lib/break_escape/credential_model.rb#room_npcs:
   action: keep
   why: reads accounts or cards from the NPC record; an account keeps it
+lib/break_escape/deduction_routes.rb#card_holder_room:
+  action: keep
+  why: walks items held and rfidCard on the caller's own scenario hash (DeductionCase#deduction_claim_ok? on this game's scenario_data, or the validator); returns a room id for the server's claim check and ships nothing to a client; an account-only NPC carries neither (privilege_account_only)
+lib/break_escape/deduction_routes.rb#each_held_item:
+  action: keep
+  why: walks items held on the caller's own scenario hash (DeductionCase#deduction_claim_ok? on this game's scenario_data, or the validator); returns a room id for the server's claim check and ships nothing to a client; an account-only NPC holds none (privilege_account_only)
+lib/break_escape/deduction_routes.rb#npc_room:
+  action: keep
+  why: places a via-npc route on the caller's own scenario hash (DeductionCase#deduction_claim_ok? on this game's scenario_data, or the validator); returns a room id for the server's claim check and ships nothing to a client; the server checks a via-npc claim by npc_encountered?, which an account never is
+lib/break_escape/deduction_routes.rb#room_npcs:
+  action: keep
+  why: the list helper the three deduction_routes walks above share, on the caller's own scenario hash (DeductionCase#deduction_claim_ok? on this game's scenario_data, or the validator); returns a room id for the server's claim check and ships nothing to a client
 lib/break_escape/format_upgrade.rb#each_room_object:
   action: keep
   why: walks objects or items held, not people; an account holds none that a player
