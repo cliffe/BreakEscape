@@ -540,7 +540,7 @@ Reviewer: fresh read-only reviewer. Inputs: rounds 1 to 3 above, commits cd87c09
 |---|---|---|
 | KA-R3-1 | Fixed, with a residue (KA-R4-2) and a design cost (KA-R4-1) | Marsh: `ded_a_marsh.ink:14,34` and `scenario.json.erb:968` read `a_marsh_pass`, the same fact set by the same trigger (`t_a_badge_log`, `:192-198`) as Delacroix's `:979`. So that stage has exact parity. Okafor: `ded_a_okafor.ink:14,30`. `a_in_cloakroom` is declared (`scenario.json.erb:142`) and set only by `t_a_in_cloakroom` (`:199-204`, `room_entered:a_cloakroom`, `once: true`; the engine also defaults `once`, `scenario-triggers.js:110`). The event is emitted per room at `rooms.js:3249`. It reads no suspect and no fact. |
 | KA-R3-2 | Fixed | `ded_a_delacroix.ink:67`, cell `scenario.json.erb:881-886`. The tip is true (HaX says the same at `ded_a_handler.ink:74`), forward-looking, names no guest and carries no `deduction` clue. Both asks now say "a secret about the sanctum". Its flavour is KA-R4-4. |
-| KA-R3-3 | Fixed | The reversible choice is first in `key_seen` (`ded_a_handler.ink:57`), `close_check` (`:74`) and `thrown_out` (`:83`). `after_close` still reads the `get_out` label (`thrown_out.get_out`), so the move kept the label. A first-choice click-through now lands on `hub` in all three. |
+| KA-R3-3 | Fixed | The reversible choice is first in `key_seen` (`ded_a_handler.ink:57`), `close_check` (`:75`) and `thrown_out` (`:84`). `after_close` still reads the `get_out` label (`thrown_out.get_out`), so the move kept the label. A first-choice click-through now lands on `hub` in all three. |
 | KA-R3-4 | Accepted (by design) | `_why` at `scenario.json.erb:984`. Server-held, sent only after disclosure. |
 
 ### New findings
@@ -619,7 +619,7 @@ Keep it about the room, so it does not steer at any guest.
   hook/shelf. The hand-overs (`:62`, `:67`) both open "Thank you. As promised:". A player who meets both
   will hear one template twice. That is parity achieved by copy, and it flattens two of the livelier
   voices.
-- Delacroix's tip (`:67`) says the same thing as HaX's `close_check` line (`ded_a_handler.ink:73`), with
+- Delacroix's tip (`:67`) says the same thing as HaX's `close_check` line (`ded_a_handler.ink:74`), with
   none of his bookseller colour (cheese, footnotes, the sermon that keeps coming back).
 
 *Fix:* keep the shape (the cloakroom is named, the item is named, "a secret about the sanctum" plus "small
