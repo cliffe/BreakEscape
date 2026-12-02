@@ -194,7 +194,8 @@ Notes for later packets:
 | P10-S2b server tests | Sonnet | bfda378ae, 9b0db2cd3, bfd218be0 | full-body goldens for the four no-case earn answers (recorded at 4d230b298 in a temporary sparse worktree, now removed); lock test (4 routes against `sync_state`); onEarn via feed post; request-level door gate on `deduction_wrong_calls`; 35 runs 0 failures |
 | P10-U1a runtime core | opus55 | e3ec8fe51, 2596236d2, 159307042 (+ 07892fefc `verdictNoted`, orchestrator) | runtime test 28/28; 132/133 related files (the failure is B0's pre-existing `capture-log`) |
 | P10-S3 Finish and the action split | opus55 | 8004d720d, 8f7a9be73, 5c9adb95b | Finish tests 9 runs 0 failures; all deduction Rails tests 108 runs 753 assertions 0 failures (S1 and S2 goldens included); rubocop clean |
-| P10-U1b, P10-C2a | opus55 | running | |
+| P10-C2a lints (part a) | opus55 | 4d230b298, 03c1b6a10, e9da2c144 | 12 of 21 rules (DL1-4, 11, 13, 17, 20, 21, 23, 24, 27, 33); own test 15/15; 123/124 validator files (the failure: 11 stale `NO_READER` keys now read by S2's `deduction_case.rb`); **corpus diff 0 over 230 scenarios**; rubocop clean |
+| P10-U1b, P10-C2a part b | opus55 | running | |
 
 - **The `#report` question (for §3.3/§7.2, the press-a-wary-witness pattern), read by the orchestrator in
   `social-influence.js:714-737`:** the first forced report latches `reports`, writes the forced band, runs the
@@ -238,3 +239,5 @@ For the wave 2 review:
   `global_variable_changed:<key>` with non-empty `credits` or a `closingCard` (`hasEnding` in
   `scenario-music-events.js`), not any node mentioning the global. A skipped solved task in the conclusion
   aim also counts.
+- C2a: the `layout/` fixture uses a new clue `second_device` (count 1) instead of a third `personal_device`
+  on one suspect, which DL3 forbids. DL13 also errors on a case global declared with the wrong value type.
