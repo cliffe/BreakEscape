@@ -245,7 +245,7 @@ trigger; none sets it.
 | Id | `on` | `where` | `condition` | Actions |
 |---|---|---|---|---|
 | `t_sc1_slip` | `item_picked_up:notes` | `{ "itemId": "sc1_coffee_slip" }` | none | `grant_facts ["sc1_doctor_at_nine"]`, place "the coffee slip in the kitchen" |
-| `t_sc1_photo` | `item_picked_up:notes` | `{ "itemId": "sc1_garden_photo" }` | none | `grant_facts ["sc1_cook_at_nine", "sc1_doctor_at_nine"]`, place "the garden photo on the tablet" (one batch, one toast) |
+| `t_sc1_photo` | `item_picked_up:notes` | `{ "itemId": "sc1_garden_photo" }` | none | `grant_facts ["sc1_cook_at_nine", "sc1_doctor_at_nine"]`, place "the garden photo on the tablet" (the slip already granted Lark, so the photo adds 1 new clue: Kestrel) |
 | `t_sc1_will` | `item_picked_up:notes` | `{ "itemId": "sc1_will" }` | none | `grant_facts ["sc1_niece_gain", "sc1_cook_gain", "sc1_doctor_gain"]`, place "the will in the library desk" |
 | `t_sc1_buyout` | `item_picked_up:notes` | `{ "itemId": "sc1_buyout_clause" }` | none | `grant_facts ["sc1_partner_gain"]`, place "the agreement in the briefcase" |
 | `t_sc1_landing_print` | `item_picked_up:notes` | `{ "itemId": "sc1_landing_print" }` | none | `grant_facts ["sc1_niece_at_nine"]`, place "the instant photo in the vanity case" |
@@ -254,7 +254,9 @@ trigger; none sets it.
 | `t_sc1_car` | `global_variable_changed:sc1_inspector_here` | `{ "value": true }` | `!globalVars.deduction_closed` | `hint`, title "Hollowmere House", message "Headlights in the drive: the inspector is here. Make the call on the case file in the dining room when you're sure." |
 
 Single-fact grants use `grant_facts` with one fact, so every clue toast names its place ("Noted: 1 clue from the
-coffee slip in the kitchen"), and the cracking lint's R2-4 (which reads only `grant_fact`) stays quiet.
+coffee slip in the kitchen"). **As recorded by the bridges (engine question, pending P10-R2 R2; it may change):**
+there is no batch "Noted: N clues" toast on server-withheld cells; the engine shows one "Noted" toast per clue.
+The cracking lint's R2-4 (which reads only `grant_fact`) stays quiet, and the cracking lint's R2-4 (which reads only `grant_fact`) stays quiet.
 
 `timers` (one entry): `{ "id": "sc1_car_timer", "delayMs": 240000, "cancelOnGlobal": "sc1_inspector_here",
 "actions": [ { "type": "set_global", "key": "sc1_inspector_here", "value": true } ] }`. Dace's first call is her
@@ -303,7 +305,8 @@ music event with credits keys on, so `finishEnds` is true (`deduction_case.rb:73
 the engine's ending question while the optional letter is unread. A strict case may not end on a `success`
 conclusion screen (DL9(e)): hence `bond_visualiser` with a header free of COMPLETE and SUCCESS.
 
-`creditsOverlay: { "ticker": ["CASE CLOSED", "HOLLOWMERE HOUSE"] }`.
+`creditsOverlay: { "ticker": ["HOLLOWMERE HOUSE", "THE LAST COURSE"] }`: neutral, because the credits code has no
+per-ending ticker and the one ticker shows on both endings (the loss header is "THE STORM TOOK THE POISONER").
 
 `music.events` (fixture D's shape, `test_social_deduction_d/scenario.json.erb:89-160`):
 
@@ -513,21 +516,20 @@ on port 3043.
 4. Kitchen: pick up the slip. Assert the board: Lark **clear**, the other three open (the DL8 table live), 0
    guilty.
 5. Phone Dace (or wait 60 s). Assert `sc1_dace_briefed` true and the code line shown.
-6. Study: keypad 1847; assert `sc1_study_seen`. Read the keypad log. Assert the 4-clue toast with its place;
+6. Study: keypad 1847; assert `sc1_study_seen`. Read the keypad log. Assert 3 new clues (Ashdown already gave Kestrel's), one "Noted" toast each, with their place;
    Pellow clear with the **card** how-line; `deduction_decidable_sc1_partner` false.
 7. Phone Dace → "Read me what's on your board." Assert the board opens in deduction mode without the final-call
    button, closes, and the chat resumes at Dace's resume line (S24). Ask "Where do I stand": assert the Pellow and
    Lark lines read "can be settled", Thorne and Kestrel "don't name … on a hunch".
-8. Sticky note, tablet 0614, pick up the garden photo. Assert **one** toast "Noted: 2 clues from the garden photo
-   on the tablet"; Kestrel clear; Thorne `decidedBy: "count"` with his `at_nine` and `gain` cells **blank** (the
+8. Sticky note, tablet 0614, pick up the garden photo. Assert **1** new clue (Kestrel's; the slip already granted Lark), one "Noted" toast with its place; Kestrel clear; Thorne `decidedBy: "count"` with his `at_nine` and `gain` cells **blank** (the
    aha moment); `deduction_decidable_sc1_partner` true; the nudge how-line for Thorne is the **count** line.
 9. Briefcase with the desk key; pick up the agreement; assert `sc1_partner_gain` held.
 10. Before the car: open the case file; assert the final call is unavailable (`requireGlobal`). Phone Dace "I'm
     ready"; assert `sc1_inspector_here` true and the `t_sc1_car` hint once.
-11. Case file: mark Thorne Poisoner (profile picker → "Poisoner"), the three Cleared with a reason each; make the
+11. Case file: mark Thorne Poisoner (with one profile there is no profile picker: the mark sets Poisoner), the three Cleared with a reason each; make the
     call; assert the confirm shows the `finalConfirm` override; confirm.
-12. Debrief: assert the rows (Thorne "Right call", three "Rightly cleared"), an "already held" line, a settling
-    clue with its place, the `closingLine`, no `notes` line, the `stakesStrict` override in the stakes line.
+12. Debrief: assert the rows (Thorne "Right call", three "Rightly cleared"), a settling
+    clue with its place (no "already held" line on this route), the `closingLine`, no `notes` line, the `stakesStrict` override in the stakes line.
 13. Finish: assert the engine's ending warning names the optional letter task; choose to end now. Assert the
     neutral `CASE CLOSED` header, the win music entry (`playlist "victory"`), credits with `headerText`, and the
     "The inspector has her poisoner." line.
@@ -535,7 +537,7 @@ on port 3043.
 **Job 2 `showcase-board-retry`.** Steps 1–10 of job 1 (shortcut allowed: pick everything up, then phone "I'm
 ready"). Mark Pellow Poisoner, Thorne Cleared; make the call. Assert the retry panel with the `retryBody`
 override; "Try again"; assert marks are editable and Pellow's and Thorne's verdicts cleared; mark Thorne Poisoner
-and Pellow Cleared; call; assert the debrief shows one wrong attempt and the right result; Finish → win.
+and Pellow Cleared; call; assert the debrief shows the right result (no "wrong attempt" count on this route); Finish → win, and after a right retry the credits show only the success line.
 **Variant (decline):** the same wrong call; choose "See the debrief"; assert the debrief's Pellow note and the
 "Missed" row for Thorne; Finish → `mission_failed` true, the loss music entry (`playlist "end"`, header "THE
 STORM TOOK THE POISONER"), both conditional credit lines.
@@ -543,6 +545,10 @@ STORM TOOK THE POISONER"), both conditional credit lines.
 **Job 3 `showcase-board-reload`.** Mid-game, with marks and reasons set: reload; assert marks and reasons persist
 and no `deduction_outcome_*` is written (T10 under `reveal: "end"`). After the call and before Finish: reload;
 assert the debrief reopens, the outcomes are still unwritten until disclosure, and Finish completes as in job 1.
+
+**Engine behaviour, as recorded by the bridges (`tools/playtest/showcase/bridge-sc1-*.jsonl`):**
+- Reveal `"end"` discloses at the call, and the `deduction_outcome_*` globals are written when the debrief opens (engine question, pending P10-R2 R2; it may change). Read the T10 and reload lines above with that in mind.
+- The 60 s Dace call and the 240 s car timer can fire early on a slow run; a script must not assume they are still pending.
 
 ## 14. Parity table (P-a to P-l)
 
