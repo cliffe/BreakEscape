@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, kindWord, outcomeToast } from './deduction-strings.js';
+import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, outcomeToast } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 
@@ -869,6 +869,182 @@ export function installDeductionRuntime({
 
     if (isObj(scenario.deductionReveal)) mergeReveal(scenario.deductionReveal);
 
+    // ---- runtime events (P10-U2; §5.5 "Knockouts", "Tampering", "Favours", "The nudge") ------------
+    const FADED = 'deduction_faded_';
+    const DECIDABLE = 'deduction_decidable_';
+    const bareId = (id) => (typeof id === 'string' && id.startsWith('se_intel_') ? id.slice('se_intel_'.length) : id);
+    const attacksOn = () => (window.gameScenario || scenario)?.disableAttacks !== true;
+    const isChat = (m) => !!m && ['person-chat', 'phone-chat', 'person-chat-minigame'].includes(m._sceneType);
+    // A favour's removal waits for any open minigame except the chat it was asked in (F2: remove_item
+    // with a chat open removes at once and the chat stays open)
+    const minigameBlocks = () => { const m = currentMinigame(); return !!m && !isChat(m); };
+    const koNow = (s) => { try { return window.npcHostileSystem?.isNPCKO?.(s) === true; } catch (e) { return false; } };
+    const judged = (s) => !!kase.verdicts?.[s] || readG(`${PREFIX.pv}${s}`) !== undefined || koNow(s);
+    const truthy = (name) => readG(name) === true;
+    /** Several writes, one sync, so they travel in one delta (§4.5). */
+    function writeTogether(pairs) {
+        for (const [name, value, opts] of pairs) writeGlobal(name, value, { openChat: false, ...(opts || {}) });
+        try { window.stateSync?.sync?.(); } catch (e) { /* a failed save retries on the timer */ }
+    }
+
+    // Knockouts: a suspect's KO is a `ko` verdict whatever `allowed` and `when` say, with attacks on.
+    function onKO(data) {
+        const s = data && data.npcId;
+        if (!installed || !suspects.includes(s) || !attacksOn()) return;
+        recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
+    }
+    /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
+    function onFirstPunch(s, data) {
+        if (!installed || !data || data.wasFriendly !== true || !attacksOn()) return;
+        if (kase.closed || kase.verdicts?.[s]) return;
+        const key = `${PREFIX.kow}${s}`;
+        if (truthy(key)) return;
+        writeState(key, true);
+        warn(firstPunchNotice(S, deduction.stakes?.rigidity === 'strict', false));
+    }
+
+    // Tampering
+    const isHeld = (f) => globals()[intelGlobal(f)] === true;
+    const isFaded = (f) => truthy(`${PREFIX.faded}${f}`) || truthy(`${FADED}${f}`);
+    const fadePairs = (f) => [[`${FADED}${f}`, true, { openChat: true }], [`${PREFIX.faded}${f}`, true]];
+    function slotLabel(slot) {
+        const y = (Array.isArray(deduction.slots) ? deduction.slots : []).find((x) => x && x.id === slot);
+        return (y && y.label) || slot;
+    }
+    function tamperDefault(f) {
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.fact === f);
+        if (!cell) return null;
+        return fillString(S.tamperDefault, { name: nameOf(cell.suspect), 'slot label': slotLabel(cell.slot) });
+    }
+    /** Fade the first fact of the list neither held nor faded; both fade globals in one delta. */
+    function tamper(factIds, { text = null, emptyText = null } = {}) {
+        if (!installed) return null;
+        const ids = (Array.isArray(factIds) ? factIds : []).filter((x) => typeof x === 'string' && x).map(bareId);
+        for (const f of ids) {
+            const key = `${PREFIX.saved}${f}`;
+            if (isHeld(f) && !truthy(key)) writeState(key, true);
+        }
+        const f = ids.find((x) => !isHeld(x) && !isFaded(x));
+        if (!f) {
+            console.log('[deduction] tamper: nothing left to fade', ids);
+            if (!kase.closed && emptyText) toast(emptyText, { type: 'warning' });
+            return null;
+        }
+        writeTogether(fadePairs(f));
+        // After close the fade is recorded for the debrief and nothing else shows
+        if (!kase.closed) {
+            const line = text || deduction.tamperText || tamperDefault(f);
+            if (line) toast(line, { type: 'warning' }); else console.warn('[deduction] tamper: no cell for', f);
+        }
+        return f;
+    }
+    /** Install: either fade global true makes both true (a flush lost between the two). */
+    function repairFades() {
+        const ids = new Set();
+        for (const k of Object.keys(globals())) {
+            if (k.startsWith(PREFIX.faded) && truthy(k)) ids.add(k.slice(PREFIX.faded.length));
+            else if (k.startsWith(FADED) && truthy(k)) ids.add(k.slice(FADED.length));
+        }
+        const pairs = [];
+        for (const f of ids) for (const p of fadePairs(f)) if (!truthy(p[0])) pairs.push(p);
+        if (pairs.length) writeTogether(pairs);
+    }
+
+    // Favours
+    const favourOf = (s) => (isObj(deduction.favours) && isObj(deduction.favours[s]) ? deduction.favours[s] : null);
+    const favourDone = (s) => Array.isArray(kase.favours) && kase.favours.includes(s);
+    const favourRunning = new Set();
+    const freeWaiters = [];
+    /** Resolves once no minigame but a chat is open (checked again on each `minigame_ended`). */
+    const whenFree = () => (minigameBlocks() ? new Promise((resolve) => freeWaiters.push(resolve)) : Promise.resolve());
+    function grantFavourFacts(s, facts) {
+        const map = isObj(facts) ? facts : {};
+        const live = window.gameScenario?.social || social;
+        live.intelFacts = live.intelFacts || {};
+        if (live !== social) social.intelFacts = live.intelFacts;
+        let n = 0;
+        for (const [raw, entry] of Object.entries(map)) {
+            const id = bareId(raw);
+            if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
+            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_favour', npcId: s });
+            if (r && r.granted) n += 1;
+        }
+        if (n > 0) toast(grantNotice(S, n, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
+        return n;
+    }
+    /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */
+    function doFavour(s) {
+        if (!installed || !favourOf(s) || favourDone(s) || favourRunning.has(s)) return Promise.resolve({ ok: false, reason: 'not offered' });
+        favourRunning.add(s);
+        return (async () => {
+            try {
+                const { answer, error } = await queued('favour', { suspect: s });
+                if (error || !answer) { warn(S.reachFailed); return { ok: false, reason: 'request' }; }
+                const granted = grantFavourFacts(s, answer.facts);
+                await whenFree();
+                if (installed) await runEffects(answer.effects);
+                return { ok: true, granted };
+            } finally {
+                favourRunning.delete(s);
+            }
+        })();
+    }
+    /** Re-removal: a pickup of a done favour's item (a restore after a lost flush, or a later pickup). */
+    function onPickup(data) {
+        const itemId = data && data.itemId;
+        if (!installed || typeof itemId !== 'string' || !itemId) return;
+        for (const s of Array.isArray(kase.favours) ? kase.favours : []) {
+            if (favourOf(s)?.item === itemId) { runActions([{ type: 'remove_item', item: itemId }], { source: 'deduction_favour' }); return; }
+        }
+    }
+
+    // The nudge
+    const nudgedKey = (s) => `${PREFIX.nudged}${s}`;
+    const nudgedRaw = (s) => globals()[nudgedKey(s)];
+    function nudgeText(s) {
+        let by = null;
+        try { by = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()).decidedBy; } catch (e) { by = null; }
+        const parts = [fillString(S.nudge, { name: nameOf(s) }), by === 'card' ? S.nudgeHowCard : S.nudgeHowCount];
+        if (['guilty', 'clear'].includes(markOf(s).mark)) parts.push(S.nudgeMarked);
+        return parts.join(' ');
+    }
+    function showNudge(s) {
+        writeState(nudgedKey(s), true);
+        if (kase.closed || judged(s)) return; // judged or closed while it waited: never nudged
+        toast(nudgeText(s));
+    }
+    function onIntel(data) {
+        if (!installed || deduction.nudge !== true || kase.closed) return;
+        const id = bareId(data && data.id);
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.fact === id);
+        if (!cell || !cell.clue) return;
+        const held = heldIds();
+        const hold = isChat(currentMinigame());
+        for (const s of suspects) {
+            if (nudgedRaw(s) !== undefined || judged(s) || !decidable(s, held)) continue;
+            // The public global at once (an open chat reads it); only the toast waits for the chat
+            writeTogether([[`${DECIDABLE}${s}`, true, { openChat: true }], [nudgedKey(s), hold ? 'pending' : true]]);
+            if (!hold) toast(nudgeText(s));
+        }
+    }
+    function showHeldNudges() {
+        if (!installed || isChat(currentMinigame())) return;
+        for (const s of suspects) if (nudgedRaw(s) === 'pending') showNudge(s);
+    }
+
+    on('npc_ko', onKO);
+    for (const s of suspects) on(`npc_attacked:${s}`, (data) => onFirstPunch(s, data));
+    on('game_loaded', () => { if (!installed) return; reconcileKOs(); showHeldNudges(); });
+    on('room_entered', () => { if (installed) reconcileKOs(); });
+    on('item_picked_up:*', onPickup);
+    on('intel_collected', onIntel);
+    on('minigame_ended', () => {
+        if (!installed) return;
+        showHeldNudges();
+        if (!minigameBlocks()) for (const resolve of freeWaiters.splice(0)) resolve();
+    });
+    repairFades();
+
     const runtime = {
         recordVerdict,
         claimCell,
@@ -877,6 +1053,8 @@ export function installDeductionRuntime({
         close,
         submitFinal,
         reconcileKOs,
+        tamper,
+        doFavour,
         grantFact,
         setMark,
         markSeen,
