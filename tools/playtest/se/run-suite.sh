@@ -14,7 +14,7 @@
 # tmp/se-suite-<timestamp>). ONLY="1b 4" limits the run to those bridges. Exit status is 1 if any bridge fails.
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
-NODE=${NODE:-$HOME/.cache/ms-playwright-go/1.57.0/node}; [ -x "$NODE" ] || NODE=$(command -v node)
+NODE=${NODE:-$HOME/.cache/ms-playwright-go/1.57.0/node}; [ -x "$NODE" ] || NODE=$(command -v node); if [ "$("$NODE" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -lt 18 ]; then for n in "$HOME"/.local/node-v2*/bin/node; do [ -x "$n" ] && NODE=$n; done; fi
 PORT="${PLAYTEST_PORT:-3001}"
 OUT=${1:-tmp/se-suite-$(date +%Y%m%d-%H%M%S)}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
