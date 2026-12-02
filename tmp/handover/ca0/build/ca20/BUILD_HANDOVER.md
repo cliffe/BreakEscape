@@ -158,3 +158,22 @@ Live (details in scratchpad ca20/split/remaining.md): run 11 PASS, run 12a/12b P
 ## Layout polish (2 Dec)
 
 Commits 0c949c6d6 and 25f28062c. Café counter group moved up (counter 5.5,2.2; cups 5.5,2.1; cake 6.55,2.1; espresso unit 7.6,2.1 at the counter's east end; guest AP up the wall to 7.5,0.6), so the counter is about 40 px clear of the right table's chairs and the unit about 35 px clear of the vending machine. Baked orange-pot plant (gid 354) and magazine rack (gid 863) and their collision boxes removed from room_ca20_cafe.json; bins (gid 1180 and collision) +17 px east. cafe_plant_dressing to 5.25,6.9 (beside the foosball, clear of it), cafe_window_plant to 8.2,7.2 (east pocket), cafe_copy_ap follows the pot to 8.7,9.1 (inside the room; world 598,291, depth above the plant). Graham 3.9,3.9, Agnieszka 4.9,3.9 (off the kettle and the counter); Yusuf unchanged. Live: day two, enter cafe_porch and back crossed; Graham, Agnieszka and Yusuf all reachable by interact; window plant interact opens the Hide dialog. Validator 0 errors, 20 warnings; core_ca20 network_ops_unchanged_test 24 runs 0 failures; validator golden re-recorded for ca20 only (7 ins, 7 del). Screenshots: /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/ca20/lay/before.png and after5.png (day two: after3.png). m01-decode-task: passes on this branch and on main (3/3) when BUNDLE_PATH and RBENV_VERSION are exported, so the earlier failure was environmental (worktree has no .bundle/config), not this branch.
+
+## R2 fixes + final runs
+
+Commit 06b6df3ba (R2 minors). The branch HEAD is one commit on (cc8a35df7, R3 delta).
+- m1: schema item untyped.
+- m2: window plant moved to (7.9, 6.9), inside the east wall.
+- m3: guest AP moved to (7.0, 1.2), on the back wall, clear of Kofi and the cake. Checked against scenario.json.erb:1436 and by pixel position in the live café (ap3 run).
+- m4: hover names and observations tell the two big plants apart. No voiced line changed.
+- m6: test_ops_wifi_panel declares player_laptop_player_owned.
+- m5: unchanged.
+
+Test numbers, as supplied for this pass (I did not re-run them here): validator 0 errors, 20 warnings; bin/test-js 1185/1185; ops_unchanged 17/17; network_ops_unchanged 24 runs, 0 failures; drift 0.
+
+Live runs (keyless :3447, stopped afterwards; BE_SPRITE=female_office_worker_v2):
+- (a) porch missed call: PASS (game 14983, "ON CALL 0:03"). Evidence: tools/playtest/session-2026-12-02T07-56-02-481Z.jsonl.
+- Guest AP click: FAIL, not proven. Placement and walk-to pass. The click was never sent: the ap.mjs helper crashes at line 20, where it reads window.game.scene.scenes (undefined in this build). Games 14986 and 15000. Evidence in scratchpad ca20/fix4/ (ap2.out, ap3.out, ap_out2/, ap_out3/). The helper needs a camera fix before the click can be proven.
+- (b) reload during a connected call: PASS with one overlay close. Game 15001. After the reload the title card stuck, cleared once with window.__test.minigame.close(). The call became owed (ca20_call_owed true), with no resume, no duplicate and no leftover call UI. ca20_call_due stays true (a latch, never cleared), so due and owed are both set; owner to confirm that reading. Evidence in scratchpad ca20/split/final_runs/.
+
+Full write-up: /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/ca20/split/final_runs.md
