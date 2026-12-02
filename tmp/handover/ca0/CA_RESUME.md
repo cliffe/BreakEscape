@@ -2369,9 +2369,10 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - Copy pass: Sonnet review c61fc8d96 clean (2 comma fixes 1fcc7760c); scenario hash c61fc8d96 SENT to BE0 with Qs (extend 'authorised exercise'/'red team' replacement beyond ca13/ca16? keep ca07 + annual 'fictional'?). Gwen ink :73 'red team' re-voice -> ca13 R3 plan (told planner).
 - ca02_hint R2 review eff3298ec (0B/3M/12m: 18 runner test scenarios get layer, unref timer, ca08 vs ca11 honesty) -> R3 rewrite (opus55) running -> r2/ archived. New owner Qs: Q4 ca08 Trust like ca11; Q5 pre/post keep always-on.
 ### RUNNING (2 Dec ~01:30) — consolidated
-- ca13 R3 review DONE d9e9e8df6 (0B/3M/16m: M1 plain-branch "matches what you asked" false -> ruled (a) widen row; M2 D Gwen ink no compile; M3 routes miss S:71/D:30). R4 rewrite running (opus55) -> R4 review = Sonnet delta. Owner Qs: p6 B thread; plain card + M1 (a)/(b); O-a/b/c.
+- ca13 R4 plan DONE 15e03d25a (M1 (a): row + Summarise button "…and file invoices" -> t02c/t02d re-take; inks compile; route table; 8 clips). R4 Sonnet delta review running -> REVIEW_R4.md; R5 last.
 - ca02_hint R3 review DONE e1f25886e (0B/2M/12m: M1 ca08 debrief costReport wording; M2 openbook proof never opens triage -> ca03-ringback-proof). R4 rewrite running (opus55) -> R4 Sonnet delta. Owner Qs Q1-Q5 + BE0 rows (see plan).
 - ca16 R3 plan DONE c8f468fb0 (two Ross records: intro + open-plan goodbye; 25 voiced lines new; owner Qs 1-7 incl. goodbye scene, Craig accent; plan not re-read by planner). R3 review running (opus55) -> R4 Sonnet delta.
+- ca20: PEN01 R3 notes e277cfe39 (wifiLinkItem keyed path via join() lookup; restoreHandles skip) -> fold into R4 rewrite.
 - ca20 R3 plan DONE fc0b540b1 (38 voiced new; exact-name copy AP; porch room; wifiLinkItem flag; owner Qs 1-6 incl. Kofi vs Rosa, Lorna, porch, BE0 Mission row test_ops_wifi_panel). PEN01 told (R3 server/hiding/validator changes). R3 review running (opus55) -> R4 Sonnet delta unless server-output Majors.
 - BE0 holds: video hash 5ca758b9d (R8), scenario hash c61fc8d96 (copy). Awaiting R8 verdicts (feedback/ca_trailers_r8).
 - Owner-question batch to BE0 once plans settle (collect from each PLAN.md "Owner questions" + ASSETS yeses, one PixelLab item at a time).
