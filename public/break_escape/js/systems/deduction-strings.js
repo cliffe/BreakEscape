@@ -118,6 +118,7 @@ const TABLE = {
     otherProfile: 'Right call, but they matched <truth profile label>, not <marked profile label>.',
     noteBecause: ', because of <labels>',
     placeUnknown: 'the scene',
+    reachFailed: "Couldn't reach the case file. Try again.",
     placeResearch: 'your research',
     placeMail: 'your mail',
     placeFavour: "<name>'s favour",
