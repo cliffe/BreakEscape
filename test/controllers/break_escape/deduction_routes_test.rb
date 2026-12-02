@@ -109,6 +109,29 @@ module BreakEscape
       assert_golden('feed_post', body, game)
     end
 
+    # W2 server review R1 m2: goldens recorded at 1853ca55c, see test/fixtures/deduction_w2.
+    def assert_w2_golden(name, body, game)
+      expected, live = DeductionT5.w2_golden(name, body, game)
+      assert_equal expected, live
+    end
+
+    test 'a non-case sync_state answer is unchanged' do
+      game = game_for(flag_scenario(with_case: false))
+      put sync_state_game_url(game), params: { globalVariables: { 'seen_intro' => true, 'mission_failed' => 'x' },
+                                               currentRoom: 'lobby' }, as: :json
+      assert_response :success, response.body
+      assert_w2_golden('sync_state', response.parsed_body, game)
+      assert_equal 'x', game.reload.player_state.dig('globalVariables', 'mission_failed')
+    end
+
+    test 'a non-case inventory echo is unchanged' do
+      game = game_for(flag_scenario(with_case: false))
+      add_item(game, { id: 'evidence', type: 'notes', name: 'Evidence', revealsFacts: ['plain_fact'] })
+      get scenario_game_url(game)
+      assert_response :success, response.body
+      assert_w2_golden('inventory_echo', response.parsed_body['playerInventory'] || [], game)
+    end
+
     # ---------------------------------------------------------------- a schema-shaped case
     def sg(key, value = true, extra = {})
       { 'type' => 'set_global', 'key' => key, 'value' => value }.merge(extra)
@@ -508,6 +531,72 @@ module BreakEscape
       state = sync_room(game, 'vault')
       assert_includes Array(state['unlockedRooms']), 'vault'
       assert_not_includes Array(state['npcRouteRooms']), 'vault'
+    end
+
+    # ---------------------------------------------------------------- W2 server review R1 fixes
+    test 'm1: a condition after a complete_task save reads the globals the save left' do
+      game = ded_game
+      list = [{ 'type' => 'complete_task', 'taskId' => 'solve_it' }, sg('after_task'),
+              sg('judged_late', true, 'condition' => 'globalVars.after_task === true')]
+      game.send(:run_deduction_actions!, list, 'close')
+      game.save!
+      g = game.reload.player_state['globalVariables']
+      assert_equal true, g['after_task']
+      assert_equal true, g['judged_late']
+    end
+
+    test 'm3: a verdict given after a retry gets a fresh effect token' do
+      game = ded_game(retries: 1)
+      assert ded(game, 'verdict', suspect: 'ded_a', value: 'clear', kind: 'final')['recorded']
+      first = ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'final')
+      assert_equal ['v:ded_b'], first['effects'].map { |e| e['token'] }.uniq
+      assert_equal 'due', ded(game, 'close', {})['retry']
+      assert_equal 'used', ded(game, 'retry', choice: 'retry').dig('case', 'retry')
+      second = ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'final')
+      assert second['recorded']
+      assert_equal ['v2:ded_b'], second['effects'].map { |e| e['token'] }.uniq
+      assert_equal ['v2:ded_b'], ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'final')['effects'].map { |e| e['token'] }.uniq
+    end
+
+    test 'm5: finishEnds reaches the bootstrap only once the case is disclosed' do
+      game = ded_game(verdict_when: 'final')
+      get scenario_game_url(game)
+      assert_response :success
+      assert_not response.parsed_body.key?('deductionFinishEnds')
+      assert_not response.parsed_body['deductionCase'].key?('finishEnds')
+      ded(game, 'close', verdicts: [{ suspect: 'ded_b', value: 'clear' }])
+      get scenario_game_url(game)
+      assert_equal true, response.parsed_body['deductionFinishEnds']
+    end
+
+    test 'm6: a favour is refused once the case is closed' do
+      game = ded_game(verdict_when: 'final')
+      ded(game, 'close', {})
+      body = ded(game, 'favour', suspect: 'ded_b')
+      assert_response :unprocessable_entity
+      assert_equal 'case closed', body['error']
+      assert_empty Array(game.reload.player_state.dig('deduction', 'favours'))
+    end
+
+    test 'm7: a case with an invalid profile rule refuses to grade instead of grading everyone clear' do
+      s = flag_scenario
+      cfg = case_config
+      cfg['profiles'] = [{ 'id' => 'insider', 'label' => 'Insider', 'text' => 'x', 'rule' => { 'bogus' => 'clue_motive' } }]
+      s['social']['deduction'] = cfg
+      game = game_for(s)
+      body = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'accuse')
+      assert_response :unprocessable_entity
+      assert_equal 'case invalid', body['error']
+      assert_empty game.reload.player_state.dig('deduction', 'verdicts').to_h
+    end
+
+    test 'm8: a start item never earns a cell, and still serves a plain fact' do
+      s = flag_scenario
+      s['startItemsInInventory'] = [{ 'id' => 'start_note', 'type' => 'notes', 'name' => 'Note', 'revealsFacts' => %w[c_a_motive plain_fact] }]
+      game = game_for(s)
+      assert_equal ['plain_fact'], game.earned_fact_ids & %w[c_a_motive plain_fact]
+      s['social'].delete('deduction')
+      assert_equal %w[c_a_motive plain_fact], game_for(s).earned_fact_ids & %w[c_a_motive plain_fact]
     end
   end
 end

@@ -13,6 +13,9 @@ module BreakEscape
   module DeductionCase
     extend ActiveSupport::Concern
 
+    # Raised when the case cannot be graded (an invalid profile rule); the routes answer 422.
+    class InvalidCase < StandardError; end
+
     CELL_GLOBAL_PREFIX = 'se_intel_'.freeze
     FADE_PREFIX = 'deduction_faded_'.freeze
     CLAIM_VIAS = %w[npc object trigger timer osint mail].freeze
@@ -142,7 +145,10 @@ module BreakEscape
 
       out = { 'deductionCase' => deduction_client_case, 'deductionEffects' => deduction_pending_effects }
       reveal = deduction_reveal
-      out['deductionReveal'] = reveal if reveal
+      if reveal
+        out['deductionReveal'] = reveal
+        out['deductionFinishEnds'] = deduction_finish_ends? # only once disclosed (m5)
+      end
       out
     end
 
@@ -336,7 +342,7 @@ module BreakEscape
       effects = []
       config = deduction_config
       if config.dig('verdicts', 'when') == 'anytime'
-        token = "v:#{s}"
+        token = deduction_verdict_token(s)
         deduction_mark_ran!(token)
         effects.concat(run_deduction_actions!(outcome_actions(s, outcome, 'verdict'), token))
         # the record afresh: a verdict-timed complete_task saves, which can replace player_state's hashes (P10-S3)
@@ -405,7 +411,9 @@ module BreakEscape
         cleared = rec['verdicts'].select { |_, v| v.is_a?(Hash) && %w[final none].include?(v['kind']) }.keys
         cleared.each do |s|
           kind = rec['verdicts'].delete(s)['kind']
-          rec['ran'].delete("v:#{s}") if rec['ran'].is_a?(Array)
+          rec['ran'].delete(deduction_verdict_token(s)) if rec['ran'].is_a?(Array)
+          # m3: the browser keeps its ded_ran mark for the old token, so a new verdict gets a new one
+          (rec['vgen'] ||= {})[s] = rec['vgen'][s].to_i + 1
           write_server_globals!("deduction_verdict_#{s}" => '') if kind == 'final'
         end
         rec['closed'] = false
@@ -427,6 +435,8 @@ module BreakEscape
       return { status: :unprocessable_entity, body: { error: 'no favour', case: deduction_client_case } } unless favour.is_a?(Hash)
 
       rec = deduction_record!
+      return { status: :unprocessable_entity, body: { error: 'case closed', case: deduction_client_case } } if rec['closed'] == true
+
       rec['favours'] ||= []
       token = "f:#{s}"
       cells = deduction_cell_ids.select { |c| BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(c, 'deduction', 'suspect') == s }
@@ -495,10 +505,12 @@ module BreakEscape
     # unlock_object, cell grants (with their entries) and every other action come back as one client
     # effect under the token, also kept in the record's `effects` until the browser marks it run.
     def run_deduction_actions!(actions, token)
-      globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       client = []
       Array(actions).each do |action|
         next unless action.is_a?(Hash)
+
+        # Read afresh each time: a complete_task save above replaces player_state's hashes.
+        globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
         next if action['condition'] && !BreakEscape::ActionCondition.evaluate(action['condition'], globals)
 
         effect = action.except(*EFFECT_DROP_KEYS)
@@ -567,7 +579,8 @@ module BreakEscape
     end
 
     def deduction_truth
-      @deduction_truth ||= BreakEscape::DeductionEval.truth(deduction_config, BreakEscape::DeductionRoutes.intel_facts(scenario_data)) || {}
+      @deduction_truth ||= BreakEscape::DeductionEval.truth(deduction_config, BreakEscape::DeductionRoutes.intel_facts(scenario_data)) ||
+                           raise(InvalidCase, 'a profile rule is invalid, so the case cannot be graded')
     end
 
     # §5.5 the refusal rules; nil when the verdict may be recorded.
@@ -728,7 +741,7 @@ module BreakEscape
       end
       deduction_suspects.each do |s|
         key = OUTCOME_LISTS[verdicts.dig(s, 'outcome')]
-        split.call(Array(stakes[key]) + Array(stakes.dig('suspects', s, key)), !deduction_ran?("v:#{s}"), "c:#{s}") if key
+        split.call(Array(stakes[key]) + Array(stakes.dig('suspects', s, key)), !deduction_ran?(deduction_verdict_token(s)), "c:#{s}") if key
       end
       Array(stakes['escalation']).each_with_index do |step, n|
         next unless step.is_a?(Hash) && rec['wrongCount'].to_i >= step['wrongCount'].to_i
@@ -830,7 +843,7 @@ module BreakEscape
 
     # §5.14 "Repeats": a verdict repeat replays its globals and its still-unmarked effects.
     def deduction_verdict_repeat(suspect, stored)
-      body = { recorded: true, case: deduction_client_case, effects: deduction_effects_for("v:#{suspect}") }
+      body = { recorded: true, case: deduction_client_case, effects: deduction_effects_for(deduction_verdict_token(suspect)) }
       names = ["deduction_verdict_#{suspect}"]
       if reveal_now?
         body[:outcome] = stored['outcome']
@@ -842,6 +855,13 @@ module BreakEscape
       globals = player_state['globalVariables'] || {}
       record_server_global_writes(names.select { |n| globals.key?(n) })
       { status: :ok, body: body }
+    end
+
+    # The effect token of a suspect's verdict: v:<s>, and v2:<s>, v3:<s> ... for a verdict given after the
+    # retry cleared the earlier one (the browser's ded_ran mark for the old token stays true).
+    def deduction_verdict_token(suspect)
+      gen = deduction_record&.dig('vgen', suspect).to_i
+      gen.zero? ? "v:#{suspect}" : "v#{gen + 1}:#{suspect}"
     end
 
     def deduction_effects_for(token)

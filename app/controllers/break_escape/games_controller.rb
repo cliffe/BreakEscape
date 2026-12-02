@@ -2786,7 +2786,12 @@ module BreakEscape
     def deduction_answer(method, keys)
       authorize @game, :show? if defined?(Pundit)
 
-      result = @game.public_send(method, request.request_parameters.slice(*keys))
+      begin
+        result = @game.public_send(method, request.request_parameters.slice(*keys))
+      rescue BreakEscape::DeductionCase::InvalidCase => e
+        Rails.logger.error("[deduction] game #{@game.id}: #{e.message}")
+        return render json: { error: 'case invalid' }, status: :unprocessable_entity
+      end
       body = result[:body]
       @game.add_server_writes_to_answer!(body) if result[:status] == :ok || result[:status] == :unprocessable_entity
       render json: body, status: result[:status]
