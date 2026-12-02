@@ -705,3 +705,7 @@ Scope: commit d0b9da15a ("P10-K-A: review R4 minors"), fixture A. Truth: Okafor 
 | **Total** | **0** | **1** | **1** |
 
 Loop closed after round 5. Still open: R5-1 (optional minor wording, `ded_a_venn.ink:35`); KA-R4-1 is decided by plan amendment.
+
+## Blind playtest finding
+
+A hasty blind tester picked "I'm ready for the sanctum." then "Go in" with 0 of 18 clues and no calls, and closed the case in 77 s; the board went straight to the debrief. Fixed in `ded_a_handler.ink`: the choice now shows only once the player holds `SANCTUM_MIN_CLUES` (8) of the 18 clue facts (the badge log alone gives 5, so three more are needed); before that "Where do I start?" gives one nudge (`tips`). The `close_check` confirm now says how many guests are still unnamed ("You haven't named anyone yet; they'd all walk free." when none), with "Not yet" still first. Re-askable; no guilt in the wording.
