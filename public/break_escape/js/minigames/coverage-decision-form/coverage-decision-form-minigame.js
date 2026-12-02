@@ -20,6 +20,10 @@ import { authorHtml } from '../../utils/author-html.js';
  *   outcomeSpeaker     — label above the post-submit NPC quote
  *   outcomeQuoteSection— section id whose selected value keys outcomeQuotes lookup
  *   outcomeQuotes{}    — NPC response quotes keyed by option value
+ *   submittedVar       — global var written on submit with the answers ({ sectionId: value });
+ *                        when set, a reopen shows the form read-only with those answers and
+ *                        runs no completion action again
+ *   headerOrg          — organisation named in the window subtitle (default: Meridian Cyber Insurance)
  *
  * Section schema:
  *   { id, title, description, options: [{ value, label, sublabel }] }
@@ -56,6 +60,8 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
         this._outcomeQuotes      = sd.outcomeQuotes      || {};
         this._sections           = sd.sections           || [];
         this._completionActions  = sd.completionActions  || [];
+        this._submittedVar       = sd.submittedVar       || '';
+        this._headerOrg          = sd.headerOrg !== undefined ? sd.headerOrg : 'Meridian Cyber Insurance';
         this._submitted          = false;
     }
 
@@ -67,6 +73,24 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
         this.container.classList.add('cdf-minigame-container');
         this.gameContainer.classList.add('cdf-game-container');
         this._renderLayout();
+        this._restoreSubmitted();
+    }
+
+    // A reopen after submit: the saved answers back in the radios, the form read-only,
+    // and no completion action run a second time
+    _restoreSubmitted() {
+        if (!this._submittedVar) return;
+        const saved = window.gameState?.globalVariables?.[this._submittedVar];
+        if (!saved) return;
+        const answers = (typeof saved === 'object') ? saved : {};
+        this._sections.forEach(section => {
+            const radio = this._radios(section.id).find(r => r.value === String(answers[section.id]));
+            if (radio) {
+                radio.checked = true;
+                this._onRadioChange(radio);
+            }
+        });
+        this._showSubmitted();
     }
 
     // The form's name and its policy line are the window's title and subtitle
@@ -76,7 +100,7 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
 
     consoleSubtitle() {
         return [
-            'Meridian Cyber Insurance',
+            this._headerOrg ? plainText(this._headerOrg) : null,
             this._headerRef     ? `Policy Ref: ${plainText(this._headerRef)}`          : null,
             this._claimsManager ? `Claims Manager: ${plainText(this._claimsManager)}` : null,
         ].filter(Boolean).join(' \u2014 ');
@@ -186,6 +210,26 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
 
     _onSubmit() {
         if (this._submitted) return;
+        this._showSubmitted();
+        if (this._submittedVar) {
+            const answers = {};
+            this._sections.forEach(section => { answers[section.id] = this._checked(section.id)?.value; });
+            this._setGlobalAndNotify(this._submittedVar, answers);
+        }
+
+        this._completionActions.forEach(action => {
+            if (action.value !== undefined) {
+                this._setGlobalAndNotify(action.setVariable, action.value);
+            } else if (action.fromSection) {
+                const selected = this._checked(action.fromSection)?.value;
+                const val = action.equalsValue !== undefined ? selected === action.equalsValue : selected;
+                this._setGlobalAndNotify(action.setVariable, val);
+            }
+        });
+    }
+
+    // The submitted look: radios locked, badge and outcome quote shown
+    _showSubmitted() {
         this._submitted = true;
 
         this.gameContainer.querySelectorAll('input[type="radio"]').forEach(r => { r.disabled = true; });
@@ -218,16 +262,6 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
                 outcomeNote.classList.add('visible');
             }
         }
-
-        this._completionActions.forEach(action => {
-            if (action.value !== undefined) {
-                this._setGlobalAndNotify(action.setVariable, action.value);
-            } else if (action.fromSection) {
-                const selected = this._checked(action.fromSection)?.value;
-                const val = action.equalsValue !== undefined ? selected === action.equalsValue : selected;
-                this._setGlobalAndNotify(action.setVariable, val);
-            }
-        });
     }
 
     // ── Global state ──────────────────────────────────────────────────────────

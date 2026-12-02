@@ -247,7 +247,9 @@
       "formTitle",
       "outcomeSpeaker",
       "outcomeQuoteSection",
-      "outcomeQuotes"
+      "outcomeQuotes",
+      "submittedVar",
+      "headerOrg"
     ]
   },
   "claims_management_system": {
