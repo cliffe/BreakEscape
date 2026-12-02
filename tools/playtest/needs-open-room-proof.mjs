@@ -18,6 +18,17 @@
 //             then on release exactly one /unlock, one door_opened_by_npc, no door_opened.
 //   hold      window.__test.doors.holdNpcOpen('kitchen'): the open parks after the handshake with the
 //             room loaded and granted but the door shut; a click meanwhile waits; release opens once.
+// Stage 2b variants (the needs system drives the open; needs ann and ben from the scenario):
+//   plain          player in the office, snack machine switched off at the wall (real click): ann opens the
+//                  kitchen and uses its fridge; open_room_start < open_room_done < using < returned_post;
+//                  kitchen opened to the server, store not; the action icon is the hunger icon at the door.
+//   loaded_closed  kitchen preloaded with its door shut: reachable() to the fridge is false before the open,
+//                  the trip runs with no second /room/kitchen fetch.
+//   parked_wake    ben's needsKnownRooms cleared at run time and ben urgent first: he parks no_source, then
+//                  unparks after ann's open (gridSeq moved) and eats at the kitchen fridge.
+//   superseded     snack machine back on while ann walks to the door: open_room_superseded, the door stays
+//                  shut, her next job (the snack machine) starts at once.
+//   far_camera     camera and player far from the door: as plain, but no door sound.
 // Usage: PLAYTEST_PORT=3431 tools/playtest/new-game.sh test_needs_open_room   (prints the game id)
 //        node tools/playtest/needs-open-room-proof.mjs <gameId> <port> <outDir> <variant> [loaded]
 // Exit code 1 on any FAIL. One fresh game per variant.
@@ -218,6 +229,126 @@ if (variant === 'refusals') {
         check('NPC opened once after release', end.npc?.why === 'opened' && end.events.filter(e => e === 'door_opened_by_npc').length === 1 && !end.events.includes('door_opened') && end.doors === 0, end);
         check('the click sent no second handshake', unlockReqs.length - reqs0 === 1, unlockReqs.slice(reqs0));
         await page.screenshot({ path: `${outDir}/hold-released.png` });
+    }
+} else if (['plain', 'loaded_closed', 'parked_wake', 'superseded', 'far_camera'].includes(variant)) {
+    const NL = () => ev(() => window.__test.needs.log());
+    const until = async (fn, arg, ms, step = 300) => { const t0 = Date.now(); for (;;) { const r = await ev(fn, arg); if (r) return r; if (Date.now() - t0 > ms) return null; await t(step); } };
+    const logOf = (log, npc, e) => log.filter(x => x.npc === npc && x.ev === e);
+    const first = (log, npc, e, pred = () => true) => log.find(x => x.npc === npc && x.ev === e && pred(x));
+    const sec = (tk) => tk == null ? null : tk * 0.25;
+    const roomReqs = [];
+    page.on('request', r => { if (/\/room\/kitchen/.test(r.url())) roomReqs.push(r.method()); });
+    const snacks = async (off) => {
+        const label = off ? 'Switch off' : 'Switch on';
+        await ev(() => window.__test.moveToNear('snack_machine_socket', { timeoutMs: 40000 }).catch(() => {}));
+        await ev(() => window.__test.interact('snack_machine_socket').catch(() => {}));
+        await t(700);
+        const clicked = await ev(label => { const b = [...document.querySelectorAll('.game-confirm-overlay button')].find(x => x.textContent.trim() === label); if (!b) return false; b.click(); return true; }, label);
+        await t(900);
+        return clicked;
+    };
+    const flag = () => ev(() => window.gameState?.globalVariables?.office_snacks_off);
+    await ev(() => {
+        window.__pr = { sounds: [], events: [], seq: [] };
+        const orig = window.playUISound;
+        window.playUISound = (type, o) => { window.__pr.sounds.push([type, o]); return orig?.(type, o); };
+        for (const n of ['door_opened', 'door_opened_by_npc']) window.eventDispatcher.on(n, d => window.__pr.events.push(n));
+    });
+    check('start: kitchen unloaded, snack machine on', await ev(() => !window.rooms.kitchen) && (await flag()) !== true);
+    const seq0 = await ev(() => window.pathfindingManager?.gridSeq ?? 0);
+    if (variant === 'loaded_closed') {
+        check('server granted the preload', await preloadShut());
+        await t(600);
+        check('kitchen loaded with its door shut', await ev(() => !!window.rooms.kitchen && window.rooms.office.doorSprites.some(s => s.doorProperties.connectedRoom === 'kitchen' && s.active !== false && s.doorProperties.open !== true)));
+        const reach = await ev(() => { const sys = window.npcNeedsSystem; const o = sys._objects().find(x => x.id === 'kitchen_fridge'); return o ? sys.world.reachable('ann', o) : 'no-object'; });
+        check('reachable to the kitchen fridge is false before the open', reach === false, { reach });
+    }
+    if (variant === 'parked_wake') {
+        await ev(() => { window.npcNeedsSystem.states.get('ben').knownRooms = null; window.__test.needs.set('ben', 'hunger', 38); });
+    }
+    if (variant === 'far_camera') {
+        // the socket first (the player has to be near it), then away to the far corner with the camera cut loose
+        check('socket switched off', (await snacks(true)) && (await flag()) === true, { flag: await flag() });
+        const far = await ev(() => {
+            const cam = window.game.scene.getScene('default').cameras.main;
+            const d = window.rooms.office.doorSprites.find(s => s.doorProperties.connectedRoom === 'kitchen');
+            const p = window.player;
+            p.body.reset(d.x + (window.rooms.office.doorSprites.length ? 0 : 0), d.y + 700);
+            cam.stopFollow();
+            cam.setScroll(d.x + 1500, d.y + 1500);
+            const v = cam.worldView;
+            return { distPx: Math.round(Math.hypot(p.x - d.x, p.y - d.y)), onScreen: d.x >= v.x && d.x <= v.x + v.width && d.y >= v.y && d.y <= v.y + v.height };
+        });
+        check('player far from the door and the door off screen', far.distPx > 384 && !far.onScreen, far);
+    } else if (variant === 'superseded') {
+        await ev(() => { window.gameState.globalVariables.office_snacks_off = true; });
+        check('snack machine off (global)', (await flag()) === true);
+    } else {
+        check('socket switched off by a real click', (await snacks(true)) && (await flag()) === true, { flag: await flag() });
+    }
+    const t0log = (await NL()).length;
+    // ann leaves her desk for the kitchen door
+    const start = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'job_start' && /open_room/.test(String(x.target ?? x.targetId ?? x.kind ?? ''))) || window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'open_room_start'), null, 150000);
+    check('ann started an open_room trip', !!start, start);
+    if (variant === 'superseded') {
+        await ev(() => { window.gameState.globalVariables.office_snacks_off = false; });
+        const sup = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'open_room_superseded'), null, 20000, 200);
+        check('open_room_superseded logged', !!sup, sup);
+        await t(2500);
+        const log = await NL();
+        const nxt = log.find(x => x.npc === 'ann' && x.ev === 'job_start' && sup && x.t >= sup.t);
+        check('her next job starts that tick: the snack machine', !!nxt && nxt.t - sup.t <= 1 && /snack_machine/.test(JSON.stringify(nxt)), { sup, nxt });
+        const st = await ev(() => ({ kitchen: !!window.rooms.kitchen, shut: window.rooms.office.doorSprites.some(s => s.doorProperties.connectedRoom === 'kitchen' && s.active !== false && s.doorProperties.open !== true), events: window.__pr.events }));
+        check('the door stays shut, kitchen unloaded, no door events', !st.kitchen && st.shut && st.events.length === 0 && unlockReqs.length === 0, { ...st, unlocks: unlockReqs.length });
+        check('no open_room_start for ann', !first(log, 'ann', 'open_room_start'), first(log, 'ann', 'open_room_start'));
+        await page.screenshot({ path: shotPath('superseded') });
+    } else {
+        const atDoor = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'open_room_start'), null, 90000, 200);
+        check('ann reached the door and asked for it to open', !!atDoor, atDoor);
+        // the action icon, while she is at the door (open_room visit)
+        const icon = await ev(async () => {
+            const st = window.__test.needs.state('ann');
+            let entry = null;
+            try { const m = await import('/break_escape/js/systems/npc-action-icons.js'); entry = m.pickIconEntry({ ...st.job, openHandle: undefined }, window.gameScenario?.actionIcons || {}, null); } catch (e) { entry = { err: String(e).slice(0, 80) }; }
+            return { visitKind: st.job?.visitKind, need: st.job?.need, entry };
+        });
+        check('icon at the door is the hunger icon', icon.visitKind === 'open_room' && icon.need === 'hunger' && icon.entry?.key === 'hunger', icon);
+        await page.screenshot({ path: shotPath('door') });
+        const done = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'open_room_done'), null, 60000, 200);
+        check('open_room_done', !!done, done);
+        await page.screenshot({ path: shotPath('opened') });
+        const used = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'using' && /kitchen_fridge/.test(JSON.stringify(x))), null, 60000, 250);
+        check('ann logged using kitchen_fridge', !!used, used);
+        await t(1500);
+        await page.screenshot({ path: shotPath('eating') });
+        const back = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'returned_post'), null, 120000, 500);
+        const log = await NL();
+        const early = logOf(log, 'ann', 'returned_post').filter(x => x.t < (used?.t ?? 0));
+        check('ann back at her post after eating, no returned_post before', !!back && early.length === 0 && back.t > (used?.t ?? 0), { back: sec(back?.t), used: sec(used?.t), early: early.length });
+        check('open_room_start < done < using', atDoor && done && used && atDoor.t <= done.t && done.t <= used.t, { start: sec(atDoor?.t), done: sec(done?.t), used: sec(used?.t), back: sec(back?.t) });
+        check('kitchen open to the server, store not', (await roomStatus('kitchen')) === 200 && (await roomStatus('store')) !== 200);
+        const sounds = await ev(() => window.__pr.sounds);
+        if (variant === 'far_camera') check('no door sound', sounds.length === 0, sounds);
+        else check('door_release sound heard', sounds.some(x => x[0] === 'door_release'), sounds);
+        const ev2 = await ev(() => window.__pr.events);
+        check('one door_opened_by_npc, no door_opened', ev2.filter(e => e === 'door_opened_by_npc').length === 1 && !ev2.includes('door_opened'), ev2);
+        const seq1 = await ev(() => window.pathfindingManager?.gridSeq ?? 0);
+        check('gridSeq moved', seq1 > seq0, { seq0, seq1 });
+        if (variant === 'loaded_closed') {
+            check('no second /room/kitchen fetch, one handshake', roomReqs.length <= 1 && unlockReqs.length === 2, { roomReqs, unlocks: unlockReqs.length });
+        }
+        if (variant === 'parked_wake') {
+            const ben = (await NL()).filter(x => x.npc === 'ben').map(x => [x.ev, sec(x.t), x.reason || x.target || x.need]);
+            const parkedB = first(log, 'ben', 'parked', x => x.reason === 'no_source');
+            const unp = first(log, 'ben', 'unparked');
+            check('ben parked no_source before ann opened', !!parkedB && parkedB.t < (atDoor?.t ?? 0), { parked: sec(parkedB?.t), atDoor: sec(atDoor?.t) });
+            check('ben unparked after the open (woken, not on his 4 min timer)', !!unp && unp.t >= (done?.t ?? 0) - 8, { unp: sec(unp?.t), done: sec(done?.t), why: unp?.reason });
+            const bUsed = await until(() => window.__test.needs.log().find(x => x.npc === 'ben' && x.ev === 'using' && /kitchen_fridge/.test(JSON.stringify(x))), null, 120000, 500);
+            check('ben ate at the kitchen fridge', !!bUsed, { ben: ben.slice(0, 14), bUsed: sec(bUsed?.t) });
+            await page.screenshot({ path: shotPath('ben') });
+        }
+        const times = { toDoor: sec(atDoor?.t), open: sec(done?.t), using: sec(used?.t), back: sec(back?.t) };
+        console.log('TIMES', variant, JSON.stringify(times));
     }
 } else {
     console.log('FAIL unknown variant', variant); failed = true;
