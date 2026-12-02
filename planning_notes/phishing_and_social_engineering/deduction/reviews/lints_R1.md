@@ -206,3 +206,106 @@ test in `test/js/validator-social-deduction.test.mjs` (lines 975 to 1225) or `va
 The two "fixture status" notes: `_a`'s DL32 hook errors and `_c`'s DL9(k) warnings no longer appear on the current
 fixtures (fixture work since the review). After these fixes `validate_scenario.rb --strict-social` prints no DL line
 on any of `scenarios/test_social_deduction_{a,b,c,d}`.
+
+## Round 2 (fresh read-only reviewer)
+
+Reviewed at HEAD 9592872af. Fixes read from 961545e9c (code), a90bda9ab (tests), 5c69f2f8b and 777932dcc (records);
+X6 from 357db20bc. Probes and logs in the scratch folder `ded-lintR2/`.
+
+**Proof.** `bin/test-js` (Node 22): validator-social-deduction, -schema, -triggers, -osint,
+validator-schema-known-keys, validator-access-social: 6 of 6 files pass (deduction 74/74, triggers 15/15 under
+`node --test`). Rails `test/unit/scenario_schema_test.rb schema_walk_test.rb author_notes_test.rb` (the shared schema
+resolver the server walks): 36 runs, 0 failures. `validate_scenario.rb --strict-social --no-graph`: `test_social_deduction_a`
+0 errors/4 warnings, `_b` 0/1, `_c` 0/6, `_d` 0/1; shipped `ca05_signin_pages` 0/7, `ca11_misdirected_data` 0/1.
+
+**Invariant 6 (shared code).** Corpus diff: `validate_scenario.rb <s> --no-graph` over all 236
+`scenarios/*/scenario.json.erb`, with `scripts`+`lib` at 961545e9c^ against HEAD (the only other script change in that
+range is K-C's two log-filter keys in `minigame-data-schemas.json` and the X9 dialoguelint fix, which the validator does
+not run here), on the same scenario files. Output changes on 3 files only: `test_social_deduction_a`, `_c`, `_d` (the
+deduction lint fixes, and `_d`'s three unknown-field warnings on `commandBoard`/`reason` gone). The 233 other scenarios,
+including every shipped mission, print byte-identical output. Checked the loosenings one by one:
+- `validate_scenario.rb:3364`: `at`/`cost` are added to the allowed keys only for a list whose path starts
+  `social/deduction/`; elsewhere `check_action_keys` still flags them per action type.
+- `scenario-schema.json:1208-1222` (action): no duplicate key (the file parses with a duplicate-key hook); the action
+  stays `additionalProperties: true`, so the new keys only silence `check_unknown_fields`, and the per-type key table in
+  `check_action_keys` still catches `npc`/`global`/`reason`/`leave`/`npcs` on a type that does not read them. `item`'s
+  `anyOf` is flattened by `ScenarioSchema` (lib `scenario_schema.rb:130`, `:214`), so a give_item's item object is still
+  walked for unknown keys and owner/capture walks still see it.
+- item `commandBoard` (`:6092`): free data; no shipped scenario outside the fixtures uses it.
+- `osint.rb:339` (`deduction_routed?`): returns false without `social.deduction`; a favoured suspect's other cells it
+  skips are still held by DL18 (`deduction.rb:3072`, "has no route").
+No shipped scenario's output changes; none needs naming.
+
+**F8 emit sites.** `door_unlocked` is emitted in two places: `unlock-system.js:1879-1885` (`roomId: doorProps.roomId`,
+`connectedRoom: doorProps.connectedRoom`; `doors.js:518-521` sets `roomId` to the room the sprite is built in and reads
+the lock from `connectedRoom`'s data or the door definition matched on `connectedRoom`, `doors.js:~495-499`) and
+`apply-actions.js:366` (`roomId` and `connectedRoom` both `action.room_id`). `connectedRoom` is the opened room on both,
+and `objectives-manager.js:344-346` already reads it. Triggers match `where` by strict per-key equality
+(`scenario-triggers.js:23-29`). `door_unlocked_by_npc` is separate and DL16 does not warn on it. The server's
+`DeductionRoutes.room_of` (`deduction_routes.rb:235`) reads `connectedRoom` first. The warning is right; still not seen
+in a browser.
+
+**X1.** Schema `verdicts.required: ["when"]` (`scenario-schema.json:1504`) and DL1 (`deduction.rb:365-366`) are in.
+The runtime (`deduction-runtime.js:130`) and server (`deduction_case.rb:344`) now agree on every schema-valid case. A
+case with no `verdicts` at all passes both, but allows no verdict kind, so there is nothing for them to disagree on.
+
+### Status of each finding
+
+| # | R2 status | Note |
+|---|---|---|
+| F1 | Fixed, tested | test 975; fixture C's empty-value lines are gone |
+| F2 | Fixed, tested | test 990, with the reviewer's mutation |
+| F3 | Fixed, tested | test 1006 |
+| F4 | Fixed, tested | test 1018; no DL32 line on C's credits |
+| F5 | Fixed, tested | test 1030 + schema run 1140; A and C print no DL12 line |
+| F6 | Fixed, tested | test 1039; A prints no DL10 line |
+| F7 | Fixed, tested | test 1049 (both probes) |
+| F8 | Fixed, tested (triggers 254) | emit sites checked above; browser check still owed |
+| F9 | Fixed, tested | test 1073 |
+| F10 | Fixed, tested | test 1080 |
+| F11 | Fixed, tested | test 1096 |
+| F12 | Fixed, tested | triggers 263 |
+| F13 | Fixed, tested | test 1112 |
+| F14 | Fixed, tested | test 1119 |
+| F15 | Fixed except the `timer` route case; the deferral holds | no small fixture has a timer route, so it is fixture work |
+| X1 | Fixed; DL1 tested, the schema half has no test (N2) | |
+| X2 | Fixed, tested (1140) | |
+| X3 | Fixed with F5 | |
+| X4 | Fixed with F4 (1018) | |
+| X5 | Fixed, tested (1140); scoped as above | |
+| X6 | Landed separately (357db20bc, `validate_cracking.rb:265-269`, unit test); no R2-4 line on A or B | |
+| X7 | Fixed, tested (1140); `_d` lost its 3 unknown-field warnings | |
+| X8 | Fixed, tested (1193, including the invariant-6 case) | |
+| X9 | Landed separately (3f3ce9202); its corpus note is in the build log | not reviewed here |
+
+### New findings
+
+**N1 (minor) DL16's NPC-opener warning ignores an opener that sets the trigger's global itself.**
+`scripts/validate_social/triggers.rb:196-198`. `test_social_deduction_c` prints "trigger 't_c_bedroom_open' listens
+for door_unlocked on 'c_bedroom', which NPC 'ded_c_ahmed' opens: also listen for door_unlocked_by_npc". But both
+openers' ink lines (`ink/ded_c_ahmed.ink:82`, `ink/ded_c_baptiste.ink:66`) also carry `#set_global:c_bedroom_opened:true`,
+the only action of that trigger (`scenario.json.erb:201-202`), so nothing is lost. (The R1 outcomes' "no DL line on any
+of a–d" is no longer true for C because of this line; the same warning came from the old code.) Fix: when building
+`openers`, record the globals the same ink line sets, and stay quiet when every trigger action is a `set_global` of one
+of them. Test on C's shape.
+
+**N2 (minor) X1's schema half has no test.** `test/js/validator-social-deduction.test.mjs:1133` checks only the DL1
+line. Fix: in the same case, run `validate_json` on the mutated fixture and expect a `#/social/deduction/verdicts`
+required-property error for `when`.
+
+**N3 (minor, latent) the action definition's new keys are known on every action to `check_unknown_fields`.**
+`scripts/scenario-schema.json:1216-1222`. The action definition is one type-agnostic property list, so `at`, `cost`,
+`npc`, `global`, `leave`, `npcs` and `reason` no longer give "unknown field" anywhere. `check_action_keys` still flags
+them by type on lists named in `ACTION_LIST_KEY_NAMES` (`validate_scenario.rb:3313`), but not on action lists outside
+those names. No shipped scenario changes today (corpus diff above). Fix (optional): in `check_unknown_fields`, report
+`at`/`cost` on an action whose pointer is not under `social/deduction`; or leave as is and add a line to the schema
+description that these keys belong to deduction lists.
+
+### Counts (Round 2)
+
+| Severity | Open from R1 | New | Findings |
+|---|---|---|---|
+| blocker | 0 | 0 | |
+| major | 0 | 0 | |
+| minor | 0 | 3 | N1, N2, N3 |
+| total | 0 | 3 | F15's timer case deferred (fixture work); F8's browser check owed |
