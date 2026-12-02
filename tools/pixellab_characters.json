@@ -171,7 +171,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-17",
+    "imported": "2026-12-02",
     "sit_from": "2030f54a-51e9-4253-84ed-529f4eb4b74f",
     "white_bg": true
   },
@@ -197,7 +197,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-20",
+    "imported": "2026-12-02",
     "sit_from": "8dacc26a-67a2-4111-8073-4b1aba7298bd"
   },
   "chidi_okeke": {
@@ -232,7 +232,7 @@
   },
   "cody_old_coyote": {
     "character_id": "30db8608-97e0-46fc-9bb2-1860721e6585",
-    "name": "Make portrait for Cody Old Coyote\nA young Aps\u00e1aloo...",
+    "name": "Make portrait for Cody Old Coyote\nA young Apsáaloo...",
     "size": {
       "width": 60,
       "height": 60
@@ -372,7 +372,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "2700d754-04d2-4dbf-8739-a56afcaed3f0",
     "poses": {
       "drink": "6bd09056-a3c8-43f9-a43c-50810915d719",
@@ -418,7 +418,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "89d8a68a-f140-4ed7-9ad9-6cd6b7a19739",
     "poses": {
       "drink": "3188a6ae-c885-4599-ac19-275246d3b9ae",
@@ -810,15 +810,15 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "f13c749b-24f8-4e80-9fa8-bbcbea32759b",
     "poses": {
       "drink": "b0d19808-f1c0-4460-b217-9b68339245a5",
       "phone": "89513c03-3ca5-438d-b0ff-f4de5ac487cd",
       "use": "45751e8e-a4e2-4e53-800a-3fa421f21c52"
     },
-    "white_threshold": 185,
-    "white_bg": true
+    "white_bg": true,
+    "white_threshold": 185
   },
   "ibrahim_diallo": {
     "character_id": "2970778d-a8b5-424d-8966-3baabcfd5e76",
@@ -992,7 +992,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "d2346e82-0a06-4440-9efc-3bce63aca588",
     "poses": {
       "drink": "b0727a5d-1ec4-48b5-99cf-ea23a977ec6e",
@@ -1008,7 +1008,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "206ac8d3-fd5a-4f61-90e8-7e2fea5128b2",
     "poses": {
       "drink": "ff319137-64f4-4f13-aca1-9c722ba4dcba",
