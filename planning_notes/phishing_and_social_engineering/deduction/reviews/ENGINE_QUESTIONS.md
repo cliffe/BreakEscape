@@ -10,3 +10,4 @@
 
 EQ4 fixed in e8abf5f60
 | EQ6 | Answered: a pending cell grant shows no toast at once (`apply-actions.js:296`, `:721` toast only on `granted`), but the runtime replays the cell on the server answer as `grant_fact` with the entry (`deduction-runtime.js` `grantEntries`, ~:413), which toasts. Feedback arrives on the server answer; the OSINT browser also says "Noted:" at once (e8abf5f60). Live check in T0 runs: one toast per earned cell, none doubled confusingly. | EQ4 fixer | `deduction-runtime.js:413-433` |
+| EQ7 | Deduction Rails assertions fell 4870 -> 4842 (same 210 runs) after the skeleton-minors commit 1631fe1b9. Confirm the 28 lost assertions were the removed per-fact slot checks, not lost coverage. | skeleton minors | `git show 1631fe1b9 -- test/` |
