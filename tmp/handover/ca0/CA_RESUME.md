@@ -2371,7 +2371,7 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 ### RUNNING (2 Dec ~01:30) — consolidated
 - ca13 R3 plan DONE 5cbf79241 (8 Gwen clips: 4 new, 4 re-voiced; owner Qs: p6 B trailer thread ruling? benign approval card on plain-brief branch? optional O-a/O-b/O-c). R3 review running (opus55) -> REVIEW_R3.md; R4 = Sonnet delta.
 - ca02_hint R3 rewrite (opus55, b-ca02-hint) -> then R3 review opus55 (R2 had Majors).
-- ca16 R2 review (opus55, b-ca16-r2; PEN01 costume notes forwarded) -> REVIEW_R2.md -> R3 rewrite.
+- ca16 R2 review DONE 2b620f4a5 (0B/5M/15m; all Majors adopted; new owner Qs: Ross goodbye scene, Craig register accent). R3 rewrite running (opus55) -> R3 review: opus55 if R2 Majors still matter, else Sonnet delta.
 - ca20 R2 review (opus55, b-ca20-cafe; PEN01 R2 notes forwarded) -> REVIEW_R2.md -> R3 rewrite.
 - BE0 holds: video hash 5ca758b9d (R8), scenario hash c61fc8d96 (copy). Awaiting R8 verdicts (feedback/ca_trailers_r8).
 - Owner-question batch to BE0 once plans settle (collect from each PLAN.md "Owner questions" + ASSETS yeses, one PixelLab item at a time).
