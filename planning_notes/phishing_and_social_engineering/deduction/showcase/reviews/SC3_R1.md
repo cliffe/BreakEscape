@@ -318,3 +318,80 @@ that console." or record it under P-e in §14 as an accepted soft tell.
 - R2-4 fixed: Pike now says Wren gave him the door app for the printer.
 - Checks: validator `--strict-social --no-graph` 0 errors, 6 warnings (unchanged); dialoguelint none; inkcheck and loopcheck clean on start and hub for the three edited stories.
 - Blind read (fresh Sonnet, not told the truth, given the lockpick), wording only: Halloway 40, Pike 35, Osei 15, Lunt 10. The Pike jump to 55 is gone and nobody stands out. Remaining soft tells it listed: only Halloway and Pike have "Sent from" fields (by design, those are the two handle matches); Lunt sits far side on the floor plan; Mabel and Lunt have no asker structure. All structural, left as designed.
+
+## Round 3 (delta)
+
+Reviewer: fresh, read-only (2026-12-02). Scope: `075c46101` (SC3's R2 fixes, which also carry SC3's `mission.json`;
+`1f6793f5a` touches only the SC2 and fixture D cards) and `scenarios/showcase_deduction_favours/` at that head.
+
+### Proof run
+
+- Validator `--strict-social --no-graph`: **0 errors, 6 warnings**, unchanged: the two accepted DL8 one-place notes
+  (`sc3_corner_pedestal`, `sc3_reception_drawer`) and the older non-DL ones.
+- inkcheck and loopcheck: clean on `start` and `hub` for all five stories, and on Pike's `hub` holding the box
+  (`se_intel_sc3_developer_desk`, `sc3_developer_asked`, `sc3_has_charger_box` true). The compiled JSON matches the
+  `.ink` edits (shed, van radio, door app).
+
+### R2 findings
+
+| Finding | Status |
+|---|---|
+| SC3-R2-1 (unequal "Sent from") | **Fixed.** `pub_src_front` "Front desk PC (W. Halloway's login)" and `pub_src_desk7` "Desk 7 PC (D. Pike's login)" (`scenario.json.erb:1037`, `:1051`) are parallel. The caveat sits on the members' PC (`:475`), so it covers both. The two fact texts are parallel (`:834`, `:851`). The shared-login story is now only in the end-only `closingLine` (`:1322`) and Halloway's wrong-guilty note (`:1332`), plus the admin note (`:1098`), which is behind the cupboard and names no desk. The aha lands: the opening still holds Halloway and Pike at 2 of 3 each, and the blind reader named the parcel book as the splitter. Nothing in the new wording leans towards guilt. There is one leftover asymmetry in the labels and in the word "front desk" (SC3-R3-1, minor) |
+| SC3-R2-2 (mission card) | **Fixed.** `mission.json` now says "a suspicious forum account" and "a forum handle that posts from two desks". It names no one and marks no one innocent. "Favours with a reward and a backfire" describes the mechanic, and the brief already teaches HaX's rule, so it is not a spoiler |
+| SC3-R2-3 (warm topics) | **Done** (`ink/sc3_bookkeeper.ink:26`, `ink/sc3_courier.ink:38`). Both now have a small personal stake |
+| SC3-R2-4 (door app) | **Done** (`ink/sc3_developer.ink:66`). It is plausible, and it does not implicate Halloway |
+
+### Soft leans left as designed (judged)
+
+- **"Only the two handle-match members have 'Sent from' fields."** This is not quite accurate. Lunt also has one
+  (`pub_lunt_desk`, `:1072`) beside his own-name post, and only Osei has no public field (her only field is on the
+  admin page). Halloway and Pike carry the same field shape, so it does not separate them. Lunt's and Osei's
+  differences point away from two clear members, as the evidence should. **Holds, no finding.**
+- **Lunt sits far side.** That is the `far_side` clue doing its designed job: it clears an innocent member at the
+  opening and says nothing about which of the two matches is guilty. **Holds, no finding.**
+
+### Blind read (fresh Sonnet, not told the truth, given the lockpick; record texts withheld for stage 1)
+
+| Stage | Halloway | Pike | Osei | Lunt |
+|---|---|---|---|---|
+| R2 (old wording) | 20 | 55 | 10 | 15 |
+| R2 outcome (fixer's read) | 40 | 35 | 15 | 10 |
+| R3, ink, objects, kit and public board | 33 | 42 | 8 | 17 |
+| R3, plus records | clear | named | clear | clear |
+
+Tone scores: Halloway 6, Pike 6, Osei 2, Lunt 5. The reader said both fields "name a login, not a person". It held
+both loosely and read the members' PC line as leaning "toward neither". It planned the floor plan, then the members'
+PC, then the pick on the drawer and the pedestal, and it would do no favour before clearing the asker. At stage 2 it
+named Pike from the book and the scanner, and called the split "a moderate aha" and fair. It took Osei's Monday
+signature as a mild decoy that the handle resolves. It found no unfair trick.
+
+### New findings
+
+#### Minor
+
+**SC3-R3-1. "Front desk" still reads as a shared machine; "desk 7" reads as personal.** The reader still rated
+desk 7 slightly stronger: "reception is shared … desk 7 PC reads as a personal desk". That is the residual 9-point
+Pike lead. The new field text does not cause it (the fields are parallel). The causes are:
+- The word "front desk" itself.
+- The two fact labels, which are not parallel: "Halloway: her front desk login posts as the drop handle" (`:835`)
+  and "Pike: desk 7 posts as the drop handle" (`:852`).
+
+Pike's voice adds the rest ("Rule of mine" shared with Lunt, and the headphones). The lean is within noise and runs
+towards the truth, but it is the same direction R2-1 flagged.
+
+Fix (optional, cheap):
+- Make the labels parallel: "Halloway: the front desk login posts as the drop handle" and "Pike: the desk 7 login
+  posts as the drop handle".
+- And/or make the floor plan (`:438`) say outright that desk 7 is shared: "Hot desks beside the post shelf, first
+  come first served: …".
+
+Alternatively, accept it under P-e in §14 as a residual setting tell.
+
+### Count (round 3)
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 0 |
+| Minor | 1 (SC3-R3-1) |
+| R2 findings closed | 4 of 4 |
