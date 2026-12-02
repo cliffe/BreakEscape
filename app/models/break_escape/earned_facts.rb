@@ -92,28 +92,39 @@ module BreakEscape
 
     private
 
-    # Every fact id named by any revealsFacts or by a flagRewards grant_fact, anywhere in the
+    # Every fact id named by any revealsFacts or by a flagRewards grant_fact (or, in a case, grant_facts), anywhere in the
     # scenario (rooms, NPC holdings, stations, containers, start items).
     def award_source_fact_ids
       ids = Set.new
+      cased = deduction_case?
       walk = lambda do |node, key|
         case node
         when Hash
           if key == 'flagRewards' # the hash form { "<flag>": { type: grant_fact, ... } }
-            node.each_value { |r| ids << r['fact'] if r.is_a?(Hash) && r['type'] == 'grant_fact' && r['fact'].is_a?(String) }
+            node.each_value { |r| flag_reward_fact_ids(r, cased).each { |f| ids << f } }
           end
           node.each { |k, v| walk.call(v, k) }
         when Array
           if key == 'revealsFacts'
             node.each { |f| ids << f if f.is_a?(String) && !f.empty? }
           elsif key == 'flagRewards'
-            node.each { |r| ids << r['fact'] if r.is_a?(Hash) && r['type'] == 'grant_fact' && r['fact'].is_a?(String) }
+            node.each { |r| flag_reward_fact_ids(r, cased).each { |f| ids << f } }
           end
           node.each { |v| walk.call(v, key) }
         end
       end
       walk.call(scenario_data.except('social'), nil) if scenario_data.is_a?(Hash)
       ids.to_a
+    end
+
+    # The fact ids one flagRewards entry awards: a grant_fact's fact, and in a deduction case (EQ13) a
+    # grant_facts' facts too (process_flag_rewards earns those only in a case; §4.10 invariant 6).
+    def flag_reward_fact_ids(reward, cased)
+      return [] unless reward.is_a?(Hash)
+      return [reward['fact']] if reward['type'] == 'grant_fact' && reward['fact'].is_a?(String)
+      return Array(reward['facts']).grep(String) if cased && reward['type'] == 'grant_facts'
+
+      []
     end
 
     # The stamp add_inventory_item!(item, fact_source: true) uses. Reads the STORED copy

@@ -129,11 +129,12 @@ export class ApiClient {
     if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded) && typeof window !== 'undefined') {
       window.stateSync?.applyServerWrites?.(answer, clientTs);
     }
-    // A flag lock's rewards ride on the answer: a grant_fact reward carries the fact's entry (the
-    // bootstrap withholds it until earned), so hand it to the shared action executor as the flag
-    // station does. Other reward types are not touched here.
+    // A flag lock's rewards ride on the answer: a grant_fact reward carries the fact's entry, and a
+    // deduction case's grant_facts its `entries` (EQ13; the bootstrap withholds them until earned), so
+    // hand them to the shared action executor as the flag station does. Other reward types are not
+    // touched here.
     if (answer && Array.isArray(answer.rewards) && typeof window !== 'undefined') {
-      const facts = answer.rewards.filter(r => r && r.type === 'grant_fact');
+      const facts = answer.rewards.filter(r => r && (r.type === 'grant_fact' || r.type === 'grant_facts'));
       if (facts.length) {
         try {
           const { applyActions } = await import('./systems/apply-actions.js');

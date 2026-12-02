@@ -6766,9 +6766,11 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["give_item", "unlock_door", "emit_event", "reveal_secret", "complete_task", "set_global", "unlock_object", "grant_fact"]
+          "enum": ["give_item", "unlock_door", "emit_event", "reveal_secret", "complete_task", "set_global", "unlock_object", "grant_fact", "grant_facts"]
         },
         "fact": { "type": "string", "description": "Used with type: 'grant_fact': a bare social.intelFacts id the player earns when the server accepts the flag." },
+        "facts": { "type": "array", "items": { "type": "string" }, "description": "Used with type: 'grant_facts' (a social.deduction case only; EQ13): bare social.intelFacts ids, case cells among them, the player earns when the server accepts the flag. Outside a case the server awards nothing for it." },
+        "place": { "type": "string", "description": "Used with type: 'grant_facts': where the clues came from, for the one 'Case file' toast." },
         "item_name": { "type": "string" },
         "target_room": { "type": "string", "x-ref": "room" },
         "event_name": { "type": "string" },

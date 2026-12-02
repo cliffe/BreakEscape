@@ -18,13 +18,10 @@ module BreakEscape
     # The support scenario's own `social.deduction` block is the server tests' loose shape (suspect hashes,
     # no labels), not the authored one; the authored shape is checked on the real fixtures. So that block
     # is left out here, and the rooms, triggers, timers and every intel fact (where EQ3 hid) are checked.
-    # One known gap is listed by path: flagRewards names grant_facts, which the schema's flagRewards type
-    # enum does not (reported in milestone1_R1.md under F5).
-    KNOWN = [%r{\AThe property '#/rooms/lobby/objects/3/flagRewards/2/type'}].freeze
-
+    # (EQ13 closed the one known gap: the flagRewards type enum now names grant_facts.)
     def checked_errors(data)
       data = data.merge('social' => data['social'].reject { |k, _| k == 'deduction' })
-      schema_errors(data).reject { |e| KNOWN.any? { |re| e.match?(re) } }
+      schema_errors(data)
     end
 
     test 'DeductionCaseScenario.scenario (rooms, triggers, timers, intel facts) is valid against the scenario schema' do

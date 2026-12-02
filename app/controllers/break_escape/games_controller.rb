@@ -4572,6 +4572,20 @@ module BreakEscape
           entry = @game.earned_fact_entries([reward['fact']])[reward['fact']]
           results << (entry ? reward.merge('entry' => entry) : reward)
 
+        when 'grant_facts'
+          # EQ13 (deduction plan §4.1, §5.14): in a case a flag reward may list several facts. The server's
+          # stored copy is the route (no claim): each id is stamped as a grant_fact's is, a cell through
+          # earn_cells! (fade check, onEarn). Only the ids now earned ride on, with their entries. A game
+          # without a case keeps the old answer (`unknown`, nothing awarded; §4.10 invariant 6).
+          if @game.deduction_case?
+            ids = Array(reward['facts']).grep(String).uniq
+            @game.stamp_earned_facts!(ids)
+            entries = @game.earned_fact_entries(ids)
+            results << reward.merge('facts' => ids.select { |f| entries.key?(f) }, 'entries' => entries)
+          else
+            results << { type: 'unknown', data: reward }
+          end
+
         when 'set_global', 'unlock_object', 'hint'
           # Client-side-only rewards — forward as-is so processRewardEvents() can handle them
           results << reward
