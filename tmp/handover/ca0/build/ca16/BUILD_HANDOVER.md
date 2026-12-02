@@ -157,3 +157,7 @@ Gotchas for the live proof:
 - `__test.enterRoom('open_plan')` walks the doorway; `__test.inventoryAct(itemId, 'Put in')` uses the Put in entry; `__test.roomContents(room).npcs` gives NPC positions (the npcManager map key is `npcs`, a Map).
 - Boot is 90-120 s per launch; `until grep` wait loops over 110 s get moved to the background by the harness, keep them under 110 s.
 - Kill the server by PID from test/dummy/tmp/pids/server-3472.pid (own PID only).
+Chunk E addendum (bin/test-js -j 8 partial, 1184 files; the run was still going when I stopped, my server :3472 is killed): two FAILs so far, both from earlier build chunks and not from 433df52d4:
+1. test/js/social-awareness-fragment-erb-parity.test.mjs, E16: fragment (planning_notes/phishing_and_social_engineering/awareness/e16/defend.json) and the full ERB have drifted, 4 differences in learner-facing copy (chunk C strings: montage/panel/worldBeat). Fix: sync the fragment or teach the parity test the ca16-only entries.
+2. test/js/social-episode-beats.test.mjs, "E3 twin: the shipped ca16 full and twin both end their step-away with a resumeOnDone beat on kit_ca16_done": the full ca16 now has extra beats (ross_desk with doneGlobal ca16_w1_done, the corner beat); the test needs updating to allow them.
+Re-run bin/test-js -j 8 after fixing and read the final tally.
