@@ -368,3 +368,68 @@ Have it taken at the door? That can't be taken back.
 ```
 
 (Keep the "Leave her be and watch where she goes" choice as it is. The A bridges that pick these choices need the extra confirm step.)
+
+## Pre-mission delta review
+
+Reviewer: fresh, read-only. Branch `build/deduction`. Delta: 6a7feda40 (R2-1 batch toast), 265df5b68 (R1-F3 nudge), d7544a76d (R2-3 `finishEnds`), 6c59647fd (this file's outcomes). Scratch: `/data/tmp/scratch/ded-premission-rv/` (`fin.rb`, `clues.rb` render every case fixture and showcase through the validator's `render_erb_to_json`). `bin/test-js` on `social-apply-actions-deduction`, `social-deduction-runtime`, `social-deduction-board-model`: 3 of 3 pass. Bridges were read, not run.
+
+### Findings
+
+| Id | Sev | Where | Finding | Smallest fix |
+|---|---|---|---|---|
+| PM-1 | Major | `deduction-strings.js:236-243`; `social-deduction.js:149`, `:172`, `:188-190` | `nudgeHowLine` says "everything it names is a held clue". That holds only for `how: 'count'` (`remaining <= 0`, every copy held). A `pigeonhole` entry (`:149`) names a clue whose copies are still unfound, so the player may hold none of it. A `markedForced` entry (`:172`) names `firstForcedClue`, an unfound marked clue. Both say which trait this suspect must have, so the toast leans to guilt ("Check the counts: sigil ring." on the A, D and verdicts fixtures, where the clue is marked). The label itself is public (`deduction.clues` ships, plan :321, :1785), so T10 is not breached: the leak is the pairing of a suspect with a trait the player has not earned. | In `nudgeHowLine`, pick only `t.how === 'count'` entries whose clue is not `marked`; otherwise return `S.nudgeHowCount`. Add a board-model test for a pigeonhole decision (expects "Check the counts."). |
+| PM-2 | Minor | `apply-actions.js:722-736`; `deduction-runtime.js:481-484`, `:236-238` | The batch toast waits for every open claim. A claim that settles (refused, 422, 5xx, network error) is fine: `sendClaim` catches, `finally` closes it. A claim whose request never answers keeps the batch open for ever, and `ApiClient.post` has no timeout (the serial queue stalls too, as before). The new part: the sync-granted count toast, which used to show at once, now waits on the round trips. A reload mid-claim drops the batch, and the replay (`savedEntries`, `deduction-runtime.js:528-531`, options `{}`) toasts each cell alone as "Noted: <label>". | After `batch.closed = true`, add a timer (about 6 s) that sets `batch.limit = true`; `flush()` then ignores `open`; and a late `add()` after `shown` falls back to the per-cell "Noted" toast. |
+| PM-3 | Minor | `deduction_case.rb:766-769` | `finishEnds` needs every task of the aim settled, but the engine ignores optional tasks unless all are optional (`game.rb:7788-7795`). A conclusion aim with an open optional task reads "does not end". No fixture is hurt: SC1 has `sc1_read_letter` optional and is saved by the music clause (`sc1_ending`). | `ids = tasks.reject { |t| t['optional'] == true }` when any task is required, as `check_aim_completion` does. Add a test with an optional open task. |
+| PM-4 | Minor | `deduction-strings.js:74` and the fixtures' clue labels | The label is dropped into a sentence as is. "Check the counts: In the Archive." (A, D: capitalised labels) and "Check the counts: sigil ring." (a thing, not a count) read oddly. | Lowercase the first letter of the label in `nudgeHowLine`, or reword the line to "Check the counts for <clue label>." |
+| PM-5 | Minor | `social-apply-actions-deduction.test.mjs` | No test for a refused claim, a failed claim or a never-settling claim. A refused claim does not count in N (read: `sendClaim` returns before `grantEntries`, so `add` is never called), but nothing pins it. | One test: refused answer leaves N unchanged and flushes; one: rejected request flushes. |
+| PM-6 | Info | `apply-actions.js:730` | The toast text is built inline, not with `grantNotice` (`deduction-strings.js:246`), so a scenario's `strings.grantMany` is ignored here but honoured by the favour path. Not new. | Pass the strings table into the batch, or leave. |
+
+### Answers to the four checks
+
+1. **Batch toast.** Text is plain UK English: "Noted: 4 clues from <place>" (singular "1 clue"), title "Case file", 4 s; the place is `action.place` verbatim, left out when blank. A refused claim is not counted in N. Settling claims flush the batch (PM-2 for the one that never settles). Non-case scenarios (invariant 6) are unchanged: with no `deductionRuntime` no claim is made, the batch is closed and flushed in the same tick, and the toast, order (count, then ready), title, text and duration match the old code. The lone `grant_fact` still toasts "Noted: <label>". Existing tests at `social-apply-actions-deduction.test.mjs:190`, `:218`, `:237`, `:347` and `api-client-unlock-fact.test.mjs:63` cover those paths and pass.
+2. **Nudge.** Label used: `deduction.clues[<clue>].label`, public before disclosure, so T10 holds. It can name a clue the player does not hold and lean to guilt (PM-1). The guilty-count line ("Check how many there are.") and the card line ("Check what's on their card against the profiles.") name nothing and are fine.
+3. **R2-3, Finish line on all 10** (`deduction_finish_ends?`, `deduction_case.rb:761`). Result is the same as before the change on every fixture, so no Finish line changed:
+
+| Fixture | finishEnds now | Why | Line right? |
+|---|---|---|---|
+| showcase_deduction_board (SC1) | true | music clause (`sc1_ending`); the aim has an optional open task (PM-3) | yes |
+| showcase_deduction_verdicts (SC2) | false | the conclusion task (`sc2_night_over`) is not in Finish | yes |
+| showcase_deduction_favours (SC3) | true | solved and closed tasks both Finish-settled | yes |
+| showcase_deduction_tamper (SC4) | true | same | yes |
+| showcase_deduction_kit (SC5) | true | same | yes |
+| showcase_deduction_channels (SC6) | true | `sc6_case_closed` is the only task | yes |
+| test_social_deduction_a | false | `a_evening_over` not in Finish; `finishGoesOnLine` set | yes |
+| test_social_deduction_b | true | solved and closed both Finish-settled | yes |
+| test_social_deduction_c | true | solved and `c_extracted` both Finish-settled | yes |
+| test_social_deduction_d | true | solved and closed both Finish-settled | yes |
+
+4. **Bridges.** See the list below.
+
+### Severity table
+
+| Severity | Count | Ids |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 1 | PM-1 |
+| Minor | 4 | PM-2, PM-3, PM-4, PM-5 |
+| Info | 1 | PM-6 |
+
+### Bridge steps that will now fail
+
+New nudge text (card line now ends "against the profiles."; a count line now ends ": <clue label>." on every fixture, as each clue has a label):
+- `tools/playtest/se/bridge-deduction-a.jsonl:51` (two exact card lines: Venn, Ishikawa)
+- `tools/playtest/se/bridge-deduction-a.jsonl:77` (exact card line for Marsh; exact count lines for Delacroix and Okafor)
+- `tools/playtest/se/bridge-deduction-b.jsonl:69` (`/Check the counts\./` for Haddad and Morgan)
+- `tools/playtest/se/bridge-deduction-b.jsonl:120` (`nh`, `nm`: `/Check the counts\./`)
+- `tools/playtest/se/bridge-deduction-b.jsonl:149` (`/Check what.s on their card\./`: now "card against")
+- `tools/playtest/se/bridge-deduction-d-end.jsonl:128`, `:129`, `:130`, `:131`, `:132` (anchored `card\.` or `counts\.` alternatives)
+- `tools/playtest/showcase/bridge-sc1-board.jsonl:123` (`/Check the counts\./` on the board), `:126` (anchored Thorne toast)
+
+Per-cell "Noted" toasts for cells that a `grant_facts` now batches (one "Noted: N clues from <place>" instead):
+- `tools/playtest/se/bridge-deduction-b.jsonl:120` (the `__noted` checks on Haddad, Morgan, Lindqvist and Okoro cells that come from `t_b_hr_summary` and `t_b_device_list`; ink `#grant_fact` cells are unaffected), `:168` (device-list cells)
+- `tools/playtest/se/bridge-deduction-b.jsonl:169` and `:174` do not fail but go vacuous (the device count is 0 both times, so `===` is trivially true)
+- `tools/playtest/showcase/bridge-sc1-board.jsonl:59` (Lark slip: expects a "Noted" toast with the label), `:92` (keypad log: Lark, Kestrel labels), `:117` (garden photo: Kestrel, Lark), `:136` (Thorne, "buys the business cheaply")
+
+Already in the batch form, so they pass (SC6, being fixed): `tools/playtest/showcase/bridge-sc6.jsonl:75`, `:119`; `bridge-sc6-quick.jsonl:75`; `bridge-sc6-overlap.jsonl:75`; `bridge-sc6-noreferral.jsonl:75`; `bridge-sc6-uncalled.jsonl:75`; `bridge-sc6-reload.jsonl:75`; and `bridge-sc4-recover.jsonl:16` (`Noted: 4 clues from the draft in the vestry shredder`).
+
+No other `tools/playtest/se/` or `showcase/` step asserts "Noted" or the old nudge text. The non-case SE bridges (`bridge-1b.jsonl:118`, `bridge-2.jsonl:9`, `:10`, `:29`) mention "Case file" as the board, not the toast, and are unaffected.
