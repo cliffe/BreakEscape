@@ -1399,3 +1399,38 @@ test('X12 G15: beyond_close counts a room stakes.onClose unlocks', { skip }, () 
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), ['b_vault']);
 });
+
+// ---- lints_extra X16 (P10-C2b): DL36, an onEarn global read without a deduction_closed guard -------------------
+test('X16 DL36: a trigger, mapping or ink choice reading an onEarn global without a deduction_closed guard warns', { skip }, () => {
+  const earn = (j) => {
+    j.globalVariables.b_okoro_flagged = false;
+    ded(j).onEarn = { b_okoro_access: [{ type: 'set_global', key: 'b_okoro_flagged', value: true }] };
+  };
+  const trig = (condition) => (j) => {
+    earn(j);
+    j.triggers.push({ id: 't_flagged', on: 'global_variable_changed:b_okoro_flagged', ...(condition ? { condition } : {}),
+      actions: [{ type: 'set_global', key: 'b_briefed', value: true }] });
+  };
+  const mapping = (j) => {
+    earn(j);
+    j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_okoro').eventMappings = [
+      { eventPattern: 'global_variable_changed:b_okoro_flagged', condition: 'globalVars.b_okoro_flagged', setGlobal: { b_briefed: true } }];
+  };
+  const inkChoice = (guard) => appendInk('ded_b_lindqvist', { after: '-> alarm\n',
+    add: `+ {${guard}b_okoro_flagged} [What about Okoro?] -> alarm\n` });
+  const r = lintAll([
+    { json: mut(trig()) },
+    { json: mut(trig('!globalVars.deduction_closed')) },
+    { json: mut(mapping) },
+    { json: mut(earn), inkEdit: inkChoice('') },
+    { json: mut(earn), inkEdit: inkChoice('not deduction_closed && ') },
+    { json: mut(earn) },
+  ]);
+  const msg = "which trigger 't_flagged' reads without a deduction_closed guard";
+  expectOnly(r[0], 36, `⚠️ SOCIAL: deduction: DL36: onEarn.b_okoro_access sets 'b_okoro_flagged', ${msg}`);
+  assert.deepEqual(r[1], [], 'a guarded trigger is quiet');
+  expectOnly(r[2], 36, "which an eventMappings entry of 'ded_b_okoro' reads without a deduction_closed guard");
+  expectOnly(r[3], 36, "which NPC 'ded_b_lindqvist' ink (a choice in");
+  assert.deepEqual(r[4], [], 'a guarded ink choice is quiet');
+  assert.deepEqual(r[5], [], 'an onEarn global nothing reads is quiet');
+});

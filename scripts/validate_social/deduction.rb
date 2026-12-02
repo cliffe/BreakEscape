@@ -90,6 +90,7 @@ module ValidateSocial
       issues.concat(dl33(d))
       issues.concat(dl34(d))
       issues.concat(dl35(d))
+      issues.concat(dl36(d))
       issues
     end
 
@@ -3294,6 +3295,50 @@ module ValidateSocial
     def self.dl35_msg(npc, room, how)
       err("DL35: NPC '#{npc['id']}' #{how} '#{room}', an end-game room stakes.onClose unlocks: it would open before " \
           "the case is closed. End-game rooms open only from onClose; drop it from the NPC")
+    end
+
+    # ---- DL36 (lints_extra X16): an onEarn global is read with a deduction_closed guard ------------------------
+
+    # The server skips onEarn once the case is disclosed (milestone R1 EQ1); a client reader of an onEarn global
+    # (ink, a trigger, an event mapping) should still check deduction_closed, so a late earn changes nothing. Warning.
+    def self.dl36(d)
+      keys = {}
+      d.hash_at('onEarn').each do |cell, list|
+        Array(list).grep(Hash).each { |a| (keys[a['key']] ||= cell) if a['type'] == 'set_global' && a['key'].is_a?(String) }
+      end
+      return [] if keys.empty?
+
+      dl36_readers(d).flat_map do |where, texts, guards|
+        read = texts.join(' ')
+        next [] if (texts + guards).join(' ').match?(/\bdeduction_closed\b/)
+
+        keys.select { |g, _| read.match?(/(?<![\w])#{Regexp.escape(g)}(?!\w)/) }.map do |g, cell|
+          warn_("DL36: onEarn.#{cell} sets '#{g}', which #{where} reads without a deduction_closed guard: add " \
+                '!globalVars.deduction_closed to its condition (not deduction_closed in ink) so an earn after the close changes nothing')
+        end
+      end.uniq
+    end
+
+    # [where, [texts that read], [texts that may guard]] for every reader: a trigger (its `on` and condition), an
+    # event mapping (its pattern and condition), an ink choice (its conditions; guarded also by the choices it sits
+    # under) and an ink line inside a conditional (its block and inline heads; guarded also by its choices)
+    def self.dl36_readers(d)
+      out = Array(d.json['triggers']).grep(Hash).map { |t| ["trigger '#{t['id']}'", [t['on'], t['condition']].grep(String), []] }
+      each_hash_owned(d.json) do |h, owner|
+        Array(h['eventMappings']).grep(Hash).each do |m|
+          out << ["an eventMappings entry of '#{h['id'] || owner}'", [m['eventPattern'], m['condition']].grep(String), []]
+        end
+      end
+      stories(d).each do |path, n|
+        st = ink_structure(d, path)
+        above = ->(c) { c ? [c[:cond]] + above.call(c[:parent]) : [] }
+        st[:choices].each { |c| out << ["NPC '#{n['id']}' ink (a choice in '#{c[:knot]}')", [c[:cond]], above.call(c)] unless c[:cond].empty? }
+        st[:lines].each do |e|
+          heads = e[:blocks] + e[:inline]
+          out << ["NPC '#{n['id']}' ink (a line in '#{e[:knot]}')", heads, e[:open].flat_map { |c| above.call(c) }] if heads.any?
+        end
+      end
+      out
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------
