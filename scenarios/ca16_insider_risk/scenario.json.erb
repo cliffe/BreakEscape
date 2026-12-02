@@ -984,6 +984,280 @@
               "setGlobal": {
                 "kit_ca16_out": true
               }
+            },
+            {
+              "eventPattern": "episode_world_beat",
+              "condition": "data.beatId === 'ross_desk'",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_on": true,
+                "ca16_w1_live": true,
+                "ca16_room_live": true,
+                "ca16_desk_show": true
+              },
+              "unlockAim": "leaver_desk_aim",
+              "unlockTask": "clear_ross_desk",
+              "actions": [
+                {
+                  "type": "set_costume",
+                  "costume": "ross"
+                }
+              ]
+            },
+            {
+              "eventPattern": "episode_world_beat",
+              "condition": "data.beatId === 'corner'",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w2_on": true,
+                "ca16_w2_live": true,
+                "ca16_room_live": true,
+                "ca16_list_show": true
+              },
+              "unlockAim": "leaver_desk_aim",
+              "unlockTask": [
+                "answer_craig",
+                "deal_with_printout"
+              ]
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "setGlobal": {
+                "ca16_in_op": true
+              }
+            },
+            {
+              "eventPattern": "room_entered:training_room",
+              "setGlobal": {
+                "ca16_in_op": false
+              }
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w1_live === true && !globalVars.ca16_w1_seen",
+              "setGlobal": {
+                "ca16_w1_seen": true
+              }
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && !globalVars.ca16_w2_seen",
+              "setGlobal": {
+                "ca16_w2_seen": true
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_ross_mug",
+              "condition": "data.itemId === 'ca16_ross_mug' && globalVars.ca16_ross_mug_to === '' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_ross_photo",
+              "condition": "data.itemId === 'ca16_ross_photo' && globalVars.ca16_ross_photo_to === '' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_ross_usb",
+              "condition": "data.itemId === 'ca16_ross_usb' && globalVars.ca16_ross_usb_to === '' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_ross_pass",
+              "condition": "data.itemId === 'ca16_ross_pass' && globalVars.ca16_ross_pass_to === '' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_ross_notes",
+              "condition": "data.itemId === 'ca16_ross_notes' && globalVars.ca16_ross_notes_to === '' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_mug",
+              "condition": "!data.into && globalVars.ca16_ross_mug_to === 'held' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_photo",
+              "condition": "!data.into && globalVars.ca16_ross_photo_to === 'held' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_usb",
+              "condition": "!data.into && globalVars.ca16_ross_usb_to === 'held' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "!data.into && globalVars.ca16_ross_pass_to === 'held' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_notes",
+              "condition": "!data.into && globalVars.ca16_ross_notes_to === 'held' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_mug",
+              "condition": "data.into === 'ca16_ross_box' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": "box"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_mug",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_mug",
+              "condition": "data.into === 'ca16_it_returns' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": "returns"
+              },
+              "actions": [
+                {
+                  "type": "hint",
+                  "message": "That was Ross's own. It could have gone home with him."
+                }
+              ]
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_mug",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": "waste"
+              },
+              "actions": [
+                {
+                  "type": "hint",
+                  "message": "That was Ross's own. It could have gone home with him."
+                }
+              ]
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_photo",
+              "condition": "data.into === 'ca16_ross_box' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": "box"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_photo",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_photo",
+              "condition": "data.into === 'ca16_it_returns' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": "returns"
+              },
+              "actions": [
+                {
+                  "type": "hint",
+                  "message": "That was Ross's own. It could have gone home with him."
+                }
+              ]
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_photo",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": "waste"
+              },
+              "actions": [
+                {
+                  "type": "hint",
+                  "message": "That was Ross's own. It could have gone home with him."
+                }
+              ]
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_usb",
+              "condition": "data.into === 'ca16_ross_box' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": "box"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_usb",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_usb",
+              "condition": "data.into === 'ca16_it_returns' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": "returns"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_usb",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": "waste"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "data.into === 'ca16_ross_box' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": "box"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "data.into === 'ca16_it_returns' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": "returns"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": "waste"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_notes",
+              "condition": "data.into === 'ca16_ross_box' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": "box"
+              }
             }
           ]
         },
