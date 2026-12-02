@@ -262,10 +262,10 @@ module ValidateSocial
       if ded.nil?
         boards.each do |b|
           issues << case b[:kind]
-                    when :object then err("DL20: case-file '#{b[:where]}' is a deduction board but the scenario has no social.deduction")
-                    when :tag then err("DL20: #trigger_minigame:case-file mode=deduction in '#{b[:where]}' but the scenario has no social.deduction")
-                    else err("DL20: openMinigame on '#{b[:where]}' opens a deduction board but the scenario has no social.deduction")
-                    end
+          when :object then err("DL20: case-file '#{b[:where]}' is a deduction board but the scenario has no social.deduction")
+          when :tag then err("DL20: #trigger_minigame:case-file mode=deduction in '#{b[:where]}' but the scenario has no social.deduction")
+          else err("DL20: openMinigame on '#{b[:where]}' opens a deduction board but the scenario has no social.deduction")
+          end
         end
       end
       allowed = ded.is_a?(Hash) && ded['verdicts'].is_a?(Hash) ? Array(ded['verdicts']['allowed']) : []
@@ -485,8 +485,8 @@ module ValidateSocial
         g = guilty.map(&n)
         i = innocent.map(&n)
         word = if g.min > i.max then 'more'
-               elsif g.max < i.min then 'fewer'
-               end
+        elsif g.max < i.min then 'fewer'
+        end
         next unless word
 
         warn_("DL21: every guilty suspect has #{word} '#{slot['id']}' cells than every innocent; the board shows it before any clue")

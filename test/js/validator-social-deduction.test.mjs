@@ -65,14 +65,16 @@ const appendInk = (story, text) => (dir) => {
 };
 
 // The expected message (rule n, a fixed substring) is there; every other issue belongs to a listed co-fire (a
-// [rule, substring] pair, asserted) or to a C2b rule; nothing else, and no non-DL issue at all.
-function expectOnly(issues, n, substr, cofires = []) {
+// [rule, substring] pair, asserted) or to a C2b rule; nothing else, and no non-DL issue but the listed `others`
+// (substrings of an existing social lint's message, asserted).
+function expectOnly(issues, n, substr, cofires = [], others = []) {
   assert.ok(issues.some((s) => rule(s) === n && s.includes(substr)), `DL${n} '${substr}' missing in:\n${issues.join('\n')}`);
   for (const [r, sub] of cofires) {
     assert.ok(issues.some((s) => rule(s) === r && s.includes(sub)), `co-fire DL${r} '${sub}' missing in:\n${issues.join('\n')}`);
   }
+  for (const sub of others) assert.ok(issues.some((s) => s.includes(sub)), `co-fire '${sub}' missing`);
   const allowed = new Set([n, ...cofires.map(([r]) => r)]);
-  const stray = issues.filter((s) => !(allowed.has(rule(s)) || AFTER_C2B.has(rule(s))));
+  const stray = issues.filter((s) => !(allowed.has(rule(s)) || AFTER_C2B.has(rule(s)) || others.some((o) => s.includes(o))));
   assert.deepEqual(stray, [], `unexpected issues for DL${n}`);
 }
 
@@ -194,7 +196,8 @@ test('DL13: every case global is declared, not imported', { skip }, () => {
   ]);
   expectOnly(r[0], 13, "global 'deduction_outcome_ded_b_morgan' is not declared");
   expectOnly(r[1], 13, "global 'deduction_decidable_ded_b_morgan' is not declared");
-  expectOnly(r[2], 13, "global 'se_intel_b_haddad_device' is not declared");
+  expectOnly(r[2], 13, "global 'se_intel_b_haddad_device' is not declared", [],
+    ["global 'se_intel_b_haddad_device' (fact 'b_haddad_device' of social.intelFacts) is not declared"]);
   expectOnly(r[3], 13, "global 'deduction_closed' must start as false");
 });
 
