@@ -115,9 +115,10 @@ export function createRouteStub(options = {}) {
       }
       return { case: caseView(), facts: entries(ids), effects: clone(effects.filter((e) => e.token === `f:${body.suspect}`)) };
     },
-    // { endingConfirmed } -> { case, settled, effects }
+    // { endingConfirmed } -> { case, settled, effects, skippedTasks? } (P10-S3: effects is one flat list,
+    // the collected group then onClose's `close`; before disclosure a 422 { error: 'not disclosed', case })
     finish() {
-      if (!kase.disclosed) return { case: caseView(), settled: false, effects: [] };
+      if (!kase.disclosed) return { status: 422, body: { error: 'not disclosed', case: caseView() } };
       if (!kase.finished) {
         kase.finished = true;
         return { case: caseView(), settled: true, effects: effect('close') };
@@ -133,6 +134,7 @@ export function createRouteStub(options = {}) {
     const failure = failures[route] && failures[route].shift();
     if (failure) return { status: failure, body: { error: 'stub failure' } };
     let answer = answers[route](body);
+    if (answer && answer.status && answer.body) return answer; // a refusal with its own status
     const override = scripted[route] && scripted[route].shift();
     if (override) answer = { ...answer, ...clone(override) };
     if (options.writes && options.writes[route]) answer = { ...answer, ...clone(options.writes[route]) };

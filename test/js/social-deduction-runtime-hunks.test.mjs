@@ -74,7 +74,11 @@ async function runAdds({ inCase = false, strip = false } = {}) {
     if (inCase) window.deductionRuntime = { installed: true }; else delete window.deductionRuntime;
     inv.initializeInventory();
     await settle();
+    // initializeInventory's own notepad add is not one of the four paths
     calls.applyActions.length = 0;
+    calls.applyServerWrites.length = 0;
+    calls.nextClientTs = 0;
+    ts = 0;
     for (const name of ['key', 'note', 'rewardNote', 'general']) {
         const sprite = clone(ITEMS[name]);
         if (strip) delete sprite.scenarioData.revealsFacts;
