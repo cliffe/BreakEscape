@@ -999,7 +999,7 @@ with a public view (P10-S1):
   entry, so a reload has its text.
 - **The case and its effects:** `deductionCase` (the client view of the case record, §5.14), and
   `deductionEffects` (issued client effects not yet marked run, §5.14 "Reload").
-- **After disclosure:** `deductionReveal` (every cell with its routes and places, the stored per-suspect
+- **After disclosure:** `deductionFinishEnds` (top level of the scenario JSON, §5.14 "Reload") and `deductionReveal` (every cell with its routes and places, the stored per-suspect
   results, the debrief notes that hold, the favours' `debriefLine`s, `twistNote`, `closingLine`). `solution` never ships,
   even then: the merged cells give the same answer.
 
@@ -3064,7 +3064,7 @@ every such outcome comes from a `final` verdict): `closed: true`, `retry: "due"`
 `deduction_outcome_<s>` for every suspect, `deduction_closed`, `deduction_wrong_calls`,
 `deduction_missed`, `deduction_right` and `deduction_solved`, and answer `reveal` and `finishEnds`.
 Retry with `retry` is allowed only when `retry` is `due`: it deletes every `final` verdict (and its `v:<s>`
-token; a verdict given after the retry gets `v2:<s>`, because the browser keeps its `ded_ran` mark for the old token), also deletes the `none` verdicts the close filled in (a due retry means every wrong outcome came from a `final` verdict, so each cleared `none` was a right clear, and the next close fills it again), writes `""` back to `deduction_verdict_<s>` for each (a close writes that global for every `final` verdict, so after "Try again" ink reading `deduction_verdict_<s> == ""` sees the suspect as undecided; the write is the server's, in `serverGlobals`), and sets `closed: false`, `retry: "used"`. With `decline` it sets `retry: "used"` and discloses.
+token; a verdict given after the retry gets `v2:<s>`, because the browser keeps its `ded_ran` mark for the old token), also deletes the `none` verdicts the close filled in (a due retry means every wrong outcome came from a `final` verdict, so each cleared `none` was a right clear, and the next close fills it again), writes `""` back to `deduction_verdict_<s>` for each cleared `final` verdict only, not for the cleared `none` ones (a close writes that global for every `final` verdict, so after "Try again" ink reading `deduction_verdict_<s> == ""` sees the suspect as undecided; the write is the server's, in `serverGlobals`), and sets `closed: false`, `retry: "used"`. With `decline` it sets `retry: "used"` and discloses.
 `reveal` is everything the debrief needs and the server held back: every cell entry (with `deduction`,
 `routes`, `place`), the `debrief.notes` whose condition holds (evaluated with `ActionCondition` after the
 outcome globals are written), `favours.<s>.debriefLine`, `twistNote`, and per suspect the stored
@@ -3135,7 +3135,7 @@ back in two groups, `collected` then `onClose`.
 - **`endingConfirmed`** is passed to nothing on the server; the browser asks the ending question before
   the request (§5.5 step 0), and a request without it after `finishEnds` was true is still run.
 
-**Favours** (`deduction/favour`). Refuses unless `favours[s]` exists and `s` is not in `favours`.
+**Favours** (`deduction/favour`). Refuses unless `favours[s]` exists. If `s` is already in `favours` it replays (§5.14 "Repeats"), even after close. Otherwise, once the case is closed, it refuses with 422 `case closed` (the check comes after the repeat branch).
 Best-effort check: the favour `item`, if set, is in the server's inventory record. Then it earns every cell
 of `s`, records the favour, writes `deduction_favour_<s>`, runs `reward` (if any), and if `truth[s]` is
 guilty runs `onBackfire`, both through the split, under token `f:<s>`. The answer carries the cell entries
@@ -3167,8 +3167,12 @@ deduction globals and tasks to both, under the same `social.deduction` guard, so
 gated-door credit check and the graph's "server pass" label agree with the server for a gate on a case
 global (`playerMayPassIf: "deduction_solved"`).
 
+**Invalid case.** Every `deduction/*` route that grades (`verdict`, `close`, `retry`, `favour`) answers 422 `{ error: "case invalid" }`, with no case view and nothing stored, when the case cannot be graded (a profile rule that fails to parse); a malformed case is never graded as everyone clear.
+
+**Start items.** In a case, a start item's `revealsFacts` never earns a cell: start items are not in the earn paths, so the earned union (and the cracker that reads it) matches what the board shows.
+
 **Reload.** The bootstrap carries `deductionCase`, the earned cells' entries, the skeleton,
-`deductionReveal` once disclosed, and `deductionEffects` (issued effects whose tokens the browser has not
+`deductionReveal` and the top-level `deductionFinishEnds` once disclosed (never before: it would give the ending away), and `deductionEffects` (issued effects whose tokens the browser has not
 marked; the browser's `ded_ran:<token>` marks are read from the synced globals, after the filter above).
 The runtime runs those on `game_loaded` (§5.5).
 

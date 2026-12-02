@@ -1112,3 +1112,13 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **m4.** No code change: in an `anytime` case a wrong call at close does not count toward escalation.
 - **Plan.** §5.14 "Retry" now says retry also clears the `none` verdicts the close filled in, and names the `v2:<s>` token.
 
+
+## Wave 2 server R2 fixes
+
+2026-12-02. Fixer for `reviews/W2_server_R2.md` (0 blocker, 0 major, 3 minors, 2 nits). Code: P10-S2 commit.
+
+- **N1.** A favour repeated after close replays its stored answer; a new favour after close is still 422 `case closed`. Test added.
+- **N2.** Passed to P10-C2b (validator file, not touched).
+- **N3.** Plan §5.14 now describes m5, m6, m7 and m8, and the retry sentence says `""` is written only for cleared `final` verdicts.
+- **Nit.** Golden comment in `deduction_t5.rb` says `git archive` extract.
+- Proof: 12 deduction Rails test files, 207 runs, 0 failures; rubocop clean on touched files.

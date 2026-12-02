@@ -121,3 +121,11 @@ case. The five new goldens pass against the 1853ca55c app.
 **PASS with minors.** All eight R1 findings are resolved or accepted as stated, and nothing leaks. N1
 fixes an ordering the plan's repeat rule forbids. N2 closes the validator gap that m8 opened.
 Counts: **0 blocker, 0 major, 3 minor (N1-N3), 2 nit (N4, N5)**.
+
+## Outcomes
+
+- **N1:** fixed (P10-S2). The `case closed` refusal now sits after the done-favour replay in `do_deduction_favour!`; test N1 pins the replay after close and the 422 for a new favour.
+- **N2:** passed to P10-C2b (`scripts/validate_social/deduction.rb`; not touched here).
+- **N3:** fixed in the plan: §5.14 "Favours" (repeat first, then 422 `case closed`), new "Invalid case" (422 `case invalid`) and "Start items" (never earn a cell) paragraphs, "Reload" and §4.1 (`deductionFinishEnds` only after disclosure), retry sentence (`""` only for cleared `final` verdicts).
+- **N4:** comment in `test/support/deduction_t5.rb` now says `git archive` extract. The `sync_state` assertion idea is left as a nit.
+- **N5:** accepted.
