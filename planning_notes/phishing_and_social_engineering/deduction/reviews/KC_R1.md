@@ -285,3 +285,85 @@ note, not a finding: Ahmed's wary line hints at the kind word, Baptiste's does n
 - N4 fixed: sign moved to x 1, y 3 beside the lounge's west door (row 2 by the door alignment); not render-checked.
 - F9 closed with N2 and N4.
 - Proof: validator `--strict-social --no-graph` 0 errors, 6 warnings; dialoguelint none; inkcheck and loopcheck clean for all four stories (Novak also wary).
+
+# Round 3 (delta, P10-R3)
+
+Reviewer: fresh read-only reviewer. Scope: commit 5aaf7a4a9 ("P10-K-C: review R2 fixes") against
+round 2, and the three suspects' ink side by side. Line numbers are at the branch head.
+
+## Round 2 findings
+
+| R2 | Status | Check |
+|---|---|---|
+| N1 | Fixed | `social.characters.ded_c_novak` (`scenario.json.erb:618-627`) is the same block as Ahmed's and Baptiste's (`:600-617`: thresholds -20/-40/-60, `clearOnRearm` on wary, the same four `syncedVars`); the six globals are declared (`:114-119`). Ink: `EXTERNAL se_influence` (`ded_c_novak.ink:10`), wary hub line (`:28-32`), charged `press` with the shared wary refusal (`:54-61`), `charge` (`:63-71`), kind word +20 once (`:78-82`). Walked with a bound `se_influence`: press x3 gives 0, -15, -30 and the wary aside on the third; the fourth press gets "I think I've said all I'm going to. Ask someone else." at no cost; kit and badge stay free and offered while wary. Baptiste walked the same way gives the same numbers in the same order. Ahmed's `show_kit` is now free (`ded_c_ahmed.ink:50-53`) and his wary line no longer hints at the kind word (`:73`). |
+| N2 | Fixed | Sign (`scenario.json.erb:326`) now fits every log row (`:541-548`). A sibling text still says the opposite: N5. |
+| N3 | Fixed | `instructionText` (`:577`) says "that night". Its partner still says "tonight": N6. |
+| N4 | Fixed | The lounge map (`room_break.json`) has the west door tile at (0, 2); (1, 3) is floor, no map item on it, one tile diagonal from the door's inner tile. Not render-checked here either. |
+| F9 | Closed | With N2 and N4. |
+
+## Mechanics parity (all three suspects)
+
+| | Ahmed | Baptiste | Novak |
+|---|---|---|---|
+| Influence block | yes | yes | yes |
+| Charged | gossip (once), press, door* | press, door* | press |
+| Free | kit, home, kind word | kit, crossword, kind word | kit, badge, plant, kind word |
+| Grants | kit, Baptiste travel | kit | kit; badge clone (alibi via reader) |
+| Wary refusal | press, gossip; door* | press; door* | press |
+| Kind word | +20 once | +20 once | +20 once |
+| Wary floor | -30 | -30 | -30 (none reaches `refuses`) |
+
+\* only after a wrong call (`c_keycard_revoked`).
+
+- **Bedroom ask (Ahmed and Baptiste only): natural, not a tell.** The bedroom is the player's spare
+  room (`ded_c_baptiste.ink:25`; start keycard "It opens the bedroom", `scenario.json.erb:56`), not
+  Novak's. Ahmed and Baptiste sit in the lounge whose east door it is and carry
+  `unlockable: ["c_bedroom"]` (`:224,239,253`); Novak sits in the office, whose PIN is in the bedroom
+  (`:386`). The ask is a progress ask to reach the office, so a player who can talk to Novak is
+  already past it. Novak has her own access topic in its place (the badge, free and sticky), which the
+  other two lack. Observation for the plan owner only: in §9.3's layout the two lounge contacts are
+  the two clear ones; a later fixture could rotate who sits behind the lock.
+- **Novak wary only by repeating `press`: not a tell.** Baptiste is the same before a wrong call (her
+  door ask is gated on `c_keycard_revoked`, `ded_c_baptiste.ink:38`); only Ahmed has a second,
+  one-shot charged topic (gossip). Walked: Baptiste and Novak give identical sequences.
+
+## New findings
+
+### N5 (minor) Novak's badge says the reader takes no other card
+
+`scenario.json.erb:425`, the badge item's observations: "The garage reader takes no other card." The
+door log has Ahmed's, Baptiste's and the maintenance badge opening that door (`:541-548`), the sign now
+says "house badges only" (`:326`), and both verified alibis rest on those swipes. Same class as N2,
+smaller reach: the player sees it only once the badge is in hand (her wait line's `#give_item`,
+`ded_c_novak.ink:86`, or a KO drop), so mostly after a call on her.
+**Fix:** "Irena Novak's badge. It opens the garage door." Optionally the ERB comments (`:215`, `:513`,
+not shipped) to "the only garage badge the player can get is Novak's".
+
+### N6 (minor) "tonight" in the reject body, "that night" in the cue
+
+`scenario.json.erb:578` "Look for a badge with no business here tonight." The log is the past night
+of the leak, and the cue now says "that night" (`:577`).
+**Fix:** "... no business here that night."
+
+Note, not a finding: `ded_c_novak.ink:2` runs past the header's wrap width; rewrap when next touched.
+
+## Proof (re-run here)
+
+- Validator `--strict-social --no-graph`: exit 0, "0 errors (0 known), 6 warnings", the R2 set
+  (timing delay, two `puzzle_graph_unlocks` notes for `c_comms`/`c_office`, `c_comms_seal`, revoke,
+  DL16 on `t_c_bedroom_open`). No DL6 or DL8 output: unchanged.
+- Fresh inklecate output equals the committed JSON for Ahmed and Novak (the two stories touched).
+- inkcheck Novak: `start`/`hub` 24 paths 0 failing; with `c_comms_locked`+`kind_given` 9 paths 0
+  failing; with `ded_c_novak_wary=true` 0 failing (memoised fixed point, the same as Baptiste wary).
+- loopcheck Novak: `start` plain, wary and comms-locked, no runtime errors over 200 steps x 6 strategies.
+- Door alignment 4/4 OK.
+
+## Counts (round 3)
+
+| Severity | Count | Findings |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 0 | |
+| Minor | 2 | N5, N6 |
+| R2 fixed | 4 | N1, N2, N3, N4 (F9 closed) |
+| Parity differences judged a tell | 0 | bedroom ask, wary-by-press |
