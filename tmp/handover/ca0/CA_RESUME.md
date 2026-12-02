@@ -2544,3 +2544,4 @@ Browser rule: max 2 CA0 browsers; count by parent cmdline matching b-ca02-hint|c
 - ca02 Q2 sentences SENT to BE0: feat/ca02-q2-sentences 68d5741f7 (suites on 358348a1a; Rails 6695/0, JS 1192/1192).
 - ca13: tests done 578424269 (new tests; known-keys fix). Kit --kit aborts on ca12 ledger (not ours); test_apply_training_room 2 fails pre-existing on main (tell BE0). Sonnet running: kit diff ca13-only, dialogue review, TTS, live proofs, pre-hash.
 - BE0: test_apply_training_room failures came from MY 079e1d1ff (ca16 hostId). Sonnet fix agent on b-kit-fix (fix/training-room-kit off 7cd8c6a31): fix tests, --kit all scenarios, ca12 rebuild-ledger if genuine, wire Python tests into a train tier; hash to BE0. BE0 training ca02 Q2 68d5741f7 after T495.
+- T496 LANDED: main 71ae76eaa has ca02 Q2 68d5741f7. Trailers branch merged; running agents merge main themselves before hashes.
