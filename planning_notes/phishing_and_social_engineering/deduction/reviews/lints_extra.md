@@ -10,3 +10,4 @@ Each is a finding against the validator or schema found while building fixtures 
 | X4 | minor | DL32 flags a shared phrase on stopwords ("the"): "has left the network" twice | K-C data | Skip stopwords in DL32's phrase/term matching; test |
 | X5 | minor | Engine-wide "unknown field `at`/`cost`" warnings on deduction action lists | K-C data | Allow `at` and `cost` on actions inside deduction lists in the schema (they belong to the runtime, §5.4) |
 | X6 | major | `validate_cracking.rb` R2-4 false positive on a deduction cell with two declared routes | K-B data | Being fixed by its own agent (commit "validate_cracking R2-4 skips deduction cells") |
+| X7 | minor | Unknown-field warnings: `commandBoard` on a log object, `reason` on `fail_mission` (fixtures D and strict/) | K-D data | Teach the validator field lists these keys (check where they are read) |
