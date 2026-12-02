@@ -25,6 +25,10 @@ export const NEEDS_TICK_MS = 250;
 const MAX_FRAME_MS = 1000;
 const LOG_CAP = 2000;
 const FAIL_COOLDOWN_MS = 60000;
+// An NPC opening a closed room to reach a need source (needsKnownRooms): how long it waits at the
+// door for the handshake, and how long after an open it waits for the path grid to rebuild.
+const OPEN_ROOM_HOLD_MS = 20000;
+const OPEN_ROOM_GRID_WAIT_MS = 2000;
 // Access 9.2 H review R3 m2: a failed walk to a borrowed PC. FAIL_COOLDOWN_MS equals the borrow's
 // start window, so it would always drop the borrow; a short wait lets the borrower try again
 // inside the window, and startBy stays the only bound
@@ -510,6 +514,10 @@ export class NPCNeedsSystem {
         this._reachCache = null;
         this._selectSearched = false;
         this._knownRooms = new Set();
+        // needsKnownRooms trips: rooms whose door refused or timed out (roomId -> clock ms until
+        // which no NPC tries), and every open handle until it settles
+        this._roomCool = new Map();
+        this._openHandles = new Set();
         // Reveal slots set down at a target or shown as a cosmetic copy (slice 7): id -> clock ms
         // at which the engine stows (or removes) it. Client only; a reload stows on sight instead.
         this._placed = new Map();
@@ -602,9 +610,17 @@ export class NPCNeedsSystem {
         const roomList = v => (Array.isArray(v) ? v.filter(r => typeof r === 'string' && r) : null);
         const allow = roomList(rec.needsRooms), deny = roomList(rec.needsAvoidRooms);
         const leash = (allow || deny?.length) ? { allow: allow ? new Set(allow) : null, deny: new Set(deny || []) } : null;
+        // needsKnownRooms: { roomId: [need, ...] }, rooms this NPC knows hold a source for a need
+        let knownRooms = null;
+        if (rec.needsKnownRooms && typeof rec.needsKnownRooms === 'object' && !Array.isArray(rec.needsKnownRooms)) {
+            for (const r of Object.keys(rec.needsKnownRooms).sort()) {
+                const list = roomList(rec.needsKnownRooms[r]);
+                if (list?.length) (knownRooms || (knownRooms = {}))[r] = list;
+            }
+        }
         if (rec.needsCompany && typeof rec.needsCompany === 'object') this._anyCompany = true;
         this.states.set(npcId, {
-            npcId, needs, interests, levels, lastSatisfiedAt, rng, leash,
+            npcId, needs, interests, levels, lastSatisfiedAt, rng, leash, knownRooms,
             // Slice 17: need uses per object (salts a print hook's chance) and owned prints (salts the habit)
             useCounts: {},
             printCount: 0,
@@ -1782,7 +1798,7 @@ export class NPCNeedsSystem {
         if (this.tickCache && !Object.keys(s.interests).length && !this._anyUrgent(s) && !this._dueErrand(s) && !this._tempting(s)) return null;
         this.stats.selects++;
         const objects = this._objects();
-        let best = null;
+        let best = null, hook = null;
         for (const name of Object.keys(s.needs)) {
             const n = s.needs[name];
             const starved = this._starved(s, name);
@@ -1814,6 +1830,13 @@ export class NPCNeedsSystem {
                     ? this._socialCandidate(s, objects, pos, excludeId) : this._useCandidate(s, name, objects, pos, excludeId);
             }
             if (cand) best = { ...cand, need: name, score, ...(tempted ? { tempted: true } : {}) };
+            else if (s.giveUp && s.knownRooms && s.giveUp.reason === 'no_source'
+                && typeof this.world.knownRoomDoor === 'function'
+                && (hook = this._openRoomHook(s, name, pos))) {
+                // needsKnownRooms: a closed room is known to hold a source. A trip to its door is a
+                // candidate like any other; `wait` is another NPC already on it (no park, no trip)
+                if (hook.cand) best = { ...hook.cand, need: name, score };
+            }
             else if (s.giveUp && !exclude?.noPark) {
                 // Access 9.2 A (plan 5.2): a judged need whose own station is off parks `off`,
                 // counted, with its line (unless a turn-back for this need already said one)
@@ -1976,7 +1999,7 @@ export class NPCNeedsSystem {
      */
     holdVisit(npcId, ms) {
         const job = this.states.get(npcId)?.job;
-        if (!job || job.kind !== 'visit' || job.phase !== 'using') return false;
+        if (!job || job.kind !== 'visit' || job.phase !== 'using' || job.visit?.kind === 'open_room') return false;
         const v = Number(ms);
         const left = Number.isFinite(v) ? clamp(v, 0, 600000) : 0;
         job.useUntil = this.clockMs + left;
@@ -2104,6 +2127,108 @@ export class NPCNeedsSystem {
         }
         if (busy) return null;
         return rejected || { reason: 'no_source' };
+    }
+
+    // ── opening a closed room to reach a source (needsKnownRooms) ────────────
+
+    /** True for a job that is a trip to a closed room's door. */
+    _isOpenRoomJob(job) {
+        return !!job && job.kind === 'visit' && job.visit?.kind === 'open_room';
+    }
+
+    /** Another NPC (not frozen, inside its walk deadline or hold) is on its way to open `roomId`. */
+    _openRoomOpener(s, roomId) {
+        for (const o of this.states.values()) {
+            if (o === s || !this._isOpenRoomJob(o.job) || o.job.visit.at?.room !== roomId || o.mode === 'frozen') continue;
+            if (this.clockMs <= Math.max(o.job.deadline || 0, o.job.holdUntil || 0)) return o;
+        }
+        return null;
+    }
+
+    /**
+     * The selector hook for a need that would park `no_source` (needsKnownRooms, plan 2.2): the first
+     * known room that lists the need, is not leashed or cooled, and has a door to open gives an
+     * `open_room` visit candidate. { wait: true } when another NPC is already on that room (the
+     * need neither parks nor starts a trip); null when no room answers (the need parks as before).
+     */
+    _openRoomHook(s, need, pos) {
+        for (const roomId of Object.keys(s.knownRooms)) {
+            if (!s.knownRooms[roomId].includes(need)) continue;
+            if (this._roomForbidden(s, roomId)) continue;
+            if ((s.cooldowns[`open_room:${roomId}`] || 0) > this.clockMs) continue;
+            if ((this._roomCool.get(roomId) || 0) > this.clockMs) continue;
+            if (this._openRoomOpener(s, roomId)) { this._selectSearched = true; return { wait: true }; }
+            const d = this.world.knownRoomDoor(s.npcId, roomId);
+            if (!d) continue;
+            const door = { fromRoom: d.fromRoom, roomId: d.roomId || roomId, x: d.x, y: d.y };
+            const cell = d.cell ? { x: d.cell.x, y: d.cell.y } : null;
+            if (!cell) continue;
+            return { cand: { kind: 'visit', targetId: `open_room:${roomId}`, visit: { kind: 'open_room', at: { room: roomId }, data: { need, roomId, door }, cell } } };
+        }
+        return null;
+    }
+
+    /**
+     * After an open_room trip ends: pick again from where the NPC stands (the fridge, usually), else
+     * walk home normally. `atPost` stays false throughout, so the post's return is announced once,
+     * on the real arrival at the desk. s.job is already null.
+     */
+    _nextOrHome(s) {
+        const pos = this.world.npcPos(s.npcId);
+        this._selectSearched = false;
+        const pick = pos ? this._select(s, pos) : null;
+        if (pick) {
+            s.selectRetryAt = 0;
+            s.returnAbandon = null;
+            s.returnLate = 0;
+            s.returnAbandons = 0;
+            s.returnStuckUntil = 0;
+            s.returnBackoffs = 0;
+            this._startJob(s, pick);
+            return;
+        }
+        this._goHome(s, { stayPut: false });
+    }
+
+    /** Arrived at the door: ask the world to open it and hold until it answers. */
+    _startOpenRoom(s) {
+        const id = s.npcId, job = s.job, v = job.visit;
+        job.phase = 'using';
+        job.useUntil = Infinity;
+        job.holdUntil = this.clockMs + OPEN_ROOM_HOLD_MS;
+        const door = v.data?.door;
+        if (door) this.world.faceTo(id, door.x, door.y);
+        this._log(id, 'open_room_start', { room: v.at.room, need: job.need });
+        const h = this.world.openRoomForNpc(door, id);
+        job.openHandle = h;
+        if (h && h.state === 'pending') this._openHandles.add(h);
+    }
+
+    /** The trip's polling, once per tick while it waits at the door (plan 2.3's table). */
+    _advanceOpenRoom(s) {
+        const job = s.job, v = job.visit, id = s.npcId, roomId = v.at.room, h = job.openHandle;
+        if (h?.state === 'opened') {
+            const seq = typeof this.world.gridSeq === 'function' ? this.world.gridSeq() : Infinity;
+            if (seq > h.seqAtOpen || this.clockMs - h.openedAt >= OPEN_ROOM_GRID_WAIT_MS) {
+                this._log(id, 'open_room_done', { room: roomId, need: job.need });
+                this._emit(`npc_visit_done:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data });
+                this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need });
+                this._openHandles.delete(h);
+                this._clearBackoffs();
+                s.job = null;
+                this._nextOrHome(s);
+            }
+            return;
+        }
+        let why = null, cool = true;
+        if (h?.state === 'refused') { why = h.why || 'server'; if (why === 'player_pending') cool = false; }
+        else if (!h || this.clockMs > job.holdUntil) why = 'timeout';
+        if (!why) return;
+        this._log(id, 'open_room_failed', { room: roomId, why });
+        if (cool) this._roomCool.set(roomId, this.clockMs + FAIL_COOLDOWN_MS);
+        if (h?.state === 'refused') this._openHandles.delete(h);
+        this._abortJob(s, 'open_room_failed', { cancel: false, failed: true });
+        this._nextOrHome(s);
     }
 
     /** Give up on a need for now: level held at urgentAt + 1, decay and the unmet clock paused. */
@@ -3617,6 +3742,7 @@ export class NPCNeedsSystem {
         const id = s.npcId;
         const job = s.job;
         if (job.kind === 'self') { if (this.clockMs >= job.useUntil) this._completeJob(s); return; }
+        if (job.phase === 'using' && this._isOpenRoomJob(job)) { this._advanceOpenRoom(s); return; }
         // Slice 17: the print errand's leg back to the desk is the return. _checkCaught has no
         // once-per-return guard of its own, and the errand holds job.errand from its start
         if (job.errand && job.carrying && !s.atPost && !s.caughtEmitted) this._checkCaught(s, this.world.npcPos(id));
@@ -3686,6 +3812,7 @@ export class NPCNeedsSystem {
                 this._turnBack(s, (s.ate[job.targetId] || 0) >= (this._magnets.get(job.targetId)?.cfg.perPerson ?? Infinity) && this._servingsLeft(job.targetId) > 0 ? 'had_share' : 'gone');
                 return;
             }
+            if (this._isOpenRoomJob(job)) { this._startOpenRoom(s); return; }
             job.phase = 'using';
             if (job.kind === 'visit') {
                 // Access 9.2 A (5.3): a visit's dwell; it claims nothing and pairs with nobody
@@ -4225,7 +4352,7 @@ export class NPCNeedsSystem {
         if (job.kind === 'visit' && job.visit && reason !== 'reset') {
             const v = job.visit;
             if (v.kind === 'check' && v.data?.resourceId) s.checked.delete(v.data.resourceId);
-            this._log(s.npcId, 'visit_dropped', { kind: v.kind, target: v.at?.objectId || v.at?.npcId, reason });
+            this._log(s.npcId, 'visit_dropped', { kind: v.kind, target: v.at?.objectId || v.at?.npcId || v.at?.room, reason });
             this._emit(`npc_visit_dropped:${s.npcId}`, { npcId: s.npcId, kind: v.kind, at: { ...v.at }, data: v.data, reason });
         }
         s.job = null;
@@ -5280,7 +5407,7 @@ export class NPCNeedsSystem {
         return {
             npcId, mode: s.mode, levels, atPost: s.atPost, scriptSuspended: s.scriptSuspended,
             // workaround (q21): a workaround visit, or the use of a PC borrowed by a workaround
-            job: s.job ? { workaround: !!(s.job.borrowed || (s.job.kind === 'visit' && s.job.visit?.kind === 'workaround')), windingUp: !!s.job.windupUntil, need: s.job.need, kind: s.job.kind, phase: s.job.phase, targetId: s.job.targetId, itemId: s.job.itemId, carrying: s.job.carrying, tag: s.job.tag || null, leashed: !!s.job.leashed, privateSkipped: !!s.job.privateSkipped, prints: !!s.job.prints, errand: !!s.job.errand, files: !!(s.job.stowAt && s.job.slot), phone: !!s.job.phone, queuePlace: s.job.phase === 'queued' ? this._queuers(s.job.targetId).indexOf(s) + 1 : null } : null,
+            job: s.job ? { workaround: !!(s.job.borrowed || (s.job.kind === 'visit' && s.job.visit?.kind === 'workaround')), windingUp: !!s.job.windupUntil, need: s.job.need, kind: s.job.kind, phase: s.job.phase, targetId: s.job.targetId, itemId: s.job.itemId, carrying: s.job.carrying, tag: s.job.tag || null, leashed: !!s.job.leashed, privateSkipped: !!s.job.privateSkipped, prints: !!s.job.prints, errand: !!s.job.errand, files: !!(s.job.stowAt && s.job.slot), phone: !!s.job.phone, ...(s.job.kind === 'visit' && s.job.visit?.kind === 'open_room' ? { visitKind: 'open_room' } : {}), queuePlace: s.job.phase === 'queued' ? this._queuers(s.job.targetId).indexOf(s) + 1 : null } : null,
             pressing: this._pressing(s),
             talking: this._talking(npcId),
             chatPartner: this._chatPartner(npcId),
