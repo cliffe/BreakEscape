@@ -50,6 +50,12 @@ const { splitReplyTags, partitionSlowTags, tagAction } = await import(url('pendi
 const SCENARIO = { social: { intelFacts: { x: { label: 'The x fact' } } } };
 const drain = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
 
+/** Poll (each setImmediate, up to 2 s) until cond() is truthy; the assertion that follows still decides. */
+const until = async (cond, ms = 2000) => {
+    const end = Date.now() + ms;
+    while (!cond() && Date.now() < end) await new Promise(r => setImmediate(r));
+};
+
 /** A fresh window. runtime: true installs a recording deductionRuntime stub. */
 function setup({ runtime = true, npcId = 'npc_a' } = {}) {
     const calls = [];
@@ -91,7 +97,7 @@ test('#grant_fact npcId comes from options first', async () => {
 test('#grant_fact without the runtime grants through applyActions, Noted once, nothing on a repeat', async () => {
     const { alerts, g } = setup({ runtime: false });
     await run(['grant_fact:x']);
-    await drain();
+    await until(() => g.se_intel_x === true && alerts.length >= 1);
     assert.equal(g.se_intel_x, true);
     assert.deepEqual(alerts, [['The x fact', 'info', 'Noted']]);
     await run(['grant_fact:x']);
