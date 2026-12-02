@@ -106,6 +106,7 @@
     "se_intel_a_delacroix_want": false,
     "se_intel_a_delacroix_carry_1": false,
     "se_intel_a_marsh_tip": false,
+    "se_intel_a_delacroix_tip": false,
 
     "deduction_closed": false,
     "deduction_wrong_calls": 0,
@@ -125,6 +126,7 @@
     "deduction_decidable_ded_a_ishikawa": false,
     "deduction_decidable_ded_a_delacroix": false,
     "deduction_favour_ded_a_marsh": false,
+    "deduction_favour_ded_a_delacroix": false,
 
     "se_osint_state": {},
     "a_briefed": false,
@@ -136,6 +138,7 @@
     "a_key_sighted": false,
     "a_key_choice": "",
     "has_marsh_phone": false,
+    "has_delacroix_catalogue": false,
     "a_lodge_suspicious": false,
     "ded_a_ally_lost": false,
     "a_thrown_out": false,
@@ -343,7 +346,7 @@
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:a_key_sighted",
-              "condition": "globalVars.a_key_sighted",
+              "condition": "globalVars.a_key_sighted && !globalVars.deduction_closed",
               "onceOnly": true,
               "delayMs": 600,
               "conversationMode": "phone-chat",
@@ -351,7 +354,7 @@
             },
             {
               "eventPattern": "global_variable_changed:a_thrown_out",
-              "condition": "globalVars.a_thrown_out",
+              "condition": "globalVars.a_thrown_out && !globalVars.deduction_closed",
               "onceOnly": true,
               "delayMs": 600,
               "conversationMode": "phone-chat",
@@ -388,7 +391,7 @@
           "displayName": "Lookout",
           "npcType": "person",
           "position": { "x": 9, "y": 7 },
-          "spriteSheet": "male_hacker_hood",
+          "spriteSheet": "hacker-red",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_foes.json",
           "currentKnot": "lookout",
           "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true } }
@@ -402,7 +405,7 @@
           "takeable": false,
           "position": { "x": 5, "y": 1.5 },
           "observations": "Your notes on the five guests.",
-          "mode": "deduction"
+          "minigameData": { "mode": "deduction" }
         },
         {
           "type": "notes",
@@ -489,6 +492,15 @@
           "onPickup": { "setVariable": { "has_marsh_phone": true } }
         },
         {
+          "type": "book1",
+          "id": "a_delacroix_catalogue",
+          "name": "Catalogue on a shelf",
+          "takeable": true,
+          "position": { "x": 5, "y": 4 },
+          "observations": "An auction catalogue, its pages thick with pencilled prices, left on the hat shelf.",
+          "onPickup": { "setVariable": { "has_delacroix_catalogue": true } }
+        },
+        {
           "type": "notes",
           "id": "a_code_note",
           "name": "Attendant's note",
@@ -542,7 +554,7 @@
             "accountHistory": {
               "account": "STAFF 07",
               "fullName": "Spare staff badge",
-              "role": "Kept at the front desk for the evening's helpers",
+              "role": "Not signed out tonight",
               "accessLevel": "STAFF",
               "status": "ACTIVE",
               "anomalyBadge": "ONE BADGE, TWO DOORS, SAME MINUTE"
@@ -858,6 +870,12 @@
         "label": "Marsh: a tip about the sanctum",
         "subject": "ded_a_marsh",
         "source": "ded_a_marsh"
+      },
+      "a_delacroix_tip": {
+        "text": "Delacroix says visiting scholars leave their notes on the archive's reading desk.",
+        "label": "Delacroix: a tip about the archive",
+        "subject": "ded_a_delacroix",
+        "source": "ded_a_delacroix"
       }
     },
 
@@ -935,7 +953,7 @@
         "a_venn_carry_1": [ { "type": "set_global", "key": "a_coatcheck_1", "value": true } ],
         "a_ishikawa_carry_1": [ { "type": "set_global", "key": "a_coatcheck_2", "value": true } ],
         "a_okafor_carry_1": [
-          { "type": "set_global", "key": "a_key_sighted", "value": true, "condition": "globalVars.deduction_verdict_ded_a_okafor === ''" }
+          { "type": "set_global", "key": "a_key_sighted", "value": true, "condition": "globalVars.deduction_verdict_ded_a_okafor === '' && !globalVars.deduction_closed" }
         ]
       },
       "favours": {
@@ -949,6 +967,13 @@
             { "type": "hint", "title": "Across the hall", "message": "That phone just lit up. Who did she message?" }
           ],
           "debriefLine": "You fetched Marsh's phone before clearing her: it was how she signalled the others."
+        },
+        "ded_a_delacroix": {
+          "unlockFact": "a_delacroix_pass",
+          "room": "a_cloakroom",
+          "item": "a_delacroix_catalogue",
+          "reward": [ { "type": "grant_fact", "fact": "a_delacroix_tip" } ],
+          "debriefLine": "You fetched Delacroix's catalogue before clearing him. This time it was only a catalogue."
         }
       },
       "tamperText": "Someone has been at the evidence, and a clue is gone. The case file shows what was lost.",

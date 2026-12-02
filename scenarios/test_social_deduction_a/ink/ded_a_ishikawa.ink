@@ -12,7 +12,7 @@ Yuki Ishikawa: Hi! Sorry, I've been talking to the portraits. They're better lis
 
 === hub ===
 { deduction_verdict_ded_a_ishikawa != "":
-    Yuki Ishikawa: I think we've said all we're going to say tonight.
+    Yuki Ishikawa: I'm going back to the portraits. At least they don't look at me like that.
 - else:
     Yuki Ishikawa: You're back! The portraits were starting to judge me.
 }
@@ -51,7 +51,7 @@ Narrator: You tell Ishikawa what you've found. #verdict:accuse
 - deduction_outcome_ded_a_ishikawa == "right_guilty":
     Yuki Ishikawa: Oh. You checked everything, didn't you? I'd have marked your method as sound.
 - deduction_outcome_ded_a_ishikawa == "wrong_guilty":
-    Yuki Ishikawa: Four years on my thesis, and this is what my supervisor will hear about. You've got it wrong.
+    Yuki Ishikawa: My supervisor will hear about this before she ever reads my thesis. You've got it wrong.
 }
 Yuki Ishikawa: We're done here. #exit_conversation
 -> hub.topics

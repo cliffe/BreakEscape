@@ -16,7 +16,7 @@ Helen Venn: Hello. You look like someone with a budget. No? Pity. Have a canapé
 
 === hub ===
 { deduction_verdict_ded_a_venn != "":
-    Helen Venn: I think we've said all we're going to say tonight.
+    Helen Venn: I've nothing left in the budget for you tonight. Not a penny, not a minute.
 - else:
     Helen Venn: You again. Good. You're the only one here who listens.
 }
@@ -40,7 +40,7 @@ Helen Venn: Put everything back where you found it. I sewed that lining myself.
 -> hub.topics
 
 === lectures ===
-Helen Venn: Long, and the slides are worse. Last month's speaker spent an hour on one comma. It was in the Codex, so nobody dared leave.
+Helen Venn: Long, and the slides are worse. Last month's speaker spent an hour on one comma. Nobody dared leave. The comma was in the Codex.
 -> hub.topics
 
 === accuse ===
@@ -61,7 +61,7 @@ Narrator: You tell Venn what you've found. #verdict:accuse
 - deduction_outcome_ded_a_venn == "right_guilty":
     Helen Venn: Ah. You were the one person here worth talking to, and you listened properly. Fair enough.
 - deduction_outcome_ded_a_venn == "wrong_guilty":
-    Helen Venn: Three years building trust in this room, and you've spent it in a sentence. You've got it wrong.
+    Helen Venn: No trustee will take my calls after this. Three years of goodwill, gone in a sentence. You've got it wrong.
 }
 Helen Venn: We're done here. #exit_conversation
 -> hub.topics

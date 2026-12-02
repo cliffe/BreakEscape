@@ -3,9 +3,18 @@
 // handle proves nothing alone, S16). Tone parity: one warm line (start), one guarded line (small
 // talk), the same shape and register as the other four guests. The accusation reaction has both arms
 // in his voice. Resting point: hub.topics, re-entered through `hub`.
+// His favour (§7.3, KA-R2-3) has the same shape as Marsh's, so asking one does not track guilt: the
+// ask is gated on one of his cells (`se_intel_a_delacroix_pass`, from the badge log) and names the
+// reward; the hand-over needs the catalogue (`has_delacroix_catalogue`) and carries #deduction_favour;
+// both choices read deduction_closed. The tip is the favour's reward fact, granted by the data.
 VAR deduction_verdict_ded_a_delacroix = ""
 VAR deduction_outcome_ded_a_delacroix = ""
 VAR deduction_decidable_ded_a_delacroix = false
+VAR se_intel_a_delacroix_pass = false
+VAR deduction_favour_ded_a_delacroix = false
+VAR has_delacroix_catalogue = false
+VAR delacroix_asked = false
+VAR deduction_closed = false
 
 === start ===
 Luc Delacroix: Good evening. You have the look of someone who reads the footnotes. Come, the light is better over here.
@@ -13,7 +22,7 @@ Luc Delacroix: Good evening. You have the look of someone who reads the footnote
 
 === hub ===
 { deduction_verdict_ded_a_delacroix != "":
-    Luc Delacroix: I think we've said all we're going to say tonight.
+    Luc Delacroix: There is nothing more to say, you and I. Not even in the footnotes.
 - else:
     Luc Delacroix: Ah, the footnote reader returns. Good.
 }
@@ -21,6 +30,8 @@ Luc Delacroix: Good evening. You have the look of someone who reads the footnote
 
 = topics
 + {deduction_verdict_ded_a_delacroix == ""} [How are you finding the evening?] -> small_talk
++ {se_intel_a_delacroix_pass and not deduction_favour_ded_a_delacroix and not delacroix_asked and not deduction_closed} [Do you need anything?] -> ask_favour
++ {delacroix_asked and not deduction_favour_ded_a_delacroix and has_delacroix_catalogue and not deduction_closed} [Give Delacroix his catalogue] -> favour_done
 + {deduction_verdict_ded_a_delacroix == ""} [Ever sold anything strange?] -> strange_sale
 + {deduction_verdict_ded_a_delacroix == ""} [Accuse Delacroix. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
@@ -38,6 +49,22 @@ Luc Delacroix: Once, a sermon nobody could read aloud. I sold it three times. It
 + [I'd have burned it.]
     Luc Delacroix: A bookseller never burns a book. Besides, I suspect it would not have let me.
     -> hub.topics
+
+=== ask_favour ===
+~ delacroix_asked = true
+{ has_delacroix_catalogue:
+    Luc Delacroix: Would you? Is that my catalogue? It is! I left it on a shelf in the cloakroom.
+    Luc Delacroix: Hand it over and I'll tell you a secret about the archive. A small one, but true.
+- else:
+    Luc Delacroix: Would you? My sale catalogue is on a shelf in the cloakroom and the attendant has gone home.
+    Luc Delacroix: Fetch it for me and I'll tell you a secret about the archive. A small one, but true.
+}
+-> hub.topics
+
+=== favour_done ===
+Narrator: You hand the catalogue over. #deduction_favour
+Luc Delacroix: Thank you. As promised: the reading desk is where visiting scholars leave their notes. They forget them there.
+-> hub.topics
 
 === accuse ===
 { not deduction_decidable_ded_a_delacroix:
@@ -57,7 +84,7 @@ Narrator: You tell Delacroix what you've found. #verdict:accuse
 - deduction_outcome_ded_a_delacroix == "right_guilty":
     Luc Delacroix: So. You read every page, even the dull ones. I respect that more than you know.
 - deduction_outcome_ded_a_delacroix == "wrong_guilty":
-    Luc Delacroix: Twenty years selling to these people, and this is how they'll remember my name. You've got it wrong.
+    Luc Delacroix: In my trade, a good name is the only stock that matters. You have just burned mine. You've got it wrong.
 }
 Luc Delacroix: We're done here. #exit_conversation
 -> hub.topics

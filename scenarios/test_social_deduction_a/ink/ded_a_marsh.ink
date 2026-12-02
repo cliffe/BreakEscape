@@ -5,6 +5,8 @@
 // the cost and the debrief line come from the case data. The tip she gives is the favour's reward
 // fact, granted by the data, not by this ink. Tone parity: one warm line (start), one guarded line
 // (small talk), the same shape and register as the other four guests. Resting point: hub.topics.
+// Ishikawa (clear) asks a favour of the same shape, so asking one does not track guilt (KA-R2-3).
+// Both favour choices read deduction_closed: after the close the favour is withdrawn (KA-R2-5).
 VAR deduction_verdict_ded_a_marsh = ""
 VAR deduction_outcome_ded_a_marsh = ""
 VAR deduction_decidable_ded_a_marsh = false
@@ -12,6 +14,7 @@ VAR se_intel_a_marsh_carry_1 = false
 VAR deduction_favour_ded_a_marsh = false
 VAR has_marsh_phone = false
 VAR marsh_asked = false
+VAR deduction_closed = false
 
 === start ===
 Imogen Marsh: Oh, hello! Are you a member? No? Good, members never ask me anything except where the toilets are.
@@ -19,7 +22,7 @@ Imogen Marsh: Oh, hello! Are you a member? No? Good, members never ask me anythi
 
 === hub ===
 { deduction_verdict_ded_a_marsh != "":
-    Imogen Marsh: I think we've said all we're going to say tonight.
+    Imogen Marsh: The toilets are second left. That's all the help you'll get from me now.
 - else:
     Imogen Marsh: Hello again. Still no idea where the toilets are, I hope?
 }
@@ -27,8 +30,8 @@ Imogen Marsh: Oh, hello! Are you a member? No? Good, members never ask me anythi
 
 = topics
 + {deduction_verdict_ded_a_marsh == ""} [How are you finding the evening?] -> small_talk
-+ {se_intel_a_marsh_carry_1 and not deduction_favour_ded_a_marsh and not marsh_asked} [Do you need anything?] -> ask_favour
-+ {marsh_asked and not deduction_favour_ded_a_marsh and has_marsh_phone} [Give Marsh her phone] -> favour_done
++ {se_intel_a_marsh_carry_1 and not deduction_favour_ded_a_marsh and not marsh_asked and not deduction_closed} [Do you need anything?] -> ask_favour
++ {marsh_asked and not deduction_favour_ded_a_marsh and has_marsh_phone and not deduction_closed} [Give Marsh her phone] -> favour_done
 + {deduction_verdict_ded_a_marsh == ""} [What's the oddest thing in the library?] -> oddest
 + {deduction_verdict_ded_a_marsh == ""} [Accuse Marsh. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
@@ -39,7 +42,7 @@ Imogen Marsh: The shelf marks are a sore point. I've changed the same one four t
 -> hub.topics
 
 === oddest ===
-Imogen Marsh: A shelf mark with no shelf. Books filed there are gone by morning. I've stopped filing things there, and I've stopped asking where they go.
+Imogen Marsh: A shelf mark with no shelf. The catalogue swears it's on the second floor. I've walked the second floor twice. There isn't one.
 -> hub.topics
 
 === ask_favour ===
@@ -76,7 +79,7 @@ Narrator: You tell Marsh what you've found. #verdict:accuse
 - deduction_outcome_ded_a_marsh == "right_guilty":
     Imogen Marsh: Oh. You actually counted. Fair enough, I'd have done the same.
 - deduction_outcome_ded_a_marsh == "wrong_guilty":
-    Imogen Marsh: Eight years shelving their books, and this is what they'll say about me. You've got it wrong.
+    Imogen Marsh: I fetch their books and find their coats, and now I'm the story they'll tell at the bar. You've got it wrong.
 }
 Imogen Marsh: We're done here. #exit_conversation
 -> hub.topics

@@ -6,7 +6,8 @@
 // - hub re-offers the key choice (neutral global, neutral words) and the forced exit. A reopen
 //   resumes at the knot that held the last choices, so hub reads deduction_closed at its top, and
 //   after_close is a resting knot of its own: after the close nothing here changes an outcome (KA-R1-2).
-// - key_seen: the unique-item choice (§7.8), stored in a_key_choice. Confront and seize are verdicts
+// - key_seen: the unique-item choice (§7.8), stored in a_key_choice. An event mapping can open it
+//   directly, so it reads deduction_closed at its top too (KA-R2-1). Confront and seize are verdicts
 //   (a phone verdict names the suspect); follow is not. The knot names Okafor and ships whole (§13.8).
 // - close_check and thrown_out: warned closes, each with a "Not yet" sibling (DL12). #unlock_door and
 //   #set_global come before #verdict_close on the line (DL12).
@@ -36,16 +37,20 @@ Don't do favours for anyone you haven't cleared.
 -> choices
 
 = choices
+// "Nothing for now." comes first, so skimming the briefing can never start a close (bridge run).
++ [Nothing for now.] -> hub_wait
 + {a_key_sighted and not deduction_closed and deduction_verdict_ded_a_okafor == "" and a_key_choice == ""} [About the key] -> key_seen
 + {a_thrown_out and not deduction_closed} [They're onto me. Get me out.] -> thrown_out
 + {not deduction_closed} [I'm ready for the sanctum.] -> close_check
-+ [Nothing for now.] -> hub_wait
 
 === hub_wait ===
 Stay sharp, and keep your drink in your hand. Nobody suspects someone holding a glass. #exit_conversation
 -> hub
 
 === key_seen ===
+{ deduction_closed:
+    -> after_close
+}
 That's the brass key on the lecture hall feed, and Okafor is slipping it into her pocket. There's only one. Your call.
 + [Confront her now. This can't be taken back.]
     ~ a_key_choice = "confront"
