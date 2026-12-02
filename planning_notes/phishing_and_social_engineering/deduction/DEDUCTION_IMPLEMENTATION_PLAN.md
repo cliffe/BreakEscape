@@ -2342,10 +2342,13 @@ says closed, disclosed and not finished. In this order:
    `serverCompletedTasks`, `skippedTasks` (the task ids Finish skipped: the solved task of a lost case) and, when the conclusion aim concluded inside the request,
    `serverMissionConcluded`, which the browser applies as it does for a gate credit (the success screen
    follows, `objectives-manager.js`).
-3. For each id in `skippedTasks` the runtime calls `objectivesManager.skipTask(id)`; its POST meets `skip_task!`'s "Already skipped" branch (`game.rb:6003`) before any guard, so the panel shows the solved task skipped without a reload. The runtime runs the effects in their two groups, `collected` then `onClose`. The ending global that
+3. For each id in `skippedTasks` the runtime calls `objectivesManager.skipTask(id)`. It POSTs only when the page still shows the task open (`skipTask` returns before any POST for a task already completed or skipped, `isTaskSettled`, `objectives-manager.js:1037-1039`); that POST meets `skip_task!`'s "Already skipped" branch (`game.rb:6003`) before any guard, so the panel shows the solved task skipped without a reload. The runtime runs the effects in their two groups, `collected` then `onClose`. The ending global that
    rolls the credits is server-written and arrives in `serverGlobals`, so the credits' `concludeMission()`
    (`music/scenario-music-events.js`) runs only after every task has been saved and after
-   `mission_failed` has been written. **Movement:** for a success-screen ending, it is given back right
+   `mission_failed` has been written. This order matters: a credits entry's `/conclude` concludes the
+   mission on the server **without** completing the conclusion task, and emits no live `mission_concluded`
+   and no conclusion screen (only a reload replays them, `main.js:229-239`), so a task Finish had not yet
+   saved would stay open on a concluded mission. **Movement:** for a success-screen ending, it is given back right
    after the effects run, to the value the runtime found. When the answer sets the global a credits entry
    keys on (C's and D's `onClose`), it stays held until `window.BondVisualiser?.isOpen()` turns true (the
    credits are up) or 10 s pass (a refused `concludeMission()` shows its own alert and opens no credits),
@@ -2360,7 +2363,17 @@ says closed, disclosed and not finished. In this order:
    debrief from then on.
 
 The browser no longer orders tasks, pre-checks or post-checks the conclusion gate, or listens for a held
-conclusion task: the server holds every deduction global and runs every task, so nothing races. On load
+conclusion task: the server holds every deduction global and runs every task, so nothing races. **The gate
+is read only from the answer's `settled`.** Nothing in the browser infers it from a toast, an alert or a task
+event: the client's `skipTask` drops a skip answer's `warning` unseen (`objectives-manager.js:1062-1065`),
+and a completion after that skip gets no warning at all, so a missing "Not Yet…" proves nothing. **Event
+order at the end.** When a task concludes the mission, `handleMissionConcluded` runs first: it emits
+`mission_concluded` and opens the conclusion screen, and only then do the task's toasts,
+`objective_aim_completed` and `objective_task_completed:<id>` follow (`objectives-manager.js:889-891`
+before `:944`). A `bond_visualiser` conclusion screen opens at once over anything (an open chat, the
+debrief's board if it were open); only a `success` screen waits for idle. So the runtime keys nothing on
+`objective_task_completed:<conclusion task>` and never expects to run before the conclusion screen;
+Finish closes the board before its request for this reason. On load
 with the case closed and not finished, the runtime calls `openDebrief()` once the game is loaded
 (`game_loaded`, the pattern of the reload handlers in `main.js`). `main.js` registers
 `endingCheck.restoreHeld` on `game_loaded` before `core/game.js` `create()` installs the runtime, so a held
@@ -2391,6 +2404,27 @@ so a panel or debrief closed without finishing can be launched again by the case
 `openDebrief()` waits while `window.playerIsKnockedOut?.()` is true, and clears its flag when the launch
 does not leave a deduction board as `MinigameFramework.currentMinigame` (`startMinigame` returns null while
 the player is knocked out).
+
+**A concluded mission with the case closed and not finished.** Once the mission has concluded, the
+visualiser is opened with `missionOver` (`objectives-manager.js:1459`): its × becomes EXIT MISSION,
+the flag is never unset (`music/bond-visualiser.js:150`, `:2112-2114`), and it sits above every minigame
+(`css/bond-visualiser.css:26`, z-index 99999, against 1500 for the minigame layer). A concluded game also
+reloads straight into it (`main.js:229-239`). So the idle rule's "the credits visualiser is closed" never
+comes true, and a board launched under it would never be seen. The case reaches this state only when the
+mission concluded outside Finish: a credits entry or a later story beat fired while the case was closed
+and its Finish not yet settled (a Keep going, an unsettled answer, a failed request, or a reload between
+close and Finish). The rule: the runtime counts the mission as concluded when
+`window.breakEscapeConfig?.missionConcludedAt` is set at install or it has seen `mission_concluded` since.
+In a concluded mission, with the case view closed, disclosed and not finished, `openDebrief()` launches
+nothing and does not wait; it calls `finishDebrief()` once instead (on `game_loaded`, or on
+`mission_concluded` when the case is already closed then), with step 0 skipped (the mission is already
+over, so there is nothing to keep going to). Finish records the outcome and runs the close-time actions
+and tasks as usual; when its answer sets a credits global, the credits entry's `/conclude` answers
+`alreadyConcluded` and the visualiser reopens on that outcome's credits over the one already showing (the
+same path a credits entry takes on a concluded mission today). Movement is given back at once, because
+the visualiser is already open. The debrief view itself is not shown in this case: the lesson is lost,
+the record and the credits are not. A mission that concluded with the case still open (never closed)
+changes nothing here: the case stays open and its board is not launched.
 
 **Tampering.** `tamper(facts)` picks the first fact that is neither held nor already faded, writes
 the public `deduction_faded_<fact>` = true (the global trigger conditions and ink read) and the runtime's own record
@@ -6270,6 +6304,12 @@ seeds `conformance.json` from it.
   `npcManager._delayedMappings` holding a pending entry it does not launch until the entry is gone and a
   further second of idle has passed (a stub phone launch 500 ms after the entry is removed finds no board
   to end).
+- A concluded mission with the case closed and not finished: with `breakEscapeConfig.missionConcludedAt`
+  set and a stub `BondVisualiser.isOpen()` that stays true, `game_loaded` makes no board launch and no idle
+  wait, and one `deduction/finish` with no `endingCheck.confirm` call; the same with the mission unconcluded
+  waits on the visualiser as before; a `mission_concluded` event while the case is closed and not finished
+  sends one Finish; a second `mission_concluded` or `game_loaded` sends none while it runs or after it
+  settled; a concluded mission with the case open sends nothing and launches nothing.
 - Kind `none` at close: under `reveal: "end"` with `verdicts.allowed: ["final"]`, an unnamed suspect gets
   `{ value: 'clear', kind: 'none' }` stored (not refused), no "Verdict recorded" toast, and its
   `decidedAtVerdict`, `deciders`, `settling` and `byCount` from the close; a direct `recordVerdict` call
