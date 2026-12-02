@@ -160,6 +160,32 @@
     color: #fffaf0;
 }
 
+/* Notes mode (the board cannot make the call): the marks read as pencilled notes, not verdicts. A pale
+   pencil fill when chosen instead of the solid ink of a verdict, and a pencil before "Your note:". */
+.ded-root .ded-notes,
+.ded-root .ded-notes-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ded-root .ded-notes-label {
+    margin: 8px 0 0;
+    color: #5a4632;
+}
+
+.ded-root .ded-marks-notes .ded-radio {
+    background: #fbf6ea;
+    color: #5a4632;
+    border: 2px solid #a8987e;
+}
+
+.ded-root .ded-marks-notes .ded-radio.is-on {
+    background: #e9dcc0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
+}
+
 .ded-root .ded-radio:focus-visible,
 .ded-root .ded-btn:focus-visible,
 .ded-root .ded-reason input:focus-visible {

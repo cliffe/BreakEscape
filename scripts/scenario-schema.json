@@ -1607,7 +1607,7 @@
         "nudge": {"type": "boolean"},
         "strings": {
           "type": "object",
-          "description": "The mission's own text for the eleven overridable engine rows (deduction plan 6.3).",
+          "description": "The mission's own text for the twelve overridable engine rows (deduction plan 6.3; notesHow from the blind playtests).",
           "properties": {
             "stakesStrict": {"type": "string", "minLength": 1},
             "stakesCostly": {"type": "string", "minLength": 1},
@@ -1619,7 +1619,8 @@
             "noBlameMissedClue": {"type": "string", "minLength": 1},
             "noBlameRuleMisread": {"type": "string", "minLength": 1},
             "noBlameAllRight": {"type": "string", "minLength": 1},
-            "noBlameWorkedOut": {"type": "string", "minLength": 1}
+            "noBlameWorkedOut": {"type": "string", "minLength": 1},
+            "notesHow": {"type": "string", "minLength": 1, "description": "How a call is made, on a board whose marks are only notes (no allowSubmit, or calls made in the world); default by verdicts.allowed"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false

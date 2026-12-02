@@ -264,6 +264,11 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const k = ded.guiltyCount;
     const profilesIntro = Number.isInteger(k) ? (k === 0 ? S.profilesIntroCountNone : k === 1 ? S.profilesIntroCountOne : fillString(S.profilesIntroCount, { k })) : S.profilesIntro;
     const anyMarked = suspects.some((x) => x.mark !== 'undecided');
+    // Notes mode: the board cannot make the call here, so its marks are only the player's notes and the call
+    // is made in the world (accuse, report, act) or later at a case file opened to submit (blind playtests).
+    const notesMode = !closed && !canSubmit;
+    const notesHow = notesMode ? notesHowLine(ded, S, allowed) : null;
+    const anyVerdict = suspects.some((x) => x.verdict);
 
     return {
         title: ded.title || '',
@@ -272,10 +277,13 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             profilesHeading: S.profilesHeading, profilesIntro, countsHeading: S.countsHeading,
             countsSummary: fillString(S.countsSummary, { n: counts.length }),
             markUndecided: S.markUndecided, markGuilty: nouns.guilty, markClear: nouns.clear,
-            profilePicker: S.profilePicker, clearReasons: S.clearReasons, markedWord: ded.markedLabel || S.markedWord,
+            notesLabel: S.notesLabel, profilePicker: S.profilePicker, clearReasons: S.clearReasons, markedWord: ded.markedLabel || S.markedWord,
             cellNew: S.cellNew, makeCall: S.makeCall, confirmCall: S.confirmCall, goBack: S.goBack, viewDebrief: S.viewDebrief
         },
-        introLine: anyMarked ? null : S.boardIntro,
+        introLine: anyMarked ? null : (notesMode ? S.boardIntroNotes : S.boardIntro),
+        notesMode,
+        notesLine: notesMode ? fillString(S.notesLine, { how: notesHow }).trim() : null,
+        notesMarkedLine: notesMode && anyMarked && !anyVerdict ? fillString(S.notesMarked, { how: notesHow }).trim() : null,
         knockoutLine: allowed.includes('ko') ? S.firstPunchAttacksOn : null,
         progress,
         profiles,
@@ -290,6 +298,16 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         faded, recovered,
         favours: Array.isArray(cv.favours) ? cv.favours.slice() : []
     };
+}
+
+/** How a call is made while the marks are notes: the mission's `strings.notesHow`, else by the first kind it allows. */
+function notesHowLine(ded, S, allowed) {
+    if (isObj(ded.strings) && typeof ded.strings.notesHow === 'string' && ded.strings.notesHow.trim()) return S.notesHow;
+    if (allowed.includes('accuse')) return S.notesHowAccuse;
+    if (allowed.includes('report')) return S.notesHowReport;
+    if (allowed.includes('act') || allowed.includes('ko')) return S.notesHowAct;
+    if (allowed.includes('final')) return S.notesHowFinal;
+    return S.notesHowAny;
 }
 
 /** The retry panel names nothing: it only says whether it is offered (§5.5 Retry). */

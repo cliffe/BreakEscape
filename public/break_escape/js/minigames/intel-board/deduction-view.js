@@ -165,8 +165,11 @@ function suspectCard(s, model, social, handlers) {
     if (s.locked) {
         card.appendChild(h('p', { class: 'ded-locked', text: s.lockedText }));
     } else if (!model.closed) {
+        // Where the board cannot make the call, the marks are notes: a pencil and "Your note:" before the
+        // buttons, and the notes look (blind playtests read the bare buttons as the calls).
+        if (model.notesMode) card.appendChild(h('p', { class: 'ded-notes-label' }, icon('pencil'), h('span', { text: L.notesLabel })));
         card.appendChild(radioGroup({
-            label: s.name, suspect: s.id, cls: 'ded-marks', checked: s.mark,
+            label: model.notesMode ? `${s.name}: ${L.notesLabel}` : s.name, suspect: s.id, cls: model.notesMode ? 'ded-marks ded-marks-notes' : 'ded-marks', checked: s.mark,
             options: [
                 { value: 'undecided', label: L.markUndecided, control: 'mark-undecided' },
                 { value: 'guilty', label: L.markGuilty, control: 'mark-guilty' },
@@ -225,6 +228,7 @@ export function renderDeductionBoard(root, model, handlers) {
     if (model.introLine) root.appendChild(h('p', { class: 'se-notice ded-intro', text: model.introLine }));
     root.appendChild(profileCard(model));
     if (model.clearsByDefaultLine && !model.closed) root.appendChild(h('p', { class: 'se-notice ded-clears', text: model.clearsByDefaultLine }));
+    if (model.notesLine) root.appendChild(h('p', { class: 'se-notice ded-notes' }, icon('pencil'), h('span', { text: model.notesLine })));
     root.appendChild(h('ul', { class: 'ded-cards' }, model.suspects.map((s) => suspectCard(s, model, handlers.social, handlers))));
 
     const foot = h('footer', { class: 'ded-foot' });
@@ -347,6 +351,7 @@ export class DeductionBoard {
         this._confirm = null;
         this._busy = false;
         this._seenDone = false;
+        this._notesPointed = false;
     }
 
     get runtime() {
@@ -469,9 +474,17 @@ export class DeductionBoard {
         this.render();
         const s = this.model.suspects.find((x) => x.id === suspect);
         if (!s) return;
-        if (mark === 'guilty') { if (o.profile && s.confirmations.guilty[o.profile]) this.announce(s.confirmations.guilty[o.profile]); }
-        else if (mark === 'clear') { if (!opts.because) this.announce(s.confirmations.clear); }
-        else this.announce(s.confirmations.undecided);
+        let said = null;
+        if (mark === 'guilty') { if (o.profile && s.confirmations.guilty[o.profile]) said = s.confirmations.guilty[o.profile]; }
+        else if (mark === 'clear') { if (!opts.because) said = s.confirmations.clear; }
+        else said = s.confirmations.undecided;
+        // The first note of a visit, with no call made yet: once, say how a call is made (a toast, so no row moves)
+        const pointer = mark !== 'undecided' && !this._notesPointed ? this.model.notesMarkedLine : null;
+        if (pointer) {
+            this._notesPointed = true;
+            try { window.gameAlert?.(txt(pointer), 'info', this.S.toastTitle, 7000); } catch (e) { /* a toast never stops the board */ }
+        }
+        if (said || pointer) this.announce([said, pointer].filter(Boolean).join(' '));
     }
 
     // ── the final call ──
@@ -560,7 +573,7 @@ export class DeductionBoard {
             view: this.view, title: m.title, closed: m.closed, canSubmit: m.canSubmit,
             submitBlockedBy: m.submitBlockedBy ? [...m.submitBlockedBy] : null,
             progress: { found: m.progress.found, total: m.progress.total },
-            footerLine: m.footerLine, clearsByDefault: m.clearsByDefault,
+            footerLine: m.footerLine, clearsByDefault: m.clearsByDefault, notesMode: m.notesMode, notesLine: m.notesLine,
             profiles: m.profiles.map((p) => ({ id: p.id, parts: p.parts ? { join: p.parts.join, items: [...p.parts.items] } : null })),
             counts,
             remainingBySlot: m.remainingBySlot.map((r) => ({ slot: r.slot, hidden: r.hidden })),

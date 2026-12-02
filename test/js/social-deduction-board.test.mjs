@@ -307,7 +307,8 @@ test('the mark restores from its global after a reload; one profile skips the pi
     ctl(scene, 'mark-guilty', 'ded_b_lindqvist').click();
     await tick();
     assert.deepEqual(rt.calls.at(-1), ['setMark', 'ded_b_lindqvist', 'guilty', { profile: 'insider' }]);
-    assert.equal(scene.container.querySelector('.ded-live').textContent, 'Marked Erik Lindqvist: ENTROPY agent (Insider).');
+    // B's board cannot make the call (calls are reports), so the first note of the visit adds the pointer
+    assert.equal(scene.container.querySelector('.ded-live').textContent, 'Marked Erik Lindqvist: ENTROPY agent (Insider). Pencilled in: a note, not a call. To make a call, report them.');
 });
 
 test('keyboard: arrow keys move and select within the radio group; focus returns to the same control after the rebuild', async () => {
@@ -336,7 +337,7 @@ test('the one live region survives rebuilds and is cleared then set per message'
     ctl(scene, 'mark-clear', 'ded_b_morgan').click();
     await tick();
     assert.equal(scene.container.querySelector('[aria-live]'), live[0], 'the same node after a rebuild');
-    assert.equal(live[0].textContent, 'Marked Gwen Morgan: Not an agent.');
+    assert.equal(live[0].textContent, 'Marked Gwen Morgan: Not an agent. Pencilled in: a note, not a call. To make a call, report them.');
     ctl(scene, 'mark-undecided', 'ded_b_morgan').click();
     await tick();
     assert.equal(live[0].textContent, 'Marked Gwen Morgan: Undecided.');
@@ -581,4 +582,84 @@ test('the deduction stylesheet link carries window.breakEscapeConfig.assetsVersi
         await open({ social, globals });
         assert.equal(document.getElementById('intel-board-deduction-css').getAttribute('href'), '/break_escape/css/intel-board-deduction.css?v=abc123');
     } finally { delete window.breakEscapeConfig; }
+});
+
+// ---------------------------------------------------------------- notes mode (blind playtests, P10-BL)
+
+test('notes mode renders: the notes line, a pencil and "Your note:" before each suspect\'s marks, the notes look', async () => {
+    const { scene } = await open(pub('A'));
+    const line = scene.container.querySelector('.ded-notes');
+    assert.ok(line, 'the notes line');
+    assert.equal(line.textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+    assert.ok(line.querySelector('img.ded-icon[src$="pencil.png"]'));
+    // above the cards, not inside one
+    assert.equal(line.nextElementSibling.className, 'ded-cards');
+    for (const s of FX.A.deduction.suspects) {
+        const c = card(scene, s);
+        assert.equal(c.querySelector('.ded-notes-label').textContent, 'Your note:');
+        const group = c.querySelector('.ded-marks');
+        assert.ok(group.classList.contains('ded-marks-notes'));
+        assert.match(group.getAttribute('aria-label'), /: Your note:$/);
+    }
+    const st = scene.getTestState().board.deduction;
+    assert.equal(st.notesMode, true);
+    assert.equal(st.notesLine, line.textContent);
+});
+
+test('notes mode: the first mark of a visit toasts how to make the call, once, and says it in the live region', async () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    try {
+        const { scene } = await open(pub('A'));
+        const [s1, s2] = FX.A.deduction.suspects;
+        ctl(scene, 'mark-guilty', s1).click();
+        await tick(); await tick();
+        assert.equal(alerts.length, 1);
+        assert.equal(alerts[0][0], 'Pencilled in: a note, not a call. To name a cultist, accuse them to their face.');
+        assert.equal(alerts[0][2], 'Case file');
+        assert.match(scene.getTestState().board.deduction.live, /Pencilled in: a note, not a call\./);
+        // the notes line stays put, the same text
+        assert.equal(scene.container.querySelector('.ded-notes').textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+        ctl(scene, 'mark-clear', s2).click();
+        await tick(); await tick();
+        assert.equal(alerts.length, 1, 'once a visit');
+        assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/);
+    } finally { delete window.gameAlert; }
+});
+
+test('notes mode: no pointer once a call has been made, and none for an Undecided mark', async () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    try {
+        const [s1, s2] = FX.A.deduction.suspects;
+        const { scene } = await open({ ...pub('A'), caseView: { verdicts: { [s2]: { value: 'guilty', kind: 'accuse' } } } });
+        ctl(scene, 'mark-clear', s1).click();
+        await tick(); await tick();
+        assert.equal(alerts.length, 0);
+        assert.ok(scene.container.querySelector('.ded-notes'), 'the line stays while calls are still to make');
+    } finally { delete window.gameAlert; }
+});
+
+test('the board that makes the call (allowSubmit, final): verdict marks, no notes line, no pointer', async () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    try {
+        const { scene } = await open({ ...pub('B', [], finalB), params: { allowSubmit: true } });
+        assert.ok(ctl(scene, 'make-call'));
+        assert.equal(scene.container.querySelector('.ded-notes'), null);
+        assert.equal(scene.container.querySelector('.ded-notes-label'), null);
+        assert.equal(scene.container.querySelector('.ded-marks-notes'), null);
+        assert.equal(scene.container.querySelector('.ded-intro').textContent, S0.boardIntro);
+        const s1 = FX.B.deduction.suspects[0];
+        ctl(scene, 'mark-clear', s1).click();
+        await tick(); await tick();
+        assert.equal(alerts.length, 0);
+        assert.equal(scene.getTestState().board.deduction.notesMode, false);
+    } finally { delete window.gameAlert; }
+});
+
+test('the same final-call case opened without allowSubmit is notes: the call comes later', async () => {
+    const { scene } = await open(pub('B', [], finalB));
+    assert.equal(scene.container.querySelector('.ded-notes').textContent, 'Your marks are notes, not calls. The call comes later, naming everyone at once.');
+    assert.equal(scene.container.querySelector('.ded-intro').textContent, 'Check each suspect against what to look for.');
 });

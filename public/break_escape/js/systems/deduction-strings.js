@@ -4,16 +4,18 @@
  * Pure: no imports, no DOM, no side effects at load. The board model, the runtime and the board
  * view read the one table, so every player-facing engine string lives here. The text is neutral: the
  * framing comes from the mission (`verdictNoun`, `markedLabel`, authored lines and the optional
- * `deduction.strings` map). Eleven rows may be overridden; a key that is not one of them is ignored.
+ * `deduction.strings` map). Twelve rows may be overridden; a key that is not one of them is ignored.
  *
  * Placeholders are `<name>`-style; `fillString(template, vars)` replaces the ones it is given.
  * Every string is rendered with `textContent` by the view (§6.4).
  */
 
-// The eleven rows with a "Mission override" column in §6.3, by the key the mission uses.
+// The rows with a "Mission override" column in §6.3, by the key the mission uses. `notesHow` (how a call is
+// made when the board's marks are only notes) has no fixed default: the model picks one of the notesHow*
+// rows from `verdicts.allowed` unless the mission sets it (blind playtests, P10-BL).
 export const OVERRIDABLE_KEYS = [
     'stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm', 'favourNoLine',
-    'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut'
+    'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow'
 ];
 
 const TABLE = {
@@ -71,6 +73,17 @@ const TABLE = {
     nudgeHowCount: 'Check the counts.',
     nudgeHowCard: "Check what's on their card.",
     nudgeMarked: 'Check your mark against the profiles.',
+    // marks as notes: the board cannot make the call (no allowSubmit, or calls are made in the world)
+    boardIntroNotes: 'Check each suspect against what to look for.',
+    notesLine: 'Your marks are notes, not calls. <how>',
+    notesMarked: 'Pencilled in: a note, not a call. <how>',
+    notesLabel: 'Your note:',
+    notesHow: '',
+    notesHowAccuse: 'To make a call, accuse them in person.',
+    notesHowReport: 'To make a call, report them.',
+    notesHowAct: 'To make a call, act on what you know.',
+    notesHowFinal: 'The call comes later, naming everyone at once.',
+    notesHowAny: 'Nothing counts until you act on it.',
     // final call
     finalUndecided: 'Anyone still Undecided will be cleared.',
     finalGuessing: 'You are guessing on: <names>.',

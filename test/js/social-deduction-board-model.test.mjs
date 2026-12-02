@@ -1,6 +1,6 @@
 // The deduction board's pure model and fixed strings (deduction plan §6.2, §6.3, §11.4; packet P10-H1).
 //  - board model: cells in fact order and their states, counts, what is left per slot, stakes lines,
-//    the final call, locked marks, the nudge, nouns and the eleven overridable strings;
+//    the final call, locked marks, the nudge, nouns, the twelve overridable strings and notes mode;
 //  - debrief model: why lines, settling, alreadyHeld, byCount, early calls, notes, the no-blame order,
 //    the summary, destroyed and saved lines, and no raw id in any text;
 //  - the retry model names nothing; the engine strings hold none of the banned terms.
@@ -191,12 +191,12 @@ test('stakes line for each rigidity, hidden, the retry rule and the score suffix
     assert.equal(hidden.stakes.briefText, null);
 });
 
-test('A\'s strings: each of the eleven overridable rows returns A\'s text; every other row is byte-identical', () => {
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 11, 'a new overridable row updates this count');
+test('A\'s strings: each of the twelve overridable rows returns A\'s text; every other row is byte-identical', () => {
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 12, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of STR.OVERRIDABLE_KEYS) assert.equal(a[k], FX.A.deduction.strings[k], k);
-    assert.equal(Object.keys(FX.A.deduction.strings).length, 11);
+    assert.equal(Object.keys(FX.A.deduction.strings).length, 12);
     for (const k of Object.keys(base)) if (!STR.OVERRIDABLE_KEYS.includes(k)) assert.equal(a[k], base[k], k);
     // an unknown key is ignored, a blank one is ignored
     const odd = STR.deductionStrings({ stakesLight: 'nope', stakesStrict: '  ', madeUp: 'x' });
@@ -320,7 +320,7 @@ test('footer line, clearsByDefault, the board intro and the knockout line', () =
     assert.equal(open.clearsByDefault, false, 'trust is allowed on A');
     assert.equal(open.clearsByDefaultLine, null);
     assert.equal(open.knockoutLine, "Knocking out a suspect counts as accusing them. It can't be undone.");
-    assert.equal(open.introLine, 'Check each suspect against what to look for. Your marks are notes; nothing counts until you act on it.');
+    assert.equal(open.introLine, 'Check each suspect against what to look for.', 'notes mode: the notes line says the rest');
     const verdicts = Object.fromEntries(FX.A.deduction.suspects.map((s) => [s, { value: 'clear', kind: 'trust' }]));
     assert.equal(M.buildDeductionModel(a.social, a.globals, { verdicts }).footerLine, FX.A.deduction.closeHint);
     assert.equal(M.buildDeductionModel(a.social, a.globals, { verdicts, closed: true }).footerLine, null);
@@ -781,4 +781,56 @@ test('the strings module and the model are pure: no window, document or DOM at l
         assert.ok(!/\b(window|document|localStorage)\b/.test(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')), rel);
     }
     assert.equal(typeof globalThis.window, 'undefined');
+});
+
+// ---------------------------------------------------------------- notes mode (blind playtests, P10-BL)
+
+test('notes mode: where the board cannot make the call, the marks are notes and the line says how a call is made', () => {
+    const finalB = (x) => { x.deduction.verdicts = { allowed: ['final'], when: 'final', reveal: 'end', finalCall: { requiresAll: false } }; };
+    // A: calls are made in the world; A's own notesHow
+    const a = pub('A');
+    const ma = M.buildDeductionModel(a.social, a.globals, {});
+    assert.equal(ma.notesMode, true);
+    assert.equal(ma.notesLine, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+    assert.equal(ma.labels.notesLabel, 'Your note:');
+    assert.equal(ma.notesMarkedLine, null, 'nothing marked yet');
+    // the default by the first allowed kind
+    const byKind = (allowed) => {
+        const x = pub('A', [], (s) => { delete s.deduction.strings.notesHow; s.deduction.verdicts = { allowed, when: 'anytime', reveal: 'now' }; });
+        return M.buildDeductionModel(x.social, x.globals, {}).notesLine;
+    };
+    assert.equal(byKind(['accuse', 'ko']), 'Your marks are notes, not calls. To make a call, accuse them in person.');
+    assert.equal(byKind(['report']), 'Your marks are notes, not calls. To make a call, report them.');
+    assert.equal(byKind(['ko', 'act']), 'Your marks are notes, not calls. To make a call, act on what you know.');
+    assert.equal(byKind(['trust']), 'Your marks are notes, not calls. Nothing counts until you act on it.');
+    // B reports through a person: notes
+    const b = M.buildDeductionModel(...Object.values(pub('B')), {});
+    assert.equal(b.notesLine, 'Your marks are notes, not calls. To make a call, report them.');
+    // a final-call case opened without allowSubmit: notes, the call comes later
+    const f = pub('B', [], finalB);
+    assert.equal(M.buildDeductionModel(f.social, f.globals, {}).notesLine, 'Your marks are notes, not calls. The call comes later, naming everyone at once.');
+    // ... and opened to submit: the board makes the call, so no notes line and the old intro
+    const fm = M.buildDeductionModel(f.social, f.globals, {}, { allowSubmit: true });
+    assert.equal(fm.canSubmit, true);
+    assert.equal(fm.notesMode, false);
+    assert.equal(fm.notesLine, null);
+    assert.equal(fm.notesMarkedLine, null);
+    assert.equal(fm.introLine, 'Check each suspect against what to look for. Your marks are notes; nothing counts until you act on it.');
+    // a closed case: no notes line
+    assert.equal(M.buildDeductionModel(a.social, a.globals, { closed: true }).notesLine, null);
+});
+
+test('notes mode: once something is marked and no call is made, the marked line points at how to make one', () => {
+    const a = pub('A');
+    const [s1, s2] = FX.A.deduction.suspects;
+    a.globals[`ded_mark:${s1}`] = { mark: 'guilty', profile: FX.A.deduction.profiles[0].id };
+    const m = M.buildDeductionModel(a.social, a.globals, {});
+    assert.equal(m.notesMarkedLine, 'Pencilled in: a note, not a call. To name a cultist, accuse them to their face.');
+    assert.equal(m.introLine, null);
+    // once any call is made, no pointer
+    const called = M.buildDeductionModel(a.social, a.globals, { verdicts: { [s2]: { value: 'clear', kind: 'trust' } } });
+    assert.equal(called.notesMarkedLine, null);
+    assert.ok(called.notesLine, 'the notes line itself stays');
+    // nothing new reaches the model: the lines come from public data only (no truth, no solution)
+    assert.ok(!JSON.stringify([m.notesLine, m.notesMarkedLine]).includes('solution'));
 });
