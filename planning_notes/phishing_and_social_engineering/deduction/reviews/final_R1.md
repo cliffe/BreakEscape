@@ -157,3 +157,25 @@ moment that taught it, and the lint messages say what to change.
 - Also added: a "Which lint catches what" table (DL1 to DL40, one line each) and a "Models to copy" list (the good fixture, fixtures A to D, the showcases).
 - **Skipped (not docs):** every R1-S, R1-O, R1-F finding (code, scenarios or plan). R1-O2 (invariant 9's list) is a plan edit, not a README one.
 - **Left alone on purpose:** the README line numbers quoted in R1-F6 and R1-W1 have shifted (the new section sits before "Authoring notes").
+
+---
+
+## Round 1 outcomes (engine)
+
+Fixed on `build/deduction` in three commits titled `P10-R2 R1: ...` (engine files only; fixtures A and C and the README were left to their owners).
+
+| Id | Outcome |
+|---|---|
+| R1-F1 (engine) | Fixed. `buildDebriefModel(..., { finishEnds })` returns `finishLine`; the debrief draws it as `.ded-finish-line` right above Finish. `finishEnds` comes from the runtime's `getState()`. Default text: "Finish ends the mission." / "Finish closes the case file. The mission goes on."; authored per case with `debrief.finishEndsLine` and `debrief.finishGoesOnLine` (in the schema). Unknown (`null`, a reload before the close answer) shows no line. Tests: `social-deduction-board-model.test.mjs` (R1-F1) and `social-deduction-board.test.mjs` (the line sits above Finish). Fixture A's `onClose` hint is still owed (in the report). |
+| R1-F2 | Fixed. `notesHowLine` order: accuse, report, final (or `when: 'final'`), act; a bare `ko` falls to the general line. D (`['final','ko']`) now reads "The call comes later, naming everyone at once." Test: a 15-row table of every combination. Live: D's notes board on port 3057 shows that line. |
+| R1-O1 | Fixed as (a). The cue is opt-in: log-filter `flagCue: true` (or any `instructionText`), ops-log `flagCue: true` or `instructionText` (new keys, in `minigame-data-schemas.json`). `DEFAULT_FLAG_CUE = false` in both minigames is the one-line flip. sis02_energy, test_ops_logs and the demo_ops logs set neither key, so they render as before d1f1917ac (tests: no flag cue without opt-in; no instruction element in ops-log). Opt-in lines for A and C are owed (in the report). |
+| R1-S1 | Fixed. `do_deduction_favour!` refuses 422 `not offered` unless the favour's `unlockFact` is an earned cell or, with no `unlockFact`, the suspect has been met (`npc_encountered?`). Replays and the closed-case refusal still come first. Tests: forged favour at the opening (both suspects; no cells, globals or effects), and `unlockFact` needing the cell earned. Existing favour tests now meet the suspect first. |
+| Extra | `deduction_bootstrap_test` expected the case view without `fadedEarned` (03bdc6272); updated. |
+
+Skipped (not in the engine files, or not safe to do blind):
+- R1-F3 (nudge names the count): needs a look at `ev.byCount` and changes blind-tested wording; left for the next engine round.
+- R1-F4 (a fresh blind run), R1-F5, R1-F6, R1-F7, R1-F8, R1-F10, R1-W1 to R1-W3: fixture, ink, README or process work, not engine.
+- R1-F9 (CSS reservation on unmarked cards): needs the screenshot of A's 5-suspect board first.
+- R1-O2: plan text, not code.
+- EQ15 (`isAnomaly` undefined guard): pre-existing and engine-wide; it would change non-case log-filter behaviour.
+- `showcase_deduction_kit` has two logs with an `anomaly` and no cue; not named in the task, so left without the opt-in.
