@@ -101,7 +101,7 @@ module BreakEscape
     end
 
     # ded_a is guilty (holds the motive clue), ded_b is clear.
-    def case_config(verdict_when: 'anytime', reveal: 'end', retry: 0)
+    def case_config(verdict_when: 'anytime', reveal: 'end', retries: 0)
       {
         'title' => 'Who', 'suspects' => %w[ded_a ded_b],
         'slots' => [{ 'id' => 'motive', 'label' => 'Motive', 'perSuspect' => 'oneOrMore' },
@@ -111,7 +111,7 @@ module BreakEscape
         'profiles' => [{ 'id' => 'insider', 'label' => 'Insider', 'text' => 'Has a motive.', 'rule' => { 'has' => 'clue_motive' } }],
         'verdicts' => { 'allowed' => %w[accuse report trust ko final], 'when' => verdict_when, 'reveal' => reveal },
         'stakes' => {
-          'retry' => retry, 'solvedTask' => 'solve_it',
+          'retry' => retries, 'solvedTask' => 'solve_it',
           'onRightGuilty' => [sg('right_a')],
           'onWrongGuilty' => [sg('wrong_now', true, 'at' => 'verdict'), sg('wrong_later'),
                               { 'type' => 'show_notification', 'message' => 'Oops', 'at' => 'verdict' }],
@@ -219,11 +219,11 @@ module BreakEscape
       body = ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
       assert_equal 'wrong_guilty', body['outcome']
       assert_equal 'clear', body.dig('truth', 'status')
-      sg = body['serverGlobals']
-      assert_equal 'wrong_guilty', sg['deduction_outcome_ded_b']
-      assert_equal 1, sg['deduction_wrong_calls']
-      assert_equal 0, sg['deduction_right']
-      assert_equal true, sg['wrong_later'] # default timing is verdict under reveal now
+      w = body['serverGlobals']
+      assert_equal 'wrong_guilty', w['deduction_outcome_ded_b']
+      assert_equal 1, w['deduction_wrong_calls']
+      assert_equal 0, w['deduction_right']
+      assert_equal true, w['wrong_later'] # default timing is verdict under reveal now
       assert_equal({ 'ded_b' => 'wrong_guilty' }, body.dig('case', 'outcomes'))
       a = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
       assert_equal 'right_guilty', a['outcome']
@@ -259,10 +259,10 @@ module BreakEscape
       assert ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')['recorded']
       assert_nil globals(game)['deduction_outcome_ded_a']
       body = ded(game, 'close', verdicts: [{ suspect: 'ded_b', value: 'clear' }])
-      sg = body['serverGlobals']
-      assert_equal 'right_guilty', sg['deduction_outcome_ded_a']
-      assert_equal 'right_clear', sg['deduction_outcome_ded_b']
-      assert_equal [true, true, 2, 0, 0], sg.values_at('deduction_closed', 'deduction_solved', 'deduction_right',
+      w = body['serverGlobals']
+      assert_equal 'right_guilty', w['deduction_outcome_ded_a']
+      assert_equal 'right_clear', w['deduction_outcome_ded_b']
+      assert_equal [true, true, 2, 0, 0], w.values_at('deduction_closed', 'deduction_solved', 'deduction_right',
                                                        'deduction_wrong_calls', 'deduction_missed')
       assert_equal true, body['finishEnds']
       assert_equal %w[n_right], body.dig('reveal', 'notes').map { |n| n['text'] }
@@ -285,7 +285,7 @@ module BreakEscape
     end
 
     test 'retry due, then used: verdicts cleared, nothing outcome-based written, never due again' do
-      game = ded_game(verdict_when: 'final', retry: 1)
+      game = ded_game(verdict_when: 'final', retries: 1)
       body = ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'clear' }, { suspect: 'ded_b', value: 'guilty' }])
       assert_equal 'due', body['retry']
       assert_nil body['reveal']
@@ -303,14 +303,14 @@ module BreakEscape
     end
 
     test 'retry declined discloses; retry refused when none is due' do
-      game = ded_game(verdict_when: 'final', retry: 1)
+      game = ded_game(verdict_when: 'final', retries: 1)
       ded(game, 'close', verdicts: [{ suspect: 'ded_b', value: 'guilty' }])
       body = ded(game, 'retry', choice: 'decline')
       assert body.dig('case', 'disclosed')
       assert_equal 'used', body.dig('case', 'retry')
       assert_equal 'wrong_guilty', body.dig('serverGlobals', 'deduction_outcome_ded_b')
       assert body.key?('reveal')
-      fresh = ded_game(verdict_when: 'final', retry: 1)
+      fresh = ded_game(verdict_when: 'final', retries: 1)
       assert_equal 'no retry due', ded(fresh, 'retry', choice: 'retry')['error']
       assert_response :unprocessable_entity
     end
