@@ -45,8 +45,11 @@ VAR hub_quiet = false
 -> hub
 
 === ca16_cooler_talk ===
-Craig Pickering: Ross and Samira, both in with HR this week. Same new job, d'you reckon? #delivery: gossipy, low
-Sofia Marchetti: I can't talk about anyone's situation, Craig. You know that. #delivery: calm, firm
-Craig Pickering: That's a yes, then. #delivery: smug
-Sofia Marchetti: And don't go reading anything into that. #delivery: dry, firm
+// Exchange lines carry no tags (the validator reads tag text as a line) and each fits one 40-character bubble.
+Craig Pickering: Ross and Samira, both in with HR.
+Craig Pickering: Same new job, d'you reckon?
+Sofia Marchetti: I can't talk about anyone's situation,
+Sofia Marchetti: Craig. You know that.
+Craig Pickering: That's a yes, then.
+Sofia Marchetti: And don't go reading anything into that.
 -> DONE
