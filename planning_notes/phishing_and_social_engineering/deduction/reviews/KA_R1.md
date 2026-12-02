@@ -194,3 +194,118 @@ inkcheck clean at `start` for all 8 stories (HaX also with key sighted + thrown 
 loopcheck clean on every hub, HaX `after_close`, witnesses wary; door alignment OK. Blind Sonnet read (no truth):
 guesses Okafor 40, Venn 30, Marsh 35, Ishikawa 35, Delacroix 55; it flagged two Delacroix follow-up lines as
 sinister (innocent read as guilty) and they were rewritten as comedy; no line over 30 words.
+
+## Round 2 (P10-R2)
+
+Reviewer: fresh read-only reviewer. Inputs: round 1 above, commits 39d8842da and 13a511d7f, the fixture,
+plan §7.1, §7.3, §7.4 and §9.2.
+
+### Proof run (this round)
+
+- Validator `--strict-social --no-graph` on the `.erb`: **0 errors, 4 warnings** (the same four expected ones).
+- All nine `.ink` recompiled in scratch with `bin/inklecate`: every `.json` equal to the committed one.
+- dialoguelint: "Totals by rule: none"; longest line 25 words (Marsh), every file under 30.
+- inkcheck clean at `start` for the eight story files and at each of the four foes knots; HaX also with
+  `a_key_sighted`+`a_thrown_out`, and with `deduction_closed`; Marsh with carry + phone.
+- loopcheck clean (200 steps x 6 strategies): five suspect hubs, Venn with the coat cell, Marsh with ring +
+  phone, HaX `hub` (key sighted + thrown out, and closed), HaX `after_close`, both witnesses at `start`.
+- Blind Sonnet read of the five suspect files, truth withheld: Okafor 20, Venn 15, Marsh 45, Ishikawa 40,
+  Delacroix 35 (R1's fixer read: 40/30/35/35/55). Delacroix's rewrite works: he is no longer the top guess.
+
+### R1 findings: status
+
+| Finding | Status | Note |
+|---|---|---|
+| KA-R1-1 | Fixed | Post blocks have ids, so they render through `_selectable` -> `_lines` -> `_postAuthor` (`osint-browser-minigame.js:847-850`, `:663-667`), which names the `social.people` entry (`:644-647`, `:149-151`): each post shows "antiquarius" or "harbourlights". The handle note states S16. The board reads people only by suspect id (`deduction-view.js:134`), so the two handle entries add no card. |
+| KA-R1-2 | Fixed for the hub; see KA-R2-1 | `start` (`ded_a_handler.ink:21-26`), `hub` (`:33-35`) and the key choice (`:39`) read `deduction_closed`; `after_close` rests on `rest`/`signing_off` (`:84-97`). Only HaX closes the case (`#verdict_close` at `:69`, `:78`; no other close in the data), so his saved state at close is always `after_close.rest`. The event-mapped entry to `key_seen` is still open: KA-R2-1. |
+| KA-R1-3 | Fixed | STAFF 07 swipes FRONT DESK and CELLAR (`scenario.json.erb:530-533`); no guest row, ink line or object names either door. One soft tie left: KA-R2-4. |
+| KA-R1-4 | Fixed | Three arms in all five `accused` knots (e.g. `ded_a_marsh.ink:74-82`). |
+| KA-R1-5 | Fixed | `after_close` reads `thrown_out.get_out` (`ded_a_handler.ink:85-89`); no `hub_wait` after the close. |
+| KA-R1-6 | Fixed | "Across the hall". |
+| KA-R1-7 | Fixed | `a_marsh_tip` is the sanctum door, true and matching the door sign. |
+| KA-R1-8 | Fixed | `ded_a_marsh.ink:47-53`. |
+| KA-R1-9 | Fixed | `ded_a_handler.ink:49`. |
+| KA-R1-10 | Fixed | Jet-lag quirk (`ded_a_okafor.ink:30`). |
+| KA-R1-11 | Fixed | `ded_a_handler.ink:88`; door sign "Sanctum. Opened by arrangement only." |
+| KA-R1-12 | Fixed | Log observations `scenario.json.erb:519`. |
+| KA-R1-13 | Fixed | Credits line reworded. |
+| KA-R1-14 | Fixed | Both coat variants also read the coat's own cell global. |
+| KA-R1-15 | Fixed, one residue | Texture lands (blind reader: the Codex that stops mid-sentence, the returning sermon, the sewn-shut prayer books; my read adds the cellar's "Once, in 1931" and the inside-pressed seals). Each guest has one flavour topic. Residue in KA-R2-2. |
+
+Bookcase check: the badge log is `position: "as-type:pc"` (`scenario.json.erb:517`), so it takes one of
+`room_office.json`'s Tiled `pc` table slots (pc8 at x 6.6, pc6 at x 2.25, pc11 at x 2.4; tops y 3.4 to 4.7
+tiles; `rooms.js:2451-2462`), and `a_sealed_shelf` takes the map's own bookcase slot and moves to
+(5, 0.5), a 43x50 sprite over y 0.5 to 2.06 tiles (`rooms.js:588-599`). No overlap with any pc slot or the
+camera at (7, 2). No finding.
+
+### New findings
+
+**KA-R2-1 (major). After the close, the camera can still open HaX's key choice and write a false credits line.**
+The archive is the way to the sanctum, and a player who closed from the hall (as KA-R1-11 allows) walks
+past the monitor after "Go in". Using it earns `a_okafor_carry_1`: the server's earn point has no closed
+check (`app/models/break_escape/deduction_case.rb:65-80`, called from `earned_facts.rb:48`), and the
+cell's `onEarn` sets `a_key_sighted` while Okafor's verdict is empty (`scenario.json.erb:938`, which is true
+for a player who never named her). The event mapping then opens HaX straight at `key_seen`
+(`scenario.json.erb:344-350`), which has no `deduction_closed` guard (`ded_a_handler.ink:48-61`). "Confront"
+sets `a_key_choice = "confront"` before the refused verdict (refusal 'case closed', `deduction_case.rb:590`),
+so the credits show "You faced the keyholder down in the hall." beside "Ifeoma Okafor walked free.";
+"Leave her be" writes "You chose to watch the keyholder first." after the case is over.
+*Fix (any one closes it; the first two together are safest):* open `key_seen` with
+`{ deduction_closed: -> after_close }`; add `&& !globalVars.deduction_closed` to the `onEarn` condition at
+`:938` and to the mapping's `condition` at `:346` (and to the `a_thrown_out` mapping at `:353` for symmetry).
+Add a HaX inkcheck at `key_seen` with `deduction_closed=true` to the proof.
+
+**KA-R2-2 (minor, tone parity). Marsh's flavour topic is the one insider line, and she is guilty.**
+`ded_a_marsh.ink:42`: "...Books filed there are gone by morning. I've stopped filing things there, and I've
+stopped asking where they go." The blind reader picked it as the strongest insider line and put Marsh top
+(45). The other four flavour topics are eerie about objects (a Codex, a sermon, prayer books, slides);
+this one is about knowing something happens and choosing not to ask, which reads as complicity (§7.1: "the
+voice never does"). *Fix:* keep the eerie object and drop the knowing: e.g. "A shelf mark with no shelf.
+The catalogue swears it's on the second floor. I've walked the second floor twice. There isn't one."
+
+**KA-R2-3 (minor, mechanics parity; spec-level). Both helper mechanics line up with the truth.**
+Venn (clear) volunteers the archive code once you have seen her coat (`ded_a_venn.ink:27`, `:37-39`); Marsh
+(guilty) trades a sanctum secret for an errand (`ded_a_marsh.ink:30-31`, `:45-58`). Verified against
+`social.deduction` (§9.2 table: Venn clear, Marsh guilty Devotee). The blind reader read both in the
+direction of the truth: Venn's code as "an ally, not a culprit", Marsh's favour as "the most suspicious
+mechanic". Both are the plan's own design (§9.2, §7.3), and HaX's "Don't do favours for anyone you haven't
+cleared" frames the favour as uncleared, not guilty, so this is not the fixture's error. *Fix:* for the
+fixture, none required; for the plan owner, add to §7.3 that a shipped case must not let "asks a favour"
+or "volunteers help" track guilt across its cast (give an innocent a favour too, or make the helper guilty
+in some cases). Optional in A: give Ishikawa (clear) a flavour ask with no tag in the same shape as Marsh's.
+
+**KA-R2-4 (minor). The spare badge is "for the evening's helpers", and Marsh is the one guest who works there.**
+`scenario.json.erb:545`. Marsh is the assistant librarian (`:650`) and acts as staff all evening (toilets,
+shelf marks), so "helpers" can be read as including her, and the cellar swipe then points at the guilty
+guest again, off the board. *Fix:* "Kept at the front desk for the caterers" or "Not signed out tonight".
+
+**KA-R2-5 (minor). Marsh's favour can be "done" after the close with no effect, and stays on offer.**
+`ded_a_marsh.ink:30-31`, `:56-58`: neither choice reads `deduction_closed`. After the close the server
+refuses the favour (`deduction_case.rb:445`), so the phone is kept, `deduction_favour_ded_a_marsh` stays
+false, and Marsh still says "As promised: that sanctum door takes no key" with no tip earned; the hand-over
+then repeats on every visit. *Fix:* declare `VAR deduction_closed = false` in Marsh's ink and add
+`not deduction_closed` to both choices (the plan's "stays on offer after a verdict" covers verdicts, not
+the close).
+
+**KA-R2-6 (minor, fun). The post-verdict and accusation lines are one template across five voices.**
+Every suspect says "I think we've said all we're going to say tonight." (`hub`, `:15-16` in each file), and
+every `wrong_guilty` arm is "<N> years of X, and this is how they'll remember me. You've got it wrong."
+The blind reader called both canned on the fifth hearing. Parity needs the same register, not the same
+words. *Fix:* keep the shape and the closing "You've got it wrong.", but word the hub line in each voice
+(Okafor: the fire; Venn: the budget; Marsh: the toilets; Ishikawa: the portraits; Delacroix: the footnotes).
+Also optional: Venn's `lectures` payoff (`ded_a_venn.ink:43`) is muddled; "...an hour on one comma. Nobody
+dared leave. The comma was in the Codex." lands the joke last.
+
+Nothing is over-long: the longest line is 25 words, and the new texture lines (Codex case, locker, monitor,
+sealed shelf, cellar, closing card) are one sentence each.
+
+### Counts (Round 2)
+
+| Severity | R1 open | New | Total open |
+|---|---|---|---|
+| Blocker | 0 | 0 | 0 |
+| Major | 0 | 1 | 1 |
+| Minor | 0 | 5 | 5 |
+| **Total** | **0** | **6** | **6** |
+
+All 15 R1 findings fixed (KA-R1-2's hub guard holds; its event-mapped twin is KA-R2-1).
