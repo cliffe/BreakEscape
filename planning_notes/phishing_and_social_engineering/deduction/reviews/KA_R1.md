@@ -505,3 +505,155 @@ Blind read (fresh Sonnet, truth not told, ink only):
 - Extras are spread over four guests, and all three HaX prompts are safe first.
 - Guess from tone, mechanics and timing: "no basis". Forced, it named the favour pair, Marsh and Delacroix (low confidence). That pair is one guilty and one clear, so it carries no signal.
 - Its residual note: Ishikawa alone never gains a choice. She is clear, but so are Venn and Delacroix, who do gain one, so her empty menu names nobody.
+
+## Round 4 (delta)
+
+Reviewer: fresh read-only reviewer. Inputs: rounds 1 to 3 above, commits cd87c09bb and 4d146416f, the
+`P10-K-A-ink.md` "Review round 3 fixes" section, the fixture. Truth used: Okafor and Marsh guilty.
+
+### Proof run (this round)
+
+- Validator `--strict-social --no-graph` on the `.erb`: **0 errors, 4 warnings** (the same four expected
+  ones). No DL finding, so **DL6 and DL8 are clean**.
+- The four changed `.ink` files (Okafor, Marsh, Delacroix, HaX) recompiled with `bin/inklecate`: each
+  `.json` is byte-identical to the committed one.
+- inkcheck clean at `start` for: Okafor (plain; want + `a_in_cloakroom`), Marsh (pass + phone, open and
+  closed: 4 states falling to 2), Delacroix (pass + catalogue, 6 states). HaX is clean at `key_seen` (key,
+  open: 12 states; closed: 1 state), `close_check` and `thrown_out`.
+- loopcheck (200 x 6) clean on the Okafor, Marsh and Delacroix hubs with their new gates set, and on HaX
+  `key_seen`, `close_check`, `thrown_out` and `hub` (key + thrown out).
+- First menus via inkjs (vendored `ink.js`), each guest at `start`:
+
+| Stage | Okafor | Venn | Marsh | Ishikawa | Delacroix |
+|---|---|---|---|---|---|
+| Hall (wants, umbrella, ring) | 4 | 4 | 4 | 4 | 4 |
+| + cloakroom entered, Venn's coat taken | 5 | 5 | 4 | 4 | 4 |
+| + badge log | 5 | 5 | 5 | 4 | 5 |
+| Cloakroom entered, coat **not** taken | 5 | 4 | 4 | 4 | 4 |
+| Coat taken, bar staff **not** yet asked | 4 | 5 | 4 | 4 | 4 |
+
+  In every case the new choice is second in its menu. The last two rows are KA-R4-2.
+
+### R3 findings: status
+
+| Finding | Status | Note |
+|---|---|---|
+| KA-R3-1 | Fixed, with a residue (KA-R4-2) and a design cost (KA-R4-1) | Marsh: `ded_a_marsh.ink:14,34` and `scenario.json.erb:968` read `a_marsh_pass`, the same fact set by the same trigger (`t_a_badge_log`, `:192-198`) as Delacroix's `:979`. So that stage has exact parity. Okafor: `ded_a_okafor.ink:14,30`. `a_in_cloakroom` is declared (`scenario.json.erb:142`) and set only by `t_a_in_cloakroom` (`:199-204`, `room_entered:a_cloakroom`, `once: true`; the engine also defaults `once`, `scenario-triggers.js:110`). The event is emitted per room at `rooms.js:3249`. It reads no suspect and no fact. |
+| KA-R3-2 | Fixed | `ded_a_delacroix.ink:67`, cell `scenario.json.erb:881-886`. The tip is true (HaX says the same at `ded_a_handler.ink:74`), forward-looking, names no guest and carries no `deduction` clue. Both asks now say "a secret about the sanctum". Its flavour is KA-R4-4. |
+| KA-R3-3 | Fixed | The reversible choice is first in `key_seen` (`ded_a_handler.ink:57`), `close_check` (`:74`) and `thrown_out` (`:83`). `after_close` still reads the `get_out` label (`thrown_out.get_out`), so the move kept the label. A first-choice click-through now lands on `hub` in all three. |
+| KA-R3-4 | Accepted (by design) | `_why` at `scenario.json.erb:984`. Server-held, sent only after disclosure. |
+
+### New findings
+
+**KA-R4-1 (major). The favour trap is mostly defused, and plan §9.2 no longer matches the fixture.**
+
+Both asks now open on the badge log. The archive also holds the camera (Okafor's key) and the reading desk
+(Okafor's notebook). A player who has done the coats and the archive is in plan state H+C+A
+(`DEDUCTION_IMPLEMENTATION_PLAN.md:4822-4824`), where Marsh is already **guilty by elimination** and
+Delacroix is **clear**. So, on the usual route, both asks arrive from guests the board has already decided:
+- HaX's rule ("Don't do favours for anyone you haven't cleared", `ded_a_handler.ink:32`) is never tested.
+- The Lookout backfire (`scenario.json.erb:972-975`) only bites a player who accuses nobody and still
+  fetches a convicted cultist's phone.
+
+The trap is live only on two routes:
+- the coats were skipped (H+A, `:4826-4828`: Marsh still open);
+- the player reads the badge log before the camera and the desk.
+
+The plan's second Okafor route is gone too. That is §9.2's "Okafor falls either to the archive camera or,
+after the coats and Marsh's favour, to a count" (`:4654-4655`), via the H+C+F pigeonhole (`:4818-4821`). Now
+Okafor always falls to the camera. The plan still says the ask is "gated on the ring" (`:4656-4657`) and
+"The glass matters" (`:4845`). `atoms.js:174` notes that H+C+F is no longer reachable, but the plan does not.
+
+This is the cost of KA-R3-1's fix. It is not a defect in the ink. DL8 forces Delacroix's ask to come after
+the archive (round 3's probe), and parity then pulled Marsh's after it too.
+
+*Fix (owner decision; take one):*
+- (a) Accept it. Amend §9.2 (`:4654-4657`, `:4818-4821`, `:4845`) and the §9.2 hand check: the favour now
+  tests HaX's rule only for a player who skips the coats or reads the log first, and Okafor falls to the
+  camera only. Have T0-A's bridge cover the H+A favour route, so the backfire is still exercised.
+- (b) Restore the trap with parity kept. Move the badge log behind a step that comes after the camera and
+  the desk in play: for example, the archive's log cabinet opens from a code on the reading desk. Then both
+  asks arrive while Marsh still has a blank on the H+A-first order. This is heavier; re-run DL8.
+
+Recommendation: (a) now, because it is cheap and the fixture still teaches. Log (b) for fixture A's
+successor.
+
+**KA-R4-2 (minor). The cloakroom stage pairs on different events, so Okafor can gain a choice alone.**
+
+- `ded_a_okafor.ink:30` opens on entering the room and the bar staff's want.
+- `ded_a_venn.ink:27` opens on taking the coat (`t_a_coat_venn`, `scenario.json.erb:205-211`). The coat
+  is lost for good once `a_lodge_suspicious` is set (`:209`, `:476`).
+
+The inkjs rows above show both one-sided windows. A player who opens the locker and takes the phone and
+catalogue but not the coats sees only Okafor (guilty) gain. So does a player whose wrong call set
+`a_lodge_suspicious` first. The coats are the cloakroom's main clue, so this is narrow. Even so, the
+`lodge_suspicious` case is permanent.
+
+*Fix:* gate Venn's `code` on the same neutral global: `{a_in_cloakroom and not ded_a_ally_lost}`. Reword
+it so it does not need the coat, for example:
+
+    + [I've been in the cloakroom.] -> code
+    Helen Venn: Then you'll have seen the note behind the ticket rack. Save yourself the squint: 2291.
+
+Drop `se_intel_a_venn_carry_1` from `ded_a_venn.ink:10` if nothing else reads it. Optionally drop
+`se_intel_a_okafor_want` from Okafor's gate (`:30`) and change her choice text to "You seem keen on the
+Codex." Then both choices open on exactly one event.
+
+**KA-R4-3 (minor, fun). Okafor's `advice` now arrives after its point.**
+
+`ded_a_okafor.ink:50` tells the player that the code is "behind the cloakroom ticket rack". The choice now
+appears only once the player has stood in that room, and the note sits in plain view there
+(`scenario.json.erb:512-520`). So her one helpful line repeats what the player has just seen. This is the
+same "stale on arrival" problem KA-R3-2 fixed for Delacroix.
+
+*Fix:* keep the shape (true, opens nothing, names no guest) and point forward. For example:
+
+    Dr Ifeoma Okafor: Who isn't? I asked to see the archive and was told no. Apparently the badge log in there records every pass, guests included.
+    Dr Ifeoma Okafor: Which rather spoils the romance of a locked room. Honestly, the security here is a scandal.
+
+Keep it about the room, so it does not steer at any guest.
+
+**KA-R4-4 (minor, fun). The two favours are now word for word the same, and Delacroix's tip restates HaX.**
+
+- The asks: `ded_a_marsh.ink:52-56` and `ded_a_delacroix.ink:57-61` differ only in the object and
+  hook/shelf. The hand-overs (`:62`, `:67`) both open "Thank you. As promised:". A player who meets both
+  will hear one template twice. That is parity achieved by copy, and it flattens two of the livelier
+  voices.
+- Delacroix's tip (`:67`) says the same thing as HaX's `close_check` line (`ded_a_handler.ink:73`), with
+  none of his bookseller colour (cheese, footnotes, the sermon that keeps coming back).
+
+*Fix:* keep the shape (the cloakroom is named, the item is named, "a secret about the sanctum" plus "small
+but true", the `#deduction_favour` line) and vary the voice. For example, for Delacroix:
+
+    Luc Delacroix: Would you? My sale catalogue is on the hat shelf in the cloakroom, and the attendant has fled.
+    Luc Delacroix: Bring it, and I'll tell you a secret about the sanctum. Small, but true. A bookseller always settles his account.
+    ...
+    Luc Delacroix: Merci. Here is your secret: nobody comes back out of the sanctum to ask questions. Settle every account before you go in.
+
+The last line echoes the ask, so it pays off rather than repeating HaX. Then re-run the blind tone read,
+because a richer Delacroix must not read warmer than Marsh.
+
+### Fun read
+
+The evening is still lively in the places that carry it: the openers and small talk (Okafor's jet lag,
+Venn's caterer, Ishikawa's portraits, Delacroix's cheese, Marsh's toilets), Delacroix's sermon,
+Ishikawa's sewn-shut prayer books, and every `wrong_guilty` arm. The parity edits have not touched these.
+The flattening is in the mechanics lines the parity rounds rewrote:
+- the two favour asks and hand-overs are one template (KA-R4-4);
+- Delacroix's tip is a rule reminder (KA-R4-4);
+- Okafor's help comes too late to help (KA-R4-3);
+- the favour trap rarely fires on the full route (KA-R4-1).
+
+All of these can be fixed in the text, except KA-R4-1.
+
+### Counts (Round 4)
+
+| Severity | R3 open | New | Total open |
+|---|---|---|---|
+| Blocker | 0 | 0 | 0 |
+| Major | 0 | 1 | 1 |
+| Minor | 0 | 3 | 3 |
+| **Total** | **0** | **4** | **4** |
+
+KA-R3-1, KA-R3-2 and KA-R3-3 are fixed, and KA-R3-4 is accepted by design. DL6, DL8 and the validator are
+clean.
