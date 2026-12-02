@@ -252,6 +252,19 @@ test('deduction_server: unlock_door opens the sprites, unlock_object skips its P
     delete window.rooms; delete window.ApiClient;
 });
 
+test('unlock_door emits door_unlocked with method action, roomId and connectedRoom', () => {
+    reset();
+    const ev = [];
+    window.eventDispatcher = { emit: (n, d) => ev.push([n, d]) };
+    applyActions([{ type: 'unlock_door', room_id: 'vault' }], { source: 'trigger:t' });
+    delete window.eventDispatcher;
+    const e = ev.find(x => x[0] === 'door_unlocked');
+    assert.ok(e, 'door_unlocked emitted');
+    assert.equal(e[1].method, 'action');
+    assert.equal(e[1].roomId, 'vault');
+    assert.equal(e[1].connectedRoom, 'vault');
+}); 
+
 test('confirm_action passes confirmLabel and cancelLabel to gameConfirm, else its defaults', async () => {
     reset();
     const seen = [];

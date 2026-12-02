@@ -83,3 +83,44 @@ test('a pass through an already-open keyed door does not report key', () => {
     delete window.DISABLE_LOCKS;
     assert.equal(last('door_unlocked').method, 'disabled');
 });
+
+// The async re-entry paths (unlock-system.js, behind notifyServerUnlock): no lock requirements,
+// and a lock the client already sees as open. Both report 'unlocked', never the lock's own type.
+test('async server-verified paths report method unlocked (no requirements; client sees open)', async () => {
+    const posts = [];
+    window.ApiClient = { unlock: async (...a) => { posts.push(a); return { success: true }; } };
+    window.breakEscapeConfig = { gameId: 1 };
+    window.gameAlert = () => {};
+    const flush = () => new Promise(r => setTimeout(r, 0));
+    try {
+        // no requirements: a door with no `locked` state and no scenario room gives null
+        events.length = 0;
+        handleUnlock(door('key'), 'door');
+        await flush();
+        assert.equal(posts.length, 1);
+        assert.equal(posts[0][3], 'unlocked');
+        assert.equal(last('door_unlocked').method, 'unlocked');
+        assert.equal(last('door_unlocked').lockType, 'key');
+
+        // client sees unlocked: a keyed door whose own state says locked:false
+        events.length = 0;
+        const d = door('key');
+        d.doorProperties.locked = false;
+        handleUnlock(d, 'door');
+        await flush();
+        assert.equal(posts.length, 2);
+        assert.equal(last('door_unlocked').method, 'unlocked');
+        assert.equal(last('door_unlocked').lockType, 'key');
+
+        // client sees unlocked, item form
+        events.length = 0;
+        const it = item('pin');
+        it.scenarioData.locked = false;
+        handleUnlock(it, 'item');
+        await flush();
+        assert.equal(last('item_unlocked').method, 'unlocked');
+        assert.notEqual(last('item_unlocked').method, 'pin');
+    } finally {
+        delete window.ApiClient; delete window.breakEscapeConfig; delete window.gameAlert;
+    }
+});

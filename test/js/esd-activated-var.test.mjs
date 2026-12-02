@@ -16,7 +16,7 @@ globalThis.__events = [];
 const { EsdPushbuttonMinigame } = await import(dataUrl(readFileSync(join(js, 'minigames/esd-pushbutton/esd-pushbutton-minigame.js'), 'utf8')
     .split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene {}')}'`)
     .split("'../../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions(a) { for (const x of a) window.gameState.globalVariables[x.name] = x.value; globalThis.__events.push(...a.map(x => x.name)); }')}'`)
-    .split("'../../systems/global-writer.js'").join(`'${dataUrl('export function writeGlobal(n, v) { window.gameState.globalVariables[n] = v; globalThis.__written.push([n, v]); }')}'`)
+    .split("'../../systems/global-writer.js'").join(`'${dataUrl('export function writeGlobal(n, v, o) { window.gameState.globalVariables[n] = v; globalThis.__written.push(o === undefined ? [n, v] : [n, v, o]); }')}'`)
     .split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../../utils/conditional-text.js'").join(`'${dataUrl('export const resolveConditionalText = (s) => s;')}'`)
     .split("'../../utils/escape-html.js'").join(`'${dataUrl('export const escapeHtml = (s) => String(s);')}'`)));
@@ -29,13 +29,13 @@ const confirm = (sd) => {
 test('writes the default activated global once', () => {
     window.gameState.globalVariables = {};
     confirm({});
-    assert.deepEqual(globalThis.__written, [['esd_activated', true]]);
+    assert.deepEqual(globalThis.__written, [['esd_activated', true, { openChat: false }]]);
 });
 
 test('writes the authored activatedVar, and a reopen reads it as activated', () => {
     window.gameState.globalVariables = {};
     confirm({ activatedVar: 'plant_shutdown' });
-    assert.deepEqual(globalThis.__written, [['plant_shutdown', true]]);
+    assert.deepEqual(globalThis.__written, [['plant_shutdown', true, { openChat: false }]]);
     // run the real init on a stub: the saved global makes the button start activated
     const stub = Object.create(EsdPushbuttonMinigame.prototype);
     Object.assign(stub, { _sd: { activatedVar: 'plant_shutdown' }, container: { className: '' }, gameContainer: { className: '' }, headerElement: { style: {} }, render() {}, applyInitialState() {} });
@@ -58,5 +58,12 @@ test('without an authored set, the write comes after the completion actions', ()
     globalThis.__events = [];
     confirm({ completionActions: [{ name: 'early_flag', value: true }] });
     assert.equal(window.gameState.globalVariables.early_flag, true);
-    assert.deepEqual(globalThis.__written, [['esd_activated', true]]);
+    assert.deepEqual(globalThis.__written, [['esd_activated', true, { openChat: false }]]);
+});
+
+test('the persisted press write never syncs the open chat (openChat: false)', () => {
+    window.gameState.globalVariables = {};
+    confirm({});
+    assert.equal(globalThis.__written.length, 1);
+    assert.equal(globalThis.__written[0][2].openChat, false);
 });

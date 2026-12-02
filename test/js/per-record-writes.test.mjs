@@ -96,6 +96,24 @@ test('accountHistory onOpen is written on the account lookup', () => {
     assert.equal(window.gameState.globalVariables.acct_opened, 3);
 });
 
+test('onOpen is applied once per instance: a re-render does not undo a later change; a new instance writes again', () => {
+    const ti = [{ ip: '185.220.101.47', type: 'Tor', onOpen: { key: 'seen_bad', value: 'first' } }];
+    const m = open(vpn(ti, null));
+    m._selectEntry(rowFor(m, 'm.blake'));
+    btn(m, 'LOOK UP IP').click();
+    assert.equal(window.gameState.globalVariables.seen_bad, 'first');
+    window.gameState.globalVariables.seen_bad = 'changed_elsewhere';
+    m._selectEntry(rowFor(m, 'm.blake'));
+    btn(m, 'LOOK UP IP').click();
+    assert.equal(window.gameState.globalVariables.seen_bad, 'changed_elsewhere');
+    // a fresh minigame instance is a new open: it writes again
+    m._applyOnOpen(ti[0]);
+    assert.equal(window.gameState.globalVariables.seen_bad, 'changed_elsewhere');
+    const m2 = new LogFilterMinigame(new FakeEl('div'), { sprite: { scenarioData: { minigameData: vpn(ti, null) } } });
+    m2._applyOnOpen(ti[0]);
+    assert.equal(window.gameState.globalVariables.seen_bad, 'first');
+});
+
 test('a record with no onOpen writes nothing', () => {
     const m = open(vpn({ ip: '185.220.101.47', type: 'Tor' }, null));
     m._selectEntry(rowFor(m, 'm.blake'));
