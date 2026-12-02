@@ -20,10 +20,31 @@
       }
     },
     {
+      "noBark": {
+        "npc": "craig",
+        "event": "npc_chatted:ca16_op_cooler",
+        "data": {
+          "lineId": "ca16_cooler_talk:4"
+        }
+      }
+    },
+    {
       "bark": {
         "npc": "craig",
-        "event": "npc_exchange_heard:ca16_cooler_talk",
-        "has": "She'd know"
+        "event": "npc_chatted:ca16_op_cooler",
+        "has": "She'd know",
+        "data": {
+          "lineId": "ca16_cooler_talk:5"
+        }
+      }
+    },
+    {
+      "note": "the 45 s backstop stays quiet once the ask has been made"
+    },
+    {
+      "noBark": {
+        "npc": "craig",
+        "event": "npc_exchange_heard:ca16_cooler_talk"
       }
     },
     {
