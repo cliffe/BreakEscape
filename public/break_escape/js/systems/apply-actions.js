@@ -199,6 +199,19 @@ function mergeEarnedFactEntries(map) {
  *                                    'object_interact'). Defaults to 'scenario'.
  * @param {*}      [opts.gameId]      Game ID passed to ApiClient for server-side persists.
  */
+// The scenario data of a world object or a held item by id (open_wifi_panel, lock_screen).
+function findObjectData(id) {
+    for (const item of window.inventory?.items || []) {
+        if (item?.scenarioData?.id === id) return item.scenarioData;
+    }
+    for (const room of Object.values(window.rooms || {})) {
+        for (const sprite of Object.values(room?.objects || {})) {
+            if (sprite?.scenarioData?.id === id) return sprite.scenarioData;
+        }
+    }
+    return null;
+}
+
 // objectId: the scenario id of the object whose interaction runs these actions (its
 // triggerOnInteract, directly or through a confirm_action); remove_item sends it as used_on.
 // objectData: that object's scenario data, so a remove_item can tell whether its USB policy gates the
@@ -624,6 +637,30 @@ export function applyActions(actions, { source = 'scenario', gameId = null, obje
                 } else {
                     console.warn('[applyActions] grant_foothold: no networkLinks or pc', action);
                 }
+                break;
+            }
+
+            // The player's own laptop (ca20 E1/E2). `objectId` rides on the authored action itself
+            // (the action menu passes no object). open_wifi_panel opens that object's wifiPanel,
+            // sets <id>_panel_opened and clears <id>_screen_locked; lock_screen sets it and emits.
+            case 'open_wifi_panel':
+            case 'lock_screen': {
+                const id = action.objectId ?? objectId;
+                const data = id ? findObjectData(id) : null;
+                if (!data) {
+                    console.warn(`[applyActions] ${action.type}: no object`, id);
+                    break;
+                }
+                const gv = window.gameState?.globalVariables;
+                const set = (k, v) => { if (gv) writeGlobal(k, v); };
+                if (action.type === 'lock_screen') {
+                    set(`${id}_screen_locked`, true);
+                    window.eventDispatcher?.emit?.(`workstation_player_locked:${id}`, { objectId: id });
+                    break;
+                }
+                if (gv?.[`${id}_screen_locked`] === true) set(`${id}_screen_locked`, false);
+                set(`${id}_panel_opened`, true);
+                window.wifiPanel?.open?.(data.wifiPanel || {}, { objectId: id });
                 break;
             }
 

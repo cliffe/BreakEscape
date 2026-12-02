@@ -115,6 +115,8 @@
 .tri-verdict-word { font-weight: 700; font-size: 16px; }
 /* Light on the blue button face: the old dim grey was about 2:1 (E8 F14). */
 .tri-verdict-hint { font-family: var(--se-font-readable); font-size: 16px; line-height: 1.25; color: #ffffff; text-shadow: 0 1px 0 rgba(8, 12, 28, 0.8); }
+/* The hint layer hides the line until a wrong lock or a pause; a later display rule must not beat that. */
+.tri-verdict-hint[hidden] { display: none; }
 .triage-client img.tri-icon { width: 16px; height: 16px; margin-right: 4px; }
 .tri-locked { display: flex; align-items: center; gap: 4px; margin: 6px 0; font-size: 16px; }
 

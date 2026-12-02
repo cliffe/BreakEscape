@@ -1,0 +1,14 @@
+{
+  "key": "65ca5b9cf5678c722ec7e5a955d940c0",
+  "npc": "nilesh_solanki",
+  "text": "To a work PC it's an unknown device. Ours is harmless, it only tells us when it's plugged in.",
+  "delivery": "stepping into the attacker-side host role, conspiratorial but light",
+  "voice": "Iapetus",
+  "style": "Tarrowby's IT service desk analyst, in his 30s, patient and helpful with an \"ask first\" manner. Speak with a consistent East Midlands accent from Leicester throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca15_shadow_it",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T01:17:07Z"
+}

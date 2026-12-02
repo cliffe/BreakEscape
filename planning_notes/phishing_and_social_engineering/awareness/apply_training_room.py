@@ -599,7 +599,7 @@ def infer_shell_ledger(text, kit, row):
     """The key ledger of a shell's text, inferred from content (the one place that still matches by content,
     with office_kit.match_mappings)."""
     old = json.loads(text)
-    host_id = office_kit._find_host(old)['id']
+    host_id = office_kit._find_host(old, row.get('hostId'))['id']
     prefix, state_global = office_kit.shell_ids(old, row)
     return office_kit.infer_ledger(old, office_kit.build(kit, row, prefix, state_global, keyed=True), row['id'], host_id)
 

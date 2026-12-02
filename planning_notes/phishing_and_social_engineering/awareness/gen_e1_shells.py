@@ -363,7 +363,7 @@ def defend_only(bare=False):
     }
     sc = scenario(
         mission, 'Invoice fraud: the payments inbox',
-        "Awareness episode E1, inbox only. You're covering the payments inbox at Brightwell Foods, a fictional food manufacturer, before the afternoon payment run. Six messages are waiting: sort them, and report or check anything that doesn't sit right.",
+        "Awareness episode E1, inbox only. You're covering the payments inbox at Brightwell Foods, before the afternoon payment run. Six messages are waiting: sort them, and report or check anything that doesn't sit right.",
         'Sort the six messages in the payments inbox at the training kiosk.',
         ('payments_inbox_aim', 'Cover the payments inbox', 'Sort the payments inbox at the training kiosk.'),
         ('sort_payments_inbox', 'Sort the payments inbox'),
@@ -375,7 +375,7 @@ def defend_only(bare=False):
         tier=office_kit.tier_of(row), kit_row=row)
     meta = {
         'display_name': 'Invoice fraud: spot it',
-        'description': "An awareness episode of about 8 minutes for finance staff, on the inbox side only. Cover the payments inbox at Brightwell Foods, a fictional company, before the afternoon payment run: six messages, some real and some built to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+        'description': "An awareness episode of about 8 minutes for finance staff, on the inbox side only. Cover the payments inbox at Brightwell Foods, before the afternoon payment run: six messages, some real and some built to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
         'difficulty_level': 1,
         'scoring': 'completion',
         'secgen_scenario': None,
@@ -400,7 +400,7 @@ def check(pair, stage):
         'id': ep_id, **brand_block(),
         'variant': 'full',
         'durationTargetMin': 9,
-        'scopeNote': 'Authorised exercise at Brightwell Foods, a fictional company. In scope: ten messages from the Brightwell payments inbox.',
+        'scopeNote': 'Training exercise at Brightwell Foods. In scope: ten messages from the Brightwell payments inbox.',
         'stages': ['check'],
         'conclusionTaskId': 'finish_check',
         'defend': {'setId': form, 'stage': stage, 'reportAlwaysVisible': True},
@@ -429,25 +429,25 @@ def check(pair, stage):
     first, second = (letters[0], letters[1])
     if stage == 'pre':
         name = f'Payments inbox check: before ({letters})'
-        brief = ("The first of two short checks for finance staff at Brightwell Foods, a fictional company. "
+        brief = ("The first of two short checks for finance staff at Brightwell Foods. "
                  "Ten messages from a payments inbox: decide what to do with each one. Your result is saved so the second check can compare with it.")
         aim = ('first_check_aim', 'Do the first check', 'Sort ten messages at the training kiosk.')
         task = ('finish_check', 'Finish the first check')
         display = awareness_deploy.check_title('pre', 'finance')
         desc = ("A check of about 8 to 10 minutes for finance staff, taken before the awareness episodes. "
-                "Ten messages from the payments inbox of Brightwell Foods, a fictional company. The result is kept so the "
+                "Ten messages from the payments inbox of Brightwell Foods. The result is kept so the "
                 "matching final check can show how the two compare.")
         obs = 'A touch-screen kiosk with ten messages from a payments inbox, ready for the first check.'
         ending = success_screen('First check done', 'Your result is saved, ready for the second check to compare with.')
     else:
         name = f'Payments inbox check: after ({letters})'
-        brief = ("The second of two short checks for finance staff at Brightwell Foods, a fictional company. "
+        brief = ("The second of two short checks for finance staff at Brightwell Foods. "
                  "Ten new messages from a payments inbox. If you took the first check, the end screen shows how the two compare.")
         aim = ('second_check_aim', 'Do the second check', 'Sort ten messages at the training kiosk.')
         task = ('finish_check', 'Finish the second check')
         display = awareness_deploy.check_title('post', 'finance')
         desc = ("A check of about 8 to 10 minutes for finance staff, taken after the awareness episodes. "
-                "Ten new messages from the payments inbox of Brightwell Foods, a fictional company, matched to your "
+                "Ten new messages from the payments inbox of Brightwell Foods, matched to your "
                 "starting check, and the end screen compares the two results once you have done it.")
         obs = 'A touch-screen kiosk with ten messages from a payments inbox, ready for the second check.'
         ending = success_screen('Second check done', 'Thanks for taking the time with it. If you also sat the earlier check, the results are shown side by side.')

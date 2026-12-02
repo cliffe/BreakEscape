@@ -206,7 +206,7 @@ const C = {
     parts: { join: 'any', items: ['Carries a cult-issued burner (there is one)', 'went to the quarry site and has no verified alibi for the night of the leak'] },
     rule: { any: [has('cult_burner'), { all: [has('quarry_trip'), { not: has('verified_alibi') }] }] } }],
   solution: { ahmed: 'clear', novak: 'guilty', baptiste: 'clear' },
-  witnesses: { ahmed: { step: 15, wary: -20, refuses: -40 } },
+  witnesses: { ahmed: { step: 15, wary: -20, refuses: -40 }, baptiste: { step: 15, wary: -20, refuses: -40 } },
   cells: mkCells({
     ahmed: { kit: ['safenet_phone', 'field_kit'], travel: ['quarry_trip'], alibi: ['verified_alibi'] },
     novak: { kit: ['cult_burner', 'safenet_phone'], travel: ['quarry_trip'], alibi: ['no_alibi'] },
@@ -214,17 +214,34 @@ const C = {
   }, 'c'),
 };
 // keycard: removed at verdict on any wrong call that has landed (KO at once; a wait only when locked).
-// bedroom: keycard, or a contact in the scene opens it with #unlock_door (ungated, §9.3 line 2493).
-const bedroom = m => !m.keycardRevoked || present(m, 'ahmed') || present(m, 'baptiste');
+// bedroom: keycard, or (after a wrong call) a contact in the scene opens it with #unlock_door, a charged
+// ask (15 influence) that a wary contact refuses (§9.3). Wariness: wary from the start (the verdict mode's
+// m.wary, the worst case of earlier pressing) or pressed into it by the charged asks taken in this run.
+const CONTACTS = ['ahmed', 'baptiste'];
+const wary = (S, m, s) => (m.wary && m.wary.has(s)) || S.infl(s) <= C.witnesses[s].wary;
+const bedroom = (S, m) => !m.keycardRevoked || S.has('door_ask_ahmed') || S.has('door_ask_baptiste');
+// HaX's code (§9.3), modelled on the globals the ink reads, term for term:
+//   c_keycard_revoked and, per contact, (c_waiting_<s> or c_out_<s> or c_released_<s> or ded_c_<s>_wary)
+// c_waiting_<s>: sent to wait (locked in or not; release sets it false); c_out_<s>: the contact's
+// globalVarOnKO; c_released_<s>: let go from the comms room; wary: from the start or pressed in this run.
+// It does not read `present`, so a contact who is gone in a way the ink does not test shows as a strand.
+// HAX_NO_WARY=1 drops the wary term and HAX_NO_RELEASE=1 the release term (the gates before them), to
+// show the stranded combinations each closes.
+const inSet = (set, s) => !!(set && set.has(s));
+const haxGate = (S, m) => !!m.keycardRevoked && CONTACTS.every(s =>
+  inSet(m.waiting, s) || inSet(m.ko, s) || (!process.env.HAX_NO_RELEASE && inSet(m.released, s)) ||
+  (!process.env.HAX_NO_WARY && wary(S, m, s)));
 const office = (S, m) => S.has('bag') || (m.keycardRevoked && S.has('hax_code'));
 const novakBadge = (S, m) => S.has('clone') || (office(S, m) && !present(m, 'novak'));
 C.atoms = [
-  { id: 'ahmed_show', room: 'c_lounge', facts: ['c_ahmed_safenet_phone'], witness: 'ahmed', charged: true, req: (S, m) => present(m, 'ahmed') },
+  { id: 'ahmed_show', room: 'c_lounge', facts: ['c_ahmed_safenet_phone'], witness: 'ahmed', charged: true, req: (S, m) => present(m, 'ahmed') && !(m.wary && m.wary.has('ahmed')) },
   { id: 'baptiste_show', room: 'c_lounge', facts: ['c_baptiste_safenet_phone'], req: (S, m) => present(m, 'baptiste') },
   // L-84: the paid gossip is Ahmed's (a third party on Baptiste): "Baptiste never left the house that week"
-  { id: 'gossip', room: 'c_lounge', facts: ['c_baptiste_no_quarry_trip'], witness: 'ahmed', charged: true, req: (S, m) => present(m, 'ahmed') },
-  { id: 'bag', room: 'c_bedroom', inClosedContainer: true, facts: ['c_baptiste_field_kit'], req: (S, m) => bedroom(m), place: "Baptiste's kit bag in the bedroom" },
-  { id: 'hax_code', room: 'c_lounge', facts: [], progress: true, req: (S, m) => !!m.keycardRevoked },
+  { id: 'gossip', room: 'c_lounge', facts: ['c_baptiste_no_quarry_trip'], witness: 'ahmed', charged: true, req: (S, m) => present(m, 'ahmed') && !(m.wary && m.wary.has('ahmed')) },
+  { id: 'door_ask_ahmed', room: 'c_lounge', facts: [], progress: true, witness: 'ahmed', charged: true, req: (S, m) => !!m.keycardRevoked && present(m, 'ahmed') && !wary(S, m, 'ahmed') },
+  { id: 'door_ask_baptiste', room: 'c_lounge', facts: [], progress: true, witness: 'baptiste', charged: true, req: (S, m) => !!m.keycardRevoked && present(m, 'baptiste') && !wary(S, m, 'baptiste') },
+  { id: 'bag', room: 'c_bedroom', inClosedContainer: true, facts: ['c_baptiste_field_kit'], req: (S, m) => bedroom(S, m), place: "Baptiste's kit bag in the bedroom" },
+  { id: 'hax_code', room: 'c_lounge', facts: [], progress: true, req: (S, m) => haxGate(S, m) },
   { id: 'locker', room: 'c_office', facts: ['c_ahmed_field_kit'], req: (S, m) => office(S, m), place: "Ahmed's locker in the office" },
   { id: 'novak_bag', room: 'c_office', facts: ['c_novak_cult_burner'], req: (S, m) => office(S, m), place: "Novak's bag in the office" },
   { id: 'travel_log', room: 'c_office', facts: ['c_novak_quarry_trip', 'c_ahmed_quarry_trip'], req: (S, m) => office(S, m), place: 'the travel log in the office safe' },
@@ -250,14 +267,15 @@ C.planSingleRoom = { c_office: { open: ['ahmed'] }, c_garage: { open: ['ahmed', 
 C.verdictModes = () => {
   // Ahmed, Baptiste (lounge, from the start) and Novak (office, on arrival): none / ko / wait+locked / wait unlocked
   // (locked by the exit phone at close) / wait then released (L-85, Q6: gone, no verdict, no wrong call)
+  // Times wary or not, per contact (the contacts who can open the bedroom): 125 x 4 = 500 combinations
   const out = []; const kinds = ['none', 'ko', 'waitL', 'waitU', 'release'];
-  for (const a of kinds) for (const b of kinds) for (const n of kinds) {
+  for (const a of kinds) for (const b of kinds) for (const n of kinds) for (const w of [[], ['ahmed'], ['baptiste'], ['ahmed', 'baptiste']]) {
     const k = { ahmed: a, baptiste: b, novak: n };
     const gone = new Set(Object.keys(k).filter(s => k[s] !== 'none')), ko = new Set(Object.keys(k).filter(s => k[s] === 'ko'));
     const landed = Object.keys(k).filter(s => k[s] === 'ko' || k[s] === 'waitL');
     const wrongLanded = landed.filter(s => C.solution[s] === 'clear').length;
-    out.push({ label: Object.keys(k).filter(s => k[s] !== 'none').map(s => `${k[s]}:${s}`).join(' ') || 'none',
-      m: { gone, ko, judged: new Set(landed), wrongLanded, keycardRevoked: wrongLanded > 0, released: new Set(Object.keys(k).filter(s => k[s] === 'release')) } });
+    out.push({ label: (Object.keys(k).filter(s => k[s] !== 'none').map(s => `${k[s]}:${s}`).join(' ') || 'none') + (w.length ? ` wary:${w.join('+')}` : ''),
+      m: { gone, ko, judged: new Set(landed), wrongLanded, keycardRevoked: wrongLanded > 0, released: new Set(Object.keys(k).filter(s => k[s] === 'release')), waiting: new Set(Object.keys(k).filter(s => k[s] === 'waitL' || k[s] === 'waitU')), wary: new Set(w) } });
   }
   return out;
 };

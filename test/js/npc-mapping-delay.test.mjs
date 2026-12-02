@@ -134,3 +134,58 @@ test('a mapping without delayMs still fires at once', () => {
         assert.equal(t.timers.length, 0);
     } finally { t.restore(); }
 });
+
+// ca20 E6: fireDuringMinigame lets a delayed mapping that opens nothing fire with a minigame open.
+function fireWithMinigameOpen(extra, setGlobals) {
+    const t = setup({ ...base, delayMs: 6000, onceOnly: false, ...extra });
+    try {
+        window.MinigameFramework = { currentMinigame: { open: true } };
+        window.gameState.globalVariables = setGlobals || {};
+        t.m.eventDispatcher.emit(base.eventPattern, {});
+        const first = t.runDue();
+        return { fired: t.fired.length, rescheduled: t.timers.filter(x => x.live).length, first: first.length };
+    } finally { t.restore(); }
+}
+
+test('fireDuringMinigame: fires at the delay with a minigame open', () => {
+    const r = fireWithMinigameOpen({ fireDuringMinigame: true, targetKnot: undefined, setGlobal: { a: true } });
+    assert.equal(r.fired, 1);
+    assert.equal(r.rescheduled, 0);
+});
+
+test('without the flag the mapping waits for the minigame (unchanged)', () => {
+    const r = fireWithMinigameOpen({ targetKnot: undefined, setGlobal: { a: true } });
+    assert.equal(r.fired, 0);
+    assert.equal(r.rescheduled, 1);
+});
+
+for (const [label, extra] of [
+    ['conversationMode', { conversationMode: 'person-chat' }],
+    ['openMinigame', { openMinigame: 'rogue-ap' }],
+    ['endingCheck', { endingCheck: true }],
+    ['confirm_action', { actions: [{ type: 'confirm_action' }] }],
+    ['open_wifi_panel', { actions: [{ type: 'open_wifi_panel' }] }],
+    ['show_end_screen', { actions: [{ type: 'show_end_screen' }] }]
+]) {
+    test(`fireDuringMinigame is ignored on a mapping with ${label}`, () => {
+        const r = fireWithMinigameOpen({ fireDuringMinigame: true, targetKnot: undefined, ...extra });
+        assert.equal(r.fired, 0);
+        assert.equal(r.rescheduled, 1);
+    });
+}
+
+test('fireDuringMinigame: the condition is still re-checked at fire', () => {
+    const r = fireWithMinigameOpen({ fireDuringMinigame: true, targetKnot: undefined, setGlobal: { a: true },
+        condition: 'globalVars.go === true' }, { go: false });
+    assert.equal(r.fired, 0);
+    const r2 = fireWithMinigameOpen({ fireDuringMinigame: true, targetKnot: undefined, setGlobal: { a: true },
+        condition: 'globalVars.go === true' }, { go: true });
+    assert.equal(r2.fired, 1);
+});
+
+test('_buildMappingConfig copies fireDuringMinigame as a strict boolean', () => {
+    const m = new NPCManager(makeDispatcher(), null);
+    assert.equal(m._buildMappingConfig({ fireDuringMinigame: true }, 0).fireDuringMinigame, true);
+    assert.equal(m._buildMappingConfig({}, 0).fireDuringMinigame, false);
+    assert.equal(m._buildMappingConfig({ fireDuringMinigame: 'yes' }, 0).fireDuringMinigame, false);
+});

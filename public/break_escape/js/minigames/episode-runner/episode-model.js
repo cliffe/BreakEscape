@@ -17,8 +17,9 @@
 //                                 the shared `defend.practice` slot, first step of the defend stage (caepfix)
 //   unsafeBeatsOf(state)          the ids of the unsafe sandbox choices, for the play scene (caepfix)
 //   mistakeBeats(episode)         the authored consequence beats, cleaned (ENG-04)
-//   montageProps(episode, choices)  what the montage flip shows: every beat with the line for the
-//                                 learner's option, else the unsafe option's (ENG-04)
+//   montageProps(episode, choices, { globals, evaluate })  what the montage flip shows: every beat with the line for the
+//                                 learner's option, else the unsafe option's (ENG-04), then the
+//                                 strings.flipMontageWorld entries whose conditions hold now
 //   writeKind(episode)            'call' when attack.callId is set (E3), else 'mail'
 //   worldFor(episode)             the world-play block (ENG-05a) of a call attack, cleaned, or null
 //   sentFromRecord(rec, targetId) the ids the write stage holds for the flip
@@ -953,11 +954,66 @@ export function mistakeBeats(episode) {
     const beats = isObj(episode?.mistake) && Array.isArray(episode.mistake.beats) ? episode.mistake.beats : [];
     return beats.filter((b) => isObj(b) && isStr(b.id)).map((b) => ({
         id: b.id,
+        // ca20 E3: a beat played in the world names the global its chosen option id is written to
+        ...(isObj(b.world) && isStr(b.world.optionGlobal) ? { optionGlobal: b.world.optionGlobal } : {}),
         situation: isStr(b.situation) ? b.situation : '',
         options: (Array.isArray(b.options) ? b.options : []).filter((o) => isObj(o) && isStr(o.id)).map((o) => ({
             id: o.id, label: isStr(o.label) ? o.label : o.id, safe: o.safe === true, approvedRoute: o.approvedRoute === true
         }))
     }));
+}
+
+/**
+ * ca20 E3: the choices of the beats played in the world (a beat with world.optionGlobal):
+ * { <beatId>: <optionId> }, read from each option global. A value that is not one of the beat's
+ * option ids reads as unplayed and is left out.
+ */
+export function worldChoices(episode, globals) {
+    const g = isObj(globals) ? globals : {};
+    const out = {};
+    for (const beat of mistakeBeats(episode)) {
+        if (!beat.optionGlobal) continue;
+        const v = g[beat.optionGlobal];
+        if (isStr(v) && beat.options.some((o) => o.id === v)) out[beat.id] = v;
+    }
+    return out;
+}
+
+/** The world beats' wrong choices as recap entries, for the debrief; at most five. */
+export function worldSandboxRecap(episode, globals) {
+    return sandboxRecap(episode, worldChoices(episode, globals)).slice(0, 5);
+}
+
+/**
+ * The montage beats that come from the world (strings.flipMontageWorld), after the card beats:
+ * [{ id, situation, condition?, options: [{ id, safe, condition, line }] }]. An entry whose own
+ * condition does not hold is skipped before its options are read; otherwise the first option
+ * whose condition holds is shown; none holding skips the entry. The evaluator is passed in
+ * (the runner gives evaluateActionCondition), so this module imports nothing; without globals
+ * and an evaluator there are no world beats. A malformed condition fails closed (the evaluator
+ * returns false). An entry id that clashes with a card beat id or an earlier entry is dropped,
+ * because `lines` is keyed by id. Reads only.
+ */
+function worldMontageBeats(episode, globals, evaluate, takenIds = []) {
+    const entries = episode?.strings?.flipMontageWorld;
+    if (!Array.isArray(entries) || !isObj(globals) || typeof evaluate !== 'function') return [];
+    const holds = (c) => {
+        try { return isStr(c) && evaluate(c, globals) === true; } catch { return false; }
+    };
+    const seen = new Set(takenIds);
+    const out = [];
+    for (const e of entries) {
+        if (!isObj(e) || !isStr(e.id) || seen.has(e.id)) continue;
+        if (e.condition !== undefined && e.condition !== null && !holds(e.condition)) continue;
+        const opt = (Array.isArray(e.options) ? e.options : []).find((o) => isObj(o) && isStr(o.id) && holds(o.condition));
+        if (!opt) continue;
+        seen.add(e.id);
+        out.push({
+            id: e.id, situation: isStr(e.situation) ? e.situation : '',
+            optionId: opt.id, taken: false, safe: opt.safe === true, line: isStr(opt.line) ? opt.line : ''
+        });
+    }
+    return out;
 }
 
 /**
@@ -967,9 +1023,14 @@ export function mistakeBeats(episode) {
  * careful learner still sees the cost. `taken` is true when the option shown is the one the learner took.
  *   { montage: true, flipBeat, beats: [{ id, situation, optionId, taken, safe, line }], lines: { <beatId>: line } }
  */
-export function montageProps(episode, choices = null) {
+export function montageProps(episode, choices = null, third = null) {
+    // The third argument is either a bare globals object (ca20 callers) or { globals, evaluate }
+    // (ca16 callers, which also evaluate flipMontageWorld conditions).
+    const optionsForm = isObj(third) && (typeof third.evaluate === 'function' || isObj(third.globals));
+    const globals = optionsForm ? (isObj(third.globals) ? third.globals : null) : (isObj(third) ? third : null);
+    const evaluate = optionsForm && typeof third.evaluate === 'function' ? third.evaluate : null;
     const byChoice = isObj(episode?.strings?.flipMontageByChoice) ? episode.strings.flipMontageByChoice : {};
-    const picked = isObj(choices) ? choices : {};
+    const picked = { ...(isObj(choices) ? choices : {}), ...worldChoices(episode, globals) };
     const beats = mistakeBeats(episode).map((beat) => {
         const lines = isObj(byChoice[beat.id]) ? byChoice[beat.id] : {};
         const own = beat.options.find((o) => o.id === picked[beat.id]);
@@ -982,6 +1043,7 @@ export function montageProps(episode, choices = null) {
             line: shown && isStr(lines[shown.id]) ? lines[shown.id] : ''
         };
     });
+    beats.push(...worldMontageBeats(episode, globals, evaluate, beats.map((b) => b.id)));
     const lines = {};
     for (const b of beats) lines[b.id] = b.line;
     const flipBeat = isObj(episode?.mistake) && isStr(episode.mistake.flipBeat) ? episode.mistake.flipBeat : null;

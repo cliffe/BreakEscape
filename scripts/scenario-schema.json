@@ -1153,7 +1153,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "revoke_card"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "revoke_card", "open_wifi_panel", "lock_screen"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -3360,6 +3360,32 @@
                 "additionalProperties": {"type": "string"}
               }
             },
+            "flipMontageWorld": {
+              "type": "array",
+              "description": "ca16 E2: montage beats drawn from the world, appended after the card beats. Each entry is shown only when its own condition (action-condition grammar) holds; then the first option whose condition holds supplies the line. Ids must not clash with mistake beat ids",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {"type": "string"},
+                  "situation": {"type": "string"},
+                  "condition": {"type": "string"},
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {"type": "string"},
+                        "safe": {"type": "boolean"},
+                        "condition": {"type": "string"},
+                        "line": {"type": "string"}
+                      },
+                      "required": ["id", "condition", "line"]
+                    }
+                  }
+                },
+                "required": ["id", "options"]
+              }
+            },
             "flipMontageIntro": {"type": "string", "description": "ENG-04: the line above the montage; default 'Here is where each of those choices led.'"},
             "sandbox": {
               "type": "object",
@@ -3386,10 +3412,16 @@
             "stepAwayHeading": {"type": "string", "description": "EC1: the step-away panel's heading; default 'Before the debrief'"},
             "stepAwayWaiting": {"type": "string", "description": "E3: the post-defend beat's line while its doneGlobal has not landed (default 'Still out there. Carry on whenever you like.')"},
             "stepAwayReadyWait": {"type": "string", "description": "E3: the post-defend beat's line while Look up is not ready yet (default 'Look up is ready once your result has saved.')"},
-            "worldBeat": {"type": "string", "description": "E3: the default panel line for a stepAways beat after a stage other than defend (a beat's `strings` names another prefix; <prefix>, <prefix>Heading, <prefix>Waiting and <prefix>ReadyWait are the four keys). Custom prefixes are not in this schema: use the defaults or stepAway"},
+            "worldBeat": {"type": "string", "description": "E3: the default panel line for a stepAways beat after a stage other than defend (a beat's `strings` names another prefix; <prefix>, <prefix>Heading, <prefix>Waiting and <prefix>ReadyWait are the four keys). A custom prefix matches the worldBeat[A-Z]... pattern below"},
             "worldBeatHeading": {"type": "string", "description": "E3: the heading for a worldBeat panel"},
             "worldBeatWaiting": {"type": "string", "description": "E3: a worldBeat panel's line while its doneGlobal has not landed"},
             "worldBeatReadyWait": {"type": "string", "description": "E3: a worldBeat panel's line while Look up is not ready yet"},
+            "worldBeatTrap": {"type": "string", "description": "ca20: worldBeatTrap (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
+            "worldBeatTrapHeading": {"type": "string", "description": "ca20: worldBeatTrapHeading (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
+            "worldBeatTrapWaiting": {"type": "string", "description": "ca20: worldBeatTrapWaiting (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
+            "worldBeatCafe": {"type": "string", "description": "ca20: worldBeatCafe (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
+            "worldBeatCafeHeading": {"type": "string", "description": "ca20: worldBeatCafeHeading (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
+            "worldBeatCafeWaiting": {"type": "string", "description": "ca20: worldBeatCafeWaiting (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
             "defendIntro": {"type": "string", "description": "Replaces the runner's fixed defend-stage intro, which talks about an inbox (wrong for a page or call set)"},
             "writeReloadNote": {"type": "string", "description": "batch-6 (E14 F11): the write-stage launch note that a close/reload starts the compose draft again (default 'If you close or reload before you send, your draft starts again.'). '' suppresses it"},
             "flipMissed": {"type": "string", "description": "The flip's line after a send that did not land"},
@@ -3469,7 +3501,7 @@
               ]
             }
           },
-          "patternProperties": {"^_": {}},
+          "patternProperties": {"^_": {}, "^worldBeat[A-Z][A-Za-z]*(Heading|Waiting|ReadyWait)?$": {"type": "string", "description": "E3: a custom world-beat prefix (a stepAways beat's `strings` names it): <prefix>, <prefix>Heading, <prefix>Waiting and <prefix>ReadyWait"}},
           "additionalProperties": false
         },
         "debrief": {
@@ -3509,6 +3541,14 @@
                 "properties": {
                   "id": {"type": "string", "description": "Stable beat id; the montage and strings.flipMontageByChoice key on it"},
                   "situation": {"type": "string", "description": "The on-screen prompt for this everyday choice"},
+                  "world": {
+                    "type": "object",
+                    "description": "ca20 E3: the beat is played in the world, not as a card. optionGlobal names a declared global that the scenario sets to the chosen option id (a string); the sandbox leaves the beat out, and the montage and the debrief recap read the global. An unset or unknown value counts as unplayed",
+                    "properties": {"optionGlobal": {"type": "string"}},
+                    "required": ["optionGlobal"],
+                    "patternProperties": {"^_": {}},
+                    "additionalProperties": false
+                  },
                   "options": {
                     "type": "array",
                     "items": {
@@ -3777,6 +3817,7 @@
           "additionalProperties": false,
           "description": "Optional scoring overrides for this set (batch-5)."},
         "verdictLabels": {"type": "object", "description": "ENG-03a: relabel the three (or four) verdict buttons and review-card wording for this set, by id (trust, report, delete, verify). The verdict ids and scoring are unchanged. Absent keeps the built Trust/Report/Delete labels.", "properties": {"trust": {"type": "string"}, "report": {"type": "string"}, "delete": {"type": "string"}, "verify": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false},
+        "verdictHints": {"type": "object", "description": "The one-line definition under each verdict button (inbox-triage-minigame.js). mode: layer (the buttons show only their word; the lines appear after a wrong lock or a pause), always (every button carries its line) or off (never under the buttons; the brief legend still shows). Absent: layer for an episode round with the awareness skin (not a pre/post check, not voicemail-only), else always. afterMs: the pause before the lines appear, 3000 to 120000, default 20000, 0 turns the pause off. afterWrong: lines come back after a wrong lock, default true (forced off for feedbackMode end).", "properties": {"mode": {"type": "string", "enum": ["layer", "always", "off"]}, "afterMs": {"anyOf": [{"const": 0}, {"type": "integer", "minimum": 3000, "maximum": 120000}]}, "afterWrong": {"type": "boolean"}}, "patternProperties": {"^_": {}}, "additionalProperties": false},
         "missedPhishLine": {"type": "boolean", "description": "Opt-in (inbox-triage-minigame.js): the result card names the phish the learner trusted. Default off."},
         "genuineFeedback": {"type": "boolean", "description": "false hides the result screen's and debrief's lines on the real items (which were trusted, what made a flagged one safe). Default on."},
         "genuineCopy": {
@@ -3788,7 +3829,8 @@
             "costBoth": {"type": "string", "description": "The cost line when both a report and a delete/refuse happened"},
             "costReport": {"type": "string", "description": "The cost line when only a report happened"},
             "costBin": {"type": "string", "description": "The cost line when only a delete/refuse happened"},
-            "whyBothHalves": {"type": "string", "description": "The 'both halves matter' closing line (default mentions catching a phish)"}
+            "whyBothHalves": {"type": "string", "description": "The 'both halves matter' closing line (default mentions catching a phish)"},
+            "reportCostOnlyWhenMarkedDown": {"type": "boolean", "description": "Opt-in: a report on a real item that scored full marks adds no report cost to the cost line. Default false."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -5364,6 +5406,31 @@
           "minimum": 0,
           "description": "Run the whole mapping this many ms after the event. Checks run at the event and again when the delay is up (a condition that stopped holding cancels it); waits for an open minigame or conversation to close."
         },
+        "fireDuringMinigame": {
+          "type": "boolean",
+          "description": "ca20 E6: with delayMs, the delayed mapping fires even while a minigame is open instead of waiting for it to close (NPCManager.firesDuringMinigame). Not for a mapping that opens something: the validator warns on that, and on a fireDuringMinigame without delayMs. A ring mapping never waits, so the flag does nothing there."
+        },
+        "whenPerceivable": {
+          "type": "boolean",
+          "description": "With delayMs: when the delay is up, also wait until the player could notice the NPC (systems/ask-cue.js perceivable) before the mapping runs."
+        },
+        "askCue": {
+          "type": "boolean",
+          "description": "Show the colleague-is-asking cue (a marker over the NPC and a toast) when the mapping fires."
+        },
+        "askCueUntil": {
+          "type": "string",
+          "description": "Global name: the ask-cue marker stays until this global leaves its empty-string value."
+        },
+        "askCueMs": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How long the ask-cue marker stays, in ms: the reply window (0 or absent: the default)."
+        },
+        "askCueQuiet": {
+          "type": "boolean",
+          "description": "Marker only, no toast. For a reload that restores an ask already announced."
+        },
         "fireOnlyWhenLoaded": {
           "type": "boolean",
           "description": "Validator opt-out, no effect in the game. An NPC outside the start room only listens once its room has loaded, so a global change, pickup, KO or objective event that fires earlier passes unheard, and the validator warns. Set true when missing the event is acceptable (a reaction that only matters if the player is in the room)."
@@ -5423,7 +5490,7 @@
         "actions": {
           "type": "array",
           "description": "E4: apply-actions.js actions (hint, take_off, remove_item, remove_world_item, start_patrol, resume_patrol, ...) run once per firing, after the mapping's own condition, onceOnly and cooldown. Each may carry its own `condition`. The validator checks each action's keys against scripts/action_key_table.json.",
-          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}}, "additionalProperties": true}
+          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
         },
         "patrolOverride": {
           "type": "object",
@@ -6036,6 +6103,17 @@
           "additionalProperties": false
         },
         "officeType": { "type": "string", "enum": ["desk_pc", "coffee", "kettle", "cooler", "fridge", "microwave", "sofa", "copier", "shredder", "filing", "post_tray", "desk_phone"], "description": "With officePresets: the affordance preset this object takes, by role instead of by type (wins over type). filing, post_tray and desk_phone are reached only this way." },
+        "receptacle": {
+          "type": "object",
+          "description": "A place a held droppable item can be put ('Put in <label>' in the bag menu, systems/receptacle-drop.js) instead of dropped on the floor. The put emits item_dropped:<itemId> with data.into = this object's id.",
+          "properties": {
+            "label": { "type": "string", "minLength": 1, "description": "Shown as 'Put in <label>'. Plain text." },
+            "radius": { "type": "number", "exclusiveMinimum": 0, "description": "Reach in tiles from the object's drawn rectangle (default 1.25)." },
+            "accepts": { "type": "array", "items": { "type": "string" }, "description": "needsTag values it takes; absent: any item." }
+          },
+          "required": ["label"],
+          "additionalProperties": false
+        },
         "affordance": {
           "type": ["object", "boolean"],
           "description": "NPC needs system: what an NPC can do at this object. Carries no content. false: no affordance, and no preset (officePresets).",
@@ -6082,6 +6160,26 @@
         "panelPorts": { "type": "array", "description": "Pentest B1: this object is a patch panel. Each entry is a port; an entry with no jack is an unpatched port.", "items": { "type": "object", "required": ["port"], "additionalProperties": false, "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 24 }, "label": { "type": "string", "maxLength": 3 }, "desk": { "type": "string" }, "jack": { "type": "string", "description": "Id of a top-level networkJack in the same room." } } } },
         "rogueDevice": { "type": "boolean", "description": "Networks 3.3: a takeable item with an id that can be planted in a jack. Not droppable." },
         "wifiAp": { "type": "boolean", "description": "Slice 9.3b (Wi-Fi, 5.3): true marks this object a Wi-Fi access point on its network (which must define a wifi block). Its click is the join flow; it is not a sign-in host, a jack or a lock." },
+        "ssid": { "type": "string", "minLength": 1, "description": "ca20 E1: on a wifiAp, the name the Wi-Fi panel shows (else the object's name). It must equal networks.<network>.wifi.ssid (the validator errors otherwise). Writing it here publishes the name to the browser; SSIDs are not counted as secrets by the payload scan. The client never reads networks.<id>.wifi.ssid." },
+        "wifiOpen": { "type": "boolean", "description": "ca20 E1: on a wifiAp, true shows it as an open network (no lock mark) on the Wi-Fi panel. The validator refuses it on an AP whose network has a psk." },
+        "wifiSignal": { "type": "integer", "description": "ca20 E1: on a wifiAp, signal strength for the Wi-Fi panel's sort order (higher first)." },
+        "wifiLinkItem": { "type": "boolean", "description": "ca20 E1: on a wifiAp, false joins record the foothold but give no network_link item and open no network view (a venue's Wi-Fi). Absent: the lab's behaviour." },
+        "portal": { "type": "object", "description": "ca20 E1: on a wifiAp, a captive page shown in the device frame after a join: { page, button, submitGlobals, closeGlobals }. It opens again until a submit or close global is true.", "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": {
+          "page": { "x-free-data": true, "type": "object", "description": "The captive page's social-exercise page definition (brands, purposes, wordings, fields, choices), shown in the device frame." },
+          "button": { "type": "string", "description": "The portal button's label." },
+          "submitGlobals": { "x-id-map": true, "type": "object", "additionalProperties": true, "description": "{ global name: value } written on submit; the portal stays answered once one is true." },
+          "closeGlobals": { "x-id-map": true, "type": "object", "additionalProperties": true, "description": "{ global name: value } written on close; the portal stays answered once one is true." }
+        } },
+        "wifiPanel": { "type": "object", "description": "ca20 E1: on a laptop (object or held item), opens the Wi-Fi panel from its Wi-Fi action; may carry an authored extra row.", "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": {
+          "extraRows": { "type": "array", "description": "Extra panel rows (a phone hotspot, say). Picking one writes its setGlobal true and posts nothing.", "items": { "type": "object", "required": ["id", "ssid"], "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "ssid": { "type": "string", "minLength": 1 },
+            "signal": { "type": "number", "description": "Sort order (higher first)." },
+            "setGlobal": { "type": "string", "description": "The global set to true when the row is picked." }
+          } } }
+        } },
+        "playerOwned": { "type": "boolean", "description": "ca20 E2: with workstation: true, the laptop belongs to the player. Presence is tracked: workstation_owner_left:<id> and workstation_owner_returned:<id> fire when the player walks beyond playerLeaveRadius. ownerOf stays null, so no NPC path sees it." },
+        "playerLeaveRadius": { "type": "number", "description": "ca20 E2: tiles from a playerOwned object inside which the player counts as present (default 4)." },
         "wifiTwin": { "type": "boolean", "description": "Physical pentest A1 (4.3): true marks the planted rogue access point. Its click opens the rogue-ap console minigame (Recon, Clone, Log) through the minigame registry. It is not a jack, an access point to join or a lock." },
         "apScan": {
           "type": "array",
@@ -6236,6 +6334,7 @@
               }
             },
             "spotAt": { "type": "object", "description": "Per-spot anchors, keyed by spot id (the way to anchor a decor plant, which cannot carry fields).", "additionalProperties": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": 0, "maximum": 100 }, "y": { "type": "number", "minimum": 0, "maximum": 100 } } } },
+            "retireOnGlobal": { "type": "string", "description": "ca20 E4: once this global is true (=== true, not merely truthy) the hiding spot is retired: the overlay is not drawn, no hide is offered, and the server refuses a hide with 403. Plant hiding only; the global is read through the usual global writer/reader." },
             "confirm": { "type": "string", "description": "The confirm text (default \"Hide the <item name> in this plant?\")." },
             "onHidden": { "type": "array", "items": { "x-free-data": true, "type": "object" }, "description": "Actions run once the server accepts the hide, through applyActions. Read from the held item, so the bootstrap's hideables map leaves it out." }
           }
@@ -6273,7 +6372,7 @@
         "pinLength": {"type": "number", "description": "The length of a PIN that is not 4 digits; the server strips requires, so the keypad needs it (minigame-starters.js)."},
         "onOwnerNoticesMissing": {"x-id-map": false, "description": "Actions run when the owner notices this left-behind card is missing (left-card-consequence.js)."},
         "hasContents": {"type": "boolean", "description": "A container whose contents the server serves only to its holder. The server sets it; a declared grant may set it too (interactions.js)."},
-        "actions": {"x-id-map": false, "description": "The object's action menu entries (action-menu.js)."},
+        "actions": {"x-id-map": false, "description": "The object's action menu entries (action-menu.js). Each: { label, detail?, do|actions: [...], default?: true }. default: true runs the object's normal interaction (the take) when chosen (ca20 E2)."},
         "storyPath": {"type": "string", "description": "A phone object's ink story; a phone with one is not converted to simple messages (phone-message-converter.js)."},
         "screenLocked": {"type": "boolean", "description": "A workstation's starting screen lock. Absent, the engine decides when the owner leaves (workstation-state.js)."},
         "onInteract": {"x-id-map": false, "description": "Deprecated: use triggerOnInteract and observationDisplay. The page still runs it (setVariable, actions, display, confirmationText) and logs a deprecation warning (interactions.js)."}

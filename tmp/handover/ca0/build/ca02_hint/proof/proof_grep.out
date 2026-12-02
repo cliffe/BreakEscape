@@ -1,0 +1,2 @@
+tools/playtest/ca0_proofs/ca16-full-x-proof.mjs:341:await sleep(40000);
+tools/playtest/ca0_proofs/ca16-twin-lever-proof.mjs:399:  await sleep(20000);

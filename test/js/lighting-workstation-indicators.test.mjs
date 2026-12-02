@@ -88,7 +88,9 @@ test('UX slice 15 R1 (m1): the dot sits on the screen of each listed PC picture,
   assert.deepEqual(screenAnchor('pc1', { width: 28, height: 23, sourceWidth: 28, sourceHeight: 23 }), { offsetX: -1.5, offsetY: -4.5 });
   assert.ok(14 + pb.offsetX - 4 >= 12 && 14 + pb.offsetX + 4 <= 20 && 11.5 + pb.offsetY - 4 >= 2, 'mark and ring clear of the cup (x<=11) and inside the screen');
   // Unknown picture: the sprite centre
-  assert.deepEqual(screenAnchor('laptop1', { width: 24, height: 18 }), { offsetX: 0, offsetY: 0 });
+  assert.deepEqual(screenAnchor('laptop2', { width: 24, height: 18 }), { offsetX: 0, offsetY: 0 });
+  // ca20 E2: laptop1 (the player's laptop) now has its own anchor
+  assert.deepEqual(screenAnchor('laptop1', { width: 24, height: 18, sourceWidth: 24, sourceHeight: 18 }), { offsetX: 0, offsetY: -5 });
   assert.deepEqual(screenAnchor(undefined), { offsetX: 0, offsetY: 0 });
   // workstationIndicators reads it from size.key
   const v = workstationIndicators({ id: 'tom_pc', owner: 'tom', lockChance: 0.5 }, NPCS, { key: 'pc6', width: 32, height: 30, sourceWidth: 32, sourceHeight: 30 });

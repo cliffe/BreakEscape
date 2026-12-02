@@ -50,6 +50,7 @@ import { logAction, logNote, installEventCapture, drain, peek, clear, currentSeq
 import { minigameBridge } from './minigames.js';
 import { accessBridge } from './access.js';
 import { networkBridge } from './network.js';
+import { wifiPanelBridge } from './wifi-panel.js';
 import { lockStepBridge } from './lock-step.js';
 import { throttleFps, unthrottleFps } from './throttle.js';
 // Imported directly rather than read off window: player.js exports this but
@@ -2346,6 +2347,7 @@ const bridge = {
 
     /** The network view's two skins, driven by real clicks and key presses (see network.js). */
     network: networkBridge,
+    wifiPanel: wifiPanelBridge,
 
     /** The second-step pane of a lock: state(), click(label), type(text), close() (see lock-step.js). */
     lockStep: lockStepBridge,

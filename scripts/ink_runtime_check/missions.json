@@ -2986,6 +2986,20 @@
         "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/zainab_hussain.json",
         "currentKnot": "start",
         "room": "training_room"
+      },
+      {
+        "id": "cafe_barista",
+        "npcType": "person",
+        "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/cafe_barista.json",
+        "currentKnot": "start",
+        "room": "cafe"
+      },
+      {
+        "id": "lorna_easton",
+        "npcType": "phone",
+        "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.json",
+        "currentKnot": "start",
+        "room": "training_room"
       }
     ]
   },

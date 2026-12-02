@@ -37,14 +37,15 @@
  * Only pure helpers and the menu overlay are imported, so this file can be
  * tested in node.
  */
-import { isDroppableInventoryItem, dropInventoryItem, isMagnet } from './item-drop.js';
+import { isDroppableInventoryItem, dropInventoryItem, putInventoryItem, isMagnet } from './item-drop.js';
 import { showInteractionMenu, menuIconsBase, openHandIcon } from '../ui/interaction-menu.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
 import { consumableHealAmount, consumableKind } from './consumables.js';
+import { receptaclesInRange } from './receptacle-drop.js';
 
 // interactions.js takes the chain's drop test and the drop itself from here, so the
 // menu and the chain read the same functions.
-export { isDroppableInventoryItem, dropInventoryItem };
+export { isDroppableInventoryItem, dropInventoryItem, putInventoryItem };
 
 const TILE = 32;
 
@@ -94,6 +95,38 @@ export function dropBlockedReason(w = (typeof window !== 'undefined' ? window : 
  * @param {string|null} [ctx.dropBlocked] - dropBlockedReason(), worked out here when omitted
  */
 export function inventoryMenuFor(sprite, ctx = {}) {
+    let entries = baseInventoryMenuFor(sprite, ctx);
+    // ca20 E1: a held item with a wifiPanel (the player's laptop) leads with "Wi-Fi"; the rest is unchanged
+    const data = sprite?.scenarioData;
+    if (data && data.wifiPanel && typeof data.wifiPanel === 'object' && !(entries && entries.some(x => x.id === 'crack' || x.id === 'connect'))) {
+        entries = [{ id: 'wifi', label: 'Wi-Fi' }, ...(entries || [{ id: 'examine', label: 'Examine' }])];
+    }
+    if (!entries) return entries;
+    const at = dropEntryIndex(entries);
+    if (at < 0) return entries;
+    // One "Put in <label>" per receptacle within reach, nearest first, just before "Drop here"
+    // (ca16 desk boxes). Items and rooms with no receptacle see no change at all.
+    const near = receptaclesNear(sprite, ctx);
+    if (!near.length) return entries;
+    return [...entries.slice(0, at), ...near.map(r => ({ id: `put:${r.id}`, label: `Put in ${r.label}` })), ...entries.slice(at)];
+}
+
+const dropEntryIndex = (entries) => entries.findIndex(e => e.id === 'drop');
+
+/** Receptacles in reach of the player for this tray item (ctx.receptacles overrides, for tests). */
+function receptaclesNear(sprite, ctx) {
+    if (Array.isArray(ctx.receptacles)) return ctx.receptacles;
+    const w = ctx.window ?? (typeof window !== 'undefined' ? window : null);
+    const room = w?.currentPlayerRoom ? w.rooms?.[w.currentPlayerRoom] : null;
+    const p = w?.player;
+    if (!room?.objects || !p) return [];
+    const feet = { x: p.body?.center?.x ?? p.x, y: p.body?.center?.y ?? p.y };
+    if (!Number.isFinite(feet.x) || !Number.isFinite(feet.y)) return [];
+    const tag = typeof sprite?.scenarioData?.needsTag === 'string' ? sprite.scenarioData.needsTag : null;
+    return receptaclesInRange(room.objects, feet, tag);
+}
+
+function baseInventoryMenuFor(sprite, ctx = {}) {
     const data = sprite?.scenarioData;
     if (!data) return null;
 
@@ -234,10 +267,10 @@ const MENU_ICON_BOX = 64;
  * nothing to draw.
  */
 export function inventoryMenuIcon(id, el) {
-    if (id === 'drop') return { src: `${menuIconsBase()}/menu-drop.png`, width: 64, height: 64 };
+    if (id === 'drop' || id.startsWith('put:')) return { src: `${menuIconsBase()}/menu-drop.png`, width: 64, height: 64 };
     if (id === 'examine') return { src: `${menuIconsBase()}/menu-examine.png`, width: 64, height: 64 };
     // Connect (keyring K3b) shows the item's own picture, as Use does
-    if ((id !== 'use' && id !== 'connect' && id !== 'crack' && id !== 'unlock' && id !== 'open') || !el?.src) return undefined;
+    if ((id !== 'use' && id !== 'wifi' && id !== 'connect' && id !== 'crack' && id !== 'unlock' && id !== 'open') || !el?.src) return undefined;
     const w = el.naturalWidth || 0;
     const h = el.naturalHeight || 0;
     if (!(w > 0 && h > 0)) return { src: el.src };
@@ -298,10 +331,18 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
             (deps.dropInventoryItem ?? dropInventoryItem)(el);
         },
         examine: () => w.examineHeldItem?.(el),
+        // ca20 E1: the held item's own Wi-Fi panel (apply-actions open_wifi_panel)
+        wifi: () => w.applyActions?.([{ type: 'open_wifi_panel', objectId: el.scenarioData?.id }]),
         // Keyring K3b (plan 8.2): the entry is greyed while one runs, and connect() ignores a second
         connect: () => w.keyring?.connect?.(el),
         // S7-2: the cracker for the hash this file proves
         crack: () => { const row = w.keyring?.hashEntryFor?.(el.scenarioData?.id); if (row) w.keyring.openCracker?.(row.id); }
+    };
+    // "Put in <label>": the receptacle is looked up again when chosen (the menu takes no
+    // movement keys, but a script call or a slow click can leave the range)
+    const putAction = (receptacleId) => {
+        // A doorway greys "Drop here" only; "Put in" never depends on it
+        (deps.putInventoryItem ?? putInventoryItem)(el, receptacleId);
     };
     // A click with no pointer position (el.click(), a key on the focused item) reports
     // 0,0: place the menu over the item's slot instead of in the corner
@@ -315,7 +356,7 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
         label: e.label,
         detail: e.disabled ? e.reason : undefined,
         disabled: !!e.disabled,
-        onSelect: () => actions[e.id]?.()
+        onSelect: () => (e.id.startsWith('put:') ? putAction(e.id.slice(4)) : actions[e.id]?.())
     })), x, y, el.scenarioData?.name || el.alt || 'Item', { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.() });
     return true;
 }

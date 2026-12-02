@@ -1542,7 +1542,7 @@ module BreakEscape
           else
             body = { success: false, reason: result[:reason], message: result[:message] }
             body[:hidden] = result[:hidden] if result[:hidden]
-            render json: body, status: :unprocessable_entity
+            render json: body, status: result[:reason] == 'retired' ? :forbidden : :unprocessable_entity
           end
 
         when 'update_saved_cards'

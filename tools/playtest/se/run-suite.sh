@@ -15,7 +15,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
 NODE=${NODE:-$HOME/.cache/ms-playwright-go/1.57.0/node}
-PORT=3001
+PORT=${PLAYTEST_PORT:-3001}
 OUT=${1:-tmp/se-suite-$(date +%Y%m%d-%H%M%S)}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 HARNESS=.claude/skills/playtest-scenario/scripts/playtest-session.js
