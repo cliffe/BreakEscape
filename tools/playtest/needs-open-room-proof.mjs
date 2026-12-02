@@ -444,6 +444,14 @@ if (variant === 'refusals') {
         });
         check('door sprite found, player beside it', !!sp, sp);
         await t(700);
+        for (let i = 0; i < 20; i++) {   // the title screen can open late after a reload
+            const mg = await ev(() => window.__test.getState().activeMinigame?.id || null);
+            if (!mg) break;
+            if (mg === 'person-chat' || mg === 'title-screen') await page.keyboard.press('Space');
+            await ev(() => { try { window.__test.minigame.close(); } catch (e) {} });
+            await t(500);
+        }
+        await t(600);
         const clicked = await ev(([x, y]) => window.__test.clickAt(x, y), [sp.x, sp.y]);
         check('real click dispatched on the canvas', clicked?.ok === true, clicked);
         await until(() => window.__pr.events.includes('door_opened'), null, 15000, 250);
