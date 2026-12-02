@@ -2370,7 +2370,7 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - ca02_hint R2 review eff3298ec (0B/3M/12m: 18 runner test scenarios get layer, unref timer, ca08 vs ca11 honesty) -> R3 rewrite (opus55) running -> r2/ archived. New owner Qs: Q4 ca08 Trust like ca11; Q5 pre/post keep always-on.
 ### RUNNING (2 Dec ~01:30) — consolidated
 - ca13 R3 plan DONE 5cbf79241 (8 Gwen clips: 4 new, 4 re-voiced; owner Qs: p6 B trailer thread ruling? benign approval card on plain-brief branch? optional O-a/O-b/O-c). R3 review running (opus55) -> REVIEW_R3.md; R4 = Sonnet delta.
-- ca02_hint R3 rewrite (opus55, b-ca02-hint) -> then R3 review opus55 (R2 had Majors).
+- ca02_hint R3 plan DONE 3588dfe3e (no voiced lines, no art; owner Qs Q1 20 s pause, Q2 optional briefs ca08/15/16/19, Q3 Report never wrong?, Q4 ca08 Trust align ca11 (later item), Q5 pre/post keep always-on; BE0 Q: register rows for test_play_stage/test_takeover_clock?). R3 review running (opus55); R4 = Sonnet delta.
 - ca16 R2 review DONE 2b620f4a5 (0B/5M/15m; all Majors adopted; new owner Qs: Ross goodbye scene, Craig register accent). R3 rewrite running (opus55) -> R3 review: opus55 if R2 Majors still matter, else Sonnet delta.
 - ca20 R2 review DONE 4062f3648 (3B/13M/19m). Rulings: B3 -> test_ops_wifi_panel (exempt prefix), Mission row = BE0 question; M1 retireOnGlobal server key only-when-present + hide refusal. R3 rewrite running (opus55) -> R3 review opus55. Tell PEN01 the R3 server/hiding_spots changes when it lands.
 - BE0 holds: video hash 5ca758b9d (R8), scenario hash c61fc8d96 (copy). Awaiting R8 verdicts (feedback/ca_trailers_r8).
