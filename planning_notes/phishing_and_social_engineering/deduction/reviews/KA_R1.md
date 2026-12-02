@@ -348,3 +348,130 @@ Blind Sonnet reads, truth withheld, tone % / mechanics %:
 - Read 2's top tone guesses are two clear guests.
 - On mechanics, the favour-askers (one guilty, one clear) were read as "a weak lean". Read 1's mechanics lean went the other way.
 - Read 1 flagged two new Okafor lines (menace, steering), and they were reworded. Read 2 flagged a Marsh comment that named a status; it was reworded, and no comment names a status now.
+
+## Round 3 (delta)
+
+Reviewer: fresh read-only reviewer. Inputs: rounds 1 and 2 above, commits 4dd8047d2 and 3792eed43, the
+`P10-K-A-ink.md` "Review round 2" section, the fixture. Truth used: Okafor and Marsh guilty.
+
+### Proof run (this round)
+
+- Validator `--strict-social --no-graph` on the `.erb`: **0 errors, 4 warnings** (the same four expected
+  ones). No DL finding, so DL6 and DL8 are unchanged.
+- DL8 probes in scratch copies (each copy also has the expected "no mission.json" error):
+  - Delacroix's `unlockFact` moved to `a_delacroix_carry_1` or to `a_delacroix_want` (hall cells): DL8 warns
+    "the opening rooms and 'a_cloakroom' decide every suspect". So the archive gate is forced by DL8, as the
+    handover says.
+  - Marsh's `unlockFact` moved to `a_marsh_pass`: no DL finding.
+- All nine `.ink` recompiled with `bin/inklecate`: every `.json` equals the committed one. 3792eed43 changed
+  only a comment in `ded_a_marsh.ink`, so its unchanged `.json` is correct.
+- inkcheck: clean at `start` for Delacroix (plain; with the pass; with pass and catalogue; and the same with
+  `deduction_closed`), Marsh (carry + phone, open and closed), Okafor (want), Venn (coat). HaX is clean at
+  `start` (key + thrown out), at `key_seen` (key, open and closed) and at `start` closed. The closed runs fall
+  from 6 to 3 states (Delacroix) and from 4 to 2 (Marsh), so the favour choices are withdrawn.
+- loopcheck (200 steps x 6 strategies): clean on the five suspect hubs, Delacroix and Marsh with the
+  favour states (open and closed), Okafor with want, HaX `hub` (key + thrown out), `key_seen` closed and
+  `after_close`.
+
+### R2 findings: status
+
+| Finding | Status | Note |
+|---|---|---|
+| KA-R2-1 | Fixed | `key_seen` opens with the closed guard (`ded_a_handler.ink:51-53`). The `onEarn` condition (`scenario.json.erb:955-957`) and both mappings (`:348-350`, `:356-358`) add `!globalVars.deduction_closed`. Post-close path walked: the camera earns the cell, no `a_key_sighted`, no mapping, and a manual reopen lands on `after_close`. |
+| KA-R2-2 | Fixed | `ded_a_marsh.ink:45`. |
+| KA-R2-3 | Partly fixed; see KA-R3-1 | The shapes now match (below), but the timing still tracks the truth. |
+| KA-R2-4 | Fixed | "Not signed out tonight". |
+| KA-R2-5 | Fixed | `ded_a_marsh.ink:33-34` and `ded_a_delacroix.ink:33-34` read `not deduction_closed`. The server also refuses a favour after the close (`deduction_case.rb:449`). |
+| KA-R2-6 | Fixed | Five voiced hub lines and `wrong_guilty` arms, each ending "You've got it wrong."; Venn's joke lands last. |
+
+Bridge-run fixes:
+- `a_board` uses `minigameData: { mode: "deduction" }` (`scenario.json.erb:408`). This is the same shape the
+  runtime passes itself (`deduction-runtime.js:797`).
+- The Lookout is `hacker-red` (`scenario.json.erb:394`). The asset exists:
+  `assets/characters/hacker-red.png`, loaded at `game.js:1511`, and about ten scenarios use it for NPCs.
+
+### Parity check (favours and helpers)
+
+What matches between Marsh (guilty) and Delacroix (clear):
+- The ink shape: an ask that names the reward, a has-item variant, and a hand-over with `#deduction_favour`.
+- The room (cloakroom), a takeable item with an `onPickup` global, and a true tip as the reward fact.
+- The data the client sees: only `unlockFact`, `room` and `item` (`PUBLIC_FAVOUR_KEYS`,
+  `deduction_case.rb:28`; the public view replaces `social.deduction`, `:162`).
+- The backfire is server-side and guilty-only (`deduction_case.rb:464`). The debrief lists favours for the
+  guilty only (`deduction-model.js:566-568`).
+- Both favours earn every cell of their suspect (`deduction_case.rb:445`, `:457`).
+
+What does not match is when each choice appears. That is KA-R3-1.
+
+### New findings
+
+**KA-R3-1 (major). In the hall, only the two cultists gain an extra choice.**
+
+When each extra choice first appears:
+- Marsh's "Do you need anything?" (`ded_a_marsh.ink:33`) is gated on `a_marsh_carry_1`. That cell comes from
+  the glass or the bar staff, both in the hall.
+- Okafor's `advice` (`ded_a_okafor.ink:29`) is gated on `a_okafor_want`, from the bar staff in the hall.
+- Venn's `code` (`ded_a_venn.ink:27`) is gated on her coat, in the cloakroom.
+- Delacroix's ask (`ded_a_delacroix.ink:33`; `scenario.json.erb:972`) is gated on the badge log, in the archive.
+- Ishikawa never has one.
+
+So a player who goes round the hall a second time sees new options on Okafor and Marsh and on nobody else.
+That is exactly the "help and favours track guilt" tell that KA-R2-3 set out to remove, now carried by
+timing.
+
+The late gate also costs Delacroix's favour its point. The badge log usually completes his row, because his
+want and carry come from the hall. So his ask mostly arrives once the board already clears him. A player
+who follows HaX's rule ("Don't do favours for anyone you haven't cleared") still meets an ask from an
+undecided guest only when that guest is a cultist.
+
+*Fix:*
+- Move Marsh's `unlockFact` to `a_marsh_pass` (`scenario.json.erb:961`) and her ink gate to
+  `se_intel_a_marsh_pass` (declare it in `ded_a_marsh.ink`). Both asks then unlock from the same trigger
+  (`t_a_badge_log`, `:195`) at the same moment. The DL8 probe above is clean.
+- Gate Okafor's `advice` on the same moment as Venn's help: add `and se_intel_a_venn_carry_1`, or a
+  neutral "been in the cloakroom" global. Its line stays true and useful if the note is still unfound.
+- The shared-file owner must update the `atoms.js` favour and advice atoms and re-run the eval, because
+  the KO-Marsh strands may move. Re-run the blind read after the change.
+
+**KA-R3-2 (minor). Delacroix's tip is stale on arrival and points at the one visiting scholar.**
+`ded_a_delacroix.ink:66` and `scenario.json.erb:874-879`:
+- The ask unlocks only after the badge log, which stands in the archive. So "a secret about the archive"
+  arrives once the player has already been there. Marsh's tip, by contrast, looks ahead to the sanctum.
+- "Visiting scholars leave their notes on the reading desk" names the place of Okafor's `notebook` cell. Okafor
+  is the only visiting scholar (§9.2), so an innocent's reward points off-board at a cultist. The cell is an
+  unmarked clue and its place is already on the board, so this is mild.
+
+*Fix:* a forward-looking, true tip with no guest in it, as Marsh's is. For example: "the lecture hall
+clock runs ten minutes fast, so the ritual starts earlier than the card says". Or, once KA-R3-1 lands, a
+sanctum or altar detail. Keep the ask's wording in step ("a secret about the sanctum").
+
+**KA-R3-3 (minor). The first choice is irreversible in two HaX prompts; reorder both.**
+- **`key_seen`** (`ded_a_handler.ink:55`) is the real risk. It arrives unasked, as a phone pop-up 600 ms after
+  the camera (`scenario.json.erb:348-353`), and its first choice is "Confront her now", an immediate verdict
+  with no further confirm. Each verdict choice says "can't be taken back", and the outcome would be right,
+  since Okafor is guilty. Even so, a click-through or an autoBrief that takes the first choice spends the
+  player's key decision without their meaning to. In a truth-swapped copy of the fixture it would be a
+  wrong verdict.
+- **`close_check`** (`:73`) is low risk. It is reached only by picking the fourth hub choice, which is
+  itself warned. Still, "Go in" is first, and the ink close has no runtime confirm: the `#verdict_close`
+  handler calls `close()` directly (`chat-helpers.js:777-783`).
+
+*Fix:* put the reversible choice first in both, as the hub already does (`:40-41`). In `key_seen`, put "Leave
+her be and watch where she goes" first. In `close_check`, put "Not yet, I want to check something" first.
+DL12 needs only a sibling, not an order, so both moves are cheap. Re-run HaX's inkcheck and loopcheck.
+
+**KA-R3-4 (minor, dead data). Delacroix's `debriefLine` never shows.**
+`scenario.json.erb:976`: the debrief lists favours for guilty suspects only (`deduction-model.js:566-568`),
+so "This time it was only a catalogue." is never seen. It is harmless, and server-held, so not a leak.
+*Fix:* drop it, or keep it for shape parity with a `_comment` saying it is unused while he is clear.
+
+### Counts (Round 3)
+
+| Severity | R2 open | New | Total open |
+|---|---|---|---|
+| Blocker | 0 | 0 | 0 |
+| Major | 0 | 1 | 1 |
+| Minor | 0 | 3 | 3 |
+| **Total** | **0** | **4** | **4** |
+
+Five of the six R2 findings are fixed. KA-R2-3's shapes now match, and its remaining timing tell is KA-R3-1.
