@@ -13,7 +13,7 @@ const fx = f => pathToFileURL(path.join(here, '../../test/js/fixtures', f)).href
 
 export const WORLDS = [
     'sims-6-default', 'sims-6-legacy', 'sims-30-default', 'sims-30-legacy',
-    'copier', 'chat', 'work'
+    'copier', 'chat', 'work', 'open-plan'
 ];
 const SAMPLE_EVERY = 40;
 const TICKS_PER_MIN = 240;
@@ -110,6 +110,14 @@ async function run(world, Base, requiredGlobalsHold, out) {
         at(1900, () => r.set('share_down', true));
         at(2100, () => r.set('share_down', false));
         while (sys.tickCount < 10 * TICKS_PER_MIN) sys.tick();
+    } else if (world === 'open-plan') {
+        // stage 2a-1: feature OFF (no needsKnownRooms). The snack machine is switched off at tick
+        // 100, so base and branch must both park with no_source and never ask for a door.
+        const ow = await import(fx('needs-open-room-world.mjs'));
+        const w = ow.makeOpenRoomWorld({ knownRooms: null, snackOff: false });
+        sys = w.start(T);
+        w.at(100, () => w.setGlobal(sys, 'snack_off', true));
+        w.step(sys, 30 * TICKS_PER_MIN);
     } else {
         throw new Error(`unknown world ${world}`);
     }
