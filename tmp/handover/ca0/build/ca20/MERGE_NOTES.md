@@ -13,3 +13,10 @@ Follow-ups beyond the hunks (separate commit):
 - scripts/ink_runtime_check/ca20_routes/globals.json removed (moved to tmp/delete/ca20_routes_globals.json): it was unused since route.js renders globals from the scenario, and tools/run-ink-routes.sh (from main) globs *.json so it counted as a failing route.
 
 No ca16 or ca20 scenario/ink files were edited.
+
+## Checks after the merge
+bin/test-js -j 8: 1192 files, 1191 pass on the first run; the one failure (wifi-panel) fixed as above, then re-run green (the 4 files that matter: wifi-panel, inventory-menu, episode-model-world-beats, episode-montage-world). Validator: ca20 0 errors 20 warnings; ca16_insider_risk 0/16; test_receptacle_drop 0/4; test_ops_wifi_panel 0/0. Mapping drift 0 failures. Ink routes 601 routes 0 failed. network_ops_unchanged_test 24 runs 0 failures. ops-unchanged-validator node test passes.
+Live (keyless :3455, BE_SPRITE female_office_worker_v2, fresh games 15011 ca20 and 15012 test_receptacle_drop; server stopped, sessions closed):
+- ca20: day two reached by script, picks set (wifi sign_in_fake, laptop leave_it, call read_it_out), the "Where it led" montage shows the three café beats with the player's lines. Screenshot /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/merge/ca20_a.png.
+- test_receptacle_drop: Look up fired the world beat, items revealed, inventory menu showed "Put in Test box", clicking it set tr_a_to=box and removed the item, and the montage showed "Item A: box." Screenshots /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/merge/tr_menu.png, /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/merge/tr_montage.png.
+- Not run: a full ca20 play (call, laptop and Wi-Fi played in the world rather than set), ca16_insider_risk itself.
