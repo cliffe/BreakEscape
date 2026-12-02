@@ -146,10 +146,10 @@ test('#verdict is awaited: the next tag runs after the verdict settles', async (
     assert.equal(g.after, true);
 });
 
-test('#verdict_close calls close; #deduction_favour and :s3 call doFavour', async () => {
+test('#verdict_close calls close; #deduction_favour (the conversation NPC) and :s3 call doFavour', async () => {
     const { calls } = setup();
     await run(['verdict_close', 'deduction_favour', 'deduction_favour:s3']);
-    assert.deepEqual(calls, [['close', { source: 'ink' }], ['doFavour', undefined], ['doFavour', 's3']]);
+    assert.deepEqual(calls, [['close', { source: 'ink' }], ['doFavour', 'npc_a'], ['doFavour', 's3']]);
 });
 
 test('two tags on one line run in order', async () => {
@@ -248,4 +248,10 @@ test('a flushed #deduction_favour runs once and not again when the reply is late
     o.displayAccumulatedDialogue(reply);             // the reply is shown after a restore
     await drain();
     assert.equal(calls.filter(c => c[0] === 'doFavour').length, 1, 'not run a second time');
+});
+
+test('bare #deduction_favour names options.npcId before the conversation NPC', async () => {
+    const { calls } = setup();
+    await run(['deduction_favour'], { npcId: 'npc_b' });
+    assert.deepEqual(calls, [['doFavour', 'npc_b']]);
 });

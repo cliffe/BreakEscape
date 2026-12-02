@@ -786,12 +786,12 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     break;
 
                 case 'deduction_favour':
-                    // #deduction_favour[:<suspect>]: not awaited
+                    // #deduction_favour[:<suspect>]: not awaited; the bare form names the conversation's NPC
                     if (typeof window.deductionRuntime?.doFavour !== 'function') {
                         result.message = '⚠️ deduction_favour tag ignored: no deduction board in this mission';
                         console.warn(result.message);
                     } else {
-                        window.deductionRuntime.doFavour(param || undefined);
+                        window.deductionRuntime.doFavour(param || options.npcId || window.currentConversationNPCId || undefined);
                         result.success = true;
                         result.message = `🤝 Favour${param ? ` for ${param}` : ''}`;
                     }
