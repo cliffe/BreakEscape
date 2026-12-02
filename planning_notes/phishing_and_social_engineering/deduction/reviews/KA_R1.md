@@ -667,3 +667,41 @@ clean.
 - Changed choice text: Venn's `code` choice "I saw your coat in the cloakroom." became "I've been in the cloakroom." No other choice text changed. Knot, cell and global names are stable.
 - Proof: validator `--strict-social --no-graph` 0 errors, 4 warnings; ink compiled (9 of 9); dialoguelint "Totals by rule: none"; inkcheck and loopcheck clean for Okafor, Venn, Marsh (phone and not) and Delacroix (catalogue, and closed).
 - Blind read (fresh sonnet, not told the truth): guessed Okafor 60 and Delacroix 55 (Okafor guilty, Delacroix not), Venn 35, Marsh 25, Ishikawa 25. No clean tell; Marsh, the other guilty guest, read as the most innocent. Marsh and Delacroix are distinct. Noted but not in scope: the shared leave and "You've got it wrong." lines across guests.
+
+## Round 5 (delta)
+
+Scope: commit d0b9da15a ("P10-K-A: review R4 minors"), fixture A. Truth: Okafor and Marsh guilty.
+
+### R4 item status
+
+- **KA-R4-1 (major): closed as decided.** Plan amended by the plan owner; no fixture change (PLAN_OWNER_QUEUE.md).
+- **KA-R4-2: fixed.** Venn's `code` is gated on `a_in_cloakroom and not ded_a_ally_lost` (`ded_a_venn.ink:27`), the same event as Okafor's `advice` (`ded_a_okafor.ink:30`). Venn declares `VAR a_in_cloakroom` (`:10`); the scenario sets it in `t_a_in_cloakroom` (`scenario.json.erb:142,200-203`). Her hand-over now points at the note behind the ticket rack, which exists (`scenario.json.erb:517-519`, code 2291 at `:529`).
+- **KA-R4-3: fixed.** Okafor's advice is forward-looking (the archive badge log, `ded_a_okafor.ink:47-51`), names no guest, opens nothing. The old line about the code behind the ticket rack is gone, so Okafor no longer duplicates Venn.
+- **KA-R4-4: fixed.** Marsh (`ded_a_marsh.ink:52-56`) and Delacroix (`ded_a_delacroix.ink:57-61`) asks and hand-overs are voiced, with the same mechanics (two variants, "a secret about the sanctum", "Small, but true", `#deduction_favour`). Delacroix's tip echoes his ask.
+
+### Dead declaration check
+
+`se_intel_a_venn_carry_1` is not dead. The scenario declares it (`scenario.json.erb:96`) and still reads it in Venn's coat `textVariants` (`:476`), in the same pattern as Ishikawa's (`:487`). The tests and fixtures still reference it (`test/js/fixtures/social_deduction/atoms.js`, `runtime-A.json`, `tools/playtest/se/bridge-deduction-a.jsonl:50`). Only the ink copy is gone, and nothing in ink reads it.
+
+### Checks
+
+- Validator `--strict-social --no-graph --skip-ink` on the `.erb`: 0 errors, 4 warnings (known).
+- dialoguelint on the fixture: "Totals by rule: none".
+- inkcheck: Okafor, Venn, Marsh and Delacroix are clean on the default start and with `a_in_cloakroom=true` (runaway 0, failing 0).
+- The diff changes only ink, compiled json and notes; no choice text or knot names besides Venn's `code` label.
+
+### New findings
+
+- **Minor (R5-1), `ded_a_venn.ink:35`.** "Then you'll have seen the note behind the ticket rack" assumes the player saw the note. `a_in_cloakroom` fires on entering the room, not on reading the note. Either way the line gives the code, so nothing breaks. Optional rewording: "There's a note behind the ticket rack. Save yourself the squint: 2291."
+- No blockers, no majors.
+
+### Counts (Round 5)
+
+| Severity | Carried open | New | Total open |
+|---|---|---|---|
+| Blocker | 0 | 0 | 0 |
+| Major | 0 | 0 | 0 |
+| Minor | 0 | 1 | 1 |
+| **Total** | **0** | **1** | **1** |
+
+Loop closed after round 5. Still open: R5-1 (optional minor wording, `ded_a_venn.ink:35`); KA-R4-1 is decided by plan amendment.
