@@ -881,3 +881,52 @@ test('DL9: verdicts before the close need a wrong call that changes play; a gate
   assert.ok(r[2].some((s) => s.includes("stakes.rigidity is 'light' but a gate reads deduction_wrong_calls, which is 'costly'")), r[2].join('\n'));
   assert.ok(r[3].some((s) => s.includes("guiltyCount with reveal 'now' and when 'anytime'")), r[3].join('\n'));
 });
+
+test('DL9: strict/ is clean; each strict-ending piece removed fires only its message (e, h, i, j, scoreLine)', { skip }, () => {
+  const S = () => load('strict');
+  const on = (f) => ({ json: mut(f, S), fixture: 'strict' });
+  const events = (j) => j.music.events;
+  const missionScoring = (mode) => (dir) => {
+    const f = join(dir, '..', 'mission.json');
+    writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, 'utf8')), scoring: mode }));
+  };
+  const cases = [
+    { json: S(), fixture: 'strict' },
+    on((j) => { delete ded(j).stakes.solvedTask; }),
+    on((j) => { j.objectives[0].conclusionScreen = { type: 'success', title: 'Case closed', body: 'Done.' }; }),
+    on((j) => { events(j).pop(); }),
+    on((j) => { events(j)[1].playlist = 'shift_end'; }),
+    on((j) => { events(j)[0].headerText = 'MISSION COMPLETE'; }),
+    on((j) => { j.creditsOverlay.ticker = ['WELL PLAYED, AGENT']; }),
+    on((j) => { j.creditsOverlay.ticker = ['WELL PLAYED, AGENT']; j.creditsTheme = 'cyber'; }),
+    on((j) => { j.objectives[0].conclusionScreen = { type: 'bond_visualiser', bondVisualiserOpts: { headerText: 'CASE COMPLETE' } }; }),
+    on((j) => { ded(j).verdicts.reveal = 'now'; }),
+    on((j) => {
+      ded(j).stakes.onWrongGuilty[0].cost = true;
+      j.triggers.push({ id: 't_b_wrong', on: 'global_variable_changed:b_wrong_name', condition: 'globalVars.b_wrong_name === true', actions: [{ type: 'set_global', key: 'b_shift_over', value: false }] });
+    }),
+    on((j) => { ded(j).stakes.scoreLine = true; }),
+    { json: mut((j) => { ded(j).stakes.scoreLine = true; }, S), fixture: 'strict', inkEdit: missionScoring('completion') },
+  ];
+  const r = lintAll(cases);
+  const nine = (i) => r[i].filter((s) => rule(s) === 9).map((s) => s.replace(/^.*DL9: /, ''));
+  assert.deepEqual(r[0], [], 'strict/ is clean');
+  assert.deepEqual(nine(1), ['strict case needs stakes.solvedTask']);
+  assert.deepEqual(nine(2), ['strict case ends on a success conclusion screen; end it in credits']);
+  assert.deepEqual(nine(3), ['strict case: no music entry for a loss (condition on mission_failed)']);
+  assert.deepEqual(nine(4), ['strict case: the loss music entry needs its own playlist and a headerText or credits title']);
+  assert.deepEqual(nine(5), ["music entry on 'global_variable_changed:b_shift_over' needs a headerText without COMPLETE or SUCCESS"]);
+  assert.deepEqual(nine(6), ["the credits need a creditsOverlay.ticker without COMPLETE, SUCCESS or WELL PLAYED (or creditsTheme 'cyber')"]);
+  assert.deepEqual(nine(7), [], "creditsTheme 'cyber' is accepted");
+  assert.deepEqual(nine(8), ['the bond_visualiser conclusion needs a headerText without COMPLETE or SUCCESS']);
+  assert.deepEqual(nine(9), ["reveal 'now' with when 'final': nothing is graded before the close"]);
+  assert.deepEqual(nine(10), ["cost global 'b_wrong_name' has no \"at\": \"verdict\" under reveal 'end': it runs only at Finish and gates nothing"]);
+  assert.deepEqual(nine(11), [], 'scoreLine with a solved task under tasks scoring');
+  assert.deepEqual(nine(12), ["stakes.scoreLine needs stakes.solvedTask and mission.json scoring 'tasks' (it is 'completion')"]);
+});
+
+test('DL9: briefText that mentions the score under completion scoring', { skip }, () => {
+  const text = 'A wrong call costs part of your score.';
+  const r = lintAll([{ json: mut((j) => { ded(j).stakes.briefText = text; j.scenario_brief += ` ${text}`; }) }]);
+  expectOnly(r[0], 9, "briefText mentions the score but mission.json scoring is 'completion'");
+});
