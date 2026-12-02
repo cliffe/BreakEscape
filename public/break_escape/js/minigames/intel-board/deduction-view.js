@@ -62,7 +62,7 @@ function radioGroup({ label, suspect, options, checked, onPick, cls }) {
     const group = h('div', { class: `ded-radios ${cls || ''}`.trim(), role: 'radiogroup', 'aria-label': label });
     const btns = options.map((o) => {
         const on = o.value === checked;
-        const b = h('button', { type: 'button', class: `ded-radio${on ? ' is-on' : ''}`, role: 'radio', 'aria-checked': String(on), 'aria-pressed': String(on),
+        const b = h('button', { type: 'button', class: `ded-radio${on ? ' is-on' : ''}`, role: 'radio', 'aria-checked': String(on),
             tabindex: on || (checked == null && o === options[0]) ? '0' : '-1', 'data-suspect': suspect, 'data-control': o.control, text: o.label });
         b.addEventListener('click', () => { if (!on) onPick(o.value); });
         return b;
@@ -385,8 +385,10 @@ export class DeductionBoard {
 
     announce(msg) {
         this.liveText = msg || '';
-        this.live.textContent = '';
-        this.live.textContent = txt(this.liveText);
+        let next = txt(this.liveText);
+        // The same text twice: toggle a zero-width space so a screen reader reads it again
+        if (next && this.live.textContent === next) next += '\u200b';
+        this.live.textContent = next;
     }
 
     /** The runtime's one hook: switch the open board to `view` and draw it once. */
@@ -491,7 +493,7 @@ export class DeductionBoard {
         try { res = await this.runtime?.submitFinal?.(); } catch (e) { res = { ok: false, reason: 'network' }; }
         this._busy = false;
         if (res && res.ok === false) {
-            if (res.reason === 'network' || res.reason === 'offline' || res.reason === 'request') this.announce(this.S.reachFailed || "Couldn't reach the case file. Try again.");
+            if (res.reason === 'network' || res.reason === 'offline' || res.reason === 'request') this.announce(this.S.reachFailed);
             this._restoreFocus({ control: 'make-call' });
         }
         // on success the runtime calls showView(); the board does not re-render itself

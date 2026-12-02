@@ -246,13 +246,14 @@ test('the profile card: intro, profiles with parts, counts in a <details> (open 
     window.innerWidth = 1024;
 });
 
-test('mark buttons: a radio group with aria-pressed; the profile picker after a guilty mark, the reasons after a clear one', async () => {
+test('mark buttons: a radio group with aria-checked; the profile picker after a guilty mark, the reasons after a clear one', async () => {
     const { social, globals } = pub('A', ['a_okafor_carry_1', 'a_okafor_want']);
     const { scene, rt } = await open({ social, globals });
     const group = card(scene, 'ded_a_okafor').querySelector('.ded-marks');
     assert.equal(group.getAttribute('role'), 'radiogroup');
+    assert.equal(group.querySelector('[aria-pressed]'), null, 'aria-pressed is not valid on a radio');
     const und = ctl(scene, 'mark-undecided', 'ded_a_okafor');
-    assert.equal(und.getAttribute('aria-pressed'), 'true');
+    assert.equal(und.getAttribute('aria-checked'), 'true');
     assert.equal(und.getAttribute('tabindex'), '0');
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('tabindex'), '-1');
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').textContent, 'Cultist');
@@ -261,7 +262,7 @@ test('mark buttons: a radio group with aria-pressed; the profile picker after a 
     ctl(scene, 'mark-guilty', 'ded_a_okafor').click();
     await tick();
     assert.deepEqual(rt.writes, ['ded_mark:ded_a_okafor'], 'one mark, one key');
-    assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('aria-pressed'), 'true');
+    assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('aria-checked'), 'true');
     const picker = card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick');
     assert.equal(picker.getAttribute('role'), 'radiogroup');
     assert.equal(scene.container.querySelector('.ded-intro'), null, 'the intro goes after the first mark');
