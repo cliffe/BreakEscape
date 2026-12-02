@@ -78,6 +78,8 @@ def audit(key, export_dir=None):
         rel = f.relative_to(ov)
         dest = root / rel if rel.parts[0] == "rotations" else root / "animations" / rel
         if dest.parent.exists():
+            if dest.exists() and not dest.with_name(dest.name + ".orig").exists():
+                shutil.copy(dest, dest.with_name(dest.name + ".orig"))  # as apply_overrides does
             shutil.copy(f, dest)
     out = WORK / "atlas" / key
     out.mkdir(parents=True, exist_ok=True)

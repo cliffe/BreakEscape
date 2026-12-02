@@ -550,3 +550,61 @@ class OnlineImportAuditsFreshDownloadTest(unittest.TestCase):
             self.assertTrue((cache / "animations" / "walk").is_dir())
             self.assertFalse((cache / "animations" / "pose_drink").exists(), "old cache intact")
             self.assertFalse(cache.with_name("k.staging").exists())
+
+
+class OverridePlacementTest(unittest.TestCase):
+    """A hand-fixed frame must never move the rest of the atlas (feet line and offsets)."""
+
+    def _frame(self, path, feet):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        img = Image.new("RGBA", (60, 60), (0, 0, 0, 0))
+        for y in range(feet - 20, feet):
+            for x in range(25, 35):
+                img.putpixel((x, y), (255, 0, 0, 255))
+        img.save(path)
+
+    def _data(self, root, feet_by_dir):
+        anims = {"breathing-idle": {}}
+        for d, feet in feet_by_dir.items():
+            f = root / "breathing-idle" / d / "frame_000.png"
+            self._frame(f, feet)
+            anims["breathing-idle"][d] = [f]
+        return {"animations": anims}
+
+    def test_override_with_different_feet_leaves_offsets(self):
+        from convert_pixellab_to_spritesheet import frame_offsets, pose_feet_shifts
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            feet = {"south": 50, "north": 50, "east": 52, "west": 52, "north-east": 52}
+            data = self._data(root, feet)
+            base, _ = frame_offsets(data, 80, 69)
+            # Overriding two frames with feet 12px higher would move the median from 52 to 50
+            # if the override were measured; with a .orig beside it, it is not.
+            for d in ("east", "west"):
+                f = root / "breathing-idle" / d / "frame_000.png"
+                f.with_name(f.name + ".orig").write_bytes(f.read_bytes())
+                self._frame(f, 40)
+            kept, _ = frame_offsets(data, 80, 69)
+            self.assertEqual(base, kept)
+            # Without the .orig the median moves, so the guard is what holds it.
+            for d in ("east", "west"):
+                f = root / "breathing-idle" / d / "frame_000.png"
+                f.with_name(f.name + ".orig").unlink()
+            moved, _ = frame_offsets(data, 80, 69)
+            self.assertNotEqual(base, moved)
+
+    def test_apply_overrides_keeps_original_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            ov = tmp / "ov"
+            self._frame(ov / "k" / "breathing-idle" / "south" / "frame_000.png", 40)
+            root = tmp / "root"
+            dest = root / "animations" / "breathing-idle" / "south" / "frame_000.png"
+            self._frame(dest, 50)
+            orig_bytes = dest.read_bytes()
+            with mock.patch.object(pixellab_pipeline, "OVERRIDES_DIR", ov), \
+                    mock.patch.object(pixellab_pipeline, "REPO", tmp):
+                pixellab_pipeline.apply_overrides("k", root)
+                pixellab_pipeline.apply_overrides("k", root)
+            self.assertEqual(dest.with_name(dest.name + ".orig").read_bytes(), orig_bytes)
+            self.assertNotEqual(dest.read_bytes(), orig_bytes)

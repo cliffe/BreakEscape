@@ -1749,6 +1749,11 @@ def apply_overrides(key, root):
         # rotations/south.png is where the converter cuts the 32px headshot from
         dest = root / rel if rel.parts[0] == "rotations" else root / "animations" / rel
         if dest.parent.exists():
+            orig = dest.with_name(dest.name + ".orig")
+            if dest.exists() and not orig.exists():
+                # The export's own frame, kept so the converter places the atlas from it
+                # (convert_pixellab_to_spritesheet.placement_ref), not from the override.
+                shutil.copy(dest, orig)
             shutil.copy(f, dest)
             n += 1
     print(f"applied {n} frame override(s) from {src.relative_to(REPO)}")
