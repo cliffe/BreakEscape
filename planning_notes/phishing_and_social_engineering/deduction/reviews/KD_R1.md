@@ -1,0 +1,67 @@
+# Fixture D (the night train, strict) review, round 1
+
+Reviewer: fresh read-only reviewer, P10-R1. Scope: `scenarios/test_social_deduction_d/`, handovers P10-K-D-data.md and P10-K-D-ink.md, commits `--grep='P10-K-D'`.
+
+Taken as given: "Saltmarsh Halt", "A. Sato", close only through the final call with `strings.finalConfirm` and "Go back", clue labels matched to fixture A.
+
+## Findings
+
+No blockers. The case is solvable, recoverable and honest at the end. The findings are about warning the player that a knockout counts as a call, about tone, and about what the in-world text says.
+
+### KD-R1-1 (major): the brief never says a knockout is a call, and in a strict case one wrong punch loses the mission
+`scenario.json.erb:6` (brief) and `:2273-2276` (`briefText`). Attacks are on and `ko` is allowed, so knocking out an innocent locks a guilty mark that is judged at the final call, and that is a certain loss. The only warning is the engine's first-punch toast ("…counts as accusing them. A wrong one loses the mission."), which comes after the player has already decided to fight. Naming is warned five times (the brief, the board's stakes line, the door confirms, the guard after stop 4 at `ded_d_guard.ink:28-29`, and `strings.finalConfirm`). Knocking someone out is warned only by that one toast. A student who reads "name an innocent" as the board call will feel cheated.
+**Fix:** add one sentence to the brief after the stakes line, for example "Knocking a passenger out names them as a cultist." Leave `briefText` as it is so DL9(d) still matches verbatim. Optionally add a guard `at_stop` line in her own voice.
+
+### KD-R1-2 (minor): the witnesses are warmer about the innocent passengers than about the guilty ones (tone parity, §7.1)
+`ded_d_steward.ink:52` (Sato: "She laughed, at least."), `:60` (Chen: "Lit up when she said it. I hope it's worth the wait for her."), `:68` (Mensah: "He seemed glad of it."), `:76` (de Vries: "…he hardly touched a drop."), `ded_d_conductor.ink:74` (Volkov: "I nodded a lot."). A blind Sonnet read (truth hidden, ink only) ranked the steward's Chen line the most innocent line in the fixture and its de Vries follow-up among the most suspicious. It flagged the conductor's Volkov line as sceptical. The warmth follows the truth: both innocents get sympathy, and Sato's "asked me twice" sounds insistent. §7.1 is about suspects' own voices, but witness colour leaks the same way.
+**Fix:** give every second line the same register, either all neutral and practical (what the steward did: "So I've kept the trolley away from him") or one warm beat each. Drop "hardly touched a drop" or give an innocent passenger a matching odd detail. Change "asked me twice" to "asked me".
+
+### KD-R1-3 (minor): passenger voices pass the blind re-read, with one structural difference left
+The re-read after `32ca161f0` put every passenger near the prior (25-45 %, top guess Volkov at 45 %), so the tone fixes hold. The remaining difference: Chen, Volkov and Mensah show an item and the board adds a clue, but Sato (`ded_d_sato.ink:25-28`) and de Vries (`ded_d_devries.ink:25-28`) only point elsewhere and nothing is added. That is 2 of 3 guilty against 0 of 2 innocent. The plan sets which clues come from ink, so the split cannot move. Make the two pointer topics clearly useful so that "nothing noted" reads as a lead, not as a dodge.
+**Fix:** Sato's line names where lost things go ("The steward says lost property ends up in carriage 3."). De Vries's already points at the paper. Keep it, and make sure the newspaper is visible beside him.
+
+### KD-R1-4 (minor): the luggage rack label gives the player no reason for the Archive fact
+`scenario.json.erb:802` (the label reads "Reserved: A. Sato, seat 1A") against `d_sato_pass` text "came to the train from the Archive reading room". The player touches a seat reservation and the board notes "Sato: in the Archive", which feels like magic. The neutral label text is deliberate (the fade must not contradict it, and DL32(f) on observations). The explanation can go in what ships only with the grant.
+**Fix:** a titled hint on `t_d_rack`'s success path, written like the `_gone` twin ("A reading-room cloakroom tag is tied under the reservation."). This is a trigger hint, not an object observation, so it reaches the browser only when the trigger fires. Note that DL32(f) checks trigger hint text with names, and this line has no name, so it stays quiet.
+
+### KD-R1-5 (minor): after a fade, the faded objects still describe what was taken
+`scenario.json.erb:802` (rack: "A brown label is tied to the rack") and `:1072` (phone: "A phone lies face down on seat 3B.") have no `observationVariants`. After stop 1 or stop 3 the hint says the label is torn off or the phone is gone, but the hover/inspect text still describes it, and the phone sprite stays on the seat. The door objects already use the `observationVariants` pattern (`:812-816`).
+**Fix:** add `observationVariants` on `globalVars.deduction_faded_d_sato_pass` ("A torn string hangs from the rack.") and `…_d_devries_carry_2` ("Seat 3B is empty.") and, for consistency, on `d_coat` (`…_d_chen_carry_1`: "The coat's pocket hangs turned out."). None of these texts names a suspect or a clue word, so DL32(f) stays quiet.
+
+### KD-R1-6 (minor): guard's log row "Luggage rack, car 3" names something that is not in carriage 3
+`scenario.json.erb:1203`. The fadable source is "Phone on the seat" at seat 3B. Car 3 has no luggage rack object, so the row reads as a different place from the hint "The phone has gone from the seat." The plan wrote this label (§9.4), so it is not a build error.
+**Fix (plan and data):** "Seat 3B, car 3", which names the place, not the owner, so §3.9 text parity holds. Raise it with the plan owner; D's bridge D3 checks the row label.
+
+### KD-R1-7 (minor): the brief's marked want and the board's chip use different words, and the brief's wording sits close to the Archive pass
+`scenario.json.erb:6` ("wanting the Codex or a post in the Archive") against `:2139` (the clue label "wants a promotion" ✦) and `:1898` (the fact label "wants a post in the Archive"). A careful reader can link them through the fact label. But "a post in the Archive" sits beside the unmarked "In the Archive" pass, which is also half of Courier, and a student who counts the Archive pass as a cult sign miscounts Devotee. The board's ✦ corrects it, so this is minor. The text is the plan's own (§9.4).
+**Fix:** brief "wanting the Codex or a promotion (a post in the Archive, say)", or ask the plan owner to change §9.4's quoted brief.
+
+### KD-R1-8 (minor): "the only bag" describes a notebook
+`scenario.json.erb:1785`, the plan's quoted text. A notebook is not a bag.
+**Fix:** "It's the only thing Sato brought aboard." It is a plan text edit, so flag it to the plan owner.
+
+### KD-R1-9 (minor): the guard (phone NPC) has no `avatar`
+`scenario.json.erb:686`. The validator lists it under missing recommended fields. **Fix:** add a phone avatar, as m01's phone contacts have.
+
+## Checked and clean
+
+- **Spec cells and truth:** 18 cells, ids by suspect and slot (DL32(a) quiet); counts and truth match §9.4. A probe of the real evaluator (`systems/social-deduction.js`) over the built data: all facts gives Sato, de Vries and Volkov guilty, Chen and Mensah clear. Removing any one of the glass, Sato's pass, the notebook, car 5, the newspaper, the briefcase or Volkov's want still decides all five. Losing Chen's charm and de Vries's SIM together leaves both open (§9.4's one case, and both have recoveries). With no glass and an early Volkov KO, de Vries is open, so the steward fallback is needed, as §9.4 says.
+- **Stops:** a timer and a door object each set `d_stop_<n>_go`, and `t_d_stop_<n>` (`once`) runs the stop. The stop-1 timer runs from the start; stops 2 to 4 start on `d_in_car<n>`. Both stop timers and both hint timers carry `cancelOnGlobal`. `emptyText` is set on each stop. Stop 4 sets `d_last_stop`. After a stop the door objects show a hint (better than the plan's silent no-op).
+- **Guard mappings:** the guard is in `d_car1.npcs`; each stop has a `global_variable_changed` mapping (`onceOnly`, `unlockDoor`), a `door_unlock_attempt` mapping with `&&` only, and a gated failure bark. Payload keys checked against `unlock-system.js:1158-1176` (`connectedRoom`, and `door_unlock_failed:<room>`).
+- **Trigger `where` keys against the emit sites:** `fingerprint_collected` and `fingerprint_identified` payloads carry `objectId` and `identified` (`biometrics.js:90-97`); `item_picked_up:<type>` carries `itemId` (`inventory.js:1103-1106`, `container-minigame.js`); `room_entered:<room>` (`rooms.js:3249`). `backup_restore_initiated` is declared along with m02's four companion globals and `network_isolated: true`.
+- **Declared globals:** every cell, verdict, outcome, decidable (×5), faded (×3), `mission_failed` (""), counts, stops, the car flags, the checked flags, the shred flag, the smudged flag, the ending flag, and each witness's band flags. The ink VARs match the declared names.
+- **`give_item`:** `#give_item:key:d_master_key` (`ded_d_conductor.ink:98`, its own line, attaching to the next line) parses in `chat-helpers.js:130-150` to type `key` with selector `d_master_key`, which matches `id` in `npc-game-bridge.js:255-268`. The key is in the conductor's `itemsHeld`; its `opens_lock` and `keyPins` match the briefcase.
+- **The server holds the solution:** `revealsFacts` on Volkov's key is stripped until earned (`deduction_case.rb:981-983`); the briefcase letter is in a locked container whose contents are withheld (`game.rb:3028`); every passenger holds a plain "Key" (the comparable-items rule); the guard log reads only `d_stop_*` and `deduction_faded_*` and uses the fact form for every timeline entry (DL27); no shipped string names a suspect with a clue word; the tamper set mixes guilty and innocent cells.
+- **Truth-only grants:** no suspect's own word grants anything; the shown items are granted on `Narrator:` lines; the witnesses' granted lines are true.
+- **Witness budgets:** the influence range is −100 to 100, so the kind word works in any order. The steward's worst case is −45+20 = −25, with the glass answered at −10 or higher. The conductor's 4 topics follow the same arithmetic. Neither reaches `refuses` (−40).
+- **Ending:** two music entries on `d_ending` (win: `!mission_failed`, victory, "CASE CLOSED"; loss: `mission_failed`, `end`, "MISSION FAILED", "THE RITUAL COMPLETED", its own closing card, truth-neutral count lines). The conclusion screen is the `bond_visualiser` with "CASE CLOSED"; the ticker is "CASE CLOSED" and "NIGHT TRAIN". "COMPLETE", "SUCCESS" and "WELL PLAYED" appear nowhere. `solvedTask`, `scoreLine`, scoring `tasks`, `retry: 0`. `finalConfirm` begins with the default text.
+- **Fairness walk:** a careful player gets the strict warning in the brief (shown once, re-readable on the board), on the board's stakes line, at three door confirms, from the guard after stop 4 and in the final confirm, and with the nudge on the confirm lists any guesses. Every suspect is decided before car 5. A hasty player who skips every source still loses nothing for good: doors never re-lock, every fade has a recovery that stays open, and the nudge shows who is still a guess. Only a deliberate guess or a KO (KD-R1-1) can lose.
+- **Proofs re-run:** validator `--strict-social --no-graph`: 0 errors, 1 warning (the expected rfid `d_door_release`), plus the missing guard avatar. dialoguelint: "Totals by rule: none", max 21 words. loopcheck is clean on every hub (the witnesses also with wary and `d_glass_smudged`); inkcheck is clean from `start` on all 8. Nothing was written into the scenario folder.
+
+## Count
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 1 |
+| Minor | 8 |
