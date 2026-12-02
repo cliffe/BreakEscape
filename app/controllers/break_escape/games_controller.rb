@@ -38,7 +38,8 @@ module BreakEscape
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send,
                                         :helpdesk_request, # S8b unit 13
                                         :deduction_fact, # P10-S1
-                                        :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour] # P10-S2
+                                        :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, # P10-S2
+                                        :deduction_finish] # P10-S3
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
     before_action :require_game_in_host_event, only: [:show]
@@ -118,7 +119,8 @@ module BreakEscape
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :dispense,
-                                          :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour]
+                                          :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour,
+                                          :deduction_finish]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -2047,6 +2049,12 @@ module BreakEscape
     # POST /games/:id/deduction/favour { suspect } (P10-S2)
     def deduction_favour
       deduction_answer(:do_deduction_favour!, %w[suspect])
+    end
+
+    # POST /games/:id/deduction/finish { endingConfirmed } (P10-S3, deduction plan §5.14 "Finish"): every
+    # close-time action and task; answers { case, settled, effects, skippedTasks? } with the server writes.
+    def deduction_finish
+      deduction_answer(:finish_deduction_case!, %w[endingConfirmed])
     end
 
     def network_join

@@ -251,6 +251,8 @@ module BreakEscape
                               deduction_solved].freeze
     # Keys a server-run action loses before it goes to the browser as an effect (already read here).
     EFFECT_DROP_KEYS = %w[at cost condition].freeze
+    # The tokens of Finish's client effects (P10-S3): the collected lists, the escalation close halves, onClose.
+    FINISH_TOKEN_RE = /\A(?:c:.+|e:\d+:c|close)\z/
 
     class_methods do
       # Every deduction action list of a case (§4.1): the outcome lists, each suspect's own lists, the
@@ -449,6 +451,44 @@ module BreakEscape
       { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), effects: effects } }
     end
 
+    # POST deduction/finish { endingConfirmed } (P10-S3, §5.14 "Finish", §5.5 "Endings"). Refuses unless
+    # disclosed and not finished. Runs the collected non-task actions (tokens c:<s>, e:<n>:c), then the tasks
+    # one at a time (the solved task, the collected complete_tasks, onClose's), the conclusion aim's last with
+    # onClose's gate set_globals just before them, then always rechecks a pending conclusion, then (settled
+    # only) onClose's other actions (token close). `endingConfirmed` is read by nothing here.
+    def finish_deduction_case!(_params = {})
+      return deduction_no_case unless deduction_case?
+
+      prune_deduction_effects!
+      rec = deduction_record!
+      return { status: :ok, body: deduction_finish_replay } if rec['finished'] == true
+      return { status: :unprocessable_entity, body: { error: 'not disclosed', case: deduction_client_case } } unless rec['disclosed'] == true
+
+      plan = deduction_finish_plan
+      concluded_before = mission_concluded_at.present?
+      effects = []
+      plan[:collected].each do |token, actions|
+        next if deduction_ran?(token)
+
+        deduction_mark_ran!(token)
+        effects.concat(run_deduction_actions!(actions, token))
+      end
+      settled = run_deduction_finish_tasks!(plan)
+      # A sync never rechecks a pending conclusion (P10-F3), so Finish always does, even with no task step left
+      recheck_pending_mission_conclusions!
+      record_server_mission_concluded(deduction_concluding_task(plan)) if !concluded_before && mission_concluded_at.present?
+      settled &&= !deduction_conclusion_gate_unmet?(plan)
+      if settled
+        unless deduction_ran?('close')
+          deduction_mark_ran!('close')
+          effects.concat(run_deduction_actions!(plan[:on_close], 'close'))
+        end
+        rec['finished'] = true
+      end
+      save!
+      { status: :ok, body: deduction_finish_body(settled, effects, plan) }
+    end
+
     # The server's half of a deduction action list (§5.14 "Running the consequences"): set_global,
     # complete_task, fail_mission, unlock_door, unlock_object and cell grants run here; unlock_door,
     # unlock_object, cell grants (with their entries) and every other action come back as one client
@@ -644,40 +684,147 @@ module BreakEscape
     end
 
     # §5.14: whether Finish reaches the mission's ending: a conclusion-aim task among the tasks Finish
-    # completes, or an onClose set_global that a credits or closing-card music entry keys on.
+    # completes or skips (a skipped solved task can complete its aim with a gap), or an onClose set_global
+    # that a credits or closing-card music entry keys on.
     def deduction_finish_ends?
-      config = deduction_config
-      stakes = config['stakes'].is_a?(Hash) ? config['stakes'] : {}
-      tasks = []
-      tasks << stakes['solvedTask'] if deduction_record['verdicts'].values.none? { |v| WRONG_OUTCOMES.include?(v['outcome']) }
-      judged_outcomes.each do |s, o|
-        (Array(stakes[OUTCOME_LISTS[o]]) + Array(stakes.dig('suspects', s, OUTCOME_LISTS[o]))).each do |a|
-          tasks << a['taskId'] if a.is_a?(Hash) && a['type'] == 'complete_task'
-        end
-      end
-      Array(stakes['onClose']).each { |a| tasks << a['taskId'] if a.is_a?(Hash) && a['type'] == 'complete_task' }
-      conclusion = Array(scenario_data['objectives']).select { |aim| aim.is_a?(Hash) && aim['missionConclusion'] }
-      conclusion_tasks = conclusion.flat_map { |aim| Array(aim['tasks']).map { |t| t.is_a?(Hash) ? t['taskId'] : nil } }
-      return true if tasks.compact.any? { |t| conclusion_tasks.include?(t) }
+      return true if deduction_finish_plan[:tasks].any? { |t| deduction_conclusion_task_ids.include?(t) }
 
-      keys = Array(stakes['onClose']).select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }.map { |a| a['key'].to_s }
-      keys.any? { |k| music_ending_keys_on?(k) }
+      sets = Array(deduction_config.dig('stakes', 'onClose')).select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }
+      sets.any? { |a| music_ending_keys_on?(a['key'].to_s) }
     end
 
+    # P10-S3: the real music shape (music/scenario-music-events.js): `music.events[]`, each `{ trigger,
+    # condition?, credits?, closingCard? }`, an ending when `credits` is non-empty or `closingCard` is set
+    # (its `hasEnding`). An entry keys on a global through its trigger `global_variable_changed:<key>`; a
+    # credits line's `condition` naming the global only picks a line and does not start the ending.
     def music_ending_keys_on?(key)
-      re = /(?<![A-Za-z0-9_])#{Regexp.escape(key)}(?![A-Za-z0-9_])/
-      found = false
-      walk = lambda do |node|
-        case node
-        when Hash
-          ending = node.key?('credits') || node.key?('closingCard') || %w[credits closingCard].include?(node['type'])
-          found ||= ending && re.match?(node.to_json)
-          node.each_value { |v| walk.call(v) }
-        when Array then node.each { |v| walk.call(v) }
-        end
+      music = scenario_data['music']
+      return false unless music.is_a?(Hash) && !key.empty?
+
+      Array(music['events']).any? do |e|
+        e.is_a?(Hash) && e['trigger'] == "global_variable_changed:#{key}" &&
+          ((e['credits'].is_a?(Array) && e['credits'].any?) || e['closingCard'].present?)
       end
-      walk.call(scenario_data['music'])
-      found
+    end
+
+    # §5.14 "Finish": what Finish collects, ignoring the ran tokens (each step checks its own).
+    # collected: [[token, non-task actions]] per judged suspect (c:<s>), then per reached escalation step
+    # (e:<n>:c). A suspect judged before close (v:<s> ran) collects its close-timed actions only, one judged
+    # at close every action; a step likewise by e:<n>:v. Task actions are always collected. tasks: every task
+    # Finish settles, in order, the conclusion aim's last; gate_sets: onClose's set_globals a conclusion
+    # gate names; on_close: onClose's other non-task actions.
+    def deduction_finish_plan
+      stakes = deduction_config['stakes'].is_a?(Hash) ? deduction_config['stakes'] : {}
+      rec = deduction_record || {}
+      verdicts = rec['verdicts'].is_a?(Hash) ? rec['verdicts'] : {}
+      collected = []
+      tasks = []
+      split = lambda do |list, all_timings, token|
+        list = Array(list).select { |a| a.is_a?(Hash) }
+        tasks.concat(list.select { |a| a['type'] == 'complete_task' }.map { |a| a['taskId'].to_s })
+        rest = list.reject { |a| a['type'] == 'complete_task' }
+        collected << [token, all_timings ? rest : rest.select { |a| deduction_timing(a) == 'close' }]
+      end
+      deduction_suspects.each do |s|
+        key = OUTCOME_LISTS[verdicts.dig(s, 'outcome')]
+        split.call(Array(stakes[key]) + Array(stakes.dig('suspects', s, key)), !deduction_ran?("v:#{s}"), "c:#{s}") if key
+      end
+      Array(stakes['escalation']).each_with_index do |step, n|
+        next unless step.is_a?(Hash) && rec['wrongCount'].to_i >= step['wrongCount'].to_i
+
+        split.call(step['actions'], !deduction_ran?("e:#{n}:v"), "e:#{n}:c")
+      end
+      on_close = Array(stakes['onClose']).select { |a| a.is_a?(Hash) }
+      tasks.concat(on_close.select { |a| a['type'] == 'complete_task' }.map { |a| a['taskId'].to_s })
+      solved = stakes['solvedTask'].to_s
+      tasks.unshift(solved) unless solved.empty?
+      conclusion = deduction_conclusion_task_ids
+      tasks = tasks.reject(&:empty?).uniq.partition { |t| !conclusion.include?(t) }.flatten
+      gate_keys = deduction_conclusion_aims.flat_map { |aim| Array(aim.dig('concludeRequires', 'globals')).map(&:to_s) }
+      gate_sets = on_close.select { |a| a['type'] == 'set_global' && gate_keys.include?(a['key'].to_s) }
+      { collected: collected, tasks: tasks, gate_sets: gate_sets, solved: solved,
+        on_close: on_close.reject { |a| a['type'] == 'complete_task' || gate_sets.include?(a) } }
+    end
+
+    def deduction_conclusion_aims
+      Array(scenario_data['objectives']).select { |aim| aim.is_a?(Hash) && aim['missionConclusion'] }
+    end
+
+    def deduction_conclusion_task_ids
+      deduction_conclusion_aims.flat_map { |aim| Array(aim['tasks']).map { |t| t.is_a?(Hash) ? t['taskId'].to_s : nil } }.compact
+    end
+
+    def deduction_case_won?
+      judged_outcomes.values.none? { |o| WRONG_OUTCOMES.include?(o) }
+    end
+
+    # The task steps, one at a time (token t:<task>). The solved task completes when every outcome is right,
+    # else it is skipped (trusted). A refused task stops here (false). A conclusion-aim completion that comes
+    # back with the gate's warning keeps its token unrecorded, so the next Finish re-posts it.
+    def run_deduction_finish_tasks!(plan)
+      conclusion = deduction_conclusion_task_ids
+      gate_done = false
+      plan[:tasks].each do |id|
+        if conclusion.include?(id) && !gate_done
+          run_deduction_actions!(plan[:gate_sets], 'close') unless deduction_ran?('close')
+          gate_done = true
+        end
+        token = "t:#{id}"
+        next if deduction_ran?(token)
+
+        skip = id == plan[:solved] && !deduction_case_won?
+        result = skip ? skip_task!(id, trusted: true) : complete_task!(id, {}, trusted: true)
+        return false unless result[:success]
+        next if !skip && result[:warning] && conclusion.include?(id)
+
+        deduction_mark_ran!(token)
+      end
+      run_deduction_actions!(plan[:gate_sets], 'close') unless gate_done || deduction_ran?('close')
+      true
+    end
+
+    # Unsettled when a task Finish settles belongs to a conclusion aim whose gate is still unmet.
+    def deduction_conclusion_gate_unmet?(plan)
+      return false if mission_concluded_at.present?
+
+      deduction_conclusion_aims.any? do |aim|
+        ids = Array(aim['tasks']).map { |t| t.is_a?(Hash) ? t['taskId'].to_s : nil }
+        (ids & plan[:tasks]).any? && unmet_conclude_requirements(aim).any?
+      end
+    end
+
+    # The task named in serverMissionConcluded: the last conclusion-aim task Finish settles, else the first
+    # task of a conclusion aim.
+    def deduction_concluding_task(plan)
+      conclusion = deduction_conclusion_task_ids
+      plan[:tasks].reverse.find { |t| conclusion.include?(t) } || conclusion.first.to_s
+    end
+
+    def deduction_finish_body(settled, effects, plan)
+      body = { case: deduction_client_case, settled: settled, effects: effects }
+      solved = plan[:solved]
+      if !solved.empty? && !deduction_case_won? && player_state.dig('objectivesState', 'tasks', solved, 'status') == 'skipped'
+        body[:skippedTasks] = [solved]
+      end
+      body
+    end
+
+    # §5.14 "Repeats": a Finish once finished replays `settled: true`, Finish's still-unmarked effects, the
+    # globals its lists wrote (read back) and, when it settled a conclusion-aim task of a concluded mission,
+    # serverMissionConcluded (a lost answer is the only way an honest browser asks again).
+    def deduction_finish_replay
+      plan = deduction_finish_plan
+      lists = plan[:collected].flat_map(&:last) + plan[:gate_sets] + plan[:on_close]
+      names = lists.select { |a| a['type'] == 'set_global' }.map { |a| a['key'].to_s }
+      names << 'mission_failed' if deduction_record['missionFailed'] == true
+      globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
+      record_server_global_writes(names.uniq.select { |n| globals.key?(n) })
+      conclusion = deduction_conclusion_task_ids
+      if mission_concluded_at.present? && plan[:tasks].any? { |t| conclusion.include?(t) }
+        record_server_mission_concluded(deduction_concluding_task(plan))
+      end
+      effects = deduction_pending_effects.select { |e| FINISH_TOKEN_RE.match?(e['token'].to_s) }
+      deduction_finish_body(true, effects, plan)
     end
 
     # §5.14 "Repeats": a verdict repeat replays its globals and its still-unmarked effects.
