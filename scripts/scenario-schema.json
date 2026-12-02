@@ -5390,6 +5390,27 @@
           "minimum": 0,
           "description": "Run the whole mapping this many ms after the event. Checks run at the event and again when the delay is up (a condition that stopped holding cancels it); waits for an open minigame or conversation to close."
         },
+        "whenPerceivable": {
+          "type": "boolean",
+          "description": "With delayMs: when the delay is up, also wait until the player could notice the NPC (systems/ask-cue.js perceivable) before the mapping runs."
+        },
+        "askCue": {
+          "type": "boolean",
+          "description": "Show the colleague-is-asking cue (a marker over the NPC and a toast) when the mapping fires."
+        },
+        "askCueUntil": {
+          "type": "string",
+          "description": "Global name: the ask-cue marker stays until this global leaves its empty-string value."
+        },
+        "askCueMs": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How long the ask-cue marker stays, in ms: the reply window (0 or absent: the default)."
+        },
+        "askCueQuiet": {
+          "type": "boolean",
+          "description": "Marker only, no toast. For a reload that restores an ask already announced."
+        },
         "fireOnlyWhenLoaded": {
           "type": "boolean",
           "description": "Validator opt-out, no effect in the game. An NPC outside the start room only listens once its room has loaded, so a global change, pickup, KO or objective event that fires earlier passes unheard, and the validator warns. Set true when missing the event is acceptable (a reaction that only matters if the player is in the room)."
