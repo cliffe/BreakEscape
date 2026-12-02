@@ -5088,7 +5088,7 @@ a witness, as in A; a loss that ends in honest credits.
 | T10 no hidden truth (Rails, node and live, §4.10): each fixture's bootstrap of an open case has the public view only (no `solution`, no action list, no unearned cell), with the exact skeleton; under `reveal: "end"` no outcome-based global before close; the live playtest reads the bootstrap JSON in the page and checks the same, then reloads before and after close | ✓ | ✓ | ✓ | ✓ |
 | The server routes live: B's report-then-close is the first live check of `deduction/verdict` and `deduction/close`; A's favour backfire the first of `deduction/favour` | ✓ (favour) | ✓ (report, close) | | |
 | Phase 10b (E3 to E12, §10.4) | each packet's unit test and its re-run of the shipped scenarios that use the minigame; fixture follow-ups: C's `t_c_badge` re-key after E4, B's concern-form report route after E3 (optional: B keeps Nair's thread as its report route); the showcase scenarios (P10b-SC) | | | |
-| S21 Finish under the engine's ending warning (step 0, held conclusion task) | unit tests and P10-F3 only (§11.3); the fixtures have no optional task | | | |
+| S21 Finish under the engine's ending warning (step 0, `finishEnds`) | unit tests and P10-F3 only (§11.3); the fixtures have no optional task | | | |
 
 Every engine item S16 to S25 is exercised by at least one fixture or, where marked, by unit tests.
 

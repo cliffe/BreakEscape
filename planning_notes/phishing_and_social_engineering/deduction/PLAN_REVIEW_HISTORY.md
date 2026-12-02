@@ -869,3 +869,52 @@ grading and server sections (§5.5 grading, P10-S, DL30, §4.10) were left as th
 
 **Not done:** S7 (pending its design note); no review of these edits has been run. The confirmation-review
 recommendation that was in §13.8 still stands: review the folded plan before building.
+
+### Server-held solution folded in, 2026-12-02
+
+Source: `deduction/SIGNOFF_ANSWERS_2026-12-02.md` S5 and S7, and the design note
+`deduction/SERVER_SOLUTION_DESIGN.md` (§6, plan impact). The plan now states the design itself; the note
+stays as supporting reasoning.
+
+- **Scope and header.** §1 in-scope bullet for the server-held solution; the "grading stays in the
+  browser" out-of-scope line replaced by what stays out (ink served whole, a strict claim trace, secret
+  consequences, a stat scaler); two new rows in "Status of the parts it builds on"; header status line.
+- **Design summary.** §3.1 truth on the server only; §3.2 `revealsFacts` as the preferred pickup route;
+  §3.3 "Press a wary witness" (optional; uses the forced `#report` tag and a tamper whose `text` names who
+  talked); §3.4 server decides the backfire; §3.8 "Disclosure"; §3.9 the S5 globals renamed to the
+  design's (`deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved`) and the
+  rule that nothing outcome-based is written before close under `reveal: "end"`; §3.10 debrief from the
+  reveal.
+- **Data contract.** §4.1 "What the browser receives" (kept, removed, derived lists; `guiltyCount`,
+  `strings` and `nudge` public) and "Who runs each action"; §4.2 cells withheld until earned (DL30
+  reversed); §4.4 server-written globals with the memo and unions, `mission_failed` sticky, counts
+  declared only when read; §4.5 case record on the server, client globals `ded_hint`, `ded_pv`, `ded_pf`,
+  `ded_pc` (the `deduction_case`, `ded_v`, `ded_fav` globals removed); §4.10 invariants 6, 7 rewritten,
+  invariant 10 and T10 added, "Answer key" rewritten.
+- **Engine.** §5.1 skeleton input to `cellsOf`, "Held cells are enough", server-and-debrief-only marks;
+  §5.3 verdict tags awaited with the state write before the request; §5.4 `fail_mission` split; §5.5
+  rewritten around the route client (verdicts, `claimCell`, close, retry, Finish as one request, favours,
+  persistence, offline queue, effects replay); §5.7 foes named by role; §5.8 port moved to
+  `lib/break_escape/deduction_eval.rb` plus `action_condition.rb`; new §5.14 "The server's part".
+- **Board and authoring.** §6.2 model inputs (case view, reveal-merged social); §6.6, §6.7, §6.8; §7.2
+  press pattern with ink and trigger; §7.3, §7.4 notes.
+- **Lints.** DL30 reversed (a cell the server can neither earn nor check); the design's lint became
+  **DL32** (the plan already had DL31, truth only); a second new error **DL33** (a client route writes a
+  server-written global); DL9(k) warns per `at: "verdict"` under `reveal: "end"`; DL13 and DL9(a) use the
+  new count names. Range now DL1 to DL33.
+- **Packets, tests, risks, decisions.** P10-S replaced by P10-S1 to S3 (`opus55`, wave 2, with a route
+  stub for P10-U1/U2); P10-B owns the `lib/` port; §10.3 owners; §11.1 held-cells property; §11.3 runtime
+  tests against the stub; §11.6 live proof; new §11.9 Rails tests; risk 21 rewritten, risks 25 to 28
+  added; §13 rows rewritten; §13.8 lists the design's four open points as adopted pending confirmation.
+
+**Favour rewards:** server-run, like `onBackfire`, and never shipped (one rule: no action list ships).
+
+**Engine gap noted:** whether a forced `#report` writes the `reports` band flag; the press pattern falls
+back to a trigger on `npc_reported` (P10-I1 checks).
+
+**Not re-checked:** fixture cell ids against DL32 (a fixture id that contains a clue id would now be an
+error); the schema's handling of a derived `skeleton` key (it is never authored; DL19 could reject it);
+§2's process text beyond the T10 rename; the line-number pointers in the design note.
+
+**Not done:** the confirmation review of the whole folded plan, now due before wave 0. It should stay on
+Opus for the server sections (§4.1, §4.10, §5.14, P10-S1 to S3).
