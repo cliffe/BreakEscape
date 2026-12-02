@@ -18,7 +18,7 @@ Owen Brack: You again. Go on, I've a minute.
 
 === ask_evening ===
 Owen Brack: Oh, about the building somewhere. I don't clock myself in and out.
-Owen Brack: Buildings don't keep office hours. Something always wants seeing to.
+Owen Brack: Nothing to report. A bacon sandwich and a long argument with the radio.
 -> hub.topics
 
 === ask_own ===

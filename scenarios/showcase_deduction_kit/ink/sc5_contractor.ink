@@ -18,7 +18,7 @@ Rupert Dane: Back again? Go on, I'm between jobs.
 
 === ask_evening ===
 Rupert Dane: Oh, wherever the rota sent me. Contractors go where they're told.
-Rupert Dane: Jobs come in at all hours. You turn up, you fix it, you sign the sheet.
+Rupert Dane: Nothing to report. Chips on the way home and the football on the radio.
 -> hub.topics
 
 === ask_own ===
