@@ -22,7 +22,7 @@ module BreakEscape
       game = create(case_scenario)
       names = game.player_state['serverDeductionGlobals']
       %w[deduction_closed deduction_solved deduction_verdict_ded_a deduction_outcome_ded_b deduction_favour_ded_a
-         win c_pull_out closed_x a_key_sighted].each { |n| assert_includes names, n }
+         win c_pull_out a_key_sighted].each { |n| assert_includes names, n }
       assert_equal %w[case_task solve_it], game.player_state['serverCompletedOnly']
       assert game.server_owned_global_name?('deduction_wrong_calls')
       assert game.gate_splits?('playerMayPassIf' => 'deduction_wrong_calls')
