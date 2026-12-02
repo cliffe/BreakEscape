@@ -274,3 +274,9 @@ For the wave 2 review:
 - W2C-2: binding `se_influence` in ordinary chats changes nothing for existing SE scenarios without a case (only
   `*_mail.ink` files use it, and mail and pretext bind it themselves).
 - Still open from the reviews: W2C-8 (P10-W's starter must pass `view` through).
+
+### 2026-12-02 afternoon: C2b part b, BE0 contact
+- C2b part b landed on the branch: P10-B bare `#give_item` gives nothing (d8d07e130), DL30 via `route_room` (12cb60346), DL8 and derived opening sets (7d72cddbc), DL32(e)/(f) skip opening facts (72569f63b), NO_READER fix (27e458bb4). Lint tests pass; corpus 230 scenarios, 0 diffs.
+- C2b part c (DL6, DL9, small fixtures) launched on opus55 from `handovers/P10-C2b-b.md`.
+- BE0 (integrator, owner's PC) made contact via remote control. Agreed flow: no pushes to origin/main; the branch is pushed as `origin/vm/deduction-engine` (same commits as `build/deduction`); slices go to BE0 with hash + proof; merge origin/main after each landing. Status, the main-RED questions and the user decisions (AP-3, be-ops-tourfix, §13.8 open items) sent to BE0.
+- Plan owner: §8 *room of a route* line on a bare `#give_item` is stale; DL30's staged DL8 co-fire is not reproduced (badge log never opening).
