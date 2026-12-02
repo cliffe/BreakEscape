@@ -1,0 +1,40 @@
+{
+ "order": ["ca12", "ca18"],
+ "intro": [
+  "Round 8, 2 Dec. The same two trailers, each in 16:9, 9:16 and 1:1, with one fix each from your round 7 notes. Each tab quotes your note, says what changed, lists the small things CA0 already knows about, then asks for your verdict.",
+  "ca15 shipped in round 6. ca13, ca16 and ca20 are being planned from your design picks.",
+  "Checked by CA0: numbers (length, -14 LUFS, true peak), contact sheets and the audio around each change in all three aspects; not watched end to end. The new ca18 line has not been heard by anyone yet."
+ ],
+ "eps": [
+  {
+   "id": "ca12",
+   "title": "Visitor tailgater",
+   "noteRound": 7,
+   "note": "At 0:31 the NPC line \"Nobody checked. A uniform...\" cuts off abruptly. Let it finish, or move the cut to a natural pause.",
+   "changed": [
+    "The cut now falls in Jo's pause after \"Nobody checked.\" (about 0:33), so no word is clipped. The next shot starts in quiet room tone.",
+    "Her second sentence (\"A uniform and a held door beat both.\") is no longer in the trailer. Fitting it would have meant starting the shot on Yusuf's first word and losing the courier's walk up to the door.",
+    "The shot now starts 0.7 s earlier in the take, so Yusuf's \"Delivery? Studio's straight through.\" caption moves 0.7 s later. Nothing else in the trailer changed."
+   ],
+   "known": [
+    "9:16 and 1:1: the player is out of frame in the visitor's arrival shot (about 0:47) and in the last door shot (about 0:55), as in round 7.",
+    "9:16 and 1:1: the visitor's arrival shot is drawn at a smaller pixel scale than the shots around it, as in round 7.",
+    "9:16: in the watch shot (about 0:26) a black strip shows below the lobby for a moment, as in round 7."
+   ]
+  },
+  {
+   "id": "ca18",
+   "title": "Password manager and credential stuffing",
+   "noteRound": 7,
+   "note": "The line \"Attackers try one password firm-wide\" is misleading on its own. Replace it with \"Attackers often use password attacks at scale.\" or similar.",
+   "changed": [
+    "About 0:10: the narrator now says \"Attackers often run password attacks at scale.\" in the same voice and style, with the caption to match.",
+    "The line is 3.4 s long and ends 2.3 s before the next narrator line, so nothing after it moved."
+   ],
+   "known": [
+    "9:16: while the new caption shows (about 0:10 to 0:13) it covers the guess list's two buttons. They are visible again once it goes.",
+    "16:9: in the flip the dialogue box shows both of Ama's lines at once for a moment, as in round 2."
+   ]
+  }
+ ]
+}

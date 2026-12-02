@@ -226,7 +226,7 @@
     "role": "general",
     "company": "carrholme_services",
     "brand": { "name": "Carrholme Services", "logoText": "CARRHOLME", "accent": "#4a6b57" },
-    "scopeNote": "Carrholme Services is a fictional firm. Nothing you do here leaves the game.",
+    "scopeNote": "Nothing you do here leaves the game.",
     "defend": {
       "setId": "e11_carrholme_desk",
       "reportAlwaysVisible": true,
@@ -247,7 +247,7 @@
     "strings": {
       "weakestTells": "The reasons most often missed: {names} ({counts} each).",
       "weakestTell": "The reason most often missed: {names} ({counts}).",
-      "brief": "You're at Carrholme Services, a fictional firm. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
+      "brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
       "flipHeading": "Wednesday morning",
       "teamLine": "By reporting or checking {n} of the data issues and fakes rather than handling them alone, you got the right person looking at them.",
       "defendIntro": "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
@@ -270,8 +270,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e11_misdirected_data_defend), which has no mistake or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (flipHeading is carried in both and simply never shown in the defend-only shell).",
-      "brief": "You're at Carrholme Services, a fictional firm, covering the Care Laundry desk. First you send Monday's overtime figures again, properly. Then items are waiting in the inbox: some routine, some for someone else to handle, one made to trick you. Sort them, and check or report anything that doesn't sit right.",
-      "scopeNote": "Carrholme Services is a fictional firm. Nothing you do here leaves the game."
+      "brief": "You're at Carrholme Services, covering the Care Laundry desk. First you send Monday's overtime figures again, properly. Then items are waiting in the inbox: some routine, some for someone else to handle, one made to trick you. Sort them, and check or report anything that doesn't sit right.",
+      "scopeNote": "Nothing you do here leaves the game."
     }
   }
 }
