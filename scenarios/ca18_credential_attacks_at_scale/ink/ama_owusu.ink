@@ -3,7 +3,7 @@
 // Security lead on Merrin & Sallow's outsourced IT and security provider
 // (Fenlow Managed IT). 40s, Black British of Ghanaian heritage; warm, practical.
 // From the 03_WORLD_AND_CAST.md no-clash pool (the retired Larkspur mentor,
-// now a reusable name). She frames the authorised exercise, carries the feedback
+// now a reusable name). She frames the training exercise, carries the feedback
 // and debrief, and voices the organisation's controls as the provider's, which
 // is why they are organisation-slot debrief lines, not staff duties (role_03).
 // Her record carries the mappings that complete run_the_campaign (on
