@@ -286,9 +286,9 @@ puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate(doc, a).size }
 });
 
 // lints_extra X15 (P10-C2b): remove_world_item is an action type (apply-actions.js), with roomId or roomIds; a
-// flagRewards grant_facts stays rejected: the server's flag rewards (games_controller.rb process_flag_rewards) award
-// grant_fact only, so a grant_facts reward would come back as 'unknown' and earn nothing.
-test('X15 schema: remove_world_item is an action type; flagRewards still rejects grant_facts', { skip }, () => {
+// EQ13: flagRewards accepts grant_facts. In a deduction case the server's flag rewards (games_controller.rb
+// process_flag_rewards) earn its facts; without a case it still answers 'unknown' and earns nothing.
+test('X15 schema: remove_world_item is an action type; flagRewards accepts grant_facts (EQ13)', { skip }, () => {
   const script = `$PROGRAM_NAME = 'x'
 require 'json'
 require 'set'
@@ -307,5 +307,5 @@ puts JSON.generate(cases.map { |(ref, a)| JSON::Validator.fully_validate({ 'defi
   const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   assert.equal(r.status, 0, r.stderr);
   const n = JSON.parse(r.stdout.trim().split('\n').pop());
-  assert.deepEqual(n.map((x) => x > 0), [false, false, true, true, false, true]);
+  assert.deepEqual(n.map((x) => x > 0), [false, false, true, true, false, false]);
 });
