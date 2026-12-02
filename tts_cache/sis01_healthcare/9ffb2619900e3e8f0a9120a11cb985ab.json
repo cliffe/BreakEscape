@@ -7,7 +7,7 @@
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis01_healthcare",
-  "source": "manifest",
-  "generated": "2026-10-09",
-  "recorded_at": "2026-10-09T12:34:47Z"
+  "source": "generate",
+  "generated": "2026-12-01",
+  "recorded_at": "2026-12-01T23:57:45Z"
 }
