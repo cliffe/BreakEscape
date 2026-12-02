@@ -154,7 +154,19 @@ if (SLICE_B[part]) {
   for (let i = 0; i < 6; i++) { const ok = (await pressText('^continue$')) || (await pressText('^open the inbox$')) || (await pressText('^start$')); if (!ok) break; await sleep(1200); }
   for (const [s, v] of Object.entries(PLAN)) await answer(s, v);
   // Tone and points of each real item before finishing.
-  step('triage-state', await L.page.evaluate(() => { const t = window.__test.getState?.()?.triage ?? window.__test.getTriageState?.() ?? null; return t ? JSON.parse(JSON.stringify(t)) : null; }).catch(() => null));
+  step('triage-state', await L.page.evaluate(() => {
+    const mg = window.MinigameFramework?.currentMinigame;
+    const tri = mg?.getTestState?.()?.triage ?? null;
+    if (!tri) return null;
+    // Per card: the verdict, its tone as the game judges it, and the points the scorer gives it (null where the engine does not expose them before Finish).
+    const cards = (mg.messages ?? []).map((m) => {
+      const a = mg.answers?.get?.(m.id) ?? null;
+      let tone = null; try { tone = a ? mg._verdictTone?.(m, a.verdict) ?? null : null; } catch { tone = null; }
+      const row = (tri.comparison?.rows ?? tri.comparison?.items ?? []).find?.((r) => r.id === m.id) ?? null;
+      return { id: m.id, verdict: a?.verdict ?? null, tone, points: row?.points ?? row?.score ?? a?.points ?? null };
+    });
+    return { ...JSON.parse(JSON.stringify(tri)), cards };
+  }).catch(() => null));
   await L.page.evaluate(() => document.querySelector('.tri-finish')?.click()); await sleep(1500);
   step('result-genuine-flagged', { text: await L.page.evaluate(() => document.querySelector('.tri-genuine-flagged')?.innerText ?? null) });
   // Pass the "Before the debrief" gate; stop as soon as the debrief has built .aw-genuine.
