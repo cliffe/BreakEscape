@@ -21,3 +21,10 @@
 - Looked at: café counter live crop, café bg in chat frame (cafe2, single Kofi), open-plan bg in chat frame: all good.
 - Bust picks (CA0, owner steer): kofi_mensah b04, ross_garside b01, craig_pickering b04, samira_nawaz b04. Use the pipeline's `pick` on these after the quota reset; then the four talk-init alternatives go to the owner (via BE0) before visemes; then walk atlas + stock six + seated.
 - Rule slips noted: server ran on :3001 (avoid list) and one `git reset -q` to unstage; nothing lost.
+
+## Session 3 (2 Dec, talk-init options with the remaining balance)
+- Reading: "talk init" = the stage 1 bust (pixflux, 1 generation per option, 128px, strength 250, seeds random); no talk sheet or visemes. Cost per option 1.0 (measured). A set of 4 = 4.0.
+- Balance before: 5.75. ross_garside: `bust --variants 4` (new ids b05-b08, kept in tmp/pixellab/ross_garside/bust/, copied as t01-t04). Balance after: 1.75. Picks in state.json untouched (b01 not yet installed).
+- samira_nawaz, craig_pickering, kofi_mensah: NOT started, a set of 4 does not fit in 1.75 (floor 0.25). Do after the 3 Dec reset.
+- Output: tmp/handover/ca0/art_r8/talk_inits/ross_garside/{t01-t04,contact}.png (contact = bust b01 then t01-t04, 2x nearest-neighbour, review only).
+- Contact sheet check (Ross): facing matches the bust on all four, none cropped. t03 and t04 grew a moustache (the bust has none) and t03 has a yellow fringe down the right edge; t04 also reads older/off-model. t01 and t02 are on-model. Nothing chosen.
