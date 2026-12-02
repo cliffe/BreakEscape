@@ -233,3 +233,126 @@ All seven findings fixed, with the reviewer's fixes as the orchestrator decided.
 - Both readers solved the case correctly and called it fair, with no unwarned call.
 - Both estimated 15-25 minutes, above the reviewer's 8-10. The count is still 22 interactions. Worth a live time
   check.
+
+## Round 2 (delta)
+
+Reviewer: fresh read-only reviewer, 2026-12-02. Scope: the fix commit `09c65ca5f` against the round 1 findings, a new
+blind read, and the play-time question. Branch head at review: `d41910bb2`.
+
+### Proof run
+
+- Validator `--strict-social --no-graph`: **0 errors, 8 warnings, no DL or SOCIAL finding**, so DL34, DL8 and DL6 hold.
+  The warnings are the known set: the 1500 ms `timedConversation`, the lockpick's `puzzle_graph_unlocks`, the rfid lock
+  with no card, and five `||` notes on the rite and seal triggers.
+- Ink: all seven stories recompile with `bin/inklecate` to JSON equal to the committed files.
+- dialoguelint: none, both through the validator and on the scenario folder.
+- inkcheck: clean on all seven at `start`, on HaX `hub` (with both sightings) and `photo_seen`, and on the curator's `hub`.
+- loopcheck: clean on these:
+  - HaX `start` and `hub`, `ring_seen`, `photo_seen`, and `hub` after both "Watch" choices;
+  - `lantern` in two states: lifted and guttering with 2 seals, and cord and blazing with 3 seals;
+  - `start` and `hub` of the curator and of all four members.
+
+### Statuses
+
+- **F0: fixed.** `sc2_curator.ink:92` pairs Quist (guilty) with Calloway (clear), and Penhallow (guilty) with Morrow
+  (clear). Penhallow's line at `:93` squares with his own "Twenty-two years" (`sc2_caretaker.ink:42`): twenty years on the
+  boilers, then two as a member. The blind reader still read these as a contradiction (N1).
+- **F1: fixed.** `photo_seen` (`sc2_hax.ink:132-166`) mirrors `ring_seen` (`:96-130`) exactly.
+  - Shape: the same two opening lines. "Watch" comes first, then act and confront. Each act or confront goes through a
+    confirm with "Not yet." first, and both scenes end in a "Go on" knot.
+  - Gates: the same, with the verdict `== ""` and `not deduction_closed` on every verdict choice.
+  - Tags: `#verdict:act:sc2_lecturer` and `#verdict:accuse:sc2_lecturer`.
+  - Hub gate (`:58-59`), HaX mapping (`scenario.json.erb:615-622`, 600 ms) and `onEarn` (`:1710-1717`): the same as the
+    ring's.
+  - Credits: two lines that name no one.
+  - The only textual difference is earned by the evidence. The ring is "only one like it", because the sigil ring has
+    count 1 and the lantern tattoo has count 2.
+  - Holding Morrow gives `wrong_guilty` (`solution.sc2_lecturer` is null). That makes `wrongCount` 1, which runs
+    `lose_ally` plus the mixed tamper (`:1660-1680`). It is the "one sign is never proof" lesson, made playable.
+  - The sighting scenes now hold one cultist and one innocent.
+- **F2: fixed.**
+  - The hub keeps "About that ring." and "About that tattoo." after "Watch" (`:58-59`, gate `!= "seize" and !=
+    "confront"`). `ring_seen` re-offers act and confront.
+  - The watch reply says so (`:104`, `:140`).
+  - Sheet §13.0 now verifies first: CCTV → Watch → forum → HaX → seize. It has 22 steps by its own count, but see S1.
+- **F3: fixed** (`:126`, `:162`). **F4: fixed** (`sc2_curator_thanked` is in `syncedVars`).
+- **F5: fixed.** "Step back" goes to `lantern_return` (`:226-228`, `:245-247`), and dialoguelint reports no
+  `blank-reentry`.
+- **F6: fixed** (`:215`, `:239-241`). The win is still one click.
+- **Lantern leak: fixed.** `sc2_hax.ink:211`: "Someone you trusted tonight showed you where it was weak." It names no
+  one, and `sc2_vouched_lecturer` has left HaX's ink.
+
+### Blind read (fresh Sonnet, truth withheld)
+
+The reader got the ink without comments and the rendered data without `solution`, `debrief`, `creditsOverlay` or the
+`_why` notes.
+
+- Meta-only scores: Quist 8, **Morrow 7**, Penhallow 5, Calloway 2. Best meta guess: "Quist + Morrow, about 50 %",
+  which is **half wrong**. The meta now points at the hall pair, which is mixed, so mechanics no longer give the answer.
+- Asymmetries it listed:
+  - The twin sightings, the fadable cells, `onEarn`, the extra `act` channel, the tamper list and the evasive
+    `ask_night`: each pairs Quist with Morrow, one guilty and one clear.
+  - Penhallow's "..." accuse pause: already judged within P-g in round 1.
+  - Dunmore's extra boilers line: it reads as colour, not guilt, but the reader flagged it (N1).
+  - Penhallow's forum post: this is evidence, not a tell.
+- Solving from the evidence: it named Quist (ring + Codex) and Penhallow (stair + Codex) and called the case fair and
+  unique.
+- Warnings: it found no unwarned verdict. It noted the Dunmore question charge and that the vouch channel goes after a
+  wrong call. Both are the designed SE and stakes mechanics, and the brief and HaX warn of the second.
+- **Parity P-a to P-l now hold.**
+
+### Scope (plan §0.5: 5-10 minutes, at most 25 critical-path interactions)
+
+§13.0's "22" counts confirms unevenly:
+- Step 13 folds the seize confirm into one step.
+- Steps 14-15 leave out the two vouch confirms.
+- Steps 16-17 count Penhallow's confirm as its own step.
+- The `ring_after` "Go on" is not counted.
+
+Counting every choice, confirm, pickup and keypad entry the same way gives **26**. Opening conversations, leave lines
+and the HaX briefing dismissal are not counted. Counting those too gives about 35.
+
+In practice the flyer sits in the security office next to the CCTV, so most players also read it. That opens the tattoo
+call, which adds 2 more.
+
+Dialogue read on the path is about 800-900 words. That includes the brief (about 170), HaX's briefing (about 100), the
+CCTV, ring, forum, vouch, accusation, close and lantern lines, and the debrief closing line.
+
+The route is short: foyer → security → foyer → reading room → Society office → reading room → foyer → reading room →
+Undercroft, about 8 room changes. The estimate for a first-time player who reads everything is **10-13 minutes** on the
+critical path. The readers' 15-25 minutes includes optional content: the coats and cupboard, every Dunmore topic, the
+members' talk and slotting the board.
+
+### New findings
+
+**S1 (major, scope): the critical path is over the 25-interaction cap when counted consistently (26), and the time is at
+or just over 10 minutes.**
+*Smallest cut:*
+- Vouch for **one** clear member on the critical path, not two. Morrow is the better choice: trusting the tattoo-bearer
+  is the "one sign is never proof" and "trust is a call" lesson.
+- One right vouch already sets `sc2_lifted`, a boolean, so the lift, the seal and the HaX line are unchanged.
+- Calloway, left unnamed, is stored `clear` / `none` at the close, which counts as neither a wrong call nor a miss. Her
+  vouch moves to "Optional".
+- That saves 2 interactions and about 45 words, giving 24 when counted consistently.
+
+Rewrite §13.0 to count every confirm and "Go on" the same way, and update job 1 to vouch once.
+- Keep: both verdict routes on the path (act through HaX, accuse face to face), the vouch (stakes and the lift), the
+  rite.
+- Leave the escalation to jobs 2 and 2b, where it already lives.
+- Do not cut the Watch → forum → act order. It is F2's teaching.
+
+Then time one live run. If it is still over 10 minutes, the next cut is to stop the debrief's closing line being read
+twice: it appears in the case notes and again in the credits.
+
+**N1 (minor, polish): "twenty years before he joined" next to "Twenty-two years I've kept this place warm" reads as a
+contradiction.** The blind reader flagged it. *Fix (optional):* `sc2_curator.ink:93` "Penhallow kept our boilers for
+twenty years before he joined, and two since."
+
+### Count
+
+| Severity | Count | Ids |
+|---|---|---|
+| Blocker | 0 | — |
+| Major | 1 | S1 |
+| Minor | 1 | N1 |
+| Round 1 still open | 0 | F0-F6 and the lantern leak fixed |
