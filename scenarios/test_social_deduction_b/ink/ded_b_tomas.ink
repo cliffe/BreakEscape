@@ -41,6 +41,7 @@ Tomás Rivera: Evening. Mind the wet floor. Coffee's in the pot. Nair asked me t
 + {not b_heard_alarm} [Anything odd last night?] -> ask_alarm
 + {not se_intel_b_lindqvist_grievance} [Anyone complaining about pay?] -> ask_pay
 + {not ded_b_tomas_kind_given} [Thanks for the coffee, Tomás. It's a long night.] -> kind_word
++ [What was the HR cabinet code again?] -> ask_code
 + [Leave it there.] -> leave
 
 === ask_unhappy ===
@@ -71,6 +72,12 @@ Tomás Rivera: Made me jump. I dropped a whole bag of recycling down the stairs.
 Tomás Rivera: Lindqvist has been on about his overtime all week. #grant_fact:b_lindqvist_grievance
 Tomás Rivera: Fair enough, mind. Nobody pays me for the stairs either.
 -> charge
+
+=== ask_code ===
+// Free: no charge, no influence, no grant; the code is plain text so it is always recoverable.
+Tomás Rivera: It's 7310. HR's cabinet, in the office, by the board.
+Tomás Rivera: Nair said to pass it on. Don't lose it twice.
+-> hub.topics
 
 === wary ===
 Narrator: He's stopped meeting your eye.

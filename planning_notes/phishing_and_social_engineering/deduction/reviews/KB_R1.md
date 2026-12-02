@@ -130,3 +130,6 @@ Proof after fixes: validator `--strict-social --no-graph` 0 errors, 1 warning (t
 - F10: `scenario.json.erb:6` count-neutral (plan deviation).
 - F11: `ded_b_security_manager.ink:75-77`: "Nobody is on the report yet." when all four verdicts are empty; states a fact, no count.
 - F12: deferred (lint owner, lints_extra X9).
+
+### Round 1 addendum: cabinet code always recoverable
+F9 softlock closed: Tomás gains a free topic "What was the HR cabinet code again?" (`ink/ded_b_tomas.ink` knot `ask_code`; no charge, no influence, no grant, always offered). The code stays plain text in ink, so DL8's opening set is unchanged: validator `--strict-social --no-graph` 0 errors, 1 warning (1500 ms); dialoguelint none; inkcheck clean. Blind tone re-read after Haddad's line was removed: Lindqvist 35, Haddad 25, Okoro (guilty) 25, Morgan 15; flat enough, no single tell on Okoro.
