@@ -595,7 +595,7 @@ Each has a cheap fix below. The planner's three doubts are settled in "Doubts se
 **Doubt 1: the PIN loophole. Accept a controlled early lead; do not change the phones' clues.**
 
 *The walk, in DL8's own sets.* A phone is a locked object in an opening room. Its PIN is not "a code given
-freely" (`code_given?`, `deduction.rb:2063-2069`; `code_in?` matches the digit string only, `:1936-1938`),
+freely" (`code_given?`, `deduction.rb:2067-2073`; `code_in?` matches the digit string only, `:1936-1938`),
 so DL8 counts it as closed, like the bags. If the phones counted as open (a careful player reads the date
 on Tidings in the library):
 - Hargreaves's phone adds nothing: her `where` (Gwen) and leaf (show me) are already opening facts.
@@ -660,7 +660,7 @@ becomes "no NPC lists the vestry, sea steps or undercroft in `unlockable`, and t
 `api-client.js:129-130` → `state-sync.js:372-391` (`applyServerWrites` calls `this.writeGlobal`, set to
 the shared writer at `main.js:164`; the counts are not in `SERVER_OWNED_GLOBALS`, `state-sync.js:94`) →
 `global-writer.js:146-197`, which emits `global_variable_changed:<name>` when the value changes (:193-197)
-→ `scenario-triggers.js:136-146` subscribes each trigger's `on` and runs `handle` (:103-131), checking its
+→ `scenario-triggers.js:136-151` subscribes each trigger's `on` and runs `handle` (:103-131), checking its
 `condition` against the globals. Four caveats for the build:
 1. `once` defaults to true (`scenario-triggers.js:108`). A trigger meant to fire on every vouched cultist
    or every wrong call must say `once: false`.
@@ -670,7 +670,7 @@ the shared writer at `main.js:164`; the counts are not in `SERVER_OWNED_GLOBALS`
 3. It also fires at the close: the close stores every unnamed suspect as `clear`/`none`
    (`deduction_case.rb:393`), so an unnamed cultist becomes `missed_guilty` and disclosure rewrites the
    counts (`:683-691`). See r4.
-4. Triggers arm on `game_loaded` (`scenario-triggers.js:149-151`); a reload restores the counts without a
+4. Triggers arm on `game_loaded` (`scenario-triggers.js:133-156`); a reload restores the counts without a
    change, so nothing replays. Good.
 
 *(b) Can the office take both RFID and a keypad? No.* (Finding M1.) The client reads a per-door
@@ -699,7 +699,7 @@ validator. Rewrite condition 5 and §8.2.
 the foyer wall** (a `pin`-locked container) holding a spare staff card whose `card_id` is the office's
 `requires`. The pretext call gives the safe's code, the card opens the door: both routes stay, one lock
 each. DL8 then checks condition 1 by itself (the safe is a container in an opening room; its code must not
-be given freely, `deduction.rb:2063-2069`), and condition 4's rule extends to the spare card (no loose
+be given freely, `deduction.rb:2067-2073`), and condition 4's rule extends to the spare card (no loose
 copy). Update §3's table, §6.2 and §13.
 
 **M2. Several levers name "a job" the needs system cannot be told to start** (:388-401, :674-679). The
@@ -742,11 +742,11 @@ and the AV desk.
   close too, whenever a cultist was left unnamed (Doubt 3a, caveat 3). A `!deduction_closed` condition does
   not help: disclosure writes the counts before `deduction_closed` in the same hash (`deduction_case.rb:686-689`),
   so the event fires first. **Fix:** send the line from `stakes.onMissedGuilty` with `at: "verdict"`
-  (server-run, only at a verdict, `deduction_case.rb:640-654`). It is also the S7 shape. The `lighting_dip`
+  (server-run, only at a verdict, `deduction_case.rb:642-656`). It is also the S7 shape. The `lighting_dip`
   trigger on `deduction_wrong_calls` is safe (the close never adds a wrong call); the `deduction_right`
   glow and music steps will jump at the close for unnamed innocents, which is fine at that moment.
 - **r5** (:252-268, :324) A DL8 trap for the build. DL8 encloses a route's source only by its *parents*
-  (`closed_container` starts at the parent, `deduction.rb:1960-1969`; `route_place`, :2088-2098). A route
+  (`closed_container` starts at the parent, `deduction.rb:1960-1969`; `route_place`, :2088-2099). A route
   whose source is the locked phone or the AV laptop **itself** counts as open, so the phone rows would land
   in the opening set and DL8 would fail (Doubt 1's walk), tempting a builder to reach for `allowEarly`.
   **Fix:** the clue items (the selfie, the insurer's note, the recording, the key-safe app) sit in the
@@ -767,8 +767,8 @@ and the AV desk.
 |---|---|---|
 | 1 Keypad code | DL8 itself (`code_given?`) once the keypad is the foyer key safe (M1): a free line or loose text with the code makes the safe and so the office opening, and DL8 errors | No new lint. Checklist: the pretext line's condition is the pretext passing |
 | 2 PIN digits | DL8 itself (`code_in?`) | No new lint; reword its purpose (Doubt 1) |
-| 3 Gwen's keys | DL8 itself (`freely_given` with `STRICT`, `deduction.rb:2032-2043`; loose items, `:2023-2030`) | No new lint |
-| 4 Vestry `requires` | DL8 itself (`lock_open?`, `:2049-2060`) | No new lint; extend to the spare card (M1) |
+| 3 Gwen's keys | DL8 itself (`freely_given` with `STRICT`, `deduction.rb:2041-2051`; loose items, `:2023-2039`) | No new lint |
+| 4 Vestry `requires` | DL8 itself (`lock_open?`, `:2053-2064`) | No new lint; extend to the spare card (M1) |
 | 5 Close unlocks | Not as written (B1) | **New lint:** a room unlocked by `stakes.onClose` must appear in no NPC's `unlockable` and in no ink `#unlock_door`; plus the `beyond_close` change |
 | 6 Sigil and keys not in the office; no place places two of the trio | DL8's one-place ⚠ fires exactly when this breaks (the office would then decide all five) | **Promote** for this mission: the build checklist treats any DL8 ⚠ as a stop, or add an opt-in `earlyCollapse.onePlace: "error"` |
 | 7 No witness on Q, M, O `where`; hints grant nothing | Partly: every grant needs a declared route, so a stray grant shows in the route table | Checklist: the simulator asserts the opening set is exactly §5.3's 11 facts; npc-dialog-review checks the hint lines carry no `#grant_fact` |
