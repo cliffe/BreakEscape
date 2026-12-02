@@ -1,0 +1,63 @@
+{
+  "globals": {
+    "ca16_w2_on": true,
+    "ca16_w2_live": true,
+    "ca16_room_live": true
+  },
+  "steps": [
+    {
+      "note": "No exchange heard: fallback ask, join"
+    },
+    {
+      "bark": {
+        "npc": "craig",
+        "event": "room_entered:open_plan",
+        "has": "You heard?"
+      }
+    },
+    {
+      "expect": {
+        "ca16_craig_asked": true
+      }
+    },
+    {
+      "talk": "craig",
+      "picks": [
+        "heard that too"
+      ]
+    },
+    {
+      "said": [
+        "You heard?",
+        "Two in one week"
+      ],
+      "notSaid": [
+        "She'd know"
+      ]
+    },
+    {
+      "expect": {
+        "ca16_craig_choice": "join"
+      }
+    },
+    {
+      "note": "Second pass: asked, exchange later heard, question still open: no second ask"
+    },
+    {
+      "set": {
+        "ca16_craig_asked": true,
+        "heard_ca16_cooler_talk": true,
+        "ca16_craig_choice": ""
+      }
+    },
+    {
+      "noBark": {
+        "npc": "craig",
+        "event": "npc_exchange_heard:ca16_cooler_talk"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+{
+ "part": "play",
+ "gid": "14848",
+ "steps": [
+  {
+   "n": "brief",
+   "btns": [
+    "×",
+    "Start"
+   ]
+  },
+  {
+   "n": "open-first-hour-miss",
+   "e": "TimeoutError: locator.click: Timeout 8000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /^open the f"
+  },
+  {
+   "n": "pre-start",
+   "cls": [
+    "minigame-game-container pixel-scroll",
+    "epr-kiosk-bezel",
+    "epr-kiosk-top",
+    "epr-kiosk-cap",
+    "epr-kiosk-hint",
+    "minigame-close-button epr-kiosk-close",
+    "epr-kiosk-screen",
+    "epr-root",
+    "epr-bar",
+    "epr-strip",
+    "epr-body",
+    "epr-panel",
+    "epr-heading aw-heading",
+    "epr-text",
+    "epr-scope se-notice",
+    "epr-button aw-button epr-start",
+    "minigame-message-container"
+   ],
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | 2 | The first hour | 3 | Ayaan | 4 | Defend | 5 | Debrief | Quayholt Insurance | You are at Quayholt Insurance, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored. | Nothing you do here leaves the game. | Start"
+  },
+  {
+   "n": "play-panel",
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | 3 | Ayaan | 4 | Defend | 5 | Debrief | The first hour | You are the stranger, signed in as Hana Novak, a claims handler. You have one hour, one move at a time. She is in a meeting, then back at her desk. Then you take her seat and decide what she does. | Open the first hour"
+  },
+  {
+   "n": "scene",
+   "badge": true,
+   "btns": [
+    "×",
+    "Read her recent mail\n5 min",
+    "Add a mailbox rule: replies and security notices skip the inbox\n5 min",
+    "Reply in the settlement thread with new bank details for the excess due on the claim\n10 min\nLOCKED",
+    "Use \"forgot password\" on another work system\n10 min",
+    "Add your own phone as a sign-in method\n10 min",
+    "Copy the claims folder from the shared drive\n20 min\nLOCKED",
+    "Send the sign-in email to her contacts, from her\n10 min"
+   ]
+  },
+  {
+   "n": "hana-avatar",
+   "imgs": [
+    {
+     "src": "/break_escape/assets/characters/hana_novak_headshot.png",
+     "complete": true,
+     "naturalWidth": 32
+    }
+   ],
+   "responses": [
+    {
+     "url": "/break_escape/assets/characters/hana_novak_headshot.png",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "n": "count",
+   "g": {
+    "kit_ep": "ca08",
+    "kit_quiet": true,
+    "kit_caught": false,
+    "kit_ca08_out": false,
+    "kit_ca08_done": false,
+    "kit_ca08_there": false,
+    "kit_key_caught": false,
+    "kit_attack_done": false,
+    "kit_defend_done": false,
+    "kit_ca08_reported": false,
+    "kit_ca08_response": "",
+    "kit_ca08_host_said": false,
+    "kit_ca08_hour_landed": false,
+    "episode_e8_after_the_click_state": {
+     "v": 1,
+     "variant": "full",
+     "stage": "play",
+     "done": [
+      "brief"
+     ],
+     "sent": null,
+     "defend": null
+    },
+    "episode_e8_after_the_click_defend_percent": 0,
+    "episode_e8_after_the_click_defend_complete": false,
+    "episode_e8_after_the_click_defend_reportRate": 0
+   },
+   "btns": [
+    "×",
+    "Go again",
+    "Take Hana's seat"
+   ]
+  },
+  {
+   "n": "before-continue",
+   "kit_ep": "ca08",
+   "kit_quiet": true,
+   "kit_caught": false,
+   "kit_ca08_out": false,
+   "kit_ca08_done": false,
+   "kit_ca08_there": false,
+   "kit_key_caught": false,
+   "kit_attack_done": false,
+   "kit_defend_done": false,
+   "kit_ca08_reported": false,
+   "kit_ca08_response": "",
+   "kit_ca08_host_said": false,
+   "kit_ca08_hour_landed": false,
+   "episode_e8_after_the_click_state": {
+    "v": 1,
+    "variant": "full",
+    "stage": "play",
+    "done": [
+     "brief"
+    ],
+    "sent": null,
+    "defend": null
+   },
+   "episode_e8_after_the_click_defend_percent": 0,
+   "episode_e8_after_the_click_defend_complete": false,
+   "episode_e8_after_the_click_defend_reportRate": 0
+  },
+  {
+   "n": "after-continue",
+   "g": {
+    "kit_ep": "ca08",
+    "kit_quiet": true,
+    "kit_caught": false,
+    "kit_ca08_out": false,
+    "kit_ca08_done": false,
+    "kit_ca08_there": false,
+    "kit_key_caught": false,
+    "kit_attack_done": false,
+    "kit_defend_done": false,
+    "kit_ca08_reported": false,
+    "kit_ca08_response": "tell",
+    "kit_ca08_host_said": false,
+    "kit_ca08_hour_landed": true,
+    "episode_e8_after_the_click_state": {
+     "v": 1,
+     "variant": "full",
+     "stage": "flip",
+     "done": [
+      "brief",
+      "play"
+     ],
+     "sent": {
+      "kind": "play"
+     },
+     "defend": null
+    },
+    "episode_e8_after_the_click_defend_percent": 0,
+    "episode_e8_after_the_click_defend_complete": false,
+    "episode_e8_after_the_click_defend_reportRate": 0
+   },
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | (done) | 3 | Ayaan | 4 | Defend | 5 | Debrief | Say it out loud | Now say it out loud: Anjali Rao is over there. Look up from the kiosk; your place is saved. | Look upCarry on"
+  },
+  {
+   "n": "reload-after-continue",
+   "kit_ep": "ca08",
+   "kit_quiet": true,
+   "kit_caught": false,
+   "kit_ca08_out": false,
+   "kit_ca08_done": false,
+   "kit_ca08_there": false,
+   "kit_key_caught": false,
+   "kit_attack_done": false,
+   "kit_defend_done": false,
+   "kit_ca08_reported": false,
+   "kit_ca08_response": "tell",
+   "kit_ca08_host_said": false,
+   "kit_ca08_hour_landed": true,
+   "episode_e8_after_the_click_state": {
+    "v": 1,
+    "done": [
+     "brief",
+     "play"
+    ],
+    "sent": {
+     "kind": "play"
+    },
+    "stage": "flip",
+    "defend": null,
+    "variant": "full"
+   },
+   "episode_e8_after_the_click_defend_percent": 0,
+   "episode_e8_after_the_click_defend_complete": false,
+   "episode_e8_after_the_click_defend_reportRate": 0
+  },
+  {
+   "n": "kiosk-after-reload",
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | (done) | 3 | Ayaan | 4 | Defend | 5 | Debrief | Say it out loud | Now say it out loud: Anjali Rao is over there. Look up from the kiosk; your place is saved. | Look upCarry on"
+  }
+ ],
+ "errs": [],
+ "posts": [
+  "/break_escape/games/14848/inventory"
+ ]
+}

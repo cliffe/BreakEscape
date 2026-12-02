@@ -1,0 +1,33 @@
+HEAD 442aa0d5ba9e2eaa8823ad2c95de16b1011706b8
+tier full: planning_notes/phishing_and_social_engineering/awareness/e11/defend.json needs the full check
+server pid 1310963 on :3476
+games m01=14950 sis01=14951 sis02=14952
+rails exit 0: 6678 runs, 219928 assertions, 0 failures, 0 errors, 6 skips
+js tmpdir: /tmp/be-train-js.LmQ3OE
+js exit 0: Files: 1182 passed, 0 failed, 1182 total
+shell-x exit 0 (4 UI file(s) changed against main): SHELL-X-CHECK 184 checked, 0 failed
+rubocop exit 0: 695 files inspected, no offenses detected
+smoke exit 0: TRAIN-SMOKE 3 games, 0 failed
+opened-scan exit 0: 9 runs, 16 assertions, 0 failures, 0 errors, 0 skips
+corpus fails 0 of 230
+dialogue-lint ERROR lines: 0
+validator ERROR lines: known 21, unknown 0
+mapdrift exit 0: MAPDRIFT-CHECK 5 scenarios, 0 failures
+ink-routes exit 0: 586 routes, 0 failed
+HEAD after 442aa0d5ba9e2eaa8823ad2c95de16b1011706b8
+git status:
+ M scenarios/ca08_after_the_click/dungeon_graph.html
+ M scenarios/ca08_after_the_click/dungeon_graph.md
+ M scenarios/ca08_after_the_click_defend/dungeon_graph.html
+ M scenarios/ca08_after_the_click_defend/dungeon_graph.md
+ M scenarios/ca15_shadow_it/dungeon_graph.html
+ M scenarios/ca15_shadow_it/dungeon_graph.md
+ M scenarios/ca15_shadow_it_defend/dungeon_graph.html
+ M scenarios/ca15_shadow_it_defend/dungeon_graph.md
+ M scenarios/ca16_insider_risk/dungeon_graph.html
+ M scenarios/ca16_insider_risk/dungeon_graph.md
+ M scenarios/ca16_insider_risk_defend/dungeon_graph.html
+ M scenarios/ca16_insider_risk_defend/dungeon_graph.md
+ M tmp/handover/ca0/build/ca02_hint/proof/new-game.log
+DONE
+RED: git status not clean

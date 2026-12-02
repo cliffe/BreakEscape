@@ -1,0 +1,19 @@
+STEP 3 control mode PASS {"vh":{"mode":"always","afterMs":20000,"afterWrong":true,"shown":true,"pending":false}}
+STEP 3 control lines visible from the start PASS {"vis":3}
+STEP 3 control accessible name has the line PASS {"aria":null,"text":"TrustThis is real. I'd open it or act on it.","described":false}
+STEP 3 control heights @390x844 INFO {"pane":626,"bar":258,"reading":368,"scrollTop":0,"scrollH":662}
+STEP 1 mode is layer on the awareness skin PASS {"vh":{"mode":"layer","afterMs":5000,"afterWrong":true,"shown":false,"pending":false}}
+STEP 1 no lines on open PASS {"vis":0,"all":4}
+STEP 1 button named Trust resolves PASS {"count":1}
+STEP 1 lines appear after 5 s PASS {"vis":4,"name":{"aria":"Trust","text":"TrustThis is real. I'd open it or act on it.","described":true}}
+STEP 1 lines appear on the long email PASS {"vis":4}
+STEP 1 scrollTop unchanged by the fire PASS {"scrolled":120,"after":120}
+STEP 1 reading height 390x844 INFO {"layerBefore":{"pane":584,"bar":252,"reading":332,"scrollTop":0,"scrollH":2596},"layerAfter":{"pane":584,"bar":360,"reading":224,"scrollTop":120,"scrollH":2704},"control":{"pane":626,"bar":258,"reading":368,"scrollTop":0,"scrollH":662}}
+STEP 1 intra-set: reading height shrinks by the lines when they appear PASS {"b":332,"a":224,"delta":108,"noteControl":"tmg_triage is an unskinned set with different chrome (pane 626, bar 258)"}
+STEP 1 left before the pause: reopening shows no lines PASS {"vis":0,"hadBack":true}
+STEP 1 phish1 deleted INFO {"verdict":"delete","answered":1}
+STEP 1 after a wrong answer the next message shows lines on open PASS {"sel":"thl_long","vis":4,"vh":{"mode":"layer","afterMs":5000,"afterWrong":true,"shown":true,"pending":false}}
+STEP 1 after a right-ish answer (report a genuine) lines hidden on the next PASS {"sel2":"thl_phish2","vis":0,"allLines":4}
+STEP 1 call row follows the rule (no lines on open) PASS {"vis":0,"all":4}
+STEP 1 choice card: no lines, no timer PASS {"ch":{"mode":"layer","afterMs":5000,"afterWrong":true,"shown":false,"pending":false},"vis":0}
+PAGE ERRORS []

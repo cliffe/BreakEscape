@@ -1,0 +1,10 @@
+answer I think I've sent something to the wrong client {"sel":true,"ok":true,"v":"report"}
+answer Sign-in prompt {"sel":true,"ok":true,"v":"report"}
+answer Your settlement payment {"sel":true,"ok":true,"v":"report"}
+answer Your claims system password was reset {"sel":true,"ok":true,"v":"report"}
+answer Your files are locked {"sel":true,"ok":true,"v":"report"}
+answer Planned maintenance on the claims system, Saturday 08:00 to 12:00 {"sel":true,"ok":true,"v":"report"}
+triage-state {"step":"sort","setId":"e8_used_account","stage":"mission","scoringProfile":"awareness","feedbackMode":"immediate","headerPanel":"off","glossary":"closed","verifyEnabled":true,"total":6,"answered":6,"skipped":[],"selectedId":"e8_maintenance","detailsOpen":false,"linkNote":"","headerState":{"glossaryOpen":false,"explain":null},"surface":null,"skin":"awareness","reportThanks":true,"reportWin":true,"teamTally":4,"callClaims":[],"verdictHints":{"mode":"layer","afterMs":20000,"afterWrong":true,"shown":false,"pending":false},"actionButtons":[],"comparison":null,"genuine":null,"messages":[{"id":"e8_p
+result-genuine-flagged {"text":null}
+aw-genuine {"found":true,"variant":"bothdebrief","text":"You reported 2 real ones just in case, which is fine when unsure:\n\n‘I think I've sent something to the wrong client’ (you chose Report). What made it safe: Reuben's real address, and a colleague owning up to a mistake and asking for help. A claims file sent to the wrong client is a data incident, so helping him and reporting it both fit. Security or the data protection officer (DPO) should hear about it, so the client can be asked to delete the file and the DPO can decide whether the ICO, the UK's data protection regulator, must be told. Checking
+ERRS []

@@ -29,6 +29,10 @@ mentioned() {
   return 1
 }
 
+# A full verdict stops early: read the rest of stdin first, or a writer still sending a long list
+# (train-check.sh's printf under pipefail) dies of SIGPIPE and the tier is reported as failed.
+full() { echo "full $1"; cat >/dev/null; exit 0; }
+
 n=0; audio=0; video=0; handover=0
 while IFS= read -r f; do
   [ -n "$f" ] || continue
@@ -39,10 +43,10 @@ while IFS= read -r f; do
     # Session handover notes, review-page sources and proof evidence: written by agents and proof scripts,
     # read by no test or code (a test or script naming the exact file still sends it to full, below).
     tmp/handover/*) kind=handover ;;
-    *.md) if [[ "$f" =~ $CODE_DIRS ]]; then echo "full $f is markdown in a code folder"; exit 0; fi; kind=md ;;
-    *) echo "full $f needs the full check"; exit 0 ;;
+    *.md) if [[ "$f" =~ $CODE_DIRS ]]; then full "$f is markdown in a code folder"; fi; kind=md ;;
+    *) full "$f needs the full check" ;;
   esac
-  if [ "$kind" != video ] && mentioned "$f"; then echo "full $f is named by a test or script"; exit 0; fi
+  if [ "$kind" != video ] && mentioned "$f"; then full "$f is named by a test or script"; fi
   [ "$kind" = video ] && video=$((video + 1))
   [ "$kind" = handover ] && handover=$((handover + 1))
 done

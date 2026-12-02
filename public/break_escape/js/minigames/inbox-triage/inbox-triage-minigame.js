@@ -50,7 +50,8 @@ import {
 } from './triage-flags.js';
 import {
     awarenessWeakestLineFor, feedbackScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
-    shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride
+    shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
+    hintPolicy, verdictHintShown, defaultHintSchedule
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
 import { normaliseCallback, rungIds, offeredOptions, ringSummary } from './triage-callback.js';
@@ -190,6 +191,71 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this.headerSeen = new Set();
         this.result = null;
         this.view = { glossaryOpen: set?.glossary === 'open', explain: null };
+        // The verdict hint layer (ca02_hint): the buttons' one-line definitions show after a wrong
+        // lock or a pause. The policy is fixed for the set; the state is overlay-local.
+        this._cancelHintTimer();
+        this.hintShownFor = new Set();
+        this._hintGen = (this._hintGen || 0);
+        this._hintRenders = this._hintRenders || 0;
+        const voicemailOnly = this.messages.length > 0 && this.messages.every((m) => kindOf(m) === 'voicemail');
+        this.hintPolicy = hintPolicy(set, { skin: this.params?.skin, stage: this.stage, voicemailOnly });
+    }
+
+    // ── verdict hint layer ───────────────────────────────────────────────────
+
+    /** The tone of the last locked answer, or null. A choice card is judged by `_isRight`, as its list badge is. */
+    _lastTone() {
+        let last = null;
+        for (const a of this.answers.values()) last = a;
+        if (!last) return null;
+        const rec = this.messages.find((m) => m.id === last.id);
+        if (!rec) return null;
+        if (kindOf(rec) === 'choice') return this._isRight(rec, last.verdict) ? 'right' : 'wrong';
+        return this._verdictTone(rec, last.verdict);
+    }
+
+    _hintsShownFor(id) {
+        return verdictHintShown({ policy: this.hintPolicy, paused: id != null && this.hintShownFor.has(id), lastTone: this._lastTone() });
+    }
+
+    _cancelHintTimer() {
+        const t = this._hintTimer;
+        this._hintTimer = null;
+        if (t && typeof t.cancel === 'function') { try { t.cancel(); } catch (e) { /* nothing to cancel */ } }
+    }
+
+    /** Start the pause for a message just opened in the Sort step. Always cancels the previous one first. */
+    _startHintTimer(rec) {
+        this._cancelHintTimer();
+        const pol = this.hintPolicy;
+        if (!pol || pol.mode !== 'layer' || pol.afterMs <= 0 || this.step !== 'sort') return;
+        if (this.answers.has(rec.id) || kindOf(rec) === 'choice' || this.hintShownFor.has(rec.id)) return;
+        // The carry already shows the lines for this message: no pause to wait out.
+        if (this._hintsShownFor(rec.id)) return;
+        const gen = ++this._hintGen;
+        const id = rec.id;
+        const schedule = typeof this.params?.hintSchedule === 'function' ? this.params.hintSchedule : defaultHintSchedule;
+        const cancel = schedule(() => this._fireHint(id, gen), pol.afterMs);
+        this._hintTimer = { id, gen, cancel: typeof cancel === 'function' ? cancel : () => {} };
+    }
+
+    /** The pause ran out: un-hide the lines in place, with no redraw, so focus and scroll stay. */
+    _fireHint(id, gen) {
+        const t = this._hintTimer;
+        if (!t || t.gen !== gen || t.id !== id) return;
+        this._hintTimer = null;
+        if (this.step !== 'sort' || this.reader?.selectedId !== id || this.answers.has(id)) return;
+        this.hintShownFor.add(id);
+        this._revealHints(this.reader.readPane);
+    }
+
+    _revealHints(pane) {
+        for (const btn of pane?.querySelectorAll?.('.tri-actions .tri-verdict') || []) {
+            const span = btn.querySelector('.tri-verdict-hint');
+            if (!span) continue;
+            span.hidden = false;
+            if (span.id) btn.setAttribute('aria-describedby', span.id);
+        }
     }
 
     /** The episode runner's awareness skin is on (params.skin, set by the triage starter). */
@@ -377,6 +443,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     cleanup() {
         this._closeSheet(false);
         clearKindTimers();
+        this._cancelHintTimer();
         this._stopCallbacks();
         this.reader?.destroy?.();
         this.reader = null;
@@ -419,6 +486,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     _showStep(step) {
         // Leaving the Sort step (to the result, say) must not leave a voicemail talking.
         clearKindTimers();
+        this._cancelHintTimer();
         this.step = step;
         this.briefEl.hidden = step !== 'brief';
         this.sortEl.hidden = step !== 'sort';
@@ -449,8 +517,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * How to word the round for the kind of queue it is (E3-4/E5-7/D4/D5, Cut C). An email or
      * mixed-with-email queue keeps the inbox wording; a queue that is all calls, prompts or
      * voicemails gets its own label, item noun, "real X" noun and report-line wording, and drops
-     * the generic Trust/Report/Delete/Verify legend (the per-message buttons already explain
-     * themselves, and the email verbs do not apply to those kinds).
+     * the generic Trust/Report/Delete/Verify legend (the email verbs do not apply to those kinds;
+     * under the hint layer the brief's own "On a call:" / "On a sign-in prompt:" lines say what
+     * the actions mean, and a voicemail-only queue defaults to always-visible hints).
      */
     _queueInfo() {
         const kinds = this.messages.map((m) => kindOf(m));
@@ -533,7 +602,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (typeof this.set.brief === 'string' && this.set.brief) p.appendChild(el('p', 'tri-brief-text', this.set.brief));
 
         // The email verdict legend is dropped on a call/prompt/voicemail queue (Cut C/D5): those
-        // kinds show their own action buttons (or self-describing verdict buttons) during the sort.
+        // kinds show their own action buttons during the sort; under the hint layer the brief's
+        // own "On a call:" / "On a sign-in prompt:" lines explain them, since their hints start hidden.
         if (!info.dropLegend) {
             const dl = el('dl', 'tri-brief-buttons');
             const verdicts = ['trust', 'report', 'delete', ...(this.verifyEnabled ? ['verify'] : [])];
@@ -663,6 +733,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (this.sheet && this.sheet.messageId !== rec.id) this._closeSheet(false);
         rec.read = true;
         this.openedAt.set(rec.id, Date.now());
+        this._startHintTimer(rec);
     }
 
     _headerPanel(rec) {
@@ -717,6 +788,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             box.appendChild(group);
         } else if (!ans) {
             box.classList.add('tri-actions-open');
+            const showHint = this._hintsShownFor(rec.id);
             const group = el('div', 'tri-verdicts');
             group.setAttribute('role', 'group');
             group.setAttribute('aria-label', 'Your verdict');
@@ -729,8 +801,14 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 btn.type = 'button';
                 btn.dataset.verdict = v;
                 btn.dataset.action = a.id;
-                btn.append(icon(VERDICT_ICON[v]), el('span', 'tri-verdict-word', a.label),
-                    el('span', 'tri-verdict-hint', a.hint));
+                const hintEl = el('span', 'tri-verdict-hint', a.hint);
+                btn.append(icon(VERDICT_ICON[v]), el('span', 'tri-verdict-word', a.label), hintEl);
+                if (this.hintPolicy.mode !== 'always') {
+                    // The hint layer: a stable accessible name, and the line as the description only while shown.
+                    btn.setAttribute('aria-label', a.label);
+                    hintEl.id = `tri-vh-${++this._hintRenders}-${a.id}`;
+                    if (showHint) btn.setAttribute('aria-describedby', hintEl.id); else hintEl.hidden = true;
+                }
                 // D227 A3: under the episode trims a Trust / Let in locks at once, with no
                 // "What made you say that?" sheet (the sheet still opens for every other verdict).
                 btn.addEventListener('click', () => (this.episodeTrims && v === 'trust'
@@ -1003,6 +1081,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     /** Record an answer, close the sheet if one is open, and move the round on. */
     _lockAnswer(messageId, answer) {
         const teamBefore = this.teamEl ? this.teamProtectedCount() : 0;
+        this._cancelHintTimer();
         this.answers.set(messageId, answer);
         const answered = this.messages.find((m) => m.id === messageId);
         if (this.awarenessSkin && answer.verdict === 'report' && kindOf(answered) !== 'choice') {
@@ -2219,6 +2298,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 teamTally: this.teamEl ? this.teamProtectedCount() : null,
                 callClaims: [...(this.reader?.readPane?.querySelectorAll?.('.tri-call-claim') || [])]
                     .map((c) => ({ fact: c.dataset.fact, value: c.querySelector('.tri-claim-value')?.textContent || '' })),
+                verdictHints: {
+                    mode: this.hintPolicy.mode, afterMs: this.hintPolicy.afterMs, afterWrong: this.hintPolicy.afterWrong,
+                    shown: this._hintsShownFor(reader?.selectedId ?? null),
+                    pending: !!this._hintTimer && this._hintTimer.id === (reader?.selectedId ?? null)
+                },
                 actionButtons: [...(this.reader?.readPane?.querySelectorAll?.('.tri-verdict, .tri-choice-option') || [])]
                     .map((b) => b.dataset.action),
                 comparison: this.step === 'result' && this.comparison ? JSON.parse(JSON.stringify(this.comparison)) : null,

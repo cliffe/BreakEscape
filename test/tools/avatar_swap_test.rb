@@ -28,8 +28,12 @@ module BreakEscape
 
     teardown do
       Dir.glob(File.join(File.dirname(SCRIPT), 'sprite-restore-*.txt')).each do |f|
+        # Parallel workers share this folder and can hold the same preference id, so another
+        # worker's teardown may delete a file between the glob and the read.
         id = File.read(f).split("\t").first
         File.delete(f) if id == @pref.id.to_s
+      rescue Errno::ENOENT
+        next
       end
       %w[BE_SPRITE BE_AVATAR_LOCK BE_AVATAR_LOCK_HELD].each { |k| @old_env.key?(k) ? ENV[k] = @old_env[k] : ENV.delete(k) }
     end
@@ -236,17 +240,22 @@ module BreakEscape
     end
 
     test 'legacy restore puts the saved sprite back, and leaves a change made meanwhile alone' do
+      # Its own folder: in tools/playtest a parallel worker's teardown could delete these files mid-test.
+      dir = Dir.mktmpdir('avatar-legacy')
+      file = ->(gid) { File.join(dir, "sprite-restore-#{gid}.txt") }
       @pref.update_column(:selected_sprite, 'male_nerd_v2')
-      File.write(legacy_file(777_001), "#{@pref.id}\tmale_nerd_v2\t#{OWNERS}\n")
-      AvatarSwap.restore!(777_001, dir: File.dirname(SCRIPT))
+      File.write(file.(777_001), "#{@pref.id}\tmale_nerd_v2\t#{OWNERS}\n")
+      AvatarSwap.restore!(777_001, dir: dir)
       assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
-      refute File.exist?(legacy_file(777_001))
+      refute File.exist?(file.(777_001))
 
-      File.write(legacy_file(777_002), "#{@pref.id}\tmale_nerd_v2\t#{OWNERS}\n")
+      File.write(file.(777_002), "#{@pref.id}\tmale_nerd_v2\t#{OWNERS}\n")
       @pref.update_column(:selected_sprite, 'female_scientist_v2')
-      AvatarSwap.restore!(777_002, dir: File.dirname(SCRIPT))
+      AvatarSwap.restore!(777_002, dir: dir)
       assert_equal 'female_scientist_v2', @pref.reload.read_attribute(:selected_sprite)
-      refute File.exist?(legacy_file(777_002))
+      refute File.exist?(file.(777_002))
+    ensure
+      FileUtils.rm_rf(dir) if dir
     end
 
     test 'overlapping runs each pin their own game and the saved sprite never moves' do

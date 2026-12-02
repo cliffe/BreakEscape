@@ -1,0 +1,259 @@
+{
+ "mode": "twin",
+ "gid": "14835",
+ "steps": [
+  {
+   "name": "triage-open",
+   "pass": true,
+   "which": {
+    "id": "inbox-triage",
+    "type": "InboxTriageMinigame",
+    "title": "Quayholt service desk",
+    "isActive": true
+   },
+   "controls": [
+    "×",
+    "Unread.",
+    "Unread.",
+    "Unread.",
+    "Unread."
+   ]
+  },
+  {
+   "name": "queue-listed",
+   "pass": true,
+   "setId": "e3_service_desk_queue",
+   "step": "sort",
+   "messages": [
+    [
+     "e3_call_gordon_impostor",
+     "call"
+    ],
+    [
+     "e3_call_gordon_real",
+     "call"
+    ],
+    [
+     "e3_call_remote_access",
+     "call"
+    ],
+    [
+     "e3_push_early",
+     "push"
+    ]
+   ]
+  },
+  {
+   "name": "push-sms-quayholt-it",
+   "pass": true,
+   "surface": "push",
+   "pane": "QUAYHOLT SIGN-IN\n\nAre you trying to sign in?\nAccount\nleila.nassar@quayholt.example\nTime\n02:14\nLocation\nUnknown location, outside the UK\nDevice\nWindows PC\nQuayholt IT\nWe're seeing errors on your account. Approve the next prompt and they'll stop."
+  },
+  {
+   "name": "x-mid-step-closes-and-writes-no-globals",
+   "pass": true,
+   "sheetOpen": true,
+   "afterFirstX": {
+    "which": "inbox-triage",
+    "sheet": false
+   },
+   "closed": true,
+   "changedGlobals": []
+  },
+  {
+   "name": "reload-after-x",
+   "pass": null,
+   "room": "training_room"
+  },
+  {
+   "name": "x-mid-step-leaves-no-record",
+   "pass": true,
+   "answered": 0,
+   "step": "sort",
+   "verdicts": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "ring-back-card-after-confirm",
+   "pass": true,
+   "answered": 1,
+   "ring": {
+    "dialled": [],
+    "answers": [],
+    "ringing": false,
+    "options": [
+     "directory: Desk 4417, then 07700 900412Directory: desk line and mobile on file",
+     "caller_number: 07700 900356Read out by the caller"
+    ],
+    "amber": false,
+    "summary": null
+   },
+   "prompt": "Which number do you ring?"
+  },
+  {
+   "name": "label-the-number-the-caller-gave",
+   "pass": true,
+   "button": "07700 900356\nRead out by the caller"
+  },
+  {
+   "name": "ringing-shown",
+   "pass": true,
+   "ring": {
+    "dialled": [
+     "The number the caller gave: 07700 900356"
+    ],
+    "answers": [],
+    "ringing": true,
+    "options": [],
+    "amber": false,
+    "summary": null
+   }
+  },
+  {
+   "name": "ring-caller-line-plays",
+   "pass": true,
+   "ring": {
+    "dialled": [
+     "The number the caller gave: 07700 900356"
+    ],
+    "answers": [
+     "“Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten.”"
+    ],
+    "ringing": false,
+    "options": [
+     "directory: Desk 4417, then 07700 900412Directory: desk line and mobile on file"
+    ],
+    "amber": true,
+    "summary": "Rang back on the number the caller gave"
+   }
+  },
+  {
+   "name": "ring-caller-amber-note",
+   "pass": true,
+   "amber": true
+  },
+  {
+   "name": "global-ca03_rang_caller_number-true",
+   "pass": true,
+   "before": false,
+   "after": true,
+   "changed": [
+    "ca03_rang_caller_number",
+    "episode_e3_helpdesk_reset_defend_state"
+   ]
+  },
+  {
+   "name": "label-gordons-directory-entry",
+   "pass": true,
+   "button": "Desk 4417, then 07700 900412\nDirectory: desk line and mobile on file"
+  },
+  {
+   "name": "ring-gordon-line-plays",
+   "pass": true,
+   "ring": {
+    "dialled": [
+     "The number the caller gave: 07700 900356",
+     "Gordon's directory entry: Desk 4417, then 07700 900412"
+    ],
+    "answers": [
+     "“Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten.”",
+     "“Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me.”"
+    ],
+    "ringing": false,
+    "options": [],
+    "amber": true,
+    "summary": "Rang back on the number the caller gave"
+   }
+  },
+  {
+   "name": "directory-ends-ring-offers",
+   "pass": true,
+   "options": [],
+   "summary": "Rang back on the number the caller gave"
+  },
+  {
+   "name": "reload-after-ring",
+   "pass": null,
+   "room": "training_room"
+  },
+  {
+   "name": "reload-nonvacuous-before",
+   "pass": true,
+   "answersBefore": 2,
+   "msgs": 4,
+   "savedDefendProgress": [
+    {
+     "id": "e3_call_gordon_impostor",
+     "verdict": "verify",
+     "rang": [
+      "caller_number",
+      "directory"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "reload-state-holds",
+   "pass": true,
+   "openedAgain": true,
+   "savedDefendProgressAfter": [
+    {
+     "id": "e3_call_gordon_impostor",
+     "verdict": "verify",
+     "rang": [
+      "caller_number",
+      "directory"
+     ]
+    }
+   ],
+   "note": "rang is dropped by episode-model.js cleanAnswerList if savedDefendProgress has no rang",
+   "step": "sort",
+   "dialledAfter": [
+    "The number the caller gave: 07700 900356",
+    "Gordon's directory entry: Desk 4417, then 07700 900412"
+   ],
+   "answersAfter": [
+    "“Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten.”",
+    "“Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me.”"
+   ],
+   "msgsAfter": [
+    [
+     "e3_call_gordon_impostor",
+     "verify_callback",
+     "verify"
+    ],
+    [
+     "e3_call_gordon_real",
+     null,
+     null
+    ],
+    [
+     "e3_call_remote_access",
+     null,
+     null
+    ],
+    [
+     "e3_push_early",
+     null,
+     null
+    ]
+   ]
+  },
+  {
+   "name": "reload-nothing-repeats",
+   "pass": true,
+   "ringing": false,
+   "ttsPosts": 0,
+   "ringGlobal": true,
+   "globalsChangedByReload": [
+    "episode_e3_helpdesk_reset_defend_state"
+   ]
+  }
+ ],
+ "errs": [],
+ "consoleErrors": []
+}

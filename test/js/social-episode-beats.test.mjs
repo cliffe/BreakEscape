@@ -637,9 +637,14 @@ test('E3 twin: the shipped ca16 full and twin both end their step-away with a re
         const epi = sc.social.awarenessEpisode;
         assert.equal('stepAway' in epi, false, `${name}: no legacy stepAway beside the list`);
         const beats = M.stepAwayBeats(epi);
+        // the full episode also carries the two room world beats (ross_desk after mistake, corner after play); the twin has no world
+        const worldBeats = name === 'ca16_insider_risk'
+            ? [['mistake', 'episode_world_beat', null, 'ca16_w1_done', true], ['play', 'episode_world_beat', null, 'ca16_w2_done', true]]
+            : [];
         assert.deepEqual(beats.map((b) => [b.after, b.event, b.readyGlobal, b.doneGlobal, b.resumeOnDone]),
-            [['defend', 'episode_step_away', 'kit_defend_done', 'kit_ca16_done', true]], name);
+            [...worldBeats, ['defend', 'episode_step_away', 'kit_defend_done', 'kit_ca16_done', true]], name);
         assert.ok(sc.globalVariables.kit_ca16_done === false, `${name}: the done global is declared`);
+        for (const b of beats) assert.ok(sc.globalVariables[b.doneGlobal] === false, `${name}: ${b.doneGlobal} is declared`);
     }
 });
 

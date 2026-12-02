@@ -271,14 +271,18 @@
 
   tmg_room("Triage Test")
   rc_tmg_triage_1{"Triage Workstation"}
-  rc_npc_checker_2("Checker")
+  rc_thl_layer_ws_2{"Triage Workstation"}
+  rc_thl_end_ws_3{"Triage Workstation"}
+  rc_npc_checker_4("Checker")
 
   tmg_room --> rc_tmg_triage_1
-  tmg_room --> rc_npc_checker_2
+  tmg_room --> rc_thl_layer_ws_2
+  tmg_room --> rc_thl_end_ws_3
+  tmg_room --> rc_npc_checker_4
 
   class tmg_room room
-  class rc_tmg_triage_1 item
-  class rc_npc_checker_2 npc
+  class rc_tmg_triage_1,rc_thl_layer_ws_2,rc_thl_end_ws_3 item
+  class rc_npc_checker_4 npc
   class node_start start`
     };
     const rendered = {};

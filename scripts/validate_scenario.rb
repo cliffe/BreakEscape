@@ -3837,6 +3837,17 @@ def check_common_issues(json_data, valid_item_types = nil)
       engine_type ||= t == 'helpdesk_form' && in_contents
       # The ops log terminal reuses the existing log terminal's sprite (log_filter_terminal.png)
       engine_type ||= t == 'ops_log_terminal'
+      # A custom item type (one with no handler of its own) names its picture in `sprite`, the way
+      # rooms.js reads it first. Allowed only when the type is the item's own id, so a typo in a real
+      # type still fails, and only when that sprite is a picture in assets/objects/ (ca16 desk items).
+      custom_type = !(exact_match || variant_match || engine_type) && item['sprite'].is_a?(String) && item['id'] == t && valid_item_types.include?(item['sprite'])
+      engine_type ||= custom_type
+      # type == id with a handler-only key usually means an engine type (notes, text_file) was meant: the
+      # item would silently lose that type's handlers.
+      # contents, readable and lockType work on any type, so only text or onRead without readable is dead.
+      if custom_type && item['readable'] != true && (handler_keys = %w[text onRead].select { |k| item.key?(k) }).any?
+        issues << "⚠️ WARNING: '#{item_path}' is a custom type ('#{t}' is its own id) but carries #{handler_keys.join(', ')} without readable: true: a custom type has no notes/text_file display. Add readable: true or use an engine type (notes, text_file, ...)."
+      end
       unless exact_match || variant_match || engine_type
         issues << "❌ ERROR: '#{item_path}' has type '#{t}' but no matching sprite found at assets/objects/#{t}.png (nor any #{t}*.png variant) — check the spelling or add the asset"
       end

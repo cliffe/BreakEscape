@@ -130,6 +130,20 @@ test('E3: stepAway and stepAways together, not a list, check/non-full shells', {
   const t = fx('clean_defend_only.json'); ep(t).stepAways = [beat({ after: 'brief' })];
   assert.ok(!lint(t).some((m) => /stepAways is set on a/.test(m)), 'a twin may take stepAways');
 });
+test('E3: worldBeat copy keys take only the Heading, Waiting and ReadyWait suffixes', { skip }, () => {
+  const j = mk(); declare(j, 'b1_done');
+  ep(j).stepAways = [beat({ strings: 'worldBeatCorner' })];
+  Object.assign(strs(j), { worldBeatCorner: 'x', worldBeatCornerHeading: 'h', worldBeatCornerWaiting: 'w', worldBeatCornerReadyWait: 'r' });
+  assert.ok(!lint(j).some((m) => /strings\.worldBeat\w* is not read/.test(m)), lint(j).join('\n'));
+  strs(j).worldBeatCornerHeadng = 'misspelt';
+  expectIn(lint(j), /strings\.worldBeatCornerHeadng is not read/);
+  delete strs(j).worldBeatCornerHeadng;
+  strs(j).worldBeatCornerWaitng = 'misspelt';
+  expectIn(lint(j), /strings\.worldBeatCornerWaitng is not read/);
+  delete strs(j).worldBeatCornerWaitng;
+  strs(j).worldBeatOther = 'a prefix no beat names';
+  expectIn(lint(j), /strings\.worldBeatOther is not read/);
+});
 test('E3: after, id and pickedKey rules', { skip }, () => {
   const j = mk(); declare(j, 'b1_done'); strs(j).worldBeat = 'x';
   ep(j).stepAways = [beat({ after: 'nowhere' })];

@@ -1749,6 +1749,11 @@ def apply_overrides(key, root):
         # rotations/south.png is where the converter cuts the 32px headshot from
         dest = root / rel if rel.parts[0] == "rotations" else root / "animations" / rel
         if dest.parent.exists():
+            orig = dest.with_name(dest.name + ".orig")
+            if dest.exists() and not orig.exists():
+                # The export's own frame, kept so the converter places the atlas from it
+                # (convert_pixellab_to_spritesheet.placement_ref), not from the override.
+                shutil.copy(dest, orig)
             shutil.copy(f, dest)
             n += 1
     print(f"applied {n} frame override(s) from {src.relative_to(REPO)}")
@@ -2081,18 +2086,22 @@ def cmd_import(args):
     key = args.key or (None if len(args.target) == 36 else args.target)
     if not key:
         sys.exit("give --key (the spriteSheet name the scenario will use)")
-    if (Path(args.assets_dir) / f"{key}.png").exists() and not args.ignore_drift:
+    def check_drift(export_dir=None):
         # Hand edits painted onto the atlas (not saved as overrides) would be lost.
+        if not (Path(args.assets_dir) / f"{key}.png").exists() or args.ignore_drift:
+            return
         from pixellab_drift_audit import audit
-        status, drift, _ = audit(key)
+        status, drift, _ = audit(key, export_dir)
         if drift:
             sys.exit(f"{key}.png has {len(drift)} frame(s) edited by hand and not saved as overrides, "
                      f"e.g. {', '.join(list(drift)[:4])}.\nAdopt them first: python3 tools/pixellab_drift_audit.py "
                      f"{key} --adopt  (or pass --ignore-drift to discard them)")
         if status != "clean":
             print(f"drift check: {status}")
+
     if args.offline:
         # Rebuild from the last download, e.g. after `fix`. Overrides are reapplied.
+        check_drift()
         root = export_root_for(key)
         drop_unlisted_poses(root, getattr(args, "poses", None))
         if clear_white_wanted(args):
@@ -2100,11 +2109,16 @@ def cmd_import(args):
         apply_overrides(key, root)
         return convert_and_record(args, key, cid, character, DEFAULT_WORKDIR / "_export" / key)
 
-    export_dir = DEFAULT_WORKDIR / "_export" / key
+    # Online: download into a staging dir, audit the atlas against that fresh export (a stale
+    # cache from before a pose batch or white-fill restore would report false drift), and
+    # only then replace the cache. A refusal leaves the old cache untouched.
+    final_dir = DEFAULT_WORKDIR / "_export" / key
+    export_dir = final_dir.with_name(f"{key}.staging")
     shutil.rmtree(export_dir, ignore_errors=True)
     export_dir.mkdir(parents=True)
     r = api.session.get(f"{API}/characters/{cid}/zip", timeout=600)
     if not r.ok:
+        shutil.rmtree(export_dir, ignore_errors=True)
         sys.exit(f"ZIP export failed: {r.status_code} {r.text[:300]}")
     with zipfile.ZipFile(io.BytesIO(r.content)) as z:
         z.extractall(export_dir)
@@ -2125,6 +2139,15 @@ def cmd_import(args):
     if clear_white_wanted(args):
         # Before the overrides, so a hand-edited frame is used exactly as committed.
         clear_white_backgrounds(root, args.white_threshold or WHITE_BG_THRESHOLD)
+    try:
+        check_drift(export_dir)  # the audit applies the overrides itself
+    except SystemExit:
+        shutil.rmtree(export_dir, ignore_errors=True)
+        raise
+    shutil.rmtree(final_dir, ignore_errors=True)
+    export_dir.rename(final_dir)
+    export_dir = final_dir
+    root = export_root_for(key)
     apply_overrides(key, root)
 
     return convert_and_record(args, key, cid, character, export_dir)
@@ -2247,6 +2270,11 @@ def convert_and_record(args, key, cid, character, export_dir):
         sys.exit("conversion failed")
 
     manifest = json.loads(IMPORT_MANIFEST.read_text()) if IMPORT_MANIFEST.exists() else {}
+    # Fields this function owns are rebuilt from args; anything else recorded by hand or
+    # by another tool (e.g. "copied_from") is carried over, not dropped.
+    owned = {"character_id", "name", "size", "imported", "idle_from", "sit_from", "poses",
+             "white_bg", "white_threshold"}
+    kept = {f: v for f, v in manifest.get(key, {}).items() if f not in owned}
     manifest[key] = {"character_id": cid, "name": character["name"],
                      "size": character.get("size"),
                      "imported": datetime.now(timezone.utc).date().isoformat()}
@@ -2260,6 +2288,7 @@ def convert_and_record(args, key, cid, character, export_dir):
         manifest[key]["white_bg"] = True
     if getattr(args, "white_threshold", None):
         manifest[key]["white_threshold"] = args.white_threshold
+    manifest[key].update(kept)
     IMPORT_MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=2) + "\n")
     print(f"recorded {key} -> {cid} in {IMPORT_MANIFEST.relative_to(REPO)}")
     if args.register:

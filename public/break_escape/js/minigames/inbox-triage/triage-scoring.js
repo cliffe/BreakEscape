@@ -555,7 +555,7 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
             const why = (typeof wf.default === 'string' && wf.default.trim())
                 || Object.values(wf).find((v) => typeof v === 'string' && v.trim()) || '';
             const cost = typeof truth.falseAlarmCost === 'string' ? truth.falseAlarmCost.trim() : '';
-            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost });
+            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS });
         }
     }
     if (!answered) return null;
@@ -601,6 +601,8 @@ export const GENUINE_WHY_LINE = 'Both halves matter: catching a phish stops the 
  * flagged items in `flaggedLead` and leaves `items` empty. detail true (end-of-round feedback,
  * the debrief) gives one line per flagged item with what made it safe. Title lists past three
  * end "and N more". Empty strings are left out by the callers.
+ * strings.reportCostOnlyWhenMarkedDown === true: a report whose flagged entry has fullMarks does not
+ * count towards the report half of the cost line (an empty `cost` when nothing counts).
  */
 export function genuineFeedbackText(fb, { detail = false, strings = null } = {}) {
     if (!fb || typeof fb !== 'object') return null;
@@ -660,13 +662,18 @@ export function genuineFeedbackText(fb, { detail = false, strings = null } = {})
             if (binned.length) parts.push(`${binLead}: ${namedList(binned)}.`);
             out.flaggedLead = `${parts.join(' ')} ${flagged.length === 1 ? 'Its card' : 'Each card'} showed what made it safe.`;
         }
-        const anyReport = reported.length > 0;
+        // Opt-in (genuineCopy.reportCostOnlyWhenMarkedDown): a report that scored full marks costs
+        // nothing, so it does not pick the cost line; with nothing counted the line is empty.
+        const costedReports = S.reportCostOnlyWhenMarkedDown === true ? reported.filter((f) => f.fullMarks !== true) : reported;
+        const anyReport = costedReports.length > 0;
         const anyBin = binned.length > 0;
         out.cost = anyReport && anyBin
             ? pick('costBoth', "Reporting when you're unsure is never wrong, but treating a real message as a phish has a cost: a report takes a colleague's time to check, and a deleted or refused one can mean a missed payment or a colleague left waiting.")
             : anyReport
                 ? pick('costReport', "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.")
-                : pick('costBin', 'Deleting or refusing a real one has a cost: it can mean a missed payment, a missed shift change or a colleague left waiting.');
+                : anyBin
+                    ? pick('costBin', 'Deleting or refusing a real one has a cost: it can mean a missed payment, a missed shift change or a colleague left waiting.')
+                    : '';
     }
     out.why = pick('whyBothHalves', GENUINE_WHY_LINE);
     return out;

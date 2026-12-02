@@ -70,6 +70,7 @@
 import { SocialOverlayScene, socialOverlayParams } from '../framework/social-overlay.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import { recordTriageResult } from '../../systems/awareness-measure.js';
+import { evaluateActionCondition } from '../../utils/global-condition.js';
 import { resolvePlayerSent, plainSentMessage, buildTriageMessages } from '../inbox-triage/triage-messages.js';
 import { scoreTriage, bandFor } from '../inbox-triage/triage-scoring.js';
 import { awarenessWeakestLineFor } from '../inbox-triage/triage-kinds.js';
@@ -1034,7 +1035,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
      */
     _flipProps() {
         // flip.mode "montage" (ENG-04): every beat, with where the learner's choice led.
-        if (isMontage(this.episode)) return montageProps(this.episode, this.state.mistakeChoices ?? null, this.globals);
+        if (isMontage(this.episode)) return montageProps(this.episode, this.state.mistakeChoices ?? null, { globals: this.globals || {}, evaluate: evaluateActionCondition });
         const sent = this.state.sent;
         const globals = this.globals || {};
         // ENG-02: a guess stage has no message, page or call to replay. It landed when the guesser wrote
