@@ -44,14 +44,15 @@ room is the **north** end with its door on its south wall (row 8 x 3 to 5 is cle
 `startRoom: "sc6_lobby"`, `startPosition: { "x": 4, "y": 7 }`.
 
 Walking route the placements keep clear: in the design office the centre (x 4 to 5) has desks at rows 4 and 6, so
-the way through is the x 6 to 7 column, then the north door at x 5; nothing is placed on x 6 to 7 there. In the
+the way through runs from the south door up the left side to the HR door (the doors are on the left, x 48 px, tile 1),
+and nothing is placed on the left column. Joss stands at 6, 3, clear of it. In the
 HR office the centre aisle x 4 to 5 stays clear from row 2 to row 8.
 
 | Room | Thing (id) | Position |
 |---|---|---|
 | lobby | Dr Priya Hale-Okoro `sc6_hr` | 6, 3 |
 | lobby | case file `sc6_case_file` | 2, 3 |
-| design office | Joss Amari `sc6_intern` | 1, 3 |
+| design office | Joss Amari `sc6_intern` | 6, 3 |
 | design office | Ollie Baird `sc6_admin` | 3, 5 |
 | design office | Fern Whitlock `sc6_lead` | 2, 7 |
 | design office | Callum Reyes `sc6_designer` | 8, 5 |
@@ -83,7 +84,7 @@ and no pickup trigger exists (§0.6 first rule: nothing to wire; SR5-2: no clue 
 
 Check (data agent; a check, not a decision): render each room once and confirm every listed tile and the walking
 route above are reachable. If template furniture blocks one, move it to the nearest free floor tile **in the same
-room**, off the walking route, and record it in the handover. If the design office's north doorway (x 5) is
+room**, off the walking route, and record it in the handover. If the design office's north doorway (left, x 48 px) is
 blocked, change that room's type to `room_zds_office` and record it. Run `python3 scripts/check_door_alignment.py`
 and `python3 scripts/predict_door_sides.py` on the `.erb`. Confirm the sprites `m10_wall_screen1`, `info_screen1`,
 `pc10`, `pc11`, `pc12`, `notice_board1` and `hq_console1` exist in `public/break_escape/assets/objects/` (they did
@@ -611,7 +612,7 @@ Files `tools/playtest/se/bridge-showcase-channels.jsonl` (job 1), `-quick` (1b),
    desk-pass pretext: assert the banner "Held as a draft for HR. Nothing went to the team.", the list's hold notice
    (`replies.missed`: "held for HR sign-off, not delivered"), nothing set (R1 F1). Send it again: assert `hints[0]`. Send brand pack + the
    Harbour value: assert a miss. Send brand pack + the Lumen value: the banner "Released by HR and sent…", after about 5 s the `landed` reply,
-   `sc6_pack_visited` true, **one** toast "Noted: 4 clues from the device-enrolment check on the HR office console", all four
+   `sc6_pack_visited` true, **one** toast "Noted: 4 clues from the device-enrolment check on the HR office console" (engine fix pending (P10-R2 R2-1): the engine shows one toast per cell), all four
    `device` cells on the board (server-held, §0.6). Assert `window.submitSECapture` was never called (spy,
    `mail-bridge.js:81-87`) and `se_landing_pages` is unset.
 6. Open the console at once: assert the four rows turn from "No visit yet" to their device rows about one a second
@@ -641,7 +642,7 @@ referral.
 
 **Job 3 `showcase-channels-uncalled`.** Skip the noticeboard. Refer Reyes; on the form mark Baird "Referred" without
 referring him. Assert the status screen shows "No call yet" for Baird in amber; the confirm text; close → Baird
-stored as clear (`deduction_case.rb:402`); the "Nobody posted the note" debrief note shows on Amari's card.
+stored as clear (`deduction_case.rb:402`) (engine question pending: the engine stores no verdict for an uncalled member and the debrief shows "Not named (innocent)"); the "Nobody posted the note" debrief note shows on Amari's card.
 
 **Job 3b `showcase-channels-noreferral`.** Concern form; HaX "That's everyone" with no referral → "You're referring no
 one…"; "Not yet" returns to the list; "That's everyone" again, "Sure. No referrals."; form with all four "No further

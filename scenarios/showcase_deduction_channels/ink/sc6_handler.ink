@@ -79,24 +79,44 @@ Anyone you name goes to HR for interview, and that can't be taken back. Who are 
 + [That's everyone] -> ref_done
 
 === ref_designer ===
+You're sending Callum Reyes to HR for interview. It goes on their record and can't be taken back. Sure?
++ [Not yet] -> referrals
++ [Yes, refer Callum] -> ref_designer_go
+
+=== ref_designer_go ===
 ~ sc6_referred_sc6_designer = true
 Sending Callum to HR. #set_global:sc6_referred_sc6_designer:true #verdict:report:sc6_designer
 That name's with HR now. Anyone else?
 -> referrals
 
 === ref_intern ===
+You're sending Joss Amari to HR for interview. It goes on their record and can't be taken back. Sure?
++ [Not yet] -> referrals
++ [Yes, refer Joss] -> ref_intern_go
+
+=== ref_intern_go ===
 ~ sc6_referred_sc6_intern = true
 Sending Joss to HR. #set_global:sc6_referred_sc6_intern:true #verdict:report:sc6_intern
 That name's with HR now. Anyone else?
 -> referrals
 
 === ref_lead ===
+You're sending Fern Whitlock to HR for interview. It goes on their record and can't be taken back. Sure?
++ [Not yet] -> referrals
++ [Yes, refer Fern] -> ref_lead_go
+
+=== ref_lead_go ===
 ~ sc6_referred_sc6_lead = true
 Sending Fern to HR. #set_global:sc6_referred_sc6_lead:true #verdict:report:sc6_lead
 That name's with HR now. Anyone else?
 -> referrals
 
 === ref_admin ===
+You're sending Ollie Baird to HR for interview. It goes on their record and can't be taken back. Sure?
++ [Not yet] -> referrals
++ [Yes, refer Ollie] -> ref_admin_go
+
+=== ref_admin_go ===
 ~ sc6_referred_sc6_admin = true
 Sending Ollie to HR. #set_global:sc6_referred_sc6_admin:true #verdict:report:sc6_admin
 That name's with HR now. Anyone else?

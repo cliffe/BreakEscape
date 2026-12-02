@@ -35,7 +35,6 @@
 {"cmd":"eval","fn":"async () => { /* HaX warns about the review form before the HR door is opened (roe_signed call) */ const __r = await (async () => { const S = window.__s; await S.phone(20000); await S.closeAny(); return /No further action' clears them for good/.test(S.hax()); })(); if (__r === true) return true; return 'DIAG ' + JSON.stringify({ r: __r, snap: window.__snap && window.__snap() }); }"}
 {"cmd":"note","message":"The HR office door opens with the keys handed over at the signing"}
 {"cmd":"enter","room":"sc6_design_office"}
-{"cmd":"eval","fn":"async () => { /* walk round the intern, who stands by the door lane, to a point two tiles east of the HR door */ const __r = await (async () => { const r = await window.__test.moveTo(112, -173); return true; })(); if (__r === true) return true; return 'DIAG ' + JSON.stringify({ r: __r, snap: window.__snap && window.__snap() }); }"}
 {"cmd":"moveToNear","id":"door:sc6_design_office->sc6_hr_office"}
 {"cmd":"moveToNear","id":"door:sc6_design_office->sc6_hr_office"}
 {"cmd":"moveToNear","id":"door:sc6_design_office->sc6_hr_office"}

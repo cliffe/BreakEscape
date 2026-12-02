@@ -35,7 +35,6 @@
 {"cmd":"eval","fn":"async () => { /* HaX warns about the review form before the HR door is opened (roe_signed call) */ const __r = await (async () => { const S = window.__s; await S.phone(20000); await S.closeAny(); return /No further action' clears them for good/.test(S.hax()); })(); if (__r === true) return true; return 'DIAG ' + JSON.stringify({ r: __r, snap: window.__snap && window.__snap() }); }"}
 {"cmd":"note","message":"The HR office door opens with the keys handed over at the signing"}
 {"cmd":"enter","room":"sc6_design_office"}
-{"cmd":"eval","fn":"async () => { /* walk round the intern, who stands by the door lane, to a point two tiles east of the HR door */ const __r = await (async () => { const r = await window.__test.moveTo(112, -173); return true; })(); if (__r === true) return true; return 'DIAG ' + JSON.stringify({ r: __r, snap: window.__snap && window.__snap() }); }"}
 {"cmd":"moveToNear","id":"door:sc6_design_office->sc6_hr_office"}
 {"cmd":"moveToNear","id":"door:sc6_design_office->sc6_hr_office"}
 {"cmd":"moveToNear","id":"door:sc6_design_office->sc6_hr_office"}
@@ -143,6 +142,7 @@
 {"cmd":"mg","action":"chooseMatching","args":["Send HR your referrals"]}
 {"cmd":"eval","fn":"async () => { /* the referral list: all four names, \"That's everyone\" */ const __r = await (async () => { const S = window.__s; await S.hub(); const c = S.choices(); return c.length === 5 && /Refer Callum Reyes/.test(c[0]) && /That's everyone/.test(c[4]); })(); if (__r === true) return true; return 'DIAG ' + JSON.stringify({ r: __r, snap: window.__snap && window.__snap() }); }"}
 {"cmd":"mg","action":"chooseMatching","args":["Refer Callum"]}
+{"cmd":"mg","action":"chooseMatching","args":["Yes, refer Callum"]}
 {"cmd":"eval","fn":"async () => { /* referring Reyes records one report verdict and drops the choice */ const __r = await (async () => { const S = window.__s; await S.hub(); await S.sleep(2000); const v = S.verd(); return Object.keys(v).length === 1 && v.sc6_designer.kind === 'report' && v.sc6_designer.value === 'guilty' && S.g().deduction_verdict_sc6_designer === 'guilty' && !S.choices().some(c => /Refer Callum/.test(c)) && S.choices().length === 4; })(); if (__r === true) return true; return 'DIAG ' + JSON.stringify({ r: __r, snap: window.__snap && window.__snap() }); }"}
 {"cmd":"mg","action":"chooseMatching","args":["That's everyone"]}
 {"cmd":"eval","fn":"async () => { /* the review-form pointer */ const __r = await (async () => { const S = window.__s; await S.sleep(1500); await S.closeAny(); return /review form is next/.test(S.hax()); })(); if (__r === true) return true; return 'DIAG ' + JSON.stringify({ r: __r, snap: window.__snap && window.__snap() }); }"}
