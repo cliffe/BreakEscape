@@ -42,3 +42,24 @@ test('R2-5: an answer with no rewards, or no grant_fact, does nothing extra', as
     await ApiClient.unlock('object', 'safe1', 'flag{x}', 'flag');
     assert.deepEqual(globalThis.__granted, []);
 });
+
+test('EQ13 R1 minor 2: an unlock answer with a grant_facts reward merges its entries and grants each fact once', async () => {
+    globalThis.__granted = [];
+    const toasts = [];
+    window.gameAlert = (...a) => toasts.push(a);
+    const entries = {
+        c_b_flag: { text: 'B was logged in.', label: 'Server log', deduction: { suspect: 'ded_b', clue: 'login' } },
+        plain_fact: { text: 'Not a cell.', label: 'Plain' }
+    };
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ success: true,
+        rewards: [{ type: 'grant_facts', facts: ['c_b_flag', 'plain_fact'], entries, place: 'the server logs' },
+            { type: 'unknown', data: { type: 'grant_facts', facts: ['other_fact'] } }] }) });
+    await ApiClient.unlock('object', 'station', 'flag{x}', 'flag');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(window.gameScenario.social.intelFacts.c_b_flag, entries.c_b_flag);
+    assert.deepEqual(window.gameScenario.social.intelFacts.plain_fact, entries.plain_fact);
+    assert.deepEqual(globalThis.__granted, ['c_b_flag', 'plain_fact'], 'each fact once; the unknown reward is left alone');
+    assert.equal(window.gameScenario.social.intelFacts.other_fact, undefined);
+    assert.deepEqual(toasts.map((t) => t[0]), ['Noted: 2 clues from the server logs']);
+    window.gameAlert = () => {};
+});

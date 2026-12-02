@@ -1,6 +1,8 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml as escapeTitle } from '../../utils/escape-html.js';
+import { evaluateGlobalCondition } from '../../utils/global-condition.js';
+import { writeGlobal } from '../../systems/global-writer.js';
 
 // The title is plain text (scenario or server data): escaped before it reaches HTML.
 
@@ -179,9 +181,16 @@ function _renderCallout(block) {
     return `<div class="${cls}"${extraStyle}>${titleHtml}${rich(block.body)}</div>`;
 }
 
+// A bare global name keeps its old meaning (that global is truthy); anything else is a
+// global condition such as "!globalVars.deduction_faded_x"
+function _showIfHolds(showIf, globals) {
+    if (/^\w+$/.test(showIf)) return !!globals[showIf];
+    return evaluateGlobalCondition(showIf, globals);
+}
+
 function _renderBlocks(blocks, globals) {
     return blocks.map(block => {
-        if (block.showIf && !globals[block.showIf]) return '';
+        if (block.showIf && !_showIfHolds(block.showIf, globals)) return '';
         switch (block.type) {
             case 'p':                return `<p>${rich(block.html, { insideP: true })}</p>`;
             case 'timeline':        return _renderTimeline(block.steps);
@@ -300,6 +309,12 @@ export class ForensicDataPlatformMinigame extends MinigameScene {
         });
 
         this._tabsSeen.add(tabId);
+        // tab.onView: a global name (set true) or { key, value }, written when the tab is opened
+        const onView = this._tabs.find(t => t.id === tabId)?.onView;
+        if (onView) {
+            const key = typeof onView === 'string' ? onView : onView.key;
+            if (key) writeGlobal(key, typeof onView === 'string' || onView.value === undefined ? true : onView.value);
+        }
         const activeBtn = [...this.gameContainer.querySelectorAll('.fdp-tab')].find(b => b.dataset.tab === tabId);
         if (activeBtn) activeBtn.classList.add('fdp-tab-seen');
 

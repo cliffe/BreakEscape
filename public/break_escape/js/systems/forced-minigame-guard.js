@@ -12,6 +12,8 @@
  * @returns {boolean} true if inventory clicks should be ignored right now
  */
 export function inventoryBlockedByForcedMinigame(deps = {}) {
+  // The deduction runtime holds this while the debrief's Finish runs (deduction plan 5.5)
+  if (deps.deductionBlocking ?? (typeof window !== 'undefined' && window.deductionRuntime?.blockingInventory)) return true;
   const framework = deps.framework ?? (typeof window !== 'undefined' ? window.MinigameFramework : null);
   const current = framework?.currentMinigame;
   if (!current || current._ending) return false;

@@ -212,6 +212,36 @@ test('a block whose fact is not in intelFacts collects nothing and says so', () 
     assert.equal(gv().se_intel_not_a_real_fact, undefined);
 });
 
+test('a withheld deduction cell (grantFact answers pending) reads "Noted" and is collected; plain success is unchanged; a real nothing stays nothing', () => {
+    // pending: the cell has a skeleton row but no intelFacts entry; the runtime claims it
+    setGlobals();
+    const claims = [];
+    window.deductionRuntime = { claimFor: () => ({ route: 1 }), claimCell: (id) => { claims.push(id); } };
+    try {
+        const s = open();
+        const blk = { id: 'forum_sig', fact: 'withheld_cell', text: 'Signed off as the night porter' };
+        social.deduction = { skeleton: { withheld_cell: {} } };
+        const r = s.selectBlock(blk);
+        assert.deepEqual(claims, ['withheld_cell']);
+        assert.equal(r.outcome, 'noted');
+        assert.match(os(s).live, /^Noted: /);
+        assert.deepEqual(os(s).collected, ['withheld_cell']);
+        assert.equal(os(s).last.outcome, 'noted');
+
+        // no claim possible: grantFact says granted false and not pending, so it is still nothing
+        window.deductionRuntime = { claimFor: () => null, claimCell: () => {} };
+        const none = s.selectBlock({ id: 'forum_sig2', fact: 'withheld_cell', text: 'x' });
+        assert.equal(none.outcome, 'nothing');
+    } finally { delete window.deductionRuntime; }
+
+    // a plain (non-case) success is unchanged
+    setGlobals();
+    const s2 = open();
+    const ok = pick(s2, 'row_pierce');
+    assert.equal(ok.last.outcome, 'noted');
+    assert.match(ok.live, /^Noted:/);
+});
+
 test('a fact already held before the browser opened reads "already", adds no note, and is not in collected', () => {
     setGlobals({ se_intel_pierce_role: true });
     const s = open();

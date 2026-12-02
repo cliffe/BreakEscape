@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "message": "Flag accepted!",
+  "testFlagAlias": false,
+  "flag": "flag{ded_one}",
+  "flagId": "target_vm-flag1",
+  "vmId": "target_vm",
+  "rewards": [
+    {
+      "fact": "c_b_flag",
+      "type": "grant_fact",
+      "flag_station_id": "station",
+      "room_id": "lobby",
+      "entry": {
+        "text": "ded_b flag text",
+        "label": "ded_b flag",
+        "subject": "ded_b",
+        "deduction": {
+          "clue": "clue_flag",
+          "routes": [],
+          "suspect": "ded_b"
+        }
+      }
+    }
+  ],
+  "completedTasks": [],
+  "updatedTasks": []
+}

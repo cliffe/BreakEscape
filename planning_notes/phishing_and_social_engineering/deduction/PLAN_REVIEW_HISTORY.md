@@ -1025,3 +1025,109 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **Flag answers (C5-5, C5-6).** The flag station applies server writes after `processRewardEvents`; on `/unlock` the global lands before the cell is granted, so §7 tells authors to read the `onEarn` global, never `se_intel_<cell>`; S1's Scope column agrees with §4.1.
 - **Sim ids.** P10-A's packet row and §11.1 say the sim's clue-named cell ids (`a_marsh_sigil_ring`) are renamed to `<f>_<suspect>_<slot>` (`_1`, `_2`) when ported to `test/js/fixtures/social_deduction/`.
 - **Left.** Nothing. This ends the review: rounds C1 to C5 are complete, and the plan is ready to build from wave 0.
+
+## Wave 0 spike fold
+
+2026-12-02. opus55 fold of the four wave 0 spikes (P10-F1 to F4; findings in `DEDUCTION_BUILD_LOG.md` "Wave 0") into the plan's current-design text, each claim re-read in the code first.
+
+- **Hidden foe reveal.** `reveal_hostiles` calls `stateSync.requestSoon()` once after its reveals (§5.4 table, §5.7, P10-E's row, §11.3, §13.7): `setNPCVisible` records `npcVisibility` but asks for no save, so an unloaded-room reveal waited for the 30 s sync or `pagehide`.
+- **Load pickups (§5.2, P10-D, §11.3, §13.3).** Every restore, a seeded first load included, emits before `game_loaded` (`roomId` null, no POST; a restored notes item emits nothing). The engine's own notepad add emits after `game_loaded` on every load, so the ignore map gains one `notepad` entry (with a game id); start-item entries apply only to the client's fallback branch when no saved inventory is sent. Tests restated.
+- **KO on reload (§5.5, §5.5 API list, P10-F2 row, §11.3, §12 risk 2).** The engine's reload path is `restoreHostility` plus `redropPending`, silent. `reconcileKOs()` is kept, now stated as the runtime's own new sweep (P10-U1) that reads `isNPCKO`, because the reload emits nothing a listener could catch; removing it would lose a reloaded KO's verdict.
+- **Finish (§5.5 step 4, §5.14 "Unsettled", §11.9).** The handler's `recheck_pending_mission_conclusions!` runs always, also when every token is recorded: a state sync never rechecks a pending conclusion.
+- **End order and the gate (§5.4, §5.5).** `mission_concluded` and the conclusion screen come before `objective_task_completed:<id>`; `bond_visualiser` opens over anything, only `success` waits. The gate is read only from `settled` (a skip's warning is dropped by the client). A credits entry's `/conclude` concludes without the conclusion task and with no live `mission_concluded`.
+- **Loss credits on reload (§5.4, §9.4 D's reload, §12 risk 15, §13.5, §13 AP note).** The engine already replays them under "MISSION FAILED" (`objectives-manager.js:1461-1467`); main.js refs now `:229-239`. AP-2 closed as done in `APPROVAL_LOG.md`.
+- **Debrief in a concluded mission (§5.5, §11.3).** New rule: with the mission concluded and the case closed but not finished, `openDebrief()` neither waits nor launches (the mission-over visualiser never closes and sits above the minigame layer); it runs Finish once with the ending warning skipped, so the record and credits land; the debrief view is lost in that case only.
+- **Offline credits title (§5.4, new packet P10-OT in wave 1, §10.3, DL9(h), §12 risk 15).** The orchestrator's decision: fix at the source. `OFFLINE_TITLE` in `music/conclude-mission.js` becomes "RESULT NOT YET RECORDED" for every mission; Sonnet, its own test; DL9(h) asks nothing for the offline case.
+- **Doors and console state (§8 DL8, §9.4 D, §9.2 bridges, §11.6, §12 risk 4, P10-F4 row).** Console globals go through `writeGlobal`; door unlocks persist in the server's `unlockedRooms`, so fixture D's `game_loaded` twin is dropped; a mapping unlock needs no `unlockable` or encounter, an ink unlock needs both; phone chats in playtests open through the phone item or `MinigameFramework.startMinigame('phone-chat', …)`.
+- **Left.** Nothing from the spikes. The concluded-mission debrief rule is a design choice of this fold and may want the user's eye.
+
+## Wave 0 fold, round 1 fixes
+
+2026-12-02. Fixer for `reviews/W0_fold_R1.md` (1 blocker, 3 majors, 6 minors; all fixed, outcome lines in the review).
+
+- **P10-OT needs the user (W0R1-1).** Filed as AP-3 in `APPROVAL_LOG.md`, Pending. Invariant 9 lists it as pending approval; P10-OT's row, §5.4, §10.3, DL9(h) and risk 15 say it is held until AP-3 is approved, with the decline fallback (DL9(h) asks nothing). §10.3's engine-batch question names `music/conclude-mission.js`. Wave 1's other packets do not wait.
+- **Concluded-mission detection (W0R1-2).** A credits entry's conclusion emits no `mission_concluded` and sets no `missionConcludedAt`; the runtime now also reads `BondVisualiser.isMissionOver()` (an existing method, true only after a conclusion opened the visualiser), polled every 250 ms while the case is closed and not finished. A due retry is declined without a view, then Finish once. P10-U1 owns it; new §11.3 case.
+- **Event order (W0R1-3).** §5.4 and §5.5 give both orders: the `completeTask` POST path concludes first; `applyServerWrites` (Finish and other server credits) runs globals, tasks, then the conclusion.
+- **`reconcileKOs` owner (W0R1-4).** P10-U1 builds the method and its close, submit and model-build calls; P10-U2 wires its `game_loaded` and `room_entered` listeners. Rows, §5.5 and §11.3 agree.
+- **Minors (W0R1-5 to W0R1-10).** Flag-task caller label; P10-OT's proof assertion per branch; DL9(h) does not read credits lines; `startEndingReplayMusic` file named; risk 2's accepted case restated for fallback adds; fixture D's early console unlock accepted in §9.4.
+- **Wave 1 rows.** Only P10-OT's row changed (held, proof wording). A, D, E, CB, G and H1 untouched.
+- **Left.** AP-3's answer. A ⚠️ lint for a credits entry whose global can be set while the case is closed and not finished (the review's suggestion) is not added.
+
+## Wave 0 fold, round 2 fixes
+
+2026-12-02. Fixer for `reviews/W0_fold_R2.md` (1 major, 8 minors; all fixed, outcome lines in the review).
+
+- **Concluded-mission Finish (W0R2-1, -2, -4).** §5.5 retries a failed or unsettled Finish silently every 30 s and on `online` until settled; the decline in that branch is `declineRetry({ show: false })`; the `:944` citations are now `:935`. New U1 §11.3 cases.
+- **`reconcileKOs` (W0R2-3).** Called first in U1's `getState()`.
+- **Wave 1 text (W0R2-5, -6, -8, -9, -7).** No-runtime wording, singular clue toasts, ignore-map key fields, bare `#deduction_favour` names the conversation's NPC, nested action lists keep the caller's options.
+- **Code follow-ups.** P10-E commit 2ae534573 (toast singular, `onConfirm` and gated-remove options); P10-G commit 0fe2e646b (bare favour suspect).
+- **Left.** Nothing.
+
+## Wave 1 R1 fixes
+
+2026-12-02. Fixer for `reviews/W1_R1.md` (1 major, 8 minors; all fixed, outcome lines in the review).
+
+- **"(after the call)" dropped (H1-1, H1-5).** Orchestrator's decision: no `reveal.fadedAfterClose`, no `afterCall` string. A destroyed cell reads "Evidence destroyed"; the debrief judges closed routes and destroyed cells on the current globals (§6.2, §6.3, model header). Code: P10-H1 commit 9b3d66caf.
+- **Code (E-1, E-2, E-3).** Route form with no runtime warns once; `grant_facts` loses `entries` in the key table; `grant_fact`'s `fact` is optional there (§5.4 note). P10-E commit c3b2f21f9.
+- **Plan text.** G-1 (§5.3: `#grant_fact` works without a case), H1-2 (§5.14 reveal key layout), H1-3 (§11.4 Venn quote with the room suffix), H1-4 (§6.3 `noteBecause`, `placeUnknown`).
+- **Seams.** P10-U1's row gains §5.2's gate pin test and `grantFact` taking `objectId`; P10-B's row gains `matchedClause.forced`.
+- **Left.** Nothing.
+
+## Wave 1 R2 fixes
+
+2026-12-02. Fixer for `reviews/W1_R2.md` (1 major, 2 minors; all fixed, outcome lines in the review).
+
+- **E3-1.** Reverted `grant_fact` to `required: ["fact"]` in the key table (the R1 E-3 change lost the missing-`fact` guard for every scenario). §5.4 note now says the table describes authored source and a bootstrap scan recognises the route form by a numeric `route` and no `fact`. Pinned in `action-key-table.test.mjs`. P10-E commit 9ef2ce0ac.
+- **E-1a.** Test-only reset for the warn-once flag; the no-runtime test is order-independent.
+- **H1-6.** §6.2 `destroyed` is `{ label, place, recovered, line }`.
+- **Left.** Optional: error on an authored `route` key in `check_action_keys` (P10-C or later), not done.
+
+## Wave 2 client R1 fixes
+
+2026-12-02. Fixer for `reviews/W2_client_R1.md` (1 blocker, 13 minors; outcome lines in the review). Code: f36156f41 (P10-U1, U2 tests, mail hunk), 82d95caac (P10-H2).
+
+- **W2C-3 (blocker).** The `isMissionOver()` poll now sets `concludedSeen` and stops itself; a failing Finish retries on `finishRetryMs` and `online`. Poll-path test added.
+- **W2C-5, 10, 12.** No retry of a 4xx Finish; `reconcileKOs` honours `disableAttacks`; radios keep `aria-checked` only (plan §6.4 corrected).
+- **W2C-1, 4, 6, 11, 13, 14.** Mail `source` gated on the runtime; `ded_ran` after the tamper wait; `ded_pv` keeps `source` and `earlyOpen`; held-nudge drop tested; dead fallback string removed; repeat announcements re-read.
+- **W2C-9.** Plan §5.5 note: client effects may run under the credits.
+- **W2C-2.** No code change: no person or phone ink calls `se_influence`, so binding changes nothing in existing SE scenarios. **Left:** W2C-7 (P10-S3), W2C-8 (P10-W).
+
+## Wave 2 client R2 fixes
+
+2026-12-02. Fixer for `reviews/W2_client_R2.md` (1 major, 4 minors). Code: P10-U1 commit (`deduction-runtime.js`, runtime and board tests).
+
+- **R2-1 (major).** A `tamperBusy` token set: two overlapping `runEffects` of one tamper token run the effect once. Test fails without the fix.
+- **R2-2.** `runWaitingTamper` is single-flight and guards an empty shift; the `game_loaded` chain still flushes and launches the debrief. Test added.
+- **R2-3.** A concluded mission's failed decline step retries only when `keepsEntry` (no forever-retry on a 4xx). Test added.
+- **R2-4.** Plan text (§5.5 effects paragraph, :2224, P10-U1 row, risk 26) and the runtime comment now give the real order: confirm, mark, fade; `stateSync.sync()` of the mark precedes the fade's writes.
+- **R2-5.** Board test for the repeated announcement (zero-width toggle).
+- Test files run: the six deduction files plus 61 others naming the touched modules pass; `capture-log` and `lab-ux-ui` fail with no link to deduction.
+
+## Wave 2 server R1 fixes
+
+2026-12-02. Fixer for `reviews/W2_server_R1.md` (0 blocker, 0 major, 8 minors; outcome lines in the review). Code: 4f09eb2b5 (P10-S1), 25051d12a (P10-S2).
+
+- **m1, m3, m5, m6, m7.** Globals read per action; `v2:<s>` token after a retry; `deductionFinishEnds` in the bootstrap once disclosed; favour refused after close (422); an invalid profile rule refuses with 422 `case invalid` instead of grading everyone clear. Tests for each.
+- **m2, m8.** Goldens for sync_state, door, unlock, npc_workaround and inventory echo recorded at 1853ca55c; a start item no longer earns a cell in a case (server fix, no new lint).
+- **m4.** No code change: in an `anytime` case a wrong call at close does not count toward escalation.
+- **Plan.** §5.14 "Retry" now says retry also clears the `none` verdicts the close filled in, and names the `v2:<s>` token.
+
+
+## Wave 2 server R2 fixes
+
+2026-12-02. Fixer for `reviews/W2_server_R2.md` (0 blocker, 0 major, 3 minors, 2 nits). Code: P10-S2 commit.
+
+- **N1.** A favour repeated after close replays its stored answer; a new favour after close is still 422 `case closed`. Test added.
+- **N2.** Passed to P10-C2b (validator file, not touched).
+- **N3.** Plan §5.14 now describes m5, m6, m7 and m8, and the retry sentence says `""` is written only for cleared `final` verdicts.
+- **Nit.** Golden comment in `deduction_t5.rb` says `git archive` extract.
+- Proof: 12 deduction Rails test files, 207 runs, 0 failures; rubocop clean on touched files.
+
+## Wave 2 client R3 fixes
+
+2026-12-02. Fixer for `reviews/W2_client_R3.md` (0 blocker, 0 major, 4 minors). Code: P10-U1 commit.
+
+- **R3-1.** `waitingRerun` flag: a `sync-ok` during a waiting run's failing confirm triggers one more pass. Test added.
+- **R3-2.** A failed decline whose answer carries a disclosed case goes on to `finishDebrief`. Test added.
+- **R3-3.** Plan section 5.5: the fade goes out in one delta after the mark's; no confirm follows the mark.
+- **R3-4.** `installed` re-checked after the tamper confirm; an uninstalled runtime does nothing. Test added.

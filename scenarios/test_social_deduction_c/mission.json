@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: social deduction C, safe house",
+  "description": "Deduction board fixture C (plan 9.3): three field contacts at a safe house, combat on, verdicts by knockout or by sending a contact to wait in the comms room, hidden stakes, nudge off, credits ending. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

@@ -103,6 +103,18 @@ test('ending check: warns when optional tasks, a conclusion aim and neither rout
     assert.match(out[0], /WARNING: .* neither uses #ending_check .* nor carries "endingCheck": true/);
 });
 
+test('ending check: social.deduction is a warning route (the debrief asks before Finish): quiet with it, still warns without', { skip }, () => {
+    const ink = { 'x.ink': '+ [Debrief]\n  #set_global:start:true\n' };
+    const quiet = endingIssues({}, { ...withOptional, social: { deduction: { title: 'Night shift' } } }, ink);
+    assert.deepEqual(quiet, []);
+    // the same scenario without social.deduction still warns, with a social block or without a hash
+    for (const social of [undefined, {}, { deduction: null }, { people: [] }]) {
+        const out = endingIssues({}, { ...withOptional, social }, ink);
+        assert.equal(out.length, 1, JSON.stringify(social));
+        assert.match(out[0], /WARNING: .* neither uses #ending_check/);
+    }
+});
+
 const withEndingCheckMapping = { objectives: withOptional.objectives, rooms: [
     { id: 'r', npcs: [{ id: 'hax', eventMappings: [
         { eventPattern: 'global_variable_changed:mission_complete', conversationMode: 'person-chat', endingCheck: true }] }] }] };

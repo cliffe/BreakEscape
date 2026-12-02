@@ -20,7 +20,9 @@
 // ops-core engine edit in the validator, graph generator, schema or models, so the "before" side stays
 // main's: OPS_UNCHANGED_RECORD=1 node test/js/ops-unchanged-validator.test.mjs
 // (OPS_UNCHANGED_ONLY=name,name re-records just those). Never re-record to silence a failure whose
-// scenario hash is unchanged: that is ops-core code changing validator or graph output.
+// scenario hash is unchanged: that is ops-core code changing validator or graph output. The one
+// exception is an intended, reviewed engine change (a schema field becoming known, say): re-record it
+// with OPS_UNCHANGED_REASON='<cause> (<commit>)', which the fixture keeps in its rerecords log.
 //
 // Run with: PATH=<node 22>:$PATH bin/test-js test/js/ops-unchanged-validator.test.mjs
 import test from 'node:test';
@@ -121,6 +123,15 @@ if (record && !skip) {
     const recorded = existsSync(FIXTURE) ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : { scenarios: {} };
     recorded.description = 'Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.';
     recorded.scenarios = { ...recorded.scenarios, ...results };
+    // A re-record that is not a scenario edit leaves a trace: OPS_UNCHANGED_REASON names the cause and
+    // its commit, and is kept in the fixture's rerecords log beside the scenarios it re-recorded.
+    if (process.env.OPS_UNCHANGED_REASON) {
+        recorded.rerecords = [...(recorded.rerecords || []), {
+            scenarios: Object.keys(results).sort(),
+            reason: process.env.OPS_UNCHANGED_REASON,
+            date: new Date().toISOString().slice(0, 10)
+        }];
+    }
     writeFileSync(FIXTURE, `${JSON.stringify(recorded, null, 2)}\n`);
     console.log(`recorded ${Object.keys(results).length} scenario(s) to ${FIXTURE}`);
 }

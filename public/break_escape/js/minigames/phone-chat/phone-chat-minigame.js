@@ -1968,7 +1968,16 @@ export class PhoneChatMinigame extends MinigameScene {
         this._socialRunNpc = npcId;
         this._socialRunId = `chat:${npcId}:${Date.now()}`;
         influence.beginRun?.(this._socialRunId);
-        this._undoTrackTurns = influence.trackTurns?.(this.conversation?.engine || this.inkEngine, this._socialRunId) || null;
+        const engine = this.conversation?.engine || this.inkEngine;
+        this._undoTrackTurns = influence.trackTurns?.(engine, this._socialRunId) || null;
+        // se_influence in an ordinary chat (a pretext call binds it through attachPretext)
+        if (!this.params?.pretextCallId) {
+            try {
+                influence.bindInfluenceExternals?.(engine, {
+                    npcId, characterId: influence.resolveCharacter?.(npcId)?.characterId, channel: 'phone', runId: this._socialRunId
+                });
+            } catch (e) { console.warn('[phone-chat] bindInfluenceExternals failed:', e.message); }
+        }
     }
 
     /** End the influence ledger run, unwrap ChooseChoiceIndex and the pretext hooks. */

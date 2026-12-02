@@ -90,6 +90,7 @@ regression suite on their own, before new UI hides the cause of a failure.
 | 6 | Student lab | `10` | 1 to 5 | Opus (plan, ink, review); Sonnet (data entry, playtests) | Critical path playable blind in 60 to 90 minutes |
 | 7 | Awareness episodes; Eldritch Hacker gated on its bible | `11` | 3, 4, 5, 6 | Opus | E1 shell plays end to end and completes its task once |
 | 8 | Lab sheets, then voice audio | `10` OQ5, README R, Z | 6 (and 7 for its own sheets) | Opus (sheet); Sonnet (audio checks) | Sheet audited against the game files; audio only after sign-off |
+| 10 | Deduction board: an opt-in suspect-deduction layer (`social.deduction`, scenario `triggers`, ink tags, the board's `deduction` mode, the server-held case). Framings: murder mystery, Eldritch Hacker (identify cultists), the new SAFETYNET game (identify ENTROPY agents). Its own plan, with its own waves, packets and gates | `12`, `deduction/DEDUCTION_IMPLEMENTATION_PLAN.md` (§1 there holds its phase table); `00` S16 to S25 | 1a (intel board, `grantFact`), 0 (shared global writer), 6 (lab fixtures) | Opus (design, server); Sonnet (UI, docs) | Invariants 1 to 10 and tests T0 to T10 of the deduction plan (§4.10, §11.7): a scenario with no `social.deduction` and no non-empty `triggers` array is completely unaffected |
 
 Phases 2, 3 and 4 can run side by side once 1a is in, split by file (each owns its own minigame
 folder; each validator area has its own lint file, see 0.7). Phase 1b must land before 4, and
@@ -959,6 +960,11 @@ need every live story are one-off scripts whose output goes in the build log.
 | 6 | A story with none of the new externals or variables loads with no warning | **Standing:** `social-ink-fallback` loads a fixture copied into `test/js/fixtures/social/ink_compat/` of one m01 story with no externals, through `InkEngine` with a console spy, and expects no warning. **One-off:** `scripts/ink_runtime_check/social-load-all.mjs` (new, written by P0-B as spike F2) loads every compiled m01 to m08 story through the chat, phone-preload and bark paths with the flag off and on and diffs the warnings and outcomes. Its output is kept in the build log and re-run before each engine commit that touches a loader |
 | 7 | A story that declares the new externals loads from the phone preload, the bark path and a dry run | `social-ink-fallback` fixture through the three loaders (with the bark loader's `InkEngine` usage at `systems/npc-manager.js:1206` and `:2079`); a bridge check in `test_social_slice` that opens the phone preload and fires a bark on P1-O's `se_influence` story, run in P1-T2 (1b) |
 | 8 (added) | Stories that already declare `EXTERNAL`s behave exactly as before on every loader. Today that is m02 (11 files), m03 (6; `m03_night_transition.ink` only names it in a comment, and is not counted) and m04 (7). m07 has none (`m07_npc_elena_rodriguez.ink:23` is a comment saying it was removed) | **Standing:** `social-ink-fallback` loads copied fixtures (the m02 and m03 Agent HaX phone stories, the only two compiled stories that call an `EXTERNAL` (`player_name`) at runtime (P0-B), plus one m04 story that declares one and never calls it, in `test/js/fixtures/social/ink_compat/`) through the chat and bark paths and checks the outcome matches what they did without the flag, because turning fallbacks on must not change a story that has no fallback functions. **One-off:** the same `social-load-all.mjs` run as item 6 covers the live files |
+| 9 (added) | The deduction plan's new `applyActions` cases, scenario triggers and runtime are no-ops without their keys: a scenario without `social.deduction` and without a non-empty `triggers` array installs nothing and adds no listener | `social-scenario-triggers` and `social-deduction-runtime` "not installed" cases (`test/js/`); the deduction plan's T2, T3 and T9 (`deduction/DEDUCTION_IMPLEMENTATION_PLAN.md` §11.7) |
+| 10 (added) | m01 Derek still turns hostile through `#hostile`, and a KO of a hostile NPC in m01 still drops items and emits `npc_ko` as before | `social-tag-processor` (existing), `social-tag-processor-deduction`; browser run R3-m01 |
+| 11 (added) | Tests that copy `chat-helpers.js` or `intel-board-minigame.js` pass unchanged (no new static import) | every copier found by `grep -rlF '<module path>' test/js` at build time, run unchanged (`social-reuse-intel-board` is one example) |
+| 12 (added) | No shipped ink or scenario uses the new tag names or keys; `remove_item` appears only in its existing `item` form | a grep for `#grant_fact`, `#verdict`, `#deduction_`, `"triggers"` and `remove_item` over `scenarios/`, excluding `scenarios/test_social_deduction_*` and `test/` (the deduction plan's T1) |
+| 13 (added) | `show_end_screen` is unchanged (the success screen now honours a host shell's `shellReturnUrl` and `shellReturnLabel`) | `social-apply-actions-deduction`; a `test_simple_success` run compared with the pre-Phase-10 baseline |
 
 ### 2.4 Regression suite for the shipped missions m01 to m08
 
@@ -1085,6 +1091,8 @@ with its experiments in the scratchpad, except F2's load script, which is kept a
    DOM overlays do not need this. Packet P0-L.
 
 ## 4. Work packets
+
+The deduction board (Phase 10) has its own packets, waves and gates in `deduction/DEDUCTION_IMPLEMENTATION_PLAN.md` §10; they are not repeated here.
 
 Each packet fits one subagent. "Inputs" are the files to give it, besides the build brief and this
 plan; "Gate" is what the orchestrator checks before accepting it (grep or read the lines for every

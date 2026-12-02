@@ -1,0 +1,217 @@
+/* Intel board, deduction mode (deduction plan §6.4, packet P10-H2). Loaded only by the board's
+   deduction branch (a <link> added at run time; the layout does not link it), and every selector
+   starts with the deduction root class, so no other screen's styling changes (T6, invariant 3).
+   Pixel fonts only: GNF through --se-font-readable (addresses through --se-font-address) at
+   whole-pixel sizes. 2px solid borders; no rounded corners, shadows or gradients. */
+
+.ded-root {
+    position: relative;
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.ded-root .ded-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 8px 16px 16px;
+}
+
+.ded-root .ded-h {
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    font-weight: normal;
+    margin: 8px 0 4px;
+}
+
+.ded-root .ded-line,
+.ded-root .ded-small,
+.ded-root .ded-remaining,
+.ded-root .ded-footer-line {
+    margin: 4px 0;
+}
+
+.ded-root .ded-small { font-size: 16px; color: #4a3d2e; }
+
+.ded-root .ded-profiles,
+.ded-root .ded-card,
+.ded-root .ded-retry-panel,
+.ded-root .ded-debrief-end,
+.ded-root .ded-foot {
+    background: #f4ecd8;
+    border: 2px solid #5a4632;
+    padding: 8px 12px;
+}
+
+.ded-root .ded-parts-list,
+.ded-root .ded-count-list,
+.ded-root .ded-list,
+.ded-root .ded-cells,
+.ded-root .ded-confirm-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ded-root .ded-joiner b { font-weight: normal; text-decoration: underline; }
+
+.ded-root .ded-counts-summary {
+    cursor: pointer;
+    min-height: 44px;
+    line-height: 44px;
+}
+
+.ded-root .ded-cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ded-root .ded-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ded-root .ded-headshot {
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+    border: 2px solid #5a4632;
+    background-size: 64px 64px;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+}
+
+.ded-root .ded-headshot[data-frame="headshot"] { background-size: 64px 64px !important; }
+
+.ded-root .ded-name {
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    font-weight: normal;
+    margin: 0;
+}
+
+.ded-root .ded-role,
+.ded-root .ded-card-progress { margin: 0; }
+
+.ded-root .ded-slot-label {
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    font-weight: normal;
+    margin: 8px 0 0;
+}
+
+.ded-root .ded-cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 2px 0;
+}
+
+.ded-root .ded-cell-hidden,
+.ded-root .ded-cell-destroyed { color: #6b5a47; }
+
+.ded-root .ded-new {
+    border: 2px solid #b8362e;
+    color: #b8362e;
+    padding: 0 4px;
+}
+
+.ded-root .ded-icon {
+    width: 16px;
+    height: 16px;
+    image-rendering: pixelated;
+}
+
+.ded-root .ded-radios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.ded-root .ded-radio,
+.ded-root .ded-btn {
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 4px 12px;
+    background: #fffaf0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
+    cursor: pointer;
+}
+
+.ded-root .ded-radio.is-on {
+    background: #2a2118;
+    color: #fffaf0;
+}
+
+.ded-root .ded-radio:focus-visible,
+.ded-root .ded-btn:focus-visible,
+.ded-root .ded-reason input:focus-visible {
+    outline: 2px solid #b8362e;
+    outline-offset: 2px;
+}
+
+.ded-root .ded-reasons {
+    border: 2px solid #5a4632;
+    margin: 8px 0;
+    padding: 4px 8px;
+}
+
+.ded-root .ded-reason {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+}
+
+.ded-root .ded-outcome {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+}
+
+.ded-root .ded-foot,
+.ded-root .ded-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.ded-root .ded-confirm-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(6, 8, 16, 0.6);
+    z-index: 5;
+}
+
+.ded-root .ded-confirm-row {
+    display: flex;
+    gap: 8px;
+}
+
+.ded-root .ded-confirm-row b { font-weight: normal; }
+
+.ded-root .ded-confirm-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+@media (max-width: 700px) {
+    .ded-root .ded-cards { grid-template-columns: minmax(0, 1fr); }
+}

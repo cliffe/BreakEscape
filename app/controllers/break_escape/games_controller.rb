@@ -36,7 +36,10 @@ module BreakEscape
                                         :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                         :log_rows, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send,
-                                        :helpdesk_request] # S8b unit 13
+                                        :helpdesk_request, # S8b unit 13
+                                        :deduction_fact, # P10-S1
+                                        :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, # P10-S2
+                                        :deduction_finish] # P10-S3
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
     before_action :require_game_in_host_event, only: [:show]
@@ -115,7 +118,9 @@ module BreakEscape
     # dispense saved over an inventory POST or sync_state that committed after set_game.
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
-                                          :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :dispense]
+                                          :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :dispense,
+                                          :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour,
+                                          :deduction_finish]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -513,6 +518,10 @@ module BreakEscape
           # Since we're sending the actual inventory, we don't need the starting items
           filtered.delete('startItemsInInventory')
         end
+
+        # P10-S1 (deduction plan §4.1): the case's client view, its pending effects and, once
+        # disclosed, the reveal. Nothing is added without social.deduction.
+        filtered.merge!(@game.deduction_bootstrap_keys)
 
         render json: filtered
       rescue => e
@@ -1415,6 +1424,7 @@ module BreakEscape
             response[:updatedTasks]   = []
           end
 
+          @game.add_server_writes_to_answer!(response) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)
           render json: response
         end
       end
@@ -1469,7 +1479,10 @@ module BreakEscape
             Rails.logger.info "[BreakEscape] Item already in inventory, accepted without revalidation: #{item['type']} / #{item['name']}"
             # R1-S1: a fact earned by a give_item reward arrives here as a held item; its entry is
             # served for the ids the player has earned (the ids come from the client's item; earned_fact_entries answers only earned ones)
-            held_entries = @game.earned_fact_entries(stored_item_fact_ids(item.to_unsafe_h))
+            # P10-S1: in a deduction case the client's copy carries no unearned cell id, so the ids
+            # come from the matching stored copy (deduction plan §4.1)
+            held_source = @game.deduction_case? ? held_inventory_copy(item.to_unsafe_h) : item.to_unsafe_h
+            held_entries = @game.earned_fact_entries(stored_item_fact_ids(held_source))
             return render json: held_entries.empty? ? { success: true, already: true } : { success: true, already: true, facts: held_entries }
           end
           # A dispensed coffee, water or fridge item comes only from POST dispense, which builds it
@@ -1513,7 +1526,9 @@ module BreakEscape
           # R1-S1: the entries of the facts this take earned (the bootstrap withholds an unearned
           # fact's entry); nothing is added when the item reveals none.
           earned_entries = @game.earned_fact_entries(stored_item_fact_ids(stored_item))
-          render json: earned_entries.empty? ? { success: true } : { success: true, facts: earned_entries }
+          answer = earned_entries.empty? ? { success: true } : { success: true, facts: earned_entries }
+          @game.add_server_writes_to_answer!(answer) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)
+          render json: answer
 
         when 'remove'
           # A plant (engine plan section 6): the client names the object the device was used
@@ -1902,6 +1917,7 @@ module BreakEscape
       source = params[:object_id]
       source = false unless source.nil? || source.is_a?(String) # any other shape is refused
       result = @game.reveal_feed_post!(params[:npc_id].is_a?(String) ? params[:npc_id] : nil, source)
+      @game.add_server_writes_to_answer!(result[:body]) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)
       render json: result[:body], status: result[:status]
     end
 
@@ -2002,6 +2018,45 @@ module BreakEscape
     # POST /games/:id/network/join (ap_id, optional key) -- join an in-game Wi-Fi network
     # through an access point (slice 9.3b sub-slice W, 5.3). The key is compared on the
     # server; an open network sends no key.
+    # POST /games/:id/deduction/fact { fact?, via, id, n? } (P10-S1, deduction plan §5.14 "Earning a
+    # cell"): earns one cell, or with no `fact` the cells of grant `n` of that source. 404 without a case.
+    def deduction_fact
+      # The player's own game, as show (no policy method of its own, so GamePolicy stays unchanged)
+      authorize @game, :show? if defined?(Pundit)
+
+      # The body's `id` names the route's source; params[:id] is the game, so read the body itself
+      result = @game.claim_deduction_fact!(request.request_parameters.slice('fact', 'via', 'id', 'n'))
+      body = result[:body]
+      @game.add_server_writes_to_answer!(body) if result[:status] == :ok
+      render json: body, status: result[:status]
+    end
+
+    # POST /games/:id/deduction/verdict { suspect, value, kind, source } (P10-S2, deduction plan §5.14)
+    def deduction_verdict
+      deduction_answer(:record_deduction_verdict!, %w[suspect value kind source])
+    end
+
+    # POST /games/:id/deduction/close { verdicts?, ko? } (P10-S2)
+    def deduction_close
+      deduction_answer(:close_deduction_case!, %w[verdicts ko])
+    end
+
+    # POST /games/:id/deduction/retry { choice } (P10-S2)
+    def deduction_retry
+      deduction_answer(:retry_deduction_case!, %w[choice])
+    end
+
+    # POST /games/:id/deduction/favour { suspect } (P10-S2)
+    def deduction_favour
+      deduction_answer(:do_deduction_favour!, %w[suspect])
+    end
+
+    # POST /games/:id/deduction/finish { endingConfirmed } (P10-S3, deduction plan §5.14 "Finish"): every
+    # close-time action and task; answers { case, settled, effects, skippedTasks? } with the server writes.
+    def deduction_finish
+      deduction_answer(:finish_deduction_case!, %w[endingConfirmed])
+    end
+
     def network_join
       authorize @game if defined?(Pundit)
 
@@ -2583,7 +2638,7 @@ module BreakEscape
         Rails.logger.info "[BreakEscape] Flag submitted: #{flag_key}, flagId: #{flag_id}, " \
                           "completedTasks: #{task_outcomes[:completed_tasks]}, rewards: #{reward_results.length}"
 
-        render json: {
+        flag_answer = {
           success:        true,
           message:        result[:message],
           # Surfaced so a playtest report can never silently claim a VM step was
@@ -2596,6 +2651,8 @@ module BreakEscape
           completedTasks: task_outcomes[:completed_tasks],
           updatedTasks:   task_outcomes[:updated_tasks]
         }
+        @game.add_server_writes_to_answer!(flag_answer) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)
+        render json: flag_answer
       else
         # No reason means Hacktivity could not record a flag the scenario accepts: not a wrong flag.
         render json: result.merge(reason: result[:reason] || 'flag_not_recorded'), status: :unprocessable_entity
@@ -2723,6 +2780,22 @@ module BreakEscape
     end
 
     private
+
+    # The four P10-S2 deduction routes: the player's own game (as show, so GamePolicy is unchanged), the
+    # body read itself (params[:id] is the game), and the request's server writes on a 2xx answer.
+    def deduction_answer(method, keys)
+      authorize @game, :show? if defined?(Pundit)
+
+      begin
+        result = @game.public_send(method, request.request_parameters.slice(*keys))
+      rescue BreakEscape::DeductionCase::InvalidCase => e
+        Rails.logger.error("[deduction] game #{@game.id}: #{e.message}")
+        return render json: { error: 'case invalid' }, status: :unprocessable_entity
+      end
+      body = result[:body]
+      @game.add_server_writes_to_answer!(body) if result[:status] == :ok || result[:status] == :unprocessable_entity
+      render json: body, status: result[:status]
+    end
 
     # Every id of an ops request is a non-empty String of at most 200 characters.
     def ops_ids_well_formed?(ids)
@@ -3724,6 +3797,7 @@ module BreakEscape
       contents = container_data['contents']&.map do |item|
         item_copy = item.deep_dup
         @game.send(:filter_requires_and_contents_recursive, item_copy)
+        @game.withhold_case_ties!(item_copy) # P10-S1: no cell tie in a container answer (deduction plan §4.1)
         item_copy
       end || []
 
@@ -3796,6 +3870,20 @@ module BreakEscape
     ).freeze
 
     # The revealsFacts ids of an item's stored copy (the same level the stamp reads).
+    # The stored inventory copy an already-held add matches (Game#inventory_includes?'s rule), or the
+    # client's hash when none matches.
+    def held_inventory_copy(item)
+      Array(@game.player_state['inventory']).find do |held|
+        next false unless held.is_a?(Hash)
+
+        if item['id'].present? && held['id'].present?
+          held['id'] == item['id']
+        else
+          held['type'] == item['type'] && held['name'] == item['name']
+        end
+      end || item
+    end
+
     def stored_item_fact_ids(item)
       return [] unless item.is_a?(Hash)
 
@@ -4484,6 +4572,20 @@ module BreakEscape
           entry = @game.earned_fact_entries([reward['fact']])[reward['fact']]
           results << (entry ? reward.merge('entry' => entry) : reward)
 
+        when 'grant_facts'
+          # EQ13 (deduction plan §4.1, §5.14): in a case a flag reward may list several facts. The server's
+          # stored copy is the route (no claim): each id is stamped as a grant_fact's is, a cell through
+          # earn_cells! (fade check, onEarn). Only the ids now earned ride on, with their entries. A game
+          # without a case keeps the old answer (`unknown`, nothing awarded; §4.10 invariant 6).
+          if @game.deduction_case?
+            ids = Array(reward['facts']).grep(String).uniq
+            @game.stamp_earned_facts!(ids)
+            entries = @game.earned_fact_entries(ids)
+            results << reward.merge('facts' => ids.select { |f| entries.key?(f) }, 'entries' => entries)
+          else
+            results << { type: 'unknown', data: reward }
+          end
+
         when 'set_global', 'unlock_object', 'hint'
           # Client-side-only rewards — forward as-is so processRewardEvents() can handle them
           results << reward
@@ -4523,7 +4625,8 @@ module BreakEscape
       # Add to player inventory
       @game.add_inventory_item!(item, fact_source: true)
 
-      result = { type: 'give_item', item: item, success: true }
+      # P10-S1: in a deduction case a nested item's unearned cell id does not ship (deduction plan §4.1)
+      result = { type: 'give_item', item: @game.deduction_case? ? @game.withhold_case_ties!(item.deep_dup) : item, success: true }
       # R1-S1: entries of the facts the item earned (the bootstrap withholds them until earned)
       earned_entries = @game.earned_fact_entries(stored_item_fact_ids(item))
       result[:facts] = earned_entries unless earned_entries.empty?

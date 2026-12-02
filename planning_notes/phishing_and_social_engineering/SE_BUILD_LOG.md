@@ -4,6 +4,8 @@ Brief: `docs/agents/SE_BUILD_BRIEF.md`. Plan: `IMPLEMENTATION_PLAN.md`. Artefact
 
 ## Resume
 
+Deduction board (Phase 10) is building on `build/deduction`: see `deduction/DEDUCTION_BUILD_LOG.md` and `deduction/RESUME.md`.
+
 Status (2026-10-21): Phase 0 closed (two review rounds, ten browser comparison runs, two targeted checks). Phase 1a closed (`5e2889ff`). Phase 1 closed (`391b7dd7`). Phases 2-4 wave 1 and the P2/P3 wiring committed. Phases 2-4 built; Grok reviews found 2 blockers and 5 majors; a Grok fix round is running. Phases 0-4 closed; Phase 5 built and wired; the lab built (plan, data, ink, report, board modes, lints, meter). Next: P5-T and P5-R (builder bridge and review), P6-W lab wiring, P6-T0, P6-R, lab playtests L1-L6 and F1-F17, then design cycles. Waiting on the user: art batch 1 questions (art_batch1/REVIEW.md) and the R-01 speaker-tie question below.
 
 ## User instructions for this build (2026-10-21)

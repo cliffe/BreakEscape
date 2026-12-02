@@ -1,6 +1,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml as escapeTitle } from '../../utils/escape-html.js';
+import { writeGlobal } from '../../systems/global-writer.js';
 
 // The title is plain text (scenario or server data): escaped before it reaches HTML.
 
@@ -23,6 +24,9 @@ import { escapeHtml as escapeTitle } from '../../utils/escape-html.js';
  *   defaultConsequences[] — [ { section, items[] } ] shown when no rule is toggled
  *   severConsequences[] — [ { severity, text } ] shown after sever
  *   modalConsequences[] — strings for the clinical-consequences bullet list in the confirm modal
+ *   confirmText        — optional first line of the confirm modal (default: the hospital wording)
+ *   consequencesLabel  — optional heading of the confirm modal's consequences list (default: CLINICAL CONSEQUENCES:)
+ *   rulesIntro         — optional opening sentence of the rules panel (default: the "N legacy exception rules ..." wording)
  *
  * Optional params:
  *   severLockedHint:   shown beside SEVER while it is locked (why, and how to unlock it)
@@ -169,10 +173,16 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         const consequences = (this.params.modalConsequences || [])
             .map(c => `<br/>• ${escapeTitle(displayDashes(c))}`)
             .join('');
+        const confirmText = typeof this.params.confirmText === 'string' && this.params.confirmText
+            ? escapeTitle(displayDashes(this.params.confirmText))
+            : 'This will disconnect all clinical zone systems from the enterprise network.';
+        const consequencesLabel = typeof this.params.consequencesLabel === 'string' && this.params.consequencesLabel
+            ? `<span class="mg-section-label">${escapeTitle(displayDashes(this.params.consequencesLabel))}</span>`
+            : '<span class="mg-section-label">CLINICAL CONSEQUENCES:</span>';
         return `
-            This will disconnect all clinical zone systems from the enterprise network.
+            ${confirmText}
             <br/><br/>
-            <span class="mg-section-label">CLINICAL CONSEQUENCES:</span>
+            ${consequencesLabel}
             ${consequences}
             <br/><br/>
             <span class="mg-section-label">DUAL AUTHORISATION STATUS:</span>
@@ -306,18 +316,7 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         const globals = window.gameState?.globalVariables || {};
         const bothAuthorised = globals[auth.itsecVar] === true && globals[auth.clinicalVar] === true;
 
-        const setGlobal = (name, value) => {
-            if (window.npcManager && window.npcManager.setGlobalVariable) {
-                window.npcManager.setGlobalVariable(name, value);
-            } else if (window.gameState?.globalVariables) {
-                window.gameState.globalVariables[name] = value;
-                if (window.eventDispatcher) {
-                    window.eventDispatcher.emit(`global_variable_changed:${name}`, {
-                        name, value, oldValue: false
-                    });
-                }
-            }
-        };
+        const setGlobal = (name, value) => { writeGlobal(name, value); };
 
         if (bothAuthorised && auth.resultVar) {
             setGlobal(auth.resultVar, true);
@@ -345,16 +344,7 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         if (!this.rulesReviewedSet) {
             this.rulesReviewedSet = true;
             const rulesReviewedVar = this.params.rulesReviewedVar || 'network_rules_reviewed';
-            if (window.npcManager && window.npcManager.setGlobalVariable) {
-                window.npcManager.setGlobalVariable(rulesReviewedVar, true);
-            } else if (window.gameState?.globalVariables) {
-                window.gameState.globalVariables[rulesReviewedVar] = true;
-                if (window.eventDispatcher) {
-                    window.eventDispatcher.emit(`global_variable_changed:${rulesReviewedVar}`, {
-                        name: rulesReviewedVar, value: true, oldValue: false
-                    });
-                }
-            }
+            writeGlobal(rulesReviewedVar, true);
             const btn = this.container.querySelector('#nsm-sever-btn');
             if (btn && !this.severed) {
                 btn.disabled = false;
@@ -403,10 +393,13 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         const anyToggled = rules.some(r => this.ruleStates[r.id]);
 
         if (!this.rulesReviewedSet) {
+            const rulesIntro = typeof this.params.rulesIntro === 'string' && this.params.rulesIntro
+                ? escapeTitle(displayDashes(this.params.rulesIntro))
+                : `<span class="nsm-warn-text">${ruleCount} legacy exception rule${ruleCount !== 1 ? 's' : ''}</span>
+                    currently bridge enterprise and clinical zones.`;
             html += `
                 <div class="nsm-cons-intro">
-                    <span class="nsm-warn-text">${ruleCount} legacy exception rule${ruleCount !== 1 ? 's' : ''}</span>
-                    currently bridge enterprise and clinical zones.
+                    ${rulesIntro}
                     <br/><br/>
                     Click each orange dashed line on the map (or its ! marker) to see what it carries and what cutting it would cost. SEVER unlocks once you have opened one.
                 </div>

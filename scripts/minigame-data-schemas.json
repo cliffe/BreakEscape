@@ -86,6 +86,8 @@
       "flagConfirmTitle",
       "flagConfirmBody",
       "flagConfirmBodyClosed",
+      "flagRejectedBody",
+      "instructionText",
       "additionalTabs",
       "requireAllTabs",
       "stateOverrides",
@@ -207,6 +209,9 @@
       "auth",
       "rules",
       "modalConsequences",
+      "confirmText",
+      "consequencesLabel",
+      "rulesIntro",
       "defaultConsequences",
       "severConsequences",
       "severLockedHint",
@@ -247,7 +252,9 @@
       "formTitle",
       "outcomeSpeaker",
       "outcomeQuoteSection",
-      "outcomeQuotes"
+      "outcomeQuotes",
+      "submittedVar",
+      "headerOrg"
     ]
   },
   "claims_management_system": {
@@ -292,13 +299,41 @@
   "case-file": {
     "required": [],
     "optional": [
-      "mode"
+      "mode",
+      "allowSubmit"
     ],
     "modes": [
       "recon",
       "defender",
       "scope",
-      "plan"
+      "plan",
+      "deduction"
+    ]
+  },
+  "shredder": {
+    "required": [],
+    "optional": [
+      "title",
+      "documentTitle",
+      "content",
+      "stripCount",
+      "strips",
+      "allowRotation",
+      "successMessage",
+      "stateWrites"
+    ]
+  },
+  "shredded_document": {
+    "required": [],
+    "optional": [
+      "title",
+      "documentTitle",
+      "content",
+      "stripCount",
+      "strips",
+      "allowRotation",
+      "successMessage",
+      "stateWrites"
     ]
   },
   "report-workstation": {

@@ -191,6 +191,37 @@ module BreakEscape
       assert idx['ok'].present?
     end
 
+    test 'EQ16: an item named in a top-level trigger where stays carriable; a real lock reference still blocks' do
+      objs = [tagged('watched_mug'), tagged('key_mug')]
+      scn = scenario(office_objects: objs)
+      scn['triggers'] = [{ 'id' => 'mug_moved', 'on' => 'item_picked_up', 'where' => { 'itemId' => 'watched_mug' },
+                           'actions' => [{ 'type' => 'set_global', 'key' => 'mug_seen', 'value' => true }] }]
+      scn['rooms']['kitchen']['objects'] << { 'type' => 'safe', 'id' => 'tin', 'locked' => true, 'lockType' => 'key',
+                                              'requires' => 'key_mug' }
+      build(scn)
+      idx = @game.carriable_object_index
+      assert idx['watched_mug'].present?, 'a trigger where names what it watches, not a key'
+      assert_nil idx['key_mug'], 'a lock requirement still blocks'
+      carry('watched_mug')
+      assert_response :success, "carry refused (#{response.status}): #{response.body}"
+    end
+
+    test 'EQ16: a trigger action outside where still counts as a lock reference' do
+      objs = [tagged('act_mug')]
+      scn = scenario(office_objects: objs)
+      scn['triggers'] = [{ 'id' => 't', 'on' => 'x', 'actions' => [{ 'type' => 'unlock_object', 'requiredItem' => 'act_mug' }] }]
+      build(scn)
+      assert_nil @game.carriable_object_index['act_mug']
+    end
+
+    test 'invariant 6: without triggers a where itemId elsewhere is still a lock reference' do
+      objs = [tagged('gate_mug')]
+      scn = scenario(office_objects: objs)
+      scn['rooms']['kitchen']['objects'] << { 'type' => 'wardrobe', 'id' => 'rack2', 'where' => { 'itemId' => 'gate_mug' } }
+      build(scn)
+      assert_nil @game.carriable_object_index['gate_mug']
+    end
+
     test 'an account-only NPC itemsHeld entry with a needsTag is not indexed' do
       account = { 'id' => 'deskadmin', 'displayName' => 'Desk Admin', 'npcType' => 'person', 'accountOnly' => true,
                   'creds' => { 'username' => 'deskadmin', 'password' => 'Desk-Admin-1' }, 'itemsHeld' => [tagged('account_mugs')] }

@@ -1,6 +1,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { applyActions } from '../../systems/apply-actions.js';
+import { writeGlobal } from '../../systems/global-writer.js';
 import { resolveConditionalText } from '../../utils/conditional-text.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 
@@ -271,6 +272,11 @@ export class EsdPushbuttonMinigame extends MinigameScene {
         // Main completion actions
         const completionActions = this._sd.completionActions || [];
         applyActions(completionActions, { source: 'esd_minigame' });
+
+        // After the authored actions (their flags and listeners run first), persist the
+        // pressed state so a reopen starts activated; a no-op if they already set it.
+        const activatedKey = this._sd.activatedVar || 'esd_activated';
+        if (globals[activatedKey] !== true) writeGlobal(activatedKey, true, { openChat: false });
 
         // Unlock the physical object in the game world
         const objectId = this.lockable?.scenarioData?.id || this.lockable?.objectId || 'esd_pushbutton';

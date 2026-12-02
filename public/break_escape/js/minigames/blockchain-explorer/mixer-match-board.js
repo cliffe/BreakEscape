@@ -16,7 +16,8 @@
 //   filesLabel:     label of a button that opens the object's own contents
 //                   (the container), shown only when the object has contents
 //   stateWrites:    { onTraced: <global set true when the slot is named>,
-//                     onOpen: [<globals set true when the board opens>] }
+//                     onOpen: [<globals set true when the board opens>],
+//                     onMatched: { <depositId>: <global set true on that deposit's correct link> } }
 //
 // Closing is a normal exit: complete(true) with { mode, traced }, so a close
 // never emits minigame_failed. Tasks key on the onTraced global.
@@ -74,7 +75,13 @@ export class MixerMatchBoard {
             this.traced = true;
             for (const d of requiredDeposits(this.deposits)) {
                 const c = candidatesFor(d, this.withdrawals, this.mixer);
-                if (c.length === 1) this.matches[d.id] = c[0];
+                if (c.length === 1) {
+                    this.matches[d.id] = c[0];
+                    // change-only emit: harmless when already true, and grants the per-deposit
+                    // global if onTraced was set another way
+                    const g = (this.stateWrites.onMatched || {})[d.id];
+                    if (g) writeGlobal(g, true);
+                }
             }
         }
         if (!this.traced) this.selected = this.deposits[0]?.id ?? null;
@@ -137,6 +144,8 @@ export class MixerMatchBoard {
         const result = evaluateLink(d, w, this.mixer);
         if (result.ok) {
             this.matches[d.id] = w;
+            const matchedGlobal = (this.stateWrites.onMatched || {})[d.id];
+            if (matchedGlobal) writeGlobal(matchedGlobal, true);
             this.feedback = {
                 kind: 'ok',
                 text: `Match. ${this.moneyHtml(d.amount)} less ${this.mixer.feePercent}% is ${this.moneyHtml(result.expected)}, `

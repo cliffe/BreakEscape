@@ -731,6 +731,72 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     }
                     break;
 
+                // Deduction board tags (deduction plan 5.3). New names, so new cases only.
+                case 'grant_fact': {
+                    // #grant_fact:<factId>. Never awaited: the runtime's grant is synchronous,
+                    // and the fallback imports applyActions in the background.
+                    const factNpcId = options.npcId || window.currentConversationNPCId;
+                    if (!param) {
+                        result.message = '⚠️ grant_fact tag missing fact id';
+                        console.warn(result.message);
+                    } else if (typeof window.deductionRuntime?.grantFact === 'function') {
+                        window.deductionRuntime.grantFact(param, { source: 'ink', npcId: factNpcId });
+                        result.success = true;
+                        result.message = `🔎 Fact granted: ${param}`;
+                    } else {
+                        import('../../systems/apply-actions.js')
+                            .then(({ applyActions }) => applyActions(
+                                [{ type: 'grant_fact', fact: param }], { source: 'ink', npcId: factNpcId }))
+                            .catch((e) => console.warn('⚠️ grant_fact failed', e));
+                        result.success = true;
+                        result.message = `🔎 Fact grant started: ${param}`;
+                    }
+                    break;
+                }
+
+                case 'verdict': {
+                    // #verdict:<kind>[:<suspect>]: trust records clear, any other kind guilty.
+                    // Awaited, so the next line sees the server's deduction_verdict_<s>.
+                    const [verdictKind, verdictSuspect] = param.split(':').map((s) => s.trim());
+                    const verdictNpcId = verdictSuspect || options.npcId || window.currentConversationNPCId;
+                    if (!verdictKind || !verdictNpcId) {
+                        result.message = '⚠️ verdict tag needs <kind> and a suspect or conversation NPC';
+                        console.warn(result.message);
+                    } else if (typeof window.deductionRuntime?.recordVerdict !== 'function') {
+                        result.message = '⚠️ verdict tag ignored: no deduction board in this mission';
+                        console.warn(result.message);
+                    } else {
+                        await window.deductionRuntime.recordVerdict(
+                            verdictNpcId, verdictKind === 'trust' ? 'clear' : 'guilty', verdictKind, { source: 'ink' });
+                        result.success = true;
+                        result.message = `⚖️ Verdict ${verdictKind} on ${verdictNpcId}`;
+                    }
+                    break;
+                }
+
+                case 'verdict_close':
+                    if (typeof window.deductionRuntime?.close !== 'function') {
+                        result.message = '⚠️ verdict_close tag ignored: no deduction board in this mission';
+                        console.warn(result.message);
+                    } else {
+                        await window.deductionRuntime.close({ source: 'ink' });
+                        result.success = true;
+                        result.message = '⚖️ Case closed';
+                    }
+                    break;
+
+                case 'deduction_favour':
+                    // #deduction_favour[:<suspect>]: not awaited; the bare form names the conversation's NPC
+                    if (typeof window.deductionRuntime?.doFavour !== 'function') {
+                        result.message = '⚠️ deduction_favour tag ignored: no deduction board in this mission';
+                        console.warn(result.message);
+                    } else {
+                        window.deductionRuntime.doFavour(param || options.npcId || window.currentConversationNPCId || undefined);
+                        result.success = true;
+                        result.message = `🤝 Favour${param ? ` for ${param}` : ''}`;
+                    }
+                    break;
+
                 // Influence tags for social characters (00 §8 "Influence tags", S5).
                 // Only an NPC that resolves to a social.characters entry is handled;
                 // any other NPC falls through to default exactly as before (m01

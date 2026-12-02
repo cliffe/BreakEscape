@@ -13,6 +13,9 @@
 // button, 00 S12). Task completion keys on the mode's globals, never on the
 // minigame_completed event, because a close fires that too.
 //
+// Deduction mode adds the params view?, allowSubmit? and runtime? (tests), and loads its own modules
+// by import() (the deduction block near returnParams).
+//
 // Params: { mode: 'recon' (default), returnTo?, social? }. `social` defaults to
 // window.gameScenario.social and the globals are window.gameState.globalVariables;
 // `social` exists so a test can hand in a fixture.
@@ -110,6 +113,7 @@ export class IntelBoardMinigame extends SocialOverlayScene {
 
     /** Re-read the globals and draw the board again (called on open). */
     rebuild() {
+        if (this.mode === 'deduction') { this._deductionRebuild(); return; }
         this.model = buildBoardModel(this.social, this.globals);
         if (this.mode === 'defender') {
             this.dmodel = buildDefenderModel(this.social, this.globals, this.mailState);
@@ -759,9 +763,45 @@ export class IntelBoardMinigame extends SocialOverlayScene {
 
     returnParams() { return { mode: this.mode }; }
 
+    // ── deduction mode (deduction plan §6.1, P10-H2) ──────────────────────
+    // The only place that loads the deduction stylesheet and modules, by import(): recon, defender and
+    // the engagement modes load neither (§4.10 invariants 2 and 3). The views live in deduction-view.js.
+    _deductionRebuild() {
+        if (this._deduction) { this._deduction.render(); return this.deductionReady; }
+        if (this.deductionReady) return this.deductionReady;
+        if (typeof document !== 'undefined' && !document.getElementById('intel-board-deduction-css')) {
+            const link = document.createElement('link');
+            link.id = 'intel-board-deduction-css';
+            link.rel = 'stylesheet';
+            // Versioned like the layout's be_asset_path links (config.js ASSETS_VERSION), so a deploy is not served stale (F9, milestone R1)
+            const ver = typeof window !== 'undefined' ? window.breakEscapeConfig?.assetsVersion : null;
+            link.href = `/break_escape/css/intel-board-deduction.css${ver ? `?v=${encodeURIComponent(ver)}` : ''}`;
+            document.head.appendChild(link);
+        }
+        this.deductionReady = Promise.all([import('./deduction-model.js'), import('./deduction-view.js')])
+            .then(([model, view]) => {
+                if (this._deductionGone) return;
+                this._deduction = new view.DeductionBoard(this, model);
+                this._deduction.mount();
+                if (this.gameState.isActive) this.root?.focus?.();
+            });
+        return this.deductionReady;
+    }
+
+    /** The runtime's hook: switch an open deduction board to 'board', 'retry' or 'debrief' (§5.5). */
+    showView(view) {
+        return this.mode === 'deduction' && this._deduction ? this._deduction.showView(view) : false;
+    }
+
+    requestClose() {
+        if (this.mode === 'deduction' && this._deduction) { this._deduction.requestClose(); return; }
+        super.requestClose();
+    }
+
     // ── exit ──────────────────────────────────────────────────────────────
     /** Close and Esc are a normal exit; completion is reported in the result. */
     closeResult() {
+        if (this.mode === 'deduction') return this._deduction ? this._deduction.closeResult() : { mode: 'deduction', completed: false };
         const m = this.model || buildBoardModel(this.social, this.globals);
         const completed = this.mode === 'recon' ? m.osintDone : (this.mode === 'defender' ? !!this.dmodel?.complete : (this.emodel ? this.emodel.complete : false));
         return { mode: this.mode, completed, ready: [...m.ready] };
@@ -769,6 +809,9 @@ export class IntelBoardMinigame extends SocialOverlayScene {
 
     // ── test bridge ───────────────────────────────────────────────────────
     getTestState() {
+        if (this.mode === 'deduction') {
+            return { ...super.getTestState(), board: { mode: this.mode, deduction: this._deduction ? this._deduction.getTestState() : null } };
+        }
         const m = this.model;
         return {
             ...super.getTestState(),
@@ -826,6 +869,8 @@ export class IntelBoardMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        this._deductionGone = true;
+        this._deduction?.destroy();
         this._destroyBars();
         this.root = null;
         super.cleanup();

@@ -96,6 +96,7 @@ module BreakEscape
       to = to.merge(post_id => selected['to']) if selected['to'].is_a?(Hash)
       store[id] = { 'shown' => shown + [post_id], 'at' => now,
                     'seq' => AccessWork.feed_seq_map(entry).merge(post_id => seq), 'to' => to }
+      earn_feed_cell!(npc, post_id) # P10-S1: a served post whose fact is a cell earns it (deduction plan §5.14)
       save!
       # Reactions: the pre-write map plus the one new entry equals revealed_map of the written store
       served = AccessWork.feed_posts(npc).find { |p| p['id'] == post_id }
@@ -378,6 +379,22 @@ module BreakEscape
     # 'npc' => named NPC }: the item gains post.replyTo, replyToNpc, replyToPerson, namedNpc and
     # namedPerson, `{name}` is filled with the named NPC's Friendface name as plain text, and
     # `fact` is never carried. nil for a reply whose thread poster is unknown.
+    # A reply post carries no fact (feed_answer deletes it), so only a non-reply's cell is earned.
+    def earn_feed_cell!(npc, post_id)
+      return unless deduction_case?
+
+      post = AccessWork.feed_posts(npc).find { |p| p['id'] == post_id }
+      fact = post && !AccessWork.reply_post?(post) ? post['fact'] : nil
+      earn_cells!([fact.delete_prefix(EarnedFacts::FEED_FACT_PREFIX)]) if fact.is_a?(String) && !fact.empty?
+    end
+
+    def feed_cell_unearned?(fact)
+      return false unless deduction_case? && fact.is_a?(String)
+
+      cell = fact.delete_prefix(EarnedFacts::FEED_FACT_PREFIX)
+      deduction_cell_ids.include?(cell) && !deduction_earned_cells.include?(cell)
+    end
+
     def feed_answer(npc, post_id, reveal_index, seq: nil, to: nil, revealed: nil)
       raw = AccessWork.feed_posts(npc).find { |p| p['id'] == post_id }
       reply = AccessWork.reply_post?(raw)
@@ -405,6 +422,9 @@ module BreakEscape
       fid = post['fact']
       facts = scenario_data.dig('social', 'intelFacts')
       entry = fid && facts.is_a?(Hash) && facts[fid].is_a?(Hash) ? facts[fid].deep_dup : nil
+      # P10-S1 (deduction plan §5.14): in a case, a cell the record has not earned (it faded before the
+      # post was served) ships no entry; the post itself is still shown
+      entry = nil if entry && feed_cell_unearned?(fid)
       # Step 2b review R1 (B1): the whole fact is embedded unsliced, so strip its author notes on
       # this owned copy before it ships (bootstrap feedPosts, POST /feed_post, POST /friendface_phone).
       AuthorNotes.strip_notes!(entry, ScenarioSchema.at('#/definitions/socialIntelFact')) if entry

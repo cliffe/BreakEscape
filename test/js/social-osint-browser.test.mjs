@@ -982,3 +982,26 @@ test('reactions: a missing icon draws the label; counts show; a stand-in feed wi
     assert.ok(block(plain, 'feed_pierce_1'));
     assert.ok(plain.container.querySelector('.ob-reactions') === null);
 });
+
+test('F6: a withheld deduction cell says Noted once per block; a second click while pending adds nothing', () => {
+    setGlobals();
+    social.deduction = { skeleton: { cell_x: { suspect: 'a', slot: 'motive' } } };
+    // the block carries a cell the server still withholds; the runtime claims it and answers later
+        const patch = (n) => { if (Array.isArray(n)) n.forEach(patch); else if (n && typeof n === 'object') { if (n.id === 'row_baker') n.fact = 'cell_x'; Object.values(n).forEach(patch); } };
+    patch(social);
+    const claims = [];
+    window.deductionRuntime = {
+        claimFor: () => ({ via: 'osint', id: 'row_baker' }),
+        claimCell: (id) => { claims.push(id); return Promise.resolve({ granted: false }); }
+    };
+    try {
+        const s = open();
+        let o = pick(s, 'row_baker');
+        assert.equal(o.last.outcome, 'noted');
+        assert.deepEqual(o.collected, ['cell_x']);
+        o = pick(s, 'row_baker'); // a double click
+        assert.equal(o.last.outcome, 'noted');
+        assert.deepEqual(o.collected, ['cell_x'], 'the cell is collected once');
+        assert.equal(s.container.querySelectorAll('[data-for="row_baker"]').length, 1, 'one Noted line for the block');
+    } finally { delete window.deductionRuntime; }
+});

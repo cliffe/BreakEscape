@@ -19,9 +19,7 @@
         "✓ JSON structure is valid",
         "",
         "Checking for unknown fields...",
-        "⚠️ Found 1 unknown field(s):",
-        "",
-        "1. ⚠️ WARNING: 'rooms/lobby/objects[2](board)' has unknown field 'commandBoard' — if this is minigame-specific configuration data, nest it under 'minigameData' instead.",
+        "✓ No unknown fields",
         "",
         "Checking desktop users (q94)...",
         "✓ Desktop users valid",
@@ -97,7 +95,7 @@
         "ℹ Desk boxes: legacy in 1 map(s) (room_office); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 2 errors (0 known), 4 warnings",
+        "Result: 2 errors (0 known), 3 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7120,5 +7118,14 @@
       "graphHtmlHash": "6350d72ebb86edd4f25aaba9d7b52ef587e7a0dd21359ed5a4e64221e638cbd5"
     }
   },
-  "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says."
+  "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.",
+  "rerecords": [
+    {
+      "scenarios": [
+        "test_author_notes"
+      ],
+      "reason": "Train 510: lint fix X7 (commit 961545e9c) made commandBoard a declared item key in scripts/scenario-schema.json, so the validator's unknown-field warning for rooms/lobby/objects[2](board) commandBoard is gone, as intended; scenario folder unchanged",
+      "date": "2026-12-02"
+    }
+  ]
 }
