@@ -224,9 +224,9 @@ export class AssistantChatMinigame extends SocialOverlayScene {
             out.textContent = '';
             // Authored suggestion for the sent pretext (same reply every press).
             if (isStr(reply)) out.appendChild(this._reply(reply, 'ac-reply ac-summary-reply'));
-            if (approval) out.appendChild(this._buildApprovalCard(approval, () => tail(true)));
-            else out.append(...tail(false));
-            this._markDone(sec);
+            // With an approval card the decision completes the beat (Review alone does not).
+            if (approval) out.appendChild(this._buildApprovalCard(approval, () => tail(true), () => this._markDone(sec)));
+            else { out.append(...tail(false)); this._markDone(sec); }
             this._scrollIntoView(out);
         });
         sec.append(btn, out);
@@ -255,7 +255,7 @@ export class AssistantChatMinigame extends SocialOverlayScene {
      * decision as a notice, never inside an assistant bubble. The first decision stands; a redraw
      * shows the decided state.
      */
-    _buildApprovalCard(ap, tailFn) {
+    _buildApprovalCard(ap, tailFn, onDecided) {
         const card = h('div', { class: 'ac-approval' });
         card.append(
             h('p', { class: 'ac-approval-prompt', text: isStr(ap.prompt) ? ap.prompt : 'The assistant wants to:' }),
@@ -303,12 +303,13 @@ export class AssistantChatMinigame extends SocialOverlayScene {
                 this._approval = { choice, record: c.record, right: c.right === true, reviewed: this._reviewed };
             }
             show();
+            if (typeof onDecided === 'function') onDecided();
             this._scrollIntoView(after);
         };
         this.addEventListener(approveBtn, 'click', (e) => { e.preventDefault?.(); decide('approve'); });
         this.addEventListener(rejectBtn, 'click', (e) => { e.preventDefault?.(); decide('reject'); });
         card.appendChild(after);
-        if (this._approval) show();
+        if (this._approval) { show(); if (typeof onDecided === 'function') onDecided(); }
         return card;
     }
 

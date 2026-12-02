@@ -543,6 +543,24 @@ test('approval card: byChoice approval draws under the reply; reveal and empathy
     assert.equal(order[order.length - 1], 'ac-empathy', 'empathy last');
 });
 
+test('approval card: Done shows only after Approve or Don\'t approve, not on the reply or Review', () => {
+    const s = sentScene(CA13, 'inject_contacts');
+    const sec = $(s, '.ac-summarise');
+    press(s, '.ac-summarise-btn');
+    assert.ok(!sec.classList.contains('ac-done'), 'not done while the card is undecided');
+    assert.equal(sec.querySelector('.ac-done-badge'), null);
+    press(s, '.ac-review-btn');
+    assert.ok(!sec.classList.contains('ac-done'), 'Review alone does not complete it');
+    press(s, '.ac-reject-btn');
+    assert.ok(sec.classList.contains('ac-done'), 'the decision completes it');
+    press(s, '.ac-summarise-btn');
+    assert.equal(sec.querySelectorAll('.ac-done-badge').length, 1, 'a redraw of a decided card stays done, one badge');
+    const s2 = sentScene(CA13, 'inject_contacts');
+    press(s2, '.ac-summarise-btn');
+    press(s2, '.ac-approve-btn');
+    assert.ok($(s2, '.ac-summarise').classList.contains('ac-done'), 'Approve completes it too');
+});
+
 test('approval card: flat summarise.approval is the fallback for an unmatched pretext', () => {
     const cfg = clone(CA13);
     cfg.summarise.approval = PLAIN_APPROVAL;
