@@ -39,8 +39,9 @@ host `test_ko_countdown`). Findings with file:line: scratch `ded-F1/F1_findings.
   30 s sync or `pagehide` (state-sync.js:511, :515, :566). The `reveal_hostiles` case should request a
   save.
 - Foes chase only within 160 px (default aggroDistance).
-- Slip: F1 drove `moveTo`/`walk` in game 340, another agent's game (player position only). Later briefs
-  restrict agents to their own game ids.
+- Slip: F1 drove `moveTo`/`walk` in game 340 (player position only). Game 340 was P10-B0's own train-check
+  m01 game, so B0's smoke result is re-checked rather than trusted. Later briefs restrict agents to their
+  own game ids.
 
 ### P10-F4 door unlock from a phone NPC (Sonnet, 2026-12-02): PASS
 
