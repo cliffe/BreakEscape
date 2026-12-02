@@ -369,3 +369,108 @@ twenty years before he joined, and two since."
   Penhallow's "Twenty-two years". Recompiled with `bin/inklecate`.
 - **Proof.** Validator `--strict-social --no-graph`: 0 errors, 8 warnings (the known set). dialoguelint: none. inkcheck
   on the curator at `start` and `hub`: 528 of 528 paths clean. loopcheck on `hub`: no runtime errors.
+
+## Round 3 (delta)
+
+Reviewer: fresh read-only reviewer, 2026-12-02. Scope: the fix commit `a7d41ce63` against S1 and N1, the bridge jobs
+in sheet §13.1 against the game, a regression run, and the standing showcase rules. Branch head at review: `a5c02dec3`.
+
+### Proof run
+
+- Validator `--strict-social --no-graph`: **0 errors, 8 warnings, no DL or SOCIAL finding** (the known set: the 1500 ms
+  `timedConversation`, the lockpick's `puzzle_graph_unlocks`, the rfid lock with no card, five `||` notes). The new
+  X21 / DL40 check (`d10f6f374`, Not-yet-first confirm on every verdict call) is quiet.
+- Ink: all seven stories recompile with `bin/inklecate` to JSON equal to the committed files.
+- dialoguelint: none, through the validator and on the scenario folder.
+- inkcheck: clean on all seven at `start`; on the four members' and the curator's `hub` (curator 528 of 528 paths);
+  on HaX `hub` with both sightings, `ring_seen`, `photo_seen`, and `lantern` lifted/guttering/1 seal and
+  cord/kindled/2 seals; on `sc2_foes` `acolyte`.
+
+### Statuses
+
+- **S1: fixed.** Recounted from the data and ink with §13.0's rule (every choice, confirm, "Go on", pickup and keypad
+  entry once; openings, leave lines and walking not counted): **24**, and every step exists.
+  - 1 kind word (`sc2_curator.ink:64`, offered from `start` at `:34`, key at `:118`); 2 security door (key
+    `opens_lock: sc2_security_lock`, `scenario.json.erb:580`, door `:866-868`); 3 CCTV (`:882-907`); 4 "Watch where it
+    goes." (`sc2_hax.ink:102`; the call opens by itself: `onEarn` `scenario.json.erb:1702-1709` → mapping `:607-613`);
+    5 shift notes (`:910-921`); 6 keypad 3107 (`:955-957`); 7 Society PC (`:964`); 8-11 the four `Signed` fields
+    (`:1225-1268`); 12 "About that ring." (`sc2_hax.ink:58`); 13 "Have it seized at the door." (`:106`); 14 "Seize it."
+    (`:114`); 15 "Go on" (`:130`); 16-17 vouch Morrow and its confirm (`sc2_curator.ink:67`, `:151`); 18-19
+    Penhallow's accuse and confirm (`sc2_caretaker.ink:22`, `:38`); 20-21 "I'm going down." / "Go down." (`sc2_hax.ink:60`,
+    `:173`); 22 the debrief's Finish; 23 the lantern (mapping `scenario.json.erb:631-638`); 24 "Break the last seal."
+    (`sc2_hax.ink:237`, offered because W 0, M 0, lifted gives `sc2_seals` 1 at `scenario.json.erb:455-463`).
+  - Decidability holds at each call: Quist ring + Codex (2 marked, Lamplighter); Penhallow stair + Codex (Keeper);
+    Morrow on "other books" alone is clear (no stair, at most one marked cell, since no `where` clue is marked,
+    `:1539-1580`). Calloway left unnamed is stored `clear` / `none` and graded `right_clear`; her `onRightClear` at the
+    close is stopped by `!deduction_closed` (`:1650`), and `sc2_lifted` is already true.
+- **N1: fixed.** `sc2_curator.ink:93` "twenty years before he joined, and two since" agrees with `sc2_caretaker.ink:42`.
+
+### Bridge jobs (§13.1) against the game
+
+Every global and id the jobs name exists: all `sc2_*` globals are declared (`scenario.json.erb:207-268`), with
+`deduction_faded_sc2_lecturer_sign` / `_collector_sign`, `mission_failed`, the four `deduction_outcome_*`; the tasks
+`sc2_case_solved` and `sc2_night_over`; `t_sc2_ko_loss` / `t_sc2_ko_up` (`once: false`); the credits lines
+(`:116-153`); the headers "THE LANTERN GUTTERS" / "THE LANTERN BURNS" / "CASE CLOSED"; `endingCheck: false`
+(`mission.json`); `firstPunchAttacksOn` (`deduction-strings.js:85`); the four tickets' `revealsFacts` (`:768-853`).
+The tamper order in job 2b (Morrow's sign held, so Quist's ring cell fades) and the seal and rite values in jobs 1, 2,
+3 and 3b match the triggers. One job assertion no longer holds (T1). Choice texts in the jobs are shortened ("Seize
+it.", "Say it.", "Break the last seal."); the bridge should match on a prefix.
+
+### New findings
+
+**T1 (minor, bridge): job 1 step 9 asserts the `closeHint` toast, which no longer fires on job 1.** The toast needs a
+verdict on every suspect (`deduction-runtime.js:372-377`), and since S1 Calloway stays unnamed. The board footer shows
+`closeRoute` instead (`deduction-model.js:239`). The brief still says "HaX wants every member judged before the rite"
+(sheet `:471`), which the demo path now leaves undone, harmlessly.
+*Fix:* job 1 step 9 asserts the `closeRoute` footer line, not the toast; move the `closeHint` assertion to job 3 step 3
+(all four have verdicts there).
+
+**T2 (minor, lesson and fun): the counted path no longer meets the "one sign" evidence.** The flyer (Morrow's tattoo)
+and the coats (Penhallow's tattoo) are both optional, so on the 24 the vouch for Morrow is an easy call on "other
+books" alone, not "the scary choice" of plan §3's aha, and the debrief `closingLine` (`scenario.json.erb:1728`,
+"Morrow's tattoo came from the same studio as Penhallow's") names evidence the player never saw. In practice the flyer
+sits beside the CCTV and most players read it: flyer + "Watch where she goes." makes the realistic path 26.
+*Fix (smallest):* put the flyer and its Watch on §13.0, and drop the one-choice "Go on" knots: end the act/confront
+lines with `#exit_conversation` and `-> hub` (as `hub_wait` does, `sc2_hax.ink:64-65`) in place of `-> ring_after` /
+`-> photo_after` (`:117`, `:127`, `:153`, `:163`). That gives 24 + 2 - 1 = **25**, with the lesson on the path. If the
+"Go on" must stay, record in §15 that the expected path is 26 with the flyer and keep the flyer optional.
+
+**T3 (minor, spoiler): `mission.json` "seize a ring" points at the ring.** The card lists the ring seizure as a thing
+the player will do, and the ring has one owner, who is guilty. Since F1 both sightings can be acted on.
+*Fix:* "… vouch through the curator, have HaX act on a sign you've seen, or knock someone out, …" (sheet §10 too).
+
+**T4 (minor, doc drift).** Text that no longer matches the game or the sheet's own §13.0:
+- Sheet §15 item 9 says "Critical path 21" (§1 and §13.0 say 24).
+- Plan §0.5 (`SHOWCASE_PLAN.md:207`) says "SC2 20", and plan §3 (`:605-608`) counts vouches for Morrow and Calloway.
+  Record the one-vouch path as a §15 difference from the plan.
+- Sheet §11.3 `ring_seen` row (`SC2_CASE_SHEET.md:593`) has the act and confront choices tag the verdict directly;
+  the ink goes through `seize_check` / `confront_check` with "Not yet." first (`sc2_hax.ink:109-127`), as the
+  `photo_seen` row says.
+- `sc2_curator.ink:5` comment says HaX's lantern line reads `sc2_vouched_<role>`; it has not since R1.
+*Fix:* update the four texts (comment-only for the ink; no recompile needed for a `//` line, but recompile anyway).
+
+### Standing rules
+
+- **Mechanics parity:** unchanged since round 2 (the only game change is a lore line); the sightings, hall/stair
+  topics, coats and tickets still pair one guilty with one clear member.
+- **Not yet first:** every verdict-making choice (four vouches, four accusations, both sightings' act and confront,
+  the close and the forced close) goes through a confirm whose first choice is "Not yet"; the KO has the engine's
+  first-punch toast. DL40 agrees.
+- **Truth-only grants:** every `#grant_fact`, CCTV, flyer, sign-in, coat and ticket grant is a fixed `intelFacts`
+  entry whose clue matches the solution (`scenario.json.erb:1276-1505`); Dunmore's neutral lines grant nothing.
+- **Spoilers in `mission.json`:** T3 only.
+- **Fun:** the path is tight and every beat is a decision or evidence; T2 is the one place the demo is flatter than
+  the design.
+
+### Count
+
+| Severity | Count | Ids |
+|---|---|---|
+| Blocker | 0 | — |
+| Major | 0 | — |
+| Minor | 4 | T1, T2, T3, T4 |
+| Round 2 still open | 0 | S1 and N1 fixed |
+
+No blocker or major: the loop can close after this round (AGENTS.md: round 2 or later with none). The minors can be
+fixed without another review round; T2's ink change wants a recompile, inkcheck on HaX `ring_seen` / `photo_seen` and
+dialoguelint.
