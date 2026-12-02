@@ -195,7 +195,10 @@ test('the secret is masked until /capture_secrets answers, after the sync', asyn
     api.get = async (path) => { order.push(path); return { secrets: { hampshire: 'Recruit-2026' } }; };
     await add(HOLDER);
     await openDevice();
-    await settle();
+    // api.get sits behind the sync and a dynamic import, so two timer ticks are not enough on a
+    // slow machine: poll until the request appears (bounded), then let any stray second one land.
+    for (let i = 0; i < 500 && !order.includes('/capture_secrets'); i++) await settle(10);
+    await settle(100);
     // The keyring's own background ask awaits the sync too (K3d), so 'sync' may show twice
     assert.equal(order[0], 'sync', 'the sync first');
     assert.deepEqual(order.filter(p => p !== 'sync'), ['/capture_secrets'], 'one secrets request');
