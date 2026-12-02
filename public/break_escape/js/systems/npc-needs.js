@@ -3481,7 +3481,8 @@ export class NPCNeedsSystem {
             && Math.hypot(o.x - pos.x, o.y - pos.y) <= reach
             && !this._itemClaimed(o.id, s.npcId) && !(s.cooldowns[o.id] > this.clockMs) && this._permitted(s, o, false)
             && !this._reservedFrom(o.id, s.npcId)   // slice 17: someone else's printout
-            && !s.refused?.has(o.id));   // access 9.2 U: a device refused with nowhere to take it
+            && !s.refused?.has(o.id)   // access 9.2 U: a device refused with nowhere to take it; or the server refused the carry
+            && !o.carryBlocked);   // the server would refuse to track it
         const item = this._nearestReachable(s, items, pos);
         if (!item) return null;
         // Deliveries honour the room rules only: `private` limits uses, not drops (OQ26)
@@ -4228,6 +4229,27 @@ export class NPCNeedsSystem {
         return { playerNearby: !!(p && p.nearby), playerDistance: p && Number.isFinite(p.distance) ? Math.round(p.distance) : null };
     }
 
+    /**
+     * The server refused to track this carry (a 4xx on carry_object: a lock reference, a reveal
+     * global and the like, which the client cannot always see). The refusal is final for this NPC
+     * and item for the session: the item joins s.refused (in memory, never synced) so no pick path
+     * offers it again, and a job that was carrying it is dropped, with the NPC sent home. Without
+     * this the world put the object back and the NPC picked it up again, for ever.
+     */
+    onCarryRefused(npcId, itemId) {
+        const s = this.states.get(npcId);
+        if (!s) return false;
+        s.refused.add(itemId);
+        this._log(npcId, 'carry_refused', { item: itemId });
+        const job = s.job;
+        if (job && job.itemId === itemId && (job.kind === 'carry' || job.carrying)) {
+            job.carrying = false;   // the world already undid the pick-up: nothing to drop
+            this._abortJob(s, 'carry_refused', { cancel: true, failed: true });
+            this._goHome(s);
+        }
+        return true;
+    }
+
     _failJob(s, reason) {
         const job = s.job;
         if (job) s.cooldowns[job.phase === 'goto_item' ? job.itemId : job.targetId] = this.clockMs + (job.borrowed ? BORROW_FAIL_COOLDOWN_MS : FAIL_COOLDOWN_MS);
@@ -4398,7 +4420,7 @@ export class NPCNeedsSystem {
             if (p.ownerId !== s.npcId || p.forgotten || p.errand || !(this.clockMs >= p.dueAt)) continue;
             if (s.cooldowns[id] > this.clockMs) continue;
             const item = this.world.getObject(id);
-            if (!item || !item.pickable || !this._permitted(s, item, false) || !this._reachable(s, item)) continue;
+            if (!item || !item.pickable || item.carryBlocked || s.refused?.has(id) || !this._permitted(s, item, false) || !this._reachable(s, item)) continue;
             pick = { kind: 'carry', targetId: homeId, itemId: id, tag: item.needsTag || null, need: null, score: p.weight, errand: true, viaCommand: p.viaCommand };
             break;
         }
@@ -5625,6 +5647,16 @@ export function createEngineWorld() {
         const sd = sp?.scenarioData || {};
         return !!((sd.outputOf || sd.leftBehindChance !== undefined) && globalOf(sp));
     };
+    // The cheap half of the server's carriable_object? (game.rb): a non-slot object the server
+    // would refuse to track as a carry. Lock references are not visible here, so a 4xx on the
+    // carry route (onCarryRefused) still has to end the attempt for the session. The server
+    // stays the authority; this only saves the doomed request.
+    const CARRY_BLOCK_TYPES = new Set(['key', 'keycard', 'credential', 'password', 'badge', 'smartcard', 'rfid_card', 'key_ring',
+        'lockpick', 'rfid_cloner', 'fingerprint_kit', 'pin-cracker', 'bluetooth_scanner', 'ble_scanner']);
+    const serverRefusesCarry = sd => !!(sd && (CARRY_BLOCK_TYPES.has(sd.type) || sd.locked || sd.requires || sd.opens_lock
+        || sd.keyPins || sd.key_id || sd.card_id || sd.lockType || sd.opensLock || sd.keyId || sd.cardId || sd.unlocks
+        || (Array.isArray(sd.contents) && sd.contents.length)
+        || sd.outputOf || sd.revealOnGlobal !== undefined || sd.hiddenWith !== undefined || sd.leftBehindChance !== undefined));
     const globalTrue = name => W().gameState?.globalVariables?.[name] === true;
     const inInventory = sp => {
         const items = W().inventory?.items;
@@ -5674,6 +5706,7 @@ export function createEngineWorld() {
         // a source off (the stub world in the node tests supplies offWhen directly).
         if (sd.offWhen !== undefined) out.offWhen = sd.offWhen;
         if (isSlot(sp)) { out.slot = true; out.takeable = sd.takeable === true; }
+        else if (serverRefusesCarry(sd)) out.carryBlocked = true;   // the server would 422 the carry
         // Slice 19: a desk phone (deskPhone flag and ring count; its owner is on out.owner)
         if (sd.deskPhone === true) { out.deskPhone = true; if (sd.rings !== undefined) out.rings = sd.rings; }
         // Slice 18b-i: a hidden object (reveal global not true) is no use target
@@ -6301,7 +6334,7 @@ export function createEngineWorld() {
             if (!slot) {
                 try {
                     Promise.resolve(W().RoomStateSync?.carryObject?.(npcId, itemId, f.roomId))
-                        .then(ok => { if (ok === false) this._uncarryToOrigin(npcId, itemId); })
+                        .then(ok => { if (ok === false) { this._uncarryToOrigin(npcId, itemId); W().npcNeedsSystem?.onCarryRefused?.(npcId, itemId); } })
                         .catch(() => {});
                 } catch (e) { /* offline */ }
             }
