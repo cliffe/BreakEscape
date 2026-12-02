@@ -36,6 +36,7 @@
 {"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
 {"cmd": "eval", "fn": "async () => { /* E2 the case in car 2: lockpick completed (assisted) */ const r=await window.__test.minigame.completeLockpick({reason:'bridge'}); await new Promise(r=>setTimeout(r,1500)); return !!r && r.ok!==false && r.assisted===true; }"}
 {"cmd": "waitFor", "kind": "minigame", "id": "container", "timeoutMs": 15000}
+{"cmd": "eval", "fn": "async () => { /* the container lists Notebook */ const t0=Date.now(); while(Date.now()-t0<15000){ const mg=window.MinigameFramework.currentMinigame; const t=mg&&mg.container&&mg.container.innerText||''; if(t.includes(\"Notebook\")) return true; await new Promise(r=>setTimeout(r,250)); } return false; }"}
 {"cmd": "mg", "action": "take", "args": ["Notebook"]}
 {"cmd": "waitFor", "kind": "global", "name": "se_intel_d_chen_carry_2", "expected": true, "timeoutMs": 15000}
 {"cmd": "mg", "action": "close"}
@@ -54,6 +55,7 @@
 {"cmd": "moveToNear", "id": "d_lost_property"}
 {"cmd": "interact", "id": "d_lost_property"}
 {"cmd": "waitFor", "kind": "minigame", "id": "container", "timeoutMs": 15000}
+{"cmd": "eval", "fn": "async () => { /* the container lists Notebook, handed in */ const t0=Date.now(); while(Date.now()-t0<15000){ const mg=window.MinigameFramework.currentMinigame; const t=mg&&mg.container&&mg.container.innerText||''; if(t.includes(\"Notebook, handed in\")) return true; await new Promise(r=>setTimeout(r,250)); } return false; }"}
 {"cmd": "mg", "action": "take", "args": ["Notebook, handed in"]}
 {"cmd": "waitFor", "kind": "global", "name": "se_intel_d_sato_carry_1", "expected": true, "timeoutMs": 15000}
 {"cmd": "mg", "action": "close"}
@@ -117,6 +119,7 @@
 {"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
 {"cmd": "eval", "fn": "async () => { /* E4 the briefcase opens with the master key: select it, then one click on the key target */ const mg=window.__test.minigame; for(let a=0;a<3;a++){ let s=mg.getState(); for(let i=0;i<30 && !(s=mg.getState()).keySelection?.length;i++) await window.__d.sleep(250); if(!s.keyMode||!s.keySelection||!s.keySelection.length) return false; await mg.clickCanvas(s.keySelection[0].x+10,s.keySelection[0].y+8); for(let i=0;i<20 && !(s=mg.getState()).keyTarget;i++) await window.__d.sleep(250); if(s.keyTarget){ await mg.clickCanvas(s.keyTarget.x,s.keyTarget.y); await window.__d.sleep(2500); return true; } } return false; }"}
 {"cmd": "waitFor", "kind": "minigame", "id": "container", "timeoutMs": 15000}
+{"cmd": "eval", "fn": "async () => { /* the container lists Typed letter */ const t0=Date.now(); while(Date.now()-t0<15000){ const mg=window.MinigameFramework.currentMinigame; const t=mg&&mg.container&&mg.container.innerText||''; if(t.includes(\"Typed letter\")) return true; await new Promise(r=>setTimeout(r,250)); } return false; }"}
 {"cmd": "mg", "action": "take", "args": ["Typed letter"]}
 {"cmd": "waitFor", "kind": "global", "name": "se_intel_d_volkov_carry_1", "expected": true, "timeoutMs": 15000}
 {"cmd": "mg", "action": "close"}
