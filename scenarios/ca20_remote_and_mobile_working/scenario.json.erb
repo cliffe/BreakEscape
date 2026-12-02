@@ -50,6 +50,10 @@
       ]
     }
   ],
+  "networks": {
+    "beanbarrow_guest": { "name": "BeanBarrow Guest", "wifi": { "ssid": "BeanBarrow Guest" } },
+    "beanbarrow_copy": { "name": "BeanBarrow Guest", "wifi": { "ssid": "BeanBarrow Guest" } }
+  },
   "globalVariables": {
     "episode_e20_remote_and_mobile_working_state": {},
     "se_awareness_records": [],
@@ -637,7 +641,7 @@
           }
         ]
       },
-      "connections": {},
+      "connections": { "east": "cafe" },
       "npcs": [
         {
           "id": "zainab_hussain",
@@ -843,6 +847,274 @@
             "capacity": 2,
             "chatter": "kit_tarrowby"
           }
+        }
+      ]
+    },
+    "cafe": {
+      "type": "room_ca20_cafe",
+      "door_sign": "BeanBarrow",
+      "_comment": "Positions are provisional (set by hand from room_qdc_break's baked layout; check at the live proof). The shell bakes two tables with four chairs, so those stay: the morning look comes from the closed lighting and Kofi. Counter and chalkboard art are stand-ins until the art list is approved.",
+      "lighting": {
+        "ambient": "#8e939f",
+        "emitters": {
+          "lw_guest_ap": { "color": "#2a8cff", "radius": 6, "intensity": 0.6, "effect": "blink", "above": true, "offsetX": 0, "offsetY": -1 },
+          "planted_rogue_ap": { "color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3 },
+          "fire_alarm_point": [ { "intensity": 0 } ]
+        },
+        "lights": [
+          { "x": 7, "y": 3, "color": "#ffd9a0", "radius": 90, "intensity": 0.3 }
+        ],
+        "variants": [
+          {
+            "condition": "globalVars.ca20_cafe_open === true",
+            "ambient": "#d6d0c4",
+            "lights": [
+              { "x": 7, "y": 3, "color": "#ffe2b0", "radius": 110, "intensity": 0.45 },
+              { "x": 3, "y": 6, "color": "#fff1d6", "radius": 100, "intensity": 0.4 }
+            ]
+          }
+        ]
+      },
+      "connections": { "west": "training_room", "south": "cafe_porch" },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "table",
+          "id": "cafe_counter",
+          "name": "BeanBarrow counter",
+          "sprite": "reception_counter1",
+          "position": { "x": 7, "y": 3.2 },
+          "takeable": false,
+          "observations": "The counter, with a till and a cake case at one end. Kofi works behind it."
+        },
+        {
+          "type": "qdc_espresso",
+          "id": "cafe_espresso",
+          "name": "Espresso machine",
+          "sprite": "qdc_espresso1",
+          "position": { "x": 6.2, "y": 2.7, "elevation": 30 },
+          "takeable": false,
+          "observations": "A two-group espresso machine, warm and humming."
+        },
+        {
+          "type": "coffee_cups",
+          "id": "cafe_cups",
+          "name": "Cups",
+          "sprite": "coffee_cups1",
+          "position": { "x": 7.2, "y": 3.1, "elevation": 30 },
+          "takeable": false,
+          "observations": "A stack of paper cups by the till."
+        },
+        {
+          "type": "cake",
+          "id": "cafe_cake",
+          "name": "Cake",
+          "sprite": "cake1",
+          "position": { "x": 8.2, "y": 3.1, "elevation": 30 },
+          "takeable": false,
+          "observations": "A lemon drizzle under a glass dome."
+        },
+        {
+          "type": "chalkboard",
+          "id": "cafe_chalkboard",
+          "name": "Menu board",
+          "sprite": "chalkboard",
+          "position": { "x": 4.6, "y": 1.1 },
+          "takeable": false,
+          "observations": "The menu board. At the bottom: \"Wi-Fi: BeanBarrow Guest. Just tick the box, we never ask for a password.\""
+        },
+        {
+          "type": "pc",
+          "id": "cafe_guest_ap",
+          "name": "BeanBarrow Guest access point",
+          "sprite": "lw_guest_ap",
+          "position": { "x": 7.5, "y": 1.5 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "beanbarrow_guest",
+          "ssid": "BeanBarrow Guest",
+          "wifiOpen": true,
+          "wifiSignal": 2,
+          "wifiLinkItem": false,
+          "revealOnGlobal": "ca20_cafe_open",
+          "portal": {
+            "page": {
+              "brands": [ { "id": "beanbarrow", "name": "BeanBarrow", "look": "generic", "realDomain": "beanbarrow.example", "domains": [ { "id": "d_venue", "domain": "beanbarrow.example", "trick": "none", "tier": 0 } ] } ],
+              "purposes": [ { "id": "wifi", "label": "Accept", "button": "Accept and connect" } ],
+              "wordings": [ { "id": "w_venue", "match": true, "text": "BeanBarrow Guest Wi-Fi. Accept the terms to get online." } ],
+              "fields": [],
+              "choices": { "brand": "beanbarrow", "purpose": "wifi", "domainId": "d_venue", "wording": "w_venue", "fields": [], "logo": true, "padlock": false }
+            },
+            "button": "Accept and connect",
+            "submitGlobals": { "ca20_venue_accepted": true }
+          },
+          "observations": "A small white access point high on the back wall, above the counter."
+        },
+        {
+          "type": "plant",
+          "id": "cafe_window_plant",
+          "name": "Plant by the window",
+          "sprite": "plant-large12",
+          "position": { "x": 3.4, "y": 8.4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "hidingSpot": true,
+          "observations": "A tall leafy plant by the window, thick enough to hide a small box."
+        },
+        {
+          "type": "pc",
+          "id": "cafe_copy_ap",
+          "name": "BeanBarrow Guest access point (second)",
+          "sprite": "rogue_ap_tucked",
+          "position": { "x": 4.7, "y": 8.6 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "beanbarrow_copy",
+          "ssid": "BeanBarrow Guest",
+          "wifiOpen": true,
+          "wifiSignal": 4,
+          "wifiLinkItem": false,
+          "revealOnGlobal": "ca20_cafe_open",
+          "portal": {
+            "page": {
+              "brands": [ { "id": "beanbarrow", "name": "BeanBarrow", "look": "generic", "realDomain": "beanbarrow.example", "domains": [ { "id": "d_copy", "domain": "wifi-login.example", "trick": "unrelated", "tier": 0 } ] } ],
+              "purposes": [ { "id": "wifi", "label": "Sign in", "button": "Sign in" } ],
+              "wordings": [ { "id": "w_copy", "match": true, "text": "BeanBarrow Guest Wi-Fi. Sign in with your work email and password to get online." } ],
+              "fields": ["email", "password"],
+              "fieldLabels": { "email": "Work email" },
+              "choices": { "brand": "beanbarrow", "purpose": "wifi", "domainId": "d_copy", "wording": "w_copy", "fields": ["email", "password"], "logo": true, "padlock": false }
+            },
+            "button": "Sign in",
+            "submitGlobals": { "ca20_copy_signed_in": true },
+            "closeGlobals": { "ca20_copy_closed": true }
+          },
+          "observations": "A small box tucked into the leaves of the window plant, with a blue light on it."
+        },
+        {
+          "type": "pc",
+          "id": "ca20_planted_ap",
+          "name": "Planted rogue AP",
+          "sprite": "rogue_ap_planted",
+          "hiddenWith": "ca20_kit_rogue_ap",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "wifiTwin": true,
+          "observations": "Your pocket box, tucked into the window plant. Click the plant to open its console.",
+          "apScan": [
+            { "ssid": "BeanBarrow Guest", "security": "WPA2", "signal": 3, "clients": 3, "inScope": true,
+              "cloneGlobals": { "ca20_twin_guest": true },
+              "cloneLog": "Copy of BeanBarrow Guest up, same name, louder than the café's own. Watch the Log for a laptop.",
+              "knownClients": [ { "npcId": "jun_watanabe", "label": "Jun's laptop" } ] },
+            { "ssid": "Ashworth Books", "security": "WPA2", "signal": 2, "clients": 1, "inScope": false,
+              "refusal": "Not who we're after. Ashworth Books is the shop next door." },
+            { "ssid": "TL-Van-07", "security": "WPA2", "signal": 1, "clients": 1, "inScope": false,
+              "refusal": "Not the target. That's a van's hotspot, and the van leaves in five minutes." }
+          ],
+          "apPortal": {
+            "templates": [
+              { "id": "accept", "label": "Accept page", "setGlobals": { "ca20_portal_signin": false },
+                "page": {
+                  "brands": [ { "id": "beanbarrow", "name": "BeanBarrow", "look": "generic", "realDomain": "beanbarrow.example", "domains": [ { "id": "d_accept", "domain": "wifi-login.example", "trick": "unrelated", "tier": 0 } ] } ],
+                  "purposes": [ { "id": "wifi", "label": "Accept", "button": "Accept and connect" } ],
+                  "wordings": [ { "id": "w_accept", "match": true, "text": "BeanBarrow Guest Wi-Fi. Accept the terms to get online." } ],
+                  "fields": [],
+                  "choices": { "brand": "beanbarrow", "purpose": "wifi", "domainId": "d_accept", "wording": "w_accept", "fields": [], "logo": true, "padlock": false }
+                } },
+              { "id": "signin", "label": "Sign-in page", "setGlobals": { "ca20_portal_signin": true },
+                "page": {
+                  "brands": [ { "id": "beanbarrow", "name": "BeanBarrow", "look": "generic", "realDomain": "beanbarrow.example", "domains": [ { "id": "d_signin", "domain": "wifi-login.example", "trick": "unrelated", "tier": 0 } ] } ],
+                  "purposes": [ { "id": "wifi", "label": "Sign in", "button": "Sign in" } ],
+                  "wordings": [ { "id": "w_signin", "match": true, "text": "BeanBarrow Guest Wi-Fi. Sign in with your work email and password to get online." } ],
+                  "fields": ["email", "password"],
+                  "fieldLabels": { "email": "Work email" },
+                  "choices": { "brand": "beanbarrow", "purpose": "wifi", "domainId": "d_signin", "wording": "w_signin", "fields": ["email", "password"], "logo": true, "padlock": false }
+                } }
+            ]
+          },
+          "apCaptureLog": [
+            { "global": "ca20_trap_caught", "text": "Jun's laptop joined the copy; the sign-in page took his work email and password.", "npcId": "jun_watanabe" },
+            { "global": "ca20_trap_dud", "text": "Jun's laptop joined the copy, ticked the box and got online. Nothing worth having.", "npcId": "jun_watanabe" }
+          ]
+        },
+        {
+          "type": "plant",
+          "id": "cafe_plant_dressing",
+          "name": "Tall plant",
+          "sprite": "plant-large13",
+          "position": { "x": 9, "y": 6.5 },
+          "takeable": false,
+          "observations": "A tall plant in the corner."
+        },
+        {
+          "type": "plant",
+          "id": "cafe_planter",
+          "name": "Planter",
+          "sprite": "planter_fig1",
+          "position": { "x": 1.2, "y": 8.6 },
+          "takeable": false,
+          "observations": "A fig in a planter by the door."
+        },
+        {
+          "type": "laptop",
+          "id": "player_laptop",
+          "name": "Your laptop",
+          "sprite": "laptop1",
+          "position": { "x": 3.2, "y": 6.1, "elevation": 30 },
+          "takeable": true,
+          "droppable": true,
+          "workstation": true,
+          "playerOwned": true,
+          "playerLeaveRadius": 2.5,
+          "screenLocked": false,
+          "revealOnGlobal": "ca20_cafe_open",
+          "wifiPanel": {
+            "extraRows": [ { "id": "hotspot", "ssid": "Work phone hotspot", "signal": 3, "setGlobal": "ca20_hotspot_used" } ]
+          },
+          "actions": [
+            { "label": "Wi-Fi", "do": [ { "type": "open_wifi_panel", "objectId": "player_laptop" } ] },
+            { "label": "Lock the screen", "do": [ { "type": "lock_screen", "objectId": "player_laptop" } ] },
+            { "label": "Pick it up", "default": true }
+          ],
+          "observations": "Your laptop, open on the window table."
+        }
+      ]
+    },
+    "cafe_porch": {
+      "type": "hall_1x2gu",
+      "door_sign": "BeanBarrow porch",
+      "_comment": "Quiet spot outside the café: the place to take a sensitive call. Bench is two stand-in chairs.",
+      "lighting": { "ambient": "#c9ced8" },
+      "connections": { "north": "cafe" },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "chalkboard",
+          "id": "porch_aboard",
+          "name": "A-board",
+          "sprite": "chalkboard2",
+          "position": { "x": 2.5, "y": 1.6 },
+          "takeable": false,
+          "observations": "An A-board: \"BeanBarrow. Open 7 till 5. Flat whites, cake, Wi-Fi.\""
+        },
+        {
+          "type": "chair",
+          "id": "porch_bench_a",
+          "name": "Bench",
+          "sprite": "aw_chair_w_slate1",
+          "position": { "x": 6.5, "y": 2.2 },
+          "takeable": false,
+          "observations": "A bench by the door. Quiet out here."
+        },
+        {
+          "type": "chair",
+          "id": "porch_bench_b",
+          "name": "Bench",
+          "sprite": "aw_chair_w_slate1",
+          "position": { "x": 7.4, "y": 2.2 },
+          "takeable": false,
+          "observations": "The other end of the bench."
         }
       ]
     }
