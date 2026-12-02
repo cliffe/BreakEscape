@@ -133,3 +133,79 @@ Proof after fixes: validator `--strict-social --no-graph` 0 errors, 1 warning (t
 
 ### Round 1 addendum: cabinet code always recoverable
 F9 softlock closed: Tomás gains a free topic "What was the HR cabinet code again?" (`ink/ded_b_tomas.ink` knot `ask_code`; no charge, no influence, no grant, always offered). The code stays plain text in ink, so DL8's opening set is unchanged: validator `--strict-social --no-graph` 0 errors, 1 warning (1500 ms); dialoguelint none; inkcheck clean. Blind tone re-read after Haddad's line was removed: Lindqvist 35, Haddad 25, Okoro (guilty) 25, Morgan 15; flat enough, no single tell on Okoro.
+
+## Round 2
+
+Reviewer: fresh read-only reviewer. Scope: fixes `4f4d872d5` (P10-K-B: review R1 fixes) and `baf39606a` (cabinet code
+always recoverable), the deviations in `handovers/P10-K-B-ink.md` ("Round 1 review fixes"), the fixture as committed.
+
+Proof (scratch `ded-KBR2/`): validator `--strict-social --no-graph` exit 0, "0 errors (0 known), 1 warnings" (the 1500 ms
+delay only; no DL or SOCIAL line). bin/inklecate recompile of all six: parsed JSON identical to the committed `.json`, no
+compiler warnings. dialoguelint "Totals by rule: none" (Nair max 23, Haddad max 24, still labelled `[phone]`). inkcheck
+from `start` on all six, plus Tomás `ded_b_tomas_wary=true`, Nair `deduction_closed=true` and `report_hub`: 0 failing,
+0 runaway. loopcheck (200 steps x 6 strategies, no runtime errors): Tomás `start`, `hub`, `hub` wary, `ask_code`; Nair
+`start`, `on_it`, `close_check`, `report_hub` closed; each suspect `hub`; Lindqvist `hub` with `b_heard_alarm=true`.
+DL8 probe (the validator's own `opening` / `opening_facts` / `evaluate_all` on this fixture): opening rooms `b_office`,
+`b_kitchen`; `hr_cabinet` counted open (7310 on Tomás's free `start` line); opening facts = four grievances +
+`b_okoro_device`; Okoro and Lindqvist undetermined, Haddad and Morgan clear, 0 guilty. Same set as before the move (Nair's
+line used to open the cabinet), so DL8's opening set decides no suspect guilty and leaves 2 of 4 open.
+
+### R1 findings, status
+
+| R1 | Status | Check |
+|---|---|---|
+| F1 | fixed (validator owner) | `validate_cracking.rb:257-266` skips declared deduction routes (`357db20bc`); fixture reports 0 errors. |
+| F2 | withdrawn, holds | the 1500 ms warning is still the only warning; §7.8 keeps 1500. |
+| F3 | fixed | `ded_b_okoro.ink:21` invites nothing; no dead end. |
+| F4 | fixed | `ded_b_haddad.ink:21` and `ded_b_morgan.ink:21` no longer hang; Haddad keeps her guarded beat at :22. |
+| F5 | fixed | `ded_b_security_manager.ink:24` names Tomás; no server code anywhere in Nair's story. |
+| F6 | fixed | `:28-32` one choice "On it." -> `on_it` replies, `#exit_conversation`, parks at `report_hub.names` like `still_looking` (:54-56); a reopen then lands on the names list, and `start > 1` (:20) still routes a restart to `report_hub`. Browser reopen check still owed (T0-B). |
+| F7 | fixed (deviation) | `scenario.json.erb:868`; matches the close warning (`ded_b_security_manager.ink:81`); validator quiet. Plan and `good/` not updated (R2-2). |
+| F8 | fixed (deviation) | `b_badge_printout` `:371-378`: text byte-identical to the terminal hint (`:360`); `takeable: false`, no `revealsFacts`, no `onRead`, so `interactions.js:2159-2196` opens the notes page and files a Notepad copy but emits no `item_picked_up` and sets no global: it grants nothing and opens no second route. It says nothing the terminal does not. Note: a player who reads only the printout holds no access cells; grading reads verdicts, not held facts (`solution` / `stakes` `:821-866`), and the terminal sits beside it, so not a finding. |
+| F9 | fixed (deviation) | code on Tomás's greeting (`ded_b_tomas.ink:27`) and the free `ask_code` (:44, :76-80: no charge, no `se_influence`, no grant, offered when wary too). Natural route: Nair points at Tomás, his first line gives the code, and the player is already in his hub with the clue topics, so the pressure loop (0, -15, -30 + tell) plays before the cabinet hides the grievance topics. A player who leaves at once and takes `hr_summary` first still loses the two grievance topics (as in R1), but that is now the less likely order. Fair: the code is always recoverable. Nair (security manager, `scenario.json.erb:462`) asking her cleaner to pass it on fits Lindqvist's "Nair said you'd be coming". |
+| F10 | fixed (deviation) | `scenario.json.erb:6` count-neutral. |
+| F11 | fixed | `ded_b_security_manager.ink:78-80`: states that the list is empty, no count, no guilt hint. |
+| F12 | deferred, holds | lint still labels Haddad `[phone]`; tracked as `lints_extra.md` X9. |
+
+Tone parity: the fixes touch one guarded line per suspect and no grants. Each suspect still has one warm opener, one
+guarded beat and one light topic. Okoro's "I'll say no more than that." (`ded_b_okoro.ink:21`) is the only explicit
+withholding phrase in the set, but it pairs with Lindqvist's "there's nothing to add" (`ded_b_lindqvist.ink:33`), and the
+R1 blind re-read put Okoro third (25 against Lindqvist 35). Holds; not a finding.
+
+### New findings
+
+#### R2-1 — minor — two place claims the layout does not guarantee
+`ded_b_tomas.ink:78` says the cabinet is "in the office, by the board", but `hr_cabinet` (`scenario.json.erb:253`) has no
+`position`, while `b_board` sits at (2, 7) (`:239`). Likewise `b_badge_printout` "pinned beside the terminal" (`:376`), and
+neither it nor `badge_log_terminal` (`:353`) has a position. A player told "by the board" who finds the cabinet across the
+room is misled in the opening room. **Fix:** give `hr_cabinet` a position next to the board (e.g. `{"x": 3, "y": 7}`, clear
+of the start square (5, 7)), and give the terminal and the printout adjacent positions, then run door alignment. Or drop the
+words: "It's 7310. HR's cabinet, in the office." and "A printout of the badge log."
+
+#### R2-2 — minor — the plan, `good/` and the sim still describe the pre-fix data
+The fixture header (`scenario.json.erb:2-3`) still says "The social block is §4.9 word for word", but F7 to F10 are
+recorded only as handover deviations: §4.9 has no `closeRoute`, and plan l.4187 and l.4308 still put 7310 in Nair's
+opening. The `good/` mirror keeps the old brief (`test/js/fixtures/social_deduction/good/scenario.json:3`), no
+`closeRoute`, and Nair's code line (`good/ink/ded_b_security_manager.ink:8`); `sim/fixtures.js:66` still says
+"PIN 7310 given freely in Nair's opening call". Nothing breaks now (no test reads fixture B; DL8's opening set is the same
+either way), but the next reader of §4.9 or §9.1 rebuilds the old fixture. **Fix:** the plan owner folds the four
+deviations into §4.9 and §9.1 (and the §8 note at l.4187), then mirror `closeRoute` and the brief into `good/` and fix the
+`fixtures.js:66` comment. The `good/` Nair stub may keep the code, since DL8 counts the cabinet open either way.
+
+#### R2-3 — minor — the draft B bridge asserts the old opening
+`sidecar/drafts/B/bridges/bridge-deduction-b.jsonl:47` checks Nair's opening for "cabinet code is 7310" (now false:
+`ded_b_security_manager.ink:24`), and `:48` picks "call you back", a choice no story has (the opening now offers only
+"On it."). `:54` also takes "HR Summary: Night Shift" (the item is named "HR summary", `scenario.json.erb:264`). The
+handover lists the bridge impact, but B3 will fail as written. **Fix (T0-B bridge owner):** assert 7310 on Tomás's greeting
+(or `ask_code`), choose "On it." in Nair's thread, and take "HR summary".
+
+### Round 2 counts
+
+| Severity | Count | Findings |
+|---|---|---|
+| blocker | 0 | |
+| major | 0 | |
+| minor | 3 | R2-1, R2-2 (plan owner), R2-3 (bridge owner) |
+
+R1 status: 9 fixed (F1 by the validator owner; F7 to F10 as recorded deviations), 1 withdrawn (F2), 1 deferred (F12 to
+X9), F6's reopen still owed in the browser (T0-B). No regressions in the ink, the validator or DL8.
