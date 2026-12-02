@@ -12,3 +12,4 @@ The plan is the authority, but where the build deliberately changed fixed text, 
 - §9.4 fixture D: R1 deviations (guard's log row "Seat 3B, car 3", brief phrasing, "the only thing Sato brought aboard"; `handovers/P10-K-D-ink.md`); "Saltmarsh Halt", "A. Sato".
 - §10.1 P10-W row: no CSS `<link>` in show.html.erb (T6 pins the run-time link).
 - §5.1/§4.1: `verdicts.when` is now required (lint decision X1).
+- §9.3 fixture C: **design tell in the plan** — "both contacts carry" an influence block made the guilty contact the only one without it (KC R2 N1). Now "all three contacts carry" the same witness block and charged press. General rule worth adding to §7.1: identical *mechanics* per suspect (influence, charges, refusals), not just tone.
