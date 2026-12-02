@@ -1,5 +1,5 @@
 // Fixture C, "Safe house" (deduction plan §9.3, §7.1, §7.2): Tariq Ahmed (he), a field contact and a
-// witness. Charged topics: show_kit, gossip and door (a progress ask). The answer comes first, then
+// witness. Charged topics: gossip, press and door (a progress ask). The answer comes first, then
 // the cost: the first question is free, each later one costs 15 (charge). A clue topic asked while
 // wary gets the same vague line every time, grants nothing and costs nothing. The door is refused
 // while wary (no cost). The kind word gives +20 once. Small talk is free and grants nothing.
@@ -48,12 +48,9 @@ Tariq Ahmed: You must be the new one. The kettle's just boiled, and the mugs are
 + [I'll let you get on.] -> leave
 
 === show_kit ===
-{ ded_c_ahmed_wary:
-    -> wary
-}
 Narrator: He sets a SAFETYNET phone on the table. #grant_fact:c_ahmed_kit_1
 Tariq Ahmed: That's the work phone. Nothing exciting on it.
--> charge
+-> hub.topics
 
 === gossip ===
 { ded_c_ahmed_wary:
@@ -73,7 +70,7 @@ Tariq Ahmed: At the stove, mostly. Dinner doesn't cook itself. Why, what have yo
 
 === wary ===
 Narrator: He's stopped meeting your eye.
-Tariq Ahmed: That's enough questions for now. A bit of kindness might jog my memory.
+Tariq Ahmed: I think I've said all I'm going to. Ask someone else.
 -> hub.topics
 
 === door ===

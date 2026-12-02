@@ -111,6 +111,12 @@
     "ded_c_baptiste_reported": false,
     "ded_c_baptiste_questions": 0,
     "ded_c_baptiste_kind_given": false,
+    "ded_c_novak_influence": 0,
+    "ded_c_novak_latched": false,
+    "ded_c_novak_wary": false,
+    "ded_c_novak_reported": false,
+    "ded_c_novak_questions": 0,
+    "ded_c_novak_kind_given": false,
 
     "revoked_card_ids": []
   },
@@ -316,8 +322,8 @@
           "name": "Sign by the garage door",
           "takeable": false,
           "readable": true,
-          "position": { "x": 2, "y": 6 },
-          "text": "Garage: Irena Novak's badge only. The reader logs every swipe.",
+          "position": { "x": 1, "y": 3 },
+          "text": "Garage: house badges only. The reader logs every swipe. Ask Irena Novak if you need in.",
           "observations": "A printed sign taped beside the garage door."
         },
         {
@@ -568,7 +574,7 @@
               "currentSession": "2026-10-12 02:12",
               "anomalyBadge": "OUT OF HOURS: MAINTENANCE BADGE AT 02:12"
             },
-            "instructionText": "Every contact's swipe goes on your board when you finish. Flag the one badge that should not be at this door at all.",
+            "instructionText": "Every contact's swipe goes on your board when you finish. Flag the one badge with no business at this door that night.",
             "flagRejectedBody": "That badge belongs to a contact, and the board will hold the swipe. Look for a badge with no business here tonight.",
             "flagActionLabel": "FLAG SWIPE",
             "flagConfirmTitle": "CONFIRM SWIPE FLAG",
@@ -608,6 +614,16 @@
         ],
         "channels": { "person": "ded_c_baptiste" },
         "syncedVars": ["ded_c_baptiste_wary", "ded_c_baptiste_reported", "ded_c_baptiste_questions", "ded_c_baptiste_kind_given"]
+      },
+      "ded_c_novak": {
+        "influence": { "global": "ded_c_novak_influence", "min": -100, "max": 100, "start": 0 },
+        "thresholds": [
+          { "id": "wary", "at": -20, "effects": [ { "type": "setGlobal", "global": "ded_c_novak_wary", "value": true, "clearOnRearm": true } ] },
+          { "id": "refuses", "at": -40, "effects": [ { "type": "endConversation" } ] },
+          { "id": "reports", "at": -60, "effects": [ { "type": "setGlobal", "global": "ded_c_novak_reported", "value": true } ] }
+        ],
+        "channels": { "person": "ded_c_novak" },
+        "syncedVars": ["ded_c_novak_wary", "ded_c_novak_reported", "ded_c_novak_questions", "ded_c_novak_kind_given"]
       }
     },
     "intelFacts": {

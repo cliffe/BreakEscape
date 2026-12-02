@@ -276,3 +276,12 @@ note, not a finding: Ahmed's wary line hints at the kind word, Baptiste's does n
 | Minor | 2 | N3, N4 |
 | R1 fixed | 9 | F1-F8, F10 |
 | R1 fixed in part | 1 | F9 (see N2, N4) |
+
+## Round 2 outcomes (P10-K-C: review R2 fixes)
+
+- N1 fixed: Novak now carries the same witness block as the other two: `social.characters.ded_c_novak` and six globals in `scenario.json.erb`; in `ink/ded_c_novak.ink` the `EXTERNAL se_influence`, a `charge` knot, a charged `press` with the same wary refusal, a wary hub line, and a kind word worth +20 once. `show_kit` is uncharged for Ahmed too (as Baptiste's), and his wary line no longer hints at the kind word, so all three refuse in the same words. The badge choice stays free and offered wary or not. DL8 and DL6 unchanged (validator 0 errors, 6 warnings, same set). Plan deviation for the plan owner: §9.3 "both contacts carry the witness influence block" now reads "all three contacts carry". Remaining differences are topic content, not mechanics: Ahmed's gossip and home, Baptiste's crossword, Novak's badge and plant, the bedroom ask for Ahmed and Baptiste only (a blind sonnet listed these and judged none a guilt tell except the Ahmed wary hint, now removed). Novak reaches wary only by repeating `press`; accepted, as it needs no new topic.
+- N2 fixed: the sign reads "Garage: house badges only. The reader logs every swipe. Ask Irena Novak if you need in."
+- N3 fixed: `instructionText` now says "Flag the one badge with no business at this door that night." The engine's "NOT THIS ONE" title is accepted.
+- N4 fixed: sign moved to x 1, y 3 beside the lounge's west door (row 2 by the door alignment); not render-checked.
+- F9 closed with N2 and N4.
+- Proof: validator `--strict-social --no-graph` 0 errors, 6 warnings; dialoguelint none; inkcheck and loopcheck clean for all four stories (Novak also wary).

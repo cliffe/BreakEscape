@@ -1,5 +1,5 @@
 // Fixture C, "Safe house" (deduction plan §9.3, §7.1): Irena Novak (she), a field contact in the
-// office. Not a witness (no influence block). Truth only: the kit grant sits on a Narrator: line
+// office. A witness like the other two (same influence block, same charged press, same kind word, §7.1). Truth only: the kit grant sits on a Narrator: line
 // (what the player sees); her next line, "This is all I carry", is untagged (a lie grants nothing).
 // The badge choice is sticky and ungated (#clone_keycard is not flushed on close), offered while she
 // is in the scene. The wait line hands the badge over (#give_item, on her line, while the chat still
@@ -7,17 +7,29 @@
 // Tone parity (§7.1): one guarded line (the kit), one warm line (the kind word), nothing about a
 // plan, a payer or a threat. Resting point: the goodbye parks at hub.topics; a re-talk re-enters
 // `hub`, which says a fresh line first.
+EXTERNAL se_influence(delta, reason)
 VAR se_intel_c_novak_kit_2 = false
+VAR ded_c_novak_influence = 0
+VAR ded_c_novak_questions = 0
+VAR ded_c_novak_wary = false
+VAR ded_c_novak_kind_given = false
 VAR c_comms_locked = false
 VAR asked_plant = false
-VAR thanked = false
+
+=== function se_influence(delta, reason) ===
+// Fallback only: the real binding does the work.
+~ return 0
 
 === start ===
 Irena Novak: Oh, hello. Mind the cables. I've taken over the office, I'm afraid.
 -> hub.topics
 
 === hub ===
-Irena Novak: Back already? Sit anywhere that isn't covered in paper.
+{ ded_c_novak_wary:
+    Irena Novak: Still here? I've a lot to get through.
+- else:
+    Irena Novak: Back already? Sit anywhere that isn't covered in paper.
+}
 -> topics
 
 = topics
@@ -25,7 +37,7 @@ Irena Novak: Back already? Sit anywhere that isn't covered in paper.
 + [Ask to see her badge] -> badge
 + [Where were you the night of the leak?] -> press
 + {not asked_plant} [Is that a plant on the windowsill?] -> plant
-+ {not thanked} [Thanks for keeping the office warm.] -> kind_word
++ {not ded_c_novak_kind_given} [Thanks for keeping the office warm.] -> kind_word
 + {not c_comms_locked} [Ask Novak to wait in the comms room. She won't be back to help.] -> wait_comms
 + [I'll let you get on.] -> leave
 
@@ -40,7 +52,22 @@ Narrator: She holds it up for a moment. Your cloner reads it. #clone_keycard:c_n
 -> hub.topics
 
 === press ===
+{ ded_c_novak_wary:
+    Narrator: She doesn't look up.
+    Irena Novak: I think I've said all I'm going to. Ask someone else.
+    -> hub.topics
+}
 Irena Novak: Working late, same as every night. Is this an interview?
+-> charge
+
+=== charge ===
+~ ded_c_novak_questions += 1
+{ ded_c_novak_questions > 1:
+    ~ se_influence(-15, "pressed")
+}
+{ ded_c_novak_wary:
+    Irena Novak: You do ask a lot of questions.
+}
 -> hub.topics
 
 === plant ===
@@ -49,7 +76,8 @@ Irena Novak: A spider plant. I talk to it. It's the best listener in the house.
 -> hub.topics
 
 === kind_word ===
-~ thanked = true
+~ ded_c_novak_kind_given = true
+~ se_influence(20, "kind_word")
 Irena Novak: That's the radiator, not me. But it's kind of you to say so.
 -> hub.topics
 
