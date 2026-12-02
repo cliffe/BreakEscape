@@ -611,10 +611,15 @@ test('byCount: the count lines for one, two and more than two, the pigeonhole, f
         'Brass key: the only one was found on someone else, so Luc Delacroix could not have it.',
         'In the Archive: both were found elsewhere, so Luc Delacroix could not have one.',
         'Wants the Codex: all 3 were found elsewhere, so Luc Delacroix could not have one.',
-        'Brass key: only Luc Delacroix had room left for it.',
+        'Brass key: only Luc Delacroix had room left for it. You never found this one; it would have settled it.',
         'Only Luc Delacroix had room left for the remaining marked clues.'
     ]);
     assert.deepEqual(lines[0], { label: 'brass key', how: 'count', line: lines[0].line });
+    // a pigeonhole line reads as plain deduction only when the suspect's own cell is held; otherwise it says it was never found
+    const held = revealed('A', { suspects: { ded_a_delacroix: { held: [], outcome: 'right_clear' } }, heldNow: ['a_delacroix_pass'] }, (sc) => {
+        sc.deduction.reveal.suspects.ded_a_delacroix.byCount = [{ clue: 'lecture_hall', how: 'pigeonhole' }];
+    });
+    assert.equal(card(M.buildDebriefModel(held.social, held.globals, { verdicts: {}, disclosed: true }), 'ded_a_delacroix').byCount[0].line, 'In the lecture hall: only Luc Delacroix had room left for it.');
     // the stated count, for a clear and for a guilty suspect
     const stated = (id, k) => {
         const r = revealed('A', { suspects: { [id]: { held: [], outcome: 'right_clear' } } }, (s) => { s.deduction.guiltyCount = k; s.deduction.reveal.suspects[id].byCount = [{ clue: null, how: 'guiltyCount' }]; });

@@ -25,6 +25,9 @@ VAR c_out_ded_c_ahmed = false
 VAR c_out_ded_c_baptiste = false
 VAR ded_c_ahmed_wary = false
 VAR ded_c_baptiste_wary = false
+VAR se_intel_c_novak_kit_1 = false
+VAR se_intel_c_baptiste_kit_2 = false
+VAR se_intel_c_ahmed_kit_2 = false
 
 === start ===
 { deduction_closed:
@@ -62,6 +65,7 @@ Not sure where to start? Ask me.
 + {c_keycard_revoked and (c_waiting_ded_c_ahmed or c_out_ded_c_ahmed or c_released_ded_c_ahmed or ded_c_ahmed_wary) and (c_waiting_ded_c_baptiste or c_out_ded_c_baptiste or c_released_ded_c_baptiste or ded_c_baptiste_wary)} [I need the office code.] -> office_code
 + {c_pull_out and not c_leaving and not deduction_closed} [About getting out.] -> pull_out
 + [Where do I start?] -> tips
++ {se_intel_c_novak_kit_1 or se_intel_c_baptiste_kit_2 or se_intel_c_ahmed_kit_2} [I've checked a kit. What else is there?] -> tips_more
 + [What does a sleeper look like again?] -> profile
 + [Talk later.] -> bye
 
@@ -78,6 +82,15 @@ Baptiste's kit bag is in the bedroom drawer. Ahmed's locker and Novak's desk are
 Locked drawers here have no keys. That's what your picks are for.
 Novak works in the office, north of the lounge. The door takes a code, and the house spare is in Baptiste's bag.
 The garage door logs every swipe, and only Novak's badge opens it. Your cloner can copy a badge she holds up.
+-> hub.choices
+
+=== tips_more ===
+// The second tip, once a kit has turned up: where the other two profile parts live. Routes only, no answers.
+A kit is half the profile. The rest is where they've been, and where they were that night.
+Where they've been: the office safe holds the sign-out ledger. Somebody wrote its code down and left it in the office, so search the desk.
+Ahmed knows who's been out to the quarry and who hasn't. Ask him before you send anyone away; once he's gone, you can't.
+The night of the leak: the garage has a door log terminal. Open a swipe, and flag the badge that shouldn't be there.
+Finishing it puts every contact's swipes on your board.
 -> hub.choices
 
 === lock_comms ===

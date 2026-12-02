@@ -399,7 +399,7 @@ function whyEntries(ctx, s, status, allHeld, rctx) {
     return [];
 }
 
-function byCountLine(ctx, entry, s, name, truthStatus) {
+function byCountLine(ctx, entry, s, name, truthStatus, held) {
     const S = ctx.S;
     const def = entry.clue ? ctx.clues[entry.clue] : null;
     const Label = cap((def && def.label) || '');
@@ -407,7 +407,7 @@ function byCountLine(ctx, entry, s, name, truthStatus) {
         const key = def.count === 1 ? S.countOne : def.count === 2 ? S.countTwo : S.countMany;
         return fillString(key, { Label, name, n: def.count });
     }
-    if (entry.how === 'pigeonhole') return fillString(S.pigeonhole, { Label, name });
+    if (entry.how === 'pigeonhole') return fillString(held === false ? S.pigeonholeUnfound : S.pigeonhole, { Label, name });
     if (entry.how === 'markedForced') return fillString(S.markedForced, { name });
     if (entry.how === 'guiltyCount') {
         const kk = ctx.ded.guiltyCount;
@@ -524,7 +524,7 @@ export function buildDebriefModel(social, globals, caseView) {
         const byCount = (Array.isArray(rvS.byCount) ? rvS.byCount : []).map((e) => ({
             label: e.clue && clues[e.clue] ? clues[e.clue].label || '' : null,
             how: e.how,
-            line: byCountLine(ctx, e, s, name, t.status)
+            line: byCountLine(ctx, e, s, name, t.status, e.clue ? cellList.some((c) => c.suspect === s && c.clue === e.clue && heldNow.has(c.fact)) : true)
         })).filter((e) => e.line);
 
         return {
