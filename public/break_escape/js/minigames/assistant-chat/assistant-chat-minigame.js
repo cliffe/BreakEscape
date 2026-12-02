@@ -573,7 +573,11 @@ export class AssistantChatMinigame extends SocialOverlayScene {
             if (!this._closeNotice) {
                 this._closeNotice = h('p', { class: 'ac-close-notice se-notice', role: 'status',
                     text: isStr(g.notice) ? g.notice : 'Check the draft against the source, or send it, before you close.' });
-                this.root.insertBefore(this._closeNotice, this.body);
+                // Sit the notice just above the draft task so it is in view where the guard scrolls to,
+                // not up under the header where a scrolled window hides it.
+                const sec = [this._draftSec, this.body.querySelector('.ac-draft')].find((e) => e && e.parentNode) || null;
+                if (sec) sec.parentNode.insertBefore(this._closeNotice, sec);
+                else this.root.insertBefore(this._closeNotice, this.body);
             }
             this._scrollIntoView(this._draftSec || this.body.querySelector('.ac-draft'));
             return;

@@ -278,3 +278,9 @@
 .ac-close-notice {
     margin: 0 0 8px;
 }
+
+/* The shared .se-notice dims its text for a dark scene; the chat sits on a light card. */
+.ac-root .se-notice {
+    color: #1f2933;
+    border-color: #8a9a95;
+}

@@ -676,6 +676,7 @@ test('close guard (always): X and Esc show one notice and stay open until the dr
     assert.equal($$(s, '.ac-close-notice').length, 1);
     assert.equal($(s, '.ac-close-notice').textContent, 'Resolve the draft first.');
     assert.equal($(s, '.ac-close-notice').getAttribute('role'), 'status');
+    assert.equal($(s, '.ac-close-notice').nextElementSibling, $(s, '.ac-draft'), 'the notice sits just above the draft task, in view where the guard scrolls');
     press(s, '.ac-draft-btn');
     press(s, '.ac-checksource-btn');
     press(s, '.se-overlay-close');
@@ -737,4 +738,9 @@ test('outcomeGlobals: only configured names, only set values', () => {
     press(n, '.ac-draft-btn');
     press(n, '.ac-checksource-btn');
     assert.equal(n.closeResult().setGlobals, undefined);
+});
+
+test('css: notices inside the light assistant card use dark ink (not the dim scene token)', () => {
+    const css = readFileSync(new URL('../../public/break_escape/css/assistant-chat-minigame.css', import.meta.url), 'utf8');
+    assert.match(css, /\.ac-root \.se-notice\s*\{[^}]*color:\s*#1f2933/);
 });
