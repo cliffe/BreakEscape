@@ -829,3 +829,43 @@ whether a favour's item is removed after a reload (risk 24); what the server che
 opt-in contract (§4.10) and the server touchpoints (P10-S, DL30).
 
 **Status:** ready to build from wave 0; nothing built.
+
+### Sign-off folded in, 2026-12-02
+
+Source: `deduction/SIGNOFF_ANSWERS_2026-12-02.md` (S1 to S20). Every item except S7 (the server holds the
+solution) is folded into the plan; S7 is being designed in `deduction/SERVER_SOLUTION_DESIGN.md`, and the
+grading and server sections (§5.5 grading, P10-S, DL30, §4.10) were left as they were.
+
+- **S1** optional `guiltyCount` (§3.1, §4.1, §4.3 stated-count step, §5.1, §6.3 two rows, §7.9, DL5,
+  DL10, §11.1 conformance cases, §11.5 cases, §13.2 row).
+- **S2, S16** §4.3 worked "always guilty" profiles (`sigil`, `scribe`, `marked`); P1 says a handle is
+  never proof alone and is sometimes shared by an innocent.
+- **S3, S12** §3.2 "Clues come from what a lock hides" and "Truth only"; §7.1 bullet; new lint **DL31**
+  (⚠️ a suspect's own story grants their own cell); §9.5 row; DL range now DL1 to DL31.
+- **S4** `favours.<s>.reward` (§3.4, §4.1, §5.3 tag row, §5.5 `doFavour`, §7.3, §8 key checks, §11.3,
+  fixture A's flavour reward `a_marsh_tip`); the out-of-scope `grants`/`onThanks` line removed.
+- **S5** §3.9 "Stakes that feed the end game" and Eldritch Hacker's default `costly`; §4.4 three count
+  globals (server side: see the design note); DL9(a) counts a gate on them; DL13 declares them when read.
+- **S6** no `voice` key: the framing is the mission's (§3.11 Framings). §6.3's Pulp column became a
+  Mission override column; the optional `deduction.strings` map (eleven keys) replaces it; fixture A
+  carries its pulp lines as `strings`; DL9 (stakes overrides keep the engine line), DL15, DL19, §10 and
+  §11 rows updated; Q9 points at Q19.
+- **S8** fixture B keeps every mechanic and id but is a SAFETYNET "find the ENTROPY agents" case
+  (`verdictNoun` "ENTROPY agent" / "Not an agent", Nair the handler); `disableAttacks`, the no-combat
+  routes, `completion` scoring and the forensic device-list tab stay, so §9.5 loses nothing. Build order
+  stays B, A, C, D. §3.12's IS skin became SN (the SAFETYNET game); the DL10 mutation uses "Not the
+  ENTROPY agent".
+- **S9** P12 rewritten: lockouts never tamper; a wrong accusation may (§3.12, §7.11).
+- **S10** §10.4: Phase 10b outside the core, all of it before the first real mission, plus showcase
+  scenarios (new packet P10b-SC).
+- **S13** §1 first-mission sketch: an Eldritch Hacker lodge at the R'lyeh Society (placeholder for a
+  Cult of Cthulhu), drawing on office-life needs, the pen-testing kit and social media; the Incident
+  Simulations sketch dropped; Tesseract renamed everywhere (EH-I became EH-S).
+- **S14** `nudge` required (DL1 error when missing); every fixture sets it.
+- **S15, S17, S18, S20** wave 0 starts now; P11 only where the story has a timeline; a warned device that
+  names its suspect may be the only close route (§3.8, §7.4, DL12 ⚠️); §1 "The main loop".
+- **S19** Follow the money kept, only once E10 grants per payment, and not in the first mission.
+- **Records** §13.1 Q14 to Q34; §13.8 down to its four open items; header status updated.
+
+**Not done:** S7 (pending its design note); no review of these edits has been run. The confirmation-review
+recommendation that was in §13.8 still stands: review the folded plan before building.
