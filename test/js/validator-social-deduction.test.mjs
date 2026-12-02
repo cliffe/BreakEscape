@@ -1366,3 +1366,36 @@ test('X14 DL34: a stakes action condition outside the server grammar is an error
   expectOnly(r[2], 34, 'drop the parentheses');
   assert.deepEqual(r[3], [], 'a condition in the grammar is quiet');
 });
+
+// ---- lints_extra X12 (P10-C2b): DL35, an end-game room opens only from stakes.onClose; G15 -------------------------
+// b_vault: a room no item or code opens, unlocked by stakes.onClose (an end-game room)
+const withVault = (j) => {
+  j.rooms.b_vault = { type: 'room_office', locked: true, lockType: 'key', requires: 'b_no_such_key', connections: {}, objects: [] };
+  ded(j).stakes.onClose.push({ type: 'unlock_door', room_id: 'b_vault' });
+};
+
+test('X12 DL35: an NPC unlockable or #unlock_door for a room stakes.onClose unlocks is an error', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => { withVault(j); j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_okoro').unlockable = ['b_vault']; }) },
+    { json: mut(withVault), inkEdit: appendInk('ded_b_security_manager', { after: 'Priya Nair: Sent.', add: ' #unlock_door:b_vault' }) },
+    { json: mut(withVault) },
+    { json: mut((j) => { j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_okoro').unlockable = ['b_server']; }) },
+  ]);
+  expectOnly(r[0], 35, "NPC 'ded_b_okoro' unlockable lists 'b_vault', an end-game room stakes.onClose unlocks");
+  expectOnly(r[1], 35, "NPC 'ded_b_security_manager' ink has #unlock_door for 'b_vault', an end-game room stakes.onClose unlocks",
+    [[14, "NPC 'ded_b_security_manager' unlocks 'b_vault' in its ink but its unlockable does not list it"]]);
+  assert.deepEqual(r[2], [], 'onClose alone opens the end-game room');
+  assert.ok(!r[3].some((s) => rule(s) === 35), 'a room onClose does not unlock is not DL35\'s');
+});
+
+test('X12 G15: beyond_close counts a room stakes.onClose unlocks', { skip }, () => {
+  const j = mut(withVault);
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+    j = JSON.parse($stdin.read)
+    ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)})
+    d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+    puts JSON.generate(ValidateSocial::Deduction.beyond_close(d).to_a)`;
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j) });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), ['b_vault']);
+});

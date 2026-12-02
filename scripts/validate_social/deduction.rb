@@ -89,6 +89,7 @@ module ValidateSocial
       issues.concat(dl32(d))
       issues.concat(dl33(d))
       issues.concat(dl34(d))
+      issues.concat(dl35(d))
       issues
     end
 
@@ -2212,10 +2213,12 @@ module ValidateSocial
 
     UNLOCK_TAG = /#\s*unlock_door\s*:\s*(\w+)/.freeze
 
-    # Rooms *beyond the close*: every unlock of the room sits beside a close (an ink line with both tags, or an
-    # action list with both actions), and the room has no lock a held item or a code could open
+    # Rooms *beyond the close*: every unlock of the room sits beside a close (an ink line with both tags, an action
+    # list with both actions, or stakes.onClose, which runs at the close: plan G15), and the room has no lock a held
+    # item or a code could open
     def self.beyond_close(d)
       d.memo[:beyond_close] ||= begin
+        on_close = d.hash_at('stakes')['onClose']
         by_close = Set.new
         other = Set.new
         ValidateSocial.rooms(d.json).each_key { |r| other << r if lock_opened_by_item?(d, r) }
@@ -2228,7 +2231,7 @@ module ValidateSocial
           h.each_value do |list|
             next unless list.is_a?(Array) && list.any? { |a| a.is_a?(Hash) && a['type'] == 'unlock_door' }
 
-            close = list.any? { |a| a.is_a?(Hash) && a['type'] == 'verdict_close' }
+            close = list.equal?(on_close) || list.any? { |a| a.is_a?(Hash) && a['type'] == 'verdict_close' }
             list.grep(Hash).each { |a| (close ? by_close : other) << a['room_id'].to_s if a['type'] == 'unlock_door' }
           end
         end
@@ -3270,6 +3273,27 @@ module ValidateSocial
       else
         grammar
       end
+    end
+
+    # ---- DL35 (lints_extra X12): an end-game room opens only from stakes.onClose ------------------------------
+
+    # *End-game rooms*: the rooms stakes.onClose unlocks. An NPC that can open one (its unlockable lists it, or its
+    # ink has #unlock_door for it) lets the player in before the case is closed.
+    def self.dl35(d)
+      end_game = Array(d.hash_at('stakes')['onClose']).grep(Hash).select { |a| a['type'] == 'unlock_door' }
+                                                       .map { |a| a['room_id'] }.grep(String).uniq
+      return [] if end_game.empty?
+
+      d.npcs.flat_map do |n|
+        listed = strings(n['unlockable']) & end_game
+        tagged = story_source(d, n['storyPath']).scan(UNLOCK_TAG).flatten & end_game
+        listed.map { |r| dl35_msg(n, r, 'unlockable lists') } + (tagged - listed).map { |r| dl35_msg(n, r, 'ink has #unlock_door for') }
+      end.uniq
+    end
+
+    def self.dl35_msg(npc, room, how)
+      err("DL35: NPC '#{npc['id']}' #{how} '#{room}', an end-game room stakes.onClose unlocks: it would open before " \
+          "the case is closed. End-game rooms open only from onClose; drop it from the NPC")
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------
