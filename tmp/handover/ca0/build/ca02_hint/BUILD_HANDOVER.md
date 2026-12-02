@@ -22,3 +22,15 @@ Worktree .claude/worktrees/b-ca02-hint, branch feat/ca02-inbox-hint-layer. Main 
 ## Departures / notes
 - Test 11 and the Show-details variant in triage-hint-layer.test.mjs use real selectors (`.tri-sheet`, `.tri-cancel`, `.mail-details-toggle`).
 - The Python heredoc commit once tripped a safety hook for no visible reason; the edit scripts are in the session scratchpad, not the repo.
+
+## Update 2 Dec (second agent, stopped at the context guard)
+Commits after 52ea401d4: 78039acca (thl_layer/thl_end sets + graph), 6eac33c49 (cleanup() order fix for social-triage-page-states, which the after-run caught failing; after-timing files), c02d4680c (slice B engine: reportCostOnlyWhenMarkedDown, fullMarks, schema key, tests), e50347957 (thl_end_ws moved to x8 y6, was off the 10-wide room), eaf3fd0be (live proof steps 1-3), cbed22470 (merge of main ad5382c02, clean, c61fc8d96 included).
+- Timing: suite 294.76 s before, 301.99 s after; per-file growth max 0.19 s (<2 s). After-run failures: m01-decode-task (pre-existing) and social-triage-page-states (my bug, fixed in 6eac33c49, passes alone). The after suite ran while I edited files, so re-run the full suite at the end.
+- Rails scenario_schema_test + schema_walk_test: 17 runs, 0 failures (needs BUNDLE_PATH=main vendor/bundle RBENV_VERSION=$(cat .ruby-version)). Output in proof/rails-schema.out.
+- Live proof, server :3470 (pid 1903745, mine, still running, kill it), steps 1-3 pass (proof/hint-layer-proof*.out). Departure: plan's "reading height equals the control" does not hold (control tmg_triage is unskinned, other chrome); intra-set figure: reading 332 px before fire, 224 after (-108) at 390x844. Step 2 needs its own game and run (ONLY2=1; SKIP2=1 for the rest). interact() must be repeated to walk into range.
+- Validator on test_triage_message_globals: 0 errors; new warning: thl_layer holds a call but no channelTells (left).
+## Left
+- Live steps 4-8 (ca02_cv_lures_defend, ca12 defend, ca_pre_general_v2_ab, lab_social_engineering, ca03 ringback, p7-episode, e2-full).
+- Validator on ca02_cv_lures(_defend), ca12_visitor_tailgater_defend, ca_pre_general_v2_ab, lab_social_engineering.
+- Slice B content (ca08 scenario/fragment/proof-script edits) and slice C (ca11, ca17 brief sentences), now unblocked. Check main's "training exercise" wording against the brief sentences.
+- Final focused tests, MERGE_BATCH=1 SHELL_X_SEPARATE=1 bin/test-js -j 8, mapping drift check (no mappings touched).
