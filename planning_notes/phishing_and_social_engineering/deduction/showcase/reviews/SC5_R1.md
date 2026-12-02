@@ -250,3 +250,101 @@ Blind read (fresh Sonnet, comments stripped, truth withheld): Ferro 2, **Brack 7
 suspect (R1's reader picked Dane). The cause is still the shared vague-evening shape (one guilty, one clear) and the
 other guilty suspect scores lowest, so the read stays near chance on the set. P-g holds, but watch it. One reader note
 acted on: Tully's cleaner line now reads "She mops the corridor outside it."
+
+## Round 2 (delta)
+
+Reviewer: fresh read-only reviewer, 2026-12-02. Scope: commit `c94593f55` against the R1 findings, with E15
+(`81b80dc6f`). Line numbers are those of `scenario.json.erb` and of the engine files at the branch head.
+
+### Proof run
+
+- Validator (`--strict-social --no-graph`): **0 errors, 3 warnings**: the 20 s timed call, the lockpick graph and
+  `||` in `t_sc5_wifi_part`. No DL finding, so the four new `t_sc5_port_unauth_<s>` routes trace to a room (X18).
+- dialoguelint: "Totals by rule: none".
+- inkcheck: clean on all six stories.
+- loopcheck: clean on `start` and `hub` of all six stories.
+- The compiled `.json` holds the new guard and HaX lines, so the ink and the JSON are in step.
+
+### R1 findings
+
+| # | Status | Check |
+|---|---|---|
+| M1 | **Fixed** | `s5` is `Fri 02:14`, `denied`, placed after `s6` (`:132-142`). `denied` passes the seed filter (`ops_log.rb:409-413`) and shows as `DENIED` (`:449`). The flag sets `sc5_doorlog_flagged` (`:858-864`), which gates the grant (`:309-325`) and Tully's explanation (`sc5_guard.ink:48-52`). Tully no longer explains the row before the flag. The row is now the one plainly odd entry: refused, 02:14, a non-suspect. A player who reads the RESULT column finds it. That is a small read, not a guess, which fits "not hard". See n2 for the label |
+| M2 | **Fixed** (cosmetic left) | `skipFinalTrace: true` (`:1139`). After the fourth link `tryLink` sets `traced` and skips the slot step (`mixer-match-board.js:158-162`), so no unanswerable prompt appears. See n1 for the TRACED panel |
+| M3 | **Fixed** in the scenario and the case sheet | Brief `:3` and lockpick `:57` match HaX. **For the plan owner:** `SHOWCASE_PLAN.md:1036` still says "*Out of scope unless logged:* forcing any lock". It should read "*Out of scope:* forcing any lock." |
+| M4 | **Fixed** | The `hint` action is applied by `apply-actions.js:370-381` and fires once (`scenario-triggers.js:110-111`). It names no suspect |
+| M5 | **Fixed** | See the M5 check below |
+| m1-m8, m10 | **Fixed** as R1's outcome table says | Spot-checked: `:215`, `:1212`, `:1451`, `:654`, ink lines, `:2075`, `:2218`, `:1173-1175`, `:303` |
+| m9 | **Open** | Still owed for the bridge job. The arc is now the Wi-Fi exception |
+| m11 | **Fixed** | `t_sc5_port_unauth_<s>` (`:677-737`). The nsm writes `resultVar` before `severVar` (`network-segmentation-map-minigame.js:321-325`). So when both sign-offs are in, the trigger's `!sc5_isolation_authorised` condition is false and the trigger is not marked as fired (`scenario-triggers.js:113-116`). A block without both sign-offs leaves a sticky note that a later restore cannot clear. Correct |
+
+**M5 check (the Wi-Fi access list).**
+
+- **Consistent with the evidence.** The device evidence is a lab Wi-Fi capture and the tracker's Bluetooth and
+  Wi-Fi log. The forensic tab notes that office PCs are wired and absent. The control now acts on the same
+  medium: each person's unenrolled devices are allowed onto the lab Wi-Fi by an old exception. Every text the
+  player sees follows the change: the map title, the BLOCK DEVICES button, the rule, the consequences, the modal,
+  the hints, the brief, Tully's sign-off topic, HaX's heads-up and restore lines, and the debrief notes. No
+  "port", "patch" or "cut" wording is left in the player-facing text. The ids keep the `port` name, but players
+  never see ids.
+- **The lesson is correct.**
+  - An exception that lets unmanaged personal devices onto a sensitive network is the weakness.
+  - Removing the exception, and allowing the devices back only once they are enrolled, is the right fix.
+  - A tester does not change a client's systems without the client's authorisation. Here that is two sign-offs:
+    IT security, and the site manager.
+  - HaX's reason line, "before the interviews", frames the block as containment that the client must order. It
+    names no suspect and is gated on `sc5_wifi_viewed` (`sc5_hax.ink:44-46`).
+- The two sign-offs are unchanged (`:1526-1533`). The four maps are still identical apart from the name and the
+  desk number.
+- See n3 and n4 for two small gaps.
+
+### Parity: blind read (fresh Sonnet, comments stripped, truth withheld)
+
+- Scores: Ferro 4, **Brack 5**, Cole 3, Dane 4 (Brack and Cole are guilty).
+- Best guess: Brack at 30%, which the reader called "barely above chance". Forced to refer a set, the reader chose
+  Brack only, and added that "the dialogue supports referring no one".
+- Mechanics: none. All four scripts have 28 lines, 3 topics, no variables, no conditions, and only the
+  `#exit_conversation` tag. The HaX variables are symmetric.
+- Tully and HaX point at no one. The reader read Tully's lines as clearing a non-suspect.
+- **Judgement: P-g holds.** The spread is two points, and the guilty pair sits top and bottom again, so the set is
+  read at chance. One pattern is worth watching. Brack has topped two reads in a row (40%, then 30%), each time on
+  "I don't clock myself in and out", which echoes the Access profile. See n5.
+
+### New findings
+
+No blocker or major finding.
+
+**Minor**
+
+- **n1.** With `skipFinalTrace`, the TRACED panel shows a big line that reads just "wallet". The cause:
+  `renderMiddle` prints `slotLabel` followed by `reusedSlot(...)`, and `reusedSlot` returns null here because
+  each deposit lands in a different wallet (`mixer-match-board.js:318-322`, `mixer-match-model.js:117`). Also,
+  every time the board opens, `checkCase` still logs "the required deposits do not all land in one slot" to the
+  console (`mixer-match-board.js:70`, `mixer-match-model.js:133-135`).
+  - Fix, for the E15 owner: when `skipFinalTrace` is set and the slot is null, drop the big line, and skip the
+    reuse clause in `checkCase`.
+  - The `completionText` already says the right thing.
+- **n2.** The flag button's label, "Flag the swipe that was refused", appears on every selected row
+  (`ops-log-minigame.js:463`). So it reads oddly on an `ok` row, and it states the answer's test.
+  - The row is now plainly odd, so "Flag the odd swipe" would make the flag a small deduction without the R1 trap.
+  - Optional. The current label is acceptable under "not hard".
+- **n3.** Each access list says the named person's devices "are allowed onto the lab Wi-Fi". A player can read
+  that as the Exfiltration evidence for all four, but "allowed" is not "seen".
+  - Fix: add to each `rulesIntro`: "This list says whose devices may join, not whose did."
+  - This also teaches the difference between the policy and the logs.
+- **n4.** A block made with both sign-offs earns nothing in the debrief, while one made without them earns a note.
+  - Optional: add a credits line on `globalVars.sc5_isolation_authorised`, such as "A device block went in with
+    the client's two sign-offs." That way the right way is also seen.
+- **n5.** Parity watch: Brack's "I don't clock myself in and out" (`sc5_facilities.ink`, `ask_evening`) is the
+  line that has put him top in two reads.
+  - Optional: make it as plain as Dane's rota line, for example "Oh, about the building somewhere. Boilers don't
+    keep office hours."
+  - Or leave it, since the set is still read at chance.
+
+### Counts (round 2)
+
+| Severity | New | R1 still open |
+|---|---|---|
+| Blocker | 0 | 0 |
+| Major | 0 | 0 |
+| Minor | 5 | 1 (m9, the bridge screenshot) |
