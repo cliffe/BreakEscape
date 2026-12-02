@@ -136,3 +136,17 @@ The orchestrator re-ran the 62 conformance and 77 condition cases (every key agr
 **PASS with minors.** No leak, no forgeable consequence, invariant 6 holds on every path I traced.
 Counts: **0 blocker, 0 major, 8 minor** (m1-m8). m1 is the only one of the S3 bug class and is worth
 fixing now; m3/m4 are plan folds; m5 is the orchestrator's own suggestion.
+
+## Outcomes (fixer, 2026-12-02)
+
+Code: 4f09eb2b5 (P10-S1), 25051d12a (P10-S2). 206 deduction runs, 4949 assertions, 0 failures; rubocop clean.
+
+- **m1 fixed.** `run_deduction_actions!` reads `globalVariables` inside the loop (deduction_case.rb, run_deduction_actions!). Test `m1` in deduction_routes_test.rb.
+- **m2 fixed.** Goldens in test/fixtures/deduction_w2 (sync_state, door room data, unlock object, npc_workaround room data, inventory echo), recorded at 1853ca55c from a temporary extract of that commit under /data/tmp/scratch (git archive of app, lib, config, db, tests; removed with tools/safe-rm.sh). A first attempt with a git sparse worktree filled /data; it was removed at once and no other checkout was touched.
+- **m3 fixed.** A per-suspect `vgen` counter in the record: a verdict after a retry uses `v2:<s>` (`v3:` and so on). Test `m3`.
+- **m4 no code change.** Outcome: in an `anytime` case a wrong call made at close does not count toward escalation (the plan's rule, confirmed by the orchestrator). Escalation counts only verdicts given through the verdict route.
+- **m5 fixed.** The bootstrap carries `deductionFinishEnds` (the key the runtime reads first, deduction-runtime.js:136) only once the case is disclosed. Test `m5`.
+- **m6 fixed.** A favour after close answers 422 `case closed`. Test `m6`.
+- **m7 fixed.** `deduction_truth` raises `DeductionCase::InvalidCase` where the Ruby port returned nil; the deduction routes log it and answer 422 `{ error: 'case invalid' }`, with nothing stored. The JS throws on the same input. Test `m7`.
+- **m8 fixed on the server, no lint added.** No DL lint forbids a cell on a start item (searched `scripts/validate_social/deduction.rb`). `earned_fact_ids` now drops cell ids from the start-item list in a case (earned_facts.rb); a start item's plain facts still count. Test `m8`. A lint can be added later if the authors should be told.
+

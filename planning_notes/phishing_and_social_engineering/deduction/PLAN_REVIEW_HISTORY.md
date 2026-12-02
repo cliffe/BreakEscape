@@ -1092,3 +1092,12 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **W2C-9.** Plan §5.5 note: client effects may run under the credits.
 - **W2C-2.** No code change: no person or phone ink calls `se_influence`, so binding changes nothing in existing SE scenarios. **Left:** W2C-7 (P10-S3), W2C-8 (P10-W).
 
+## Wave 2 server R1 fixes
+
+2026-12-02. Fixer for `reviews/W2_server_R1.md` (0 blocker, 0 major, 8 minors; outcome lines in the review). Code: 4f09eb2b5 (P10-S1), 25051d12a (P10-S2).
+
+- **m1, m3, m5, m6, m7.** Globals read per action; `v2:<s>` token after a retry; `deductionFinishEnds` in the bootstrap once disclosed; favour refused after close (422); an invalid profile rule refuses with 422 `case invalid` instead of grading everyone clear. Tests for each.
+- **m2, m8.** Goldens for sync_state, door, unlock, npc_workaround and inventory echo recorded at 1853ca55c; a start item no longer earns a cell in a case (server fix, no new lint).
+- **m4.** No code change: in an `anytime` case a wrong call at close does not count toward escalation.
+- **Plan.** §5.14 "Retry" now says retry also clears the `none` verdicts the close filled in, and names the `v2:<s>` token.
+

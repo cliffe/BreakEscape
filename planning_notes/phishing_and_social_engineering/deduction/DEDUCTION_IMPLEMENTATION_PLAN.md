@@ -3066,7 +3066,7 @@ every such outcome comes from a `final` verdict): `closed: true`, `retry: "due"`
 `deduction_outcome_<s>` for every suspect, `deduction_closed`, `deduction_wrong_calls`,
 `deduction_missed`, `deduction_right` and `deduction_solved`, and answer `reveal` and `finishEnds`.
 Retry with `retry` is allowed only when `retry` is `due`: it deletes every `final` verdict (and its `v:<s>`
-token), writes `""` back to `deduction_verdict_<s>` for each (a close writes that global for every `final` verdict, so after "Try again" ink reading `deduction_verdict_<s> == ""` sees the suspect as undecided; the write is the server's, in `serverGlobals`), and sets `closed: false`, `retry: "used"`. With `decline` it sets `retry: "used"` and discloses.
+token; a verdict given after the retry gets `v2:<s>`, because the browser keeps its `ded_ran` mark for the old token), also deletes the `none` verdicts the close filled in (a due retry means every wrong outcome came from a `final` verdict, so each cleared `none` was a right clear, and the next close fills it again), writes `""` back to `deduction_verdict_<s>` for each (a close writes that global for every `final` verdict, so after "Try again" ink reading `deduction_verdict_<s> == ""` sees the suspect as undecided; the write is the server's, in `serverGlobals`), and sets `closed: false`, `retry: "used"`. With `decline` it sets `retry: "used"` and discloses.
 `reveal` is everything the debrief needs and the server held back: every cell entry (with `deduction`,
 `routes`, `place`), the `debrief.notes` whose condition holds (evaluated with `ActionCondition` after the
 outcome globals are written), `favours.<s>.debriefLine`, `twistNote`, and per suspect the stored
