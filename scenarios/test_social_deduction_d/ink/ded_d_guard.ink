@@ -42,7 +42,7 @@ Still here. What do you need?
 === at_stop ===
 The doors open, people get on and off, and the next carriage unlocks.
 Anything you haven't picked up or asked about may leave the train with them.
-And knocking a passenger out counts as your call on them, at any stop.
+And knocking a passenger out counts as your call on them.
 -> hub.menu
 
 === leave ===

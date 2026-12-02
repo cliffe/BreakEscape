@@ -65,7 +65,7 @@ Lowri Hughes: I told her it's four stops yet.
     -> wary
 }
 Lowri Hughes: Mr Mensah asked for a quiet seat and no one bothering him. #grant_fact:d_mensah_want
-Lowri Hughes: So I've kept the trolley well away.
+Lowri Hughes: So I've kept the trolley well away. Mr de Vries in 3 had the last sandwiches.
 -> charge
 
 === ask_glass ===

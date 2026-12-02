@@ -64,7 +64,7 @@ Ezra Lindgren: Seat 2C. She brought her own flask, so the buffet lost out.
     -> wary
 }
 Ezra Lindgren: Mr Mensah's ticket was stamped at the lecture hall. I clipped it at the barrier. #grant_fact:d_mensah_pass
-Ezra Lindgren: Made the train with a minute to spare. Most do.
+Ezra Lindgren: Made the train with a minute to spare. Mr Volkov was in his window seat long before.
 -> charge
 
 === ask_volkov_want ===
