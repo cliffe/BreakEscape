@@ -57,6 +57,7 @@ Tariq Ahmed: That's the work phone. Nothing exciting on it.
     -> wary
 }
 Tariq Ahmed: Baptiste has never been out to the quarry. She doesn't drive, and I'd have had to take her. #grant_fact:c_baptiste_travel
+~ se_intel_c_baptiste_travel = true
 Tariq Ahmed: She did grumble about my soup, mind. Said I'd over-salted it. I hadn't.
 -> charge
 
@@ -80,6 +81,7 @@ Tariq Ahmed: I think I've said all I'm going to. Ask someone else.
     -> hub.topics
 }
 Tariq Ahmed: Locked out? Hang on. There, it's open. #unlock_door:c_bedroom #set_global:c_bedroom_opened:true
+~ c_bedroom_opened = true
 Tariq Ahmed: Don't make a habit of it.
 -> charge
 

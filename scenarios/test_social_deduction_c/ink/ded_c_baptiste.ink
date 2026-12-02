@@ -64,6 +64,7 @@ Claire Baptiste: Out for the shopping, then home for my crossword. Why, who's as
     -> hub.topics
 }
 Claire Baptiste: Locked out? Hold on. There you go, it's open. #unlock_door:c_bedroom #set_global:c_bedroom_opened:true
+~ c_bedroom_opened = true
 Claire Baptiste: Don't tell the others I'm a soft touch.
 -> charge
 
