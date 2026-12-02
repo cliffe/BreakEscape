@@ -1208,17 +1208,6 @@
           "behavior": {
             "initiallyHidden": true
           },
-          "chatter": {
-            "ca20_cafe": {
-              "lines": [
-                "Best flat white in town, they say.",
-                "Rain's holding off, at least."
-              ],
-              "requireGlobal": {
-                "ca20_cafe_open": true
-              }
-            }
-          },
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:ca20_cafe_open",
@@ -1261,6 +1250,22 @@
               "onceOnly": true,
               "bark": "Taking it with you? Can't blame you.",
               "cooldown": 0
+            },
+            {
+              "eventPattern": "room_entered:cafe",
+              "condition": "globalVars.ca20_cafe_open === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "barkDelay": 6000,
+              "bark": "Best flat white in town, they say."
+            },
+            {
+              "eventPattern": "room_entered:cafe",
+              "condition": "globalVars.ca20_cafe_open === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "barkDelay": 18000,
+              "bark": "Rain's holding off, at least."
             }
           ]
         },
@@ -1285,16 +1290,6 @@
           "behavior": {
             "initiallyHidden": true
           },
-          "chatter": {
-            "ca20_cafe": {
-              "lines": [
-                "They've run out of croissants again."
-              ],
-              "requireGlobal": {
-                "ca20_cafe_open": true
-              }
-            }
-          },
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:ca20_cafe_open",
@@ -1318,6 +1313,14 @@
               "condition": "value === true",
               "onceOnly": true,
               "bark": "Was that an alarm code? Out loud?"
+            },
+            {
+              "eventPattern": "room_entered:cafe",
+              "condition": "globalVars.ca20_cafe_open === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "barkDelay": 12000,
+              "bark": "They've run out of croissants again."
             }
           ]
         },
@@ -1341,16 +1344,6 @@
           "currentKnot": "start",
           "behavior": {
             "initiallyHidden": true
-          },
-          "chatter": {
-            "ca20_cafe": {
-              "lines": [
-                "Long queue for a Tuesday."
-              ],
-              "requireGlobal": {
-                "ca20_cafe_open": true
-              }
-            }
           },
           "eventMappings": [
             {
@@ -1376,6 +1369,14 @@
               "onceOnly": true,
               "barkDelay": 2500,
               "bark": "I really didn't need to hear that."
+            },
+            {
+              "eventPattern": "room_entered:cafe",
+              "condition": "globalVars.ca20_cafe_open === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "barkDelay": 24000,
+              "bark": "Long queue for a Tuesday."
             }
           ]
         }

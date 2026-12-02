@@ -2029,7 +2029,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "89779d8225faf4c96bb9075419a360c306eec4b810a0195b6e02f9c8d3733396",
+      "sourceHash": "fdae05232e40812a5d67ded78ad7206940540115ec6ff26ccb0468e7d6227f0b",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2096,7 +2096,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 43 issue(s) and suggestion(s):",
+        "⚠️ Found 40 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 3 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
@@ -2135,12 +2135,9 @@
         "35. ⚠️ WARNING: 'scenarios/_office_kit/ink/agnieszka_duda_ambient.ink': VAR kit_ca13_moved is read but never set (no '~ kit_ca13_moved = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
         "36. ℹ️ NPC needs kit_fatima_begum.thirst: T1 = 0.5 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
         "37. ℹ️ NPC needs kit_chidi_okeke.thirst: T1 = 0.33 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
-        "38. ⚠️ WARNING: NPC 'graham_whitfield' chatter pool 'ca20_cafe' has 2 lines but that NPC will never speak them: the needs engine speaks no pool for this topic (not a chatter object, magnet announce, grumble, work-failure or phone topic). To fix: rename the pool to a topic the engine speaks, such as the affordance.chatter of an object or a magnet's announce; or remove the lines.",
-        "39. ⚠️ WARNING: NPC 'agnieszka_duda' chatter pool 'ca20_cafe' has 1 line but that NPC will never speak it: the needs engine speaks no pool for this topic (not a chatter object, magnet announce, grumble, work-failure or phone topic). To fix: rename the pool to a topic the engine speaks, such as the affordance.chatter of an object or a magnet's announce; or remove the lines.",
-        "40. ⚠️ WARNING: NPC 'yusuf_demir' chatter pool 'ca20_cafe' has 1 line but that NPC will never speak it: the needs engine speaks no pool for this topic (not a chatter object, magnet announce, grumble, work-failure or phone topic). To fix: rename the pool to a topic the engine speaks, such as the affordance.chatter of an object or a magnet's announce; or remove the lines.",
-        "41. 💡 SUGGESTION: global 'kit_quiet' is set (/rooms/training_room/npcs[0]/eventMappings[1]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "42. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "43. 💡 SUGGESTION: global 'ca20_laptop_read' is set (/rooms/cafe/npcs[2]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "38. 💡 SUGGESTION: global 'kit_quiet' is set (/rooms/training_room/npcs[0]/eventMappings[1]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "39. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "40. 💡 SUGGESTION: global 'ca20_laptop_read' is set (/rooms/cafe/npcs[2]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 1/10; small keys 1/64",
         "",
@@ -2151,7 +2148,7 @@
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 27 warnings",
+        "Result: 0 errors (0 known), 24 warnings",
         ""
       ],
       "graphExit": 0,
