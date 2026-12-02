@@ -2,7 +2,7 @@
   "scenario_id": "ca20_remote_and_mobile_working",
   "scenario_name": "Remote and mobile working: two days on the road",
   "titleScreenName": "Working away from the office",
-  "scenario_brief": "You're on a training exercise at Tarrowby Logistics. First you spend two days working away from the depot, and make five everyday calls on the road: on the train, in the café and its queue, and when a tablet goes missing. You make each call, then you see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+  "scenario_brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
   "endGoal": "Walk the two days, then sort the networks and pages at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -459,7 +459,7 @@
       },
       "variant": "full",
       "durationTargetMin": 15,
-      "scopeNote": "Training exercise at Tarrowby Logistics. In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up.",
+      "scopeNote": "In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up.",
       "stages": [
         "brief",
         "mistake",
@@ -495,16 +495,17 @@
           },
           {
             "id": "cafe_call",
-            "situation": "In the café queue, a client rings and asks you to read out the building's alarm code and the room list. What do you say?",
+            "situation": "Lorna from Merrin & Sallow rang during your café day, asking for the alarm code and the room list.",
+            "world": { "optionGlobal": "ca20_call_pick" },
             "options": [
               {
                 "id": "read_it_out",
-                "label": "Read the code and the room list out quietly down the phone",
+                "label": "Read them out on the call as it came in",
                 "safe": false
               },
               {
                 "id": "call_back",
-                "label": "Tell them you'll call back from somewhere private",
+                "label": "Didn't give them out on the call as it came in",
                 "safe": true,
                 "approvedRoute": true
               }
@@ -512,33 +513,35 @@
           },
           {
             "id": "mind_laptop",
-            "situation": "You go to the counter. The friendly person at the next table offers to watch your laptop. What do you do?",
+            "situation": "The first time you walked away from your laptop in the café.",
+            "world": { "optionGlobal": "ca20_laptop_pick" },
             "options": [
               {
                 "id": "take_it",
-                "label": "Thank them, and take the laptop and tablet with you",
+                "label": "Locked the screen or took the laptop with you",
                 "safe": true,
                 "approvedRoute": true
               },
               {
                 "id": "leave_it",
-                "label": "Thank them and leave it with them, back in a minute",
+                "label": "Left the screen open on the table",
                 "safe": false
               }
             ]
           },
           {
             "id": "cafe_wifi",
-            "situation": "The café Wi-Fi list shows two networks that look like the venue's. The stronger one's page asks for your work email and password to get online. What do you do?",
+            "situation": "Two networks on your list were both called BeanBarrow Guest. The stronger one's page asked for your work email and password.",
+            "world": { "optionGlobal": "ca20_wifi_pick" },
             "options": [
               {
                 "id": "sign_in_fake",
-                "label": "Join the stronger network and sign in with your work account",
+                "label": "Typed your work email and password into the Wi-Fi page",
                 "safe": false
               },
               {
                 "id": "venue_or_hotspot",
-                "label": "Ask the staff which network is theirs, or use your phone's hotspot",
+                "label": "Used your phone's hotspot, or got online without giving a Wi-Fi page your work password",
                 "safe": true,
                 "approvedRoute": true
               }
@@ -546,7 +549,7 @@
           },
           {
             "id": "lost_tablet",
-            "situation": "That evening the survey tablet isn't in your bag. It's locked. What do you do?",
+            "situation": "At the end of a site visit, the survey tablet isn't in your bag. You last had it in the taxi. It's locked. What do you do?",
             "options": [
               {
                 "id": "ring_now",
@@ -570,10 +573,16 @@
       "strings": {
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "You're on a training exercise at Tarrowby Logistics. First you spend two days working away from the depot, and make five everyday calls on the road: on the train, in the café and its queue, and when a tablet goes missing. You make each call, then you see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+        "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
         "flipHeading": "Later that day",
+        "worldBeatTrapHeading": "Before opening",
+        "worldBeatTrap": "BeanBarrow opens in ten minutes. Zainab has a box for you.",
+        "worldBeatTrapWaiting": "Plant the box, copy the network, wait for a laptop.",
+        "worldBeatCafeHeading": "Day two",
+        "worldBeatCafe": "You're working from BeanBarrow today.",
+        "worldBeatCafeWaiting": "Get online, order, take your call.",
         "allPhishRight": "Every trap was caught, with every sign named.",
-        "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
+        "noBlameLine": "Reading a screen over someone's shoulder, joining a network with the café's name, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
         "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
         "mondayCard": "On Monday, three things: turn on the screen lock and auto-lock on your own phone if they're not on already; set your devices to forget public Wi-Fi networks and turn off auto-join, so they don't rejoin a look-alike by themselves; and save the 24/7 service desk number in your phone, so if you lose a work device you can report it on the spot. Report anything at work using the route in the box below.",
         "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
@@ -585,7 +594,7 @@
           },
           {
             "heading": "The look-alike and the over-asking page",
-            "text": "You can't tell who runs a hotspot, so ask the venue for the network's name, and don't just pick the strongest signal. A venue's page asks you to accept the terms, sometimes an email or a room number. It never needs your work password; if one asks, close it, use your phone's hotspot, and report it."
+            "text": "A copy can add a word like FREE to look like the venue's, or carry the venue's exact name, so the name alone proves nothing. The copy may have the stronger signal or the weaker one. Ask the staff how theirs works: a venue's page asks you to accept the terms, sometimes an email or a room number, and never your work password. If a Wi-Fi page asks for your work password, close it. Treat any open network as untrusted: let the VPN connect before you work, or use your phone's hotspot."
           },
           {
             "heading": "Out of sight, out of earshot",
@@ -606,28 +615,32 @@
         ],
         "flipMontageByChoice": {
           "cafe_wifi": {
-            "sign_in_fake": "The stronger network wasn't the café's; it was named to look like it. Your work password went to whoever set it up, and by mid-afternoon someone had signed in as you from across town.",
-            "venue_or_hotspot": "You joined the network the staff named and waited for the VPN. The look-alike with the stronger signal was the one the attackers were hoping you'd pick, and it got nothing from you."
+            "sign_in_fake": "The stronger BeanBarrow Guest was the box in the plant, named letter for letter like the café's. Your work password went to whoever put it there, and by the afternoon someone had signed in as you from across town.",
+            "venue_or_hotspot": "You never typed your work password into a Wi-Fi page, so the box in the plant never got it."
           },
           "train_screen": {
             "aisle_open": "The student in the row behind read three clients' names off your screen before you closed it. She wasn't being nosy; the screen was just there.",
             "back_to_wall": "With your back to the wall and the privacy screen on, the names stayed yours. The student behind you saw a spreadsheet of nothing in particular."
           },
           "cafe_call": {
-            "read_it_out": "Everyone in the queue heard the alarm code and which rooms to go to. By the next day the client had changed the code, and every cleaner needed the new one.",
-            "call_back": "\"I'll call you back\" was a complete answer. You rang from outside, and nobody in the queue heard a thing."
+            "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day.",
+            "call_back": "You gave nothing to a call you hadn't checked. If the code went anywhere, it went to Lorna's own number, from somewhere nobody could hear."
           },
           "mind_laptop": {
-            "leave_it": "The stranger was lovely and touched nothing. The couple at the next table, though, could read your open inbox for the whole four minutes you were at the counter.",
-            "take_it": "The laptop and tablet came with you to the counter, so there was nothing on the table for anyone to read, and nothing to walk off."
+            "leave_it": "The first time you walked away, you left the screen open on the table. Anyone at the next table could read your inbox without meaning to; the screen was just there.",
+            "take_it": "The first time you walked away, the screen was locked or the laptop went with you. That time, nothing was left out for anyone to read."
           },
           "lost_tablet": {
-            "wait_morning": "The tablet sat in the café overnight, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours.",
-            "ring_now": "You rang the service desk that evening. They locked the tablet within minutes, and when the café found it the next day it was switched back on. The hours that matter never happened."
+            "wait_morning": "The tablet spent the night in the back of a taxi, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours.",
+            "ring_now": "You rang the service desk that evening. They locked the tablet within minutes, and the taxi firm handed it in the next day. The hours that matter never happened."
           }
         },
         "defendIntro": "Those were the everyday calls, and you've seen where each one can lead. None of it takes anything clever, just a moment's attention at the right time. Now it's your turn: tell the safe networks and pages from the look-alikes."
       },
+      "stepAways": [
+        { "id": "set_trap", "after": "brief", "event": "episode_world_beat", "readyGlobal": null, "doneGlobal": "ca20_trap_done", "pickedKey": "trapBeatPicked", "strings": "worldBeatTrap", "facilitated": false, "resumeOnDone": true },
+        { "id": "cafe_day", "after": "mistake", "event": "episode_world_beat", "readyGlobal": null, "doneGlobal": "ca20_cafe_done", "pickedKey": "cafeBeatPicked", "strings": "worldBeatCafe", "facilitated": false, "resumeOnDone": true }
+      ],
       "debrief": {
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
