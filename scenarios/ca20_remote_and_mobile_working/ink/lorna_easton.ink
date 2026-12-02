@@ -5,7 +5,7 @@
 // "Call" button (call entry, knot callback) or "Call back" (incoming, diverted). Opening
 // the text thread (start) never does.
 VAR ca20_in_cafe = false
-VAR ca20_call_owed = false
+VAR ca20_call_owed = false // Synced scenario global
 VAR ca20_call_ended = false
 VAR ca20_call_code_given = false
 VAR ca20_call_pick = ""

@@ -1069,7 +1069,7 @@
         "ambient": "#8e939f",
         "emitters": {
           "lw_guest_ap": { "color": "#2a8cff", "radius": 6, "intensity": 0.6, "effect": "blink", "above": true, "offsetX": 0, "offsetY": -1 },
-          "planted_rogue_ap": { "color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3 },
+          "ca20_planted_ap": { "color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3 },
           "fire_alarm_point": [ { "intensity": 0 } ]
         },
         "lights": [
@@ -1109,6 +1109,7 @@
               "interactable": true,
               "active": true,
               "droppable": true,
+              "needsTag": "tag_ca20_flat_white",
               "observations": "A flat white from BeanBarrow, still hot."
             }
           ],
@@ -1179,6 +1180,7 @@
             {
               "eventPattern": "global_variable_changed:ca20_trap_done",
               "condition": "value === true",
+              "fireOnlyWhenLoaded": true,
               "walkOut": {
                 "to": "cafe_porch"
               }
@@ -1237,7 +1239,9 @@
             },
             {
               "eventPattern": "global_variable_changed:ca20_laptop_pick",
-              "condition": "value === 'leave_it' && globalVars.player_laptop_owner_away === true && !globalVars.player_laptop_screen_locked && !globalVars.ca20_laptop_read && !globalVars.ca20_cafe_done",
+              "condition": "value === 'leave_it' && globalVars.player_laptop_owner_away === true && !globalVars.player_laptop_screen_locked && !globalVars.ca20_cafe_done",
+              "fireOnlyWhenLoaded": true,
+              "onceOnly": true,
               "delayMs": 6000,
               "setGlobal": {
                 "ca20_laptop_read": true
@@ -1563,6 +1567,7 @@
           "position": { "x": 3.2, "y": 6.1, "elevation": 30 },
           "takeable": true,
           "droppable": true,
+          "needsTag": "tag_ca20_laptop",
           "workstation": true,
           "playerOwned": true,
           "playerLeaveRadius": 2.5,
