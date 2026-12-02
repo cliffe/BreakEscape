@@ -334,18 +334,7 @@
                  "x":122,
                  "y":294
                 }, 
-                {
-                 "gid":863,
-                 "height":31,
-                 "id":34,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":38,
-                 "x":170,
-                 "y":298
-                }, 
+                 
                 {
                  "gid":1180,
                  "height":32,
@@ -355,21 +344,10 @@
                  "type":"",
                  "visible":true,
                  "width":58,
-                 "x":190,
+                 "x":207,
                  "y":258
                 }, 
-                {
-                 "gid":354,
-                 "height":76,
-                 "id":38,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":38,
-                 "x":248,
-                 "y":298
-                },
+                
             
                 {
                  "gid":818,
@@ -564,17 +542,7 @@
                  "x":124,
                  "y":284
                 }, 
-                {
-                 "height":10,
-                 "id":35,
-                 "name":"collision",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":34,
-                 "x":172,
-                 "y":288
-                }, 
+                 
                 {
                  "height":10,
                  "id":37,
@@ -583,20 +551,10 @@
                  "type":"",
                  "visible":true,
                  "width":54,
-                 "x":192,
+                 "x":209,
                  "y":248
-                }, 
-                {
-                 "height":10,
-                 "id":39,
-                 "name":"collision",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":34,
-                 "x":250,
-                 "y":288
-                }],
+                } 
+                ],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
