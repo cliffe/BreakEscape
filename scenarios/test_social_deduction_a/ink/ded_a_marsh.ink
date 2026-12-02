@@ -34,7 +34,7 @@ Imogen Marsh: Oh, hello! Are you a member? No? Good, members never ask me anythi
 
 === small_talk ===
 Imogen Marsh: Lovely. I catalogued half these books, and tonight people are finally looking at them. Mostly the wrong half, but still.
-Imogen Marsh: Please don't ask about the shelf marks. I've changed the same one four times tonight and I'm not proud.
+Imogen Marsh: The shelf marks are a sore point. I've changed the same one four times tonight and I'm not proud.
 -> hub.topics
 
 === ask_favour ===
@@ -63,7 +63,7 @@ Narrator: You tell Marsh what you've found. #verdict:accuse
 
 === accused ===
 { deduction_outcome_ded_a_marsh == "right_guilty":
-    Imogen Marsh: Oh. You actually counted. Nobody here ever counts anything I do.
+    Imogen Marsh: Oh. You actually counted. Fair enough, I'd have done the same.
 - else:
     Imogen Marsh: Eight years shelving their books, and this is what they'll say about me. You've got it wrong.
 }

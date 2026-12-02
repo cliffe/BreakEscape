@@ -31,7 +31,7 @@ Helen Venn: Hello. You look like someone with a budget. No? Pity. Have a canapé
 
 === small_talk ===
 Helen Venn: Productive. I've pitched my research to three trustees and a man who turned out to be the caterer.
-Helen Venn: I never stand with my back to the bookcases, mind. Don't ask. It isn't a party story.
+Helen Venn: I never sit near the bookcases, mind. The draught off those windows has seen off three of my scarves.
 -> hub.topics
 
 === code ===
@@ -58,7 +58,7 @@ Narrator: You tell Venn what you've found. #verdict:accuse
 
 === accused ===
 { deduction_outcome_ded_a_venn == "right_guilty":
-    Helen Venn: Ah. You were the one person here worth talking to. I should have known that was a warning.
+    Helen Venn: Ah. You were the one person here worth talking to, and you listened properly. Fair enough.
 - else:
     Helen Venn: Three years building trust in this room, and you've spent it in a sentence. You've got it wrong.
 }
@@ -66,5 +66,5 @@ Helen Venn: We're done here. #exit_conversation
 -> hub.topics
 
 === leave ===
-Helen Venn: Enjoy the evening. If you meet anyone with a chequebook, send them my way. #exit_conversation
+Helen Venn: Enjoy the evening. If you meet anyone generous, send them my way. #exit_conversation
 -> hub.topics

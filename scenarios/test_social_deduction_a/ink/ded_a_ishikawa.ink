@@ -25,7 +25,7 @@ Yuki Ishikawa: Hi! Sorry, I've been talking to the portraits. They're better lis
 
 === small_talk ===
 Yuki Ishikawa: Amazing. Three hundred years of bookbinding in one building, and free wine. My thesis has never been so close.
-Yuki Ishikawa: Sorry, I keep checking the clock. I lose whole evenings to old books, and I promised myself not tonight.
+Yuki Ishikawa: Sorry, I keep checking the time. I lose whole evenings to old books, and the last bus home leaves early.
 -> hub.topics
 
 === accuse ===
