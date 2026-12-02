@@ -1481,3 +1481,23 @@ test('X16 DL36: a trigger, mapping or ink choice reading an onEarn global withou
   assert.deepEqual(r[4], [], 'a guarded ink choice is quiet');
   assert.deepEqual(r[5], [], 'an onEarn global nothing reads is quiet');
 });
+
+// ---- lints_extra X17 (P10-C2b): DL37, a server-written deduction global compared to '' ---------------------------
+test("X17 DL37: a condition comparing a deduction global to '' warns and says what to write; a truthiness test is quiet", { skip }, () => {
+  const trig = (condition) => (j) => {
+    j.triggers.push({ id: 't_verdict_watch', on: 'global_variable_changed:b_briefed', condition,
+      actions: [{ type: 'set_global', key: 'b_heard_alarm', value: true }] });
+  };
+  const r = lintAll([
+    { json: mut(trig("globalVars.deduction_verdict_ded_b_okoro === '' && globalVars.b_briefed")) },
+    { json: mut(trig('globalVars.deduction_outcome_ded_b_haddad !== ""')) },
+    { json: mut(trig('!globalVars.deduction_verdict_ded_b_okoro && globalVars.b_briefed')) },
+    { json: mut(trig("globalVars.b_wrong_name === ''")) },
+  ]);
+  expectOnly(r[0], 37, "⚠️ SOCIAL: deduction: DL37: 't_verdict_watch' condition compares 'deduction_verdict_ded_b_okoro' to '': " +
+    "the server writes it only with a value, so before that it is absent, not ''; write !globalVars.deduction_verdict_ded_b_okoro");
+  expectOnly(r[1], 37, "compares 'deduction_outcome_ded_b_haddad' to '': the server writes it only with a value, so before that it is absent, not ''; write globalVars.deduction_outcome_ded_b_haddad");
+  assert.deepEqual(r[2], [], 'a truthiness test is quiet');
+  assert.ok(!r[3].some((s) => rule(s) === 37), 'a non-deduction global is not DL37\'s');
+});
+

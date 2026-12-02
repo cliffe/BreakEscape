@@ -91,6 +91,7 @@ module ValidateSocial
       issues.concat(dl34(d))
       issues.concat(dl35(d))
       issues.concat(dl36(d))
+      issues.concat(dl37(d))
       issues
     end
 
@@ -3427,6 +3428,33 @@ module ValidateSocial
         end
       end
       out
+    end
+
+    # ---- lints_extra X17: DL37, a server-written deduction global compared to '' ---------------------------------
+
+    # The server writes deduction_* globals only when it has a value: before that the global is absent (the server's
+    # globals, and the client's when undeclared), so `=== ''` is never true and `!== ''` always is. Ink reads its VAR
+    # default and is not checked here.
+    EMPTY_CMP = /globalVars\.(deduction_\w+)\s*([!=]==?)\s*(?:''|"")|(?:''|"")\s*([!=]==?)\s*globalVars\.(deduction_\w+)/.freeze
+
+    def self.dl37(d)
+      out = []
+      each_hash_owned(d.json) do |h, owner|
+        h.each do |k, v|
+          next unless k.match?(/condition\z/i) || k == 'on'
+
+          strings(v).each do |cond|
+            cond.scan(EMPTY_CMP) do |g1, op1, op2, g2|
+              g = g1 || g2
+              fix = (op1 || op2).start_with?('=') ? "!globalVars.#{g}" : "globalVars.#{g}"
+              where = h['id'] || owner || h['type'] || 'the scenario'
+              out << warn_("DL37: '#{where}' #{k} compares '#{g}' to '': the server writes it only with a value, so before " \
+                           "that it is absent, not ''; write #{fix}")
+            end
+          end
+        end
+      end
+      out.uniq
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------
