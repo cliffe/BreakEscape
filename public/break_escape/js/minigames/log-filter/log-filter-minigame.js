@@ -13,7 +13,8 @@
  *   additionalTabs[], requireAllTabs, completionActions[], progressActions[]
  *
  * Optional wording (defaults are built from the scenario's own labels):
- *   instructionText — one line in the status bar on the log tab ("Click a row to read it...")
+ *   instructionText — one line in the status bar on the log tab ("Click a row to read it...");
+ *     with an anomaly and no instructionText, a default names the flag button
  *   completeBanner  — shown once the investigation is complete
  *   nextTabPrompt   — shown after flagging when requireAllTabs still needs a tab
  *   nextTabButton   — the button that opens that tab
@@ -1486,9 +1487,13 @@ export class LogFilterMinigame extends MinigameScene {
         sb.appendChild(countEl);
         sb.appendChild(filtersEl);
         // The cue ends once the login is flagged (sis01 reading R2 m4)
-        if (this._instructionText && !this._sessionFlagged) {
+        // A log with a flag target says what the step is, without saying which row: the scenario's
+        // own instructionText wins, else a plain default naming the flag button (playtests A and C)
+        const cueText = this._instructionText
+            || (this._anomaly ? `Select the entry that doesn't fit, then press [${this._flagActionLabel}].` : '');
+        if (cueText && !this._sessionFlagged) {
             const cue = this._el('span', 'lf-status-bar-instruction');
-            cue.textContent = displayDashes(this._instructionText);
+            cue.textContent = displayDashes(cueText);
             sb.appendChild(cue);
         }
     }

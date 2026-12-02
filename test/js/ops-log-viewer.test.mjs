@@ -857,3 +857,15 @@ test('flag: the flagged row has its own look, none before a right flag, in squar
     assert.match(rule[1], /repeating-linear-gradient/, 'it is not just a tint like a selected row');
     assert.doesNotMatch(css, /border-radius:\s*[1-9]|blur|box-shadow/);
 });
+
+test('flag: the status bar says what the step is only when the log has a flag target', async () => {
+    hooks();
+    const cue = (m) => root(m).querySelector('[data-ops-log="instruction"]');
+    const m = await openFlaggable({ data: { flagActionLabel: 'FLAG SWIPE' } });
+    assert.equal(cue(m).textContent, "Select the entry that doesn't fit, then press FLAG SWIPE.");
+    assert.ok(!/s2/.test(cue(m).textContent), 'it does not say which row');
+    const plain = await open({ answers: [answer(rowsWithAnomaly())] });
+    await settle();
+    assert.equal(cue(plain), null, 'no flag target, no instruction element');
+    unhook();
+});

@@ -207,6 +207,13 @@ export class OpsLogMinigame extends MinigameScene {
         btn.textContent = 'REFRESH';
         btn.addEventListener('click', () => this._load());
         status.appendChild(count);
+        // A log with a flag target says what the step is, without saying which row. Built only then,
+        // so a log without one keeps exactly the DOM it had (playtests A and C)
+        if (this._flaggable) {
+            const cue = this._el('span', 'ol-instruction', { 'data-ops-log': 'instruction' });
+            this._dom.instruction = cue;
+            status.appendChild(cue);
+        }
         status.appendChild(btn);
         for (const n of [caption, filters, tableWrap, detail, status]) wrap.appendChild(n);
         c.appendChild(wrap);
@@ -518,5 +525,9 @@ export class OpsLogMinigame extends MinigameScene {
     _renderStatus() {
         const base = this._state === 'ready' ? countText(this._visibleRows().length, this._rows.length) : '';
         this._dom.count.textContent = this._note && this._state === 'ready' ? `${base}  ${this._note}` : base;
+        if (this._dom.instruction) {
+            this._dom.instruction.textContent = this._state === 'ready' && !this._flaggedId
+                ? `Select the entry that doesn't fit, then press ${this._flagLabel}.` : '';
+        }
     }
 }

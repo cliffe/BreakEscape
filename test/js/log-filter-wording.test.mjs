@@ -100,12 +100,18 @@ test('reopen: the completion global marks it done; tab_viewed globals mark tabs 
     assert.equal(explicit._sessionFlagged, false, 'completedGlobal wins over the derived one');
 });
 
-test('instructionText adds a cue to the status bar on the log tab, and is absent by default', () => {
+test('instructionText adds a cue to the status bar on the log tab, and defaults to a flag-step line only with a flag target', () => {
     const plain = make(vpn());
     plain._dom = { statusBar: new FakeEl('div') };
     plain._currentTab = 'session_log';
     plain._updateStatusBar();
-    assert.ok(!plain._dom.statusBar.querySelector('.lf-status-bar-instruction'));
+    assert.equal(plain._dom.statusBar.querySelector('.lf-status-bar-instruction').textContent,
+        "Select the entry that doesn't fit, then press [FLAG SESSION].", 'a flag target gets the default cue naming the button');
+    const noTarget = make(vpn({ anomaly: undefined }));
+    noTarget._dom = { statusBar: new FakeEl('div') };
+    noTarget._currentTab = 'session_log';
+    noTarget._updateStatusBar();
+    assert.ok(!noTarget._dom.statusBar.querySelector('.lf-status-bar-instruction'), 'no flag target, no cue');
 
     const cued = make(vpn({ instructionText: 'Click a row to read it.' }));
     cued._dom = { statusBar: new FakeEl('div') };
