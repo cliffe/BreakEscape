@@ -316,7 +316,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     and onRead. %>
         {
           "taskId": "bed4_estimate",
-          "title": "Look at Bed 4's monitor, then tell Sarah when the monitors will be back",
+          "title": "Tell Sarah when the monitors will be back (Ward 7)",
           "type": "manual",
           "status": "active",
           "optional": true
@@ -411,9 +411,18 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "status": "active"
 <%# status: active — Ravi's Ink calls #complete_task:ravi_signoff directly (no #unlock_task exists). %>
         },
+<%# Minors pass: the old title bundled two actions (map rules, then David). The map review is its own
+    task now, completed by Sarah's mappings on network_rules_reviewed (appended last, with a
+    game_loaded twin). It adds one required task to the tasks-based score count. %>
+        {
+          "taskId": "review_network_rules",
+          "title": "Review the network rules at the map (IT office)",
+          "type": "manual",
+          "status": "active"
+        },
         {
           "taskId": "david_safety_case",
-          "title": "Review the map's network rules first, then get David Osei's sign-off (Major Incident Room)",
+          "title": "Get clinical sign-off (David Osei, Major Incident Room)",
           "type": "npc_conversation",
           "targetNPC": "david_osei",
           "status": "active"
@@ -1113,6 +1122,18 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "eventPattern": "game_loaded",
               "condition": "globalVars.debrief_started === true && globalVars.network_isolated !== true",
               "unlockAim": ["ncsc_debrief"]
+            },
+<%# Minors pass: the map review is its own task. Appended last, so no index moves. %>
+            {
+              "eventPattern": "global_variable_changed:network_rules_reviewed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "review_network_rules"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.network_rules_reviewed === true",
+              "completeTask": "review_network_rules"
             }
           ]
         },

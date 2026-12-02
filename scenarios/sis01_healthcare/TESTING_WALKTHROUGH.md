@@ -45,7 +45,7 @@ completes the task; the playtest reaches them by playing, not by setting them.
 |-----|---------|-----------|
 | 1 | `talk_to_sarah` | `#complete_task:talk_to_sarah` in `npc_sarah.ink` (`arrival_briefing` and `start`); `briefing_played=true` also completes it through Sarah's eventMapping |
 | 1 (removed) | `check_monitoring_station` | no longer a task (reading pass C35a). Opening the monitoring station still sets `monitoring_station_viewed`; Sarah's eventMapping index 2 stays as an empty placeholder |
-| 1 (optional) | `bed4_estimate` ("Look at Bed 4's monitor, then tell Sarah when the monitors will be back") | Sarah's eventMappings on `bed4_escalated` or `sarah_given_soon_estimate`, whichever answer the player gives |
+| 1 (optional) | `bed4_estimate` ("Tell Sarah when the monitors will be back (Ward 7)") | Sarah's eventMappings on `bed4_escalated` or `sarah_given_soon_estimate`, whichever answer the player gives |
 | 1 | `collect_mar_charts` | picking up `mar_charts_stack` (`collect_items`, group `mar_charts`); reading it sets `paper_charts_collected=true` |
 | 1 (optional) | `pump_dose_check` | `pump_dose_correct=true` or `drug_library_override=true` -> `bed2_patient` eventMapping -> `completeTask` |
 | 1 side-fx | Bed 4 safe | `bed4_escalated=true` stops the Bed 4 deterioration timers (their condition is `!bed4_escalated`) and sends Amy to Bed 4 |
@@ -53,9 +53,10 @@ completes the task; the playtest reaches them by playing, not by setting them.
 | 2 | `access_siem` | `siem_escalated=true` -> Ravi eventMapping -> `completeTask`; either order vs `vpn_anomaly` |
 | 2 | `vpn_anomaly` | VPN log viewer `completionActions` (`vpn_anomaly_identified=true` and `complete_task:vpn_anomaly`) on confirming the flag; either order vs `access_siem` |
 | 2 | `brief_ravi` | unlocked by Ravi's eventMappings once both `siem_escalated` and `vpn_anomaly_identified` are true; completed by `#complete_task:brief_ravi` in `npc_ravi.ink` (`start` or `give_itsec_code`) |
-| 2 side-fx | David's gate | `network_rules_reviewed=true` (set by the first rule opened on the network map, and restored when the map is reopened) is read by David's `give_clinical_code` chain: it must be true before he asks the cost question, and his task title says to review the rules first |
+| 2 side-fx | David's gate | `network_rules_reviewed=true` (set by the first rule opened on the network map, and restored when the map is reopened) is read by David's `give_clinical_code` chain: it must be true before he asks the cost question, and the map review is its own task (`review_network_rules`) just before his sign-off |
+| 3 | `review_network_rules` ("Review the network rules at the map (IT office)") | `network_rules_reviewed=true` -> Sarah eventMapping (appended last, `onceOnly`) -> `completeTask`; a `game_loaded` twin covers a reload. Minors pass: split from David's title, so the tasks-based score count has one more task |
 | 3 | `ravi_signoff` | `npc_ravi.ink:give_itsec_code` -> `#give_item:notes`, `#set_global:itsec_authorised:true`, `#complete_task:ravi_signoff` |
-| 3 | `david_safety_case` ("Review the map's network rules first, then get David Osei's sign-off") | `npc_david.ink:clinical_signoff` -> `#give_item:notes`, `#set_global:clinical_eng_authorised:true`, `#complete_task:david_safety_case` (judging HC-001 sets `safety_claim_hc001_assessed` but does not complete the task) |
+| 3 | `david_safety_case` ("Get clinical sign-off (David Osei, Major Incident Room)") | `npc_david.ink:clinical_signoff` -> `#give_item:notes`, `#set_global:clinical_eng_authorised:true`, `#complete_task:david_safety_case` (judging HC-001 sets `safety_claim_hc001_assessed` but does not complete the task) |
 | 3 (SEVER without forms) | `ravi_signoff`, `david_safety_case` | `network_isolated=true` with `network_isolation_authorised` false -> Sarah `skipTask` mapping -> shown as skipped, not counted. The sever also reveals aims 3 and 4 through Sarah's `unlockAim` relay. Aim 3 completes once `helen_ico_advisory` is done or skipped as well |
 | 3 | `authorise_isolation_panel` | `network_isolated=true` -> Ravi eventMapping -> `completeTask` (SEVER confirmed on the network map) |
 | 4 | `initiate_backup` | `backup_restore_initiated=true` -> Helen eventMapping -> `completeTask` |
@@ -71,9 +72,9 @@ completes the task; the playtest reaches them by playing, not by setting them.
 
 Most titles now name a room. Match on these in the objectives panel.
 
-- Aim 1, Assess Ward 7: "Talk to Charge Nurse Sarah Mitchell"; "Look at Bed 4's monitor, then tell Sarah when the monitors will be back" (optional); "Collect the paper drug charts (Sarah's desk drawer)"; "Set Bed 2's morphine from her paper chart (Sarah has no one free)" (optional)
+- Aim 1, Assess Ward 7: "Talk to Charge Nurse Sarah Mitchell"; "Tell Sarah when the monitors will be back (Ward 7)" (optional); "Collect the paper drug charts (Sarah's desk drawer)"; "Set Bed 2's morphine from her paper chart (Sarah has no one free)" (optional)
 - Aim 2, Investigate the Attack: "Get a briefing from Ravi Anand (IT Security office, your pass opens it)"; "Escalate the real attack alerts (security alert log on Ravi's laptop, IT office)"; "Find and flag the suspicious remote login (log terminal, IT office)"; "Brief Ravi on your findings"
-- Aim 3, Authorise Network Isolation: "Get IT Security sign-off (Ravi Anand, IT Security office)"; "Review the map's network rules first, then get David Osei's sign-off (Major Incident Room)"; "Decide with Helen when the ICO hears (Major Incident Room)"; "Confirm the isolation at the network map (IT office)"
+- Aim 3, Authorise Network Isolation: "Get IT Security sign-off (Ravi Anand, IT Security office)"; "Review the network rules at the map (IT office)"; "Get clinical sign-off (David Osei, Major Incident Room)"; "Decide with Helen when the ICO hears (Major Incident Room)"; "Confirm the isolation at the network map (IT office)"
 - Aim 4, Restore Safe Clinical Operations: "Choose a restore source at the backup console (Major Incident Room)"; "Verify drug library integrity (Major Incident Room)"; optional: "Advise Helen Carver on asking the NCSC for help (Major Incident Room)", "Advise Helen on the ransom (Major Incident Room)", "Tell Dr Hartley when patients should hear (Major Incident Room)", and "Tell Sarah the drug library was tampered with" (locked until the tamper is found)
 - Aim 5, NCSC Debrief: "Attend the debrief with Priya S. (Major Incident Room)"
 
@@ -225,6 +226,7 @@ There is no `major_incident` global: the Major Incident was declared at 22:38 on
 - [ ] All three opening choices lead to `siem_briefing`, then a choice to ask about the VPN login (`vpn_briefing`) or go straight to the SIEM
 - [ ] `access_siem` and `vpn_anomaly` can be done in either order
 - [ ] When both `siem_escalated` and `vpn_anomaly_identified` are true, `brief_ravi` unlocks and his hub offers the sign-off request (`give_itsec_code`)
+- [ ] In `give_itsec_code`, a player who has not asked "Did any of this show up before last night?" hears one extra line after the form: "One thing still bothers me. How did his password get out? My draft timeline's on the desk. Start at the top." It points to the Incident Timeline note (08:47, phishing email on FINWKS-047) without saying so. Priya's "That's one" depends on the player having met it (route `r24g`)
 - [ ] His hub also offers the NAS question (`nas_question`): choosing to scan sets `nas_scan_requested`, which starts a 90 s timer that sets `nas_integrity_checked` (Ravi barks when it finishes)
 
 ### Interact: SIEM Console (`siem_console`, `siem_dashboard`)
@@ -233,6 +235,7 @@ There is no `major_incident` global: the Major Incident was declared at 22:38 on
 - [ ] Escalating all critical alerts within 240 s: `siem_escalated` -> `true`
 - [ ] Dismissing a critical alert: `siem_missed_alerts` -> `true`
 - [ ] Ravi barks on `siem_escalated`: the critical alerts, and that the cross-zone RDP is how they got across to the clinical side
+- [ ] The result banner (INCIDENT TEAM NOTIFIED or CRITICAL ALERTS MISSED, with the escalated/dismissed/not triaged counts) holds 2 s, then the scene closes and the same verdict appears as a toast (6 s, once only, also when the X closes the scene early). A missed run shows a warning toast
 - [ ] `access_siem` task completes; `ravi_siem_briefed` -> `true`
 - [ ] If `vpn_anomaly` is not yet done: the task remains visible and active
 
@@ -281,7 +284,7 @@ There is no `major_incident` global: the Major Incident was declared at 22:38 on
   - `siem_escalated=true`, `vpn_anomaly_identified=true` etc.
 
 ### Interact: David Osei (tile 2.6,3.0)
-- [ ] `start` knot: introduces the safety case ("provided that" claims); offers to look at HC-001 (or lets the player skip, at a trust cost). His task is titled "Review the map's network rules first, then get David Osei's sign-off (Major Incident Room)"
+- [ ] `start` knot: introduces the safety case ("provided that" claims); offers to look at HC-001 (or lets the player skip, at a trust cost). His task is titled "Get clinical sign-off (David Osei, Major Incident Room)"; the map review is the separate task before it
 - [ ] `safety_case_hc001`: claim, argument and evidence, then a three-way verdict. The choice sets `hc001_verdict` and `safety_claim_hc001_assessed` -> `true`; his follow-up questions are optional
 - [ ] His hub offers "I need your clinical sign-off" once HC-001 is assessed. `give_clinical_code` checks in order: HC-001 assessed (else it opens HC-001), `siem_escalated` ("Triage the alerts on his laptop first"), `network_rules_reviewed` ("Have you looked at what the map says the cut costs? Go and look, then we'll talk"), then the `isolation_cost` question about what the wards lose when the link goes. A wrong answer or "I'm not sure yet" sends the player back to the network map; the right answer (the other wards lose the EHR copy) leads to `clinical_signoff`, which says "Took a second look, but you got there" if the player was sent away first. So David's sign-off cannot be had until the map's rules have been opened at least once
 - [ ] `clinical_signoff`: David gives the signed Clinical Safety Sign-Off (Network Isolation) form, sets `clinical_eng_authorised` -> `true` and completes `david_safety_case`. If Dr Hartley has not already arranged printouts, the cost answer also sets `isolation_risk_accepted`
@@ -345,7 +348,7 @@ There is no `major_incident` global: the Major Incident was declared at 22:38 on
   - [ ] Hamza Iqbal (pharmacist) becomes visible in Ward 7 and begins patrolling
   - [ ] The Bed 2 pump keeps its tampered behaviour until the library is restored
 - [ ] DIFF VIEW: the modified time (Mon 18:47) and the changed fields: DOSE_MIN 0.5 to 20, DOSE_MAX 4 to 40 and RATE_MAX 4 to 40; opening it sets `library_tamper_timestamp_noted` -> `true`
-- [ ] VERIFICATION: two sources, each with its own button. Paper MAR Charts: [READ MAR CHART] (needs `paper_charts_collected`; locked message sends the player back to the Ward 7 nursing station). Manufacturer Datasheet: [READ DATASHEET] (needs `manufacturer_datasheet_available`; the locked message now says the InfusionGuard binder is on the conference table in this room, beside the laptops: read it, then come back)
+- [ ] VERIFICATION: two sources, each with its own button. Paper MAR Charts: [READ MAR CHART] (needs `paper_charts_collected`; locked message sends the player back to the Ward 7 nursing station). Manufacturer Datasheet: [READ DATASHEET] (needs `manufacturer_datasheet_available`; the locked message now says the InfusionGuard binder is on the conference table in this room, beside the laptops: read it, then come back). Clicking the greyed [READ DATASHEET] button also shows "Not read yet. The InfusionGuard binder is on the conference table in this room." in the amber line under the sources (`lockedClickMessage`; the button is `aria-disabled`, not `disabled`, so the click registers)
   - [ ] consulting each sets `mar_charts_drug_referenced` / `manufacturer_datasheet_referenced` -> `true`
   - [ ] the restore button is styled disabled until both sources are consulted, but a click on it is not dead: the hint line under it reads "Read both sources first." (the wording follows the source count: "Read the source first." for one, "Read all N sources first." for more than two)
 - [ ] On restore confirm:
