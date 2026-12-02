@@ -1252,3 +1252,201 @@ the settlements.
 - that the merged confirm in SC6 opens above the review form and that the four `trust` answers land before the
   close (the bridge waits for them);
 - that the curved arc opens the port rule (the stub screenshot).
+
+# Round 5 (final)
+
+Reviewer: a fresh, adversarial, read-only pass on `SHOWCASE_PLAN.md` rev 4 (`7fbdfd947`). Every claim below was
+checked in the code on `build/deduction` at that commit. Section refs are rev 4's.
+
+## R4 findings: status
+
+| Finding | Status | Checked against |
+|---|---|---|
+| SR4-1 (SC5 rule `connectionType`) | **Holds.** `curved` rules are drawn for any two named slots, and the line, its hit path, the `!` marker and the label are all wired to `_toggleRule` (`network-segmentation-map-minigame.js:529-551`, `:655-666`). The toggle writes `rulesReviewedVar` (`:345-347`), and that unlocks CUT PORT (`:150-156`). See answer 3 | code |
+| SR4-2 (SC4 backup on any restore) | **Holds.** `backup_restore_initiated` is in `BACKUP_GLOBALS`, so `t_sc4_backup` resolves to the library for the server's claim check (`deduction_routes.rb:23`, `:273-283`) | code |
+| SR4-3 (per-cell triggers) | **Holds in logic, and the deviation is right.** An object with `triggerOnInteract` runs its actions and returns (`interactions.js:1202-1204`) before the `text_file` branch (`:2068-2088`) and the notes branch (`:2160-2174`), and both of those fire `onRead.setVariable`. In a container the read hook is at `container-minigame.js:2557-2584` (the plan's `:2440-2464` has drifted). **But** a trigger on `global_variable_changed:sc4_minutes_read` has no room the server can find, so every claim is refused. See SR5-1 | code |
+| SR4-4 (BLE asset tracker) | **Holds, and the deviation is right.** A `ble` lock needs a `ble_scanner` in the inventory and opens the scanner pre-targeted on the object (`unlock-system.js:1504-1534`). A PIN pair completes it (`ble-scanner-minigame.js:547-576`, `:578-596`), and the server trusts the method (`game.rb:5299-5304`). `onPairSetGlobal` is only a debrief global, and the clue is the log inside. The trigger's `where.itemId` gives it a room (`deduction_routes.rb:220-229`) and a closed container for DL8 (`deduction.rb:2104-2115`). Three wrong PINs, though, lock the only recovery for the session. See SR5-3 | code |
+| SR4-5 (visit, not click) | **Holds.** The slot, RoE purpose (2), the console and lesson (2) all measure the visit. "Click" is left only in the policy line | plan |
+| SR4-6 (E13 landed) | **Holds** | plan, `7f26edcda` |
+| SR4-7 (timers stop at the close) | **Holds.** `cancelOnGlobal` and `startOnGlobal` exist (`ui/scenario-timer-dispatcher.js`, `ui/scenario-timer.js:51-59`). Every tamper trigger reads `!globalVars.deduction_closed`. Bell 3 has one `_go` global | code |
+| SR4-8 (SC2 `endingCheck: false`) | **Holds** (`systems/ending-check.js:22`) | code |
+| SR4-9 (press text) | **Holds** | plan |
+| SR4-10 (SC6 as a game) | **Holds.** See answer 2. The merged confirm reuses the outbox text, which points at a screen the player is not looking at (SR5-4) | code |
+
+## The planner's three open checks
+
+**1. Do one-trigger-per-clue routes pass DL7(c)? Yes.** For a `trigger` route with `closedBy`, `dl7_gate` reads that
+trigger's own `condition` (`route_source`, `deduction.rb:3089-3091`). It needs a closing term matching
+`!globalVars.<g>` (`:1730-1741`), and `condition: "!globalVars.deduction_faded_<cell>"` matches. `dl7_fade` needs three
+things (`:1708-1722`):
+- a `closedBy` route;
+- an open route (the shredder, the backup, the scanner, the tracker);
+- no route that is both, which holds because each recovery has its own trigger id.
+
+A failed condition does not use the trigger up, because the once-key is written only after `where` and `condition`
+pass (`scenario-triggers.js:110-116`). Two lint housekeeping items are not in the plan (SR5-5). DL7(c) passes. The
+**server's** room check does not pass for the global-change routes (SR5-1).
+
+**2. Does SC6's close dialog open above the review form, and do the four "No further action" verdicts land first?
+Yes to both.**
+- *Above the form.* The form stays open after submit (`coverage-decision-form-minigame.js:213-231`). The confirm
+  overlay is `.game-confirm-overlay` at z-index 3000 (`css/notifications.css:266-270`), above the minigame shell at
+  1500 (`css/minigames-framework.css:19`).
+- *Order.* The form writes `submittedVar`, then each completion action in list order. Each write emits synchronously
+  (`:271-280`; `npcManager.setGlobalVariable` does not exist, so the fallback emit runs). The four `sc6_nfa_<s>`
+  triggers fire before `sc6_review_done`, and each `verdict` action calls `recordVerdict`.
+- *The queue.* `recordVerdict` writes its `ded_pv` entry and enqueues the job **before its first `await`**
+  (`deduction-runtime.js:381-386`), and the runtime has one ordered queue (`:211-229`). `verdict_close` runs only on
+  the confirm click, and its `closeJob` enqueues behind the verdicts. It also re-sends any saved `ded_pv` entry inline
+  before it closes (`:541-548`). So the trust verdicts always land first, even on a fast click. The bridge's wait is
+  belt and braces, not a need.
+
+**3. Does SC5's curved arc open the port rule? Yes, by the code.** The curved branch looks up `slot[rule.fromSlot]`
+and `slot[rule.toSlot]` for any slot names (`:530-533`). It draws the arc, an 18-pixel invisible hit path, the `!`
+marker and the label, and wires each to `_wireRuleToggle` (`:539-546`). The `pointerEvents: 'stroke'` on the hit path
+makes the arc clickable (`:657-658`). The click runs `_toggleRule`, which writes `rulesReviewedVar` (`:345-347`). The
+stub screenshot is now a **look** check only (where the arc and the "NO SEGMENTATION" label sit, given the fixed slot
+layout). The `"direct"` fallback should not be needed.
+
+## New findings
+
+### Major
+
+**SR5-1 (major). The server refuses every claim from a trigger on a global that the route tracer cannot see. That
+covers SC4's minutes, ledger and letter, and SC5's mixer, forensic tab and network-log triggers. The plan never
+tells the writer to declare the route's `room`.** §0.6, SC4 rows :850-852, SC5 rows :1062-1064.
+- *The server check.* A `trigger` claim passes only when `room_of` returns a room the player has reached
+  (`deduction_case.rb:958-961`).
+- *Where the room comes from.* For a `global_variable_changed:<g>` trigger with no `where.itemId` or `objectId`, the
+  room comes from `global_writer_room` (`deduction_routes.rb:240-251`, `:273-301`). That reads only
+  `completionActions` and `triggerOnInteract` `set_global`, a **top-level** `stateWrites` value, the forensic
+  platform's `reviewedVar` / `confirmedVar`, and the backup globals.
+- *What it cannot see:*
+  - `onRead.setVariable` (SC4: `sc4_minutes_read`, `sc4_ledger_read`, `sc4_letter_read`);
+  - a forensic **tab** `onView` (SC5: `sc5_wifi_viewed`, both triggers, **critical path**);
+  - the mixer's nested `stateWrites.onMatched` map (SC5: the four `money` triggers, **critical path**);
+  - a log-filter record `onOpen` (SC5: `sc5_netlog_<s>`).
+- *Proof.* A scratch call of `room_of` on each of these four shapes returns `nil`. The same call on a top-level
+  `stateWrites.onTraced` returns the room.
+- *The result.* With the routes as written, SC4's minutes and ledger grant nothing, and SC5's money and device cells
+  never land. The validator does not catch it: DL30 errors only on `ROUTES::NONE` (`deduction.rb:960-964`), and DL18
+  has no room check (`:3123-3135`). The plan's DL8 note at :868-869 ("count by their declared rooms") shows the
+  intent, but no route row states the key.
+
+**Fix (no engine work):**
+- *A rule for §0.6.* "A `via: "trigger"` route whose trigger listens on `global_variable_changed:<g>` declares
+  `"room": "<room id>"` unless `<g>` is written by a `set_global` in `completionActions` or `triggerOnInteract`, a
+  top-level `stateWrites` value, the forensic platform's `reviewedVar` or `confirmedVar`, or the backup console.
+  `room_of` reads the declared room first (`deduction_routes.rb:199`). Fixture C does this (`t_c_badge`,
+  `test_social_deduction_c/scenario.json.erb:696`), and so does SC6's visit trigger."
+- *SC4.*
+  - The four `t_sc4_minutes_<role>` routes get the vestry's id.
+  - The four `t_sc4_ledger_<role>` routes and `t_sc4_letter` get the library's id.
+- *SC5.*
+  - The four mixer triggers get `"room": "sc5_stores"`.
+  - Forensic triggers 1 and 2 and the four network-log triggers get the comms closet's id.
+- *A bridge assert.* Each job asserts the cell **lands on the board** (server-held, not just the toast) after each
+  of these sources.
+- *Optional engine follow-up (not for this packet).* Teach `writes_global?` the four shapes, or add a DL30 error for
+  a trigger route whose room resolves to `nil`.
+
+### Minor
+
+**SR5-2 (minor). A note in `contents` fires `item_picked_up` only when it is `takeable: true`, and the plan's rule
+does not say so.** §0.6 :216-221, SC1 :322-330, SC3 :695-702, SC5 :1066.
+- *The code.* The world handler emits `item_picked_up:<type>` for a notes item only `if (data.takeable)`
+  (`interactions.js:2176-2186`). A container note reaches that handler only with `readable: true` and `text`
+  (`container-minigame.js:2588`, and the comment at `:2880-2884`).
+- *The result.* A note written as "a readable `notes` item" without `takeable: true` reads normally, but its pickup
+  trigger never fires.
+
+**Fix.** Add to §0.6: "A clue note in `contents` has `"takeable": true, "readable": true` and `text`, as fixture A's
+coats do (`test_social_deduction_a/scenario.json.erb:468-476`)."
+
+**SR5-3 (minor). The asset tracker's `maxPinAttempts: 3` can lock SC5's only post-clean-up route to Cole for the
+session.** :1066, job 3 :1191.
+- *The code.* PIN attempts are counted per device and kept in `gameState.bleDevices`, which is restored whenever the
+  scanner reopens (`ble-scanner-minigame.js:217-233`, `:549-576`, `:640-643`). Three misses disable PIN entry for
+  good.
+- *Why it matters.* After the clean-up the tracker is Cole's only route (§6 "The clean-up, worked by hand"). It also
+  breaks §5's "every fade has a recovery the player can still reach" in spirit.
+
+**Fix.** `maxPinAttempts: 10`. Job 3 asserts that a wrong PIN shows "Incorrect PIN" and the count goes down, and that
+the right PIN still pairs.
+
+**SR5-4 (minor). SC6's merged confirm reuses the outbox text, which says "Anyone the screen shows as 'No call yet'".
+When it opens, the player is looking at the review form, not the status screen.** :1327, :1333.
+
+**Fix.** Give the form's confirm its own text: "Send the review to HR? Anyone you marked 'Referred' but did not
+refer to HaX is recorded as no further action." Keep "Send to HR" / "Not yet". The outbox keeps its text. Two
+different texts also keep `gameConfirmOpen(text)` (`apply-actions.js:643`) from treating them as one dialog.
+
+**SR5-5 (minor, lint-caught). Two lint housekeeping items the plan never states.**
+- Every `object`, `trigger` or `timer` route needs a `place` (DL18 error, `deduction.rb:3131`).
+- Every fadable cell needs `deduction_faded_<cell>` declared `false` in the scenario globals (DL7 error, `:1717`).
+  That covers SC3's three parcel cells, SC4's twelve listed cells and SC5's two device cells.
+
+**Fix.** One line in §0.6. The validator catches both, so this is only to save a writer's round trip.
+
+**SR5-6 (minor, wording). Two loose statements in §0.6.**
+- The container line refs have drifted (`container-minigame.js:2440-2464` is now `:2557-2584`).
+- "It never re-runs because the read global does not change again" is not quite true. `onRead` re-emits
+  `global_variable_changed` on every read with no change check (`interactions.js:2074-2088`, `:2162-2174`). It is
+  harmless because the fade condition stays false, and a world note is taken on its first read.
+
+**Fix.** "A re-read re-emits the event, but the fade condition still fails, so the recovery route is the only way
+back."
+
+## Fun, a last read as a player
+
+| Showcase | The "aha" | Verdict |
+|---|---|---|
+| SC1 | The photo uses up both "seen elsewhere" clues, and Thorne flips to Poisoner **by count** with his motive still blank | Real, and the best teaching moment of the six |
+| SC2 | Vouching for the scariest-looking member lifts a seal, and the lantern says who helped | Real. The boss room reads the player's calls |
+| SC3 | The drop handle posts from two places, and the shared front-desk account makes Halloway look as guilty as Pike until the parcel book | Real but quiet. The best beat (the charger box *was* the drop) arrives only in the debrief. Pike's hand-over line could hint at it ("Mind that box, it's precious"). A taste note, not a finding |
+| SC4 | Records burn on the bell, Hale stays open however you count, and two rescues bring him back (the share works, but someone sees) | Real, and the most game-like. Busy, but every step pays |
+| SC5 | You clone the guard's badge, and the log blames Sam while Sam sits at the desk. If the clean-up wins, the tracker still heard Cole's phone | Real, twice |
+| SC6 | Everyone opened the pack, so a visit proves nothing. The note and the four reactions make it human | Real. Ten of its 24 steps are still form fields, which suits its subject |
+
+## Build readiness
+
+| Showcase | Ready? | Left before a writer starts |
+|---|---|---|
+| SC1 | Ready | SR5-2 (`takeable: true` on four notes) |
+| SC2 | Ready | none |
+| SC3 | Ready | SR5-2 (two notes), SR5-5 |
+| SC4 | **Ready once SR5-1 is written in** | the `room` on nine trigger routes (SR5-1); SR5-5 |
+| SC5 | **Ready once SR5-1 is written in** | the `room` on ten trigger routes (SR5-1); SR5-2, SR5-3 |
+| SC6 | Ready | SR5-4 (one text) |
+
+None of these is a design decision: each fix names its value. No new engine work is needed.
+
+## Round 5 counts
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 1 (SR5-1) |
+| Minor | 5 (SR5-2 to SR5-6) |
+| **Total** | **6** |
+
+R4: all ten hold. SR4-3 and SR4-4's deviations are verified as right. SR4-3's wiring needs SR5-1's `room` to work on
+the server.
+
+## Everything still open at the close of the loop
+
+| Item | Severity | Where |
+|---|---|---|
+| SR5-1: declare `room` on global-change trigger routes (SC4 ×9, SC5 ×10), plus the §0.6 rule | **major** | §0.6, §5, §6 |
+| SR5-2: `takeable: true` on clue notes in `contents` | minor | §0.6, SC1, SC3, SC5 |
+| SR5-3: tracker `maxPinAttempts: 10` | minor | §6 |
+| SR5-4: the review form's own confirm text | minor | §7 |
+| SR5-5: `place` on routes, `deduction_faded_*` declared `false` | minor (lint-caught) | §0.6 |
+| SR5-6: line refs and the re-read wording | minor (wording) | §0.6 |
+| SC5 arc screenshot: function proven in code, only the look is unchecked | minor (check) | §6 |
+| §11 point 5: Eldritch society names are placeholders until the universe-bible pass | minor (content, user) | §11 |
+| §11 point 6: E8 stays skipped | none (recorded) | §11 |
+| Optional engine follow-up: `writes_global?` learns `onRead`, tab `onView`, `stateWrites.onMatched` and record `onOpen`, or DL30 errors on a `nil` trigger-route room | minor (engine, later) | `deduction_routes.rb:290-301` |
+
+**Loop closed after round 5.** One major (SR5-1) and five minors are open. All are fixed in the plan's text with
+the values named above, and no design decision or engine packet is left before the case sheets start.
