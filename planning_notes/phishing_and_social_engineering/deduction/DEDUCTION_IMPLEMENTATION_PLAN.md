@@ -105,7 +105,8 @@ game").
 - Any score change beyond skipping the solved task (user, 2026-10-22). Under a mission's `completion` or
   `partial_then_complete` scoring mode that skip costs nothing (§3.9).
 - Two opposition groups with their own nouns in one case (deferred until a mission needs it).
-  Lying sources, relational rules and changing display names wait with it.
+  Relational rules and changing display names wait with it, as do lying sources as a mechanic
+  (unreliable witnesses, in the backlog); liars already grant nothing (§3.2).
 - People-only suspects with no NPC, OSINT `hideIf`, and OSINT `showIf` / `unlockedBy` tracing in DL8,
   until the first online case.
 - "At risk" cells, a `deduction_stage` music global, a staged debrief reveal, symmetric witness costs and
@@ -395,8 +396,8 @@ asking, which triggers one tampering event (§3.6). A witness has at least three
 past `wary` is a real choice. Recovering influence uses the usual `06` routes. No new meter.
 
 **Press a wary witness (optional pattern).** Once a witness is `wary`, the author may offer one pressing
-choice ("I need to know now, Tomás.") beside the vague answer. It gets the clue now, but its cost pushes
-the witness to the `reports` threshold: the witness tells the opposition someone is asking, and the
+choice ("I need to know now, Tomás.") beside the vague answer. It gets the clue now, but it forces the
+witness's report at once (`#report:<reason>`): the witness tells the opposition someone is asking, and the
 tampering event that follows destroys a piece of evidence and says who talked ("Tomás told someone you
 were asking. A page is missing from Venn's file."). The player trades a clue now for a clue lost later,
 and knows why. It uses existing mechanics only: the forced report tag `#report:<reason>` (which runs the
@@ -416,7 +417,8 @@ player has a reason to take the risk: intel (a `grant_fact` of a fact that is no
 given in the hand-over ink (`#give_item`, the usual `06` influence routes), since no deduction action list
 may give an item (DL14). If the suspect is guilty, the runtime also runs the favour's `onBackfire` actions
 (the door you opened was the one they needed). The server decides the backfire, because only the server
-knows who is guilty (§5.14); reward and backfire are both server-run lists that never reach the browser.
+knows who is guilty (§5.14); reward and backfire are both server-run lists that never ship in the bootstrap: the server runs them and
+returns only their client effects (a granted fact, an unlocked door, a revealed foe, a toast, §5.14).
 The ink plays out the story; the engine applies the cost, so the author states the truth in one place only. A favour stays on offer after a verdict on its suspect
 other than a KO (accused, reported, acted on, vouched for). A knocked-out suspect can't be talked to, so a
 KO ends it. The brief or the handler gives one general warning ("Don't
@@ -442,7 +444,10 @@ destroyed". The faded route is closed by authored gating: the source that would 
 checks `!globalVars.deduction_faded_<fact>` (a trigger condition) or the ink checks the variable. Every
 fadable fact must have a second route that is not gated (lint DL7), usually a recovery minigame (shredded
 document, backup recovery) or a second witness. Recovering it grants the fact as usual and the cell
-shows the clue again. A tamper never removes a held clue.
+shows the clue again. A tamper never removes a held clue. A tamper that can run before the case
+discloses names its cell's suspect in the toast, so its list must never hold only guilty suspects' cells:
+the opposition also destroys what would clear someone (fixture D's stop 2 fades Chen's ward charm), and
+DL32(e) warns on a list whose every fact belongs to a guilty suspect.
 
 ### 3.7 The board
 
@@ -802,8 +807,8 @@ the debrief or handler can make in one line, and the risk an author must design 
   A wrong guess at a code, password or lock never burns evidence: a password strong enough is already
   proof against guessing, and the lockout itself (the laptop locks for a while, or until the owner is
   away) is the cost. A wrong accusation can: an innocent's `onWrongGuilty` (or an `escalation` step) runs
-  `deduction_tamper` on the facts the guilty still want hidden, because the real cultists now know who is
-  asking. The routes to the laptop are the people who hold the credential (a witness who knows what the
+  `deduction_tamper` on facts that matter to the case, guilty and innocent suspects' alike (§3.6), because
+  the real cultists now know who is asking. The routes to the laptop are the people who hold the credential (a witness who knows what the
   password means, the post-it, drawing the owner away). Slot: the file's. Lesson: lockout exists to stop
   guessing, so the way in is the people, not more guesses; and acting on a hunch warns the opposition.
   Risk: a fade after a wrong accusation needs the second, ungated route (DL7); the file sits in
@@ -2896,7 +2901,7 @@ export function buildDebriefModel(social, globals, caseView)
 //                early: bool,                              // a verdict given while undetermined (decidedAtVerdict false), right or wrong
 //                notes: [string],                          // debrief.notes whose suspect is this card and whose condition holds
 //                otherProfile: { truthLabel, markedLabel } | null,   // right_guilty with marks.<s>.profile set and not truth.profile
-//                byCount: [{ label, how }] }],             // how: 'count' | 'pigeonhole' | 'markedForced' (§5.1), picks the §6.3 line
+//                byCount: [{ label, how }] }],             // how: 'count' | 'pigeonhole' | 'markedForced' | 'guiltyCount' (§5.1), picks the §6.3 line
 //      favoursBackfired: [{ name, line }], destroyed: [{ label, recovered, afterClose }], saved: [{ label, place }],
 //      closingLine, noBlame: 'allRight'|'missed'|'misread'|'notActed'|'early',
 //      summary: { right, total, early, reasonedClears,     // early: right calls made before the evidence decided them
@@ -2921,8 +2926,9 @@ one prints the NPC's `social.people` name; a favour, "<name>'s favour"); the mod
 `why` comes from the evaluator run with every fact held (the truth), so it explains right calls as well as
 wrong ones, worded by §5.1's clause rules: "Courier: no, carries a ward charm"; "Devotee: yes, 3 marked
 clues (wants a promotion, sigil ring, burner SIM)", labels in slot order (`deduction/sim/extra.js lines`). `early` is `decidedAtVerdict === false` for any verdict that
-is not kind `none`. Cell order within a slot is fact order in
-`intelFacts`, so the board is stable between opens. A cell is `destroyed` when its fact is faded and not
+is not kind `none`. Cell order within a slot is the skeleton's order (fact
+order as authored), never `intelFacts`' order, which holds only earned cells in the order they were
+merged, so a granted cell keeps its place and the board is stable between opens. A cell is `destroyed` when its fact is faded and not
 held; `recovered` lists faded facts that are now held. A shown cell's `recovered` flag comes from
 that `recovered` list (no global holds a recovered list of its own; the `ded_faded:<fact>` globals and
 the held set give it): such a cell reads "<label> (recovered)" and says so in its aria text.
@@ -3009,8 +3015,8 @@ Every string in the table is engine-owned UI text and is rendered with `textCont
 | Why lines | "<Profile>: yes, <clause>" / "<Profile>: no, <clause>"; threshold "<k> marked clues (<labels>)", "1 marked clue (<label>)", "no marked clues", and when it fails ", and no room for <n−k> more" |
 | Count elimination (`how: 'count'`) | count 1: "<Label>: the only one was found on someone else, so <name> could not have it."; count 2: "<Label>: both were found elsewhere, so <name> could not have one."; count above two: "<Label>: all <n> were found elsewhere, so <name> could not have one." |
 | Pigeonhole (`how: 'pigeonhole'`) | "<Label>: only <name> had room left for it." |
-| Stated count (`how: 'guiltyCount'`) | clear: "The case has <k> guilty, and they were already settled, so <name> could not be one."; guilty: "The case has <k> guilty, and only <name> was left who could be." |
-| Above the profiles, with `guiltyCount` (replaces the second sentence) | "Any one profile is enough. In this case, <k> of the suspects fit a profile." (0: "In this case, none of the suspects fits a profile.") |
+| Stated count (`how: 'guiltyCount'`) | clear: "The case has <k> guilty, and they were already settled, so <name> could not be one." (k = 1: "The case has one guilty, already settled, so <name> could not be it."); guilty: "The case has <k> guilty, and only <name> was left who could be." (k = 1: "The case has one guilty, and only <name> was left who could be.") |
+| Above the profiles, with `guiltyCount` (replaces the second sentence) | "Any one profile is enough. In this case, <k> of the suspects fit a profile." (0: "In this case, none of the suspects fits a profile."; 1: "In this case, one suspect fits a profile.") |
 | Forced marked cells (`how: 'markedForced'`) | "Only <name> had room left for the remaining marked clues." |
 | No-blame line, acted early | "Some calls came before the evidence had decided them. Checking the board until a suspect is settled is the habit that avoids a guess." |
 | No-blame line, a missed clue | "A missed clue is not a mistake in judgement. The debrief shows where the evidence was." | `strings.noBlameMissedClue` |
@@ -3330,12 +3336,14 @@ Narrator: He's already reaching for his phone as you turn away. #report:pressed
 -> leave
 ```
 
-A trigger runs the tamper and names who talked:
+A trigger runs the tamper and names who talked (the sample assumes each listed cell has a second route, as
+DL7 requires; in fixture B as written they have one route each, and the list mixes an innocent's cell
+with a guilty one's, §3.6):
 
 ```jsonc
 { "id": "t_b_tomas_talked", "on": "global_variable_changed:ded_b_tomas_reported", "where": { "value": true },
   "once": true,
-  "actions": [ { "type": "deduction_tamper", "facts": ["b_haddad_badge", "b_morgan_badge"],
+  "actions": [ { "type": "deduction_tamper", "facts": ["b_haddad_access", "b_okoro_device"],
                  "text": "Tomás told someone you were asking. A badge record has gone missing.",
                  "emptyText": "Tomás told someone you were asking, but you already have what mattered." } ] }
 ```
@@ -3344,11 +3352,13 @@ Rules: the pressing choice appears only in the wary branch and only for a clue t
 that this has a cost ("He's already reaching for his phone"), so the player chose it knowing; the tamper's
 facts are cells the press did not just grant, each with a second route (DL7); and the tamper `text` names
 the witness, so the debrief's evidence-destroyed line is not a mystery. A witness with no `reports`
-threshold cannot use the pattern (DL12 already warns). **Engine gap to check at build:** the trigger above
-keys on the band flag the `reports` threshold writes. `report()` latches `reports` and runs its effects,
-but whether a forced report writes the band flag as a value crossing does is not yet checked; if it does
-not, key the trigger on the `npc_reported` event (`where: { character: "<id>" }`), which `report()`
-always emits. P10-I1 checks which, and the fixture that first uses the pattern pins it.
+threshold cannot use the pattern (DL12 already warns). The trigger
+above keys on the band flag, which works when the flag is the `reports` threshold's `setGlobal` effect:
+`report()` latches `reports`, runs that threshold's effects (`systems/social-influence.js`, `report`, and
+`_runEffect`'s `setGlobal`, which writes the global and so emits `global_variable_changed`) and always
+emits `npc_reported` (`{ character, npcId, reason, band }`). A band flag set any other way is not written by
+a forced report; key the trigger on `npc_reported` (`where: { character: "<id>" }`) then. The `#report` tag
+exists (`minigames/helpers/chat-helpers.js`).
 
 ### 7.3 Favours
 
@@ -3504,6 +3514,10 @@ Three ways to author a tampering beat, all ending in a `deduction_tamper` action
 - **A witness report:** the witness's `reports` threshold sets a band flag; a trigger on
   `global_variable_changed:<flag>` with `"where": { "value": true }` runs the tamper.
 - **A stake:** a `deduction_tamper` in `onWrongGuilty` or `onMissedGuilty`.
+
+A list that can run before disclosure (a timer, a report, a stake under `reveal: "now"` or `"at":
+"verdict"`) holds cells of innocent and guilty suspects alike: the toast names the faded cell's suspect, so
+a list of guilty cells alone would name them (§3.6, DL32(e)).
 
 For each fadable fact, gate the route it closes on `deduction_faded_<fact>` (trigger `condition` or ink
 condition), set `closedBy` on that route, and provide a second route without `closedBy`. The `facts` list
@@ -4008,7 +4022,7 @@ modules.
 | DL29 | Error: a verdict armed by the nudge: a trigger whose actions (or a `confirm_action.onConfirm` among them) hold a `verdict` and whose `on` or `condition` names a `deduction_decidable_<s>` global; or an object whose `authVar` (top level or in `minigameData`) is a `deduction_decidable_<s>` global. The device would act on the evaluator's answer, and with `nudge: false` it never arms (§7.11) | "trigger 't_b_auto' runs a verdict on 'deduction_decidable_ded_b_okoro': arm a verdict from a call or an earned global, never the nudge" / "object '<id>' arms on 'deduction_decidable_<s>'" | B gains `t_b_auto` on `global_variable_changed:deduction_decidable_ded_b_okoro` with `{ "type": "verdict", "kind": "report", "suspect": "ded_b_okoro" }` (co-fires: DL12, a `verdict` action under `when: "final"`) |
 | DL30 | Error (§4.2, §5.14): a cell the server can neither earn nor check. Every cell is withheld until earned, so it needs at least one of: a server-earned route (an item's `revealsFacts`, a `flagRewards` `grant_fact`, a feed post's `fact`), its suspect's favour, or a declared `routes` entry the server can check, which means one whose `via` and `id` resolve (`npc`: an NPC whose ink has `#grant_fact:<f>`; `object`: an object whose `triggerOnInteract` grants it; `trigger`: a `triggers` entry whose actions grant it; `timer`: a timer that grants it; `osint`, `mail`: a `room` set). A client grant (ink tag, action, trigger, timer) that the cell's `routes` do not declare is an error too: the server refuses a claim on an undeclared route. So is a declared `trigger` route whose *room of a route* is none (an item an NPC gives up only on a KO): the server can place no room for it and refuses the claim, so the dropped item awards the cell by its `revealsFacts` instead | "cell '<f>' has no route the server can earn or check: declare its route in deduction.routes, or award it by revealsFacts" / "cell '<f>' is granted by trigger '<t>', which its routes do not declare: the server would refuse the claim" / "cell '<f>': trigger route '<t>' has no room (a KO drop); award it by the dropped item's revealsFacts" | B's fact `b_okoro_access` loses its `routes` entry for `t_b_badge_log` while the trigger still grants it (co-fires: DL8, the fact has no placed route) |
 | DL31 | ⚠️ Truth only (§3.2): a cell whose `routes` hold an `npc` route whose id is the cell's own suspect, or a `#grant_fact:<f>` for that cell in the suspect's own ink. A suspect's word about themselves may be a lie, so it is talk, not a clue. Quiet when the route carries `"_why"` saying what the player sees for themselves ("she opens the bag and shows you the ring"). The lint cannot tell a lying witness from a truthful one; the dialogue review checks that every other `#grant_fact` line is one the author knows is true | "cell '<f>' is granted by its own suspect '<s>': a suspect's own word is not a clue; grant it from what the player sees, or add a _why" | Okoro's ink gains `#grant_fact:b_okoro_device` on "I keep my phone on me." and the fact gains `{ "via": "npc", "id": "ded_b_okoro" }` (co-fires: none) |
-| DL32 | ⚠️ (an error in the four fixtures and the showcase scenarios): something the browser receives names the answer. (a) A cell's fact id names its clue (fact ids reach the browser in the skeleton, ink tags and trigger lists): split the cell id and every clue id on `_`, drop from the clue ids' words any that is a slot id, part of a suspect id, a number or under three letters, and fire when a remaining word is a word of the cell id (`d_volkov_key` fires on `key` from `brass_key`; `b_okoro_grievance` is quiet, since `grievance` is a slot id). (b) A pre-placed hidden NPC (`behavior.initiallyHidden: true`) whose id or `displayName` contains a suspect's id or `social.people` name (room data reaches the browser). (c) Outcome parity (§3.9, §7.10): a shipped condition (music and credits entries, closing cards, top-level `triggers` conditions and `where` values, timers, `eventMappings`, objectives, objects' `textVariants`) or an ink conditional that tests one suspect's `deduction_outcome_<s>` against a value, when no shipped condition or ink conditional tests that same value for some other suspect. Quiet when one condition tests both values of a truth-neutral pair for the suspect (`right_guilty` with `right_clear`, or `wrong_guilty` with `missed_guilty`). (d) A global that a `stakes.suspects.<s>` list writes and that anything shipped or any ink reads, when that suspect's paired list (`onRightGuilty` with `onWrongGuilty`, `onRightClear` with `onMissedGuilty`) does not write it too | "cell id 'b_okoro_access_out_of_role' names clue 'access_out_of_role': the id reaches the browser; name the cell by suspect and slot" / "hidden foe 'marsh_true_form' names suspect Marsh: name it by role" / "credits line tests deduction_outcome_ded_a_venn === 'wrong_guilty' but nothing tests that value for 'ded_a_okafor': the bootstrap shows who can have it; write the line for every suspect, or read a count" / "global 'ded_a_ally_lost' is written by ded_a_venn's onWrongGuilty and read by ink, but not by her onRightGuilty: write it on both, so it records the act, not the truth" | (a) B's fact `b_okoro_access` is renamed `b_okoro_access_out_of_role` everywhere; (c) A's credits keep the "was thrown out of the lodge for nothing." line for Venn only; (d) Venn's `onRightGuilty` loses its `lose_ally` (co-fires: none for each) |
+| DL32 | ⚠️ (an error in the four fixtures and the showcase scenarios): something the browser receives names the answer. (a) A cell's fact id names its clue (fact ids reach the browser in the skeleton, ink tags and trigger lists): split the cell id and every clue id on `_`, drop from the clue ids' words any that is a slot id, part of a suspect id, a number or under three letters, and fire when a remaining word is a word of the cell id (`d_volkov_key` fires on `key` from `brass_key`; `b_okoro_grievance` is quiet, since `grievance` is a slot id). (b) A pre-placed hidden NPC (`behavior.initiallyHidden: true`) whose id or `displayName` contains a suspect's id or `social.people` name (room data reaches the browser). (c) Outcome parity (§3.9, §7.10): a shipped condition (music and credits entries, closing cards, top-level `triggers` conditions and `where` values, timers, `eventMappings`, objectives, objects' `textVariants`) or an ink conditional that tests one suspect's `deduction_outcome_<s>` against a value, when no shipped condition or ink conditional tests that same value for some other suspect. Quiet when one condition tests both values of a truth-neutral pair for the suspect (`right_guilty` with `right_clear`, or `wrong_guilty` with `missed_guilty`). (d) A global that a `stakes.suspects.<s>` list writes and that anything shipped or any ink reads, when that suspect's paired list (`onRightGuilty` with `onWrongGuilty`, `onRightClear` with `onMissedGuilty`) does not write it too. (e) A `deduction_tamper` that can run before disclosure (a timer, a trigger, a list under `reveal: "now"` or timed `"at": "verdict"`) whose every fact belongs to a guilty suspect in `solution`: its toast would name one (§3.6) | "cell id 'b_okoro_access_out_of_role' names clue 'access_out_of_role': the id reaches the browser; name the cell by suspect and slot" / "hidden foe 'marsh_true_form' names suspect Marsh: name it by role" / "credits line tests deduction_outcome_ded_a_venn === 'wrong_guilty' but nothing tests that value for 'ded_a_okafor': the bootstrap shows who can have it; write the line for every suspect, or read a count" / "global 'ded_a_ally_lost' is written by ded_a_venn's onWrongGuilty and read by ink, but not by her onRightGuilty: write it on both, so it records the act, not the truth" | (a) B's fact `b_okoro_access` is renamed `b_okoro_access_out_of_role` everywhere; (c) A's credits keep the "was thrown out of the lodge for nothing." line for Venn only; (d) Venn's `onRightGuilty` loses its `lose_ally`; (e) D's stop 2 tamper list drops Chen's cell, keeping only guilty suspects' cells (co-fires: none for each) |
 | DL33 | Error: a global the server writes for the case (`deduction_verdict_<s>`, `deduction_outcome_<s>`, `deduction_closed`, `deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved`, `deduction_favour_<s>`, and every `set_global` target in a deduction action list) is also written by a client route: an ink `#set_global` or `~ x =` on it, a `set_global` action outside the deduction lists, an eventMapping, a minigame's `stateWrites` or `completionActions`. The server ignores a browser write to it, so the client write would silently do nothing. `mission_failed` is exempt (sticky, §5.14) | "global 'deduction_closed' is written by the server; ink '<file>' sets it too, and the server ignores that write" | Nair's ink gains `#set_global:deduction_closed:true` after her report line (co-fires: none) |
 
 Tests: `test/js/validator-social-deduction.test.mjs` (every DL except DL16 and DL19; DL25 and DL26 only as
@@ -5189,7 +5203,7 @@ a witness, as in A; a loss that ends in honest credits.
 | Feature or engine item | A | B | C | D |
 |---|---|---|---|---|
 | S16 schema, fact field, case-file mode | ✓ | ✓ | ✓ | ✓ |
-| Clue from what a lock hides (a pickup or reading behind a lock, never the unlock event, §3.2) | ✓ (the coats in the lockpicked cloakroom) | ✓ (the HR summary in the PIN cabinet) | ✓ (the kit bag and the PIN safe) | |
+| Clue from what a lock hides (a pickup or reading behind a lock, never the unlock event, §3.2) | ✓ (the coats in the lockpicked cloakroom) | ✓ (the HR summary in the PIN cabinet) | ✓ (the kit bag and the PIN safe) | ✓ (Volkov's briefcase, lockpicked or opened with the master key; the notes inside) |
 | S17 evaluator: `has` with count elimination | ✓ | ✓ | ✓ | ✓ |
 | S17 evaluator: pigeonhole step | ✓ (Okafor after the favour; Marsh after the archive) | | ✓ (the quarry trips, once Baptiste never went) | ✓ (passes) |
 | S17 evaluator: `not` | ✓ | | ✓ | ✓ |
@@ -5220,6 +5234,12 @@ a witness, as in A; a loss that ends in honest credits.
 | S20 `fail_mission` | | | | ✓ |
 | S20 `reveal_hostiles` | ✓ | | | |
 | S20 `lose_ally` | ✓ | | | |
+| Favour `reward` (a grant to the player for doing it) | ✓ (Marsh's tip) | | | |
+| S5 outcome globals read by a gate after the case (`deduction_wrong_calls`) | ✓ (`onClose` reveals the sanctum warden on any wrong call) | | (under `reveal: "end"` the counts land at close, where C ends; its in-play cost is the `at: "verdict"` keycard and the escalation) | |
+| Server-earned cell route (`revealsFacts` on an item) | ✓ (Okafor's dropped key) | ✓ (the HR summary's four grievance cells) | | ✓ (Volkov's dropped key) |
+| Press a wary witness (§3.3) | no fixture: the validator's case and the P10b-SC showcase scenario | | | |
+| `guiltyCount` (a stated number of guilty) | unit tests and validator cases only (§11.1, §11.5) | | | |
+| DL31 (truth only) and DL33 quiet | ✓ | ✓ | ✓ (each kit shown on a `Narrator:` line with its `_why`) | ✓ (the notebook, charm and umbrella shown, each with its `_why`) |
 | S21 KO verdict (anytime / final) | anytime | | anytime | final |
 | S21 first-punch warning, KO reconcile on load | ✓ | | | |
 | S21 reveal now / end | now | end | end | end |
@@ -5258,7 +5278,7 @@ a witness, as in A; a loss that ends in honest credits.
 | A case display outside the board (`command_board` timeline and status rows on held and faded facts, P11) | | | | ✓ (the guard's log) |
 | The pass slot deciding someone | ✓ (Delacroix) | | | ✓ (Sato) |
 | Unique-item choice | ✓ | | | |
-| Corporate skin, no marked clues, no combat, success-screen ending | | ✓ | | |
+| SAFETYNET framing (find the ENTROPY agents), no marked clues, no combat, success-screen ending | | ✓ | | |
 | Scoring `completion` (no score claimed) / `tasks` (`scoreLine`) | tasks | completion | tasks | tasks |
 | Neutral conclusion header, credits `headerText` on every entry, neutral `creditsOverlay.ticker` | ✓ | | ✓ | ✓ |
 | Credits conditions (ending flags) | ✓ | | ✓ | ✓ |
