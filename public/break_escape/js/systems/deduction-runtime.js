@@ -251,6 +251,7 @@ export function installDeductionRuntime({
                 tamperBusy.add(e.token);
                 try {
                     const ok = await (window.stateSync?.syncConfirmed?.() ?? Promise.resolve(true));
+                    if (!installed) return; // uninstalled during the confirm: do nothing
                     if (!ok) { waitingTamper.push(e); continue; }
                     writeState(key, true);
                     await runActions(e.actions, { source: 'deduction_server' });
@@ -264,13 +265,19 @@ export function installDeductionRuntime({
         }
     }
     let waitingRunning = false;
+    let waitingRerun = false; // a call arrived while a run was going: one more pass if that run's confirm fails
     async function runWaitingTamper() {
-        if (waitingRunning) return; // one at a time: a second caller must not shift an empty list
+        if (waitingRunning) { waitingRerun = true; return; } // one at a time: a second caller must not shift an empty list
         waitingRunning = true;
+        waitingRerun = false;
         try {
             while (waitingTamper.length && installed) {
                 const ok = await (window.stateSync?.syncConfirmed?.() ?? Promise.resolve(true));
-                if (!ok) return;
+                if (!installed) return;
+                if (!ok) {
+                    if (waitingRerun) { waitingRerun = false; continue; } // a sync-ok arrived meanwhile: confirm once more
+                    return;
+                }
                 const e = waitingTamper.shift();
                 if (!e) return;
                 if (readG(`${PREFIX.ran}${e.token}`) === true) continue;
@@ -284,6 +291,7 @@ export function installDeductionRuntime({
             }
         } finally {
             waitingRunning = false;
+            waitingRerun = false;
         }
     }
 
@@ -666,7 +674,10 @@ export function installDeductionRuntime({
         try {
             if (kase.retry === 'due' && !kase.disclosed) {
                 const out = await declineRetry({ show: false });
-                if (!out.ok) { if (out.retryable) scheduleFinishRetry(); return; }
+                if (!out.ok) {
+                    // A refusal can carry the disclosed case: go on to Finish. Otherwise retry only if retryable.
+                    if (!kase.disclosed) { if (out.retryable) scheduleFinishRetry(); return; }
+                }
             }
             if (kase.disclosed) await finishDebrief({ concluded: true });
         } finally {

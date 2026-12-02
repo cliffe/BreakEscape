@@ -1058,3 +1058,47 @@ test('R2-3: a concluded mission\'s failed decline step with a 4xx is not retried
     assert.ok(u.log.filter((l) => l.route === 'retry').length >= 2, 'a 503 retries on the finish cadence');
     u.rt.uninstall();
 });
+
+// ---- wave 2 client R3 (R3-1, R3-2, R3-4) -----------------------------------------------------------
+test('R3-1: a sync-ok that arrives while a waiting run is inside a failing confirm triggers one more pass', async () => {
+    const t = finishSetup('D');
+    window.stateSync.confirmed = false;
+    await t.rt.runEffects([TAMPER('e:1:v')]);
+    assert.equal(t.ran.length, 0);
+    let calls = 0;
+    window.stateSync.syncConfirmed = async () => { calls++; if (calls === 1) { await wait(20); return false; } return true; };
+    window.dispatch('break-escape:sync-ok'); // the first run starts and waits
+    await wait(5);
+    window.dispatch('break-escape:sync-ok'); // arrives while it waits: must not be dropped
+    await wait(80);
+    assert.equal(calls, 2, 'one more confirm');
+    assert.equal(t.ran.length, 1, 'the fade ran');
+    t.rt.uninstall();
+});
+
+test('R3-2: a failed decline whose answer carries a disclosed case still goes on to Finish', async () => {
+    const t = finishSetup('D', { kase: { disclosed: false, retry: 'due' }, stub: { case: { closed: true, retry: 'due' } }, opts: { finishRetryMs: 20 }, win: { breakEscapeConfig: { missionConcludedAt: 'x' } } });
+    t.api.gate = (route) => {
+        if (route !== 'retry') return null;
+        const err = new Error('no retry due'); err.status = 422;
+        err.body = { error: 'no retry due', case: { closed: true, disclosed: true, retry: 'used' } };
+        throw err;
+    };
+    t.dispatcher.emit('game_loaded', {});
+    await wait(150);
+    assert.equal(t.log.filter((l) => l.route === 'retry').length, 1, 'one decline');
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1, 'Finish sent');
+    t.rt.uninstall();
+});
+
+test('R3-4: a tamper effect does nothing when the runtime is uninstalled during its confirm', async () => {
+    const t = setup();
+    window.stateSync.syncConfirmed = async () => { await wait(20); return true; };
+    const p = t.rt.runEffects([TAMPER('v:ded_x')]);
+    await wait(5);
+    t.rt.uninstall();
+    await p;
+    await wait(30);
+    assert.equal(t.ran.length, 0, 'no fade');
+    assert.equal(t.g['ded_ran:v:ded_x'], undefined, 'no mark');
+});
