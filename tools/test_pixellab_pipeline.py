@@ -469,3 +469,84 @@ class WhiteBackgroundOptInTest(unittest.TestCase):
                                white_threshold=None)
         apply_stored_import_settings(a, {"k": {"character_id": self.CID, "white_bg": True}})
         self.assertTrue(a.white_bg)
+
+
+class OnlineImportAuditsFreshDownloadTest(unittest.TestCase):
+    """An online import audits the atlas against the fresh download (plus overrides), not the
+    cached export, and leaves the old cache alone when it refuses."""
+
+    CID = "f9fdf0ce-34a5-424e-a4c1-af43aaaa8f37"
+
+    @staticmethod
+    def write_export(root, poses):
+        for anim in ("breathing-idle", "walk") + (("pose_drink",) if poses else ()):
+            (root / "animations" / anim / "south").mkdir(parents=True)
+            figure(size=60, bottom=50).save(root / "animations" / anim / "south" / "frame_000.png")
+
+    def run_import(self, tmp, hand_edit):
+        import io
+        import zipfile
+        assets, ov, work = tmp / "assets", tmp / "ov", tmp / "work"
+        assets.mkdir()
+        # The committed atlas is what the fresh download rebuilds to (with the pose batch).
+        fresh = tmp / "fresh"
+        self.write_export(fresh, poses=True)
+        out = tmp / "built"
+        out.mkdir()
+        self.assertTrue(conv.process_character(fresh, out, key="k"))
+        committed = Image.open(out / "k.png").convert("RGBA")
+        if hand_edit:   # a frame nobody saved as an override
+            first = next(iter(json.loads((out / "k.json").read_text())["frames"].values()))["frame"]
+            committed.putpixel((first["x"] + 40, first["y"] + 40), (255, 0, 0, 255))
+        committed.save(assets / "k.png")
+        (assets / "k.json").write_text((out / "k.json").read_text())
+        # The stale cache predates the pose batch.
+        cache = work / "_export" / "k"
+        self.write_export(cache, poses=False)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for p in fresh.rglob("*.png"):
+                z.write(p, p.relative_to(fresh).as_posix())
+        response = types.SimpleNamespace(ok=True, content=buf.getvalue())
+        fake_api = mock.Mock()
+        fake_api.get.return_value = {"name": "K", "animations": []}
+        fake_api.session.get.return_value = response
+        args = argparse.Namespace(target="k", key=None, pose_from=None, idle_from=None, sit_from=None,
+                                  white_threshold=None, keep_white=False, clear_white=False,
+                                  offline=False, ignore_drift=False, allow_incomplete=True,
+                                  assets_dir=str(assets), workdir=None)
+        converted = mock.Mock()
+        with mock.patch.object(pixellab_pipeline, "IMPORT_MANIFEST", tmp / "none.json"), \
+                mock.patch.object(pixellab_pipeline, "DEFAULT_WORKDIR", work), \
+                mock.patch.object(pixellab_pipeline, "PixelLab", return_value=fake_api), \
+                mock.patch.object(pixellab_pipeline, "resolve_character", return_value=self.CID), \
+                mock.patch.object(pixellab_pipeline, "missing_animations", return_value=([], None)), \
+                mock.patch.object(pixellab_pipeline, "canonicalise_animation_folders"), \
+                mock.patch.object(pixellab_pipeline, "apply_overrides"), \
+                mock.patch.object(pixellab_pipeline, "convert_and_record", converted), \
+                mock.patch.object(pixellab_drift_audit, "ASSETS", assets), \
+                mock.patch.object(pixellab_drift_audit, "OVERRIDES", ov), \
+                mock.patch.object(pixellab_drift_audit, "WORK", tmp / "drift"):
+            try:
+                pixellab_pipeline.cmd_import(args)
+                refused = False
+            except SystemExit:
+                refused = True
+        return refused, converted, cache
+
+    def test_stale_cache_does_not_block_a_matching_fresh_download(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            refused, converted, cache = self.run_import(Path(tmp), hand_edit=False)
+            self.assertFalse(refused)
+            converted.assert_called_once()
+            self.assertTrue((cache / "animations" / "pose_drink").is_dir(), "cache replaced by the download")
+            self.assertFalse(cache.with_name("k.staging").exists())
+
+    def test_unexplained_difference_refuses_and_keeps_the_old_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            refused, converted, cache = self.run_import(Path(tmp), hand_edit=True)
+            self.assertTrue(refused)
+            converted.assert_not_called()
+            self.assertTrue((cache / "animations" / "walk").is_dir())
+            self.assertFalse((cache / "animations" / "pose_drink").exists(), "old cache intact")
+            self.assertFalse(cache.with_name("k.staging").exists())
