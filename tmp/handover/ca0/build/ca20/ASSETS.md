@@ -12,11 +12,12 @@ Fit check before line 1 is generated: the café shell (room_qdc_break, 10x10 til
 
 ## REUSED (no generation)
 - Café shell: room_qdc_break (tilemap assets/rooms/room_qdc_break.json/.tmj), re-dressed as room type room_ca20_cafe copied from it.
-- Porch (Q5): an existing small shell, hall_1x2gu (assets/rooms/hall_1x2gu.json/.tmj), re-dressed as the café porch; the builder confirms it renders as a room type before use. Dressing: an existing bench and an A-board or sign from assets/objects, picked by the builder from the catalogue.
+- Porch (Q5): an existing small shell, hall_1x2gu (assets/rooms/hall_1x2gu.json/.tmj, a loaded room type, 10x6 tiles, used as a room in m01), re-dressed as the café porch. Dressing: an existing bench and an A-board or sign from assets/objects, picked by the builder from the catalogue.
 - Chairs: aw_chair_north_slate1 (16x30), aw_chair_south_slate1 (16x35), aw_chair_w_slate1 (17x32). No stacked-chair props.
 - Menu board: chalkboard (52x54) or chalkboard2 (44x56); espresso: qdc_espresso1 (44x54), coffee_station1 (26x41); cups coffee_cups1 (21x20); cake1 (25x27).
 - Café's access point: lw_guest_ap (16x16) with the lab's blink emitter.
 - Rogue AP: rogue_ap (24x20, the kit), rogue_ap_planted (16x16, the console sprite), rogue_ap_tucked (12x10, the overlay in the plant and the day-two copy AP).
 - Plants: plant-large12 (44x79) is the one hiding spot, by the window; plant-large13 (42x88) and planter_fig1 (32x61) dress the room. plant-large10 and smaller are not hiding spots (SMALL_PLANT).
-- Player laptop: laptop1 (24x18) with the workstation open/locked indicator. The builder confirms laptop1 has a screenAnchor entry (lighting.js:220) and adds one if not.
+- Player laptop: laptop1 (24x18) with the workstation open/locked indicator dot. lighting.js `SCREEN_ANCHORS` has no laptop1 entry today, so the builder measures the screen's centre in laptop1.png and adds one (code only, no art). There is no locked laptop picture and none is made: the dot is the only sign of the laptop's state.
+- Copy network: if Q7 picks the FREE name, nothing changes here; the copy AP is the same rogue_ap_tucked sprite.
 - Cast: zainab_hussain, graham_whitfield, agnieszka_duda, yusuf_demir, jun_watanabe, lorna_easton (her 32x32 headshot is the call avatar). All existing atlases, talk sheets and visemes.
