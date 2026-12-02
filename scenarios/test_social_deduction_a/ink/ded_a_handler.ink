@@ -1,8 +1,11 @@
 // Fixture A, "Open evening" (deduction plan §9.2, §7.3, §7.5, §7.8): HaX, a phone contact.
 // No speaker prefix on a phone contact's own lines; each line at most 25 words.
 // - start: the briefing (timedConversation on a_briefed): the charm line and "Don't do favours for
-//   anyone you haven't cleared." After the close, start goes to after_close.
-// - hub re-offers the key choice (neutral global, neutral words) and the forced exit.
+//   anyone you haven't cleared." After the close, start goes to after_close; a second run of start
+//   goes to hub (as fixture B's handler does).
+// - hub re-offers the key choice (neutral global, neutral words) and the forced exit. A reopen
+//   resumes at the knot that held the last choices, so hub reads deduction_closed at its top, and
+//   after_close is a resting knot of its own: after the close nothing here changes an outcome (KA-R1-2).
 // - key_seen: the unique-item choice (§7.8), stored in a_key_choice. Confront and seize are verdicts
 //   (a phone verdict names the suspect); follow is not. The knot names Okafor and ships whole (§13.8).
 // - close_check and thrown_out: warned closes, each with a "Not yet" sibling (DL12). #unlock_door and
@@ -18,13 +21,22 @@ VAR deduction_verdict_ded_a_okafor = ""
 { deduction_closed:
     -> after_close
 }
+{ start > 1:
+    -> hub
+}
 You're in. Five guests, three profiles, and the board keeps count. Match the clues to the profiles, not the faces.
 A Courier carrying the Codex can't carry a ward charm with it. The charm and the book don't travel together.
 Don't do favours for anyone you haven't cleared.
 -> hub
 
 === hub ===
-+ {a_key_sighted and deduction_verdict_ded_a_okafor == "" and a_key_choice == ""} [About the key] -> key_seen
+{ deduction_closed:
+    -> after_close
+}
+-> choices
+
+= choices
++ {a_key_sighted and not deduction_closed and deduction_verdict_ded_a_okafor == "" and a_key_choice == ""} [About the key] -> key_seen
 + {a_thrown_out and not deduction_closed} [They're onto me. Get me out.] -> thrown_out
 + {not deduction_closed} [I'm ready for the sanctum.] -> close_check
 + [Nothing for now.] -> hub_wait
@@ -34,7 +46,7 @@ Stay sharp, and keep your drink in your hand. Nobody suspects someone holding a 
 -> hub
 
 === key_seen ===
-That's the brass key on the archive feed, and Okafor is slipping it into her pocket. There's only one. Your call.
+That's the brass key on the lecture hall feed, and Okafor is slipping it into her pocket. There's only one. Your call.
 + [Confront her now. This can't be taken back.]
     ~ a_key_choice = "confront"
     Then go and face her down. I'll be listening. #verdict:accuse:ded_a_okafor
@@ -62,7 +74,7 @@ Once you go in, you can't come back out to question anyone. Anyone you haven't n
 
 === thrown_out ===
 You've burned the evening. They know what you're asking, and they've stopped smiling. Get out now?
-+ [Get out]
++ (get_out) [Get out]
     Out you come. Side door, then don't look back. #set_global:a_got_out:true #verdict_close
     -> after_close
 + [Not yet]
@@ -70,5 +82,16 @@ You've burned the evening. They know what you're asking, and they've stopped smi
     -> hub
 
 === after_close ===
-The case is closed. Finish it, then go and end the evening.
--> hub_wait
+{ thrown_out.get_out:
+    You're clear of the lodge, and the case is closed. Whatever they light down there, they light it without you.
+- else:
+    The case is closed. The sanctum is through the archive, and the altar ends the evening.
+}
+-> rest
+
+= rest
++ [Signing off.] -> signing_off
+
+=== signing_off ===
+Night. And don't touch the candles. Some of them aren't wax. #exit_conversation
+-> after_close.rest

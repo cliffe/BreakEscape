@@ -20,12 +20,17 @@ Yuki Ishikawa: Hi! Sorry, I've been talking to the portraits. They're better lis
 
 = topics
 + {deduction_verdict_ded_a_ishikawa == ""} [How are you finding the evening?] -> small_talk
++ {deduction_verdict_ded_a_ishikawa == ""} [What's your thesis about?] -> thesis
 + {deduction_verdict_ded_a_ishikawa == ""} [Accuse Ishikawa. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
 
 === small_talk ===
 Yuki Ishikawa: Amazing. Three hundred years of bookbinding in one building, and free wine. My thesis has never been so close.
 Yuki Ishikawa: Sorry, I keep checking the time. I lose whole evenings to old books, and the last bus home leaves early.
+-> hub.topics
+
+=== thesis ===
+Yuki Ishikawa: Books that were sewn shut on purpose. Mostly prayer books. A few were praying to something I can't find in any index.
 -> hub.topics
 
 === accuse ===
@@ -42,9 +47,10 @@ Narrator: You tell Ishikawa what you've found. #verdict:accuse
 -> accused
 
 === accused ===
-{ deduction_outcome_ded_a_ishikawa == "right_guilty":
+{
+- deduction_outcome_ded_a_ishikawa == "right_guilty":
     Yuki Ishikawa: Oh. You checked everything, didn't you? I'd have marked your method as sound.
-- else:
+- deduction_outcome_ded_a_ishikawa == "wrong_guilty":
     Yuki Ishikawa: Four years on my thesis, and this is what my supervisor will hear about. You've got it wrong.
 }
 Yuki Ishikawa: We're done here. #exit_conversation

@@ -29,6 +29,7 @@ Imogen Marsh: Oh, hello! Are you a member? No? Good, members never ask me anythi
 + {deduction_verdict_ded_a_marsh == ""} [How are you finding the evening?] -> small_talk
 + {se_intel_a_marsh_carry_1 and not deduction_favour_ded_a_marsh and not marsh_asked} [Do you need anything?] -> ask_favour
 + {marsh_asked and not deduction_favour_ded_a_marsh and has_marsh_phone} [Give Marsh her phone] -> favour_done
++ {deduction_verdict_ded_a_marsh == ""} [What's the oddest thing in the library?] -> oddest
 + {deduction_verdict_ded_a_marsh == ""} [Accuse Marsh. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
 
@@ -37,15 +38,24 @@ Imogen Marsh: Lovely. I catalogued half these books, and tonight people are fina
 Imogen Marsh: The shelf marks are a sore point. I've changed the same one four times tonight and I'm not proud.
 -> hub.topics
 
+=== oddest ===
+Imogen Marsh: A shelf mark with no shelf. Books filed there are gone by morning. I've stopped filing things there, and I've stopped asking where they go.
+-> hub.topics
+
 === ask_favour ===
 ~ marsh_asked = true
-Imogen Marsh: Would you? My phone is on a hook in the cloakroom and the attendant has gone home.
-Imogen Marsh: Fetch it for me and I'll tell you a cloakroom secret. A small one, but useful.
+{ has_marsh_phone:
+    Imogen Marsh: Would you? Is that my phone? It is! I left it on a hook in the cloakroom.
+    Imogen Marsh: Hand it over and I'll tell you a secret about the sanctum. A small one, but true.
+- else:
+    Imogen Marsh: Would you? My phone is on a hook in the cloakroom and the attendant has gone home.
+    Imogen Marsh: Fetch it for me and I'll tell you a secret about the sanctum. A small one, but true.
+}
 -> hub.topics
 
 === favour_done ===
 Narrator: You hand the phone over. #deduction_favour
-Imogen Marsh: Thank you. As promised: the bar staff keep a spare cloakroom ticket under the till.
+Imogen Marsh: Thank you. As promised: that sanctum door takes no key. It opens by arrangement, or not at all.
 -> hub.topics
 
 === accuse ===
@@ -62,9 +72,10 @@ Narrator: You tell Marsh what you've found. #verdict:accuse
 -> accused
 
 === accused ===
-{ deduction_outcome_ded_a_marsh == "right_guilty":
+{
+- deduction_outcome_ded_a_marsh == "right_guilty":
     Imogen Marsh: Oh. You actually counted. Fair enough, I'd have done the same.
-- else:
+- deduction_outcome_ded_a_marsh == "wrong_guilty":
     Imogen Marsh: Eight years shelving their books, and this is what they'll say about me. You've got it wrong.
 }
 Imogen Marsh: We're done here. #exit_conversation

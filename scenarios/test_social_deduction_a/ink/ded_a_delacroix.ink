@@ -21,6 +21,7 @@ Luc Delacroix: Good evening. You have the look of someone who reads the footnote
 
 = topics
 + {deduction_verdict_ded_a_delacroix == ""} [How are you finding the evening?] -> small_talk
++ {deduction_verdict_ded_a_delacroix == ""} [Ever sold anything strange?] -> strange_sale
 + {deduction_verdict_ded_a_delacroix == ""} [Accuse Delacroix. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
 
@@ -28,6 +29,15 @@ Luc Delacroix: Good evening. You have the look of someone who reads the footnote
 Luc Delacroix: Charming. In Paris they would have served the cheese first. But the books, the books are worth the crossing.
 Luc Delacroix: Forgive me if I don't shake hands. Old paper, old dust, and I am a terrible coward about colds.
 -> hub.topics
+
+=== strange_sale ===
+Luc Delacroix: Once, a sermon nobody could read aloud. I sold it three times. It came back three times, in new paper, with no return address.
++ [What did you do?]
+    Luc Delacroix: Sold it a fourth time, at a better price. One must be practical about these things.
+    -> hub.topics
++ [I'd have burned it.]
+    Luc Delacroix: A bookseller never burns a book. We simply let it become someone else's problem.
+    -> hub.topics
 
 === accuse ===
 { not deduction_decidable_ded_a_delacroix:
@@ -43,9 +53,10 @@ Narrator: You tell Delacroix what you've found. #verdict:accuse
 -> accused
 
 === accused ===
-{ deduction_outcome_ded_a_delacroix == "right_guilty":
+{
+- deduction_outcome_ded_a_delacroix == "right_guilty":
     Luc Delacroix: So. You read every page, even the dull ones. I respect that more than you know.
-- else:
+- deduction_outcome_ded_a_delacroix == "wrong_guilty":
     Luc Delacroix: Twenty years selling to these people, and this is how they'll remember my name. You've got it wrong.
 }
 Luc Delacroix: We're done here. #exit_conversation

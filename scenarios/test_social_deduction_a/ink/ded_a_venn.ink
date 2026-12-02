@@ -40,7 +40,7 @@ Helen Venn: Put everything back where you found it. I sewed that lining myself.
 -> hub.topics
 
 === lectures ===
-Helen Venn: Long, and the slides are worse. Last month's speaker spent an hour on the history of a single comma. I come for the library.
+Helen Venn: Long, and the slides are worse. Last month's speaker spent an hour on one comma. It was in the Codex, so nobody dared leave.
 -> hub.topics
 
 === accuse ===
@@ -57,9 +57,10 @@ Narrator: You tell Venn what you've found. #verdict:accuse
 -> accused
 
 === accused ===
-{ deduction_outcome_ded_a_venn == "right_guilty":
+{
+- deduction_outcome_ded_a_venn == "right_guilty":
     Helen Venn: Ah. You were the one person here worth talking to, and you listened properly. Fair enough.
-- else:
+- deduction_outcome_ded_a_venn == "wrong_guilty":
     Helen Venn: Three years building trust in this room, and you've spent it in a sentence. You've got it wrong.
 }
 Helen Venn: We're done here. #exit_conversation

@@ -90,7 +90,7 @@ Callum Reid: I'd rather not talk about guests behind their backs. Ask me nicely 
     ~ se_influence(-15, "pressed")
 }
 { ded_a_barstaff_wary and not was_wary:
-    Narrator: Callum glances towards the door, then back at you.
+    Narrator: Callum glances up at the portraits, as if they might be listening, then back at you.
 }
 -> hub.topics
 

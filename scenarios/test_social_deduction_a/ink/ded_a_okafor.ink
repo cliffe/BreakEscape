@@ -21,13 +21,23 @@ Dr Ifeoma Okafor: Ah, a new face. Take the chair by the fire. It's the only one 
 
 = topics
 + {deduction_verdict_ded_a_okafor == ""} [How are you finding the evening?] -> small_talk
++ {deduction_verdict_ded_a_okafor == ""} [What do you make of the Codex?] -> codex
 + {deduction_verdict_ded_a_okafor == ""} [Accuse Okafor. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
 
 === small_talk ===
 Dr Ifeoma Okafor: Forty people pretending not to stare at one book. I've been to funerals with less longing in the room.
-Dr Ifeoma Okafor: Don't ask what I'm writing, though. Half this hall would have it in print by Friday.
+Dr Ifeoma Okafor: Forgive me if I yawn. I flew in from Lagos this morning, and the jet lag has opinions.
 -> hub.topics
+
+=== codex ===
+Dr Ifeoma Okafor: Every account of it stops mid-sentence. Scholars find that charming, until they try to finish one.
++ [Have you tried?]
+    Dr Ifeoma Okafor: Once. My pen ran dry on the same word three times. I bought a new pen and wrote about something else.
+    -> hub.topics
++ [I'll take your word for it.]
+    Dr Ifeoma Okafor: Wise. Most of the Society would rather read about it than read it.
+    -> hub.topics
 
 === accuse ===
 { not deduction_decidable_ded_a_okafor:
@@ -43,9 +53,10 @@ Narrator: You tell Okafor what you've found. #verdict:accuse
 -> accused
 
 === accused ===
-{ deduction_outcome_ded_a_okafor == "right_guilty":
+{
+- deduction_outcome_ded_a_okafor == "right_guilty":
     Dr Ifeoma Okafor: Well. You did the reading. I'd give you full marks, if anyone still let me mark things.
-- else:
+- deduction_outcome_ded_a_okafor == "wrong_guilty":
     Dr Ifeoma Okafor: Thirty years of scholarship, and this is the footnote they'll remember me by. You've got it wrong.
 }
 Dr Ifeoma Okafor: We're done here. #exit_conversation

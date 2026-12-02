@@ -65,7 +65,7 @@ Sunil Mehta: I said no. I think. I hope that was the right answer.
 -> charge
 
 === wary ===
-Narrator: Sunil hugs his clipboard a little tighter.
+Narrator: Sunil hugs his clipboard a little tighter. Upstairs, a floorboard creaks where nobody is standing.
 Sunil Mehta: I'd rather not talk about guests behind their backs. Ask me nicely and I might remember more.
 -> hub.topics
 

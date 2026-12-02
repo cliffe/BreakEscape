@@ -57,7 +57,7 @@
         "closingCard": {
           "lines": [
             { "text": "The Society's guests went home in ones and twos." },
-            { "text": "The Codex went back in its case, for now." }
+            { "text": "The Codex went back in its case. By morning, its ribbon had moved." }
           ]
         },
         "credits": [
@@ -67,7 +67,7 @@
           { "text": "The rite in the sanctum came up short.", "style": "entry", "condition": "globalVars.a_ritual_weakened" },
           { "text": "You faced the keyholder down in the hall.", "style": "entry", "condition": "globalVars.a_key_choice === 'confront'" },
           { "text": "The key changed hands at the door.", "style": "entry", "condition": "globalVars.a_key_choice === 'seize'" },
-          { "text": "You watched the keyholder before you moved.", "style": "entry", "condition": "globalVars.a_key_choice === 'follow'" },
+          { "text": "You chose to watch the keyholder first.", "style": "entry", "condition": "globalVars.a_key_choice === 'follow'" },
           { "text": "A key came off a guest in the hall.", "style": "entry", "condition": "globalVars.a_key_dropped" },
           { "text": "Ifeoma Okafor walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_okafor === 'missed_guilty'" },
           { "text": "Helen Venn walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_venn === 'missed_guilty'" },
@@ -424,6 +424,14 @@
           "position": { "x": 1.5, "y": 7 },
           "observations": "A guest laptop left open on a collectors' forum.",
           "minigameData": { "siteIds": ["a_lodge_forum"], "start": "a_lodge_forum.wanted" }
+        },
+        {
+          "type": "bookcase",
+          "id": "a_codex_case",
+          "name": "The Codex case",
+          "takeable": false,
+          "position": { "x": 8, "y": 0.5 },
+          "observations": "The Velloran Codex, shut under glass. Nobody has opened the case in years, yet the ribbon marker sits at a different page each night."
         }
       ]
     },
@@ -445,7 +453,7 @@
           "takeable": false,
           "locked": false,
           "position": { "x": 3, "y": 2 },
-          "observations": "A tall locker, the guests' coats on numbered hooks.",
+          "observations": "A tall locker, the guests' coats on numbered hooks. Hook thirteen has been painted over, twice.",
           "contents": [
             {
               "type": "notes",
@@ -455,7 +463,7 @@
               "readable": true,
               "text": "Helen Venn's tweed coat. A ward charm is stitched into the lining: knotted thread around a little disc of horn.",
               "textVariants": [
-                { "condition": "globalVars.a_lodge_suspicious", "value": "The lining has been slit and the pockets turned out. Someone got here before you." }
+                { "condition": "globalVars.a_lodge_suspicious && !globalVars.se_intel_a_venn_carry_1", "value": "The lining has been slit and the pockets turned out. Someone got here before you." }
               ]
             },
             {
@@ -466,7 +474,7 @@
               "readable": true,
               "text": "Yuki Ishikawa's raincoat. In one pocket, a ward charm on a red thread; in the other, a notebook of binding notes and page counts.",
               "textVariants": [
-                { "condition": "globalVars.a_lodge_suspicious", "value": "The lining has been slit and the pockets turned out. Someone got here before you." }
+                { "condition": "globalVars.a_lodge_suspicious && !globalVars.se_intel_a_ishikawa_carry_1", "value": "The lining has been slit and the pockets turned out. Someone got here before you." }
               ]
             }
           ]
@@ -508,10 +516,10 @@
           "name": "Visitor badge log",
           "position": "as-type:pc",
           "takeable": false,
-          "observations": "The visitor badge log for tonight's doors.",
+          "observations": "Tonight's door swipes. One of them doesn't add up: flag it.",
           "minigameData": {
             "minigameId": "log-filter",
-            "title": "ASHCOMBE SOCIETY // VISITOR BADGE LOG",
+            "title": "ASHCOMBE SOCIETY // BADGE LOG",
             "logType": "vpn",
             "logEntries": [
               { "timestamp": "2026-10-31 18:52", "user": "H. Venn", "ip": "ARCHIVE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
@@ -519,16 +527,16 @@
               { "timestamp": "2026-10-31 19:04", "user": "L. Delacroix", "ip": "LECTURE HALL", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
               { "timestamp": "2026-10-31 19:15", "user": "I. Marsh", "ip": "GARDEN", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
               { "timestamp": "2026-10-31 19:22", "user": "Y. Ishikawa", "ip": "ARCHIVE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
-              { "timestamp": "2026-10-31 19:40", "user": "STAFF 07", "ip": "ARCHIVE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
-              { "timestamp": "2026-10-31 19:40", "user": "STAFF 07", "ip": "GARDEN", "country": "UK", "mfa": "YES", "result": "ACCEPT" }
+              { "timestamp": "2026-10-31 19:40", "user": "STAFF 07", "ip": "FRONT DESK", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-31 19:40", "user": "STAFF 07", "ip": "CELLAR", "country": "UK", "mfa": "YES", "result": "ACCEPT" }
             ],
-            "anomaly": { "timestamp": "2026-10-31 19:40", "user": "STAFF 07", "ip": "GARDEN", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+            "anomaly": { "timestamp": "2026-10-31 19:40", "user": "STAFF 07", "ip": "CELLAR", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
             "threatIntel": {
-              "ip": "GARDEN",
-              "asn": "Garden door reader",
-              "type": "Badge reader, garden door",
-              "location": "The terrace door off the hall",
-              "lastFlagged": "Never",
+              "ip": "CELLAR",
+              "asn": "Cellar door reader",
+              "type": "Badge reader, cellar door",
+              "location": "The old cellar stair. No guest has been down there tonight.",
+              "lastFlagged": "Once, in 1931",
               "knownBad": false
             },
             "accountHistory": {
@@ -554,7 +562,7 @@
           "name": "Security monitor",
           "takeable": false,
           "position": { "x": 7, "y": 2 },
-          "observations": "A grainy feed of the lecture hall, on a ten-minute loop.",
+          "observations": "A grainy feed of the lecture hall, on a ten-minute loop. On screen, the portraits never face quite the same way twice.",
           "triggerOnInteract": [
             { "type": "grant_fact", "fact": "a_okafor_carry_1" }
           ]
@@ -569,13 +577,21 @@
           "triggerOnInteract": [
             { "type": "grant_fact", "fact": "a_okafor_carry_2" }
           ]
+        },
+        {
+          "type": "bookcase",
+          "id": "a_sealed_shelf",
+          "name": "Sealed shelf",
+          "takeable": false,
+          "position": { "x": 5, "y": 0.5 },
+          "observations": "A shelf of books bound in grey cloth and sealed with wax. Every seal has been pressed from the inside."
         }
       ]
     },
 
     "a_sanctum": {
       "type": "room_ceo",
-      "door_sign": "Sanctum. Members only: ask your host.",
+      "door_sign": "Sanctum. Opened by arrangement only.",
       "locked": true,
       "lockType": "rfid",
       "requires": "a_sanctum_seal",
@@ -636,7 +652,9 @@
       { "id": "ded_a_delacroix", "name": "Luc Delacroix", "role": "Antiquarian bookseller, in his seventies" },
       { "id": "ded_a_barstaff", "name": "Callum Reid", "role": "Bar staff" },
       { "id": "ded_a_intern", "name": "Sunil Mehta", "role": "The Society's intern" },
-      { "id": "ded_a_handler", "name": "HaX", "role": "Your handler" }
+      { "id": "ded_a_handler", "name": "HaX", "role": "Your handler" },
+      { "id": "a_handle_antiquarius", "name": "antiquarius", "role": "Forum handle: a shop account shared by two people" },
+      { "id": "a_handle_harbourlights", "name": "harbourlights", "role": "Forum handle" }
     ],
 
     "characters": {
@@ -678,12 +696,12 @@
               "path": "/wanted",
               "blocks": [
                 { "id": "wanted_head", "kind": "heading", "text": "Wanted board" },
-                { "id": "handle_note", "text": "antiquarius: shop account of Delacroix Rare Books, Paris. Two members of staff post from it." },
-                { "id": "post_codex", "kind": "post", "name": "antiquarius", "date": "12 October", "text": "Any copy of the Velloran Codex, any condition. Serious collector." },
+                { "id": "handle_note", "text": "antiquarius: the shop account of Delacroix Rare Books, Paris. Two members of staff post from it, so a post is only as sure as its signature." },
+                { "id": "post_codex", "kind": "post", "author": "a_handle_antiquarius", "date": "12 October", "text": "Any copy of the Velloran Codex, any condition. Serious collector." },
                 { "id": "post_codex_sig", "kind": "field", "label": "Signed", "value": "L. Delacroix, proprietor", "fact": "a_delacroix_want" },
-                { "id": "post_bindings", "kind": "post", "name": "antiquarius", "date": "3 October", "text": "Looking for a binder who can match calf for a 1790s quarto. Paris or London." },
+                { "id": "post_bindings", "kind": "post", "author": "a_handle_antiquarius", "date": "3 October", "text": "Looking for a binder who can match calf for a 1790s quarto. Paris or London." },
                 { "id": "post_bindings_sig", "kind": "field", "label": "Signed", "value": "M. Aubert, shop manager" },
-                { "id": "post_maps", "kind": "post", "name": "harbourlights", "date": "28 September", "text": "Old charts of the Cornish coast, anything before 1900." }
+                { "id": "post_maps", "kind": "post", "author": "a_handle_harbourlights", "date": "28 September", "text": "Old charts of the Cornish coast, anything before 1900." }
               ]
             }
           ]
@@ -836,8 +854,8 @@
       },
 
       "a_marsh_tip": {
-        "text": "Marsh says the bar staff keep a spare cloakroom ticket under the till.",
-        "label": "Marsh: a tip about the cloakroom",
+        "text": "Marsh says the sanctum door takes no key: it opens by arrangement, or not at all.",
+        "label": "Marsh: a tip about the sanctum",
         "subject": "ded_a_marsh",
         "source": "ded_a_marsh"
       }
@@ -928,7 +946,7 @@
           "reward": [ { "type": "grant_fact", "fact": "a_marsh_tip" } ],
           "onBackfire": [
             { "type": "reveal_hostiles", "npcs": ["ded_a_lookout"] },
-            { "type": "hint", "title": "A word at the bar", "message": "That phone just lit up. Who did she message?" }
+            { "type": "hint", "title": "Across the hall", "message": "That phone just lit up. Who did she message?" }
           ],
           "debriefLine": "You fetched Marsh's phone before clearing her: it was how she signalled the others."
         }
