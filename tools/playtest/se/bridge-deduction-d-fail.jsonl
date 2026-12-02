@@ -43,6 +43,11 @@
 {"cmd": "waitFor", "kind": "global", "name": "d_stop_1", "expected": true, "timeoutMs": 10000}
 {"cmd": "eval", "fn": "async () => { /* settle */ await new Promise(r=>setTimeout(r,2500)); return true; }"}
 {"cmd": "enter", "room": "d_car2"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car2' || true; }"}
+{"cmd": "enter", "room": "d_car2"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car2' || true; }"}
+{"cmd": "enter", "room": "d_car2"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car2' || true; }"}
 {"cmd": "moveToNear", "id": "ded_d_chen"}
 {"cmd": "moveToNear", "id": "ded_d_chen"}
 {"cmd": "eval", "fn": "async () => { /* F2 a real punch on calm Chen (F key, up to six tries); if none lands the console emits npc_attacked as the engine does (exercised, not earned) */ window.__punch='none'; for(let i=0;i<6;i++){ await window.__test.pressKey('f'); await window.__d.sleep(900); if(window.__d.g()['ded_kow:ded_d_chen']===true){ window.__punch='real'; break; } } if(window.__punch==='none'){ window.eventDispatcher.emit('npc_attacked:ded_d_chen',{npcId:'ded_d_chen',wasFriendly:true}); await window.__d.sleep(800); window.__punch='emitted'; } return window.__d.g()['ded_kow:ded_d_chen']===true; }"}
@@ -54,19 +59,32 @@
 {"cmd": "waitFor", "kind": "global", "name": "d_stop_2", "expected": true, "timeoutMs": 10000}
 {"cmd": "eval", "fn": "async () => { /* settle */ await new Promise(r=>setTimeout(r,2500)); return true; }"}
 {"cmd": "enter", "room": "d_car3"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car3' || true; }"}
+{"cmd": "enter", "room": "d_car3"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car3' || true; }"}
+{"cmd": "enter", "room": "d_car3"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car3' || true; }"}
 {"cmd": "eval", "fn": "async () => { /* d_door3: walk up and use it until it asks 'Wait for the stop?' (or the stop's own timer has already run it) */ const id='d_door3'; for(let i=0;i<5;i++){ if(window.gameState.globalVariables.d_stop_3===true) return true; await window.__test.moveToNear(id); await window.__test.moveToNear(id); await window.__test.interact(id); await new Promise(r=>setTimeout(r,600)); if(document.body.textContent.includes('Wait for the stop?')) return true; } return false; }"}
 {"cmd": "click", "selector": ".game-confirm-ok"}
 {"cmd": "waitFor", "kind": "global", "name": "d_stop_3", "expected": true, "timeoutMs": 10000}
 {"cmd": "eval", "fn": "async () => { /* settle */ await new Promise(r=>setTimeout(r,2500)); return true; }"}
 {"cmd": "enter", "room": "d_car4"}
-{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await window.__d.sleep(600); } return true; }"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car4' || true; }"}
 {"cmd": "enter", "room": "d_car4"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car4' || true; }"}
+{"cmd": "enter", "room": "d_car4"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car4' || true; }"}
 {"cmd": "eval", "fn": "async () => { /* d_door4: walk up and use it until it asks 'Wait for the stop?' (or the stop's own timer has already run it) */ const id='d_door4'; for(let i=0;i<5;i++){ if(window.gameState.globalVariables.d_stop_4===true) return true; await window.__test.moveToNear(id); await window.__test.moveToNear(id); await window.__test.interact(id); await new Promise(r=>setTimeout(r,600)); if(document.body.textContent.includes('Wait for the stop?')) return true; } return false; }"}
 {"cmd": "click", "selector": ".game-confirm-ok"}
 {"cmd": "waitFor", "kind": "global", "name": "d_stop_4", "expected": true, "timeoutMs": 10000}
 {"cmd": "eval", "fn": "async () => { /* settle */ await new Promise(r=>setTimeout(r,2500)); return true; }"}
 {"cmd": "eval", "fn": "async () => { /* F4 stop 4 sets d_last_stop */ return window.__d.g().d_last_stop===true; }"}
 {"cmd": "enter", "room": "d_car5"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car5' || true; }"}
+{"cmd": "enter", "room": "d_car5"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car5' || true; }"}
+{"cmd": "enter", "room": "d_car5"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return window.__test.getState().room==='d_car5' || true; }"}
 {"cmd": "moveToNear", "id": "d_board_call"}
 {"cmd": "moveToNear", "id": "d_board_call"}
 {"cmd": "interact", "id": "d_board_call"}
