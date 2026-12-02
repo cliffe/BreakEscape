@@ -1,0 +1,59 @@
+{
+ "part": "slipdebrief",
+ "gid": "14847",
+ "steps": [
+  {
+   "n": "answer I think I've sent something to the wrong client",
+   "sel": false,
+   "ok": false,
+   "v": "report"
+  },
+  {
+   "n": "answer Sign-in prompt",
+   "sel": false,
+   "ok": false,
+   "v": "report"
+  },
+  {
+   "n": "answer Your settlement payment",
+   "sel": false,
+   "ok": false,
+   "v": "report"
+  },
+  {
+   "n": "answer Your claims system password was reset",
+   "sel": false,
+   "ok": false,
+   "v": "report"
+  },
+  {
+   "n": "answer Your files are locked",
+   "sel": false,
+   "ok": false,
+   "v": "report"
+  },
+  {
+   "n": "answer Planned maintenance on the claims system, Saturday 08:00 to 12:00",
+   "sel": false,
+   "ok": false,
+   "v": "trust"
+  },
+  {
+   "n": "triage-state"
+  },
+  {
+   "n": "result-genuine-flagged",
+   "text": null
+  },
+  {
+   "n": "aw-genuine",
+   "found": false,
+   "variant": "slipdebrief"
+  }
+ ],
+ "sliceB": null,
+ "errs": [],
+ "posts": [
+  "/break_escape/games/14847/inventory"
+ ]
+}

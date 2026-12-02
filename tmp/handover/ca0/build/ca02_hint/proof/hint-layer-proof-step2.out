@@ -1,0 +1,4 @@
+STEP 2 end set mode layer PASS {"vh":{"mode":"layer","afterMs":5000,"afterWrong":false,"shown":false,"pending":false}}
+STEP 2 after Trust a phish: next message has no lines PASS {"sel":"the_real1","vis":0,"all":3}
+STEP 2 5 s later lines appear PASS {"vis":3}
+PAGE ERRORS []

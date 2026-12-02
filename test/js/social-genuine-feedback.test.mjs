@@ -436,3 +436,34 @@ test('validator: falseAlarmCost and genuineFeedback are checked', { skip }, () =
     assert.equal(out.filter((s) => /truth\.falseAlarmCost is empty/.test(s)).length, 1);
     assert.equal(out.filter((s) => /falseAlarmCost is on a phish/.test(s)).length, 1);
 });
+
+// ── reportCostOnlyWhenMarkedDown (opt-in) ─────────────────────────────────────
+
+test('reportCostOnlyWhenMarkedDown: a full-marks report adds no report cost; a marked-down one does', () => {
+    // A report on a real item scores full by default; a verdictPoints override of 30 marks it down.
+    const slip = { ...real('r_slip', 'Wrong client', 'An honest slip.'), truth: { isPhish: false, flags: [], whyFine: { default: 'An honest slip.' } } };
+    const notice = { ...real('r_notice', 'Maintenance notice', 'A routine notice.') };
+    notice.truth = { ...notice.truth, verdictPoints: { report: 30 } };
+    const fb = (answers) => genuineFeedback({ messages: [slip, notice], answers, titleOf: (m) => m.subject });
+    const text = (answers, strings) => genuineFeedbackText(fb(answers), { strings });
+    const on = { reportCostOnlyWhenMarkedDown: true, costReport: 'REPORT', costBin: 'BIN', costBoth: 'BOTH' };
+    const flaggedBy = Object.fromEntries(fb([{ id: 'r_slip', verdict: 'report' }, { id: 'r_notice', verdict: 'report' }]).flagged.map((f) => [f.id, f.fullMarks]));
+    assert.deepEqual(flaggedBy, { r_slip: true, r_notice: false });
+    // row 1: only the full-marks report: no cost line with the key, the default line without it
+    assert.equal(text([{ id: 'r_slip', verdict: 'report' }], on).cost, '');
+    assert.notEqual(text([{ id: 'r_slip', verdict: 'report' }], { costReport: 'REPORT' }).cost, '');
+    assert.equal(text([{ id: 'r_slip', verdict: 'report' }], { costReport: 'REPORT' }).cost, 'REPORT');
+    // the lead line still names the reported item
+    assert.match(text([{ id: 'r_slip', verdict: 'report' }], on).flaggedLead, /You reported one real one just in case/);
+    // rows 2 and 3: a marked-down report counts
+    assert.equal(text([{ id: 'r_notice', verdict: 'report' }], on).cost, 'REPORT');
+    assert.equal(text([{ id: 'r_slip', verdict: 'report' }, { id: 'r_notice', verdict: 'report' }], on).cost, 'REPORT');
+    // row 4: full-marks report plus a delete: bin only
+    assert.equal(text([{ id: 'r_slip', verdict: 'report' }, { id: 'r_notice', verdict: 'delete' }], on).cost, 'BIN');
+    // row 5: a delete plus a marked-down report: both
+    assert.equal(text([{ id: 'r_slip', verdict: 'delete' }, { id: 'r_notice', verdict: 'report' }], on).cost, 'BOTH');
+    // deletes count as before
+    assert.equal(text([{ id: 'r_notice', verdict: 'delete' }], on).cost, 'BIN');
+    // key false or absent: unchanged
+    assert.equal(text([{ id: 'r_slip', verdict: 'report' }], { reportCostOnlyWhenMarkedDown: false, costReport: 'REPORT' }).cost, 'REPORT');
+});
