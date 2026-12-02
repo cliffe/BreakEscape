@@ -56,10 +56,9 @@ module BreakEscape
     # The fade globals of the earned cells (both spellings), read-only to a client sync: a tamper the
     # client ran without knowing the server had earned the cell never fades it, so faded-and-held only
     # means a cell recovered after its fade (earned by a route that skips the fade check).
+    # From player_state alone (the sync row has no scenario_data); `earned` holds cells only.
     def deduction_earned_fade_global_names
-      return [] unless deduction_case?
-
-      (deduction_earned_cells & deduction_cell_ids).flat_map { |id| ["#{FADE_PREFIX}#{id}", "ded_faded:#{id}"] }
+      deduction_earned_cells.flat_map { |id| ["#{FADE_PREFIX}#{id}", "ded_faded:#{id}"] }
     end
 
     def deduction_cell_faded?(id)

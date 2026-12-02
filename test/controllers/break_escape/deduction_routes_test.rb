@@ -485,7 +485,7 @@ module BreakEscape
       assert_equal game.deduction_cell_ids.sort, facts.keys.sort, 'every cell, held or missed'
       missed = facts['c_b_office']
       assert_equal 'ded_b', missed.dig('deduction', 'suspect')
-      assert_equal 'the cabinet', missed['routes'].first['place']
+      assert_equal 'the cabinet', missed.dig('deduction', 'routes').first['place']
       assert_equal %w[c_a_motive], game.reload.deduction_earned_cells, 'the reveal earns nothing'
       assert_equal %w[c_a_motive], body.dig('case', 'earned')
     end
@@ -501,7 +501,7 @@ module BreakEscape
       assert_equal [true, true], g.values_at('deduction_faded_c_b_office', 'ded_faded:c_b_office')
       assert_equal %w[c_a_motive], ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report').dig('case', 'earned')
       # A faded cell earned later by a route that skips the fade check is recovered: the fade stays
-      body = ded(game, 'close', verdicts: [{ suspect: 'ded_b', value: 'clear' }])
+      body = ded(game, 'verdict', suspect: 'ded_b', value: 'clear', kind: 'trust')
       assert_includes body.dig('case', 'earned'), 'c_b_office' # onRightClear grant_fact
       assert_equal true, globals(game)['deduction_faded_c_b_office']
     end
