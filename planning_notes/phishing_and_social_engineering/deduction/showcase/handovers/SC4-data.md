@@ -47,12 +47,10 @@ ERB helper (a lambda at the top of the `.erb`). The ink stubs hold every knot, g
 3. HaX's two longest first-call lines are split into two lines each (the 25-word cap).
 4. The stall bells carry no `interactionType` (the sheet gives none; `interactions.js:1795` routes on `type`).
 
-## TODO (P10b-E14)
+## P10b-E14 (done by the ink agent)
 
-`confirmTitle` and `confirmButtonText` have **not** landed (`git log -- public/break_escape/js/minigames/esd-pushbutton/`
-last shows E6 and its review fixes). When it lands, add to each of the four bells' `minigameData` something like
-`"confirmTitle": "TOLL THIS BELL?"` and `"confirmButtonText": "TOLL THE BELL"` (the vigil's voice, replacing the fixed
-"CONFIRM EMERGENCY SHUTDOWN?" and "CONFIRM - INITIATE SHUTDOWN").
+E14 landed (8f981c397). Each stall bell's `minigameData` now carries `"confirmTitle": "TOLL THE STALL BELL?"` and
+`"confirmButtonText": "TOLL IT - IT CANNOT BE UNRUNG"`. See `SC4-ink.md`.
 
 ## For the next agents
 

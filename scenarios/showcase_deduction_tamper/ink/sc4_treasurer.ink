@@ -1,6 +1,7 @@
 // SC4 "The Vigil": Gideon Hale, treasurer (suspect). Structure per SC4_CASE_SHEET.md section 11.2:
-// the same shape as the other three members (one guarded topic, one warm topic, a two-step accuse,
-// no grants, no tags but #verdict:accuse and #exit_conversation). The board decides guilt; the voice never does.
+// the same shape as the other three members (one guarded topic, one warm topic, a two-step accuse with
+// "Not yet." first, no grants, no tags but #verdict:accuse and #exit_conversation). Generated from one
+// template so every member's shape, line count and choice order match; the voice never decides guilt.
 VAR deduction_closed = false
 VAR deduction_verdict_sc4_treasurer = ""
 
@@ -8,14 +9,14 @@ VAR deduction_verdict_sc4_treasurer = ""
 { deduction_closed:
     -> after_close
 }
-Gideon Hale: Welcome, welcome. Mind the candles. They are the only thing in this house I cannot balance.
+Gideon Hale: Welcome, welcome. Mind the candles; they're the only thing in this house I can't balance.
 -> hub.topics
 
 === hub ===
 { deduction_closed:
     -> after_close
 }
-Gideon Hale: Back for the books? Treasurers like company. It is the rest of the year we are lonely.
+Gideon Hale: Back again? A treasurer likes company. The rest of the year it's only the ledgers and the draught.
 -> topics
 
 = topics
@@ -25,32 +26,32 @@ Gideon Hale: Back for the books? Treasurers like company. It is the rest of the 
 + [Leave it there.] -> leave
 
 === ask_before ===
-Gideon Hale: Counting candles, mostly. A treasurer who cannot count candles is no treasurer.
-Gideon Hale: Forgive the joke. The candles forgive me. Mostly.
+Gideon Hale: Counting candles. Forty-one lit, forty burning, and one that never adds up. A treasurer's curse.
+Gideon Hale: Forgive the joke. Somebody has to make them in a building this cold.
 -> hub.topics
 
 === ask_own ===
 Gideon Hale: The Chapter's first account book, 1662, in a hand nobody can read. I keep it for luck.
-Gideon Hale: Keeping it is the only part of the job that is not arithmetic.
+Gideon Hale: Some of the sums come out different every time I add them. I've stopped checking.
 -> hub.topics
 
 === accuse_warn ===
-Narrator: Naming a member to the wardens cannot be undone, and the others in the nave will hear of it.
-+ [Name them. It can't be undone.] -> accuse
+Narrator: Naming Gideon Hale to the wardens cannot be undone. The nave will hear, and a record will burn for it.
 + [Not yet.] -> hub.topics
++ [Name them. It can't be undone.] -> accuse
 
 === accuse ===
 Narrator: You give the wardens a name. #verdict:accuse
-Gideon Hale: A name for the wardens? I see. Well, my books are in order, whatever else is not.
-Gideon Hale: I will say nothing more. Not a farthing's worth.
+Gideon Hale: My name, then. Well. Write it in ink, then; pencil smudges in this damp.
+Gideon Hale: The sums still want doing, whoever is named. You'll find me at the table.
 -> hub.topics
 
 === leave ===
-Gideon Hale: Do mind the candles on your way out. #exit_conversation
+Gideon Hale: Do mind the flagstones on your way out. They've had people over before. #exit_conversation
 -> hub.topics
 
 === after_close ===
-Gideon Hale: The vigil goes down, and so do the books. Good night.
+Gideon Hale: The vigil's going down. I'll follow, and count the steps.
 + [Goodnight.]
     Gideon Hale: Goodnight. #exit_conversation
     -> after_close
