@@ -154,11 +154,15 @@ function mergeEarnedFactEntries(map) {
 
 // The route form of a deduction cell grant (plan 4.1, 5.5): the caller's options go to the runtime
 // unread, with the route number; the runtime owns the options-to-claim table. With no runtime (which
-// a scenario without a case never reaches) it logs and does nothing.
+// a scenario without a case never reaches) it logs once and does nothing.
+let warnedNoDeductionRuntime = false;
 function claimDeductionRoute(options, route, type) {
     const rt = typeof window !== 'undefined' ? window.deductionRuntime : null;
     if (!rt || typeof rt.claimRoute !== 'function') {
-        console.warn(`[applyActions] ${type}: route ${route} needs the deduction runtime; not claimed`);
+        if (!warnedNoDeductionRuntime) {
+            warnedNoDeductionRuntime = true;
+            console.warn(`[applyActions] ${type}: route ${route} needs the deduction runtime; not claimed`);
+        }
         return;
     }
     runtimeCall(() => rt.claimRoute(options, route), type);

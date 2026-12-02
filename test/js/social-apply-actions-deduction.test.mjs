@@ -223,13 +223,13 @@ test('route form: claimRoute gets the caller options unread and the number', () 
     assert.deepEqual(toasts.map(t => t.msg), ['Noted: 1 clue from desk']);
 });
 
-test('route form with no runtime: one log each, no claim, no throw; plain ids still granted', () => {
+test('route form with no runtime: one log in all, no claim, no throw; plain ids still granted', () => {
     reset({ runtime: false });
     assert.doesNotThrow(() => applyActions([{ type: 'grant_fact', route: 1 }], { source: 'trigger:t' }));
     assert.equal(warns.length, 1);
     assert.equal(window.__grants.length, 0);
     applyActions([{ type: 'grant_facts', facts: ['plain_1'], route: 0 }], { source: 'trigger:t' });
-    assert.equal(warns.length, 2);
+    assert.equal(warns.length, 1, 'warned once, not on every call');
     assert.deepEqual(window.__grants.map(g => g.id), ['plain_1']);
 });
 
