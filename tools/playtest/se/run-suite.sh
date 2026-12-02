@@ -54,6 +54,7 @@ JOBS=(
   deduction-b:test_social_deduction_b deduction-b-wrong:test_social_deduction_b deduction-b-600:test_social_deduction_b:600
   deduction-a:test_social_deduction_a deduction-a-wrong:test_social_deduction_a deduction-a-out:test_social_deduction_a
   deduction-c:test_social_deduction_c deduction-c-wrong:test_social_deduction_c deduction-c-wary:test_social_deduction_c deduction-c-release:test_social_deduction_c
+  deduction-c:test_social_deduction_c deduction-c-wrong:test_social_deduction_c deduction-c-wary:test_social_deduction_c deduction-c-release:test_social_deduction_c
 )
 
 new_game() { # scenario -> game id
