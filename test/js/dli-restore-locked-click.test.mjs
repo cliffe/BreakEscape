@@ -47,3 +47,32 @@ for (const [n, text] of [[1, 'Read the source first.'], [2, 'Read both sources f
         assert.equal(panel.querySelector('.dli-restore-hint').textContent, text);
     });
 }
+
+test('clicking a locked source button says why, using lockedClickMessage when set', () => {
+    const panel = build(2);
+    const btn = panel.querySelector('#dli-src-btn-src_0');
+    assert.equal(btn.getAttribute('aria-disabled'), 'true');
+    assert.equal(btn.disabled, false);
+    btn.click();
+    assert.equal(panel.querySelector('.dli-restore-hint').textContent, 'locked');
+});
+
+test('a locked source button prefers lockedClickMessage', () => {
+    document.body.innerHTML = '<div id="mg"></div>';
+    window.MinigameFramework = { currentMinigame: null, endMinigame: () => {} };
+    window.gameState = { globalVariables: {} };
+    window.gameAlert = () => {};
+    window.playUISound = () => {};
+    const el = document.getElementById('mg');
+    const mg = new DrugLibraryIntegrityMinigame(el, { sprite: { scenarioData: { minigameData: {
+        drugLibrary: [{ name: 'MORPHINE', concMgPerMl: 1, doseMin: 1, doseMax: 10, unit: 'mg', rateMaxMlHr: 5 }],
+        tamperedEntry: { drug: 'MORPHINE', field: 'DOSE_MAX', tamperedValue: '20', correctValue: '10', modifiedAt: 't', backupDate: 'b' },
+        verificationSources: [{ id: 's', label: 'S', requiresGlobal: 'g', lockedMessage: 'long text', lockedClickMessage: 'Read the binder first.', content: {} }]
+    } } } });
+    mg.init();
+    const panel = el.querySelector('#dli-panel');
+    mg._phase = 'failed';
+    mg._renderVerifyTab(panel);
+    panel.querySelector('#dli-src-btn-s').click();
+    assert.equal(panel.querySelector('.dli-restore-hint').textContent, 'Read the binder first.');
+});
