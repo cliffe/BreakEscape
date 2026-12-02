@@ -1258,6 +1258,469 @@
               "setGlobal": {
                 "ca16_ross_notes_to": "box"
               }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_notes",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_notes",
+              "condition": "data.into === 'ca16_it_returns' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": "returns"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_notes",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": "waste"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_mug_to",
+              "condition": "globalVars.ca16_ross_mug_to !== '' && globalVars.ca16_ross_mug_to !== 'held' && globalVars.ca16_ross_photo_to !== '' && globalVars.ca16_ross_photo_to !== 'held' && globalVars.ca16_ross_usb_to !== '' && globalVars.ca16_ross_usb_to !== 'held' && globalVars.ca16_ross_pass_to !== '' && globalVars.ca16_ross_pass_to !== 'held' && globalVars.ca16_ross_notes_to !== '' && globalVars.ca16_ross_notes_to !== 'held' && !globalVars.ca16_w1_placed",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_cleared": true,
+                "ca16_w1_placed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_photo_to",
+              "condition": "globalVars.ca16_ross_mug_to !== '' && globalVars.ca16_ross_mug_to !== 'held' && globalVars.ca16_ross_photo_to !== '' && globalVars.ca16_ross_photo_to !== 'held' && globalVars.ca16_ross_usb_to !== '' && globalVars.ca16_ross_usb_to !== 'held' && globalVars.ca16_ross_pass_to !== '' && globalVars.ca16_ross_pass_to !== 'held' && globalVars.ca16_ross_notes_to !== '' && globalVars.ca16_ross_notes_to !== 'held' && !globalVars.ca16_w1_placed",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_cleared": true,
+                "ca16_w1_placed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_usb_to",
+              "condition": "globalVars.ca16_ross_mug_to !== '' && globalVars.ca16_ross_mug_to !== 'held' && globalVars.ca16_ross_photo_to !== '' && globalVars.ca16_ross_photo_to !== 'held' && globalVars.ca16_ross_usb_to !== '' && globalVars.ca16_ross_usb_to !== 'held' && globalVars.ca16_ross_pass_to !== '' && globalVars.ca16_ross_pass_to !== 'held' && globalVars.ca16_ross_notes_to !== '' && globalVars.ca16_ross_notes_to !== 'held' && !globalVars.ca16_w1_placed",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_cleared": true,
+                "ca16_w1_placed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_pass_to",
+              "condition": "globalVars.ca16_ross_mug_to !== '' && globalVars.ca16_ross_mug_to !== 'held' && globalVars.ca16_ross_photo_to !== '' && globalVars.ca16_ross_photo_to !== 'held' && globalVars.ca16_ross_usb_to !== '' && globalVars.ca16_ross_usb_to !== 'held' && globalVars.ca16_ross_pass_to !== '' && globalVars.ca16_ross_pass_to !== 'held' && globalVars.ca16_ross_notes_to !== '' && globalVars.ca16_ross_notes_to !== 'held' && !globalVars.ca16_w1_placed",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_cleared": true,
+                "ca16_w1_placed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_notes_to",
+              "condition": "globalVars.ca16_ross_mug_to !== '' && globalVars.ca16_ross_mug_to !== 'held' && globalVars.ca16_ross_photo_to !== '' && globalVars.ca16_ross_photo_to !== 'held' && globalVars.ca16_ross_usb_to !== '' && globalVars.ca16_ross_usb_to !== 'held' && globalVars.ca16_ross_pass_to !== '' && globalVars.ca16_ross_pass_to !== 'held' && globalVars.ca16_ross_notes_to !== '' && globalVars.ca16_ross_notes_to !== 'held' && !globalVars.ca16_w1_placed",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_cleared": true,
+                "ca16_w1_placed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_placed",
+              "condition": "value === true && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_live": false
+              },
+              "actions": [
+                {
+                  "type": "clear_costume"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_box",
+                  "roomId": "open_plan"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_mug",
+                  "condition": "globalVars.ca16_ross_mug_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_photo",
+                  "condition": "globalVars.ca16_ross_photo_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_usb",
+                  "condition": "globalVars.ca16_ross_usb_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_pass",
+                  "condition": "globalVars.ca16_ross_pass_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_notes",
+                  "condition": "globalVars.ca16_ross_notes_to === 'held'"
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_placed",
+              "condition": "value === true && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 300,
+              "setGlobal": {
+                "ca16_box_sealed_show": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_placed",
+              "condition": "value === true && !globalVars.ca16_in_op",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_placed",
+              "condition": "value === true && !globalVars.ca16_ross_walking && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 25000,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_out",
+              "condition": "value === true && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 26000,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_live": false,
+                "ca16_room_live": false,
+                "ca16_desk_show": false,
+                "ca16_box_sealed_show": false
+              },
+              "actions": [
+                {
+                  "type": "clear_costume"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_mug",
+                  "roomId": "open_plan",
+                  "condition": "globalVars.ca16_ross_mug_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_photo",
+                  "roomId": "open_plan",
+                  "condition": "globalVars.ca16_ross_photo_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_usb",
+                  "roomId": "open_plan",
+                  "condition": "globalVars.ca16_ross_usb_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_pass",
+                  "roomId": "open_plan",
+                  "condition": "globalVars.ca16_ross_pass_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_notes",
+                  "roomId": "open_plan",
+                  "condition": "globalVars.ca16_ross_notes_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_mug",
+                  "roomId": "training_room",
+                  "condition": "globalVars.ca16_ross_mug_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_photo",
+                  "roomId": "training_room",
+                  "condition": "globalVars.ca16_ross_photo_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_usb",
+                  "roomId": "training_room",
+                  "condition": "globalVars.ca16_ross_usb_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_pass",
+                  "roomId": "training_room",
+                  "condition": "globalVars.ca16_ross_pass_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_notes",
+                  "roomId": "training_room",
+                  "condition": "globalVars.ca16_ross_notes_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_box",
+                  "roomId": "open_plan"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_box_sealed",
+                  "roomId": "open_plan"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_mug",
+                  "condition": "globalVars.ca16_ross_mug_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_photo",
+                  "condition": "globalVars.ca16_ross_photo_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_usb",
+                  "condition": "globalVars.ca16_ross_usb_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_pass",
+                  "condition": "globalVars.ca16_ross_pass_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_notes",
+                  "condition": "globalVars.ca16_ross_notes_to === 'held'"
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true && globalVars.ca16_w1_on === true && globalVars.ca16_w1_cleared === true",
+              "onceOnly": true,
+              "completeTask": "clear_ross_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true && globalVars.ca16_w1_on === true && !globalVars.ca16_w1_cleared && globalVars.ca16_ross_leaving === true",
+              "onceOnly": true,
+              "completeTask": "clear_ross_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true && globalVars.ca16_w1_on === true && !globalVars.ca16_w1_cleared && !globalVars.ca16_ross_leaving",
+              "onceOnly": true,
+              "skipTask": "clear_ross_desk"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca16_w1_placed === true",
+              "delayMs": 4000,
+              "actions": [
+                {
+                  "type": "clear_costume"
+                }
+              ]
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca16_w1_done === true",
+              "delayMs": 4000,
+              "actions": [
+                {
+                  "type": "clear_costume"
+                }
+              ]
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca16_w1_placed === true && !globalVars.ca16_w1_done",
+              "delayMs": 4000,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_client_list",
+              "condition": "data.itemId === 'ca16_client_list' && globalVars.ca16_list_to === '' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_list_to": "held",
+                "ca16_list_moved": true
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_client_list",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_list_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_client_list",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_list_to": "waste"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_client_list",
+              "condition": "!data.into && globalVars.ca16_list_to === 'held' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_list_to": ""
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_craig_choice",
+              "condition": "value === 'route'",
+              "onceOnly": true,
+              "completeTask": "answer_craig"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_craig_choice",
+              "condition": "value === 'join'",
+              "onceOnly": true,
+              "completeTask": "answer_craig"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_craig_choice",
+              "condition": "value === 'change'",
+              "onceOnly": true,
+              "completeTask": "answer_craig"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_list_to",
+              "condition": "value === 'folder'",
+              "onceOnly": true,
+              "completeTask": "deal_with_printout"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_list_to",
+              "condition": "value === 'waste'",
+              "onceOnly": true,
+              "completeTask": "deal_with_printout"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_craig_choice",
+              "condition": "globalVars.ca16_craig_choice !== '' && globalVars.ca16_list_to !== '' && globalVars.ca16_list_to !== 'held' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_w2_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_list_to",
+              "condition": "globalVars.ca16_craig_choice !== '' && globalVars.ca16_list_to !== '' && globalVars.ca16_list_to !== 'held' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_w2_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w2_live": false,
+                "ca16_room_live": false,
+                "ca16_list_show": false
+              },
+              "actions": [
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_client_list",
+                  "roomId": "open_plan"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_client_list",
+                  "roomId": "training_room"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_client_list",
+                  "condition": "globalVars.ca16_list_to === 'held'"
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && globalVars.ca16_list_to === 'held'",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_list_to": "kept"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && globalVars.ca16_list_to === ''",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_list_to": "left"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && globalVars.ca16_craig_choice === ''",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_craig_choice": "gone"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && globalVars.ca16_w2_on === true && globalVars.ca16_craig_choice === 'gone'",
+              "onceOnly": true,
+              "delayMs": 500,
+              "skipTask": "answer_craig"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && globalVars.ca16_w2_on === true && globalVars.ca16_list_to !== 'folder' && globalVars.ca16_list_to !== 'waste'",
+              "onceOnly": true,
+              "delayMs": 500,
+              "skipTask": "deal_with_printout"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_live",
+              "condition": "value === true && !globalVars.ca16_w1_on",
+              "onceOnly": true,
+              "skipTask": "clear_ross_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && !globalVars.ca16_w2_on && globalVars.ca16_w1_on === true",
+              "onceOnly": true,
+              "skipTask": [
+                "answer_craig",
+                "deal_with_printout"
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_walking",
+              "condition": "value === true && !globalVars.ca16_ross_leaving && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 23500,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
             }
           ]
         },
