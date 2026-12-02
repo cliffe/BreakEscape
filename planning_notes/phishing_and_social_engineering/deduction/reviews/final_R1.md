@@ -179,3 +179,139 @@ Skipped (not in the engine files, or not safe to do blind):
 - R1-O2: plan text, not code.
 - EQ15 (`isAnomaly` undefined guard): pre-existing and engine-wide; it would change non-case log-filter behaviour.
 - `showcase_deduction_kit` has two logs with an `anomaly` and no cue; not named in the task, so left without the opt-in.
+
+---
+
+## Round 2 (delta)
+
+Reviewer: Opus 5.5, fresh, read-only. Branch `build/deduction` at `e480513b1`. Delta: 887738097 (R1-F1 engine,
+R1-F2), 6c043b6f6 (R1-O1), c523e651b (R1-S1), e5da39bcb (R1-W1 to W3, E11-m2). The working tree holds other
+sessions' uncommitted edits (fixture A's data and ink, `deduction_case.rb`, the schema); they were read, not judged.
+Scratch: `/data/tmp/scratch/ded-R2r2/` (`dump.rb` and `fav.rb` render every case scenario's `.erb` through the
+validator's `render_erb_to_json` and print its finish data and favours).
+
+Checks run:
+- `bin/test-js`: social-deduction-board-model, social-deduction-board, log-filter-wording, ops-log-viewer,
+  social-deduction-runtime, social-deduction-runtime-events, social-apply-actions-deduction: 7 of 7 files pass.
+- `bin/rails test` (under the lock): deduction_routes, deduction_bootstrap, deduction_lock, deduction_finish:
+  65 runs, 506 assertions, 0 failures, 0 errors.
+- Validator `--no-graph --skip-ink` on fixture A (working tree, with `flagCue: true`): 0 errors, "No unknown fields".
+
+### 1. Are the fixes real, and would each test fail on a revert?
+
+| Id | Fixed? | Test fails on revert? |
+|---|---|---|
+| R1-F1 (engine) | Yes. `finishLineOf` (`deduction-model.js:443-448`) gives the line from `finishEnds`, authored text first; the view draws it right above Finish (`deduction-view.js:334`), reading `runtime.getState().finishEnds` (`:450`), which comes from the bootstrap's `deductionFinishEnds` (`deduction_case.rb:173`, only once disclosed) or the close answer (`deduction-runtime.js:574`). | Yes. The model test expects the two default lines and the authored ones; the board test expects `.ded-finish-line` with Finish as its next sibling. |
+| R1-F2 | Yes (`deduction-model.js:304-315`). | Yes. With the old order, row 1 of the 15-row table (`['final','ko']`) gives the act line. |
+| R1-O1 | Yes, as option (a). | Yes. log-filter: the `plain` case (anomaly, no opt-in) would get the cue. ops-log: `off` would build the instruction element. |
+| R1-S1 | Yes (`deduction_case.rb:487-489`, `:509-514`); the replay and closed-case answers still come first. | Yes. The forged favour at the opening would get 200 with facts and effects; the `unlockFact` test's first 422 would be a 200. |
+| R1-W1 to W3, E11-m2 | Yes (README `:4746-4856`; the key list at `:4802` names `finishEndsLine` and `finishGoesOnLine`). | Docs: proven by the scratch scenario the docs round validated. |
+
+### 2. Regressions
+
+**O1: non-case logs render exactly as before d1f1917ac.** Compared the DOM build paths before d1f1917ac, at
+d1f1917ac and now, with `DEFAULT_FLAG_CUE = false`:
+- log-filter (`log-filter-minigame.js:1499-1500`): before, a cue only with `instructionText`. Now
+  `instructionText || (anomaly && flagCue)`, and `flagCue` is false unless the data says so (`:211`). sis02_energy
+  has no `instructionText` (0 hits) and no `flagCue`, so no `.lf-status-bar-instruction`, as before.
+- ops-log (`ops-log-minigame.js:71`, `:219`): before d1f1917ac there was no instruction element at all (ops-log did not
+  read `instructionText`). Now the element is built only when the log is flaggable and has `instructionText` or
+  `flagCue: true`. None of the 10 scenarios with an `ops_log_terminal` sets either (test_ops_logs, the three
+  demo_ops logs, the other test_ops_*). So no element, and `_renderStatus` skips it (`:536`). The d1f1917ac CSS rule
+  styles only that element.
+- No bridge, test or script outside the two minigame tests reads the cue text or its classes (grep).
+- Result: identical. The three showcases and fixtures that care: fixture C's log-filter already has
+  `instructionText` (`test_social_deduction_c/scenario.json.erb:579`), so **C needs no `flagCue` line**. Fixture A's
+  `flagCue: true` is in its owner's uncommitted edit. SC5's ops-log (`showcase_deduction_kit/scenario.json.erb:846`)
+  now has no cue; its log-filter (`:1252`) keeps its own `instructionText`.
+
+**S1: could the 422 block a legitimate favour?** No, on every fixture and showcase. There are four favours:
+
+| Scenario | Suspect | `unlockFact` | A cell of that suspect? | Earned before the offer shows? |
+|---|---|---|---|---|
+| A | ded_a_marsh | a_marsh_pass | yes (route trigger `t_a_badge_log`) | yes: the ask reads `se_intel_a_marsh_pass` (`ded_a_marsh.ink:35`) |
+| A | ded_a_delacroix | a_delacroix_pass | yes (same trigger) | yes (`ded_a_delacroix.ink:35`) |
+| SC3 | sc3_manager | sc3_manager_desk | yes (object `sc3_floor_plan`) | yes (`sc3_manager.ink:26`) |
+| SC3 | sc3_developer | sc3_developer_desk | yes (object `sc3_floor_plan`) | yes (same shape) |
+
+`se_intel_<fact>` turns true only after the server's claim answer, and `earned` only grows (a fade writes globals and
+leaves `earned` alone, `deduction_case.rb:51-58`), so a later tamper cannot close an offer the ink still shows.
+DL14 already errors when `unlockFact` is not a cell of that suspect (`validate_social/deduction.rb:1169-1170`), so the
+server's no-`unlockFact` branch (`npc_encountered?`) is unreachable in a valid case. The JS fixtures' favours
+(`social_deduction/favour`, `social/deduction-board.json`) run in node only, never against the server.
+
+**F1: the Finish line on every case scenario.** From `deduction_finish_ends?` (`deduction_case.rb:760-765`):
+
+| Scenario | `finishEnds` | Why | Line shown | Right? |
+|---|---|---|---|---|
+| A | false | `a_case_solved` is not in `a_conclusion` (`a_evening_over`); `a_case_closed` has no music ending | "…The mission goes on." | yes: the altar comes after |
+| B | true | `b_case_solved` and `b_case_closed` are the whole conclusion aim | "Finish ends the mission." | yes |
+| C | true | `c_extracted` (onClose) in `c_safe_house`; `c_ending` credits | ends | yes |
+| D | true | `d_case_closed` in `d_case`; `d_ending` credits | ends | yes |
+| SC1 | true | `sc1_case_closed` in `sc1_case`; `sc1_ending` credits | ends | yes (credits roll even if `sc1_read_letter` is open) |
+| SC2 | false | conclusion `sc2_night_over` comes from the lantern (`sc2_hax.ink:236`) | goes on | yes |
+| SC3 | true | `sc3_case_closed`; `sc3_ending` credits | ends | yes |
+| SC4 | true | `sc4_case_closed`; `sc4_ending` credits | ends | yes |
+| SC5 | true | `sc5_case_closed`; `sc5_review_sent` credits | ends | yes |
+| SC6 | true | `sc6_case_closed` is the whole conclusion aim | ends | yes |
+
+All ten are right. See R2-3 for the shape that would make the line wrong.
+
+### 3. The open minors, re-graded
+
+| Id | When | Why |
+|---|---|---|
+| R1-F3 (nudge names the count) | before the first real mission | A nudge that never reads as a direction does not do its job under "fun, not hard". It is model-only, from held information, and testable in node. |
+| R1-F4 (one fresh blind run) | before the first real mission | Notes mode and the Finish line are both still unproven with a player. Run it once fixture A's `onClose` hint and `flagCue` have landed. |
+| R1-F5 (D's stop warning) | backlog | It affects only fixture D. Do it when D is next touched, since authors copy D for fades. |
+| R1-F6 (A's Keyholder line, DL40 x2) | before the first real mission | A is the fixture authors copy, and it should not model a lint warning. Ink only. |
+| R1-F7 (A's notes reminder) | before the first real mission, with F6 | One condition. The in-flight `close_check` edit (KA3-2) is next to it. |
+| R1-F8 (A's altar confirm) | backlog, or with F6 | One string. |
+| R1-F9 (CSS reservation) | backlog; one screenshot owed before a mission with 4 or more suspects | Unverified. It is Haiku's job: one screenshot of A's board. |
+| R1-F10 (D's brief) | backlog | Fixture only. |
+| EQ15 (`isAnomaly` undefined match) | backlog | Pre-existing. Fixture A's anomaly has `user`, normalised to `account` (`log-filter-minigame.js:237`), so no case hits it. The guard changes only logs that are already broken (every row matches), so it is safe to fix whenever. Grep the corpus for an anomaly with neither key first. |
+| R1-O2 (invariant 9's list) | **before slice 3 goes to the integrator** | The plan calls an off-list engine-wide change a defect. The list now also needs the new optional `flagCue` (log-filter, ops-log) and ops-log `instructionText` keys from 6c043b6f6, with their proof (the two tests above). |
+| Plan folds (KB-R2-2, KD-R1-6/7/8, KD-R2 routes, milestone-R2-2, W2C-2-note) | before the first real mission's planner reads the plan | Unchanged from round 1. |
+| KB-R2-3 (B bridge's old opening) | at the next T0-B | Unchanged. |
+| lints-F8 (door-unlock trigger in a browser) | at the next fixture C run | Unchanged. |
+| SC6 DL40 x4 | backlog (showcase): fix them or record them as accepted | Unchanged. |
+| SHOWCASE-engine (DL30 on a nil room) | before a mission uses `onRead`, tab `onView` or `onMatched` routes | Unchanged. |
+| W0-AP-3, build-C-board-mode, EQ18, SHOWCASE-§11-5 | user decisions | Unchanged. |
+
+### 4. New findings
+
+| Id | Sev | File:line | Finding | Smallest fix |
+|---|---|---|---|---|
+| R2-1 | minor (spec deviation) | `public/break_escape/js/systems/apply-actions.js:705-731`; `deduction-runtime.js:452-458` (`grantEntries`), `:460-475` | **No batch toast for withheld cells** (SC1's bridge writer). In a case, every unearned cell is withheld from the bootstrap, so `grant_facts`' `grantFact` calls return `pending` and count 0, and its "Case file" toast never fires. The claim answer then grants each cell through `grant_fact`, one "Noted: <label>" toast each, so a record with four clues shows four toasts. The plan means one: plan `:2052` ("no per-fact toast, then one toast for the batch") and `:4520-4527` (B's HR summary and device list: "the trigger shows the one batch toast … either order holds"). The favour path already does it right (`grantFavourFacts`, `deduction-runtime.js:1043-1056`). | Mirror `grantFavourFacts`. `grant_facts` passes its `place` with the route or cell claim (`{ ...options, batchPlace: action.place }`, so the claim table still reads the options unchanged). `sendClaim` then grants the answer's facts through `grantIntelFact` with no per-fact toast, and shows one `grantNotice(S, n, place)` toast. A `grant_fact` route keeps its single "Noted" toast. Add a node test: a `grant_facts` of 3 withheld cells gives 1 toast. |
+| R2-2 | withdrawn (intended) | plan `:527-529`, `:3063-3065`; README `:4611` | **Disclosure at the call under `reveal: "end"`** (SC1's bridge writer). The plan defines "end" as the end of the case: every outcome is disclosed "when the case closes (or the player declines a retry)", and the close writes the `deduction_outcome_<s>` and count globals and answers `reveal` and `finishEnds`. Finish only runs the close-timed effects and the tasks. The debrief opening on the close answer, with the outcome globals already written, is that design. | None. Optional nit: on the README example's `"reveal": "end"` (`:4750`), add the comment `// outcomes held until the case closes, not until Finish`. |
+| R2-3 | minor | `app/models/break_escape/deduction_case.rb:760-765` | `finishEnds` is true when any conclusion-aim task is among Finish's tasks, even if that aim has another task Finish does not settle, and with no music ending. In that shape the new line says "Finish ends the mission." and the mission goes on (step 0's ending warning keys on the same value). No current scenario has the shape: SC1 has an open `sc1_read_letter`, but its credits roll on `sc1_ending`. It is a trap for real missions. | Count a conclusion aim only when every one of its tasks is in Finish's task list or already complete. Alternatively, have DL14 warn on a conclusion aim that is partly settled by Finish and has no music ending. Add a model test for the shape. |
+| R2-4 | minor | `README_scenario_design.md` (the case section, `:4579-4860`) | Since 6c043b6f6, a log-filter or ops-log that earns cells shows no "flag the odd one out" cue unless it sets `flagCue: true` or `instructionText`. The README does not say so, and the playtests that asked for the cue (A and C) found its absence confusing. | One sentence under "Authoring notes": a case log with an `anomaly` sets `flagCue: true` or its own `instructionText`. Optionally add a DL warning on a cell route whose log has neither. |
+| R2-5 | nit | `deduction-runtime.js:1064-1065` | A favour the server refuses with 422 `not offered` shows `S.reachFailed`, a network message. It can happen only when the ink's ask is gated on something other than `se_intel_<unlockFact>`. | Map `error.status === 422` to the console only, or to a "Not now." toast. Say in the README that the ask must read `se_intel_<unlockFact>`. |
+| R2-6 | nit | `ops-log-minigame.js:70` | An ops-log `instructionText` has no length cap, unlike `flagActionLabel` (40). A long line can crowd REFRESH in the status bar. | Cap it in the schema (`maxLength` 140), or have a lint warn. |
+
+Owed by agents still working, not blocking this round: fixture A's `onClose` hint (R1-F1's data half) and A's
+`flagCue: true` (in the working tree, uncommitted). Fixture C needs no `flagCue` (see O1 above).
+
+### Severity table (round 2)
+
+| Area | Blocker | Major | Minor | Nit | Withdrawn |
+|---|---|---|---|---|---|
+| Fixes re-checked (F1, F2, O1, S1, W1 to W3) | 0 | 0 | 0 | 0 | — |
+| New (R2-1 to R2-6) | 0 | 0 | 3 | 2 | 1 |
+| Round 1 minors still open | 0 | 0 | 10 | 0 | — |
+
+Verdict: **clean of blockers and majors.** All four round 1 majors and R1-S1 are fixed, tested and free of
+regressions. Under the round rules (round 2, no blocker or major) the loop can stop here, with the open list below.
+
+### Before slice 3 goes to the integrator
+
+1. R1-O2: add to invariant 9's list the container slot-click fix, the loosened action-schema types, and 6c043b6f6's
+   new optional `flagCue`/`instructionText` keys, each with its proof.
+2. Fixture A: commit the `flagCue: true` line and the `onClose` hint (the owners are working on them), then re-run
+   A's validator and bridge.
+3. Run `train-check.sh` on the head that carries both.
+
+### Before the first real mission (not slice 3)
+
+R2-1 (one batch toast), R2-3 (the `finishEnds` shape), R2-4 (the README `flagCue` line), R1-F3, R1-F6 and R1-F7,
+then the fresh blind run (R1-F4) and the plan folds.
