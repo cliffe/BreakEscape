@@ -1,0 +1,42 @@
+// ESD pushbutton (minigames/esd-pushbutton): confirming writes activatedVar once, so a
+// reopened button starts activated without an authored set_global.
+// Run with: node test/js/esd-activated-var.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+
+globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { emit() {} } };
+globalThis.__written = [];
+const { EsdPushbuttonMinigame } = await import(dataUrl(readFileSync(join(js, 'minigames/esd-pushbutton/esd-pushbutton-minigame.js'), 'utf8')
+    .split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene {}')}'`)
+    .split("'../../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions() {}')}'`)
+    .split("'../../systems/global-writer.js'").join(`'${dataUrl('export function writeGlobal(n, v) { window.gameState.globalVariables[n] = v; globalThis.__written.push([n, v]); }')}'`)
+    .split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
+    .split("'../../utils/conditional-text.js'").join(`'${dataUrl('export const resolveConditionalText = (s) => s;')}'`)
+    .split("'../../utils/escape-html.js'").join(`'${dataUrl('export const escapeHtml = (s) => String(s);')}'`)));
+
+const confirm = (sd) => {
+    globalThis.__written = [];
+    EsdPushbuttonMinigame.prototype.applyEsdOutcome.call({ _sd: sd, lockable: { scenarioData: { id: 'b' } } });
+};
+
+test('writes the default activated global once', () => {
+    window.gameState.globalVariables = {};
+    confirm({});
+    assert.deepEqual(globalThis.__written, [['esd_activated', true]]);
+});
+
+test('writes the authored activatedVar, and a reopen reads it as activated', () => {
+    window.gameState.globalVariables = {};
+    confirm({ activatedVar: 'plant_shutdown' });
+    assert.deepEqual(globalThis.__written, [['plant_shutdown', true]]);
+    const init = Object.create(EsdPushbuttonMinigame.prototype);
+    assert.equal(window.gameState.globalVariables.plant_shutdown === true, true);
+    assert.ok(readFileSync(join(js, 'minigames/esd-pushbutton/esd-pushbutton-minigame.js'), 'utf8')
+        .includes("this.alreadyActivated     = globals[activatedVar] === true"), init && 'init reads activatedVar');
+});

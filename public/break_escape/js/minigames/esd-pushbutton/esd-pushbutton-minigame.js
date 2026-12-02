@@ -1,6 +1,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { applyActions } from '../../systems/apply-actions.js';
+import { writeGlobal } from '../../systems/global-writer.js';
 import { resolveConditionalText } from '../../utils/conditional-text.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 
@@ -267,6 +268,10 @@ export class EsdPushbuttonMinigame extends MinigameScene {
                 applyActions(entry.actions || [], { source: 'esd_minigame' });
             }
         }
+
+        // Persist the pressed state, so a reopened button starts activated even
+        // when the author wrote no set_global (same global as the init read).
+        writeGlobal(this._sd.activatedVar || 'esd_activated', true);
 
         // Main completion actions
         const completionActions = this._sd.completionActions || [];
