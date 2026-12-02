@@ -472,6 +472,40 @@ module BreakEscape
       assert_equal true, body.dig('serverGlobals', 'a_sighted') # onEarn through the favour's earn
     end
 
+    test 'EQ19: the reveal after close carries every cell, a missed clue with its routes and places; nothing before' do
+      game = ded_game(verdict_when: 'final')
+      ded(game, 'fact', fact: 'c_a_motive', via: 'object', id: 'desk')
+      body = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      assert_nil body['reveal'], 'T10: no reveal before disclosure'
+      get scenario_game_url(game), as: :json
+      assert_not response.parsed_body.key?('deductionReveal')
+      assert_not response.parsed_body.dig('social', 'intelFacts')&.key?('c_b_office'), 'T10: unearned cell withheld'
+      body = ded(game, 'close', verdicts: [{ suspect: 'ded_b', value: 'clear' }])
+      facts = body.dig('reveal', 'facts')
+      assert_equal game.deduction_cell_ids.sort, facts.keys.sort, 'every cell, held or missed'
+      missed = facts['c_b_office']
+      assert_equal 'ded_b', missed.dig('deduction', 'suspect')
+      assert_equal 'the cabinet', missed['routes'].first['place']
+      assert_equal %w[c_a_motive], game.reload.deduction_earned_cells, 'the reveal earns nothing'
+      assert_equal %w[c_a_motive], body.dig('case', 'earned')
+    end
+
+    test 'an earned cell cannot be faded by a sync; an unearned one can, so faded-and-held means recovered' do
+      game = ded_game
+      ded(game, 'fact', fact: 'c_a_motive', via: 'object', id: 'desk')
+      put sync_state_game_url(game), params: { globalVariables: { 'deduction_faded_c_a_motive' => true, 'ded_faded:c_a_motive' => true,
+                                                                  'deduction_faded_c_b_office' => true, 'ded_faded:c_b_office' => true } }, as: :json
+      g = globals(game)
+      assert_not g.key?('deduction_faded_c_a_motive')
+      assert_not g.key?('ded_faded:c_a_motive')
+      assert_equal [true, true], g.values_at('deduction_faded_c_b_office', 'ded_faded:c_b_office')
+      assert_equal %w[c_a_motive], ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report').dig('case', 'earned')
+      # A faded cell earned later by a route that skips the fade check is recovered: the fade stays
+      body = ded(game, 'close', verdicts: [{ suspect: 'ded_b', value: 'clear' }])
+      assert_includes body.dig('case', 'earned'), 'c_b_office' # onRightClear grant_fact
+      assert_equal true, globals(game)['deduction_faded_c_b_office']
+    end
+
     test 'a sync cannot write a server-written global; the solved task is server-completed only' do
       game = ded_game
       assert_includes game.player_state['serverDeductionGlobals'], 'deduction_closed'

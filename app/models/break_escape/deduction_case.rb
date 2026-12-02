@@ -53,6 +53,15 @@ module BreakEscape
       rec.is_a?(Hash) ? Array(rec['earned']).grep(String) : []
     end
 
+    # The fade globals of the earned cells (both spellings), read-only to a client sync: a tamper the
+    # client ran without knowing the server had earned the cell never fades it, so faded-and-held only
+    # means a cell recovered after its fade (earned by a route that skips the fade check).
+    def deduction_earned_fade_global_names
+      return [] unless deduction_case?
+
+      (deduction_earned_cells & deduction_cell_ids).flat_map { |id| ["#{FADE_PREFIX}#{id}", "ded_faded:#{id}"] }
+    end
+
     def deduction_cell_faded?(id)
       globals = player_state.is_a?(Hash) ? player_state['globalVariables'] : nil
       globals.is_a?(Hash) && globals["#{FADE_PREFIX}#{id}"] == true
@@ -146,7 +155,9 @@ module BreakEscape
         out[s] = { 'debriefLine' => f['debriefLine'] } if f.is_a?(Hash) && f['debriefLine']
       end
       { 'suspects' => suspects, 'notes' => notes.map(&:deep_dup), 'favours' => favours,
-        'closingLine' => config.dig('debrief', 'closingLine'), 'facts' => deduction_cell_entries(deduction_cell_ids) }
+        'closingLine' => config.dig('debrief', 'closingLine'),
+        # EQ19: every cell, missed ones included, so the debrief names the clues the player missed
+        'facts' => deduction_cell_entries(deduction_cell_ids, all: true) }
     end
 
     # The bootstrap's deduction keys, or {} without a case.
@@ -251,12 +262,13 @@ module BreakEscape
       { status: :ok, body: { granted: true, facts: deduction_cell_entries(passing) } }
     end
 
-    # The author-note-free entries of the given cells the player has earned.
-    def deduction_cell_entries(ids)
+    # The author-note-free entries of the given cells the player has earned; with `all`, of every given
+    # cell (the reveal only, sent once the case is disclosed, EQ19).
+    def deduction_cell_entries(ids, all: false)
       facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
       held = deduction_earned_cells
       Array(ids).each_with_object({}) do |id, out|
-        next unless held.include?(id) && facts[id].is_a?(Hash)
+        next unless (all || held.include?(id)) && facts[id].is_a?(Hash)
 
         entry = facts[id].deep_dup
         BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))

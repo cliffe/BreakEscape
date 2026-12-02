@@ -975,6 +975,7 @@ module BreakEscape
       # write sets them, so a tampered client cannot forge a tailgate/clone finding).
       read_only = imported_global_names + wearable_read_only_globals + server_credit_global_names
       read_only += server_deduction_global_names # P10-S2 (deduction plan §4.4): [] without a case
+      read_only += deduction_earned_fade_global_names # P10-S: an earned cell cannot be faded; [] without a case
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
       mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true
       variables.each do |key, value|
@@ -1505,7 +1506,14 @@ module BreakEscape
     def lock_referenced_object_ids
       @lock_referenced_object_ids ||= begin
         refs = Set.new
-        collect_lock_references(scenario_data, refs) if scenario_data.is_a?(Hash)
+        if scenario_data.is_a?(Hash)
+          # EQ16: a top-level trigger's `where` (itemId and the like) names what the trigger watches,
+          # not a lock's key, so it is not a lock reference; the rest of each trigger still is
+          collect_lock_references(scenario_data.except('triggers'), refs)
+          Array(scenario_data['triggers']).each do |trigger|
+            collect_lock_references(trigger.is_a?(Hash) ? trigger.except('where') : trigger, refs)
+          end
+        end
         refs
       end
     end

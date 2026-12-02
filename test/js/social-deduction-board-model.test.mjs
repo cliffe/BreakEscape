@@ -528,6 +528,29 @@ test('an innocent left "Not named" while undetermined: notRuledOut with the sett
     assert.equal(morgan.early, false, 'a Not named verdict is not an early call');
 });
 
+test('EQ19: from the public view, the reveal\'s every-cell facts give the debrief a missed clue\'s label and place and the right truth line', () => {
+    const held = ['b_okoro_access', 'b_okoro_device'];
+    const p = pub('B', held);
+    assert.equal(p.social.intelFacts.b_okoro_grievance, undefined, 'the public view holds earned cells only');
+    // the server's reveal after disclosure (deduction_case.rb deduction_reveal): every cell's entry
+    const fx = clone(FX.B);
+    const reveal = { ...fx.reveal, suspects: { ded_b_okoro: stored('B', held, 'ded_b_okoro', 'right_guilty'),
+                                                ded_b_morgan: stored('B', held, 'ded_b_morgan', 'right_clear') },
+                     favours: {}, facts: fx.intelFacts };
+    // what deduction-runtime.js mergeReveal does: facts into intelFacts, the rest into deduction.reveal
+    const { facts, ...rest } = reveal;
+    Object.assign(p.social.intelFacts, clone(facts));
+    p.social.deduction.reveal = rest;
+    const d = M.buildDebriefModel(p.social, p.globals, { verdicts: { ded_b_okoro: { value: 'guilty', kind: 'report' }, ded_b_morgan: { value: 'clear', kind: 'none' } }, disclosed: true });
+    const okoro = card(d, 'ded_b_okoro');
+    assert.match(okoro.truth.line, /\(matched the profile\)$/);
+    const morgan = card(d, 'ded_b_morgan');
+    assert.ok(morgan.notRuledOut, 'the missed clue that would have cleared Morgan is named');
+    assert.notEqual(morgan.notRuledOut.place, 'the scene');
+    assert.ok(morgan.notRuledOut.label.length > 0);
+    assert.equal(morgan.notRuledOut.place, fx.intelFacts[Object.keys(fx.intelFacts).find((f) => fx.intelFacts[f].label === morgan.notRuledOut.label)].deduction.routes[0].place);
+});
+
 test('settling places: the first open route, an npc route by the person\'s name, a closed route and a faded one', () => {
     const held = ['b_okoro_grievance'];
     const spec = { suspects: { ded_b_okoro: { held, outcome: 'wrong_guilty' } }, heldNow: held };
