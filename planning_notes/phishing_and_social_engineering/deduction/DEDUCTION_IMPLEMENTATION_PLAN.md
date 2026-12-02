@@ -68,8 +68,8 @@ game").
 - A `deduction` mode on the intel board, with marks, the profile card, the stakes line, the final call
   and the debrief view.
 - Validator lints (`scripts/validate_social/deduction.rb`, `scripts/validate_social/triggers.rb`),
-  including DL30 (an error: a cell the server can neither earn nor check) and DL32 (no cell id or hidden
-  foe gives the answer away), and schema entries.
+  including DL30 (an error: a cell the server can neither earn nor check) and DL32 (no cell id, hidden
+  foe or one-suspect outcome condition gives the answer away), and schema entries.
 - **The server holds the solution** (user, 2026-12-02, approval AP-1). The server keeps the whole
   `social.deduction` block and every unearned cell, sends the browser a public view of the case with a
   derived skeleton (§4.1 "What the browser receives"), grades every verdict, keeps the case record in
@@ -599,8 +599,8 @@ action (above). A consequence that grows in secret (the cult quietly stronger, u
 supported.
 
 Anything that reads globals can use them: an encounter's or timer's `condition`, an aim's
-`unlockCondition`, an NPC `eventMappings` condition, an ink choice, a credits or closing-card `condition`,
-and the action lists' own `set_global`s for mission-specific flags (`eh_endgame_hastened`, server-written
+`unlockCondition`, an NPC `eventMappings` condition, an ink choice, a credits or closing-card `condition` (each
+with outcome parity, below), and the action lists' own `set_global`s for mission-specific flags (`eh_endgame_hastened`, server-written
 too, §4.4). The case does not need to know what the end game is: the author wires the end game to these
 globals. Because the server writes them, a door gate (`playerMayPassIf`) or `concludeRequires.globals` on
 one is checked by the server with no new gate code. "A summoning with other stats" needs no new engine
@@ -608,9 +608,24 @@ either: the author pre-places the variants as hidden foes (§5.7) and `onClose` 
 `condition` on `deduction_wrong_calls`. A gate reading them is a play-changing effect for DL9, so a case
 whose only wrong-call cost is a hastened end game is `costly`.
 
+**Outcome parity.** Everything that reads these globals in the browser's data ships in the bootstrap
+(music and credits entries, closing cards, triggers, timers, `eventMappings`, objectives, objects'
+`textVariants`) and ink is served whole, while only an innocent can be `wrong_guilty` or `right_clear`
+and only a guilty suspect `right_guilty` or `missed_guilty`. So a condition that tests one suspect's
+`deduction_outcome_<s>` against a value must exist for every suspect with that same value (the lines for
+outcomes a suspect cannot have are dead and harmless); otherwise it reads a count, a truth-neutral pair
+(`right_*` against the rest) or the verdict the player chose (`deduction_verdict_<s>`). The same holds for a
+global that a per-suspect list (`stakes.suspects.<s>`) writes and anything shipped reads: that suspect's
+lists write it on both outcomes of the verdict (`onRightGuilty` and `onWrongGuilty`, or `onRightClear`
+and `onMissedGuilty`), so it records the player's act, not the truth (fixture A: an accused Venn stops
+helping whether or not she is a cultist). Lines that need a bespoke sentence for one suspect's outcome are
+not supported; the debrief's server-held `notes` carry those. DL32(c) and (d) check both rules.
+
 **Eldritch Hacker's default rigidity is `costly`**: every wrong call hastens the end game. An Eldritch
 Hacker mission states it in `briefText` ("Every wrong call brings it closer.") and wires at least one
-end-game gate to `deduction_wrong_calls`. A mission may still choose `light` or `strict`, saying why
+end-game gate to `deduction_wrong_calls` (fixture A: any wrong call puts a warden in the sanctum). Under
+`reveal: "end"` the counts are written at close, so such a gate bites after the case; a cost that must
+bite during play is an `"at": "verdict"` action or an `escalation` step (fixture C's keycard and pull-out). A mission may still choose `light` or `strict`, saying why
 in a `_why` note.
 
 ### 3.10 The debrief
@@ -1011,7 +1026,8 @@ Every cell is one `social.intelFacts` entry. `socialIntelFact` gains one optiona
   through the server:
   - **Server-earned routes**, preferred for a pickup (§3.2): an item's `revealsFacts` (the pickup stamps
     it and the answer carries the entry), a `flagRewards` `grant_fact`, a feed post. These work as they do
-    for any award fact; cells join the award set.
+    for any award fact; cells join the award set. A fade closes them: the award step skips a cell whose
+    `deduction_faded_<fact>` is true (§5.14).
   - **Client-claimed routes**: `#grant_fact`, a `grant_fact` or `grant_facts` action, a trigger, a timer,
     `osint`, `mail`. `grantFact` sees that the id is a cell with no entry yet and asks the runtime to claim
     it from the server (`deduction/fact`, §5.14); the server checks the claim against the cell's `routes`
@@ -3990,7 +4006,7 @@ modules.
 | DL29 | Error: a verdict armed by the nudge: a trigger whose actions (or a `confirm_action.onConfirm` among them) hold a `verdict` and whose `on` or `condition` names a `deduction_decidable_<s>` global; or an object whose `authVar` (top level or in `minigameData`) is a `deduction_decidable_<s>` global. The device would act on the evaluator's answer, and with `nudge: false` it never arms (§7.11) | "trigger 't_b_auto' runs a verdict on 'deduction_decidable_ded_b_okoro': arm a verdict from a call or an earned global, never the nudge" / "object '<id>' arms on 'deduction_decidable_<s>'" | B gains `t_b_auto` on `global_variable_changed:deduction_decidable_ded_b_okoro` with `{ "type": "verdict", "kind": "report", "suspect": "ded_b_okoro" }` (co-fires: DL12, a `verdict` action under `when: "final"`) |
 | DL30 | Error (§4.2, §5.14): a cell the server can neither earn nor check. Every cell is withheld until earned, so it needs at least one of: a server-earned route (an item's `revealsFacts`, a `flagRewards` `grant_fact`, a feed post's `fact`), its suspect's favour, or a declared `routes` entry the server can check, which means one whose `via` and `id` resolve (`npc`: an NPC whose ink has `#grant_fact:<f>`; `object`: an object whose `triggerOnInteract` grants it; `trigger`: a `triggers` entry whose actions grant it; `timer`: a timer that grants it; `osint`, `mail`: a `room` set). A client grant (ink tag, action, trigger, timer) that the cell's `routes` do not declare is an error too: the server refuses a claim on an undeclared route. So is a declared `trigger` route whose *room of a route* is none (an item an NPC gives up only on a KO): the server can place no room for it and refuses the claim, so the dropped item awards the cell by its `revealsFacts` instead | "cell '<f>' has no route the server can earn or check: declare its route in deduction.routes, or award it by revealsFacts" / "cell '<f>' is granted by trigger '<t>', which its routes do not declare: the server would refuse the claim" / "cell '<f>': trigger route '<t>' has no room (a KO drop); award it by the dropped item's revealsFacts" | B's fact `b_okoro_access` loses its `routes` entry for `t_b_badge_log` while the trigger still grants it (co-fires: DL8, the fact has no placed route) |
 | DL31 | ⚠️ Truth only (§3.2): a cell whose `routes` hold an `npc` route whose id is the cell's own suspect, or a `#grant_fact:<f>` for that cell in the suspect's own ink. A suspect's word about themselves may be a lie, so it is talk, not a clue. Quiet when the route carries `"_why"` saying what the player sees for themselves ("she opens the bag and shows you the ring"). The lint cannot tell a lying witness from a truthful one; the dialogue review checks that every other `#grant_fact` line is one the author knows is true | "cell '<f>' is granted by its own suspect '<s>': a suspect's own word is not a clue; grant it from what the player sees, or add a _why" | Okoro's ink gains `#grant_fact:b_okoro_device` on "I keep my phone on me." and the fact gains `{ "via": "npc", "id": "ded_b_okoro" }` (co-fires: none) |
-| DL32 | ⚠️ (an error in the four fixtures and the showcase scenarios): something the browser receives names the answer. (a) A cell's fact id contains one of the case's clue ids (fact ids reach the browser in the skeleton, ink tags and trigger lists). (b) A pre-placed hidden NPC (`behavior.initiallyHidden: true`) whose id or `displayName` contains a suspect's id or `social.people` name (room data reaches the browser) | "cell id 'b_okoro_access_out_of_role' contains clue id 'access_out_of_role': the id reaches the browser; name the cell by suspect and slot" / "hidden foe 'marsh_true_form' names suspect Marsh: name it by role" | B's fact `b_okoro_access` is renamed `b_okoro_access_out_of_role` everywhere (co-fires: none) |
+| DL32 | ⚠️ (an error in the four fixtures and the showcase scenarios): something the browser receives names the answer. (a) A cell's fact id names its clue (fact ids reach the browser in the skeleton, ink tags and trigger lists): split the cell id and every clue id on `_`, drop from the clue ids' words any that is a slot id, part of a suspect id, a number or under three letters, and fire when a remaining word is a word of the cell id (`d_volkov_key` fires on `key` from `brass_key`; `b_okoro_grievance` is quiet, since `grievance` is a slot id). (b) A pre-placed hidden NPC (`behavior.initiallyHidden: true`) whose id or `displayName` contains a suspect's id or `social.people` name (room data reaches the browser). (c) Outcome parity (§3.9, §7.10): a shipped condition (music and credits entries, closing cards, top-level `triggers` conditions and `where` values, timers, `eventMappings`, objectives, objects' `textVariants`) or an ink conditional that tests one suspect's `deduction_outcome_<s>` against a value, when no shipped condition or ink conditional tests that same value for some other suspect. Quiet when one condition tests both values of a truth-neutral pair for the suspect (`right_guilty` with `right_clear`, or `wrong_guilty` with `missed_guilty`). (d) A global that a `stakes.suspects.<s>` list writes and that anything shipped or any ink reads, when that suspect's paired list (`onRightGuilty` with `onWrongGuilty`, `onRightClear` with `onMissedGuilty`) does not write it too | "cell id 'b_okoro_access_out_of_role' names clue 'access_out_of_role': the id reaches the browser; name the cell by suspect and slot" / "hidden foe 'marsh_true_form' names suspect Marsh: name it by role" / "credits line tests deduction_outcome_ded_a_venn === 'wrong_guilty' but nothing tests that value for 'ded_a_okafor': the bootstrap shows who can have it; write the line for every suspect, or read a count" / "global 'ded_a_ally_lost' is written by ded_a_venn's onWrongGuilty and read by ink, but not by her onRightGuilty: write it on both, so it records the act, not the truth" | (a) B's fact `b_okoro_access` is renamed `b_okoro_access_out_of_role` everywhere; (c) A's credits keep the "was thrown out of the lodge for nothing." line for Venn only; (d) Venn's `onRightGuilty` loses its `lose_ally` (co-fires: none for each) |
 | DL33 | Error: a global the server writes for the case (`deduction_verdict_<s>`, `deduction_outcome_<s>`, `deduction_closed`, `deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved`, `deduction_favour_<s>`, and every `set_global` target in a deduction action list) is also written by a client route: an ink `#set_global` or `~ x =` on it, a `set_global` action outside the deduction lists, an eventMapping, a minigame's `stateWrites` or `completionActions`. The server ignores a browser write to it, so the client write would silently do nothing. `mission_failed` is exempt (sticky, §5.14) | "global 'deduction_closed' is written by the server; ink '<file>' sets it too, and the server ignores that write" | Nair's ink gains `#set_global:deduction_closed:true` after her report line (co-fires: none) |
 
 Tests: `test/js/validator-social-deduction.test.mjs` (every DL except DL16 and DL19; DL25 and DL26 only as
@@ -5242,7 +5258,7 @@ a witness, as in A; a loss that ends in honest credits.
 | S25 authoring notes, DL25, `shredder` schema entry | validator and schema cases only (§5.13); no fixture changes | | | |
 | DL26 to DL29 | validator cases only, each a one-change mutation of B (§8; DL25 and DL26 also on `social_triggers/good/`, P10-C1's); all four fixtures quiet on them | | | |
 | DL30 (a cell the server can neither earn nor check is an error) | validator case only (§8): a one-change mutation of B whose fact `b_okoro_access` drops its declared trigger route while the trigger still grants it must report DL30 as an error; the unmutated fixtures declare every route, so all four are quiet | ✓ (the negative case) | | |
-| DL32 (a cell id or hidden foe names the answer; an error in the fixtures) | ✓ (hidden foes named by role) | ✓ (cell ids by suspect and slot; the §8 mutation is the negative case) | ✓ (cell ids) | ✓ (cell ids) |
+| DL32 (a cell id, hidden foe or one-suspect outcome condition names the answer; an error in the fixtures) | ✓ (cell ids by suspect and slot; hidden foes by role; credits lines for all five guests; Venn's help lost on either outcome; the (c) and (d) mutations are the negative cases) | ✓ (cell ids by suspect and slot; the (a) mutation is the negative case) | ✓ (cell ids by suspect and slot; credits lines for all three contacts) | ✓ (cell ids by suspect and slot) |
 | T10 no hidden truth (Rails, node and live, §4.10): each fixture's bootstrap of an open case has the public view only (no `solution`, no action list, no unearned cell), with the exact skeleton; under `reveal: "end"` no outcome-based global before close; the live playtest reads the bootstrap JSON in the page and checks the same, then reloads before and after close | ✓ | ✓ | ✓ | ✓ |
 | The server routes live: B's report-then-close is the first live check of `deduction/verdict` and `deduction/close`; A's favour backfire the first of `deduction/favour` | ✓ (favour) | ✓ (report, close) | | |
 | Phase 10b (E3 to E12, §10.4) | each packet's unit test and its re-run of the shipped scenarios that use the minigame; fixture follow-ups: C's `t_c_badge` re-key after E4, B's concern-form report route after E3 (optional: B keeps Nair's thread as its report route); the showcase scenarios (P10b-SC) | | | |
