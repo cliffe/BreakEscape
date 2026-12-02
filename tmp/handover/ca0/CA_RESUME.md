@@ -2379,7 +2379,7 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - Owner-question batch to BE0 once plans settle (collect from each PLAN.md "Owner questions" + ASSETS yeses, one PixelLab item at a time).
 
 ### AGENTS RUNNING (2 Dec, late) — check on resume
-- a9beadfb9a5c43cfb: ca02 hint BUILD (Sonnet, b-ca02-hint, plan 80c1a7ad4). Next: opus55 build review loop (≤5), then live-proof check, then hash to BE0 (scenario/engine hash, separate from video).
+- ca02 hint BUILD part 1 DONE 52ea401d4 (slice A parts 0-2; m01-decode-task.test.mjs fails pre-existing -> tell BE0). Continuation running (Sonnet): timing, part 3 live proof, Rails schema tests, slice B engine; B-content + C after main has c61fc8d96. Next: opus55 build review loop (≤5), then live-proof check, then hash to BE0 (scenario/engine hash, separate from video).
 - a9e42f1c823d1232f: ca16 R5 plan rewrite (opus55). Next: final R5 review opus55 -> settled -> build waits? (ca16 owner Qs 6/7/8 affect content: goodbye, Craig voice, unvisited beat; defaults recommended -> can build on defaults, art items need PixelLab yes first).
 - ca20 R4 review DONE d4f0a8c7c (1B/4M/9m: B1 decline emits phone_call_declined; M1 re-talk skips start; M2 cleanFoothold always fills itemId; M3 laptop montage; M4 E6 exclusions). R5 rewrite running (opus55) -> final review opus55. ca20 owner Q7 (copy name) + Q2 barista + Q5 porch affect build.
 - ab559ffe4caaba4d6: attacker copy swap (Sonnet, b-ca-attacker, fix/ca-attacker-copy). Next: after T482 lands (BE0 pings) merge main, check, send own scenario hash to BE0.
