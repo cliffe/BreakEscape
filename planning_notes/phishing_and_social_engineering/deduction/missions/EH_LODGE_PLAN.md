@@ -1,13 +1,25 @@
-# Eldritch Hacker lodge: deduction mission plan (rev 4)
+# Eldritch Hacker lodge: deduction mission plan (rev 5)
 
-Status: **plan only, revised after review round 4** (`reviews/EH_LODGE_R1.md`; "Round 1 outcomes" to
-"Round 4 outcomes" map every finding to a section here). No game files are written by this plan. Working
+Status: **plan only, rev 5: the final fix pass after review round 5** (`reviews/EH_LODGE_R1.md`; "Round 1
+outcomes" to "Round 4 outcomes" map every finding to a section here, and "Round 5 (final)" closed the loop). No game files are written by this plan. Working
 title **"Members' Night"** (placeholder). Written against the deduction plan
 (`DEDUCTION_IMPLEMENTATION_PLAN.md`, "the plan") as amended by the user's sign-off
 (`SIGNOFF_ANSWERS_2026-12-02.md`, S1 to S20). Section numbers such as §3.4 are the plan's.
 
 The bar: **fun, engaging and fair, not hard.** Players should feel clever, find their own way in, and
 enjoy the cosmic-horror flavour. Every name is a placeholder until the universe-bible pass.
+
+**What changed in rev 5, in one paragraph (R5).** Gwen's Welsh cakes now work on the shipped magnet
+pattern (F1): the plate is a **start inventory item** Gwen gives the player at the door, not a source on her
+desk; `lodge_cakes_servings` is declared at 12; `announce` names a scenario chatter pool; every suspect and
+Siobhan start **already peckish** (the same `snack` numbers for all six), so a drop at any minute draws
+someone; the player gets a short line at every drop and a different one when nobody can reach the room; and
+the plate gives **at most two cakes each** (`perPerson` 2, D23), with exactly what that does in §6.1. The
+hand-over's triggers are `once: false`, its branch reads `lodge_holding_<item> && !lodge_sent_<item>`, and
+no lever item is a notes-type item (f1). Siobhan's sign-in sheet now belongs on a stand by the front door,
+so her carry is one door each way (f2). Going below unlocks a "Stop the rite" aim at Finish, and the
+handler no longer says "my notes" (f3). The hand-over line fits either room ("Leave it with me; they'll
+have it."), and D21 counts six hidden copies (f4). §15 opens with what is still open at review close.
 
 **What changed in rev 4, in one paragraph.** Every server-run condition is now written in the server's
 grammar (`globalVars.name`, `===`, no bare names, no `==`), and §8.2 says exactly what the player sees
@@ -90,7 +102,7 @@ influence, who refuses what) must learn nothing a clue would not tell them. Ever
 | Witness topics about them | **Exactly one** witness topic per suspect, charged the same, granting one cell (Kwame → Quayle's tattoo, Kwame → Wrona's terrace, Gwen → Hargreaves's vestry corridor, Siobhan → Menon's DeepOne, Siobhan → Oduya's DeepOne) |
 | Bag | One bag each, the **same brass luggage lock** (lockpick), at the owner's post in an open room, reachable in that owner's window (§5.2) |
 | Phone, if placed | A placed phone (type `phone`, not takeable, PIN-locked, clues in its `contents`, N2) **charges beside its owner's post** and is safe to open only in that owner's window: same 4-digit PIN shape (a day and month from a Tidings post), the same lock-screen hint "day and month", `maxAttempts: 3` per opening of the pad (r1: no lockout, the engine has none). Pocket phones are never reachable |
-| Needs and window | One or more needs, plus the same `snack` need for all five; **one window that takes them from their bag** (and phone, if placed); and **the same lever menu of three** (§6.1): (1) **carry**: a tagged item, labelled with their name, that the player sets down in their room and they carry through exactly one door to where it belongs; (2) **hand-over**: the same item given to Gwen or Kwame, who sees it reaches them; (3) **the plate**: Gwen's Welsh cakes, one shared magnet for all five. Every suspect is also in exactly one **pair** that two levers can empty together |
+| Needs and window | One or more needs, plus the same `snack` need for all five; **one window that takes them from their bag** (and phone, if placed); and **the same lever menu of three** (§6.1): (1) **carry**: a tagged item, labelled with their name, that the player sets down in their room and they carry through exactly one door to where it belongs; (2) **hand-over**: the same item given to Gwen or Kwame, who sees it reaches them; (3) **the plate**: Gwen's Welsh cakes, which she gives the player at the door, one shared magnet for all five (and Siobhan), at most two cakes each. Every suspect is also in exactly one **pair** that two levers can empty together |
 | Favour | One each, errand in the cloakroom, a reward for all, a backfire only on the guilty (server-held) (§7) |
 | Verdict routes | The same five kinds through the same routes (§8.1) |
 | Credits and debrief | One line per outcome for every member (DL32(c)) |
@@ -106,7 +118,7 @@ against this table (npc-dialog-review: line counts, register, topic counts, whic
 
 | Id | Name, age, heritage, look | Post | Job in the case |
 |---|---|---|---|
-| `ded_l_steward` | **Gwen Pryce**, 63, Welsh; cardigan, keys on a ribbon | Foyer desk and cloak hatch | Witness (Hargreaves's topic); keeper of the cloakroom; lever target; takes any lever item to pass on, and keeps the plate of Welsh cakes (§6.1). **Cannot be pressed** (n14): her ink has no press beat, so her keys route is the only thing a wrong call costs her |
+| `ded_l_steward` | **Gwen Pryce**, 63, Welsh; cardigan, keys on a ribbon | Foyer desk and cloak hatch | Witness (Hargreaves's topic); keeper of the cloakroom; lever target; takes any lever item to pass on, and gives the player her plate of Welsh cakes at the door (§6.1). **Cannot be pressed** (n14): her ink has no press beat, so her keys route is the only thing a wrong call costs her |
 | `ded_l_barman` | **Kwame Mensah**, 41, Ghanaian British; waistcoat | Bar (servery folded in) | Witness (Quayle's and Wrona's topics); points out three glasses to dust, alike (§6.2); takes any lever item to pass on (§6.1); **the one pressable witness** (§3.3; T1, §9) |
 | `ded_l_secretary` | **Siobhan Doyle**, 36, Irish; headset, staff RFID card on a clip | Secretary's office | Witness (both DeepOne topics; her post is the closed office, so DL8 does not count her, n15); gatekeeper (P10); her card is cloneable, her print is enrolled |
 | `ded_l_handler` | The handler (placeholder), a phone NPC (`npcType: "phone"`) in the **foyer's `npcs`**, not a top-level entry (B1: top-level `phoneNPCs` is a validator error, `scripts/validate_scenario.rb:4685-4691`; top-level `npcs` is invisible to the server, `game.rb:5719-5726`) | Player's phone | Brief, reports, the sigil choice, the warned close (`#verdict_close` only; it unlocks nothing, §8.2). An opening-room NPC for DL8, so it grants no fact and gives no code |
@@ -139,8 +151,8 @@ undercroft open only at the close.
 
 | Room | Open? | What is here |
 |---|---|---|
-| **Foyer** (start) | Open | Gwen's desk and cloak hatch; on the desk, three things left for members (the first-edition catalogue, a rolled tide table "for Capt. Wrona", a copy of the speaker's book: lever items, §6.1); the plate of Welsh cakes (the shared magnet, §6.1); the board (`case-file`, `mode: "deduction"`); the guest PC (`mail_terminal`, phishing and landing page); the lodge phone (dials Siobhan's desk line: the pretext call); **the key safe** on the wall (`pin`-locked container holding a spare staff card, M1); the AV cupboard at the far wall (`accepts` the clicker); the notice board (alarm company name; a harbour-pilots photo); **the tide board** (§10.1) |
-| **Great Hall** | Open | The lecture and its lectern (the lecture is a recording and a slide show: no speaker NPC uses the lectern); beside it a side table (`accepts` the speaker's notes, n4); the signing table (`accepts` the speaker's book); the door table (`accepts` the sign-in sheet); the Society's display case (`accepts` the catalogue); Menon's AV desk with the AV laptop (password-locked) and his laptop bag; a window with the green glow (§14) |
+| **Foyer** (start) | Open | Gwen's desk and cloak hatch; on the desk, three things left for members (the first-edition catalogue, a rolled tide table "for Capt. Wrona", a copy of the speaker's book: lever items, §6.1); the visitors'-book stand by the front door (`accepts` the sign-in sheet, f2); the board (`case-file`, `mode: "deduction"`); the guest PC (`mail_terminal`, phishing and landing page); the lodge phone (dials Siobhan's desk line: the pretext call); **the key safe** on the wall (`pin`-locked container holding a spare staff card, M1); the AV cupboard at the far wall (`accepts` the clicker); the notice board (alarm company name; a harbour-pilots photo); **the tide board** (§10.1) |
+| **Great Hall** | Open | The lecture and its lectern (the lecture is a recording and a slide show: no speaker NPC uses the lectern); beside it a side table (`accepts` the speaker's notes, n4); the signing table (`accepts` the speaker's book); the Society's display case (`accepts` the catalogue); Menon's AV desk with the AV laptop (password-locked) and his laptop bag; a window with the green glow (§14) |
 | **Bar** | Open | Kwame; glasses to dust; the kettle (tea and coffee needs); left on the bar, the speaker's notes, his slide clicker and the sign-in sheet (lever items, §6.1); Oduya's stool with her briefcase and, on the shelf beside it, her phone charging; Wrona's stool with his duffel |
 | **Terrace** | Open | Smokers' bench (`fresh_air`); the pilots' tide board by the rail (`accepts` the tide table); the sea door down to the sea steps |
 | **Library** | Open | Catalogue PC (`osint-workstation`: the forum and "Tidings"); Quayle's armchair and handbag; Hargreaves's desk with her tote and her phone charging; the copier |
@@ -159,7 +171,7 @@ hint ("Members of the inner circle only").
 
 Foyer, Hall, Bar, Library and Terrace are always-loaded neighbours for the needs system. Every lever carry
 (§6.1) crosses exactly one door each way, and every suspect's leash includes the Great Hall (where the plate
-usually goes), Menon's the foyer and Siobhan's the hall. Every `accepts` object is plain furniture with
+usually goes), and Menon's and Siobhan's the foyer. Every `accepts` object is plain furniture with
 `accepts` and nothing else: no `satisfies`, nobody's `needsHome`, never `use`d by any NPC, so it is never busy
 (N3). The office and vestry are
 `needsPrivateTo` Siobhan and nobody (no suspect has a vestry routine: a routine there would ship and point
@@ -374,8 +386,9 @@ ceil(0.5 × 5) = 3 open; it warns if the opening facts plus any one closed place
 - The lever items gained `observations` naming owner and destination (N3): plain text with no digits and no
   `revealsFacts`. Every pickup bark is an `eventMappings` line with no `#grant_fact`. No change.
 - The hand-over copies (§6.1) are hidden props (`revealOnGlobal`) with no `revealsFacts`; Gwen's and Kwame's
-  hand-over knot grants nothing and gives no code. The plate is a magnet with no text beyond its name. No
-  change.
+  hand-over knot grants nothing and gives no code. The plate (rev 5) is a start inventory item, not a room
+  object; its `observations` state the serving rule in words (no digits, no `revealsFacts`), and its
+  announce lines name no room and no member. No change.
 - Two `accepts` objects moved (the display case to the hall, the tide board to the terrace) and the lectern's
   `accepts` moved to a side table: furniture with no facts. No change.
 - `onClose` gained `hint` lines and conditions in the server grammar (§8.2, N1). DL8 does not read `onClose`.
@@ -446,6 +459,9 @@ cell: Menon stays open only because the sigil and the keys are both unplaced. He
 | 6 | **No route for the sigil or Menon's keys sits in the office**, and no single place places two of {sigil on Quayle, keys on Menon, leaf on Oduya}, or the third falls by count | **DL8 promotion**: DL8's one-place ⚠ fires exactly when this breaks; for this mission any DL8 ⚠ is a stop (or an opt-in `earlyCollapse.onePlace: "error"`, if added) |
 | 7 | No witness speaks to Quayle's, Menon's or Oduya's `where`; Menon's enrolment email, Kwame's dusting tip, the hand-over knot and every pickup bark grant nothing | **Simulator and dialogue review**: the simulator asserts the opening set is exactly these 11 facts; npc-dialog-review checks that hint lines carry no `#grant_fact` |
 | 8 | **No locked device has a `triggerOnInteract`**; every device clue is an item in its `contents` (§5.1) | **DL25 today** (warning; for this mission any DL25 warning is a stop), an error once **X13** lands |
+| 9 | **The hand-over triggers** (f1): both `lodge_holding_<item>` triggers (set on `item_picked_up:<type>` with `where: { itemId }`, cleared on `item_dropped:<id>`, `item-drop.js:551`) say `"once": false` (triggers default to once, `scenario-triggers.js:108-110`); the Gwen and Kwame branch reads `lodge_holding_<item> && !lodge_sent_<item>` (the hand-over's `remove_item` emits no `item_dropped`, so the holding global stays true) | **Checklist and the §6.1 hand-over play check** (one item through Gwen and one through Kwame, then a second item through each, to prove the triggers re-fire) |
+| 10 | **No lever item is a notes-type item** (`notes`, `notes2`, …): those go to the notepad and never become a held, droppable item (`inventory.js:984-993`). The speaker's notes, the sign-in sheet and the tide table are paper props: give each a plain prop type with `takeable` and `droppable` | **Checklist**; the carry play check fails at once on a notes type (nothing to drop) |
+| 11 | **The plate** (F1): in `startItemsInInventory`, never in a room; fixed id `lodge_cakes`, `droppable`, no `needsTag`; `lodge_cakes_servings` declared at 12; `announce` names the scenario chatter pool `news_lodge_cakes`, whose lines name no room; the same `snack` numbers on all six NPCs; the plate is the only `snack` source | **Validator today** (`scripts/validate_npc_needs.rb:256-334`: the servings global and the announce pool are errors, a magnet in a room a warning, which for this mission is a stop) and the plate play check (§6.1) |
 
 **Pairs** (not linted, for pacing): office + any bag of Quayle, Oduya or Menon decides four or five; the
 "check the counts" moment comes when the sigil and both leaves are placed and Menon's one cell can only hold
@@ -487,22 +503,66 @@ item and wanted by nobody else.
    `npc_left_post:<id>` on the way out (`npc-needs.js:3639-3652`) and `npc_returned_post:<id>` on return.
 2. **Hand-over (the social lever).** Give the same item to Gwen (foyer) or Kwame (bar): one shared knot in
    each, "Could you see that <member> gets this?", one branch per lever item, shown only while the player
-   holds that item (`lodge_holding_<item>`, set by a top-level trigger on `item_picked_up:<type>` with a
-   `where` on the item's id, since that event is keyed on the item's type, `inventory.js:1103`; cleared on
-   `item_dropped:<id>`, `item-drop.js:609`). The branch sets `lodge_sent_<item>`; a top-level trigger on that
+   holds that item and has not sent it yet (the branch condition is `lodge_holding_<item> &&
+   !lodge_sent_<item>`; `lodge_holding_<item>` is set by a top-level trigger on `item_picked_up:<type>` with
+   `"where": { "itemId": "<id>" }`, since that event is keyed on the item's type and carries the id,
+   `inventory.js:1103-1108`, matched by `matchesWhere`, `scenario-triggers.js:22-30`; it is cleared by a
+   second trigger on `item_dropped:<id>`, the floor drop at `item-drop.js:551`; **both say `"once": false`**,
+   f1, or the branch dies after the first drop). The branch sets `lodge_sent_<item>`; a top-level trigger on that
    global runs `remove_item` on the player's copy (`apply-actions.js:412`), and a second copy of the item,
    placed hidden in the notice room with `revealOnGlobal: "lodge_sent_<item>"` (`core/rooms.js:3084-3123`),
-   appears there. From then on it is the carry above. The witness says "It'll be there before you are."
-   The same two witnesses, the same knot and the same line for all five, so the route reads as a pretext,
-   not a lean. Once per item (the global stays true); the carry repeats as often as the player likes.
-3. **The plate (the shared lever).** Gwen's Welsh cakes, a takeable plate on her desk ("Put them out
-   somewhere. You'll soon see who comes."), are a magnet (`affordance.magnet`, `satisfies: ["snack"]`,
-   servings 6, `perPerson` 1, `onItemDropped`, `npc-needs.js:950-972`). All five suspects
-   (and Siobhan) have the same `snack` need, same rate, same `urgentAt`, same tempt band; start levels come
-   from the needs system's seeded roll, one rule for all. Set down, it pulls **whoever is ready** by sight or
-   by word (`_sight`, :1064-1074; and by word, from its `announce` line, "Gwen's Welsh cakes are out!"): slower and less certain than a carry, but one drop can draw
-   more than one. `magnet_placed` lists who can reach it, and `magnet_unreachable` warns a dead drop
-   (:966-972).
+   appears there within about a second (an idle NPC re-selects every tick, or after at most a 1 s back-off,
+   `npc-needs.js:43`, `:1692-1696`). From then on it is the carry above. The witness says "Leave it with me;
+   they'll have it." (f4: it fits whether the copy shows in another room or in the bar the player is
+   standing in.) The same two witnesses, the same knot and the same line for all five, so the route reads as
+   a pretext, not a lean. Once per item (the global stays true); the carry repeats as often as the player
+   likes. **No lever item is a notes-type item** (f1, §5.3 condition 10).
+3. **The plate (the shared lever, rev 5, F1).** Built exactly on the shipped magnet
+   (`scenarios/test_needs_sims/scenario.json.erb`, the `cake` start item and its globals and pool; engine
+   `npc-needs.js:297-308`, `:950-1011`, `:1156-1158`; validator `scripts/validate_npc_needs.rb:256-334`):
+   - **A start inventory item**, never a room object: in `startItemsInInventory`, id `lodge_cakes`, name
+     "Gwen's Welsh cakes", `takeable`, `droppable`, **no `needsTag`**. A magnet lying in a room is a live
+     source from minute one (`_noteMagnets`, `:985-991`), so on Gwen's desk it would feed the foyer before
+     the player touched it. Gwen's opener says it as she hands it over (no `#give_item`, so no validator
+     false positive): "Take these through for me, love. Put them out somewhere and you'll soon see who
+     comes." `observations`: "A plate of Gwen's Welsh cakes. Drop it where people pass and anyone peckish
+     will come for one. Two each at most, and nobody wants another straight after the first."
+   - **`affordance`**: `satisfies: ["snack"]`, `restores: 15`, `useSeconds: 20`, `capacity: 2`,
+     `chatter: "lodge_cakes"` (eating barks), and `magnet: { tempt: 20, servings: 12, perPerson: 2,
+     announce: "news_lodge_cakes", newsRadius: 6 }`. `onItemDropped` is the engine's handler, not a key.
+   - **`lodge_cakes_servings: 12`** declared in `globalVariables` (the validator errors without it, `:286-292`).
+   - **Scenario chatter pools**: `news_lodge_cakes` ("Gwen's Welsh cakes are out!", "There's Welsh cakes
+     going, if you're quick.") and `lodge_cakes` ("Gwen's are the best.", "Just the one. Well.").
+     No line names a room or a member (the validator flags a room name, `:314-322`).
+   - **The same `snack` for all six** (five suspects and Siobhan): `{ "urgentAt": 40, "initial": 58,
+     "decayPerMin": 0.5 }`. The tempt band is `urgentAt` to `urgentAt + tempt` (`_temptBand` and its guard, `:1044-1058`), here 40 to
+     60, and `initial` 58 sits inside it, so **everyone is peckish from minute one** (the engine's default
+     start is 100, `:449`, which would draw nobody for the first quarter-hour). Untouched, the level is urgent
+     after 36 minutes; an urgent NPC with no plate out parks `no_source` for four minutes at a time
+     (`:2133-2153`) and is woken the moment it sees or hears of the plate (`_wakeParkedFor`, `:2389-2396`,
+     from `_sight`, `:1073`, and the word path, `:1149`). So **a drop at any minute draws whoever sees it
+     or hears of it** and has not had two. The plate is the only `snack` source in the lodge.
+   - **What "two each" does exactly (D23).** The engine counts cakes per person for the whole game (`s.ate`,
+     `:1027`, `:1156-1158`), and `perPerson` takes any whole number from 1 (`:302`), so 2 works as written.
+     A cake adds 15. Early in the night (a level above 45) one cake lifts a person out of the band, and they
+     come back for their second once peckish again, at most 26 minutes later and sooner as the night goes on; later in the night (45 or below)
+     they stay peckish and eat both at one sitting, which keeps them away twice as long. Either way nobody
+     has more than two, and a person who ate at a badly placed drop still has one more cake to come for.
+     Picking the plate up makes everyone forget it, and a re-drop is learnt again by sight or word
+     (`_tickMagnets`, `:1166-1175`); the cakes left are kept.
+   Set down, the plate pulls whoever is peckish by sight (anyone in its room, `_sight`, `:1064-1074`) or by
+   word (whoever has seen it tells those within six tiles when back at their post): slower and less certain
+   than a carry, but one drop can draw more than one.
+
+   **Never a silent drop.** Three top-level triggers, all `"once": false`:
+   - `magnet_placed:lodge_cakes` → `hint` "Cakes out. Anyone peckish will be along; if nobody comes, they've
+     all had theirs for now." The engine has no event for "seen, but nobody is peckish" (`magnet_placed`
+     lists who *could* reach it, not who wants it), so this line is said at every drop and covers that case
+     in words; with everyone peckish from the start, it can only happen once people have just eaten.
+   - `magnet_unreachable:lodge_cakes` (nobody with a `snack` need may enter that room, `:966-972`) → `hint`
+     "Nobody's going to come in here for cake. Try somewhere people pass, like the Great Hall."
+   - `global_variable_changed:lodge_cakes_servings` with condition `globalVars.lodge_cakes_servings === 0`
+     → `hint` "That's the last of Gwen's cakes."
 
 **Readable, so a drop is never silent (N3).** Three parts, the same for every NPC:
 - **The item says whose it is and where it goes** (`observations`, no digits, no `revealsFacts`), so the
@@ -524,7 +584,7 @@ on. Or put Gwen's cakes out and see who comes."
 | Oduya | Bar stool (briefcase; phone on the shelf beside it) | Bar, Terrace, Hall, Library | `fresh_air`, `social_media`, `snack` | Briefcase and phone | The first-edition catalogue (Gwen's desk) → bar → the Society's display case, far end of the hall | "The Society's first-edition catalogue. It belongs in the display case in the Great Hall; Mrs Oduya was asking after it." | "The catalogue, on a bar? Never. It goes back in its case." |
 | Wrona | Bar stool (duffel) | Bar, Terrace, Hall | `fresh_air` (pipe, often), `snack` | Duffel; the flask on the bench | The tide table "for Capt. Wrona" (Gwen's desk) → bar → the pilots' tide board, far rail of the terrace | "A rolled tide table, 'for Capt. Wrona'. He pins tonight's on the tide board out on the terrace." | "Tonight's tide table. Can't read the water from a bar stool." |
 | Hargreaves | Library desk (tote; phone beside it) | Library, Hall, Bar | `caffeine`, `social_media`, `snack` | Tote and phone | A copy of the speaker's book (Gwen's desk) → library → the signing table, far end of the hall | "A copy of the speaker's book. It goes on the signing table in the Great Hall; Mei Lin Hargreaves wanted it signed." | "Oh, the book! I'll put it on the signing table for him." |
-| Siobhan | Office PC | Office, Foyer, Hall, Bar | `tea`, `snack` | Office empty (door shuts behind her); she passes through the foyer (clone her card, or talk); her mug (dust) | The sign-in sheet (bar) → foyer (her `noticeRooms` is the foyer; the office is next door, inside the default 24-tile radius) → the door table in the hall | "The sign-in sheet. It lives on the door table in the Great Hall; Siobhan Doyle keeps it." | "The sign-in sheet, out here? I'll take it back to the door." |
+| Siobhan | Office PC | Office, Foyer, Hall, Bar | `tea`, `snack` | Office empty (door shuts behind her); she passes through the foyer (clone her card, or talk); her mug (dust) | The sign-in sheet (bar) → foyer (her `noticeRooms` is the foyer; the office is next door, inside the default 24-tile radius) → the visitors'-book stand by the front door, far side of the foyer (f2: office → foyer, one door each way) | "The sign-in sheet. It lives on the stand by the front door; Siobhan Doyle keeps it." | "The sign-in sheet, lying about? It goes on the stand by the door." |
 | Gwen | Foyer desk | Foyer, Bar | `tea` | Hatch unattended (lockpick) on her natural tea run (a `use` job at the bar kettle, so `npc_left_post` fires) | No walk needed: "I'll mind the desk" hands you her keys (ink `#give_item`, only while `!eh_circle_warned`, §10) | | |
 | Kwame | Bar | Bar | none | — | — | | |
 
@@ -556,8 +616,11 @@ five alike, and the hand-over is cut with the carry.
   conversation closing (the NPC is frozen while it is open, `npc-needs.js:1550-1560`).
 - **Hand-over:** one item through Gwen and one through Kwame: the player's copy goes, the hidden copy shows in
   the notice room, and the carry check above passes on it.
-- **The plate:** dropped in the hall at minute 5, over three seeds: `magnet_placed` lists all five suspects as
-  reachable, and every suspect comes for a cake at least once.
+- **The plate (F1):** dropped in the hall at minute 2 **and** at minute 15, over three seeds: at least one
+  suspect comes within 30 s each time, and the drop line shows each time. Dropped in the cloakroom: the
+  "Nobody's going to come in here" line shows. Picked up after the first person eats and dropped again
+  25 minutes later: that person comes for a second cake and never a third. At 0 servings the last-cake line
+  shows. The needs trace shows no `snack` park before minute 36.
 - **Pairs:** both items of a pair dropped within 30 s: both posts empty together for at least 15 s, and the
   pair line fires once.
 - **Parity, by count and kind (n3):** every suspect has one carry through one door each way, one hand-over
@@ -620,7 +683,7 @@ favours for anyone you haven't cleared." Items are given in the hand-over ink (D
 
 | Suspect | `unlockFact` | Errand (cloakroom) | Reward (always) | Backfire (guilty, server-held) |
 |---|---|---|---|---|
-| Quayle | online | Her cane | Intel: "the tide gate panel is behind the font" (`eh_gate_known`: the undercroft objective names it at once) | `eh_focus_restored`: the cane head is the rite's focus; the end game is stronger |
+| Quayle | online | Her cane | Intel: "the tide gate panel is behind the font" (`eh_gate_known`: the "Stop the rite" aim names it at once, §8.2) | `eh_focus_restored`: the cane head is the rite's focus; the end game is stronger |
 | Menon | where | The spare projector cable in his coat | Intel, a print hint (n5): "Kwame never washes my cup till closing, and my print's on the vestry reader. Don't ask why." A direct way into the vestry once the office has given his `where` | none |
 | Oduya | where | Her umbrella, a buyer's envelope tucked in it | Intel: "Ravi's laptop password is his band's name; he told the whole bar": opens the AV laptop (M15: a real route, it clears Menon) | `eh_buyer_paid` (n9): the envelope was the buyer's cash; with it in hand she slips down to the vestry, one more voice at the rite; the end game is stronger |
 | Wrona | online | His tobacco tin in his coat | `eh_sea_door_known` (a second way down, behind the circle, §8.2) and a harbour lamp item | none |
@@ -674,7 +737,8 @@ Nothing lints this yet (X14, §15), so the build checks every server-run conditi
   { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.eh_sea_door_known" },
   { "type": "hint", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open." },
   { "type": "hint", "message": "And on the terrace, the sea door swings on its chain.",
-    "condition": "globalVars.eh_sea_door_known" }
+    "condition": "globalVars.eh_sea_door_known" },
+  { "type": "set_global", "key": "lodge_gone_below", "value": true }
   // plus the §10.2 end-game actions and the §10.3 export mirrors, every condition in this grammar
 ]
 ```
@@ -682,7 +746,8 @@ Nothing lints this yet (X14, §15), so the build checks every server-run conditi
 **What the player sees, from "Go below" to the open doors** (the same for the third wrong call's forced
 close, which runs the same close and the same `onClose`):
 1. In the handler's phone thread, "Go below" sends `#verdict_close`; the handler's last line in the knot is
-   "Read my notes first. When you're done, the way down will open." (and, when
+   "Your case file will open on my debrief. When you've read it, the way down will open." (f3: it is the
+   player's own case file, not notes from the handler) (and, when
    `eh_sea_door_known`, "Tomasz's sea door will open too: you could come at them from behind."). The
    server closes the case and discloses it (`retry: 0`, so there is no retry panel).
 2. The player closes the phone. After one idle second the case file opens by itself on the **debrief**
@@ -695,6 +760,14 @@ close, which runs the same close and the same `onClose`):
    browser runs its effects: the doors unlock, then the two hint toasts above, then the §10.2 changes.
 5. Movement returns. The vestry door (biometric) and the stairs below it are open whether or not the player
    ever lifted a print; the sea door is open only with Wrona's favour. The player walks down.
+6. **Something stays on screen (f3).** The last `onClose` action sets `lodge_gone_below` (declared false),
+   which unlocks the aim **"Stop the rite"** through `unlockCondition: { "globalVariable": "lodge_gone_below" }`
+   (`objectives-manager.js:1082-1100`). Its tasks: "Go down through the vestry" (or, with Wrona's favour,
+   "or by the sea door"), "Find the tide gate" (already marked when `eh_gate_known`, §7), "Close the tide
+   gate". A player who missed the toasts in another room sees the aim in the objectives list. No music
+   credits or closing-card entry keys on `lodge_gone_below`, so `finishEnds` stays false
+   (`deduction_finish_ends?`, `deduction_case.rb:725-733`) and Finish shows no ending warning; "Stop the
+   rite" is not a `missionConclusion` aim until the tide gate (condition 5).
 
 So the player never meets a locked end-game door expecting it open: between "Go below" and Finish they
 cannot move except for the moment before the board opens. If Finish does not settle (a task refused), the
@@ -943,6 +1016,16 @@ the evidence decided it."
 
 ## 15. Gaps against the engine and the plan
 
+**Open at review close** (round 5 closed the loop; these stay open into the build):
+- **The cross-room carry is unproven** until the first build slice (§6.1): Menon's clicker, hall to the foyer
+  AV cupboard, with a needs trace. If it fails, the carry and the hand-over are cut and the plate carries
+  the lever for all five (D21).
+- **G15** (`beyond_close` reads `stakes.onClose`) must land before this mission's validator run.
+- **X12, X13, X14** (lints): until they land, §5.3 conditions 5 and 8 and every server-run condition are
+  checked by hand, and any DL25 warning is a stop.
+- **G16** (the server does not check closure before an NPC unlock): an engine question, logged; this plan
+  sidesteps it.
+
 | Id | Gap | What this mission needs | Recommendation |
 |---|---|---|---|
 | G2 | **Closed.** Phishing as a clue route gated on a learned address | Oduya's lure only once `se_intel_oduya_address` is held | `revealedBy` on her mail contact (`mail-data.js:58-71`), `requiresIntelToAttempt` as a belt (`phish-rules.js:631-655`), route `room: lodge_office` with `_why`. No engine work; add the pattern to §3.12 and a showcase |
@@ -983,9 +1066,10 @@ E8, E10 to E12.
 | Structural leaks | Mechanics parity (§2.2, now with phones), lock parity (§5.2), neutral names, the five-branch sigil knot, no suspect routine in the vestry, three enrolled prints named alike |
 | Tone or mechanics parity slips | npc-dialog-review checks every suspect's row against §2.2 |
 | Needs timing | Every carry crosses one door each way and must land in the 20 to 40 s band; an `accepts` object moves within its room to fix a time, never the route (§6.1); every window has a lever and every cell another route |
-| A lever that does not fire | Every item names its owner and destination, every pickup has a bark, no `accepts` object is ever busy (N3). The first build slice is a single cross-room carry with a needs trace (n2); if the engine refuses it, the plate carries the lever role for all five alike |
+| A lever that does not fire | Every item names its owner and destination, every pickup has a bark, no `accepts` object is ever busy (N3). The first build slice is a single cross-room carry with a needs trace (n2); if the engine refuses it, the plate (fixed in rev 5) carries the lever role for all five alike |
 | A silent server condition | Every server-run condition is written in the grammar and checked by hand until X14 lands; the end-to-end check walks both ways down (§8.2) |
-| The hand-over copy appears in view | The copy shows at once in the notice room; the witness says "It'll be there before you are." Accepted for v1 |
+| The hand-over copy appears in view | The copy shows within a second in the notice room, which can be the room the player stands in; the witness says "Leave it with me; they'll have it.", which fits either way (f4). Accepted for v1 |
+| The plate draws nobody | Everyone starts peckish, the plate is a start item (not a desk source), every drop gets a line, an unreachable room gets its own line, and two cakes each give a second go (F1, D23, §6.1) |
 | Classifier stops on lure text | `opus48` under CVP; a stop is reported, not reworded |
 | The end-game fight frustrates | All variants beatable; rewards soften it; the gate ends it; a solved case skips the fight |
 
@@ -1073,10 +1157,13 @@ choices whichever is picked, so none of this says who is guilty.
 Gwen or Kwame to pass it on to them; or put out a plate of cakes and see who comes. Two people who share a
 room can be drawn away together. (b) Only the first way, the carry. (c) The carry and the cakes, without
 asking Gwen or Kwame.
+Two plain facts: the cakes draw each person only a limited number of times (two each if D23 (b) is
+taken), and if the first build step shows that a person cannot carry something through a door, (a) and (b)
+fall back to the cakes alone.
 **Recommend (a).** One trick used six times would feel samey by the fourth; three kinds keep it fresh, and
-asking a helper teaches pretexting gently. The cost is a short shared knot for Gwen and Kwame, five hidden
-copies of the lever items, one magnet and a `snack` need for every suspect. (c) saves the knot if the build
-runs long.
+asking a helper teaches pretexting gently. The cost is a short shared knot for Gwen and Kwame, six hidden
+copies of the lever items, one magnet and a `snack` need for every suspect and Siobhan. (c) saves the knot
+if the build runs long.
 
 **D22. Should an opened phone also show its owner's social-media feed?** Today a phone in the lodge is a
 locked box with photos and notes inside. Showing the feed as well needs an engine change (a lock check before
@@ -1085,6 +1172,14 @@ the feed opens for a phone lying in a room).
 the engine change.
 **Recommend (a).** The case needs nothing from the feed on the phone, and the build does not wait on engine
 work.
+
+**D23. How often will the cakes draw the same person?** (Suggested in round 5.)
+(a) Once each: six cakes, and when a person has had one they ignore the plate for the rest of the night.
+(b) Twice each: twelve cakes. Early in the night a person comes back for the second once peckish again;
+later on they eat both at one go and stay away longer. (c) Gwen refills the plate whenever it is empty (a
+refill line in her dialogue and a second plate item).
+**Recommend (b)** (built that way, §6.1). A player who puts the cakes in the wrong place still has a second
+go, and the build changes by two numbers only.
 
 ### Settled
 
