@@ -179,7 +179,7 @@ Otherwise leave it.
   list is an error unless `type` is `remove_item` or `remove_world_item` (the two types apply-actions.js reads an id
   for). `give_item` keeps its object form. Chosen over `if/then` because the json-schema gem here is draft-4 style.
   Invariant 6: validator output before and after is identical on m02_ransomed_trust (0 errors, 31 warnings) and
-  ca12_visitor_tailgater (0 errors, 8 warnings); the full-corpus run after the change shows only the known errors.
+  ca12_visitor_tailgater (0 errors, 8 warnings); a validator run over the first 113 scenario folders (alphabetical, after the change) shows no error beyond the known ones, and a text scan of every scenario for a string or list `item` finds none on an action that is not remove_item (the 13 hits are favour, plant and minigame `item` keys, not actions).
   Test in `validator-schema-known-keys.test.mjs`: give_item string and list, and a hint with an `item`, error;
   object give_item, remove_item string and list pass. `validator-social-schema` passes.
   Gap seen, not fixed: the action `type` enum lacks `remove_world_item` (apply-actions.js:533 handles it), so a bare
