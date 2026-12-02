@@ -2,8 +2,7 @@
 // test/js/fixtures/social_deduction/good/ (fixture B's data, §4.9 and §9.1, with stub ink); final_call/ and layout/
 // are DL17's and DL21's small fixtures. Each bad case is a one-change mutation of B (or of its small fixture). A case
 // passes when the output holds the expected message and no message from any other DL rule but the listed co-fires.
-// Staged co-fires (§8): a co-fire from a P10-C2b rule not yet built (DL6, DL9) is written as `afterC2b` and not
-// asserted yet, and those rules are ignored by the "no other DL rule" check until C2b turns them on.
+// Staged co-fires (§8): P10-C2b has turned on every co-fire from its rules (DL6, DL9); AFTER_C2B is empty.
 // The fixture is copied into a temp repo_root at the same relative path (as validator-social-pretext.test.mjs does)
 // and ValidateSocial.check runs in-process with valid_item_types: nil and scenario_dir: the temp copy.
 // Run with: bin/test-js test/js/validator-social-deduction.test.mjs
@@ -29,7 +28,7 @@ if (ruby.status !== 0 && process.env.CI) {
 }
 
 // The rules P10-C2b builds: their co-fires are not asserted yet, and they are ignored by the "no other rule" check.
-const AFTER_C2B = new Set([9]);
+const AFTER_C2B = new Set([]);
 
 // A temp repo_root holding a copy of the named fixture folder at its own relative path; inkEdit(dir) may change
 // the copy's ink. Returns [repoRoot, scenarioDir].
@@ -189,7 +188,9 @@ test('DL11: ko against disableAttacks, and a koImmune suspect', { skip }, () => 
     { json: mut((j) => { j.rooms.b_office.npcs[0].koImmune = true; }) },
   ]);
   expectOnly(r[0], 11, "verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out",
-    [[12, "verdict kind 'ko' is allowed but nothing delivers it"]]);
+    [[12, "verdict kind 'ko' is allowed but nothing delivers it"],
+      // not in the plan's co-fire list: with ko allowed, a wrong call on an innocent changes nothing in play
+      [9, "a wrong call on 'ded_b_lindqvist' changes nothing in play"]]);
   expectOnly(r[1], 11, "attacks are on, so a knockout counts as a verdict: add 'ko' to verdicts.allowed");
   expectOnly(r[2], 11, "suspect 'ded_b_okoro' is koImmune");
 });
@@ -454,7 +455,8 @@ test('DL14: references, keys and the solved task', { skip }, () => {
     { json: B(), inkEdit: appendInk('ded_b_lindqvist', { after: '4417', add: ' #unlock_door:b_server' }) },
     { json: mut((j) => { ded(j).onEarn = { b_okoro_access: [{ type: 'emit_event', event_name: 'x' }] }; }) },
   ]);
-  expectOnly(r[0], 14, "remove_item names 'b_cabinet_key', a key: keys cannot be removed"); // afterC2b: DL9 (rigidity becomes costly)
+  expectOnly(r[0], 14, "remove_item names 'b_cabinet_key', a key: keys cannot be removed",
+    [[9, "stakes.rigidity is 'light' but onWrongGuilty holds remove_item, which is 'costly'"]]);
   expectOnly(r[1], 14, "debrief note for 'ded_b_lindqvist' reads 'c_released_x', which is not declared");
   expectOnly(r[2], 14, "stakes list 'onWrongGuilty' action type 'reveal_hostile' is unknown");
   expectOnly(r[3], 14, "stakes list 'onRightGuilty' holds give_item; give the item from ink or a triggerOnInteract");
@@ -830,4 +832,52 @@ test('DL6: removing an NPC who holds the only key to a room with routes', { skip
   const six = (i) => r[i].filter((s) => rule(s) === 6);
   assert.deepEqual(six(0), ["⚠️ SOCIAL: deduction: DL6: 'ded_b_lindqvist' can be removed while holding the only way into 'b_server', which holds routes; give it first"]);
   assert.deepEqual(six(1), [], 'the key is handed over first');
+});
+
+// ---- DL9: rigidity, wrong-call costs, retry and endings (P10-C2b) -----------------------------------------------
+
+test('DL9: B mutations (rigidity, cost global, retry, reveal, disclosure, strings, scoring)', { skip }, () => {
+  const wrong = (j) => ded(j).stakes.onWrongGuilty[0];
+  const r = lintAll([
+    { json: mut((j) => { ded(j).stakes.rigidity = 'costly'; }) },
+    { json: mut((j) => { wrong(j).cost = true; }) },
+    { json: mut((j) => { ded(j).stakes.retry = 1; }) },
+    { json: mut((j) => { ded(j).verdicts.reveal = 'now'; }) },
+    { json: mut((j) => { ded(j).stakes.briefText = 'Anyone you name will be questioned.'; }) },
+    { json: mut((j) => { ded(j).strings = { stakesCostly: 'A wrong call changes things.' }; }) },
+    { json: mut((j) => { ded(j).stakes.scoreLine = true; }) },
+    { json: mut((j) => { ded(j).stakes.onWrongGuilty.push({ type: 'reveal_hostiles', npcs: ['ded_b_okoro'] }); }) },
+    { json: mut((j) => { ded(j).stakes.disclosure = 'hidden'; }) },
+    { json: mut((j) => { wrong(j).at = 'verdict'; }) },
+    { json: mut((j) => { wrong(j).at = 'verdict'; wrong(j)._why = 'The wrong name shows at once on purpose.'; }) },
+  ]);
+  expectOnly(r[0], 9, "stakes.rigidity is 'costly' but no list holds a play-changing effect, which is 'light'");
+  expectOnly(r[1], 9, "cost global 'b_wrong_name' is read by no gate",
+    [[9, "cost global 'b_wrong_name' has no \"at\": \"verdict\" under reveal 'end'"]]);
+  expectOnly(r[2], 9, "stakes.retry 1 needs verdicts.when \"final\" and 'final' in verdicts.allowed");
+  expectOnly(r[3], 9, "reveal 'now' with when 'final': nothing is graded before the close");
+  expectOnly(r[4], 9, "disclosure 'brief' needs a briefText that appears verbatim in the brief");
+  expectOnly(r[5], 9, 'strings.stakesCostly must begin with "Stakes: a wrong call will change what you can do next."');
+  expectOnly(r[6], 9, "stakes.scoreLine needs stakes.solvedTask and mission.json scoring 'tasks' (it is 'completion')");
+  // §11.5: Okoro is neither initiallyHidden nor startHostile; the derived rigidity becomes costly, (h) stays quiet
+  expectOnly(r[7], 14, 'initiallyHidden', [[14, 'startHostile'], [9, "stakes.rigidity is 'light' but onWrongGuilty holds reveal_hostiles, which is 'costly'"]]);
+  expectOnly(r[8], 9, "disclosure 'hidden' needs a twistNote and no briefText");
+  expectOnly(r[9], 9, "onWrongGuilty action 'set_global' runs at the verdict under reveal 'end'");
+  assert.deepEqual(r[10], [], 'an at-verdict action with a _why is quiet');
+});
+
+test('DL9: verdicts before the close need a wrong call that changes play; a gate on deduction_wrong_calls is costly', { skip }, () => {
+  const accuse = (j) => { ded(j).verdicts.allowed.push('accuse'); };
+  const r = lintAll([
+    { json: mut(accuse) },
+    { json: mut((j) => { accuse(j); ded(j).stakes.rigidity = 'costly'; ded(j).stakes.onWrongGuilty.push({ type: 'lose_ally', npc: 'ded_b_tomas' }); }) },
+    { json: mut((j) => { j.triggers[0].condition = 'globalVars.deduction_wrong_calls >= 1'; }) },
+    { json: mut((j) => { ded(j).guiltyCount = 1; ded(j).verdicts = { allowed: ['report'], when: 'anytime', reveal: 'now', closeHint: 'x' }; }) },
+  ]);
+  for (const s of ['ded_b_lindqvist', 'ded_b_haddad', 'ded_b_morgan']) {
+    assert.ok(r[0].some((x) => x.includes(`DL9: a wrong call on '${s}' changes nothing in play`)), r[0].join('\n'));
+  }
+  assert.deepEqual(r[1].filter((s) => rule(s) === 9), [], 'lose_ally changes play, and costly is declared');
+  assert.ok(r[2].some((s) => s.includes("stakes.rigidity is 'light' but a gate reads deduction_wrong_calls, which is 'costly'")), r[2].join('\n'));
+  assert.ok(r[3].some((s) => s.includes("guiltyCount with reveal 'now' and when 'anytime'")), r[3].join('\n'));
 });

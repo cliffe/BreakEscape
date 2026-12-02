@@ -58,6 +58,7 @@ module ValidateSocial
       issues.concat(dl6(d)) if shape_ok
       issues.concat(dl7(d))
       issues.concat(dl8(d)) if shape_ok
+      issues.concat(dl9(d))
       issues.concat(dl10(d))
       issues.concat(dl11(d))
       issues.concat(dl12(d))
@@ -2511,6 +2512,216 @@ module ValidateSocial
       others = all_items(d) - mine
       others.none? { |i| (%w[id key_id card_id].map { |k| i[k]&.to_s } & keys).any? } &&
         !(%w[pin password].include?(lock[0]) && others.any? { |i| code_in?(i['text'], lock[1].to_s) })
+    end
+
+    # ---- DL9: rigidity, wrong-call costs, retry and endings (§3.9, §5.4, §6.3, §7.10) ---------------------------
+
+    STAKES_TEXT = {
+      'stakesStrict' => 'Stakes: one wrong or missed call loses the mission.',
+      'stakesCostly' => 'Stakes: a wrong call will change what you can do next.',
+      'stakesHidden' => 'The stakes are not known.'
+    }.freeze
+    PLAY_CHANGING = %w[fail_mission remove_item lose_ally reveal_hostiles deduction_tamper].freeze
+    VICTORY_WORDS = /COMPLETE|SUCCESS/.freeze
+
+    # *Play-changing*: the listed types, and a cost global that some gate reads
+    def self.play_changing?(d, action)
+      return true if PLAY_CHANGING.include?(action['type'])
+
+      action['type'] == 'set_global' && action['cost'] == true && gate_readers(d).include?(action['key'].to_s)
+    end
+
+    # [[name, actions]] of the lists DL9(a) derives the rigidity from
+    def self.rigidity_lists(d)
+      stakes = d.hash_at('stakes')
+      out = %w[onWrongGuilty onMissedGuilty].map { |k| [k, stakes[k]] }
+      Array(stakes['escalation']).each_with_index { |st, i| out << ["escalation[#{i}]", st['actions']] if st.is_a?(Hash) }
+      d.hash_at('stakes', 'suspects').each do |s, own|
+        OUTCOME_KEYS.each { |k| out << ["suspects.#{s}.#{k}", own[k]] } if own.is_a?(Hash)
+      end
+      out.select { |_, l| l.is_a?(Array) }.map { |n, l| [n, flat_actions(l)] }
+    end
+
+    def self.dl9(d)
+      stakes = d.hash_at('stakes')
+      issues = dl9_strings(d)
+      issues.concat(dl9_rigidity(d, stakes))
+      cost_actions(d).each do |a|
+        issues << err("DL9: cost global '#{a['key']}' is read by no gate") unless gate_readers(d).include?(a['key'].to_s)
+      end
+      issues.uniq!
+      issues.concat(dl9_early(d, stakes))
+      issues.concat(dl9_disclosure(d, stakes))
+      issues.concat(dl9_strict(d, stakes)) if stakes['rigidity'] == 'strict'
+      issues.concat(dl9_retry_reveal(d, stakes))
+      issues.concat(dl9_score(d, stakes))
+      issues.concat(dl9_headers(d)) if %w[strict costly].include?(stakes['rigidity'])
+      issues
+    end
+
+    def self.cost_actions(d)
+      named_lists(d).flat_map { |_, l| flat_actions(l) }.select { |a| a['type'] == 'set_global' && a['cost'] == true }
+    end
+
+    def self.dl9_strings(d)
+      strings = d.hash_at('strings')
+      STAKES_TEXT.filter_map do |k, text|
+        next unless strings[k].is_a?(String) && !strings[k].start_with?(text)
+
+        err("DL9: strings.#{k} must begin with \"#{text}\"")
+      end
+    end
+
+    # (a) the derived rigidity equals stakes.rigidity
+    def self.dl9_rigidity(d, stakes)
+      lists = rigidity_lists(d)
+      fail_in = lists.find { |_, l| l.any? { |a| a['type'] == 'fail_mission' } }
+      costly_in = lists.filter_map { |n, l| (a = l.find { |x| play_changing?(d, x) }) && [n, a['type']] }.first
+      gate = %w[deduction_wrong_calls deduction_missed].find { |g| gate_readers(d).include?(g) }
+      derived, why =
+        if fail_in then ['strict', "#{fail_in[0]} holds fail_mission"]
+        elsif costly_in then ['costly', "#{costly_in[0]} holds #{costly_in[1]}"]
+        elsif gate then ['costly', "a gate reads #{gate}"]
+        else ['light', 'no list holds a play-changing effect']
+        end
+      declared = stakes['rigidity']
+      return [] if declared == derived || !declared.is_a?(String)
+
+      [err("DL9: stakes.rigidity is '#{declared}' but #{why}, which is '#{derived}'")]
+    end
+
+    # (c) ⚠️ verdicts before the close, and a wrong call on some innocent changes nothing in play
+    def self.dl9_early(d, stakes)
+      verdicts = d.hash_at('verdicts')
+      early = verdicts['when'] == 'anytime' || (d.allowed & %w[accuse act ko]).any?
+      issues = []
+      if early
+        t = truth(d) || {}
+        d.suspects.select { |s| t.dig(s, 'status') == EVAL::CLEAR }.each do |s|
+          own = d.hash_at('stakes', 'suspects', s)['onWrongGuilty']
+          steps = Array(stakes['escalation']).grep(Hash).map { |st| st['actions'] }
+          acts = [stakes['onWrongGuilty'], own, *steps].select { |l| l.is_a?(Array) }.flat_map { |l| flat_actions(l) }
+          next if acts.any? { |a| play_changing?(d, a) }
+
+          issues << warn_("DL9: a wrong call on '#{s}' changes nothing in play, though verdicts can be given before the close")
+        end
+      end
+      if d.ded['guiltyCount'] && verdicts['reveal'] == 'now' && verdicts['when'] == 'anytime'
+        issues << warn_("DL9: guiltyCount with reveal 'now' and when 'anytime' tells the player when they are done")
+      end
+      issues
+    end
+
+    # (d) the disclosure
+    def self.dl9_disclosure(d, stakes)
+      case stakes['disclosure']
+      when 'brief'
+        brief = brief_text(d)
+        ok = text?(stakes['briefText']) && (brief.nil? || norm(brief).include?(norm(stakes['briefText'])))
+        ok ? [] : [err("DL9: disclosure 'brief' needs a briefText that appears verbatim in the brief")]
+      when 'hidden'
+        ok = text?(stakes['twistNote']) && !stakes.key?('briefText')
+        ok ? [] : [err("DL9: disclosure 'hidden' needs a twistNote and no briefText")]
+      else []
+      end
+    end
+
+    # (e) a strict case: when final, a solved task, credits, and a win and a loss music entry on the ending trigger
+    def self.dl9_strict(d, stakes)
+      issues = []
+      issues << err("DL9: strict case needs verdicts.when \"final\"") unless d.hash_at('verdicts')['when'] == 'final'
+      issues << err('DL9: strict case needs stakes.solvedTask') unless text?(stakes['solvedTask'])
+      if conclusion_aims(d.json).any? { |a| a.dig('conclusionScreen', 'type') == 'success' }
+        issues << err('DL9: strict case ends on a success conclusion screen; end it in credits')
+      end
+      entries = music_events(d).select { |e| e['credits'] || e['closingCard'] }
+      return issues << err('DL9: strict case: no credits music entry for its ending') if entries.empty?
+
+      win = entries.find { |e| e['condition'].to_s.match?(/!\s*globalVars\.mission_failed\b/) }
+      loss = entries.find { |e| e['condition'].to_s.match?(/(?<!!)\bglobalVars\.mission_failed\b/) && !e['condition'].to_s.match?(/!\s*globalVars\.mission_failed/) }
+      issues << err('DL9: strict case: no music entry for a win (condition on !mission_failed)') unless win
+      return issues << err('DL9: strict case: no music entry for a loss (condition on mission_failed)') unless loss
+
+      titled = text?(loss['headerText']) || (loss['credits'].is_a?(Hash) && text?(loss['credits']['title']))
+      own = loss['playlist'] && (win.nil? || loss['playlist'] != win['playlist'])
+      issues << err('DL9: strict case: the loss music entry needs its own playlist and a headerText or credits title') unless titled && own
+      issues
+    end
+
+    def self.music_events(d)
+      music = d.json['music'].is_a?(Hash) ? d.json['music'] : {}
+      Array(music['events']).grep(Hash)
+    end
+
+    # (f) retry, (j) reveal now under when final, (i) ⚠️ costs that run only at Finish, (k) ⚠️ verdict-time effects
+    def self.dl9_retry_reveal(d, stakes)
+      verdicts = d.hash_at('verdicts')
+      issues = []
+      if stakes['retry'] == 1 && !(verdicts['when'] == 'final' && d.allowed.include?('final'))
+        issues << err("DL9: stakes.retry 1 needs verdicts.when \"final\" and 'final' in verdicts.allowed")
+      end
+      if verdicts['reveal'] == 'now' && verdicts['when'] == 'final'
+        issues << err("DL9: reveal 'now' with when 'final': nothing is graded before the close")
+      end
+      return issues unless verdicts['reveal'] == 'end'
+
+      cost_actions(d).reject { |a| a['at'] == 'verdict' }.each do |a|
+        issues << warn_("DL9: cost global '#{a['key']}' has no \"at\": \"verdict\" under reveal 'end': it runs only at Finish and gates nothing")
+      end
+      Array(stakes['escalation']).each_with_index do |st, i|
+        acts = st.is_a?(Hash) ? flat_actions(Array(st['actions'])) : []
+        next unless acts.any? { |a| play_changing?(d, a) && a['at'] != 'verdict' }
+
+        issues << warn_("DL9: escalation[#{i}] changes play but has no \"at\": \"verdict\" under reveal 'end': it runs only at Finish")
+      end
+      named_lists(d).each do |name, list|
+        flat_actions(list).each do |a|
+          next unless a['at'] == 'verdict' && !text?(a['_why'])
+
+          issues << warn_("DL9: #{name} action '#{a['type']}' runs at the verdict under reveal 'end': it shows the outcome before the close (add a _why if meant)")
+        end
+      end
+      issues.uniq
+    end
+
+    # (g) scoring
+    def self.dl9_score(d, stakes)
+      mode = mission_json(d)['scoring'] || 'tasks'
+      issues = []
+      if stakes['scoreLine'] == true && !(text?(stakes['solvedTask']) && mode == 'tasks')
+        issues << err("DL9: stakes.scoreLine needs stakes.solvedTask and mission.json scoring 'tasks' (it is '#{mode}')")
+      end
+      if mode != 'tasks' && stakes['briefText'].to_s.match?(/\bscore\b/i)
+        issues << warn_("DL9: briefText mentions the score but mission.json scoring is '#{mode}'")
+      end
+      issues
+    end
+
+    # (h) a strict or costly case shows no victory words on its ending
+    def self.dl9_headers(d)
+      issues = []
+      conclusion_aims(d.json).each do |a|
+        cs = a['conclusionScreen']
+        next unless cs.is_a?(Hash) && cs['type'] == 'bond_visualiser'
+
+        h = cs.dig('bondVisualiserOpts', 'headerText')
+        issues << err('DL9: the bond_visualiser conclusion needs a headerText without COMPLETE or SUCCESS') if !text?(h) || h.match?(VICTORY_WORDS)
+      end
+      credits = music_events(d).select { |e| e['credits'] || e['closingCard'] }
+      credits.each do |e|
+        h = e['headerText']
+        next if text?(h) && !h.match?(VICTORY_WORDS)
+
+        issues << err("DL9: music entry on '#{e['trigger']}' needs a headerText without COMPLETE or SUCCESS")
+      end
+      return issues if credits.empty? || d.json['creditsTheme'] == 'cyber'
+
+      ticker = d.json.dig('creditsOverlay', 'ticker')
+      lines = strings(ticker.is_a?(Array) ? ticker : [ticker])
+      if lines.empty? || lines.any? { |l| l.match?(/COMPLETE|SUCCESS|WELL PLAYED/) }
+        issues << err("DL9: the credits need a creditsOverlay.ticker without COMPLETE, SUCCESS or WELL PLAYED (or creditsTheme 'cyber')")
+      end
+      issues
     end
 
     # ---- DL12: verdict and close wiring ----------------------------------------------------------------------
