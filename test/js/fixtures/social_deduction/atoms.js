@@ -153,9 +153,9 @@ A.atoms = [
   { id: 'coat_venn', room: 'a_cloakroom', facts: ['a_venn_carry_1'], req: (S, m) => coatsOpen(m), v: { costGated: true } },
   { id: 'coat_ishikawa', room: 'a_cloakroom', facts: ['a_ishikawa_carry_1', 'a_ishikawa_carry_2'], req: (S, m) => coatsOpen(m), v: { costGated: true } },
   { id: 'phone', room: 'a_cloakroom', facts: [], progress: true, req: () => true },
-  // favour: ask gated on her ring fact (L-10: unlockFact a_marsh_sigil_ring, from dusting the glass); hand-over on has_marsh_phone
+  // favour: ask gated on her pass fact (KA-R3-1: unlockFact a_marsh_pass, from the badge log); hand-over on has_marsh_phone
   { id: 'favour', room: 'a_cloakroom', favour: 'ded_a_marsh', facts: ['a_marsh_pass', 'a_marsh_want', 'a_marsh_carry_1', 'a_marsh_carry_2'],
-    req: (S, m) => S.has('phone') && S.held('a_marsh_carry_1') && marshFavourOpen(m), place: "Marsh's favour" },
+    req: (S, m) => S.has('phone') && S.held('a_marsh_pass') && marshFavourOpen(m), place: "Marsh's favour" },
   { id: 'code_note', room: 'a_cloakroom', facts: [], progress: true, req: () => true },
   // Venn's code: gated on se_intel_a_venn_ward_charm and !ded_a_ally_lost
   { id: 'venn_code', room: 'a_hall', facts: [], progress: true, req: (S, m) => S.held('a_venn_carry_1') && !m.allyLost && present(m, 'ded_a_venn') },
@@ -170,6 +170,7 @@ const AH = A.openingS8;
 A.planStates = [
   { name: 'H', atoms: AH, claim: ded('a', { okafor: 'undetermined', venn: 'undetermined', marsh: 'undetermined', ishikawa: 'undetermined', delacroix: 'undetermined' }), line: '2311-2315' },
   { name: 'H+C', atoms: [...AH, 'coat_venn', 'coat_ishikawa'], claim: ded('a', { venn: 'clear', ishikawa: 'clear', okafor: 'undetermined', marsh: 'undetermined', delacroix: 'undetermined' }), line: '2316-2319' },
+  // H+C+F and H+F: fact-set states only since KA-R3-1 (the favour now follows the badge log, so play cannot reach them; adding badge_log changes the claims and breaks the eval tests that pin them)
   { name: 'H+C+F', atoms: [...AH, 'coat_venn', 'coat_ishikawa', 'phone', 'favour'], claim: ded('a', { venn: 'clear', ishikawa: 'clear', marsh: 'guilty', okafor: 'guilty', delacroix: 'undetermined' }), line: '2320-2323' },
   { name: 'H+C+A', atoms: [...AH, 'coat_venn', 'coat_ishikawa', 'code_note', 'badge_log', 'camera', 'desk'], claim: ded('a', { venn: 'clear', ishikawa: 'clear', marsh: 'guilty', okafor: 'guilty', delacroix: 'clear' }), line: '2324-2326' },
   { name: 'H+C+F+A', atoms: [...AH, 'coat_venn', 'coat_ishikawa', 'phone', 'favour', 'code_note', 'badge_log', 'camera', 'desk'], claim: ded('a', { venn: 'clear', ishikawa: 'clear', marsh: 'guilty', okafor: 'guilty', delacroix: 'clear' }), line: '2327' },
@@ -177,7 +178,7 @@ A.planStates = [
   { name: 'H+F', atoms: [...AH, 'phone', 'favour'], claim: ded('a', { marsh: 'guilty', okafor: 'undetermined', venn: 'undetermined', ishikawa: 'undetermined', delacroix: 'undetermined' }), line: '2331-2332' },
   { name: 'H+F+A', atoms: [...AH, 'phone', 'favour', 'code_note', 'badge_log', 'camera', 'desk'], claim: ded('a', { marsh: 'guilty', okafor: 'guilty', delacroix: 'clear', venn: 'clear', ishikawa: 'clear' }), line: '2333-2335' },
   { name: 'H, lift lost, ring from the bar staff (S4)', atoms: [...AH.filter(x => x !== 'glass'), 'glass_smudge', 'bar_kind', 'bar_marsh_ring'], claim: ded('a', { okafor: 'undetermined', venn: 'undetermined', marsh: 'undetermined', ishikawa: 'undetermined', delacroix: 'undetermined' }), line: '§9.2 glass lost' },
-  { name: 'H+C+F (byCount/decidedBy case)', atoms: [...AH, 'coat_venn', 'coat_ishikawa', 'phone', 'favour'], claim: ded('a', { okafor: 'guilty', marsh: 'guilty' }), line: '§9.2 conformance' },
+  { name: 'H+C+F (byCount/decidedBy case)', atoms: [...AH, 'coat_venn', 'coat_ishikawa', 'code_note', 'badge_log', 'phone', 'favour'], claim: ded('a', { okafor: 'guilty', marsh: 'guilty' }), line: '§9.2 conformance' },
   // A-wrong bridge (2420-2429): hall clues, coats closed, KO Okafor + key pickup; Marsh missed at close
   { name: 'A-wrong at close (hall + key drop)', atoms: [...AH, 'ko_key'], mode: { ko: new Set(['ded_a_venn', 'ded_a_okafor']), gone: new Set(['ded_a_venn', 'ded_a_okafor']), judged: new Set(['ded_a_venn', 'ded_a_delacroix', 'ded_a_ishikawa', 'ded_a_okafor']), wrongLanded: 3, allyLost: true },
     claim: ded('a', { marsh: 'undetermined' }), settling: ded('a', { marsh: ['a_marsh_carry_2'] }), line: '2426-2427' },
