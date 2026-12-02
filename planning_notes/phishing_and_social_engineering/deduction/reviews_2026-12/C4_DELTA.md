@@ -28,6 +28,8 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD (c791b51d4). Co
   station hand a case answer to `stateSync.applyServerWrites` (clientTs at dispatch). Or DL14 forbids
   `onEarn` on a cell whose only server earn is a flag reward. Add both answers to S2's test.
 
+**Outcome (fixed).** P10-S2 owns the server side: the case-only `add_server_writes_to_answer!` on the `submit_flag` answer (games_controller.rb:2586) and the `/unlock` object answer (:1418), beside the add and `feed_post` ones; §5.14 Files, the earn paragraph, the S2 row, §10.3 and the `onEarn` test list name both (non-case answers byte-identical, tested against the base hash). P10-U1 owns the browser: a `flag-station-minigame.js` hunk (after the fetch at :844) hands a case answer carrying server writes to `stateSync.applyServerWrites` with a dispatch `clientTs`; the `/unlock` answer already reaches it (api-client.js:129-131). §10.3 gains the flag-station row; §11.3 has the test.
+
 ### C4-2 (minor). The inventory echo is withheld only in the bootstrap; the network routes echo the same stored copies
 
 - Plan: §4.1 l.1022-1024 and T10 l.1623-1626 withhold the bootstrap's `playerInventory` only.
@@ -40,6 +42,8 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD (c791b51d4). Co
 - Fix: withhold inside `Game#client_inventory` and `item_for_answer` (both run `filter_inventory_for_client!`,
   game.rb:814, :1943), which covers the bootstrap echo too; name them in P10-S1's game.rb scope and add one
   network answer to `deduction_room_data_test.rb`.
+
+**Outcome (fixed).** `withhold_case_ties!` runs inside `Game#client_inventory` (game.rb:1938-1946) and `Game#item_for_answer` (:809-817), which covers the bootstrap echo (:509-510 reads it) and the network routes; the flag-reward `give_item` answer's raw item (:4526) is withheld on a copy in a case only. §4.1, §5.14 Files, the S1 row, §10.3 and the room-data test (a `join`/plant answer and the reward's nested contents, non-case unchanged) updated.
 
 ### C4-3 (major). DL32(f)'s new name check fires on the clean fixtures A and D
 
@@ -56,6 +60,8 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD (c791b51d4). Co
   same-`type` items the other suspects with a cell in that slot hold), i.e. the name differs from the
   comparable items' names in a clue word ("Brass key" among "Key"s fires; "Key" among "Key"s is quiet).
   Or drop words of the item's own `type`. Restate the §11.5 expectations to match.
+
+**Outcome (fixed).** The warning is checked only when the `type` error passes, and fires on a clue-label word missing from the name of a comparable item (same `type`, held by another suspect with a cell in that slot): "Brass key" among "Key"s fires on `brass`; "Key" among "Key"s is quiet. Clean A and clean D (every passenger with a carry cell holds a "Key", plan §9.4 `d_volkov_carry_1`) are quiet; the type mutation gives the error alone. DL32 row and §11.5 restated.
 
 ### C4-4 (major). A released contact closes HaX's code gate in ink, but the sim counts them as out of the way
 
@@ -76,6 +82,8 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD (c791b51d4). Co
   `haxGate` read the same three-or-four globals the ink reads rather than `present`, so a divergence shows. Add
   a release case to the `deduction-c-wary` bridge or the C-wrong replay.
 
+**Outcome (fixed).** Ink gate is now `c_keycard_revoked and (c_waiting_<s> or c_out_<s> or c_released_<s> or ded_c_<s>_wary)` per contact (§9.3). `sim/fixtures.js` `haxGate` reads the same four terms from the verdict mode (new `waiting` set; `released`, `ko`, wary), never `present`; `HAX_NO_RELEASE=1` drops the release term. `PATH=/home/deploy/.local/node-v22.11.0-linux-x64/bin:$PATH node run.js C`: 0 of 500 strand; with `HAX_NO_RELEASE=1` 40 (all `ko:ahmed release:baptiste ...`, as found); `HAX_NO_WARY=1` 40; both 120. `sim/extra.js`: the "Ahmed released, Baptiste KO" replay was missing its `released` set (it now passes) and a mirrored "KO Ahmed, Baptiste released" replay is added. New bridge `deduction-c-release` (JOBS and K-C row updated, four bridge files).
+
 ### C4-5 (minor). The feed path's fade check is bypassed by the on-read union
 
 - Plan: §5.14 l.2814-2823: every earn goes through `earn_cells!`, with the fade check; `reveal_feed_post!` calls it.
@@ -88,6 +96,8 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD (c791b51d4). Co
   of a fadable cell. Same question for `stamp_earned_facts!`: say that cell ids are diverted to `earn_cells!`, not
   also pushed onto `earnedFacts` (which `earned_fact_ids` reads with no fade check).
 
+**Outcome (fixed).** `earned` is the only store of a cell: `stamp_earned_facts!` diverts cell ids to `earn_cells!` and not onto `earnedFacts`; in a case `earned_fact_ids` drops cell ids from `served_feed_fact_ids`' contribution; `reveal_feed_post!` leaves out a cell's `fact` entry that `earn_cells!` did not earn. Non-case unchanged. §5.14, Files, S1 row, §10.3 and the cells test updated.
+
 ### C4-6 (minor). `flagRewards` sits between the rewrite and DL30's new clause
 
 - Plan: §4.1 l.1044-1066 rewrites cell grants "anywhere in what ships (every action list ...)"; DL30 l.4205
@@ -99,6 +109,8 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD (c791b51d4). Co
 - Fix: name `flagRewards` explicitly: its cell `grant_fact`s are stripped or rewritten in what ships (the server
   processes its stored copy, and the client applies the answer's results, api-client.js:133-140), and DL30's
   new clause exempts it.
+
+**Outcome (fixed).** §4.1 names `flagRewards`: in what ships its cell `grant_fact` is removed and a `grant_facts` loses its cell ids (the client reads its copy only for the launch marker, flag-station-minigame.js:508; the server runs the stored copy). DL30's shipped-list clause exempts it. Room-data test bullet added.
 
 ### C4-7 (minor). U1's `api-client.js` hunk has no test, and the invariant 6 spy skips one inventory path
 
@@ -113,6 +125,8 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD (c791b51d4). Co
   (and, if wanted, `nextClientTs` is taken only when the runtime is installed). Add the reward-note branch to the
   spy recording.
 
+**Outcome (fixed).** §11.3 gains a bullet for the `api-client.js` and `flag-station-minigame.js` hunks (case answer reaches `applyServerWrites` once with its dispatch `clientTs`; no runtime, no call and no `nextClientTs`); the non-case spy recording adds the reward note. The `clientTs` is taken only while the runtime is installed (§5.14, U1 row).
+
 ### C4-8 (minor). `ded_pr:<via>:<id>:<n>` is rebuilt by parsing the key
 
 - Plan: §4.5 l.1294 (value `true`, "the key holds the whole claim"); §5.5 l.2163-2166 rebuild on `game_loaded`.
@@ -120,6 +134,8 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD (c791b51d4). Co
   wrongly and the retry claims the wrong source. `ded_pf:<fact>` keeps its claim in the value.
 - Fix: store `{ via, id, n }` as the value (as `ded_pf` does) and read it from there, or split on the first and
   last `:` only.
+
+**Outcome (fixed).** `ded_pr:<via>:<id>:<n>` stores `{ via, id, n }`; the `game_loaded` rebuild reads every entry from its value, never its key (§4.5, §5.5); `grantFact`'s `timer:`/`trigger:` source splits on the first `:`; §11.3 adds a colon-id case.
 
 ### Checked and sound (no finding)
 

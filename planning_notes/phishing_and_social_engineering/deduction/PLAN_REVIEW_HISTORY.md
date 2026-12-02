@@ -1005,3 +1005,13 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **Tests (C3-7).** §11.3 bullets for the route form (P10-E), `claimRoute` and `ded_pr` (P10-U1), and the `inventory.js` hunk with a non-case spy recording (invariant 6, live code).
 - **Lints and minors.** DL32(f) comparable items split into a `type` error and a name warning (C3-5); the already-held add reads the stored copy (C3-8); A's hub keys on `a_key_sighted` (C3-13); `onEarn` skipped for a KO'd suspect (C3-14); DL27 covers status-row states (C3-15).
 - **Left.** A's `key_seen` knot still names Okafor (ink served whole, §13.8). The wary gate lets a player who presses the last willing contact into wariness get HaX's code instead of spending 15 influence on the door; judged fair (pressing costs that contact's clues). A delta check of this round is still due.
+
+## Round C4 fixes
+
+2026-12-02. Fixer for `reviews_2026-12/C4_DELTA.md` (3 majors, 5 minors; all fixed, outcome lines in the review).
+
+- **Flag-reward server writes (C4-1).** P10-S2 adds the case-only `add_server_writes_to_answer!` to the `submit_flag` answer and the `/unlock` object answer, the two answers that carry `process_flag_rewards`; P10-U1's new `flag-station-minigame.js` hunk applies a case answer's writes with a dispatch `clientTs`. Non-case answers stay byte-identical (tested against the base hash).
+- **DL32(f) name warning (C4-3).** Checked only once the `type` error passes; fires on a clue-label word missing from a comparable item's name. Clean A and D are quiet; §11.5 restated.
+- **Fixture C release (C4-4).** HaX's office-code gate gains `c_released_<s>` per contact. The sim's `haxGate` now reads the ink's four terms (waiting, KO'd, released, wary), not presence: `node run.js C` (Node 22) gives 0 of 500 strand; 40 with `HAX_NO_RELEASE=1`, 40 with `HAX_NO_WARY=1`, 120 with both. A broken `extra.js` replay (missing its `released` set) fixed and a mirrored release replay added; new bridge `deduction-c-release`.
+- **Minors.** Case ties withheld inside `client_inventory` and `item_for_answer` and on the flag-reward item (C4-2); cells live only in `earned`, the feed union and `earnedFacts` never hold one, and a refused feed cell's entry is left out (C4-5); `flagRewards` cell grants stripped from what ships, DL30 exempts them (C4-6); §11.3 tests the `feedPost` and flag-station hunks, the spy adds the reward note, and `clientTs` is taken only with the runtime installed (C4-7); `ded_pr` keeps `{ via, id, n }` in its value (C4-8).
+- **Left.** Nothing. A quick delta check of this round is still due.
