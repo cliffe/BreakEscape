@@ -680,3 +680,27 @@ test('decidedBy: never set while undetermined; reduced evaluation never contradi
 test('purity: no browser globals, no imports, no randomness', () => {
     for (const word of ['window', 'document', 'import', 'Math.random']) assert.ok(!source.includes(word), word);
 });
+
+// The server's skeleton (P10-S1 deduction_skeleton, §4.1): a fact's deduction names its clue and the slot
+// comes from the clue table. The runtime fixtures and skeletonOf above derive their skeletons from
+// cellsOf, so a server reading a (never authored) fact slot went unseen: every cell was dropped.
+test('a skeleton built as the server builds it (slot from the clue table) gives every cell; a null slot gives none', () => {
+    const data = JSON.parse(readFileSync(join(here, 'fixtures/social_deduction/good/scenario.json'), 'utf8'));
+    const deduction = data.social.deduction;
+    const facts = data.social.intelFacts;
+    const full = D.cellsOf(deduction, facts);
+    assert.ok(full.length > 0);
+    const server = clone(deduction);
+    const broken = clone(deduction);
+    server.skeleton = {};
+    broken.skeleton = {};
+    for (const [id, f] of Object.entries(facts)) {
+        if (!f || !f.deduction) continue;
+        assert.equal(f.deduction.slot, undefined, `${id}: facts carry no slot`);
+        server.skeleton[id] = { suspect: f.deduction.suspect, slot: deduction.clues[f.deduction.clue].slot };
+        broken.skeleton[id] = { suspect: f.deduction.suspect, slot: f.deduction.slot ?? null };
+    }
+    const pick = (cs) => cs.map((c) => [c.fact, c.suspect, c.slot]);
+    assert.deepEqual(pick(D.cellsOf(server, {})), pick(full));
+    assert.deepEqual(D.cellsOf(broken, {}), []);
+});
