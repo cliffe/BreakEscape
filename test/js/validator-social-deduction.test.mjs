@@ -737,6 +737,36 @@ test('DL8: a locked phone closes its own object route unless its code is given f
   assert.ok(dl8(2).length, `an unlocked phone is open and the case collapses:\n${r[2].join('\n')}`);
 });
 
+// Fixture C's badge reader: a card_emulated trigger route keyed on a cardId sits where the card is, not only in the
+// reader's room (the route's `room`): closed while the card is in a closed room, open once the card is loose in an
+// open room or cloneable (#clone_keycard, a cloner held) from an NPC in an open room
+test('DL8: a card-gated trigger route is closed until the card is reachable', { skip }, () => {
+  const DEVICE = ['b_okoro_device', 'b_lindqvist_device', 'b_haddad_device', 'b_morgan_device'];
+  const card = { type: 'keycard', id: 'b_test_badge_card', name: 'Test badge', takeable: true, card_id: 'b_test_badge' };
+  const reader = (place) => (j) => {
+    j.triggers.push({ id: 't_b_test_badge', on: 'card_emulated', where: { cardId: 'b_test_badge', targetId: 'b_server', success: true },
+      actions: DEVICE.map((fact) => ({ type: 'grant_fact', fact })) });
+    for (const f of DEVICE) j.social.intelFacts[f].deduction.routes.push({ via: 'trigger', id: 't_b_test_badge', room: 'b_office', place: 'the server door reader' });
+    place(j);
+  };
+  const nair = (j) => j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_security_manager');
+  const clone = (j) => {
+    nair(j).rfidCard = { card_id: 'b_test_badge', rfid_protocol: 'EM4100', name: 'Test badge' };
+    j.startItemsInInventory.push({ type: 'rfid_cloner', id: 'b_cloner', name: 'RFID cloner', takeable: true });
+  };
+  const cloneLine = sayInk('ded_b_security_manager', 'HR\'s cabinet code is 7310 if you need the files.',
+    '\nPriya Nair: Here, read my badge. #clone_keycard:b_test_badge');
+  const r = lintAll([
+    { json: mut(reader((j) => { j.rooms.b_server.objects.push(card); })) },
+    { json: mut(reader((j) => { j.rooms.b_office.objects.push(card); })) },
+    { json: mut(reader(clone)), inkEdit: cloneLine },
+  ]);
+  const dl8 = (i) => r[i].filter((s) => rule(s) === 8 && s.includes(COLLAPSE));
+  assert.deepEqual(dl8(0), [], `the card is in the closed server room: the route is closed, no collapse:\n${r[0].join('\n')}`);
+  assert.ok(dl8(1).length, `the card is loose in the open office: the route is open and the case collapses:\n${r[1].join('\n')}`);
+  assert.ok(dl8(2).length, `the card clones from an NPC in the open office: open, the case collapses:\n${r[2].join('\n')}`);
+});
+
 // ---- DL6: every suspect can be decided in the worst case (P10-C2b) ----------------------------------------------
 
 const CONFORMANCE = JSON.parse(readFileSync(join(root, FIX, 'conformance.json'), 'utf8'));

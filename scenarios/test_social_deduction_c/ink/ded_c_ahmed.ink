@@ -17,7 +17,7 @@ VAR ded_c_ahmed_questions = 0
 VAR ded_c_ahmed_wary = false
 VAR ded_c_ahmed_kind_given = false
 VAR c_keycard_revoked = false
-VAR c_bedroom_opened = false
+VAR c_bedroom_opened = false // Synced scenario global
 VAR c_comms_locked = false
 VAR asked_home = false
 

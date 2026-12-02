@@ -2099,18 +2099,87 @@ module ValidateSocial
       open_ids.include?(obj['id']) ? nil : obj
     end
 
-    # The place a route's source sits: [room or ROUTES::NONE or nil, closed container or nil]
-    def self.route_place(d, route, open_ids)
+    # The place a route's source sits: [room or ROUTES::NONE or nil, closed container or nil]. A trigger whose
+    # `where` names an item, card or object (scenario-triggers.js matchesWhere against the event payload) sits
+    # where that thing is reachable: the more closed of the route's room and the thing's own place.
+    def self.route_place(d, route, open_ids, rooms = opening(d)[:rooms])
       room = route_room(d, route)
       id = route['id'] if route['via'] == 'object'
       if route['via'] == 'trigger'
         src = route_source(d, 'trigger', route['id'])
         where = src.is_a?(Hash) && src['where'].is_a?(Hash) ? src['where'] : {}
-        id = where['itemId'] || where['objectId']
+        need = needed_place(d, where, open_ids, rooms)
+        return need if need && !open_place?(need, rooms)
+
+        id = where['itemId'] || where['objectId'] unless need
       end
       box = id && closed_container(d, id, open_ids)
       box ||= closed_device(d, id, open_ids) if route['via'] == 'object'
       [room, box]
+    end
+
+    def self.open_place?(place, rooms)
+      place[0].is_a?(String) && place[1].nil? && rooms.include?(place[0])
+    end
+
+    # `where` keys the trigger engine matches against the thing an event names (item_picked_up's itemId and
+    # itemType, card_emulated's cardId, an object's objectId) and the field of the item each one reads
+    ITEM_KEYS = { 'itemId' => 'id', 'objectId' => 'id', 'itemType' => 'type', 'cardId' => 'card_id' }.freeze
+
+    # The most open place of the thing a trigger's `where` needs: [room, closed container or nil] (a start item is
+    # [startRoom, nil]). nil when `where` names no item, card or object, or nothing in the scenario matches it
+    def self.needed_place(d, where, open_ids, rooms)
+      keys = ITEM_KEYS.keys & where.keys
+      return nil if keys.empty?
+
+      places = item_sources(d).select { |item, _, _| keys.all? { |k| item[ITEM_KEYS[k]] == where[k] } }.map do |_, rid, chain|
+        [rid, chain.find { |c| lock_of(c) && !open_ids.include?(c['id']) }]
+      end
+      places.concat(clone_sources(d, where['cardId'])) if keys == ['cardId']
+      return nil if places.empty?
+
+      places.min_by do |p|
+        next 3 unless p[0].is_a?(String)
+
+        rooms.include?(p[0]) ? (p[1] ? 1 : 0) : 2
+      end
+    end
+
+    # Every item the player might hold: [item, its room (startRoom for a start item; ROUTES::NONE for an NPC-held
+    # item the NPC's story never hands over), the containers around it, outermost first]
+    def self.item_sources(d)
+      d.memo[:item_sources] ||= begin
+        out = Array(d.json['startItemsInInventory']).grep(Hash).map { |i| [i, d.json['startRoom'].to_s, []] }
+        walk = lambda do |o, rid, chain|
+          return unless o.is_a?(Hash)
+
+          out << [o, rid, chain]
+          Array(o['contents']).each { |c| walk.call(c, rid, chain + [o]) }
+        end
+        ValidateSocial.rooms(d.json).each { |rid, r| Array(r['objects']).each { |o| walk.call(o, rid, []) } }
+        ROUTES.each_held_item(d.json) do |rid, npc, top, item|
+          out << [item, ROUTES.hands_over?(npc, top, story_texts: story_texts(d)) ? rid : ROUTES::NONE, []]
+        end
+        out
+      end
+    end
+
+    # A card cloned from an NPC (chat-helpers.js clone_keycard: the NPC's rfidCard, an RFID cloner held, a
+    # `#clone_keycard:<card_id>` line): [the NPC's room, nil] for a free line with a cloner held from the opening,
+    # else [ROUTES::NONE, nil]
+    def self.clone_sources(d, card_id)
+      ValidateSocial.rooms(d.json).flat_map do |rid, r|
+        room_npc_list(r).select { |n| n['rfidCard'].is_a?(Hash) && n['rfidCard']['card_id'] == card_id }.map do |n|
+          free = free_lines(npc_structure(d, n), STRICT, n).any? { |e| e[:text].match?(/#\s*clone_keycard\s*:\s*#{Regexp.escape(card_id.to_s)}\b/) }
+          [free && opening_cloner?(d) ? rid : ROUTES::NONE, nil]
+        end
+      end
+    end
+
+    def self.opening_cloner?(d)
+      d.memo.fetch(:opening_cloner) do
+        d.memo[:opening_cloner] = opening_items(d, ValidateSocial.rooms(d.json), opening(d)).any? { |i| i['type'] == 'rfid_cloner' }
+      end
     end
 
     # Whether an npc route's #grant_fact of f is reached through conditions on f's own se_intel global and the
@@ -2145,7 +2214,7 @@ module ValidateSocial
         fav = d.hash_at('favours')[route['id']] || {}
         return held && held.include?(fav['unlockFact']) && rooms.include?(route_room(d, route))
       end
-      room, box = route_place(d, route, open_ids)
+      room, box = route_place(d, route, open_ids, rooms)
       return false unless room.is_a?(String)
       return containers.include?(box['id']) if box
       return false unless rooms.include?(room)

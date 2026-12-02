@@ -13,7 +13,7 @@ VAR ded_c_baptiste_questions = 0
 VAR ded_c_baptiste_wary = false
 VAR ded_c_baptiste_kind_given = false
 VAR c_keycard_revoked = false
-VAR c_bedroom_opened = false
+VAR c_bedroom_opened = false // Synced scenario global
 VAR c_comms_locked = false
 VAR asked_crossword = false
 
