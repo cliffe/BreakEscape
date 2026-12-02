@@ -32,7 +32,7 @@ Scope: plan §9.4, ink half, on top of `P10-K-D-data.md`.
 D closes only through the car 5 board's final call (`verdicts.when: "final"`), so there is no
 `#verdict_close` in ink. The warning is the case's `strings.finalConfirm` (added,
 `scenario.json.erb:2296-2298`): "This closes the case. One wrong or missed call and the ritual completes.";
-the board's "Go back" is the "Not yet". The guard's stop-4 line (`ded_d_guard.ink:27-28`) repeats it in voice.
+the board's "Go back" is the "Not yet". The guard's stop-4 line (`ded_d_guard.ink:28-29`) repeats it in voice.
 
 ## Data edits (clue-label parity with A, plan §9.4 "take A's labels and clauses")
 
