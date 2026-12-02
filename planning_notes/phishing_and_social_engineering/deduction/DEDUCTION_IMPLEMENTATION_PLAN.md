@@ -71,8 +71,9 @@ game").
 
 **Out of scope.**
 
-- Real missions. Use case B can follow as an Incident Simulations mission after this stage; A, C and D
-  wait for the universe-bible pass (with P9-deferred in `IMPLEMENTATION_PLAN.md`).
+- Real missions. The first is an Eldritch Hacker lodge mission (sketch below); it is built after Phase 10b
+  and its showcase scenarios (§10.4) and waits for the universe-bible pass (with P9-deferred in
+  `IMPLEMENTATION_PLAN.md`). Use case B is the shape of a later case in the new SAFETYNET game.
 - Profiles found as evidence mid-mission (a later option on the same data; reserved, rejected by the
   validator for now, see §4.2).
 - Seeded randomisation of the case (design 12 "Randomisation"; open question 3 there, left open).
@@ -133,20 +134,21 @@ because 8 and P9-deferred are taken. Real missions built on it come later.
 
 **First real missions (sketches, not in scope).** Using the patterns of §3.12:
 
-- *Eldritch Hacker*, an open evening at the Tesseract Institute, both layers: the board; person-chat
-  witnesses with pretext-prep before the gatekeeper (P10); osint-browser on members' posts with a forum
-  handle as the marked clue (P1); `social` DMs and the Institute's mail (P2); dusting with a biometric
-  reader on the vestry door (P4); lockpicking, containers and notes for the carry slot; a midnight tamper
-  with shredded-document recovery (P5); mixer-match on the tithes (P7); the seal lever as the `act`
-  verdict (P9). A lodge door log uses ops-log (P3); no log filter in the cult layer until E8 gives it a
-  ledger look (Q11), and no sector minigame (Q10).
-- *Incident Simulations*, an insider data leak ("Refer to HR" / "No further action", no combat,
-  `completion` scoring): ncsc-brief as the advisory; log-filter on VPN sign-ins with per-record lookups
-  (E7, P3); mail-client highlights on a forwarded spreadsheet (P2); a claims terminal as each person's HR
-  file; forensic-data-platform for the DLP export; backup-recovery for the purged mailbox (P6);
-  command-board as the incident timeline (P11); witnesses in person-chat; the concern form or a
-  per-suspect coverage form as the report (P8, after E3 or E11). Network isolation (P9) only if the case
-  escalates to containment.
+- *Eldritch Hacker, the lodge* (the first real mission). An open evening at the R'lyeh Society, a
+  learned society that is the public face of a Cult of Cthulhu (both names are placeholders until the
+  universe-bible pass). Find the cultists among the members, under `costly` stakes: every wrong call
+  hastens the end game (§3.9). The point is a flexible approach: the evidence sits on members' phones and
+  PCs, in their bags and on the lodge's own systems, and the player chooses how to reach it. They draw
+  people away from their PCs with the office-life needs and routines (a member leaves for the bar, the
+  kitchen, a smoke) and the player levers that nudge them; they use the physical pen-testing kit
+  (lockpicks, the RFID cloner, the BLE scanner, dusting with a biometric reader on the vestry door, P4);
+  and they engineer people through social media (osint-browser on members' posts with a forum handle as a
+  marked clue that is never proof alone, P1; `social` DMs and the Society's mail, P2; a forged invitation
+  from landing-page-builder). Witnesses in person-chat, with pretext-prep before the gatekeeper (P10);
+  containers and notes for the carry slot (a briefcase, a coat pocket); a midnight tamper with
+  shredded-document recovery (P5); the seal lever as a warned `act` verdict that names its suspect (P9).
+  A lodge door log uses ops-log (P3); no log filter in the cult layer until E8 gives it a ledger look
+  (Q11), and no sector minigame (Q10). No case timeline unless the story has one (P11).
 
 ## 2. How this plan is run
 
@@ -319,7 +321,7 @@ minigame. The routes, by the job they do in a case:
 | Role | Minigames and objects | Engine route today |
 |---|---|---|
 | Witness (any slot) | person-chat, phone-chat (the `social` app theme for a cult's DMs) | `#grant_fact:<id>` in the witness's ink, with influence costs on repeat questions (§3.3). A witness talks about other people; a suspect's own word clears nobody (design 12 "Witnesses, not confessions"). A suspect may show what the player can see ("show me your kit"). A pretext call (pretext-prep, then the chat) grants through its own `pretext_ask` (`applyGrants`) |
-| Held item (carry, want) | `#give_item` from an NPC's `itemsHeld`; a KO drop where combat is on; container, notes, text-file pickups | `item_picked_up:<type>` with `where: { itemId }` (give every evidence item an `id`); a trade, favour or request in ink (`#give_item`, `systems/npc-game-bridge.js`) works with no combat and is the route for Incident Simulations |
+| Held item (carry, want) | `#give_item` from an NPC's `itemsHeld`; a KO drop where combat is on; container, notes, text-file pickups | `item_picked_up:<type>` with `where: { itemId }` (give every evidence item an `id`); a trade, favour or request in ink (`#give_item`, `systems/npc-game-bridge.js`) works with no combat and is the route for a no-combat case (fixture B) |
 | Read or seen (any slot, often marked) | osint-browser (a post's metadata field), mail-client (a reader highlight `grants: <fact>`) | The minigame calls `grantFact` itself (`selectBlock` in `osint-browser-minigame.js`; the highlight handler in `mail-client-minigame.js`). The route is `via: "osint"` or `"mail"`, which the validator cannot trace: set its `room` (§4.2, DL8) |
 | Plain object (any slot) | examine objects, a camera monitor, a desk, a ticket | `triggerOnInteract: [{ "type": "grant_fact" }]` on an **unlocked, non-takeable object with no `contents` and no minigame**: `triggerOnInteract` runs and returns before the lock check, the container, a pickup and any minigame launch (`systems/interactions.js`, the `triggerOnInteract` branch near the top of `handleObjectInteraction`), so a grant on a locked object fires on the first click and the lock is never offered (DL25), and one on a container, a takeable item or a minigame object replaces the scene or the pickup (DL26). Locked evidence sits in `contents` |
 | Physical kit (where, carry) | dusting, biometric reader, RFID, lockpicking, PIN, password, combination, cryptex, ble-scanner | Triggers on `fingerprint_identified:<owner>` (`where: { objectId }`, first object only) or `fingerprint_collected:<owner>` (`where: { objectId, identified: true }`, any later one; §7.7); `biometric_scan` (`where: { targetId, result: "accepted", owner }`); `card_cloned` / `card_emulated` (`where: { cardName }`, plus the trigger's `room`: `card_cloned` carries no card id and neither names the reader until E4; every `card_emulated` emit already carries `cardId` and `success`, `rfid-minigame.js`); `door_unlocked` / `item_unlocked`; `global_variable_changed:<onPairSetGlobal key>` for a paired wearable. The gates grant nothing themselves: the clue is what is inside |
@@ -492,8 +494,8 @@ depends on the mission's scoring mode (`mission.json` `"scoring"`, `app/models/b
 
 The user accepted the skipped task as the whole score cost and no other scoring change (Q3, 2026-10-22).
 So the stakes line and `briefText` claim a score cost only under `tasks` (§6.3, DL9), and under the other
-modes a `costly` case needs a cost the player feels in play. Fixture B, the Incident Simulations
-template, uses `completion`; A, C and D leave the default.
+modes a `costly` case needs a cost the player feels in play. Fixture B uses `completion`, so a
+fixture covers that mode; A, C and D leave the default.
 
 **Retry** is opt-in per mission (`stakes.retry: 1`; default 0, user 2026-10-22), only for `when: "final"`
 cases with `final` allowed, and only when some outcome is `wrong_guilty` or `missed_guilty`. It is offered
@@ -547,7 +549,7 @@ afterwards). One card per suspect:
   story beat the engine cannot see, such as a contact sent to wait and let go);
 - the clues the player held;
 - **why, on every card, right or wrong**: for a guilty suspect, the clause that matched ("Keyholder: yes,
-  carries the brass Tesseract key"; for a threshold, "Devotee: yes, 3 marked clues (<labels>)", the §6.3
+  carries the brass Society key"; for a threshold, "Devotee: yes, 3 marked clues (<labels>)", the §6.3
   forms); for a clear suspect, the clause each
   profile fails ("Courier: no, carries a ward charm"), naming the absence or presence clue for a negative
   clause; for an innocent left "Not named" while still undetermined at close, "This would have ruled them
@@ -621,27 +623,27 @@ lamp, a countdown, a watcher). *Unique-item sighting* (a non-verdict sighting of
 *Case display* (shows held clues, destroyed evidence or stakes outside the board). *Debrief / close*.
 *Approach gate* (pretext prep: assemble held facts before a conversation). *No fit*.
 
-**Skins.** EH-C is Eldritch Hacker's cult layer (members' posts, forum, DMs, rituals, physical kit); EH-I
-its Institute layer (the Tesseract Research Institute's staff mail, sign-ins, records); IS is Incident
-Simulations. **No sector minigame (clinical, industrial, insurance, network segmentation) appears in an
-Eldritch Hacker case** (user Q10): they stay in Incident Simulations and sector missions. Gaps E3 to E8, E10, E11 and E12
+**Skins.** EH-C is Eldritch Hacker's cult layer (members' posts, forum, DMs, rituals, physical kit); EH-S
+its Society layer (the R'lyeh Society's staff mail, sign-ins, records; placeholder name); SN is the new
+SAFETYNET game (offices, staff systems, ENTROPY agents). **No sector minigame (clinical, industrial, insurance, network segmentation) appears in an
+Eldritch Hacker case** (user Q10): they stay in sector missions. Gaps E3 to E8, E10, E11 and E12
 (nsm only) are Phase 10b (§10.4); E1 and E2 are Phase 10 (S24, S25); E9 and E13 to E17 are backlog.
 
 | Role | Minigames (skin) |
 |---|---|
-| Case display, `final`, debrief | intel-board (EH, IS: the board itself); command-board (EH, IS: a timeline of held clues, P11); alarm-panel (EH, IS: lamps on `deduction_faded_*`) |
-| Witness, `accuse` / `trust` / `report`, favour ask | person-chat (EH, IS); phone-chat (EH-C DMs in the `social` theme, EH-I, IS) |
-| Clue source: read or seen | osint-browser (EH-C posts and forum, EH-I staff pages, IS press and profiles); mail-client (EH-I, IS; the sender header is a natural marked clue) |
-| Clue source: physical | dusting (EH; IS rarely); container, notes, text-file, examine (EH, IS); ble-scanner (EH, IS); rfid as a clone (EH, IS) |
-| Clue source: logs and records | ops-log `door_controller` (EH-I, IS, and EH-C for a lodge door; server-held rows, needs a `gameClock`, one anomaly flag only); log-filter (IS strong, EH-I; EH-C only once E8 gives it a ledger look, Q11); forensic-data-platform (EH, IS); claims-management-system (EH-I HR files, EH-C a membership roll, IS) |
-| Clue source: money | blockchain-explorer `mixer_match` (EH, IS) |
-| Evidence gate | biometric reader, rfid, lockpicking, pin, password, combination, cryptex (EH; IS for pin, password, rfid) |
+| Case display, `final`, debrief | intel-board (EH, SN: the board itself); command-board (EH, SN: a timeline of held clues, P11); alarm-panel (EH, SN: lamps on `deduction_faded_*`) |
+| Witness, `accuse` / `trust` / `report`, favour ask | person-chat (EH, SN); phone-chat (EH-C DMs in the `social` theme, EH-S, SN) |
+| Clue source: read or seen | osint-browser (EH-C posts and forum, EH-S staff pages, SN press and profiles); mail-client (EH-S, SN; the sender header is a natural marked clue) |
+| Clue source: physical | dusting (EH; SN rarely); container, notes, text-file, examine (EH, SN); ble-scanner (EH, SN); rfid as a clone (EH, SN) |
+| Clue source: logs and records | ops-log `door_controller` (EH-S, SN, and EH-C for a lodge door; server-held rows, needs a `gameClock`, one anomaly flag only); log-filter (SN strong, EH-S; EH-C only once E8 gives it a ledger look, Q11); forensic-data-platform (EH, SN); claims-management-system (EH-S HR files, EH-C a membership roll, SN) |
+| Clue source: money | blockchain-explorer `mixer_match` (EH, SN) |
+| Evidence gate | biometric reader, rfid, lockpicking, pin, password, combination, cryptex (EH; SN for pin, password, rfid) |
 | Tamper target | dusting (a smudge), password (three wrong tries), log-filter (`stateOverrides`), notes and examine (`textVariants`, `observationVariants` show the loss) |
-| Recovery route | shredded-document (EH, IS: best); backup-recovery (EH, IS); forensic-data-platform (`showIf` on the recovered fact) |
-| Verdict `report` | phone-chat (the handler's thread); concern-form (IS, EH-I HR; after E3); coverage-decision-form (IS; EH-I once E11 makes the header a key) |
-| Verdict `act` (a device, Q12) | esd-pushbutton (EH-C a seal lever, IS isolate a host); network-segmentation-map (IS only, Q10; after E12) |
-| Approach gate | pretext-prep (EH, IS); inbox-triage as a warm-up round (EH-I, IS); landing-page-builder (EH-C, a forged invitation) |
-| Case display: what to look for | ncsc-brief (EH-C a field brief on the Cabal's tells, IS an advisory) |
+| Recovery route | shredded-document (EH, SN: best); backup-recovery (EH, SN); forensic-data-platform (`showIf` on the recovered fact) |
+| Verdict `report` | phone-chat (the handler's thread); concern-form (SN, EH-S HR; after E3); coverage-decision-form (SN; EH-S once E11 makes the header a key) |
+| Verdict `act` (a device, Q12) | esd-pushbutton (EH-C a seal lever, SN isolate a host); network-segmentation-map (SN only, Q10; after E12) |
+| Approach gate | pretext-prep (EH, SN); inbox-triage as a warm-up round (EH-S, SN); landing-page-builder (EH-C, a forged invitation) |
+| Case display: what to look for | ncsc-brief (EH-C a field brief on the Cabal's tells, SN an advisory) |
 | No fit or not worth wiring | episode-runner, password-guesser, privacy-panel, sort-drill, assistant-chat, engagement-report (outside the SE lab), authenticator (flavour only), bluetooth (emits nothing), dual-auth (unregistered), the sector minigames (sis-config-threshold, scada-historian, siem, drug-library-integrity, ehr-terminal, infusion-pump, ransomware-display, warranty-checklist, network-architecture), flag-station and vm-launcher (VM), the ops-layer access tools (code-device, authenticator-live, helpdesk-request, ops-cracker, capture-log, network-view, patch-panel, rogue-ap) |
 
 **Case patterns.** Each is a reusable shape: what it uses, the slot it teaches, the Cyber Security lesson
@@ -654,7 +656,7 @@ the debrief or handler can make in one line, and the risk an author must design 
   never proof on its own. Use it inside an `all` with a second sign (the `scribe` profile of §4.3), and give
   the same handle to at least one innocent in some cases (a borrowed account, a shared login), so a player
   learns that one match proves nothing. Fixture A's lodge laptop (§9.2).
-- **P2 The cult's DMs.** mail-client highlights (Institute), phone-chat `social` DMs with `#grant_fact` on a
+- **P2 The cult's DMs.** mail-client highlights (Society), phone-chat `social` DMs with `#grant_fact` on a
   shown line (cult), inbox-triage as a warm-up gate. Slot: carry or want. Lesson: reading a message for
   its tells (sender authentication; grooming pressure). Risk: inbox-triage cannot grant per message; keep
   triage the gate and the reader the source.
@@ -677,16 +679,18 @@ the debrief or handler can make in one line, and the risk an author must design 
   per game, and a clean restore reinfects after 30 s unless the scenario declares `network_isolated: true`;
   a compromised pick costs a second tamper or a closed route, never the case. Fixture D.
 - **P7 Follow the money.** blockchain-explorer `mixer_match`; `onTraced` grants the senders' facts. Slot:
-  what they want, marked. Lesson: pseudonymous is not anonymous. Risk: one trace grants every depositor and
-  can decide two or three suspects at once; include an innocent depositor, keep the trace to the want slot,
-  or wait for E10.
-- **P8 Report it properly.** phone-chat `#verdict:report`; concern-form (IS, after E3); a per-suspect
+  what they want, marked. Lesson: pseudonymous is not anonymous, the one money lesson the board can teach.
+  Use it only once E10 (Phase 10b) lets each payment grant its own clue, so the player traces one wallet at
+  a time; until then one trace grants every depositor and can decide two or three suspects at once. With
+  E10, include an innocent depositor and keep the trace to the want slot. Best suited to the SAFETYNET
+  game (ENTROPY's payments); not in the first Eldritch Hacker mission, which has routes enough.
+- **P8 Report it properly.** phone-chat `#verdict:report`; concern-form (SN, after E3); a per-suspect
   coverage form (after E11). Slot: none, it is the verdict. Lesson: report through the right channel, with
   facts, proportionately ("Refer to HR"). Risks: one radio group "Who did it?" implies one guilty (§3.1);
   the coverage form reopens blank and re-runs its actions until E11, so its triggers stay `once`. The
   concern form's own feedback is the only place its conclusion lesson lands (Q13).
 - **P9 Pull the plug.** esd-pushbutton (`authVar` gate, confirm, `completionActions` with a `verdict` of
-  kind `act`); network-segmentation-map (IS). Slot: none, it is the verdict (Q12). Lesson: containment is a
+  kind `act`); network-segmentation-map (SN). Slot: none, it is the verdict (Q12). Lesson: containment is a
   decision with costs and needs authority. Risks: irreversible, so it names one suspect and carries the
   stakes like any verdict; never arm it from `deduction_decidable_*` (DL29); author a `set_global` of
   `activatedVar` until E6, or the button can be pressed twice.
@@ -724,8 +728,8 @@ closed (`additionalProperties: false`), as the rest of `social` is (`scripts/sce
 ```jsonc
 "deduction": {
   "title": "Night shift",                                    // board heading; required
-  "verdictNoun": { "guilty": "Insider", "clear": "Not an insider" },   // required, both non-empty
-  //   real Incident Simulations missions: "Refer to HR" / "No further action" (§3.11)
+  "verdictNoun": { "guilty": "ENTROPY agent", "clear": "Not an agent" },   // required, both non-empty
+  //   the mission's own nouns: "Cultist" / "Not a cultist", or a next step such as "Refer to HR" (§3.11)
   "suspects": ["ded_b_okoro", "ded_b_lindqvist", "ded_b_haddad", "ded_b_morgan"],
   //   NPC ids from some room's `npcs` (the client registers NPCs only from rooms; a top-level
   //   `phoneNPCs` key is read by the validator alone, so a suspect there would not exist in the game).
@@ -1140,7 +1144,7 @@ against every lint in §8: see the note after the block.
   },
   "deduction": {
     "title": "Night shift",
-    "verdictNoun": { "guilty": "Insider", "clear": "Not an insider" },
+    "verdictNoun": { "guilty": "ENTROPY agent", "clear": "Not an agent" },
     "suspects": ["ded_b_okoro", "ded_b_lindqvist", "ded_b_haddad", "ded_b_morgan"],
     "slots": [
       { "id": "access",    "label": "Server room access",     "perSuspect": "exactlyOne" },
@@ -1244,8 +1248,8 @@ Hand check against §8. The clean fixture produces **no errors and no warnings**
   gadgets, pay, then the alarm: wary after pay, and the alarm still opens Lindqvist's choice; §9.1).
 - DL9: no action changes play and scoring is `completion`, so `light` is right and no score is claimed;
   `when` is `final`, so the wrong-call warning does not apply.
-- DL10: profile text and `briefText` in the brief; no guilty number, no "the insider", no "Not the
-  insider" in the brief, `briefText`, `verdictNoun`, `title` or `closingLine`, nor in `mission.json`'s
+- DL10: profile text and `briefText` in the brief; no guilty number, no "the ENTROPY agent", no "Not the
+  ENTROPY agent" in the brief, `briefText`, `verdictNoun`, `title` or `closingLine`, nor in `mission.json`'s
   `display_name` ("Test: social deduction B, night shift", §9) or `description` (for example "A night-shift case for the security team. Not a mission.") or Nair's ink ("Name anyone the evidence supports."),
   nor in the aim and task titles ("Night shift", "Get every call right", "Send the shift report").
 - DL11: no `ko`, attacks off. DL12: `report` comes from Nair's ink, each name its own choice, and the
@@ -2608,7 +2612,7 @@ invariant 3). Layout, top to bottom:
 column below about 700 px, nothing dragged, every control reachable by keyboard (buttons by Tab with Enter
 and Space; radio groups by Tab, then the arrow keys), 44 px targets, the tick and cross pixel icons (`mark-tick`, `mark-cross`) always with words, marked
 clues as the `star` pixel icon plus the word, GNF through `--se-font-readable` at whole-pixel sizes. Each cell is a
-list item whose text reads its state in full ("What they carry: brass Tesseract key, marked"). The
+list item whose text reads its state in full ("What they carry: brass Society key, marked"). The
 runtime's toasts reach screen readers through its own live nodes (§5.5 "Announcements"); with attacks on
 and `ko` allowed, the profile card carries the §6.3 knockout line from the start. Every control carries a
 stable `data-suspect` and `data-control`, and the view restores focus to the same control after every
@@ -2653,8 +2657,8 @@ board open.
 ### 6.7 The debrief view
 
 Inside the same overlay (`view: 'debrief'`). Heading, then one card per suspect with the lines of §3.10:
-name; truth ("The evidence says: Insider (matched the profile)", B having one profile, or "The evidence
-says: Not an insider (matched no profile)"); the verdict
+name; truth ("The evidence says: ENTROPY agent (matched the profile)", B having one profile, or "The evidence
+says: Not an agent (matched no profile)"); the verdict
 line; "Your note" with the player's mark, profile and reasons; the outcome words (on a right call whose
 marked profile is not the one that matched, "Right call, but they matched <truth profile label>, not
 <marked profile label>."); any authored notes; "What you held"; "Why"
@@ -3087,13 +3091,13 @@ the hub. Every option sets the global the credits read.
 - When a profile uses `markedAtLeast`, the brief says in one sentence, in the mission's fiction, what
   makes a clue marked and how the board shows it (the marked icon and the `markedLabel`).
 - Gloss jargon in clue text the first time it appears (Codex, sigil, burner, RFID cloner, sleeper).
-- An Incident Simulations case says once, in a character's voice, that a profile match justifies a
+- A workplace case (fixture B) says once, in a character's voice, that a profile match justifies a
   referral and an interview, not a finding (`deduction/sidecar/LEARNING_DESIGN.md` R1); with the action
   nouns the board says the same.
 - Profile clauses and clues describe access, actions and operational items, never personal traits
   (ethnicity, faith, age, health, union or political membership). Eldritch Hacker cult markers stay
   operational (a sigil ring, a burner SIM, a post wanted in the Archive).
-- An Incident Simulations brief says what the investigator may read (B: the badge log, the HR summary,
+- A workplace case's brief says what the investigator may read (B: the badge log, the HR summary,
   the network device list).
 - Vary who is guilty by background. Real missions must; a fixture recast is optional (both Igbo-surnamed
   suspects, Okoro in B and Okafor in A, are guilty).
@@ -3453,7 +3457,7 @@ modules.
 | DL7 | Every fadable fact: (a) declares `deduction_faded_<f>` (bool, false); (b) has at least one route with `closedBy: "deduction_faded_<f>"` and at least one without; (c) each `closedBy` route is gated: a `trigger` route's `condition` names `deduction_faded_<f>`; an `npc` route's ink names it in a condition; an `object` route is ⚠️ (cannot be traced; gate it with a trigger); (d) each route without `closedBy` is a different `via`/`id` pair from every `closedBy` route. On any cell, a `closedBy` naming another global (§4.2, e.g. A's `a_lodge_suspicious`) needs that global declared as a bool, and the route gated on it as in (c) (its trigger's `condition` or the NPC's ink names it; an `object` route ⚠️) | "fact '<f>' can be destroyed but has no other route" / "route trigger 't_y' of fact '<f>' is closedBy 'a_lodge_suspicious' but its condition does not name it" | add a `deduction_tamper` of `b_okoro_access` to a timer (co-fires: DL13 for the undeclared `deduction_faded_b_okoro_access`; not DL6: the badge-log route has no `closedBy`, so the fact stays reachable) |
 | DL8 | No early collapse: with the opening facts held, (a) at most `earlyCollapse.maxGuilty` (default 0) suspects are guilty, and (b) at least `ceil(minOpen × suspects)` (default 0.5) are undetermined. Suspects in `allowEarly` are left out of both counts; `allowEarly` without `_why` is an error. ⚠️ when at least two rooms are closed at the start (hold routes and are not opening rooms; a container in an opening room that is not open from the start, and holds routes, counts as a closed place of its own, both in that count and as "any one of them") and the opening facts plus those of any **one** of them decide every suspect (the rest of the map would not matter). A case with one closed room never gets this warning | "the opening rooms decide 3 of 4 suspects; the case collapses early" / "⚠️ the opening rooms and 'a_cloakroom' decide every suspect" | move the device list terminal `b_device_list` into the office (its trigger route's room follows the `reviewedVar`'s object) |
 | DL9 | Rigidity, wrong-call costs, retry and endings. A `strings.stakesStrict`, `stakesCostly` or `stakesHidden` override must begin with §6.3's Text for that row (error), so the rigidity line is never lost. *Play-changing* effects: `fail_mission`, `remove_item`, `lose_ally`, `reveal_hostiles`, `deduction_tamper`, and a `set_global` with `cost: true` whose global has a gate reader. (a) Derived rigidity: `strict` if any `fail_mission` is in `onWrongGuilty`, `onMissedGuilty`, `escalation` or a per-suspect list; else `costly` if any of those lists holds a play-changing effect, or a gate reads `deduction_count_wrong_guilty` or `deduction_count_missed_guilty` (the end-game wiring of §3.9); else `light`. It must equal `stakes.rigidity`. (b) A `cost: true` global with no gate reader is an error. (c) ⚠️ when `when` is `anytime`, `accuse`, `act` or `ko` is allowed, and some innocent's wrong-guilty lists (global, per-suspect, and any `escalation`) hold no play-changing effect. (d) `disclosure: "brief"` needs a non-empty `briefText` that appears verbatim in the brief; `disclosure: "hidden"` needs a non-empty `twistNote` and no `briefText`. (e) A strict case needs `when: "final"`, `stakes.solvedTask`, an ending in credits (not a `success` conclusion screen), and two music entries on its ending trigger, one conditioned on `!globalVars.mission_failed` and one on `globalVars.mission_failed`, the second with a non-victory playlist and its own `headerText` or credits title (§7.10); each missing piece is an error. (f) `retry: 1` needs `when: "final"` and `final` in `allowed`. (j) `reveal: "now"` with `when: "final"` is an error (nothing is graded before the close, so "now" has no meaning); escalation under `when: "final"` is allowed and runs at Finish, `wrongCount` being set at close (§5.5). (i) ⚠️ when `reveal` is `end` and a `cost: true` global, or an escalation step meant to change play, has no `"at": "verdict"`: it would run only at Finish, after the case has closed, so it gates nothing. (g) Scoring (read from `mission.json` in `ctx.scenario_dir`, default `tasks`; §8 "Where the scenario is"): `stakes.scoreLine: true` needs `solvedTask` and scoring `tasks`; ⚠️ when `briefText` mentions the score (`\bscore\b`) under any other mode. A skipped `solvedTask` never counts as a play-changing effect, so under `completion` or `partial_then_complete` a `costly` case still needs one from the list above. (h) A case whose **declared** `stakes.rigidity` is `strict` or `costly` (a mismatch with the derived one is (a)'s message, not (h)'s) needs, all three (§5.4; the ticker clause only when the case can end in credits): its conclusion screen, when `bond_visualiser`, has `bondVisualiserOpts.headerText` with neither "COMPLETE" nor "SUCCESS"; every music entry with `credits` or `closingCard` (on any trigger the case's ending can fire) has a `headerText` with neither word; and the scenario has a `creditsOverlay.ticker` whose lines have none of "COMPLETE", "SUCCESS", "WELL PLAYED", or uses `creditsTheme: "cyber"` (its fixed STATUS "COMPLETE" is accepted, §5.4) | "stakes.rigidity is 'light' but onWrongGuilty holds fail_mission, which is 'strict'" / "cost global 'a_lodge_suspicious' is read by no gate" / "strict case: no music entry for a loss (condition on mission_failed)" | change B's rigidity to `costly` |
-| DL10 | The brief: every profile `text`, and each `parts.items` entry of a profile that has `parts` (the board shows those in its place, §6.3), appears verbatim (whitespace-normalised) in `scenario_brief` (`brief.source: "scenario_brief"`) or in the named `.ink` file's *ink text* (§8 derived sets, the lines joined) (`"ink"`). ⚠️ when a case with a `markedAtLeast` rule has a brief that says "marked" (or the `markedLabel`) nowhere outside the profile text ("the brief never says what makes a clue marked", §7.9). ⚠️ when the brief, `briefText`, `verdictNoun`, `title`, `closeHint`, `closeRoute`, `debrief.closingLine`, `debrief.notes[].text`, the objectives' aim and task titles, the `mission.json` `display_name` and `description` (read through `ctx.scenario_dir`), or the *ink text* of any NPC whose story carries a `#verdict*` tag or the favour warning implies a number of guilty with no `guiltyCount` set, or a number other than `guiltyCount` when it is set (the "one of them is", "the one who" and "the <guilty noun>" patterns count as one); ⚠️ when `guiltyCount` is set and neither the brief nor `briefText` contains that number as a digit or a word. The patterns: case-insensitive `\b(exactly\|only)\s+(one\|two\|three\|\d)\s+(of (them\|you\|these\|the suspects)\|people\|persons?\|suspects?\|<guilty noun>s?)\b` (so a clue count such as "There is only one" in a profile does not match), `\bone of (them\|you\|these)\s+(is\|was)\b`, `\b(two\|three\|\d) of (them\|you\|these)\b`, `\bthe one who\b`, and `\bthe (real \|actual )?<guilty noun>\b` or `\bnot the <guilty noun>\b` with the case's own noun | "profile '<p>' text is not in the brief" / "⚠️ 'Not the insider' implies there is one insider" | set B's clear noun back to "Not the insider" |
+| DL10 | The brief: every profile `text`, and each `parts.items` entry of a profile that has `parts` (the board shows those in its place, §6.3), appears verbatim (whitespace-normalised) in `scenario_brief` (`brief.source: "scenario_brief"`) or in the named `.ink` file's *ink text* (§8 derived sets, the lines joined) (`"ink"`). ⚠️ when a case with a `markedAtLeast` rule has a brief that says "marked" (or the `markedLabel`) nowhere outside the profile text ("the brief never says what makes a clue marked", §7.9). ⚠️ when the brief, `briefText`, `verdictNoun`, `title`, `closeHint`, `closeRoute`, `debrief.closingLine`, `debrief.notes[].text`, the objectives' aim and task titles, the `mission.json` `display_name` and `description` (read through `ctx.scenario_dir`), or the *ink text* of any NPC whose story carries a `#verdict*` tag or the favour warning implies a number of guilty with no `guiltyCount` set, or a number other than `guiltyCount` when it is set (the "one of them is", "the one who" and "the <guilty noun>" patterns count as one); ⚠️ when `guiltyCount` is set and neither the brief nor `briefText` contains that number as a digit or a word. The patterns: case-insensitive `\b(exactly\|only)\s+(one\|two\|three\|\d)\s+(of (them\|you\|these\|the suspects)\|people\|persons?\|suspects?\|<guilty noun>s?)\b` (so a clue count such as "There is only one" in a profile does not match), `\bone of (them\|you\|these)\s+(is\|was)\b`, `\b(two\|three\|\d) of (them\|you\|these)\b`, `\bthe one who\b`, and `\bthe (real \|actual )?<guilty noun>\b` or `\bnot the <guilty noun>\b` with the case's own noun | "profile '<p>' text is not in the brief" / "⚠️ 'Not the ENTROPY agent' implies there is one ENTROPY agent" | set B's clear noun to "Not the ENTROPY agent" |
 | DL11 | KO: `ko` in `allowed` with `disableAttacks: true` is an error; attacks on and `ko` not in `allowed` is an error (a KO always counts, §5.11); a suspect with `koImmune: true` is ⚠️ | "verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out" / "attacks are on, so a knockout counts as a verdict: add 'ko' to verdicts.allowed" | add `ko` to B's `allowed` (first message; co-fires: DL12, no delivery route for `ko`) |
 | DL12 | Verdict and close wiring. Each allowed kind has a delivery route (`accuse`: an ink `#verdict:accuse` in a suspect's own story or `#verdict:accuse:<s>` anywhere; `report`: `#verdict:report:<s>`; `act`: a `verdict` action with value `guilty` (the default) or `#verdict:act:<s>`; `trust`: an ink `#verdict:trust` in a suspect's own story, `#verdict:trust:<s>` anywhere, or a `verdict` action with `value: "clear"`; `final`: a `case-file` with `mode: "deduction"` and `allowSubmit: true`; `ko`: attacks on). Every `#verdict:<kind>` without a suspect is in a suspect's own story; every `#verdict:<kind>:<s>` names a suspect and an allowed kind; with `when: "final"`, `accuse`, `act` and `trust` tags are errors, and so are `accuse`, `act` or `trust` in `allowed` and any `verdict` action (§4.1); `final` in `allowed` without `when: "final"` is an error. There is at least one close route (`#verdict_close`, a `verdict_close` action, or the final call). Each `#verdict_close` is in a *close knot* (§8, derived sets: in a choice body, or a knot reached only through choices, with a sibling choice starting "Not yet"); each `verdict_close` action is inside a `confirm_action`'s `onConfirm`. `when: "anytime"` needs a non-empty `closeHint`; ⚠️ when `when` is `anytime`, `allowed` has no `trust` and the case has no `closeRoute` ("nothing tells the player how this case closes or that anyone left unnamed is cleared: set closeRoute"). ⚠️ when ink reads `deduction_decidable_<s>` in a case with `nudge: false` (the runtime never writes it, §4.4). ⚠️ when a close route cannot reach *the ending*: after each close route, the ending must be set by `onClose`, by a trigger whose `on` is a global `onClose` sets (its condition may narrow it), or by an object in a room that the same close route unlocks ("close route in knot 'pull_out' leaves no way to the ending"). A witness (an `npc` route that is not a suspect) that is not a `social.characters` entry with a `reports` threshold is ⚠️. ⚠️ when a tag other than `#exit_conversation` follows `#verdict_close` on the same ink line ("tag '#unlock_door:a_sanctum' follows #verdict_close in knot 'go_in': put it first"; §7.5). ⚠️ when a line holding `#verdict_close` also holds `#ending_check` ("#ending_check on the close line in knot 'send': put it inside the brackets of the confirm choice"; §7.5). `act` may come from a **device** with no conversation (§13.1 Q12): a `verdict` action inside a `confirm_action`'s `onConfirm`, in a minigame's completion actions, or in a trigger, is a valid `act` route; ⚠️ when a `verdict` action sits directly in a plain object's `triggerOnInteract`, with no `confirm_action` around it ("device verdict on 'a_seal_lever' has no warned confirm: wrap it in confirm_action"; §7.4). ⚠️ when an NPC's `eventMappings` entry with a `conversationMode` (`person-chat`, `video-call` or `phone-chat`) is keyed on `global_variable_changed:deduction_closed` or `global_variable_changed:deduction_outcome_<s>` (any suspect): each of those branches of `_handleEventMapping` ends whatever minigame is open before it launches, delayed or not (`npc-manager.js`, the person-chat branch's "Close any currently running minigame" step and the phone branch of `_handleEventMapping`), so the call can end the debrief the close is opening ("conversation on 'deduction_closed' for '<n>' can end the debrief: key it on a global onClose sets at Finish"; §5.5 "The debrief, once") | "#verdict_close in knot 'send' has no 'Not yet' choice beside it" | drop `close_check`'s "Not yet" choice from Nair's ink (§7.5; co-fires: none) |
 | DL13 | Declared globals, not imported: `deduction_closed` (false), `deduction_verdict_<s>` and `deduction_outcome_<s>` (`""`) for every suspect, `deduction_favour_<s>` (false) for every favour, `deduction_faded_<f>` (false) for every fadable fact, `se_intel_<f>` (false) for every cell, `deduction_decidable_<s>` (false) for every suspect when `nudge` is on (§4.4), `mission_failed` (`""`) when any `fail_mission` exists. The runtime's own state globals (`deduction_case`, `ded_v:<s>`, `ded_mark:<s>`, `ded_fav:<s>`, `ded_nudged:<s>`, `ded_kow:<s>`, `ded_seen:<f>`, `ded_faded:<f>`, `ded_saved:<f>`, `ded_ran:<token>`) and the triggers module's `trig_fired:<triggerId>` are not declared: the runtime writes them and reads a missing one as its default | "global 'deduction_outcome_ded_b_morgan' is not declared" | delete one declaration |
@@ -3528,19 +3532,20 @@ clue-holding witness is a `social.people` entry.
 type and room type the fixtures name exists today, and that lockpicking, PIN, dusting, RFID and timers behave
 as the fixtures assume; these were last checked on 2026-11-03.
 
-### 9.1 Fixture B — Night shift (Incident Simulations skin)
+### 9.1 Fixture B — Night shift (SAFETYNET: find the ENTROPY agents)
 
-**Kind:** corporate, no combat (`"disableAttacks": true`), wording "insider", a training episode that
-ends on the success screen. `mission.json` sets `"scoring": "completion"`, the mode the awareness missions
-use and the one assumed for Incident Simulations (§3.9). Board `title` "Night shift"; `verdictNoun`
-"Insider" / "Not an insider". These are test nouns, kept on purpose; real Incident Simulations missions use
-"Refer to HR" / "No further action" (§3.11), so B is not the noun template. **Data:** §4.9 in full, with
+**Kind:** the new SAFETYNET game's framing (§3.11): the player is a SAFETYNET agent placed on a company's
+night shift, where ENTROPY may have people working inside. No combat (`"disableAttacks": true`): every
+route is a conversation, a document, a terminal or a gift, a training episode that ends on the success
+screen. `mission.json` sets `"scoring": "completion"`, the mode the awareness missions use, so a fixture
+covers it (§3.9). Board `title` "Night shift"; `verdictNoun` "ENTROPY agent" / "Not an agent"; the one
+profile is "Insider", what an ENTROPY agent working inside looks like. **Data:** §4.9 in full, with
 the route places listed after the block, and its hand check against every lint.
 
 **Rooms.** `b_office` (start; the board `b_board`, `mode: "deduction"`; the HR cabinet `hr_cabinet`, PIN
 lock 7310, holding the notes item `hr_summary` with `id: "hr_summary"`, `takeable: true`, `readable: true`
 and its `text`, so taking it emits `item_picked_up:notes` with that `itemId`, `systems/interactions.js`
-notes pickup; Okoro and Haddad; the security manager Nair as a phone NPC in this room's `npcs`, with
+notes pickup; Okoro and Haddad; Nair, the SAFETYNET handler, as a phone NPC in this room's `npcs` (id `ded_b_security_manager`), with
 `"phoneId": "player_phone"`, whose opening message, a `timedConversation` with `skipIfGlobal` and
 `setGlobalOnStart` `b_briefed` that opens the thread (§7.8), says "HR's cabinet code is 7310 if you need the files")
 → open door → `b_kitchen` (Tomás;
@@ -3580,8 +3585,8 @@ them ("Evidence: <name>"). No notes item is added as a second source.
 
 **No-combat held-item route.** Lindqvist holds a notes item, `b_overtime_complaint`, in `itemsHeld`.
 Asked about pay, he hands it over (`#give_item`, `systems/npc-game-bridge.js:209-317`, which puts a notes
-gift in the notepad and emits `item_picked_up:notes` with its `itemId`, `:20-46`). That is the Incident
-Simulations route for evidence an NPC carries.
+gift in the notepad and emits `item_picked_up:notes` with its `itemId`, `:20-46`). That is the
+no-combat route for evidence an NPC carries.
 
 **Tomás.** A social character (§4.9) with four topics: "Who's been unhappy on nights?" (Okoro's
 grievance), "Who brings their own gadgets in?" (Okoro's device), "Anything odd last night?" (no clue: "The
@@ -3611,7 +3616,7 @@ I'm changing it in the morning." Asked about the alarm, he says "I was in at twe
 one. Check the log." (grants nothing: a suspect's own word clears nobody, and it matches the 23:40 entry).
 Tomás's alarm line stays as written above.
 
-**Other content** (placeholder, corporate-neutral; nothing may contradict the facts or trip DL10, though a
+**Other content** (placeholder, SAFETYNET framing, office setting; nothing may contradict the facts or trip DL10, though a
 suspect's own claim may be false):
 
 | Item | Content |
@@ -3619,7 +3624,7 @@ suspect's own claim may be false):
 | `hr_summary` | "HR summary, nights: Okoro, shift-pattern appeal lost three weeks ago. Lindqvist, overtime pay complaint filed last week. Haddad, nothing on file. Morgan, nothing on file." |
 | `b_overtime_complaint` | name "Copy of an overtime complaint"; text "E. Lindqvist: overtime for the cooling checks has not been paid since August." |
 | `b_device_list` | a `forensic_data_platform` object in `b_server` (not takeable, no `triggerOnInteract`), name "Network device list", `minigameData: { "title": "Network device list", "reviewedVar": "b_device_list_reviewed", "tabs": [ { "id": "leases", "label": "DHCP leases", "heading": "Staff network, last night", "blocks": [ { "type": "log-table", "columns": ["Device", "Owner", "Lease"], "rows": [ { "cells": ["Phone", "N. Okoro", "22:05 to 06:00"] }, { "cells": ["Laptop", "S. Haddad", "23:10 to 04:30"] } ] }, { "type": "p", "html": "Nothing for E. Lindqvist or G. Morgan." } ] } ], "confirmLabel": "Mark as reviewed", "confirmedVar": "b_device_list_marked" }` (one `log-table` tab and a `p` block, whose key is `html` in `_renderBlocks`; plain text in every cell, never markup, since cells and `p` are inserted as HTML. The confirm button always renders, so it gets a neutral label and its own `confirmedVar`, declared false and read by nothing, instead of the default `forensic_chain_verified`). `t_b_device_list` grants the four device facts on its first open |
-| `scenario_brief` | Nair's request to find who has been in the server room at night; what the investigator may read ("You may read the badge log, the HR summary and the network device list."); the Insider profile `text` and `briefText` verbatim; "A profile match is a reason to refer someone and talk to them, not a finding." (§7.9); and "Name anyone the evidence supports." (§7.5's wording). No count of insiders |
+| `scenario_brief` | Nair's briefing: SAFETYNET believes ENTROPY has people on the night shift, and someone has been in the server room at night; what the investigator may read ("You may read the badge log, the HR summary and the network device list."); the Insider profile `text` and `briefText` verbatim; "A profile match is a reason to refer someone and talk to them, not a finding." (§7.9); and "Name anyone the evidence supports." (§7.5's wording). No count of agents |
 | Nair | the opening message (the cabinet code, the profile, "message me when you're ready to report"); the report hub of §7.5; after close (`{deduction_closed}` at the top of her hub) only "The report has gone up. Thanks for tonight." with no choices that name anyone |
 | Okoro | one topic, no tags: "I was on the console all night." (her claim; the badge log contradicts it) |
 | Haddad | one topic, no tags: her ticket and her own laptop on the staff network (a policy breach that is not the profile) |
@@ -3692,7 +3697,7 @@ says "Case closed" whatever the outcome (§7.10); the debrief carries the outcom
 **Proves:** the whole data path; triggers on a global (including a minigame's own `reviewedVar`) and on
 pickups; `#grant_fact`; a held item given in ink with no combat; influence costs and `wary`; count elimination;
 the nudge; marks and persistence; `report` and a warned `#verdict_close`; reveal at end; `solvedTask`
-completed and skipped; the debrief's "already held" and "Not named" lines; corporate skin with no marked
+completed and skipped; the debrief's "already held" and "Not named" lines; the SAFETYNET framing with no marked
 clues; no combat; `grant_facts`; an authored `debrief.notes` line keyed on an outcome.
 
 In B a player who names only whoever first shows as guilty always gets every call right (Okoro is the only
@@ -3732,9 +3737,9 @@ gated on the ring).
   `ward_charm` 2, `notebook` 2, `umbrella` 1.
 - Labels and clauses the profile words rely on (DL23; the rest are P10-K-A's): `archive_pass` label "In the
   Archive", clause "was in the Archive"; `lecture_hall` clause "was in the lecture hall"; `wants_codex` label
-  "wants the Codex"; `brass_key` label "brass key", clause "carries the brass Tesseract key"; `ward_charm`
+  "wants the Codex"; `brass_key` label "brass key", clause "carries the brass Society key"; `ward_charm`
   label "ward charm", clause "carries a ward charm"; `umbrella` label "folded umbrella".
-- Profiles: **Keyholder** `{ "has": "brass_key" }` "Carries the brass Tesseract key. There is only one."
+- Profiles: **Keyholder** `{ "has": "brass_key" }` "Carries the brass Society key. There is only one."
   **Courier** `{ "all": [ {has archive_pass}, {has wants_codex}, {"not": {has ward_charm}} ] }` "Was in the
   Archive, wants the Codex, and has no ward charm.", with `parts: { "join": "all", "items": ["Was in the
   Archive", "wants the Codex", "has no ward charm"] }`. **Devotee** `{ "markedAtLeast": 3 }` "Has three or
@@ -3832,7 +3837,7 @@ lift costs a question, not the ring (the hand check's lift-lost line). Every `hi
 | five `pass` facts | `t_a_badge_log` (archive, on the log filter's global) |
 | Okafor, Venn wants | bar staff (hall) |
 | Marsh, Ishikawa, Delacroix wants | intern (hall) |
-| Delacroix `wants_codex`, second route (P1) | the lodge laptop `a_lodge_laptop` in the hall: an `osint-workstation` object whose `siteIds` name one forum site, `a_lodge_forum`; a post signed by Delacroix's bookseller handle ("Any copy of the Tesseract Codex, any condition. Serious collector.") has a metadata block with `fact: "a_delacroix_wants_codex"`, which `selectBlock` grants through `grantFact`. The fact's `routes` gain `{ "via": "osint", "id": "a_lodge_forum", "room": "a_hall" }` (an `osint` route is not traced, so its `room` is set, §4.2; it prints "your research"). The handle belongs to an innocent (P1's risk), and the fact's `text` reads true from either route |
+| Delacroix `wants_codex`, second route (P1) | the lodge laptop `a_lodge_laptop` in the hall: an `osint-workstation` object whose `siteIds` name one forum site, `a_lodge_forum`; a post signed by Delacroix's bookseller handle ("Any copy of the R'lyeh Codex, any condition. Serious collector.") has a metadata block with `fact: "a_delacroix_wants_codex"`, which `selectBlock` grants through `grantFact`. The fact's `routes` gain `{ "via": "osint", "id": "a_lodge_forum", "room": "a_hall" }` (an `osint` route is not traced, so its `room` is set, §4.2; it prints "your research"). The handle belongs to an innocent (P1's risk), and the fact's `text` reads true from either route |
 | Okafor `brass_key` | `{ "via": "object", "id": "a_camera" }`: the monitor's `triggerOnInteract` shows Okafor pocketing the key on the lecture hall feed and grants the fact (archive; an object route, not a trigger); `t_a_key_drop`: `item_picked_up:key`, `where: { itemId: "brass_tesseract_key" }`, after a KO (room none); its actions also `set_global a_key_dropped` (declared false) |
 | Okafor `notebook` | the reading desk's `triggerOnInteract` (archive) |
 | Delacroix `umbrella` ("a folded umbrella") | bar staff (hall) |
@@ -5844,9 +5849,9 @@ Q1 to Q9 were answered on 2026-10-22; Q10 to Q13 on 2026-11-03 (from `minigames/
 | Q5: an active clear verdict in Phase 10 | Kind `trust`, value always `clear`: `#verdict:trust[:<s>]` and the `verdict` action's `value: "clear"`; `anytime` only; a trusted guilty suspect is `missed_guilty`. `deduction_reveal` stays cut. No fixture opts in; unit and validator cases cover it (§5.3–§5.5, DL12, DL14) |
 | Q6: "Let them go" in fixture C | HaX offers a warned, one-way release for a contact waiting in the comms room before the lock. The contact stays removed, gets no verdict, closes as "Not named" and is lost as a resource; the debrief notes it through `debrief.notes` (keyed on `c_released_<id>`), and the credits name each released innocent. Sending someone to wait still cannot be undone, but it does not force a verdict (§9.3) |
 | Q7: the nudge says how, never which way | A second line under the nudge: "Check the counts." when a count step decided it, else "Check what's on their card." (`decidedBy` from the evaluator). The user's example "Check what they don't have." is folded into the card line, because on its own it marks clears in A and B, and a separate "found" line is always guilty (prototype, `integration/VERIFIED_SIM_DECISIONS.md` Q7.1). The card line's wording is decided. Declined: DESIGN_FUN_FEEDBACK §B.3's reason check and §E.2's consistency hint (§3.7, §5.1, §6.3) |
-| Q8: "Refer to HR" / "No further action" for real Incident Simulations missions | An authoring rule (§3.11, §7.9), not a lint (no mission marker exists); fixture B keeps "Insider" / "Not an insider" as test nouns; the truth line and mark confirmations are worded so an action noun reads as the call (§6.3) |
+| Q8: "Refer to HR" / "No further action" where a case's nouns name a step | An authoring rule (§3.11, §7.9), not a lint (no mission marker exists); fixture B uses "ENTROPY agent" / "Not an agent"; the truth line and mark confirmations are worded so an action noun reads as the call (§6.3) |
 | Q9: the engine's string set | Replaced by Q19: no `voice` key; the mission supplies its framing through `verdictNoun`, `markedLabel`, `tamperText`, `closeHint` and the optional `strings` map (§6.3); fixture A supplies its pulp lines that way |
-| Q10: no sector minigames in Eldritch Hacker | Hospital, SCADA, insurance and similar sector minigames stay in Incident Simulations and sector missions. Fixtures A, C and D (Eldritch Hacker skin) use none; B (Incident Simulations) may. Stage M2 applies it to the catalogue's patterns and fixture changes |
+| Q10: no sector minigames in Eldritch Hacker | Hospital, SCADA, insurance and similar sector minigames stay in sector missions. Fixtures A, C and D (Eldritch Hacker skin) use none; B (SAFETYNET) uses none either. Stage M2 applies it to the catalogue's patterns and fixture changes |
 | Q11: no relabelled VPN log as a shipped Eldritch Hacker door log | Configurable log-filter columns (catalogue E8, Phase 10b) come first. Test fixtures may use the relabelled log meanwhile, so §9's fixtures are unchanged by it |
 | Q12: devices as verdicts | A device (a seal lever, a network isolation map) may record an `act` verdict with no conversation, after a warned confirm: a `confirm_action` whose `onConfirm` holds the `verdict`, or a minigame's completion actions (or a trigger on its completion) when the minigame warns before it commits. Needs `when: "anytime"` and `act` allowed; it does not close the case (§3.8, §7.4, DL12) |
 | Q13: no deduction-debrief comment on concern forms | The concern form's own feedback is the only place the "jumped to a conclusion" lesson lands; the deduction debrief does not repeat it, so §6.7 gains no concern-form line (catalogue E3's verdict hook, Phase 10b, records the verdict only) |
@@ -5906,7 +5911,7 @@ The user's own decisions (retry, KO, score, how a loss ends) are in §13.1 and a
 |---|---|
 | Q3 stands: no scoring change. A skipped `solvedTask` costs score only under the default `tasks` mode; under `completion` and `partial_then_complete` a lost case scores 100 and the loss shows through the debrief, credits and story only | Commit 76cb7432's scoring modes; every awareness mission is `completion` |
 | The stakes line and `briefText` claim a score cost only with `stakes.scoreLine: true` under `tasks`; a `costly` case in the other modes needs a cost felt in play | The client does not read `mission.json`, so the author states it and DL9 checks it |
-| Fixture B uses `completion` scoring and `light` stakes, and says nothing about score | The assumed Incident Simulations mode |
+| Fixture B uses `completion` scoring and `light` stakes, and says nothing about score | So one fixture covers the awareness missions' mode and its no-score-cost rule |
 | A strict or costly case with a `bond_visualiser` conclusion screen needs a neutral header (or a non-`safetynet` theme) | That screen opens before the loss credits and again on reload |
 | Replaying the loss credits on reload is not built; filed as AP-2 | It needs `objectives-manager.js` or music changes outside Phase 10's owners |
 | B's server door is a PIN pad whose code comes only from Lindqvist, after Tomás's alarm topic; DL8's single-room warning needs two closed rooms; a key in a locked container does not lie in the room; a code given freely opens its door | The clean fixture must pass with no warnings |
