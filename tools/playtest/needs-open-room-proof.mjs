@@ -259,7 +259,9 @@ if (variant === 'refusals') {
     });
     check('start: kitchen unloaded, snack machine on', await ev(() => !window.rooms.kitchen) && (await flag()) !== true);
     const seq0 = await ev(() => window.pathfindingManager?.gridSeq ?? 0);
-    if (variant === 'loaded_closed') {
+    if (variant === 'loaded_closed' || variant === 'parked_wake') {
+        // parked_wake preloads too: with the kitchen already loaded, the room-load wake cannot explain ben's unpark,
+        // so the grid wake (gridSeq moved by the door opening) is what is proven live.
         check('server granted the preload', await preloadShut());
         await t(600);
         check('kitchen loaded with its door shut', await ev(() => !!window.rooms.kitchen && window.rooms.office.doorSprites.some(s => s.doorProperties.connectedRoom === 'kitchen' && s.active !== false && s.doorProperties.open !== true)));
@@ -352,8 +354,9 @@ if (variant === 'refusals') {
             const ben = (await NL()).filter(x => x.npc === 'ben').map(x => [x.ev, sec(x.t), x.reason || x.target || x.need]);
             const parkedB = first(log, 'ben', 'parked', x => x.reason === 'no_source');
             const unp = first(log, 'ben', 'unparked');
-            check('ben parked no_source before ann opened', !!parkedB && parkedB.t < (atDoor?.t ?? 0), { parked: sec(parkedB?.t), atDoor: sec(atDoor?.t) });
-            check('ben unparked after the open (woken, not on his 4 min timer)', !!unp && unp.t >= (done?.t ?? 0) - 8, { unp: sec(unp?.t), done: sec(done?.t), why: unp?.reason });
+            check('ben parked no_source before ann set off', !!parkedB && !!start && parkedB.t <= start.t, { parked: sec(parkedB?.t), annStart: sec(start?.t), atDoor: sec(atDoor?.t) });
+            // one 0.25 s tick of slack: the door open, the grid rebuild and the done log land in the same tick
+            check('ben unparked after the door opened (grid wake, gridSeq moved), not before', !!unp && !!atDoor && unp.t > atDoor.t && unp.t >= (done?.t ?? Infinity) - 1 && seq1 > seq0, { unp: sec(unp?.t), done: sec(done?.t), atDoor: sec(atDoor?.t), why: unp?.reason, seq0, seq1 });
             const bUsed = await until(() => window.__test.needs.log().find(x => x.npc === 'ben' && x.ev === 'using' && /kitchen_fridge/.test(JSON.stringify(x))), null, 120000, 500);
             check('ben ate at the kitchen fridge', !!bUsed, { ben: ben.slice(0, 14), bUsed: sec(bUsed?.t) });
             await page.screenshot({ path: shotPath('ben') });
