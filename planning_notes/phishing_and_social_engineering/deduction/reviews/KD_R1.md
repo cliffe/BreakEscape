@@ -175,3 +175,70 @@ Commit `P10-K-D: review R2 fixes`. Route changes are logged as deviations in `ha
 - Proofs: validator --strict-social --no-graph 0 errors, 1 warning (expected rfid); dialoguelint none (max 21
   words); inkcheck and loopcheck clean on all 8 (witnesses also wary + `d_glass_smudged`, guard per stop);
   social-deduction-eval and validator-social-deduction-eval 2 passed.
+
+# Round 3 (delta)
+
+Reviewer: fresh read-only reviewer, P10-R3. Inputs: Rounds 1 and 2 above, commit `6a8cfb2fa` (P10-K-D: review R2 fixes), "Round 2 review deviations" in `handovers/P10-K-D-ink.md:88-128`, the fixture. Paths are under `scenarios/test_social_deduction_d/` unless stated. Truth: Sato, de Vries, Volkov guilty; Chen, Mensah clear.
+
+## Status of the Round 2 findings
+
+| R2 | Status | Evidence |
+|---|---|---|
+| KD-R2-1 tone | **Fixed** | Five guarded lines, five shapes (`ink/ded_d_sato.ink:22`, `chen:22`, `devries:22`, `volkov:22`, `mensah:22`); no passenger "I'd rather"; "Long enough" opens lines for de Vries, Volkov (guilty) and Mensah (clear), so a shared construction now crosses the split. Volkov's hedge is gone (`volkov:27`); Sato and de Vries have a personal detail (`sato:27`, `devries:27`); the "good shove" line is gone with its topic. The fixer's blind read (recorded above) is flat. Residue in KD-R3-2 and KD-R3-3. |
+| KD-R2-2 mechanics | **Fixed** | No passenger's ink grants anything (`grep -c grant_fact` = 0 in all five compiled `.json`). Each own topic points at an object: Sato to the lost-property box (car 3, the plan's place), Chen to `d_chen_case` (`scenario.json.erb:946`), de Vries to the newspaper, Volkov to `d_volkov_bag` (`:1544`), Mensah to `d_mensah_umbrella` (`:1679`). Every pass is on an object in the owner's carriage: rack car 1, tickets car 2 (`:903`), 3 (`:1060`), 4 (`:1526`), 5 (`:1712`). The conductor's menu (`ink/ded_d_conductor.ink:39-42`) is Sato pass, Chen pass, Volkov want, Mensah pass: 2 guilty, 2 clear. In play Chen's option is usually already hidden at car 4 (her ticket was read in car 2), which leaves 2 guilty to 1 clear on screen; acceptable, since the hidden one is the player's own doing. |
+| KD-R2-3 the only lock is guilty | **Fixed** | `d_chen_case` (`:946-978`) is a key lock with the briefcase's `requires` and pins, the same `suitcase` type and container shape as `d_briefcase`, and the item inside uses `revealsFacts` like the brass-key letter. Locked containers are now 1 guilty (briefcase) and 1 clear (Chen's case). Shape across the new objects: Volkov's bag, Mensah's umbrella and the two new tickets are all unlocked `notes` objects with `triggerOnInteract` `grant_fact`, the same as Chen's and Mensah's existing tickets. A lock does not line up with innocence: each lock gates one suspect's decision (Chen's notebook is needed to clear her at car 2, probe below; the letter convicts Volkov), and the lockpick is in the starting kit (`:40`), so neither needs the conductor. |
+| KD-R2-4 knockout warning late | **Fixed** | `ink/ded_d_guard.ink:38` (`next_stop`, before stop 1) and `:45` (`at_stop`, always shown). Both under the phone cap; dialoguelint quiet. Wording nit in KD-R3-4. |
+| KD-R2-5 faded phone | **Fixed** (not checked live) | `name` "Seat 3B" (`:1136`); `sprite` `phone1` with `spriteVariants` on `globalVars.deduction_faded_d_devries_carry_2` -> `empty_spot1` (`:1137-1143`). `empty_spot1.png` is a valid PNG: signature, IHDR/IDAT/IEND CRCs all good, 20x17 RGBA (the same size as `phone1.png`), every decompressed byte 0, so fully transparent. `spriteVariants` is type-agnostic: it is read on both creation paths (`public/break_escape/js/core/rooms.js:533-534` Tiled match, `:622-623` positioned fallback) and live by `registerSpriteVariantListeners` (`rooms.js:715-757`, registered at `:771`, `:878`, `:2524`), which loads an unpreloaded key from `objects/<key>.png` on demand. The fade write goes through `writeGlobal` (`systems/global-writer.js:146-196`), which emits `global_variable_changed:<name>` on change, so the listener fires. `phone1` is preloaded (`core/game.js:726`). |
+
+R1 plan mirrors (KD-R1-6, 7, 8) and the R2 route changes are still owed to plan §9.4 and the `atoms.js`/`conformance.json` owner (`handovers/P10-K-D-ink.md:121-128`); not a fixture finding.
+
+## DL8 / DL6: the staged reveal
+
+The validator is silent on DL6 and DL8 (no line of either). A probe of the real evaluator (`systems/social-deduction.js` `evaluateAll`) over the rendered `.erb`, adding each car's routes in turn (car 1: rack, steward ×3; car 2: Chen's ticket, coat, case; car 3: de Vries's ticket, newspaper, glass, phone, lost property; car 4: Volkov's ticket, bag, briefcase, conductor's Volkov want and Mensah pass; car 5: umbrella):
+
+| After | Sato | Chen | de Vries | Volkov | Mensah |
+|---|---|---|---|---|---|
+| car 1 (opening) | open | open | open | open | open |
+| car 2 | open | **clear** (card) | open | open | open |
+| car 3 | **guilty** (Courier) | clear | **guilty** (Devotee) | open | open |
+| car 4 | guilty | clear | guilty | **guilty** (Keyholder) | **clear** (count: brass key placed) |
+| car 5 | guilty | clear | guilty | guilty | clear (card) |
+
+Opening 0 of 5, then by car, as the handover states (`P10-K-D-ink.md:90-93`). Note: Chen at car 2 needs both the coat's charm and the case's notebook (either alone leaves her open), so her early clear now runs through the lockpick; without the notebook she is cleared at car 4 by count. Dropping the Volkov bag or the umbrella still decides all five.
+
+## New findings
+
+### KD-R3-1 (minor): the witnesses still name de Vries and Volkov less than the others
+`ink/ded_d_steward.ink:40-43` and `ink/ded_d_conductor.ink:39-42`. Mentions on the menus: Sato 2, Chen 2, Mensah 2, Volkov 1, de Vries 0 (1 only after a smudged lift). The two least-mentioned are guilty, which is the weak tell the fixer's blind read named. Adding a clue topic is not possible: the steward's fallback must still be answerable after three topics and the kind word, and the conductor is already at four. **A fair fix inside the budgets:** a neutral, non-granting mention in a second line that already exists, attached to a clear passenger's answer so it never links two guilty people, with no new topic, no charge and no fact:
+- `ink/ded_d_steward.ink:68` (after Mensah's want): "So I've kept the trolley well away. Mr de Vries in 3 had the last sandwiches." (It matches his own hub line, `ded_d_devries.ink:9,13`.)
+- `ink/ded_d_conductor.ink:67` (after Mensah's pass): "Made the train with a minute to spare. Mr Volkov was in his window seat long before." (It matches `ded_d_volkov.ink:9,13`.)
+That gives 2, 2, 2, 2, 1(+1), keeps each line under 25 words, and grants nothing, so DL27/DL32 and the budgets are unchanged. Re-run dialoguelint and loopcheck after.
+
+### KD-R3-2 (minor): the clear passenger's notebook proves her own words; the guilty one's says nothing
+`scenario.json.erb:975` (Chen's notebook: "…Mostly my own reflection.") echoes `ink/ded_d_chen.ink:27` ("Tonight it's mostly my reflection."), while Sato's handed-in notebook (`:1095`, "A leather notebook… Inside the cover: A. Sato.") neither shows nor contradicts "Three years of recipes, all in pencil" (`ink/ded_d_sato.ink:27`). A player who reads both finds the innocent's story checked out and the guilty one's unverifiable. **Fix:** add the matching detail to `d_lost_notebook`'s `text`, for example "…Page after page of pencilled recipes. Inside the cover: A. Sato." (true, names no clue word, DL32(f) quiet).
+
+### KD-R3-3 (minor): the lockpick's graph hint names only the briefcase
+`scenario.json.erb:43` `"puzzle_graph_unlocks": "d_briefcase"`. The lockpick now also opens `d_chen_case`, which the dungeon graph will not show. No runtime effect. **Fix:** list both if the field takes an array, or note `d_chen_case` in the item's `_why`.
+
+### KD-R3-4 (minor): "at any stop" narrows the knockout warning
+`ink/ded_d_guard.ink:45` "…counts as your call on them, at any stop." It can read as "only at a stop". `:38` says the same thing without the tail. **Fix:** drop ", at any stop" (or "…on them, stop or no stop.").
+
+## Proofs re-run (round 3)
+
+- Validator `scripts/validate_scenario.rb …/scenario.json.erb --strict-social --no-graph` (RBENV 2.7.8): exit 0, **0 errors, 1 warning** (the expected rfid `d_door_release`); no DL6/DL8 line.
+- dialoguelint on the fixture: `Totals by rule: none`.
+- inkcheck from `start`: ✅ on all 8 (steward and conductor depth-capped with 0 branches unexplored, as before).
+- loopcheck: ✅ on `hub` for the five passengers and the guard (also with `d_stop_1`..`d_stop_4`), and on `topics` for both witnesses, plain, wary, and `d_glass_smudged`.
+- Compiled `.json` carries the R2 texts (guarded lines, guard warning, conductor knots, Chen's case line); passengers' `.json` hold no `grant_fact`.
+- Nothing written into the scenario folder (`git status` clean there).
+
+## Count (round 3)
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 0 |
+| Minor | 4 (KD-R3-1 to KD-R3-4) |
+| R2 fixed | 5 of 5 (R2-5 not checked live) |
+| R2 open | 0 |
+| Plan mirrors owed | R1-6, R1-7, R1-8 and the R2 routes |
