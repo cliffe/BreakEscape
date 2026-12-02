@@ -15,7 +15,7 @@ require_relative '../../lib/break_escape/action_condition' unless defined?(Break
 # layout), DL22 (a lost case reaches its ending), DL23 (profile words), DL27 (command boards), DL30 (the server can earn
 # or check every cell), DL31 (truth only), DL32 (nothing shipped names the answer) and DL33 (server-written globals).
 # DL5 to DL9, DL12 and DL18 are P10-C2b's; DL21 (like C2b's DL5, DL6 and DL8) is skipped once DL1 to DL4 report an
-# error. DL32(e) and (f) count every tampered or tied cell until C2b's *opening facts* land.
+# error. DL32(e) and (f) leave out C2b's *opening facts*.
 module ValidateSocial
   module Deduction
     EVAL = BreakEscape::DeductionEval
@@ -1483,7 +1483,8 @@ module ValidateSocial
       early.call(d.json['timers'], true)
       early.call(d.json['triggers'], true)
       named_lists(d).each { |_, l| early.call(l, reveal_now) }
-      facts = facts.uniq.select { |f| d.cells.key?(f) }
+      # an opening fact never fades (a tamper fades the first unheld fact), so it names nobody
+      facts = facts.uniq.select { |f| d.cells.key?(f) } - opening_facts(d).to_a
       solution = d.hash_at('solution')
       return [] if facts.empty? || !facts.all? { |f| solution[d.cells[f]['suspect']].is_a?(String) }
 
@@ -1506,7 +1507,9 @@ module ValidateSocial
       end
       tie_texts(d).each do |where, text|
         low = text.downcase
-        d.cells.each_value do |c|
+        d.cells.each do |f, c|
+          next if opening_facts(d).include?(f)
+
           s = c['suspect']
           name = (d.people[s] || {})['name'].to_s
           names = [s, name, name.split.first, name.split.last].grep(String).reject(&:empty?).map(&:downcase).uniq
@@ -1550,7 +1553,7 @@ module ValidateSocial
       held = d.npcs.to_h { |n| [n['id'], Array(n['itemsHeld']).grep(Hash)] }
       held.each do |owner, list|
         list.each do |it|
-          strings(it['revealsFacts']).select { |f| d.cells.key?(f) }.each do |f|
+          strings(it['revealsFacts']).select { |f| d.cells.key?(f) && !opening_facts(d).include?(f) }.each do |f|
             slot = (d.clues[d.cells[f]['clue']] || {})['slot']
             others = d.cells.values.filter_map { |c| c['suspect'] if (d.clues[c['clue']] || {})['slot'] == slot }.uniq - [owner]
             bare = others.reject { |s| Array(held[s]).any? { |x| x['type'] == it['type'] } }

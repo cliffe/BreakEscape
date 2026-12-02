@@ -576,7 +576,13 @@ test('DL32: nothing the browser receives names the answer', { skip }, () => {
       j.globalVariables.deduction_faded_b_okoro_access = false;
     }) },
     { json: mut((j) => { j.triggers.push({ id: 't_b_hook', on: 'global_variable_changed:se_intel_b_okoro_device', actions: [{ type: 'emit_event', event_name: 'b_hook' }] }); }) },
+    { json: mut((j) => { j.rooms.b_office.objects.push({ type: 'notes', id: 'b_memo', name: 'Memo', takeable: true, readable: true, observations: 'Okoro badged in out of role again.' }); }) },
+    // opening facts name nobody: Okoro's device (Tomás, in the kitchen) and grievance (the cabinet's free code)
     { json: mut((j) => { j.rooms.b_office.objects.push({ type: 'notes', id: 'b_memo', name: 'Memo', takeable: true, readable: true, observations: 'Okoro brought a personal device in again.' }); }) },
+    { json: mut((j) => {
+      j.triggers.push({ id: 't_b_tamper', on: 'global_variable_changed:b_briefed', actions: [{ type: 'deduction_tamper', facts: ['b_okoro_grievance'] }] });
+      j.globalVariables.deduction_faded_b_okoro_grievance = false;
+    }) },
   ]);
   expectOnly(r[0], 32, "⚠️ SOCIAL: deduction: DL32: cell id 'b_okoro_access_out_of_role' names clue 'access_out_of_role'");
   expectOnly(r[1], 32, "hidden foe 'okoro_double' names suspect Ngozi Okoro: name it by role");
@@ -585,7 +591,9 @@ test('DL32: nothing the browser receives names the answer', { skip }, () => {
   expectOnly(r[4], 32, "the tampering before disclosure fades only guilty suspects' cells (b_okoro_access)",
     [[7, "fact 'b_okoro_access' can be destroyed but no route is closedBy 'deduction_faded_b_okoro_access'"]]);
   expectOnly(r[5], 32, "trigger 't_b_hook' reads 'se_intel_b_okoro_device', which names who holds the cell: author it as onEarn.b_okoro_device");
-  expectOnly(r[6], 32, "object 'b_memo'.observations names ded_b_okoro with 'personal', a word of their clue 'personal_device'");
+  expectOnly(r[6], 32, "object 'b_memo'.observations names ded_b_okoro with 'out', a word of their clue 'access_out_of_role'");
+  assert.deepEqual(r[7], [], 'a tie to an opening fact\'s clue names nobody');
+  assert.deepEqual(r[8].filter((x) => rule(x) === 32), [], 'a tamper of an opening fact never fades, so it names nobody');
 });
 
 // ---- the gate_splits? mirrors (§5.14 "Mirrors"): a gate on a case global splits only for a case ----------------
