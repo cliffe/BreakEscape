@@ -117,6 +117,7 @@
     "deduction_wrong_calls": 0,
     "deduction_missed": 0,
     "sc6_roe_signed": false,
+    "sc6_send_open": false,
     "sc6_pack_visited": false,
     "sc6_console_row_1": false,
     "sc6_console_row_2": false,
@@ -157,12 +158,31 @@
       ]
     },
     {
+      "id": "t_sc6_send_open",
+      "on": "global_variable_changed:sc6_roe_signed",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc6_send_open",
+          "value": true
+        }
+      ]
+    },
+    {
       "id": "t_sc6_pack_visited",
       "on": "global_variable_changed:sc6_pack_visited",
       "where": {
         "value": true
       },
       "actions": [
+        {
+          "type": "set_global",
+          "key": "sc6_send_open",
+          "value": false
+        },
         {
           "type": "grant_facts",
           "facts": [
@@ -616,7 +636,7 @@
                 "states": [
                   {
                     "condition": "globalVars.sc6_console_row_1",
-                    "state": "DEGRADED",
+                    "state": "UNKNOWN",
                     "label": "Personal phone, not enrolled"
                   }
                 ],
@@ -630,7 +650,7 @@
                 "states": [
                   {
                     "condition": "globalVars.sc6_console_row_2",
-                    "state": "CLEAN",
+                    "state": "UNKNOWN",
                     "label": "Managed desktop, enrolled"
                   }
                 ],
@@ -644,7 +664,7 @@
                 "states": [
                   {
                     "condition": "globalVars.sc6_console_row_3",
-                    "state": "DEGRADED",
+                    "state": "UNKNOWN",
                     "label": "Personal phone, not enrolled"
                   }
                 ],
@@ -658,7 +678,7 @@
                 "states": [
                   {
                     "condition": "globalVars.sc6_console_row_4",
-                    "state": "CLEAN",
+                    "state": "UNKNOWN",
                     "label": "Managed laptop, enrolled"
                   }
                 ],
@@ -1481,8 +1501,17 @@
             "design-team@brightwater.example"
           ],
           "role": "Work list, 4 members",
-          "revealedBy": "sc6_roe_signed",
+          "revealedBy": "sc6_send_open",
           "targetId": "sc6_lure_team"
+        },
+        {
+          "id": "sc6_team_list_done",
+          "name": "Already sent — one email only",
+          "addresses": [
+            "closed@brightwater-sim.example"
+          ],
+          "role": "Nothing more goes out",
+          "revealedBy": "sc6_pack_visited"
         }
       ],
       "seededMessages": [

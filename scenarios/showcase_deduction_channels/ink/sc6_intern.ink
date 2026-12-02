@@ -26,7 +26,7 @@ Joss Amari: Hi! Sorry, I'm Joss. Everyone here says I'll get used to the printer
 
 === ask_week ===
 Joss Amari: Is this about the email?
-Joss Amari: Sorry. Ignore me. It's been a long week.
+Joss Amari: I don't count my emails. Sorry. Ignore me. It's been a long week.
 -> hub.topics
 
 === ask_own ===

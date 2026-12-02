@@ -26,6 +26,7 @@ Fern Whitlock: Whitlock. Design lead. You've got two minutes before my next call
 
 === ask_week ===
 Fern Whitlock: Monday client call. Tuesday review. Thursday deadline.
+Fern Whitlock: I don't count my emails.
 Fern Whitlock: That's all of it. Nothing else this week.
 -> hub.topics
 

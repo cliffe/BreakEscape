@@ -392,3 +392,5 @@ A fresh Sonnet reader, not told the truth, read the scenario and the six ink fil
 | Major | 0 |
 | Minor | 3 (N1, N2, N3) |
 | R1 findings fixed | 8 of 8 |
+
+Round 2 outcomes: loop closed after round 2 (0B/0M)

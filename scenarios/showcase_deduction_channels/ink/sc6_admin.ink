@@ -26,6 +26,7 @@ Ollie Baird: Morning. Or whatever it is. Tea's in the kitchen, plants are by the
 
 === ask_week ===
 Ollie Baird: Fine, I suppose. Admins don't make a fuss.
+Ollie Baird: I don't count my emails.
 Ollie Baird: Invoices, chairs, one printer jam. The usual.
 -> hub.topics
 
