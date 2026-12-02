@@ -59,7 +59,7 @@ Tariq Ahmed: That's the work phone. Nothing exciting on it.
     -> wary
 }
 Tariq Ahmed: Baptiste never left the house that week. #grant_fact:c_baptiste_travel
-Tariq Ahmed: She had a stinking cold. I made her soup every day, and she complained about every bowl.
+Tariq Ahmed: She did grumble about my soup, mind. Said I'd over-salted it. I hadn't.
 -> charge
 
 === wary ===
@@ -89,7 +89,7 @@ Tariq Ahmed: Don't make a habit of it.
 
 === home ===
 ~ asked_home = true
-Tariq Ahmed: Somewhere a long way from here. I keep that to myself. No offence.
+Tariq Ahmed: I don't talk about home. It only makes me miss it.
 -> hub.topics
 
 === kind_word ===
