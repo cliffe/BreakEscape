@@ -404,5 +404,133 @@ module BreakEscape
       assert_equal %w[c_a_item plain_fact], @game.reload.player_state['inventory'].find { |i| i['id'] == 'kit_dropbox' }['revealsFacts']
       assert_equal %w[c_a_item plain_fact], unplug_added(wifi_scenario(with_case: false))['revealsFacts']
     end
+
+    # ---------------------------------------------------------------- flag-reward give_item answer
+    FLAG = 'flag{ded_reward}'.freeze
+
+    def flag_scenario(with_case: true)
+      data = DCS.scenario
+      data['flags'] = { 'target_vm' => { 'flag_1' => FLAG } }
+      data['rooms']['lobby']['objects'] << {
+        'id' => 'reward_station', 'type' => 'flag-station', 'name' => 'Reward station', 'acceptsVms' => ['target_vm'],
+        'flags' => ['target_vm:flag_1'], 'flagRewards' => [{ 'type' => 'give_item', 'item_type' => 'keycard' }],
+        'itemsHeld' => [{ 'id' => 'reward_bag', 'type' => 'keycard', 'name' => 'Reward bag', 'takeable' => true,
+                          'contents' => [{ 'id' => 'bag_note', 'type' => 'notes', 'name' => 'Bag note',
+                                           'revealsFacts' => %w[c_a_said plain_fact],
+                                           'triggerOnInteract' => [{ 'type' => 'grant_fact', 'fact' => 'c_a_motive' }] }] }]
+      }
+      with_case(data, with_case: with_case)
+    end
+
+    def submit_reward_flag
+      post flags_game_url(@game), params: { flag: FLAG, stationId: 'reward_station' }, as: :json
+      assert_response :success, response.body
+      response.parsed_body['rewards'].find { |r| r['type'] == 'give_item' }
+    end
+
+    test 'the flag-reward give_item answer holds no unearned cell id in its nested contents; the stored item keeps it' do
+      build(flag_scenario)
+      reward = submit_reward_flag
+      note = reward['item']['contents'][0]
+      assert_equal ['plain_fact'], note['revealsFacts']
+      assert_equal({ 'type' => 'grant_fact', 'route' => 0 }, note['triggerOnInteract'][0])
+      assert_no_cell_ties(reward, 'give_item reward')
+      stored = @game.reload.player_state['inventory'].find { |i| i['id'] == 'reward_bag' }
+      assert_equal %w[c_a_said plain_fact], stored['contents'][0]['revealsFacts']
+    end
+
+    test 'the flag-reward give_item answer keeps an earned cell id; without a case it is unchanged' do
+      build(flag_scenario, 'deduction' => { 'v' => 1, 'earned' => ['c_a_said'] })
+      assert_equal %w[c_a_said plain_fact], submit_reward_flag['item']['contents'][0]['revealsFacts']
+      build(flag_scenario(with_case: false))
+      note = submit_reward_flag['item']['contents'][0]
+      assert_equal %w[c_a_said plain_fact], note['revealsFacts']
+      assert_equal 'c_a_motive', note['triggerOnInteract'][0]['fact']
+    end
+
+    # ---------------------------------------------------------------- feed earn through the requests
+    # Jake's first post carries a cell as its fact; POST /feed_post earns it, a faded cell is neither
+    # shipped nor earned, and the phone answer agrees.
+    JAKE_PHONE = { 'type' => 'phone_friendface', 'id' => 'jake_phone', 'name' => "Jake's phone", 'takeable' => true, 'owner' => 'jake' }.freeze
+
+    def feed_scenario(with_case: true)
+      data = AccessSocialScenario.scenario
+      jake = data['rooms']['office']['npcs'].find { |n| n['id'] == 'jake' }
+      jake['feed']['posts'][0]['fact'] = 'c_a_said'
+      jake['itemsHeld'] = [JAKE_PHONE.dup]
+      with_case(data, with_case: with_case)
+    end
+
+    def feed_build(with_case: true, state: {})
+      @game = create_access_game(
+        mission: break_escape_missions(:ceo_exfil), player: @player, scenario: feed_scenario(with_case: with_case),
+        player_state: { 'currentRoom' => 'office', 'unlockedRooms' => %w[lobby office],
+                        'encounteredNPCs' => %w[jake lena omar nia] }.merge(state)
+      )
+    end
+
+    def ask_feed
+      post feed_post_game_url(@game), params: { npc_id: 'jake' }, as: :json
+      assert_response :success, response.body
+      response.parsed_body
+    end
+
+    def earned_cells
+      Array(@game.reload.player_state.dig('deduction', 'earned'))
+    end
+
+    # An NPC whose phone the player holds stops posting, so the phone is taken after the post.
+    def take_jake_phone
+      @game.reload
+      @game.player_state['inventory'] = [JAKE_PHONE.dup]
+      @game.save!
+    end
+
+    test 'POST /feed_post earns a cell post fact and answers its entry; the cell never lands in earnedFacts' do
+      feed_build
+      body = ask_feed
+      assert_equal 'c_a_said', body.dig('fact', 'id')
+      assert_equal 'ded_a', body.dig('fact', 'entry', 'deduction', 'suspect')
+      assert_equal ['c_a_said'], earned_cells
+      assert_not_includes Array(@game.player_state['earnedFacts']), 'c_a_said'
+      assert_includes @game.earned_fact_ids, 'c_a_said'
+    end
+
+    test 'POST /feed_post for a faded cell ships no fact entry and earns nothing; the post still arrives' do
+      feed_build(state: { 'globalVariables' => { 'deduction_faded_c_a_said' => true } })
+      body = ask_feed
+      assert_equal 'jake_post_1', body.dig('post', 'id')
+      assert_nil body['fact']
+      assert_empty earned_cells
+      assert_not_includes @game.earned_fact_ids, 'c_a_said'
+    end
+
+    test 'the phone answer agrees with the feed: a faded cell has no fact entry, an earned one does' do
+      feed_build(state: { 'globalVariables' => { 'deduction_faded_c_a_said' => true } })
+      ask_feed
+      take_jake_phone
+      post friendface_phone_game_url(@game), params: { npc_id: 'jake', posts: 1 }, as: :json
+      assert_response :success, response.body
+      item = response.parsed_body.dig('feedPosts', 'jake', 'posts', 0)
+      assert_equal 'jake_post_1', item.dig('post', 'id')
+      assert_nil item['fact'], 'no fact entry for a faded cell'
+      assert_empty earned_cells
+
+      feed_build
+      ask_feed
+      take_jake_phone
+      post friendface_phone_game_url(@game), params: { npc_id: 'jake', posts: 1 }, as: :json
+      assert_response :success, response.body
+      assert_equal ['c_a_said'], earned_cells
+      assert_equal 'c_a_said', response.parsed_body.dig('feedPosts', 'jake', 'posts', 0, 'fact', 'id')
+    end
+
+    test 'without a case POST /feed_post earns no cell and answers the fact as before' do
+      feed_build(with_case: false)
+      body = ask_feed
+      assert_equal 'c_a_said', body.dig('fact', 'id')
+      assert_nil @game.reload.player_state['deduction']
+      assert_includes @game.earned_fact_ids, 'c_a_said'
+    end
   end
 end
