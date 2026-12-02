@@ -1,0 +1,13 @@
+{
+  "key": "8d679e0e24f101eb2a127e51f05d23d6",
+  "npc": "craig_pickering",
+  "text": "You heard? Ross and Samira, both in with HR this week. Bet they're off to the same place. What do you reckon?",
+  "voice": "Fenrir",
+  "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:48:16Z"
+}

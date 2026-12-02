@@ -1,0 +1,14 @@
+{
+  "key": "287b6f739fd0e01a34caf202f1a3796c",
+  "npc": "ross_garside_intro",
+  "text": "Strange. Twelve years of work, and you hand it over in an afternoon.",
+  "delivery": "wry, quiet",
+  "voice": "Charon",
+  "style": "Ross Garside, Quayholt's account manager, in his 50s, white, calm and a little weary after twelve years at the firm. Speak with a consistent north-east England accent from Tyneside throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:46:59Z"
+}

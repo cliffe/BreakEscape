@@ -1,0 +1,14 @@
+{
+  "key": "14437472234922b6952d847b28902a6b",
+  "npc": "samira_nawaz",
+  "text": "Thanks again. I'm all right.",
+  "delivery": "tired, warm",
+  "voice": "Autonoe",
+  "style": "Samira Nawaz, a Quayholt colleague in her 30s, quick, practical and observant. Speak with a consistent southern English accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:50Z"
+}
