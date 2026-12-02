@@ -79,6 +79,8 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # format-8b/8c-reader-parity `git show` the old reader from past commits
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -88,13 +90,18 @@ jobs:
           ruby-version: 2.7.8
           bundler-cache: true
 
+      # Node 22, as on the dev machines (Node 20 is end of life)
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install Node packages
         run: npm ci
+
+      # video-login.test.mjs drives tools/video/capture/login.mjs, which launches headless Chromium
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps --only-shell chromium
 
       # validator-portrait-variants.test.mjs writes ink under <repo>/tmp, which is
       # git-ignored and so absent from a fresh checkout.
