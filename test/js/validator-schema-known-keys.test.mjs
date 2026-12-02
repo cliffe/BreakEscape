@@ -146,7 +146,7 @@ const NO_READER = [
   'walkFrameStart',       // player and npc spriteConfig
   // social.deduction (P10-C1 declares it; the server (P10-S*), runtime and deduction lints (P10-C2a) are the readers).
   // Each entry goes when its reader lands: the test fails on a stale entry.
-  'allowEarly', 'maxGuilty', 'minOpen', 'twistNote'
+  'twistNote'
 ];
 
 const declaredKeys = (schema) => {
