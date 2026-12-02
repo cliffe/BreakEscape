@@ -233,11 +233,7 @@ module ValidateSocial
       acts.flat_map do |a|
         next [] unless a.is_a?(Hash)
 
-        own = case a['type']
-              when 'grant_fact' then [a['fact']]
-              when 'grant_facts' then Array(a['facts'])
-              else []
-              end
+        own = a['type'] == 'grant_facts' ? Array(a['facts']) : [a['type'] == 'grant_fact' ? a['fact'] : nil]
         nested = a['type'] == 'confirm_action' && a['onConfirm'].is_a?(Array) ? granted_facts(a['onConfirm']) : []
         own.grep(String) + nested
       end.uniq
