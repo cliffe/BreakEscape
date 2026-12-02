@@ -3360,6 +3360,32 @@
                 "additionalProperties": {"type": "string"}
               }
             },
+            "flipMontageWorld": {
+              "type": "array",
+              "description": "ca16 E2: montage beats drawn from the world, appended after the card beats. Each entry is shown only when its own condition (action-condition grammar) holds; then the first option whose condition holds supplies the line. Ids must not clash with mistake beat ids",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {"type": "string"},
+                  "situation": {"type": "string"},
+                  "condition": {"type": "string"},
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {"type": "string"},
+                        "safe": {"type": "boolean"},
+                        "condition": {"type": "string"},
+                        "line": {"type": "string"}
+                      },
+                      "required": ["id", "condition", "line"]
+                    }
+                  }
+                },
+                "required": ["id", "options"]
+              }
+            },
             "flipMontageIntro": {"type": "string", "description": "ENG-04: the line above the montage; default 'Here is where each of those choices led.'"},
             "sandbox": {
               "type": "object",
