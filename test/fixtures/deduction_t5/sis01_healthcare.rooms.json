@@ -128,7 +128,8 @@
                 "systemName": "NORTHGATE TRUST // SIEM CONSOLE",
                 "alertConfig": "northgate_2025_11",
                 "onSuccessVar": "siem_escalated",
-                "timeLimitSec": 240
+                "timeLimitSec": 240,
+                "verdictToast": true
               },
               "observations": "Ravi's own laptop, the only working machine here. The SIEM dashboard is open.",
               "puzzle_graph_role": "vm"
@@ -476,7 +477,7 @@
             {
               "id": "it_security_office_notes_5",
               "name": "Incident Timeline (Draft)",
-              "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired Monday morning. Low severity queue. Not escalated.]",
+              "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired Monday morning, in a queue full of migration noise. Not escalated.]",
               "type": "notes",
               "readable": true,
               "takeable": false,
@@ -1318,7 +1319,8 @@
                     "buttonLabel": "READ DATASHEET",
                     "onConsulted": "onManufacturerReferenced",
                     "lockedMessage": "Manufacturer documentation not yet read. The InfusionGuard binder is on the conference table in this room, beside the laptops: read it, then come back.",
-                    "requiresGlobal": "manufacturer_datasheet_available"
+                    "requiresGlobal": "manufacturer_datasheet_available",
+                    "lockedClickMessage": "Not read yet. The InfusionGuard binder is on the conference table in this room."
                   }
                 ],
                 "onCompromisedDetected": [
@@ -1755,6 +1757,17 @@
                   "unlockAim": [
                     "ncsc_debrief"
                   ],
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "review_network_rules",
+                  "eventPattern": "global_variable_changed:network_rules_reviewed"
+                },
+                {
+                  "condition": "globalVars.network_rules_reviewed === true",
+                  "completeTask": "review_network_rules",
                   "eventPattern": "game_loaded"
                 }
               ],

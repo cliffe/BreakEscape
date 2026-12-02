@@ -730,7 +730,7 @@
           },
           {
             "type": "manual",
-            "title": "Look at Bed 4's monitor, then tell Sarah when the monitors will be back",
+            "title": "Tell Sarah when the monitors will be back (Ward 7)",
             "status": "active",
             "taskId": "bed4_estimate",
             "optional": true
@@ -806,8 +806,14 @@
             "targetNPC": "ravi_anand"
           },
           {
+            "type": "manual",
+            "title": "Review the network rules at the map (IT office)",
+            "status": "active",
+            "taskId": "review_network_rules"
+          },
+          {
             "type": "npc_conversation",
-            "title": "Review the map's network rules first, then get David Osei's sign-off (Major Incident Room)",
+            "title": "Get clinical sign-off (David Osei, Major Incident Room)",
             "status": "active",
             "taskId": "david_safety_case",
             "targetNPC": "david_osei"

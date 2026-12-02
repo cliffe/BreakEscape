@@ -1,3 +1,7 @@
+# Provenance: the two sis01_healthcare goldens were re-recorded (DEDUCTION_T5_WRITE=1) at 3792eed43 after main
+# commits 042f077cb, 7612444d3 (verdictToast), 296ec6138, fc1a2d7a1 (task split, lockedClickMessage) and
+# 4771290ba (timeline note) changed sis01's own scenario; differences traced to main only (no deduction commit
+# touched scenarios/sis01_healthcare).
 # T5 / §11.9 goldens (P10-S1): what a scenario without `social.deduction` gets from the server, saved
 # before the deduction public view existed, so the change is proved byte-identical for it (§4.10
 # invariant 6). One game per scenario: the bootstrap and the new game's `player_state`, then, with every
