@@ -269,13 +269,14 @@ export class EsdPushbuttonMinigame extends MinigameScene {
             }
         }
 
-        // Persist the pressed state, so a reopened button starts activated even
-        // when the author wrote no set_global (same global as the init read).
-        writeGlobal(this._sd.activatedVar || 'esd_activated', true);
-
         // Main completion actions
         const completionActions = this._sd.completionActions || [];
         applyActions(completionActions, { source: 'esd_minigame' });
+
+        // After the authored actions (their flags and listeners run first), persist the
+        // pressed state so a reopen starts activated; a no-op if they already set it.
+        const activatedKey = this._sd.activatedVar || 'esd_activated';
+        if (globals[activatedKey] !== true) writeGlobal(activatedKey, true);
 
         // Unlock the physical object in the game world
         const objectId = this.lockable?.scenarioData?.id || this.lockable?.objectId || 'esd_pushbutton';
