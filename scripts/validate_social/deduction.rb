@@ -64,6 +64,8 @@ module ValidateSocial
       issues.concat(dl22(d))
       issues.concat(dl23(d))
       issues.concat(dl27(d))
+      issues.concat(dl28(d))
+      issues.concat(dl29(d))
       issues.concat(dl30(d))
       issues.concat(dl31(d))
       issues.concat(dl32(d))
@@ -1668,6 +1670,43 @@ module ValidateSocial
         warn_("DL18: trigger '#{t['id']}' fires on fingerprint_identified:#{owner}, whose prints are on #{surfaces} objects: " \
               'any of them sets it off')
       end
+    end
+
+    # ---- DL28: a cell that comes only from dusting (§7.7, §7.11) ---------------------------------------------
+
+    PRINT_EVENT = /\Afingerprint_(?:identified|collected):/.freeze
+
+    def self.dl28(d)
+      d.cells.filter_map do |f, cell|
+        routes = Array(cell['routes']).grep(Hash)
+        next if routes.empty?
+        next unless routes.all? { |r| r['via'] == 'trigger' && route_source(d, 'trigger', r['id'])&.dig('on').to_s.match?(PRINT_EVENT) }
+
+        warn_("DL28: fact '#{f}' comes only from dusting: add a fallback route that a lost lift (identified: false) opens, " \
+              'or a second surface')
+      end
+    end
+
+    # ---- DL29: a verdict armed by the nudge (§7.11) ----------------------------------------------------------
+
+    DECIDABLE = /\bdeduction_decidable_\w+/.freeze
+
+    def self.dl29(d)
+      issues = []
+      Array(d.json['triggers']).grep(Hash).each do |t|
+        has_verdict = false
+        each_hash(t['actions']) { |h| has_verdict ||= h['type'] == 'verdict' }
+        global = [t['on'], t['condition']].grep(String).join(' ')[DECIDABLE]
+        next unless has_verdict && global
+
+        issues << err("DL29: trigger '#{t['id']}' runs a verdict on '#{global}': arm a verdict from a call or an earned global, never the nudge")
+      end
+      room_objects(d).each do |o|
+        data = o['minigameData'].is_a?(Hash) ? o['minigameData'] : {}
+        auth = [o['authVar'], data['authVar']].grep(String).find { |v| v.match?(/\Adeduction_decidable_/) }
+        issues << err("DL29: object '#{o['id']}' arms on '#{auth}': arm a verdict from a call or an earned global, never the nudge") if auth
+      end
+      issues
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------

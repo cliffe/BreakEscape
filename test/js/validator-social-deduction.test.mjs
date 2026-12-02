@@ -265,6 +265,39 @@ test('DL25 and DL26: B mutations', { skip }, () => {
       [18, "fact 'b_okoro_device' is granted by object 'b_device_list', which its routes do not list"]]);
 });
 
+// ---- DL28, DL29 ----------------------------------------------------------------------------------------------
+
+test('DL28: a cell that comes only from dusting', { skip }, () => {
+  const mug = (j) => {
+    j.rooms.b_server.objects.push({ type: 'notes', id: 'b_mug', name: 'Mug', hasFingerprint: true, fingerprintOwner: 'ded_b_haddad' });
+    j.triggers.push({ id: 't_b_mug', on: 'fingerprint_identified:ded_b_haddad', where: { objectId: 'b_mug' },
+      actions: [{ type: 'grant_fact', fact: 'b_haddad_device' }] });
+    const list = j.triggers.find((t) => t.id === 't_b_device_list').actions[0];
+    list.facts = list.facts.filter((f) => f !== 'b_haddad_device');
+    j.social.intelFacts.b_haddad_device.deduction.routes = [{ via: 'trigger', id: 't_b_mug', place: 'the mug in the server room' }];
+  };
+  const r = lintAll([
+    { json: mut(mug) },
+    { json: mut((j) => { mug(j); j.social.intelFacts.b_haddad_device.deduction.routes.push({ via: 'npc', id: 'ded_b_tomas' }); }),
+      inkEdit: appendInk('ded_b_tomas', { after: 'staff network. #grant_fact:b_okoro_device', add: '\nTomás Rivera: Haddad has a phone too. #grant_fact:b_haddad_device' }) },
+  ]);
+  expectOnly(r[0], 28, "fact 'b_haddad_device' comes only from dusting: add a fallback route");
+  assert.deepEqual(r[1], [], 'a second route that is not dusting is quiet');
+});
+
+test('DL29: a verdict armed by the nudge', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => {
+      j.triggers.push({ id: 't_b_auto', on: 'global_variable_changed:deduction_decidable_ded_b_okoro',
+        actions: [{ type: 'verdict', kind: 'report', suspect: 'ded_b_okoro', value: 'guilty' }] });
+    }) },
+    { json: mut((j) => { j.rooms.b_office.objects.push({ type: 'notes', id: 'b_seal', name: 'Seal', minigameData: { authVar: 'deduction_decidable_ded_b_okoro' } }); }) },
+  ]);
+  expectOnly(r[0], 29, "trigger 't_b_auto' runs a verdict on 'deduction_decidable_ded_b_okoro': arm a verdict from a call or an earned global, never the nudge");
+  // afterC2b: DL12, a verdict action under when: "final"
+  expectOnly(r[1], 29, "object 'b_seal' arms on 'deduction_decidable_ded_b_okoro'");
+});
+
 // ---- DL27, DL33 ------------------------------------------------------------------------------------------------
 
 const shiftLog = (cb) => (j) => {
