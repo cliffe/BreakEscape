@@ -382,3 +382,99 @@ Validator `--strict-social --no-graph`: 0 errors, 4 warnings (2 schema, 60 s del
 - m1: retry credit deleted. m2: each guest's second "Where at nine?" line points at a different record (print, log, slip, tablet) and grants nothing. m3: Dace's two stakes lines trimmed (`stakesStrict` kept; the board shows the engine default while `retry: 1`). m4: closing line says "corridor". m5: sheet ids fixed.
 - Blind read (fresh Sonnet): guest files structurally identical; Thorne 6, Pellow 3, Kestrel 3, Lark 4. Thorne was a mild outlier because his pointer was the door log alone, so it now says "everything, doors and photos and all". Lark's pointer now says "the house's tablet".
 - Bridge writer: no id change since R1. Retry credit line removed, so job 2 should expect only "The inspector has her poisoner." Strings changed: keypad time 21:01, Ashdown's opening, guests' second lines. Still open: m2 arrival delay (engine), m3 keypad screenshot, m9 (X20).
+
+## Round 3 (delta)
+
+Reviewer: fresh read-only reviewer, 2026-12-02. Scope: fix commit `06b10e825`, the scenario at that head, the
+debrief place code (`public/break_escape/js/minigames/intel-board/deduction-model.js:302-340`).
+
+### Proof run
+
+- Validator `--strict-social --no-graph`: **0 errors, 4 warnings**, the same four as R2 (2 `grant_facts` schema
+  (m9), the 60 s `timedConversation`, DL12 on Dace, accepted). No DL18 warning for the npc route that now carries
+  a `place`.
+- Ink: all six `.ink` files recompile to JSON identical to the committed JSON.
+- inkcheck: clean at `start` in all six, and `sc1_inspector` clean with `deduction_closed=true`.
+- loopcheck: `start` and `hub` clean in all six.
+
+### R2 findings: status
+
+| R2 | Status | Check |
+|---|---|---|
+| M1 | Fixed | The route has `place` (`scenario.json.erb:828-829`). `routePlace` uses an authored `place` before the npc name (`deduction-model.js:303`), so the debrief no longer names Dace. It reads awkwardly; see R3-m2. The optional Dace line rewrite was not done; see R3-m1. |
+| M2 | Fixed | `sc1_housekeeper.ink:23-24`. Thorne, Pellow and Ashdown are in `sc1_dining` (`scenario.json.erb:382-482`), Kestrel in `sc1_kitchen` (`:344`), Lark in `sc1_library` (`:483`, `:492`). No NPC has a walk or routine, so the line stays true. |
+| M3 | Fixed | 21:01 on the outside keypad (`:631`), the log (`:665`) and the sheet. No 20:58 is left in the scenario or the sheet. The timeline is: print 20:57 (Pellow on the landing, a figure at the corridor's end, `:611`), slip 21:00 (`:378`), log 21:01, photo 21:02 with Kestrel and Lark (`:559`). Kestrel is boxed in on the terrace either side of the entry, and the figure is upstairs before it. That holds for a careful player, except for R3-m3. |
+| m1 | Fixed | The retry credit is gone (`:116-121`). Only "The inspector has her poisoner." is left. The sheet (§10 and job 1 step 13) matches. |
+| m2 | Fixed | Each guest's second `ask_nine` line points at a different record and carries no tag (`sc1_niece/partner/cook/doctor.ink:21`). See the blind read below. |
+| m3 | Fixed | `sc1_inspector.ink:30` and `:85` are trimmed. `stakesStrict` is kept, with the sheet note. |
+| m4 | Fixed | The closing line says "in the corridor" (`:1189`). |
+| m5 | Fixed | The sheet uses `sc1_<role>_door`. |
+| R1 m2, m3, m9 | Still open, as before | m2 needs an engine delay. m3 still owes a keypad screenshot. m9 is X20. |
+
+### Blind read (fresh Sonnet, given only the four guest ink files, not told the truth)
+
+- Ratings: Thorne 7, Lark 6, Kestrel 4, Pellow 3. Thorne leads, but by vagueness and motive guesswork rather than
+  any line that gives him away. R1 gave Thorne 6 and R2 gave him 6.
+- No hard fact: "None of the four files gives a grant tag, a confirmed time or place, or an admission." P-b holds.
+- Shape parity: all four answers are two sentences, and each second line points to a system. The reader singled
+  out Pellow as the only guest who names a concrete place ("Upstairs, fetching my camera"). That is her R1 first
+  line, unchanged by design, and it points the right way for the lesson (she *was* there and has no code). It is
+  not a finding.
+- The reader also noted that Lark's "The house's tablet photographs everything that moves" sounds untrue: the
+  tablet holds the album, it takes no pictures. See R3-m4.
+
+### New findings
+
+#### Blockers
+
+None.
+
+#### Major
+
+None.
+
+#### Minor
+
+**R3-m1. Dace's `after_close` knot is still the R2 text.** (`sc1_inspector.ink:110-114`.)
+- "You did the hard part" plays on the failure path too, and "For the file: Thorne was at the end of that
+  corridor" hangs after "Go and get some sleep".
+- The knot is almost unreachable (the ending card has `disableClose`), so this is minor.
+- Fix (R2's optional fix): `{ deduction_solved: You did the hard part. | It's with me now. I'll do what I can. }`,
+  with `deduction_solved` added as an ink VAR. Put the grant line before the goodbye.
+
+**R3-m2. The honest debrief place reads clumsily.**
+- With `place` "elimination: the garden photo puts Kestrel and Lark on the terrace", `earlyRight`
+  (`deduction-strings.js:105`) renders: "Thorne: in the study corridor at nine, from elimination: the garden photo
+  puts Kestrel and Lark on the terrace, would have."
+- The settling list and `ruledOut` (`:147`) carry the same colon mid-sentence.
+- The line is true but hard to parse.
+- Fix (data only): set `place` to "the garden photo, by elimination". It then reads "…, from the garden photo, by
+  elimination, would have." That is still true and still points the player at the photo and the count.
+
+**R3-m3. The log's "Last used 21:01" ignores the player's own entry.**
+- The player reads the inner log (`scenario.json.erb:665`) after opening the study with the police code 1847
+  (`sc1_inspector.ink`, the `study` knot). So the last use is the player's, minutes ago.
+- The same applies to the outside screen if the player reads it after entering.
+- A careful player notices. R1 M2's point was that the player is using someone else's credential, and this is
+  that point again.
+- Fix (one string, in both places and the sheet): "Last used: just now (police code). Before that: 21:01."
+  Naming the code on the player's own entry makes the credential lesson concrete. The 21:01 entry still names no
+  code, so "one of these two" stays true.
+- If naming any code reopens the question "then why not name the 21:01 code?", use "Last two uses: just now, and
+  21:01" instead.
+
+**R3-m4. Lark's pointer line is slightly untrue.**
+- `sc1_doctor.ink:21`: "The house's tablet photographs everything that moves". The tablet only holds the shared
+  album (`scenario.json.erb`, `sc1_photo_tablet` observations).
+- Fix: "Ask the garden album. Everyone's photos end up on the house's tablet." That is 12 words, it is true, and
+  it points at the same record.
+
+### Count (round 3)
+
+| Severity | Count | Items |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 0 | |
+| Minor | 4 | R3-m1 (after_close text), R3-m2 (debrief place wording), R3-m3 (log ignores the player's entry), R3-m4 (Lark's tablet line) |
+| R2 fixed | 8 of 8 | M1, M2, M3, m1 to m5 |
+| R1 carried open | 3 | m2 arrival delay (engine), m3 screenshot, m9 schema (X20) |
