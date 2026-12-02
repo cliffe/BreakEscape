@@ -391,6 +391,9 @@ if (variant === 'refusals') {
     // reload within the hold, without releasing it
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => window.gameScenario && window.rooms && window.__test && window.player?.body && window.openRoomForNpc, null, { timeout: 90000 });
+    // Feed both at once (hunger reset to 50 by the reload would bring ann's trip in about 20 s), so the
+    // checks below see the shut door; the trip mode lowers ann's hunger again afterwards
+    await ev(() => { for (const id of ['ann', 'ben']) window.__test.needs.set(id, 'hunger', 100); });
     await t(2000);
     for (let i = 0; i < 30; i++) {
         const mg = await ev(() => window.__test.getState().activeMinigame?.id || null);
@@ -409,12 +412,13 @@ if (variant === 'refusals') {
     check('kitchen in the client unlockedRooms', Array.isArray(gs) ? gs.includes('kitchen') : true, { unlockedRooms: gs });
     check('the hold did not survive the reload', await ev(() => !window.__test.doors.heldAt('kitchen').held));
     const shutNow = await until(() => window.rooms.office?.doorSprites?.some(s => s.doorProperties.connectedRoom === 'kitchen'), null, 15000, 250);
-    check('the kitchen door sprite is there and shut', !!shutNow && await kitchenShut(), { loaded: await ev(() => !!window.rooms.kitchen) });
+    check('the kitchen door sprite is there and shut', !!shutNow && await kitchenShut(), await ev(() => ({ loaded: !!window.rooms.kitchen, sprites: (window.rooms.office?.doorSprites || []).map(s => ({ to: s.doorProperties?.connectedRoom, active: s.active, open: s.doorProperties?.open, locked: s.doorProperties?.locked })) })));
     await page.screenshot({ path: shotPath(`${mode}-reloaded`) });
     const fl = await flag();
     console.log('INFO snacks flag after reload:', fl);
     if (mode === 'trip') {
         if (fl !== true) { await ev(() => { window.gameState.globalVariables.office_snacks_off = true; }); console.log('INFO flag re-set by the script (did not survive the reload)'); }
+        await ev(() => { window.__test.needs.set('ann', 'hunger', 38); });
         const s2 = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'open_room_start'), null, 150000, 250);
         check('the trip runs again after the reload', !!s2, s2);
         const done = await until(() => window.__test.needs.log().find(x => x.npc === 'ann' && x.ev === 'open_room_done'), null, 90000, 250);
@@ -426,8 +430,7 @@ if (variant === 'refusals') {
         check('one door_opened_by_npc, no door_opened', ev2.filter(e => e === 'door_opened_by_npc').length === 1 && !ev2.includes('door_opened'), ev2);
         console.log('TIMES reload-trip', JSON.stringify({ start: sec(s2?.t), done: sec(done?.t), using: sec(used?.t) }), 'unlocksBeforeReload', unlocksBefore, 'unlocksAfter', unlockReqs.length - unlocksBefore);
     } else {
-        // feed everyone so no NPC opens it, then a real click on the door
-        await ev(() => { for (const id of ['ann', 'ben']) window.__test.needs.set(id, 'hunger', 100); });
+        // everyone was fed right after the reload, so no NPC opens it; a real click on the door
         const sp = await ev(() => {
             const s = window.rooms.office.doorSprites.find(d => d.doorProperties.connectedRoom === 'kitchen' && d.active !== false);
             if (!s) return null;
