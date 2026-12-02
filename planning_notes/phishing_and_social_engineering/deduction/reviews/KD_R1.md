@@ -78,3 +78,77 @@ All nine addressed; knot names, tags, cell ids and globals unchanged. Commit `P1
 - KD-R1-9: guard avatar `female_security_guard_v2_headshot.png`.
 - Blind read (sonnet, truth hidden): guesses de Vries 70, Volkov 55, Sato 45, Mensah 30, Chen 25. Tells it named: de Vries's counter-question and Volkov's "read over" small-talk lines, now softened to plain guarded lines. Not re-read after that last tweak; clue-driven items (the sigil ring) rightly point to the guilty.
 - Proofs: validator --strict-social --no-graph 0 errors, 1 warning (expected rfid); dialoguelint none; inkcheck and loopcheck clean.
+
+# Round 2
+
+Reviewer: fresh read-only reviewer, P10-R2. Inputs: Round 1 above, commit `781b91cc8` (P10-K-D: review R1 fixes), the "Round 1 review deviations" in `handovers/P10-K-D-ink.md`, the fixture, plan §7.1 and §9.4. All paths are under `scenarios/test_social_deduction_d/` unless stated.
+
+**Truth** (`scenario.json.erb:2264-2270`): Sato (Courier), de Vries (Devotee) and Volkov (Keyholder) are guilty. Chen and Mensah are clear.
+
+## Status of the Round 1 findings
+
+| R1 | Status | Evidence |
+|---|---|---|
+| KD-R1-1 knockout warning | **Fixed**, follow-up KD-R2-4 | The brief has the new sentence (`scenario.json.erb:6`), and `briefText` is unchanged (`:2289`). The guard says it at `ink/ded_d_guard.ink:29` (18 words, within the phone cap), but only in the `d_stop_4` branch, after the last stop. |
+| KD-R1-2 witness warmth | **Fixed** for the five lines named | Steward `:51-52, :60, :68, :76` and conductor `:74` are now plain. One residue (`ded_d_conductor.ink:66`) goes into KD-R2-1. |
+| KD-R1-3 the topics that grant split by guilt | **Open, raised to major** (KD-R2-2) | Sato and de Vries still grant nothing. The orchestrator's mechanics check makes this a major. |
+| KD-R1-4 rack reason | **Fixed** | `t_d_rack` success hint (`:254-258`). It is a trigger hint with no name, and DL32(f) is quiet. |
+| KD-R1-5 faded objects | **Fixed** | Variants at `:808-813` (rack), `:930-935` (coat) and `:1090-1095` (phone). The condition form matches the doors. `resolveObjectField` (`public/break_escape/js/utils/conditional-text.js:107-111`) resolves them, and `deduction-runtime.js:915` sets `deduction_faded_*`. The name and sprite still show a phone (KD-R2-5). |
+| KD-R1-6 log row | **Fixed in data**. The plan mirror is still owed. | The row now reads "Seat 3B, car 3" (`:1227`, LOST "Something taken"). It agrees with the phone object (`:1090` "on seat 3B", variant "Seat 3B is empty."), the fade hint (`:336`), the glass (`:1075`) and the recovery route for the same clue, `d_devries_carry_2` (backup "Handset charged at seat 3B", `:1486`, `:1498`). It names a place, not an owner (§3.9). Plan §9.4 still says "Luggage rack, car 3" (plan `:5530`), so the plan owner must mirror it before bridge D3 is written. |
+| KD-R1-7 brief wording | **Fixed in data**. The plan mirror is still owed. | `:6` "a promotion (a post in the Archive, say)". |
+| KD-R1-8 "only bag" | **Fixed in data**. The plan mirror is still owed. | `:1809`. |
+| KD-R1-9 guard avatar | **Fixed** | `:695`. The validator no longer lists it. |
+
+## New findings
+
+### KD-R2-1 (major): the passenger voices still rank the three guilty above the two clear, and the R1 fix added a shared tell
+The fixer's blind read gave de Vries 70, Volkov 55, Sato 45, Mensah 30 and Chen 25. That is exactly the guilt order. My blind read (a fresh Sonnet, given only the five passengers' and the two witnesses' ink with comments stripped, truth not told) gave **de Vries 85, Volkov 55, Sato 25, Chen 20, Mensah 15**. The order is again three guilty above two clear.
+
+Some of this comes from clues, which the plan requires and which are not findings: the sigil ring (`ded_d_steward.ink:75`), Volkov's charm (`ded_d_volkov.ink:26`), Archive and garden passes (`ded_d_conductor.ink:49, :65`), and the Codex want (`ded_d_steward.ink:51`, balanced by Chen's at `:59`). The rest is register:
+- `ded_d_sato.ink:22` and `ded_d_devries.ink:22` are now the same sentence: "It's been a long week/day, and I'd rather not go over it." The R1 fix copied Sato's line into de Vries's. The blind reader named this pairing the strongest tone tell ("reads as a shared script") and raised Sato for it.
+- `ded_d_volkov.ink:22` ("I'd rather keep my head in the book") gives the third guilty passenger the same "I'd rather…" refusal. Chen (`ded_d_chen.ink:22`) and Mensah (`ded_d_mensah.ink:22`) use other shapes, and Mensah's ends in an open offer ("Ask me about anything else.").
+- `ded_d_volkov.ink:27`: "I'm not superstitious, but…" read as protesting too much. The charm is a clue; the hedge is register.
+- `ded_d_chen.ink:27` and `ded_d_mensah.ink:27` give a warm personal detail ("mostly my reflection", "my mother lives by the sea"). Sato's and de Vries's second topics (`:27`) give none.
+- `ded_d_conductor.ink:66`: "He gave it a good shove." This is the only physical, forceful colour, and it goes to a guilty passenger.
+
+**Fix:** give all five guarded lines different shapes, and make sure at least one clear passenger shares a construction with a guilty one. For example, de Vries: "Long enough. I'm off the clock tonight, so no shop talk." Chen: "…I'd rather not bore you with it." Drop Volkov's hedge ("My grandmother's. It's been on every trip I've taken."). Give Sato's and de Vries's `:27` a small personal detail (Sato: "…I'd written half a lecture in it."). Make the conductor's `:66` neutral ("That gate sticks in the damp."). Then re-run a blind read with the truth hidden and record the numbers. Aim for no consistent split between the three and the two.
+
+### KD-R2-2 (major): the mechanics split by guilt. Two of the three guilty grant nothing from their own topic, and the conductor only knows about the guilty
+The orchestrator asked me to check that every passenger has the same mechanics (after fixture C's influence finding). These are the same for all five: the NPC data (one plain "Key", `npcType` person, no influence block, no `social.characters` entry; Volkov's `revealsFacts` is stripped until earned, `deduction_case.rb:981-983`), the free questions, no refusals or wary path for any passenger, no favours, and the hub shape. These differ, and the difference lines up with guilt:
+- **Topics that grant:** Chen (`ded_d_chen.ink:26`), Volkov (`ded_d_volkov.ink:26`) and Mensah (`ded_d_mensah.ink:26`) add a clue to the board. Sato (`ded_d_sato.ink:25-28`) and de Vries (`ded_d_devries.ink:25-28`) never do. So "asked, and nothing was noted" means guilty, two times in two.
+- **Who the conductor covers:** all four of his topics (`ded_d_conductor.ink:38-41`) are about Sato, de Vries and Volkov. Chen's and Mensah's passes come only from tickets lying in their carriages (`d_chen_ticket` `:903`, `d_mensah_ticket` `:1598`). So "whose pass you need a witness for" is the guilty set, and "a ticket lying around" means clear.
+
+**Fix (plan §9.4 routes, so the plan owner must agree):**
+1. Add an `npc` route for `d_devries_want` on the Narrator line of `ask_paper` (for example "He nods at the newspaper; a job advert is circled in ink. #grant_fact:d_devries_want"). That is true, so it is allowed. Then either give Sato's `ask_lost` a granting Narrator line, or make one clear passenger's topic a pointer (for example, Mensah's umbrella moved to an object route). Either way, "grants nothing" no longer matches guilt.
+2. Give the conductor one topic about a clear passenger. For example, add an `npc` route for `d_mensah_pass` ("Mr Mensah came from the lecture hall, same as Mr de Vries."), keep the ticket, and remove one guilty topic or move it to an object. Recheck the conductor's influence budget (§7.2) if the topic count changes.
+
+### KD-R2-3 (minor): the only locked container on the train belongs to a guilty suspect
+`scenario.json.erb:1431-1433` ("Briefcase under seat 4A", key lock, the brass-key letter inside). It is the one locked object across five carriages. The Keyholder evidence has to be gated, but the lock itself says "this passenger hides something".
+**Fix:** add a locked twin for a clear passenger that the conductor's master key also opens (for example, Chen's or Mensah's case holding their umbrella or notebook as an alternative route), or say in the conductor's kind-word line that he has been asked to open several cases.
+
+### KD-R2-4 (minor): the guard's knockout warning comes only after the last stop
+`ded_d_guard.ink:27-29`. By the `d_stop_4` branch, every passenger has been reachable for three or four stops, so any punch has already landed. The brief (`:6`) and the plan's profile-card line (plan `:3367`) cover the start, so this is minor.
+**Fix:** add one line to `at_stop` (`:41-43`), under 25 words, for example "And knocking a passenger out counts as your call on them."
+
+### KD-R2-5 (minor): after the stop-3 fade, the phone object still shows as a phone
+`scenario.json.erb:1083-1095`. The hover text now says "Seat 3B is empty." but the object keeps `name` "Phone on the seat" and its sprite. `spriteVariants` is resolved only when the room is built (`public/break_escape/js/core/rooms.js:532-534`), and car 3 is usually loaded before stop 3.
+**Fix:** a neutral `name` ("Seat 3B") so the name never contradicts the variant. Leave the sprite, or hide or swap it in the fade action if the engine has a hook. Not checked live.
+
+## Proofs re-run (round 2)
+
+- Validator `scripts/validate_scenario.rb …/scenario.json.erb --strict-social --no-graph`: exit 0, **0 errors, 1 warning** (the expected rfid `d_door_release`).
+- dialoguelint on the fixture: `Totals by rule: none`.
+- inkcheck from `start`: clean on all 8 stories.
+- loopcheck: clean on `hub` (passengers and guard) and `topics` (witnesses).
+- Compiled `.json` checked against `.ink`: the R1 texts are present in the JSON.
+- Nothing was written into the scenario folder (`git status` clean).
+
+## Count (round 2)
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 2 (KD-R2-1, KD-R2-2) |
+| Minor | 3 (KD-R2-3, KD-R2-4, KD-R2-5) |
+| R1 fixed | 8 of 9 (6 to 8 still need the plan mirror) |
+| R1 open | 1 (KD-R1-3, now inside KD-R2-2) |
