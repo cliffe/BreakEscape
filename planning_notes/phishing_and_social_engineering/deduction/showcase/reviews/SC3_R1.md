@@ -1,0 +1,181 @@
+# SC3 "Hot Desk": review round 1
+
+Reviewer: fresh, read-only (2026-12-02). Scope: `scenarios/showcase_deduction_favours/` at `52dc24590`, against
+`cases/SC3_CASE_SHEET.md`, `SHOWCASE_PLAN.md` §0 and §4, and `handovers/SC3-data.md` and `SC3-ink.md`.
+
+## Proof run
+
+- Validator `--strict-social --no-graph`: **0 errors, 7 warnings**, no DL, X or EQ finding. The warnings are the
+  ones the data handover lists, plus the `puzzle_graph_unlocks` notes on the two locked doors.
+- dialoguelint: **no findings**. The longest line is 24 words (Halloway).
+- inkcheck and loopcheck: clean on `start` and `hub` for all five stories, and on a state matrix: both askers asked,
+  holding the item, closed; Lunt leaving; HaX closed.
+- Compiled HaX tag: `trigger_minigame:case-file|mode=deduction`, so the escape is right.
+
+## Engine facts (checked, all hold)
+
+- **Pickup triggers.** A takeable note in a container goes through `handleObjectInteraction`
+  (`container-minigame.js:2595-2655`). That emits `item_picked_up:notes` with `itemId: data.id`
+  (`interactions.js:2177-2186`), so `where.itemId` `sc3_parcel_book` and `sc3_lunt_scanner` match. The re-fire
+  guard is at `:2188`.
+- **Favours.** The server earns all of the asker's cells, adds `remove_item` from `item` before `reward`, and runs
+  `onBackfire` only for a guilty asker (`deduction_case.rb:474-493`). No reward lists `remove_item`. `unlock_door`
+  runs on the server (`:562`).
+- **Tamper.** The tamper uses `text` and `emptyText` (`apply-actions.js:735-738`). It fades the first unheld,
+  unfaded cell (`deduction-runtime.js:987-1006`), so Pike's own cell is never the one faded.
+- **Wiring.** The board is set by `minigameData.mode` and has no top-level `mode`. DL25 is quiet. X18 is quiet:
+  the trigger routes are pickups, and both OSINT routes declare `room`. EQ16 does not apply (no needs).
+- **Release.** No verdict is recorded. `setVisible` hides Lunt, and a `room_entered` mapping hides him again after a
+  reload. The debrief note keys on `sc3_courier_released`.
+- **Data deviations 1 and 2 are forced.** `validate_social/osint.rb:10-11` requires each fact to be granted by
+  exactly one element, and the fact's `source` to be that element's id. Both deviations are correct.
+
+## Findings
+
+### Major
+
+**SC3-R1-1. The shared-handle "aha" can never happen on the board.** It is taught only in text.
+The plan's aha (§4: "Halloway looks exactly as guilty as Pike until the parcel book separates them") is never
+reachable. The admin console sits in the IT cupboard, and only two things open the cupboard:
+- **Halloway's favour.** It earns all her cells (`deduction_case.rb:487`), including `no_drop`, so she is clear
+  before the player reaches the console.
+- **Pike's favour.** It earns his `signed_drop`, which has count 1, so the count rule (`deduction_eval.rb:268-272`)
+  clears every other parcel cell.
+
+HaX's start tip also sends the player to the lockpick and the parcel book first (`ink/sc3_hax.ink:34-35`, sheet
+§13.0 steps 2-3). Halloway is cleared before the front-desk login ever appears.
+
+So on every path, "posted from the front desk account" lands on someone who is already marked clear. "Never proof
+alone" then lives only in `adm_note` (`scenario.json.erb:1057`) and the `closingLine` (`:1311`). The case-sheet
+question, "does the handle teach it clearly?", gets the answer: by text, not by play.
+
+Fix (the plan owner chooses):
+- **(a)** Put the two `shelf_life` source fields on the **public** board (`pub_*`, opening room). The opening then
+  holds Halloway and Pike at 2 of 3 each, Osei cleared by count and Lunt cleared by desk: DL8 shows 2 open and
+  0 guilty, which passes. The book or the scanner splits them. Keep Osei's `own_name` on the admin console. This
+  trips the one-place warning (the drawer decides everyone). Record it as accepted, since that split is the lesson.
+- **(b)** Keep the layout, but make HaX's tip point to the members' PC and forum before the drawer, and move
+  `near_shelf`/`drop_handle` for Halloway off her favour. That is not possible while a favour earns every cell of
+  its asker, which is why (a) is preferred.
+
+**SC3-R1-2. The guilty favour solves the case, and the tamper costs nothing.**
+`favours.sc3_developer` (`scenario.json.erb:1270-1301`) earns all three of Pike's cells. The board then shows Pike
+guilty and, by the count rule, the other three clear, in about 10 interactions. The anti-lesson path is shorter
+than the 14-step "verify first" path.
+
+The torn page fades `sc3_manager_parcel`, but that cell is already decided by count. So:
+- the scanner recovery is never needed for a decision;
+- sheet §13.1 job 2 step 4 ("assert `sc3_manager_parcel` on the board") proves only the cosmetics;
+- `twistNote` "A favour for the wrong member cost you evidence." (`:1234`) overclaims.
+
+The real cost is only the credit line and the `debriefLine`.
+
+Fix (the plan owner chooses):
+- **(a)** Raise `signed_drop` to count 2 with a true second signer who fails another part of the profile. For
+  example, the scanner and book show Lunt signing the shelf_life packet out on the van run; he is cleared by
+  `far_side`. The fade on Halloway's cell then leaves her open until the scanner, so the recovery matters. Re-work
+  the DL8 and one-place tables.
+- **(b)** Keep the counts, and reword `twistNote` and the job 2 claims to say the favour let the drop walk out.
+  Record in §15 that the tamper is exercised mechanically but costs no decision.
+
+Either way, add a line to §15 that the guilty favour is the shortest solve, and say why that is acceptable for a
+light case (or not).
+
+**SC3-R1-3. The coverage row "An `osint` route as a second route" is now covered by no showcase.**
+The forced deviation 2 left `sc3_courier_handle` with one OSINT route (`:873-877`). SC2's OSINT cells are all
+single-route as well (`sc2_*_want`). Plan §9 (`SHOWCASE_PLAN.md:1572`) still names SC3 and SC2.
+
+The two-route rule itself is not broken, because the cell is in no tamper list (DL7 needs two routes only for a
+fadable cell). Fairness is not broken either: Lunt is cleared by the floor plan at the opening, so the handle cell
+is never needed.
+
+Fix: give one OSINT-routed cell a non-OSINT second route, as fixture A's `a_delacroix_want` does (`npc` +
+`osint`). For example, `sc3_bookkeeper_handle` could also come from a record object, not from Osei's own word
+(SO-S12). Or the plan owner edits the §9 row to drop SC3 and SC2 and point at fixture A. Also strip the dead field
+`adm_src_lunt` (`:1109-1112`) to a plain post, or keep it and add a `_why`. It is the only "Posted from" field that
+grants nothing when selected.
+
+### Minor
+
+**SC3-R1-4. The parcel book's text is called "Post book" but the object is "Parcel book".**
+`scenario.json.erb:499` and the three variants use "Post book". The object name, the tips (`:974`, `:980`), Halloway
+(`ink/sc3_manager.ink:32`) and the `closingLine` all say "parcel book". Fix: open the text with
+`Parcels in, this week.` or `Book-in log, this week.`, and re-run DL32 on the variants.
+
+**SC3-R1-5. The noticeboard promises more than the members give.**
+The noticeboard says "Any member can give you the door code." (`:462`). Only the two askers can, and only after the
+floor plan. Osei and Lunt have no such topic. Fix: "Ask a member for the door code." or "The community manager
+has the door code." (DL32 permits a role, not a name).
+
+**SC3-R1-6. Pike's favour item is a tell, and it sits off the board.**
+"A small box, taped shut. Heavier than a charger." (`:626`) contradicts Pike's ask (`ink/sc3_developer.ink:40`).
+Halloway's item matches her ask exactly (`:653`). The blind reader named it as one of the two strongest pointers to
+Pike, the other being "Don't shake it." (`ink/sc3_developer.ink:64`).
+
+This is the sheet's round-5 fun note, and it is true, so it is not a red herring. But it is a favour-side asymmetry
+of the kind P-e is meant to watch. Fix: either keep it and list it under P-e in §14 as an accepted, true soft tell,
+or give Halloway's card a matching neutral oddity. For example: "tagged 'Reception: return me'. Someone has
+scratched a desk number off the back."
+
+**SC3-R1-7. Pike's thank-you line is addressed the wrong way round.**
+"Careful with that one, it's precious cargo. Don't shake it." (`ink/sc3_developer.ink:64`) is said after the player
+has already handed the box over. Fix: "Ah, precious cargo. Glad you didn't shake it."
+
+**SC3-R1-8. Halloway's last hand-over line is awkward.**
+"Staff only, but that card says you're a guest, so you're fine." (`ink/sc3_manager.ink:72`) reads as a non
+sequitur. Fix: "Staff only, but the guest card counts. Just don't touch the router."
+
+**SC3-R1-9. Lunt's warm topic is the flattest of the four.**
+The blind reader found the route advice dry (`ink/sc3_courier.ink:36-37`). Fix: give it one comic beat, as Osei's
+Gerald the marrow and Pike's lighthouse game have. For example: "Saves twenty minutes. I spend them on a bacon roll."
+
+**SC3-R1-10. The hand-over confirm does not say what is at stake.**
+"Hand it over. I can't take this back." (`ink/sc3_manager.ink:63`, `ink/sc3_developer.ink:60`) is the same for both
+askers, which is good, but a reader could not tell why it is one-way. Fix: add a short `Narrator:` line in
+`hand_over`, same for both: "HaX said: no favours for anyone you haven't cleared."
+
+## Parity, P-a to P-l (blind read: one fresh Sonnet reader, not told the truth)
+
+The reader had the four member stories, HaX, the brief and the object observations. The packet left out the start
+lockpick, which made the reader believe favours were the only way into the cupboard.
+
+| Suspect | Guess % | Tone score | Driver |
+|---|---|---|---|
+| Halloway (clear) | 28 | 5 | "I do the booking, not the watching." |
+| Pike (guilty) | 32 | 6 | "precious cargo. Don't shake it." and the taped box |
+| Osei (clear) | 15 | 4 | the question thrown back |
+| Lunt (clear) | 25 | 5 | "I read the label, never the contents." and the cable observation |
+
+Pike leads by 4 points, which is within noise; the lead comes from SC3-R1-6 and SC3-R1-7, not from voice.
+
+| # | Verdict |
+|---|---|
+| P-a | Holds. The three shared topics have identical text, there is no influence block, and the askers' and Lunt's extras are the named ones. |
+| P-b | Holds. No member topic grants. |
+| P-c | N/A (no witness). |
+| P-d | Holds. The drawer and pedestal have identical lock fields, and locker 3 is unlocked. |
+| P-e | Mostly holds. Both asks open on the floor plan, and the ask, code, confirm and reward have the same shape. The one asymmetry is the item text (SC3-R1-6). |
+| P-f | Holds. The book and the scanner each record all four. |
+| P-g | Holds. Pike and Lunt share "Rule of mine:", and the reader saw that shape as shared. |
+| P-h | Holds. The mixed list has two clear members' cells. |
+| P-i | Holds. |
+| P-j | Holds. Every favour, confirm and release choice reads `not deduction_closed`, and the timer cancels on it. |
+| P-k | Holds mechanically (variants, per-cell triggers, `closedBy`, the scanner as recovery), but see SC3-R1-2: the fade never costs a decision. |
+| P-l | Holds. The brief, HaX's briefing and the `finalConfirm` all give the warning. |
+
+## Fun
+
+- The 14-step critical path fits the 5 to 10 minute budget.
+- The office comedy is warm: the kettle with no off switch, the lighthouse game nobody has finished, Gerald the
+  marrow. The blind reader found nothing mean.
+- The "aha" is not earned yet. On the guided path the book clears Halloway before the shared login shows, and the
+  guilty favour hands over the solve (SC3-R1-1, SC3-R1-2). With (a) in R1-1, the opening shows two members matching
+  two of three, and the book or the scanner splits them. That would be the showcase's best moment.
+
+## Count
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 3 |
+| Minor | 7 |
