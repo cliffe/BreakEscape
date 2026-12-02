@@ -24,6 +24,17 @@ suspect that the player uncovers through systems the game already has; and verdi
 mission defines. The player reasons from stated criteria, not from a hunch, and the debrief shows them
 which clue would have settled each call.
 
+**The main loop.** The player knows from the start that every suspect has clues to uncover: the board
+shows each suspect's hidden cells, so they can see how much is left to learn about whom. They get those
+clues in whatever way the mission's systems allow: by getting into the suspect's phone, PC and social
+media; by phishing them; by talking to other people about them and to the suspect themselves; and from
+things in the game space (notes in a briefcase, a server log, a door log). Drawing someone away from their
+desk, cloning a badge or sending a well-made lure are all routes to the same clue, so the loop is open to
+creative play with the game's mechanics. Only true facts become clues (§3.2 "Truth only"): what a
+character claims may be a lie, so it stays story, and the player always knows a clue on the board is real.
+When the held clues decide a suspect against the public profiles, the player acts on it: a verdict, with
+the stakes the brief stated.
+
 **Kind of game.** An engine feature for the social-engineering strand. First users:
 
 - **SAFETYNET: Eldritch Hacker** (find the cultists; browser-only social engineering, pulp cosmic horror,
