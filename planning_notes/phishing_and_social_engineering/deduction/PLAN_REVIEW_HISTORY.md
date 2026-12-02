@@ -1015,3 +1015,13 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **Fixture C release (C4-4).** HaX's office-code gate gains `c_released_<s>` per contact. The sim's `haxGate` now reads the ink's four terms (waiting, KO'd, released, wary), not presence: `node run.js C` (Node 22) gives 0 of 500 strand; 40 with `HAX_NO_RELEASE=1`, 40 with `HAX_NO_WARY=1`, 120 with both. A broken `extra.js` replay (missing its `released` set) fixed and a mirrored release replay added; new bridge `deduction-c-release`.
 - **Minors.** Case ties withheld inside `client_inventory` and `item_for_answer` and on the flag-reward item (C4-2); cells live only in `earned`, the feed union and `earnedFacts` never hold one, and a refused feed cell's entry is left out (C4-5); `flagRewards` cell grants stripped from what ships, DL30 exempts them (C4-6); §11.3 tests the `feedPost` and flag-station hunks, the spy adds the reward note, and `clientTs` is taken only with the runtime installed (C4-7); `ded_pr` keeps `{ via, id, n }` in its value (C4-8).
 - **Left.** Nothing. A quick delta check of this round is still due.
+
+## Round C5 fixes
+
+2026-12-02. Fixer for `reviews_2026-12/C5_DELTA.md` (0 blockers, 0 majors, 6 minors; all fixed, outcome lines in the review).
+
+- **Feed answer (C5-1).** The case-only omission of a faded cell's `fact` entry moves inside `feed_answer`, so the live answer, the bootstrap's `feedPosts` and the phone answer agree; the §11 cells bullet checks all three.
+- **Tests (C5-2, C5-3, C5-4).** The network-answer test names an unplug answer's `added` item; the four `onEarn` answer checks move to S2's `deduction_routes_test.rb`, with the non-case answers recorded at S2's starting commit; U1's proof lists the existing tests naming `flag-station-minigame.js` and `api-client.js`.
+- **Flag answers (C5-5, C5-6).** The flag station applies server writes after `processRewardEvents`; on `/unlock` the global lands before the cell is granted, so §7 tells authors to read the `onEarn` global, never `se_intel_<cell>`; S1's Scope column agrees with §4.1.
+- **Sim ids.** P10-A's packet row and §11.1 say the sim's clue-named cell ids (`a_marsh_sigil_ring`) are renamed to `<f>_<suspect>_<slot>` (`_1`, `_2`) when ported to `test/js/fixtures/social_deduction/`.
+- **Left.** Nothing. This ends the review: rounds C1 to C5 are complete, and the plan is ready to build from wave 0.

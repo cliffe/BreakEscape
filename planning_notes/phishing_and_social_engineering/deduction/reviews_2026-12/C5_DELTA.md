@@ -26,6 +26,7 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD. Code paths are
   so all three callers agree: in a case, a post whose `fact` is a cell not in `earned` ships with `fact: nil`.
   Add the bootstrap `feedPosts` and the phone answer to the §11 cells bullet. S1 owns `social_feed.rb`.
 - Wave 0/1: safe to start (S1 is wave 2+; one sentence in §5.14 and the S1 row).
+- **Outcome:** Fixed 2026-12-02: the omission now sits inside `feed_answer` (§5.14 "Files" and "Earning a cell", S1 row, §10.3); the §11 cells bullet checks the live answer, the bootstrap `feedPosts` and the phone answer.
 
 ### C5-2 (minor). The new network-answer test names a plant answer's `added` item, which a plant never holds
 
@@ -37,6 +38,7 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD. Code paths are
   :340), so the device then rides `added` through `item_for_answer` (:228).
 - Fix: name an unplug answer (`delta: true`) for the `added` case; keep `join` (`delta` false) for the whole
   `inventory` echo. Wave 0/1: safe (S1's test, wave 2).
+- **Outcome:** Fixed 2026-12-02: the §11 room-data bullet names an unplug answer's `added` item (`delta: true`); `join` stays for the `inventory` echo.
 
 ### C5-3 (minor). The `onEarn` answer checks sit in a model test file
 
@@ -50,6 +52,7 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD. Code paths are
   recorded at S2's base hash before its first edit (the `submit_flag` one with a stubbed `on_flag_submit`
   and no VM set, the `/unlock` one through a flag lock whose `submit_flag` returns the permanent failure
   branch, games_controller.rb:1392-1395). Wave 0/1: safe.
+- **Outcome:** Fixed 2026-12-02: the four answer checks moved to `deduction_routes_test.rb` (S2); the non-case answers are recorded at S2's starting commit before its first edit, with the `submit_flag` and `/unlock` set-ups named.
 
 ### C5-4 (minor). U1 now edits `flag-station-minigame.js` and `api-client.js` but its proof lists no existing tests for them
 
@@ -59,6 +62,7 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD. Code paths are
   `f18-toast-flag-rfid`, ...); 43 files name `api-client.js`.
 - Fix: add both greps to U1's "unchanged and green" list, as H2 does for `intel-board-minigame.js`. Wave 0/1:
   safe.
+- **Outcome:** Fixed 2026-12-02: U1's proof lists every `test/js` file naming `flag-station-minigame.js` and `api-client.js` (both greps, counts and the named examples), each list in the report.
 
 ### C5-5 (minor). Order of the server writes against the reward grant on the two flag answers is unstated
 
@@ -74,6 +78,7 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD. Code paths are
 - Fix: in the flag-station hunk apply the writes after `processRewardEvents`; for `/unlock`, say in §7
   (authoring) that a call fired by an `onEarn` global reads that global, never `se_intel_<cell>` (or let
   DL32(f) warn on ink reading `se_intel_<cell>` in a knot an `onEarn` mapping opens). Wave 0/1: safe.
+- **Outcome:** Fixed 2026-12-02: the flag-station hunk applies the writes after `processRewardEvents`; §5.14 and §7 state that on `/unlock` the global is written before the cell is granted, so a call fired by an `onEarn` global reads that global, never `se_intel_<cell>`.
 
 ### C5-6 (minor). S1's Scope column still describes the old `playerInventory` withholding
 
@@ -85,6 +90,7 @@ Plan line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at HEAD. Code paths are
   idempotent), but the builder reads Scope first.
 - Fix: replace the clause with "inside `Game#client_inventory` and `Game#item_for_answer`, and on the
   flag-reward `give_item` answer's item in a case". Wave 0/1: safe.
+- **Outcome:** Fixed 2026-12-02: S1's Scope column now says the echo is withheld inside `Game#client_inventory` and `Game#item_for_answer` and on the flag-reward item, and the public-view step covers the payload only.
 
 ### Checked and sound (no finding)
 
