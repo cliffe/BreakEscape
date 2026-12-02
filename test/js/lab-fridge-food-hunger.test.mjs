@@ -34,18 +34,28 @@ test('the fridge food magnets satisfy hunger', () => {
 // do not go together; with the snack machine off they open P2 (needsKnownRooms) and use p2_fridge.
 // Plan: NPC_UNLOADED_ROOM_PLAN.md 7.2.
 const expected = { hampshire: { initial: 40, min: 10 }, pierce: { initial: 45, min: 12.5 }, lord: { initial: 50, min: 15 } };
-const firstUrgent = {};
+
+// m4 (4a review): the stagger test used to read times filled in by the per-NPC tests above, so
+// running only the stagger test failed, and anyone re-running it after an `initial` change got a
+// false result. Both tests now read the scenario through this helper, so each stands on its own.
+function hungerParams(id) {
+    const block = npcBlock(id);
+    const m = block.match(/"hunger":\s*\{\s*"decayPerMin":\s*([\d.]+),\s*"urgentAt":\s*(\d+),\s*"initial":\s*(\d+)/);
+    assert.ok(m, `${id} needs include hunger`);
+    const initial = Number(m[3]);
+    return { block, decayPerMin: Number(m[1]), urgentAt: Number(m[2]), initial, minutesToUrgent: (initial - Number(m[2])) / Number(m[1]) };
+}
 
 for (const id of ['hampshire', 'lord', 'pierce']) {
-    test(`${id} gets hungry within 8 to 20 minutes, and knows P2 holds food`, () => {
-        const block = npcBlock(id);
-        const m = block.match(/"hunger":\s*\{\s*"decayPerMin":\s*([\d.]+),\s*"urgentAt":\s*(\d+),\s*"initial":\s*(\d+)/);
-        assert.ok(m, `${id} needs include hunger`);
-        const minutesToUrgent = (Number(m[3]) - Number(m[2])) / Number(m[1]);
-        firstUrgent[id] = minutesToUrgent;
-        assert.ok(minutesToUrgent >= 8 && minutesToUrgent <= 20, `${id} first urgent hunger is ${minutesToUrgent} min away`);
+    test(`${id} gets hungry at the authored time, and knows P2 holds food`, () => {
+        const { block, initial, minutesToUrgent } = hungerParams(id);
+        // The exact value is the bound (the old 8-20 range could never fail on its own while this
+        // equality pinned the value). 10 / 12.5 / 15 min all sit inside that intended window.
         assert.equal(minutesToUrgent, expected[id].min);
-        assert.equal(Number(m[3]), expected[id].initial);
+        assert.equal(initial, expected[id].initial);
+        // No jitterPct on the hunger need: a jitter would shift the first-urgent time out of the
+        // authored value without failing the equality above, so pin its absence.
+        assert.doesNotMatch(block, /jitterPct/, `${id} hunger has no jitterPct`);
         // needsKnownRooms sits beside needs in the NPC's block, before "needs".
         const start = scen.indexOf(`"id": "${id}",`);
         const from = scen.lastIndexOf('"needsHome"', scen.indexOf('"needs": {', start));
@@ -55,7 +65,7 @@ for (const id of ['hampshire', 'lord', 'pierce']) {
 }
 
 test('the three first-urgent times are staggered', () => {
-    const t = ['hampshire', 'lord', 'pierce'].map((id) => firstUrgent[id]);
+    const t = ['hampshire', 'lord', 'pierce'].map((id) => hungerParams(id).minutesToUrgent);
     assert.equal(new Set(t).size, 3, `distinct first-urgent times: ${t}`);
     assert.ok(Math.max(...t) - Math.min(...t) >= 4, 'at least 4 minutes between first and last');
 });
