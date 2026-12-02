@@ -54,7 +54,7 @@ Placements (every object and person NPC carries this `position`; the phone NPC h
 | library | photo tablet `sc1_photo_tablet` (on the desk) | 5, 4 |
 | library | leather briefcase `sc1_briefcase` | 8, 6 |
 | library | vanity case `sc1_vanity_case` | 2, 7 |
-| library | study keypad, outside `sc1_keypad_outside` | 6, 2 |
+| library | study keypad, outside `sc1_keypad_outside` | 3, 2 |
 | study | keypad log panel `sc1_keypad_log` | 8, 7 |
 | study | sticky note `sc1_sticky_note` (on the desk) | 4, 4 |
 | study | last letter `sc1_last_letter` (side table) | 7, 4 |
@@ -73,10 +73,10 @@ Exact field values. `takeable` is `false` unless stated. No object has `triggerO
 - **`sc1_coffee_slip`**: `"type": "notes"`, `"name": "Coffee slip"`, `"takeable": true, "readable": true`, `"observations": "A kitchen order slip on the spike."`, `"text": "21:00. Terrace. Coffee for Dr Lark, black, two sugars."`.
 - **`sc1_library_desk`**: `"type": "safe"`, `"sprite": "exec_desk_drawer1"`, `"name": "Library desk"`, `"locked": true, "lockType": "key", "requires": "sc1_library_lock", "keyPins": [45, 30, 55, 35], "difficulty": "easy"`, `"observations": "Sir Aubrey's writing desk. The drawer is locked."`, `"contents"`: one note **`sc1_will`**: `"type": "notes"`, `"name": "Last will"`, `"takeable": true, "readable": true`, `"text": "Last will of Sir Aubrey Fane, witnessed by E. Ashdown. Hollowmere House and the estate to my niece, Ada Pellow. To Mira Kestrel and Dr Edwin Lark, my thanks and nothing more: they would only argue about it."`.
 - **`sc1_briefcase`**: `"type": "suitcase"`, `"sprite": "briefcase13"`, `"name": "Leather briefcase"`, the same lock fields as the desk, `"observations": "A leather briefcase with a brass lock. The tag reads R. T."`, `"contents"`: **`sc1_buyout_clause`**: `"type": "notes"`, `"name": "Partnership agreement"`, `"takeable": true, "readable": true`, `"text": "Fane & Thorne Ltd, partnership agreement, clause 14: on the death of either partner, the survivor buys the other's share at its 1998 value. Pencilled beside it: 'a fraction of today's'."`.
-- **`sc1_vanity_case`**: `"type": "suitcase"`, `"name": "Vanity case"`, the same lock fields, `"observations": "A small vanity case with a brass lock. The tag reads A. P."`, `"contents"`: **`sc1_landing_print`**: `"type": "notes"`, `"name": "Instant photo"`, `"takeable": true, "readable": true`, `"text": "An instant-camera print, written on the white strip: '20:57, the landing'. Ada Pellow's selfie on the upstairs landing; behind her, Rufus Thorne at the far end of the study corridor."`.
+- **`sc1_vanity_case`**: `"type": "suitcase"`, `"name": "Vanity case"`, the same lock fields, `"observations": "A small vanity case with a brass lock. The tag reads A. P."`, `"contents"`: **`sc1_landing_print`**: `"type": "notes"`, `"name": "Instant photo"`, `"takeable": true, "readable": true`, `"text": "An instant-camera print, written on the white strip: '20:57, the landing'. Ada Pellow's selfie on the upstairs landing. At the far end of the study corridor, behind her, a figure: too dark to make out."`.
 - **`sc1_photo_tablet`**: `"type": "tablet"`, `"name": "Photo tablet"`, `"locked": true, "lockType": "pin", "requires": "0614"`, `"observations": "The house's shared photo tablet. Everyone's pictures end up here."`, `"contents"`: **`sc1_garden_photo`**: `"type": "notes"`, `"name": "Garden photo"`, `"takeable": true, "readable": true`, `"text": "Garden photo, 21:02, from the shared album: Mira Kestrel and Dr Lark on the terrace, coffee cups in hand, the storm clouds behind them."`.
 - **`sc1_keypad_outside`**: `"type": "notes"`, `"sprite": "m09_keypad1"`, `"name": "Study keypad"`, `"readable": false`, `"observations": "The study door's keypad. Its little screen: 'Last code used 20:58'. The full log is on the panel inside."`. Grants nothing.
-- **`sc1_keypad_log`**: `"type": "notes"`, `"sprite": "m10_keypad_plate1"`, `"name": "Keypad app log"`, `"readable": false`, `"observations": "The keypad's app panel, inside the study door."`, `"triggerOnInteract"`: `[ { "type": "hint", "title": "Study keypad, codes issued", "message": "Codes issued for this door: R. Thorne (partner's code), M. Kestrel (deliveries). Not issued: A. Pellow, E. Lark. Last used 20:58." }, { "type": "grant_facts", "facts": ["sc1_partner_door_code", "sc1_cook_door_code", "sc1_niece_door_code", "sc1_doctor_door_code"], "place": "the keypad log in the study" } ]`. No `contents`, no `minigameData`, not takeable: DL25 and DL26 quiet (fixture D's `d_volkov_ticket` is the same shape).
+- **`sc1_keypad_log`**: `"type": "notes"`, `"sprite": "m10_keypad_plate1"`, `"name": "Keypad app log"`, `"readable": false`, `"observations": "The keypad's app panel, inside the study door."`, `"triggerOnInteract"`: `[ { "type": "hint", "title": "Study keypad, codes issued", "message": "Codes issued for this door: R. Thorne (partner's code), M. Kestrel (deliveries), Hollowmere police (emergency). Not issued: A. Pellow, E. Lark. Last used 20:58." }, { "type": "grant_facts", "facts": ["sc1_partner_door_code", "sc1_cook_door_code", "sc1_niece_door_code", "sc1_doctor_door_code"], "place": "the keypad log in the study" } ]`. No `contents`, no `minigameData`, not takeable: DL25 and DL26 quiet (fixture D's `d_volkov_ticket` is the same shape).
 - **`sc1_sticky_note`**: `"type": "notes"`, `"sprite": "notes_postit1"`, `"name": "Sticky note"`, `"takeable": true, "readable": true`, `"observations": "A yellow sticky note on the desk."`, `"text": "Photo tablet PIN 0614. (Aubrey, you WILL forget again.)"`. Not a clue; no trigger.
 - **`sc1_last_letter`**: `"type": "notes"`, `"name": "Sir Aubrey's last letter"`, `"takeable": true, "readable": true`, `"observations": "An unsealed letter on the side table."`, `"text"`: a short letter to the household about the house, the storm and the port he was saving for the fish course. It names no guest and adds no case fact (the data agent writes it within that rule, 40 to 70 words).
 
@@ -100,7 +100,7 @@ later pass, as in fixture B).
 | `sc1_housekeeper` | Mrs Ashdown | Housekeeper | dining | `margaret_sorensen` |
 | `sc1_inspector` | Inspector Dace | Inspector, on her way | dining (phone) | avatar only |
 
-- **`sc1_housekeeper`** also has `"itemsHeld": [ { "type": "key", "id": "sc1_desk_key", "name": "Library desk key", "takeable": true, "opens_lock": "sc1_library_lock", "keyPins": [45, 30, 55, 35], "observations": "A small brass key on a green ribbon." } ]`.
+- **`sc1_housekeeper`** also has `"itemsHeld": [ { "type": "key", "id": "sc1_desk_key", "name": "Library desk key", "takeable": true, "opens_lock": "sc1_library_lock", "keyPins": [45, 30, 55, 35], "observations": "A small brass key on a green ribbon. Every small lock in the library takes it." } ]`.
 - **`sc1_inspector`**: `"npcType": "phone"`, `"avatar": "assets/characters/helen_carver_headshot.png"`, `"phoneId": "player_phone"`, `"timedConversation": { "delay": 60000, "targetKnot": "first_call", "waitForEvent": "game_loaded", "skipIfGlobal": "sc1_dace_briefed", "setGlobalOnStart": "sc1_dace_briefed" }`. No `spriteSheet` (forbidden on a phone record), no `ring`, no `voiced`.
 - **`social.characters.sc1_housekeeper`** (the witness block; fixture B's Tomás with SC1's numbers):
   `influence: { global: "sc1_housekeeper_influence", min: -100, max: 100, start: 0 }`; thresholds
@@ -185,7 +185,7 @@ Write it as below. Key order as in fixture B. Every `text` and `label` here is f
     "noBlameAllRight": "Every call matched the evidence. The inspector has her poisoner."
   },
   "debrief": {
-    "closingLine": "A door code records a credential, not a person: the keypad log could only say 'one of these two'. A kitchen slip and a photo's timestamp placed the others, and elimination did the rest. You can be sure of a fact you never saw.",
+    "closingLine": "A door code records a credential, not a person: the keypad log could only say 'one of these two'. A kitchen slip and a photo's timestamp placed the others, and elimination did the rest. A figure too dark to see on the landing was still a fact you could be sure of.",
     "notes": [
       { "suspect": "sc1_niece",  "condition": "globalVars.deduction_outcome_sc1_niece === 'wrong_guilty'",  "text": "Ada Pellow inherits and was on the landing, but the keypad log shows she never had the study code." },
       { "suspect": "sc1_cook",   "condition": "globalVars.deduction_outcome_sc1_cook === 'wrong_guilty'",   "text": "Mira Kestrel had the code for deliveries, but the garden photo puts her on the terrace at nine." },
@@ -212,7 +212,7 @@ Every `object` and `trigger` route has `place` (DL18); an `npc` route has none. 
 | Fact id | Suspect | Clue | `label` | `text` | `source` | Routes (kind, id, room, place) |
 |---|---|---|---|---|---|---|
 | `sc1_niece_at_nine` | niece | `in_corridor` | Pellow: on the landing at nine | Mrs Ashdown saw Ada Pellow on the stairs to the study corridor just before nine. | `sc1_housekeeper` | npc `sc1_housekeeper` (dining); trigger `t_sc1_landing_print` (library, in `sc1_vanity_case`), "the instant photo in the vanity case" |
-| `sc1_partner_at_nine` | partner | `in_corridor` | Thorne: in the study corridor at nine | An instant photo taken at 20:57 shows Rufus Thorne in the study corridor. | `sc1_vanity_case` | trigger `t_sc1_landing_print` (library), "the instant photo in the vanity case" |
+| `sc1_partner_at_nine` | partner | `in_corridor` | Thorne: in the study corridor at nine | Rufus Thorne was in the study corridor at nine. | `sc1_inspector` | npc `sc1_inspector` (dining), said only in her `after_close` knot, so earned after the final call. **R1/M1:** no object shows Thorne. The cell must have a route (DL3, DL18, DL30), so it is the closing remark; in every play order Thorne's place is known only by pigeonhole (count). Expected non-DL note: DL12 witness warning (Dace has no `reports` threshold; deliberate) |
 | `sc1_cook_at_nine` | cook | `seen_elsewhere` | Kestrel: on the terrace at nine | A garden photo at 21:02 shows Mira Kestrel on the terrace. | `sc1_photo_tablet` | trigger `t_sc1_photo` (library, in `sc1_photo_tablet`), "the garden photo on the tablet" |
 | `sc1_doctor_at_nine` | doctor | `seen_elsewhere` | Lark: on the terrace at nine | Dr Lark took his coffee on the terrace at nine. | `sc1_coffee_slip` | trigger `t_sc1_slip` (kitchen, loose), "the coffee slip in the kitchen"; trigger `t_sc1_photo` (library), "the garden photo on the tablet" |
 | `sc1_niece_door_code` | niece | `no_code` | Pellow: no study code | The keypad log shows no code issued to Ada Pellow. | `sc1_keypad_log` | object `sc1_keypad_log` (study), "the keypad log in the study" |
@@ -248,10 +248,10 @@ trigger; none sets it.
 | `t_sc1_photo` | `item_picked_up:notes` | `{ "itemId": "sc1_garden_photo" }` | none | `grant_facts ["sc1_cook_at_nine", "sc1_doctor_at_nine"]`, place "the garden photo on the tablet" (one batch, one toast) |
 | `t_sc1_will` | `item_picked_up:notes` | `{ "itemId": "sc1_will" }` | none | `grant_facts ["sc1_niece_gain", "sc1_cook_gain", "sc1_doctor_gain"]`, place "the will in the library desk" |
 | `t_sc1_buyout` | `item_picked_up:notes` | `{ "itemId": "sc1_buyout_clause" }` | none | `grant_facts ["sc1_partner_gain"]`, place "the agreement in the briefcase" |
-| `t_sc1_landing_print` | `item_picked_up:notes` | `{ "itemId": "sc1_landing_print" }` | none | `grant_facts ["sc1_niece_at_nine", "sc1_partner_at_nine"]`, place "the instant photo in the vanity case" |
+| `t_sc1_landing_print` | `item_picked_up:notes` | `{ "itemId": "sc1_landing_print" }` | none | `grant_facts ["sc1_niece_at_nine"]`, place "the instant photo in the vanity case" |
 | `t_sc1_study_seen` | `room_entered:sc1_study` | none | none | `set_global sc1_study_seen true` (neutral; grants nothing) |
 | `t_sc1_letter` | `item_picked_up:notes` | `{ "itemId": "sc1_last_letter" }` | none | `complete_task sc1_read_letter` |
-| `t_sc1_car` | `global_variable_changed:sc1_inspector_here` | `{ "value": true }` | `!globalVars.deduction_closed` | `hint`, title "Hollowmere House", message "Headlights in the drive: the inspector is here. Make the call on the case file in the dining room." |
+| `t_sc1_car` | `global_variable_changed:sc1_inspector_here` | `{ "value": true }` | `!globalVars.deduction_closed` | `hint`, title "Hollowmere House", message "Headlights in the drive: the inspector is here. Make the call on the case file in the dining room when you're sure." |
 
 Single-fact grants use `grant_facts` with one fact, so every clue toast names its place ("Noted: 1 clue from the
 coffee slip in the kitchen"), and the cracking lint's R2-4 (which reads only `grant_fact`) stays quiet.
@@ -312,7 +312,7 @@ conclusion screen (DL9(e)): hence `bond_visualiser` with a header free of COMPLE
    `"headerText": "CASE CLOSED"`, `closingCard.lines`: "The inspector's car went back down the drive with one
    more passenger." / "Hollowmere House kept its silver, and most of its secrets." `credits`: `{ "text": "THE
    LAST COURSE", "style": "title" }`, `{ "text": "CASE CLOSED", "style": "subtitle" }`, `{ "text": "" }`,
-   `{ "text": "Every call was right.", "condition": "globalVars.deduction_solved" }`.
+   `{ "text": "The inspector has her poisoner." (plus "It took a second look to be sure." when `deduction_wrong_calls >= 1`), "condition": "globalVars.deduction_solved" }`.
 2. **Loss**: the same trigger, `"condition": "globalVars.mission_failed"`, `"playlist": "end"`, `"outcome":
    "active"`, the same three flags, `"headerText": "THE STORM TOOK THE POISONER"`, `closingCard.lines`: "The road
    reopened at dawn." / "By then the poisoner had gone with the storm." `credits`: `{ "text": "THE STORM TOOK THE
@@ -474,7 +474,7 @@ PIN is only in the closed study).
 | study (keypad log) | Lark; Pellow (no code) | Kestrel, Thorne (at nine) |
 | desk (will) | Lark; Kestrel (gains nothing) | Pellow, Thorne (codes; Thorne's gain is forced but his code is not) |
 | briefcase | Lark | Pellow, Kestrel, Thorne |
-| vanity case (landing print) | Lark; Kestrel (seen elsewhere, by pigeonhole) | Pellow, Thorne (codes) |
+| vanity case (landing print: Pellow and a blurred figure) | Lark | Pellow (code), Kestrel, Thorne |
 | tablet (garden photo) | Lark; Kestrel | Pellow, Thorne (codes) |
 
 **DL6**: with every route, all four are decided as the solution (Thorne guilty, three clear); the witness has 3
@@ -530,7 +530,7 @@ on port 3043.
     clue with its place, the `closingLine`, no `notes` line, the `stakesStrict` override in the stakes line.
 13. Finish: assert the engine's ending warning names the optional letter task; choose to end now. Assert the
     neutral `CASE CLOSED` header, the win music entry (`playlist "victory"`), credits with `headerText`, and the
-    "Every call was right." line.
+    "The inspector has her poisoner." (plus "It took a second look to be sure." when `deduction_wrong_calls >= 1`) line.
 
 **Job 2 `showcase-board-retry`.** Steps 1–10 of job 1 (shortcut allowed: pick everything up, then phone "I'm
 ready"). Mark Pellow Poisoner, Thorne Cleared; make the call. Assert the retry panel with the `retryBody`
@@ -553,7 +553,7 @@ assert the debrief reopens, the outcomes are still unwritten until disclosure, a
 | P-c | Witnesses cover every suspect equally | Holds: each of Ashdown's three topics names all four guests once (one granting line, three neutral) | §11.1 |
 | P-d | Locks are not tells | Holds: Thorne's briefcase and Pellow's vanity case, one key and one lockpick path, identical lock fields | §2.1 |
 | P-e | Help and favours do not track guilt | N/A: no favours or volunteers | — |
-| P-f | Records verify both ways | Holds: the slip and the photo place two clear guests; the landing print places Thorne (and Pellow); the will clears two and the agreement marks Thorne | §5 |
+| P-f | Records verify both ways | Holds: the slip and the photo place two clear guests; the landing print places Pellow and a blurred second figure (Thorne's place at nine is only ever known by pigeonhole); the will clears two and the agreement marks Thorne | §5 |
 | P-g | Voice | Holds by spec: one warm and one guarded line each; four guarded shapes, Lark's shares Thorne's construction; blind-read target: no split between Thorne and the three | §11.2 |
 | P-h | Tamper lists mix | N/A: no tamper | — |
 | P-i | Hidden foes by role; ids by suspect and slot | Holds: no foes; cell ids `sc1_<role>_<slot>`; no shipped one-suspect condition (debrief notes read outcomes, as fixture B's do) | §5 |
@@ -575,7 +575,8 @@ assert the debrief reopens, the outcomes are still unwritten until disclosure, a
 5. Ashdown's thresholds: `wary` −30 (plan), plus `refuses` −45 and `reports` −60 (DL12 asks for `reports`). The
    plan's "−15 per clue topic" is fixture B's charge: the first question is free.
 6. `onMissedGuilty` also holds `fail_mission` (strict: "one wrong or missed call"; fixture D does the same).
-7. The start inventory has the lockpick the plan names as the second way into the desk and cases.
+7. The start inventory has the lockpick the plan names as the second way into the desk and cases. R1/m5: it carries `puzzle_graph_unlocks` for the three key locks and says picking takes a while; the kind word's key is the quick way, and Ashdown adds a pointer to the optional letter.
+11. R1 changes: the print shows a blurred figure; `sc1_partner_at_nine` is earned only from Dace's `after_close` (global `se_intel_sc1_partner_at_nine` added); the log lists the police emergency code; the start phone carries `puzzle_graph_unlocks: [sc1_study]`; credits add the retry line.
 8. The keypad log is a `notes`-type panel with a `triggerOnInteract` hint and grant (fixture D's ticket shape),
    so its route is `via: "object"`.
 9. Single-fact clue triggers use `grant_facts` (with `place`), not `grant_fact`.

@@ -8,7 +8,7 @@ Dr Edwin Lark: Thirty years his doctor, and tonight I could do nothing for him. 
 -> hub.topics
 
 === hub ===
-Dr Edwin Lark: Yes? Ask away. I've nowhere to be until the road clears.
+Dr Edwin Lark: Yes? Ask away. The road isn't going anywhere, and neither am I.
 -> topics
 
 = topics

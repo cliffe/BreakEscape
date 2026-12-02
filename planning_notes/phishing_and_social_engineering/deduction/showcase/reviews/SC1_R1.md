@@ -186,3 +186,17 @@ has her poisoner."
 | Blocker | 0 |
 | Major | 2 (M1, M2) |
 | Minor | 10 (m1 to m10) |
+
+## Round 1 outcomes
+
+Validator `--strict-social --no-graph`: 0 errors, 4 warnings (2 `grant_facts` schema, the 60 s `timedConversation`, DL12 witness note for Dace). No DL8 or DL6 finding. dialoguelint none; inkcheck and loopcheck clean on all six.
+
+- **M1 fixed.** The print shows Pellow and a figure too dark to make out. `t_sc1_landing_print` grants only `sc1_niece_at_nine`. DL3 and DL30 need Thorne's `at_nine` cell to exist and have a route, so `sc1_partner_at_nine` stays, earned only from Dace's `after_close` (npc route; new global `se_intel_sc1_partner_at_nine`). Before the call Thorne's place is known by count only. This costs one DL12 warning (Dace has no `reports` threshold). `closingLine` reworded. Case sheet §2.1, §5, §6, §12, §14, §15 updated.
+- **M2 fixed.** Keypad log adds "Hollowmere police (emergency)".
+- **m1, m3, m4, m6, m7, m8 fixed.** Ashdown's "Sir Aubrey spoke kindly"; keypad moved to (3,2) (needs a screenshot check); key observations; Lark's hub line; Dace's code line; the letter's closing line; Dace's sticky-note line.
+- **m2 partly.** Car hint now says "when you're sure". The immediate arrival after "Yes. Come now." is unchanged (needs an engine-side delay).
+- **m5.** Lockpick has `puzzle_graph_unlocks` for the three locks (and the phone for `sc1_study`) and says picking takes a while. The kind word now also gets the key's "opens every small lock" line and a pointer to the optional letter. Lockpick kept.
+- **m9 deferred** to lint X20 (schema owner).
+- **m10.** Credits now read "The inspector has her poisoner." plus "It took a second look to be sure." when `deduction_wrong_calls >= 1`. Bridge job 2 must check that `deduction_wrong_calls` counts a wrong first attempt before a right retry.
+- **Blind read** (fresh Sonnet): fair but absence-based; Thorne 6 rising to 9 by elimination; no contradiction. Raised and not fixed: all four guests' "Where at nine?" answers are evasive filler; Ashdown says she kept guests in the dining room though they roam; the stakes warning repeats three times; the 20:58 log time versus the 21:02 photo. Watch-line duplicate fixed.
+- **For the bridge writer.** No knot, cell or global renamed. Added: global `se_intel_sc1_partner_at_nine`; fact `sc1_partner_at_nine` now earned only after the close; the print no longer grants it; keypad at (3,2); credits line added.

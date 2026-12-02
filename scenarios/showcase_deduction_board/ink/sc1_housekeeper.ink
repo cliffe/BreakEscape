@@ -63,7 +63,7 @@ Mrs Ashdown: Who else holds a code, I couldn't swear to. The full list is on the
     -> wary
 }
 Mrs Ashdown: I witnessed the will myself. The house and the estate go to Miss Pellow. #grant_fact:sc1_niece_gain
-Mrs Ashdown: Mr Thorne's business with Sir Aubrey is in papers I never saw. He spoke kindly of Cook and Dr Lark.
+Mrs Ashdown: Mr Thorne's business with Sir Aubrey is in papers I never saw. Sir Aubrey spoke kindly of Cook and Dr Lark.
 { sc1_housekeeper_kind_given:
     Mrs Ashdown: The will is in the library desk. You have my key. Lock the drawer again after.
 - else:
@@ -95,7 +95,8 @@ Mrs Ashdown: Well. Thank you. Nobody else has thought to say so. #set_global:sc1
 { sc1_ashdown_thanked:
     Mrs Ashdown: Here, the library desk key. Sir Aubrey's will is in that drawer, and someone sensible ought to read it. #give_item:key
 }
-Mrs Ashdown: Bring it back when you're done. I count my keys.
+Mrs Ashdown: It opens every small lock in the library. Bring it back when you're done. I count my keys.
+Mrs Ashdown: And Sir Aubrey left a last letter in the study. Do read it. He'd want someone to.
 -> hub.topics
 
 === leave ===

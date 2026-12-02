@@ -8,6 +8,7 @@ VAR sc1_dace_briefed = false
 VAR sc1_inspector_here = false
 VAR sc1_study_seen = false
 VAR deduction_closed = false
+VAR se_intel_sc1_partner_at_nine = false
 VAR deduction_decidable_sc1_niece = false
 VAR deduction_decidable_sc1_partner = false
 VAR deduction_decidable_sc1_cook = false
@@ -51,7 +52,7 @@ Make the call on the case file in the dining room, once I'm there.
 
 === code ===
 { sc1_dace_briefed:
-    1847, for the study door. Write it on your hand this time.
+    1847, for the study door. Same as before.
 }
 -> hub.topics
 
@@ -86,6 +87,7 @@ One call, so make it count.
 
 === study ===
 Sir Aubrey wrote his letters at that desk. If there's a last one, read it. Families always ask what it said.
+And if he left a PIN on a sticky note again, that's how half my burglaries start.
 -> hub.topics
 
 === come_now ===
@@ -107,6 +109,9 @@ Right. Message me if anything turns up. Keep everyone away from their cars. #exi
 
 === after_close ===
 It's with me now. You did the hard part. Go and get some sleep.
+{ not se_intel_sc1_partner_at_nine:
+    For the file: Thorne was at the end of that corridor at nine. #grant_fact:sc1_partner_at_nine
+}
 + [Goodnight, Inspector.]
     Goodnight. Lock up behind me. #exit_conversation
     -> after_close
