@@ -105,6 +105,9 @@ function cleanFoothold(f) {
     for (const key of ['sprite', 'observations', 'storeIn']) {
         if (typeof f[key] === 'string' && f[key]) out[key] = f[key];
     }
+    // A venue's Wi-Fi (wifiLinkItem: false) has no link item and no view; the itemId fallback
+    // above stays as it is, because every lab foothold relies on it.
+    if (f.wifiLinkItem === false) out.wifiLinkItem = false;
     return out;
 }
 
@@ -213,6 +216,7 @@ export class NetworkLinks {
         if (typeof show !== 'function') return 0;
         let shown = 0;
         for (const f of this.footholds.values()) {
+            if (this._noLinkItem(f)) continue;
             if (this._trayItem(f.itemId)) continue;
             const item = {
                 id: f.itemId, type: 'network_link', name: f.name || 'Network link',
@@ -224,6 +228,31 @@ export class NetworkLinks {
             if (show(item, { restored: true })) shown++;
         }
         return shown;
+    }
+
+    /** The room object data of an access point by id: a loaded sprite's scenarioData, else the scenario's own. */
+    _apObject(apId) {
+        for (const room of Object.values(win().rooms || {})) {
+            for (const sprite of Object.values(room?.objects || {})) {
+                if (sprite?.scenarioData?.id === apId) return sprite.scenarioData;
+            }
+        }
+        const rooms = win().gameState?.scenario?.rooms || win().gameScenario?.rooms || {};
+        for (const room of Object.values(rooms)) {
+            const hit = (room?.objects || []).find(o => o?.id === apId);
+            if (hit) return hit;
+        }
+        return null;
+    }
+
+    /** True for a foothold that takes no link item (wifiLinkItem: false on the foothold or its source AP). */
+    _noLinkItem(foothold) {
+        if (!foothold) return false;
+        if (foothold.wifiLinkItem === false) return true;
+        if (foothold.wifiLinkItem === undefined && foothold.via === 'wifi' && foothold.sourceId) {
+            return this._apObject(foothold.sourceId)?.wifiLinkItem === false;
+        }
+        return false;
     }
 
     /** Every held foothold, in the order the server gave them. */
@@ -667,8 +696,9 @@ export class NetworkLinks {
         this._emit('network_joined', { apId, footholdId: foothold.id, networkId, already: !!body.already }, apId);
         if (body.already) return { action: 'already', footholdId: foothold.id };
         this._emit('network_foothold_gained', { footholdId: foothold.id, via: foothold.via, networkId, sourceId: apId }, apId);
-        // Seeing what is exposed is the point: the first join opens the view
-        if (body.first) this.open(foothold.id);
+        // Seeing what is exposed is the point: the first join opens the view (a venue's Wi-Fi has none)
+        const noView = foothold.wifiLinkItem === false || this._apObject(apId)?.wifiLinkItem === false;
+        if (body.first && !noView) this.open(foothold.id);
         return { action: 'joined', footholdId: foothold.id, first: !!body.first };
     }
 
