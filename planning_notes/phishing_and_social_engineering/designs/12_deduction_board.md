@@ -1,6 +1,7 @@
 # 12 — Deduction board: who is the cultist?
 
 > The implementation plan lives in `../deduction/DEDUCTION_IMPLEMENTATION_PLAN.md` and wins where they differ.
+> Lint ids DL1 to DL33 are defined in the implementation plan's §8; they are lint ids, not work items of this design.
 
 Status: proposal, 2026-10-22. Not scheduled. Narrative examples are provisional (see
 `../../eldritch_hacker/DIRECTION.md`: the cult, cast and setting await the universe-bible pass).

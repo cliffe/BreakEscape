@@ -1706,6 +1706,7 @@ name and the browser reads one object:
   "conceptCards": [ ... ],    // 02, 07: { id, title, text, image? }, plain-text teaching cards
   "osint": { ... },           // 02; a lookup's `unlockedBy` is { "visited": "<siteId>" | "<siteId.pageId>" } or { "fact": "<factId>" }
   "intelBoard": { "title": "...", "readyToast": "...", "people": [...], "readinessSlots": { ... } },   // 03, §4; readyToast optional (default built from the target's channels)
+  "deduction": { ... },       // 12, deduction/DEDUCTION_IMPLEMENTATION_PLAN.md §4. Opt-in: required title, verdictNoun, suspects, slots, clues, profiles, solution, brief, verdicts, stakes; optional guiltyCount, strings (the eleven overridable engine rows), nudge, markedLabel, earlyCollapse, favours, onEarn, debrief
   "phishTargets": [ ... ],    // 04, §7
   "triageSets": [ ... ],      // 05; each set holds its own flagChips
   "landingPages": [ ... ],    // 07
@@ -1714,6 +1715,8 @@ name and the browser reads one object:
   "awarenessEpisode": { ... } // 11: present only in an awareness episode's scenario
 }
 ```
+
+**Deduction.** `social.deduction` is the one block of the deduction board (`12`; the plan is `../deduction/DEDUCTION_IMPLEMENTATION_PLAN.md`, §4). It is closed in `scripts/scenario-schema.json` (`socialDeduction`); keys starting with `_` are notes. A clue fact in `social.intelFacts` carries `deduction: { suspect, clue }` and becomes one cell of the case (schema entry `socialIntelFact`). The browser receives only the public view; the server keeps the solution (`app/models/break_escape/deduction_case.rb`, `PUBLIC_KEYS`). A scenario without `social.deduction` is not changed by any of this.
 
 **Contacts.** `mailClient.contacts[]` entries are `{ id, person, name, addresses[], role,
 revealedBy, character?, targetId? }`. `person` is a `social.people` id. `revealedBy` is the
@@ -1772,7 +1775,7 @@ brands are invented (`07` §1), so no brand name needs an exception here.
 |-------------|----------------|-------|
 | `mail_terminal` | `{ accountIds: [...], defaultAccount? }` | opens `mail-client`; a phone item may also list `accountIds` (Eldritch Hacker; no flow in the lab) |
 | `osint-workstation` | `{ siteIds: [...], start? }` | ids from `social.osint.sites`; the workstation opens only those (every site when `siteIds` is absent). `start` is a location (`company`, `company.team`, `social.pierce`, `~tools`); without it the browser reopens at `se_osint_state.at` (back-ported 2026-10-22) |
-| `case-file` | `{ mode }` | one of `scope`, `plan`, `recon`, `defender`; one board object per mode, default `recon` |
+| `case-file` | `{ mode, allowSubmit? }` | one of `scope`, `plan`, `recon`, `defender`, `deduction`; one board object per mode, default `recon`. `deduction` shows the case from `social.deduction`; `allowSubmit` is read only from a placed object, so an ink tag or mapping launch opens the board for viewing and marking and never closes the case (`systems/minigame-starters.js` `startIntelBoardMinigame`) |
 | `triage-workstation` | `{ triageSetId, stage?, conclusionTaskId? }` | `stage` overrides the set's stage (only with a `{stage}` prefix); `conclusionTaskId` is the task the reopen re-emit checks (§11 "Reopen re-emits") (back-ported 2026-10-22) |
 | `page-builder` | `{ landingPageId, targetId? }` | |
 | `phone` (existing type) / NPC with call data | `{ callId }` | ids from `social.pretextNpcs`. **Engine change:** the whole phone path in `systems/interactions.js` is gated at line 1355 by `data.type === 'phone' && (data.text || data.voice || data.npcIds)`, so a phone carrying only `{ callId }` never enters it. The `callId` check goes **above that gate** (a separate `if (data.type === 'phone' && data.callId)`, or `data.callId` added to the gate condition with the `callId` branch first inside it). It checks the lockout (§8) and then opens `pretext-prep`; no new sprite, and a schema entry for the `callId` pointer. **Which record opens:** `pretextNpcs[callId].character` names the `social.characters` entry; a `phone` object opens that character's `channels.phone` record in `phone-chat`, and an NPC sprite opens `channels.person` in `person-chat` and carries `callId` as a top-level NPC field (add it to the NPC schema), which `pretext-prep` reads |
@@ -2008,6 +2011,18 @@ Items other docs depend on. Each has a code location. The consolidated cross-doc
 | S13 | **World influence pip.** A small bar above a character's sprite, drawn while the character's influence differs from its start value (it hides again if the value returns to the start) and redrawn on `npc_influence_changed`. It reads the same global and thresholds as S4 and is skipped for characters with no sprite, no `social.characters` entry, or a resolved `influence.display.pip` of `false` (§8). It is a sibling of the combat health bar and is replaced by it if `combatHostile` fires | new `ui/npc-influence-pips.js`, modelled on `ui/npc-health-bars.js` (Phaser graphics at the health bar's fixed `overlayDepth(850)`, or at sprite depth + 1 if the pip must sort with its sprite; theme colours from `ui/theme-colours.js`). The health bars follow their sprites because `core/game.js` calls `window.npcHealthBars.update()` every frame (about line 2164), so the pip needs the same: create it beside `window.npcHealthBars` (about line 1679) and call its `update()` beside line 2164 |
 | S14 | **Mail devices and found mail.** `mail_terminal` joins `PICKUP_THEN_INTERACT_TYPES` so a takeable one is picked up and then opened from inventory. The `mail_terminal` branch sits **after** the generic lock check (`data.locked === true`, about line 1340, alongside the `phone` branch at about 1355), so a locked terminal asks to be unlocked first. The pickup block (about 776-784) runs `addToInventory` and re-enters `handleObjectInteraction` with no lock test, so a takeable device with `locked: true` must not be auto-picked-up and opened by it until it is unlocked. The server-side unlock endpoint accepts a takeable item, whether or not the player holds it, as long as it is declared in a room's `objects` array: `validate_unlock` looks the target up in `rooms[*].objects` by `id`, `name` or the client-generated id, first hit across rooms (`game.rb:1092-1105`), and never consults the inventory. A terminal that exists only in an NPC's `itemsHeld`, a container's `contents` or at runtime gets "Object not found". Rule: a takeable `mail_terminal` is a room object with a scenario-unique `id`, which the validator checks (S11); no server change; per-device `accountIds` and per-contact `accountIds`; mailbox history from seeded messages with `folder` `inbox` or `sent`; message `highlights` that call `grantFact` or the notes API; `emailKnots`; the open check in the mail bridge; the mail runner's handling of `#compose_reply:<targetId>` and `#mail_later:<seconds>:<knot>`; job kinds `seed` and a `choice` field on ink jobs; `deliverAt` | `systems/interactions.js` (the set at about line 776 and the `mail_terminal` branch); `minigames/mail-client/` (new); the mail runner (S6); `systems/social-intel.js` (`grantFact`); `window.addNote` in `notes-minigame.js` |
 | S15 | **`grant_fact { fact }` action.** `applyActions` calls `grantFact(fact)` (`02` N2, `systems/social-intel.js`) and shows a toast ("Noted: <fact label>") beside the note it adds. `triggerOnInteract` runs `applyActions` and returns before any object text shows (`interactions.js:717-721`), so the toast is the stand-in's only feedback. Used by the Phase 1 stand-in grants, by `06` call grants and by the awareness runner | `systems/apply-actions.js` (new case beside `set_global`); `systems/social-intel.js` (`grantFact`); `systems/interactions.js` `triggerOnInteract` (`:719`) |
+| S16 | **`social.deduction` schema and the fact field.** The closed `socialDeduction` block and the `deduction: { suspect, clue }` field on an intel fact (deduction plan §4.1, §4.2) | `scripts/scenario-schema.json` (`socialDeduction`, `socialIntelFact`) |
+| S17 | **Evaluator, grader, Ruby port and conformance fixtures.** The rule language (`has`, `not`, `all`, `any`, `markedAtLeast`), the three-valued evaluation and the grader, with a Ruby twin and one conformance file both run against (deduction plan §4.3, §5.1, §5.8) | `systems/social-deduction.js` (`evalRule`, `evaluateAll`, `grade`); `lib/break_escape/deduction_eval.rb`; `test/js/fixtures/social_deduction/conformance.json` |
+| S18 | **Scenario `triggers`.** A top-level array of event-to-actions rules, engine-wide and opt-in (deduction plan §4.6, §5.2) | `systems/scenario-triggers.js` (`installScenarioTriggers`); installed in `core/game.js` |
+| S19 | **Ink tags** `#grant_fact:<id>`, `#verdict:<kind>[:<suspect>]`, `#verdict_close` and `#deduction_favour[:<suspect>]` (deduction plan §5.3) | `minigames/helpers/chat-helpers.js` (the tag switch) |
+| S20 | **New `applyActions` cases:** `verdict`, `verdict_close`, `grant_facts`, `deduction_tamper`, `fail_mission`, `reveal_hostiles`, `lose_ally`; `grant_fact` also takes a numeric `route` (deduction plan §5.4) | `systems/apply-actions.js` |
+| S21 | **The deduction runtime.** Installed only for a scenario with `social.deduction`; the route client, verdicts, cell and route claims, close, retry, Finish and the debrief hand-over (deduction plan §5.5) | `systems/deduction-runtime.js` (`installDeductionRuntime`); installed in `core/game.js` |
+| S22 | **Board `deduction` mode and the debrief.** The model, the views and the fixed strings (deduction plan §6) | `minigames/intel-board/deduction-model.js`, `deduction-view.js`; `systems/deduction-strings.js`; `intel-board-minigame.js` |
+| S23 | **Deduction lints DL1 to DL33.** They are lint ids, not design-12 work items, and are defined in the deduction plan's §8; DL19 is the schema itself | `scripts/validate_social/deduction.rb`, `scripts/validate_social/triggers.rb` |
+| S24 | **The board through the launch routes** (a placed object, `#trigger_minigame:case-file`, an `openMinigame` mapping); `allowSubmit` only from a placed object (deduction plan §5.12) | `systems/minigame-starters.js` (`startIntelBoardMinigame`); `systems/minigame-registry.js` |
+| S25 | **Deduction authoring notes, DL25 and the `shredder` schema entry** (deduction plan §5.13) | `scripts/validate_social/triggers.rb` (DL25, DL26); `scripts/minigame-data-schemas.json` (`shredder`); the authoring notes go in `README_scenario_design.md` "Deduction cases" (packet P10-X2) |
+
+Phase 10b (outside the core, before the first real mission) holds the minigame packets E3 to E12 and the showcase scenarios (deduction plan §10.4).
 
 **Capture note owner.** The capture note has no S-item of its own. `07` N11 owns the model's `captureGranted`, and `01` N6 owns the one call on the mail client's send path (`01` §3 item 2) that stores the victim outcome and adds the note.
 
@@ -2015,7 +2030,7 @@ Back-compat checklist for any of these changes: `applyActions` `set_global` stil
 turns hostile through `#hostile`; m02 guards and ward nurse are not turned hostile by ink arithmetic; m04 Vance and m05
 Patricia pairs need no change; `neye-eve.json` is untouched; a story with none of the new externals
 or variables loads with no warning; a story that declares the new externals loads from the phone
-preload, the bark path and a dry run.
+preload, the bark path and a dry run. See §4.10 of the deduction plan for what stays dormant without `social.deduction` or `triggers`.
 
 ---
 
@@ -2097,6 +2112,19 @@ lists the triage sizes and the domain ids.
 | No generated text | no language model anywhere in the game; free text is unscored and unread | 7 |
 | Free text in dialogue and mail | none in this build (the first slice); a scenario that allows a free-text box treats it as unscored and unread (§7, §10). Decided here; not an open question | 6, 1 |
 | Lab ink and reply features | the lab's mail stories end each reply with no choices, no `#compose_reply` and no `#mail_later`; thread `expects` is never set | 10 |
+| Deduction suspects | 1 to 6 suspects per case (fixtures 3 to 5); `social.deduction.suspects` | 12 |
+| Deduction evaluator | Sound, with the pigeonhole step (`guiltyCount`), not complete: a rule can stay undetermined when the held cells would settle it by a longer argument. Values `T`, `F`, `U`; guilty when any profile is `T`, clear when every profile is `F` (`systems/social-deduction.js` `evalRule`, `evaluateAll`) | 12 |
+| Stated number of guilty | A brief never states how many are guilty; `guiltyCount` is optional and, when set, feeds only the evaluator's count step | 12 |
+| First verdict stands | The server refuses a second verdict on a suspect (`verdict already given`), so the first stands; a retry (`retry: 1`) clears every final verdict and reopens the case | 12 |
+| Knockout | A `ko` verdict counts as guilty always; the server allows kind `ko` only when attacks are on (`deduction_case.rb` `deduction_verdict_refusal`) | 12 |
+| Verdict kinds | `accuse`, `report`, `ko`, `act`, `trust`, `final` (`deduction_case.rb` `VERDICT_KINDS`). `trust` is the one kind that records `clear`; every other kind records `guilty`, and `final` carries either value | 12 |
+| Verdict nouns that name a next step | `verdictNoun.guilty` and `.clear` are the mission's words for the two calls. A case may word them as a next step ("Refer to HR", "No further action"); the engine's truth line and mark confirmations are worded to read as the call whichever noun is used (`systems/deduction-strings.js`). This is an authoring rule, not a lint | 12 |
+| No verdict at close | A suspect with no verdict when the case closes is recorded `clear` with kind `none`, shown as "Not named" (`deduction_case.rb` `close_deduction_case!`) | 12 |
+| How a case closes | Only through a warned route: the final call on a board opened from a placed object with `allowSubmit`, or an authored `verdict_close` inside a `confirm_action` (DL12); never from an ink tag or mapping launch | 12 |
+| Nudge | `nudge` is a boolean each case states; the runtime nudges only when `deduction.nudge === true` (`systems/deduction-runtime.js`, "The nudge") | 12 |
+| Marks | Marks are the player's notes and are never graded; they live in the browser's `ded_mark:` globals | 12 |
+| Early collapse | `earlyCollapse` defaults `maxGuilty` 0 and `minOpen` 0.5; DL8 checks the opening facts against them, with `allowEarly` suspects left out | 12 |
+| Banned player-facing terms | `tokens`, `mystic`, `fez`, `quest cards`, `elder sign`, `fade to black` (DL15, `scripts/validate_social/deduction.rb` `BANNED`) | 12 |
 
 ---
 
@@ -2207,3 +2235,16 @@ general mechanics" and "Social-engineering: attack mechanics".
 | Defender strings | `strings` keys `defDomainTier<N>`, `tellFormOrigin`, `tellHoverMismatch`, `padlockDecoy` | P5-E, P5-G |
 | `wordings` | Exactly one `match: true`, at least one `slips: true`, and none with both. A `match` wording scores full, a `slips` wording zero, any other half | P5-A, P5-C |
 | Victim `domainId` | The victim record keeps the chosen domain option id of the page that was sent | lab fix round 4 |
+
+**Deduction board and scenario triggers (`12`; engine-wide and opt-in)**
+
+| Addition | Contract | Source |
+|---|---|---|
+| `triggers` | Top-level array of `{ id, on, where?, condition?, once?, actions[] }`. It installs only when non-empty. Armed on `game_loaded`; `once` defaults to true and is recorded in the boolean global `trig_fired:<id>`; `where` matches when every key is `===` the event payload's key; `condition` is the strict global condition; actions run with `source: "trigger:<id>"`. The engine's own pickups at load are ignored once | `systems/scenario-triggers.js` (`installScenarioTriggers`, `matchesWhere`, `FIRED_PREFIX`) |
+| `mission_failed` | A global holding the reason text. `fail_mission { reason }` writes it; inside a deduction action list the server writes it and it stays set | `systems/apply-actions.js` (`fail_mission`); `deduction_case.rb` (`run_deduction_actions!`) |
+| `#grant_fact:<id>` | Ink tag; grants the fact through the runtime, or through `applyActions` when no runtime is installed | `minigames/helpers/chat-helpers.js` |
+| `lose_ally` | `{ npc, global?, leave?, text? }`: sets the gate global, then the NPC walks out (or is hidden). Usable without `social` | `systems/apply-actions.js` |
+| `reveal_hostiles` | `{ npcs[] }`: shows foes placed `initiallyHidden` with `hostile.startHostile`; each turns hostile on its first reveal | `systems/apply-actions.js` |
+| Other deduction actions | `verdict`, `verdict_close`, `grant_facts`, `deduction_tamper`, and `grant_fact` with a numeric `route`; with no deduction runtime they do nothing | `systems/apply-actions.js` |
+| Routes | `POST deduction/fact`, `verdict`, `close`, `retry`, `favour` and `finish`, on the game; each answers 404 for a scenario with no case | `config/routes.rb`; `games_controller.rb` |
+| Lint ids | DL1 to DL33 are lint ids, defined in the deduction plan's §8; they are not work items of `12` | `scripts/validate_social/deduction.rb`, `triggers.rb` |
