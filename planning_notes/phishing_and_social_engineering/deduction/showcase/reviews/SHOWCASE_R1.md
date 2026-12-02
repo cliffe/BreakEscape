@@ -349,3 +349,265 @@ is in, subject to the engine check in §6.
 
 New for round 2 to check: SC6 as a whole (new); the DL8 tables (hand-worked: the data agents confirm with the
 validator); open points 1, 2 and 4 (engine checks the case sheets must cite).
+
+---
+
+# Round 2
+
+Reviewer: fresh adversarial read-only reviewer. Target: `SHOWCASE_PLAN.md` rev 1 (commit `f7727d5b0`). Line refs are
+rev 1's plan lines unless a file is named. Engine paths are under `public/break_escape/js/` unless they start
+with `app/`, `lib/` or `scripts/`.
+
+## R1 findings: status
+
+| Finding | Status |
+|---|---|
+| SR1-1 | Holds: steps at `wrongCount` 1 and 2 are reachable with two innocents (:355-364). The rite sum needs a condition the grammar can express (SR2-6) |
+| SR1-2 | Holds. Re-worked: opening 1 decided / 3 open / 0 guilty; after the code log and the photo, Thorne goes `in_corridor` by pigeonhole and guilty by `guiltyCount` with `gain` blank (:207, :213-220) |
+| SR1-3 | Holds for SC1, SC2, SC3, SC5, SC6 (re-worked by hand). For SC4 the table is right but the margin is exactly `minOpen` and the cleared pair makes the tamper beats moot (SR2-5) |
+| SR1-4 | Holds; the open point is settled below (Q1: yes) |
+| SR1-5 | Holds (:410-411) |
+| SR1-6 | Holds |
+| SR1-7 | The split holds, and the guard now counts interactions (:127-130). **SC6 itself is over budget** (SR2-1) |
+| SR1-8 | Holds; the review form wiring needs four triggers (SR2-8) |
+| SR1-9 | Holds; "chips the player holds" is not buildable (SR2-11) |
+| SR1-10 | Holds (both lists, `at: "verdict"`); the toast goes silent once the list is used up (SR2-7) |
+| SR1-11 | Holds in principle; SC6's phishing has scope, framing and voice problems (SR2-1, SR2-2, SR2-10) |
+| SR1-12 | Holds (:1057-1058) |
+| SR1-13 | Holds (:682-688) |
+| SR1-14, SR1-15, SR1-16 | Hold |
+| SR1-17 | **Regressed.** SC6's `cost: true` in a top-level trigger is a DL16 error and gives no coverage (SR2-3) |
+| SR1-18 to SR1-27 | Hold (SR1-22's lift arithmetic: SR2-6) |
+| SR1-28 | Partly. The emulated swipe does write a row (Q3), but the row cannot be the flaggable anomaly (SR2-4) |
+| SR1-29 | Holds |
+| SR1-30 | Holds: the event string is `'player_ko'` (`events/combat-events.js:3`, emitted at `systems/player-health.js:122`). "The player in the Undercroft" needs a global (SR2-6) |
+
+## The three engine answers
+
+**Q1. Does a server write fire `global_variable_changed:deduction_closed`? Yes.** On close the server writes the
+outcome globals, then the count globals, then `deduction_closed` and `deduction_solved` in one
+`write_server_globals!` (`app/models/break_escape/deduction_case.rb:702-709`). `write_server_globals!` records the
+names in write order (`app/models/break_escape/wearables.rb:136-139`, `app/models/break_escape/game.rb:224-227`).
+`deduction_answer` adds them to the answer as `serverGlobals` (`app/controllers/break_escape/games_controller.rb:2796`,
+`game.rb:258-268`). The runtime's `request()` calls `stateSync.applyServerWrites` on every 2xx answer that carries
+them (`systems/deduction-runtime.js:200-206`). Each global goes through `writeGlobal` (`state-sync.js:372-396`; the
+writer is set at `main.js:164`). `writeGlobal` emits `global_variable_changed:<name>` on a change
+(`systems/global-writer.js:191-196`). `deduction_closed` is not in `SERVER_OWNED_GLOBALS` (`state-sync.js:94`), and no
+client code writes it first, so it changes and emits. The count globals are written earlier in the same loop, so a
+trigger on `deduction_closed` reads their final values. Caveat: the trigger fires only once, at the live close
+(`once` defaults to true, `systems/scenario-triggers.js:110-111`). After a reload, the rite and foes persist through the
+globals and the recorded NPC visibility (`systems/npc-behavior.js:471-473`), not through the trigger firing again.
+
+**Q2. Does `reveal_hostiles` run from a top-level trigger? Yes.** `installScenarioTriggers` passes each trigger's
+`actions` to `applyActions` with `source: "trigger:<id>"` (`systems/scenario-triggers.js:116-120`). `applyActions`
+has a general `reveal_hostiles` case (`systems/apply-actions.js:757-768`) that calls `npcBehaviorManager.setNPCVisible`.
+That call records the visibility for an NPC whose room has not loaded (`systems/npc-behavior.js:460-501`). The trigger
+lint allows the action (`scripts/action_key_table.json:34`, `scripts/validate_social/triggers.rb:140-144`). The
+DL14 role check (`scripts/validate_social/deduction.rb:1134-1140`) asks for `behavior.initiallyHidden` and
+`hostile.startHostile` on each role NPC.
+
+**Q3. Does an emulated RFID swipe add a door-log row? Yes, with conditions.** A granted unlock by `method: "rfid"`
+writes `badge_swipe` (ok) when the lock is in force and not already open
+(`games_controller.rb:1254-1256`, `:1341` door, `:1368` object). The write goes through `write_badge_swipe_ok!`
+(`app/models/break_escape/game.rb:4638-4652`), which writes nothing when the door is out of reach (`:4621-4634`).
+`write_log_row!` stores the row in every source that takes `badge_swipe`, so a `door_controller` source with
+`"events": ["badge_swipe"]` gets it (`app/models/break_escape/ops_log.rb:332-365`, `:678-705`;
+`lib/break_escape/ops_log_events.rb:25`). The row names Tully (`as: { npc }`) only when the request sent one card,
+or a source sets `showCardHolder` (`game.rb:4666-4692`). Only the first swipe at each door writes a row. But a play
+row's id is an HMAC of the game, source and seq (`ops_log.rb:277-281`). An `anomaly.rowId` therefore cannot name it,
+and the clone's row cannot be the flaggable anomaly (SR2-4).
+
+## New findings
+
+### Major
+
+**SR2-1 (major). SC6 is far over the 25-interaction budget: four lures, each composed separately.** Plan :832, :143,
+:882-883. The mail client sends to one target per message (`minigames/mail-client/mail-bridge.js` sends to a single
+`target`). A landing closes the composer, and the next lure starts from scratch
+(`mail-client-minigame.js:896-921`). Each lure needs these steps:
+- open the client and pick the To;
+- pick From, greeting, pretext and ask;
+- fill the slots and add a link;
+- send.
+
+That is about 8 interactions per lure, so 30+ for four. The rest of SC6's critical path is about 20 more: scope, HR
+key, IT code, the gateway, the contract, the concern form, the referral list, the five-section review form and the
+outbox. Each reply also waits the default 20 s (`systems/mail-scheduler.js:49`, `:599-606`). If the player skips the
+lures and uses the asset register instead (:833), the phishing becomes optional, which is open point 3 (:1089-1091).
+**Fix:** one data-only target, the **design-team list** (`sc6_lure_team`), composed once. It has one
+`outcome.setGlobal` `sc6_team_clicked`, and one trigger grants the four `device` cells in a single `grant_facts`
+batch. Parity holds by construction (one config, four rows), and "everyone clicks" is automatic. Set
+`emailReplyDelay` to about 5 s. Drop the asset register (SE rule R: free, unlimited retries, so a lure always lands in
+the end), or move it behind a failed lure as a fallback. Recount the walkthrough to 25 or fewer.
+
+**SR2-2 (major). SC6's phishing framing misses the SE authoring rules, and its purpose reads as covertly phishing
+suspects.** Plan :795-797, :832, :872. The SE rules for lures in this game are:
+- a signed RoE gate before any sending;
+- work addresses only (`designs/10_lab_social_engineering.md:113-127`, `:851-862`);
+- no distress pretexts, enforced by the authored template library (`:668-674`);
+- invented `.example` brands with a generic or parody look (`README.md` rule S);
+- the Computer Misuse Act line and the stop rule.
+
+None of these is in SC6. Two engine gaps make it worse:
+- If the lure links a landing page that has a `capture` block, the bridge records a **credential capture**
+  (`mail-bridge.js:422-439`). An HR simulation must collect no passwords.
+- The scope gate does not touch the mail client. Nothing stops a lure before `sc6_scope_signed` except the HR door.
+
+There is also a framing problem: HR picks four suspects to phish during a leak inquiry, and that teaches phishing
+simulations as an investigative trap.
+**Fix:** the case sheet states the RoE inside Dr Hale-Okoro's scope topic:
+- work addresses only;
+- click-only landing (no `capture`, no `foothold`);
+- templates from the library only;
+- `.example` domains;
+- the CMA line;
+- everyone told afterwards.
+
+Gate the lure contact with `revealedBy: "sc6_scope_signed"` (`minigames/mail-client/mail-data.js:60-67`). Frame the
+test as the **design team's scheduled awareness simulation**, whose click log HR lets SAFETYNET read for device data.
+HaX says once: "A click is never a disciplinary finding." Add that sentence to lesson (1).
+
+**SR2-3 (major). `set_global` with `cost: true` in a top-level trigger is a validator error, and the coverage row has
+no real home.** Plan :859, :967. The trigger lint allows only the action table's keys plus `type` and `condition`
+(`scripts/validate_social/triggers.rb:140-144`). `set_global` has optional key `value` only
+(`scripts/action_key_table.json:4`), so `cost` is a DL16 error. `cost` has meaning only inside the deduction lists,
+where DL9 derives rigidity (`scripts/validate_social/deduction.rb:2643-2647`, `:2666`, `:2679`).
+**Fix:** in SC6, use a plain `set_global sc6_port_down`. Move the coverage row to SC2: give `onMissedGuilty`'s
+`sc2_inside_help` `cost: true` and have a gate read it (the lantern's or the Undercroft door's condition). SC2 is
+`reveal: "now"`, so the DL9 `at` warning (`:2785`) does not apply, and SC2 is `costly` already.
+
+**SR2-4 (major). SC5's chosen anomaly branch cannot be built.** Plan :736-740, :776. Q3 says the emulated swipe
+writes a row, so the builder would take the plan's "if it does" branch. But the flag target is
+`minigameData.anomaly.rowId`, compared on the client (`minigames/ops-log/ops-log-minigame.js:58-59`, `:472-476`). A play
+row's id is a per-game HMAC (`ops_log.rb:277-281`), so only an authored `seedRows` row (`ops_log.rb:392-405`) can be
+the anomaly.
+**Fix:** the player's clone row shows as an ordinary play row: "Sam Tully — Finance stores", stamped when they
+swiped. Tully remarks on it when asked about the log ("That wasn't me; I was here"), and the lesson lands without a
+flag. The one flaggable anomaly is a seed row, the cleaner's, closed by Tully's line. The case sheet also sets:
+- the cloner sends one card, so the row names Tully (`game.rb:4685-4692`);
+- the game-clock start, so play rows sort after the seed rows.
+
+The bridge asserts the row appears only after the first emulated swipe.
+
+**SR2-5 (major). SC4's tamper beats destroy only evidence about members already cleared, and DL8 sits exactly on the
+line.** Plan :603, :615-620, :641-645. At the opening, the register and Pip give `no_key` to Oakes and Vale, so both are
+clear and only the two guilty members stay open. That is 2 open, exactly `ceil(0.5 × 4)`
+(`deduction.rb:2172-2177`), so one more opening fact makes it an error. A tamper fades the **first unheld** cell
+(`systems/deduction-runtime.js:964-976`), so:
+- bell 1 fades `sc4_verger_meeting` (Oakes, cleared);
+- bell 2 fades `sc4_scholar_fund` (Vale, cleared);
+- the first accusation fades `sc4_verger_meeting`.
+
+The shredder and backup recoveries (jobs 2 and 3) then rescue cells that cannot change any verdict. The aha "the
+bells are burning exactly those" is false, and the board stays a two-guilty confirmation from minute one. Coverage
+:935 also claims a pigeonhole on "Crane's crypt key at the opening", but the register grants it directly.
+**Fix:**
+- Move the crypt-key register into the vestry.
+- Change Pip's three topics, each still naming all four (P-c), to grant `crypt_key` Hale, `closed_meeting` Oakes and
+  `fund_paid` Vale.
+
+Re-worked:
+- Opening: Crane meeting (chalice), Hale key, Oakes meeting, Vale fund. 0 decided, 4 open, 0 guilty.
+- Opening + vestry: Vale (absent) and Oakes (no key) clear; Crane and Hale open on the fund.
+- Opening + library: Oakes (not paid) clear; Crane, Hale and Vale open.
+
+No warning. Bell 1 then fades `sc4_scholar_meeting` (Vale, open) and bell 2 `sc4_treasurer_fund` (Hale, open), so the
+recoveries matter. Drop SC4 from the pigeonhole row (SC1 covers it).
+
+### Minor
+
+**SR2-6 (minor). The SC2 conditions need the strict grammar: no arithmetic, no parentheses.** Plan :366-373, :375-378.
+`parseActionCondition` allows only `globalVars.x OP literal` terms joined by `&&` and `||`
+(`utils/global-condition.js:71-121`). So the rite cannot test "`deduction_wrong_calls + deduction_missed` ≥ 2", and the
+lantern cannot test "band minus lifts" directly.
+**Fix:** enumerate the cases in the triggers on `deduction_closed`. For example, blazing is
+`globalVars.deduction_wrong_calls >= 2 || globalVars.deduction_missed >= 2 || globalVars.deduction_wrong_calls >= 1 && globalVars.deduction_missed >= 1`.
+Let those triggers set one number `sc2_seals` (1 to 3), and have the lantern's variants read only that. Two more
+gaps in the loss trigger:
+- "The player in the Undercroft" needs a `room_entered` trigger that sets `sc2_in_undercroft`.
+- The non-blazing restore trigger needs `once: false` (`scenario-triggers.js:110-111`), or a second KO does nothing.
+
+**SR2-7 (minor). SC4's accusation tamper has no `emptyText`.** Plan :619. Once its four cells are held or faded, an
+accusation or toll shows no toast (`deduction-runtime.js:971-975`). Late calls then go silent, against the brief's
+"the others will know". **Fix:** add `emptyText` "They know who you suspect. There is nothing left for them to burn."
+
+**SR2-8 (minor). SC6's review form needs four triggers, and "Already referred" can be wrong.** Plan :858. One trigger
+runs one fixed list. Write `sc6_nfa_<s>` with `{ setVariable, fromSection, equalsValue }`
+(`minigames/coverage-decision-form/coverage-decision-form-minigame.js:31-34`, `:222-229`), then use four triggers on
+`global_variable_changed:sc6_nfa_<s>`. A member marked "Already referred" who was never referred has no verdict, and
+the close stores that as `clear`/`none` (`deduction_case.rb:402`). **Fix:** the outbox confirm names every member
+without a call ("No call yet: Ollie Baird. Send anyway?").
+
+**SR2-9 (minor). SC6's isolation has no restore to work with.** Plan :859, :889-890. The map only severs, and it reads
+`severVar` on init (`minigames/network-segmentation-map/network-segmentation-map-minigame.js:68-69`, `:306-316`).
+Bridge job 3's "restore; reload → the map reopens severed" contradicts itself. **Fix:**
+- Restoring is a HaX ink choice that sets the `severVar` and `sc6_port_down` to false.
+- The `sc6_port_down` trigger has `once: false`.
+- Name how the mail PC refuses while a port is down: a locked state or an object condition.
+- After the restore, the bridge asserts that the map reopens unsevered.
+
+**SR2-10 (minor). SC6's click log is written as the target's own reply.** Plan :832. A data-only reply comes from the
+target's address (`mail-bridge.js:479-491`), so "Clicked from an unmanaged phone" reads as the suspect telling you their
+device: their own word (SO-S12), and out of voice. **Fix:** give every target the same in-voice `replies.landed`. Put
+the device facts on a simulation-console record (a `command_board`, or `textVariants` on `sc6_team_clicked`) in the
+HR office. The cell grant stays on the global.
+
+**SR2-11 (minor). SC6's concern-form chips are a fixed list.** Plan :856. The model has no per-chip held gate
+(`minigames/concern-form/concern-form-model.js:1-21`), so "the chips are the facts the player holds" cannot be built.
+**Fix:** a fixed list of true facts from the case, with no red herrings. HaX's reply reads the picked globals.
+
+**SR2-12 (minor). "Not given freely" must be an explicit ink condition.** Plan :93-96, :815. The DL8 free-lines walk
+treats every knot reached by an unconditioned divert or choice as free (`deduction.rb:1906-1917`, `:2041-2050`). A key
+handed over in a "signing" knot that is reached by a choice is therefore free. If SC6's HR key counted as free, the HR
+office would open: 2 decided, 2 open, and opening + IT room decides everyone (a warning). **Fix:** the case sheets
+condition every code or key line on a global, written `{sc6_scope_read: ...}`. This covers SC6's HR key, SC1's Dace
+code and SC5's key-safe code. Check each with the validator's numbers.
+
+**SR2-13 (minor). SC5 and SC2 sit at the budget edge.** Plan :143. Hand count:
+- SC5, about 27: door log, scope, key safe, clone, emulate, four mixer links, drawers, comms closet, four network-log
+  lookups, the forensic tab, final call.
+- SC2, about 24: kind word, CCTV, ring choice, shift notes, cupboard, forum, two vouches, accuse, go down, lantern
+  seals.
+
+**Fix:** in SC5, the network-log lookups and the Wi-Fi tab both grant all four `device` cells. Keep the tab on the
+critical path and make the lookups optional (a bridge job still covers E7 `onOpen`). In SC2, mark the coats optional
+on the critical path; Penhallow's Keeper verdict does not need a sign.
+
+## Coverage spot-check (10 more rows)
+
+| Row | Verdict |
+|---|---|
+| S18 fingerprint (SC4 chalice) | Real: `fingerprint_collected:<ownerId>` with `identified` in the payload (`systems/biometrics.js:90-95`); the trigger `on` carries the owner suffix |
+| S18 `npc_reported` `where: { character }` (SC4) | Real (`systems/social-influence.js:736`); `#report:pressed` needs Pip's `reports` threshold (`minigames/helpers/chat-helpers.js:860-864`) |
+| E6 `activatedVar` (SC4 bells) | Real (`minigames/esd-pushbutton/esd-pushbutton-minigame.js:19`, `:74-77`) |
+| S20 `verdict` action (SC4, SC6) | Real (`apply-actions.js:691-698`; the default kind is `act` for guilty and `trust` for clear) |
+| E11 per-section globals (SC6) | Real through `fromSection` + `equalsValue`; four triggers, not one (SR2-8) |
+| E10 mixer `onMatched` (SC5) | Real (`minigames/blockchain-explorer/mixer-match-board.js:20`, `:82`, `:147`) |
+| E7 log-filter `onOpen` (SC5) | Real (`minigames/log-filter/*`, `onOpen` at `:943-945`) |
+| A minigame's own global as a trigger route (SC6 lure) | Real: `outcomeGlobalFor` → text job → `writeGlobal` on delivery (`mail-bridge.js:479`, `systems/mail-scheduler.js:630-636`, `:780`), about 20 s after sending |
+| S20 `set_global` `cost: true` (SC6) | **Not real**: DL16 error in a trigger (SR2-3) |
+| S17 pigeonhole (SC4) | **Not real**: direct grants (SR2-5) |
+| S18 `condition` (SC2 rite bands) | Real once enumerated (SR2-6) |
+| S24 board from `#trigger_minigame` (SC1) | Real (`chat-helpers.js:246-256`; `case-file` is a registered starter, `systems/ink-minigame-launch.js:10`) |
+
+## Fun and scope (hand counts of critical-path interactions)
+
+| Showcase | Count | Verdict |
+|---|---|---|
+| SC1 | about 17 | Fine; the storm clock and pigeonhole climax are good |
+| SC2 | about 24 | At the edge (SR2-13) |
+| SC3 | about 13 | Fine |
+| SC4 | about 16 clean, more with recovery | Fine in count; the tamper beats are toothless as written (SR2-5) |
+| SC5 | about 27 | Over by a little (SR2-13) |
+| SC6 | about 50 | Over (SR2-1); with one team lure, about 22 |
+
+## Round 2 counts
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 5 (SR2-1 to SR2-5) |
+| Minor | 8 (SR2-6 to SR2-13) |
+| **Total** | **13** |
+
+R1: 27 hold, 2 hold in part (SR1-7, SR1-28), 1 regressed (SR1-17).
