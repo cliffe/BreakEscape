@@ -1080,6 +1080,19 @@ function matchBracket(s, start) {
 const lineOf = (s, idx) => s.slice(0, idx).split('\n').length;
 const MSG_RE = /"message"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
 
+// index of the '}' closing the object that contains position idx (string-aware); Infinity if none
+function objectEnd(s, idx) {
+  let depth = 0, inStr = false;
+  for (let i = idx; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) { if (c === '\\') i++; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === '{' || c === '[') depth++;
+    else if (c === '}' || c === ']') { if (depth === 0) return i; depth--; }
+  }
+  return Infinity;
+}
+
 export function scenarioInfo(erb) {
   // npc channel by storyPath
   const channels = {};
@@ -1091,7 +1104,8 @@ export function scenarioInfo(erb) {
     const objStart = erb.lastIndexOf('{', erb.lastIndexOf('"id"', m.index) >= 0 ? m.index : m.index);
     // walk outwards to the enclosing NPC object: find the nearest earlier "npcType" within the same object
     const before = erb.slice(Math.max(0, m.index - 1500), m.index);
-    const after = erb.slice(m.index, m.index + 1500);
+    // stop at the end of this NPC's own object, so the next NPC's npcType (a phone NPC listed straight after a person) is not read as ours
+    const after = erb.slice(m.index, Math.min(m.index + 1500, objectEnd(erb, m.index)));
     const bt = [...before.matchAll(/"npcType"\s*:\s*"(\w+)"/g)].pop();
     const at = after.match(/"npcType"\s*:\s*"(\w+)"/);
     const btDist = bt ? before.length - bt.index : Infinity;

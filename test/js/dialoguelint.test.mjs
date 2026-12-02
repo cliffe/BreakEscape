@@ -668,3 +668,15 @@ test('non-ASCII speaker names are seen as speakers and their lines are length-ch
   assert.deepEqual(rules(r).filter(x => x === 'line-len').length, 2);
   assert.deepEqual(rules(lintInk(`=== s ===\nTomasz Wiśniewski: ${words(10)}\n`)), []);
 });
+
+test('X9: a person NPC listed just before a phone NPC is not read as phone', () => {
+  const erb = `{ "npcs": [
+    { "id": "steward", "displayName": "Lowri", "npcType": "person", "position": { "x": 1, "y": 2 },
+      "storyPath": "scenarios/m/ink/steward.json", "currentKnot": "start" },
+    { "id": "guard", "displayName": "Nadia", "npcType": "phone", "phoneId": "player_phone",
+      "storyPath": "scenarios/m/ink/guard.json" }
+  ] }`;
+  const info = scenarioInfo(erb);
+  assert.equal(info.channels['steward.json'], 'person');
+  assert.equal(info.channels['guard.json'], 'phone');
+});
