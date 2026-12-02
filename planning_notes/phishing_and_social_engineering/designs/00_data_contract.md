@@ -1706,7 +1706,7 @@ name and the browser reads one object:
   "conceptCards": [ ... ],    // 02, 07: { id, title, text, image? }, plain-text teaching cards
   "osint": { ... },           // 02; a lookup's `unlockedBy` is { "visited": "<siteId>" | "<siteId.pageId>" } or { "fact": "<factId>" }
   "intelBoard": { "title": "...", "readyToast": "...", "people": [...], "readinessSlots": { ... } },   // 03, §4; readyToast optional (default built from the target's channels)
-  "deduction": { ... },       // 12, deduction/DEDUCTION_IMPLEMENTATION_PLAN.md §4. Opt-in: required title, verdictNoun, suspects, slots, clues, profiles, solution, brief, verdicts, stakes; optional guiltyCount, strings (the eleven overridable engine rows), nudge, markedLabel, earlyCollapse, favours, onEarn, debrief
+  "deduction": { ... },       // 12, deduction/DEDUCTION_IMPLEMENTATION_PLAN.md §4. Opt-in: required title, verdictNoun, suspects, slots, clues, profiles, solution, brief, verdicts, stakes, and `nudge` (true or false; DL1); optional guiltyCount, strings (the eleven overridable engine rows), markedLabel, earlyCollapse, allowEarly, favours, onEarn, debrief, closeHint, closeRoute, tamperText
   "phishTargets": [ ... ],    // 04, §7
   "triageSets": [ ... ],      // 05; each set holds its own flagChips
   "landingPages": [ ... ],    // 07
@@ -2115,7 +2115,7 @@ lists the triage sizes and the domain ids.
 | Deduction suspects | 1 to 6 suspects per case (fixtures 3 to 5); `social.deduction.suspects` | 12 |
 | Deduction evaluator | Sound, with the pigeonhole step (`guiltyCount`), not complete: a rule can stay undetermined when the held cells would settle it by a longer argument. Values `T`, `F`, `U`; guilty when any profile is `T`, clear when every profile is `F` (`systems/social-deduction.js` `evalRule`, `evaluateAll`) | 12 |
 | Stated number of guilty | A brief never states how many are guilty; `guiltyCount` is optional and, when set, feeds only the evaluator's count step | 12 |
-| First verdict stands | The server refuses a second verdict on a suspect (`verdict already given`), so the first stands; a retry (`retry: 1`) clears every final verdict and reopens the case | 12 |
+| First verdict stands | The server refuses a second verdict on a suspect (`verdict already given`), so the first stands; a retry (`retry: 1`) clears the verdicts of kind `final` and `none` and reopens the case; in-story kinds stay | 12 |
 | Knockout | A `ko` verdict counts as guilty always; the server allows kind `ko` only when attacks are on (`deduction_case.rb` `deduction_verdict_refusal`) | 12 |
 | Verdict kinds | `accuse`, `report`, `ko`, `act`, `trust`, `final` (`deduction_case.rb` `VERDICT_KINDS`). `trust` is the one kind that records `clear`; every other kind records `guilty`, and `final` carries either value | 12 |
 | Verdict nouns that name a next step | `verdictNoun.guilty` and `.clear` are the mission's words for the two calls. A case may word them as a next step ("Refer to HR", "No further action"); the engine's truth line and mark confirmations are worded to read as the call whichever noun is used (`systems/deduction-strings.js`). This is an authoring rule, not a lint | 12 |
@@ -2124,7 +2124,7 @@ lists the triage sizes and the domain ids.
 | Nudge | `nudge` is a boolean each case states; the runtime nudges only when `deduction.nudge === true` (`systems/deduction-runtime.js`, "The nudge") | 12 |
 | Marks | Marks are the player's notes and are never graded; they live in the browser's `ded_mark:` globals | 12 |
 | Early collapse | `earlyCollapse` defaults `maxGuilty` 0 and `minOpen` 0.5; DL8 checks the opening facts against them, with `allowEarly` suspects left out | 12 |
-| Banned player-facing terms | `tokens`, `mystic`, `fez`, `quest cards`, `elder sign`, `fade to black` (DL15, `scripts/validate_social/deduction.rb` `BANNED`) | 12 |
+| Banned player-facing terms | `fez council`, `fez`, `quest cards`, `elder sign`, `fade to black`, `mystic`, `tokens`/`token` (a warning in ink lines, an error elsewhere); `quest` and `arkham` are warned (DL15, `scripts/validate_social/deduction.rb` `BANNED`) | 12 |
 
 ---
 
@@ -2245,6 +2245,6 @@ general mechanics" and "Social-engineering: attack mechanics".
 | `#grant_fact:<id>` | Ink tag; grants the fact through the runtime, or through `applyActions` when no runtime is installed | `minigames/helpers/chat-helpers.js` |
 | `lose_ally` | `{ npc, global?, leave?, text? }`: sets the gate global, then the NPC walks out (or is hidden). Usable without `social` | `systems/apply-actions.js` |
 | `reveal_hostiles` | `{ npcs[] }`: shows foes placed `initiallyHidden` with `hostile.startHostile`; each turns hostile on its first reveal | `systems/apply-actions.js` |
-| Other deduction actions | `verdict`, `verdict_close`, `grant_facts`, `deduction_tamper`, and `grant_fact` with a numeric `route`; with no deduction runtime they do nothing | `systems/apply-actions.js` |
+| Other deduction actions | `verdict`, `verdict_close`, `grant_facts`, `deduction_tamper`, and `grant_fact` with a numeric `route`; with no deduction runtime `verdict`, `verdict_close`, `deduction_tamper` and a numeric `route` do nothing, while `grant_facts` still grants its `facts` | `systems/apply-actions.js` |
 | Routes | `POST deduction/fact`, `verdict`, `close`, `retry`, `favour` and `finish`, on the game; each answers 404 for a scenario with no case | `config/routes.rb`; `games_controller.rb` |
 | Lint ids | DL1 to DL33 are lint ids, defined in the deduction plan's §8; they are not work items of `12` | `scripts/validate_social/deduction.rb`, `triggers.rb` |
