@@ -188,9 +188,7 @@ test('DL11: ko against disableAttacks, and a koImmune suspect', { skip }, () => 
     { json: mut((j) => { j.rooms.b_office.npcs[0].koImmune = true; }) },
   ]);
   expectOnly(r[0], 11, "verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out",
-    [[12, "verdict kind 'ko' is allowed but nothing delivers it"],
-      // not in the plan's co-fire list: with ko allowed, a wrong call on an innocent changes nothing in play
-      [9, "a wrong call on 'ded_b_lindqvist' changes nothing in play"]]);
+    [[12, "verdict kind 'ko' is allowed but nothing delivers it"]]);
   expectOnly(r[1], 11, "attacks are on, so a knockout counts as a verdict: add 'ko' to verdicts.allowed");
   expectOnly(r[2], 11, "suspect 'ded_b_okoro' is koImmune");
 });
@@ -867,7 +865,7 @@ test('DL9: B mutations (rigidity, cost global, retry, reveal, disclosure, string
 });
 
 test('DL9: verdicts before the close need a wrong call that changes play; a gate on deduction_wrong_calls is costly', { skip }, () => {
-  const accuse = (j) => { ded(j).verdicts.allowed.push('accuse'); };
+  const accuse = (j) => { Object.assign(ded(j).verdicts, { when: 'anytime', reveal: 'now', closeHint: 'Report to Nair.' }); ded(j).verdicts.allowed.push('accuse'); };
   const r = lintAll([
     { json: mut(accuse) },
     { json: mut((j) => { accuse(j); ded(j).stakes.rigidity = 'costly'; ded(j).stakes.onWrongGuilty.push({ type: 'lose_ally', npc: 'ded_b_tomas' }); }) },
@@ -929,4 +927,35 @@ test('DL9: briefText that mentions the score under completion scoring', { skip }
   const text = 'A wrong call costs part of your score.';
   const r = lintAll([{ json: mut((j) => { ded(j).stakes.briefText = text; j.scenario_brief += ` ${text}`; }) }]);
   expectOnly(r[0], 9, "briefText mentions the score but mission.json scoring is 'completion'");
+});
+
+test('trust/ is clean; DL12 trust cases, DL14 verdict kind, DL9(c) and DL10 on it', { skip }, () => {
+  const T = () => load('trust');
+  const on = (f, inkEdit) => ({ json: mut(f, T), fixture: 'trust', inkEdit });
+  const nair = (from, to) => (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace(from, to));
+  };
+  const r = lintAll([
+    { json: T(), fixture: 'trust' },
+    on(() => {}, nair(' #verdict:trust:ded_b_morgan', '')),
+    on((j) => { Object.assign(ded(j).verdicts, { when: 'final', reveal: 'end' }); }),
+    on((j) => {
+      j.triggers.push({ id: 't_trust_bad', on: 'global_variable_changed:b_badge_log_done', where: { value: true },
+        actions: [{ type: 'verdict', suspect: 'ded_b_haddad', value: 'clear', kind: 'act' }] });
+    }),
+    on((j) => { ded(j).verdicts.allowed.push('accuse'); }, nair('+ [That\'s everyone]', '+ [Accuse Gwen Morgan] #verdict:accuse:ded_b_morgan\n    -> go_on\n+ [That\'s everyone]')),
+    on((j) => { ded(j).debrief.notes[0].text = 'One of them was lying.'; }),
+    on((j) => { ded(j).closeRoute = 'Name the one who did it.'; }),
+  ]);
+  assert.deepEqual(r[0], [], 'trust/ is clean');
+  expectOnly(r[1], 12, "verdict kind 'trust' is allowed but nothing delivers it");
+  expectOnly(r[2], 12, '#verdict:trust in', [[12, "verdict kind 'trust' is allowed under when: \"final\""]]);
+  expectOnly(r[3], 14, "verdict action on 'ded_b_haddad' is clear but kind 'act'");
+  for (const s of ['ded_b_lindqvist', 'ded_b_haddad', 'ded_b_morgan']) {
+    assert.ok(r[4].some((x) => x.includes(`DL9: a wrong call on '${s}' changes nothing in play`)), r[4].join('\n'));
+  }
+  assert.deepEqual(r[4].filter((s) => rule(s) !== 9), [], 'DL9(c) only');
+  expectOnly(r[5], 10, "'One of them was' implies there is one ENTROPY agent (debrief note)");
+  expectOnly(r[6], 10, "'the one who' implies there is one ENTROPY agent (closeRoute)");
 });

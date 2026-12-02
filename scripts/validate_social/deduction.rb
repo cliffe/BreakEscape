@@ -2593,7 +2593,7 @@ module ValidateSocial
     # (c) ⚠️ verdicts before the close, and a wrong call on some innocent changes nothing in play
     def self.dl9_early(d, stakes)
       verdicts = d.hash_at('verdicts')
-      early = verdicts['when'] == 'anytime' || (d.allowed & %w[accuse act ko]).any?
+      early = verdicts['when'] == 'anytime' && (d.allowed & %w[accuse act ko]).any?
       issues = []
       if early
         t = truth(d) || {}
