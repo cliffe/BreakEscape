@@ -898,3 +898,37 @@ case sheets without a design call.
 
 R2: 11 hold (SR2-1, SR2-3, SR2-4, SR2-6 to SR2-13 in substance, with follow-ups SR3-4, SR3-6, SR3-7), 2 hold in part
 (SR2-2, SR2-5), 0 regressed.
+
+## Round 3 outcomes
+
+Revision: `SHOWCASE_PLAN.md` rev 3 (2026-12-02). Section refs are rev 3's. All 11 findings are taken, with the
+orchestrator's decisions (SR3-1 to SR3-6, SR3-11, the parity items and the five decision areas).
+
+| Finding | Outcome |
+|---|---|
+| SR3-1 | Fixed. SC6 has no link step, no link kit and no landing page; the target has no `expectedLink`, so the lure lands on sender, pretext and slot (`phish-rules.js:207-212`). The template body names the training page in plain text; the console reads "4 of 4 opened it and pressed 'View the pack'". The rule table's capture row cites `mail-bridge.js:422-439` (a landed page always writes a capture). Path recounted: 24, or 23 when the composer auto-selects the contact (§7). Rev 2's "three sections" on the review form was a miscount (the submit needs all four, `coverage-decision-form-minigame.js:199-209`), which is why the total stays 24 |
+| SR3-2 | Fixed. The RoE text is in §7 in full: both purposes (the quarterly awareness test; a device-enrolment check, device type and enrolment only, which the leak inquiry may read), both signatories (Dr Hale-Okoro, HR; Tomasz Wren, data protection officer), shown before the stop-rule question and before anything is sent. HaX's line, the asset-fact chip, lesson (1)'s purpose line and open point 7's check are added; a "purpose limitation" row in the rule table is marked as SC6's own rule |
+| SR3-3 | Fixed. SC4 bells 1 and 2 and SC5's clean-up each run two tampers, each list led by its target (Hale's meeting and Vale's absence; Hale's payment and Oakes's non-payment; Cole's and Dane's devices). Re-worked by hand (§5 and §6 fade tables, `deduction_eval.rb:255-276`): each fade leaves 1 clue for 2 hidden cells, so Hale stays open until the shredder and the backup, and Cole until the BLE sweep, in any play order (the bells' lists hold no chalice or Pip cell). DL8 is unchanged (0 / 4 / 0, + vestry 2 / 2 / 0, + library 1 / 3 / 0). Every non-recovery route to a listed cell has `closedBy` (`deduction_case.rb:955`) and a faded variant: the chalice, Pip's meeting and fund topics (witness lines), Vale's letter, SC5's forensic blocks and log rows. P-k widened in §0.2. New jobs: SC4 2b (order) and the faded Pip line in job 5; SC5 job 3 asserts Cole open |
+| SR3-4 | Fixed. §6 has a full port map template (every key, the zones, one rule, consequence strings, a per-map `rulesReviewedVar`). The engine packet **P10b-E13** is a new §10.1 row: `confirmText` has already landed (`2e5d1b4b4`, with `test/js/nsm-confirm-text.test.mjs`); `consequencesLabel` and `rulesIntro` are still to land, because "CLINICAL CONSEQUENCES:" (`:180`) and the panel's intro (`:393-394`) are hospital text too. SC5's data agent waits for E13 |
+| SR3-5 | Fixed. Seals 2 / 1, 3 / 2, 4 / 3 with four exclusive and exhaustive conditions and a W × M × lifted table; four lantern variants; the lift line names the helper; job 1 asserts 1, job 2 asserts 4, job 3 asserts 2, and a new control job 3b (no vouch) asserts 2 |
+| SR3-6 | Fixed: `"key": "sc2_inside_help"` |
+| SR3-7 | Fixed: options `nfa` / `referred` with labels and sublabels, `equalsValue: "nfa"` |
+| SR3-8 | Fixed by warnings, not a cap: every "No further action" option's sublabel warns, HaX warns once at signing (before the HR office opens), and "That's everyone" with no referral asks again. Job 3b covers a player who clears all four |
+| SR3-9 | Fixed. The scope-card sort is marked as a budget cut, with the reason; "everyone told" and "purpose limitation" are marked SC6's own rules |
+| SR3-10 | Fixed. "Ring the bell" is counted (SC4: 17); HaX says "Ring it when you're sure." once |
+| SR3-11 | Fixed. Both sign-offs are the client's: "Brightwater IT security (on call)" through HaX, "Brightwater site manager" through Tully; the global names are unchanged; lesson (3) and the debrief note say "the client's" |
+
+**Engine lookup, SC2's KO.** There is no teleport action, so there is no "stair head" placement. The restore is
+the engine's default: the game-over overlay (`ui/game-over-screen.js:154-161`) and Respawn (`:183-215`). The
+non-blazing trigger adds only a HaX hint. On the blazing branch, the trigger completes the conclusion task, so
+Respawn lands on the loss credits, and the bridge asserts that.
+
+**The five decision areas** are settled in §11 points 9 to 13. The coverage table (§9) gains rows for two-tamper
+beats, an order-free fade, route `closedBy` with a faded witness line, the no-link lure and E13. §8 gains the
+recovery-path counts.
+
+**For round 4 to check:**
+- the fade tables in §5 and §6 against the evaluator;
+- SC6's RoE text against the SE lab's wording;
+- the port map template against `network-segmentation-map-minigame.js`;
+- that E13(b)'s defaults reproduce sis01's text exactly.

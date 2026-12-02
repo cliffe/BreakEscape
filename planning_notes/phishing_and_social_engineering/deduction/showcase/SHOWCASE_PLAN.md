@@ -1,7 +1,20 @@
 # Showcase scenarios for the deduction board (packet P10b-SC): plan
 
-Status: **draft rev 2, plan only** (2026-12-02; rev 1 answered `reviews/SHOWCASE_R1.md` round 1, rev 2
-answers its round 2, commit `6e1357cd0`). No game files are written by this packet's planning step.
+Status: **draft rev 3, plan only** (2026-12-02; rev 1 answered `reviews/SHOWCASE_R1.md` round 1, rev 2
+its round 2 (`ec3936d46`), rev 3 its round 3 (`7bcf016bd`)). No game files are written by this packet's
+planning step.
+
+**Rev 3 in short.** The case-sheet writers inherit no design decision: §11 lists the five areas round 3 left
+open and where each is now settled. SC6 has **no link step** (a landed page always writes a capture record),
+so its lure lands on sender, pretext and slot; its rules of engagement name **both purposes** (the awareness
+test and a device-enrolment check the leak inquiry may read) and **both signatories** before anything is
+sent; the review form's options have fixed `value`s and every "No further action" warns before it is
+recorded. SC4's stall bells and SC5's clean-up each run **two tampers, each list led by its target**, so a
+fade keeps a guilty member open until the recovery whatever the play order (worked by hand in §5 and §6);
+every non-recovery source of a listed cell has `closedBy` and a faded variant. SC2's seals are 2 / 1,
+3 / 2, 4 / 3 (unlifted / lifted), so a right vouch shows on the clean path. SC5's port maps are specified in
+full, signed off by the client (not the tester), and their confirm text uses the engine packet
+**P10b-E13** (§10.1).
 
 **Rev 2 in short.** SC6's phishing is now the design team's **scheduled, authorised awareness simulation**,
 run by the player under the SE lab's own rules (RoE gate, work addresses only, no credential capture,
@@ -34,6 +47,11 @@ Sources read for this plan:
   over `||`, no parentheses), `deduction_case.rb:636-658` (`deduction_verdict_<s>` written at the call; the
   count globals) and `network-segmentation-map-minigame.js:250-316` (the sever is never blocked; `resultVar`
   only when both sign-offs are held).
+- rev 3: `deduction_eval.rb:255-276` (the fade tables), `deduction-runtime.js:963-985` (a tamper fades the
+  first cell neither held nor faded), `deduction_case.rb:945-964` (route `closedBy`), `mail-composer.js:666-690`
+  and `mail-bridge.js:422-439` (link kits and capture), `phish-rules.js:207-212`,
+  `coverage-decision-form-minigame.js:199-229`, `network-segmentation-map-minigame.js` (whole file),
+  `ui/game-over-screen.js:154-215`, `apply-actions.js:661-755`.
 - Orchestrator addendum (2026-12-02): cover a `trust` verdict and verdict nouns that name a next step
   ("Refer for interview" / "No further action"); both are "no fixture yet" in the README and the showcases
   supply the worked example.
@@ -91,7 +109,7 @@ charged topics) so P-a and P-g can be checked from the plan (SR1-23).
 | P-h | **Tamper lists mix**: every pre-disclosure tamper list holds an innocent's cell (DL32(e)). | §3.6, KD |
 | P-i | **Hidden foes by role**, never by suspect; cell ids by suspect and slot, never the clue word; no shipped one-suspect outcome condition (DL32). | KA, DL32 |
 | P-j | **After the close**: favour asks and verdict choices read `deduction_closed`. | KA-R2-5 |
-| P-k | **Faded objects look faded**: every tampered object has `observationVariants` / `textVariants`. | KD-R1-5, KD-R2-5 |
+| P-k | **Faded objects look faded**: every tampered object has `observationVariants` / `textVariants`. Rev 3 (SR3-3): every **non-recovery** route to a cell that any tamper list holds carries `closedBy: "deduction_faded_<cell>"` (the server refuses the claim, `deduction_case.rb:955`), and its object or ink line has a faded variant that grants nothing, witness lines included. The recovery route has no `closedBy`. | KD-R1-5, KD-R2-5, SR3-3 |
 | P-l | **Warn every call**, including a knockout, in the brief and once in play before it can happen. | KD-R1-1, KD-R2-4 |
 
 The bridge for each showcase includes one step that checks P-a to P-d mechanically where it can (the
@@ -155,9 +173,10 @@ player interactions on the critical path** (talk, read, open, pick up, a minigam
 own steps) with each minigame's expected play time added from its own playtests. A Haiku run's wall-clock
 time is not the measure. A case sheet over budget cuts a source before it cuts a lesson.
 
-Rev 2 hand counts of each critical path (the sections below list them step by step; optional sources and
-bridge-only beats are not counted): SC1 17, SC2 20, SC3 13, SC4 16 (more with recovery), SC5 19, SC6 24. A
-feature a showcase covers only through a named bridge job is marked so in the coverage table (§9).
+Rev 3 hand counts of each critical path (the sections below list them step by step; optional sources and
+bridge-only beats are not counted): SC1 17, SC2 20, SC3 13, SC4 17 (22 on the path that needs both
+recoveries), SC5 19 (22 with the BLE recovery), SC6 24 (23 when the composer auto-selects the only
+contact). A feature a showcase covers only through a named bridge job is marked so in the coverage table (§9).
 
 ## 1. The six showcases at a glance
 
@@ -302,7 +321,8 @@ you worked out but never saw, with the inspector's headlights in the drive.
 **Premise.** The Pale Lantern Society (placeholder) holds a late opening at its museum annex. Under the
 annex is the Undercroft, where the Lamplighters (placeholder cult) mean to light a lantern that should stay
 dark. HaX (phone) has the player judge four members before the rite. **The player's calls become the boss
-room** (fun idea 1): every wrong call or missed cultist adds to the rite, every right vouch lifts a seal.
+room** (fun idea 1): every wrong call or missed cultist adds to the rite, and a right vouch lifts one seal
+(one at most; rev 3, SR3-5: it shows on the clean path too).
 
 **Cast (4 suspects, 1 witness, 1 handler, hidden foes by role).**
 
@@ -367,7 +387,9 @@ decides everyone. No warning.
 | Route | How | Feature |
 |---|---|---|
 | **Accuse to their face** | each member's hub has the same choice "I know what you are." → `#verdict:accuse` (own story), each answered in its own voice (P-g) | S19 accuse, own story |
-| **Vouch** | the curator's "I'll vouch for <name>" (one choice per member) → `#verdict:trust:<s>`; a right vouch (`right_clear`) runs that member's `onRightClear`: `set_global sc2_lifted` (rev 2: **one** shared lift global, so the seal conditions stay enumerable; a second right vouch adds a helper, not a second lift) and `set_global sc2_helper_<role>` for the helper line (Calloway lends the Undercroft plan; Morrow reads the lantern's inscription); a vouch for a cultist is `missed_guilty` and runs `onMissedGuilty`: `{ "type": "set_global", "name": "sc2_inside_help", "value": true, "cost": true }` (rev 2, SR2-3: the `cost: true` row lives here, inside a stakes list where DL9 reads it, `deduction.rb:2643-2647`, `:2666`, `:2679`; SC2 is `reveal: "now"`, so the DL9 `at` warning at `:2785` does not apply). All four `stakes.suspects` lists have the same shape; the guilty members' `onRightClear` can never fire (kept with a `_comment`, KA-R3-4) | **`trust` verdict** (first worked example) |
+| **Vouch** | the curator's "I'll vouch for <name>" (one choice per member) → `#verdict:trust:<s>`; a right vouch (`right_clear`) runs that member's `onRightClear`: `set_global sc2_lifted` (rev 2: **one** shared lift global, so the seal conditions stay enumerable; a second right vouch adds a helper, not a second lift) and `set_global sc2_helper_<role>` for the helper line (Calloway lends the Undercroft plan; Morrow reads the lantern's inscription); a vouch for a cultist is `missed_guilty` and runs `onMissedGuilty`: `{ "type": "set_global", "key": "sc2_inside_help", "value": true, "cost": true }` (rev 3, SR3-6: `set_global`
+takes `key`, `scripts/action_key_table.json:4`, and DL9 reads `action['key']`, `deduction.rb:2648`, `:2667`;
+rev 2, SR2-3: the `cost: true` row lives here, inside a stakes list where DL9 reads it, `deduction.rb:2643-2647`, `:2666`, `:2679`; SC2 is `reveal: "now"`, so the DL9 `at` warning at `:2785` does not apply). All four `stakes.suspects` lists have the same shape; the guilty members' `onRightClear` can never fire (kept with a `_comment`, KA-R3-4) | **`trust` verdict** (first worked example) |
 | **The ring** (unique item, §3.5) | after the CCTV sighting (`sc2_ring_sighted`), HaX offers, in this order (README: the safe choice first): *watch where it goes* (no verdict; "he still needs naming"), *have it seized* (`#verdict:act:sc2_collector`), *confront him now* (`#verdict:accuse:sc2_collector`); offered only while `deduction_verdict_sc2_collector == ""` (an ink condition; ink compares with `==`) | §3.5 unique-item choice on a `count: 1` clue; S19 `#verdict:act` and named `#verdict:accuse` from a handler's thread |
 | **Knock them out** | attacks on; first-punch warning toast; `ko` allowed `anytime`; KO reconcile on load; the brief and HaX's first call both say "knocking someone out names them" | S21 KO verdict anytime, first-punch warning |
 | **Go down** (the end-game gate) | HaX's "I'm going down" runs `#verdict_close` after a warned "Not yet" | S19 `#verdict_close` |
@@ -405,37 +427,58 @@ miss, feeds the lantern." (Now true: the rite reads both counts, SR1-1.)
   | rite guttering | `W === 0 && M === 0` | `set_global sc2_rite "guttering"` |
   | rite kindled | `W === 1 && M === 0 \|\| W === 0 && M === 1` | `set_global sc2_rite "kindled"` |
   | rite blazing | `W >= 2 \|\| M >= 2 \|\| W >= 1 && M >= 1` | `set_global sc2_rite "blazing"` |
-  | seals 3 | `W >= 2 && !globalVars.sc2_lifted \|\| M >= 2 && !globalVars.sc2_lifted \|\| W >= 1 && M >= 1 && !globalVars.sc2_lifted` | `set_global sc2_seals 3` |
-  | seals 2 | `W >= 2 && globalVars.sc2_lifted \|\| M >= 2 && globalVars.sc2_lifted \|\| W >= 1 && M >= 1 && globalVars.sc2_lifted \|\| W === 1 && M === 0 && !globalVars.sc2_lifted \|\| W === 0 && M === 1 && !globalVars.sc2_lifted` | `set_global sc2_seals 2` |
-  | seals 1 | `W === 0 && M === 0 \|\| W === 1 && M === 0 && globalVars.sc2_lifted \|\| W === 0 && M === 1 && globalVars.sc2_lifted` | `set_global sc2_seals 1` |
+  | seals 4 | `W >= 2 && !globalVars.sc2_lifted \|\| M >= 2 && !globalVars.sc2_lifted \|\| W >= 1 && M >= 1 && !globalVars.sc2_lifted` | `set_global sc2_seals 4` |
+  | seals 3 | `W >= 2 && globalVars.sc2_lifted \|\| M >= 2 && globalVars.sc2_lifted \|\| W >= 1 && M >= 1 && globalVars.sc2_lifted \|\| W === 1 && M === 0 && !globalVars.sc2_lifted \|\| W === 0 && M === 1 && !globalVars.sc2_lifted` | `set_global sc2_seals 3` |
+  | seals 2 | `W === 1 && M === 0 && globalVars.sc2_lifted \|\| W === 0 && M === 1 && globalVars.sc2_lifted \|\| W === 0 && M === 0 && !globalVars.sc2_lifted` | `set_global sc2_seals 2` |
+  | seals 1 | `W === 0 && M === 0 && globalVars.sc2_lifted` | `set_global sc2_seals 1` |
   | acolyte 1 | `W >= 1` | `reveal_hostiles sc2_role_acolyte_1` |
   | acolyte 2 | `W >= 2` | `reveal_hostiles sc2_role_acolyte_2` |
   | lamplighter | `M >= 1` (an unnamed or vouched cultist is down there) | `reveal_hostiles sc2_role_lamplighter` |
 
-  The three rite conditions and the three seal conditions are each exhaustive and mutually exclusive (the case
-  sheet tabulates W, M ∈ {0, 1, 2+} × lifted to show it). The count globals are written before
+  Rev 3 (SR3-5): the seals are **rite band + 1, minus one if lifted**: guttering 2 / 1, kindled 3 / 2, blazing
+  4 / 3 (unlifted / lifted), so the player who vouched rightly faces one seal fewer on every path, the clean
+  one included. The three rite conditions and the four seal conditions are each exhaustive and mutually
+  exclusive; the whole table (the case sheet copies it):
+
+  | W | M | rite | `sc2_seals` unlifted | `sc2_seals` lifted |
+  |---|---|---|---|---|
+  | 0 | 0 | guttering | 2 | 1 |
+  | 1 | 0 | kindled | 3 | 2 |
+  | 0 | 1 | kindled | 3 | 2 |
+  | 2+ | any | blazing | 4 | 3 |
+  | any | 2+ | blazing | 4 | 3 |
+  | 1+ | 1+ | blazing | 4 | 3 | The count globals are written before
   `deduction_closed` in the same batch, so the conditions read final values. `reveal_hostiles` runs from a
   top-level trigger (Q2: `scenario-triggers.js:116-120`, `apply-actions.js:757-768`, recorded for an unloaded
   room at `npc-behavior.js:460-501`).
-- **The lantern** (an examine-chat in the Undercroft) offers `sc2_seals` seal actions: its variants read **only**
-  `globalVars.sc2_seals === 1 / 2 / 3` (`observationVariants`), and its ink reads `sc2_rite` for its lines
-  (SR1-22). **The cost gate (SR2-3):** when `sc2_inside_help` is true, the seal choices sit behind one
+- **The lantern** (an examine-chat in the Undercroft) offers `sc2_seals` seal actions: its four variants read
+  **only** `globalVars.sc2_seals === 1 / 2 / 3 / 4` (`observationVariants`), and its ink reads `sc2_rite` for its
+  lines (SR1-22). When `sc2_lifted` is true its ink opens on the lift, naming the helper the vouch gave
+  (`{sc2_helper_lecturer: ...}` "One seal is already loose. Morrow read it for you."; otherwise
+  `{sc2_helper_archivist: ...}` "One seal is already loose. Calloway's plan showed you where it was weak."), so
+  the player sees the vouch paid off (SR3-5). **The cost gate (SR2-3):** when `sc2_inside_help` is true, the seal choices sit behind one
   extra choice, "Cut the cord they tied", written `{sc2_inside_help: ...}` in the lantern's ink, with a HaX line
   ("Someone you vouched for got here first"). So the costly global changes what the player must do.
-- The lantern's last seal action sets the win global and completes the conclusion task (§0.4: Finish does not
+- The lantern's last seal action sets the win global `sc2_won` and completes the conclusion task (§0.4: Finish does not
   conclude; `solvedTask` "Name every member rightly", `scoreLine: true`, sits in "The case" aim).
 - **Loss (SR1-30, SR2-6):** a trigger `on: "room_entered:sc2_undercroft"` sets `sc2_in_undercroft`. A trigger
   `on: "player_ko"` (`events/combat-events.js:3`, emitted at `systems/player-health.js:122`) with `condition`
-  `globalVars.sc2_rite === 'blazing' && globalVars.sc2_in_undercroft` → the loss global and `fail_mission`. A
+  `globalVars.sc2_rite === 'blazing' && globalVars.sc2_in_undercroft` → `set_global sc2_lost true` and `fail_mission`. A
   second trigger on the same event, **`once: false`** (`scenario-triggers.js:110-111`; otherwise a second KO
-  does nothing), with `condition` `globalVars.sc2_in_undercroft && globalVars.sc2_rite !== 'blazing'`, restores
-  the player at the stair head with a HaX line; the case sheet names the engine's default KO handling
-  (file:line) and the bridge asserts both branches and a second KO.
+  does nothing), with `condition` `globalVars.sc2_in_undercroft && globalVars.sc2_rite !== 'blazing'`, runs one
+  `hint` action, HaX: "Up you get. The lantern's still waiting." **Settled (rev 3, decision area 5):** the
+  restore itself is the engine's default KO handling, and SC2 adds nothing to it. On every `player_ko` the
+  game-over overlay opens after 1 s (`ui/game-over-screen.js:154-161`); its Respawn resets health, calms the
+  hostiles and reloads the game at its saved state (`:183-215`). There is no teleport action, so there is no
+  "stair head" placement. On the blazing branch the same trigger also runs `complete_task` on the conclusion
+  task, so the Respawn reload lands on the loss ending (the credits read `sc2_lost`); `fail_mission` only
+  writes `mission_failed` (`apply-actions.js:745-755`). The bridge asserts both branches, a second KO on the
+  non-blazing branch, and the loss credits after Respawn.
 - **Endings:** win ("The lantern gutters") and loss; credits `conditions` on the ending flags; two music
   entries (the loss has its own playlist and `headerText`).
 - `debrief.notes`: one note per outcome kind, keyed on the counts, never on one suspect (P-i).
 
-**Critical path (rev 2 count, §0.5): about 20.** Curator's kind word and key (1); security office (1); CCTV
+**Critical path (rev 3 count, §0.5; unchanged from rev 2): about 20.** Curator's kind word and key (1); security office (1); CCTV
 (1); HaX's ring call and "have it seized" (2); shift notes (1); Society office PIN (1); forum, open and read (2);
 the curator's vouches for Morrow and Calloway (3); accuse Penhallow (2); "I'm going down" and its confirm (2);
 the stair (1); the lantern, one seal (2). Optional: the sign-in sheet, the flyer, the coats.
@@ -443,7 +486,8 @@ the stair (1); the lantern, one seal (2). Optional: the sign-in sheet, the flyer
 **The "aha".** Morrow's tattoo is on the flyer from the first minute, and the board shows one cult sign on
 her. The coats show her tattoo card is from the same studio as Penhallow's; the forum shows her asking
 about lecture slides, not the Codex: one sign, no profile match. Vouching for her, the scary choice, lifts a
-seal from the lantern and gives a helper who reads its inscription. Trust is a call too.
+seal from the lantern (two seals become one, and the lantern says so) and gives a helper who reads its
+inscription. Trust is a call too.
 
 **What it teaches.** (1) Verify before acting: every call here is irreversible, and a wrong one costs the
 end game. (2) Granting trust is an access decision with the same weight as an accusation: a wrong vouch lets
@@ -463,18 +507,24 @@ suspect's final outcome** (SR1-5).
 1. `showcase-verdicts` (clean): T10 bootstrap; DL8 table live (four open); kind word → key → CCTV → HaX's
    choice shows *watch* first → *have it seized* (`act`, Quist `right_guilty`); coats, forum; vouch Morrow
    and Calloway (`right_clear`, `sc2_lifted`, both helper globals); accuse Penhallow face to face (`right_guilty`);
-   `closeHint`; go down → `sc2_rite` "guttering", `sc2_seals` 1, no foes revealed, lantern offers one seal; win; credits;
+   `closeHint`; go down → `sc2_rite` "guttering", `sc2_seals` 1 (lifted), no foes revealed, the lantern opens on
+   the lift line ("Morrow read it for you") and offers one seal; win; credits;
    "Why" lines. Outcomes: Quist right_guilty, Penhallow right_guilty, Morrow right_clear, Calloway right_clear.
 2. `showcase-verdicts-wrong` (blazing): accuse Morrow face to face (`wrong_guilty`, toast now) → step 1:
    curator gone, vouch choices gone, tamper toast, a coat faded; accuse Calloway → step 2: forced warned
    close. Outcomes: Morrow wrong_guilty, Calloway wrong_guilty, Quist missed_guilty, Penhallow
-   missed_guilty. `sc2_rite` "blazing", `sc2_seals` 3, both acolytes and the lamplighter revealed before the
+   missed_guilty. `sc2_rite` "blazing", `sc2_seals` 4 (no lift), both acolytes and the lamplighter revealed before the
    Undercroft loads; enter (`sc2_in_undercroft`); KO in the Undercroft → loss ending, loss music.
 3. `showcase-verdicts-kindled`: vouch for Penhallow (`missed_guilty`, `sc2_inside_help`); seize the ring;
-   vouch Calloway and Morrow; go down → `sc2_rite` "kindled", `sc2_seals` 1 (lifted), the lamplighter
+   vouch Calloway and Morrow; go down → `sc2_rite` "kindled", `sc2_seals` 2 (lifted), the lamplighter
    revealed, no acolytes; the lantern shows "Cut the cord they tied" before its seal (the cost gate); a KO
-   restores the player, and a second KO restores again (`once: false`, non-blazing branch); win. Outcomes: Penhallow missed_guilty, Quist right_guilty,
-   Calloway and Morrow right_clear.
+   opens the game-over overlay with HaX's hint, Respawn reloads, and a second KO does the same (`once: false`,
+   non-blazing branch); two seal actions; win. Outcomes: Penhallow missed_guilty, Quist right_guilty, Calloway
+   and Morrow right_clear.
+3b. `showcase-verdicts-novouch` (rev 3, SR3-5, the control): seize the ring, accuse Penhallow, vouch for no one;
+   go down → `sc2_rite` "guttering", `sc2_seals` 2 (unlifted), no lift line, two seal actions; win. Outcomes:
+   Quist right_guilty, Penhallow right_guilty, Morrow and Calloway unnamed (stored `clear` / `none`,
+   `deduction_case.rb:402`). Together with job 1 it proves the vouch lifts a seal on the clean path.
 4. `showcase-verdicts-ko`: first punch → warning; KO Quist → `ko` verdict; his ticket drops and earns his
    `sign` cell (server-earned); reload → KO reconciled.
 5. T10 on bootstrap and reload; live routes `deduction/verdict` and `deduction/close`.
@@ -627,7 +677,12 @@ choir stall hangs a small bell: tolling it hands that member to the Chapter's wa
 own topic grants. Pip (SR1-24): start 0; −15 per clue topic (three); kind word +20 once; one sticky charged
 topic "What did you hear in the vestry?" (−15, grants nothing); `wary` at −30, `refuses` and the `reports`
 band at −60. Without the kind word Pip is wary at the second clue ask; with it, after all three plus the
-sticky topic. The press choice appears only once wary.
+sticky topic. The press choice appears only once wary. Rev 3 (SR3-3, P-k): her meeting and fund topics
+each have a faded variant, shown when `deduction_faded_<cell>` is true for the cell the topic grants, that
+grants nothing ("Oakes's minute book? I carried something in. Someone's asked me not to say
+what. Ask the minutes."; "The scholar's grant? It's in the ledger, if the ledger's still there."). Her key
+topic's cell is in no tamper list, so it has none. A faded variant still costs the topic's −15, so Pip's
+influence arithmetic and the topic counts do not change (P-a).
 
 **Rooms (4):** nave (start: the four stall bells, the altar chalice), bell tower (open: Pip, the bell rope,
 Pip's vigil log), vestry (key lock: the verger's key ring from Pip's kind-word thanks, a line conditioned
@@ -649,12 +704,12 @@ at the closed meeting, was paid from the vigil fund, and signed out the crypt ke
 
 | Source | Where | Grants |
 |---|---|---|
-| The communion chalice (dusting) | nave | `closed_meeting` Crane (identified); an `identified: false` lift opens Pip's fallback topic "Who drank from it?" (DL28) |
+| The communion chalice (dusting) | nave | `closed_meeting` Crane (identified); an `identified: false` lift opens Pip's fallback topic "Who drank from it?" (DL28). Rev 3: its trigger route has `closedBy: "deduction_faded_sc4_choir_meeting"` (bell 3 and the accusation list can fade it) and its `observationVariants` say "Wiped clean. Someone polished it after you looked away." |
 | The crypt-key register (notes) | **vestry** (rev 2) | `crypt_key` Crane and Hale; `no_key` Oakes and Vale |
-| Pip (three clue topics, each naming all four, P-c; she grants only what she saw herself, SO-S12) | bell tower | rev 2 re-route (SR2-5): "Who signed for the crypt key?" → `crypt_key` Hale (she rang him down to the crypt door); "Who sat in the closed meeting?" → `closed_meeting` Oakes (she carried his minute book in); "Who is paid from the vigil fund?" → `fund_paid` Vale (she pays the scholar's grant at the tower door). Each is a second route for its cell |
+| Pip (three clue topics, each naming all four, P-c; she grants only what she saw herself, SO-S12) | bell tower | rev 2 re-route (SR2-5): "Who signed for the crypt key?" → `crypt_key` Hale (she rang him down to the crypt door); "Who sat in the closed meeting?" → `closed_meeting` Oakes (she carried his minute book in); "Who is paid from the vigil fund?" → `fund_paid` Vale (she pays the scholar's grant at the tower door). Each is a second route for its cell. Rev 3: the meeting and fund topics' routes carry `closedBy: "deduction_faded_<cell>"` and their faded variants (mechanics row) |
 | The minutes on the vestry desk (`textVariants` when burnt) | vestry | all four `meeting` cells |
 | The verger's draft in the shredder bin (shredded-document, 8 to 10 strips, P5) | vestry | all four `meeting` cells: the recovery route (DL7) |
-| **Hale's laptop** and **Vale's laptop** (`laptop`, password; P-d; P12 three tries, a wrong guess locks for 60 s, **never** burns evidence) | library; both passwords on the till post-it in the vestry ("library laptops"), so neither is free | Hale's: the ledger `text_file` (all four `fund` cells); Vale's: her grant letter (`fund_paid` Vale, a record) |
+| **Hale's laptop** and **Vale's laptop** (`laptop`, password; P-d; P12 three tries, a wrong guess locks for 60 s, **never** burns evidence) | library; both passwords on the till post-it in the vestry ("library laptops"), so neither is free | Hale's: the ledger `text_file` (all four `fund` cells); Vale's: her grant letter (`fund_paid` Vale, a record; rev 3: `closedBy: "deduction_faded_sc4_scholar_fund"`, and a `textVariants` entry "The letter's attachment is gone." once it fades). The minutes and the ledger file carry `closedBy` on every cell and their burnt `textVariants`; the shredder and the backup console are the recovery routes and carry none |
 | The backup console (backup-recovery, P6; route room = library) | library | all four `fund` cells: the recovery route. Two sources: the network share (compromised: picking it costs a second tamper, never the case) and the offsite stick in the vestry safe (clean); "unplug the library hub" sets `network_isolated` first |
 
 **DL8 table (rev 2).** Opening rooms: nave, bell tower (vestry and library: key ring on a conditioned line,
@@ -673,16 +728,37 @@ No place decides everyone. No warning. Both guilty members need both rooms, and 
 verdict needs (below).
 
 **Tamper beats (§3.6, P5, P6, P12). Every list holds an innocent's cell (P-h); every faded source checks
-`!globalVars.deduction_faded_<f>` on its trigger; every tamper fades the first unheld cell only.**
+`!globalVars.deduction_faded_<f>` on its trigger and has `closedBy` on its route (P-k); every tamper fades the
+first cell of its list neither held nor faded (`deduction-runtime.js:963-985`). Rev 3 (SR3-3): bells 1 and 2
+name only Hale's cell and one innocent's in the same slot, never a cell the chalice or Pip grants, so what
+they burn does not depend on whether the player has been to the chalice or Pip yet.**
 
 | Beat | Trigger | List | `tamperText` | Recovery |
 |---|---|---|---|---|
-| Bell 1 (timer ~2:30) | `timer` | `[sc4_verger_meeting, sc4_choir_meeting, sc4_scholar_meeting, sc4_treasurer_meeting]`: Oakes's and Crane's are held from the opening, so it fades **Vale's** (`absent`, open at that moment; her alibi) | "A page of the minutes curls in the vestry grate." (one cell, so one page) | shredder bin |
-| Bell 2 (timer ~5:00) | `timer` | `[sc4_scholar_fund, sc4_treasurer_fund, sc4_verger_fund, sc4_choir_fund]`: Vale's is held (Pip), so it fades **Hale's** payment, a fact his verdict needs | "A line of the ledger is gone." | backup console |
+| Bell 1 (timer ~2:30) | `timer`; **two** `deduction_tamper` actions (rev 3, SR3-3) | A `[sc4_treasurer_meeting, sc4_scholar_meeting]`, B `[sc4_scholar_meeting, sc4_treasurer_meeting]`: each list led by its target, so with neither held it fades **Hale's** `closed_meeting` and **Vale's** `absent` (the innocent's cell, P-h); the slot then has `closed_meeting` 1 left for 2 hidden, and the count cannot refill it | A: "A page of the minutes curls in the vestry grate." B: "Then another." A's `emptyText`: "They came for the minutes. You already have them." B has none (silent when empty) | shredder bin |
+| Bell 2 (timer ~5:00) | `timer`; two tampers | A `[sc4_treasurer_fund, sc4_verger_fund]`, B `[sc4_verger_fund, sc4_treasurer_fund]`: fades **Hale's** `fund_paid` and **Oakes's** `not_paid` (`fund_paid` 1 left for 2 hidden) | A: "A line of the ledger is gone." B: "And a second." A's `emptyText`: "They came for the ledger. You already have it." | backup console |
 | Pressing Pip | the press choice runs `#report:pressed`; trigger `on: "npc_reported"`, `where: { character: "sc4_ringer" }` (`systems/social-influence.js:736`; no authored global, SR1-25) | `[sc4_choir_fund, sc4_verger_meeting, sc4_treasurer_meeting, sc4_scholar_fund]` | "Pip told someone you were asking. A page is missing from the ledger." | as above |
 | Pip's `reports` band (pushed to −60 without pressing) | the same `npc_reported` trigger | the same list | the same | as above |
 | **Any accusation** (SR1-10) | the same tamper in **both** `onRightGuilty` and `onWrongGuilty`, each with `"at": "verdict"` (under `reveal: "end"`, §3.9), so it fires on every accusation and every stall bell, whatever the truth; `_why`: "fires on every guilty call so the toast tells the player nothing about the truth (outcome parity)" | `[sc4_verger_meeting, sc4_choir_fund, sc4_scholar_meeting, sc4_treasurer_fund]`; `emptyText` (rev 2, SR2-7: once its four cells are held or faded, `deduction-runtime.js:971-975` shows nothing without it): "They know who you suspect. There is nothing left for them to burn." | "They know who you suspect." | as above |
 | Bell 3 (timer ~7:30, or rung early) | `timer`; the bell rope's "Ring it now" brings it forward | `[sc4_treasurer_meeting, sc4_scholar_fund, sc4_choir_meeting, sc4_verger_fund]` (SR1-25: named); if nothing is left unheld, `emptyText` "They came for the records. You already have them." | "The last bell. Someone tidied as it rang." | the same two routes; HaX's "Down to the crypt" waits for the player's go |
+
+**Fade outcomes, worked by hand (rev 3, SR3-3; `deduction_eval.rb:255-276`: a hidden cell is T by
+pigeonhole only when `remaining > others hidden`).** Truth: `closed_meeting` Crane, Hale, Oakes, `absent`
+Vale; `fund_paid` Crane, Hale, Vale, `not_paid` Oakes; `crypt_key` Crane, Hale, `no_key` Oakes, Vale.
+
+| When the bell rings | It fades | The board after the vestry and the library, no recovery | Until |
+|---|---|---|---|
+| Bell 1, minutes not yet read (the usual case: the vestry key comes from Pip's thanks) | Hale `closed_meeting`, Vale `absent` | `meeting`: Crane and Oakes revealed; `closed_meeting` 1 left, `absent` 1 left, Hale and Vale hidden. Hale's `has closed_meeting`: 1 > 1 is false, so **U**. Vale is F anyway (`no_key`). Crane T (chalice or minutes, ledger, register). **Hale open**; 3 decided | the shredder restores all four `meeting` cells: Hale T |
+| Bell 1, minutes (or the shredder) already read | nothing (A's `emptyText`; B silent). Only the minutes and the shredder hold Hale's or Vale's meeting cell, and each gives all four, so one cell held means both are | as the DL8 "+ vestry" row | — |
+| Bell 2, ledger not yet read | Hale `fund_paid`, Oakes `not_paid` | `fund`: Crane and Vale revealed (ledger; Vale also from Pip or her letter); `fund_paid` 1 left for Hale and Oakes hidden: 1 > 1 is false, so Hale **U**. Oakes is F anyway (`no_key`). **Hale open** | the backup console restores all four `fund` cells: Hale T |
+| Bell 2, ledger already read | nothing (A's `emptyText`) | — | — |
+| Both bells faded | the four cells above | Crane guilty, Oakes and Vale clear, **Hale open on two slots** | both recoveries |
+
+So bells 1 and 2 each keep the second cultist open until its recovery, in any play order: the chalice's and
+Pip's cells (Crane's and Oakes's meeting, Hale's key, Vale's fund) are never in bells 1 and 2's lists, so
+visiting them first or last changes nothing. The DL8 table above is unchanged (fades happen in play, not at
+the opening). The case sheet re-runs the evaluator after each bell (a stub with the faded cells withheld)
+and records that Hale stays open until the recovery.
 
 The **alarm panel** in the vestry has one lamp per record ("Minutes", "Ledger"), lit on its
 `deduction_faded_*` globals; **Pip's vigil log** is a `command_board` with `timeline` rows on held facts and
@@ -698,20 +774,25 @@ now, Pip." It grants the clue at once and runs `#report:pressed`; the tamper tha
   undone, and runs `{ "type": "verdict", "kind": "act", "suspect": "<s>" }`; `activatedVar` per bell.
   **E6:** reopening a tolled bell shows it pressed with no authored `set_global`, and no second verdict.
 - `closeHint` / `closeRoute` point at HaX's "Down to the crypt", offered after bell 3 (`sc4_last_bell`), which
-  runs `#verdict_close` after "Not yet". Rigidity `costly` (the accusation tamper), disclosure `brief`,
+  runs `#verdict_close` after "Not yet". A player who is sure before bell 3 rings the bell rope's "Ring it now"
+  (rev 3, SR3-10: one counted interaction, and it brings bell 3's tamper forward); HaX says once, on the first
+  call, "Ring it when you're sure." Rigidity `costly` (the accusation tamper), disclosure `brief`,
   `briefText` "Name a member, by word or by bell, and the others will know you're looking." `solvedTask`,
   scoring `tasks`; Finish concludes in the ordinary way. The debrief shows "Evidence destroyed" for every
   fade never recovered.
 
-**Critical path (rev 2 count, §0.5): about 16** with no recovery: chalice dusting (2); Pip's kind word and three
+**Critical path (rev 3 count, §0.5): about 17** with no recovery: chalice dusting (2); Pip's kind word and three
 topics (4); vestry by the key ring (1); minutes and register (2); post-it (1); library (1); Hale's laptop, password
-and ledger (2); accuse or toll twice (2); "Down to the crypt" (1). Recovery adds the shredder (about 4) and the
-backup console (about 4).
+and ledger (2); accuse or toll twice (2); ring the bell (1, SR3-10); "Down to the crypt" (1). **With both
+recoveries, about 22:** the shredder (about 4) and the backup console (about 4) are added, and Pip's three
+topics drop out (the minutes, the register and the ledger cover her cells): 17 − 3 + 8. A player who reaches
+the vestry first (kind word, key ring, minutes) can beat bell 1.
 
-**The "aha" (rev 2).** At the opening every member has one fact against them and nobody is clear. The vestry's
-register and minutes clear Oakes (no key) and Vale (absent), and leave Crane and Hale on the fund. But bell 1
-has burnt Vale's line in the minutes, and bell 2 has wiped Hale's payment from the ledger: the records that
-clear one member and convict another are the ones going up the flue. To bring Hale's line back, the backup console offers the network share (the obvious one, and the one the
+**The "aha" (rev 3).** At the opening every member has one fact against them and nobody is clear. The vestry's
+register clears Oakes and Vale (no key) and points at Crane and Hale. But bell 1 has burnt two lines of the
+minutes, Hale's and Vale's, and bell 2 has wiped two lines of the ledger, Hale's payment and Oakes's: the board
+can name Crane but leaves Hale open, however the player counts, because the records that would convict him are
+the ones going up the flue. The shredder bin gives the minutes back. To bring Hale's line back, the backup console offers the network share (the obvious one, and the one the
 cultist can reach) or the stick in the safe. Unplug the hub, restore from the stick, and
 Hale's payments come back. Toll the bells only when the board is sure: every toll warns the Chapter.
 
@@ -720,24 +801,33 @@ incident response. (2) A backup the attacker can reach is not a backup; isolate 
 Lockout stops guessing: the way in is the people and their notes. (4) Acting on a hunch warns the opposition,
 right or wrong. (5) An incident timeline separates when something happened from when you learned it.
 
-**Parity (re-checked, rev 2).** P-a, P-b, P-g per the mechanics row; P-c Pip's three topics each name all
+**Parity (re-checked, rev 3).** P-a, P-b, P-g per the mechanics row; P-c Pip's three topics each name all
 four, and each grants one fact to a different member (Hale guilty, Oakes and Vale clear: her grants do not track
 guilt); P-d two laptops on one
 post-it, four stall bells; P-e no favours; P-f the register records both the key-holders and the rest; P-h
 every list mixes; P-i cell ids by suspect and slot; P-j accuse choices and bells read `deduction_closed`; P-k
-the minutes, the ledger file and the alarm lamps show the fades; P-l the brief and HaX warn accusations,
+the minutes, the ledger file and the alarm lamps show the fades, and (rev 3) every non-recovery source of a
+listed cell has `closedBy` and a faded variant: the chalice, Pip's meeting and fund topics, Vale's letter; P-l the brief and HaX warn accusations,
 tolls and the bells.
 
 **Bridge-script outline** (`bridge-showcase-tamper*.jsonl`):
 1. `showcase-tamper` (beat the bells): DL8 table live (0 / 4 / 0); Pip; key ring; register, minutes and
-   ledger before bell 1; assert bells 1 to 3 hit `emptyText`, and a late accusation shows the accusation
-   tamper's `emptyText`; ring bell 3 early; close; no destroyed evidence.
-2. `showcase-tamper-recover`: let bells 1 and 2 fire → `sc4_scholar_meeting` and `sc4_treasurer_fund` faded, lamps lit, vigil-log status rows;
-   shredder and backup (unplug, clean stick); cells restored, lamps out; close right.
+   ledger before bell 1; assert bells 1 and 2 show tamper A's `emptyText` and tamper B shows nothing, bell 3
+   hits its `emptyText`, and a late accusation shows the accusation tamper's `emptyText`; ring bell 3 early;
+   close; no destroyed evidence.
+2. `showcase-tamper-recover`: Pip and the chalice first, then let bells 1 and 2 fire → `sc4_treasurer_meeting`,
+   `sc4_scholar_meeting`, `sc4_treasurer_fund` and `sc4_verger_fund` faded (two toasts per bell), lamps lit,
+   vigil-log status rows; minutes, register and ledger → the board shows Crane decided and **Hale open** (the
+   rev 3 fade table); shredder → Hale still open on the fund; backup (unplug, clean stick) → Hale decided;
+   cells restored, lamps out; close right.
+2b. `showcase-tamper-order` (rev 3, SR3-3): the same bells with Pip and the chalice left until after bell 2 →
+   the same four cells fade, Pip's three topics still grant, and no faded variant shows.
 3. `showcase-tamper-compromised`: restore from the network share → second tamper, case still closes; no
    reinfect once isolated.
 4. `showcase-tamper-press`: push Pip to wary (the stated costs); press → clue now, tamper toast naming Pip.
-5. `showcase-tamper-accuse`: accuse Oakes (wrong) → tamper toast; toll Crane's bell (right) → the **same**
+5. `showcase-tamper-accuse`: accuse Oakes (wrong) before asking Pip's meeting topic → tamper toast, and the
+   list's lead `sc4_verger_meeting` fades, so Pip's meeting topic shows its faded variant, costs its −15 and
+   grants nothing (rev 3, P-k for a witness line); toll Crane's bell (right) → the **same**
    tamper toast; reopen Crane's bell → pressed, no second verdict (E6); no outcome global before close (T10).
 6. `showcase-tamper-lift`: a smudged lift → Pip's fallback topic opens.
 7. `showcase-tamper-lockout`: three wrong passwords → lockout, no tamper, no fact faded.
@@ -804,10 +894,37 @@ Profiles: **Access** `{ "all": [ {"has":"after_hours"}, {"has":"paid"} ] }`; **E
 | **Two desk drawers**, Cole's and Ferro's (P-d), key lock; the key from the key safe, **or** the lockpick | **E5** `item_unlocked.method` | office, drawers closed | two triggers (SR1-14): `on: "item_unlocked"`, `where: { itemId: "sc5_cole_drawer", method: "lockpick" }` and the same for `sc5_ferro_drawer`, each setting `sc5_forced_entry` and naming the drawer in the note (a consequence, never a clue). The `scenarioData` emit carries `method` (`unlock-system.js:1907-1913`); the second emit, for a lockable with no `scenarioData` (`:1948-1953`), has **no** `method`, so both drawers must carry `scenarioData`. Inside: Cole's seed-phrase card (`paid` Cole), Ferro's marketplace receipts (`not_paid` Ferro) | forced entry is out of scope and spoils custody; the key keeps it |
 | **Money workstation** (`blockchain-explorer` `mixer_match`, P7) | **E10** `stateWrites.onMatched` | stores | each correct link writes its own global and a trigger grants **one** `money` cell: Brack paid, Cole paid, Ferro's withdrawal traced to a refund (`not_paid`), Dane's payroll deposit (`not_paid`) | pseudonymous is not anonymous |
 | **Network log** (`log-filter`, account lookups; **optional**, rev 2, SR2-13: the Wi-Fi tab grants the same four cells) | **E7** record `onOpen` | comms closet | each account looked up writes `sc5_netlog_<suspect>`; a trigger grants that suspect's `device` cell only; the single anomaly flag is the printer's row; bridge job 1 still covers `onOpen` | |
-| **Forensic platform** (`forensic-data-platform`) | **E7** tab `onView`; `showIf` via `global-condition` | comms closet | the "Wi-Fi associations" tab writes `sc5_wifi_viewed` (one `grant_facts` batch of the four `device` cells); after the clean-up the purged rows' block has `showIf: "!globalVars.deduction_faded_<f>"` and a twin "Purged by scheduled clean-up" shows instead; a bare-name `showIf` elsewhere proves back-compat | |
-| **The scheduled clean-up** (timer ~6 min) | — | — | `deduction_tamper` on `[sc5_tech_device, sc5_finance_device, sc5_contractor_device, sc5_facilities_device]` (P-h); the log-filter rows via `stateOverrides`; `tamperText` "A scheduled job just purged a day of network logs." | |
-| **BLE sweep** (`ble-scanner`; route room = clean room) | — | clean room | the recovery route (DL7): the devices still beacon; grants the `device` cells again | the radio does not forget what the log forgot |
-| **Isolate a desk port** (moved from SC6, rev 2): four `network-segmentation-map` port maps on the comms-closet patch panel, one per suspect's desk port (P-a, P-d); `severVar` `sc5_port_<s>`; `auth.itsecVar` `sc5_hax_signoff` (set in HaX's ink when the player asks; never from `deduction_decidable_*`, DL29), `auth.clinicalVar` `sc5_client_signoff` (Tully's scope topic: "I'll ring Brightwater IT", a conditioned line), `itsecLabel` "SAFETYNET (HaX)", `clinicalLabel` "Brightwater IT on call", `claimRef` "the signed test scope", `resultVar` `sc5_isolation_authorised`. **Optional**, not on the critical path | **E12** nsm through `writeGlobal` | comms closet | **containment, not a verdict, no clue.** A sever writes its `severVar` through `writeGlobal`, so HaX's open chat sees it live ("Port's down at Iris's desk."). The engine never blocks a sever; its modal names the missing sign-offs (`network-segmentation-map-minigame.js:250-275`) and sets `resultVar` only when both are held (`:308-316`). A `debrief.notes` entry on any `sc5_port_*` true with `sc5_isolation_authorised` false says "You cut a port without both sign-offs: outside the scope." **Restore** (SR2-9): HaX's ink choice "Put the port back" sets that `severVar` false; the map reads `severVar` on init (`:68-69`), so it reopens unsevered | containment needs authority, like every other step of a test |
+| **Forensic platform** (`forensic-data-platform`) | **E7** tab `onView`; `showIf` via `global-condition` | comms closet | the "Wi-Fi associations" tab writes `sc5_wifi_viewed`. Rev 3 (SR3-3): two triggers on it, exclusive and exhaustive. Trigger 1, `condition` `!globalVars.deduction_faded_sc5_finance_device && !globalVars.deduction_faded_sc5_contractor_device`, runs one `grant_facts` batch of the four `device` cells. Trigger 2, `condition` `globalVars.deduction_faded_sc5_finance_device \|\| globalVars.deduction_faded_sc5_contractor_device`, runs a batch of Ferro's and Brack's cells only (the two no list holds; a cell already held is a no-op). Every route to Cole's and Dane's cells except the BLE sweep has `closedBy` on its fade global (P-k). After the clean-up the purged rows' block has `showIf: "!globalVars.deduction_faded_<f>"` and a twin "Purged by scheduled clean-up" shows instead; a bare-name `showIf` elsewhere proves back-compat | |
+| **The scheduled clean-up** (timer ~6 min) | — | — | rev 3 (SR3-3): **two** `deduction_tamper` actions, each list led by its target: A `[sc5_finance_device, sc5_contractor_device]`, B `[sc5_contractor_device, sc5_finance_device]`. With neither held it fades **Cole's** `own_device` and **Dane's** `no_device` (the innocent's cell, P-h). A's text "A scheduled job just purged a day of network logs."; B's "Two devices' rows are gone."; A's `emptyText` "The clean-up ran. You'd already read the logs."; B has none. The log-filter rows for Cole and Dane go via `stateOverrides`, and the forensic tab shows two purge twins | |
+| **BLE sweep** (`ble-scanner`; route room = clean room) | — | clean room | the recovery route (DL7, no `closedBy`): the devices still beacon; grants all four `device` cells again | the radio does not forget what the log forgot |
+| **Isolate a desk port** (moved from SC6, rev 2): four `network-segmentation-map` port maps on the comms-closet patch panel, one per suspect's desk port (P-a, P-d); `severVar` `sc5_port_<s>`; `auth.itsecVar` `sc5_hax_signoff` (set in HaX's ink when the player asks; never from `deduction_decidable_*`, DL29), `auth.clinicalVar` `sc5_client_signoff` (Tully's scope topic: "I'll ring the site manager", a conditioned line), `resultVar` `sc5_isolation_authorised`. Rev 3 (SR3-11): **both sign-offs are the client's**, never the tester's: `itsecLabel` "Brightwater IT security (on call)" (HaX rings them: "I'll get their IT security on the line"), `clinicalLabel` "Brightwater site manager" (Tully rings her); the global names stay. `claimRef` "the signed test scope". Map content: the template below. **Optional**, not on the critical path | **E12** nsm through `writeGlobal` | comms closet | **containment, not a verdict, no clue.** A sever writes its `severVar` through `writeGlobal`, so HaX's open chat sees it live ("Port's down at Iris's desk."). The engine never blocks a sever; its modal names the missing sign-offs (`network-segmentation-map-minigame.js:250-275`) and sets `resultVar` only when both are held (`:308-316`). A `debrief.notes` entry on any `sc5_port_*` true with `sc5_isolation_authorised` false says "You cut a port without the client's two sign-offs: outside the scope." **Restore** (SR2-9): HaX's ink choice "Put the port back" sets that `severVar` false; the map reads `severVar` on init (`:68-69`), so it reopens unsevered | containment needs the client's authority, like every other step of a test |
+
+**The port map template (rev 3, SR3-4; one shape, four maps, so P-a and P-d hold).** Every key the minigame
+reads (`network-segmentation-map-minigame.js:16-33`) is set; `<s>` is the suspect id and `<Name>` their full
+name. The four topology slots are fixed (`:11-14`, `:22`), so the lab network sits in the slot the code calls
+`clinical`. The four maps differ only in `<s>`, `<Name>` and the desk number.
+
+| Key | Value |
+|---|---|
+| `title` | "PATCH PANEL: <NAME>'S DESK" |
+| `severButtonLabel` | "CUT PORT" |
+| `severVar` | `sc5_port_<s>` |
+| `rulesReviewedVar` | `sc5_port_rules_<s>` (one per map: without it all four share `network_rules_reviewed`, `:128`, `:341`) |
+| `zones` | `external` "Internet" [`"Brightwater web proxy"`]; `enterprise` "Office LAN" [`"Office PCs"`, `"Printers"`, `"Security desk"`]; `clinical` "Lab network" [`"Clean-room controllers"`, `"Lab file share"`]; `legacy` "<Name>'s desk port" [`"Desk dock"`, `"Desk phone"`, `"Anything plugged in"`] |
+| `rules` | one: `{ "id": "desk_<s>", "label": "Desk port 2F-<nn>", "title": "<Name>'s desk port reaches the lab network", "connectionType": "legacy exception", "fromSlot": "legacy", "toSlot": "clinical", "consequences": [ { "severity": "high", "text": "A phone or laptop plugged in at this desk can reach the lab file share.", "isAttackPath": true }, { "severity": "low", "text": "Cutting it takes the desk's dock and phone offline until IT re-patches it." } ] }` |
+| `defaultConsequences` | `[ { "section": "Before you cut", "items": [ { "severity": "medium", "text": "Cutting a client's port is the client's call. Check both sign-offs first." } ] } ]` |
+| `severConsequences` | `[ { "severity": "low", "text": "Port down. <Name>'s desk has no network until IT re-patches it." }, { "severity": "medium", "text": "Nothing at that desk can reach the lab network now." } ]` |
+| `modalConsequences` | `[ "<Name>'s dock and desk phone go offline.", "IT must re-patch the port to undo it." ]` |
+| `confirmText` (**E13**, landed) | "This will cut <Name>'s desk port off from the lab network." |
+| `consequencesLabel` (**E13**, to land) | "WHAT THE DESK LOSES:" |
+| `rulesIntro` (**E13**, to land) | "One old exception lets this desk port reach the lab network." |
+| `severLockedHint` | "CUT PORT is locked until you open the port's rule: click the orange dashed line." |
+| `severReadyHint` | "Check both sign-offs before you cut." |
+| `auth` | as in the table above |
+
+Without E13's two outstanding keys the modal would still say "CLINICAL CONSEQUENCES:" and the panel "legacy
+exception rules currently bridge enterprise and clinical zones" (`:180`, `:393-394`); SC5's data agent waits
+for E13 (§10.1). The rule-open step (one click on the dashed line) is counted in bridge job 4.
 
 **The door log's anomaly (rev 2, SR2-4).** Q3 of review round 2: an emulated swipe does write a
 `badge_swipe` row (`games_controller.rb:1254-1256`, `game.rb:4638-4652`, `ops_log.rb:332-365`), but a play row's
@@ -835,32 +952,45 @@ cloned, not held. Comms closet and drawers: key in the key safe, whose code is o
 One-place check: + stores (money) decides Brack (Access), Dane and Ferro (not paid) but leaves Cole open
 (device); + comms closet or clean room (device) decides no one; + drawers decide no one. No warning.
 
+**The clean-up, worked by hand (rev 3, SR3-3).** Truth: `own_device` Cole, Ferro; `no_device` Brack, Dane.
+- Forensic tab not yet viewed at ~6 min: A fades Cole's, B fades Dane's. The tab then grants Ferro's and Brack's
+  (trigger 2): `own_device` 1 left, `no_device` 1 left, Cole and Dane hidden. Cole's `has own_device`: 1 > 1 is
+  false, so **U**; with `paid` T (mixer), Exfiltration is U and **Cole stays open**. Dane is F anyway (`not_paid`
+  on both profiles). Brack, Dane, Ferro decided. Until the BLE sweep restores all four: Cole T.
+- Tab already viewed: nothing to fade, A's `emptyText`.
+- Cole's cell held from the optional network-log lookup, Dane's not: only Dane's fades; no call changes.
+- The play order of the other sources does not matter: no other source grants a `device` cell.
+
 **Verdicts and stakes.** `allowed: ["final"]`, `when: "final"`, `reveal: "end"`: the review is submitted as
 one final call on the case file at the security desk ("Submit the review"), `finalCall.requiresAll: true`.
 Rigidity `light`, disclosure `brief`, `briefText` "Anyone you refer will be interviewed. Anyone you don't is
 cleared." Nudge **on**. Finish concludes in the ordinary way (success screen). (Rev 1: the channels move to
 SC6, so SC5 has no `act` and no DL9(c) warnings, SR1-17.)
 
-**Critical path (rev 2 count, §0.5): about 19.** Door log, open and read (2); Tully's scope and key-safe topics
-(2); key safe and its keys (2); clone Tully's badge in conversation (2); emulate at the stores (1); mixer, open
-and four links (5); comms closet (1); forensic platform and its Wi-Fi tab (2); final call, open and submit (2).
-Optional: the drawers, the network-log lookups, the BLE sweep, the port maps.
+**Critical path (rev 3 count, §0.5): about 19**, or **about 22** when the clean-up fires first and Cole needs
+the BLE sweep (emulate at the clean room (1), the scanner, open and sweep (2)). Door log, open and read (2);
+Tully's scope and key-safe topics (2); key safe and its keys (2); clone Tully's badge in conversation (2);
+emulate at the stores (1); mixer, open and four links (5); comms closet (1); forensic platform and its Wi-Fi
+tab (2); final call, open and submit (2). Optional: the drawers, the network-log lookups, the port maps.
 
 **The "aha".** The door log hands the player Dane, in the clean room after hours. Minutes later they clone
 the guard's badge, walk into the stores as him, and the log grows a row saying Sam Tully went in while Sam sat
 at the desk: they know first-hand what the log cannot tell. Dane is
 not paid; Brack is. And Cole never went in after hours at all: her own phone sat on the lab network. Two
-members, two different profiles, two referrals.
+members, two different profiles, two referrals. And if the scheduled clean-up gets to the logs first, Cole's
+row is gone and the board cannot name her until the player sweeps the clean room for the phone that still
+beacons.
 
 **What it teaches.** (1) An access log records a card; a clone makes it lie. (2) Pseudonymous money can be
 followed, one payment at a time. (3) A physical test has a signed scope: forced entry outside it costs the
-chain of custody, and cutting a network port needs both sign-offs. (4) A match justifies a referral and an
+chain of custody, and cutting a client's network port needs the client's two sign-offs, not the tester's. (4) A match justifies a referral and an
 interview, not a finding.
 
 **Parity.** P-a, P-b, P-g per the mechanics row; P-c Tully names no suspect in a granting line; P-d two
 drawers, one per truth, one key; four identical port maps, one per desk (rev 2); P-e no favours; P-f the mixer and the drawers each record a guilty and a
-clear member; P-h the clean-up list mixes; P-i cell ids by suspect and slot; P-j the final call reads
-`deduction_closed`; P-k the forensic purge twin and the log-filter `stateOverrides`; P-l the brief warns the
+clear member; P-h both clean-up lists hold Dane's cell (clear); P-i cell ids by suspect and slot; P-j the final call reads
+`deduction_closed`; P-k the forensic purge twins and the log-filter `stateOverrides` for Cole's and Dane's rows, and `closedBy` on
+every non-BLE route to those two cells; P-l the brief warns the
 one call and the scope warns forced entry.
 
 **Bridge-script outline** (`bridge-showcase-kit*.jsonl`):
@@ -872,10 +1002,15 @@ one call and the scope warns forced entry.
    and the forensic tab; final call; "Why" lines in next-step wording; success screen; `completion` scoring.
 2. `showcase-kit-forced`: lockpick Cole's drawer → `item_unlocked` with `itemId: "sc5_cole_drawer"`,
    `method: "lockpick"` → the note names the drawer; job 1's key route proves the other branch.
-3. `showcase-kit-cleanup`: let the clean-up fire → the forensic block hidden by the negated `showIf`, the
-   "purged" twin shown, the log rows overridden; BLE sweep in the clean room → cells restored.
-4. `showcase-kit-isolate` (E12, moved from SC6): ask HaX → `sc5_hax_signoff`; ask Tully →
-   `sc5_client_signoff`; sever Cole's port → HaX's open chat updates live, `sc5_isolation_authorised` true;
+3. `showcase-kit-cleanup`: let the clean-up fire → two toasts, `sc5_finance_device` and
+   `sc5_contractor_device` faded, the two forensic blocks hidden by the negated `showIf`, the "purged" twins
+   shown, the two log rows overridden; the Wi-Fi tab grants Ferro's and Brack's cells only (trigger 2); the board
+   shows **Cole open** (rev 3 hand check); BLE sweep in the clean room → cells restored, Cole decided. A second
+   game views the tab first → the clean-up shows A's `emptyText`, nothing fades.
+4. `showcase-kit-isolate` (E12, moved from SC6): ask HaX → `sc5_hax_signoff` ("Brightwater IT security (on
+   call)" shows authorised); ask Tully → `sc5_client_signoff` ("Brightwater site manager"); open Cole's map,
+   the custom `confirmText` and labels show (E13), open the rule (`sc5_port_rules_sc5_finance` true, the
+   others still false); sever Cole's port → HaX's open chat updates live, `sc5_isolation_authorised` true;
    a second game severs without sign-off → `resultVar` unset, the debrief note shows; "Put the port back" →
    `severVar` false; reopen the map → unsevered; reload → still unsevered.
 5. T10 on bootstrap and reload.
@@ -895,25 +1030,45 @@ fits (§0.5).
 office. HR's insider-risk lead, Dr Priya Hale-Okoro (placeholder, `sc6_hr`, not a suspect), asks SAFETYNET to
 help. Separately, the design team's **quarterly phishing-awareness simulation** is due this week: it is in
 Brightwater's staff policy and calendar, the same test email goes to the whole team list, nobody is singled
-out, and everyone is told the same day. This quarter HR asks the player to run it, under HR's signed rules of
-engagement, and lets the inquiry read one column of the result: **which device each click came from**, an
-asset question (which phones are not enrolled) the leak inquiry needs. HaX says it plainly on the first call:
-"We're running their awareness test, by their rules. It isn't a trap for anyone. A click is never a
-disciplinary finding."
+out, and everyone is told the same day. This quarter HR asks the player to run it under signed rules of
+engagement that state, **up front and before anything is sent, both of its purposes** (rev 3, SR3-2): the
+quarterly awareness test, and a **device-enrolment check** whose one result (each click's device type and
+whether it is enrolled; no click timing, no content) the leak inquiry may read. Brightwater's staff IT policy
+says awareness-test device results may be used for asset checks, and the RoE is signed by HR and by the
+client's data protection officer. HaX says it plainly on the first call: "We're running their awareness
+test, by their rules. It isn't a trap for anyone. A click is never a disciplinary finding. The log tells us
+which phones aren't enrolled. That's all we take from it."
 
-**How the simulation follows the SE authoring rules (rev 2, SR2-2).** Each rule below is the SE lab's own, and
+**The RoE text (settled, rev 3; the case sheet copies it word for word, open point 7).** Dr Hale-Okoro's
+"Rules of engagement" topic shows it as one document, before the stop-rule question:
+
+> **Rules of engagement: design team phishing-awareness simulation, quarter 4.**
+> *Purposes.* (1) The quarterly awareness test in the staff IT policy. (2) A device-enrolment check: for each
+> click, the device type and whether it is enrolled in Brightwater device management. The leak inquiry may
+> read that result and nothing else. No click times, no message content. A click is never a disciplinary
+> finding.
+> *Scope.* One email to the design-team work list, design-team@brightwater.example. Personal addresses are
+> out of scope. No link to a sign-in page; no passwords or typed input are collected.
+> *Stop rule.* If you find a real compromise, or someone in distress, stop and call the insider-risk lead.
+> *Afterwards.* Everyone on the list gets the "This was a test" note the same day.
+> *Signed.* Dr Priya Hale-Okoro, insider-risk lead (HR). Tomasz Wren, data protection officer (placeholder).
+> *Accepted by.* The tester.
+
+**How the simulation follows the SE authoring rules (rev 2, SR2-2; rev 3, SR3-1, SR3-2, SR3-9).** Each rule below is the SE lab's own, and
 the case sheet copies its wording:
 
 | SE rule | Where it is written | How SC6 follows it |
 |---|---|---|
-| **The RoE gate** before any sending, first, not skippable | `designs/10_lab_social_engineering.md:111-128` (stage 0), `:666-674`; `README.md:349-350` | Dr Hale-Okoro's "Rules of engagement" topic shows the RoE text, then asks the stop-rule question ("You find a real compromise, or someone in distress. What do you do?"; one right answer, stop and call her; a reason for each wrong one, and a wrong answer is explained and asked again, so no dead end). The right answer sets `sc6_roe_signed`, and she states the law line once: "The same email without this signature would be an offence (the Computer Misuse Act 1990 in the UK, and equivalent laws elsewhere)." |
+| **The RoE gate** before any sending, first, not skippable | `designs/10_lab_social_engineering.md:111-128` (stage 0), `:666-674`; `README.md:349-350` | Dr Hale-Okoro's "Rules of engagement" topic shows the RoE text above (both purposes and both signatories, SR3-2), then asks the stop-rule question ("You find a real compromise, or someone in distress. What do you do?"; one right answer, stop and call her; a reason for each wrong one, and a wrong answer is explained and asked again, so no dead end). The right answer sets `sc6_roe_signed`, and she states the law line once: "The same email without this signature would be an offence (the Computer Misuse Act 1990 in the UK, and equivalent laws elsewhere)." |
 | **The scope gate on the mail client itself** | `minigames/mail-client/mail-data.js:58-70` (`revealedBy`) | the only contact, the design-team list, has `revealedBy: "sc6_roe_signed"`, so nothing can be addressed before signing, whatever door is open. The HR office keys are on a line conditioned `{sc6_roe_signed: ...}` (SR2-12) |
 | **Work addresses only** | `10_lab_social_engineering.md:117-118` (personal addresses out of scope), the `engagement.roe` fragment `:851-855` | the one contact is the team's work list `design-team@brightwater.example`; the RoE lists personal addresses as out of scope; the mail config holds no personal address to pick |
-| **No credential capture** | `README.md:217-221` (rule T); `mail-bridge.js:406-439` records a capture only for a landing page with a `capture` block | the lure's link is the simulation's own training page on `.example`, with **no `landingPage` object**, so no `capture` and no `foothold` block exists; the RoE says "no passwords or typed input are collected"; the bridge asserts no capture record |
+| **No credential capture** | `README.md:217-221` (rule T); `mail-bridge.js:422-439`: a landed send whose built landing page meets its threshold **always** writes a `credential` capture record, with or without a `capture` block | rev 3 (SR3-1): **no link kit and no landing page**. The composer offers a link only as a `link` payload kit with a built `landingPageId` (`mail-composer.js:666-690`), so the lure has no link at all. The target has no `expectedLink`, so `linkCredible` is not judged (`phish-rules.js:207-212`), and the lure lands on sender, pretext and slot. The template body names the training page in plain text ("The pack and this quarter's awareness tips are on the intranet, Brand > Packs."). The RoE says "no passwords or typed input are collected"; the bridge asserts no capture record and no landing-page record |
 | **Invented `.example` brands, generic look** | `README.md:209-215` (rule S), lint `phishTargets[].expectedLink.realDomain` | Brightwater Optics is invented; every host is `brightwater.example` or `brightwater-sim.example`; no real brand, logo or look |
 | **No distress pretexts** | `10_lab_social_engineering.md:668-674` | the pretexts come from the authored template library only: "the new brand asset pack is ready" and "your desk-booking pass renews"; no illness, bereavement or urgency-to-harm option exists |
 | **Retries are rehearsal** | `README.md:187-188` (rule R) | free, unlimited retries with the hint ladder, so the lure always lands in the end and the case never stalls on it |
-| **Everyone told afterwards** | review round 2, SR2-2's list; plan SR1-11 | the simulation console says "Everyone gets the 'This was a test' note at 17:00", and a `debrief.notes` line says the whole team was told the same day |
+| **The stage-0 scope-card sort** | `10_lab_social_engineering.md:115-128` (stage 0 has two steps: the scope-card sort, then the stop-rule question) | rev 3 (SR3-9): **a budget cut, said so.** SC6 keeps only the stop-rule question; the scope the sort would teach is enforced by the data: the only address is the work list, `revealedBy` hides it until signing, and the mail config holds no other address |
+| **Purpose limitation** | **SC6's own rule** (not an SE doc; SR3-2) | the RoE names both purposes and both signatories before anything is sent; the inquiry reads only device type and enrolment; lesson (1) says "Data collected for one purpose is used for another only when the paperwork says so" |
+| **Everyone told afterwards** | **SC6's own rule** (rev 3, SR3-9: from review round 2 and plan SR1-11, not an SE doc) | the simulation console says "Everyone gets the 'This was a test' note at 17:00", and a `debrief.notes` line says the whole team was told the same day |
 
 **Cast (4 suspects, 1 helper NPC, 1 handler).**
 
@@ -948,8 +1103,8 @@ Profile **Leak** `{ "all": [ {"has":"unmanaged"}, {"has":"sent_out"} ] }`.
 
 | Source | Where | Grants |
 |---|---|---|
-| **The awareness simulation (SR2-1)**: the mail client on the HR office PC; **one data-only target**, `sc6_lure_team` (the design-team list), composed **once**. From is forced to the simulation sender `Brand Studio <brand-studio@brightwater-sim.example>`; greeting and ask have one template each, so they default (`mail-composer.js:443-450`); the player chooses the pretext (two library templates), fills its one slot from a list and adds the training link. Judged by `phish-rules.js` `evaluateMessage`; `emailReplyDelay: 5` (`mail-scheduler.js:599-606`). A landed lure returns `outcome.setGlobal` `sc6_team_clicked` (`phish-rules.js:666-688`). Its `replies.landed` is one neutral, in-voice line from the list ("Auto-reply: delivered to 4 members of design-team."), never a member's own word (SR2-10, SO-S12) | HR office (route room) | **one** trigger `on: global_variable_changed:sc6_team_clicked` grants all four `device` cells in **one** `grant_facts` batch (one toast); routes `via: "trigger"`, `room: "sc6_hr_office"`. Parity holds by construction: one config, one event, four rows (P-a) |
-| The **simulation console** (`command_board`, optional to read): `textVariants` on `sc6_team_clicked` show the click log ("4 of 4 opened the link. Device per click: Callum Reyes, personal phone, not enrolled; Joss Amari, personal phone, not enrolled; Fern Whitlock, managed laptop; Ollie Baird, managed desktop. No passwords asked for or stored. Everyone gets the 'This was a test' note at 17:00.") | HR office | nothing (the cells come from the global; this is where the player reads them) |
+| **The awareness simulation (SR2-1)**: the mail client on the HR office PC; **one data-only target**, `sc6_lure_team` (the design-team list), composed **once**. From is forced to the simulation sender `Brand Studio <brand-studio@brightwater-sim.example>`; greeting and ask have one template each, so they default (`mail-composer.js:443-450`); the player chooses the pretext (two library templates) and fills its one slot from a list; there is **no link** (rev 3, SR3-1, the rule table). Judged by `phish-rules.js` `evaluateMessage`; `emailReplyDelay: 5` (`mail-scheduler.js:599-606`). A landed lure returns `outcome.setGlobal` `sc6_team_clicked` (`phish-rules.js:666-688`). Its `replies.landed` is one neutral, in-voice line from the list ("Auto-reply: delivered to 4 members of design-team."), never a member's own word (SR2-10, SO-S12) | HR office (route room) | **one** trigger `on: global_variable_changed:sc6_team_clicked` grants all four `device` cells in **one** `grant_facts` batch (one toast); routes `via: "trigger"`, `room: "sc6_hr_office"`. Parity holds by construction: one config, one event, four rows (P-a) |
+| The **simulation console** (`command_board`, optional to read): `textVariants` on `sc6_team_clicked` show the result ("4 of 4 opened it and pressed 'View the pack'. Device and enrolment per click: Callum Reyes, personal phone, not enrolled; Joss Amari, personal phone, not enrolled; Fern Whitlock, managed laptop, enrolled; Ollie Baird, managed desktop, enrolled. No click times kept. No passwords asked for or stored. Everyone gets the 'This was a test' note at 17:00.") | HR office | nothing (the cells come from the global; this is where the player reads them) |
 | The mail gateway's outbound log (`triggerOnInteract`, batch) | IT room | `sent_out` Reyes and Whitlock; `not_sent` Amari and Baird |
 | Whitlock's client contract on the HR office pinboard (a record, optional) | HR office | `sent_out` Whitlock with its reason (the client): the twin record (P-f) |
 
@@ -972,30 +1127,36 @@ unknowns: no pigeonhole). + IT room (gateway) clears Amari and Baird (not sent);
 
 | Channel | Hook | How |
 |---|---|---|
-| **Raise a concern** on the HR terminal (`concern-form`, prefix `sc6_concern_`) | **E3** | **facts only** (SR1-9). The chips are a **fixed list of four true facts** from the case, no red herrings and no conclusion chips (SR2-11: the model has no per-chip held gate, `concern-form-model.js:1-21`): "Callum's account sent design files to an outside address", "Fern's files went to the client under contract", "Callum's and Joss's clicks came from personal phones", "Ollie's account sent nothing outside". The form's own feedback ("leave conclusions out", `:67-69`) agrees with the lesson. The picked globals (`sc6_concern_picked_<chipId>`) drive HaX's reply ("You sent HR the facts. The referral is theirs to make, with you.") and one `debrief.notes` line on the count of facts reported; **no verdict** |
+| **Raise a concern** on the HR terminal (`concern-form`, prefix `sc6_concern_`) | **E3** | **facts only** (SR1-9). The chips are a **fixed list of four true facts** from the case, no red herrings and no conclusion chips (SR2-11: the model has no per-chip held gate, `concern-form-model.js:1-21`): "Callum's account sent design files to an outside address", "Fern's files went to the client under contract", "Callum's and Joss's phones are not enrolled" (rev 3, SR3-2: an asset fact, not a click), "Ollie's account sent nothing outside". The form's own feedback ("leave conclusions out", `:67-69`) agrees with the lesson. The picked globals (`sc6_concern_picked_<chipId>`) drive HaX's reply ("You sent HR the facts. The referral is theirs to make, with you.") and one `debrief.notes` line on the count of facts reported; **no verdict** |
 | **HaX's referral list** | S21 multiple names in one report | HaX's reply to the concern opens the thread "Send HR your referrals": one `#verdict:report:<s>` per picked name, then "That's everyone" with "Not yet". Each choice is shown only while `deduction_verdict_<s>` is empty (an ink condition; the server writes it at the call, `deduction_case.rb:644`), so a member is offered once |
-| **The access review form** on the HR PC (`coverage-decision-form`, `headerOrg: "Brightwater Optics"`, `submittedVar: "sc6_review_form"`) | **E11** | the clear channel: one section per member, options "No further action" / "Referred (keep the referral)". Four `{ setVariable: "sc6_nfa_<s>", fromSection: "<s>", equalsValue: "No further action" }` writes (`coverage-decision-form-minigame.js:31-34`, `:222-229`) and **four** triggers (SR2-8), one per `global_variable_changed:sc6_nfa_<s>` with `condition` `globalVars.sc6_nfa_<s>`, each running `{ "type": "verdict", "suspect": "<s>", "kind": "trust", "value": "clear" }`. The lead line says "members you have referred keep that call"; "No further action" for a referred member is refused by the server (`'verdict already given'`, `deduction_case.rb:617`), with no toast. **Reopen** shows answers read-only and runs nothing |
+| **The access review form** on the HR PC (`coverage-decision-form`, `headerOrg: "Brightwater Optics"`, `submittedVar: "sc6_review_form"`) | **E11** | the clear channel: one section per member, `id` the suspect id, `title` "<Name>, <role>", `description` "Your call on <Name> for HR's review." Options (rev 3, SR3-7, settled): `{ "value": "nfa", "label": "No further action", "sublabel": "Recorded when you submit. It cannot be changed." }` and `{ "value": "referred", "label": "Referred (keep the referral)", "sublabel": "For anyone you referred to HR, or are not sure about yet." }`. The submit stays disabled until all four sections are answered (`coverage-decision-form-minigame.js:199-209`). Four `{ setVariable: "sc6_nfa_<s>", fromSection: "<s>", equalsValue: "nfa" }` writes (the form compares the option's `value`, not its label, `:222-229`) (`coverage-decision-form-minigame.js:31-34`, `:222-229`) and **four** triggers (SR2-8), one per `global_variable_changed:sc6_nfa_<s>` with `condition` `globalVars.sc6_nfa_<s>`, each running `{ "type": "verdict", "suspect": "<s>", "kind": "trust", "value": "clear" }`. **Warnings before a clear (rev 3, SR3-8, P-l):** every "No further action" option carries its sublabel, so the
+warning is in front of each of the four choices, the fourth included; HaX says once, when the RoE is signed and
+before the player can reach the HR office, "On the review form, 'No further action' clears them for good. Only
+mark it when you're sure."; and HaX's "That's everyone" with **no** referral made asks first: "You're
+referring no one. The review form clears whoever you mark. Sure?" / "Not yet". (There is no cap: a player who
+clears all four has been warned three times, and job 3b covers it.) Members you have referred keep that call; "No further action" for a referred member is refused by the server (`'verdict already given'`, `deduction_case.rb:617`), with no toast. **Reopen** shows answers read-only and runs nothing |
 | **Send to HR** outbox (`confirm_action`) with its **status screen** (`command_board` `statusRows`, one per member, on `globalVars.deduction_verdict_<s>`: "Referred", "No further action", else **"No call yet"** in amber) | — | SR2-8: a member marked "Referred" on the form who was never referred has no verdict, and the close stores that as `clear` / `none` (`deduction_case.rb:402`); the screen shows it as "No call yet". The confirm reads "Send the review to HR? Anyone the screen shows as 'No call yet' is recorded as no further action." / "Not yet" → `verdict_close` |
 
 `verdicts`: `allowed: ["report","trust"]`, `when: "anytime"`, `reveal: "end"`. `closeHint` and `closeRoute`
 point at the outbox. Rigidity `light` (no outcome list changes play), disclosure `brief`, `briefText` "Anyone
 you refer will be interviewed. Anyone you don't is cleared." Nudge **on**. Finish concludes in the ordinary way.
 
-**Critical path (rev 2 count, §0.5): 24.**
-1. Dr Hale-Okoro, "Rules of engagement" (reads the RoE).
-2. The stop-rule answer: she signs (`sc6_roe_signed`) and hands over the office keys.
+**Critical path (rev 3 count, §0.5): 24**, or 23 when the composer auto-selects the only visible contact
+(`mail-composer.js:425-430`). Rev 3 drops rev 2's step 8, the link (SR3-1), and corrects the review form to
+four sections (rev 2 counted three; the submit needs all four answered).
+1. Dr Hale-Okoro, "Rules of engagement" (reads the RoE: both purposes, both signatories).
+2. The stop-rule answer: the RoE is signed (`sc6_roe_signed`) and she hands over the office keys.
 3. The HR office door.
 4. The mail client.
 5. To: the design-team list (shown only now).
 6. Pretext: the brand-pack template.
 7. Its one slot (the project name, from a list).
-8. Link: the training link.
-9. Send (about 5 s later: one toast, four `device` cells).
-10. The IT room door (the same keys).
-11. The gateway log.
-12. to 15. The concern form: open, two facts, submit.
-16. and 17. HaX's reply: "Refer Callum Reyes", then "That's everyone".
-18. to 22. The review form: open, three sections, submit.
+8. Send (about 5 s later: one toast, four `device` cells).
+9. The IT room door (the same keys).
+10. The gateway log.
+11. to 14. The concern form: open, two facts, submit.
+15. and 16. HaX's reply: "Refer Callum Reyes", then "That's everyone".
+17. to 22. The review form: open, four sections, submit.
 23. and 24. The outbox: open, confirm.
 
 Optional: the simulation console, the contract, the status screen, the members' topics.
@@ -1007,25 +1168,29 @@ facts and not a verdict, and clears the other three on the review form.
 
 **What it teaches.** (1) A phishing simulation is the organisation's own sanctioned test: signed rules of
 engagement, work addresses only, no passwords collected, everyone told the same day, and **a click is never a
-disciplinary finding**. The same email without that paperwork is an offence. (2) A click shows which device
+disciplinary finding**. The same email without that paperwork is an offence. Data collected for one purpose is
+used for another only when the paperwork says so. (2) A click shows which device
 clicked, not intent: everyone clicks. (3) Report facts; the referral is the next step, made by the people whose
 job it is. (4) Clearing someone is a call too, and it deserves a record.
 
-**Parity (re-checked, rev 2).** P-a, P-b, P-g per the mechanics row; the simulation is one target, one config,
+**Parity (re-checked, rev 3).** P-a, P-b, P-g per the mechanics row; the simulation is one target, one config,
 one event and one four-row batch, so it cannot treat members differently; P-c no witness grants; P-d no member
 has a locked container; P-e no favours; P-f the contract (clear) and the gateway log (both) verify the `sent`
 cells; P-h no tamper; P-i cell ids by suspect and slot, the four review-form triggers identical in shape; P-j
-the referral list, the form and the outbox read `deduction_closed`; P-k none; P-l the brief warns the referral,
-the outbox's confirm warns the close.
+the referral list, the form and the outbox read `deduction_closed`; P-k none; P-l (rev 3) the brief warns the
+referral, every "No further action" option warns before it is recorded, HaX warns the form once and asks again
+before a review with no referral, and the outbox's confirm warns the close.
 
 **Bridge-script outline** (`bridge-showcase-channels*.jsonl`):
 1. `showcase-channels`: T10 bootstrap; DL8 table live (0 / 4 / 0); before signing, the mail client's To list
    is empty (`revealedBy`) and the HR door is locked; a wrong stop-rule answer is explained and asked again; the
-   right one sets `sc6_roe_signed` and gives the keys; a weak lure (the desk-booking pretext) gets the first
+   RoE text shows both purposes and both signatories before the question; the right answer sets `sc6_roe_signed`
+   and gives the keys, and HaX's form warning plays; the composer offers **no link kit**; a weak lure (the desk-booking pretext) gets the first
    hint and sets nothing; the brand-pack lure lands → `sc6_team_clicked` after about 5 s, four `device` cells
-   in one toast; **no capture record and no landing-page record** in the game state; the console shows the
+   in one toast; **no capture record and no landing-page record** in the game state; the console shows device and
+   enrolment only, no click times; the console shows the
    device rows; IT room gateway; concern form with two chips → two picked globals, HaX's reply, no verdict;
-   refer Reyes → one `report`; review form "No further action" for the other three → three `trust`
+   refer Reyes → one `report`; review form (each "No further action" shows its sublabel) "No further action" for the other three → three `trust`
    verdicts through the four triggers (Reyes's "Referred" section sets nothing); the status screen shows four
    calls; reopen → read-only, nothing runs; outbox → close; next-step "Why" lines; the "everyone told" debrief
    note; success screen.
@@ -1033,6 +1198,9 @@ the outbox's confirm warns the close.
    refusal asserted, no toast, the debrief keeps the referral.
 3. `showcase-channels-uncalled`: mark Baird "Referred" on the form without referring him → the status screen
    shows "No call yet" for Baird; the confirm text; close → Baird stored as no further action.
+3b. `showcase-channels-noreferral` (rev 3, SR3-8): "That's everyone" with no referral → HaX's "You're referring
+   no one" question, "Not yet" returns; then confirm, mark all four "No further action" → four `trust`
+   verdicts, Reyes `missed_guilty` at the close, the debrief's "Why" line for him.
 4. T10 on bootstrap and reload (after the send: `sc6_team_clicked` persists and the mail job does not re-run);
    live routes `deduction/verdict`, `deduction/close`.
 
@@ -1060,8 +1228,9 @@ not a verdict.
 | Witness with influence | Mrs Ashdown | Mr Dunmore (lose-able) | — | Pip Arden (press, `reports`) | — | — |
 | Handler | Inspector Dace | HaX | HaX | HaX | HaX | HaX |
 | DL8 at opening (decided / open / guilty) | 1 / 3 / 0 | 0 / 4 / 0 | 1 / 3 / 0 | 0 / 4 / 0 | 0 / 4 / 0 | 0 / 4 / 0 |
-| Critical-path interactions (§0.5) | 17 | 20 | 13 | 16 | 19 | 24 |
-| Phishing | — | — | — | — | — | one authorised awareness lure (RoE gate, `revealedBy`) |
+| Critical-path interactions (§0.5) | 17 | 20 | 13 | 17 (22 with both recoveries) | 19 (22 with the BLE sweep) | 24 (23 if To is auto-selected) |
+| Phishing | — | — | — | — | — | one authorised awareness lure (RoE gate naming both purposes and both signatories, `revealedBy`, no link, no landing page) |
+| Tamper beats that keep a guilty member open | — | — | — | bells 1 and 2, two tampers each (Hale) | the clean-up, two tampers (Cole) | — |
 
 Every showcase: `--strict-social --no-graph` clean (no DL8 error or warning), DL31 and
 DL33 quiet, DL32 cell ids by suspect and slot, neutral conclusion header, credits `headerText` on every entry,
@@ -1071,7 +1240,7 @@ neutral `creditsOverlay.ticker`, a warned close, T10 checked by its bridge.
 
 Every §9.5 row and every 10b hook, mapped to the showcase(s) whose **critical path or a named bridge job**
 reaches it (rev 1: each claim checked against the engine lines in §0.3, §0.4 and the case's DL8 table; rev 2 re-checked
-every row against the round 2 findings). "All"
+every row against the round 2 findings; rev 3 against round 3's). "All"
 means all six. Only `final` KO stays with fixture D (SR1-26).
 
 | §9.5 row | Showcase(s) |
@@ -1093,7 +1262,7 @@ means all six. Only `final` KO stays with fixture D (SR1-26).
 | A repeatable trigger (`once: false`) | SC2 (the non-blazing KO restore, job 3) |
 | S18 `item_unlocked` with `where` | SC5 (per-drawer `itemId` + `method`) |
 | S18 `npc_reported` with `where` | SC4 (Pip) |
-| S18 `condition` | SC2 (rite bands and seals, enumerated in the strict grammar; foes; KO branches), SC4 (faded routes), SC6 (`sc6_nfa_<s>`) |
+| S18 `condition` | SC2 (rite bands and four seal values, enumerated in the strict grammar; foes; KO branches), SC4 (faded routes), SC5 (the Wi-Fi tab's two triggers on the fade globals, job 3), SC6 (`sc6_nfa_<s>`) |
 | `triggerOnInteract` grant | SC1 (study panel), SC2 (CCTV), SC6 (gateway) |
 | S19 `#grant_fact` | SC1, SC2, SC4 (witnesses) |
 | S19 `#verdict:accuse` own story / named | own story: SC2, SC4; named: SC2 (HaX's "confront him now") |
@@ -1105,14 +1274,17 @@ means all six. Only `final` KO stays with fixture D (SR1-26).
 | S20 `verdict` action (any number) | SC4 (stall bells, `act`), SC6 (review form) |
 | S20 `grant_facts` (one batch toast) | SC1 (photo, code log, will), SC3 (floor plan), SC5 (Wi-Fi tab), SC6 (the click batch, gateway) |
 | S20 `deduction_tamper` | SC2 (escalation), SC3 (backfire), SC4 (bells, press, report, accusations), SC5 (clean-up) |
-| S20 `deduction_tamper` `emptyText` | SC4 (beat the bells; a late accusation, job 1) |
+| Two tampers on one beat, each list led by its target, so count elimination cannot refill the fade (rev 3) | SC4 (bells 1 and 2: Hale open until the recovery, jobs 2 and 2b), SC5 (the clean-up: Cole open until the BLE sweep, job 3) |
+| A fade that does not depend on play order (rev 3) | SC4 (job 2b: Pip and the chalice after bell 2, the same four cells fade) |
+| Route `closedBy` on a fade global; faded witness line (rev 3) | SC4 (the chalice, Pip's two topics, Vale's letter, the minutes, the ledger; Pip's faded variant in job 5), SC5 (Cole's and Dane's device routes, job 3) |
+| S20 `deduction_tamper` `emptyText` | SC4 (beat the bells; a late accusation, job 1), SC5 (the tab viewed first, job 3) |
 | S20 `verdict_close` in `confirm_action` | SC6 (outbox) |
 | S20 `remove_item` | SC3 |
 | S21 multiple names in one report | SC6 (HaX's referral list) |
 | S20 `fail_mission` | SC1 (declined retry), SC2 (blazing KO) |
 | S20 `reveal_hostiles` | SC2 (acolytes, the lamplighter role) |
 | S20 `lose_ally` | SC2 (the curator at one wrong call) |
-| S20 `set_global` with `cost: true` | SC2 (`onMissedGuilty` `sc2_inside_help`, a stakes list DL9 reads; the lantern's "Cut the cord" gate reads it; job 3). Rev 2: a top-level trigger cannot carry `cost` (DL16, `triggers.rb:140-144`), so SC6's is gone |
+| S20 `set_global` with `cost: true` | SC2 (`onMissedGuilty` `{ "type": "set_global", "key": "sc2_inside_help", … }`, a stakes list DL9 reads; the lantern's "Cut the cord" gate reads it; job 3). Rev 2: a top-level trigger cannot carry `cost` (DL16, `triggers.rb:140-144`), so SC6's is gone |
 | Favour `reward` | SC3 (route, intel, item, for guilty and clear alike) |
 | S5 outcome globals read by a gate after the case | SC2 (counts → rite, foes, lantern seals) |
 | Server-earned cell route (`revealsFacts` on an item) | SC2 (cloakroom tickets on a KO) |
@@ -1157,7 +1329,8 @@ means all six. Only `final` KO stays with fixture D (SR1-26).
 | A play row in the door log from the player's own emulated swipe | SC5 (job 1: absent before, present after) |
 | Ops-log anomaly flag on an authored seed row | SC5 (the cleaner's row) |
 | An `osint` route as a second route (P1) | SC3 (public forum, admin console), SC2 (Society forum) |
-| **Phishing a suspect** (SO-S20) | SC6: the design team's authorised awareness simulation, one data-only team-list target under the SE rules (RoE gate, work address, no capture, `.example`, `revealedBy`), `outcome.setGlobal`, one trigger batch |
+| **Phishing a suspect** (SO-S20) | SC6: the design team's authorised awareness simulation, one data-only team-list target under the SE rules (RoE gate naming both purposes and both signatories, work address, no link and no landing page so no capture, `.example`, `revealedBy`), `outcome.setGlobal`, one trigger batch |
+| A lure with no link that lands on sender, pretext and slot (no `expectedLink`) | SC6 (job 1) |
 | Mail contact gated by `revealedBy` (the scope gate) | SC6 (job 1: no contact before signing) |
 | A minigame's own global as a trigger route | SC5 (`onView`, `onOpen`, `onMatched`), SC6 (lure `outcome.setGlobal` `sc6_team_clicked`) |
 | A case display outside the board (`command_board`, P11) | SC4 (Pip's vigil log; alarm-panel lamps), SC6 (the simulation console; the outbox status screen, job 3) |
@@ -1175,7 +1348,7 @@ means all six. Only `final` KO stays with fixture D (SR1-26).
 | DL32 | All |
 | T10 no hidden truth | All |
 | Server routes live (`deduction/verdict`, `deduction/close`, `deduction/favour`) | SC2, SC6 (verdict, close), SC3 (favour) |
-| Phase 10b (E3 to E12) | SC5 (E4, E5, E7, E10, E12), SC6 (E3, E11), SC4 (E6) |
+| Phase 10b (E3 to E13) | SC5 (E4, E5, E7, E10, E12, E13), SC6 (E3, E11), SC4 (E6) |
 | S21 Finish under the engine's ending warning | SC1 (the optional letter task) |
 
 | 10b hook | Showcase | What uses it |
@@ -1188,8 +1361,9 @@ means all six. Only `final` KO stays with fixture D (SR1-26).
 | **E7** forensic tab `onView`, `showIf` via global-condition | SC5 | the Wi-Fi tab grant; the negated `showIf` purge block; a bare-name `showIf` kept |
 | **E8** log-filter columns | none (**skipped**, not built) | backlog |
 | **E10** mixer `onMatched` | SC5 | one cell per correct link |
-| **E11** coverage form `submittedVar`, `headerOrg` | SC6 | the review form (clear channel), four `fromSection` writes and four triggers; reopen read-only |
-| **E12** nsm through `writeGlobal` | SC5 (moved from SC6, rev 2) | four port maps in the comms closet, optional; HaX's chat sees the sever live; two sign-offs and `resultVar`; restore by HaX's ink (job 4) |
+| **E11** coverage form `submittedVar`, `headerOrg` | SC6 | the review form (clear channel), options `nfa` / `referred`, four `fromSection` / `equalsValue: "nfa"` writes and four triggers; reopen read-only |
+| **E12** nsm through `writeGlobal` | SC5 (moved from SC6, rev 2) | four port maps in the comms closet, optional; HaX's chat sees the sever live; the client's two sign-offs and `resultVar`; restore by HaX's ink (job 4) |
+| **E13** nsm confirm text (rev 3, §10.1) | SC5 | `confirmText`, `consequencesLabel` and `rulesIntro` on the four port maps (job 4); sis01 keeps the defaults |
 | Orchestrator item: `trust` verdict | SC2, SC6 | the README gets SC2's vouch as its example |
 | Orchestrator item: next-step nouns | SC5, SC6 | the README gets SC5's nouns and SC6's "facts, not verdicts" as its example |
 
@@ -1225,7 +1399,17 @@ on the frozen case sheet.
 | W6 | Docs: the README "Deduction cases" gets the `trust` (SC2) and next-step-noun (SC5, SC6) worked examples; §9.5 gains a "Showcases" column (plan owner); `docs/IDEAS_BACKLOG.md` keeps E8 | owners: the orchestrator (README), the plan owner (§9.5) |
 
 SC2 depends on the hidden-foe reveal (§5.7) and the KO reconcile already shipped; SC5 and SC6 depend on the
-10b packets (all landed) and SC6 on the SE mail engine (landed).
+10b packets E3 to E12 (all landed) and SC6 on the SE mail engine (landed). **SC5's data agent (W3) also waits
+for P10b-E13 (§10.1)**, which runs in W2 beside the case sheets.
+
+### 10.1 Showcase engine packets (rev 3)
+
+One small engine packet the showcases need, in the shape of the plan's §10.4 E-rows (the plan's own table
+stays the authority for E3 to E12; this row is the showcase's). Re-run as §10.4 defines it.
+
+| Id | Scope | Owns | Inputs and interfaces | Model | After | Proof (gate) |
+|---|---|---|---|---|---|---|
+| **P10b-E13** nsm confirm text | Optional keys for the network-segmentation-map's fixed hospital wording, each defaulting to today's text, so a non-hospital scenario can say what it cuts. (a) `confirmText`, the confirm modal's first line (default "This will disconnect all clinical zone systems from the enterprise network.", `network-segmentation-map-minigame.js:174-176`): **landed** in `2e5d1b4b4` with `test/js/nsm-confirm-text.test.mjs` and its `scripts/minigame-data-schemas.json` entry. (b) **To land:** `consequencesLabel`, the modal's section heading (default "CLINICAL CONSEQUENCES:", `:180`), and `rulesIntro`, the panel's first sentence before a rule is opened (default the current "<n> legacy exception rule(s) currently bridge enterprise and clinical zones." with its count, `:390-397`). Escaped like `confirmText`. About 15 lines in all. Backward compatible: no existing scenario sets the keys | `minigames/network-segmentation-map/network-segmentation-map-minigame.js` (`_buildModalBodyHTML` and the intro block of `_updateConsequencePanel` only); the two schema entries in `scripts/minigame-data-schemas.json`; `test/js/nsm-confirm-text.test.mjs` | the three keys; SC5's values are in §6's port map template | Sonnet | E12 | Unit test: each key absent gives today's text exactly, and set gives the escaped custom text; the doc comment lists the keys (`:16-33`); re-run sis01 and `test-network-segmentation-plan` (the two scenarios with a `network-segmentation-map` object) with no change to their text |
 
 **Shared files and owners.** `tools/playtest/se/run-suite.sh`, `README_scenario_design.md` (Fixture examples
 slot), the plan's §9.5, and the Hacktivity mission rows for the `testing` collection (through
@@ -1234,6 +1418,8 @@ slot), the plan's §9.5, and the Hacktivity mission rows for the `testing` colle
 ## 11. Open points for review
 
 Rev 2: points 1, 2 and 4 are settled by review round 2's engine answers (Q1, Q3, Q2); point 3 is closed.
+Rev 3: points 7 and 8 are settled, and the five decision areas round 3 left to the case-sheet writers are
+settled below (points 9 to 13). A case-sheet writer copies these; none is a choice.
 
 1. **Settled (Q1).** A server write fires `global_variable_changed:deduction_closed`
    (`deduction_case.rb:702-709` → `deduction-runtime.js:200-206` → `state-sync.js:372-396` →
@@ -1247,7 +1433,29 @@ Rev 2: points 1, 2 and 4 are settled by review round 2's engine answers (Q1, Q3,
 5. Eldritch society names (Pale Lantern Society, Chapter of the Grey Bell) are placeholders until the
    universe-bible pass (SO-S13).
 6. E8 stays skipped.
-7. New: SC6's simulation copies the SE lab's rules; the case sheet's review checks the RoE text, the stop-rule
-   question and the law line against `designs/10_lab_social_engineering.md:111-128` word for word.
-8. New: SC2's seal rule is "one lift at most" (`sc2_lifted`), a simplification of rev 1's "one seal per lift"
-   that keeps the conditions enumerable; the review may ask for two lifts (the enumeration then doubles).
+7. **Settled (rev 3).** SC6's simulation copies the SE lab's rules; the RoE text is in §7 in full (both
+   purposes, both signatories, the stop rule, the "everyone told" line). The case sheet's review checks the RoE
+   text, the stop-rule question and the law line against `designs/10_lab_social_engineering.md:111-128` word
+   for word, and checks the purpose line against the console text (device and enrolment only, no click times).
+8. **Settled (rev 3, round 3 agrees).** SC2's seal rule is "one lift at most" (`sc2_lifted`); the seals are
+   2 / 1, 3 / 2, 4 / 3 (SR3-5), so the lift shows on every path.
+9. **Decision area 1, SC6 (SR3-1, SR3-2).** No link step and no landing page; the lure lands on sender, pretext
+   and slot. The RoE names both purposes (awareness; device-enrolment check the inquiry may read) and both
+   signatories (Dr Hale-Okoro, HR; Tomasz Wren, data protection officer), shown before the stop-rule question.
+   The concern chip is the asset fact "Callum's and Joss's phones are not enrolled".
+10. **Decision area 2, SC4 and SC5 (SR3-3).** Two tampers per beat, each list led by its target: SC4 bell 1
+    `[treasurer_meeting, scholar_meeting]` / `[scholar_meeting, treasurer_meeting]`, bell 2
+    `[treasurer_fund, verger_fund]` / `[verger_fund, treasurer_fund]`; SC5 `[finance_device, contractor_device]` /
+    `[contractor_device, finance_device]`. Bell 3, the press, the `reports` band and the accusation tamper keep
+    their single four-cell lists. Faded variants: the chalice, Pip's meeting and fund topics (her key topic's
+    cell is never listed), Vale's letter, the minutes, the ledger, SC5's forensic blocks and log rows. The
+    clean-up **does** bite (Cole open until the BLE sweep).
+11. **Decision area 3, SC5 (SR3-4, SR3-11).** The port map template in §6 gives every key; the modal wording is
+    E13 (§10.1). The sign-offs are the client's: "Brightwater IT security (on call)" through HaX and
+    "Brightwater site manager" through Tully.
+12. **Decision area 4, SC2 (SR3-5).** Seals 2 / 1, 3 / 2, 4 / 3; four lantern variants; the lift line; a
+    no-vouch control job (3b).
+13. **Decision area 5, SC6 and SC2 (SR3-7, SR3-8).** SC6's form options are `nfa` / `referred` with the labels
+    and sublabels in §7, `equalsValue: "nfa"`, and three warnings before any clear (no cap). SC2's KO restore is
+    the engine's game-over overlay and Respawn (`ui/game-over-screen.js:154-161`, `:183-215`); the
+    non-blazing trigger adds only HaX's hint; there is no stair-head placement.
