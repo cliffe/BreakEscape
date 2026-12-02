@@ -59,21 +59,27 @@ def changed(a, b):
     return sum(1 for p in ImageChops.difference(a, b).getdata() if any(p))
 
 
-def audit(key):
-    """Returns (status, {frame name: changed pixels | reason}, export root)."""
+def audit(key, export_dir=None):
+    """Returns (status, {frame name: changed pixels | reason}, export root).
+
+    export_dir defaults to the cached export in tmp/pixellab/_export/<key>; an online import
+    passes its freshly downloaded (staged) export instead."""
+    export_dir = Path(export_dir) if export_dir else EXPORTS / key
     if not (ASSETS / f"{key}.png").exists():
         return "no atlas", {}, None
-    if not (EXPORTS / key).exists():
+    if not export_dir.exists():
         return "no local export in tmp/pixellab/_export (cannot check)", {}, None
     work = WORK / "work" / key
     shutil.rmtree(work, ignore_errors=True)
-    shutil.copytree(EXPORTS / key, work)
+    shutil.copytree(export_dir, work)
     root = export_root(work)
     ov = OVERRIDES / key
     for f in ov.rglob("*.png") if ov.exists() else []:
         rel = f.relative_to(ov)
         dest = root / rel if rel.parts[0] == "rotations" else root / "animations" / rel
         if dest.parent.exists():
+            if dest.exists() and not dest.with_name(dest.name + ".orig").exists():
+                shutil.copy(dest, dest.with_name(dest.name + ".orig"))  # as apply_overrides does
             shutil.copy(f, dest)
     out = WORK / "atlas" / key
     out.mkdir(parents=True, exist_ok=True)
@@ -93,7 +99,7 @@ def audit(key):
             drift[n] = "frame size differs"
         elif px := changed(committed[n], rebuilt[n]):
             drift[n] = px
-    return ("drifted" if drift else "clean"), drift, export_root(EXPORTS / key)
+    return ("drifted" if drift else "clean"), drift, export_root(export_dir)
 
 
 def split_frame_name(n):
