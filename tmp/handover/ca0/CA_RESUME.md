@@ -2371,7 +2371,7 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 ### RUNNING (2 Dec ~01:30) — consolidated
 - ca13 R3 review DONE d9e9e8df6 (0B/3M/16m: M1 plain-branch "matches what you asked" false -> ruled (a) widen row; M2 D Gwen ink no compile; M3 routes miss S:71/D:30). R4 rewrite running (opus55) -> R4 review = Sonnet delta. Owner Qs: p6 B thread; plain card + M1 (a)/(b); O-a/b/c.
 - ca02_hint R3 plan DONE 3588dfe3e (no voiced lines, no art; owner Qs Q1 20 s pause, Q2 optional briefs ca08/15/16/19, Q3 Report never wrong?, Q4 ca08 Trust align ca11 (later item), Q5 pre/post keep always-on; BE0 Q: register rows for test_play_stage/test_takeover_clock?). R3 review running (opus55); R4 = Sonnet delta.
-- ca16 R2 review DONE 2b620f4a5 (0B/5M/15m; all Majors adopted; new owner Qs: Ross goodbye scene, Craig register accent). R3 rewrite running (opus55) -> R3 review: opus55 if R2 Majors still matter, else Sonnet delta.
+- ca16 R3 plan DONE c8f468fb0 (two Ross records: intro + open-plan goodbye; 25 voiced lines new; owner Qs 1-7 incl. goodbye scene, Craig accent; plan not re-read by planner). R3 review running (opus55) -> R4 Sonnet delta.
 - ca20 R2 review DONE 4062f3648 (3B/13M/19m). Rulings: B3 -> test_ops_wifi_panel (exempt prefix), Mission row = BE0 question; M1 retireOnGlobal server key only-when-present + hide refusal. R3 rewrite running (opus55) -> R3 review opus55. Tell PEN01 the R3 server/hiding_spots changes when it lands.
 - BE0 holds: video hash 5ca758b9d (R8), scenario hash c61fc8d96 (copy). Awaiting R8 verdicts (feedback/ca_trailers_r8).
 - Owner-question batch to BE0 once plans settle (collect from each PLAN.md "Owner questions" + ASSETS yeses, one PixelLab item at a time).
