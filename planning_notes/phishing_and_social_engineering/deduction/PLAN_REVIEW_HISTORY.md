@@ -972,3 +972,14 @@ Opus for the server sections (§4.1, §4.10, §5.14, P10-S1 to S3).
 
 Not done: `SERVER_SOLUTION_DESIGN.md` does not state outcome parity (the plan supersedes it). The K
 packets must write every suspect's accusation knot with both arms (§7.4); no lint can check the tone.
+
+## Round C2 fixes (engine and minors)
+
+2026-12-02. Fixer for `reviews_2026-12/C2_ENGINE.md` (all) and `C2_DESIGN.md` (C2-D2, D5 to D10, D12, D13). The leak findings C2-D1, D3 and D4 belong to the opus55 fixer.
+
+- **C2E-1 (blocker).** `#grant_fact` sends `{ source: 'ink', npcId }` in §5.3, the §5.5 method list and §11.2; the runtime forwards its options to `social-intel` `grantFact`.
+- **Majors.** Escalation tokens split into `e:<n>:v` and `e:<n>:c` (C's credits line survives). DL32(c) fires unless every suspect tests the same value (also C2-D2), with a two-of-three §11.5 case. On the sync row every deduction check reads `player_state` only, and the memo follows `server_credit_global_names` (a §11.9 case through the narrow load).
+- **C2-D5.** DL6, the reachable set and *Room of a route* treat a held item's `revealsFacts` KO drop as room none; DL6's mutation puts `revealsFacts` on Haddad's items and states the lints that fire.
+- **Minors.** Skipped solved task reaches the browser (`skippedTasks`); Finish rechecks conclusions; `source: 'mail'` and via-only matching; `unlock_object` branch; bootstrap filters the payload only; retry clears `deduction_verdict_<s>`; `ded_pc` written at enqueue; test file rename; ownership gaps (C2a on `opus55`, `around_action` line, DL28/DL29 in C2b-2, `globalVarOnKO` in DL33, risk 24, ink-text example); tamper is at most once; D6 to D10, D12, D13 text fixes.
+- **Not fixed.** C2-D11 (C's first wrong call as a shortcut: a design decision for the planner). C2-D1, D3, D4 left to the leak fixer.
+- **Collisions.** None seen; edits were small, found by text, and the plan file is shared, so the commit holds whatever the leak fixer had written at that moment.

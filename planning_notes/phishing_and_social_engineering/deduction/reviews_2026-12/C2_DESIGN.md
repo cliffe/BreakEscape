@@ -10,6 +10,8 @@ Line numbers are the plan's at HEAD (6593d7fd tree). "User" says whether the fix
 
 ### C2-D1 (blocker) `debrief.closingLine` ships in the bootstrap and names the solution in A, B and C
 
+**Outcome (round C2 fix, engine and minors):** not fixed here: a leak fix, owned by the opus55 fixer working in the plan at the same time.
+
 §4.1 "What the browser receives" (plan ~959-963) keeps `debrief.closingLine` "as authored" in the public
 view, and T10 (§4.10 invariant 10, ~1516-1521) does not list it among the removed keys. The fixtures'
 closing lines are true-on-every-run summaries of the answer:
@@ -26,6 +28,8 @@ User: no.
 
 ### C2-D2 (major) DL32(c) as worded misses the two-of-three leak that C1-1 found in C
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §8 DL32(c), §11.5): the same finding as C2E-3.
+
 §8 DL32(c) (line 4034) fires only "when no shipped condition or ink conditional tests that same value for
 **some other** suspect". C1-1's original C leak was "<Full name> was taken down for nothing." written for
 Ahmed and Baptiste only: each has another suspect testing `wrong_guilty`, so the lint is quiet, and the
@@ -37,6 +41,8 @@ set of tested values must be equal across suspects, as T10 says). Add a §11.5 c
 Novak's "taken down for nothing" line removed (two of three) gives the error. User: no.
 
 ### C2-D3 (major) Shipped text, not only conditions, names who holds a deciding clue
+
+**Outcome (round C2 fix, engine and minors):** not fixed here: a leak fix, owned by the opus55 fixer.
 
 Outcome parity (§3.9, §7.10, DL32(c), T10) checks what a condition tests. Line text that ships whole is not
 checked, and two fixtures put a deciding clue in it:
@@ -58,6 +64,8 @@ badge" only, or move the hint into the door log the player reads. A DL32(f) warn
 name or id next to a marked clue's label in shipped strings; the dialogue review covers the rest. User: no.
 
 ### C2-D4 (major) Room payloads carry clue content and the unique-item hook; T10 and §13.8 do not cover them
+
+**Outcome (round C2 fix, engine and minors):** not fixed here: a leak fix needing the user's choice; owned by the opus55 fixer.
 
 `GET /room/:id` serves `filtered_room_data` (`app/models/break_escape/game.rb:3004-3041`), which strips
 `requires`, locked contents, networks and author notes, but keeps NPC `itemsHeld` (with each item's id,
@@ -88,6 +96,8 @@ and T10's live check should also read a room payload. User: yes (a or b).
 
 ### C2-D5 (major) DL6 and the reachable-facts set no longer model a KO drop after C1-3
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §8 *Room of a route*, *Reachable facts*, DL6 and its mutation): a held item whose `revealsFacts` names a cell, with no `#give_item` of it, is a room-none KO drop; DL6's mutation now puts `revealsFacts` on Haddad's items with no triggers and says DL30 stays quiet.
+
 C1-3 moved KO drops from room-less `trigger` routes to the dropped item's `revealsFacts`, and DL30 now
 errors on a room-less trigger route (§8 line 4032). But DL6 (line 4008) and *Reachable facts* (~3874-3877)
 still find KO drops only as routes whose room is **none**, which a legal scenario can no longer have, and
@@ -106,11 +116,15 @@ fact_source: true)`. That line is the flag-station reward path. The take, NPC gi
 through the inventory `add` action, `games_controller.rb:1500-1502`, where `fact_source` is true unless the
 item's location is a declared grant. Cite that.
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §9.1, §9.2): cites the inventory `add` action, `games_controller.rb:1500-1502`.
+
 ### C2-D7 (minor) §9.2 says the server reads the warden's `condition`; it is a client effect
 `reveal_hostiles` is browser-run (§4.1 table ~991; §5.14 ~2741: only a server-run action's condition is
 read by `ActionCondition`), so the browser's `applyActions` evaluates `deduction_wrong_calls >= 1`. It works
 (the counts are applied before effects run), but §9.2 (~4545) and §3.9 should say "the browser reads it
 after the server's writes"; C1-6's outcome line repeats the error.
+
+**Outcome (round C2 fix, engine and minors):** fixed (plan §9.2): the warden's `condition` is read by the browser's `applyActions` after the server's writes. §3.9 carries no such claim in the text I found, so it is unchanged.
 
 ### C2-D8 (minor) T10 / invariant 10 contradicts C's `at: "verdict"` costs
 Invariant 10 (~1516-1518) and T10 say that under `reveal: "end"` a wrong verdict writes no outcome-based
@@ -119,16 +133,22 @@ global before close. C writes `c_keycard_revoked` and `c_pull_out` at the verdic
 outcome or count global, and no global outside an `at: "verdict"` action". The C-wrong bridge's "no outcome
 shown" (~4919) means "no outcome text", since the keycard loss is the outcome shown.
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §4.10 invariant 10 and T10): no `deduction_*` outcome or count global and no global outside an `at: "verdict"` action under `reveal: "end"`. C's "no outcome shown" bridge wording is left as is.
+
 ### C2-D9 (minor) DL32(e) is satisfied by a list whose innocent cell is always already held
 A tamper fades the first unheld fact, so a list `[<innocent opening fact>, <guilty cell>]` passes DL32(e)
 yet every toast in play names the guilty suspect. Count only cells that are not opening facts. Also the
 §7.2 sample (~3356-3361): its text "A badge record has gone missing." is wrong when Haddad's access is held
 and `b_okoro_device` fades; make the text neutral ("A record has gone missing.").
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §8 DL32(e) counts only cells that are not opening facts; §7.2 sample reads "A record has gone missing.").
+
 ### C2-D10 (minor) §7.4 sample accusation names the clue in Okafor's ink only
 "Narrator: You tell Okafor what you know about the key. #verdict:accuse" sits directly above the rule
 that every suspect's accusation is written alike. As a copied sample it puts the brass key in Okafor's
 served ink alone. Use a line every suspect can share ("You tell Okafor what you've found.").
+
+**Outcome (round C2 fix, engine and minors):** fixed (plan §7.4 sample): "You tell Okafor what you've found."
 
 ### C2-D11 (minor) In C, a first wrong call is a shortcut to the office
 Before a wrong call the office code comes from Baptiste's bag (bedroom by keycard, then a lockpicked
@@ -139,6 +159,8 @@ the real cost is the skipped solved task (`tasks` scoring). DL9 counts it as `co
 show "a wrong call changes what you can do next", gate HaX's code on the bedroom being unreachable (no
 contact left to open it) or make it cost something (HaX's trust line). Planner's call. User: no.
 
+**Outcome (round C2 fix, engine and minors):** not fixed: the reviewer calls it the planner's call (gate HaX's code on the bedroom being unreachable, or add a trust cost); it needs a design decision on C's fixture, not a text edit.
+
 ### C2-D12 (minor) §13.8's parity item: clear enough to decide, but say what parity does not cover
 The item states the trade well (shared sentences vs a server-composed list). Add one sentence: parity
 covers conditions only; line texts (C2-D1, C2-D3) and room payloads (C2-D4) need their own rule, so the
@@ -146,9 +168,13 @@ user does not read "outcome parity" as closing every leak. Its jargon "a per-sus
 written on both outcomes of the verdict" could read "a consequence for accusing one suspect happens
 whether or not they were guilty".
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §13.8 parity item): one sentence that parity covers conditions only, and the jargon clause is spelled out.
+
 ### C2-D13 (minor) Fixture item id keeps "tesseract"
 A's dropped key is `brass_tesseract_key`; the user asked to rename the Tesseract Institute (Part 1, "First
 real missions"). Fixture-only, but the id is copied into triggers and bridges; rename now (`a_brass_key`).
+
+**Outcome (round C2 fix, engine and minors):** fixed (plan §9.2): the item id is `a_brass_key` everywhere.
 
 ## C1 findings in scope: re-check
 

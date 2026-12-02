@@ -9,6 +9,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
 
 ### C2E-1 (blocker). The ink `#grant_fact` tag still sends no NPC, so the main clue route can never earn a cell (C1 E20 not fixed end to end)
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §5.3 tag row, §5.5 method list, §11.2). `#grant_fact` sends `{ source: 'ink', npcId }`, `runtime.grantFact` forwards its options to `social-intel` `grantFact` (`social-intel.js:195`), and §11.2 pins the `npcId`.
+
 - Plan: §5.5 "Where a claim's route comes from" (l.2315) says ink `#grant_fact` reaches `grantFact` with
   `{ npcId }`, giving the claim `{ via: 'npc', id: npcId }`, and "any other caller gets no claim and the
   cell is not granted". But §5.3's tag row (l.1824) still has the tag call
@@ -27,6 +29,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
 
 ### C2E-2 (major). One escalation token covers both timings, so a step's close-time half is dropped (fixture C's "network scattered")
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §4.5 `ded_ran`, §5.5 verdicts, §5.14 record `ran`, verdicts, Finish; §11.9 escalation-token case). Tokens `e:<n>:v` (verdict) and `e:<n>:c` (Finish).
+
 - Plan: §5.14 "Verdicts" (l.2706-2707): at a verdict the server runs each escalation step reached
   "whose effective timing is `verdict`" as token `e:<n>`; "Finish" (l.2749-2751): non-task actions are
   "filtered by `c:<s>` / `e:<n>`". Suspects have two tokens (`v:<s>` at the verdict, `c:<s>` at
@@ -41,6 +45,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
 
 ### C2E-3 (major). DL32(c)'s firing rule is ambiguous, and one reading reopens the C1-1 leak
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §8 DL32(c); §11.5 two-of-three case, C's credits without Novak's line).
+
 - Plan: DL32(c) (l.4034) fires when a shipped condition tests one suspect's `deduction_outcome_<s>`
   against a value "when no shipped condition or ink conditional tests that same value for some other
   suspect". T10 and invariant 10 (l.1549, l.1516) demand the set of tested values be **the same for every
@@ -53,6 +59,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
   a §11.5 bad case with two of four suspects.
 
 ### C2E-4 (major). On the narrow sync row, the plan tells builders to guard the `merge_global_variables!` additions with `scenario_data`, which is not loaded there
+
+**Outcome (round C2 fix, engine and minors):** fixed (plan §5.14 Files and the memo paragraph; §11.9 "The sync row" case). On the sync row every deduction check reads `player_state` only; the memo follows `server_credit_global_names` (`game.rb:362-377`).
 
 - Plan: §5.14 "Files" (l.2608): "Each deduction addition is guarded by
   `scenario_data.dig('social', 'deduction').is_a?(Hash)`", and the sticky `mission_failed` branch and the
@@ -73,6 +81,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
 
 ### C2E-5 (minor). A lost case's skip reaches the server only; the browser never learns the solved task is skipped
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §5.5 steps 2 and 3, §5.14 Finish): the answer carries `skippedTasks`; the runtime calls `objectivesManager.skipTask(id)`, which meets `game.rb:6003`.
+
 - Plan: §5.14 "Finish" runs `skip_task!(trusted: true)` (l.2771-2773); §5.5 step 2-3 apply only
   `serverGlobals`, `serverCompletedTasks` and `serverMissionConcluded` (l.2167-2172).
 - Code: `skip_task!` records nothing in `server_write_record` (`game.rb:5996-6030`), and
@@ -83,6 +93,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
   branch, `game.rb:6003`, before the guard).
 
 ### C2E-6 (minor). `skip_task!`'s idempotent branch does not recheck the conclusion, so the E18 fix misses a skipped conclusion-aim solved task
+
+**Outcome (round C2 fix, engine and minors):** fixed (plan §5.14 Finish, "Unsettled" and the task list): the handler calls `recheck_pending_mission_conclusions!` once after its task steps; the plain `skip_task!` now reads `skip_task!(trusted: true)`.
 
 - Plan: "Unsettled" (l.2762-2770) relies on `complete_task!`'s idempotent branch re-running
   `recheck_pending_mission_conclusions!` and records a conclusion-aim task's token only on no `warning`.
@@ -96,6 +108,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
 
 ### C2E-7 (minor). The mail row of the claim table does not match the mail client
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §5.5 claim table, §5.14 route checks, P10-U1 row): P10-U1 owns the one-line `source: 'mail'` change at `mail-client-minigame.js:1233`; `osint` and `mail` match on `via` alone; the DL30 `room` is the author's, not the server's.
+
 - Plan: §5.5 table (l.2319): the mail caller passes `{ source: 'mail' }`.
 - Code: the mail client passes `{ source: highlight.id || 'highlight' }`
   (`public/break_escape/js/minigames/mail-client/mail-client-minigame.js:1233`); no packet owns that file.
@@ -107,6 +121,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
 
 ### C2E-8 (minor). `unlock_object` "as for `flag_reward`" describes code that does not exist
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §5.14 running the consequences, P10-E row): a new `unlock_object` branch skips the persist POST for `deduction_server`; `flag_reward` keeps its POST (`apply-actions.js:276-288`).
+
 - Plan: §5.14 (l.2739-2742) and P10-E (l.5398): `applyActions` treats `deduction_server` "as it treats
   `flag_reward`" for `unlock_object` (no persist POST).
 - Code: `unlock_object` always POSTs, whatever the source (`systems/apply-actions.js:276-288`); only
@@ -115,6 +131,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
   POST)", so the builder does not change the flag-station path (T4 territory).
 
 ### C2E-9 (minor). The bootstrap prune of `effects` has no stated write path
+
+**Outcome (round C2 fix, engine and minors):** fixed (plan §5.14 and §11.9): the bootstrap filters the payload only; the record's `effects` shrink on the next deduction request. S1's row says "filter".
 
 - Plan: §5.14 "Running the consequences" and "Reload" (l.2743-2745, 2808-2812): the bootstrap step prunes
   the record's `effects`; §11.9 asserts "the record's `effects` shrink with it".
@@ -127,6 +145,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
 
 ### C2E-10 (minor). Retry leaves the server-written `deduction_verdict_<s>` set
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §5.14 retry): a close writes `deduction_verdict_<s>` for each `final` verdict; retry writes `""` back for each deleted one, in `serverGlobals`.
+
 - Plan: retry "deletes every `final` verdict (and its `v:<s>` token)" (l.2722-2723). Whether a close's
   `final` verdicts write `deduction_verdict_<s>` is not said (the verdict route does, l.2703).
 - Effect: if they do, after "Try again" ink reading `deduction_verdict_<s> == ""` (B's report hub,
@@ -136,6 +156,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
   `""` back for each deleted one (server write, in `serverGlobals`).
 
 ### C2E-11 (minor). `ded_pc` is "written before the close request", but a queued close may wait a long time before its request
+
+**Outcome (round C2 fix, engine and minors):** fixed (plan §4.5 `ded_pc` row, §5.5 offline bullet): `ded_pc` is written when the close is enqueued, synchronously; any HTTP answer except a network failure, a 5xx or the format conflict clears an entry.
 
 - Plan: §4.5 (l.1194) and §5.5 offline bullet (l.2292) vs "One ordered queue" (l.2047-2051), where an
   ink close waits behind unanswered `ded_pv`/`ded_pf` entries.
@@ -147,6 +169,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
 
 ### C2E-12 (minor). Two Rails test files share the name `deduction_routes_test.rb`
 
+**Outcome (round C2 fix, engine and minors):** fixed (plan §10, §11.9): the lib test is `deduction_route_rooms_test.rb`; S1's proof cites `test/lib/ops_golden_compare_test.rb`.
+
 - Plan: P10-B owns `test/lib/break_escape/deduction_routes_test.rb` (l.5406); P10-S2 owns
   `test/controllers/break_escape/deduction_routes_test.rb` (l.5408, and §11.9's "The lock").
 - Effect: the conventional class name `DeductionRoutesTest` in both, one an `ActiveSupport::TestCase` and
@@ -156,6 +180,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
   `test/lib/ops_golden_compare_test.rb`.
 
 ### C2E-13 (minor). Ownership gaps and stale names
+
+**Outcome (round C2 fix, engine and minors):** fixed (plan §2 Models, §10.3, splits paragraph, §8 ink-text rule, DL33, risk 24): `around_action` line named in the games_controller row; C2b-2 lists DL28 and DL29; C2a moves to `opus55`; the ink-text example is `a_okafor_carry_1`; risk 24 reads the case view's `favours`; DL33 lists `globalVarOnKO`.
 
 - §10.3 (l.5523) gives `games_controller.rb` "the six deduction actions and the bootstrap keys only",
   but S1 to S3 must also edit the shared `around_action :with_game_lock, only: [...]` line
@@ -172,6 +198,8 @@ Line numbers are `DEDUCTION_IMPLEMENTATION_PLAN.md` at c9a5483aa unless a file i
   would itself fire DL32(a) (`brass` from `brass_key`). Use `a_okafor_carry_1`.
 
 ### C2E-14 (minor). The tamper fix replaces "twice" with "possibly never"; say that this is the chosen direction
+
+**Outcome (round C2 fix, engine and minors):** fixed (plan §5.5 tamper paragraph, §11.3, risk 26): at most once is the stated direction; the fade's two globals go in one `writeGlobal` batch and are synced with the mark's `syncConfirmed()`.
 
 - Plan: §5.5 (l.2035-2041): for an effect holding `deduction_tamper`, the runtime syncs the
   `ded_ran:<token>` mark first and runs the effect after. The server then prunes the effect from
