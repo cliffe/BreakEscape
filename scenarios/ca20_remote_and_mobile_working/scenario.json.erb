@@ -109,6 +109,7 @@
     "ca20_cafe_warn": false,
     "ca20_cafe_done": false,
     "player_laptop_owner_away": false,
+    "player_laptop_player_owned": false,
     "player_laptop_screen_locked": false,
     "player_laptop_panel_opened": false,
     "cafe_guest_ap_planted": false,
@@ -1253,7 +1254,7 @@
             },
             {
               "eventPattern": "room_entered:cafe",
-              "condition": "globalVars.ca20_cafe_open === true",
+              "condition": "globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done",
               "onceOnly": true,
               "cooldown": 0,
               "barkDelay": 6000,
@@ -1261,7 +1262,7 @@
             },
             {
               "eventPattern": "room_entered:cafe",
-              "condition": "globalVars.ca20_cafe_open === true",
+              "condition": "globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done",
               "onceOnly": true,
               "cooldown": 0,
               "barkDelay": 18000,
@@ -1316,7 +1317,7 @@
             },
             {
               "eventPattern": "room_entered:cafe",
-              "condition": "globalVars.ca20_cafe_open === true",
+              "condition": "globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done",
               "onceOnly": true,
               "cooldown": 0,
               "barkDelay": 12000,
@@ -1372,7 +1373,7 @@
             },
             {
               "eventPattern": "room_entered:cafe",
-              "condition": "globalVars.ca20_cafe_open === true",
+              "condition": "globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done",
               "onceOnly": true,
               "cooldown": 0,
               "barkDelay": 24000,

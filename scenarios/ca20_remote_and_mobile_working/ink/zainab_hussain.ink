@@ -92,8 +92,8 @@ VAR ca20_cafe_done = false
 // ---- ca20 café beats (world beats set_trap and cafe_day) ----
 === set_trap ===
 Zainab Hussain: Before we're you, we're them. Half the depot buys its coffee here. #delivery: stepping into the attacker host role, conspiratorial but light
-Zainab Hussain: This box copies a Wi-Fi name. Tuck it in the big plant by the window, then open its console. #delivery: stepping into the attacker host role, conspiratorial but light
 #give_item:rogue_ap:ca20_kit_rogue_ap
+Zainab Hussain: This box copies a Wi-Fi name. Tuck it in the big plant by the window, then open its console. #delivery: stepping into the attacker host role, conspiratorial but light
 ~ ca20_trap_given = true
 Zainab Hussain: Scan first. Then copy the one the regulars already trust. #delivery: stepping into the attacker host role, conspiratorial but light
 -> trap_choices
