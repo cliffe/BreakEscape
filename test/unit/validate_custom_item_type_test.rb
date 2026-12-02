@@ -4,6 +4,7 @@ require 'test_helper'
 require 'json'
 require 'tmpdir'
 require 'open3'
+require 'fileutils'
 
 # ca16 E1: an item whose type is its own id (no handler) names its picture in `sprite`. The validator
 # accepts that, and still refuses a typo'd type, a sprite that is not a picture, and a type that is not
@@ -16,6 +17,7 @@ class ValidateCustomItemTypeTest < ActiveSupport::TestCase
     data = JSON.parse(File.read(FIXTURE))
     mutate&.call(data['rooms']['tr_room']['objects'])
     Dir.mktmpdir do |dir|
+      FileUtils.cp(File.join(File.dirname(FIXTURE), 'mission.json'), File.join(dir, 'mission.json'))
       path = File.join(dir, 'scenario.json.erb')
       File.write(path, JSON.generate(data))
       out, = Open3.capture2e('ruby', File.join(ROOT, 'scripts/validate_scenario.rb'), path, '--skip-ink', '--no-graph', chdir: ROOT)
