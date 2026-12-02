@@ -344,7 +344,7 @@ TASK = 'complete_brief'
 
 META = {
     'display_name': 'Before you start: how this works',
-    'description': "A short brief shown before your first episode at Quayholt Insurance, a fictional company. It covers how the course works, that nothing real is asked for, what is recorded and who sees it, the habit to keep, and how to report. There is nothing to get wrong.",
+    'description': "A short brief shown before your first episode at Quayholt Insurance. It covers how the course works, that nothing real is asked for, what is recorded and who sees it, the habit to keep, and how to report. There is nothing to get wrong.",
     'organiser_note': "place this as the opening mission so a learner meets it before their first episode.",
     'difficulty_level': 1,
     'scoring': 'completion',
@@ -373,7 +373,7 @@ def build(bare=False):
         row = None   # only apply_training_room.py --kit touches a hand-authored shell
     sc = scenario(
         MISSION, 'Before you start: how this works',
-        "You're on an authorised exercise at Quayholt Insurance, a fictional company. This is a short brief before your first episode: how the course works, what is recorded, and how to report. Nothing real is asked for and there is nothing to get wrong.",
+        "You're on a training exercise at Quayholt Insurance. This is a short brief before your first episode: how the course works, what is recorded, and how to report. Nothing real is asked for and there is nothing to get wrong.",
         'Read the brief at the training kiosk.',
         ('finish_brief_aim', 'Read the brief', 'Read the brief at the kiosk.'),
         (TASK, 'Read the brief'), DONE, globals_, {'awarenessEpisode': EP}, HOST, HOST['id'],

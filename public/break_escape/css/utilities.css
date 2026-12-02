@@ -399,7 +399,7 @@
     color: var(--ui-text-dim, #a8b2c8);
     box-shadow: none;
 }
-/* The optional small label line above the notice body (e.g. "AUTHORISED EXERCISE"). */
+/* The optional small label line above the notice body (e.g. "TRAINING EXERCISE"). */
 .se-notice-label {
     display: block;
     margin: 0 0 4px;
