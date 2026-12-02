@@ -224,7 +224,7 @@ My probe was a scratch copy of the runtime test with the W2C-3 case added. I ran
 
 ## Verdict
 
-**Not ready: 1 blocker, 0 major, 12 minor.**
+**Not ready: 1 blocker, 0 major, 13 minor** (W2C-1, 2 and 4 to 14).
 - **Must fix before wave 3:** W2C-3, the concluded-mission poll that bypasses the 30 s Finish retry. It is a 4 Hz
   request loop.
 - **Should fix in the same pass:** W2C-5, W2C-10 and W2C-12.
