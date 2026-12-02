@@ -28,8 +28,9 @@ module ValidateSocial
       have has had having was were been being are is did does doing done get got gets make made makes
       went goes going gone come came comes left take took takes taken said says tell told give gave given
       work works worked keep kept know knew known like seen saw look looked back down once still
-      dr mr mrs ms miss mx sir lady lord dame prof professor rev reverend father sister brother doctor
     ].freeze
+    # Name prefixes only: stripped from a suspect's name words (DL32), never from clue words ("her sister's car")
+    HONORIFICS = %w[dr mr mrs ms miss mx sir lady lord dame prof professor rev reverend father sister brother doctor].freeze
     REQUIRED = %w[title verdictNoun suspects slots clues profiles solution brief verdicts stakes].freeze
     PER_SUSPECT = %w[exactlyOne oneOrMore].freeze
     CLUE_ID = /\A[a-z][a-z0-9_]*\z/.freeze
@@ -1579,7 +1580,7 @@ module ValidateSocial
           s = c['suspect']
           name = (d.people[s] || {})['name'].to_s
           # an honorific ("Dr", "Mrs", "Sir") is no name word (lints_extra X23)
-          parts = name.split.reject { |w| TIE_STOPWORDS.include?(w.downcase.delete('.')) }
+          parts = name.split.reject { |w| HONORIFICS.include?(w.downcase.delete('.')) || TIE_STOPWORDS.include?(w.downcase.delete('.')) }
           names = [s, name, parts.first, parts.last].grep(String).reject(&:empty?).map(&:downcase).uniq
           said = names.find { |nm| low.match?(/\b#{Regexp.escape(nm)}\b/) }
           next unless said
@@ -3566,8 +3567,12 @@ module ValidateSocial
         next unless event
         next unless (h['actions'].is_a?(Array) || h.any? { |_, v| v.is_a?(Array) }) && verdict_in?(h)
 
-        out << Regexp.last_match(1) if event =~ /\Aglobal_variable_changed:(\w+)\z/
-        h['condition'].to_s.scan(/(?<![!\w.])globalVars\.(\w+)/) { |(g)| out << g }
+        if event =~ /\Aglobal_variable_changed:(\w+)\z/
+          # only a change to the event global fires it; its condition terms merely guard
+          out << Regexp.last_match(1)
+        else
+          h['condition'].to_s.scan(/(?<![!\w.])globalVars\.(\w+)/) { |(g)| out << g }
+        end
       end
       out.reject { |g| g.start_with?('deduction_') }.to_set
     end
