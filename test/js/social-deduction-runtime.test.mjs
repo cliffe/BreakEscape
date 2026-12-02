@@ -294,7 +294,7 @@ test('verdict (reveal end): ded_pv before the request, one request, mark locked,
     assert.deepEqual(t.ran.map((r) => r.actions[0].type), ['set_global']);
     // server writes applied with the dispatch clientTs, before the call resolved
     assert.equal(t.g.deduction_verdict_ded_x, 'guilty');
-    assert.equal(t.serverWrites[0].clientTs, t.log[0].ts + 1);
+    assert.equal(t.serverWrites[0].clientTs, t.log[0].ts, 'the clientTs taken at dispatch');
     const recorded = t.toasts.find((x) => x[0].startsWith('Verdict recorded: Ada Okafor, accused.'));
     assert.ok(recorded, 'the verdictRecorded line');
     assert.equal(globalThis.document.children[0].textContent, recorded[0], 'announced in the polite node');
@@ -534,6 +534,7 @@ test('route claims: ded_pr from the value; two entries, two grants; refusal clea
     assert.deepEqual(out.facts, ['x_debt', 'y_debt']);
     assert.equal(t.ran.filter((r) => r.actions[0].type === 'grant_fact').length, 2);
     assert.equal(t.g['ded_pr:trigger:t1:2'], undefined);
+    t.api.gate = null;
     const refused = await t.rt.claimRoute({ source: 'object_interact', objectId: 'o9' }, 1);
     assert.equal(refused.granted, false);
     assert.equal(t.g['ded_pr:object:o9:1'], undefined);

@@ -523,7 +523,9 @@ export function installDeductionRuntime({ scenario = null, dispatcher = null, ap
         if (kase.closed) return { ok: false, reason: 'closed' };
         if (fc.requireGlobal && globals()[fc.requireGlobal] !== true) return { ok: false, reason: 'requireGlobal' };
         const open = suspects.filter((s) => !kase.verdicts?.[s]);
-        if (fc.requiresAll === true && open.some((s) => markOf(s).mark === 'undecided')) return { ok: false, reason: 'requiresAll' };
+        // A KO'd or pending suspect gets its verdict from the KO or the queue, not from a mark
+        const koNow = (s) => { try { return window.npcHostileSystem?.isNPCKO?.(s) === true; } catch (e) { return false; } };
+        if (fc.requiresAll === true && open.some((s) => !isLocked(s) && !koNow(s) && markOf(s).mark === 'undecided')) return { ok: false, reason: 'requiresAll' };
         const ko = reconcileKOs();
         const verdicts = open.filter((s) => !ko.includes(s))
             .map((s) => ({ suspect: s, value: markOf(s).mark === 'guilty' ? 'guilty' : 'clear' }));
