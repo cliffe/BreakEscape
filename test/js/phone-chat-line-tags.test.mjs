@@ -19,10 +19,15 @@ const { phoneStepLines } = await import(join(js, 'minigames/phone-chat/phone-cha
 const { stepDeliveries } = await import(join(js, 'minigames/phone-chat/phone-call-voice.js'));
 const { deliveryFromTags } = await import(join(js, 'systems/tts-delivery.js'));
 const { partitionSlowTags } = await import(join(js, 'minigames/person-chat/person-chat-pending-reply.js'));
+
+// The phone's _pushSetGlobalsToStory calls the shared helper in chat-helpers.js; lift the real one
+// (the module itself needs browser imports) so these lifted methods run it.
+const pushSetGlobalsToStory = new Function(
+    `return ${readFileSync(join(js, 'minigames/helpers/chat-helpers.js'), 'utf8').match(/export function pushSetGlobalsToStory[\s\S]*?\n}\n/)[0].replace('export ', '')}`)();
 console.log = () => {};
 console.trace = () => {};
 
-const INJECT = ['phoneStepLines', 'processGameActionTags', 'partitionSlowTags', 'stepDeliveries', 'deliveryFromTags'];
+const INJECT = ['phoneStepLines', 'processGameActionTags', 'partitionSlowTags', 'stepDeliveries', 'deliveryFromTags', 'pushSetGlobalsToStory'];
 function method(name, deps, isAsync = true) {
     const m = src.match(new RegExp(`\\n    ${isAsync ? 'async ' : ''}${name}\\(([^)]*)\\) \\{\\n([\\s\\S]*?)\\n    \\}\\n`));
     assert.ok(m, `${name} found`);
@@ -55,7 +60,7 @@ function harness({ slowDelay = 0 } = {}) {
     globalThis.window = { currentConversationNPCId: 'hax', gameState: { globalVariables: globals } };
     const applied = [];
     const deps = {
-        phoneStepLines, partitionSlowTags, stepDeliveries, deliveryFromTags,
+        phoneStepLines, partitionSlowTags, stepDeliveries, deliveryFromTags, pushSetGlobalsToStory,
         processGameActionTags: async (tags) => {
             for (const tag of tags) {
                 const [action, name, value] = tag.split(':');
