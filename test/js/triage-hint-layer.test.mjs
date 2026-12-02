@@ -53,7 +53,7 @@ const mail = (id, isPhish, extra = {}) => ({
 const call = (id) => ({ id, kind: 'call', callerId: 'Gordon, Claims', time: '09:20', transcript: [{ who: 'Caller', text: 'Can you reset it?' }],
     truth: { isPhish: false, flags: [], whyFine: { default: 'Gordon is genuine.' } } });
 const choiceCard = (id, truthExtra = {}) => ({ id, kind: 'choice', subject: 'A decision', time: '09:40', body: 'What do you do?',
-    options: [{ id: 'go', label: 'Go ahead', verdict: 'trust' }, { id: 'tell', label: 'Tell security', verdict: 'report' }],
+    choice: { prompt: 'What do you do?', options: [{ id: 'go', label: 'Go ahead', verdict: 'trust' }, { id: 'tell', label: 'Tell security', verdict: 'report' }] },
     truth: { isPhish: false, flags: [], whyFine: { default: 'Fine.' }, ...truthExtra } });
 const setOf = (messages, over = {}) => ({
     id: 'hl', title: 'HL', stage: 'mission', scoringProfile: 'awareness', verifyVerdict: true, feedbackMode: 'immediate', confirmPrompt: false,
@@ -70,8 +70,8 @@ function fakeSched() {
         return () => { rec.cancelled = true; log.cancels += 1; };
     };
     fn.log = log;
-    fn.fire = (i = log.starts.length - 1) => log.starts[i].cb();
-    fn.live = () => log.starts.filter((r) => !r.cancelled);
+    fn.fire = (i = log.starts.length - 1) => { log.starts[i].fired = true; log.starts[i].cb(); };
+    fn.live = () => log.starts.filter((r) => !r.cancelled && !r.fired);
     return fn;
 }
 let current = null;
@@ -161,3 +161,217 @@ test('defaultHintSchedule unrefs the timer and returns a cancel function', () =>
     } finally { globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear; }
 });
 
+// ── 5 to 12: the overlay ─────────────────────────────────────────────────────────────────────
+test('layer: first message has every line hidden and the buttons named by their label', () => {
+    const s = start(open(setOf([mail('a', true), mail('b', false)])));
+    pick(s, 'a');
+    assert.equal(hv(s).mode, 'layer');
+    assert.ok(allHidden(s));
+    const btns = $$(s, '.tri-actions .tri-verdict');
+    assert.deepEqual(btns.map((b) => b.getAttribute('aria-label')), ['Trust', 'Report', 'Delete', 'Verify']);
+    assert.ok(btns.every((b) => !b.hasAttribute('aria-describedby')));
+    assert.equal($$(s, '.tri-actions .tri-verdict-word').length, 4);
+});
+
+test('pause fire: lines appear in place, described by id, focus kept', () => {
+    const s = start(open(setOf([mail('a', true), mail('b', false)])));
+    pick(s, 'a');
+    assert.equal(s.sched.live().length, 1);
+    assert.equal(s.sched.live()[0].ms, 20000);
+    const first = $(s, '.tri-actions .tri-verdict'); first.focus?.();
+    const focused = document.activeElement; const pane = s.reader.readPane; const top = pane.scrollTop;
+    const row = $(s, '.tri-actions');
+    s.sched.fire();
+    assert.ok(allShown(s));
+    assert.equal($(s, '.tri-actions'), row, 'no redraw');
+    for (const b of $$(s, '.tri-actions .tri-verdict')) {
+        const id = b.getAttribute('aria-describedby');
+        assert.ok(id && document.getElementById(id) === b.querySelector('.tri-verdict-hint'));
+    }
+    assert.equal(document.activeElement, focused);
+    assert.equal(pane.scrollTop, top); // jsdom keeps 0; the live proof is the real scroll check
+    assert.equal(hv(s).shown, true);
+});
+
+test('pause fire after Show details un-hides the rebuilt row', () => {
+    const s = start(open(setOf([mail('a', true), mail('b', false)])));
+    pick(s, 'a');
+    const oldRow = $(s, '.tri-actions'); const oldHints = hints(s);
+    click($(s, '.mail-details-toggle'));
+    const newRow = $(s, '.tri-actions');
+    assert.notEqual(newRow, oldRow);
+    s.sched.fire();
+    assert.ok(allShown(s));
+    assert.ok(oldHints.every((h) => h.hidden === true), 'old nodes untouched');
+});
+
+test('Back then fire changes nothing; reopen hides the lines and starts a fresh timer', () => {
+    const s = start(open(setOf([mail('a', true), mail('b', false)])));
+    pick(s, 'a');
+    const firstStart = s.sched.log.starts.length - 1;
+    s.reader.back();
+    s.sched.fire(firstStart);
+    assert.equal(hv(s)?.shown ?? false, false);
+    pick(s, 'a');
+    assert.ok(allHidden(s));
+    assert.equal(s.sched.live().length, 1);
+});
+
+test('re-selecting the open message restarts the pause and the old callback does nothing', () => {
+    const s = start(open(setOf([mail('a', true), mail('b', false)])));
+    pick(s, 'a');
+    const before = s.sched.log.starts.length;
+    pick(s, 'a');
+    assert.equal(s.sched.log.starts.length, before + 1);
+    assert.equal(s.sched.log.starts[before - 1].cancelled, true);
+    s.sched.fire(before - 1);
+    assert.ok(allHidden(s));
+    s.sched.fire(before);
+    assert.ok(allShown(s));
+});
+
+test('reopening a message after its pause fired shows the lines at once with no new timer', () => {
+    const s = start(open(setOf([mail('a', true), mail('b', false)])));
+    pick(s, 'a');
+    s.sched.fire();
+    pick(s, 'b');
+    const n = s.sched.log.starts.length;
+    pick(s, 'a');
+    assert.ok(allShown(s));
+    assert.equal(s.sched.log.starts.length, n);
+});
+
+test('opening another message before the fire cancels the timer', () => {
+    const s = start(open(setOf([mail('a', true), mail('b', false)])));
+    pick(s, 'a');
+    const first = s.sched.log.starts.length - 1;
+    pick(s, 'b');
+    assert.equal(s.sched.log.starts[first].cancelled, true);
+    s.sched.fire(first);
+    assert.ok(allHidden(s));
+});
+
+test('sheet open when the timer fires: lines un-hidden behind it, still shown on Back', () => {
+    const s = start(open(setOf([mail('a', true), mail('b', false)], { confirmPrompt: true })));
+    pick(s, 'a');
+    click($(s, '.tri-verdict[data-action="report"]'));
+    assert.ok($(s, '.tri-sheet'), 'the sheet is open');
+    s.sched.fire();
+    click($(s, '.tri-cancel'));
+    assert.equal($(s, '.tri-sheet'), null);
+    assert.ok(allShown(s));
+});
+
+test('no timer on an answered message or a choice card', () => {
+    const s = start(open(setOf([mail('a', true), choiceCard('c')])));
+    pick(s, 'c');
+    assert.equal(s.sched.live().length, 0);
+    assert.equal(hv(s).pending, false);
+    answer(s, 'a', 'delete');
+    const n = s.sched.log.starts.length;
+    pick(s, 'a');
+    assert.equal(s.sched.log.starts.length, n);
+});
+
+// ── 13 to 15: the carry ──────────────────────────────────────────────────────────────────────
+test('wrong carry: a wrong lock shows the lines next; a right or acceptable one clears them', () => {
+    const s = start(open(setOf([mail('p1', true), mail('p2', true), mail('r1', false), mail('p3', true)])));
+    answer(s, 'p1', 'delete'); // Delete on a phish: not full marks
+    pick(s, 'p2');
+    assert.ok(allShown(s), 'after a wrong lock');
+    answer(s, 'p2', 'report'); // right
+    pick(s, 'r1');
+    assert.ok(allHidden(s), 'after a right lock');
+    answer(s, 'r1', 'report'); // Report on a real item: acceptable
+    pick(s, 'p3');
+    assert.ok(allHidden(s));
+});
+
+test('wrong carry through choice cards', () => {
+    const wrongOverride = choiceCard('cx', { verdictPoints: { report: 30 } });
+    const s = start(open(setOf([mail('p1', true), choiceCard('c1'), wrongOverride, mail('e1', false), mail('e2', false)])));
+    answer(s, 'p1', 'trust'); // wrong
+    pick(s, 'c1'); click($(s, '.tri-choice-option[data-action="go"]')); // right (Trust a real item)
+    pick(s, 'e1');
+    assert.ok(allHidden(s), 'a right choice clears the carry');
+    pick(s, 'cx'); click($(s, '.tri-choice-option[data-action="tell"]')); // Report scores 30: tone acceptable, not right
+    pick(s, 'e2');
+    assert.ok(allShown(s), 'a not-full-marks choice brings the lines back');
+});
+
+test('end mode: a wrong lock does not leak, the pause still shows', () => {
+    const s = start(open(setOf([mail('p1', true), mail('e1', false)], { feedbackMode: 'end', verdictHints: { mode: 'layer' } })));
+    answer(s, 'p1', 'trust');
+    pick(s, 'e1');
+    assert.ok(allHidden(s));
+    s.sched.fire();
+    assert.ok(allShown(s));
+});
+
+test('reload: restored answers ending wrong show the lines on the resumed message', () => {
+    const restoreAnswers = [{ id: 'p1', verdict: 'trust', flags: [], ms: 1, action: 'trust' }];
+    const s = open(setOf([mail('p1', true), mail('e1', false)]), { restoreAnswers });
+    pick(s, 'e1');
+    assert.ok(allShown(s));
+    assert.equal(hv(s).shown, true);
+});
+
+// ── 16: always mode renders what main renders ────────────────────────────────────────────────
+test('mode always: the verdict row matches the snapshot captured from main', () => {
+    const snap = JSON.parse(readFileSync(join(here, 'fixtures/triage_actions_always.json'), 'utf8'));
+    assert.ok(snap.cases.length >= 6);
+    for (const c of snap.cases) {
+        const s = start(open(c.set, { skin: undefined, ...c.params }));
+        pick(s, c.set.messages[0].id);
+        assert.equal($(s, '.tri-actions').outerHTML, c.actionsHtml, c.name);
+        assert.equal(s.sched.log.starts.length, 0, `${c.name}: no timer`);
+    }
+});
+
+// ── 17 to 20 ─────────────────────────────────────────────────────────────────────────────────
+test('call rows under the layer: relabelled actions get aria-labels and the same triggers', () => {
+    const set = setOf([call('k1'), mail('p1', true)], { labels: { callActions: { comply: { label: 'Let them in' } } } });
+    const s = start(open(set));
+    pick(s, 'k1');
+    assert.ok(allHidden(s));
+    const names = $$(s, '.tri-actions .tri-verdict').map((b) => b.getAttribute('aria-label'));
+    assert.ok(names.includes('Let them in'));
+    s.sched.fire();
+    assert.ok(allShown(s));
+});
+
+test('mode off: the lines never show', () => {
+    const s = start(open(setOf([mail('p1', true), mail('e1', false)], { verdictHints: { mode: 'off' } })));
+    answer(s, 'p1', 'trust');
+    pick(s, 'e1');
+    assert.ok(allHidden(s));
+    assert.equal(s.sched.log.starts.length, 0);
+    assert.equal(hv(s).shown, false);
+});
+
+test('cleanup and the result step cancel a pending timer', () => {
+    const a = start(open(setOf([mail('p1', true), mail('e1', false)])));
+    pick(a, 'p1');
+    a.cleanup();
+    assert.equal(a.sched.live().length, 0);
+    current = null;
+    const b = start(open(setOf([mail('p1', true), mail('e1', false)])));
+    pick(b, 'p1');
+    b._showStep('result');
+    assert.equal(b.sched.live().length, 0);
+});
+
+test('getTestState reports the layer', () => {
+    const s = start(open(setOf([mail('p1', true)])));
+    pick(s, 'p1');
+    assert.deepEqual(hv(s), { mode: 'layer', afterMs: 20000, afterWrong: true, shown: false, pending: true });
+    s.sched.fire();
+    assert.deepEqual(hv(s), { mode: 'layer', afterMs: 20000, afterWrong: true, shown: true, pending: false });
+});
+
+test('the check stages keep their lines even with the skin', () => {
+    const s = start(open(setOf([mail('p1', true)], { stage: 'pre' }), { stage: 'pre' }));
+    pick(s, 'p1');
+    assert.equal(hv(s).mode, 'always');
+    assert.ok(allShown(s));
+});

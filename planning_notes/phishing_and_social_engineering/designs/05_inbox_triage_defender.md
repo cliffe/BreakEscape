@@ -733,6 +733,18 @@ and the verdict table are fixed so scores are comparable across scenarios and co
 text from the learner stored anywhere (the chip list is closed, so there is no personal data in a
 result).
 
+## Verdict hint layer
+
+Each verdict button carries a one-line definition ("This is real. I'd open it or act on it."). In a CA episode's sort the lines are a hint layer: the buttons show only their word and icon, and the lines appear after a wrong lock or a pause. The brief legend still teaches them once.
+
+Set key `verdictHints: { mode, afterMs, afterWrong }`, all optional:
+
+- `mode`: `layer`, `always` (the lines under every button) or `off` (never under the buttons). Absent: `layer` when the overlay runs with the awareness skin (`params.skin`, always set by the episode runner), the stage is not `pre`/`post` and the queue is not voicemail-only; otherwise `always`. So every CA defend round, `ca_annual_2027_defend` and the runner test scenarios get the layer; the `ca_pre_*`/`ca_post_*` checks, `lab_social_engineering` and every workstation without the skin keep the lines.
+- `afterMs`: pause on a message with no verdict before its lines appear. Default 20000, clamped to 3000..120000, 0 turns the pause off.
+- `afterWrong`: the next message shows its lines from the start after a wrong lock (Trust on a phish, Delete where Delete is not full marks, a choice card whose option is not full marks). A right or acceptable lock (Report on a genuine item counts) clears it. Default true; forced off for `feedbackMode: "end"`, where the lines would leak the mark.
+
+The lines appear in place (no redraw), and once shown for a message they stay until it is answered. Choice cards have no hint line and start no timer. In layer and off modes each button has an `aria-label` equal to its word, and the line is its `aria-describedby` while shown. `getTestState().triage.verdictHints` reports `{ mode, afterMs, afterWrong, shown, pending }`.
+
 ## Assets
 
 All PixelLab-first; none generated now.
