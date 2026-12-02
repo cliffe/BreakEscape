@@ -2029,7 +2029,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "0ed4018f58db4b3a4002c5a5c588356afb98d02d9fa24063d63642b1afca2f7f",
+      "sourceHash": "4f1157dc3131aeedc88de76657c2cbb8c5ccf9d2feb2c88dce5961768937c4b0",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2110,9 +2110,9 @@
         "15. 💡 SUGGESTION: Consider adding readable items (notes, notes2, notes5, text_file) for storytelling and clues. Readable items with onRead.setVariable can trigger story events when a player reads them. See scenarios/m01_first_contact/scenario.json.erb for examples",
         "16. 💡 SUGGESTION: Consider adding at least one hostile NPC (behavior: { hostile: true }) to create physical danger and tension. In m01, sarah_martinez, derek_lawson, and kevin_park are all hostile. See scenarios/m01_first_contact/scenario.json.erb for examples",
         "17. 💡 SUGGESTION: Consider adding puzzle_graph_unlocks to key items (clue notes inside locked containers, NPC-held keys, submit_flags tasks) to enable the dungeon graph generator. Run 'ruby scripts/generate_dungeon_graph.rb <scenario>' to visualise puzzle flow. See README_scenario_design.md §Dungeon Graph Metadata for field reference.",
-        "18. ⚠️ WARNING: 'rooms/cafe/objects[8]/hiddenWith' references item 'ca20_kit_rogue_ap', which is not defined in this scenario.",
+        "18. ⚠️ WARNING: 'rooms/cafe/objects[7]/hiddenWith' references item 'ca20_kit_rogue_ap', which is not defined in this scenario.",
         "19. 💡 SUGGESTION: spriteSheet 'chidi_okeke' is shared by different characters: Chidi Okeke (kit_chidi_okeke), Kofi Mensah (cafe_barista). On screen and in the portrait they look like the same person. Fine for a uniformed crew; otherwise give each their own sheet (m04 gate guard vs operatives, m08 Phantom vs Netherton).",
-        "20. ⚠️ WARNING: rooms/cafe: objects[0] 'BeanBarrow counter' and objects[2] 'Cups' are pinned 3 px apart, inside the 32 px interaction range (constants.js INTERACTION_RANGE), so one click can open the other. Move them at least a tile apart. (Objects placed by Tiled slots aren't checked here; walk up to each one in a playtest.)",
+        "20. ⚠️ WARNING: rooms/cafe: objects[0] 'BeanBarrow counter' and objects[2] 'Cups' are pinned 26 px apart, inside the 32 px interaction range (constants.js INTERACTION_RANGE), so one click can open the other. Move them at least a tile apart. (Objects placed by Tiled slots aren't checked here; walk up to each one in a playtest.)",
         "21. ⚠️ WARNING: 'scenarios/_office_kit/ink/fatima_begum_ambient.ink': VAR kit_ca15_asked is read but never set (no '~ kit_ca15_asked = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
         "22. ⚠️ WARNING: 'scenarios/_office_kit/ink/fatima_begum_ambient.ink': VAR kit_ca15_done is read but never set (no '~ kit_ca15_done = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
         "23. ⚠️ WARNING: 'scenarios/_office_kit/ink/chidi_okeke_ambient.ink': VAR kit_ca09_asked is read but never set (no '~ kit_ca09_asked = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
@@ -2227,8 +2227,8 @@
           }
         ]
       },
-      "graphMdHash": "fb01327c914727307ebe1c1dbce7181a96d225f0756a090e03a7911900b7ef54",
-      "graphHtmlHash": "baa76a122f715fcc3705d77b83a006d4cfe14a62ae24f8a73709c45e4d73ed22"
+      "graphMdHash": "17037b1ab1cffb4c51204dbae0fd79e1b9a991c64da1a0ab84c50d2f430733db",
+      "graphHtmlHash": "2d18f617ffebe120a9120ec19d6d02a4fee45c34ac1d68225b21482c827f7cfa"
     },
     "ca20_remote_and_mobile_working_defend": {
       "sourceHash": "0e0e8a8b0a23d8dae3d24470bed122798662e5d5162a79580746a8d486414e7a",
