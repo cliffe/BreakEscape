@@ -1,6 +1,10 @@
 # Deduction board: the server holds the solution (design note)
 
 Date: 2026-12-02. Status: design only; the plan (`DEDUCTION_IMPLEMENTATION_PLAN.md`) is not edited here.
+
+**Superseded by the plan (2026-12-02).** This note has been folded into the plan and revised there by review round C1.
+Where they differ, the plan wins. In particular, §3.1 and §3.2 below are stale: `ApiClient.post` does not apply server
+writes, and the way a cell is earned changed. Read the plan's §5.14 for the current design.
 Source decision: `SIGNOFF_ANSWERS_2026-12-02.md` Part 2, S5 and S7 (AP-1 approved and widened).
 
 Plan section numbers below are the plan's own; plan line numbers drift because the plan is being edited
