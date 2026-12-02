@@ -185,6 +185,9 @@ Notes for later packets:
 | Packet | Model | Commits | Proof (re-run by the orchestrator) |
 |---|---|---|---|
 | P10-I1 influence externals | Sonnet | ccf910319 | own test PASS (5 cases); 71 existing chat tests pass |
+| P10-H2 board views | opus55 | b4cec239b, 0d3978fe1, 6289bbda8, e030456d4 (+ fae2b7ca8 `reachFailed` string, orchestrator) | 20/20 intel-board test files pass (21 new subtests) |
+| P10-B Ruby port | opus55 | ac8b51df1, 5789ccad7, e2cc6b333 | Rails 90 runs, 0 failures; rubocop clean; JS-Ruby agreement on all 62 conformance cases (every key) and 77 condition cases; orchestrator re-ran the two cross-language tests: PASS |
+| P10-S1 public view and cells | opus55 | running | |
 
 - **The `#report` question (for §3.3/§7.2, the press-a-wary-witness pattern), read by the orchestrator in
   `social-influence.js:714-737`:** the first forced report latches `reports`, writes the forced band, runs the
@@ -192,3 +195,14 @@ Notes for later packets:
   there) and emits `npc_reported` once. A repeat report returns at :723 with `alreadyLatched` and emits
   nothing. So the tamper trigger keys on `npc_reported`; it fires once per witness. To fold into the plan's
   §3.3/§7.2 note (it currently says P10-I1 checks which).
+
+For the wave 2 review:
+- H2: mark and profile radios carry `aria-pressed` as well as `aria-checked` (the plan asks for both;
+  `aria-pressed` is not valid on a radio). The final-call confirm is hand-built with the shared
+  `.game-confirm-*` classes rather than `gameConfirm()`. `view:'debrief'` before disclosure falls back.
+- H2 contract for U1/U2: `submitFinal()` returns `{ ok:false, reason:'network'|'offline'|'request' }` or
+  throws on failure; `ded_mark:<s>` is `{ mark, profile, because }`; undecided is `setMark(s,'undecided',{})`.
+- B read beyond the plan: `#give_npc_inventory_items` counts as handing an item over; a bare `#give_item`
+  counts as giving the first held item (§8) although `chat-helpers.js` refuses a parameterless tag; a
+  `global_variable_changed:<g>` writer is found in any `stateWrites` map. B returns nil where the JS throws on
+  an invalid rule. C2a owns `scripts/validate_social/deduction.rb` and requires the three `lib/` files.
