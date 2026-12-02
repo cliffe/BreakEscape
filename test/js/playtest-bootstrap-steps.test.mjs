@@ -93,3 +93,19 @@ test('converse waits through an empty phone-chat panel, but not forever and not 
     const session = readFileSync(join(scripts, 'playtest-session.js'), 'utf8');
     assert.match(session, /converseIdleAction\(\{ ended: !!d\.ended, idleWaits \}\) === 'wait'/);
 });
+
+// ded-TCn2: converse with a named choice ("Where do I start") on the open phone briefing took the same
+// choice, same line, until the session restarted. The third identical pick now stops it.
+test('converse stops when the same choice is taken with the same line three times', async () => {
+    const { recordPick, MAX_SAME_PICK } = await import(join(scripts, 'bootstrap-steps.js')).then(m => m.default || m);
+    const counts = new Map();
+    assert.equal(MAX_SAME_PICK, 3);
+    assert.equal(recordPick(counts, 'Where do I start?', 'HaX: Hello').stop, false);
+    assert.equal(recordPick(counts, 'Where do I start?', 'HaX: Hello').stop, false);
+    assert.equal(recordPick(counts, 'Where do I start?', 'HaX: Hello').stop, true);
+    // a different line on screen is progress, not a loop
+    assert.equal(recordPick(counts, 'Where do I start?', 'HaX: Next').stop, false);
+    const session = readFileSync(join(scripts, 'playtest-session.js'), 'utf8');
+    assert.match(session, /recordPick\(pickRepeats, labels\[idx\], d\.text\)/);
+    assert.match(session, /reason: repeatedPick \? 'repeated-choice'/);
+});
