@@ -88,6 +88,7 @@ module ValidateSocial
       issues.concat(dl31(d))
       issues.concat(dl32(d))
       issues.concat(dl33(d))
+      issues.concat(dl34(d))
       issues
     end
 
@@ -3217,6 +3218,58 @@ module ValidateSocial
         issues << err("DL29: object '#{o['id']}' arms on '#{auth}': arm a verdict from a call or an earned global, never the nudge") if auth
       end
       issues
+    end
+
+    # ---- DL34 (lints_extra X14): a server-run action's condition is in the server's grammar ----------------------
+
+    # The server runs these lists itself (deduction_case.rb run_deduction_actions!) and reads each action's
+    # `condition` with BreakEscape::ActionCondition: anything outside that grammar is false, so the action silently
+    # never runs. The escalation steps' `actions` lists are left to the engine-wide action-condition check.
+    def self.dl34(d)
+      named_lists(d).reject { |name, _| name.start_with?('escalation[') }.flat_map do |name, list|
+        list.grep(Hash).each_with_index.filter_map do |a, i|
+          next unless a.key?('condition')
+
+          cond = a['condition']
+          next if BreakEscape::ActionCondition.well_formed?(cond)
+
+          err("DL34: stakes list '#{name}'[#{i}] (#{a['type']}) has condition #{cond.inspect}, which the server cannot " \
+              "read, so the action never runs: #{condition_fix(cond)}")
+        end
+      end
+    end
+
+    # One term of a condition rewritten into the grammar where the slip is a common one (a bare name, ==, !=, not)
+    def self.fix_term(part)
+      return part if %w[&& ||].include?(part)
+
+      t = part.strip.sub(/\Anot\s+/, '!')
+      if (m = t.match(/\A(!*)\s*(?:globalVars\.)?(\w+)\z/))
+        "#{part[/\A\s*/]}#{m[1]}globalVars.#{m[2]}#{part[/\s*\z/]}"
+      elsif (m = t.match(/\A(?:globalVars\.)?(\w+)\s*(===|!==|==|!=|>=|<=|>|<)\s*(.+)\z/))
+        op = { '==' => '===', '!=' => '!==' }.fetch(m[2], m[2])
+        "#{part[/\A\s*/]}globalVars.#{m[1]} #{op} #{m[3]}#{part[/\s*\z/]}"
+      else
+        part
+      end
+    end
+
+    # What to write instead of a condition outside the grammar
+    def self.condition_fix(cond)
+      grammar = 'join terms with && and || (no parentheses); a term is globalVars.x, !globalVars.x, or globalVars.x ' \
+                "followed by ===, !==, >, <, >= or <= and true, false, null, a number or a quoted string"
+      return "write it as a string; #{grammar}" unless cond.is_a?(String)
+
+      t = cond.strip
+      return "remove the empty condition, or #{grammar}" if t.empty?
+      return "drop the parentheses (split the action in two if you need both branches); #{grammar}" if t.match?(/[()]/)
+
+      fixed = t.gsub(/\s+and\s+/, ' && ').gsub(/\s+or\s+/, ' || ').split(/(&&|\|\|)/).map { |part| fix_term(part) }.join
+      if fixed != t && BreakEscape::ActionCondition.well_formed?(fixed)
+        "write #{fixed.inspect} (a global is globalVars.<name>; equality is === and !==)"
+      else
+        grammar
+      end
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------

@@ -301,7 +301,8 @@ test('DL25 and DL26: B mutations', { skip }, () => {
     { json: mut((j) => { j.rooms.b_server.objects.find((o) => o.id === 'b_device_list').triggerOnInteract = [{ type: 'grant_fact', fact: 'b_okoro_device' }]; }) },
   ]);
   // DL30 co-fires on both: a triggerOnInteract grant the cell's routes do not declare.
-  expectOnly(r[0], 25, "triggerOnInteract on locked 'hr_cabinet' grants 'b_okoro_grievance' before the lock",
+  // hr_cabinet is PIN-locked and the fact is a cell: an error since lints_extra X13
+  expectOnly(r[0], 25, "❌ ERROR: TRIGGERS: DL25: triggerOnInteract on pin-locked 'hr_cabinet' grants deduction cell 'b_okoro_grievance' on the first click",
     [[30, "cell 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not declare"],
       [18, "fact 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not list"]]);
   expectOnly(r[1], 26, "triggerOnInteract on 'b_device_list' grants 'b_okoro_device' and returns before its contents",
@@ -1349,4 +1350,19 @@ test('trust/ DL10: a markedAtLeast profile whose text the brief never explains',
   };
   const [r] = lintAll([onFix('trust', T, carrier)]);
   expectOnly(r, 10, 'the brief never says what makes a clue marked', [[8, 'the opening rooms make 1 of 4 suspects guilty']]);
+});
+
+// ---- lints_extra X14 (P10-C2b): DL34, a server-run action's condition is in the server grammar -------------------
+test('X14 DL34: a stakes action condition outside the server grammar is an error that says what to write', { skip }, () => {
+  const st = (j) => ded(j).stakes;
+  const r = lintAll([
+    { json: mut((j) => { st(j).onClose[0].condition = 'b_insider_named'; }) },
+    { json: mut((j) => { st(j).onRightGuilty[0].condition = 'globalVars.b_briefed == true'; }) },
+    { json: mut((j) => { st(j).onWrongGuilty[0].condition = '(globalVars.b_briefed)'; }) },
+    { json: mut((j) => { st(j).onClose[0].condition = 'globalVars.b_insider_named && !globalVars.b_wrong_name'; }) },
+  ]);
+  expectOnly(r[0], 34, `stakes list 'onClose'[0] (complete_task) has condition "b_insider_named", which the server cannot read, so the action never runs: write "globalVars.b_insider_named"`);
+  expectOnly(r[1], 34, `stakes list 'onRightGuilty'[0] (set_global) has condition "globalVars.b_briefed == true", which the server cannot read, so the action never runs: write "globalVars.b_briefed === true"`);
+  expectOnly(r[2], 34, 'drop the parentheses');
+  assert.deepEqual(r[3], [], 'a condition in the grammar is quiet');
 });
