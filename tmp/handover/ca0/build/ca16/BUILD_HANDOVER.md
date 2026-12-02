@@ -249,3 +249,16 @@ Game 14930, ca16_insider_risk (new-game.sh, BE_SPRITE=female_office_worker_v2), 
 - INFO: ca16_box_sealed_show stayed false. The end screenshot does not clearly show a sealed box. Needs a look.
 - Timings, one run at 1 s sampling: placed to gone about 15 s, inside guard 1b (23.5 s) and guard 2. No guard value changed.
 - Not run: held-chat variants (Craig's chat at ca16_ross_leaving and at placed), learner in Ross's path, step next door (guard 1a), a second and third timing run.
+
+## Step e runs 2-6
+
+Full table and evidence: scratchpad ca16e/result2.md. Server :3420 stopped after the runs.
+
+- Item 1, timing runs 2 and 3 (games 14937, 14941): PASS. Placed to walk-in start 0.27 s and 0.53 s; walk-in 5.76 s and 5.44 s; walk-out 5.83 s and 5.51 s; W1 done 17.86 s and 17.31 s.
+- Item 2, chat held at placed (game 14947): FAIL. The walk-in is NOT held. The chat was open at placed (16.17 s) and still open at walk-in start (16.43 s), and Ross walked anyway. The walk-out is held: bark 21.65 s, walk-out 28.90 s, W1 done 33.45 s, goodbye kept. PLAN.md lines 128-129 expect the walk-in to wait, so this needs a decision: either the walk-in hold is wrong in the rules, or the plan text is wrong.
+- Item 3, chat held at leaving (game 14949): PASS. Bark 8.34 s, walk-out 21.14 s (12.8 s later, held), chat open when the walk-out started, W1 done 25.37 s.
+- Item 4, learner in Ross's path (game 14957): PASS on arrival (walk-in 2.57 s, reached desk 5.38 s, within 23.5 s). Caveat: the driver's moveTo returned false, so the path block never happened. Rerun needed to exercise it.
+- Item 5, step next door within 1.5 s (game 14959): INCONCLUSIVE. W1 was done at the first sample after placed (2.52 s) because ca16_in_op was already false (the learner was in the training room). The rule at scenario.json.erb line ~1726 then set done at once. The NEXTDOOR move ran only at 4.59 s, so this run did not test guard 1a. Task outcome was not recorded.
+- Item 6, sealed box: the box looks plausible in t2 (on the floor, in front of a desk) and in t3 (on a back-row desk edge, slightly clipped by the wall line). The run-1 false reading was a sampling artefact: the flag is set 300 ms after placed and cleared on W1 done (lines ~1721 and ~1758), and run 1 only read it after done.
+- Worst times over complete walks: walk-in 5.76 s, walk-out 5.83 s, placed to W1 done 23.0 s (held leaving chat).
+- Follow-ups: (a) fix or explain the walk-in hold (item 2); (b) make the path-block helper work (moveTo returned false); (c) rerun item 5 and check why in_op was false at placed.
