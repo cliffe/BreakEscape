@@ -1300,7 +1300,7 @@ export async function openRoomForNpc(doorSprite, npcId) {
         const hold = window._npcOpenHolds?.get?.(room);
         if (hold) {
             hold.waiting = true;
-            console.log(`npc_open_hold after_handshake ${room}`);
+            console.log(`[open-hold] NPC open parked at after_handshake for ${room}`);
             await hold.promise;
         }
         // 8. open
