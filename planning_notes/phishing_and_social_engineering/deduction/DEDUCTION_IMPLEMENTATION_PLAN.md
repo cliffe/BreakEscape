@@ -607,9 +607,10 @@ the debrief or handler can make in one line, and the risk an author must design 
 
 - **P1 Who posted it.** osint-browser (a post's metadata field is the clue), optionally a second site and
   phone-chat DMs. Slot: what they want, marked. Lesson: handles get reused across sites, which is how
-  investigators link them, and a shared or stolen handle is why one match is not proof. Risk: a handle that
-  maps one-to-one to a guilty suspect decides too much; make it one marked clue of several, or give it to
-  an innocent too. Fixture A's lodge laptop (§9.2).
+  investigators link them, and a shared or stolen handle is why one match is not proof. Rule: a handle is
+  never proof on its own. Use it inside an `all` with a second sign (the `scribe` profile of §4.3), and give
+  the same handle to at least one innocent in some cases (a borrowed account, a shared login), so a player
+  learns that one match proves nothing. Fixture A's lodge laptop (§9.2).
 - **P2 The cult's DMs.** mail-client highlights (Institute), phone-chat `social` DMs with `#grant_fact` on a
   shown line (cult), inbox-triage as a warm-up gate. Slot: carry or want. Lesson: reading a message for
   its tells (sender authentication; grooming pressure). Risk: inbox-triage cannot grant per message; keep
@@ -837,6 +838,27 @@ Rule := { "has": <clueId> } | { "not": Rule } | { "all": [Rule, ...] } | { "any"
 ```
 
 Exactly one key per node; `all` and `any` take one or more rules.
+
+**"Always guilty" combinations.** A mission's rules often read "this sign, or this pair of signs, always
+means a cultist". Each such rule is one profile (a suspect is guilty when any profile matches), so the
+language covers them as they stand:
+
+```jsonc
+"profiles": [
+  { "id": "sigil",  "label": "Sworn", "text": "Anyone whose ring carries the lodge sigil is sworn to it.",
+    "rule": { "has": "sigil_ring" } },
+  { "id": "scribe", "label": "Scribe", "text": "Anyone who posts as Black Lamp and keeps a copy of the Codex.",
+    "rule": { "all": [ { "has": "handle_black_lamp" }, { "has": "codex_copy" } ] } },
+  { "id": "marked", "label": "Marked", "text": "Anyone with the spiral tattoo who was at the quarry that night.",
+    "rule": { "all": [ { "has": "spiral_tattoo" }, { "has": "at_quarry" } ] } }
+]
+```
+
+A single sign that is always guilty is a one-clue profile (`sigil`). A sign that is only guilty with
+another is an `all` (`scribe`, `marked`), and then the brief says so in words ("a handle alone proves
+nothing"). Give a sign that needs a partner to at least one innocent as well (count 2 or more): a forum
+handle in particular is sometimes shared or borrowed by an innocent, so one match is never proof (P1). A
+one-clue profile on a clue an innocent also holds would make that innocent guilty, so DL5 catches it.
 
 Values are `T`, `F` or `U` (unknown). For suspect `s` with held facts `H`:
 
