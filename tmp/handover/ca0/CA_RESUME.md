@@ -2369,7 +2369,7 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - Copy pass: Sonnet review c61fc8d96 clean (2 comma fixes 1fcc7760c); scenario hash c61fc8d96 SENT to BE0 with Qs (extend 'authorised exercise'/'red team' replacement beyond ca13/ca16? keep ca07 + annual 'fictional'?). Gwen ink :73 'red team' re-voice -> ca13 R3 plan (told planner).
 - ca02_hint R2 review eff3298ec (0B/3M/12m: 18 runner test scenarios get layer, unref timer, ca08 vs ca11 honesty) -> R3 rewrite (opus55) running -> r2/ archived. New owner Qs: Q4 ca08 Trust like ca11; Q5 pre/post keep always-on.
 ### RUNNING (2 Dec ~01:30) — consolidated
-- ca13 R3 rewrite (opus55, b-ca13-r2; told to include Gwen ink :73 "red team" re-voice) -> then R3 review opus55.
+- ca13 R3 plan DONE 5cbf79241 (8 Gwen clips: 4 new, 4 re-voiced; owner Qs: p6 B trailer thread ruling? benign approval card on plain-brief branch? optional O-a/O-b/O-c). R3 review running (opus55) -> REVIEW_R3.md; R4 = Sonnet delta.
 - ca02_hint R3 rewrite (opus55, b-ca02-hint) -> then R3 review opus55 (R2 had Majors).
 - ca16 R2 review (opus55, b-ca16-r2; PEN01 costume notes forwarded) -> REVIEW_R2.md -> R3 rewrite.
 - ca20 R2 review (opus55, b-ca20-cafe; PEN01 R2 notes forwarded) -> REVIEW_R2.md -> R3 rewrite.
