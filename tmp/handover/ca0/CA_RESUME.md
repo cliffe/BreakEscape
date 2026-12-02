@@ -2346,3 +2346,4 @@ Running agents:
 - Sonnet copy pass (b-ca-copy, fix/ca-fictional-copy): remove ", a fictional <x>" everywhere + ca13/ca16 "authorised exercise"/"red team" JSON replacements (no ink).
 Common planner brief: tmp/handover/ca0/build/COMMON_PLAN_BRIEF.md.
 Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone each round); PixelLab lists → BE0 one asset at a time; then Sonnet builds + review loops; copy pass review → hash. Don't touch ca15. Keep video/doc hashes separate from scenario hashes.
+- PEN01 replied with AP/rogue-AP pointers (relayed to ca20 planner): don't edit lab scenario.json.erb/ink or the lab's ops_unchanged fixture entry; shared engine paths must stay identical for the lab; before hash run lab_pp_routes r1..r6 + node --test test/js/ops-unchanged-validator.test.mjs; PEN01 reviews ca20 plan before build.
