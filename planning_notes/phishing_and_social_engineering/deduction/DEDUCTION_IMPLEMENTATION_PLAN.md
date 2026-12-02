@@ -2043,7 +2043,7 @@ lists themselves (the table's keys for the action's type, plus `at` and `cost`);
 | `reveal_hostiles` | `npcs` | none |
 | `lose_ally` | `npc` | `global`, `leave`, `text` |
 
-In the engine-wide key table `grant_fact` has no required key (`fact` is optional): the route form `{ type: 'grant_fact', route: <n> }` has no `fact`, and any check that runs the table over a bootstrap (T10's room scan, a live lint) must accept it.
+The key table describes authored source, and `grant_fact` keeps `fact` required there. The route form `{ type: 'grant_fact', route: <n> }` exists only in the bootstrap, where the server rewrites it in; authored source never holds it. A bootstrap scan recognises the route form by a numeric `route` and no `fact`, and does not run the table over it.
 
 | Type | Params | Behaviour |
 |---|---|---|
@@ -3269,7 +3269,7 @@ export function buildDebriefModel(social, globals, caseView)
 //                notes: [string],                          // debrief.notes whose suspect is this card and whose condition holds
 //                otherProfile: { truthLabel, markedLabel } | null,   // right_guilty with marks.<s>.profile set and not truth.profile
 //                byCount: [{ label, how }] }],             // how: 'count' | 'pigeonhole' | 'markedForced' | 'guiltyCount' (§5.1), picks the §6.3 line
-//      favoursBackfired: [{ name, line }], destroyed: [{ label, recovered, afterClose }], saved: [{ label, place }],
+//      favoursBackfired: [{ name, line }], destroyed: [{ label, place, recovered, line }], saved: [{ label, place }],
 //      closingLine, noBlame: 'allRight'|'missed'|'misread'|'notActed'|'early',
 //      summary: { right, total, early, reasonedClears,     // early: right calls made before the evidence decided them
 //                 rightGuilty, guiltyTotal, wrongGuilty, rightClear } }   // from grade().counts

@@ -1072,3 +1072,12 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **Plan text.** G-1 (§5.3: `#grant_fact` works without a case), H1-2 (§5.14 reveal key layout), H1-3 (§11.4 Venn quote with the room suffix), H1-4 (§6.3 `noteBecause`, `placeUnknown`).
 - **Seams.** P10-U1's row gains §5.2's gate pin test and `grantFact` taking `objectId`; P10-B's row gains `matchedClause.forced`.
 - **Left.** Nothing.
+
+## Wave 1 R2 fixes
+
+2026-12-02. Fixer for `reviews/W1_R2.md` (1 major, 2 minors; all fixed, outcome lines in the review).
+
+- **E3-1.** Reverted `grant_fact` to `required: ["fact"]` in the key table (the R1 E-3 change lost the missing-`fact` guard for every scenario). §5.4 note now says the table describes authored source and a bootstrap scan recognises the route form by a numeric `route` and no `fact`. Pinned in `action-key-table.test.mjs`. P10-E commit 9ef2ce0ac.
+- **E-1a.** Test-only reset for the warn-once flag; the no-runtime test is order-independent.
+- **H1-6.** §6.2 `destroyed` is `{ label, place, recovered, line }`.
+- **Left.** Optional: error on an authored `route` key in `check_action_keys` (P10-C or later), not done.
