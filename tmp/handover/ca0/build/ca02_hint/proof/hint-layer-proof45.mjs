@@ -90,7 +90,7 @@ if (part === 's6') {
 }
 if (part === 's7') {
   await L.page.setViewportSize({ width: 1280, height: 800 });
-  const ok = await openTriage('lab_inbox'); step('7 open lab_inbox', ok, { which: await which() });
+  step('7 enterRoom blue_team_room', null, await L.page.evaluate(() => window.__test.enterRoom('blue_team_room')).then(r => JSON.stringify(r).slice(0, 200)).catch(e => String(e))); const ok = await openTriage('triage_workstation'); step('7 open lab_inbox', ok, { which: await which() });
   const t = await tri(); step('7 mode', t?.verdictHints?.mode === 'always', { vh: t?.verdictHints });
   for (const m of (t?.messages ?? []).slice(0, 4)) { await sel(m.id); const v = await vis(); const all = await L.page.evaluate(() => document.querySelectorAll('.tri-actions .tri-verdict-hint').length); step('7 lines on ' + m.id, v.length > 0 && v.length === all, { vis: v.length, all }); }
   await shot('lab');
