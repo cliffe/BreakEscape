@@ -300,6 +300,14 @@ def scenario(mission, name, brief, end_goal, aim, task, done, globals_, social, 
     return sc
 
 
+def welcome_text(before, name):
+    """`before` is one welcome line, or a tuple of lines (ca15 has two); the ink templates put it
+    after '{name}: ' at an 8-space indent, so later lines carry their own speaker prefix."""
+    if isinstance(before, str):
+        return before
+    return ('\n        %s: ' % name).join(before)
+
+
 def ink_source_ask(header, host, done, lines, ask):
     """caepfix ca17: the hub with one optional question once the episode is done. `ask` holds the global
     that says whether the player got something out of the desk (`landedGlobal`), the two offer lines
@@ -307,6 +315,7 @@ def ink_source_ask(header, host, done, lines, ask):
     line (`before`) is untouched. The question is offered until it has been asked; then the plain finished
     line (`after`) returns."""
     before, after, choice, reply = lines
+    before = welcome_text(before, host['displayName'])
     n = host['displayName']
     landed = ask['landedGlobal']
     qs = ''.join(f"+ {{{done} and not asked_one}} [{label}]\n    -> answer_{i}\n" for i, (label, _) in enumerate(ask['choices'], 1))
@@ -365,6 +374,7 @@ def ink_source_lever(header, host, done, lines):
     and for the kiosk episode to end (kit_quiet), and a lender never hears that they kept their sign-in.
     Mirrors scenarios/ca16_insider_risk/ink/anjali_rao.ink's gate."""
     before, after, choice, reply = lines
+    before = welcome_text(before, host['displayName'])
     n = host['displayName']
 
     def signoff(ind):
@@ -438,6 +448,7 @@ def lines_wait(n):
 
 def ink_source(header, host, done, lines, ask=None):
     before, after, choice, reply = lines
+    before = welcome_text(before, host['displayName'])
     n = host['displayName']
     # `after` is normally one line. When it is a {'catch': (c1, c2), 'miss': (m1, m2)} dict
     # (ca12 only, mirroring the ca01 twin), the done-branch splits on kit_key_caught into a
@@ -616,11 +627,12 @@ LINES = {
          'quiet_wait': "There's a little left at the kiosk. Finish that first, then come and find me."},
         'Thanks, Tomasz.', 'Any time.'),
     ('e15', 'defend'): (
-        "Nilesh, service desk. Found sticks, 'quicker way' messages, then a board to match each shortcut to its approved swap. Ask us first, we'd rather help than clean up.",
+        ("Nilesh, service desk. Today's about shadow IT. That's work done on devices, apps or accounts IT doesn't know about, usually as a shortcut.",
+         "On the kiosk there are USB sticks that turned up and 'quicker way' messages to sort. Ask us first, we'd rather help than clean up."),
         {'catch': ('You passed that posted stick to us without plugging it in, so nothing on it ran on a work machine.',
                    "A stick in the post is a found stick, whatever the note says. It comes to us, and nobody plugs it in."),
          'miss': ('That stick posted in, marked from the client, was the one to bring to us.',
-                  "The moment someone opens a file on that stick, it could run malware, first on that machine and then on the share.")},
+                  "A stick like that can run code the moment it's plugged in, and from that machine it can reach the share.")},
         'Thanks, Nilesh.', 'Any time.'),
     # E20: the brief's drafted lines ran over the 30-word cap, so they are trimmed here.
     ('e20', 'defend'): (
@@ -647,7 +659,7 @@ LINES = {
         'Thanks, Anjali.', 'Any time.'),
     # E14: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e14', 'defend'): (
-        "You're on an authorised exercise. Some posts in the feed give too much away, and some messages in the inbox fish for how we work.",
+        "You're on a training exercise. Some posts in the feed give too much away, and some messages in the inbox fish for how we work.",
         {'catch': ("You checked that new contact by a known route, so the account wearing a partner's name got nothing out of the studio.",
                    "A senior name on a days-old account is the classic fake. Her real profile is the one you already follow."),
          'miss': ("That second account in a partner's name, new this week with three connections, was the one to doubt.",
@@ -694,14 +706,14 @@ EPISODES = {
                    'keywords': ['Physical security', 'Social engineering', 'Security awareness', 'Tailgating']}],
         'defend': {
             'name': 'Visitor and tailgater: the reception desk',
-            'brief': "You're on an authorised exercise at Merrin & Sallow Architects, a fictional architecture practice. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking or reporting when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training exercise at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking or reporting when you're unsure is always fine and never marked down.",
             'endGoal': 'Work the reception desk at the training kiosk.',
             'aim': ('reception_desk_aim', 'Cover the reception desk', 'Work through the visitors at the reception desk at the training kiosk.'),
             'task': ('work_reception_desk', 'Work through the reception desk'),
             'kiosk': ("A touch-screen kiosk showing the Merrin & Sallow reception desk: a handful of visitors to handle.",
                       "A touch-screen kiosk showing the Merrin & Sallow reception desk. Episode finished."),
             'display': 'Visitors and tailgating: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Cover the reception desk at Merrin & Sallow Architects, a fictional architecture practice: some visitors are expected, some are not, and one or two are trying to talk their way in. Each answer is explained, and checking or reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Cover the reception desk at Merrin & Sallow Architects: some visitors are expected, some are not, and one or two are trying to talk their way in. Each answer is explained, and checking or reporting when you're unsure is always fine and never marked down.",
             'minutes': 8,
             'defendIntro': "Work through the visitors at the reception desk and decide what to do with each one. A genuine visitor never minds being signed in and escorted; the one who pushes to skip a check is the one to report. There's no clock on you here.",
             'conclusion': ('Reception desk done', "That's the reception desk finished."),
@@ -729,14 +741,14 @@ EPISODES = {
                    'keywords': ['Deepfakes', 'Prompt injection', 'AI assistants', 'Security awareness']}],
         'defend': {
             'name': 'The AI assistant: what comes at you',
-            'brief': "You're on an authorised exercise at Brightwell Foods, a fictional company, which has switched on its own approved assistant. Messages are waiting: supplier emails, voicemails and video calls. Some are real and some were built to look right, a voice you know, a face you trust, or a line slipped into an email for the assistant to act on. Decide what to do with each, and check another way when a message pushes you to move money, send data or sign in. Reporting or checking when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training exercise at Brightwell Foods, which has switched on its own approved assistant. Messages are waiting: supplier emails, voicemails and video calls. Some are real and some were built to look right, a voice you know, a face you trust, or a line slipped into an email for the assistant to act on. Decide what to do with each, and check another way when a message pushes you to move money, send data or sign in. Reporting or checking when you're unsure is always fine and never marked down.",
             'endGoal': 'Handle the supplier emails, voicemails and video calls at the training kiosk.',
             'aim': ('assistant_inbox_aim', 'Handle what comes at you', 'Go through the supplier emails, voicemails and video calls at the training kiosk.'),
             'task': ('handle_assistant_inbox', 'Handle the messages'),
             'kiosk': ("A touch-screen kiosk showing Brightwell's inbox, which Brightwell's approved assistant also reads: supplier emails, voicemails and video calls to handle.",
                       "A touch-screen kiosk showing Brightwell's inbox, which Brightwell's approved assistant also reads. Episode finished."),
             'display': 'The AI assistant: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Handle supplier emails, voicemails and video calls at Brightwell Foods, a fictional company, beside its approved assistant: some are real and some were built to look right. Each answer is explained, and checking another way when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Handle supplier emails, voicemails and video calls at Brightwell Foods, beside its approved assistant: some are real and some were built to look right. Each answer is explained, and checking another way when you're unsure is always fine and never marked down.",
             'minutes': 8,
             'defendIntro': "Go through the messages and decide what to do with each one. You can't reliably spot a fake voice or face, so when a message asks for money, data or a sign-in, check another way, on a number or channel you already hold. Work through them at your own pace.",
             'conclusion': ('Messages done', "That's the supplier emails, voicemails and video calls finished. The debrief goes through each one."),
@@ -751,14 +763,14 @@ EPISODES = {
                    'keywords': ['Phishing', 'Incident reporting', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'After the click: the signs that follow',
-            'brief': "You're at Quayholt Insurance, a fictional company. A colleague, Hana, clicked a convincing email and signed in, and now her account is being used. You're covering her inbox at the training kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
+            'brief': "You're at Quayholt Insurance. A colleague, Hana, clicked a convincing email and signed in, and now her account is being used. You're covering her inbox at the training kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
             'endGoal': "Sort the signs in the colleague's inbox at the training kiosk.",
             'aim': ('used_account_aim', 'Sort the signs that follow', "Work through the signs in the colleague's inbox at the training kiosk."),
             'task': ('sort_the_signs', 'Sort the signs that follow'),
             'kiosk': ("A touch-screen kiosk showing the colleague's Quayholt inbox after a click: a handful of signs to sort.",
                       "A touch-screen kiosk showing the colleague's Quayholt inbox after a click. Nothing left to do here."),
             'display': 'After the click: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sit in a colleague's seat at Quayholt Insurance, a fictional company, after they clicked a convincing email: some of what turns up in their account is a real sign that something is wrong, and some is ordinary. Each answer is explained, and reporting when you're unsure is always fine, though a report on an everyday item scores less than checking first.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sit in a colleague's seat at Quayholt Insurance, after they clicked a convincing email: some of what turns up in their account is a real sign that something is wrong, and some is ordinary. Each answer is explained, and reporting when you're unsure is always fine, though a report on an everyday item scores less than checking first.",
             'minutes': 8,
             'defendIntro': "Go through the signs in the colleague's inbox and decide what to do with each one. Some mean someone else is in the account, and some are ordinary, and it is not always obvious which from the first line. Take them at your own pace.",
             'conclusion': ('Signs done', "You've worked through the signs in the colleague's inbox. The debrief goes through each one. If it ever happens to you, report it straight away, change your password on the real site, and leave the device and the email as they are."),
@@ -794,14 +806,14 @@ EPISODES = {
         },
         'defend': {
             'name': 'Acceptable use: can I?',
-            'brief': "You start as someone outside Tarrowby Logistics, a fictional firm, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, and handle a short inbox.",
+            'brief': "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, and handle a short inbox.",
             'endGoal': "Look round the dispatch desk, set your week there, then sort the 'can I?' cards and handle the inbox at the training kiosk.",
             'aim': ('acceptable_use_aim', 'Sort the everyday moments', 'Sort the "can I?" cards and handle the inbox at the training kiosk.'),
             'task': ('sort_can_i', 'Sort the everyday moments'),
             'kiosk': ("A touch-screen kiosk showing the dispatch desk, the 'can I?' cards and a short inbox at Tarrowby Logistics: everyday moments to sort against the firm's rules.",
                       "A touch-screen kiosk showing the dispatch desk, the 'can I?' cards and a short inbox at Tarrowby Logistics. The desk, the cards and the inbox are all done."),
             'display': 'Acceptable use',
-            'desc': "An awareness episode of about 16 minutes for all staff. Start as an outsider with a free file converter on a shared dispatch PC and one file to take, then sit at that desk: sort everyday 'can I?' moments against Tarrowby Logistics' own rules, a fictional haulier, and handle a short inbox. Each answer has its reason on screen, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 16 minutes for all staff. Start as an outsider with a free file converter on a shared dispatch PC and one file to take, then sit at that desk: sort everyday 'can I?' moments against Tarrowby Logistics' own rules, and handle a short inbox. Each answer has its reason on screen, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 16,
             'defendIntro': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here.",
             'conclusion': ('Acceptable use done', "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you haven't asked yet, Nilesh has time for one question: close this and talk to him."),
@@ -816,14 +828,14 @@ EPISODES = {
                    'keywords': ['Malware', 'Ransomware', 'Software updates', 'Security awareness', 'Incident reporting']}],
         'defend': {
             'name': 'Malware and updates: the desk inbox',
-            'brief': "You're on an authorised exercise at Quayholt Insurance, a fictional company. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, and some is trying to catch you out. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here.",
+            'brief': "You're on a training exercise at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, and some is trying to catch you out. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here.",
             'endGoal': 'Sort the desk inbox at the training kiosk.',
             'aim': ('lock_the_doors_aim', 'Sort the desk inbox', 'Sort the items waiting at the desk at the training kiosk.'),
             'task': ('lock_the_doors', 'Sort the desk inbox'),
             'kiosk': ("A touch-screen kiosk showing a Quayholt desk inbox: a handful of items to sort, some of them trying to open a door.",
                       "A touch-screen kiosk showing a Quayholt desk inbox. That's this one finished."),
             'display': 'Malware, ransomware and updates: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Cover a desk inbox at Quayholt Insurance, a fictional company: a document that wants you to switch something on, an app that wants to read your mail, a warning from the security software, a colleague whose screen has locked, and the genuine ones mixed in. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real malware runs.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Cover a desk inbox at Quayholt Insurance: a document that wants you to switch something on, an app that wants to read your mail, a warning from the security software, a colleague whose screen has locked, and the genuine ones mixed in. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real malware runs.",
             'minutes': 8,
             'defendIntro': "Take the desk inbox one item at a time and decide what to do with each. A program, a file or an app that wants to run or wants your access can do whatever you can do, so if you didn't expect it, don't open the door: report it. There's no clock on you here.",
             'conclusion': ('Desk inbox done', "That's the desk inbox finished. The debrief goes through each one."),
@@ -838,14 +850,14 @@ EPISODES = {
                    'keywords': ['Remote working', 'Mobile devices', 'Public Wi-Fi', 'Shoulder surfing', 'Security awareness']}],
         'defend': {
             'name': 'On the road: tell the safe networks and pages from the fakes',
-            'brief': "You're on an authorised exercise at Tarrowby Logistics, a fictional company. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
+            'brief': "You're on a training exercise at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
             'endGoal': 'Sort the networks and pages at the training kiosk.',
             'aim': ('tell_them_apart_aim', 'Tell the safe networks and pages from the fakes', 'Work through the public networks and sign-in pages at the training kiosk.'),
             'task': ('tell_them_apart', 'Sort the networks and pages'),
             'kiosk': ("A touch-screen kiosk showing the public networks and sign-in pages you meet on the road: some safe, some look-alikes to catch you.",
                       "A touch-screen kiosk showing the public networks and sign-in pages. That's this one finished."),
             'display': 'Working away from the office: spot it',
-            'desc': "An awareness episode of about 8 minutes for staff who work away from the office, on the sorting side only. Working away from Tarrowby Logistics, a fictional haulier: the café's real Wi-Fi and a look-alike, a page that wants your work password, a genuine lost-device notice and a fake one. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real network is joined and no real password is typed.",
+            'desc': "An awareness episode of about 8 minutes for staff who work away from the office, on the sorting side only. Working away from Tarrowby Logistics: the café's real Wi-Fi and a look-alike, a page that wants your work password, a genuine lost-device notice and a fake one. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real network is joined and no real password is typed.",
             'minutes': 8,
             'defendIntro': "Go through the public networks and sign-in pages and decide what to do with each one. On the venue's own network, with the VPN, ordinary work is fine; a page that wants your work password, or a network named to look like the venue's, is the trap. Ask the venue for the network's name if you're unsure, and there's no clock on you here.",
             'conclusion': ('Networks and pages done', "You've worked through the networks and pages, safe ones and look-alikes; the debrief goes through each one."),
@@ -860,14 +872,14 @@ EPISODES = {
                    'keywords': ['Data protection', 'Information handling', 'Incident reporting', 'Security awareness']}],
         'defend': {
             'name': 'Misdirected data: the Care Laundry desk inbox',
-            'brief': "You're at Carrholme Services, a fictional firm, covering the Care Laundry desk. First you send Monday's overtime figures again, properly. Then items are waiting in the inbox: some routine, some for someone else to handle, one made to trick you. Sort them, and check or report anything that doesn't sit right.",
+            'brief': "You're at Carrholme Services, covering the Care Laundry desk. First you send Monday's overtime figures again, properly. Then items are waiting in the inbox: some routine, some for someone else to handle, one made to trick you. Sort them, and check or report anything that doesn't sit right.",
             'endGoal': "Sort the Care Laundry desk inbox at the training kiosk, after sending Monday's figures again.",
             'aim': ('desk_inbox_aim', 'Clear the Care Laundry desk inbox', 'Sort the items waiting at the Care Laundry desk at the training kiosk.'),
             'task': ('sort_desk_inbox', 'Sort the Care Laundry desk inbox'),
             'kiosk': ("A touch-screen kiosk showing the Care Laundry desk inbox at Carrholme Services: a handful of items to sort.",
                       "A touch-screen kiosk showing the Care Laundry desk inbox at Carrholme Services. Episode finished."),
             'display': 'Misdirected data: spot it',
-            'desc': "An awareness episode of about 10 minutes for all staff, on the defending side only. At Carrholme Services, a fictional support-services firm, send Monday's overtime figures again, properly, then cover the Care Laundry desk inbox: some items are routine, some are requests or complaints that belong with the DPO, and one was made to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 10 minutes for all staff, on the defending side only. At Carrholme Services, send Monday's overtime figures again, properly, then cover the Care Laundry desk inbox: some items are routine, some are requests or complaints that belong with the DPO, and one was made to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 10,
             'defendIntro': "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
             'conclusion': ('Desk inbox done', "That's the Care Laundry desk inbox finished. The debrief goes through each one."),
@@ -882,16 +894,16 @@ EPISODES = {
                    'keywords': ['Removable media', 'Cloud storage', 'Shadow IT', 'Security awareness']}],
         'defend': {
             'name': 'Shadow IT: the shortcuts',
-            'brief': "You're on an authorised exercise at Tarrowby Logistics, a fictional firm. A pack is due by Monday and the share is slow. Found sticks and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.",
+            'brief': "You're on a training exercise at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.",
             'endGoal': 'Sort the inbox and match the swaps at the training kiosk.',
-            'aim': ('shortcuts_aim', 'Sort the shortcuts', 'Go through the found sticks and shortcut messages and match each to the approved way at the training kiosk.'),
+            'aim': ('shortcuts_aim', 'Sort the shortcuts', 'Sort the USB sticks that turned up and the shortcut messages, and match each shortcut to the approved way at the training kiosk.'),
             'task': ('sort_shortcuts', 'Sort the shortcuts'),
-            'kiosk': ("A touch-screen kiosk showing a Tarrowby desktop: found sticks, shortcut messages and the approved swaps to match.",
+            'kiosk': ("A touch-screen kiosk showing a Tarrowby desktop: USB sticks that turned up, shortcut messages and the approved swaps to match.",
                       "A touch-screen kiosk showing a Tarrowby desktop. That's this one finished."),
             'display': 'Shadow IT: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sort found sticks and shortcut messages at Tarrowby Logistics, a fictional haulier, and match each shortcut to its approved way. Each answer is explained, and reporting when you're unsure is always fine, though a real message does take a colleague's time to check.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only, on shadow IT: the devices, apps, accounts and services staff use without IT knowing, usually as a shortcut. Sort USB sticks that turned up and shortcut messages at Tarrowby Logistics, and match each shortcut to its approved way. Each answer is explained, and reporting when you're unsure is always fine, though a real message does take a colleague's time to check.",
             'minutes': 8,
-            'defendIntro': "Now go through the found sticks and 'quicker way' messages and decide what to do with each. A found or posted stick goes to IT unplugged; if the official way is slow, ask IT rather than build a way round it. There's no clock on you here.",
+            'defendIntro': "Now go through the USB sticks that turned up and the 'quicker way' messages and decide what to do with each. A found or posted stick goes to IT unplugged; if the official way is slow, ask IT rather than build a way round it. There's no clock on you here.",
             'conclusion': ('Shortcuts done', "You've worked through the inbox and the approved swaps. The debrief goes through each one."),
         },
     },
@@ -904,14 +916,14 @@ EPISODES = {
                    'keywords': ['Passwords', 'Passphrases', 'Multi-factor authentication', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'Passwords and sign-in: lock the account down',
-            'brief': "You're on an authorised exercise at Tarrowby Logistics, a fictional company. Someone has a password of yours, from a breach of a site you forgot you used, and your phone is buzzing with prompts. Lock the account down. No real password is ever typed here.",
+            'brief': "You're on a training exercise at Tarrowby Logistics. Someone has a password of yours, from a breach of a site you forgot you used, and your phone is buzzing with prompts. Lock the account down. No real password is ever typed here.",
             'endGoal': 'Lock the account down at the training kiosk.',
             'aim': ('lock_down_aim', 'Lock your account down', 'Work through the sign-in prompts and password choices at the training kiosk.'),
             'task': ('lock_the_account', 'Lock your account down'),
             'kiosk': ("A touch-screen kiosk set up as your Tarrowby account under attack: sign-in prompts to handle and password choices to make.",
                       "A touch-screen kiosk set up as your Tarrowby account. That's this one finished."),
             'display': 'Passwords and password managers: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Your own account at Tarrowby Logistics, a fictional haulier, is under attack: sign-in prompts you didn't start, a message dressed up as IT, and password choices to make. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real password is ever typed.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Your own account at Tarrowby Logistics is under attack: sign-in prompts you didn't start, a message dressed up as IT, and password choices to make. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real password is ever typed.",
             'minutes': 8,
             'defendIntro': "Go through the sign-in prompts and password choices one at a time. Deny any prompt you didn't start, and pick the stronger option each time.",
             'conclusion': ('Passwords: finished', "You've worked through the prompts and the account options; the debrief goes through each one."),
@@ -929,14 +941,14 @@ EPISODES = {
                    'keywords': ['Insider risk', 'Incident reporting', 'Access control', 'Security awareness']}],
         'defend': {
             'name': "Insider risk: a leaver's week",
-            'brief': "You're on an authorised exercise at Quayholt Insurance, a fictional firm, during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+            'brief': "You're on a training exercise at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
             'endGoal': 'Raise a concern fairly, then sort the messages at the training kiosk.',
             'aim': ('leaver_week_aim', 'Handle the leaver week', 'Go through the messages and the raise-a-concern step at the training kiosk.'),
             'task': ('handle_leaver_week', 'Handle the messages at the kiosk'),
             'kiosk': ("A touch-screen kiosk showing a short set of messages from a leaver's last week at Quayholt, and a fair way to raise a concern.",
                       "A touch-screen kiosk showing a short set of messages from a leaver's last week at Quayholt. Nothing left to do here."),
             'display': 'Insider risk: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Insider risk is harm that comes from people who already have access, mostly by accident, sometimes on purpose. Sort a short set of messages from a leaver's last week at Quayholt Insurance, a fictional insurer, and learn to raise a concern as facts, not a verdict. Each answer is explained, reporting when you're unsure is always fine, though a real message does take a colleague's time to check, and you are never asked to investigate anyone.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Insider risk is harm that comes from people who already have access, mostly by accident, sometimes on purpose. Sort a short set of messages from a leaver's last week at Quayholt Insurance, and learn to raise a concern as facts, not a verdict. Each answer is explained, reporting when you're unsure is always fine, though a real message does take a colleague's time to check, and you are never asked to investigate anyone.",
             'minutes': 8,
             'defendIntro': "Raise a concern as facts, not a verdict on anyone, then go through the messages and decide what to do with each one. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. There's no clock on you here, and you are not being asked to investigate anyone.",
             'conclusion': ('Leaver week done', "You've worked through the concern step and the messages. That's this episode finished. The debrief goes through each one."),
@@ -983,14 +995,14 @@ EPISODES = {
                    'keywords': ['Social media', 'Open source intelligence', 'Oversharing', 'Security awareness']}],
         'defend': {
             'name': 'Social media: the feed and the inbox',
-            'brief': "You're on an authorised exercise at Merrin & Sallow Architects, a fictional practice. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training exercise at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.",
             'endGoal': 'Sort the feed and the inbox at the training kiosk.',
             'aim': ('social_inbox_aim', 'Sort the feed and inbox', 'Go through the messages, the feed drill and your own settings at the training kiosk.'),
             'task': ('sort_social_inbox', 'Sort the feed and inbox'),
             'kiosk': ("A touch-screen kiosk showing a feed and an inbox at Merrin & Sallow: posts to weigh, messages to sort and settings to tighten.",
                       "A touch-screen kiosk showing a feed and an inbox at Merrin & Sallow. The feed, the inbox and the settings are all done."),
             'display': 'Social media and oversharing: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sort a feed and an inbox at Merrin & Sallow Architects, a fictional practice: some posts give too much away, and some messages were built to pull work details out of you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sort a feed and an inbox at Merrin & Sallow Architects: some posts give too much away, and some messages were built to pull work details out of you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 8,
             'defendIntro': "Go through the inbox and decide what to do with each message, mark the feed drafts Post, Tweak or Hold, and tighten your own settings. A friendly opener that steers to your firm's systems or who runs IT is still scouting; report it. There's no clock on you here.",
             'conclusion': ('Feed and inbox done', "You've worked through the feed, the inbox and the settings. The debrief goes through each one."),
@@ -1005,14 +1017,14 @@ EPISODES = {
                    'keywords': ['Phishing', 'Safe web', 'Malware', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'Downloads and fake checks: a morning of web pages',
-            'brief': "You're on an authorised exercise at Quayholt Insurance, a fictional company. You've a morning of ordinary work to get through, and the web keeps getting in the way: downloads, 'verify you are human' boxes, pop-ups that want you to call. For each page, decide whether to carry on, close and report, or go the trusted way. Nothing here touches a real site or runs on your computer.",
+            'brief': "You're on a training exercise at Quayholt Insurance. You've a morning of ordinary work to get through, and the web keeps getting in the way: downloads, 'verify you are human' boxes, pop-ups that want you to call. For each page, decide whether to carry on, close and report, or go the trusted way. Nothing here touches a real site or runs on your computer.",
             'endGoal': "Sort the morning's web pages at the training kiosk.",
             'aim': ('browser_morning_aim', "Work through the morning's web pages", 'Work through the browser screens at the training kiosk.'),
             'task': ('work_browser_morning', 'Work through the web pages'),
             'kiosk': ("A touch-screen kiosk showing a morning of Quayholt browser screens to sort.",
                       "A touch-screen kiosk showing a morning of Quayholt browser screens. Nothing left to do here."),
             'display': 'Fake downloads and checks: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. A morning of web pages at Quayholt Insurance, a fictional company: fake checks, fake updates, fake alarms, extension prompts and dangerous downloads, with the genuine ones mixed in. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. A morning of web pages at Quayholt Insurance: fake checks, fake updates, fake alarms, extension prompts and dangerous downloads, with the genuine ones mixed in. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 8,
             'defendIntro': "Go through the morning's web pages and decide what to do with each one: carry on, close and report, or go the trusted way. The rule holds as you go: no honest web page ever needs you to paste, run, install or call. Take them at your own pace.",
             'conclusion': ('Web pages done', "That's the morning's web pages finished. The debrief goes through each one."),
@@ -1027,14 +1039,14 @@ EPISODES = {
                    'keywords': ['Passwords', 'Credential stuffing', 'Password spraying', 'Security awareness', 'Multi-factor authentication']}],
         'defend': {
             'name': 'Credential alerts: tell the real from the fake',
-            'brief': "You're on an authorised exercise at Merrin & Sallow Architects, a fictional company. Someone has run a password-guessing campaign across the whole practice, and now a wave of alerts is arriving: a lockout, a new sign-in, a breach warning. Some are genuine; some are fakes built to catch you.",
+            'brief': "You're on a training exercise at Merrin & Sallow Architects. Someone has run a password-guessing campaign across the whole practice, and now a wave of alerts is arriving: a lockout, a new sign-in, a breach warning. Some are genuine; some are fakes built to catch you.",
             'endGoal': 'Handle the security alerts at the training kiosk.',
             'aim': ('tell_them_apart_aim', 'Tell the real alerts from the fakes', 'Work through the security alerts at the training kiosk.'),
             'task': ('handle_the_alerts', 'Handle the security alerts'),
             'kiosk': ("A touch-screen kiosk showing the alerts after a password-guessing campaign against the practice: some genuine, some fakes to catch you.",
                       "A touch-screen kiosk showing the alerts after a password-guessing campaign. That's this one finished."),
             'display': 'Password guessing at scale: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. A password-guessing campaign has hit Merrin & Sallow Architects, a fictional practice, and the alerts are arriving: a lockout, a sign-in alert, a breach warning, some genuine and some fakes. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real password is ever typed.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. A password-guessing campaign has hit Merrin & Sallow Architects, and the alerts are arriving: a lockout, a sign-in alert, a breach warning, some genuine and some fakes. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real password is ever typed.",
             'minutes': 8,
             'defendIntro': "Go through the security alerts and decide what to do with each one. Report the fakes, act on the real ones the safe way, and there's no clock on you here.",
             'conclusion': ('Alerts done', "That's the alerts finished, genuine and fake. The debrief goes through each one."),
@@ -1109,6 +1121,9 @@ def defend_only(ekey):
         strings.pop(_drop, None)
     strings['brief'] = EP['_defendOnly']['brief']
     strings['defendIntro'] = d['defendIntro']
+    # Optional per-episode defend-shell wording that differs from the fragment (which the full episode's
+    # erb shares: test/js social-awareness-fragment-erb-parity). Absent, nothing changes.
+    strings.update(cfg.get('strings_override', {}))
     if 'voicePanel' in d:
         strings['voicePanel'] = copy.deepcopy(d['voicePanel'])
     defend = strip_private(copy.deepcopy(EP['defend']))

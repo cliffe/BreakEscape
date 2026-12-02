@@ -6,7 +6,7 @@
     "scenario_id": "ca03_helpdesk_reset",
     "scenario_name": "Helpdesk reset: both sides",
     "titleScreenName": "Help desk password resets",
-    "scenario_brief": "Awareness episode E3. Quayholt Insurance is a fictional insurer, and one of its claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.",
+    "scenario_brief": "Awareness episode E3. One of Quayholt Insurance's claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.",
     "endGoal": "Get a reset you have no right to, then work the service desk queue at the training kiosk.",
     "version": "1.0",
     "disableAttacks": true,
@@ -200,7 +200,7 @@
         },
         "variant": "full",
         "durationTargetMin": 13,
-        "scopeNote": "Quayholt Insurance is a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
+        "scopeNote": "In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
         "stages": [
           "brief",
           "write",
@@ -534,7 +534,7 @@
         },
         "strings": {
           "stepAway": "Look up from the kiosk to see how a case like this plays out here. It takes a few seconds, and your place is saved.",
-          "brief": "Quayholt Insurance is a fictional company, and Gordon McLeish, one of its claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
+          "brief": "Gordon McLeish, one of Quayholt Insurance's claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
           "flipHeading": "Now you're the one answering",
           "flipIntro": "This is your call as Leila heard it, rebuilt from what you said. The lines picked out below are what made it believable. If an earlier answer didn't match her screen, that shows too.",
           "flipDefenderLine": "Mid-morning, more calls holding, Leila picked this one up. The caller had Gordon's name, team, manager and staff reference, and in the end every answer matched her screen, so she reached for the reset. He'd done his homework, and ringing back on the number we hold was the one thing that would have told him from the real Gordon.",
@@ -1472,7 +1472,7 @@
             "interactable": true,
             "active": true,
             "locked": false,
-            "observations": "A touch-screen training kiosk for the Quayholt service desk: first the red-team brief and research, then the service desk queue.",
+            "observations": "A touch-screen training kiosk for the Quayholt service desk: first the attacker's brief and research, then the service desk queue.",
             "observationVariants": [
               {
                 "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
@@ -2531,7 +2531,7 @@
                 "noBlameLine": true
               },
               "strings": {
-                "brief": "Quayholt Insurance is a fictional company, and Gordon McLeish, one of its claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
+                "brief": "Gordon McLeish, one of Quayholt Insurance's claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
                 "stepAway": "Look up from the kiosk to see how a case like this plays out here. It takes a few seconds, and your place is saved.",
                 "flipIntro": "This is your call as Leila heard it, rebuilt from what you said. The lines picked out below are what made it believable. If an earlier answer didn't match her screen, that shows too.",
                 "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
@@ -2552,7 +2552,7 @@
               },
               "variant": "full",
               "stepAway": true,
-              "scopeNote": "Quayholt Insurance is a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
+              "scopeNote": "In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
               "conclusionTaskId": "work_service_desk_queue",
               "durationTargetMin": 13
             }
@@ -2639,7 +2639,7 @@
             "y": 6.2
           },
           "disableAttacks": true,
-          "scenario_brief": "Awareness episode E3. Quayholt Insurance is a fictional insurer, and one of its claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.",
+          "scenario_brief": "Awareness episode E3. One of Quayholt Insurance's claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.",
           "globalVariables": {
             "kit_ep": "ca03",
             "kit_quiet": false,
@@ -3076,7 +3076,7 @@
                 "minigameData": {
                   "episodeId": "e3_helpdesk_reset"
                 },
-                "observations": "A touch-screen training kiosk for the Quayholt service desk: first the red-team brief and research, then the service desk queue.",
+                "observations": "A touch-screen training kiosk for the Quayholt service desk: first the attacker's brief and research, then the service desk queue.",
                 "observationVariants": [
                   {
                     "value": "A touch-screen training kiosk for the Quayholt service desk. That's this one finished.",
@@ -4139,7 +4139,7 @@
                 "noBlameLine": true
               },
               "strings": {
-                "brief": "Quayholt Insurance is a fictional company, and Gordon McLeish, one of its claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
+                "brief": "Gordon McLeish, one of Quayholt Insurance's claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
                 "stepAway": "Look up from the kiosk to see how a case like this plays out here. It takes a few seconds, and your place is saved.",
                 "flipIntro": "This is your call as Leila heard it, rebuilt from what you said. The lines picked out below are what made it believable. If an earlier answer didn't match her screen, that shows too.",
                 "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
@@ -4160,7 +4160,7 @@
               },
               "variant": "full",
               "stepAway": true,
-              "scopeNote": "Quayholt Insurance is a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
+              "scopeNote": "In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
               "conclusionTaskId": "work_service_desk_queue",
               "durationTargetMin": 13
             }
@@ -4247,7 +4247,7 @@
             "y": 6.2
           },
           "disableAttacks": true,
-          "scenario_brief": "Awareness episode E3. Quayholt Insurance is a fictional insurer, and one of its claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.",
+          "scenario_brief": "Awareness episode E3. One of Quayholt Insurance's claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.",
           "globalVariables": {
             "kit_ep": "ca03",
             "kit_quiet": false,

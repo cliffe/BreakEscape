@@ -72,10 +72,12 @@ HOSTS = {
 LINES = {
     ('e2', 'defend'): (
         "Thanks for covering the recruitment inbox while I'm in interviews. Seven messages are waiting on the kiosk. Treat them the way you would on a normal day.",
-        {'catch': ('You held back that application whose CV wanted content switched on, so nothing ran on the HR machine.',
-                   'A real CV just opens. One that asks you to enable content first is the one to report.'),
-         'miss': ('That application whose CV wanted content switched on was the one to stop.',
-                  "Enable Content is the step that lets a file run a small program, and that could give the sender a way into Tarrowby's network.")},
+        {'catch': ('You held back the CVs that wanted a second step, so nothing ran on the HR machine.',
+                   'A real CV just opens. One that wants content switched on, or a zip unpacked with a password from the email, is the one to report.'),
+         # three miss lines (HEAD split the long one, dialogue lint cap 30); miss may hold any number
+         'miss': ('The CVs that wanted a second step were the ones to stop.',
+                  'Switching content on, or opening a file out of a zip, is the step that lets a file run a small program.',
+                  "That could give the sender a way into Tarrowby's network.")},
         'Thanks, Fatima.', 'Any time.'),
     ('e4', 'defend'): (
         "Morning, Tomás. Catherine flies out today, and her inbox and voicemail have filled up already. Five things are waiting on the kiosk. Take them one at a time.",
@@ -154,7 +156,7 @@ EPISODES = {
         'role_word': 'hr',
         'display_word': 'HR',
         'role_label': 'HR and recruitment staff',
-        'company_line': 'Tarrowby Logistics, a fictional company',
+        'company_line': 'Tarrowby Logistics',
         'defend_set': 'e2_recruitment_inbox',
         'forms': ('hr_form_a', 'hr_form_b'),
         'defend_host': 'fatima',
@@ -163,14 +165,14 @@ EPISODES = {
                    'keywords': ['Phishing', 'Malicious documents', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'CV lures: the recruitment inbox',
-            'brief': "Awareness episode E2, inbox only. You're covering the recruitment inbox at Tarrowby Logistics, a fictional haulier, and seven messages are waiting, applications and CVs among them. Some are real and some were built to trick you: sort them, and report anything that doesn't sit right.",
+            'brief': "Awareness episode E2, inbox only. You're covering the recruitment inbox at Tarrowby Logistics, and seven messages are waiting, applications and CVs among them. Some are real and some were built to trick you: sort them, and report anything that doesn't sit right.",
             'endGoal': 'Sort the seven messages at the training kiosk.',
             'aim': ('recruitment_inbox_aim', 'Cover the recruitment inbox', 'Sort the recruitment inbox at the training kiosk.'),
             'task': ('sort_recruitment_inbox', 'Sort the recruitment inbox'),
             'kiosk': ('A touch-screen kiosk showing the Tarrowby recruitment inbox. Seven messages are waiting.',
              'A touch-screen kiosk showing the Tarrowby recruitment inbox. Nothing left to do here.'),
             'display': 'CV lures: spot it',
-            'desc': "An awareness episode of about 8 minutes for HR and recruitment staff, on the inbox side only. Cover the recruitment inbox at Tarrowby Logistics, a fictional company: seven messages, applications and CVs among them, some real and some built to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for HR and recruitment staff, on the inbox side only. Cover the recruitment inbox at Tarrowby Logistics: seven messages, applications and CVs among them, some real and some built to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 8,
             'ending': {'type': 'success', 'title': 'Recruitment inbox done',
                        'body': "You've worked through all seven messages; the debrief goes through each one."},
@@ -178,7 +180,7 @@ EPISODES = {
         'check': {
             'items_pre': 'Ten emails from the Tarrowby recruitment inbox: applications, CVs and messages from colleagues and agencies.',
             'items_post': 'Ten new emails from the Tarrowby recruitment inbox, the same kinds as before.',
-            'scope': 'Authorised exercise at Tarrowby Logistics, a fictional company. In scope: ten emails from the Tarrowby recruitment inbox.',
+            'scope': 'Training exercise at Tarrowby Logistics. In scope: ten emails from the Tarrowby recruitment inbox.',
             'kiosk': 'A touch-screen kiosk with ten emails from the recruitment inbox, ready for the {nth} check.',
             'aim_desc': 'Sort ten emails at the training kiosk.',
             'end': 'Sort the ten emails at the training kiosk.',
@@ -192,7 +194,7 @@ EPISODES = {
         'role_word': 'executive',
         'display_word': 'executive PA',
         'role_label': 'executive assistants and PAs',
-        'company_line': 'Merrin & Sallow Architects, a fictional practice',
+        'company_line': 'Merrin & Sallow Architects',
         'defend_set': 'e4_pa_inbox',
         'forms': ('executive_form_a', 'executive_form_b'),
         'defend_host': 'thandiwe',
@@ -201,14 +203,14 @@ EPISODES = {
                    'keywords': ['Whaling', 'Vishing', 'Voice cloning', 'Security awareness']}],
         'defend': {
             'name': "Executive whaling: the PA's inbox",
-            'brief': "Awareness episode E4, inbox only. You're Tomás Carvalho, PA to the managing partner of Merrin & Sallow Architects, a fictional practice, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, one of them in a voice that sounds like hers.",
+            'brief': "Awareness episode E4, inbox only. You're Tomás Carvalho, PA to the managing partner of Merrin & Sallow Architects, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, one of them in a voice that sounds like hers.",
             'endGoal': 'Work through the five emails and voicemails at the training kiosk.',
             'aim': ('pa_inbox_aim', "Cover the PA's inbox", "Work through the PA's emails and voicemails at the training kiosk."),
             'task': ('sort_pa_inbox', "Sort the PA's inbox"),
             'kiosk': ("A touch-screen kiosk showing Tomás Carvalho's inbox. Five emails and voicemails are waiting.",
              "A touch-screen kiosk showing Tomás Carvalho's inbox. Nothing left to do here."),
             'display': 'Executive impersonation: spot it',
-            'desc': "An awareness episode of about 8 minutes for executive assistants and PAs, on the inbox side only. Sit in the PA's seat at Merrin & Sallow Architects, a fictional practice, while the managing partner travels: five emails and voicemails, some real and some made to trick you, one in a copied voice. Each answer is explained, and reporting or checking when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for executive assistants and PAs, on the inbox side only. Sit in the PA's seat at Merrin & Sallow Architects, while the managing partner travels: five emails and voicemails, some real and some made to trick you, one in a copied voice. Each answer is explained, and reporting or checking when you're unsure is always fine and never marked down.",
             'minutes': 8,
             'ending': {'type': 'success', 'title': 'PA inbox done',
                        'body': "You've worked through all five messages; the debrief goes through each one."},
@@ -216,7 +218,7 @@ EPISODES = {
         'check': {
             'items_pre': "Ten emails and voicemails from a managing partner's PA inbox.",
             'items_post': "Ten new emails and voicemails from a PA's inbox, the same kinds as before.",
-            'scope': "Authorised exercise at Merrin & Sallow Architects, a fictional practice. In scope: ten emails and voicemails in a PA's inbox.",
+            'scope': "Training exercise at Merrin & Sallow Architects. In scope: ten emails and voicemails in a PA's inbox.",
             'kiosk': "A touch-screen kiosk with ten emails and voicemails from a PA's inbox, ready for the {nth} check.",
             'aim_desc': 'Work through ten items at the training kiosk.',
             'end': 'Work through the ten items at the training kiosk.',
@@ -529,9 +531,8 @@ def ink_source(header, host, done, lines):
             f"            {n}: {after['catch'][0]}\n"
             f"            {n}: {after['catch'][1]}\n"
             '        - else:\n'
-            f"            {n}: {after['miss'][0]}\n"
-            f"            {n}: {after['miss'][1]}\n"
-            '        }'
+            + ''.join(f"            {n}: {m}\n" for m in after['miss'])
+            + '        }'
         )
     else:
         extra_var = ''

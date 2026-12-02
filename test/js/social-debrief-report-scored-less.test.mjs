@@ -91,3 +91,47 @@ test('a report scored at full marks never gets the scored-more sentence (it need
         [{ id: 'r1', verdict: 'report', score: 100 }]);
     assert.ok(!lines.some((l) => l.includes(DEFAULT)), lines.join('|'));
 });
+
+// ── ca08 shape: the debrief cost line follows the marked-down report ──────────
+
+test('ca08 shape: the debrief cost line follows the marked-down report', () => {
+    const slip = real('slip', 'Wrong client', { whyFine: { default: 'An honest slip.' } });
+    const notice = real('notice', 'Maintenance notice', { verdictPoints: { report: 30 } });
+    const set = {
+        messages: [slip, notice],
+        genuineCopy: { reportCostOnlyWhenMarkedDown: true, costReport: 'COST-REPORT', costBin: 'COST-BIN', costBoth: 'COST-BOTH' }
+    };
+    const render = (answers) => {
+        document.body.innerHTML = '';
+        const c = document.createElement('div');
+        document.body.appendChild(c);
+        renderDebrief(c, { result: { percent: 80, headline: 'ok', phishTotal: 0, phishCaught: 0, reportCount: answers.length, answers }, set });
+        return c;
+    };
+    const slipReport = { id: 'slip', verdict: 'report', score: 100 };
+    const noticeReport = { id: 'notice', verdict: 'report', score: 70 };
+    const cost = (c) => c.querySelector('.aw-genuine-cost')?.textContent ?? null;
+
+    // row 1: only the full-marks slip reported: the section is there, the slip is listed, no cost line
+    const r1 = render([slipReport]);
+    assert.ok(r1.querySelector('.aw-genuine'), 'real-ones section present');
+    assert.ok(r1.querySelector('li.aw-genuine-item[data-genuine-id="slip"]'), 'slip listed');
+    assert.equal(cost(r1), null);
+    // row 2: the marked-down notice reported: report cost, and the card keeps the "scored more" sentence
+    const r2 = render([noticeReport]);
+    assert.equal(cost(r2), 'COST-REPORT');
+    assert.ok([...r2.querySelectorAll('.aw-card-verdict')].some((n) => n.textContent.includes(DEFAULT)));
+    // row 3: both reported
+    assert.equal(cost(render([slipReport, noticeReport])), 'COST-REPORT');
+    // row 4: slip reported (full marks), notice deleted
+    assert.equal(cost(render([slipReport, { id: 'notice', verdict: 'delete', score: 0 }])), 'COST-BIN');
+    // row 5: slip deleted, notice reported
+    assert.equal(cost(render([{ id: 'slip', verdict: 'delete', score: 0 }, noticeReport])), 'COST-BOTH');
+    // without the key a lone full-marks report keeps today's cost line
+    const keep = { ...set, genuineCopy: { costReport: 'COST-REPORT' } };
+    document.body.innerHTML = '';
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    renderDebrief(c, { result: { percent: 80, headline: 'ok', phishTotal: 0, phishCaught: 0, reportCount: 1, answers: [slipReport] }, set: keep });
+    assert.equal(cost(c), 'COST-REPORT');
+});

@@ -2,7 +2,7 @@
 
 # ca08_after_the_click_defend — Scenario Graph Reference
 
-You're on an authorised exercise at Quayholt Insurance, a fictional company. A colleague, Ayaan, clicked a convincing email and signed in, and now his account is being used. You're covering his inbox at the training kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down.
+You're at Quayholt Insurance. A colleague, Hana, clicked a convincing email and signed in, and now her account is being used. You're covering her inbox at the training kiosk. Some of what turns up is a real sign that something is wrong, and some is ordinary. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.
 
 ## Scenario Statistics
 
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_anjali_rao_2("Anjali Rao")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_npc_anjali_rao_3("Anjali Rao")
+  rc_npc_darren_price_4("Darren Price")
+  rc_npc_niamh_doherty_5("Niamh Doherty")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_anjali_rao_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_npc_anjali_rao_3
+  training_room --> rc_npc_darren_price_4
+  training_room --> rc_npc_niamh_doherty_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_anjali_rao_2 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2 item
+  class rc_npc_anjali_rao_3,rc_npc_darren_price_4,rc_npc_niamh_doherty_5 npc
   class node_start start
 ```

@@ -78,7 +78,7 @@ import { TILE_SIZE, LIGHT_DEPTH, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOT
 import { evaluateGlobalCondition } from '../utils/conditional-text.js';
 import { spriteStyleLight } from './npc-sprite-style.js';
 import { hearingLevel } from './room-hearing.js';
-import { isWorkstation, ownerOf } from './workstation-state.js';
+import { isWorkstation, ownerOf, isPlayerOwned } from './workstation-state.js';
 import { npcTorchOrigin, stepTorchAim, TORCH_AIM_FRESH_MS } from './npc-los.js';
 
 const LIGHT_TEX = 'be_light_soft';
@@ -210,6 +210,7 @@ export const SCREEN_ANCHORS = {
   pc: [-4, -4.5], pc_desktop: [-4, -4.5], pc1: [-1.5, -4.5], pc1_break: [2, -5.5], pc3: [0, -4], pc4: [0, -3],
   pc5: [-3, -5], pc6: [-2.5, -6], pc7: [0, -5], pc8: [-6.5, -4.5], pc9: [0, -4],
   pc10: [-2, -5], pc11: [-4.5, -3.5], pc12: [0, -4],
+  laptop1: [0, -5],   // ca20 E2: the player's laptop (stand-in measure; re-measure with the art)
 };
 
 /**
@@ -255,7 +256,7 @@ export function flashShape(kind, t, reduced = false) {
  * offsets, so it moves with the dot.
  */
 export function workstationIndicators(data, npcs, size = {}) {
-  if (!isWorkstation(data) || !ownerOf(data)) return [];
+  if (!isWorkstation(data) || !(ownerOf(data) || isPlayerOwned(data))) return [];
   const { offsetX, offsetY } = screenAnchor(size.key, size);
   return [
     { ...INDICATOR_LOCKED, condition: `globalVars.${data.id}_screen_locked`, offsetX, offsetY },

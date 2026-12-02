@@ -1379,25 +1379,34 @@
       "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VOA.mp3"
     },
     {
-      "id": "voB",
-      "start": 3.3,
-      "end": 7.38,
-      "text": "Games-based learning, where you see the threat from both sides.",
-      "caption": "Games-based learning: see\nthe threat from both sides",
-      "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VOB.mp3"
+      "id": "voTag",
+      "start": 3.15,
+      "end": 5.646,
+      "text": "Security awareness training you can play.",
+      "caption": "Security awareness training\nyou can play.",
+      "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VOtag.mp3",
+      "note": "episode tagline clip (ca16 Sulafat_v2 v1.mp3, the take the CA episode trailers use) cut from 2.62 s, after 'Hacktivity Cyber Aware:'"
+    },
+    {
+      "id": "voD",
+      "start": 5.9,
+      "end": 8.156,
+      "text": "See the threat from both sides.",
+      "caption": "See the threat\nfrom both sides.",
+      "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VOD.mp3"
     },
     {
       "id": "voC",
-      "start": 7.78,
-      "end": 9.556,
+      "start": 8.4,
+      "end": 10.176,
       "text": "First, you're the scammer.",
       "caption": false,
       "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VOC.mp3"
     },
     {
       "id": "voC_cap",
-      "start": 8.35,
-      "end": 9.556,
+      "start": 8.97,
+      "end": 10.176,
       "text": "First, you're the scammer.",
       "caption": "First, you're the scammer."
     },
@@ -1485,5 +1494,5 @@
     }
   ],
   "caption_skin": "pixel",
-  "status": "r7: b11 three still-room cuts replaced by one continuous 6.57 s take (ca13 t07 Graham walks to the coffee point, camera following); end card tagline removed; cta \"Learn on Hacktivity.co.uk\" shown and voiced (Sulafat cta.mp3) after vo10; length 63.2 s, music start moved 4 beats earlier (109.974) to keep bar alignment with enough track. r7b (29 Nov): CA0 v3 re-takes for b3 (kit in front of the wall), b6a (Q logo and padlock 2x; address-bar switch 0.933 s into the shot, masks moved to match), b8 (Lorna hair still), b10 (Adaeze mouth openings); ranges mapped by CA0 from line/click marks. r7c (30 Nov): b10 on CA0 v4 Adaeze take (new visemes, main 2703c04f3), 15.25-22.55 keeps the v3 offsets (line starts 0.197 s in). r8 (1 Dec, owner r5 Revise): VO7 is the new VO7c reading \"About fifteen minutes an episode.\" (2.23 s, same Sulafat voice and style), \"an hour a course\" and its caption cue removed; b6c tailgate on CA0 re-take t23_tailgate_v2 20.97-22.58 (kit in front of the wall; action 4.60 s earlier than v1)."
+  "status": "r7: b11 three still-room cuts replaced by one continuous 6.57 s take (ca13 t07 Graham walks to the coffee point, camera following); end card tagline removed; cta \"Learn on Hacktivity.co.uk\" shown and voiced (Sulafat cta.mp3) after vo10; length 63.2 s, music start moved 4 beats earlier (109.974) to keep bar alignment with enough track. r7b (29 Nov): CA0 v3 re-takes for b3 (kit in front of the wall), b6a (Q logo and padlock 2x; address-bar switch 0.933 s into the shot, masks moved to match), b8 (Lorna hair still), b10 (Adaeze mouth openings); ranges mapped by CA0 from line/click marks. r7c (30 Nov): b10 on CA0 v4 Adaeze take (new visemes, main 2703c04f3), 15.25-22.55 keeps the v3 offsets (line starts 0.197 s in). r8 (1 Dec, owner r5 Revise): VO7 is the new VO7c reading \"About fifteen minutes an episode.\" (2.23 s, same Sulafat voice and style), \"an hour a course\" and its caption cue removed; b6c tailgate on CA0 re-take t23_tailgate_v2 20.97-22.58 (kit in front of the wall; action 4.60 s earlier than v1). r9 (1 Dec, owner r6 Revise then ship): voB replaced by voTag (episode tagline clip, \"Security awareness training you can play.\") 3.15-5.65 and voD (new Sulafat \"See the threat from both sides.\", try3 of 3) 5.90-8.16; voC moved +0.62 s to 8.40."
 }

@@ -32,6 +32,8 @@
     "deduction_tamper":  { "required": ["facts"], "optional": ["text", "emptyText"] },
     "fail_mission":      { "required": ["reason"], "optional": [] },
     "reveal_hostiles":   { "required": ["npcs"], "optional": [] },
-    "lose_ally":         { "required": ["npc"], "optional": ["global", "leave", "text"] }
+    "lose_ally":         { "required": ["npc"], "optional": ["global", "leave", "text"] },
+    "open_wifi_panel":   { "required": [], "optional": ["objectId"] },
+    "lock_screen":       { "required": [], "optional": ["objectId"] }
   }
 }

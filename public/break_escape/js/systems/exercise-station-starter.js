@@ -72,6 +72,7 @@ export function resolveExercise(data, scenario = win().gameScenario) {
 export function isFinished(scene, success, result) {
     if (success !== true || (result && result.aborted === true)) return false;
     if (scene === 'password-guesser') return result?.finished === true;
+    if (result && result.finished === false) return false;
     return true;
 }
 
@@ -94,6 +95,18 @@ export function recordCompletion(resolved, result, deps = {}) {
     const globals = deps.globals || w.gameState?.globalVariables || {};
     const written = [];
     const { scene, prefix, exerciseId } = resolved;
+    // Outcome strings the scene hands back (assistant-chat), limited to the names the exercise's
+    // own config.outcomeGlobals declares; anything else, or a non-string, is ignored.
+    const outcomeNames = isObj(resolved.config?.outcomeGlobals)
+        ? Object.values(resolved.config.outcomeGlobals).filter((n) => isStr(n) && n) : [];
+    if (isObj(result?.setGlobals)) {
+        for (const [name, value] of Object.entries(result.setGlobals)) {
+            if (outcomeNames.includes(name) && typeof value === 'string') {
+                write(name, value, { openChat: false });
+                written.push(name);
+            }
+        }
+    }
     let percent = null;
     if (prefix) {
         write(`${prefix}done`, true, { openChat: false });

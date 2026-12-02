@@ -337,6 +337,32 @@ def check_network_model(json_data, scenario_dir = nil)
     if obj['locked'] == true || obj.key?('lockType')
       err.call("#{where} has 'wifiAp' and a lock; an access point's click is the join flow, which runs before any lock.")
     end
+    # ca20 E1: the object's own name must match the network's, and an open AP cannot front a keyed network.
+    # The messages name the object and the block only, never the name or the key.
+    wifi_block = net && networks.key?(net) ? nm.wifi_of(json_data, net) : nil
+    if wifi_block.is_a?(Hash)
+      if obj.key?('ssid') && obj['ssid'] != wifi_block['ssid']
+        err.call("#{where} has an 'ssid' that differs from 'networks/#{net}/wifi'; a Wi-Fi panel row and the network must carry one name.")
+      end
+      if obj['wifiOpen'] == true && nm.present_string?(wifi_block['psk'])
+        err.call("#{where} is 'wifiOpen' but 'networks/#{net}/wifi' has a key; an open access point cannot front a keyed network.")
+      end
+    end
+  end
+
+  # ca20 E1: a portal belongs on an access point and needs its page, button and one answer global.
+  all_objects.each do |e|
+    obj = e[:object]
+    next unless obj.key?('portal')
+
+    where = "'#{label.call(obj, e[:path])}'"
+    portal = obj['portal']
+    if obj['wifiAp'] != true
+      err.call("#{where} has a 'portal' but is not a 'wifiAp'; only an access point can show a sign-in page.")
+    elsif !portal.is_a?(Hash) || !portal['page'].is_a?(Hash) || !nm.present_string?(portal['button']) ||
+          !%w[submitGlobals closeGlobals].any? { |k| portal[k].is_a?(Hash) && !portal[k].empty? }
+      err.call("#{where} has a 'portal' without a 'page' object, a 'button' label and a 'submitGlobals' or 'closeGlobals' map.")
+    end
   end
 
   # ---- Links and the pivot (slice 9.3b sub-slice K, 5.1 and 9.2) ----

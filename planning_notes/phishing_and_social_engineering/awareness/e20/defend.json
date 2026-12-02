@@ -250,13 +250,13 @@
     "role": "mobile",
     "company": "tarrowby_logistics",
     "brand": { "name": "Tarrowby Logistics", "logoText": "TARROWBY", "accent": "#3b5b8c" },
-    "scopeNote": "Authorised exercise at Tarrowby Logistics, a fictional company. In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up.",
+    "scopeNote": "In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up.",
     "defend": { "setId": "e20_on_the_road_inbox", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
-      "brief": "You're on an authorised exercise at Tarrowby Logistics, a fictional haulier. First you spend two days working away from the depot, and make five everyday calls on the road: on the train, in the café and its queue, and when a tablet goes missing. You make each call, then you see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+      "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
       "flipHeading": "Later that day",
       "allPhishRight": "Every trap was caught, with every sign named.",
       "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
@@ -275,8 +275,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e20_remote_and_mobile_working_defend), which has no mistake or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (flipHeading is popped, the flip strings are never shown). conceptPanel is carried over, so the four defend-only concept cards show in the defend-only debrief (ENG-09b). B1 m5 (2026-10-29): this brief no longer enumerates every item (café Wi-Fi / look-alike / password page / lost-device notice), which gave away the whole sort before the learner reached the kiosk. This brief is identical to the gen EPISODES['e20'] defend brief (E20 brief section 8b) and to the section 13 defend-only brief: keep them in step.",
-      "brief": "You're on an authorised exercise at Tarrowby Logistics, a fictional company. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
-      "scopeNote": "Authorised exercise at Tarrowby Logistics, a fictional company. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed."
+      "brief": "You're on a training exercise at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
+      "scopeNote": "Training exercise at Tarrowby Logistics. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed."
     }
   }
 }

@@ -71,7 +71,8 @@ module BreakEscape
       'already_hidden' => 'It is already hidden.',
       'not_held' => 'You are not carrying that.',
       'room_locked' => 'You cannot reach that room.',
-      'occupied' => 'Something is already hidden in this plant.'
+      'occupied' => 'Something is already hidden in this plant.',
+      'retired' => 'That is not here any more.'
     }.freeze
 
     # POST /inventory action_type 'hide'. Returns { ok: true, hidden: { item, on, room } } (also
@@ -85,6 +86,7 @@ module BreakEscape
 
       defn = HidingSpots.item_defs(scenario_data)[item_id]
       return hide_refusal('not_hideable') unless defn
+      return hide_refusal('retired') if defn['retireOnGlobal'] && frustration_globals[defn['retireOnGlobal']] == true
 
       existing = Array(player_state['plantedItems']).find { |e| e.is_a?(Hash) && e['item'] == item_id }
       if existing
@@ -143,6 +145,7 @@ module BreakEscape
       HidingSpots.item_defs(scenario_data).transform_values do |defn|
         dev = defn['device'] && planted_target_object(defn['device'])
         out = defn.slice('rooms', 'spots', 'exclude', 'device', 'overlay', 'spotAt', 'confirm')
+        out['retireOnGlobal'] = defn['retireOnGlobal'] if defn['retireOnGlobal']
         if dev && Array(defn['rooms']) != [dev[:room_id]]
           out['deviceData'] = dev[:object].slice(*DEVICE_DATA_FIELDS)
         end

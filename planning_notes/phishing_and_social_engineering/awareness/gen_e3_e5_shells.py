@@ -138,14 +138,14 @@ EPISODES = {
                    'keywords': ['Social engineering', 'Vishing', 'MFA fatigue', 'Security awareness']}],
         'defend': {
             'name': 'Helpdesk reset: the service desk queue',
-            'brief': "Awareness episode E3, service desk only. You're in Leila Nassar's seat on the IT service desk at Quayholt Insurance, a fictional insurer. Three calls are waiting and a sign-in prompt from overnight is still on your phone: help the real callers, and ring back or escalate anything that doesn't sit right.",
+            'brief': "Awareness episode E3, service desk only. You're in Leila Nassar's seat on the IT service desk at Quayholt Insurance. Three calls are waiting and a sign-in prompt from overnight is still on your phone: help the real callers, and ring back or escalate anything that doesn't sit right.",
             'endGoal': 'Take the three calls and the sign-in prompt at the training kiosk.',
             'aim': ('service_desk_aim', 'Cover the service desk', 'Work through the service desk queue at the training kiosk.'),
             'task': ('work_service_desk_queue', 'Work through the service desk queue'),
             'kiosk': ("A touch-screen kiosk showing the Quayholt service desk queue. Three calls are waiting, and a phone beside it shows a sign-in prompt.",
              'A touch-screen kiosk showing the Quayholt service desk queue. Episode finished.'),
             'display': 'Help desk password resets: spot it',
-            'desc': "An awareness episode of about 9 minutes for anyone who answers a phone at work, on the defending side only. Sit in the service desk seat at Quayholt Insurance, a fictional company: three callers want a password reset or remote access, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 9 minutes for anyone who answers a phone at work, on the defending side only. Sit in the service desk seat at Quayholt Insurance: three callers want a password reset or remote access, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
             'minutes': 9,
             # caepfix ca03: hidden voice records for the ring-back answers (e3/defend_ring_npcs.json,
             # m09 hax_voice pattern; their lines are speaker-prefixed lines in Darren's ink) and the
@@ -168,7 +168,7 @@ EPISODES = {
         'check': {
             'items_pre': 'Ten items from the IT service desk queue: calls, a voicemail, emails and a sign-in prompt.',
             'items_post': 'Ten new items from the IT service desk queue, the same kinds as before.',
-            'scope': 'Authorised exercise at Quayholt Insurance, a fictional company. In scope: ten items from the Quayholt IT service desk queue.',
+            'scope': 'Training exercise at Quayholt Insurance. In scope: ten items from the Quayholt IT service desk queue.',
             'kiosk': 'A touch-screen kiosk with ten items from the service desk queue, ready for the {nth} check.',
             'aim_desc': 'Work through ten items at the training kiosk.',
             'end': 'Work through the ten items at the training kiosk.',
@@ -189,21 +189,21 @@ EPISODES = {
                    'keywords': ['Phishing', 'Credential harvesting', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'Sign-in pages: check before you type',
-            'brief': "Awareness episode E5, pages only. Five web pages are open, each one reached from a link in an inbox at Quayholt Insurance, a fictional insurer. Some are real and some were built to collect your password: decide whether you'd sign in, and report anything that doesn't sit right.",
+            'brief': "Awareness episode E5, pages only. Five web pages are open, each one reached from a link in an inbox at Quayholt Insurance. Some are real and some were built to collect your password: decide whether you'd sign in, and report anything that doesn't sit right.",
             'endGoal': 'Check the five pages at the training kiosk.',
             'aim': ('signin_pages_aim', 'Check the sign-in pages', 'Check the five pages at the training kiosk.'),
             'task': ('check_signin_pages', 'Check the sign-in pages'),
             'kiosk': ('A touch-screen kiosk with five web pages open, each reached from a link in a Quayholt inbox.',
              'A touch-screen kiosk with five web pages open, each reached from a link in a Quayholt inbox. You have checked them all.'),
             'display': 'Fake sign-in pages: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Five web pages from links in an inbox at Quayholt Insurance, a fictional company: some are the real sign-in, some were built to collect passwords. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Five web pages from links in an inbox at Quayholt Insurance: some are the real sign-in, some were built to collect passwords. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 8,
             'ending': ('Sign-in pages checked', "That's all five pages finished. The debrief goes through each one."),
         },
         'check': {
             'items_pre': 'Ten items from a Quayholt inbox, emails and pages opened from links.',
             'items_post': 'Ten new items from a Quayholt inbox, the same kinds as before.',
-            'scope': 'Authorised exercise at Quayholt Insurance, a fictional company. In scope: ten items from a Quayholt inbox, emails and pages opened from links.',
+            'scope': 'Training exercise at Quayholt Insurance. In scope: ten items from a Quayholt inbox, emails and pages opened from links.',
             'kiosk': 'A touch-screen kiosk with ten emails and pages from a Quayholt inbox, ready for the {nth} check.',
             'aim_desc': 'Sort ten items at the training kiosk.',
             'end': 'Sort the ten items at the training kiosk.',
@@ -681,7 +681,7 @@ def check(ekey, pair, stage):
     host = HOSTS[cfg['check_hosts'][pair]]
     letters = pair.upper()
     first, second = letters[0], letters[1]
-    company = 'Quayholt Insurance, a fictional company'
+    company = 'Quayholt Insurance'
     if stage == 'pre':
         name = f"{c['name']}: before ({letters})"
         brief = (f"The first of two short checks for {cfg['role_label']} at {company}. "

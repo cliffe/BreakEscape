@@ -2,7 +2,7 @@
   "scenario_id": "ca08_after_the_click",
   "scenario_name": "After the click: both sides",
   "titleScreenName": "After the click",
-  "scenario_brief": "You are at Quayholt Insurance, a fictional company, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
+  "scenario_brief": "You are at Quayholt Insurance, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
   "endGoal": "See the first hour after a click, say what you would report out loud, then sort the signs in Ayaan's account at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -128,8 +128,9 @@
         "genuineCopy": {
           "binnedLeadOne": "One everyday item was treated as a sign of a takeover",
           "binnedLeadMany": "{n} everyday items were treated as signs of a takeover",
-          "costBoth": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and a deleted one can leave a colleague's honest slip or a maintenance warning unseen.",
-          "costReport": "Reporting when you're unsure is a good instinct, but a report on an everyday item takes security's time to check, and the real item waits.",
+          "costBoth": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a maintenance notice, takes security's time to check, and a deleted item can leave a colleague's honest slip unanswered.",
+          "costReport": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a maintenance notice, takes security's time to check, and the real item waits.",
+          "reportCostOnlyWhenMarkedDown": true,
           "costBin": "Deleting an everyday item has a cost: a colleague's honest slip or a maintenance warning goes unanswered.",
           "whyBothHalves": "Both halves matter: reporting the signs of a takeover limits the damage, and answering the everyday items keeps work moving."
         },
@@ -172,7 +173,7 @@
           }
         },
         "title": "Ayaan's inbox after the click",
-        "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on an everyday item a report scores less than answering it or checking first.",
+        "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a maintenance notice, a report scores less than answering it or checking first. Ayaan clicked, so a message that seems to come from his account may not be his. Not everything here is part of the attack, so judge each message on its own.",
         "scoringProfile": "awareness",
         "scoring": { "criticalPenalty": 10 },
         "verifyVerdict": true,
@@ -330,7 +331,7 @@
           },
           {
             "id": "e8_colleague_slip",
-            "_note": "Row 4. Genuine: a colleague owning up to his own mistake and asking for help. Under the awareness profile a genuine email scores full whether Trusted (read it and help him) or Reported. Reuben Ofori is built Quayholt cast (the hb_vm_locked voicemail caller in E3).",
+            "_note": "Row 4. Genuine: a colleague owning up to sending personal data to the wrong client. Under the awareness profile it scores full whether Trusted (help him), Verified or Reported. Reporting is treated as fine here, because a misdirected claims file is a data incident, and a report on it adds no cost line in the debrief (genuineCopy.reportCostOnlyWhenMarkedDown); Trust is not marked wrong. Reuben Ofori is built Quayholt cast (the hb_vm_locked voicemail caller in E3).",
             "from": {
               "name": "Reuben Ofori",
               "address": "reuben.ofori@quayholt.example"
@@ -347,11 +348,10 @@
               "replyTo": "reuben.ofori@quayholt.example"
             },
             "truth": {
-              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "Reuben's real address, and a colleague owning up to a mistake and asking for help. Reading it and helping him is the call that fits. A report scores less here, because it sends security a colleague's honest slip. Checking with Reuben on a number you hold scores in full."
+                "default": "Reuben's real address, and a colleague owning up to a mistake and asking for help. A claims file sent to the wrong client is a data incident, so helping him and reporting it both fit. Security or the data protection officer (DPO) should hear about it, so the client can be asked to delete the file and the DPO can decide whether the ICO, the UK's data protection regulator, must be told. Checking with Reuben on a number you hold also scores in full."
               }
             }
           },
@@ -387,7 +387,7 @@
           },
           {
             "id": "e8_maintenance",
-            "_note": "Row 6. Genuine: the calibration mirror, reworded so it looks a little alarming after a run of real signs. A planned-outage notice from IT's real address, on the intranet too, that mentions being signed out and signing in again (which echoes rows 2 and 3) but has no link and no rush and asks nothing of you now. Trusting is right; Verifying or Reporting still score full.",
+            "_note": "Row 6. Genuine: the calibration mirror, reworded so it looks a little alarming after a run of real signs. A planned-outage notice from IT's real address, on the intranet too, that mentions being signed out and signing in again (which echoes rows 2 and 3) but has no link and no rush and asks nothing of you now. Trusting is right and Verifying scores full; Reporting scores 30 (verdictPoints), as the brief says of routine items such as this notice. It is the only real item in the set whose report is marked down, so it is the only one that brings up the report cost line (genuineCopy.reportCostOnlyWhenMarkedDown).",
             "from": {
               "name": "Quayholt IT",
               "address": "it-servicedesk@quayholt.example"
@@ -426,7 +426,7 @@
       },
       "variant": "full",
       "durationTargetMin": 12,
-      "scopeNote": "Quayholt Insurance is a fictional company. Nothing you do here leaves the game.",
+      "scopeNote": "Nothing you do here leaves the game.",
       "stages": [
         "brief",
         "play",
@@ -479,7 +479,7 @@
         "teamLine": "By reporting or checking {n} of these rather than carrying on, you got a taken-over account looked at sooner.",
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "You are at Quayholt Insurance, a fictional company, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
+        "brief": "You are at Quayholt Insurance, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
         "flipHeading": "Back to three o'clock",
         "flipDefenderLine": "The service desk never sends sign-in requests by email, whatever address they come from; that is the one thing that would have given it away.",
         "allRight": "You read every sign the right way. They all trace back to one email built to look like the service desk, and the real desk never asks you to sign in by email.",

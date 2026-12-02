@@ -141,7 +141,7 @@ test('the alarm hint timer is cleared by clearKindTimers, the next surface and t
     kinds.clearKindTimers();
     // cancelled by the minigame's own cleanup
     node = alarm();
-    try { InboxTriageMinigame.prototype.cleanup.call({ _closeSheet() {}, reader: null }); } catch (e) { /* base cleanup needs a real scene */ }
+    try { InboxTriageMinigame.prototype.cleanup.call({ _closeSheet() {}, _cancelHintTimer() {}, _stopCallbacks() {}, reader: null }); } catch (e) { /* base cleanup needs a real scene */ }
     await wait(70);
     assert.equal(node.querySelector('.tri-alarm-hint').hidden, true, 'cleanup() clears the hint timer');
 });

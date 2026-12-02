@@ -1,0 +1,261 @@
+{
+  "capturedFrom": "b10b2b50c",
+  "_note": "Captured from the engine at capturedFrom with capture_triage_actions_always.mjs. Re-capture only if main changes the verdict row, with the script run against main's hash (no need to revert this branch).",
+  "cases": [
+    {
+      "name": "email_verify_noskin",
+      "set": {
+        "id": "c1",
+        "title": "c1",
+        "stage": "training",
+        "scoringProfile": "awareness",
+        "verifyVerdict": true,
+        "feedbackMode": "immediate",
+        "confirmPrompt": false,
+        "outcome": {
+          "setGlobalPrefix": "c1_",
+          "passPercent": 0
+        },
+        "messages": [
+          {
+            "id": "m1",
+            "from": {
+              "name": "Marsh End Eggs",
+              "address": "orders@marshend.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Order 4471",
+            "time": "09:00",
+            "body": "Thanks for the order.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "The supplier you order from."
+              }
+            }
+          }
+        ]
+      },
+      "params": {},
+      "actionsHtml": "<div class=\"tri-actions tri-actions-open\"><div class=\"tri-verdicts\" role=\"group\" aria-label=\"Your verdict\"><button class=\"tri-verdict minigame-button verdict-trust\" type=\"button\" data-verdict=\"trust\" data-action=\"trust\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-tick.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Trust</span><span class=\"tri-verdict-hint\">This is real. I'd open it or act on it.</span></button><button class=\"tri-verdict minigame-button verdict-report\" type=\"button\" data-verdict=\"report\" data-action=\"report\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-exclamation.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Report</span><span class=\"tri-verdict-hint\">This is a phish. Send it to security.</span></button><button class=\"tri-verdict minigame-button verdict-delete\" type=\"button\" data-verdict=\"delete\" data-action=\"delete\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-cross.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Delete</span><span class=\"tri-verdict-hint\">This is junk. Bin it.</span></button><button class=\"tri-verdict minigame-button verdict-verify\" type=\"button\" data-verdict=\"verify\" data-action=\"verify\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-question.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Verify</span><span class=\"tri-verdict-hint\">I would check this by ringing a number I already hold.</span></button></div></div>"
+    },
+    {
+      "name": "call_ca12_labels_noskin",
+      "set": {
+        "id": "c2",
+        "title": "c2",
+        "stage": "training",
+        "scoringProfile": "awareness",
+        "verifyVerdict": true,
+        "feedbackMode": "immediate",
+        "confirmPrompt": false,
+        "outcome": {
+          "setGlobalPrefix": "c2_",
+          "passPercent": 0
+        },
+        "messages": [
+          {
+            "id": "c1",
+            "kind": "call",
+            "callerId": "Gordon McLeish, Claims",
+            "time": "09:20",
+            "transcript": [
+              {
+                "who": "Caller",
+                "text": "Can you reset it?"
+              }
+            ],
+            "truth": {
+              "isPhish": false,
+              "flags": []
+            }
+          }
+        ],
+        "labels": {
+          "callActions": {
+            "comply": {
+              "label": "Let them in",
+              "hint": "I would let them in."
+            },
+            "escalate": {
+              "label": "Report"
+            },
+            "refuse": {
+              "label": "Turn away"
+            },
+            "verify_callback": {
+              "label": "Check first",
+              "hint": "I would check first."
+            }
+          }
+        }
+      },
+      "params": {},
+      "actionsHtml": "<div class=\"tri-actions tri-actions-open\"><div class=\"tri-verdicts\" role=\"group\" aria-label=\"Your verdict\"><button class=\"tri-verdict minigame-button verdict-trust\" type=\"button\" data-verdict=\"trust\" data-action=\"comply\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-tick.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Let them in</span><span class=\"tri-verdict-hint\">I would let them in.</span></button><button class=\"tri-verdict minigame-button verdict-report\" type=\"button\" data-verdict=\"report\" data-action=\"escalate\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-exclamation.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Report</span><span class=\"tri-verdict-hint\">Pass the call to security.</span></button><button class=\"tri-verdict minigame-button verdict-delete\" type=\"button\" data-verdict=\"delete\" data-action=\"refuse\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-cross.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Turn away</span><span class=\"tri-verdict-hint\">Say no and hang up.</span></button><button class=\"tri-verdict minigame-button verdict-verify\" type=\"button\" data-verdict=\"verify\" data-action=\"verify_callback\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-question.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Check first</span><span class=\"tri-verdict-hint\">I would check first.</span></button></div></div>"
+    },
+    {
+      "name": "push_noskin",
+      "set": {
+        "id": "c3",
+        "title": "c3",
+        "stage": "training",
+        "scoringProfile": "awareness",
+        "verifyVerdict": true,
+        "feedbackMode": "immediate",
+        "confirmPrompt": false,
+        "outcome": {
+          "setGlobalPrefix": "c3_",
+          "passPercent": 0
+        },
+        "messages": [
+          {
+            "id": "p1",
+            "kind": "push",
+            "time": "23:52",
+            "push": {
+              "app": "Authenticator",
+              "request": "Are you trying to sign in?",
+              "account": "you@quayholt.example",
+              "location": "Unknown",
+              "device": "Windows PC"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "unrequested_mfa_push"
+              ]
+            }
+          }
+        ]
+      },
+      "params": {},
+      "actionsHtml": "<div class=\"tri-actions tri-actions-open\"><div class=\"tri-verdicts\" role=\"group\" aria-label=\"Your verdict\"><button class=\"tri-verdict minigame-button verdict-trust\" type=\"button\" data-verdict=\"trust\" data-action=\"approve\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-tick.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Approve</span><span class=\"tri-verdict-hint\">Yes, this is me signing in.</span></button><button class=\"tri-verdict minigame-button verdict-delete\" type=\"button\" data-verdict=\"delete\" data-action=\"deny\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-cross.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Deny</span><span class=\"tri-verdict-hint\">No, block this sign-in.</span></button><button class=\"tri-verdict minigame-button verdict-report\" type=\"button\" data-verdict=\"report\" data-action=\"deny_report\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-exclamation.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Deny and report</span><span class=\"tri-verdict-hint\">Block it and tell security someone has my password.</span></button></div></div>"
+    },
+    {
+      "name": "voicemail_noskin",
+      "set": {
+        "id": "c4",
+        "title": "c4",
+        "stage": "training",
+        "scoringProfile": "awareness",
+        "verifyVerdict": true,
+        "feedbackMode": "immediate",
+        "confirmPrompt": false,
+        "outcome": {
+          "setGlobalPrefix": "c4_",
+          "passPercent": 0
+        },
+        "messages": [
+          {
+            "id": "v1",
+            "kind": "voicemail",
+            "from": {
+              "name": "Dana Okafor (CEO)",
+              "address": "+44 20 7946 0000"
+            },
+            "time": "08:30",
+            "duration": "0:41",
+            "transcript": "Call me back.",
+            "truth": {
+              "isPhish": true,
+              "flags": []
+            }
+          }
+        ]
+      },
+      "params": {},
+      "actionsHtml": "<div class=\"tri-actions tri-actions-open\"><div class=\"tri-verdicts\" role=\"group\" aria-label=\"Your verdict\"><button class=\"tri-verdict minigame-button verdict-trust\" type=\"button\" data-verdict=\"trust\" data-action=\"trust\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-tick.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Trust</span><span class=\"tri-verdict-hint\">This is real. I'd open it or act on it.</span></button><button class=\"tri-verdict minigame-button verdict-report\" type=\"button\" data-verdict=\"report\" data-action=\"report\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-exclamation.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Report</span><span class=\"tri-verdict-hint\">This is a phish. Send it to security.</span></button><button class=\"tri-verdict minigame-button verdict-delete\" type=\"button\" data-verdict=\"delete\" data-action=\"delete\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-cross.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Delete</span><span class=\"tri-verdict-hint\">This is junk. Bin it.</span></button><button class=\"tri-verdict minigame-button verdict-verify\" type=\"button\" data-verdict=\"verify\" data-action=\"verify\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-question.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Verify</span><span class=\"tri-verdict-hint\">I would check this by ringing a number I already hold.</span></button></div></div>"
+    },
+    {
+      "name": "email_verify_awareness_pre",
+      "set": {
+        "id": "c5",
+        "title": "c5",
+        "stage": "pre",
+        "scoringProfile": "awareness",
+        "verifyVerdict": true,
+        "feedbackMode": "immediate",
+        "confirmPrompt": false,
+        "outcome": {
+          "setGlobalPrefix": "c5_",
+          "passPercent": 0
+        },
+        "messages": [
+          {
+            "id": "m1",
+            "from": {
+              "name": "Marsh End Eggs",
+              "address": "orders@marshend.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Order 4471",
+            "time": "09:00",
+            "body": "Thanks for the order.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "The supplier you order from."
+              }
+            }
+          }
+        ]
+      },
+      "params": {
+        "skin": "awareness",
+        "stage": "pre"
+      },
+      "actionsHtml": "<div class=\"tri-actions tri-actions-open\"><div class=\"tri-verdicts\" role=\"group\" aria-label=\"Your verdict\"><button class=\"tri-verdict minigame-button verdict-trust\" type=\"button\" data-verdict=\"trust\" data-action=\"trust\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-tick.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Trust</span><span class=\"tri-verdict-hint\">This is real. I'd open it or act on it.</span></button><button class=\"tri-verdict minigame-button verdict-report aw-report-btn\" type=\"button\" data-verdict=\"report\" data-action=\"report\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-exclamation.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Report</span><span class=\"tri-verdict-hint\">This is a phish. Send it to security.</span></button><button class=\"tri-verdict minigame-button verdict-delete\" type=\"button\" data-verdict=\"delete\" data-action=\"delete\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-cross.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Delete</span><span class=\"tri-verdict-hint\">This is junk. Bin it.</span></button><button class=\"tri-verdict minigame-button verdict-verify\" type=\"button\" data-verdict=\"verify\" data-action=\"verify\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-question.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Verify</span><span class=\"tri-verdict-hint\">I would check this by ringing a number I already hold.</span></button></div></div>"
+    },
+    {
+      "name": "call_awareness_post",
+      "set": {
+        "id": "c6",
+        "title": "c6",
+        "stage": "post",
+        "scoringProfile": "awareness",
+        "verifyVerdict": true,
+        "feedbackMode": "immediate",
+        "confirmPrompt": false,
+        "outcome": {
+          "setGlobalPrefix": "c6_",
+          "passPercent": 0
+        },
+        "messages": [
+          {
+            "id": "c1",
+            "kind": "call",
+            "callerId": "Gordon McLeish, Claims",
+            "time": "09:20",
+            "transcript": [
+              {
+                "who": "Caller",
+                "text": "Can you reset it?"
+              }
+            ],
+            "truth": {
+              "isPhish": false,
+              "flags": []
+            }
+          }
+        ]
+      },
+      "params": {
+        "skin": "awareness",
+        "stage": "post"
+      },
+      "actionsHtml": "<div class=\"tri-actions tri-actions-open\"><div class=\"tri-verdicts\" role=\"group\" aria-label=\"Your verdict\"><button class=\"tri-verdict minigame-button verdict-trust\" type=\"button\" data-verdict=\"trust\" data-action=\"comply\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-tick.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Comply</span><span class=\"tri-verdict-hint\">Do what the caller asks.</span></button><button class=\"tri-verdict minigame-button verdict-report aw-report-btn\" type=\"button\" data-verdict=\"report\" data-action=\"escalate\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-exclamation.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Escalate</span><span class=\"tri-verdict-hint\">Pass the call to security.</span></button><button class=\"tri-verdict minigame-button verdict-delete\" type=\"button\" data-verdict=\"delete\" data-action=\"refuse\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-cross.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Refuse</span><span class=\"tri-verdict-hint\">Say no and hang up.</span></button><button class=\"tri-verdict minigame-button verdict-verify\" type=\"button\" data-verdict=\"verify\" data-action=\"verify_callback\"><img class=\"mail-icon tri-icon\" src=\"/break_escape/assets/icons/mark-question.png\" alt=\"\" aria-hidden=\"true\"><span class=\"tri-verdict-word\">Ring back</span><span class=\"tri-verdict-hint\">Hang up and ring back on a number you already hold.</span></button></div></div>"
+    }
+  ]
+}

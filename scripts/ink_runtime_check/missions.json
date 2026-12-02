@@ -2735,7 +2735,8 @@
       "episode_e13_ai_assistant_defend_percent": 0,
       "episode_e13_ai_assistant_defend_reportRate": 0,
       "episode_e13_ai_assistant_defend_complete": false,
-      "phish_assist_reader_landed": false
+      "phish_assist_reader_landed": false,
+      "e13_draft_outcome": ""
     },
     "npcs": [
       {
@@ -2751,7 +2752,8 @@
     "globals": {
       "episode_e13_ai_assistant_defend_defend_percent": 0,
       "episode_e13_ai_assistant_defend_defend_reportRate": 0,
-      "episode_e13_ai_assistant_defend_defend_complete": false
+      "episode_e13_ai_assistant_defend_defend_complete": false,
+      "e13_draft_outcome": ""
     },
     "npcs": [
       {
@@ -2984,6 +2986,20 @@
         "id": "zainab_hussain",
         "npcType": "person",
         "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/zainab_hussain.json",
+        "currentKnot": "start",
+        "room": "training_room"
+      },
+      {
+        "id": "cafe_barista",
+        "npcType": "person",
+        "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/cafe_barista.json",
+        "currentKnot": "start",
+        "room": "cafe"
+      },
+      {
+        "id": "lorna_easton",
+        "npcType": "phone",
+        "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.json",
         "currentKnot": "start",
         "room": "training_room"
       }

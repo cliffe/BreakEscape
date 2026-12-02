@@ -16,7 +16,7 @@
       "stepAway": false,
       "keyMessage": "e13_supplier_injection",
       "hostLine": true,
-      "why": "Carries Gwen's optional deepfake demo call (e13_demo_offered, her event mapping and ink knots), which gen_e8_e17_shells.py does not write."
+      "why": "Carries Gwen's optional deepfake demo call (e13_demo_offered, her event mapping and ink knots), which gen_e8_e17_shells.py does not write. Also the desk exercise station e13_assist_desk (social.exercises, the check_assistant_draft task, e13_assist_desk_done in concludeRequires) with Gwen's appended mapping."
     },
     {
       "id": "test_ca_office_kit",
@@ -373,6 +373,7 @@
     {
       "id": "ca16_insider_risk",
       "handAuthored": true,
+      "hostId": "anjali_rao",
       "tier": "E",
       "company": "quayholt_insurance",
       "ep": "ca16",

@@ -2,7 +2,7 @@
 
 # ca13_ai_assistant — Scenario Graph Reference
 
-You're on an authorised exercise at Brightwell Foods, a fictional company. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you're on the red team: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.
+You're on a training exercise at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.
 
 ## Scenario Statistics
 
@@ -199,13 +199,25 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_gwen_pritchard_2("Gwen Pritchard")
+  rc_kit_coffee_2{"Coffee station"}
+  rc_kit_cooler_3{"Water cooler"}
+  rc_kit_ca13_pc_4{"Graham's PC"}
+  rc_kit_ca13_folder_5{"Folder"}
+  rc_npc_gwen_pritchard_6("Gwen Pritchard")
+  rc_npc_agnieszka_duda_7("Agnieszka Duda")
+  rc_npc_graham_whitfield_8("Graham Whitfield")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_gwen_pritchard_2
+  training_room --> rc_kit_coffee_2
+  training_room --> rc_kit_cooler_3
+  training_room --> rc_kit_ca13_pc_4
+  training_room --> rc_kit_ca13_folder_5
+  training_room --> rc_npc_gwen_pritchard_6
+  training_room --> rc_npc_agnieszka_duda_7
+  training_room --> rc_npc_graham_whitfield_8
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_gwen_pritchard_2 npc
+  class rc_training_kiosk_1,rc_kit_coffee_2,rc_kit_cooler_3,rc_kit_ca13_pc_4,rc_kit_ca13_folder_5 item
+  class rc_npc_gwen_pritchard_6,rc_npc_agnieszka_duda_7,rc_npc_graham_whitfield_8 npc
   class node_start start
 ```

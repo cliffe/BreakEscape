@@ -48,7 +48,8 @@ export class ConsequenceSandboxMinigame extends SocialOverlayScene {
 
     constructor(container, params) {
         super(container, { title: 'Choices', ...(params || {}) });
-        this.beats = mistakeBeats({ mistake: isObj(this.params.config) ? this.params.config : {} });
+        // ca20 E3: a beat played in the world (optionGlobal) is left out of the card sandbox
+        this.beats = mistakeBeats({ mistake: isObj(this.params.config) ? this.params.config : {} }).filter((b) => !b.optionGlobal);
         this.copy = isObj(this.params.strings) ? this.params.strings : {};
         this.index = 0;          // the beat on screen
         this.choices = {};       // { beatId: optionId }

@@ -1,0 +1,13 @@
+{
+  "key": "063d611ee8a6d4450b935226c51df718",
+  "npc": "ca12_jo",
+  "text": "Nobody checked. A uniform and a held door beat both.",
+  "voice": "Leda",
+  "style": "Jo Fairweather, lead attacker at Northlight Security, in her mid 30s, warm, quick and practical, quietly pleased, speaking low into a tester's earpiece. Speak with a consistent Glaswegian accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T01:16:51Z"
+}

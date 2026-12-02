@@ -56,3 +56,6 @@ The account after the switch is the OLDER account, not a new one. `list` shows 2
 | 2026-12-01 | Ama mouth-shape picks (ca18) | https://claude.ai/artifact/2addkubXBXUkz3THgzfczr | ama/build_vis.py → ama/ama_visemes_picks.html | feedback/ama_visemes_r1 |
 | 2026-12-01 | Ama mouth shapes round 2 (same link, v2) | https://claude.ai/artifact/2addkubXBXUkz3THgzfczr | ama/build_vis2.py | feedback/ama_visemes_r2 |
 | 2026-12-01 | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK | CA trailers review, Round 6 tab (v10): ca12 r10g (9:16, 1:1 r10h), ca15 r7; feedback/ca_trailers_r6 | ca_trailers_review.html (build7.py + tmpl7.html, r6_assets.json) |
+| 2026-12-01 | Ama small open round 3 (same link, v3) | https://claude.ai/artifact/2addkubXBXUkz3THgzfczr | ama/build_vis3.py | feedback/ama_visemes_r3 |
+| 2026-12-01 | ca_trailers_review.html v11 (Round 7: ca12 r11/r11b, ca18 r3/r3b) | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK | build8.py + tmpl8.html + r7_assets.json + r7_eps.json; feedback/ca_trailers_r7 |
+| 2026-12-02 | ca_trailers_review.html v12 (Round 8: ca12 r12, ca18 r4) | https://claude.ai/artifact/LDSHVzc9V2m44SAWkGpdoK | build9.py + tmpl9.html + r8_assets.json + r8_eps.json; feedback/ca_trailers_r8 |

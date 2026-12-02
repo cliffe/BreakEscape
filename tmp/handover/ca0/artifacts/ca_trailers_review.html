@@ -70,14 +70,68 @@ details.ep{margin-top:8px}details.ep .body p{margin:6px 0}
 
 <div class="wrap">
 <div class="rtabs" role="tablist" id="rtabs">
-<button class="tab" role="tab" type="button" id="rtab_r6" aria-selected="true" aria-controls="round_r6">Round 6, 1 Dec</button>
+<button class="tab" role="tab" type="button" id="rtab_r8" aria-selected="true" aria-controls="round_r8">Round 8, 2 Dec</button>
+<button class="tab" role="tab" type="button" id="rtab_r7" aria-selected="false" aria-controls="round_r7">r7, 1 Dec</button>
+<button class="tab" role="tab" type="button" id="rtab_r6" aria-selected="false" aria-controls="round_r6">r6, 1 Dec</button>
 <button class="tab" role="tab" type="button" id="rtab_r5" aria-selected="false" aria-controls="round_r5">r5, 30 Nov</button>
 <button class="tab" role="tab" type="button" id="rtab_dz" aria-selected="false" aria-controls="round_dz">Design picks, 30 Nov</button>
 <button class="tab" role="tab" type="button" id="rtab_r4" aria-selected="false" aria-controls="round_r4">r4, 30 Nov</button>
 <button class="tab" role="tab" type="button" id="rtab_r3" aria-selected="false" aria-controls="round_r3">r3, shipped 29 Nov</button>
 </div>
 
-<div id="round_r6" role="tabpanel" aria-labelledby="rtab_r6">
+<div id="round_r8" role="tabpanel" aria-labelledby="rtab_r8">
+<header class="hdr" style="margin-top:20px">
+<div class="chips"><span class="chip">Round 8</span><span class="chip">2 Dec 2026</span><span class="chip">Cyber Aware</span><span class="chip">2 trailers</span></div>
+<h1>Cyber Aware trailers, round 8</h1>
+<div class="box">
+<p>Round 8, 2 Dec. The same two trailers, each in 16:9, 9:16 and 1:1, with one fix each from your round 7 notes. Each tab quotes your note, says what changed, lists the small things CA0 already knows about, then asks for your verdict.</p><p>ca15 shipped in round 6. ca13, ca16 and ca20 are being planned from your design picks.</p><p class="mute small">Checked by CA0: numbers (length, -14 LUFS, true peak), contact sheets and the audio around each change in all three aspects; not watched end to end. The new ca18 line has not been heard by anyone yet.</p>
+</div>
+</header>
+
+<h2>The trailers</h2>
+<div class="tabs" role="tablist" id="r8-tabs"></div>
+<div id="r8-panels"></div>
+
+<h2>What next</h2>
+<div id="r8-next"></div>
+
+<div class="save"><button class="btn primary" id="r8-savebtn" type="button">Save feedback</button><span id="r8-status" class="small mute" role="status">Not saved yet.</span></div>
+
+<div class="sect">
+<h2>Copy answers</h2>
+<p class="mute small">One line per question: key (question title): choice - note. Paste it into the chat if the saved copy is not enough.</p>
+<textarea id="r8-copybox" class="copybox" readonly aria-label="Answers as text"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn" id="r8-copybtn" type="button">Copy answers</button><span id="r8-copystatus" class="small mute"></span></div>
+</div>
+</div>
+
+<div id="round_r7" role="tabpanel" aria-labelledby="rtab_r7" hidden>
+<header class="hdr" style="margin-top:20px">
+<div class="chips"><span class="chip">Round 7</span><span class="chip">1 Dec 2026</span><span class="chip">Cyber Aware</span><span class="chip">2 trailers</span></div>
+<h1>Cyber Aware trailers, round 7</h1>
+<div class="box">
+<p>Round 7, 1 Dec. Two trailers, each in 16:9, 9:16 and 1:1: ca12 with the end walking shots re-taken, and ca18 with Ama&#x27;s new mouth shapes and the line you picked. Each tab quotes your note, says what changed, lists the small things CA0 already knows about, then asks for your verdict.</p><p>ca15 shipped in round 6 and is exported. ca13, ca16 and ca20 wait on the design picks.</p><p class="mute small">Checked by CA0: numbers (length, -14 LUFS, true peak), contact sheets and frames at every changed shot in all three aspects; not watched end to end.</p>
+</div>
+</header>
+
+<h2>The trailers</h2>
+<div class="tabs" role="tablist" id="r7-tabs"></div>
+<div id="r7-panels"></div>
+
+<h2>What next</h2>
+<div id="r7-next"></div>
+
+<div class="save"><button class="btn primary" id="r7-savebtn" type="button">Save feedback</button><span id="r7-status" class="small mute" role="status">Not saved yet.</span></div>
+
+<div class="sect">
+<h2>Copy answers</h2>
+<p class="mute small">One line per question: key (question title): choice - note. Paste it into the chat if the saved copy is not enough.</p>
+<textarea id="r7-copybox" class="copybox" readonly aria-label="Answers as text"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn" id="r7-copybtn" type="button">Copy answers</button><span id="r7-copystatus" class="small mute"></span></div>
+</div>
+</div>
+
+<div id="round_r6" role="tabpanel" aria-labelledby="rtab_r6" hidden>
 <header class="hdr" style="margin-top:20px">
 <div class="chips"><span class="chip">Round 6</span><span class="chip">1 Dec 2026</span><span class="chip">Cyber Aware</span><span class="chip">2 trailers</span></div>
 <h1>Cyber Aware trailers, round 6</h1>
@@ -376,10 +430,12 @@ $('r4-copybtn').addEventListener('click',async()=>{
 
 // round tabs
 function showRound(r){
- ['r6','r5','dz','r4','r3'].forEach(x=>{$('round_'+x).hidden=x!==r;$('rtab_'+x).setAttribute('aria-selected',String(x===r))});
+ ['r8','r7','r6','r5','dz','r4','r3'].forEach(x=>{$('round_'+x).hidden=x!==r;$('rtab_'+x).setAttribute('aria-selected',String(x===r))});
  document.querySelectorAll('video').forEach(v=>{if(!v.closest('#round_'+r))v.pause()});
  try{localStorage.setItem('ca_round_tab',r)}catch(e){}
 }
+$('rtab_r8').addEventListener('click',()=>showRound('r8'));
+$('rtab_r7').addEventListener('click',()=>showRound('r7'));
 $('rtab_r6').addEventListener('click',()=>showRound('r6'));
 $('rtab_r5').addEventListener('click',()=>showRound('r5'));
 $('rtab_dz').addEventListener('click',()=>showRound('dz'));
@@ -565,6 +621,286 @@ $('dz-copybtn').addEventListener('click',async()=>{
 
 <script>
 (function(){
+const ASSETS = {"ca12": {"w": "/_blob/be6f9f9647edc9b73dbcaf2fa969b4c8", "n9": "/_blob/0827ac38369e77a11e92e253f719b59f", "n1": "/_blob/32151d6ea5a17c06885db67854d0bc36"}, "ca18": {"w": "/_blob/666751c71be9b06516743f1b1ec72f0c", "n9": "/_blob/7db6db693a498661b279ea690005768d", "n1": "/_blob/d5e0152cac694d7219216ce1c158a538"}};
+const META = {"ca12": {"round": "r12", "num": {"w": [73.6, "-14.0", "-1.2", "r12"], "n9": [73.6, "-14.0", "-1.4", "r12"], "n1": [73.6, "-14.0", "-1.4", "r12"]}}, "ca18": {"round": "r4", "num": {"w": [73.433, "-14.0", "-1.4", "r4"], "n9": [73.433, "-14.0", "-1.2", "r4"], "n1": [73.433, "-14.0", "-1.2", "r4"]}}};
+const LS='ca_trailers_r8', DOC='feedback/ca_trailers_r8';
+const VERDICT=[["ship","Ship it","The cut is ready as it stands."],["revise","Revise","Small fixes, then another round."],["rethink","Rethink","The idea or structure needs work."]];
+// opt: [value, label, description, suggested]
+const EPS = [{"id": "ca12", "title": "Visitor tailgater", "noteRound": 7, "note": "At 0:31 the NPC line \"Nobody checked. A uniform...\" cuts off abruptly. Let it finish, or move the cut to a natural pause.", "changed": ["The cut now falls in Jo's pause after \"Nobody checked.\" (about 0:33), so no word is clipped. The next shot starts in quiet room tone.", "Her second sentence (\"A uniform and a held door beat both.\") is no longer in the trailer. Fitting it would have meant starting the shot on Yusuf's first word and losing the courier's walk up to the door.", "The shot now starts 0.7 s earlier in the take, so Yusuf's \"Delivery? Studio's straight through.\" caption moves 0.7 s later. Nothing else in the trailer changed."], "known": ["9:16 and 1:1: the player is out of frame in the visitor's arrival shot (about 0:47) and in the last door shot (about 0:55), as in round 7.", "9:16 and 1:1: the visitor's arrival shot is drawn at a smaller pixel scale than the shots around it, as in round 7.", "9:16: in the watch shot (about 0:26) a black strip shows below the lobby for a moment, as in round 7."]}, {"id": "ca18", "title": "Password manager and credential stuffing", "noteRound": 7, "note": "The line \"Attackers try one password firm-wide\" is misleading on its own. Replace it with \"Attackers often use password attacks at scale.\" or similar.", "changed": ["About 0:10: the narrator now says \"Attackers often run password attacks at scale.\" in the same voice and style, with the caption to match.", "The line is 3.4 s long and ends 2.3 s before the next narrator line, so nothing after it moved."], "known": ["9:16: while the new caption shows (about 0:10 to 0:13) it covers the guess list's two buttons. They are visible again once it goes.", "16:9: in the flip the dialogue box shows both of Ama's lines at once for a moment, as in round 2."]}];
+const ALLQ=[];
+EPS.forEach(e=>{
+ ALLQ.push({key:"r8_"+e.id+"_verdict",title:e.id+" verdict ("+e.title+")",opts:VERDICT.map(o=>[o[0],o[1],o[2]])});
+ ALLQ.push({key:"r8_"+e.id+"_change",title:e.id+" biggest change?",free:true});
+});
+const NEXTQ={key:"r8_next",title:"What next",ctx:"Anything else: what to do next, what to drop, what you would like to see in round 9.",free:true};
+ALLQ.push(NEXTQ);
+
+const state={};
+const el=(t,a,...k)=>{const e=document.createElement(t);for(const [x,v] of Object.entries(a||{})){if(x==='class')e.className=v;else if(x==='text')e.textContent=v;else e.setAttribute(x,v)}k.forEach(c=>c!=null&&e.append(c));return e};
+const $=id=>document.getElementById(id);
+const optLabel=(q,c)=>{const o=(q.opts||[]).find(o=>o[0]===c);return o?o[1]:c};
+const statusEl=$('r8-status');
+
+function noteArea(q){
+ const ta=el('textarea',{id:'r8n_'+q.key,'aria-label':(q.free?q.title:'Note for '+q.title),placeholder:q.free?'Your answer':'Note (optional)'});
+ ta.addEventListener('input',()=>{(state[q.key]=state[q.key]||{}).note=ta.value;changed()});
+ return ta;
+}
+function buildQuestion(q,withTitle){
+ const box=el('div',{class:'q box'});
+ if(withTitle!==false) box.append(el('h3',{text:q.title}));
+ if(q.ctx) box.append(el('p',{class:'ctx',text:q.ctx}));
+ if(q.opts){
+  const g=el('div',{class:'opts',role:'radiogroup','aria-label':q.title});
+  q.opts.forEach(o=>{
+   const id='r8f_'+q.key+'_'+o[0];
+   const inp=el('input',{type:'radio',name:'r8_'+q.key,id,value:o[0]});
+   inp.addEventListener('change',()=>{(state[q.key]=state[q.key]||{}).choice=o[0];changed()});
+   const lab=el('label',{class:'opt',for:id},inp);
+   const txt=el('span',{class:'opt-t'},el('strong',{text:o[1]}));
+   if(o[3]===true) txt.append(el('span',{class:'sugg',text:'suggested'}));
+   if(o[2]) txt.append(el('span',{class:o[3]===true?'rec':'mute small',text:o[2]}));
+   lab.append(txt);g.append(lab);
+  });
+  box.append(g);
+ }
+ box.append(noteArea(q));
+ return box;
+}
+function player(e,aspect,label){
+ const src=ASSETS[e.id]&&ASSETS[e.id][aspect];
+ const m=META[e.id]||{};
+ const wrap=el('div',{class:'pl'},el('h3',{text:label}));
+ if(src){
+  wrap.append(el('video',{controls:'',preload:'metadata',playsinline:'',src:src,'aria-label':e.id+' '+label}));
+  const n=(m.num||{})[aspect];
+  wrap.append(el('div',{class:'meta',text:n?n[3]+' · '+n[0].toFixed(3)+' s · '+n[1]+' LUFS · TP '+n[2]+' dBTP':''}));
+ } else wrap.append(el('div',{class:'noasset',text:'Rendering, not up yet.'}));
+ return wrap;
+}
+const tabs=$('r8-tabs'),panels=$('r8-panels');
+EPS.forEach((e,i)=>{
+ const m=META[e.id]||{};
+ const tab=el('button',{class:'tab',role:'tab',type:'button','aria-selected':String(i===0),id:'r8tab_'+e.id,text:e.id+' '+e.title});
+ tab.addEventListener('click',()=>show(e.id));tabs.append(tab);
+ const p=el('section',{role:'tabpanel',id:'r8p_'+e.id,'aria-labelledby':'r8tab_'+e.id});
+ if(i) p.hidden=true;
+ p.append(el('h3',{style:'margin-top:16px',text:e.id+' "'+e.title+'" ('+(m.round||'')+')'}));
+p.append(el('div',{class:'players'},player(e,'w','16:9'),player(e,'n9','9:16'),player(e,'n1','1:1')));
+ p.append(el('h3',{style:'margin-top:22px',text:'Your note in round '+(e.noteRound||6)}));
+ p.append(el('div',{class:'box'},el('p',{text:'\u201c'+e.note+'\u201d'})));
+ p.append(el('h3',{style:'margin-top:22px',text:'What changed'}));
+ const cl=el('ul',{class:'known box'});e.changed.forEach(k=>cl.append(el('li',{text:k})));p.append(cl);
+ if(e.known.length){
+  p.append(el('h3',{style:'margin-top:22px',text:'Known small things'}));
+  p.append(el('p',{class:'mute small',text:'CA0 has seen these already. Say in the note if any of them matters to you.'}));
+  const ul=el('ul',{class:'known box'});e.known.forEach(k=>ul.append(el('li',{text:k})));p.append(ul);
+ }
+  p.append(el('h3',{style:'margin-top:22px',text:'Your call on '+e.id}));
+ p.append(buildQuestion(ALLQ.find(q=>q.key==='r8_'+e.id+'_verdict'),false));
+ const ch=ALLQ.find(q=>q.key==='r8_'+e.id+'_change');
+ p.append(el('div',{class:'q box'},el('h3',{text:'Biggest change you want to '+e.id+'?'}),el('p',{class:'ctx',text:'The one thing that would improve this trailer most. Leave empty if none.'}),noteArea(ch)));
+ panels.append(p);
+});
+function show(id){EPS.forEach(e=>{$('r8p_'+e.id).hidden=e.id!==id;$('r8tab_'+e.id).setAttribute('aria-selected',String(e.id===id));if(e.id!==id)document.querySelectorAll('#r8p_'+e.id+' video').forEach(v=>v.pause())});try{localStorage.setItem('ca_trailers_r8_tab',id)}catch(x){}}
+$('r8-next').append(buildQuestion(NEXTQ,false));
+
+let dbDoc=null,timer=null,saving=false;
+function apply(){
+ for(const q of ALLQ){const s=state[q.key]||{};
+  if(q.opts) document.querySelectorAll('input[name="r8_'+q.key+'"]').forEach(r=>{r.checked=r.value===s.choice});
+  const ta=$('r8n_'+q.key); if(ta&&ta.value!==(s.note||'')) ta.value=s.note||'';
+ }
+ render();
+}
+function lines(){return ALLQ.map(q=>{const s=state[q.key]||{};if(!s.choice&&!s.note)return null;return q.key+' ('+q.title+'): '+(s.choice?optLabel(q,s.choice):'-')+(s.note?' - '+s.note.replace(/\s*\n\s*/g,' / '):'')}).filter(Boolean).join('\n')}
+function render(){$('r8-copybox').value=lines()}
+function changed(){
+ render();
+ try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
+ statusEl.textContent='Unsaved changes.';
+ clearTimeout(timer);timer=setTimeout(save,900);
+}
+async function save(){
+ if(!dbDoc){statusEl.textContent='Saved in this browser only (shared saving not available).';return}
+ if(saving){timer=setTimeout(save,500);return}
+ saving=true;
+ try{
+  const out={};for(const q of ALLQ){const s=state[q.key];if(s&&(s.choice||s.note))out[q.key]={title:q.title,choice:s.choice||null,choiceLabel:s.choice?optLabel(q,s.choice):null,note:s.note||''}}
+  out._savedAt=new Date().toISOString();
+  await dbDoc.set(out);statusEl.textContent='Saved '+new Date().toLocaleTimeString('en-GB')+'.';
+ }catch(e){statusEl.textContent='Could not save to the shared store ('+(e&&e.code||'error')+'). Your answers are kept in this browser; use Copy answers.'}
+ saving=false;
+}
+$('r8-savebtn').addEventListener('click',()=>{clearTimeout(timer);save()});
+$('r8-copybtn').addEventListener('click',async()=>{
+ const b=$('r8-copybox'),m=$('r8-copystatus');
+ try{await navigator.clipboard.writeText(b.value);m.textContent='Copied.'}catch(e){b.select();m.textContent='Select and copy (Ctrl+C).'}
+});
+(async function init(){
+ try{const d=localStorage.getItem(LS);if(d)Object.assign(state,JSON.parse(d))}catch(e){}
+ try{const t=localStorage.getItem('ca_trailers_r8_tab');if(t&&EPS.some(x=>x.id===t))show(t)}catch(e){}
+ apply();
+ try{
+  const db=await claude.use('db');
+  if(db){
+   dbDoc=db.doc(DOC);
+   const to=setTimeout(()=>{statusEl.textContent='Shared store slow to answer; answers kept in this browser.'},10000);
+   const snap=await dbDoc.get();clearTimeout(to);
+   const data=snap&&(typeof snap.data==='function'?snap.data():snap.data!==undefined?snap.data:snap);
+   if(data&&typeof data==='object'){
+    for(const q of ALLQ){const r=data[q.key];if(r&&typeof r==='object'){const cur=state[q.key]||{};if(!cur.choice&&!cur.note)state[q.key]={choice:r.choice||undefined,note:r.note||''}}}
+    apply();statusEl.textContent='Loaded saved answers.';
+   } else statusEl.textContent='Nothing saved yet.';
+  } else statusEl.textContent='Shared saving is not available here; answers are kept in this browser.';
+ }catch(e){statusEl.textContent='Could not reach the shared store; answers kept in this browser.'}
+})();
+})();
+
+</script>
+
+<script>
+(function(){
+const ASSETS = {"ca12": {"w": "/_blob/8493b236192335e13fe92301404a3eb0", "n9": "/_blob/0801f8fe7edc95ad59ec6fd2614b2624", "n1": "/_blob/e76a279941dc42b138c57fcd2b4a9a3c"}, "ca18": {"w": "/_blob/a3c7b66b7372e7042fff36f5ee497f76", "n9": "/_blob/39e3600b91bce79c1ff0b38fffbb03ef", "n1": "/_blob/cd0c0057f5b3ccb20b7aff896a9358b3"}};
+const META = {"ca12": {"round": "r11, 9:16 and 1:1 r11b", "num": {"w": [73.6, "-14.0", "-1.2", "r11"], "n9": [73.6, "-14.0", "-1.2", "r11b"], "n1": [73.6, "-14.0", "-1.2", "r11b"]}}, "ca18": {"round": "r3, 1:1 r3b", "num": {"w": [73.433, "-14.0", "-1.4", "r3"], "n9": [73.433, "-14.0", "-1.1", "r3"], "n1": [73.433, "-14.0", "-1.1", "r3b"]}}};
+const LS='ca_trailers_r7', DOC='feedback/ca_trailers_r7';
+const VERDICT=[["ship","Ship it","The cut is ready as it stands."],["revise","Revise","Small fixes, then another round."],["rethink","Rethink","The idea or structure needs work."]];
+// opt: [value, label, description, suggested]
+const EPS = [{"id": "ca12", "title": "Visitor tailgater", "noteRound": 6, "note": "The walking clips at the end need redoing, 0:47 so we don't see the NPC appear, and don't have the player walking up against a wall.", "changed": ["About 0:47 to 0:58: the three closing shots at the studio door are re-recorded. The visitor is already standing at the gate when the shot starts, so she no longer fades in.", "The player walks up to the door, stops and stands still. No shot shows her walking into the wall or the gate.", "The visitor then goes through the gate to the reception desk, as in round 6."], "known": ["9:16 and 1:1: the player is out of frame in the visitor's arrival shot (about 0:47) and in the last door shot (about 0:55), which frames the visitor and the receptionist at the desk. No window that fits these aspects holds the player and the visitor's speech bubble together. 16:9 shows all of them.", "9:16 and 1:1: the visitor's arrival shot is drawn at a smaller pixel scale than the shots around it, so the characters look a little smaller there. This keeps her whole speech bubble in the narrow frame.", "9:16: in the watch shot (about 0:26) a black strip shows below the lobby for a moment."]}, {"id": "ca18", "title": "Password manager and credential stuffing", "noteRound": 5, "note": "Re-do Ama's visemes (her mouth doesn't move, her chin does). Also make her face the right direction.", "changed": ["Ama has new mouth shapes: her lips open and close as she speaks, and her chin stays still.", "She now faces the other way, into the conversation instead of out of the frame.", "Her two shots (the opening hook and the flip at about 0:34) are re-recorded with the new art.", "The narrator's line now ends with your pick from round 5: \"Not one from the website.\"", "1:1: the hook and the flip are framed tight on Ama with her line as a caption, because the full dialogue strip does not fit the square."], "known": ["16:9: in the flip the dialogue box shows both of Ama's lines at once for a moment, as in round 2."]}];
+const ALLQ=[];
+EPS.forEach(e=>{
+ ALLQ.push({key:"r7_"+e.id+"_verdict",title:e.id+" verdict ("+e.title+")",opts:VERDICT.map(o=>[o[0],o[1],o[2]])});
+ ALLQ.push({key:"r7_"+e.id+"_change",title:e.id+" biggest change?",free:true});
+});
+const NEXTQ={key:"r7_next",title:"What next",ctx:"Anything else: what to do next, what to drop, what you would like to see in round 8.",free:true};
+ALLQ.push(NEXTQ);
+
+const state={};
+const el=(t,a,...k)=>{const e=document.createElement(t);for(const [x,v] of Object.entries(a||{})){if(x==='class')e.className=v;else if(x==='text')e.textContent=v;else e.setAttribute(x,v)}k.forEach(c=>c!=null&&e.append(c));return e};
+const $=id=>document.getElementById(id);
+const optLabel=(q,c)=>{const o=(q.opts||[]).find(o=>o[0]===c);return o?o[1]:c};
+const statusEl=$('r7-status');
+
+function noteArea(q){
+ const ta=el('textarea',{id:'r7n_'+q.key,'aria-label':(q.free?q.title:'Note for '+q.title),placeholder:q.free?'Your answer':'Note (optional)'});
+ ta.addEventListener('input',()=>{(state[q.key]=state[q.key]||{}).note=ta.value;changed()});
+ return ta;
+}
+function buildQuestion(q,withTitle){
+ const box=el('div',{class:'q box'});
+ if(withTitle!==false) box.append(el('h3',{text:q.title}));
+ if(q.ctx) box.append(el('p',{class:'ctx',text:q.ctx}));
+ if(q.opts){
+  const g=el('div',{class:'opts',role:'radiogroup','aria-label':q.title});
+  q.opts.forEach(o=>{
+   const id='r7f_'+q.key+'_'+o[0];
+   const inp=el('input',{type:'radio',name:'r7_'+q.key,id,value:o[0]});
+   inp.addEventListener('change',()=>{(state[q.key]=state[q.key]||{}).choice=o[0];changed()});
+   const lab=el('label',{class:'opt',for:id},inp);
+   const txt=el('span',{class:'opt-t'},el('strong',{text:o[1]}));
+   if(o[3]===true) txt.append(el('span',{class:'sugg',text:'suggested'}));
+   if(o[2]) txt.append(el('span',{class:o[3]===true?'rec':'mute small',text:o[2]}));
+   lab.append(txt);g.append(lab);
+  });
+  box.append(g);
+ }
+ box.append(noteArea(q));
+ return box;
+}
+function player(e,aspect,label){
+ const src=ASSETS[e.id]&&ASSETS[e.id][aspect];
+ const m=META[e.id]||{};
+ const wrap=el('div',{class:'pl'},el('h3',{text:label}));
+ if(src){
+  wrap.append(el('video',{controls:'',preload:'metadata',playsinline:'',src:src,'aria-label':e.id+' '+label}));
+  const n=(m.num||{})[aspect];
+  wrap.append(el('div',{class:'meta',text:n?n[3]+' · '+n[0].toFixed(3)+' s · '+n[1]+' LUFS · TP '+n[2]+' dBTP':''}));
+ } else wrap.append(el('div',{class:'noasset',text:'Rendering, not up yet.'}));
+ return wrap;
+}
+const tabs=$('r7-tabs'),panels=$('r7-panels');
+EPS.forEach((e,i)=>{
+ const m=META[e.id]||{};
+ const tab=el('button',{class:'tab',role:'tab',type:'button','aria-selected':String(i===0),id:'r7tab_'+e.id,text:e.id+' '+e.title});
+ tab.addEventListener('click',()=>show(e.id));tabs.append(tab);
+ const p=el('section',{role:'tabpanel',id:'r7p_'+e.id,'aria-labelledby':'r7tab_'+e.id});
+ if(i) p.hidden=true;
+ p.append(el('h3',{style:'margin-top:16px',text:e.id+' "'+e.title+'" ('+(m.round||'')+')'}));
+p.append(el('div',{class:'players'},player(e,'w','16:9'),player(e,'n9','9:16'),player(e,'n1','1:1')));
+ p.append(el('h3',{style:'margin-top:22px',text:'Your note in round '+(e.noteRound||6)}));
+ p.append(el('div',{class:'box'},el('p',{text:'\u201c'+e.note+'\u201d'})));
+ p.append(el('h3',{style:'margin-top:22px',text:'What changed'}));
+ const cl=el('ul',{class:'known box'});e.changed.forEach(k=>cl.append(el('li',{text:k})));p.append(cl);
+ if(e.known.length){
+  p.append(el('h3',{style:'margin-top:22px',text:'Known small things'}));
+  p.append(el('p',{class:'mute small',text:'CA0 has seen these already. Say in the note if any of them matters to you.'}));
+  const ul=el('ul',{class:'known box'});e.known.forEach(k=>ul.append(el('li',{text:k})));p.append(ul);
+ }
+  p.append(el('h3',{style:'margin-top:22px',text:'Your call on '+e.id}));
+ p.append(buildQuestion(ALLQ.find(q=>q.key==='r7_'+e.id+'_verdict'),false));
+ const ch=ALLQ.find(q=>q.key==='r7_'+e.id+'_change');
+ p.append(el('div',{class:'q box'},el('h3',{text:'Biggest change you want to '+e.id+'?'}),el('p',{class:'ctx',text:'The one thing that would improve this trailer most. Leave empty if none.'}),noteArea(ch)));
+ panels.append(p);
+});
+function show(id){EPS.forEach(e=>{$('r7p_'+e.id).hidden=e.id!==id;$('r7tab_'+e.id).setAttribute('aria-selected',String(e.id===id));if(e.id!==id)document.querySelectorAll('#r7p_'+e.id+' video').forEach(v=>v.pause())});try{localStorage.setItem('ca_trailers_r7_tab',id)}catch(x){}}
+$('r7-next').append(buildQuestion(NEXTQ,false));
+
+let dbDoc=null,timer=null,saving=false;
+function apply(){
+ for(const q of ALLQ){const s=state[q.key]||{};
+  if(q.opts) document.querySelectorAll('input[name="r7_'+q.key+'"]').forEach(r=>{r.checked=r.value===s.choice});
+  const ta=$('r7n_'+q.key); if(ta&&ta.value!==(s.note||'')) ta.value=s.note||'';
+ }
+ render();
+}
+function lines(){return ALLQ.map(q=>{const s=state[q.key]||{};if(!s.choice&&!s.note)return null;return q.key+' ('+q.title+'): '+(s.choice?optLabel(q,s.choice):'-')+(s.note?' - '+s.note.replace(/\s*\n\s*/g,' / '):'')}).filter(Boolean).join('\n')}
+function render(){$('r7-copybox').value=lines()}
+function changed(){
+ render();
+ try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
+ statusEl.textContent='Unsaved changes.';
+ clearTimeout(timer);timer=setTimeout(save,900);
+}
+async function save(){
+ if(!dbDoc){statusEl.textContent='Saved in this browser only (shared saving not available).';return}
+ if(saving){timer=setTimeout(save,500);return}
+ saving=true;
+ try{
+  const out={};for(const q of ALLQ){const s=state[q.key];if(s&&(s.choice||s.note))out[q.key]={title:q.title,choice:s.choice||null,choiceLabel:s.choice?optLabel(q,s.choice):null,note:s.note||''}}
+  out._savedAt=new Date().toISOString();
+  await dbDoc.set(out);statusEl.textContent='Saved '+new Date().toLocaleTimeString('en-GB')+'.';
+ }catch(e){statusEl.textContent='Could not save to the shared store ('+(e&&e.code||'error')+'). Your answers are kept in this browser; use Copy answers.'}
+ saving=false;
+}
+$('r7-savebtn').addEventListener('click',()=>{clearTimeout(timer);save()});
+$('r7-copybtn').addEventListener('click',async()=>{
+ const b=$('r7-copybox'),m=$('r7-copystatus');
+ try{await navigator.clipboard.writeText(b.value);m.textContent='Copied.'}catch(e){b.select();m.textContent='Select and copy (Ctrl+C).'}
+});
+(async function init(){
+ try{const d=localStorage.getItem(LS);if(d)Object.assign(state,JSON.parse(d))}catch(e){}
+ try{const t=localStorage.getItem('ca_trailers_r7_tab');if(t&&EPS.some(x=>x.id===t))show(t)}catch(e){}
+ apply();
+ try{
+  const db=await claude.use('db');
+  if(db){
+   dbDoc=db.doc(DOC);
+   const to=setTimeout(()=>{statusEl.textContent='Shared store slow to answer; answers kept in this browser.'},10000);
+   const snap=await dbDoc.get();clearTimeout(to);
+   const data=snap&&(typeof snap.data==='function'?snap.data():snap.data!==undefined?snap.data:snap);
+   if(data&&typeof data==='object'){
+    for(const q of ALLQ){const r=data[q.key];if(r&&typeof r==='object'){const cur=state[q.key]||{};if(!cur.choice&&!cur.note)state[q.key]={choice:r.choice||undefined,note:r.note||''}}}
+    apply();statusEl.textContent='Loaded saved answers.';
+   } else statusEl.textContent='Nothing saved yet.';
+  } else statusEl.textContent='Shared saving is not available here; answers are kept in this browser.';
+ }catch(e){statusEl.textContent='Could not reach the shared store; answers kept in this browser.'}
+})();
+})();
+
+</script>
+
+<script>
+(function(){
 const ASSETS = {"ca12": {"w": "/_blob/b3ca8f6daa9c1beee788eecd72125dd9", "n9": "/_blob/d65f0d4401554fb8955a245741734851", "n1": "/_blob/be972630333dd3a76993364af6473f00"}, "ca15": {"w": "/_blob/f177e2d6a36a1936b42bad39a8a0d255", "n9": "/_blob/ae7a927297c85ad1a79a602ca7296af6", "n1": "/_blob/69a0457402dd0ade8d6d1034be1ec852"}};
 const META = {"ca12": {"round": "r10g, 9:16 and 1:1 r10h", "len": 73.6, "lufs": "-14.0", "tp": "-1.4"}, "ca15": {"round": "r7", "len": 74.533, "lufs": "-14.0", "tp": "-1.36"}};
 const LS='ca_trailers_r6', DOC='feedback/ca_trailers_r6';
@@ -660,7 +996,7 @@ $('r6-next').append(buildQuestion(NEXTQ,false));
 let dbDoc=null,timer=null,saving=false;
 function apply(){
  for(const q of ALLQ){const s=state[q.key]||{};
-  if(q.opts) document.querySelectorAll('input[name="r5_'+q.key+'"]').forEach(r=>{r.checked=r.value===s.choice});
+  if(q.opts) document.querySelectorAll('input[name="r6_'+q.key+'"]').forEach(r=>{r.checked=r.value===s.choice});
   const ta=$('r6n_'+q.key); if(ta&&ta.value!==(s.note||'')) ta.value=s.note||'';
  }
  render();

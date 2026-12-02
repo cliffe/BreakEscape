@@ -1,5 +1,5 @@
 {
-  "_about": "WP-11 (10_CHECK_FORMS.md) defend fragment for the new topic check pair `general_v2` ('everyday threats, part two'), set at Quayholt Insurance, a fictional company. Verify off, matching the built `general` form. Holds general_v2_form_a and general_v2_form_b (10 items each: 4 phish, 6 genuine) and a minimal awarenessEpisode block (role/company/brand/scope) for gen_checks_v2_shells.py to read. Every address ends .example; no real brands. The PERMUTE arrays (disjoint phish slots) and the CHECK_LINES host text for the generator are in the sibling note checks_v2/general_v2_generator_notes.json. Scored flags are all shared-library ids (CHANNEL_TELLS in phish-rules.js and triage.rb, plus the seven factors). Authored in teaching order (phish at ordinal slots 2, 4, 6, 8); the generator's PERMUTE then disjoints the phish slots across A and B.",
+  "_about": "WP-11 (10_CHECK_FORMS.md) defend fragment for the new topic check pair `general_v2` ('everyday threats, part two'), set at Quayholt Insurance. Verify off, matching the built `general` form. Holds general_v2_form_a and general_v2_form_b (10 items each: 4 phish, 6 genuine) and a minimal awarenessEpisode block (role/company/brand/scope) for gen_checks_v2_shells.py to read. Every address ends .example; no real brands. The PERMUTE arrays (disjoint phish slots) and the CHECK_LINES host text for the generator are in the sibling note checks_v2/general_v2_generator_notes.json. Scored flags are all shared-library ids (CHANNEL_TELLS in phish-rules.js and triage.rb, plus the seven factors). Authored in teaching order (phish at ordinal slots 2, 4, 6, 8); the generator's PERMUTE then disjoints the phish slots across A and B.",
   "_brandAdditions": {
     "_use": "For BRAND_SET.md section 3 (Quayholt Insurance) and section 1 (look-alikes). All invented names must be web-searched against real businesses before release (00_README.md section 12).",
     "cast": [
@@ -439,6 +439,6 @@
     "role": "general_staff",
     "company": "quayholt_insurance",
     "brand": { "name": "Quayholt Insurance", "logoText": "QUAYHOLT", "accent": "#6b4c9a" },
-    "scopeNote": "Authorised exercise at Quayholt Insurance, a fictional company. In scope: ten items in a Quayholt inbox, emails, a web page and a sign-in prompt."
+    "scopeNote": "Training exercise at Quayholt Insurance. In scope: ten items in a Quayholt inbox, emails, a web page and a sign-in prompt."
   }
 }

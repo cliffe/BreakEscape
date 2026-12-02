@@ -1,0 +1,9 @@
+Running 17 tests in a single process (parallelization threshold is 50)
+Run options: --seed 56259
+
+# Running:
+
+.................
+
+Finished in 1.977935s, 8.5948 runs/s, 7528.0525 assertions/s.
+17 runs, 14890 assertions, 0 failures, 0 errors, 0 skips

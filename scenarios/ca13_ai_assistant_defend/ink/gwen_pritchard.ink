@@ -15,6 +15,8 @@ VAR kit_key_caught = false
 VAR e13_demo_offered = false
 VAR demo_answer = ""
 VAR hub_quiet = false
+VAR e13_draft_outcome = ""
+VAR draft_said = false
 
 === start ===
 -> hub
@@ -27,10 +29,21 @@ VAR hub_quiet = false
         { kit_key_caught:
             Gwen Pritchard: You didn't take the assistant's word for that one, so nothing was paid and no list went out.
         - else:
-            Gwen Pritchard: That invoice with a note hidden for the assistant was the one to check. On the assistant's word, it's a small payment gone or a list shared.
+            Gwen Pritchard: That invoice with a note hidden for the assistant was the one to check. On the assistant's word, the site contact list goes to a stranger.
         }
     - else:
         Gwen Pritchard: Brightwell's switched on its assistant, and the kiosk has the inbox beside it: supplier emails, voicemails and video calls. Some are real, some aren't.
+    }
+    {
+    - e13_draft_outcome != "" && not draft_said:
+        { e13_draft_outcome == "missed":
+            Gwen Pritchard: That client report went out with a figure nobody checked. Whatever it drafts, your name's on it when it goes.
+        - else:
+            Gwen Pritchard: You checked that report before it went. That's the habit: whatever it drafts, your name's on it.
+        }
+        ~ draft_said = true
+    - e13_draft_outcome == "":
+        Gwen Pritchard: The assistant's drafted a client report as well. It's open on the desk PC: check it before it goes.
     }
 }
 + {episode_e13_ai_assistant_defend_defend_complete and not e13_demo_offered} [Optional: hear what a faked call sounds like]

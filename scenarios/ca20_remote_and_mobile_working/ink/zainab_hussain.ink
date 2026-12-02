@@ -31,14 +31,33 @@ VAR kit_caught = false
 VAR kit_key_caught = false
 VAR kit_ca20_host_said = false
 VAR hub_quiet = false
+VAR ca20_trap_given = false
+VAR ca20_trap_done = false
+VAR ca20_cafe_open = false
+VAR ca20_cafe_done = false
 
 === start ===
+// First talk, or a restart after a reload: the same routing as the hub's
+{ ca20_trap_given && not ca20_trap_done:
+    -> trap_again
+}
+{ ca20_cafe_open && not ca20_cafe_done:
+    -> cafe_again
+}
 -> hub
 
 === hub ===
+// A re-talk resumes here (person-chat re-enters the knot that owns the choices),
+// so the ca20 beats route from inside the hub, under the quiet check
 { hub_quiet:
     ~ hub_quiet = false
 - else:
+    { ca20_trap_given && not ca20_trap_done:
+        -> trap_again
+    }
+    { ca20_cafe_open && not ca20_cafe_done:
+        -> cafe_again
+    }
     { kit_defend_done && not kit_ca20_host_said:
         { kit_key_caught:
             { kit_caught:
@@ -66,6 +85,67 @@ VAR hub_quiet = false
 }
 + [Thanks, Zainab.]
     Zainab Hussain: Any time.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
+
+// ---- ca20 café beats (world beats set_trap and cafe_day) ----
+=== set_trap ===
+Zainab Hussain: Before we're you, we're them. Half the depot buys its coffee here. #delivery: stepping into the attacker host role, conspiratorial but light
+#give_item:rogue_ap:ca20_kit_rogue_ap
+Zainab Hussain: This box copies a Wi-Fi name. Tuck it in the big plant by the window, then open its console. #delivery: stepping into the attacker host role, conspiratorial but light
+~ ca20_trap_given = true
+Zainab Hussain: Scan first. Then copy the one the regulars already trust. #delivery: stepping into the attacker host role, conspiratorial but light
+-> trap_choices
+
+=== trap_again ===
+Zainab Hussain: The plant by the window. Nobody looks at it till lunch. #delivery: a quick reminder, amused
+-> trap_choices
+
+=== trap_choices ===
++ [Which plant was it?]
+    -> trap_again
++ [On it.]
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
+
+=== trap_reasoning ===
+// Her reply starts from the player's own answer
++ [The stronger signal.]
+    Zainab Hussain: Stronger signal, and the same name he already knew. Nobody checks who runs a network. #delivery: explaining the attacker's thinking, plain and unhurried
+    Zainab Hussain: Same name, letter for letter. On his screen there was nothing to tell them apart. #delivery: explaining the attacker's thinking, plain and unhurried
+    Zainab Hussain: And the page asked for more than a café ever needs. That's where his work password went. #delivery: explaining the attacker's thinking, plain and unhurried
+    -> trap_reasoning_close
++ [The same name.]
+    Zainab Hussain: Same name, letter for letter. On his screen there was nothing to tell them apart. #delivery: explaining the attacker's thinking, plain and unhurried
+    Zainab Hussain: Stronger signal, and the same name he already knew. Nobody checks who runs a network. #delivery: explaining the attacker's thinking, plain and unhurried
+    Zainab Hussain: And the page asked for more than a café ever needs. That's where his work password went. #delivery: explaining the attacker's thinking, plain and unhurried
+    -> trap_reasoning_close
++ [The page it showed him.]
+    Zainab Hussain: And the page asked for more than a café ever needs. That's where his work password went. #delivery: explaining the attacker's thinking, plain and unhurried
+    Zainab Hussain: Stronger signal, and the same name he already knew. Nobody checks who runs a network. #delivery: explaining the attacker's thinking, plain and unhurried
+    Zainab Hussain: Same name, letter for letter. On his screen there was nothing to tell them apart. #delivery: explaining the attacker's thinking, plain and unhurried
+    -> trap_reasoning_close
+
+=== trap_reasoning_close ===
+Zainab Hussain: Tomorrow you're the customer. Same café, same box in the plant. #delivery: turning the page, warmer
++ [Back to the kiosk.]
+    ~ ca20_trap_done = true
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
+
+=== cafe_day ===
+Zainab Hussain: Day two, and it's you at the table now. #delivery: warm, switching back to herself
+-> cafe_again_body
+
+=== cafe_again ===
+-> cafe_again_body
+
+=== cafe_again_body ===
+Zainab Hussain: Get online, get a coffee, take your calls. Do it how you'd really do it. #delivery: warm and encouraging
++ [Will do.]
     ~ hub_quiet = true
     #exit_conversation
     -> hub
