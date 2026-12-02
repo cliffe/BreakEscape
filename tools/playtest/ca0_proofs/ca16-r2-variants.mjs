@@ -601,7 +601,9 @@ if (V === 'B') {
   const afterRl = (await barks()).filter(x => x.npc === 'craig_pickering' && askRe.test(x.text));
   const gAfter = await gsel(/ca16_craig_asked|ca16_cooler_done|ca16_craig_choice/);
   await shot('g6_after_reload');
-  const sameFlags = JSON.stringify(gBefore) === JSON.stringify(gAfter);
+  // The 110 s Craig timer is in game time, which resumes after the reload, so the choice may turn "gone" during the 80 s window; every other flag must be unchanged.
+  const noChoice = g => JSON.stringify({ ...g, ca16_craig_choice: null });
+  const sameFlags = noChoice(gBefore) === noChoice(gAfter) && ['', 'gone'].includes(gAfter.ca16_craig_choice);
   step('g-reload-after-ask-one-reminder-no-new-ask', gBefore.ca16_craig_choice === '' && sameFlags && earlyRl.length === 0 && afterRl.length <= 1 && afterRl.every(x => x.t - tRl >= 44000), { gBefore, gAfter, reloadT: tRl, within40s: earlyRl, within80s: afterRl });
   }
 }
