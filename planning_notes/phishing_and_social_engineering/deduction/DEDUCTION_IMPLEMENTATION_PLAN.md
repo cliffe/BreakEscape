@@ -4035,8 +4035,8 @@ modules.
   variable (`{b_code}`), does not count. A missed spelling counts the lock as closed, which can only make
   DL8 quieter, so fixtures and missions write the code as digits on the line that gives it. The *after a
   wrong call* view re-reads the same lines with that view's globals (C's bedroom door from a contact, gated on
-  `c_keycard_revoked`; HaX's office code stays closed in that view, since its gate also needs both contacts
-  out).
+  `c_keycard_revoked`; HaX's office code stays closed in that view, since its gate also needs each contact
+  waiting, KO'd or wary, which the view does not assume).
 - *Opening facts*: cells with a route whose room is an opening room and whose source is not inside a
   container that is closed at the start (such a container is a closed place of its own for DL8's warning).
   Unknown and none do not count. An `npc` route's grant counts as opening only when its `#grant_fact` is
@@ -4817,18 +4817,25 @@ single anomaly is a non-suspect row (a maintenance badge out of hours), so compl
 contact; the K packet lists the rows). So the garage needs Novak's badge cloned in the office first. Once
 the keycard has been revoked, Ahmed or Baptiste can open the bedroom door with `#unlock_door` when asked
 (each offer gated on `c_keycard_revoked`, and a charged ask: it costs 15 influence against the contact's
-`wary` threshold like a question, §7.2, so a contact pressed earlier may already be wary and refuse; each
-carries `"unlockable": ["c_bedroom"]`, and HaX lists any room his ink unlocks). The door log uses `logType: "vpn"` with explicit `logEntries`, mapped as A's badge log
+`wary` threshold like a question, §7.2, so a contact pressed earlier may already be wary and refuse; both
+contacts carry the witness influence block of §7.2, so each has a `ded_c_<s>_wary` global, Ahmed's
+`ded_c_ahmed_wary` and Baptiste's `ded_c_baptiste_wary`; each carries `"unlockable": ["c_bedroom"]`, and HaX
+lists any room his ink unlocks). The door log uses `logType: "vpn"` with explicit `logEntries`, mapped as A's badge log
 is (§9.2: `user` = badge holder, `ip` = the door, here `GARAGE`, `country` `UK`, `mfa` `YES`, `result`
 `ACCEPT`, `timestamp` the swipe time; the USER and TIME filters work, the other menus do not discriminate,
 accepted for a test fixture only; its `minigameData` follows `scenarios/sis02_energy` field for field).
 **The office code has two sources:** Baptiste's bag, and HaX, who offers it only when the keycard has been
-revoked **and** no contact is left who could open the bedroom (his choice is gated on `c_keycard_revoked
-and (c_waiting_ded_c_ahmed or c_out_ded_c_ahmed) and (c_waiting_ded_c_baptiste or c_out_ded_c_baptiste)`,
-where `c_out_<s>` is that contact's `globalVarOnKO`, declared false), so a wrong call never strands the
-office but is no shortcut either. A first wrong call costs the keycard, and the bedroom then takes a
-contact's charged favour (influence spent, or a wary refusal) before the drawer; that detour is the
-in-play cost DL9 counts as `costly`, and HaX's code is the safety net once nobody can open the door. Start
+revoked **and** no contact is left who would open the bedroom: each contact is waiting, KO'd or wary (his
+choice is gated on `c_keycard_revoked and (c_waiting_ded_c_ahmed or c_out_ded_c_ahmed or ded_c_ahmed_wary)
+and (c_waiting_ded_c_baptiste or c_out_ded_c_baptiste or ded_c_baptiste_wary)`, where `c_out_<s>` is that
+contact's `globalVarOnKO`, declared false; ink reads the wary globals live, so the choice appears the moment
+the last willing contact turns wary). A wrong call therefore never strands the office and never forces a
+second verdict, but it is no shortcut either. A first wrong call costs the keycard, and the bedroom then
+takes a contact's charged ask (15 influence spent, or, from a contact pressed too far, a refusal that sends
+the player to HaX) before the drawer; that detour is the in-play cost DL9 counts as `costly`, and HaX's code
+is the safety net once nobody will open the door. The office matters: it holds the travel log (the PIN
+safe), Novak's bag and Novak herself (the badge clone the garage needs), so without it Ahmed and Novak stay
+open; only the bag or HaX's code opens its PIN door. Start
 inventory: lockpick, RFID cloner, keycard `c_keycard` (`type: "keycard"`, not `key`, which DL14 rejects for
 `remove_item`, with the card data the bedroom reader requires), the player's phone (`phoneId:
 "player_phone"`, `npcIds` naming HaX, who has the same `phoneId`). No fingerprint kit: nothing in C is
@@ -4893,7 +4900,8 @@ same with the office reached through HaX, with or without the bag.
   U); plus the drawer alone clear Baptiste and leave Ahmed and Novak open. No warning.
 - **After a wrong call** (the keycard removed, `c_keycard_revoked` set): the bedroom needs a contact's
   charged ask (Ahmed's or Baptiste's, whichever was not wrongly accused), and the office opens through the
-  bag's code; HaX's code only once both are out of the scene; the garage still opens with Novak's cloned badge (or the badge she left).
+  bag's code; HaX's code once neither contact will open the door (each waiting, KO'd or wary, so a wary
+  contact's refusal is never a dead end); the garage still opens with Novak's cloned badge (or the badge she left).
   Baptiste still clears through her never-went cell (the gossip) or, without it, by count once the travel
   log is read; Ahmed through the door log, Novak through her bag. DL6 passes.
 - **Released or still waiting.** A contact sent to wait is gone from the scene whether they are then
@@ -4902,11 +4910,14 @@ same with the office reached through HaX, with or without the bag.
   line hands over the badge first), and so does their door help (the bedroom's `#unlock_door` after a wrong
   call needs a contact still in the lounge). A released or waiting Ahmed takes the gossip with him; Baptiste
   is then decided by count once both quarry trips are seen in the travel log. Worked for every set of
-  contacts sent (released, locked or not), with every set of KOs, with and without a wrong call (125
-  combinations: none, KO, sent and locked, sent and not locked, sent and released, per contact;
-  `deduction/sim/`): every terminal state decides every contact still without a verdict. With nobody left
-  to open the bedroom after a wrong call, only Baptiste's field kit and the code copy in her bag are lost;
-  HaX gives the code, and Baptiste is decided by the travel log's count. DL6 passes.
+  contacts sent (released, locked or not), with every set of KOs, with and without a wrong call, and with
+  each of Ahmed and Baptiste wary or not from the start (500 combinations: none, KO, sent and locked, sent
+  and not locked, sent and released, per contact, times the four wariness pairs; the door ask is a charged
+  ask in `deduction/sim/`, so a contact pressed into wariness during the run refuses it too): every
+  terminal state decides every contact still without a verdict. Without the wary term in HaX's gate, 40 of
+  the 500 strand Ahmed or Novak (one contact KO'd by a wrong call, the other wary). With nobody left
+  willing to open the bedroom after a wrong call, only Baptiste's field kit and the code copy in her bag
+  are lost; HaX gives the code, and Baptiste is decided by the travel log's count. DL6 passes.
 - **Conformance sets** (P10-A builds each from `deduction/sim/`): O (all three open), O+bag (Baptiste
   clear), O+bag+office (Novak guilty, Baptiste clear, Ahmed open), O+bag+office+garage (all decided),
   O+office (the DL8 single-room set and the after-a-wrong-call set without the bag: Novak guilty, Baptiste
@@ -5051,6 +5062,11 @@ guilty count sends the player there (the brief stays silent on it, §3.1).
   suspicious isn't enough."; Finish; `c_case_solved` skipped; credits with the trust, network lines and both
   "<Full name> was taken down for nothing." lines (Ahmed's and Baptiste's). With Ahmed out before his gossip,
   Baptiste is decided by the travel log's count (the sim's C-wrong replay).
+- `bridge-deduction-c-wary.jsonl` (`deduction-c-wary:test_social_deduction_c`). C1 KO Ahmed (one wrong
+  call, the keycard gone). C2 press Baptiste with charged questions until `ded_c_baptiste_wary` is true;
+  his bedroom offer now refuses ("not now"), and no second verdict is given. C3 HaX offers the office code
+  at once (Baptiste wary, Ahmed out); the office through it, then Novak's bag, the clone and the garage
+  door log. Every contact still without a verdict is decided; the request log holds exactly one verdict.
 
 **Proves:** `any` containing `all` with `not`; KO and act as the only verdict routes; `verdict` from a
 trigger, for any number of contacts; `remove_item` with server persistence and an `at: "verdict"` override
@@ -5599,7 +5615,7 @@ follow this paragraph where they say otherwise.
 | **P10-T-B** Playtest B | Scripted regression playtest, 10–15 minutes with a reload, earned-secrets table; any "stuck" or "blocked" report is re-run on Sonnet before it counts | report only | the playtest-scenario skill, §9.1, the keyless server, `verify-run.rb` | Haiku 5.5 (Sonnet for the stuck check) | P10-T0-B | `verify-run.rb` shows `b_case_closed`; **T10** live: the page's bootstrap JSON (read in the page) has no removed key and no unearned cell before close; a reload before close and another after it show the same case view and, after close, the same debrief |
 | **P10-K-A** Fixture A | §9.2, in two checkpoints: (1) data (with A's `strings`), rooms, NPC records, triggers and objects, validator clean on data; (2) ink and the credits music event. The orchestrator checks checkpoint 1 before (2) starts | `scenarios/test_social_deduction_a/`; its cases in `conformance.json` and its atoms in `atoms.js` | as for B, plus `scenarios/test_finale_calls_credits` (credits pattern) | Opus 5.5 | P10-T0-B | as for B, plus the combat checks |
 | **P10-T0-A**, **-T-A** | §9.2; `JOBS` `deduction-a:test_social_deduction_a deduction-a-wrong:test_social_deduction_a deduction-a-out:test_social_deduction_a`. T0-A's A0 asserts A's `strings.stakesCostly` stakes line, and A2 to A4 assert each nudge's how line (§9.2). T-A also plays one stop-at-first-guilty order (name whoever first shows as guilty, then stop) | three bridge files | as for B | Sonnet (write), Haiku 5.5 (run) | P10-K-A | as for B |
-| **P10-K-C**, **-T0-C**, **-T-C** | §9.3; `JOBS` `deduction-c:test_social_deduction_c deduction-c-wrong:test_social_deduction_c`. K-C writes the release ink, the `c_released_<id>` globals, C's `debrief.notes` and the release credits lines; T0-C adds bridge step C3b (a release, then a reload) and C5's note and credits checks; T-C plays one stop-at-first-guilty order and adds a newcomer persona who sends an innocent to wait, then finds what clears them and releases them | `scenarios/test_social_deduction_c/`, two bridge files; K-C: its cases in `conformance.json` and its atoms in `atoms.js` | as for A | Opus 5.5 / Sonnet (write), Haiku 5.5 (run) / Haiku 5.5 (newcomer persona: Sonnet) | P10-T0-A | as for B, plus the server-side remove |
+| **P10-K-C**, **-T0-C**, **-T-C** | §9.3; `JOBS` `deduction-c:test_social_deduction_c deduction-c-wrong:test_social_deduction_c deduction-c-wary:test_social_deduction_c`. K-C writes the release ink, the `c_released_<id>` globals, C's `debrief.notes` and the release credits lines; T0-C adds bridge step C3b (a release, then a reload) and C5's note and credits checks; T-C plays one stop-at-first-guilty order and adds a newcomer persona who sends an innocent to wait, then finds what clears them and releases them | `scenarios/test_social_deduction_c/`, two bridge files; K-C: its cases in `conformance.json` and its atoms in `atoms.js` | as for A | Opus 5.5 / Sonnet (write), Haiku 5.5 (run) / Haiku 5.5 (newcomer persona: Sonnet) | P10-T0-A | as for B, plus the server-side remove |
 | **P10-K-D**, **-T0-D**, **-T-D** | §9.4; `JOBS` `deduction-d:test_social_deduction_d deduction-d-fail:test_social_deduction_d`. K-D records each D nudge's how line from its conformance state; T0-D asserts them | `scenarios/test_social_deduction_d/`, two bridge files; K-D: its cases in `conformance.json` and its atoms in `atoms.js` (the glass's lost-lift outcome and the steward's fallback topic included) | as for A | Opus 5.5 / Sonnet (write), Haiku 5.5 (run) / Haiku 5.5 | P10-T0-C | as for B, plus the loss through honest credits and its reload; each bridge finishes inside 600 s |
 
 **Wave 5: docs, review, regression, blind playtest.**
