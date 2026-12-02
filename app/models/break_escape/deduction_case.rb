@@ -707,7 +707,11 @@ module BreakEscape
       return unless rec.is_a?(Hash) && rec['effects'].is_a?(Array)
 
       g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
-      rec['effects'] = rec['effects'].reject { |e| e.is_a?(Hash) && g["ded_ran:#{e['token']}"] == true }
+      kept = rec['effects'].reject { |e| e.is_a?(Hash) && g["ded_ran:#{e['token']}"] == true }
+      return if kept.length == rec['effects'].length
+
+      rec['effects'] = kept
+      save! # a repeat answer saves nothing else, and the record must shrink
     end
 
     def deduction_holds_item?(item_id)

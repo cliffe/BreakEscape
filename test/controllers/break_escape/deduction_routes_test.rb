@@ -133,7 +133,7 @@ module BreakEscape
       }
     end
 
-    def ded_game(state = {}, **opts)
+    def ded_game(state: {}, **opts)
       s = flag_scenario
       s['social']['deduction'] = case_config(**opts)
       s['objectives'] = [{ 'aimId' => 'aim_case', 'title' => 'Case', 'missionConclusion' => true,
@@ -210,6 +210,7 @@ module BreakEscape
       assert_equal 1, game.player_state.dig('deduction', 'effects').length
       # The browser marks the effect run: the next request prunes it and the repeat carries none
       put sync_state_game_url(game), params: { globalVariables: { 'ded_ran:v:ded_b' => true } }, as: :json
+      assert_equal true, globals(game)['ded_ran:v:ded_b'], response.body
       assert_equal [], ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')['effects']
       assert_equal [], game.reload.player_state.dig('deduction', 'effects')
     end
@@ -304,7 +305,7 @@ module BreakEscape
 
     test 'retry declined discloses; retry refused when none is due' do
       game = ded_game(verdict_when: 'final', retries: 1)
-      ded(game, 'close', verdicts: [{ suspect: 'ded_b', value: 'guilty' }])
+      ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty' }, { suspect: 'ded_b', value: 'guilty' }])
       body = ded(game, 'retry', choice: 'decline')
       assert body.dig('case', 'disclosed')
       assert_equal 'used', body.dig('case', 'retry')
@@ -318,7 +319,7 @@ module BreakEscape
     test 'a favour for an innocent runs the reward only, once' do
       game = ded_game
       body = ded(game, 'favour', suspect: 'ded_b')
-      assert_equal({ 'deduction_favour_ded_b' => true, 'b_helped' => true }, body['serverGlobals'])
+      assert_equal({ 'b_flagged' => true, 'deduction_favour_ded_b' => true, 'b_helped' => true }, body['serverGlobals'])
       assert_includes body['facts'].keys, 'c_b_office'
       assert_equal ['ded_b'], body.dig('case', 'favours')
       again = ded(game, 'favour', suspect: 'ded_b')
@@ -376,7 +377,7 @@ module BreakEscape
     end
 
     test 'onEarn on a pickup writes only when its condition holds, and the add answer carries it' do
-      game = ded_game('globalVariables' => { 'gate_ok' => true })
+      game = ded_game(state: { 'globalVariables' => { 'gate_ok' => true } })
       body = add_item(game, { id: 'evidence', type: 'notes', name: 'Evidence' })
       assert_equal({ 'a_item_seen' => true }, body['serverGlobals'])
       off = ded_game
@@ -387,7 +388,7 @@ module BreakEscape
     end
 
     test 'a knocked-out suspect: the earn records g:<cell> and writes nothing' do
-      game = ded_game('encounteredNPCs' => ['ded_a'])
+      game = ded_game(state: { 'encounteredNPCs' => ['ded_a'] })
       game.define_singleton_method(:npc_defeated?) { |id| id == 'ded_a' }
       game.earn_cells!(['c_a_motive'])
       assert_includes game.player_state.dig('deduction', 'ran'), 'g:c_a_motive'
