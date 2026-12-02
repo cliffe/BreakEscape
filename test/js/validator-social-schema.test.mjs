@@ -188,10 +188,10 @@ test('genuineCopy.reportCostOnlyWhenMarkedDown takes a boolean only', { skip }, 
 
 test('verdictHints.afterMs is 0 or 3000 to 120000, as the validator and hintPolicy have it', { skip }, () => {
   const mk = (v) => { const j = clone(); j.social.triageSets[0].verdictHints = { mode: 'layer', afterMs: v }; return j; };
-  const [zero, low, mid, high, over] = schemaRun([mk(0), mk(1500), mk(20000), mk(120000), mk(120001)]);
-  assert.deepEqual(zero, { social: [], other: [] });
-  assert.deepEqual(mid, { social: [], other: [] });
-  assert.deepEqual(high, { social: [], other: [] });
-  assert.ok(low.social.length >= 1, 'afterMs 1500 should be rejected');
-  assert.ok(over.social.length >= 1, 'afterMs 120001 should be rejected');
+  const cases = [[0, true], [1, false], [1500, false], [2999, false], [3000, true], [20000, true], [120000, true], [120001, false]];
+  const out = schemaRun(cases.map(([v]) => mk(v)));
+  cases.forEach(([v, valid], i) => {
+    if (valid) assert.deepEqual(out[i], { social: [], other: [] }, `afterMs ${v} should be accepted`);
+    else assert.ok(out[i].social.length >= 1, `afterMs ${v} should be rejected`);
+  });
 });

@@ -40,7 +40,7 @@ const errors = (out) => mine(out, /^❌/);
 const warns = (out) => mine(out, /^⚠/);
 
 test('a valid verdictHints passes', { skip }, () => {
-  for (const vh of [{}, { mode: 'layer' }, { mode: 'always', afterMs: 0 }, { mode: 'off' }, { afterMs: 5000, afterWrong: false }, { mode: 'layer', afterMs: 120000 }]) {
+  for (const vh of [{}, { mode: 'layer' }, { mode: 'always', afterMs: 0 }, { afterMs: 3000 }, { mode: 'off' }, { afterMs: 5000, afterWrong: false }, { mode: 'layer', afterMs: 120000 }]) {
     const out = lintJson(base({ verdictHints: vh }));
     assert.deepEqual(errors(out), [], JSON.stringify(vh));
     assert.deepEqual(warns(out), [], JSON.stringify(vh));
