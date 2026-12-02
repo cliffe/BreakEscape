@@ -4,6 +4,7 @@ VAR sc5_scope_shown = false
 VAR sc5_cloned_guard = false
 VAR sc5_stores_by_clone = false
 VAR sc5_client_signoff = false
+VAR sc5_doorlog_flagged = false
 VAR deduction_closed = false
 
 === start ===
@@ -20,7 +21,7 @@ Sam Tully: Still here. Ten minutes till my bus, so ask away.
 + {sc5_scope_shown and not sc5_cloned_guard} [Can I copy your badge for the test?] -> clone
 + {sc5_scope_shown} [What's the key safe code?] -> key_safe
 + [Talk me through the door log.] -> door_log
-+ {sc5_scope_shown and not sc5_client_signoff and not deduction_closed} [Can the site manager sign off a port cut?] -> site_manager
++ {sc5_scope_shown and not sc5_client_signoff and not deduction_closed} [Can the site manager sign off a Wi-Fi block?] -> site_manager
 + [Thanks, Sam.] -> leave
 
 === scope ===
@@ -44,8 +45,11 @@ Sam Tully: Don't go buying lunch on it.
 -> hub.topics
 
 === door_log ===
-Sam Tully: If you see the night cleaner on it, she mops the clean room Thursday nights. She's gone home now.
 Sam Tully: Terminal's by the case file. Every swipe lands there. Flag whatever looks odd.
+{ sc5_doorlog_flagged:
+    Sam Tully: That refused swipe in the night? The cleaner, trying her visitor pass on the clean room again.
+    Sam Tully: She's not on the list for in there. She mops the corridor outside it.
+}
 { sc5_stores_by_clone:
     Sam Tully: That stores swipe this morning wasn't me, mind. I was sat right here.
     Sam Tully: The log only knows the card. It's got no idea whose hand it was in.

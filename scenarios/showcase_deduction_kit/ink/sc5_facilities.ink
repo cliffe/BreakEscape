@@ -4,7 +4,7 @@
 
 === start ===
 Owen Brack: Tester, is it? Owen. Facilities. If it leaks, hums or bangs, it's mine.
-Owen Brack: Mind the pipes by the door. They bite.
+Owen Brack: Anything round here that hisses, leave it to me.
 -> hub.topics
 
 === hub ===

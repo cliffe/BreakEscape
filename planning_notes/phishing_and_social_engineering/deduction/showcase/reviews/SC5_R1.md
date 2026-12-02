@@ -217,3 +217,36 @@ Port maps (`scenario.json.erb:1504`, `:1509`, and the other three maps); forensi
 | Blocker | 0 |
 | Major | 5 |
 | Minor | 11 |
+
+## Round 1 outcomes
+
+Fixed in commit "Showcase SC5: review R1 fixes" (2026-12-02).
+
+| # | Outcome |
+|---|---|
+| M1 | Done. `s5` is a refused swipe (`Fri 02:14`, `denied`), moved after `s6` because seed rows must ascend (id kept). Label "Flag the swipe that was refused". Tully's cleaner lines now sit inside `{ sc5_doorlog_flagged: }`: he closes the row after the flag and no longer explains it beforehand |
+| M2 | Done: `"skipFinalTrace": true` on the board, read by P10b-E15 (`81b80dc6f`). Bridge job 1 step 8 asserts no slot prompt (sheet updated) |
+| M3 | Done. Brief "Out of scope: forcing any lock."; lockpick "Part of the kit. Forcing a lock is outside this test's scope."; case sheet §2.1, §10.1 and §11.3 match. SHOWCASE_PLAN.md §6 left for its owner (file modified by another session) |
+| M4 | Done. `t_sc5_stores_clone` adds the "Door log" hint (names no suspect) |
+| M5 | Done by moving the cut to the evidence: the four maps are now lab Wi-Fi access lists ("<Name>'s unenrolled devices are allowed onto the lab Wi-Fi", button BLOCK DEVICES, "until IT re-enrols them"). Two sign-offs kept. HaX hub line under `{ sc5_wifi_viewed and not deduction_closed }` gives the reason in play. Brief, Tully, HaX and debrief wording follow. Ids and vars unchanged |
+| m1 | Done ("A referral went to…") |
+| m2 | Done (both texts) |
+| m3 | Done (tamper B names the tracker) |
+| m4 | Done by wording: Ferro "Right. Back to the coating."; Brack "Anything round here that hisses, leave it to me." |
+| m5 | Done ("Brack's card: …", "Dane's card: …") |
+| m6 | Done: sheet says 18 route entries over 11 triggers |
+| m7 | Done: credits line "The asset tracker's own log filled the gap the clean-up left." on `sc5_tracker_paired && sc5_cleanup_go` |
+| m8 | Done: cleaner uses `female_office_worker` with its talk and viseme sheets; the warning is gone |
+| m9 | Open, for the bridge job (unchanged) |
+| m10 | Done: key-safe observation names the spare comms and desk keys |
+| m11 | Done: sticky `sc5_port_unauth_<s>` via `t_sc5_port_unauth_<s>` (condition `!sc5_isolation_authorised`); the four notes read it |
+
+Proof: validator `--strict-social --no-graph` **0 errors, 3 warnings** (20 s timed call, lockpick graph, `||`); dialoguelint
+"Totals by rule: none"; inkcheck clean on all six; loopcheck clean on `start` and `hub` of all six. No room changes, so
+door alignment is unchanged.
+
+Blind read (fresh Sonnet, comments stripped, truth withheld): Ferro 2, **Brack 7**, Cole 1, Dane 6; best guess Brack
+40 %, forced set Brack and Dane. No mechanical difference; Tully and HaX point at no one. The top pick is now a guilty
+suspect (R1's reader picked Dane). The cause is still the shared vague-evening shape (one guilty, one clear) and the
+other guilty suspect scores lowest, so the read stays near chance on the set. P-g holds, but watch it. One reader note
+acted on: Tully's cleaner line now reads "She mops the corridor outside it."

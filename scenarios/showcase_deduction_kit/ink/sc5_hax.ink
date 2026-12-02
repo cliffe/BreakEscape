@@ -7,6 +7,7 @@ VAR sc5_hax_briefed = false
 VAR sc5_hax_signoff = false
 VAR sc5_stores_by_clone = false
 VAR sc5_cleanup_go = false
+VAR sc5_wifi_viewed = false
 VAR sc5_isolation_authorised = false
 VAR sc5_port_sc5_tech = false
 VAR sc5_port_sc5_facilities = false
@@ -40,28 +41,31 @@ HaX here. What do you need?
 { sc5_cleanup_go and not deduction_closed:
     The clean-up's run. The asset tracker in the clean room keeps its own device log.
 }
+{ sc5_wifi_viewed and not deduction_closed:
+    If you want a device off the lab network before the interviews, the client has to say so: their IT and their site manager.
+}
 { sc5_port_sc5_tech:
-    Heads up: port's down at Nadia's desk.
+    Heads up: Nadia's devices are off the lab Wi-Fi.
 }
 { sc5_port_sc5_facilities:
-    Heads up: port's down at Owen's desk.
+    Heads up: Owen's devices are off the lab Wi-Fi.
 }
 { sc5_port_sc5_finance:
-    Heads up: port's down at Iris's desk.
+    Heads up: Iris's devices are off the lab Wi-Fi.
 }
 { sc5_port_sc5_contractor:
-    Heads up: port's down at Rupert's desk.
+    Heads up: Rupert's devices are off the lab Wi-Fi.
 }
 -> topics
 
 = topics
 + {not deduction_closed} [Read me what's on my board.] -> board
 + {not deduction_closed} [Where do I stand on each name?] -> nudge
-+ {not sc5_hax_signoff and not deduction_closed} [Can Brightwater IT sign off a port cut?] -> signoff
-+ {sc5_port_sc5_tech and not deduction_closed} [Put the port back at Nadia's desk.] -> restore_sc5_tech
-+ {sc5_port_sc5_facilities and not deduction_closed} [Put the port back at Owen's desk.] -> restore_sc5_facilities
-+ {sc5_port_sc5_finance and not deduction_closed} [Put the port back at Iris's desk.] -> restore_sc5_finance
-+ {sc5_port_sc5_contractor and not deduction_closed} [Put the port back at Rupert's desk.] -> restore_sc5_contractor
++ {not sc5_hax_signoff and not deduction_closed} [Can Brightwater IT sign off a Wi-Fi block?] -> signoff
++ {sc5_port_sc5_tech and not deduction_closed} [Let Nadia's devices back on the Wi-Fi.] -> restore_sc5_tech
++ {sc5_port_sc5_facilities and not deduction_closed} [Let Owen's devices back on the Wi-Fi.] -> restore_sc5_facilities
++ {sc5_port_sc5_finance and not deduction_closed} [Let Iris's devices back on the Wi-Fi.] -> restore_sc5_finance
++ {sc5_port_sc5_contractor and not deduction_closed} [Let Rupert's devices back on the Wi-Fi.] -> restore_sc5_contractor
 + {sc5_stores_by_clone} [The log says Sam went into the stores.] -> clone_row
 + [Talk soon.] -> bye
 
@@ -103,22 +107,22 @@ That's one sign-off. Sam Tully can reach the site manager for the other.
 
 === restore_sc5_tech ===
 ~ sc5_port_sc5_tech = false
-Done. IT will re-patch Nadia's port now. #set_global:sc5_port_sc5_tech:false
+Done. IT will re-enrol Nadia's devices now. #set_global:sc5_port_sc5_tech:false
 -> hub.topics
 
 === restore_sc5_facilities ===
 ~ sc5_port_sc5_facilities = false
-Done. IT will re-patch Owen's port now. #set_global:sc5_port_sc5_facilities:false
+Done. IT will re-enrol Owen's devices now. #set_global:sc5_port_sc5_facilities:false
 -> hub.topics
 
 === restore_sc5_finance ===
 ~ sc5_port_sc5_finance = false
-Done. IT will re-patch Iris's port now. #set_global:sc5_port_sc5_finance:false
+Done. IT will re-enrol Iris's devices now. #set_global:sc5_port_sc5_finance:false
 -> hub.topics
 
 === restore_sc5_contractor ===
 ~ sc5_port_sc5_contractor = false
-Done. IT will re-patch Rupert's port now. #set_global:sc5_port_sc5_contractor:false
+Done. IT will re-enrol Rupert's devices now. #set_global:sc5_port_sc5_contractor:false
 -> hub.topics
 
 === clone_row ===

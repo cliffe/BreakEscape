@@ -34,3 +34,22 @@ Generator is scratch, not committed.
 2. Callout `body`, not `html` (above). HaX NPC is in `sc5_security`'s `npcs`, no position (as SC1's Dace).
 3. Stub dialogue is placeholder in the sheet's shapes; the ink agent rewrites it. Tully's knot has no `#set_global` on
    the clone line other than `#clone_keycard`.
+
+## Review R1 fixes (2026-12-02)
+
+See `reviews/SC5_R1.md` "Round 1 outcomes" for the full list. For the bridge writer:
+
+- **Seed row `s5`** is now `Fri 02:14`, `result: "denied"`, listed **after** `s6` (seed rows must ascend in time; id kept).
+  Flag label "Flag the swipe that was refused". Tully's cleaner lines now show only after the flag
+  (`{ sc5_doorlog_flagged: }`).
+- **Mixer board** has `"skipFinalTrace": true`, read since P10b-E15 (`81b80dc6f`). Job 1 step 8 asserts no slot prompt.
+- **The four `sc5_port_map_<s>` objects** are now lab Wi-Fi access lists (names "Wi-Fi access list, desk 2F-nn", button
+  BLOCK DEVICES). Object ids, rule ids, `severVar`, `rulesReviewedVar`, `auth` vars unchanged. Choice texts changed:
+  Tully "Can the site manager sign off a Wi-Fi block?"; HaX "Can Brightwater IT sign off a Wi-Fi block?" and
+  "Let <first name>'s devices back on the Wi-Fi."
+- **New:** globals `sc5_port_unauth_<s>` ×4 and triggers `t_sc5_port_unauth_<s>` ×4 (sticky; the unauthorised-block debrief
+  notes read them). `t_sc5_stores_clone` gains a "Door log" hint. HaX hub gains a line under `{ sc5_wifi_viewed }`.
+  Credits line on `sc5_tracker_paired && sc5_cleanup_go`. Cleaner sprite `female_office_worker` (+ talk, visemes).
+- Route count is **18 entries over 11 triggers** (sheet corrected). m9 (arc screenshot) still owed by the bridge job.
+- SHOWCASE_PLAN.md §6 still says "unless logged" (about line 1036); not edited here because another session has the
+  file modified. Its owner should drop the phrase.

@@ -1,6 +1,6 @@
 <%# Showcase SC5, "Access Review" (case sheet SC5_CASE_SHEET.md): an authorised physical test, four suspects, the physical kit as clue sources. Built from the case sheet. Not part of the campaign. %>
 {
-  "scenario_brief": "A prototype lens design from Brightwater Optics turned up for sale. SAFETYNET believes ENTROPY has been buying help from inside Brightwater. The client has signed an authorised physical test, and HaX has the scope.\n\nIn scope: the security desk, the office, the finance stores and the clean room; cloning the night guard's badge, with the client's consent (Sam Tully has been briefed); the facilities key safe. Out of scope unless logged: forcing any lock. Cutting a network port needs the client's two sign-offs.\n\nAccess: Someone who went into the clean room after hours and was paid from the outside wallet.\n\nExfiltration: Someone who was paid from the outside wallet and had their own device on the lab network.\n\nAnyone you refer will be interviewed. Anyone you don't is cleared.\n\nA match supports a referral and an interview, not a finding. Mark every name, then submit the review on the case file at the security desk. You submit it once.",
+  "scenario_brief": "A prototype lens design from Brightwater Optics turned up for sale. SAFETYNET believes ENTROPY has been buying help from inside Brightwater. The client has signed an authorised physical test, and HaX has the scope.\n\nIn scope: the security desk, the office, the finance stores and the clean room; cloning the night guard's badge, with the client's consent (Sam Tully has been briefed); the facilities key safe. Out of scope: forcing any lock. Blocking anyone's devices from the lab Wi-Fi needs the client's two sign-offs.\n\nAccess: Someone who went into the clean room after hours and was paid from the outside wallet.\n\nExfiltration: Someone who was paid from the outside wallet and had their own device on the lab network.\n\nAnyone you refer will be interviewed. Anyone you don't is cleared.\n\nA match supports a referral and an interview, not a finding. Mark every name, then submit the review on the case file at the security desk. You submit it once.",
   "show_scenario_brief": "once",
   "startRoom": "sc5_security",
   "startPosition": {
@@ -54,7 +54,7 @@
       "type": "lockpick",
       "name": "Lockpick set",
       "takeable": true,
-      "observations": "Part of the kit. Forcing a lock is out of scope unless you log it."
+      "observations": "Part of the kit. Forcing a lock is outside this test's scope."
     },
     {
       "type": "ble_scanner",
@@ -119,17 +119,6 @@
           "result": "ok"
         },
         {
-          "id": "s5",
-          "at": "Thu 22:40",
-          "event": "badge_swipe",
-          "as": "sc5_cleaner",
-          "where": {
-            "kind": "door",
-            "id": "sc5_cleanroom"
-          },
-          "result": "ok"
-        },
-        {
           "id": "s6",
           "at": "Thu 23:05",
           "event": "badge_swipe",
@@ -139,6 +128,17 @@
             "id": "sc5_cleanroom"
           },
           "result": "ok"
+        },
+        {
+          "id": "s5",
+          "at": "Fri 02:14",
+          "event": "badge_swipe",
+          "as": "sc5_cleaner",
+          "where": {
+            "kind": "door",
+            "id": "sc5_cleanroom"
+          },
+          "result": "denied"
         }
       ]
     }
@@ -212,12 +212,16 @@
             "condition": "globalVars.deduction_solved"
           },
           {
-            "text": "One referral went to someone the evidence did not support.",
+            "text": "A referral went to someone the evidence did not support.",
             "condition": "globalVars.sc5_referral_wrong"
           },
           {
             "text": "Someone the evidence supported was not referred.",
             "condition": "globalVars.sc5_referral_missed"
+          },
+          {
+            "text": "The asset tracker's own log filled the gap the clean-up left.",
+            "condition": "globalVars.sc5_tracker_paired && globalVars.sc5_cleanup_go"
           },
           {
             "text": "Some of it was done outside the scope.",
@@ -286,6 +290,10 @@
     "sc5_port_rules_sc5_facilities": false,
     "sc5_port_rules_sc5_finance": false,
     "sc5_port_rules_sc5_contractor": false,
+    "sc5_port_unauth_sc5_tech": false,
+    "sc5_port_unauth_sc5_facilities": false,
+    "sc5_port_unauth_sc5_finance": false,
+    "sc5_port_unauth_sc5_contractor": false,
     "sc5_hax_signoff": false,
     "sc5_client_signoff": false,
     "sc5_isolation_authorised": false,
@@ -343,6 +351,11 @@
           "type": "set_global",
           "key": "sc5_stores_by_clone",
           "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Door log",
+          "message": "The door log just recorded a swipe at the finance stores. Whose name is on it?"
         }
       ]
     },
@@ -638,7 +651,7 @@
             "sc5_contractor_device",
             "sc5_finance_device"
           ],
-          "text": "Two devices' rows are gone."
+          "text": "Two devices' rows are gone. The clean room has its own tracker."
         }
       ],
       "condition": "!globalVars.deduction_closed"
@@ -661,6 +674,66 @@
           "place": "the asset tracker's log"
         }
       ]
+    },
+    {
+      "id": "t_sc5_port_unauth_sc5_tech",
+      "on": "global_variable_changed:sc5_port_sc5_tech",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_port_unauth_sc5_tech",
+          "value": true
+        }
+      ],
+      "condition": "!globalVars.sc5_isolation_authorised"
+    },
+    {
+      "id": "t_sc5_port_unauth_sc5_facilities",
+      "on": "global_variable_changed:sc5_port_sc5_facilities",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_port_unauth_sc5_facilities",
+          "value": true
+        }
+      ],
+      "condition": "!globalVars.sc5_isolation_authorised"
+    },
+    {
+      "id": "t_sc5_port_unauth_sc5_finance",
+      "on": "global_variable_changed:sc5_port_sc5_finance",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_port_unauth_sc5_finance",
+          "value": true
+        }
+      ],
+      "condition": "!globalVars.sc5_isolation_authorised"
+    },
+    {
+      "id": "t_sc5_port_unauth_sc5_contractor",
+      "on": "global_variable_changed:sc5_port_sc5_contractor",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_port_unauth_sc5_contractor",
+          "value": true
+        }
+      ],
+      "condition": "!globalVars.sc5_isolation_authorised"
     }
   ],
   "timers": [
@@ -780,7 +853,7 @@
             "anomaly": {
               "rowId": "s5"
             },
-            "flagActionLabel": "Flag the odd swipe",
+            "flagActionLabel": "Flag the swipe that was refused",
             "flagActions": [],
             "completionActions": [
               {
@@ -799,7 +872,7 @@
           "locked": true,
           "lockType": "pin",
           "requires": "3816",
-          "observations": "The facilities key safe. A four-digit keypad.",
+          "observations": "The facilities key safe. A four-digit keypad. The spare keys hang inside: comms closet and office desks.",
           "position": {
             "x": 8,
             "y": 5
@@ -1063,6 +1136,7 @@
                 "time": "2026-11-28T09:00Z"
               }
             ],
+            "skipFinalTrace": true,
             "completionText": "Each deposit came out in one wallet. Whose wallet it was is now on the board.",
             "stateWrites": {
               "onMatched": {
@@ -1096,7 +1170,9 @@
             "x": 3,
             "y": 6
           },
-          "spriteSheet": "female_office_worker_v2",
+          "spriteSheet": "female_office_worker",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
           "behavior": {
             "initiallyHidden": true
           }
@@ -1133,7 +1209,7 @@
               "name": "Tracker log",
               "takeable": true,
               "readable": true,
-              "text": "Personal devices seen in the clean room, last 7 days (Bluetooth and lab Wi-Fi): Iris Cole's phone, Nadia Ferro's phone. Nothing seen for Owen Brack or Rupert Dane."
+              "text": "Personal devices heard by the clean-room tracker, last 7 days (Bluetooth and lab Wi-Fi, which reaches the office floor): Iris Cole's phone, Nadia Ferro's phone. Nothing seen for Owen Brack or Rupert Dane."
             }
           ]
         }
@@ -1372,7 +1448,7 @@
                 "blocks": [
                   {
                     "type": "p",
-                    "html": "Office PCs are on the wired LAN and do not show here. Each row is one member of clean-room staff."
+                    "html": "Office PCs are on the wired LAN and do not show here. Each row is one member of staff."
                   },
                   {
                     "type": "log-table",
@@ -1439,12 +1515,12 @@
         {
           "type": "network-segmentation-map",
           "id": "sc5_port_map_sc5_tech",
-          "name": "Patch panel, desk 2F-11",
+          "name": "Wi-Fi access list, desk 2F-11",
           "takeable": false,
-          "observations": "The patch panel port for desk 2F-11.",
+          "observations": "The lab Wi-Fi access list for the person at desk 2F-11.",
           "minigameData": {
-            "title": "PATCH PANEL: NADIA FERRO'S DESK",
-            "severButtonLabel": "CUT PORT",
+            "title": "LAB WI-FI ACCESS: NADIA FERRO",
+            "severButtonLabel": "BLOCK DEVICES",
             "severVar": "sc5_port_sc5_tech",
             "rulesReviewedVar": "sc5_port_rules_sc5_tech",
             "auth": {
@@ -1482,42 +1558,42 @@
               },
               {
                 "slot": "legacy",
-                "label": "Nadia Ferro's desk port",
+                "label": "Nadia Ferro's own devices",
                 "devices": [
-                  "Desk dock",
-                  "Desk phone",
-                  "Anything plugged in"
+                  "Personal phone",
+                  "Personal laptop",
+                  "Anything not enrolled"
                 ]
               }
             ],
             "rules": [
               {
                 "id": "desk_sc5_tech",
-                "label": "Desk port 2F-11",
-                "title": "Nadia Ferro's desk port reaches the lab network",
+                "label": "Exception 2F-11",
+                "title": "Nadia Ferro's unenrolled devices are allowed onto the lab Wi-Fi",
                 "connectionType": "curved",
                 "fromSlot": "legacy",
                 "toSlot": "clinical",
                 "consequences": [
                   {
                     "severity": "high",
-                    "text": "A phone or laptop plugged in at this desk can reach the lab file share.",
+                    "text": "A personal phone or laptop in this name can join the lab Wi-Fi and reach the lab file share.",
                     "isAttackPath": true
                   },
                   {
                     "severity": "low",
-                    "text": "Cutting it takes the desk's dock and phone offline until IT re-patches it."
+                    "text": "Blocking it drops this person's own devices from the lab Wi-Fi until IT re-enrols them."
                   }
                 ]
               }
             ],
             "defaultConsequences": [
               {
-                "section": "Before you cut",
+                "section": "Before you block",
                 "items": [
                   {
                     "severity": "medium",
-                    "text": "Cutting a client's port is the client's call. Check both sign-offs first."
+                    "text": "Blocking a client's staff is the client's call. Check both sign-offs first."
                   }
                 ]
               }
@@ -1525,22 +1601,22 @@
             "severConsequences": [
               {
                 "severity": "low",
-                "text": "Port down. Nadia Ferro's desk has no network until IT re-patches it."
+                "text": "Blocked. Nadia Ferro's own devices are off the lab Wi-Fi until IT re-enrols them."
               },
               {
                 "severity": "medium",
-                "text": "Nothing at that desk can reach the lab network now."
+                "text": "No unenrolled device in that name can reach the lab network now."
               }
             ],
             "modalConsequences": [
-              "Nadia Ferro's dock and desk phone go offline.",
-              "IT must re-patch the port to undo it."
+              "Nadia Ferro's own phone and laptop drop off the lab Wi-Fi.",
+              "IT must re-enrol them to undo it."
             ],
-            "confirmText": "This will cut Nadia Ferro's desk port off from the lab network.",
-            "consequencesLabel": "WHAT THE DESK LOSES:",
-            "rulesIntro": "One old exception lets this desk port reach the lab network.",
-            "severLockedHint": "CUT PORT is locked until you open the port's rule: click the orange dashed line.",
-            "severReadyHint": "Check both sign-offs before you cut."
+            "confirmText": "This will block Nadia Ferro's own devices from the lab Wi-Fi.",
+            "consequencesLabel": "WHAT THEY LOSE:",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi.",
+            "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
+            "severReadyHint": "Check both sign-offs before you block."
           },
           "position": {
             "x": 2,
@@ -1550,12 +1626,12 @@
         {
           "type": "network-segmentation-map",
           "id": "sc5_port_map_sc5_facilities",
-          "name": "Patch panel, desk 2F-12",
+          "name": "Wi-Fi access list, desk 2F-12",
           "takeable": false,
-          "observations": "The patch panel port for desk 2F-12.",
+          "observations": "The lab Wi-Fi access list for the person at desk 2F-12.",
           "minigameData": {
-            "title": "PATCH PANEL: OWEN BRACK'S DESK",
-            "severButtonLabel": "CUT PORT",
+            "title": "LAB WI-FI ACCESS: OWEN BRACK",
+            "severButtonLabel": "BLOCK DEVICES",
             "severVar": "sc5_port_sc5_facilities",
             "rulesReviewedVar": "sc5_port_rules_sc5_facilities",
             "auth": {
@@ -1593,42 +1669,42 @@
               },
               {
                 "slot": "legacy",
-                "label": "Owen Brack's desk port",
+                "label": "Owen Brack's own devices",
                 "devices": [
-                  "Desk dock",
-                  "Desk phone",
-                  "Anything plugged in"
+                  "Personal phone",
+                  "Personal laptop",
+                  "Anything not enrolled"
                 ]
               }
             ],
             "rules": [
               {
                 "id": "desk_sc5_facilities",
-                "label": "Desk port 2F-12",
-                "title": "Owen Brack's desk port reaches the lab network",
+                "label": "Exception 2F-12",
+                "title": "Owen Brack's unenrolled devices are allowed onto the lab Wi-Fi",
                 "connectionType": "curved",
                 "fromSlot": "legacy",
                 "toSlot": "clinical",
                 "consequences": [
                   {
                     "severity": "high",
-                    "text": "A phone or laptop plugged in at this desk can reach the lab file share.",
+                    "text": "A personal phone or laptop in this name can join the lab Wi-Fi and reach the lab file share.",
                     "isAttackPath": true
                   },
                   {
                     "severity": "low",
-                    "text": "Cutting it takes the desk's dock and phone offline until IT re-patches it."
+                    "text": "Blocking it drops this person's own devices from the lab Wi-Fi until IT re-enrols them."
                   }
                 ]
               }
             ],
             "defaultConsequences": [
               {
-                "section": "Before you cut",
+                "section": "Before you block",
                 "items": [
                   {
                     "severity": "medium",
-                    "text": "Cutting a client's port is the client's call. Check both sign-offs first."
+                    "text": "Blocking a client's staff is the client's call. Check both sign-offs first."
                   }
                 ]
               }
@@ -1636,22 +1712,22 @@
             "severConsequences": [
               {
                 "severity": "low",
-                "text": "Port down. Owen Brack's desk has no network until IT re-patches it."
+                "text": "Blocked. Owen Brack's own devices are off the lab Wi-Fi until IT re-enrols them."
               },
               {
                 "severity": "medium",
-                "text": "Nothing at that desk can reach the lab network now."
+                "text": "No unenrolled device in that name can reach the lab network now."
               }
             ],
             "modalConsequences": [
-              "Owen Brack's dock and desk phone go offline.",
-              "IT must re-patch the port to undo it."
+              "Owen Brack's own phone and laptop drop off the lab Wi-Fi.",
+              "IT must re-enrol them to undo it."
             ],
-            "confirmText": "This will cut Owen Brack's desk port off from the lab network.",
-            "consequencesLabel": "WHAT THE DESK LOSES:",
-            "rulesIntro": "One old exception lets this desk port reach the lab network.",
-            "severLockedHint": "CUT PORT is locked until you open the port's rule: click the orange dashed line.",
-            "severReadyHint": "Check both sign-offs before you cut."
+            "confirmText": "This will block Owen Brack's own devices from the lab Wi-Fi.",
+            "consequencesLabel": "WHAT THEY LOSE:",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi.",
+            "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
+            "severReadyHint": "Check both sign-offs before you block."
           },
           "position": {
             "x": 4,
@@ -1661,12 +1737,12 @@
         {
           "type": "network-segmentation-map",
           "id": "sc5_port_map_sc5_finance",
-          "name": "Patch panel, desk 2F-14",
+          "name": "Wi-Fi access list, desk 2F-14",
           "takeable": false,
-          "observations": "The patch panel port for desk 2F-14.",
+          "observations": "The lab Wi-Fi access list for the person at desk 2F-14.",
           "minigameData": {
-            "title": "PATCH PANEL: IRIS COLE'S DESK",
-            "severButtonLabel": "CUT PORT",
+            "title": "LAB WI-FI ACCESS: IRIS COLE",
+            "severButtonLabel": "BLOCK DEVICES",
             "severVar": "sc5_port_sc5_finance",
             "rulesReviewedVar": "sc5_port_rules_sc5_finance",
             "auth": {
@@ -1704,42 +1780,42 @@
               },
               {
                 "slot": "legacy",
-                "label": "Iris Cole's desk port",
+                "label": "Iris Cole's own devices",
                 "devices": [
-                  "Desk dock",
-                  "Desk phone",
-                  "Anything plugged in"
+                  "Personal phone",
+                  "Personal laptop",
+                  "Anything not enrolled"
                 ]
               }
             ],
             "rules": [
               {
                 "id": "desk_sc5_finance",
-                "label": "Desk port 2F-14",
-                "title": "Iris Cole's desk port reaches the lab network",
+                "label": "Exception 2F-14",
+                "title": "Iris Cole's unenrolled devices are allowed onto the lab Wi-Fi",
                 "connectionType": "curved",
                 "fromSlot": "legacy",
                 "toSlot": "clinical",
                 "consequences": [
                   {
                     "severity": "high",
-                    "text": "A phone or laptop plugged in at this desk can reach the lab file share.",
+                    "text": "A personal phone or laptop in this name can join the lab Wi-Fi and reach the lab file share.",
                     "isAttackPath": true
                   },
                   {
                     "severity": "low",
-                    "text": "Cutting it takes the desk's dock and phone offline until IT re-patches it."
+                    "text": "Blocking it drops this person's own devices from the lab Wi-Fi until IT re-enrols them."
                   }
                 ]
               }
             ],
             "defaultConsequences": [
               {
-                "section": "Before you cut",
+                "section": "Before you block",
                 "items": [
                   {
                     "severity": "medium",
-                    "text": "Cutting a client's port is the client's call. Check both sign-offs first."
+                    "text": "Blocking a client's staff is the client's call. Check both sign-offs first."
                   }
                 ]
               }
@@ -1747,22 +1823,22 @@
             "severConsequences": [
               {
                 "severity": "low",
-                "text": "Port down. Iris Cole's desk has no network until IT re-patches it."
+                "text": "Blocked. Iris Cole's own devices are off the lab Wi-Fi until IT re-enrols them."
               },
               {
                 "severity": "medium",
-                "text": "Nothing at that desk can reach the lab network now."
+                "text": "No unenrolled device in that name can reach the lab network now."
               }
             ],
             "modalConsequences": [
-              "Iris Cole's dock and desk phone go offline.",
-              "IT must re-patch the port to undo it."
+              "Iris Cole's own phone and laptop drop off the lab Wi-Fi.",
+              "IT must re-enrol them to undo it."
             ],
-            "confirmText": "This will cut Iris Cole's desk port off from the lab network.",
-            "consequencesLabel": "WHAT THE DESK LOSES:",
-            "rulesIntro": "One old exception lets this desk port reach the lab network.",
-            "severLockedHint": "CUT PORT is locked until you open the port's rule: click the orange dashed line.",
-            "severReadyHint": "Check both sign-offs before you cut."
+            "confirmText": "This will block Iris Cole's own devices from the lab Wi-Fi.",
+            "consequencesLabel": "WHAT THEY LOSE:",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi.",
+            "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
+            "severReadyHint": "Check both sign-offs before you block."
           },
           "position": {
             "x": 6,
@@ -1772,12 +1848,12 @@
         {
           "type": "network-segmentation-map",
           "id": "sc5_port_map_sc5_contractor",
-          "name": "Patch panel, desk 2F-15",
+          "name": "Wi-Fi access list, desk 2F-15",
           "takeable": false,
-          "observations": "The patch panel port for desk 2F-15.",
+          "observations": "The lab Wi-Fi access list for the person at desk 2F-15.",
           "minigameData": {
-            "title": "PATCH PANEL: RUPERT DANE'S DESK",
-            "severButtonLabel": "CUT PORT",
+            "title": "LAB WI-FI ACCESS: RUPERT DANE",
+            "severButtonLabel": "BLOCK DEVICES",
             "severVar": "sc5_port_sc5_contractor",
             "rulesReviewedVar": "sc5_port_rules_sc5_contractor",
             "auth": {
@@ -1815,42 +1891,42 @@
               },
               {
                 "slot": "legacy",
-                "label": "Rupert Dane's desk port",
+                "label": "Rupert Dane's own devices",
                 "devices": [
-                  "Desk dock",
-                  "Desk phone",
-                  "Anything plugged in"
+                  "Personal phone",
+                  "Personal laptop",
+                  "Anything not enrolled"
                 ]
               }
             ],
             "rules": [
               {
                 "id": "desk_sc5_contractor",
-                "label": "Desk port 2F-15",
-                "title": "Rupert Dane's desk port reaches the lab network",
+                "label": "Exception 2F-15",
+                "title": "Rupert Dane's unenrolled devices are allowed onto the lab Wi-Fi",
                 "connectionType": "curved",
                 "fromSlot": "legacy",
                 "toSlot": "clinical",
                 "consequences": [
                   {
                     "severity": "high",
-                    "text": "A phone or laptop plugged in at this desk can reach the lab file share.",
+                    "text": "A personal phone or laptop in this name can join the lab Wi-Fi and reach the lab file share.",
                     "isAttackPath": true
                   },
                   {
                     "severity": "low",
-                    "text": "Cutting it takes the desk's dock and phone offline until IT re-patches it."
+                    "text": "Blocking it drops this person's own devices from the lab Wi-Fi until IT re-enrols them."
                   }
                 ]
               }
             ],
             "defaultConsequences": [
               {
-                "section": "Before you cut",
+                "section": "Before you block",
                 "items": [
                   {
                     "severity": "medium",
-                    "text": "Cutting a client's port is the client's call. Check both sign-offs first."
+                    "text": "Blocking a client's staff is the client's call. Check both sign-offs first."
                   }
                 ]
               }
@@ -1858,22 +1934,22 @@
             "severConsequences": [
               {
                 "severity": "low",
-                "text": "Port down. Rupert Dane's desk has no network until IT re-patches it."
+                "text": "Blocked. Rupert Dane's own devices are off the lab Wi-Fi until IT re-enrols them."
               },
               {
                 "severity": "medium",
-                "text": "Nothing at that desk can reach the lab network now."
+                "text": "No unenrolled device in that name can reach the lab network now."
               }
             ],
             "modalConsequences": [
-              "Rupert Dane's dock and desk phone go offline.",
-              "IT must re-patch the port to undo it."
+              "Rupert Dane's own phone and laptop drop off the lab Wi-Fi.",
+              "IT must re-enrol them to undo it."
             ],
-            "confirmText": "This will cut Rupert Dane's desk port off from the lab network.",
-            "consequencesLabel": "WHAT THE DESK LOSES:",
-            "rulesIntro": "One old exception lets this desk port reach the lab network.",
-            "severLockedHint": "CUT PORT is locked until you open the port's rule: click the orange dashed line.",
-            "severReadyHint": "Check both sign-offs before you cut."
+            "confirmText": "This will block Rupert Dane's own devices from the lab Wi-Fi.",
+            "consequencesLabel": "WHAT THEY LOSE:",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi.",
+            "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
+            "severReadyHint": "Check both sign-offs before you block."
           },
           "position": {
             "x": 8,
@@ -1996,7 +2072,7 @@
       },
       "sc5_facilities_badge": {
         "text": "The door log shows Owen Brack's card into the clean room at 21:15.",
-        "label": "Brack: clean room after hours",
+        "label": "Brack's card: clean room after hours",
         "subject": "sc5_facilities",
         "source": "sc5_door_log",
         "deduction": {
@@ -2139,7 +2215,7 @@
       },
       "sc5_contractor_badge": {
         "text": "The door log shows Rupert Dane's card into the clean room at 23:05.",
-        "label": "Dane: clean room after hours",
+        "label": "Dane's card: clean room after hours",
         "subject": "sc5_contractor",
         "source": "sc5_door_log",
         "deduction": {
@@ -2405,23 +2481,23 @@
           },
           {
             "suspect": "sc5_tech",
-            "condition": "globalVars.sc5_port_sc5_tech && !globalVars.sc5_isolation_authorised",
-            "text": "You cut a port without the client's two sign-offs: outside the scope. (Nadia Ferro's desk.)"
+            "condition": "globalVars.sc5_port_unauth_sc5_tech",
+            "text": "You blocked Nadia Ferro's devices from the lab Wi-Fi without the client's two sign-offs: outside the scope."
           },
           {
             "suspect": "sc5_facilities",
-            "condition": "globalVars.sc5_port_sc5_facilities && !globalVars.sc5_isolation_authorised",
-            "text": "You cut a port without the client's two sign-offs: outside the scope. (Owen Brack's desk.)"
+            "condition": "globalVars.sc5_port_unauth_sc5_facilities",
+            "text": "You blocked Owen Brack's devices from the lab Wi-Fi without the client's two sign-offs: outside the scope."
           },
           {
             "suspect": "sc5_finance",
-            "condition": "globalVars.sc5_port_sc5_finance && !globalVars.sc5_isolation_authorised",
-            "text": "You cut a port without the client's two sign-offs: outside the scope. (Iris Cole's desk.)"
+            "condition": "globalVars.sc5_port_unauth_sc5_finance",
+            "text": "You blocked Iris Cole's devices from the lab Wi-Fi without the client's two sign-offs: outside the scope."
           },
           {
             "suspect": "sc5_contractor",
-            "condition": "globalVars.sc5_port_sc5_contractor && !globalVars.sc5_isolation_authorised",
-            "text": "You cut a port without the client's two sign-offs: outside the scope. (Rupert Dane's desk.)"
+            "condition": "globalVars.sc5_port_unauth_sc5_contractor",
+            "text": "You blocked Rupert Dane's devices from the lab Wi-Fi without the client's two sign-offs: outside the scope."
           }
         ]
       }

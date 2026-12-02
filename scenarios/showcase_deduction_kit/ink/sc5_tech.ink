@@ -27,5 +27,5 @@ Nadia Ferro: So I fuss. The clean room is fussier than me, and it's winning.
 -> hub.topics
 
 === leave ===
-Nadia Ferro: Right. Mind the benches on your way out. #exit_conversation
+Nadia Ferro: Right. Back to the coating. #exit_conversation
 -> hub.topics

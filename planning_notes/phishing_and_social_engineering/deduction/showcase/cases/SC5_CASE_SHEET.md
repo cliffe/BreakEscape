@@ -64,10 +64,10 @@ Placements:
 | clean room | asset tracker `sc5_asset_tracker` | 8, 5 |
 | comms | network log terminal `sc5_net_log` | 2, 6 |
 | comms | forensic platform `sc5_forensics` | 5, 6 |
-| comms | patch panel, desk 2F-11 `sc5_port_map_sc5_tech` | 2, 8 |
-| comms | patch panel, desk 2F-12 `sc5_port_map_sc5_facilities` | 4, 8 |
-| comms | patch panel, desk 2F-14 `sc5_port_map_sc5_finance` | 6, 8 |
-| comms | patch panel, desk 2F-15 `sc5_port_map_sc5_contractor` | 8, 8 |
+| comms | Wi-Fi access list, desk 2F-11 `sc5_port_map_sc5_tech` | 2, 8 |
+| comms | Wi-Fi access list, desk 2F-12 `sc5_port_map_sc5_facilities` | 4, 8 |
+| comms | Wi-Fi access list, desk 2F-14 `sc5_port_map_sc5_finance` | 6, 8 |
+| comms | Wi-Fi access list, desk 2F-15 `sc5_port_map_sc5_contractor` | 8, 8 |
 
 Phone NPC HaX has no position.
 
@@ -85,7 +85,7 @@ R1 round 5 answer 3).
 `takeable` is `false` unless stated. **No object has `triggerOnInteract`** (every grant is a top-level trigger;
 DL25 and DL26 quiet).
 
-- **`sc5_door_log`**: `"type": "ops_log_terminal"`, `"name": "Door log"`, `"observations": "The door controller's log for the last week. Anything odd gets flagged here."`, `"minigameData": { "logSource": "door_controller", "anomaly": { "rowId": "s5" }, "flagActionLabel": "Flag the odd swipe", "flagActions": [], "completionActions": [ { "type": "set_global", "key": "sc5_doorlog_flagged", "value": true } ] }`. The grant comes from flagging (§6, `t_sc5_doorlog`), because an object with a minigame cannot grant from `triggerOnInteract` (DL26). `completionActions` is used, not `flagActions`, because the route tracer reads `completionActions` (§0.6 SR5-1); the route still declares its room. A wrong row shows "NOT THIS ONE" and writes nothing (`ops-log-minigame.js:472-487`).
+- **`sc5_door_log`**: `"type": "ops_log_terminal"`, `"name": "Door log"`, `"observations": "The door controller's log for the last week. Anything odd gets flagged here."`, `"minigameData": { "logSource": "door_controller", "anomaly": { "rowId": "s5" }, "flagActionLabel": "Flag the swipe that was refused", "flagActions": [], "completionActions": [ { "type": "set_global", "key": "sc5_doorlog_flagged", "value": true } ] }`. The grant comes from flagging (§6, `t_sc5_doorlog`), because an object with a minigame cannot grant from `triggerOnInteract` (DL26). `completionActions` is used, not `flagActions`, because the route tracer reads `completionActions` (§0.6 SR5-1); the route still declares its room. A wrong row shows "NOT THIS ONE" and writes nothing (`ops-log-minigame.js:472-487`).
 - **`sc5_key_safe`**: `"type": "safe"`, `"name": "Key safe"`, `"locked": true, "lockType": "pin", "requires": "3816"`, `"observations": "The facilities key safe. A four-digit keypad."`, `"contents"`: **`sc5_comms_key`** `{ "type": "key", "name": "Comms closet key", "takeable": true, "opens_lock": "sc5_comms_lock", "keyPins": [40, 35, 50, 30], "observations": "Tag: COMMS 1." }` and **`sc5_drawer_key`** `{ "type": "key", "name": "Office desk key", "takeable": true, "opens_lock": "sc5_drawer_lock", "keyPins": [45, 30, 55, 35], "observations": "Tag: 2F DESKS (spare)." }`.
 - **`sc5_cole_drawer`** and **`sc5_ferro_drawer`** (P-d: identical lock fields): `"type": "safe"`, `"sprite": "exec_desk_drawer1"`, `"name": "Desk drawer"`, `"locked": true, "lockType": "key", "requires": "sc5_drawer_lock", "keyPins": [45, 30, 55, 35], "difficulty": "easy"`, observations `"A locked desk drawer. The name plate reads I. Cole."` / `"... reads N. Ferro."`. Both are authored objects, so `item_unlocked` is emitted from the `scenarioData` branch with `method` (`unlock-system.js:1907-1915`; the plan's worry about the second emit at `:1928-1941` does not arise for an authored object). Contents:
   - Cole's: **`sc5_seed_card`** `{ "type": "notes", "name": "Wallet recovery card", "takeable": true, "readable": true, "text": "A crypto wallet recovery card, twelve words in Iris Cole's hand. Pencilled underneath: 'Lens money. Two payments in from the outside wallet, 20 and 24 Nov.'" }`.
@@ -108,6 +108,7 @@ DL25 and DL26 quiet).
     { "id": "w4", "slot": "Nadia Ferro",      "amount": 1225, "time": "2026-11-26T15:40Z" },
     { "id": "w5", "slot": "Rupert Dane",      "amount": 2058, "time": "2026-11-27T12:00Z" },
     { "id": "w6", "slot": "Unknown wallet 9C", "amount": 1960, "time": "2026-11-28T09:00Z" } ],
+  "skipFinalTrace": true,
   "completionText": "Each deposit came out in one wallet. Whose wallet it was is now on the board.",
   "stateWrites": { "onMatched": {
     "dep_facilities": "sc5_mix_facilities", "dep_finance": "sc5_mix_finance",
@@ -120,7 +121,7 @@ DL25 and DL26 quiet).
   `required`: naming a single exit slot (`nameSlot`, `:165-183`) does not fit four exits, so the board is never
   "traced"; closing it is a normal exit (`:361-362`). The slot strings name suspects; DL32 does not read
   `minigameData`.
-- **`sc5_asset_tracker`**: `"type": "safe"`, `"name": "Asset tracker"`, `"locked": true, "lockType": "ble"`, `"mac": "B4:7E:0A:11:44:71"`, `"uuids": ["180F"]`, `"allowedPins": ["4471"]`, `"maxPinAttempts": 10`, `"onPairSetGlobal": { "sc5_tracker_paired": true }`, `"observations": "Brightwater asset tracker, clean room. Service PIN 4471."`, `"contents"`: **`sc5_tracker_log`** `{ "type": "notes", "name": "Tracker log", "takeable": true, "readable": true, "text": "Personal devices seen in the clean room, last 7 days (Bluetooth and lab Wi-Fi): Iris Cole's phone, Nadia Ferro's phone. Nothing seen for Owen Brack or Rupert Dane." }`. Pairing needs the start `ble_scanner` and opens the scanner pre-targeted (`unlock-system.js:1504-1534`); the server trusts the method (`game.rb:5299-5302`). `maxPinAttempts: 10` (SR5-3: attempts persist per device, `ble-scanner-minigame.js:217-233`, `:549-576`).
+- **`sc5_asset_tracker`**: `"type": "safe"`, `"name": "Asset tracker"`, `"locked": true, "lockType": "ble"`, `"mac": "B4:7E:0A:11:44:71"`, `"uuids": ["180F"]`, `"allowedPins": ["4471"]`, `"maxPinAttempts": 10`, `"onPairSetGlobal": { "sc5_tracker_paired": true }`, `"observations": "Brightwater asset tracker, clean room. Service PIN 4471."`, `"contents"`: **`sc5_tracker_log`** `{ "type": "notes", "name": "Tracker log", "takeable": true, "readable": true, "text": "Personal devices heard by the clean-room tracker, last 7 days (Bluetooth and lab Wi-Fi, which reaches the office floor): Iris Cole's phone, Nadia Ferro's phone. Nothing seen for Owen Brack or Rupert Dane." }`. Pairing needs the start `ble_scanner` and opens the scanner pre-targeted (`unlock-system.js:1504-1534`); the server trusts the method (`game.rb:5299-5302`). `maxPinAttempts: 10` (SR5-3: attempts persist per device, `ble-scanner-minigame.js:217-233`, `:549-576`).
 - **`sc5_net_log`**: `"type": "log_filter_terminal"`, `"name": "Network log"`, `"observations": "Sign-ins to the lab network, this morning."`, `"minigameData"` (`log-filter-minigame.js:191-212`; `logType: "vpn"` gives the columns TIMESTAMP, USER, IP, COUNTRY, MFA, RESULT, `:59-67`):
 
 ```json
@@ -179,7 +180,7 @@ DL25 and DL26 quiet).
     { "id": "wifi", "label": "WI-FI ASSOCIATIONS", "heading": "Personal devices on lab Wi-Fi, last 7 days",
       "onView": "sc5_wifi_viewed",
       "blocks": [
-        { "type": "p", "html": "Office PCs are on the wired LAN and do not show here. Each row is one member of clean-room staff." },
+        { "type": "p", "html": "Office PCs are on the wired LAN and do not show here. Each row is one member of staff." },
         { "type": "log-table", "columns": ["Staff member", "Personal devices on lab Wi-Fi", "Days seen"],
           "rows": [ { "cells": ["Nadia Ferro", "Phone (not enrolled)", "7 of 7"] },
                     { "cells": ["Owen Brack", "None", "0 of 7"] } ] },
@@ -197,13 +198,13 @@ DL25 and DL26 quiet).
   (`fdp_reviewed`, `forensic_chain_verified`) are not written; neither is read by a trigger.
 - **The four port maps** `sc5_port_map_<s>` (`<s>` ∈ `sc5_tech`, `sc5_facilities`, `sc5_finance`,
   `sc5_contractor`; desk numbers 2F-11, 2F-12, 2F-14, 2F-15; names Nadia Ferro, Owen Brack, Iris Cole, Rupert
-  Dane): `"type": "network-segmentation-map"`, `"name": "Patch panel, desk 2F-<nn>"`, `"observations": "The patch panel port for desk 2F-<nn>."`, `"minigameData"` = the plan's template (§6 "The port map template", every key as written there, `"connectionType": "curved"`, `"fromSlot": "legacy"`, `"toSlot": "clinical"`) with `"auth": { "itsecVar": "sc5_hax_signoff", "clinicalVar": "sc5_client_signoff", "resultVar": "sc5_isolation_authorised", "itsecLabel": "Brightwater IT security (on call)", "clinicalLabel": "Brightwater site manager", "claimRef": "the signed test scope" }`. Object names and observations carry the desk number only (DL32); the map's `title`, zones and texts name the person.
+  Dane): `"type": "network-segmentation-map"`, `"name": "Wi-Fi access list, desk 2F-<nn>"`, `"observations": "The lab Wi-Fi access list for the person at desk 2F-<nn>."` (R1 M5: the rule is "<Name>'s unenrolled devices are allowed onto the lab Wi-Fi", the zone `legacy` is "<Name>'s own devices", the button BLOCK DEVICES; ids, vars and keys unchanged), `"minigameData"` = the plan's template (§6 "The port map template", every key as written there, `"connectionType": "curved"`, `"fromSlot": "legacy"`, `"toSlot": "clinical"`) with `"auth": { "itsecVar": "sc5_hax_signoff", "clinicalVar": "sc5_client_signoff", "resultVar": "sc5_isolation_authorised", "itsecLabel": "Brightwater IT security (on call)", "clinicalLabel": "Brightwater site manager", "claimRef": "the signed test scope" }`. Object names and observations carry the desk number only (DL32); the map's `title`, zones and texts name the person.
 
 Start inventory (top level, `startItemsInInventory`):
 `{ "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone", "npcIds": ["sc5_hax"], "observations": "HaX is on speed dial." }`;
 `{ "type": "keycard", "id": "sc5_visitor_card", "name": "Visitor keycard", "takeable": true, "card_id": "sc5_visitor_card", "rfid_protocol": "EM4100", "observations": "Brightwater visitor pass. Office floor only." }`;
 `{ "type": "rfid_cloner", "id": "sc5_cloner", "name": "RFID cloner", "sprite": "rfid_cloner", "takeable": true, "saved_cards": [] }`;
-`{ "type": "lockpick", "name": "Lockpick set", "takeable": true, "observations": "Part of the kit. Forcing a lock is out of scope unless you log it." }`;
+`{ "type": "lockpick", "name": "Lockpick set", "takeable": true, "observations": "Part of the kit. Forcing a lock is outside this test's scope." }`;
 `{ "type": "ble_scanner", "name": "BLE scanner", "takeable": true, "observations": "Lists and pairs Bluetooth devices." }`.
 
 **`logSources`** (top level; `test_ops_logs/scenario.json.erb:12-38`):
@@ -215,13 +216,13 @@ Start inventory (top level, `startItemsInInventory`):
     { "id": "s2", "at": "Thu 09:20", "event": "badge_swipe", "as": "sc5_finance",    "where": { "kind": "door", "id": "sc5_cleanroom" }, "result": "ok" },
     { "id": "s3", "at": "Thu 12:10", "event": "badge_swipe", "as": "sc5_contractor", "where": { "kind": "door", "id": "sc5_stores" },    "result": "ok" },
     { "id": "s4", "at": "Thu 21:15", "event": "badge_swipe", "as": "sc5_facilities", "where": { "kind": "door", "id": "sc5_cleanroom" }, "result": "ok" },
-    { "id": "s5", "at": "Thu 22:40", "event": "badge_swipe", "as": "cleaner",        "where": { "kind": "door", "id": "sc5_cleanroom" }, "result": "ok" },
-    { "id": "s6", "at": "Thu 23:05", "event": "badge_swipe", "as": "sc5_contractor", "where": { "kind": "door", "id": "sc5_cleanroom" }, "result": "ok" } ] } }
+        { "id": "s6", "at": "Thu 23:05", "event": "badge_swipe", "as": "sc5_contractor", "where": { "kind": "door", "id": "sc5_cleanroom" }, "result": "ok" },
+    { "id": "s5", "at": "Fri 02:14", "event": "badge_swipe", "as": "sc5_cleaner",    "where": { "kind": "door", "id": "sc5_cleanroom" }, "result": "denied" } ] } }
 ```
 
 `"gameClock": { "start": "Fri 07:50", "rate": 1 }` (`game-clock.js:32-57`): play rows are stamped Friday and are
 listed after the seeds (`ops_log.rb:393-397`). A seed `as` that is an NPC id prints the NPC's name
-(`ops_log.rb:463-468`); `"cleaner"` prints as a plain username. The anomaly is seed `s5` (SR2-4). The emulated swipe
+(`ops_log.rb:463-468`); `s5` names the hidden NPC `sc5_cleaner` ("Night cleaner"). The anomaly is seed `s5` (SR2-4): since R1 M1 it is the one **refused** swipe, listed last because seed rows must ascend in time (id kept). The emulated swipe
 at the stores writes the play row "Sam Tully — Finance stores": exactly one NPC holds `sc5_guard_badge`, so the row's
 AS is Tully (`game.rb:4669-4683`). Only the unlock writes a row (`games_controller.rb:1254-1256`, `:1341`), so the
 first swipe at each door writes one and a swipe at an open door writes none. The office's visitor-card swipe also
@@ -373,7 +374,7 @@ route that declares `room` (a trigger on a global; §0.6 SR5-1). **C** marks `cl
 Route JSON shapes: `{ "via": "trigger", "id": "t_sc5_mix_finance", "room": "sc5_stores", "place": "the wallet tracer in the finance stores" }`;
 `{ "via": "trigger", "id": "t_sc5_net_finance", "room": "sc5_comms", "place": "the network log in the comms closet", "closedBy": "deduction_faded_sc5_finance_device" }`;
 `{ "via": "trigger", "id": "t_sc5_seed_card", "place": "the recovery card in a desk drawer" }` (a pickup trigger is
-placed through its `where.itemId`, `deduction_routes.rb:220-229`). Declared-room routes: **22 route entries over 11 triggers** (door log
+placed through its `where.itemId`, `deduction_routes.rb:220-229`). Declared-room routes: **18 route entries over 11 triggers** (door log
 1 trigger × 4 cells, mixer 4, network log 4, forensic `t_sc5_wifi_all` × 4 and `t_sc5_wifi_part` × 2; the plan's
 "ten" counted triggers and left out the door log, which this sheet routes through a global, §15). Every one gets the bridge's on-board assert (§13).
 
@@ -384,7 +385,7 @@ route needs none. `sc5_finance_device` and `sc5_contractor_device` are fadable: 
 
 **DL32 shipped-text rule.** No object name or observation, NPC item name, trigger or timer message, closing card
 or credits line names a suspect (first name, surname or id). Initials on the drawer name plates ("I. Cole",
-"N. Ferro") and desk numbers on the patch panels are fine. Suspect names appear only in note `text`, the
+"N. Ferro") and desk numbers on the Wi-Fi access lists are fine. Suspect names appear only in note `text`, the
 mixer, log-filter, forensic and port-map `minigameData`, fact texts and debrief notes (as SC1's do).
 
 ## 6. Triggers and timers
@@ -453,7 +454,7 @@ named global turns true, including at load if it already is (`:78-81`, `:134-141
   `sc5_forced_cole_drawer`, `sc5_forced_ferro_drawer`, `sc5_mix_tech`, `sc5_mix_facilities`, `sc5_mix_finance`,
   `sc5_mix_contractor`, `sc5_netlog_tech`, `sc5_netlog_facilities`, `sc5_netlog_finance`, `sc5_netlog_contractor`,
   `sc5_netlog_flagged`, `sc5_wifi_viewed`, `sc5_fdp_reviewed`, `sc5_fdp_confirmed`, `sc5_cleanup_go`,
-  `sc5_tracker_paired` (all false).
+  `sc5_tracker_paired` (all false; read by the credits line "The asset tracker's own log filled the gap the clean-up left.", R1 m7). R1 m11 adds `sc5_port_unauth_<s>` ×4 (sticky, set by `t_sc5_port_unauth_<s>` when `sc5_port_<s>` turns true without `sc5_isolation_authorised`; the unauthorised-block debrief notes read it).
 - Ports: `sc5_port_sc5_tech`, `sc5_port_sc5_facilities`, `sc5_port_sc5_finance`, `sc5_port_sc5_contractor`;
   `sc5_port_rules_sc5_tech`, `_sc5_facilities`, `_sc5_finance`, `_sc5_contractor`; `sc5_hax_signoff`,
   `sc5_client_signoff`, `sc5_isolation_authorised` (all false).
@@ -493,7 +494,7 @@ is none).
 SENT"`, `closingCard.lines`: "The interviews are booked for Monday." / "The lens design stays where it belongs."
 `credits`: `{ "text": "ACCESS REVIEW", "style": "title" }`, `{ "text": "REVIEW SENT", "style": "subtitle" }`,
 `{ "text": "" }`, `{ "text": "Every call matched the evidence.", "condition": "globalVars.deduction_solved" }`,
-`{ "text": "One referral went to someone the evidence did not support.", "condition": "globalVars.sc5_referral_wrong" }`,
+`{ "text": "A referral went to someone the evidence did not support.", "condition": "globalVars.sc5_referral_wrong" }`,
 `{ "text": "Someone the evidence supported was not referred.", "condition": "globalVars.sc5_referral_missed" }`,
 `{ "text": "Some of it was done outside the scope.", "condition": "globalVars.sc5_forced_entry" }`.
 
@@ -518,8 +519,8 @@ No `endingCheck` key.
 > help from inside Brightwater. The client has signed an authorised physical test, and HaX has the scope.
 >
 > In scope: the security desk, the office, the finance stores and the clean room; cloning the night guard's badge,
-> with the client's consent (Sam Tully has been briefed); the facilities key safe. Out of scope unless logged:
-> forcing any lock. Cutting a network port needs the client's two sign-offs.
+> with the client's consent (Sam Tully has been briefed); the facilities key safe. Out of scope: forcing any
+> lock. Blocking anyone's devices from the lab Wi-Fi needs the client's two sign-offs.
 >
 > Access: Someone who went into the clean room after hours and was paid from the outside wallet.
 >
@@ -565,11 +566,11 @@ VARs: `sc5_scope_shown`, `sc5_cloned_guard`, `sc5_stores_by_clone`, `sc5_client_
 |---|---|---|---|
 | `start` | End of a night shift, tea going cold; he was told a tester was coming | none | entry, once |
 | `hub` | Re-entry line | none | — |
-| `hub.topics` | In order: "Here's the signed scope." → `scope`; "Can I copy your badge for the test?" → `clone`; "What's the key safe code?" → `key_safe`; "Talk me through the door log." → `door_log`; "Can the site manager sign off a port cut?" → `site_manager`; "Thanks, Sam." → `leave` | none | `scope`: `{not sc5_scope_shown}`; `clone`: `{sc5_scope_shown and not sc5_cloned_guard}`; `key_safe`: `{sc5_scope_shown}`; `door_log` ungated; `site_manager`: `{sc5_scope_shown and not sc5_client_signoff and not deduction_closed}`; `leave` ungated |
+| `hub.topics` | In order: "Here's the signed scope." → `scope`; "Can I copy your badge for the test?" → `clone`; "What's the key safe code?" → `key_safe`; "Talk me through the door log." → `door_log`; "Can the site manager sign off a Wi-Fi block?" → `site_manager`; "Thanks, Sam." → `leave` | none | `scope`: `{not sc5_scope_shown}`; `clone`: `{sc5_scope_shown and not sc5_cloned_guard}`; `key_safe`: `{sc5_scope_shown}`; `door_log` ungated; `site_manager`: `{sc5_scope_shown and not sc5_client_signoff and not deduction_closed}`; `leave` ungated |
 | `scope` | `Narrator:` the player shows the signed scope; `~ sc5_scope_shown = true`; his line, tagged `#set_global:sc5_scope_shown:true`: he reads it, it matches what the site manager told him; then one more line | `#set_global:sc5_scope_shown:true` | → `hub.topics` |
 | `clone` | He holds the badge out (consent is in the scope); the line that carries `#clone_keycard:sc5_guard_badge`; then a resume line ("Don't go buying lunch on it.") | `#clone_keycard:sc5_guard_badge` | → `hub.topics` |
 | `key_safe` | The block `{ sc5_scope_shown: … }` with his line giving code **3816** ("Facilities key safe, behind me"); re-askable for good | none | → `hub.topics` |
-| `door_log` | The cleaner line: "Cleaner mops the clean room on Thursdays. Ask her if you like." (closes the seed anomaly, P3). Then, inside `{ sc5_stores_by_clone: … }`, his disowning line: "That wasn't me in the stores; I was sat here." and one more line (the log only knows the card) | none | → `hub.topics` |
+| `door_log` | "Flag whatever looks odd"; then, inside `{ sc5_doorlog_flagged: … }`, the cleaner lines: the refused swipe was her visitor pass tried on the clean room (closes the seed anomaly after the flag, P3; R1 M1). Then, inside `{ sc5_stores_by_clone: … }`, his disowning line: "That wasn't me in the stores; I was sat here." and one more line (the log only knows the card) | none | → `hub.topics` |
 | `site_manager` | He'll ring the site manager; `~ sc5_client_signoff = true`; the line tagged `#set_global:sc5_client_signoff:true` ("She says yes, if you're sure it's needed"); one more line | `#set_global:sc5_client_signoff:true` | → `hub.topics` |
 | `leave` | Short reply | `#exit_conversation` | → `hub.topics` |
 
@@ -603,13 +604,13 @@ VARs: `sc5_hax_briefed`, `sc5_hax_signoff`, `sc5_stores_by_clone`, `sc5_cleanup_
 | Knot | Purpose | Tags | Gate |
 |---|---|---|---|
 | `start` | Router: `{deduction_closed: -> after_close}`, `{sc5_hax_briefed: -> hub}`, else → `first_call` | none | entry |
-| `first_call` | The timed call (20 s). `~ sc5_hax_briefed = true`, line tagged `#set_global:sc5_hax_briefed:true`. Content: the scope in two lines; **the warnings (P-l)**: forcing a lock is out of scope unless logged, and the review is submitted once; and the clock: Brightwater's IT runs a scheduled log clean-up early this morning, so read the network records first | `#set_global:sc5_hax_briefed:true` | → `hub.topics` |
-| `hub` | Re-entry line, then live port lines, one per suspect in suspect order, the same template: `{sc5_port_<s>: Port's down at <first name>'s desk.}` (multi-line blocks) | none | — |
-| `hub.topics` | In order: "Read me what's on my board." → `board`; "Where do I stand on each name?" → `nudge`; "Can Brightwater IT sign off a port cut?" → `signoff`; four "Put the port back at <first name>'s desk." → `restore_<s>`; "The log says Sam went into the stores." → `clone_row`; "Talk soon." → `bye` | none | `board`, `nudge`: `{not deduction_closed}`; `signoff`: `{not sc5_hax_signoff and not deduction_closed}`; `restore_<s>`: `{sc5_port_<s> and not deduction_closed}`; `clone_row`: `{sc5_stores_by_clone}`; `bye` ungated |
+| `first_call` | The timed call (20 s). `~ sc5_hax_briefed = true`, line tagged `#set_global:sc5_hax_briefed:true`. Content: the scope in two lines; **the warnings (P-l)**: forcing any lock is out of scope, and the review is submitted once; and the clock: Brightwater's IT runs a scheduled log clean-up early this morning, so read the network records first | `#set_global:sc5_hax_briefed:true` | → `hub.topics` |
+| `hub` | Re-entry line, then live port lines, one per suspect in suspect order, the same template: `{sc5_port_<s>: Heads up: <first name>'s devices are off the lab Wi-Fi.}` (multi-line blocks); and under `{ sc5_wifi_viewed and not deduction_closed: }` the line that the client's IT and site manager must agree to take a device off the lab network (R1 M5) | none | — |
+| `hub.topics` | In order: "Read me what's on my board." → `board`; "Where do I stand on each name?" → `nudge`; "Can Brightwater IT sign off a Wi-Fi block?" → `signoff`; four "Let <first name>'s devices back on the Wi-Fi." → `restore_<s>`; "The log says Sam went into the stores." → `clone_row`; "Talk soon." → `bye` | none | `board`, `nudge`: `{not deduction_closed}`; `signoff`: `{not sc5_hax_signoff and not deduction_closed}`; `restore_<s>`: `{sc5_port_<s> and not deduction_closed}`; `clone_row`: `{sc5_stores_by_clone}`; `bye` ungated |
 | `board` | "Go on, open it" line tagged `#trigger_minigame:case-file|mode=deduction`; resume line after | `#trigger_minigame:case-file|mode=deduction` | → `hub.topics` |
 | `nudge` | Per-suspect lines, the same template: `{deduction_decidable_<s>: <surname> can be settled on what you hold. - else: Don't refer <surname> on a hunch; it isn't settled yet.}`; closing line: you submit once | none | → `hub.topics` |
 | `signoff` | "I'll get their IT security on the line"; `~ sc5_hax_signoff = true`; line tagged `#set_global:sc5_hax_signoff:true` (they agree, if the site manager does too) | `#set_global:sc5_hax_signoff:true` | → `hub.topics` |
-| `restore_<s>` | `~ sc5_port_<s> = false`; line tagged `#set_global:sc5_port_<s>:false` (IT will re-patch it) | `#set_global` | → `hub.topics` |
+| `restore_<s>` | `~ sc5_port_<s> = false`; line tagged `#set_global:sc5_port_<s>:false` (IT will re-enrol the devices) | `#set_global` | → `hub.topics` |
 | `clone_row` | The teaching beat: the log records a card, and the card was yours. Grants nothing | none | → `hub.topics` |
 | `bye` | Short reply | `#exit_conversation` | → `hub.topics` |
 | `after_close` | One line: the review is with Brightwater; one choice "Thanks, HaX." with `#exit_conversation` → `after_close` | `#exit_conversation` | after the close |
@@ -654,13 +655,13 @@ suggestions; possibly a note on the `timedConversation` delay.
 
 ### 13.0 Critical path (19 interactions; 23 with the tracker)
 
-1 open the door log and flag the 22:40 row (one minigame step after opening: counted 1 + 1 = 2, steps 1–2);
+1 open the door log and flag the refused 02:14 row (one minigame step after opening: counted 1 + 1 = 2, steps 1–2);
 3 Tully: show the scope; 4 Tully: copy the badge; 5 the cloner reads it; 6 Tully: the key-safe code; 7 key safe
 3816; 8 take the comms key; 9 emulate at the stores reader; 10 open the wallet tracer; 11–14 the four links;
 15 open the comms closet with the key; 16 open the forensic platform; 17 the Wi-Fi tab; 18 open the case file and
 mark four names; 19 submit and confirm. Finish is not counted (plan §6's 19 omits it; SC1 counted it). With the
 clean-up first: 20 emulate at the clean room; 21 the tracker (opens the scanner on it); 22 PIN 4471; 23 take the
-tracker log. Optional: the drawers, the network-log lookups, the port maps, the suspects' talk.
+tracker log. Optional: the drawers, the network-log lookups, the Wi-Fi access lists, the suspects' talk.
 
 ### 13.1 Jobs
 
@@ -673,9 +674,9 @@ Files: `tools/playtest/se/bridge-showcase-kit.jsonl` (job 1), `bridge-showcase-k
 2. Parity probe: each suspect story's `hub.topics` offers exactly the same three choice texts; `social.characters`
    is empty; the two drawers have identical lock fields; the four port maps differ only in `<s>`, name and desk.
 3. Door log: assert six seed rows, no "Finance stores" play row for Tully. Flag s3 (Dane's stores row): "NOT THIS
-   ONE", `sc5_doorlog_flagged` false. Flag s5: assert the 4-clue toast "the door log at the security desk", the
+   ONE", `sc5_doorlog_flagged` false. Flag s5 (the refused swipe): assert the 4-clue toast "the door log at the security desk", the
    four `badge` cells **server-held on the board**, and the DL8 table live (0 decided, 4 open).
-4. Tully: door log topic (cleaner line; no disowning line yet); scope (`sc5_scope_shown`); copy the badge: the
+4. Tully: door log topic (cleaner lines now shown, after the flag; no disowning line yet); scope (`sc5_scope_shown`); copy the badge: the
    cloner opens after the line; assert `card_cloned` with `cardOwner: "sc5_guard"` and `sc5_cloned_guard` true;
    key safe topic: code 3816 shown.
 5. Key safe 3816; take both keys.
@@ -686,6 +687,8 @@ Files: `tools/playtest/se/bridge-showcase-kit.jsonl` (job 1), `bridge-showcase-k
    recovery card and receipts: Cole `paid`, Ferro `not_paid` on the board; Ferro **decided clear**.
 8. Wallet tracer: one wrong link (dep_finance to w2): nothing written. Then the four links one at a time: after
    each, exactly one new `money` cell **on the board** (server-held). Brack decided (Access), Dane decided clear.
+   After the fourth link: `completionText` shows, the status reads done, and **no slot prompt** ("Which wallet…")
+   appears (`"skipFinalTrace": true`, R1 M2; engine packet P10b-E15).
 9. Comms closet by key. Network log: look up all four accounts, one `device` cell each **on the board**; flag a
    person's row (rejected), then the printer row (`sc5_netlog_flagged`). Forensic platform: the Wi-Fi tab; assert
    `t_sc5_wifi_all` used (no new cell: all held) and no "Purged" callout; the overview's bare-name block hidden.
@@ -754,7 +757,7 @@ the "Purged" callout persist; the timers do not refire.
 2. **The door log grants on the flag.** An `ops_log_terminal` opens a minigame, so it cannot grant from
    `triggerOnInteract` (DL26). Flagging the cleaner's seed row writes `sc5_doorlog_flagged` from `completionActions`,
    and `t_sc5_doorlog` grants the four `badge` cells (declared room `sc5_security`). The plan's "open and read (2)"
-   becomes "open and flag (2)". So eleven triggers carry declared-room routes (22 route entries), not the plan's ten.
+   becomes "open and flag (2)". So eleven triggers carry declared-room routes (18 route entries), not the plan's ten.
 3. **No `guiltyCount`**: the brief must not say how many to refer (DL10); the plan set none either.
 4. **No clone debrief note**: DL14 needs a suspect on every note and Tully is not one. The clone's lesson is in the
    closing line, Tully's disowning line and HaX's `clone_row` knot.
@@ -762,7 +765,7 @@ the "Purged" callout persist; the timers do not refire.
    (`door_unlocked` with `method: "lockpick"`, `unlock-system.js:1879-1885`): the lockpick would otherwise open the
    comms closet out of scope with no consequence. That trigger shows a hint and feeds the credits line; it has no
    debrief note (no owner).
-6. **Tully's sign-off is its own topic** ("Can the site manager sign off a port cut?") instead of a line inside the
+6. **Tully's sign-off is its own topic** ("Can the site manager sign off a Wi-Fi block?") instead of a line inside the
    scope topic, so the port maps stay optional and the scope topic stays one beat.
 7. **Stakes lists** set `sc5_referral_right` / `_wrong` / `_missed` (fixture B's shape) for the credits lines; no
    `scoreLine` (`scoring: "completion"`).
