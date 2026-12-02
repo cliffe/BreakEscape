@@ -285,6 +285,25 @@ class PoseRemovalTest(unittest.TestCase):
                 convert_and_record(args, "k", UUID_A, {"name": "K"}, Path(tmp))
                 self.assertEqual(json.loads(manifest.read_text())["k"]["poses"], {"drink": UUID_A})
 
+    def test_reimport_keeps_fields_it_does_not_own(self):
+        """A re-import keeps hand-recorded fields such as copied_from (dropped on 2 Dec)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "chars.json"
+            manifest.write_text(json.dumps({"k": {"character_id": UUID_B, "name": "Old",
+                                                  "imported": "2026-01-01",
+                                                  "copied_from": "male_nerd_v2"}}))
+            args = types.SimpleNamespace(assets_dir=tmp, force=True, workdir=None, idle_from=None,
+                                         sit_from=None, white_threshold=None, register=False,
+                                         poses=None)
+            with mock.patch.object(pixellab_pipeline, "IMPORT_MANIFEST", manifest), \
+                    mock.patch.object(pixellab_pipeline, "REPO", Path(tmp)), \
+                    mock.patch.object(conv, "process_character", return_value=True):
+                convert_and_record(args, "k", UUID_A, {"name": "K"}, Path(tmp))
+            entry = json.loads(manifest.read_text())["k"]
+            self.assertEqual(entry["copied_from"], "male_nerd_v2")
+            self.assertEqual(entry["character_id"], UUID_A, "owned fields are still rebuilt")
+            self.assertEqual(entry["name"], "K")
+
 
 class PoseFeetLineTest(unittest.TestCase):
     def data(self, tmp, idle_bottom=48, pose_bottom=50, pose_size=60, walk=True):
