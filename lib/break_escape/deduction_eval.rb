@@ -398,9 +398,10 @@ module BreakEscape
 
       guilty = ctx[:suspects].count { |s| out[s]['status'] == GUILTY }
       open = ctx[:suspects].select { |s| out[s]['status'] == OPEN }
-      to = if guilty == k then CLEAR
-           elsif guilty + open.length == k then GUILTY
-           end
+      to = nil
+      if guilty == k then to = CLEAR
+      elsif guilty + open.length == k then to = GUILTY
+      end
       return out unless to
 
       open.each do |s|

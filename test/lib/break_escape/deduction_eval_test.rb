@@ -12,6 +12,11 @@ module BreakEscape
     E = DeductionEval
     CASES = JSON.parse(File.read(Engine.root.join('test/js/fixtures/social_deduction/conformance.json')))
 
+    # assert_equal, or assert_nil for a nil expectation (Minitest 6 refuses assert_equal nil)
+    def assert_same_value(want, got, msg)
+      want.nil? ? assert_nil(got, msg) : assert_equal(want, got, msg)
+    end
+
     def case_named(prefix)
       CASES.find { |c| c['name'].start_with?(prefix) }
     end
@@ -30,15 +35,15 @@ module BreakEscape
         c['expect'].each do |s, x|
           e = ev[s]
           %w[status profiles matched byCount decidedBy].each do |k|
-            assert_equal x[k], e[k], "#{s} #{k}" if x.key?(k) || k == 'status' || k == 'profiles'
+            assert_same_value x[k], e[k], "#{s} #{k}" if x.key?(k) || k == 'status' || k == 'profiles'
           end
           assert_equal e, E.evaluate_suspect(s, held, d, f), "#{s} evaluate_suspect"
           assert_equal x['status'] != E::OPEN, E.decidable?(s, held, d, f), "#{s} decidable?"
-          assert_equal x['decidedBy'], E.decided_by(s, held, d, f), "#{s} decided_by" if x.key?('decidedBy')
+          assert_same_value x['decidedBy'], E.decided_by(s, held, d, f), "#{s} decided_by" if x.key?('decidedBy')
           assert_equal x['byCount'], E.by_count(s, held, d, f), "#{s} by_count" if x.key?('byCount')
           assert_equal x['settling'], E.settling_facts(s, held, d, f), "#{s} settling" if x.key?('settling')
           assert_equal x['deciders'], E.deciders(s, held, d, f), "#{s} deciders" if x.key?('deciders')
-          assert_equal x['matchedClause'], E.matched_clause(s, held, d, f), "#{s} matchedClause" if x.key?('matchedClause')
+          assert_same_value x['matchedClause'], E.matched_clause(s, held, d, f), "#{s} matchedClause" if x.key?('matchedClause')
           assert_equal x['brokenClause'], E.broken_clause(s, held, d, f), "#{s} brokenClause" if x.key?('brokenClause')
           assert_equal x['heldDeciders'], E.held_deciders(s, held, d, f), "#{s} heldDeciders" if x.key?('heldDeciders')
         end
