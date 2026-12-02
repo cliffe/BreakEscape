@@ -197,7 +197,8 @@ Notes for later packets:
 | P10-C2a lints (part a) | opus55 | 4d230b298, 03c1b6a10, e9da2c144 | 12 of 21 rules (DL1-4, 11, 13, 17, 20, 21, 23, 24, 27, 33); own test 15/15; 123/124 validator files (the failure: 11 stale `NO_READER` keys now read by S2's `deduction_case.rb`); **corpus diff 0 over 230 scenarios**; rubocop clean |
 | P10-U1b runtime Finish and retry | opus55 | 6a6960b36, 9571aa660, 93f11e891, d26e337ac, 142a351f1 (+ tests) | runtime test 41/41 (three runs); hunks test 10/10; 117/119 related files (the two B0 failures; `lab-ux-ui` #27 also fails on the base `inventory.js`) |
 | P10-U2 runtime events | opus55 | 725bc315b, 75cca2045, 2bd6a4bde | events 23/23; runtime 41/41; hunks 10/10; 17/17 related files (orchestrator re-ran the three runtime files: PASS) |
-| P10-C2a part b | opus55 | running | |
+| P10-C2a lints (part b) | opus55 | 3f2acf671, 78f267cf1, 5c6bb6e3c | all 21 rules built; own test 24/24; 141/141 validator, dungeon-graph and related files; **corpus diff 0 over 230**; rubocop clean |
+| P10-C2b ink and set lints | opus55 | running | |
 
 - **The `#report` question (for §3.3/§7.2, the press-a-wary-witness pattern), read by the orchestrator in
   `social-influence.js:714-737`:** the first forced report latches `reports`, writes the forced band, runs the
@@ -254,3 +255,7 @@ For the wave 2 review:
   chat (§11.3 and F2 say removing with a chat open works; the row said wait for any). Review: a held nudge is
   dropped if the suspect is judged or the case closes first; a tamper on a non-cell fact toasts only with
   `text`/`tamperText`.
+- C2a-b: the two `gate_splits?` mirrors take names from `ValidateSocial::Deduction.server_owned_names(json)`
+  (empty without a case); `check_gated_door_credit` adds the case's tasks to the server-completed set with a
+  warning for a client `completeTask` on one. DL32 is an error only in `test_social_deduction*` folders (a
+  warning elsewhere, so the unnamed showcase scenarios get warnings). DL32(f) also matches family names.
