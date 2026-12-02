@@ -2347,3 +2347,4 @@ Running agents:
 Common planner brief: tmp/handover/ca0/build/COMMON_PLAN_BRIEF.md.
 Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone each round); PixelLab lists → BE0 one asset at a time; then Sonnet builds + review loops; copy pass review → hash. Don't touch ca15. Keep video/doc hashes separate from scenario hashes.
 - PEN01 replied with AP/rogue-AP pointers (relayed to ca20 planner): don't edit lab scenario.json.erb/ink or the lab's ops_unchanged fixture entry; shared engine paths must stay identical for the lab; before hash run lab_pp_routes r1..r6 + node --test test/js/ops-unchanged-validator.test.mjs; PEN01 reviews ca20 plan before build.
+- ca13 PLAN done 955902ed2 (b-ca13-r2; no art; 6 Gwen clips; engine E1 approval card, E2 close guard, E3 assistant-outcome.js, E4 triage summary strip). Review R1 (opus55) running -> REVIEW_R1.md; then fresh planner rewrites standalone (planner hit 150k).
