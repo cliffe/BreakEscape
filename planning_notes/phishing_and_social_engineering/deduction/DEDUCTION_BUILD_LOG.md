@@ -190,7 +190,10 @@ Notes for later packets:
 | P10-C1 schema and triggers lints | Sonnet | 678e81770, 1853ca55c | new triggers lint test 13/13; schema 11/11; mission-result 11/11; Rails schema test 10 runs 0 failures; **corpus diff vs B0: 0 differences over 230 scenarios, plain and strict** |
 | P10-S1 public view and cells | opus55 | 83085494b (T5 goldens at base 1853ca55c), c1cd4ca53 (route stub), e4c7ee48e, c8825aea2, e5ca5efd0, a831ba2ba, c5f1682c6 | new Rails tests 33 runs 0 failures; 584 related runs 0 failures; rubocop clean; **invariant 6 goldens byte-identical** for test_simple_success, m01, sis01 (bootstrap, player_state, 17 room and 21 container answers). Missing request tests go to S1b (Sonnet, running) |
 | P10-S1b request tests | Sonnet | 70005a530, da78dccea, 364c33695 | 25 room-request tests (each withholding path: unearned, earned, no case) and 10 T10 parity tests; S1's five deduction test files 68 runs 0 failures; no code bug found |
-| P10-S2, P10-U1a | opus55 | running | |
+| P10-S2 verdicts, close, retry, favour | opus55 | 95a214537, c125db4ab, cae36f769, f5e469652, 635066ac3 | routes 21 runs, case 3 runs, 0 failures; with S1's tests 54 runs 0 failures; related existing 283 runs 0 failures; T5 goldens 7/7; rubocop clean |
+| P10-S2b server tests | Sonnet | bfda378ae, 9b0db2cd3, bfd218be0 | full-body goldens for the four no-case earn answers (recorded at 4d230b298 in a temporary sparse worktree, now removed); lock test (4 routes against `sync_state`); onEarn via feed post; request-level door gate on `deduction_wrong_calls`; 35 runs 0 failures |
+| P10-U1a runtime core | opus55 | e3ec8fe51, 2596236d2, 159307042 (+ 07892fefc `verdictNoted`, orchestrator) | runtime test 28/28; 132/133 related files (the failure is B0's pre-existing `capture-log`) |
+| P10-S3, P10-U1b, P10-C2a | opus55 | running | |
 
 - **The `#report` question (for §3.3/§7.2, the press-a-wary-witness pattern), read by the orchestrator in
   `social-influence.js:714-737`:** the first forced report latches `reports`, writes the forced band, runs the
@@ -217,3 +220,12 @@ For the wave 2 review:
 - S1b: a faded cell's feed post still carries `post.fact` (the cell id). Kept: cell ids are neutral
   (`<f>_<suspect>_<slot>`) and the skeleton already ships them. T10's scans run over test-built cases until
   fixtures A to D land; `DeductionParity` must then point at their bootstraps and served ink (P10-T).
+- **S2b engine-wide edge (for review):** `credit_via_pass_on_sync!` (game.rb:528) now treats a server-owned
+  `playerMayPassIf` global of nil, false, 0 or '' as no pass, matching the client's truthiness (Ruby took 0
+  as true). The orchestrator checked every existing `playerMayPassIf` in `scenarios/`: all five read boolean
+  flags (`ca12_wearing_hivis`, `courier_ready`, `test_vest` x2, `visitor_pass`), so their behaviour is unchanged.
+- **P10-W note:** U1a already added both installs to `core/game.js` (right after `watchReadinessGlobals`, before
+  `game_loaded`), passing `(...a) => window.applyActions?.(...a)`; §10.3 gives that file to P10-W, which must
+  not add them again.
+- S2 choices for review: `retry` also clears the `none` verdicts the close filled in; verdict refusals answer
+  200 with `recorded: false`, favour and retry refusals 422.
