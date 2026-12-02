@@ -6230,15 +6230,15 @@ fix (§10.3) and, after it, runs `test/js/dialoguelint.test.mjs` and
 ## 12. Risks and spikes
 
 The code answers most of the questions about the end of a case (ordering, server gates,
-the end card), so §5.5 states the design and P10-F3 confirms it. One point to hold on to: an
-unmet conclusion gate leaves the task `completed` with a warning rather than `active`, so §5.5 step 3
-checks the gate itself; F3 confirms that behaviour too. The other half: a
-success-screen ending never asks the server again after the last task, so a gate global set after it
-leaves the mission unconcluded for good. For that ending, Finish now runs `onClose`'s gate-named
-`set_global`s and syncs immediately before the conclusion aim's tasks (after every other task), re-checks
-the gate on every Finish run once those tasks are settled (skips included), and DL22 makes an indirectly
-set gate global an error under a success-screen ending. A credits ending has neither check: its
-own `/conclude` call checks the gate, and step 4 is where `onClose` may set a gate global.
+the end card), so §5.14 states the design and P10-F3 confirms the engine behaviour it rests on. One point
+to hold on to: an unmet conclusion gate leaves the task `completed` with a warning rather than `active`,
+so the server's Finish checks the gate itself (`unmet_conclude_requirements`) and answers `settled:
+false`. The other half: a success-screen ending never asks the server again after the last task, so a
+gate global set after it leaves the mission unconcluded for good. The server's Finish therefore runs
+`onClose`'s gate-named `set_global`s immediately before the conclusion aim's tasks (after every other
+task), and DL22 makes an indirectly set gate global an error under a success-screen ending. A credits
+ending needs neither: its own `/conclude` call checks the gate after the server has written the credits
+global.
 
 | # | Risk | Prove first (spike) | Fallback |
 |---|---|---|---|
@@ -6303,7 +6303,7 @@ Q1 to Q9 were answered on 2026-10-22 and Q10 to Q13 on 2026-11-03 (`deduction/DE
 | Q17: favours may reward the player | Optional `favours.<s>.reward`, run whatever the suspect's guilt; `onBackfire` still only for the guilty (§3.4) |
 | Q18: stakes feed the end game; Eldritch Hacker defaults to `costly` | Outcome globals and counts other systems can read, server side (§3.9, §4.4) |
 | Q19: framings, not two voices | No `voice` key; nouns and the optional `strings` come from the mission (§3.11, §6.3) |
-| Q20: the server holds the solution, best effort, and gates consequences | AP-1 approved and widened; designed in `deduction/SERVER_SOLUTION_DESIGN.md`, folded in separately |
+| Q20: the server holds the solution, best effort, and gates consequences | AP-1 approved and widened: the server keeps the case and every unearned cell, grades every verdict and runs every consequence; the browser has the public view, a skeleton and its earned cells (§4.1, §4.10 invariant 10, §5.14; supporting note `deduction/SERVER_SOLUTION_DESIGN.md`) |
 | Q21: fixture B leaves Incident Simulations | B is a no-combat SAFETYNET "find the ENTROPY agents" case with the same coverage (§9.1) |
 | Q22: a wrong guess at a lock never burns evidence; a wrong accusation can | P12 rewritten; lockouts run no tamper (§3.12, §7.11) |
 | Q23: Phase 10b is outside the core, all built before the first real mission, with showcase scenarios | §10.4, packet P10b-SC; listed in `docs/IDEAS_BACKLOG.md` |
@@ -6365,8 +6365,10 @@ The user's own decisions (retry, KO, score, how a loss ends) are in §13.1 and a
 | Fixture D lets the player bring a stop forward | Removes idle waits and keeps the bridges inside 600 s, without timer surgery |
 | `reveal_hostiles` takes only a list of NPC ids, with no `room` | The engine turns a hidden `startHostile` NPC hostile on its reveal whether or not its room has loaded |
 | Triggers arm on `game_loaded` and drop the first pickup of each start item (the ignore map is built only from `startItemsInInventory`) | A saved-inventory restore emits its pickups before `game_loaded`; only start items emit after it because that restore is not awaited (R5-1) |
-| Finish runs `onClose`'s ending global last, and tasks one at a time | The credits' conclude must not race the tasks |
-| `solution` stays in the client payload until the user approves AP-1; packet P10-S then strips it | The runtime never reads it; stripping it is a server change, filed as AP-1 in `deduction/APPROVAL_LOG.md`, and is required before any real mission sets a scored `solvedTask` |
+| Finish is one server request: the server runs the tasks one at a time with the conclusion aim last, then `onClose`'s ending global; the browser runs the client effects after the answer | The credits' conclude must not race the tasks, and with every case global on the server nothing in the browser can race them |
+| Grading, stake timing, escalation, the solved task and every deduction action list belong to the server; the board, the nudge, tampering and the debrief's wording belong to the browser | The browser never needs the truth before disclosure (§5.1), and every consequence is checked where the player cannot change it |
+| A favour's `reward` is server-run like `onBackfire`, through the same split, and never ships | One rule, "no action list ships", that a test can check; the reward's `set_global` and `complete_task` become server-written, so a gate on them is server-checked |
+| `solution` never ships; nothing at run time reads it, and the validator keeps it as a cross-check | The server computes the truth from the full cell table with the Ruby port, so `solution` adds nothing at run time and would only be a second answer key to leak |
 
 ### 13.4 Settled: scoring, stakes wording and fixtures (the user can overrule any)
 
@@ -6398,8 +6400,8 @@ The user's own decisions (retry, KO, score, how a loss ends) are in §13.1 and a
 | No new tag case awaits | The pending-reply flush runs a reply's fast tags in one synchronous call |
 | A bad case includes its message and lists every lint it legitimately co-fires; DL17 and DL21 have small fixtures of their own | B cannot express them as one change |
 
-The user's answers are in §13.1; what is still open is in §13.8. Two approvals are deferred in `deduction/APPROVAL_LOG.md`: AP-1
-(strip `solution` from the client payload, packet P10-S) and AP-2 (replay the loss credits on reload).
+The user's answers are in §13.1; what is still open is in §13.8. AP-1 (the server holds the solution) is approved
+(`deduction/APPROVAL_LOG.md`); AP-2 (replay the loss credits on reload) is deferred.
 
 ### 13.6 Settled: favours, lost lifts and fixture details (the user can overrule any)
 
@@ -6424,11 +6426,11 @@ The user's answers are in §13.1; what is still open is in §13.8. Two approvals
 |---|---|
 | Phase 10 adds no `remove_item` case and changes nothing in the existing one; every use is `{ "type": "remove_item", "item": "<type\|id\|name>" }`, which removes at once. A favour whose removal must wait for a minigame is handled by the deduction runtime, which waits and then runs the unchanged action | The engine has the action already (`systems/apply-actions.js`, `scripts/action_key_table.json`) and seven shipped scenarios use it; a new key or a wait would change them |
 | Every new action type (`verdict`, `verdict_close`, `grant_facts`, `deduction_tamper`, `fail_mission`, `reveal_hostiles`, `lose_ally`) gets a row in `scripts/action_key_table.json` in the same commit as its `case`. `at` and `cost` keep their names, are legal only inside `social.deduction` action lists, and are key-checked by the deduction lints | `test/js/action-key-table.test.mjs` enforces the row; the runtime reads `at`, and the server strips underscore-prefixed keys as author notes, so `_at` would never arrive. The engine-wide `check_action_keys` is left alone |
-| There is no `deduction_state` object. Each thing is one small global: scalars in `deduction_case`, then `ded_v:`, `ded_mark:`, `ded_fav:`, `ded_nudged:` and `ded_kow:` per suspect, `ded_seen:`, `ded_faded:` and `ded_saved:` per fact, `ded_ran:<token>`, and `trig_fired:<triggerId>` for each fired trigger. A held nudge is `ded_nudged:<suspect>` set to `"pending"` while its toast waits and `true` once shown | Every write goes through `writeGlobal` and syncs as a per-key delta, so a sync sends tens of bytes and the size is bounded by authoring (`docs/achitechture/SYNC_DELTAS_PLAN.md` §11). The client owns this state and the server decides nothing from it |
-| The server holds back any `social.intelFacts` entry named by `revealsFacts`, a `flagRewards` `grant_fact` or a feed post until the player earns it, so a fact with a `deduction` field must not be awarded by those routes; lint DL30 (error, P10-C2a) enforces it. Such a fact is granted by `#grant_fact`, a `grant_fact` action or a trigger. Grading stays in the browser | A withheld cell fact would make the client's cell table short and the evaluator unsound (`app/models/break_escape/earned_facts.rb`). There is no server verdict route |
-| The runtime never reads `social.deduction.solution`; it computes the truth from the evaluator with every cell fact held, and the validator uses `solution` as a cross-check. Packet P10-S strips `solution` in `filtered_scenario_for_bootstrap` (nil-safe, with a Rails test that a scenario without `social.deduction` gets a byte-identical bootstrap) and is built only once the user approves AP-1 | Stripping costs nothing, because nothing reads the key. It is required before any real mission sets a scored `solvedTask`; the fixtures do not depend on it |
+| The case record is the server's (`player_state['deduction']`, server-written only, §5.14). The browser keeps one small global per thing: `ded_hint`, then `ded_mark:`, `ded_nudged:`, `ded_kow:` and `ded_pv:` per suspect, `ded_seen:`, `ded_faded:`, `ded_saved:` and `ded_pf:` per fact, `ded_pc`, `ded_ran:<token>`, and `trig_fired:<triggerId>` for each fired trigger. A held nudge is `ded_nudged:<suspect>` set to `"pending"` while its toast waits and `true` once shown | The record is in `SYNC_DELTAS_PLAN.md` §11's server-owned class, like `earnedFacts`; the browser's globals sync as per-key deltas of tens of bytes, bounded by authoring, and the server decides nothing from them |
+| Every cell is withheld until earned. Server-earned routes (`revealsFacts`, a `flagRewards` `grant_fact`, a feed post) are allowed and preferred for pickups; client routes are claimed through `deduction/fact` and checked against the cell's declared `routes`; DL30 (error, P10-C2a) requires a route the server can earn or check | The browser's evaluator needs only the skeleton and held cells (§5.1), so withholding costs the live board nothing and keeps unearned clues out of the page |
+| The server grades and runs every consequence through six idempotent routes; it reuses server-credit globals, server-completed-only tasks and the `serverGlobals` / `serverCompletedTasks` / `serverMissionConcluded` answer fields; a scenario without `social.deduction` gets a byte-identical bootstrap and `player_state` and 404s from the routes | No new client applier and no new gate code: a door gate or `concludeRequires` on a case global is server-checked through the existing paths |
 | `triggers` stays beside event mappings. Authors use a mapping's `actions` for beats tied to an NPC and `triggers` for scenario-wide clue routes. Trigger conditions and debrief note conditions use the strict `evaluateActionCondition`, and the restore-pickup ignore map is built only from `startItemsInInventory` | A mapping exists only while its host NPC is registered, may fire again around a reload (which a verdict or tamper must not), and has no ignore list for pickups restored on load |
-| The opt-in contract is §4.10, with invariants 1 to 9 and tests T0 to T9. Two switches only: `social.deduction` (an object) installs the runtime, and a non-empty top-level `triggers` array installs the triggers module. With a switch absent the installer returns `null` before any listener, `window` write, DOM node, global write or `import()` | One stated gate, so other sections point at §4.10 and no scenario that does not opt in changes |
+| The opt-in contract is §4.10, with invariants 1 to 10 and tests T0 to T10. Two switches only: `social.deduction` (an object) installs the runtime, and a non-empty top-level `triggers` array installs the triggers module. With a switch absent the installer returns `null` before any listener, `window` write, DOM node, global write or `import()` | One stated gate, so other sections point at §4.10 and no scenario that does not opt in changes |
 | Phase 10 runs on its own branch in a hand-made worktree, never in the shared tree, and never commits on main. Each landing is a hash for the integrator (AC0) to put on a train, `tools/playtest/train-check.sh` GREEN is the gate, main is merged into the branch after every landing, and `bin/rubocop` runs on touched Ruby before a hash is sent. The brief is `docs/agents/DEDUCTION_BUILD_BRIEF.md`. Fixture mission rows come from `tools/playtest/ensure-mission-rows.rb --apply <name>` once the integrator agrees; before that, `tools/playtest/swap-scenario-game.rb`; no global `db:seed`; deleting means moving to `tmp/delete/` | The tree is shared, other sessions land on main, and the worktrees share the dev database |
 | The dialoguelint `SPEAKER` fix is an engine-wide change and lands as its own hash, after a corpus run with the fix shows no new dialogue-lint `ERROR` line; if one appears, the hash waits and the list goes to the integrator for the Cyber Aware session to fix first | The train check counts every dialogue-lint `ERROR` against green, and the fix newly reads lines in scenarios that did not opt in |
 | The board uses pixel fonts only (GNF, no Source Sans), its pixel icons for marks (no ✦ or ✗ glyphs), the shared pixel × from `buildCloseControl()` with no text Close or Cancel button, confirms through `pushLayer` and the shared confirm look, and NPC headshots on suspect cards through `utils/npc-headshot.js`. The `ops-log` minigame supplies a real door log, so Phase 10b's E8 packet shrinks; the Q11 answer is not changed (§13.8) | The UI rules of the project (pixel-art UI, one look per concept); the engine now has the log |
@@ -6437,10 +6439,26 @@ The user's answers are in §13.1; what is still open is in §13.8. Two approvals
 | No new static import of `apply-actions.js`; callers use `window.applyActions`. The module loading rule covers both ways node tests load engine modules: copying files into a temp folder with a copy list, and rewriting static imports to `data:` stubs | `window.applyActions` already exists, and a new static import would break the tests that copy fixed file lists |
 | `stakes.solvedTask` is completed only by the deduction runtime; DL14 makes it an error for any ink `#complete_task`, mapping `completeTask`, `taskOnKO` or `complete_task` action to name it | A skipped task can still be completed later, and that would undo a lost case's cost |
 | No `give_item` in deduction or trigger action lists (DL14, error); items are given from ink or a `triggerOnInteract` | The server strips a `give_item`'s item from the bootstrap and accepts the grant only on its listed paths, and these lists are not on them |
-| The schema additions and their hardening marks belong to P10-C1 (P10-S is the server packet only), DL30 to P10-C2a, and build-time review findings go in `deduction/reviews/<wave>_R<n>.md` | One owner for each change, so packets do not collide |
+| The schema additions and their hardening marks belong to P10-C1 (P10-S1 to S3 are the server packets only), DL30, DL32 and DL33 to P10-C2a, and build-time review findings go in `deduction/reviews/<wave>_R<n>.md` | One owner for each change, so packets do not collide |
 | Deduction lints print `❌ ERROR: SOCIAL: deduction: DL<n>: …` (warnings `⚠️`, same form); triggers lints print `❌ ERROR: TRIGGERS: …` | The train check and the corpus comparison read the validator's output by label |
 
 ### 13.8 Open with the user
+
+Adopted pending the user's confirmation (the server-held solution's four open points; the plan is written
+to these answers):
+
+- **`mission_failed` ownership.** A deduction `fail_mission` writes it on the server, and it is sticky: a
+  browser may still set it (a `fail_mission` outside the case), but once the server has written it, a
+  browser change is ignored (§4.4, §5.14).
+- **No effects before close under `reveal: "end"`.** Outcomes, counts and outcome-based globals are
+  written at disclosure, never earlier; a mission that wants a wrong call to bite sooner uses
+  `reveal: "now"` or an `at: "verdict"` action (§3.8, §3.9).
+- **The light cell-claim check.** The server checks that a claimed route is declared, the NPC was met or
+  the room reached, and the cell is not faded; it does not trace every trigger and ink line (§5.14).
+- **Ink is served whole.** A player who reads the ink files can learn what a witness would say; accepted
+  as the best-effort limit (reviewers check tone parity, §7.1, and only true facts are clues, §3.2).
+
+Still open:
 
 - Whether the `ops-log` door log changes the Q11 answer (no relabelled VPN log as a shipped Eldritch Hacker door log).
 - Suspect headshots on the board: adopted from the UI rules (`utils/npc-headshot.js`), easy to drop if the user does not want them.
