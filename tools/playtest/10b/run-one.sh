@@ -16,7 +16,7 @@ OUT=${OUT:-tmp/10b}; mkdir -p "$OUT"
 if [ -n "${SWAP:-}" ]; then
   o=$(bin/rails runner tools/playtest/swap-scenario-game.rb "$SWAP" "$SCEN" "$@" 2>&1)
 else
-  o=$(bin/rails runner tools/playtest/new-game.rb "$SCEN" "$@" 2>&1)
+  o=$(if [ -z "${BE_SPRITE:-}" ]; then unset BE_SPRITE; fi; bin/rails runner tools/playtest/new-game.rb "$SCEN" "$@" 2>&1)
 fi
 GID=$(echo "$o" | grep -oP 'GAME_ID=\K\d+') || { echo "game creation failed: $o" | tail -5; exit 2; }
 echo "bridge-$NAME game $GID"
