@@ -23,19 +23,24 @@ Irena Novak: Back already? Sit anywhere that isn't covered in paper.
 = topics
 + {not se_intel_c_novak_kit_2} [Show me your kit.] -> show_kit
 + [Ask to see her badge] -> badge
++ [Where were you the night of the leak?] -> press
 + {not asked_plant} [Is that a plant on the windowsill?] -> plant
 + {not thanked} [Thanks for keeping the office warm.] -> kind_word
 + {not c_comms_locked} [Ask Novak to wait in the comms room. She won't be back to help.] -> wait_comms
 + [I'll let you get on.] -> leave
 
 === show_kit ===
-Narrator: She sets a SAFENET phone on the table. #grant_fact:c_novak_kit_2
+Narrator: She sets a SAFETYNET phone on the table. #grant_fact:c_novak_kit_2
 Irena Novak: This is all I carry.
 -> hub.topics
 
 === badge ===
 Irena Novak: My badge? Here. Don't laugh at the photo.
 Narrator: She holds it up for a moment. Your cloner reads it. #clone_keycard:c_novak_badge
+-> hub.topics
+
+=== press ===
+Irena Novak: Working late, same as every night. Is this an interview?
 -> hub.topics
 
 === plant ===

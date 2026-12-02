@@ -151,7 +151,8 @@
           "lines": [
             { "text": "The safe house is empty now." },
             { "text": "HaX will be checking your calls for a while.", "condition": "globalVars.c_hax_trust_down" },
-            { "text": "Whoever you trusted, you trusted on the evidence.", "condition": "!globalVars.c_hax_trust_down" }
+            { "text": "Whoever you trusted, you trusted on the evidence.", "condition": "!globalVars.c_hax_trust_down && !globalVars.c_sleeper_escaped" },
+            { "text": "You kept faith with everyone, and one of them did not deserve it.", "condition": "globalVars.c_sleeper_escaped && !globalVars.c_hax_trust_down" }
           ]
         },
         "credits": [
@@ -173,9 +174,8 @@
   },
 
   <%# Top-level triggers (§4.6). Every cell grant here is rewritten to the route form in
-      what ships (§4.1). t_c_badge is keyed on today's card_emulated payload (cardName,
-      success; the payload's reader id is not used yet) with the route's room override
-      (c_garage); P10b-E4 re-keys it on { cardId, targetId, success } (§9.3). Its actions
+      what ships (§4.1). t_c_badge is keyed on { cardId, targetId, success } (P10b-E4 landed;
+      §9.3), with the route's room override (c_garage). Its actions
       hold only the grant: what the reader "shows" is the cell's own text (text parity).
       The three t_c_wait_* triggers give each waiting contact an act verdict when the comms
       room is locked (HaX's lock choice, or the exit phone's confirm). %>
@@ -190,8 +190,10 @@
       "actions": [ { "type": "grant_facts", "facts": ["c_ahmed_travel", "c_novak_travel"], "place": "the travel log in the office safe" } ] },
     { "id": "t_c_door_log", "on": "global_variable_changed:c_door_log_done", "where": { "value": true },
       "actions": [ { "type": "grant_facts", "facts": ["c_ahmed_alibi", "c_novak_alibi", "c_baptiste_alibi"], "place": "the door log in the garage" } ] },
-    { "id": "t_c_badge", "on": "card_emulated", "where": { "cardName": "Novak's badge", "success": true },
+    { "id": "t_c_badge", "on": "card_emulated", "where": { "cardId": "c_novak_badge", "targetId": "c_garage", "success": true },
       "actions": [ { "type": "grant_fact", "fact": "c_novak_alibi" } ] },
+    { "id": "t_c_bedroom_open", "on": "door_unlocked", "where": { "connectedRoom": "c_bedroom" },
+      "actions": [ { "type": "set_global", "key": "c_bedroom_opened", "value": true } ] },
     { "id": "t_c_wait_ahmed", "on": "global_variable_changed:c_comms_locked", "where": { "value": true },
       "condition": "globalVars.c_waiting_ded_c_ahmed",
       "actions": [ { "type": "verdict", "suspect": "ded_c_ahmed", "value": "guilty", "kind": "act" } ] },
@@ -307,6 +309,16 @@
               ]
             }
           ]
+        },
+        {
+          "type": "notes",
+          "id": "c_garage_sign",
+          "name": "Sign by the garage door",
+          "takeable": false,
+          "readable": true,
+          "position": { "x": 2, "y": 6 },
+          "text": "Garage: Irena Novak's badge only. The reader logs every swipe.",
+          "observations": "A printed sign taped beside the garage door."
         },
         {
           "type": "notes",
@@ -556,6 +568,8 @@
               "currentSession": "2026-10-12 02:12",
               "anomalyBadge": "OUT OF HOURS: MAINTENANCE BADGE AT 02:12"
             },
+            "instructionText": "Every contact's swipe goes on your board when you finish. Flag the one badge that should not be at this door at all.",
+            "flagRejectedBody": "That badge belongs to a contact, and the board will hold the swipe. Look for a badge with no business here tonight.",
             "flagActionLabel": "FLAG SWIPE",
             "flagConfirmTitle": "CONFIRM SWIPE FLAG",
             "flagConfirmBody": "The shared maintenance badge opened the garage at 02:12. Maintenance works weekdays, nine to five, and nobody booked a visit.",
@@ -681,7 +695,7 @@
           "routes": [ { "via": "trigger", "id": "t_c_baptiste_bag", "place": "Baptiste's kit bag in the bedroom" } ] }
       },
       "c_baptiste_travel": {
-        "text": "Baptiste never left the house the week of the quarry trips. Ahmed saw her every day.",
+        "text": "Ahmed says Baptiste has never been to the quarry site.",
         "label": "Baptiste: never went to the quarry site",
         "subject": "ded_c_baptiste",
         "source": "ded_c_ahmed",
@@ -767,7 +781,8 @@
           { "suspect": "ded_c_baptiste", "condition": "globalVars.c_released_ded_c_baptiste", "text": "Sending Baptiste to wait was a call against her. Letting her go kept her out of the comms room, but she has left the network." },
           { "suspect": "ded_c_novak", "condition": "globalVars.c_released_ded_c_novak", "text": "You sent Novak to wait, then let her go." },
           { "suspect": "ded_c_ahmed", "condition": "globalVars.deduction_outcome_ded_c_ahmed === 'wrong_guilty'", "text": "The profile needs both: the trip and no alibi. Being somewhere suspicious isn't enough." },
-          { "suspect": "ded_c_novak", "condition": "globalVars.deduction_outcome_ded_c_novak === 'missed_guilty'", "text": "Novak showed you her phone and said that was all she carried. The burner was in her bag. Leaving something out is a lie too." }
+          { "suspect": "ded_c_novak", "condition": "globalVars.deduction_outcome_ded_c_novak === 'missed_guilty' && globalVars.se_intel_c_novak_kit_2", "text": "Novak showed you her phone and said that was all she carried. The burner was in her bag. Leaving something out is a lie too." },
+          { "suspect": "ded_c_novak", "condition": "globalVars.deduction_outcome_ded_c_novak === 'missed_guilty' && !globalVars.se_intel_c_novak_kit_2", "text": "Novak's bag in the office held the burner. Her phone was the only thing she would have shown you." }
         ]
       }
     }

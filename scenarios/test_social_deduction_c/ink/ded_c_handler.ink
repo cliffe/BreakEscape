@@ -69,7 +69,7 @@ Carries a cult-issued burner (there is one), or went to the quarry site and has 
 -> hub.choices
 
 === lock_comms ===
-Once I lock it, whoever's inside stays there until extraction. That's your call on them, and it sticks. Sure?
+Once I lock it, whoever's inside stays there until extraction, and nobody else goes in. That's once only. Sure?
 + [Lock it. I can't take this back.]
     Locked. #set_global:c_comms_locked:true
     + + [Go on] -> hub

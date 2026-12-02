@@ -36,15 +36,26 @@ Claire Baptiste: Hello. You'll be the one in the spare room. The coffee's fresh,
 = topics
 + {not se_intel_c_baptiste_kit_1} [Show me your kit.] -> show_kit
 + {c_keycard_revoked and not c_bedroom_opened} [Can you open the bedroom for me?] -> door
++ [Where were you the night of the leak?] -> press
 + {not asked_crossword} [Is that a crossword?] -> crossword
 + {not ded_c_baptiste_kind_given} [Thanks for the coffee.] -> kind_word
 + {not c_comms_locked} [Ask Baptiste to wait in the comms room. She won't be back to help.] -> wait_comms
 + [I'll let you get on.] -> leave
 
 === show_kit ===
-Narrator: She sets a SAFENET phone on the table. #grant_fact:c_baptiste_kit_1
+Narrator: She sets a SAFETYNET phone on the table. #grant_fact:c_baptiste_kit_1
 Claire Baptiste: Standard issue. Same as everyone's.
 -> hub.topics
+
+=== press ===
+// Charged, grants nothing, repeatable: the way a pushy player turns her wary.
+{ ded_c_baptiste_wary:
+    Narrator: She doesn't look up.
+    Claire Baptiste: I think I've said all I'm going to. Ask someone else.
+    -> hub.topics
+}
+Claire Baptiste: Out for a while, then home. I'd rather not go through it again.
+-> charge
 
 === door ===
 { ded_c_baptiste_wary:

@@ -86,6 +86,8 @@
       "flagConfirmTitle",
       "flagConfirmBody",
       "flagConfirmBodyClosed",
+      "flagRejectedBody",
+      "instructionText",
       "additionalTabs",
       "requireAllTabs",
       "stateOverrides",

@@ -39,7 +39,8 @@ Tariq Ahmed: You must be the new one. The kettle's just boiled, and the mugs are
 
 = topics
 + {not se_intel_c_ahmed_kit_1} [Show me your kit.] -> show_kit
-+ {not se_intel_c_baptiste_travel} [Did Baptiste go anywhere the week of the leak?] -> gossip
++ {not se_intel_c_baptiste_travel} [Has Baptiste been out to the quarry?] -> gossip
++ [Where were you the night of the leak?] -> press
 + {c_keycard_revoked and not c_bedroom_opened} [Can you open the bedroom for me?] -> door
 + {not asked_home} [Where's home for you?] -> home
 + {not ded_c_ahmed_kind_given} [Thanks for keeping the kettle on.] -> kind_word
@@ -50,7 +51,7 @@ Tariq Ahmed: You must be the new one. The kettle's just boiled, and the mugs are
 { ded_c_ahmed_wary:
     -> wary
 }
-Narrator: He sets a SAFENET phone on the table. #grant_fact:c_ahmed_kit_1
+Narrator: He sets a SAFETYNET phone on the table. #grant_fact:c_ahmed_kit_1
 Tariq Ahmed: That's the work phone. Nothing exciting on it.
 -> charge
 
@@ -58,8 +59,16 @@ Tariq Ahmed: That's the work phone. Nothing exciting on it.
 { ded_c_ahmed_wary:
     -> wary
 }
-Tariq Ahmed: Baptiste never left the house that week. #grant_fact:c_baptiste_travel
+Tariq Ahmed: Baptiste has never been out to the quarry. She doesn't drive, and I'd have had to take her. #grant_fact:c_baptiste_travel
 Tariq Ahmed: She did grumble about my soup, mind. Said I'd over-salted it. I hadn't.
+-> charge
+
+=== press ===
+// Charged, grants nothing, repeatable: the way a pushy player turns him wary.
+{ ded_c_ahmed_wary:
+    -> wary
+}
+Tariq Ahmed: At the stove, mostly. Dinner doesn't cook itself. Why, what have you heard?
 -> charge
 
 === wary ===
