@@ -6036,6 +6036,17 @@
           "additionalProperties": false
         },
         "officeType": { "type": "string", "enum": ["desk_pc", "coffee", "kettle", "cooler", "fridge", "microwave", "sofa", "copier", "shredder", "filing", "post_tray", "desk_phone"], "description": "With officePresets: the affordance preset this object takes, by role instead of by type (wins over type). filing, post_tray and desk_phone are reached only this way." },
+        "receptacle": {
+          "type": "object",
+          "description": "A place a held droppable item can be put ('Put in <label>' in the bag menu, systems/receptacle-drop.js) instead of dropped on the floor. The put emits item_dropped:<itemId> with data.into = this object's id.",
+          "properties": {
+            "label": { "type": "string", "minLength": 1, "description": "Shown as 'Put in <label>'. Plain text." },
+            "radius": { "type": "number", "exclusiveMinimum": 0, "description": "Reach in tiles from the object's drawn rectangle (default 1.25)." },
+            "accepts": { "type": "array", "items": { "type": "string" }, "description": "needsTag values it takes; absent: any item." }
+          },
+          "required": ["label"],
+          "additionalProperties": false
+        },
         "affordance": {
           "type": ["object", "boolean"],
           "description": "NPC needs system: what an NPC can do at this object. Carries no content. false: no affordance, and no preset (officePresets).",
