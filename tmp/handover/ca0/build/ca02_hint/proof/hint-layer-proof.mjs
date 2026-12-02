@@ -89,6 +89,7 @@ await L.shot('s1_choice');
 await closeMg();
 
 }
+if (!process.env.SKIP2) {
 // ---- step 2: thl_end_ws
 for (let i = 0; i < 20 && (await P.evaluate(() => window.__test.minigame.which?.()?.id)); i++) { await closeMg(); }
 await openWs('thl_end_ws');
@@ -98,10 +99,12 @@ await L.shot('s2_open'); console.log('S2 state', JSON.stringify({ step: (await t
 await row('the_phish1');
 await verdict('trust');
 await next();
+await row('the_real1');
 step('2 after Trust a phish: next message has no lines', (await visLines()) === 0, { sel: (await tri())?.selectedId, vis: await visLines(), all: await allLines() });
 await sleep(5600);
 step('2 5 s later lines appear', (await visLines()) > 0, { vis: await visLines() });
 await L.shot('s2_end');
 await closeMg();
+}
 console.log('PAGE ERRORS', JSON.stringify(L.errs));
 await L.browser.close();
