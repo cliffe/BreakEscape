@@ -493,3 +493,13 @@ Fixed 2026-12-02 on `build/deduction`.
 - Proof: validator `--strict-social --no-graph` 0 errors (8 warnings, unchanged set); dialoguelint none; inkcheck clean on
   `sc2_hax` at `start`, `hub` (both sightings), `ring_seen`, `photo_seen`; `sc2_hax` recompiled with `bin/inklecate`
   (`sc2_curator.json` unchanged, comment only).
+
+### Bridge jobs (plan row 185)
+
+Six jobs in `tools/playtest/showcase/bridge-sc2-*.jsonl`, wired in `run-suite.sh` JOBS (sheet §13.1 names updated):
+`sc2-verdicts` 26/26, `sc2-wrong` 22/22, `sc2-photo` 23/23, `sc2-kindled` 39/39, `sc2-novouch` 19/19, `sc2-ko` 17/17, all PASS
+through `run-suite.sh` on port 3051. Assisted steps, each noted in the job: the security-door lockpick (`completeLockpick`, job 2),
+`debugKO` on the foes before the lantern (jobs 2b, 3) and on Quist (job 4), the player's knockout by `window.playerHealth.damage`
+when the foes have not landed it in 40-60 s (jobs 2, 3), and `npc_attacked` emitted if no real punch lands (job 4).
+Timing: job 1 plays the 25-step path plus bridge-only beats (members' talk, sign-in sheet, coats) in 283 s of game time at 20 fps
+(run under heavy machine load); well under 10 minutes, so HaX's briefing is not trimmed.

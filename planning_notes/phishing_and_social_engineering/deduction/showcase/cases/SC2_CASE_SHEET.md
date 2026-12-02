@@ -676,8 +676,8 @@ from HaX, the nudge.
 
 ### 13.1 Jobs
 
-Files `tools/playtest/se/bridge-showcase-verdicts.jsonl` (job 1), `-wrong.jsonl` (2), `-photo.jsonl` (2b, R1),
-`-kindled.jsonl` (3), `-novouch.jsonl` (3b), `-ko.jsonl` (4), each wired in `tools/playtest/se/run-suite.sh` on port 3043. Every job ends by
+Files `tools/playtest/showcase/bridge-sc2-verdicts.jsonl` (job 1), `bridge-sc2-wrong.jsonl` (2), `bridge-sc2-photo.jsonl` (2b, R1),
+`bridge-sc2-kindled.jsonl` (3), `bridge-sc2-novouch.jsonl` (3b), `bridge-sc2-ko.jsonl` (4), each wired in `tools/playtest/se/run-suite.sh` JOBS (the port is `PLAYTEST_PORT`). Every job ends by
 asserting **all four** `deduction_outcome_<s>` values (SR1-5).
 
 **Job 1 `showcase-verdicts` (clean, the lift).**

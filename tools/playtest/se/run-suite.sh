@@ -59,6 +59,7 @@ JOBS=(
   sc6:showcase_deduction_channels sc6-quick:showcase_deduction_channels sc6-overlap:showcase_deduction_channels sc6-uncalled:showcase_deduction_channels sc6-noreferral:showcase_deduction_channels sc6-reload:showcase_deduction_channels
   sc5-kit:showcase_deduction_kit sc5-forced:showcase_deduction_kit sc5-cleanup:showcase_deduction_kit sc5-cleanup-b:showcase_deduction_kit sc5-cleanup-c:showcase_deduction_kit
   sc5-isolate:showcase_deduction_kit sc5-isolate-b:showcase_deduction_kit sc5-reload:showcase_deduction_kit
+  sc2-verdicts:showcase_deduction_verdicts sc2-wrong:showcase_deduction_verdicts sc2-photo:showcase_deduction_verdicts sc2-kindled:showcase_deduction_verdicts sc2-novouch:showcase_deduction_verdicts sc2-ko:showcase_deduction_verdicts
 )
 
 new_game() { # scenario -> game id
