@@ -108,6 +108,14 @@ export function recordCompletion(resolved, result, deps = {}) {
         }
     }
     let percent = null;
+    // concern-form: one bool per picked fact and conclusion chip, before `done`, so a trigger on
+    // `<prefix>done` can read them. Already-true ones (a reopen) are not written again.
+    if (prefix && scene === 'concern-form') {
+        for (const id of [...(Array.isArray(result?.factIds) ? result.factIds : []), ...(Array.isArray(result?.conclusionIds) ? result.conclusionIds : [])]) {
+            const name = `${prefix}picked_${id}`;
+            if (isStr(id) && id && globals[name] !== true && !written.includes(name)) { write(name, true, { openChat: false }); written.push(name); }
+        }
+    }
     if (prefix) {
         write(`${prefix}done`, true, { openChat: false });
         written.push(`${prefix}done`);
