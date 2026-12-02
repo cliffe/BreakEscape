@@ -978,6 +978,76 @@ Author-facing rules are in `README_scenario_design.md`, "Work, frustration and w
   asks the server for the NPC's next post (`systems/social-feed.js`, `POST /feed_post`); the needs
   system itself knows nothing of posts.
 
+### 5.11 Opening a closed room to reach a source (`needsKnownRooms`)
+
+Built on `feat/npc-open-room` (the `fix/open-room-2b` changes included). Plan and reviews: `tmp/handover/lpp-dispensers/NPC_UNLOADED_ROOM_PLAN.md`. Demo and proof table: `scenarios/test_needs_open_room/README.md`.
+
+**What it is for.** A need source can sit in a room that is not locked but is not in the world yet (the player has never opened its door), or is loaded with its door still shut. Either way `reachable` is false, so the need would park `no_source`. An NPC that has been told the room holds a source opens the door itself, as the player's click would, and walks through to the source. The first user is `lab_physical_pentest`: with the snack machine switched off at its socket, hungry staff open the kitchen for `p2_fridge`.
+
+**Authoring.** A per-NPC field beside `needsRooms`:
+
+```json
+"needsKnownRooms": { "kitchen": ["hunger"] }
+```
+
+Room id to a non-empty list of need names ("this NPC knows this room holds a source for these needs"). It rides in the NPC's own room payload, so the client learns nothing about the room's objects until the room loads. `register` copies it onto the state as `s.knownRooms`, and rooms are tried in id order. There is no scenario-wide form; repeat the field per NPC (ERB helps). Off unless an NPC carries it, and off in any world without `knownRoomDoor` (the node stubs that do not add it).
+
+The room must be unlocked, not behind a gate, and have no second lock step. The validator (`check_known_rooms` in `scripts/validate_npc_needs.rb`) enforces this:
+
+| # | Error when |
+|---|---|
+| 1 | the room does not exist, or is `locked` (a stepped room is always locked, so this covers steps) |
+| 2 | a listed need is not one of the NPC's needs, or no object in the room satisfies it |
+| 3 | the room is not one door from the NPC's home room or the start room |
+| 4 | the NPC's leash forbids the room |
+| 5 | a door between the room and a neighbour has an enabled `gate` |
+| 6 | the room is the `targetRoom` of an `unlock_room` task (an NPC open unlocks it on the server, so the task would complete on the next reload without the player) |
+| 7 | an eventMapping on `door_unlocked` or `door_opened` names the room (an NPC open removes the door sprite, so the player cannot fire it until a reload) |
+
+A malformed value is a schema-shaped error. A known room that holds NPCs is a warning (the open records them as met). A listed room and need pair no longer gets the "target may be unloaded" warning.
+
+**How a trip works.**
+
+1. *The hook.* In `_select`, where a need with no candidate would park, `_openRoomHook` runs first when the reason is `no_source`, the need is urgent or starved (not merely tempted), and the world has `knownRoomDoor` and `openRoomForNpc`. It also runs when `noPark` is set, because it replaces the park with a job (a turn-back from a source switched off on the way is the lab case). For each known room that lists the need it skips a room the leash forbids, one in this NPC's cooldown (`s.cooldowns['open_room:<room>']`) and one in the system-wide room cooling (below). If another NPC is already on an `open_room` trip for that room (not frozen, inside its walk deadline, wind-up or hold), the need waits like a busy source: no park, and the opener's grid wake clears the back-off. Otherwise `world.knownRoomDoor(npcId, roomId, { avoidRooms })` returns the nearest shut, unlocked, non-gate door into the room from a loaded room, with a reachable cell on the loaded side. It skips doors whose own room the NPC may not stand in (its leash, a private room) and routes around those rooms. The candidate is an `open_room` visit at that cell and competes at the need's score like any other.
+2. *The walk.* A normal job: wind-up, `npc_left_post`, walk deadline, stall rules. About once a second the job checks that the trip is still needed. If the need is no longer urgent or starved (`why: 'met'`), or the selector's quiet look now finds a source (the socket back on, a magnet dropped, the room opened by someone else; `why: 'source'`), it logs `open_room_superseded`, aborts with `npc_visit_dropped { reason: 'superseded' }` and no cooldown, and picks again in the same tick. A walk failure (deadline, stall, `no_approach`) cools `open_room:<room>` for this NPC only, for `FAIL_COOLDOWN_MS` (60 s), and the NPC walks home.
+3. *At the door.* The job enters `using` with `useUntil = Infinity`, faces the door, logs `open_room_start`, sets a hold of `OPEN_ROOM_HOLD_MS` (20 s) and calls `world.openRoomForNpc`, which returns a handle `{ state, why, seqAtOpen, openedAt }`. The tick polls the handle and never awaits it. The world re-finds the door sprite from its descriptor and calls `window.openRoomForNpc` in `doors.js`: the same `POST /unlock` handshake a player's click sends, a room load if needed, then `openDoorForNpc`, which emits `door_opened_by_npc` (never `door_opened`) and plays a `lock_interact_N` sound if the player is in earshot or the door is on camera. Nothing changes on the server.
+4. *The finish.* When the handle is `opened` and the path grid has rebuilt (`gridSeq()` above `seqAtOpen`, or 2 s after `openedAt`, `OPEN_ROOM_GRID_WAIT_MS`), the trip logs `open_room_done`, emits `npc_visit_done` and picks again in the same tick through `_nextOrHome`, usually the fridge. With no pick it walks home normally. The trip never goes through `_completeVisit`, and `atPost` stays false throughout, so `npc_returned_post`, the workstation return and the left-item collection happen once, on the real arrival at the desk.
+
+**Refusal reasons and cooling.** The handle's `why` when it is `refused`:
+
+| `why` | Meaning | Cools the room? |
+|---|---|---|
+| `locked`, `gate`, `step` | `doors.js` refuses before any request (defence only; the validator keeps authored data out of these) | yes |
+| `server` | the handshake failed | yes |
+| `load` | the room still does not exist after the load | yes |
+| `no_door` | no sprite, or no `openRoomForNpc` on `window` | yes |
+| `error` | the wrapper's promise rejected or threw | yes |
+| `timeout` | the wrapper's own 25 s cap (`OPEN_ROOM_HANDLE_CAP_MS`), lifted while `window._npcOpenHolds` holds the room; or the 20 s hold ran out with the handle still pending | yes |
+| `player_pending` | the player clicked this doorway under 5 s ago and has not finished | **no** |
+
+Cooling a room sets `_roomCool[roomId]` to now plus `FAIL_COOLDOWN_MS`, read by the hook for every NPC: a refusal describes the door, so one handshake per room per minute at most however many NPCs are hungry. `player_pending` describes the player, not the door, so it cools nothing: the NPC is already at the door, the select usually starts a new trip at once, and its handshake goes out once the player's stamp is over 5 s old (at most one try per 5 s). After any refusal the trip aborts with `open_room_failed { why }` and `_nextOrHome` runs; the select inside skips the cooled room, so the need parks `no_source` or another need is picked.
+
+Two settled-open cases are not refusals. `already_open` (the chosen door sprite has vanished because the player opened it from the far side, or `props.open`) settles `opened` with no cooling and no attempt on a different door. `player_opened` (the player's click won the doorway) also settles `opened`. Neither emits `npc_opened_room`. A missing door sprite is read as an open doorway because **rooms are never unloaded** (`unloadNPCSprites` is exported and nothing calls it). If room unloading is ever added, a vanished sprite could mean an unloaded room and this reading must be revisited.
+
+After the wrapper's 25 s cap the handle stays `refused`/`timeout`, but if `doors.js` then really opens the door, the world sets `h.lateOpen` and calls `window.npcNeedsSystem.onLateOpen(h)`. That arms the grid wake and announces `npc_opened_room` once (only when `why` was `opened`). `reset()` clears the open handles, the grid wake, the room cooling and the late-open records (`_lateMeta`), so a pre-reset open neither wakes nor announces.
+
+**Behaviour at the door.**
+
+- *Hunger keeps decaying.* `_decay` skips a need whose job is `using`, except for a visit (`s.job.kind !== 'visit'`). The NPC is not eating while it waits at the door, so its level keeps falling. The wait is at most 20 s.
+- *A chat at the door pauses the hold.* Freezing an `open_room` job in `using` stores `holdRemaining`; unfreezing sets `holdUntil = now + holdRemaining`. Without this a chat longer than 20 s would end in a false `timeout` and a cooled room. The handle may settle during the chat; the first tick after the unfreeze finishes or fails as above.
+- *Walker doors do not wake parks.* Route walkers (`npc-walk.js`) emit `door_opened_by_npc` on every door they use, and waking parked needs on each would change every mission with route NPCs. The needs system does not subscribe to it. The player's `door_opened` wiring is unchanged.
+- *The grid wake.* When one of the system's own handles turns `opened`, whether or not its job is still running, it arms `_gridWake`. A second open while a wake is armed keeps the highest `seq` and the earliest `at`, so colleagues never wake against a grid lacking the second doorway and the 2 s cap still bounds it. When `gridSeq()` passes `seq`, or 2 s after `at`, the system runs `_clearBackoffs` and `_wakeParked`. This rescues colleagues who woke on the room load while the door was still shut and parked again.
+- *Doorway state.* `doors.js` keys a doorway by its room pair (`doorwayKey`), so both twin sprites share one entry holding the player's click stamp, the pre-load promise and the NPC's claim. A player click within `PLAYER_OPEN_WAIT_MS` (5 s) makes the NPC defer (`player_opened` or `player_pending`); an NPC claim makes the click wait, then return if the door is open. Two handshakes are possible in a rare race; the server answers the second as "already unlocked" and `openDoor` is idempotent.
+
+**Events and state.**
+
+- `npc_opened_room:<npcId>` `{ npcId, roomId, need, why: 'opened' }`, only when this NPC's own open opened the door. Not for `already_open` or `player_opened`. A late open after the cap announces once through `onLateOpen`. `npc_visit_done` and `npc_visit_dropped` fire for the trip as for any visit; `npc-workarounds.js` ignores visit kinds other than `workaround`, so neither reaches a server call.
+- Log entries: `open_room_start`, `open_room_done`, `open_room_failed { why }`, `open_room_superseded { why }`, and `visit_dropped` with the room as its target.
+- `getState().job.visitKind` is `'open_room'` for such a job only. The action icon is the need's own icon (hunger at the door), falling back to `work`. The debug overlay reads `open P2 (hunger)`, with ` waiting door` while the handle is pending.
+- `room_entered` and `room_discovered` stay player-only. After a reload the door is shut again (the server already holds the room in `unlockedRooms`, so the next open is a plain repeat handshake, and the player's own click still emits `door_unlocked`). Playtesters should not report an NPC-opened door closing on reload.
+
+**Test hook.** `window.__test.doors` (`holdNpcOpen`, `heldAt`, `releaseNpcOpen`; `docs/test-bridge.md`) parks an NPC's open after the handshake with the door still shut.
+
 ## 6. General drop action (exists)
 
 - An inventory item with `"droppable": true` is dropped when clicked in the
@@ -1027,6 +1097,7 @@ events.
 | `npc_posted:<npcId>` | `{npcId, postId, index, site, person}` (from `social-feed.js`, not the needs system: the server revealed the NPC's next feed post) |
 | `npc_checked:<objectId>` | `{npcId, objectId, data}` (a check visit reached the broken thing, 5.9) |
 | `npc_visit_done:<npcId>` / `npc_visit_dropped:<npcId>` | `{npcId, kind, at, data}` (5.9) |
+| `npc_opened_room:<npcId>` | `{npcId, roomId, need, why: 'opened'}` (this NPC's own open opened a closed room's door; not for `already_open` or `player_opened`; 5.11) |
 | `npc_frustration_changed:<npcId>` | `{npcId, level, previous, tell}` (the server's answer moved the level, 5.9) |
 | `npc_mutter:<npcId>` | `{npcId, topic, line, picture}` (a mutter was shown through `mutter()`: a workaround's start line, 5.9; heard or not) |
 | `npc_workaround_due:<npcId>` | `{npcId, run, level}`, plus `restored: true` for a hand-over from GET /scenario's `pending` (5.9) |
