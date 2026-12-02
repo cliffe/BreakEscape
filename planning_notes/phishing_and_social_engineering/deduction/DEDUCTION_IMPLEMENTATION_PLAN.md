@@ -4543,7 +4543,7 @@ everyone, and both lose to deducing.
   `right_guilty` with their "Why" lines (Okafor's names the brass key; Marsh's names her three marked clues);
   Venn, Ishikawa, Delacroix "Not named (innocent)" with theirs (Ishikawa "Courier: no, carries a ward charm",
   Delacroix "Courier: no, was in the lecture hall"); Finish; the overlay closes before the sanctum opens; no
-  acolyte. A7 the altar: "Not yet", then confirm; credits under "CASE CLOSED" with the right lines (the
+  acolyte and no warden (`deduction_wrong_calls` 0). A7 the altar: "Not yet", then confirm; credits under "CASE CLOSED" with the right lines (the
   key line "You watched Okafor first, then named her."), and no
   "MISSION COMPLETE" in the header, the ticker or the credits;
   `a_case_solved` and `a_evening_over` completed (in-page, `objectivesManager.taskIndex`; the T0 packet runs
@@ -4562,8 +4562,8 @@ everyone, and both lose to deducing.
   drops; picking it up grants the key fact and sets `a_key_dropped`; HaX's choice message does not open. A6 reload: verdicts, the
   doorman, Venn's absence all hold. A7 close through HaX's "Go in" without naming Marsh: the debrief first
   (Marsh `missed_guilty`, "The clue that would have settled it: burner SIM, from Marsh's favour"); Finish;
-  `t_a_thrown_out_end` does not fire (`a_got_out` false) and no credits roll; the acolyte appears in the
-  sanctum (its room not yet loaded when revealed, so this proves the engine's hostile-on-first-reveal path; the fight starts after
+  `t_a_thrown_out_end` does not fire (`a_got_out` false) and no credits roll; the acolyte and the warden
+  (`deduction_wrong_calls` 3) appear in the sanctum (its room not yet loaded when revealed, so this proves the engine's hostile-on-first-reveal path; the fight starts after
   the debrief).
 - `bridge-deduction-a-out.jsonl` (`deduction-a-out:test_social_deduction_a`, a fresh game, facts granted from
   the console). First the lost lift: ask the bar staff their three topics (wary after the third), then emit
@@ -4572,7 +4572,8 @@ everyone, and both lose to deducing.
   "Whose glass was that?" and answers it with the wary line; the kind word, then the question again grants
   `a_marsh_carry_1` and Marsh's ask appears. Then accuse three innocents; at the third, HaX's "Get out" message; choose "Get out" (`a_got_out`
   true): the debrief opens after the thread closes; Finish: `t_a_thrown_out_end` completes `a_evening_over` and sets
-  `a_ending`; the credits roll with "You were thrown out before the ritual."; the header, the ticker and the
+  `a_ending`; the credits roll with "You were thrown out before the ritual.", "The warden was waiting at the altar." and a
+  "was thrown out of the lodge for nothing." line for each of the three accused, and no other guest's line; the header, the ticker and the
   credits never read "MISSION COMPLETE" (`.bv-ticker-inner` text checked); `a_evening_over` completed
   in-page (the T0 packet runs `verify-run.rb`).
 - A third order, archive before the favour, is the hand check's H+C+A row; the T packet's playtest takes
