@@ -841,6 +841,12 @@
       },
       "strings": {
         "stepAway": "Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.",
+        "worldBeatHeading": "Ross's desk",
+        "worldBeat": "Friday afternoon. You're Ross for a minute: twelve years here, and HR at four. Clear your desk.",
+        "worldBeatWaiting": "Still at Ross's desk. Carry on whenever you like.",
+        "worldBeatCornerHeading": "Out in the office",
+        "worldBeatCorner": "Back to Friday afternoon. The office is busy. Have a look round before the next part.",
+        "worldBeatCornerWaiting": "Still out in the office. Carry on whenever you like.",
         "sandbox": {
           "intro": "A few ordinary choices from an ordinary day. They aren't scored, but the debrief comes back to any that are worth a second look, so choose what you would really do."
         },
@@ -871,8 +877,84 @@
             "text": "Insider risk is harm that comes from people who already have access. Most of it is an accident or a careless favour; a small part is deliberate, and it often starts with an approach from outside: money for access. Either way, take the facts to the right person and leave suspicion of colleagues out of it."
           },
           {
+            "heading": "Ross's desk",
+            "text": "From Ross's chair, the stick felt like his: twelve years of his contacts. The notes on it were the firm's, and you sent them on for whoever takes the work over. His pass went back to security. Leaving well means sorting what's yours from what's the firm's.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'folder' && globalVars.ca16_ross_pass_to === 'returns'"
+          },
+          {
+            "heading": "Ross's desk",
+            "text": "From Ross's chair, the stick felt like his: twelve years of his contacts. The notes on it were the firm's, and you sent them on for whoever takes the work over. His pass went back to security. Leaving well means sorting what's yours from what's the firm's.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'returns' && globalVars.ca16_ross_pass_to === 'returns'"
+          },
+          {
+            "heading": "Ross's desk",
+            "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns'"
+          },
+          {
+            "heading": "Ross's desk",
+            "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'folder' && globalVars.ca16_ross_pass_to !== 'returns'"
+          },
+          {
+            "heading": "Ross's desk",
+            "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'returns' && globalVars.ca16_ross_pass_to !== 'returns'"
+          },
+          {
             "heading": "Seen, said, true",
-            "text": "What people saw of Samira was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first."
+            "text": "You heard Samira say she needed to take a call. What people saw of her that week was her in early, taking calls, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
+            "condition": "globalVars.ca16_saw_samira_call === true"
+          },
+          {
+            "heading": "Seen, said, true",
+            "text": "What people saw of Samira was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
+            "condition": "!globalVars.ca16_saw_samira_call"
+          },
+          {
+            "heading": "At the cooler",
+            "text": "You sent Craig's theory to the right place: a manager, not the cooler. HR can't discuss anyone's situation, and 'I can't say' is not a yes.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'route'"
+          },
+          {
+            "heading": "At the cooler",
+            "text": "You added to Craig's theory at the cooler. HR can't discuss anyone's situation, 'I can't say' is not a yes, and the theory was wrong.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'join'"
+          },
+          {
+            "heading": "At the cooler",
+            "text": "You changed the subject. It didn't spread through you, though pointing Craig to his manager would have stopped it.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'change'"
+          },
+          {
+            "heading": "At the cooler",
+            "text": "You didn't get to answer Craig. If someone shares a theory about a colleague, point them to a manager, not the cooler.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'gone'"
+          },
+          {
+            "heading": "The copy on the printer",
+            "text": "The spare client list went in the handover folder, where his manager wanted it.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'folder'"
+          },
+          {
+            "heading": "The copy on the printer",
+            "text": "The spare client list went in the confidential waste. A duplicate, so that's fine.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'waste'"
+          },
+          {
+            "heading": "The copy on the printer",
+            "text": "Sofia found the client list on the copier and put it with Ross's handover. A client list left on a copier is for anyone who walks past.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'found'"
+          },
+          {
+            "heading": "The copy on the printer",
+            "text": "You still had the client list when the moment passed. A client list belongs with its owner's manager or in confidential waste, never in your bag.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'kept'"
+          },
+          {
+            "heading": "The copy on the printer",
+            "text": "The client list was still lying about when the moment passed. A client list belongs with its owner's manager or in confidential waste.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'left'"
           },
           {
             "heading": "The report you built",
@@ -896,6 +978,137 @@
           {
             "heading": "Three things to keep",
             "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot, report it, then block. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair."
+          }
+        ],
+        "flipMontageWorld": [
+          {
+            "id": "room_stick",
+            "situation": "Ross's USB stick",
+            "condition": "globalVars.ca16_w1_seen === true",
+            "options": [
+              {
+                "id": "box",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_usb_to === 'box'",
+                "line": "The stick went home in Ross's box. Nobody meant any harm, but twelve years of client notes now sit in a drawer the firm can't reach or wipe, and on Monday he starts at a competitor."
+              },
+              {
+                "id": "held",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_usb_to === 'held'",
+                "line": "Ross still had the stick in his bag when he walked out. Twelve years of client notes went with him, and on Monday he starts at a competitor."
+              },
+              {
+                "id": "folder",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_usb_to === 'folder'",
+                "line": "The stick went in the handover folder. His successor rang the right people on day one, and IT wiped the stick afterwards."
+              },
+              {
+                "id": "returns",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_usb_to === 'returns'",
+                "line": "IT wiped the stick and passed the notes to his successor. Nobody had to chase anything."
+              },
+              {
+                "id": "waste",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_usb_to === 'waste'",
+                "line": "The stick was shredded with the confidential waste. Nothing leaked, but his successor spent the week rebuilding a contact list that already existed."
+              },
+              {
+                "id": "left",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_usb_to === ''",
+                "line": "The stick was left lying about in the office all week. Anyone walking past could have picked it up."
+              }
+            ]
+          },
+          {
+            "id": "room_pass",
+            "situation": "Ross's pass",
+            "condition": "globalVars.ca16_w1_seen === true",
+            "options": [
+              {
+                "id": "box",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_pass_to === 'box'",
+                "line": "Ross's pass went home in his box. Security had cancelled it on his last day, but a pass that looks like it works is still a way past reception for whoever ends up holding it."
+              },
+              {
+                "id": "held",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_pass_to === 'held'",
+                "line": "Ross's pass was still in his bag when he left. Security had cancelled it, but a pass that looks like it works is a way past reception for whoever ends up with it."
+              },
+              {
+                "id": "folder",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_pass_to === 'folder'",
+                "line": "The pass ended up in the handover folder. His manager took it down to security. No harm done, just a detour."
+              },
+              {
+                "id": "returns",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_pass_to === 'returns'",
+                "line": "Ross's pass went back with the IT and security returns, and that was the end of it."
+              },
+              {
+                "id": "waste",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_pass_to === 'waste'",
+                "line": "The pass went in the confidential waste. It was cancelled already, and security only got it back when the bin was emptied."
+              },
+              {
+                "id": "left",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_pass_to === ''",
+                "line": "Ross's pass was left lying about in the office all week. Security had cancelled it, but anyone could have clipped it on and followed someone through the door."
+              }
+            ]
+          },
+          {
+            "id": "room_notes",
+            "situation": "Ross's handover notes",
+            "condition": "globalVars.ca16_w1_seen === true",
+            "options": [
+              {
+                "id": "box",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_notes_to === 'box'",
+                "line": "The handover notes went home with Ross. His successor started from nothing and had to ring him twice at his new job."
+              },
+              {
+                "id": "held",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_notes_to === 'held'",
+                "line": "The handover notes left in Ross's bag. His successor started from nothing and had to ring him at his new job."
+              },
+              {
+                "id": "folder",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_notes_to === 'folder'",
+                "line": "The handover notes reached his successor, who picked up every account without a gap."
+              },
+              {
+                "id": "returns",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_notes_to === 'returns'",
+                "line": "The notes went to IT with the returns. Someone worked out what they were by Wednesday and sent them on."
+              },
+              {
+                "id": "waste",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_notes_to === 'waste'",
+                "line": "The handover notes were shredded. His successor spent the week asking clients things Ross had already written down."
+              },
+              {
+                "id": "left",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_notes_to === ''",
+                "line": "The handover notes were left lying about in the office until his manager found them on Thursday."
+              }
+            ]
           }
         ],
         "flipMontageByChoice": {
@@ -2420,6 +2633,27 @@
               "initial": 90
             }
           },
+          "chatter": {
+            "ca16_open_plan": {
+              "lines": [
+                "Is it Friday yet? Oh, it is.",
+                "Anyone want a brew?"
+              ],
+              "requireGlobal": {
+                "ca16_room_live": true
+              }
+            }
+          },
+          "exchanges": [
+            {
+              "with": "sofia_marchetti",
+              "knot": "ca16_cooler_talk",
+              "topic": "ca16_open_plan",
+              "requireGlobal": {
+                "ca16_w2_live": true
+              }
+            }
+          ],
           "eventMappings": [
             {
               "eventPattern": "room_entered:open_plan",
@@ -2537,6 +2771,16 @@
               "initial": 90
             }
           },
+          "chatter": {
+            "ca16_open_plan": {
+              "lines": [
+                "Back in a minute."
+              ],
+              "requireGlobal": {
+                "ca16_room_live": true
+              }
+            }
+          },
           "eventMappings": [
             {
               "eventPattern": "room_entered:open_plan",
@@ -2606,6 +2850,16 @@
               "decayPerMin": 0.01,
               "urgentAt": 50,
               "initial": 90
+            }
+          },
+          "chatter": {
+            "ca16_open_plan": {
+              "lines": [
+                "Just topping up my water."
+              ],
+              "requireGlobal": {
+                "ca16_room_live": true
+              }
             }
           },
           "eventMappings": [
