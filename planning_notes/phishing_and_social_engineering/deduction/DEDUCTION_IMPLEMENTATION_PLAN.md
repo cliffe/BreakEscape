@@ -3390,6 +3390,10 @@ Dr Okafor: We're done here. #exit_conversation
   (§5.3 timing note), for the reaction.
 - Offer an accusation only once per suspect (`deduction_verdict_<s> == ""`), and say in the choice text
   that it cannot be undone.
+- Ink is served whole, so every suspect's accusation reaction has the same branches: a `right_guilty` arm
+  and a `wrong_guilty` arm, both written in that suspect's voice, guilty or not. A reaction branch written
+  only into the guilty suspects' ink names them before the case does. The dialogue review checks it (the
+  lint cannot read tone), as it checks tone parity (§7.1).
 - The verdict tag waits for the server (up to 5 s), so the next line reads the server's values. If the
   connection is down the line after it sees `deduction_verdict_<s>` still `""`; write the reaction so that
   a neutral line also reads well ("Dr Okafor: We're done here.").
@@ -3621,9 +3625,15 @@ end on the success screen (`README_scenario_design.md` "The ending convention", 
   `"creditsTheme": "cyber"` (the README's pick for anything outside the SAFETYNET campaign), because the conclusion screen opens before the music entry and again on reload, and the
   default ticker reads "MISSION COMPLETE … WELL PLAYED, AGENT" (§5.4). DL9(h) makes each missing piece an
   error, and DL9(e) rejects a strict case with a `success` conclusion screen.
-- Outcomes reach the ending through conditional lines (`music/closing-sequence.js:11-38`):
+- Outcomes reach the ending through conditional lines (`music/closing-sequence.js:11-38`), and the music
+  entries ship whole in the bootstrap (`filtered_scenario_for_bootstrap`, `game.rb`, strips no music,
+  trigger, timer or `eventMappings` data), so every line keeps **outcome parity** (§3.9): a line that tests
+  one suspect's `deduction_outcome_<s>` against a value exists for every suspect with that same value.
   `{ "text": "Marsh walked free.", "condition": "globalVars.deduction_outcome_ded_a_marsh === 'missed_guilty'" }`
-  (Okafor's missed line is her key line, §9.2).
+  is right only beside "Okafor walked free.", "Venn walked free." and the rest, one per suspect; the lines
+  for outcomes a suspect cannot have never show. Prefer the counts (`deduction_wrong_calls >= 1`,
+  `deduction_solved`), a truth-neutral pair (`right_*` against the rest) or the verdict the player chose
+  (`deduction_verdict_<s> === 'guilty'`) where a line does not need a name. DL32(c) checks it.
 - Where something must happen between the debrief and the credits (fixture A's sanctum), `onClose` does not
   set the ending global; a later warned beat does (§9.2).
 
@@ -4818,11 +4828,12 @@ warned knot (§7.8's re-offer); HaX's "Not yet" reply promises no timer: "Then I
 ready to go.".
 `onMissedGuilty`: `set_global c_sleeper_escaped`. `solvedTask`: `c_case_solved`. `onClose`: `complete_task
 c_extracted`, `set_global c_ending`; the music event with `credits` keys on `c_ending`, with lines for
-`c_sleeper_escaped`, `c_hax_trust_down` and `c_network_scattered`; one line per contact taken down,
-"<Full name> was taken down for nothing.", with `condition: "globalVars.deduction_outcome_ded_c_<id> ===
-'wrong_guilty'"` (Ahmed, Baptiste); and one line per released innocent, "<Full name> has left the
-network.", with `condition: "globalVars.c_released_<id>"` (Ahmed, Baptiste; Novak's release is already the
-escape line); and `headerText: "EXTRACTED"`.
+`c_sleeper_escaped`, `c_hax_trust_down` and `c_network_scattered`; one line per contact, all three
+alike, "<Full name> was taken down for nothing.", with `condition: "globalVars.deduction_outcome_ded_c_<id> ===
+'wrong_guilty'"`; and one line per contact, all three alike, "<Full name> has left the network.", with
+`condition: "globalVars.c_released_<id>"` (a released Novak shows it beside the escape line). Every
+per-contact line exists for all three, so the bootstrap's conditions are the same whoever is guilty, and a
+line for an outcome a contact cannot have never shows (§7.10); and `headerText: "EXTRACTED"`.
 `conclusionScreen` has `bondVisualiserOpts.headerText: "EXTRACTED"`, and the scenario sets
 `"creditsOverlay": { "ticker": ["EXTRACTED", "SAFE HOUSE"] }` (DL9(h)). `debrief.closingLine`: "Novak's bag
 held the burner. The garage log showed her badge at 03:40, and a badge can be copied in seconds; it counted
@@ -5780,13 +5791,28 @@ seeds `conformance.json` from it.
   `ded_ran:<token>` written as each starts (an effect whose token is marked is skipped), and the toast
   matches `reveal` ("Right call: …" from the answer's `outcome` and `truth` under `"now"`, "Verdict
   recorded: …" under `"end"`). `ded_pv:<s>` is written before the request and cleared by the answer.
+- Server writes: a verdict answer's `serverGlobals` reach `gameState.globalVariables` (through
+  `applyServerWrites` with the `clientTs` taken at dispatch) before `recordVerdict` resolves; the same for
+  a stored replay; a late answer does not overwrite a newer sync's value.
+- One ordered queue: a verdict stub that answers late, then `close()` (and, separately, a `verdict`
+  action then `verdict_close` in one action list, fixture C's exit-phone shape): the close request is
+  sent only after the verdict's answer; with the verdict failing, the board's close refuses with
+  "Couldn't reach the case file. Try again." and an ink close stays as `ded_pc`; on `game_loaded` with
+  `ded_pf`, `ded_pv` and `ded_pc` all saved, the requests go in that order.
+- Repeats: a queued verdict whose retry gets a replay (`recorded: true`) runs its unmarked effects once;
+  one that gets "verdict already given" clears `ded_pv:<s>` and shows the mark from the answer's `case`.
+- Tamper replay: an effect holding `deduction_tamper` whose mark has not synced, then a reload: the
+  bootstrap replays it and one fact fades, not two; the effect runs only after `syncConfirmed()`.
 - Ink waits: a `#verdict` tag awaits the request; a stub answer after 300 ms lets the next line read the
   `serverGlobals` value; a stub that never answers releases the tag at 5 s, keeps `ded_pv:<s>`, toasts the
   "noted" line, and files the verdict after the next successful sync (one request, not two).
 - Cells: `grantFact` on a cell id with no entry calls `claimCell` and returns `{ granted: false, pending:
   true }`; on `granted` the entry is merged and `se_intel_<id>`, the note and `intel_collected` follow as
-  for any fact; a refused claim logs and grants nothing; a failed claim is kept as `ded_pf:<fact>` and
-  retried. A non-cell fact, and every fact in a scenario with no skeleton, takes the old path unchanged.
+  for any fact (the merge through `applyActions([{ type: 'grant_fact', fact, entry }])`); a refused
+  claim logs and grants nothing; `ded_pf:<fact>` is written before the request, cleared by any answer,
+  and retried after a reload that came before the answer. One case per row of §5.5's claim options table
+  (`npc`, `object` with `objectId`, `timer`, `trigger`, `osint`, `mail`), each sending its `{ via, id }`;
+  a `deduction_server` effect's `grant_fact` with `entry` sends no claim. A non-cell fact, and every fact in a scenario with no skeleton, takes the old path unchanged.
 - `setMark`: persists to `ded_mark:<suspect>` and syncs that one key; returns `{ ok: false }` and changes
   nothing after that suspect's verdict (a KO included) or after close. `submitFinal`: refused without a
   request when `final` is not allowed, the case is closed, `requireGlobal` is false or `requiresAll` is
@@ -6081,11 +6107,14 @@ Persistence and the opt-in checks the board packets own (§4.10):
   - DL14 solved task: an ink `#complete_task:<solvedTask>`, a mapping `completeTask`, a `taskOnKO` and a
     `complete_task` action each naming `stakes.solvedTask` is a DL14 error; the same four naming another
     task are quiet; only the runtime completes the solved task.
-  - DL30, the routes of a fact (P10-C2a, error): bad cases, each a one-change mutation of B that names a
-    cell fact (one with a `deduction` field) in `revealsFacts` on an item, in a `flagRewards` `grant_fact`,
-    and in a feed post's facts; each gives DL30's error naming the route. Good case: the same fact granted
-    by a `grant_fact` trigger action (for a pickup, a trigger on `item_picked_up`), by `#grant_fact`, or by
-    a `grant_fact` action, gives no issue. A fact with no `deduction` field in `revealsFacts` is quiet.
+  - DL30, a cell the server can neither earn nor check (P10-C2a, error): bad cases, each a one-change
+    mutation of B: a cell whose only grant is a trigger, an ink `#grant_fact` or a `grant_fact` action
+    that its `routes` do not declare (the error names the grant); a cell with no route at all (`"routes":
+    []`, no favour, no award); a cell whose only route is a `trigger` on the pickup of an item that only a
+    KO frees (room none). Good cases, each giving no issue: the same cell awarded by an item's
+    `revealsFacts`, by a `flagRewards` `grant_fact`, by a feed post's facts, and by a declared client
+    route (a trigger on `item_picked_up` listed in its `routes`). A fact with no `deduction` field is
+    quiet in every case.
   - DL22 error and warning: as its table row.
   - DL6 after a wrong call, DL6's witness-KO and `#remove_npc` warnings: small fixture `after_wrong/`.
   - DL8's door, key, code and container variants and the single-room warning: small fixture `opening/`
@@ -6163,9 +6192,10 @@ Persistence and the opt-in checks the board packets own (§4.10):
     on the route is quiet.
   - DL1: B with `nudge` removed (the error; co-fires: none; DL5, DL6, DL8 and DL21 are skipped after it,
     as after any DL1 error).
-  - DL10 and DL5 with `guiltyCount`: B with `"guiltyCount": 2` and "Two of them are working for ENTROPY."
-    in the brief is clean (the truth has two guilty); the same brief with `guiltyCount` 1 gives DL5's error
-    and DL10's ⚠️ (wrong number); `guiltyCount` 2 with no number in the brief gives DL10's ⚠️ only.
+  - DL10 and DL5 with `guiltyCount`: B with `"guiltyCount": 1` and "One of them is working for ENTROPY."
+    in the brief is clean (B's truth has one guilty, Okoro); `guiltyCount` 2 with the same brief gives
+    DL5's error (the truth has one) and DL10's ⚠️ (the brief's number differs); `guiltyCount` 1 with no
+    number in the brief gives DL10's ⚠️ only.
   - DL12: a `nudge: false` B whose Nair ink reads `deduction_decidable_ded_b_okoro` in a choice condition,
     the global still declared (the ⚠️; co-fires: none).
   - DL13: B with `deduction_decidable_ded_b_morgan` undeclared (nudge on).
@@ -6348,32 +6378,46 @@ fix (§10.3) and, after it, runs `test/js/dialoguelint.test.mjs` and
 ### 11.9 Server (Rails, P10-B and P10-S1 to S3)
 
 - **Port:** `deduction_eval_test.rb` runs every conformance case and the held-cells property with no
-  node; `action_condition_test.rb` runs the condition conformance file.
+  node; `action_condition_test.rb` runs the condition conformance file; `deduction_routes_test.rb` one
+  case per *room of a route* rule, the KO drop's none among them.
 - **Public view** (`deduction_bootstrap_test.rb`): every removed key of §4.1 absent (`solution`, every
   action list, `reward`, `onBackfire`, `debriefLine`, `debrief.notes`, `twistNote`, `allowEarly`); the kept
   keys as authored (`guiltyCount`, `strings` and `nudge` included); the skeleton exact; unearned cells
   absent from `intelFacts` and an earned cell present with its `deduction` field; `deductionReveal` only
-  once disclosed; byte-identical bootstrap and `player_state` for `test_simple_success`, m01 and sis01.
+  once disclosed; bootstrap and `player_state` for `test_simple_success`, m01 and sis01 byte-identical
+  to the goldens saved before the change (volatile fields masked); a game row stored before the change
+  gains no `serverDeductionGlobals` key on `show`; the bootstrap's `deductionEffects` drop an effect
+  whose `ded_ran:<token>` is stored, and the record's `effects` shrink with it.
 - **Cells** (`deduction_fact_test.rb`): a declared route with the NPC met or the room reached grants; an
-  undeclared route, an unmet NPC, an unreached room, a faded cell, a non-cell fact and the favour route
-  are refused; a repeat returns the stored entry; a `revealsFacts` pickup and a `flagRewards` `grant_fact`
-  earn a cell with no claim; earned cells stay outside `EARNED_FACTS_CAP`.
+  undeclared route, an unmet NPC, an unreached room, a route whose `closedBy` global is true, a non-cell
+  fact and the favour route are refused; a faded cell's route without `closedBy` still grants; a repeat
+  returns the stored entry; a `revealsFacts` pickup and a `flagRewards` `grant_fact` earn a cell with no
+  claim, and earn nothing once `deduction_faded_<f>` is true; earned cells stay outside
+  `EARNED_FACTS_CAP`.
+- **The lock** (`deduction_routes_test.rb`): for each of the six routes, a route request and a
+  `sync_state` interleaved keep both writes (the route's record and the sync's globals).
 - **Verdicts, close, retry, favour** (`deduction_case_test.rb`, `deduction_routes_test.rb`): every
   refusal rule; both `when`s and both `reveal`s; under `reveal: "end"` no `deduction_outcome_<s>`, count,
   `deduction_solved` or outcome-based `set_global` before close, except an `at: "verdict"` action; the
   counts (`deduction_wrong_calls`, `deduction_missed`, `deduction_right`) and `deduction_solved` at
   disclosure, and per verdict under `"now"`; escalation once per step; retry due, used and declined, and
   never after `used`; a favour's reward for an innocent and reward then backfire for a guilty suspect,
-  once; `debrief.notes` filtered by their conditions in the reveal; every route idempotent and 404 without
-  a case.
+  once; `debrief.notes` filtered by their conditions in the reveal; every route idempotent with §5.14's
+  repeat shapes, and 404 without a case; a favour reward's `unlock_door` puts the room in `unlockedRooms`
+  (the room GET answers) and its `unlock_object` in `unlockedObjects`; a stakes `grant_fact` of a cell
+  earns it and its effect carries the entry.
 - **Server-written globals:** a sync body that writes `deduction_closed`, an outcome, a count or a
   deduction `set_global` target is ignored; `mission_failed` from a browser write is accepted until the
-  server has written it, then ignored; a door gate on `deduction_wrong_calls` is server-checked.
+  server has written it, then ignored; a door gate on `deduction_wrong_calls` is server-checked; a
+  browser `complete_task` and a `/skip_task` of the solved task or of a deduction `complete_task` target
+  are refused (`serverCompletedOnly`); a scenario without a case keeps today's `serverCompletedOnly`.
 - **Finish** (`deduction_finish_test.rb`): collection by token; task order with the conclusion aim last
   and `onClose`'s gate `set_global`s just before it; the solved task completed when every outcome is
-  right and skipped otherwise, and the browser's own completion of it refused; `serverMissionConcluded`
-  on a success-screen ending; the unsettled path and a second Finish that skips every recorded token; a
-  lost answer replayed.
+  right and skipped otherwise (`skip_task!(trusted: true)`: a lost case's Finish settles), and the
+  browser's own completion of it refused; `serverMissionConcluded` on a success-screen ending; the
+  unsettled path and a second Finish that skips every recorded token; a conclusion gate unmet at the first
+  Finish (`settled: false`) and met at the second, which re-posts the conclusion task, concludes and
+  answers `serverMissionConcluded`; a lost answer replayed.
 
 ## 12. Risks and spikes
 
@@ -6414,8 +6458,8 @@ global.
 | 22 | Saved deduction state grows and is re-sent whole on every sync | The delta-sync size check of the exit gate (§10.1); the size case in the unit tests | One small global per thing, each synced as a delta, bounded by the number of suspects and cell facts |
 | 23 | A Phase 10 change leaks into a scenario that did not opt in | The opt-in contract (§4.10); tests T0 to T10, with the corpus runs of §11.5 and §11.8 | A switch absent means the installer returns `null` before any listener, `window` write, DOM node, global write or `import()`; a leak found in a corpus run blocks the hash |
 | 24 | After a reload, a favour's item is not removed: restored pickups emit `item_picked_up` before `game_loaded`, so the runtime's listener may not be armed when they arrive | P10-F2 extends to it: take a favour item, reload, and check the removal with the listener armed at install and again armed at `game_loaded` | The runtime reconciles on install: for each suspect whose `ded_fav:<s>` is unset, it checks the inventory for `favours[s].item` and runs the removal then, so no event is needed after a reload |
-| 25 | A cell claim is refused for an honest player (a route's room inferred wrongly, an NPC met only by phone), so a clue never shows | DL8 and DL30 place every route; the Rails claim tests; each fixture's live playtest grants every cell once | Set the route's `room` override; the refusal is logged with the route, so the playtest names it |
-| 26 | A lost answer or an offline spell leaves the browser and the server apart (a verdict filed twice, effects run twice or never) | Idempotent routes; `ded_pv`, `ded_pf`, `ded_pc` and `deductionEffects` with `ded_ran:<token>`; the reload tests (§11.3) and the live reloads (§11.6) | The server's record wins; a reload rebuilds the browser's view from the bootstrap |
+| 25 | A cell claim is refused for an honest player (a route's room inferred wrongly, an NPC met only by phone), so a clue never shows | The server and DL8 place a route with the same code (`deduction_routes.rb`); DL30 errors on a route the server cannot place (a KO drop); the Rails claim tests; each fixture's live playtest grants every cell once | Set the route's `room` override; the refusal is logged with the route, so the playtest names it |
+| 26 | A lost answer or an offline spell leaves the browser and the server apart (a verdict filed twice, effects run twice or never) | Idempotent routes with defined repeat answers (§5.14 "Repeats"); one ordered request queue, so a close never overtakes a verdict; `ded_pv`, `ded_pf` (both written before their request), `ded_pc` and `deductionEffects` with `ded_ran:<token>`, a tamper effect run only once its mark is synced; the reload tests (§11.3) and the live reloads (§11.6) | The server's record wins; a reload rebuilds the browser's view from the bootstrap |
 | 27 | A client route writes a global the server now owns, and the write silently does nothing (an author sets `deduction_closed` from ink) | DL33 (error) | Move the write into a deduction action list, or use a different global |
 | 28 | The cheap checks stop casual reading of the case, not a player who forges requests or reads the ink files | Accepted as best effort (§13.8) | None needed for a teaching game; the ink review keeps tone parity (§7.1) |
 
