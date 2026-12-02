@@ -13,3 +13,5 @@ The plan is the authority, but where the build deliberately changed fixed text, 
 - §10.1 P10-W row: no CSS `<link>` in show.html.erb (T6 pins the run-time link).
 - §5.1/§4.1: `verdicts.when` is now required (lint decision X1).
 - §9.3 fixture C: **design tell in the plan** — "both contacts carry" an influence block made the guilty contact the only one without it (KC R2 N1). Now "all three contacts carry" the same witness block and charged press. General rule worth adding to §7.1: identical *mechanics* per suspect (influence, charges, refusals), not just tone.
+- §8 (C2b part d, 48030f35e): freed-code-after-a-wrong-call — test asserts no DL6/DL8 issue, but §8 says such a code counts as given freely: decide which. DL16 "also listening on `door_unlocked_by_npc`" tested as a lone trigger. DL10 carrier variant co-fires DL8 "1 of 4 guilty" — add to §8's co-fire list.
+- Lint gaps deferred: DL8 global-writer trigger's object inside a closed container; F15 timer-route test (no small fixture with a timer).
