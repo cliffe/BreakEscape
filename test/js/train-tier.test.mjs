@@ -41,12 +41,20 @@ before(() => {
 after(() => { rmSync(root, { recursive: true, force: true }); });
 
 test('markdown nobody reads and video tool files are light', () => {
-    assert.match(tier('docs/notes.md'), /^light 1 files: 0 video tool, 1 markdown$/);
-    assert.match(tier('tools/video/edits/x.json', 'docs/notes.md'), /^light 2 files: 1 video tool, 1 markdown$/);
+    assert.match(tier('docs/notes.md'), /^light 1 files: 0 video tool, 0 handover, 1 markdown$/);
+    assert.match(tier('tools/video/edits/x.json', 'docs/notes.md'), /^light 2 files: 1 video tool, 0 handover, 1 markdown$/);
+});
+
+test('handover files are light unless a test names the file', () => {
+    assert.match(tier('tmp/handover/zz_example/artifacts/zz_build.py', 'tmp/handover/zz_example/zz_r8.json', 'tools/video/edits/y.json'), /^light 3 files: 1 video tool, 2 handover, 0 markdown$/);
+    assert.match(tier('tmp/handover/x/read_by_test.json'), /^light /);
+    put(repo, 'test/unit/handover_reader_test.rb', "File.read('tmp/handover/x/really_read.json')\n");
+    git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', 'reader');
+    assert.match(tier('tmp/handover/x/really_read.json'), /^full tmp\/handover\/x\/really_read\.json is named/);
 });
 
 test('voice audio with light files is tts', () => {
-    assert.match(tier('tts_cache/m01/a.mp3', 'tts_cache/m01/a.json', 'docs/notes.md'), /^tts 3 files: 2 voice audio, 0 video tool, 1 markdown$/);
+    assert.match(tier('tts_cache/m01/a.mp3', 'tts_cache/m01/a.json', 'docs/notes.md'), /^tts 3 files: 2 voice audio, 0 video tool, 0 handover, 1 markdown$/);
 });
 
 test('a doc a test names, by path or by its unique file name, is full', () => {
@@ -81,7 +89,7 @@ test('train-check.sh: a light train is GREEN with no lock, server or suite', () 
     const r = spawnSync('bash', [join(wt, 'tools/playtest/train-check.sh'), wt, out, '3998'], { encoding: 'utf8', env: e });
     const sum = readFileSync(join(out, 'summary.txt'), 'utf8');
     assert.equal(r.status, 0, sum + r.stderr);
-    assert.match(sum, /^tier light: 1 files: 0 video tool, 1 markdown$/m);
+    assert.match(sum, /^tier light: 1 files: 0 video tool, 0 handover, 1 markdown$/m);
     assert.match(sum, /\nGREEN\n$/);
     assert.doesNotMatch(sum, /server pid|rails exit|js exit|corpus/);
     assert.equal(existsSync(lock), false, 'a light train never opens the test lock');

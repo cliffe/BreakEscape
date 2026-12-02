@@ -485,7 +485,7 @@
     "role": "helpdesk",
     "company": "quayholt_insurance",
     "brand": { "name": "Quayholt Insurance", "logoText": "QUAYHOLT", "accent": "#6b4c9a" },
-    "scopeNote": "Quayholt Insurance is a fictional company. In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
+    "scopeNote": "In scope: one call to the Quayholt IT service desk, a run of sign-in prompts, and three calls and one prompt in the service desk seat. Nothing you say leaves the game.",
     "defend": {
       "setId": "e3_service_desk_queue",
       "reportAlwaysVisible": true,
@@ -653,7 +653,7 @@
     },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
-      "brief": "Quayholt Insurance is a fictional company, and Gordon McLeish, one of its claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
+      "brief": "Gordon McLeish, one of Quayholt Insurance's claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
       "flipHeading": "Now you're the one answering",
       "flipIntro": "This is your call as Leila heard it, rebuilt from what you said. The lines picked out below are what made it believable. If an earlier answer didn't match her screen, that shows too.",
       "flipDefenderLine": "Mid-morning, more calls holding, Leila picked this one up. The caller had Gordon's name, team, manager and staff reference, and in the end every answer matched her screen, so she reached for the reset. He'd done his homework, and ringing back on the number we hold was the one thing that would have told him from the real Gordon.",
@@ -678,8 +678,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e3_helpdesk_reset_defend), which has no OSINT, write, mfa or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",
-      "brief": "Quayholt Insurance is a fictional company. You're on the IT service desk in Leila Nassar's seat. Three calls are waiting and a sign-in prompt from overnight is still on your phone. Some callers are who they say, and some are reading facts they found online. Help the real ones, and ring back or escalate anything that doesn't sit right. Ringing back when you're unsure is always fine and never marked down, though a real caller does take a colleague's time to check.",
-      "scopeNote": "Quayholt Insurance is a fictional company. In scope: three calls and one sign-in prompt in the service desk seat. Nothing you do here leaves the game."
+      "brief": "You're on the IT service desk in Leila Nassar's seat. Three calls are waiting and a sign-in prompt from overnight is still on your phone. Some callers are who they say, and some are reading facts they found online. Help the real ones, and ring back or escalate anything that doesn't sit right. Ringing back when you're unsure is always fine and never marked down, though a real caller does take a colleague's time to check.",
+      "scopeNote": "In scope: three calls and one sign-in prompt in the service desk seat. Nothing you do here leaves the game."
     }
   }
 }
