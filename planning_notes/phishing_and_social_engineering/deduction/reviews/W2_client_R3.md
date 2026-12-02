@@ -89,3 +89,11 @@ Probes ran in scratch copies of `public/break_escape/js` and `test/js` at 689962
 - R2-2, R2-3 and R2-5 hold.
 - R3-1 and R3-2 are lost-run regressions from the R2 fixes. Both are narrow and both recover on a reload or a later sync, but each is a few lines to fix.
 - R3-3 is a one-sentence plan fold. R3-4 can wait.
+
+## Outcomes (fixer)
+
+- **R3-1 fixed.** `runWaitingTamper` sets a `waitingRerun` flag when called while running; a failed confirm with the flag set clears it and confirms once more. Test `R3-1` (fails before).
+- **R3-2 fixed.** `onConcluded`: after a failed decline, if `kase.disclosed` is true it goes on to `finishDebrief`; otherwise it retries only when retryable. Test `R3-2` (fails before).
+- **R3-3 fixed.** Plan section 5.5 now says the fade goes out in one delta after the mark's, so it is all or nothing.
+- **R3-4 fixed.** `installed` is checked after the confirm in `runEffects` and `runWaitingTamper`. Test `R3-4` (fails before).
+- The six deduction JS files pass (6 of 6).

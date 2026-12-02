@@ -1122,3 +1122,12 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **N3.** Plan §5.14 now describes m5, m6, m7 and m8, and the retry sentence says `""` is written only for cleared `final` verdicts.
 - **Nit.** Golden comment in `deduction_t5.rb` says `git archive` extract.
 - Proof: 12 deduction Rails test files, 207 runs, 0 failures; rubocop clean on touched files.
+
+## Wave 2 client R3 fixes
+
+2026-12-02. Fixer for `reviews/W2_client_R3.md` (0 blocker, 0 major, 4 minors). Code: P10-U1 commit.
+
+- **R3-1.** `waitingRerun` flag: a `sync-ok` during a waiting run's failing confirm triggers one more pass. Test added.
+- **R3-2.** A failed decline whose answer carries a disclosed case goes on to `finishDebrief`. Test added.
+- **R3-3.** Plan section 5.5: the fade goes out in one delta after the mark's; no confirm follows the mark.
+- **R3-4.** `installed` re-checked after the tamper confirm; an uninstalled runtime does nothing. Test added.
