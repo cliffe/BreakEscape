@@ -2359,3 +2359,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - Next per plan: R2 reviews (opus55) as rewrites land; R3 opus55; R4+ Sonnet; ≤5. Then owner Qs + PixelLab lists to BE0 in one batch.
 - ca13 R2 plan 92a0deb8f (8 Gwen clips: 4 new + 4 re-voice; 3 trailer narrator clips; E1 approval card, E2 draft close guard, setGlobals; owner Qs: p6 trailer ruling, plain-branch approval, optional O-a/b/c) -> R2 review (opus55) running -> REVIEW_R2.md. From R3: Sonnet delta review if no B/M.
 - ca16 R1 review 88812a681 (1B: pick 1 A = learner plays Ross; 9M; 12m) -> R2 rewrite (opus55) running: learner in Ross's seat via costume swap, mappings on Anjali, cast mix fix for W2.
+- ca02_hint R2 plan 6bfee951a (awareness-only default; test sets in test_triage_message_globals row 295; slice B ca08 fix; slice C ca11+ca17; Qs: 20 s, optional briefs, Report scoring) -> R2 review (opus55) running -> REVIEW_R2.md.
