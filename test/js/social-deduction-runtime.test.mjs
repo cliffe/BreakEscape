@@ -1,6 +1,6 @@
 // The deduction runtime, core half (deduction plan 5.5, 11.3; P10-U1a): the install gate (T2, T3, T9),
 // the route client, the one ordered queue, verdicts, cell and route claims, close, the offline queue
-// and persistence, against P10-S1's route stub. Finish, the retry and openDebrief are P10-U1b's.
+// and persistence, against P10-S1's route stub; Finish, the retry and openDebrief (P10-U1b) at the end.
 // Run with: bin/test-js test/js/social-deduction-runtime.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,8 +99,8 @@ function apiFrom(stub, log) {
 }
 let currentTs = () => 0;
 
-function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, board = null, doc = true, hostile = null, limit = 5000 } = {}) {
-    const scenario = clone({ social: FIX.social, ...bootstrap });
+function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, board = null, doc = true, hostile = null, limit = 5000, fixture = FIX, opts = {}, win = {} } = {}) {
+    const scenario = clone({ social: fixture.social, ...(fixture.music ? { music: fixture.music } : {}), ...bootstrap });
     Object.assign(scenario.social.deduction, deduction);
     const dispatcher = spyDispatcher();
     const toasts = [];
@@ -136,6 +136,7 @@ function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, board 
             sync() { this.syncs += 1; },
             async syncConfirmed() { this.confirmCalls = (this.confirmCalls || 0) + 1; return this.confirmed; }
         },
+        ...win,
         async applyActions(actions, opts) {
             ran.push({ actions: clone(actions), opts: clone(opts || {}) });
             for (const a of actions) {
@@ -154,10 +155,10 @@ function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, board 
         deleteProperty(t, k) { delete t[k]; return true; }
     });
     window.gameState.globalVariables = proxy;
-    const routeStub = createRouteStub({ suspects: FIX.social.deduction.suspects, cells: FIX.cells, ...stub });
+    const routeStub = createRouteStub({ suspects: fixture.social.deduction.suspects, cells: fixture.cells, ...stub });
     const log = [];
     const api = apiFrom(routeStub, log);
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, verdictLimitMs: limit });
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, verdictLimitMs: limit, ...opts });
     return { rt, scenario, dispatcher, toasts, writes, serverWrites, ran, g: proxy, stub: routeStub, api, log };
 }
 
@@ -624,10 +625,13 @@ test('close: the reveal merges and the debrief view is asked for; retry due show
     assert.equal(window.gameScenario.social.deduction.reveal, undefined);
     assert.equal(window.gameScenario.social.intelFacts.y_debt, undefined);
     r.rt.uninstall();
-    // no deduction board open: the view waits for openDebrief (U1b)
-    const o = setup({ stub: { reveal } });
+    // no deduction board open: the view waits for openDebrief's idle launch (U1b)
+    const launches = [];
+    const o = setup({ stub: { reveal }, opts: { pollMs: 5, idleMs: 10, loadRegistry: async () => ({ startRegisteredMinigame: (...a) => launches.push(a) }) } });
     await o.rt.close({ source: 'ink' });
-    assert.equal(o.rt.pendingView, 'debrief');
+    assert.equal(launches.length, 0, 'never at once');
+    await new Promise((r) => setTimeout(r, 60));
+    assert.deepEqual(launches.map((a) => a[2]), [{ view: 'debrief' }]);
     o.rt.uninstall();
 });
 
@@ -668,5 +672,312 @@ test('every runtime string comes from deductionStrings(deduction.strings)', asyn
     await t.rt.recordVerdict('ded_x', 'guilty', 'report');
     assert.ok(t.toasts.some((x) => x[0] === 'Filed: Ada Okafor (reported).'));
     assert.equal(t.toasts[0][2], S.toastTitle);
+    t.rt.uninstall();
+});
+
+// ---- P10-U1b: Finish, the retry, openDebrief, the concluded branch, the inventory guard ----------------
+const FX = Object.fromEntries(['A', 'B', 'D'].map((n) => [n, JSON.parse(readFileSync(join(here, `fixtures/social_deduction/runtime-${n}.json`), 'utf8'))]));
+const guardMod = await import(dataUrl(read('systems/forced-minigame-guard.js')));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const FAST = { pollMs: 5, idleMs: 20, finishRetryMs: 40, creditsWaitMs: 80 };
+const closedCase = (extra = {}) => ({ closed: true, disclosed: true, retry: 'none', finished: false, ...extra });
+const revealOf = (fx) => ({ suspects: {}, notes: [], favours: {}, closingLine: 'Done.', facts: fx.cells });
+
+/** A closed, disclosed, unfinished case of a fixture, as a reload gives it. */
+function finishSetup(name, { stub = {}, win = {}, opts = {}, bootstrap = {}, kase = {} } = {}) {
+    const fx = FX[name];
+    const c = closedCase(kase);
+    const launches = [];
+    const t = setup({
+        fixture: fx,
+        bootstrap: { deductionCase: c, deductionReveal: revealOf(fx), ...bootstrap },
+        stub: { case: c, reveal: revealOf(fx), effects: { close: [{ type: 'set_global', key: `${name.toLowerCase()}_closed_effect`, value: true }] }, ...stub },
+        win: { player: { disableMovement: false }, ...win },
+        opts: { ...FAST, loadRegistry: async () => ({ startRegisteredMinigame: (...a) => { launches.push(a); return true; } }), ...opts }
+    });
+    t.launches = launches;
+    return t;
+}
+
+test('Finish (D): movement and the guard held from the call; one syncConfirmed, one finish, skippedTasks, the effects; credits hold movement until the visualiser is up', async () => {
+    let visOpen = false;
+    const skipped = [];
+    const order = [];
+    const t = finishSetup('D', { win: { BondVisualiser: { isOpen: () => visOpen, isMissionOver: () => false }, objectivesManager: { skipTask: (id) => { skipped.push(id); order.push('skip'); } } } });
+    t.stub.script('finish', { serverGlobals: { d_ending: true }, skippedTasks: ['d_case_solved'] });
+    window.stateSync.syncConfirmed = async () => { order.push('sync'); return true; };
+    const origApply = window.applyActions;
+    window.applyActions = async (a, o) => { order.push(`effect:${a[0].key}`); return origApply(a, o); };
+    const p = t.rt.finishDebrief();
+    assert.equal(window.player.disableMovement, true);
+    assert.equal(t.rt.blockingInventory, true);
+    assert.equal(guardMod.inventoryBlockedByForcedMinigame({ framework: { currentMinigame: null } }), true, 'the real guard blocks with no minigame');
+    assert.deepEqual(await t.rt.finishDebrief(), { ok: false, reason: 'running' }, 'a second call returns at once');
+    const out = await p;
+    assert.deepEqual(out, { ok: true, settled: true });
+    const fin = t.log.filter((l) => l.route === 'finish');
+    assert.equal(fin.length, 1);
+    assert.deepEqual(fin[0].body, { endingConfirmed: false });
+    assert.deepEqual(order, ['sync', 'skip', 'effect:d_closed_effect']);
+    assert.deepEqual(skipped, ['d_case_solved']);
+    assert.equal(t.g.d_ending, true, 'server writes applied');
+    assert.equal(t.rt.blockingInventory, false);
+    assert.equal(guardMod.inventoryBlockedByForcedMinigame({ framework: { currentMinigame: null } }), false);
+    assert.equal(window.player.disableMovement, true, 'held for the credits');
+    visOpen = true;
+    await wait(40);
+    assert.equal(window.player.disableMovement, false, 'given back once the credits are up');
+    assert.equal(t.rt.case.finished, true);
+    t.rt.uninstall();
+});
+
+test('Finish: a credits global and no visualiser gives movement back after the wait; a success-screen ending gives it back at once, to the value found', async () => {
+    const t = finishSetup('D', { win: { BondVisualiser: { isOpen: () => false } } });
+    t.stub.script('finish', { serverGlobals: { d_ending: true } });
+    await t.rt.finishDebrief();
+    assert.equal(window.player.disableMovement, true);
+    await wait(150);
+    assert.equal(window.player.disableMovement, false);
+    t.rt.uninstall();
+    const b = finishSetup('B', { win: { player: { disableMovement: 'found' } } });
+    b.stub.script('finish', { serverCompletedTasks: ['b_case_closed'], serverMissionConcluded: true });
+    await b.rt.finishDebrief();
+    assert.equal(window.player.disableMovement, 'found', 'restored at once, only the value found');
+    b.rt.uninstall();
+});
+
+test('Finish step 0 (B): Keep going sends nothing, gives movement and the guard back and toasts; End now carries endingConfirmed', async () => {
+    let answer = false;
+    const asked = [];
+    const t = finishSetup('B', { bootstrap: { deductionFinishEnds: true }, win: { endingCheck: { needsAnswer: () => true, confirm: async (o) => { asked.push(o); return answer; } } } });
+    const out = await t.rt.finishDebrief();
+    assert.equal(out.reason, 'keep going');
+    assert.deepEqual(asked, [{ reason: 'deduction' }]);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 0);
+    assert.equal(window.player.disableMovement, false);
+    assert.equal(t.rt.blockingInventory, false);
+    assert.ok(t.toasts.some((x) => x[0] === S.toastFinishStays));
+    answer = true;
+    await t.rt.finishDebrief();
+    assert.deepEqual(t.log.filter((l) => l.route === 'finish').map((l) => l.body), [{ endingConfirmed: true }]);
+    t.rt.uninstall();
+    // finishEnds false (from the close answer): no question
+    const n = finishSetup('B', { bootstrap: { deductionFinishEnds: false }, win: { endingCheck: { needsAnswer: () => true, confirm: async () => { throw new Error('asked'); } } } });
+    assert.equal((await n.rt.finishDebrief()).ok, true);
+    n.rt.uninstall();
+});
+
+test('Finish: settled false and a failed request toast "could not be closed yet", leave the case unfinished and give everything back', async () => {
+    const t = finishSetup('B');
+    const realHandle = t.stub.handle;
+    let unsettle = true;
+    t.stub.handle = (route, body) => {
+        const r = realHandle(route, body);
+        if (route === 'finish' && unsettle) { r.body.settled = false; r.body.case.finished = false; }
+        return r;
+    };
+    assert.equal((await t.rt.finishDebrief()).reason, 'unsettled');
+    assert.ok(t.toasts.some((x) => x[0] === S.toastFinishStopped && x[1] === 'warning'));
+    assert.equal(t.rt.case.finished, false);
+    unsettle = false;
+    t.stub.fail('finish', 503);
+    t.toasts.length = 0;
+    assert.equal((await t.rt.finishDebrief()).reason, 'request');
+    assert.ok(t.toasts.some((x) => x[0] === S.toastFinishStopped));
+    assert.equal(window.player.disableMovement, false);
+    assert.equal(t.rt.blockingInventory, false);
+    assert.equal((await t.rt.finishDebrief()).ok, true, 'reopening offers Finish again');
+    t.rt.uninstall();
+});
+
+test('Finish refuses without a request unless the case view is closed, disclosed and not finished', async () => {
+    const t = setup({ fixture: FX.B });
+    assert.equal((await t.rt.finishDebrief()).reason, 'state');
+    assert.equal(t.log.length, 0);
+    t.rt.uninstall();
+});
+
+test('retry (D with retry due): Try again unlocks the final marks and shows the board once; See the debrief merges the reveal and shows the debrief', async () => {
+    const views = [];
+    const board = { mode: 'deduction', showView: (v) => views.push(v) };
+    const fx = FX.D;
+    const t = setup({ fixture: fx, board, globals: { d_last_stop: true }, stub: { retryDue: true, reveal: revealOf(fx) }, opts: FAST });
+    for (const s of fx.social.deduction.suspects) t.rt.setMark(s, 'clear', { because: [] });
+    await t.rt.submitFinal();
+    assert.deepEqual(views, ['retry']);
+    assert.ok(fx.social.deduction.suspects.every((s) => t.rt.isLocked(s)));
+    assert.deepEqual(await t.rt.retryCall(), { ok: true });
+    assert.deepEqual(t.log.filter((l) => l.route === 'retry').map((l) => l.body), [{ choice: 'retry' }]);
+    assert.deepEqual(views, ['retry', 'board']);
+    assert.ok(fx.social.deduction.suspects.every((s) => !t.rt.isLocked(s)), 'final marks unlocked');
+    t.rt.uninstall();
+    const v2 = [];
+    const d = setup({ fixture: fx, board: { mode: 'deduction', showView: (v) => v2.push(v) }, bootstrap: { deductionCase: { closed: true, retry: 'due' } }, stub: { case: { closed: true, retry: 'due' }, reveal: revealOf(fx) }, opts: FAST });
+    assert.deepEqual(await d.rt.declineRetry(), { ok: true });
+    assert.deepEqual(v2, ['debrief']);
+    assert.equal(d.rt.case.disclosed, true);
+    assert.ok(window.gameScenario.social.intelFacts[Object.keys(fx.cells)[0]], 'the reveal merged');
+    d.stub.fail('retry', 503);
+    assert.equal((await d.rt.declineRetry()).ok, false);
+    assert.ok(d.toasts.some((x) => x[0] === S.reachFailed));
+    d.rt.uninstall();
+});
+
+test('openDebrief: showView on the open board; else one launch through the registry after the idle second; never twice; the flag clears when the board closes', async () => {
+    const views = [];
+    const t = finishSetup('A', { win: { MinigameFramework: { currentMinigame: { mode: 'deduction', showView: (v) => views.push(v) } } } });
+    assert.equal(t.rt.openDebrief(), true);
+    assert.deepEqual(views, ['debrief']);
+    assert.equal(t.launches.length, 0);
+    t.rt.uninstall();
+    const fw = { currentMinigame: { mode: 'person-chat' } };
+    const shown = [];
+    const o = finishSetup('A', { win: { MinigameFramework: fw }, opts: { loadRegistry: async () => ({ startRegisteredMinigame: (...a) => { shown.push(a); fw.currentMinigame = { mode: 'deduction', showView() {} }; } }) } });
+    o.rt.openDebrief();
+    assert.equal(o.rt.openDebrief(), false, 'a second launch is stopped');
+    await wait(60);
+    assert.equal(shown.length, 0, 'no launch over an open chat');
+    fw.currentMinigame = null;
+    await wait(80);
+    assert.deepEqual(shown, [['case-file', { minigameData: { mode: 'deduction' } }, { view: 'debrief' }]]);
+    o.rt.openDebrief();
+    await wait(60);
+    assert.equal(shown.length, 1, 'the open board takes showView, no launch');
+    fw.currentMinigame = null; // the board closes
+    await wait(30);
+    o.rt.openDebrief();
+    await wait(80);
+    assert.equal(shown.length, 2, 'launched again once the board closed');
+    o.rt.uninstall();
+});
+
+test('openDebrief idle wait: a minigame seen at a poll restarts the second; the ending-check overlay and a pending delayed mapping count as busy', async () => {
+    const fw = { currentMinigame: null };
+    const inner = new Map([['k', 1]]);
+    let overlay = true;
+    const t = finishSetup('B', { win: { MinigameFramework: fw, npcManager: { _delayedMappings: new Map([['npc', inner]]) } }, opts: { pollMs: 10, idleMs: 40 } });
+    document.getElementById = (id) => (id === 'ending-check-overlay' && overlay ? {} : null);
+    t.rt.openDebrief();
+    await wait(80);
+    assert.equal(t.launches.length, 0, 'overlay showing');
+    overlay = false;
+    await wait(80);
+    assert.equal(t.launches.length, 0, 'a delayed mapping pending');
+    inner.clear();
+    await wait(25);
+    fw.currentMinigame = { mode: 'phone-chat' };
+    await wait(25);
+    fw.currentMinigame = null;
+    await wait(25);
+    assert.equal(t.launches.length, 0, 'the busy poll restarted the second');
+    await wait(80);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
+test('game_loaded with a closed, unfinished case opens the debrief (retry panel when due) once the game is idle', async () => {
+    const t = finishSetup('B', { kase: { disclosed: false, retry: 'due' } });
+    t.dispatcher.emit('game_loaded', {});
+    await wait(80);
+    assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'retry' }]);
+    t.rt.uninstall();
+});
+
+test('concluded mission (missionConcludedAt): game_loaded sends one Finish, no launch, no idle wait, no ending question; a later mission_concluded sends none', async () => {
+    const asked = [];
+    const t = finishSetup('D', { win: { breakEscapeConfig: { missionConcludedAt: '2026-12-01' }, BondVisualiser: { isOpen: () => true, isMissionOver: () => true }, endingCheck: { needsAnswer: () => true, confirm: async () => { asked.push(1); return true; } } } });
+    t.dispatcher.emit('game_loaded', {});
+    await wait(40);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1);
+    assert.equal(t.launches.length, 0);
+    assert.equal(asked.length, 0);
+    assert.equal(window.player.disableMovement, false, 'movement back at once');
+    t.dispatcher.emit('mission_concluded', {});
+    t.dispatcher.emit('game_loaded', {});
+    await wait(40);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1);
+    t.rt.uninstall();
+    // unconcluded: the visualiser open keeps the idle wait and sends nothing
+    const u = finishSetup('D', { win: { BondVisualiser: { isOpen: () => true, isMissionOver: () => false } } });
+    u.dispatcher.emit('game_loaded', {});
+    await wait(60);
+    assert.equal(u.log.length, 0);
+    assert.equal(u.launches.length, 0);
+    u.dispatcher.emit('mission_concluded', {});
+    await wait(30);
+    assert.equal(u.log.filter((l) => l.route === 'finish').length, 1, 'mission_concluded sends one Finish');
+    u.rt.uninstall();
+    // a concluded mission with the case open: nothing
+    const c = setup({ fixture: FX.D, win: { breakEscapeConfig: { missionConcludedAt: 'x' } }, opts: FAST });
+    c.dispatcher.emit('game_loaded', {});
+    c.dispatcher.emit('mission_concluded', {});
+    await wait(30);
+    assert.equal(c.log.length, 0);
+    c.rt.uninstall();
+});
+
+test('concluded mission: a failing Finish retries every finishRetryMs and on online with no toast; stops once settled or on uninstall', async () => {
+    const t = finishSetup('D', { win: { breakEscapeConfig: { missionConcludedAt: 'x' } } });
+    t.stub.fail('finish', 503);
+    t.stub.fail('finish', 502);
+    t.dispatcher.emit('game_loaded', {});
+    await wait(20);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1);
+    window.dispatch('online');
+    await wait(10);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 2, 'online retries at once');
+    await wait(60);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 3, 'then the timer');
+    assert.equal(t.rt.case.finished, true);
+    await wait(80);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 3, 'nothing after settled');
+    assert.ok(!t.toasts.some((x) => x[0] === S.toastFinishStopped), 'no toast');
+    t.rt.uninstall();
+    const u = finishSetup('D', { win: { breakEscapeConfig: { missionConcludedAt: 'x' } } });
+    u.stub.fail('finish', 503);
+    u.dispatcher.emit('game_loaded', {});
+    await wait(15);
+    u.rt.uninstall();
+    await wait(80);
+    assert.equal(u.log.filter((l) => l.route === 'finish').length, 1, 'no request after uninstall');
+});
+
+test('credits conclusion (isMissionOver only): the poll sends one Finish, step 0 skipped, no launch; a due retry is declined with no view first', async () => {
+    let over = false;
+    const views = [];
+    const t = finishSetup('A', { opts: { idleMs: 400 }, win: { BondVisualiser: { isOpen: () => over, isMissionOver: () => over }, endingCheck: { needsAnswer: () => true, confirm: async () => { throw new Error('asked'); } } } });
+    t.rt.openDebrief();
+    await wait(10);
+    over = true;
+    await wait(40);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1);
+    assert.equal(t.launches.length, 0);
+    t.rt.uninstall();
+    // after a Keep going, with nothing waiting: the interval poll
+    let over2 = false;
+    const k = finishSetup('A', { bootstrap: { deductionFinishEnds: true }, win: { BondVisualiser: { isOpen: () => over2, isMissionOver: () => over2 }, endingCheck: { needsAnswer: () => true, confirm: async () => false } } });
+    await k.rt.finishDebrief();
+    over2 = true;
+    await wait(40);
+    assert.equal(k.log.filter((l) => l.route === 'finish').length, 1);
+    k.rt.uninstall();
+    // retry due
+    let over3 = false;
+    const r = finishSetup('D', { kase: { disclosed: false, retry: 'due' }, stub: { case: { closed: true, retry: 'due' } }, win: { MinigameFramework: { currentMinigame: null }, BondVisualiser: { isOpen: () => over3, isMissionOver: () => over3 } } });
+    window.MinigameFramework.currentMinigame = null;
+    over3 = true;
+    await wait(40);
+    assert.deepEqual(r.log.map((l) => [l.route, l.body.choice]), [['retry', 'decline'], ['finish', undefined]]);
+    assert.equal(r.launches.length, 0);
+    assert.deepEqual(views, []);
+    r.rt.uninstall();
+});
+
+test('a 403 on a verdict keeps ded_pv (state-sync treats 403 as a refusal to retry later, not a drop)', async () => {
+    const t = setup();
+    t.stub.fail('verdict', 403);
+    const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    assert.equal(out.pending, true);
+    assert.deepEqual(t.g['ded_pv:ded_x'], { value: 'guilty', kind: 'accuse' });
     t.rt.uninstall();
 });

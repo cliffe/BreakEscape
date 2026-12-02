@@ -131,7 +131,9 @@ export function installDeductionRuntime({
     const revealMode = verdictsCfg.reveal === 'now' ? 'now' : 'end';
 
     let kase = Object.assign(emptyCaseView(), clone(isObj(scenario.deductionCase) ? scenario.deductionCase : {}));
-    let finishEnds = null;
+    // Whether Finish reaches the ending: from the close answer; on a reload, from the bootstrap when it
+    // carries it, else unknown (null), and step 0 then asks as if true (a warning too many, never too few).
+    let finishEnds = scenario.deductionFinishEnds ?? scenario.deductionCase?.finishEnds ?? null;
     let revealMerged = false;
     let installed = true;
 
@@ -796,7 +798,7 @@ export function installDeductionRuntime({
         try {
             // 0. the engine's ending warning
             let endingConfirmed = false;
-            if (!over && finishEnds === true && window.endingCheck?.needsAnswer?.() === true) {
+            if (!over && finishEnds !== false && window.endingCheck?.needsAnswer?.() === true) {
                 const endNow = await window.endingCheck.confirm({ reason: 'deduction' });
                 if (!endNow) {
                     toast(S.toastFinishStays);
