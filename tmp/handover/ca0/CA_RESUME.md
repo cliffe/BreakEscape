@@ -2390,3 +2390,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - 2 Dec 01:28: a85e507f7f83beeae (Sonnet) drafting tmp/handover/ca0/OWNER_BATCH_R8.md (ca13/ca02/ca16 Qs + PixelLab items; ca20 placeholder).
 - 2 Dec: ca20 R5 plan 9ab6adcc0 (B1 L3 decline, M1-M4 + minors folded; 39 voiced lines; r1-r9 pass). Final R5 review on opus55 launched.
 - 2 Dec: owner batch draft fef1ed532 (23 items; ca20 placeholder). Before sending: add images (none exist in plan folders: take stills/crops), fill ca13 Q2 option C and ca16 Q4/Q7 gaps, note ca02/ca16 ca16-brief merge overlap.
+- 2 Dec: ca16 R5 review 14e7da09d: 0B/0M/5m, SETTLED (rubric 32/39). Sonnet folding minors 1-5 into PLAN.md.
