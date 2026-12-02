@@ -78,7 +78,7 @@ Smallest fix, owner deduction (fixture, optional): add `resumeSpawn` to fixture 
   player_state only, so it works on the sync row; [] without a case). `earned` stays the server's full list, since
   verdict grading uses it; faded-and-held now only ever means (a). Test: `deduction_routes_test` "an earned cell
   cannot be faded by a sync...".
-- Proof: Rails (under the lock) deduction_* (13 files), npc_carry_sources, npc_carried_items, lock_step_seams,
+- Proof: Rails (under the lock) deduction_* (14 files), npc_carry_sources, npc_carried_items, lock_step_seams,
   hide_device: 337 runs, 5401 assertions, 0 failures, 0 errors. JS (Node 22) social-deduction-*,
   social-apply-actions-deduction, room-state-sync-refusal: pass; `social-tag-processor-deduction.test.mjs` fails
   2 tests on `pushSetGlobalsToStory is not defined`, untouched by this slice (no JS source changed). Rubocop clean.
