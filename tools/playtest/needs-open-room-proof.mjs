@@ -4,16 +4,23 @@
 //   opener    the kitchen door, unloaded then (second game, kitchen loaded and shut): { ok, why:
 //             'opened' }, one animated door, door_opened_by_npc and no door_opened, a door_release
 //             sound with a lock_interact_N key, gridSeq moved, kitchen unlocked on the server.
+// Stage 1b variants:
+//   race <unloaded|loaded> <office|kitchen> <click|npc>   the player's click and an NPC's open on the
+//             same doorway (twin = the sprite the player clicks; 'kitchen' only when loaded). 'click'
+//             = the click first, the NPC defers (player_opened, one door_opened, no door_opened_by_npc);
+//             'npc' = the NPC first, the click waits on the claim (one door_opened_by_npc, no door_opened,
+//             no second handshake). Exactly one /unlock request either way.
+//   hold      window.__test.doors.holdNpcOpen('kitchen'): the open parks after the handshake with the
+//             room loaded and granted but the door shut; a click meanwhile waits; release opens once.
 // Usage: PLAYTEST_PORT=3431 tools/playtest/new-game.sh test_needs_open_room   (prints the game id)
 //        node tools/playtest/needs-open-room-proof.mjs <gameId> <port> <outDir> <variant> [loaded]
-// Exit code 1 on any FAIL. STATUS: written in stage 1a but not yet run (no Mission row existed for
-// test_needs_open_room, so new-game.sh could not make a game).
+// Exit code 1 on any FAIL. One fresh game per variant.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire('/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/node_modules/');
 const { chromium } = require('playwright-core');
 const EXEC = '/home/cliffe/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell';
-const [gid, port = '3431', outDir = 'tmp/handover/lpp-dispensers/open-room', variant = 'refusals', loadedArg = ''] = process.argv.slice(2);
+const [gid, port = '3431', outDir = 'tmp/handover/lpp-dispensers/open-room', variant = 'refusals', loadedArg = '', twinArg = 'office', orderArg = 'click'] = process.argv.slice(2);
 fs.mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: EXEC });
 const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });
@@ -48,6 +55,14 @@ async function openFor(room, npc = 'ann') {
 }
 // A server-side check that a room is open to this game: the room endpoint refuses a room that is not.
 const roomStatus = (room) => ev(async ({ gid, room }) => (await fetch(`/break_escape/games/${gid}/room/${room}`, { credentials: 'same-origin' })).status, { gid, room });
+// A route-preloaded room: the server grants it (the same handshake a route NPC's load sends) and the
+// client loads it, with the door to it still shut. loadRoom alone cannot: the room is not served until granted.
+const preloadShut = () => ev(async () => {
+    const r = await (window.ApiClient || window.APIClient).unlock('door', 'kitchen', null, 'unlocked');
+    if (r?.roomData) window.roomDataCache.set('kitchen', r.roomData);
+    await window.loadRoom('kitchen');
+    return !!r?.success;
+});
 const shotPath = (n) => `${outDir}/${variant}-${n}.png`;
 
 if (variant === 'refusals') {
@@ -64,7 +79,7 @@ if (variant === 'refusals') {
 } else if (variant === 'opener') {
     const loaded = loadedArg === 'loaded';
     if (loaded) {
-        await ev(async () => { await window.loadRoom('kitchen'); });
+        check('server granted the preload', await preloadShut());
         await t(500);
         check('kitchen loaded with its door shut', await ev(() => !!window.rooms.kitchen && window.rooms.office.doorSprites.some(s => s.doorProperties.connectedRoom === 'kitchen' && s.active !== false && s.doorProperties.open !== true)));
     }
@@ -90,6 +105,81 @@ if (variant === 'refusals') {
     check('kitchen loaded, door sprite gone', st.loaded && st.doorsToKitchen === 0, st);
     check('kitchen open to the server', (await roomStatus('kitchen')) === 200);
     await page.screenshot({ path: shotPath(loaded ? 'loaded' : 'unloaded') });
+} else if (variant === 'race' || variant === 'hold') {
+    const loaded = variant === 'hold' ? false : loadedArg === 'loaded';
+    const twin = twinArg;
+    if (loaded) {
+        check('server granted the preload', await preloadShut());
+        await t(500);
+    }
+    // the doorway's sprite for a side, moved next to the player so the click is in range
+    const findSprite = (side) => ev((side) => {
+        const list = side === 'kitchen' ? window.rooms.kitchen?.doorSprites : window.rooms.office.doorSprites;
+        const s = (list || []).find(d => d.doorProperties.connectedRoom === (side === 'kitchen' ? 'office' : 'kitchen') && d.active !== false);
+        if (!s) return false;
+        window.__sp = s;
+        window.player.setPosition(s.x, s.y + 24);
+        return true;
+    }, side);
+    check(`${twin} twin sprite exists and is shut`, await findSprite(twin));
+    await ev(() => {
+        window.__pr = { events: [] };
+        for (const n of ['door_opened', 'door_opened_by_npc']) window.eventDispatcher.on(n, d => window.__pr.events.push(n));
+    });
+    const reqs0 = unlockReqs.length;
+    // the NPC always acts on the office-side sprite (the opener a needs NPC would use)
+    const npcCall = () => ev(() => { const o = window.rooms.office.doorSprites.find(d => d.doorProperties.connectedRoom === 'kitchen' && d.active !== false); window.__npcP = window.openRoomForNpc(o, 'ann').then(r => (window.__npcR = r)); });
+    const clickCall = () => ev(() => { window.__clickDone = false; window.__clickP = window.handleDoorInteraction(window.__sp).then(() => { window.__clickDone = true; }); });
+    if (variant === 'race') {
+        if (orderArg === 'click') { await ev(() => { window.__sp && (window.__clickDone = false); }); await ev(() => {
+            const o = window.rooms.office.doorSprites.find(d => d.doorProperties.connectedRoom === 'kitchen' && d.active !== false);
+            window.__clickP = window.handleDoorInteraction(window.__sp).then(() => { window.__clickDone = true; });
+            window.__npcP = window.openRoomForNpc(o, 'ann').then(r => (window.__npcR = r));
+        }); }
+        else { await ev(() => {
+            const o = window.rooms.office.doorSprites.find(d => d.doorProperties.connectedRoom === 'kitchen' && d.active !== false);
+            window.__npcP = window.openRoomForNpc(o, 'ann').then(r => (window.__npcR = r));
+            window.__clickP = window.handleDoorInteraction(window.__sp).then(() => { window.__clickDone = true; });
+        }); }
+        await ev(async () => { await Promise.all([window.__npcP, window.__clickP]); });
+        await t(1500);
+        const st = await ev(() => ({ events: window.__pr.events, npc: window.__npcR, doors: window.rooms.office.doorSprites.filter(s => s.doorProperties.connectedRoom === 'kitchen' && s.active !== false).length, loaded: !!window.rooms.kitchen }));
+        const sent = unlockReqs.length - reqs0;
+        if (orderArg === 'click') {
+            check('NPC deferred to the player: player_opened', st.npc?.ok === true && st.npc?.why === 'player_opened', st.npc);
+            check('one door_opened, no door_opened_by_npc', st.events.filter(e => e === 'door_opened').length === 1 && !st.events.includes('door_opened_by_npc'), st.events);
+        } else {
+            check('NPC opened: opened', st.npc?.ok === true && st.npc?.why === 'opened', st.npc);
+            check('one door_opened_by_npc, no door_opened', st.events.filter(e => e === 'door_opened_by_npc').length === 1 && !st.events.includes('door_opened'), st.events);
+        }
+        check('exactly one /unlock request', sent === 1, { sent, reqs: unlockReqs.slice(reqs0) });
+        check('kitchen loaded, no door sprite left', st.loaded && st.doors === 0, st);
+        check('kitchen open to the server', (await roomStatus('kitchen')) === 200);
+        await page.screenshot({ path: `${outDir}/race-${loadedArg}-${twin}-${orderArg}.png` });
+    } else {
+        await ev(() => window.__test.doors.holdNpcOpen('kitchen'));
+        await npcCall();
+        for (let i = 0; i < 60 && !(await ev(() => window.__test.doors.heldAt('kitchen').waiting)); i++) await t(100);
+        check('open parked at the hold', await ev(() => window.__test.doors.heldAt('kitchen').waiting));
+        const st = await ev(() => ({ loaded: !!window.rooms.kitchen, shut: window.rooms.office.doorSprites.some(s => s.doorProperties.connectedRoom === 'kitchen' && s.active !== false && s.doorProperties.open !== true), events: window.__pr.events, npcR: window.__npcR || null }));
+        check('room loaded, door still shut, no event, NPC unresolved', st.loaded && st.shut && st.events.length === 0 && !st.npcR, st);
+        check('server granted the room at the hold', (await roomStatus('kitchen')) === 200);
+        const sentHeld = unlockReqs.length - reqs0;
+        check('one handshake so far', sentHeld === 1, unlockReqs.slice(reqs0));
+        await page.screenshot({ path: `${outDir}/hold-parked.png` });
+        // a click on the doorway meanwhile waits on the claim
+        await findSprite('office');
+        await clickCall();
+        await t(700);
+        check('the click waits while the hold is on', !(await ev(() => window.__clickDone)) && unlockReqs.length - reqs0 === 1);
+        check('releaseNpcOpen ok', (await ev(() => window.__test.doors.releaseNpcOpen('kitchen'))).ok === true);
+        await ev(async () => { await Promise.all([window.__npcP, window.__clickP]); });
+        await t(1500);
+        const end = await ev(() => ({ events: window.__pr.events, npc: window.__npcR, doors: window.rooms.office.doorSprites.filter(s => s.doorProperties.connectedRoom === 'kitchen' && s.active !== false).length, held: window.__test.doors.heldAt('kitchen') }));
+        check('NPC opened once after release', end.npc?.why === 'opened' && end.events.filter(e => e === 'door_opened_by_npc').length === 1 && !end.events.includes('door_opened') && end.doors === 0, end);
+        check('the click sent no second handshake', unlockReqs.length - reqs0 === 1, unlockReqs.slice(reqs0));
+        await page.screenshot({ path: `${outDir}/hold-released.png` });
+    }
 } else {
     console.log('FAIL unknown variant', variant); failed = true;
 }
