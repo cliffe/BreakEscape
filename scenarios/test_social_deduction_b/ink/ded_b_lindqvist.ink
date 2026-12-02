@@ -4,7 +4,7 @@
 // nothing itself (a suspect's own word is never a clue, DL31).
 // Alarm: offered only once Tomás has mentioned it (b_heard_alarm); he checks with Nair, then gives the
 // server room code in plain text. His account of his own night grants nothing.
-// Tone parity (§7.1): one warm line (start), one guarded line (the check before the code), the same
+// A light topic (the building) as each suspect has. Tone parity (§7.1): one warm line (start), one guarded line (the check before the code), the same
 // register as the other three suspects. Resting point: hub.topics, re-entered through `hub`.
 VAR b_heard_alarm = false
 VAR complaint_given = false
@@ -19,6 +19,7 @@ Erik Lindqvist: Still about? What can I do for you?
 
 = topics
 + [How's the pay on nights?] -> pay
++ [Does this building ever go quiet?] -> noises
 + {b_heard_alarm} [Tomás heard the server room alarm last night. What happened?] -> alarm
 + [I'll let you get on.] -> leave
 
@@ -29,7 +30,11 @@ Erik Lindqvist: Still about? What can I do for you?
 }
 ~ complaint_given = true
 Erik Lindqvist: Overtime for the cooling checks has not been paid since August. Here, have a copy. #give_item:notes
-Erik Lindqvist: I filed it properly. I'd rather they read that than listen to me moan about it.
+Erik Lindqvist: I filed it properly, so it's all in writing. Saves me going on about it.
+-> hub.topics
+
+=== noises ===
+Erik Lindqvist: Never. The pipes knock after midnight and the lift talks to itself. You get fond of it.
 -> hub.topics
 
 === alarm ===
