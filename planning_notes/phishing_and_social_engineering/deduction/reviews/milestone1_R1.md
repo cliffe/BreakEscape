@@ -153,9 +153,9 @@ Otherwise leave it.
 
 ## Outcomes: server fixes (P10-S, 382038381)
 
-- **EQ1 done.** `run_on_earn!` (`deduction_case.rb:85-103`): after disclosure a later earn records `g:<cell>`
+- **EQ1 done.** `run_on_earn!` (`deduction_case.rb:83-103`): after disclosure a later earn records `g:<cell>`
   and runs nothing; while closed with a retry due the list is held (no token), and `retry_deduction_case!`'s
-  reopen runs every held list once, in earn order (`:430-431`). A declined retry runs nothing. Plan §5.14
+  reopen runs every held list once, in earn order (`:439-440`). A declined retry runs nothing. Plan §5.14
   "Earning a cell" gains the one sentence. The runtime needs no change (it applies `serverGlobals` on every
   route answer, `deduction-runtime.js` `request`). The DL warning for an unguarded `onEarn` reader is not done.
 - **F4 done.** One private `deduction_when` (`deduction_case.rb:595-597`, `== 'final' ? 'final' : 'anytime'`)
