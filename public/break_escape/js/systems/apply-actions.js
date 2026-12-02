@@ -156,6 +156,8 @@ function mergeEarnedFactEntries(map) {
 // unread, with the route number; the runtime owns the options-to-claim table. With no runtime (which
 // a scenario without a case never reaches) it logs once and does nothing.
 let warnedNoDeductionRuntime = false;
+// Test-only: lets a test start from "not yet warned" whatever ran before it
+export function resetDeductionRouteWarning() { warnedNoDeductionRuntime = false; }
 function claimDeductionRoute(options, route, type) {
     const rt = typeof window !== 'undefined' ? window.deductionRuntime : null;
     if (!rt || typeof rt.claimRoute !== 'function') {

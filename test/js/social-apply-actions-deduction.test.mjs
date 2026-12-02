@@ -39,7 +39,7 @@ writeFileSync(join(dir, 'apply-actions.mjs'), src
 
 globalThis.window = {};
 globalThis.document = { getElementById: () => null, createElement: () => { throw new Error('no overlay expected'); }, querySelector: () => null };
-const { applyActions } = await import(pathToFileURL(join(dir, 'apply-actions.mjs')).href);
+const { applyActions, resetDeductionRouteWarning } = await import(pathToFileURL(join(dir, 'apply-actions.mjs')).href);
 
 let calls, toasts, warns;
 const origWarn = console.warn;
@@ -225,6 +225,7 @@ test('route form: claimRoute gets the caller options unread and the number', () 
 
 test('route form with no runtime: one log in all, no claim, no throw; plain ids still granted', () => {
     reset({ runtime: false });
+    resetDeductionRouteWarning();
     assert.doesNotThrow(() => applyActions([{ type: 'grant_fact', route: 1 }], { source: 'trigger:t' }));
     assert.equal(warns.length, 1);
     assert.equal(window.__grants.length, 0);
