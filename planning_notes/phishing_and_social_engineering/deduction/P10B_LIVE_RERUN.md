@@ -9,3 +9,4 @@ Each 10b packet passed static proof only (unit tests, existing tests, validator)
 | E10 mixer-match onMatched | m06_follow_the_money, test-blockchain-explorer | mixer step still sets `traced_fund_slot`; no new globals (nobody sets onMatched yet) |
 | E11 coverage form submittedVar/headerOrg | sis03_cyber_insurance | unchanged behaviour (no submittedVar set); header still "Meridian Cyber Insurance" |
 | E12 nsm writeGlobal | sis01_healthcare, test-network-segmentation-plan | SEVER path: `network_isolated`, `isolation_authorised` reach ink live; triggers on them fire once |
+| E4 rfid cardId/cardOwner/targetId | m05_insider_trading, m07_architects_gambit | clone and emulate at a door reader: unchanged play; payloads carry `cardId`, `targetId` (door connectedRoom). `cardOwner` = clone source NPC, else `cardData.owner` (orchestrator accepted) |
