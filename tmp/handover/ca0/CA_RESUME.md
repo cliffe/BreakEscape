@@ -2400,3 +2400,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - 2 Dec: HLS facilitator guide swap 9acedac (HLS main, unpushed) sent to BE0. Owner batch R8 ef52672fd (39 items, 20 imgs, owner-sprite checked) SENT to BE0. ca16 build slices 1-2 done (bd0c1bbdf, 36e863dd6, handover 44a04bdc2); continuation agent launched. ca20 build + ca02 build still running.
 - 2 Dec: BE0 put batch R8 on owner form (v12, same page). BE0 lands ca02 first, then asks us to merge main into ca16 before its hash. T483 testing.
 - 2 Dec: ca20 build part 1 (E1 server 9a6f520eb, E6 a007bbbac, E4 server cb72b29e0, E1 client part 8a33e223d; handover 158d8c6c4). Deviation: retired hide 403 (others 422). Continuation launched.
+- 2 Dec: T483 landed (main ad5382c02, attacker swap GREEN). ca13 merged main -> a559e1e6c. ca02/ca16/ca20 agents told to merge main at next safe point.
