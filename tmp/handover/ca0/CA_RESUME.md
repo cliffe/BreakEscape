@@ -2459,3 +2459,11 @@ NEXT for ca20 after late reports: ONE Sonnet fix-batch agent on b-ca20-cafe (hea
 BROWSER HYGIENE: max 1-2 browsers total (BE0 request after load 160 / T485 failures). Sweep `pgrep -f playtest-session` and headless chrome after every agent; kill own leftovers by PID (-9 for wrappers). Memory close-playtest-sessions.
 Then: merge main into ca16 and ca20 before their hashes (BE0 lands ca02 first). Owner answers pending on BE0 form v12 (ca13 Q1-3, ca02 Q1-6, ca16 Q1-8 a1-a4, ca20 Q1-7 a1-a4 flag1); next batch extra: ca16 placeholder voices + style lines. Trailers r8 verdicts pending.
 - ca16 R2 fixes done 8cb2406ed..de2212cf4 (live a,b,f PASS; d inconclusive). Haiku running variants B (c,g) + C (d, cap-timer). Sonnet R3 delta review running. BE0 yes -> Mission row test_receptacle_drop id 317 created (ensure-mission-rows.rb --apply), landing notes 9ba2bfc8a, BE0 told. TODO after variants agent: live step e on test_receptacle_drop (Haiku, one browser).
+
+## SNAPSHOT 11 (2 Dec ~05:35) — authoritative after compaction (supersedes 10's agent list)
+RUNNING:
+- ca02 live gates continuation (Sonnet) -> b-ca02-hint LIVE_GATES.md; then Sonnet delta R3, then hash to BE0 (ca02 lands first).
+- ca16 variants B (c,g) + C (d, cap-timer) (Haiku; was waiting for a browser slot via Monitor; games 14923/14924). ca16 R3 delta review (Sonnet) -> BUILD_REVIEW_R3.md. TODO: live step e on test_receptacle_drop (row 317 created w/ BE0 yes, landing notes 9ba2bfc8a).
+- ca20 fix batch (Sonnet): Call back restore after reload, laptop lock persist, venue_accepted check, chatter -> onceOnly room_entered:cafe barks (CA0 decision; dead pools removed), then live (fixes, runs 11, 12, mid-cafe reload, run-7 leftovers). ca20 late results (SCR/ca20/split/late.md): run 10, 9 cap, montage verbatim, debrief, reload-at-flip, G3/Jun opt-outs all PASS. Then ca20 opus55 build review R1 (checklist in snapshot 10).
+Stopped: ca20 late retry (idle since 04:06, its :3487 server and browser killed).
+Browser rule: max 2 of mine at once; sweep after each agent.
