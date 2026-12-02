@@ -2084,6 +2084,18 @@ module ValidateSocial
       end
     end
 
+    # Object types whose own lock (a PIN, password or login) guards what the player reads on them (X11)
+    DEVICE_TYPES = %w[phone pc laptop tablet workstation].freeze
+
+    # A locked phone or PC that an object route names is itself closed unless it is open from the start (its code
+    # given freely); a container around it still wins as the outermost closed place
+    def self.closed_device(d, id, open_ids)
+      obj = room_objects(d).find { |o| o['id'] == id }
+      return nil unless obj && DEVICE_TYPES.include?(obj['type'].to_s) && lock_of(obj)
+
+      open_ids.include?(obj['id']) ? nil : obj
+    end
+
     # The place a route's source sits: [room or ROUTES::NONE or nil, closed container or nil]
     def self.route_place(d, route, open_ids)
       room = route_room(d, route)
@@ -2093,7 +2105,9 @@ module ValidateSocial
         where = src.is_a?(Hash) && src['where'].is_a?(Hash) ? src['where'] : {}
         id = where['itemId'] || where['objectId']
       end
-      [room, id && closed_container(d, id, open_ids)]
+      box = id && closed_container(d, id, open_ids)
+      box ||= closed_device(d, id, open_ids) if route['via'] == 'object'
+      [room, box]
     end
 
     # Whether an npc route's #grant_fact of f is reached through conditions on f's own se_intel global and the

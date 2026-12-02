@@ -714,6 +714,28 @@ test('DL8: a container whose code is free opens its contents; one that needs wor
   assert.deepEqual(r[1].filter((s) => rule(s) === 8 && s.includes(COLLAPSE)), [], 'the cabinet needs work: the note opens nothing');
 });
 
+// X11: a clue on a locked phone itself (an object route on the device, not its contents) is closed by the
+// device's own lock unless its code is given freely; an unlocked device is open
+test('DL8: a locked phone closes its own object route unless its code is given freely (X11)', { skip }, () => {
+  const DEVICE = ['b_okoro_device', 'b_lindqvist_device', 'b_haddad_device', 'b_morgan_device'];
+  const phone = (lock) => (j) => {
+    j.rooms.b_office.objects.push({ type: 'phone', id: 'b_desk_phone', name: 'Desk phone', takeable: false, ...lock,
+      triggerOnInteract: DEVICE.map((fact) => ({ type: 'grant_fact', fact })) });
+    for (const f of DEVICE) j.social.intelFacts[f].deduction.routes.push({ via: 'object', id: 'b_desk_phone', place: 'the desk phone' });
+  };
+  const pin = { locked: true, lockType: 'pin', requires: '2468' };
+  const note = { type: 'notes', id: 'b_pin_note', name: 'Sticky note', takeable: true, readable: true, text: 'Phone PIN: 2468' };
+  const r = lintAll([
+    { json: mut(phone(pin)) },
+    { json: mut((j) => { phone(pin)(j); j.rooms.b_office.objects.push(note); }) },
+    { json: mut(phone({})) },
+  ]);
+  const dl8 = (i) => r[i].filter((s) => rule(s) === 8 && s.includes(COLLAPSE));
+  assert.deepEqual(dl8(0), [], 'the phone\'s PIN is nowhere: its clue is closed, no collapse');
+  assert.ok(dl8(1).length, `the PIN is on a loose note: the phone is open and the case collapses:\n${r[1].join('\n')}`);
+  assert.ok(dl8(2).length, `an unlocked phone is open and the case collapses:\n${r[2].join('\n')}`);
+});
+
 // ---- DL6: every suspect can be decided in the worst case (P10-C2b) ----------------------------------------------
 
 const CONFORMANCE = JSON.parse(readFileSync(join(root, FIX, 'conformance.json'), 'utf8'));
