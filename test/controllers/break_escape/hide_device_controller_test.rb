@@ -159,5 +159,34 @@ module BreakEscape
           params: { plantedItems: [{ item: 'kit_rogue_ap', on: 'pot_a' }], hiddenDevices: [{ item: 'kit_rogue_ap', on: 'pot_a' }] }, as: :json
       assert_empty Array(@game.reload.player_state['plantedItems'])
     end
+
+    # ca20 E4: retireOnGlobal refuses the hide with 403 once the global is true, and offers it again before.
+    test 'retireOnGlobal refuses a hide with 403 retired once its global is true, and allows it before' do
+      kit = KIT.merge('hideable' => KIT['hideable'].merge('retireOnGlobal' => 'day_two'))
+      data = scenario
+      data['startItemsInInventory'] = [kit] + Array(data['startItemsInInventory']).reject { |i| i['id'] == 'kit_rogue_ap' }
+      setup_game(data)
+      @game.player_state['globalVariables'] = { 'day_two' => true }
+      @game.save!
+      body = hide('pot_a')
+      assert_response :forbidden
+      assert_equal 'retired', body['reason']
+      assert_includes held_ids, 'kit_rogue_ap'
+      @game.player_state['globalVariables'] = { 'day_two' => false }
+      @game.save!
+      hide('pot_a')
+      assert_response :success
+    end
+
+    test 'the bootstrap hideable carries retireOnGlobal only when set' do
+      setup_game
+      plain = bootstrap['hideables']['kit_rogue_ap']
+      refute plain.key?('retireOnGlobal')
+      kit = KIT.merge('hideable' => KIT['hideable'].merge('retireOnGlobal' => 'day_two'))
+      data = scenario
+      data['startItemsInInventory'] = [kit]
+      setup_game(data)
+      assert_equal 'day_two', bootstrap['hideables']['kit_rogue_ap']['retireOnGlobal']
+    end
   end
 end

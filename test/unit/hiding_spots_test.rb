@@ -121,4 +121,14 @@ class HidingSpotsUnitTest < ActiveSupport::TestCase
     refute sat.call({ 'rooms' => ['reception'], 'spots' => ['pot'] }, 'pot_x')
     assert sat.call({ 'rooms' => ['reception'], 'spots' => ['pot'] }, 'pot')
   end
+
+  test 'retireOnGlobal is kept when set and absent when not' do
+    base = { 'id' => 'kit', 'name' => 'Kit', 'hideable' => { 'rooms' => ['cafe'] } }
+    plain = HS.item_defs('startItemsInInventory' => [base])['kit']
+    refute plain.key?('retireOnGlobal')
+    set = HS.item_defs('startItemsInInventory' => [base.merge('hideable' => base['hideable'].merge('retireOnGlobal' => 'g'))])['kit']
+    assert_equal 'g', set['retireOnGlobal']
+    blank = HS.item_defs('startItemsInInventory' => [base.merge('hideable' => base['hideable'].merge('retireOnGlobal' => ''))])['kit']
+    refute blank.key?('retireOnGlobal')
+  end
 end
