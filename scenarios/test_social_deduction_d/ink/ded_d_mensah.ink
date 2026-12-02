@@ -19,7 +19,7 @@ Kwame Mensah: Back again? It's still quiet in here.
 + [Sorry to bother you.] -> leave
 
 === small_talk ===
-Kwame Mensah: Long enough. I don't talk about work on trains, sorry. Ask me about anything else.
+Kwame Mensah: Long enough. I don't talk about work on trains. Ask me about anything else.
 -> hub.menu
 
 === ask_umbrella ===

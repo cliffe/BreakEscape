@@ -3,6 +3,7 @@
 // show is granted on the Narrator line that describes it (truth only). Tone parity: one warm line
 // (start), one guarded line (small talk), the same register as the other passengers.
 // Resting point: hub.menu; a re-talk re-enters `hub`, which speaks first (dialoguelint).
+VAR se_intel_d_sato_carry_1 = false
 
 === start ===
 Akiko Sato: Hello. Have a mint, they're the strong kind. They keep me awake on night trains.
@@ -14,16 +15,16 @@ Akiko Sato: Back again? There are plenty of mints left.
 
 = menu
 + [Long way to the coast?] -> small_talk
-* [You look as if you've lost something.] -> ask_lost
++ {not se_intel_d_sato_carry_1} [You look as if you've lost something.] -> ask_lost
 + [Sorry to bother you.] -> leave
 
 === small_talk ===
-Akiko Sato: Far enough. I'd rather not talk about work, if you don't mind. It's been a long week of it.
+Akiko Sato: Far enough. It's been a long week, and I'd rather not go over it.
 -> hub.menu
 
 === ask_lost ===
-Akiko Sato: My notebook. I had it on the seat beside me, and now it's gone.
-Akiko Sato: If someone hands it in, I'd be grateful.
+Narrator: She pats the empty seat beside her.
+Akiko Sato: My notebook. It was right here earlier. Trains swallow things.
 -> hub.menu
 
 === leave ===

@@ -3,9 +3,10 @@
 // show is granted on the Narrator line that describes it (truth only). Tone parity: one warm line
 // (start), one guarded line (small talk), the same register as the other passengers.
 // Resting point: hub.menu; a re-talk re-enters `hub`, which speaks first (dialoguelint).
+VAR se_intel_d_devries_want = false
 
 === start ===
-Lucas de Vries: Evening! If you're after the buffet, it shut an hour ago. I've half a sandwich going spare, though.
+Lucas de Vries: Evening! The buffet shut an hour ago, but I've half a sandwich going spare.
 -> hub.menu
 
 === hub ===
@@ -14,16 +15,16 @@ Lucas de Vries: Back again? The sandwich offer stands.
 
 = menu
 + [Long way to the coast?] -> small_talk
-* [Do you take this train often?] -> ask_regular
++ {not se_intel_d_devries_want} [Is that your newspaper?] -> ask_paper
 + [Sorry to bother you.] -> leave
 
 === small_talk ===
 Lucas de Vries: Long enough. Do you always ask strangers where they're going?
 -> hub.menu
 
-=== ask_regular ===
-Lucas de Vries: Once a month or so. It's cheap, and no one minds if you fall asleep.
-Lucas de Vries: I've woken up at the coast twice without meaning to.
+=== ask_paper ===
+Narrator: He nods at the newspaper folded on the table.
+Lucas de Vries: Help yourself. I've done the crossword, badly.
 -> hub.menu
 
 === leave ===

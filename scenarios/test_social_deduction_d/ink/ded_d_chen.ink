@@ -19,7 +19,7 @@ Mei Chen: Back again? There's still tea in the flask.
 + [Sorry to bother you.] -> leave
 
 === small_talk ===
-Mei Chen: Four stops, then the sea. I'd rather not say why I'm going. People always laugh.
+Mei Chen: Four stops, then the sea. Why I'm going is a long story, and not one for strangers.
 -> hub.menu
 
 === ask_reading ===
