@@ -190,3 +190,46 @@ the 5-10 minute guard but inside it. The four forum selections and two vouches a
 | Blocker | 0 | — |
 | Major | 3 | F0, F1, F2 |
 | Minor | 4 | F3, F4, F5, F6 |
+
+## Round 1 outcomes (2026-12-02)
+
+All seven findings fixed, with the reviewer's fixes as the orchestrator decided.
+
+- **F0 fixed.** `sc2_curator.ink` `ask_society`: Quist and Calloway are long standing, Penhallow and Morrow newer.
+  A new line says Penhallow kept the boilers for twenty years before he joined, which squares with his "Twenty-two
+  years" and Calloway's "Eleven years". Both pairs now cross the guilt split.
+- **F1 fixed.** Morrow's tattoo gets a twin of the ring scene.
+  - Data: `onEarn.sc2_lecturer_sign` sets `sc2_photo_sighted`. New globals: `sc2_photo_sighted` false and
+    `sc2_photo_choice` "". New HaX mapping on `global_variable_changed:sc2_photo_sighted` → `photo_seen`, with the
+    ring mapping's shape and 600 ms delay. Two credits lines key on `sc2_photo_choice`, with no name.
+  - Ink: new knots `photo_seen` (stitches `hold_check` and `confront_check`) and `photo_after`, plus the hub choice
+    "About that tattoo.". The tags are `#verdict:act:sc2_lecturer` and `#verdict:accuse:sc2_lecturer`.
+  - `act` is already case-wide in `verdicts.allowed`. Holding Morrow is the `wrong_guilty` lesson and steps
+    escalation 1.
+- **F2 fixed.**
+  - The ring and tattoo hub gates now read `choice != "seize" and != "confront"`, so both stay offered after "Watch".
+  - The watch reply now reads "Come back to me when you're sure, or name him/her yourself."
+  - Sheet §13.0 is now 22 steps: CCTV → Watch → forum → "About that ring." → seize.
+  - Job 1 now watches both sightings. The new job 2b (`-photo.jsonl`) holds Morrow and asserts `wrong_guilty`.
+- **F3 fixed.** Both confront replies now read "Done. You said it to his/her face. He/She didn't say a word back."
+- **F4 fixed.** `sc2_curator_thanked` is now in `syncedVars`.
+- **F5 fixed.** "Step back for now." → `lantern_return`, which prints a re-entry line and then shows the choices.
+- **F6 fixed.** The guttering rite adds a line (the flame leans towards you), and the last seal adds one line before
+  the snuff. The win is still one click.
+- **Extra, from blind read 1.** The lift line named Morrow or Calloway, so a vouch payoff could only name a clear
+  member. It now names no one: "Someone you trusted tonight…". `sc2_vouched_lecturer` has left HaX's ink.
+
+**Proof**
+- Validator `--strict-social --no-graph`: 0 errors, 8 warnings, no DL or SOCIAL finding.
+- dialoguelint: none through the validator, and none on the `ink/` folder.
+- inkcheck: clean on all 7 stories and on HaX `hub`, `photo_seen` and `lantern`.
+- loopcheck: clean on HaX `start`, `hub`, `ring_seen`, `photo_seen` and `lantern` (lifted and guttering), and on
+  the curator's `start` and `hub`.
+
+**Blind reads (fresh Sonnet, truth withheld)**
+- Read 1 scored Quist 6 and Penhallow 6. It named the lift line as the leak, which is now fixed.
+- Read 2, after that fix, scored Quist 6, Morrow 6, Penhallow 3, Calloway 2. Its meta guess was "Quist and Morrow,
+  about 35 %", which is half wrong. Every mechanical difference it listed pairs one guilty member with one clear one.
+- Both readers solved the case correctly and called it fair, with no unwarned call.
+- Both estimated 15-25 minutes, above the reviewer's 8-10. The count is still 22 interactions. Worth a live time
+  check.

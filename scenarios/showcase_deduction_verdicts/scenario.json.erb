@@ -133,6 +133,16 @@
             "condition": "globalVars.sc2_ring_choice === 'confront'"
           },
           {
+            "text": "The tattoo's owner was held at the door.",
+            "style": "entry",
+            "condition": "globalVars.sc2_photo_choice === 'seize'"
+          },
+          {
+            "text": "You faced the tattoo's owner down yourself.",
+            "style": "entry",
+            "condition": "globalVars.sc2_photo_choice === 'confront'"
+          },
+          {
             "text": "Someone you vouched for had tied the lantern's cord.",
             "style": "warning",
             "condition": "globalVars.sc2_inside_help"
@@ -242,6 +252,8 @@
     "sc2_curator_thanked": false,
     "sc2_curator_gone": false,
     "sc2_ring_choice": "",
+    "sc2_photo_sighted": false,
+    "sc2_photo_choice": "",
     "sc2_vouched_archivist": false,
     "sc2_vouched_collector": false,
     "sc2_vouched_lecturer": false,
@@ -599,6 +611,14 @@
               "delayMs": 600,
               "conversationMode": "phone-chat",
               "targetKnot": "ring_seen"
+            },
+            {
+              "eventPattern": "global_variable_changed:sc2_photo_sighted",
+              "condition": "globalVars.sc2_photo_sighted && !globalVars.deduction_closed && !globalVars.deduction_verdict_sc2_lecturer",
+              "onceOnly": true,
+              "delayMs": 600,
+              "conversationMode": "phone-chat",
+              "targetKnot": "photo_seen"
             },
             {
               "eventPattern": "global_variable_changed:sc2_found_out",
@@ -1163,7 +1183,8 @@
           "sc2_curator_wary",
           "sc2_curator_reported",
           "sc2_curator_questions",
-          "sc2_curator_kind_given"
+          "sc2_curator_kind_given",
+          "sc2_curator_thanked"
         ]
       }
     },
@@ -1684,6 +1705,14 @@
             "key": "sc2_ring_sighted",
             "value": true,
             "condition": "!globalVars.deduction_verdict_sc2_collector && !globalVars.deduction_closed"
+          }
+        ],
+        "sc2_lecturer_sign": [
+          {
+            "type": "set_global",
+            "key": "sc2_photo_sighted",
+            "value": true,
+            "condition": "!globalVars.deduction_verdict_sc2_lecturer && !globalVars.deduction_closed"
           }
         ]
       },

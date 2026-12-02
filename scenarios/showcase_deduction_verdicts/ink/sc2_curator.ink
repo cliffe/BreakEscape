@@ -89,7 +89,8 @@ Mr Dunmore: Guests are not allowed down. Mr Quist and Dr Morrow could not have, 
 === ask_society ===
 Mr Dunmore: Founded in 1851 to study the folk lanterns of the moor. We collect them, we catalogue them, and we do not light them.
 Mr Dunmore: The Undercroft stays shut on late openings. An old rule, older than me, and I am not young.
-Mr Dunmore: Mr Quist and Penhallow are members of long standing. Miss Calloway and Dr Morrow are newer, by the Society's slow clock.
+Mr Dunmore: Mr Quist and Miss Calloway are members of long standing. Penhallow and Dr Morrow are newer, by the Society's slow clock.
+Mr Dunmore: Penhallow kept our boilers for twenty years before he joined. The building knew him long before the Society did.
 -> hub.topics
 
 === wary ===

@@ -22,7 +22,7 @@ vouching for someone is an access decision with the same weight as an accusation
 | Features (plan §3) | `trust` verdict (vouch) with `onRightClear` / `onMissedGuilty`; own-story `#verdict:accuse`; handler `#verdict:act:<s>` and named `#verdict:accuse:<s>` on a `count: 1` unique-item clue (§3.5); KO verdict `anytime` with the first-punch warning and KO reconcile; warned `#verdict_close`; `reveal: "now"`; costly stakes with `cost: true`; escalation (`lose_ally`, `deduction_tamper`, a forced warned close); `onEarn`; `markedAtLeast`; `all` + `has`; server-earned cell route (`revealsFacts` on a KO drop); end-game gate on the count globals (§0.4) with `reveal_hostiles` into an unloaded room; `player_ko` loss trigger and a `once: false` trigger; nudge; `closeHint`, `closeRoute`; debrief notes |
 | Cast | 4 suspects, 1 witness (curator), 1 phone handler (HaX), 3 hidden foes by role |
 | Rooms | 5 |
-| Critical path | 21 interactions (§13.0); target play time 9 min |
+| Critical path | 22 interactions (§13.0, R1); target play time 9 min |
 | Combat | **on** (no `disableAttacks`); the curator is `koImmune` |
 | Prefixes | every id, global, task and trigger in this case starts `sc2_` or `t_sc2_` |
 
@@ -118,6 +118,7 @@ Every person NPC: `npcType: "person"`, `spriteSheet`, `spriteTalk: "assets/chara
 - **`sc2_curator`**: `"koImmune": true`; `"itemsHeld": [ { "type": "key", "id": "sc2_security_key", "name": "Security office key", "takeable": true, "opens_lock": "sc2_security_lock", "keyPins": [40, 25, 55, 30], "observations": "A brass key on a museum tag." } ]`.
 - **`sc2_hax`**: `"npcType": "phone"`, `"avatar": "assets/characters/agent_hax_v2_headshot.png"`, `"phoneId": "player_phone"`, `storyPath` and `currentKnot: "start"`, `"timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "start", "skipIfGlobal": "sc2_briefed", "setGlobalOnStart": "sc2_briefed" }`. No `spriteSheet`, no `unlockable` (DL35). `eventMappings` (fixture A's shape):
   1. `{ "eventPattern": "global_variable_changed:sc2_ring_sighted", "condition": "globalVars.sc2_ring_sighted && !globalVars.deduction_closed && !globalVars.deduction_verdict_sc2_collector", "onceOnly": true, "delayMs": 600, "conversationMode": "phone-chat", "targetKnot": "ring_seen" }`
+  1b. (R1, F1: the twin sighting) `{ "eventPattern": "global_variable_changed:sc2_photo_sighted", "condition": "globalVars.sc2_photo_sighted && !globalVars.deduction_closed && !globalVars.deduction_verdict_sc2_lecturer", "onceOnly": true, "delayMs": 600, "conversationMode": "phone-chat", "targetKnot": "photo_seen" }` (when the CCTV and the flyer land together, it queues behind the ring call)
   2. `{ "eventPattern": "global_variable_changed:sc2_found_out", "condition": "globalVars.sc2_found_out && !globalVars.deduction_closed", "onceOnly": true, "delayMs": 600, "conversationMode": "phone-chat", "targetKnot": "found_out" }`
   3. `{ "eventPattern": "object_interacted", "condition": "data.objectName === 'The lantern' && globalVars.deduction_closed && !globalVars.sc2_won && !globalVars.sc2_lost", "onceOnly": false, "cooldown": 3000, "delayMs": 400, "conversationMode": "phone-chat", "targetKnot": "lantern" }` (`object_interacted` carries `objectName`, `systems/interactions.js:934-938`; cooldown is read at `systems/npc-manager.js:1516`, `:1592`).
 - **The foes**: `"behavior": { "initiallyHidden": true, "hostile": { "startHostile": true } }`; the lamplighter adds `"attackDamage": 15, "chaseSpeed": 130` (fixture A's warden). `storyPath` `.../ink/sc2_foes.json`, `currentKnot` `acolyte` (both acolytes) or `lamplighter`. Named by role (P-i, DL32(b)).
@@ -125,7 +126,7 @@ Every person NPC: `npcType: "person"`, `spriteSheet`, `spriteTalk: "assets/chara
   `influence: { global: "sc2_curator_influence", min: -100, max: 100, start: 0 }`; thresholds `wary` at −30
   (`setGlobal sc2_curator_wary true, clearOnRearm: true`), `refuses` at −45 (`endConversation`), `reports` at −60
   (`setGlobal sc2_curator_reported true`); `channels: { person: "sc2_curator" }`; `syncedVars: ["sc2_curator_wary",
-  "sc2_curator_reported", "sc2_curator_questions", "sc2_curator_kind_given"]`. The four members have **no**
+  "sc2_curator_reported", "sc2_curator_questions", "sc2_curator_kind_given", "sc2_curator_thanked"]` (R1, F4). The four members have **no**
   `characters` entry (P-a).
 - **`social.people`**, in this order: the four members, `sc2_curator`, `sc2_hax`, then four forum handles:
   `{ "id": "sc2_handle_bq", "name": "patron_bq", "role": "Forum handle" }`, `sc2_handle_tm` "tmorrow_talks",
@@ -228,6 +229,9 @@ Write it as below, key order as in fixture A. Every `text` and `label` is final.
   "onEarn": {
     "sc2_collector_sign": [
       { "type": "set_global", "key": "sc2_ring_sighted", "value": true, "condition": "!globalVars.deduction_verdict_sc2_collector && !globalVars.deduction_closed" }
+    ],
+    "sc2_lecturer_sign": [
+      { "type": "set_global", "key": "sc2_photo_sighted", "value": true, "condition": "!globalVars.deduction_verdict_sc2_lecturer && !globalVars.deduction_closed" }
     ]
   },
   "markedLabel": "cult sign",
@@ -374,9 +378,9 @@ trigger is a cell route; no timed tamper.
 - Witness: `sc2_curator_influence` 0, `sc2_curator_questions` 0, `sc2_curator_wary` false, `sc2_curator_reported`
   false, `sc2_curator_kind_given` false, `sc2_curator_latched` false (as the fixtures declare it).
 - Stakes and onEarn (server-written; DL33: no client route writes them): `sc2_lifted` false, `sc2_inside_help` false,
-  `sc2_found_out` false, `sc2_ring_sighted` false.
+  `sc2_found_out` false, `sc2_ring_sighted` false, `sc2_photo_sighted` false.
 - Story (client-written): `sc2_briefed` false; `sc2_curator_thanked` false; `sc2_curator_gone` false (`lose_ally`);
-  `sc2_ring_choice` ""; `sc2_vouched_archivist`, `sc2_vouched_collector`, `sc2_vouched_lecturer`,
+  `sc2_ring_choice` ""; `sc2_photo_choice` ""; `sc2_vouched_archivist`, `sc2_vouched_collector`, `sc2_vouched_lecturer`,
   `sc2_vouched_caretaker` false; `sc2_rite` ""; `sc2_seals` 0; `sc2_in_undercroft` false; `sc2_cord_cut` false;
   `sc2_seals_broken` 0; `sc2_won` false; `sc2_lost` false.
 
@@ -428,6 +432,8 @@ header free of COMPLETE and SUCCESS (DL9).
    `{ "text": "A member you trusted loosened a seal for you.", "style": "entry", "condition": "globalVars.sc2_lifted" }`,
    `{ "text": "The ring was taken at the door.", "style": "entry", "condition": "globalVars.sc2_ring_choice === 'seize'" }`,
    `{ "text": "You faced the ring's owner down yourself.", "style": "entry", "condition": "globalVars.sc2_ring_choice === 'confront'" }`,
+   `{ "text": "The tattoo's owner was held at the door.", "style": "entry", "condition": "globalVars.sc2_photo_choice === 'seize'" }`,
+   `{ "text": "You faced the tattoo's owner down yourself.", "style": "entry", "condition": "globalVars.sc2_photo_choice === 'confront'" }`,
    `{ "text": "Someone you vouched for had tied the lantern's cord.", "style": "warning", "condition": "globalVars.sc2_inside_help" }`,
    `{ "text": "You named a member who had done nothing.", "style": "warning", "condition": "globalVars.deduction_wrong_calls >= 1" }`,
    `{ "text": "A cultist was waiting in the Undercroft.", "style": "warning", "condition": "globalVars.deduction_missed >= 1" }`.
@@ -530,7 +536,7 @@ The ink agent writes the dialogue; this section fixes structure, grants, tags, g
 | `hub.topics` | In this order: "Who sat through the lecture?" → `ask_hall`; "Who went down the Undercroft stair?" → `ask_stair`; "Tell me about the Society." → `ask_society`; the kind word → `kind_word`; "I'll vouch for Ines Calloway. This can't be taken back." → `vouch_archivist`; the same for Barnaby Quist → `vouch_collector`, Thea Morrow → `vouch_lecturer`, Silas Penhallow → `vouch_caretaker`; "Leave it there." → `leave` | none | clue topics `+ {not se_intel_<the topic's first fact> or not se_intel_<its second fact>}`, **no other condition** (DL8 counts his grants as opening facts only when gated on his own intel, questions, wary or influence); kind word `{not sc2_curator_kind_given}`; each vouch `{deduction_verdict_<s> == "" and not deduction_closed}`; the other two ungated |
 | `ask_hall` | Wary check first (→ `wary`). Grants: Mr Quist sat in the front row throughout; Dr Morrow gave the lecture. Neutral, non-granting lines for the other two: staff do not sit in; he could not say where Miss Calloway or Penhallow were at that hour | `#grant_fact:sc2_collector_where`, `#grant_fact:sc2_lecturer_where` (each on its own line) | → `charge` |
 | `ask_stair` | Wary check first. Grants: Miss Calloway went down at ten past eight (the stores are hers); Penhallow went down after her with his keys. Neutral: guests are not allowed down, so Mr Quist and Dr Morrow could not have, unless they slipped past him, and he was at the coats | `#grant_fact:sc2_archivist_where`, `#grant_fact:sc2_caretaker_where` | → `charge` |
-| `ask_society` | Free lore: the Society's founding, the annex, the old rule that the Undercroft stays shut on late openings. Names all four members once each as members of long or short standing; grants nothing; not charged | none | → `hub.topics` |
+| `ask_society` | Free lore: the Society's founding, the annex, the old rule that the Undercroft stays shut on late openings. Names all four members once each as members of long or short standing, **crossing the guilt split** (R1, F0): Mr Quist and Miss Calloway long standing, Penhallow and Dr Morrow newer; then one line that Penhallow kept the boilers for twenty years before he joined (squares with his "Twenty-two years" and Calloway's "Eleven years"); grants nothing; not charged | none | → `hub.topics` |
 | `wary` | `Narrator:` line (he polishes his spectacles and stops answering), then his refusal words; identical every time; grants nothing | none | from the two clue topics |
 | `charge` | Fixture B's `charge`: `~ temp was_wary = sc2_curator_wary`, `~ sc2_curator_questions += 1`, `{ sc2_curator_questions > 1: ~ se_influence(-15, "pressed") }`, then the tell only when wary was crossed on this beat (`Narrator:` "Mr Dunmore straightens the coat tickets on the counter.") | none | → `hub.topics` |
 | `kind_word` | Choice text: thanking him for keeping the annex open on a night like this. `~ sc2_curator_kind_given = true`, `~ se_influence(15, "kind_word")`, `~ sc2_curator_thanked = true`; reply line tagged `#set_global:sc2_curator_thanked:true`; then the block `{ sc2_curator_thanked: … }` holding his line that lends the security office key (the guard is on his round and the cameras are in there) with `#give_item:key`; then one more line | `#set_global:sc2_curator_thanked:true`, `#give_item:key` | once |
@@ -571,33 +577,35 @@ nothing in her lines is false.
 
 ### 11.3 `sc2_hax` (HaX, phone handler; also the lantern's voice)
 
-VARs: `sc2_briefed`, `sc2_ring_sighted`, `sc2_found_out`, `deduction_closed` (false); `sc2_ring_choice` "";
-`deduction_verdict_sc2_collector` ""; `deduction_decidable_<s>` false ×4; `sc2_in_undercroft`, `sc2_lifted`,
-`sc2_vouched_lecturer`, `sc2_inside_help`, `sc2_cord_cut`, `sc2_won`, `sc2_lost` (false); `sc2_rite` "";
+VARs: `sc2_briefed`, `sc2_ring_sighted`, `sc2_photo_sighted`, `sc2_found_out`, `deduction_closed` (false);
+`sc2_ring_choice` "", `sc2_photo_choice` ""; `deduction_verdict_sc2_collector` "", `deduction_verdict_sc2_lecturer` ""; `deduction_decidable_<s>` false ×4; `sc2_in_undercroft`, `sc2_lifted`,
+`sc2_inside_help`, `sc2_cord_cut`, `sc2_won`, `sc2_lost` (false); `sc2_rite` "";
 `sc2_seals` 0; `sc2_seals_broken` 0.
 
 | Knot | Purpose | Grants and tags | Gate |
 |---|---|---|---|
 | `start` | Router: `{deduction_closed: -> after_close}`, `{start > 1: -> hub}`; else the first call (timed, 1.5 s): the Society, the Undercroft and the lantern; the two profiles are on the case notes; **the warnings (P-l)**: every call is final; every wrong call, and every cultist missed, feeds the lantern; vouching is a call too, and a cultist you vouch for walks in ahead of you; knocking someone out names them a cultist; Dunmore takes vouches, the members hear accusations, HaX can act on something seen; "tell me when you're going down" → `hub` | none | — |
 | `hub` | `{deduction_closed: -> after_close}`, then → `choices` | none | — |
-| `hub.choices` | In this order: "Nothing for now." → `hub_wait`; "Read me the board." → `board`; "Where do I stand on each of them?" → `nudge`; "About that ring." → `ring_seen`; "I'm going down." → `close_check`; "They know. Get me down there." → `found_out` | none | board, nudge, close_check: `{not deduction_closed}`; ring: `{sc2_ring_sighted and not deduction_closed and deduction_verdict_sc2_collector == "" and sc2_ring_choice == ""}`; found_out: `{sc2_found_out and not deduction_closed}`; "Nothing for now." first (an unasked prompt never offers a close first) |
+| `hub.choices` | In this order: "Nothing for now." → `hub_wait`; "Read me the board." → `board`; "Where do I stand on each of them?" → `nudge`; "About that ring." → `ring_seen`; "About that tattoo." → `photo_seen`; "I'm going down." → `close_check`; "They know. Get me down there." → `found_out` | none | board, nudge, close_check: `{not deduction_closed}`; ring: `{sc2_ring_sighted and not deduction_closed and deduction_verdict_sc2_collector == "" and sc2_ring_choice != "seize" and sc2_ring_choice != "confront"}` (R1, F2: still offered after "Watch"); tattoo: the same with `sc2_photo_sighted`, `deduction_verdict_sc2_lecturer`, `sc2_photo_choice`; found_out: `{sc2_found_out and not deduction_closed}`; "Nothing for now." first (an unasked prompt never offers a close first) |
 | `hub_wait` | Short line, `#exit_conversation` | `#exit_conversation` | → `hub` |
 | `board` | "Open your notes, I'll wait" on a line tagged `#trigger_minigame:case-file|mode=deduction`, then a resume line | `#trigger_minigame:case-file|mode=deduction` | → `hub` |
 | `nudge` | One line per member in suspect order, same template: `{deduction_decidable_<s>: <surname> can be settled on what you hold. - else: Don't name <surname> on a hunch; it isn't settled yet.}` (multi-line blocks); one closing line: a vouch is a call too | none | → `hub` |
 | `ring_seen` | Opens with `{deduction_closed: -> after_close}` (the mapping can open it directly; KA-R2-1). HaX saw the ring on the hall camera (or in the coats); there is only one like it; Quist is wearing it. Three choices, **in this order**: "Watch where it goes." → `~ sc2_ring_choice = "watch"`, line tagged `#set_global:sc2_ring_choice:watch` (he still needs naming) → `hub`; "Have it seized at the door. This can't be taken back." → `~ sc2_ring_choice = "seize"`, line tagged `#set_global:sc2_ring_choice:seize #verdict:act:sc2_collector` → `ring_after`; "Confront him now. This can't be taken back." → `~ sc2_ring_choice = "confront"`, line tagged `#set_global:sc2_ring_choice:confront #verdict:accuse:sc2_collector` → `ring_after` | as stated | entry gate as in `hub.choices` (also the mapping's condition, §3) |
 | `ring_after` | One choice "Go on" → `hub` | none | — |
+| `photo_seen` (R1, F1) | The twin of `ring_seen`, the same shape: opens with `{deduction_closed: -> after_close}`; the tattoo turned up, a lantern on the wrist, and Thea Morrow is wearing it tonight; "One sign isn't a profile. But I can act on what's seen." Three choices in this order: "Watch where she goes." → `~ sc2_photo_choice = "watch"`, line tagged `#set_global:sc2_photo_choice:watch` → `hub`; "Have her held at the door." → `hold_check` ("Not yet." first, then "Hold her. This can't be taken back." → `~ sc2_photo_choice = "seize"`, line tagged `#set_global:sc2_photo_choice:seize #verdict:act:sc2_lecturer` → `photo_after`); "Confront her now." → `confront_check` ("Not yet." first, then line tagged `#set_global:sc2_photo_choice:confront #verdict:accuse:sc2_lecturer` → `photo_after`). Holding Morrow on one sign is the case's playable "one sign is never proof" mistake (`wrong_guilty`, escalation 1) | as stated | entry gate as in `hub.choices` (also mapping 1b) |
+| `photo_after` | One choice "Go on" → `hub` | none | — |
 | `close_check` | Warned close: going down closes the case; anyone not named goes down with you. "Not yet, I want to check something" → `hub`; "Go down." → line tagged `#verdict_close` → `after_close` | `#verdict_close` | — |
 | `found_out` | Opens with `{deduction_closed: -> after_close}`. "They know. We go now." The close words again. "Not yet." → a line that it will not wait long → `hub`; "Go down." → line tagged `#verdict_close` → `after_close` | `#verdict_close` | mapping or hub |
 | `after_close` | When `sc2_in_undercroft`: point at the lantern; else: the case is closed, and the way down opens when they finish with the case notes (the Finish); the stair is through the reading room. Then `rest`: "Signing off." → `signing_off`; `{sc2_in_undercroft and not sc2_won and not sc2_lost}` "At the lantern." → `lantern` | none | — |
 | `signing_off` | Short line, `#exit_conversation` | `#exit_conversation` | → `after_close.rest` |
-| `lantern` | Router `{sc2_won: -> lantern_done}`. Once per visit: `{sc2_lifted:` the lift line: `{sc2_vouched_lecturer:` "One seal is already loose. Morrow read the inscription for you." `- else:` "One seal is already loose. Calloway's plan showed you where it was weak." `}}`. Then one rite line by `sc2_rite` (guttering: the flame barely stands; kindled: it is climbing; blazing: it roars, and they are not alone). Then → `lantern_choices` | none | — |
-| `lantern_choices` | In this order: "Step back for now." → line, `#exit_conversation` → `lantern_choices`; "Cut the cord they tied." → `~ sc2_cord_cut = true`, line "Someone you vouched for got here first. That cord is theirs." tagged `#set_global:sc2_cord_cut:true` → `lantern_choices`; "Break a seal." → `~ sc2_seals_broken += 1`, one line on the seal giving way → `lantern_choices`; "Break the last seal. This ends the night." → `~ sc2_won = true`, line tagged `#set_global:sc2_won:true #complete_task:sc2_night_over #exit_conversation` → `lantern_done` | as stated | cord: `{sc2_inside_help and not sc2_cord_cut}`; seal: `{(not sc2_inside_help or sc2_cord_cut) and sc2_seals_broken < sc2_seals - 1}`; last seal: `{(not sc2_inside_help or sc2_cord_cut) and sc2_seals_broken == sc2_seals - 1}`; step back ungated |
+| `lantern` | Router `{sc2_won: -> lantern_done}`. Once per visit: `{sc2_lifted:` the lift line, naming no one (R1: a named lift line could only ever name a clear member, a code-read tell): "One seal is already loose. Someone you trusted tonight showed you where it was weak." `}`. Then one rite line by `sc2_rite` (guttering: the flame barely stands, and (R1, F6) a second beat: it leans towards the player as if it wants to remember who starved it, and the last seal adds one line before the snuff; kindled: it is climbing; blazing: it roars, and they are not alone). Then → `lantern_choices` | none | — |
+| `lantern_choices` | In this order: "Step back for now." → line, `#exit_conversation` → `lantern_return` (R1, F5: a re-entry line, then `lantern_choices`); "Cut the cord they tied." → `~ sc2_cord_cut = true`, line "Someone you vouched for got here first. That cord is theirs." tagged `#set_global:sc2_cord_cut:true` → `lantern_choices`; "Break a seal." → `~ sc2_seals_broken += 1`, one line on the seal giving way → `lantern_choices`; "Break the last seal. This ends the night." → `~ sc2_won = true`, line tagged `#set_global:sc2_won:true #complete_task:sc2_night_over #exit_conversation` → `lantern_done` | as stated | cord: `{sc2_inside_help and not sc2_cord_cut}`; seal: `{(not sc2_inside_help or sc2_cord_cut) and sc2_seals_broken < sc2_seals - 1}`; last seal: `{(not sc2_inside_help or sc2_cord_cut) and sc2_seals_broken == sc2_seals - 1}`; step back ungated |
 | `lantern_done` | One line: the flame is out. One choice "Signing off." with `#exit_conversation` → `lantern_done` | `#exit_conversation` | — |
 
 Tone: HaX's usual voice in this universe, dry and quick, pulp-horror relish kept for the lantern; never guesses who is
-a cultist. The ring knot names Quist and ships whole (fixture A's `key_seen`, §13.8 of the deduction plan). P-j: every
-choice that could act reads `not deduction_closed`; the lantern knots exist only after the close. DL36: the ring
-choice reads `sc2_ring_sighted` under `not deduction_closed`.
+a cultist. The ring knot names Quist and the tattoo knot names Morrow, one guilty and one clear (R1, F1, P-a/P-e); both ship whole (fixture A's `key_seen`, §13.8 of the deduction plan). P-j: every
+choice that could act reads `not deduction_closed`; the lantern knots exist only after the close. DL36: the ring and
+tattoo choices read `sc2_ring_sighted` / `sc2_photo_sighted` under `not deduction_closed`.
 
 ### 11.4 `sc2_foes`
 
@@ -651,19 +659,24 @@ agent starts, and pastes the DL8 opening-room list and the full finding list int
 
 ## 13. Bridge-script outline
 
-### 13.0 Critical path (21 interactions, §0.5)
+### 13.0 Critical path (22 interactions, §0.5)
+
+R1 (F2): the path verifies before it acts. At the ring call Quist holds one sign and no `want` cell, so he is not
+decidable; the demo watches first, reads the forum, then has HaX act.
 
 1 Dunmore: the kind word (key); 2 the security office door; 3 the CCTV monitor; 4 HaX's ring call (opens by itself):
-"Have it seized"; 5 the shift notes; 6 the Society office keypad (3107); 7 the Society PC; 8–11 the four signatures on
-the forum; 12 Dunmore: vouch for Morrow; 13 vouch for Calloway; 14 Penhallow: "I know what you are."; 15 "Say it.";
-16 phone HaX: "I'm going down."; 17 "Go down."; 18 the debrief's Finish; 19 the Undercroft stair; 20 the lantern;
-21 "Break the last seal." Optional: the sign-in sheet, the flyer, the coats (cupboard 0412), Dunmore's topics, the
-members' talk, the board from HaX, the nudge.
+"Watch where it goes."; 5 the shift notes; 6 the Society office keypad (3107); 7 the Society PC; 8–11 the four
+signatures on the forum (Quist now decidable: ring + Codex); 12 phone HaX: "About that ring."; 13 "Have it seized at
+the door." and its confirm; 14 Dunmore: vouch for Morrow; 15 vouch for Calloway; 16 Penhallow: "I know what you
+are."; 17 "Say it."; 18 phone HaX: "I'm going down."; 19 "Go down."; 20 the debrief's Finish; 21 the Undercroft stair
+and the lantern; 22 "Break the last seal." Optional: the sign-in sheet, the flyer (opens HaX's tattoo call: "Watch
+where she goes." keeps the path clean), the coats (cupboard 0412), Dunmore's topics, the members' talk, the board
+from HaX, the nudge.
 
 ### 13.1 Jobs
 
-Files `tools/playtest/se/bridge-showcase-verdicts.jsonl` (job 1), `-wrong.jsonl` (2), `-kindled.jsonl` (3),
-`-novouch.jsonl` (3b), `-ko.jsonl` (4), each wired in `tools/playtest/se/run-suite.sh` on port 3043. Every job ends by
+Files `tools/playtest/se/bridge-showcase-verdicts.jsonl` (job 1), `-wrong.jsonl` (2), `-photo.jsonl` (2b, R1),
+`-kindled.jsonl` (3), `-novouch.jsonl` (3b), `-ko.jsonl` (4), each wired in `tools/playtest/se/run-suite.sh` on port 3043. Every job ends by
 asserting **all four** `deduction_outcome_<s>` values (SR1-5).
 
 **Job 1 `showcase-verdicts` (clean, the lift).**
@@ -671,24 +684,30 @@ asserting **all four** `deduction_outcome_<s>` values (SR1-5).
    slots, 7 clues, 2 profiles). HaX's first call opens; assert its knot holds the knockout warning line.
 2. Parity probe (P-a to P-d): the four member stories' `hub.topics` offer the same four choice texts; `social.characters`
    holds only `sc2_curator`; the four tickets have the same `type` and `name`; the four coats sit in one container.
-3. Dunmore: both clue topics, then the kind word. Assert four `where` grants, the flyer and sign-in sheet picked up
+3. Dunmore: both clue topics, then the kind word. Assert four `where` grants, the sign-in sheet picked up
    (bridge-only here), influence 0 → −15 → 0, the key in inventory. Assert the board: **4 open, 0 decided** (DL8 live).
 4. Security office (key). CCTV: assert one toast "Noted: 3 clues from the CCTV monitor in the security office",
-   `sc2_ring_sighted` true, HaX's `ring_seen` opens with **"Watch where it goes." first**; choose "Have it seized";
-   assert `deduction_verdict_sc2_collector` "guilty", `deduction_outcome_sc2_collector` `right_guilty` at once
-   (`reveal: "now"`), `sc2_ring_choice` "seize", and that the hub no longer offers the ring.
+   `sc2_ring_sighted` true, HaX's `ring_seen` opens with **"Watch where it goes." first**; choose it. Assert
+   `sc2_ring_choice` "watch", no verdict for Quist, and that the hub **still offers** "About that ring." (R1, F2).
+   Then the flyer (bridge-only): `sc2_photo_sighted` true, HaX's `photo_seen` opens (queued behind the ring call when
+   both land together) with "Watch where she goes." first; choose it; the hub offers "About that tattoo." (parity:
+   both sighting scenes have the same three choices in the same order).
 5. Shift notes; Society office 3107; the PC; select the four signatures. Assert each cell lands **on the board**
-   (server-held, not only the toast); Penhallow decidable; Calloway and Morrow clear on the board.
+   (server-held, not only the toast); Penhallow and Quist decidable; Calloway and Morrow clear on the board.
+   Phone HaX → "About that ring." → "Have it seized at the door." → assert "Not yet." offered → "Seize it." Assert
+   `deduction_verdict_sc2_collector` "guilty", `deduction_outcome_sc2_collector` `right_guilty` at once
+   (`reveal: "now"`), `sc2_ring_choice` "seize", and that the hub no longer offers the ring.
 6. Coats (bridge-only): cupboard 0412, pick up all four; assert four grants.
 7. Dunmore: vouch Morrow, then Calloway. Assert `right_clear` for both, `sc2_lifted` true (server), `sc2_vouched_lecturer`
-   and `sc2_vouched_archivist` true, the vouch choices for them gone.
+   and `sc2_vouched_archivist` true, the vouch choices for them gone, and HaX's hub no longer offers "About that
+   tattoo." (Morrow has a verdict).
 8. Penhallow: "I know what you are." → assert the "Not yet." sibling → "Say it."; `right_guilty`.
 9. Assert the `closeHint` toast. Phone HaX → "I'm going down." → assert "Not yet" offered → "Go down." Assert in one
    server state: `deduction_closed` true, W 0, M 0, then `sc2_rite` "guttering", `sc2_seals` 1, no foe revealed.
    Debrief: four right rows, the `closingLine`, the `stakesCostly` override, no note lines. Finish: assert the mission
    has **not** concluded and `sc2_undercroft` is unlocked.
 10. Walk the stair: `sc2_in_undercroft` true; the lantern's observation is the one-seal variant. Interact: HaX's
-    `lantern` opens with the Morrow lift line and the guttering line, offers "Break the last seal." and no "Break a
+    `lantern` opens with the lift line and the guttering line, offers "Break the last seal." and no "Break a
     seal."; choose it. Assert `sc2_won`, `sc2_night_over` complete, the win music entry ("THE LANTERN GUTTERS"), the
     `CASE CLOSED` conclusion header, credits lines "Every call was right.", "A member you trusted…", "The ring was
     taken at the door."
@@ -708,6 +727,20 @@ Outcomes: Quist `right_guilty`, Penhallow `right_guilty`, Morrow `right_clear`, 
    `mission_failed` "lantern", the loss credits ("THE LANTERN BURNS", `playlist "end"`) open over the KO screen with
    **no Respawn click**; both warning lines shown. Reload: the conclusion replays to the same loss credits (SR4-8).
 Outcomes: Morrow `wrong_guilty`, Calloway `wrong_guilty`, Quist `missed_guilty`, Penhallow `missed_guilty`.
+
+**Job 2b `showcase-verdicts-photo` (R1, F1: acting on one sign, the wrong call).**
+1. New game. Dunmore's kind word (key); security office; read the flyer **first** (not the CCTV). Assert
+   `sc2_photo_sighted` true and HaX's `photo_seen` opens with "Watch where she goes." first; choose "Have her held at
+   the door." → assert "Not yet." offered → "Hold her. This can't be taken back."
+2. Assert `deduction_verdict_sc2_lecturer` "guilty", `deduction_outcome_sc2_lecturer` `wrong_guilty` at once,
+   `sc2_photo_choice` "seize", W 1, and escalation 1: `sc2_curator_gone`, the tamper toast (Quist's ring cell is the
+   first listed cell neither held nor faded, so `deduction_faded_sc2_collector_sign` true); the hub no longer offers
+   "About that tattoo.".
+3. CCTV: Quist's ring still granted (the CCTV route has no `closedBy`); the ring call opens; "Watch where it goes.".
+   Forum (shift notes, 3107, the PC, four signatures); phone HaX → "About that ring." → seize (`right_guilty`).
+   Penhallow: accuse (`right_guilty`). Go down; assert the rite, seals and foes match §6's row for W 1, M 0; Finish;
+   the credits show "The tattoo's owner was held at the door." and "You named a member who had done nothing."
+Outcomes: Morrow `wrong_guilty`, Quist `right_guilty`, Penhallow `right_guilty`, Calloway `right_clear`.
 
 **Job 3 `showcase-verdicts-kindled` (the cost gate).**
 1. Get the key, CCTV; HaX: "Have it seized" (Quist `right_guilty`).
@@ -743,11 +776,11 @@ done for the osint, CCTV and coat routes instead (job 1 step 5, job 2 step 1).
 
 | # | Rule | SC2 | Where |
 |---|---|---|---|
-| P-a | Same NPC mechanics | Holds: no member has an influence block; each has 2 talk topics (1 guarded, 1 warm), the same accuse choice and "Leave it there."; no refusal words, no kind word; one identical ticket each | §3, §11.2 |
+| P-a | Same NPC mechanics | Holds (R1, F1): HaX has a sighting scene with an `act` route for Quist's ring and for Morrow's tattoo, one guilty and one clear, the same shape; no member has an influence block; each has 2 talk topics (1 guarded, 1 warm), the same accuse choice and "Leave it there."; no refusal words, no kind word; one identical ticket each | §3, §11.2 |
 | P-b | Own topics grant evenly | Holds: no member topic grants | §11.2 |
-| P-c | Witnesses cover every suspect equally | Holds: each of Dunmore's two clue topics names all four (two grants, two neutral); his lore topic names each once; one vouch choice per member | §11.1 |
+| P-c | Witnesses cover every suspect equally | Holds: each of Dunmore's two clue topics names all four (two grants, two neutral); his lore topic names each once, its long-standing / newer pairs crossing the guilt split (R1, F0); one vouch choice per member | §11.1 |
 | P-d | Locks are not tells | Holds: the four coats share one cupboard and one PIN; four tickets, one shape | §2.1, §3 |
-| P-e | Help and favours do not track guilt | N/A: no favours or volunteers. Dunmore's key opens on the kind word for everyone | — |
+| P-e | Help and favours do not track guilt | Holds: no favours or volunteers; Dunmore's key opens on the kind word for everyone; the extra verdict channel (HaX's sighting scenes) is split one guilty, one clear (R1, F1) | — |
 | P-f | Records verify both ways | Holds: the coats show Morrow's and Penhallow's tattoo cards alike, Quist's ring box and Calloway's bare pass; the forum shows two Codex requests and two other requests | §2.1, §3.1 |
 | P-g | Voice | Holds by spec: one warm and one guarded line each; four guarded shapes, Morrow's shares Quist's construction; blind-read target: no split between the guilty pair and the clear pair | §11.2 |
 | P-h | Tamper lists mix | Holds: `[sc2_lecturer_sign, sc2_collector_sign]`, one clear and one guilty, neither an opening fact (the flyer is in the security office, §15.3), so the fade can land on either; Morrow's is first (DL32(e) quiet) | §4, §15.3 |
