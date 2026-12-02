@@ -161,6 +161,8 @@ const TABLE = {
     fromWord: 'from',
     viewDebrief: 'View the debrief',
     finish: 'Finish',
+    finishEndsLine: 'Finish ends the mission.',
+    finishGoesOnLine: 'Finish closes the case file. The mission goes on.',
     // retry
     retryBody: 'Some of your calls were not right. Try again once, or see the debrief.',
     retryAgain: 'Try again',

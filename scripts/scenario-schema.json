@@ -1638,6 +1638,8 @@
           "properties": {
             "heading": {"type": "string"},
             "closingLine": {"type": "string"},
+            "finishEndsLine": {"type": "string", "description": "R1-F1: the line under Finish when Finish ends the mission. Default: 'Finish ends the mission.'"},
+            "finishGoesOnLine": {"type": "string", "description": "R1-F1: the line under Finish when the mission goes on after it. Default: 'Finish closes the case file. The mission goes on.'"},
             "notes": {
               "type": "array",
               "maxItems": 12,

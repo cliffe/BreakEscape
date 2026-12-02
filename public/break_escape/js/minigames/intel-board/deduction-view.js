@@ -331,6 +331,7 @@ export function renderDebrief(root, dm, handlers) {
     if (dm.closingLine) end.appendChild(h('p', { class: 'ded-line ded-closing', text: dm.closingLine }));
     end.appendChild(h('p', { class: 'se-notice ded-noblame', 'data-noblame': dm.noBlame, text: dm.noBlameLine }));
     end.appendChild(h('p', { class: 'ded-line ded-summary', text: dm.summary.line }));
+    if (dm.finishLine) end.appendChild(h('p', { class: 'ded-line ded-finish-line', text: dm.finishLine }));
     const fin = h('button', { type: 'button', class: 'ded-btn ded-finish', 'data-control': 'finish', text: H.finish });
     fin.addEventListener('click', () => handlers.finish());
     end.appendChild(fin);
@@ -446,7 +447,7 @@ export class DeductionBoard {
         this.dmodel = null;
         this.progress.textContent = txt(this.model.progress.line);
         if (this.view === 'debrief') {
-            this.dmodel = this.M.buildDebriefModel(this.social, this.scene.globals, cv);
+            this.dmodel = this.M.buildDebriefModel(this.social, this.scene.globals, cv, { finishEnds: this.runtime?.getState?.()?.finishEnds });
             this.title.textContent = txt(this.dmodel.heading);
             renderDebrief(this.body, this.dmodel, { S, finish: () => this.finish() });
         } else if (this.view === 'retry') {

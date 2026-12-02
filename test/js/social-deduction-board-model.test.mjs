@@ -834,3 +834,49 @@ test('notes mode: once something is marked and no call is made, the marked line 
     // nothing new reaches the model: the lines come from public data only (no truth, no solution)
     assert.ok(!JSON.stringify([m.notesLine, m.notesMarkedLine]).includes('solution'));
 });
+
+// ---------------------------------------------------------------- R1-F2: the notes "how" precedence
+
+test('R1-F2 notes how: accuse, then report, then final (or when final), then act; a bare ko is general; every combination', () => {
+    const ACC = 'Your marks are notes, not calls. To make a call, accuse them in person.';
+    const REP = 'Your marks are notes, not calls. To make a call, report them.';
+    const FIN = 'Your marks are notes, not calls. The call comes later, naming everyone at once.';
+    const ACT = 'Your marks are notes, not calls. To make a call, act on what you know.';
+    const ANY = 'Your marks are notes, not calls. Nothing counts until you act on it.';
+    const line = (allowed, when) => {
+        const x = pub('A', [], (s) => { delete s.deduction.strings.notesHow; s.deduction.verdicts = { allowed, when, reveal: 'now' }; });
+        return M.buildDeductionModel(x.social, x.globals, {}).notesLine;
+    };
+    const table = [
+        [['final', 'ko'], 'final', FIN],      // fixture D
+        [['ko', 'final'], 'final', FIN],
+        [['final', 'act'], 'final', FIN],
+        [['final', 'ko', 'act'], 'final', FIN],
+        [['final'], 'final', FIN],
+        [['report', 'final'], 'final', REP],
+        [['accuse', 'final'], 'final', ACC],
+        [['accuse', 'report'], 'anytime', ACC],
+        [['report', 'ko'], 'anytime', REP],
+        [['ko', 'act'], 'anytime', ACT],
+        [['act'], 'anytime', ACT],
+        [['ko'], 'anytime', ANY],
+        [['ko'], 'final', FIN],               // a final-call case makes its call at the end
+        [['trust'], 'anytime', ANY],
+        [[], 'anytime', ANY]
+    ];
+    for (const [allowed, when, want] of table) assert.equal(line(allowed, when), want, `${allowed.join('+')} when ${when}`);
+});
+
+// ---------------------------------------------------------------- R1-F1: the line under Finish
+
+test('R1-F1 debrief: a line under Finish says whether Finish ends the mission; authored text wins; unknown shows none', () => {
+    const r = pub('B', Object.keys(FX.B.intelFacts));
+    const cv = { verdicts: {}, disclosed: true };
+    assert.equal(M.buildDebriefModel(r.social, r.globals, cv).finishLine, null, 'unknown (no opts)');
+    assert.equal(M.buildDebriefModel(r.social, r.globals, cv, { finishEnds: null }).finishLine, null);
+    assert.equal(M.buildDebriefModel(r.social, r.globals, cv, { finishEnds: true }).finishLine, 'Finish ends the mission.');
+    assert.equal(M.buildDebriefModel(r.social, r.globals, cv, { finishEnds: false }).finishLine, 'Finish closes the case file. The mission goes on.');
+    r.social.deduction.debrief = Object.assign({}, r.social.deduction.debrief, { finishGoesOnLine: 'Finish closes the file. Head to the altar.', finishEndsLine: 'Finish closes the mission.' });
+    assert.equal(M.buildDebriefModel(r.social, r.globals, cv, { finishEnds: false }).finishLine, 'Finish closes the file. Head to the altar.');
+    assert.equal(M.buildDebriefModel(r.social, r.globals, cv, { finishEnds: true }).finishLine, 'Finish closes the mission.');
+});

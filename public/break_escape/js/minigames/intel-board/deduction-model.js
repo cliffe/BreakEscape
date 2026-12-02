@@ -303,10 +303,14 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
 /** How a call is made while the marks are notes: the mission's `strings.notesHow`, else by the first kind it allows. */
 function notesHowLine(ded, S, allowed) {
     if (isObj(ded.strings) && typeof ded.strings.notesHow === 'string' && ded.strings.notesHow.trim()) return S.notesHow;
+    const verdicts = isObj(ded.verdicts) ? ded.verdicts : {};
+    // Precedence (R1-F2): the kind that makes the call, in the order accuse, report, final, act. A case that
+    // is `when: 'final'` makes its call at the end whatever else it allows (fixture D: final + ko); `ko` counts
+    // as acting only when `act` is allowed too, so a bare ko falls to the general line.
     if (allowed.includes('accuse')) return S.notesHowAccuse;
     if (allowed.includes('report')) return S.notesHowReport;
-    if (allowed.includes('act') || allowed.includes('ko')) return S.notesHowAct;
-    if (allowed.includes('final')) return S.notesHowFinal;
+    if (allowed.includes('final') || verdicts.when === 'final') return S.notesHowFinal;
+    if (allowed.includes('act')) return S.notesHowAct;
     return S.notesHowAny;
 }
 
@@ -435,13 +439,21 @@ function byCountLine(ctx, entry, s, name, truthStatus, held) {
     return '';
 }
 
+/** R1-F1: one line under Finish saying whether it ends the mission (true), goes on (false), or is unknown (null: no line). */
+function finishLineOf(ded, S, finishEnds) {
+    if (finishEnds !== true && finishEnds !== false) return null;
+    const d = isObj(ded.debrief) ? ded.debrief : {};
+    const key = finishEnds ? 'finishEndsLine' : 'finishGoesOnLine';
+    return typeof d[key] === 'string' && d[key].trim() ? d[key] : S[key];
+}
+
 const WRONG = new Set(['wrong_guilty', 'missed_guilty']);
 
 /**
  * The debrief. social is the reveal-merged social (every cell with its routes, `deduction.reveal`);
  * called only once caseView.disclosed is true.
  */
-export function buildDebriefModel(social, globals, caseView) {
+export function buildDebriefModel(social, globals, caseView, opts) {
     const g = globals || {};
     const cv = caseView || {};
     const ded = social.deduction;
@@ -603,6 +615,7 @@ export function buildDebriefModel(social, globals, caseView) {
         favoursBackfired, destroyed, saved,
         closingLine: typeof reveal.closingLine === 'string' && reveal.closingLine ? reveal.closingLine : null,
         noBlame, noBlameLine,
-        summary
+        summary,
+        finishLine: finishLineOf(ded, S, opts && opts.finishEnds)
     };
 }

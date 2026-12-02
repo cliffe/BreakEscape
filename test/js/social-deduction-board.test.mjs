@@ -70,7 +70,7 @@ function stubRuntime(globals, caseView = {}) {
         async retryCall() { rt.calls.push(['retryCall']); return { ok: true }; },
         async declineRetry() { rt.calls.push(['declineRetry']); return { ok: true }; },
         finishDebrief() { rt.calls.push(['finishDebrief']); return Promise.resolve(); },
-        getState() { return { case: caseView, truth: null, held: [], decidable: {} }; }
+        getState() { return { case: caseView, truth: null, held: [], decidable: {}, finishEnds: rt.finishEnds }; }
     };
     return rt;
 }
@@ -104,13 +104,14 @@ function revealed(k, outcomes, mutate) {
 }
 
 let current = null;
-async function open({ social, globals, caseView = {}, params = {} }) {
+async function open({ social, globals, caseView = {}, params = {}, finishEnds }) {
     current?.cleanup();
     document.body.innerHTML = '';
     document.head.innerHTML = '';
     window.gameState = { globalVariables: globals };
     window.gameScenario = { social };
     const rt = stubRuntime(globals, caseView);
+    rt.finishEnds = finishEnds;
     const container = document.createElement('div');
     document.body.appendChild(container);
     const scene = new IntelBoardMinigame(container, { mode: 'deduction', runtime: rt, ...params });
@@ -504,6 +505,13 @@ test('the debrief: cards with Why lines, notes under the outcome words, Finish; 
     again.scene.closeButton.click();
     assert.equal(ended.length, 1);
     assert.equal(again.rt.calls.filter((c) => c[0] === 'finishDebrief').length, 1, 'the × acts as Finish');
+    // R1-F1: no line while finishEnds is unknown; a line under Finish once it is known
+    assert.equal(again.scene.container.querySelector('.ded-finish-line'), null);
+    const known = await open({ ...r, caseView: cv, finishEnds: false });
+    assert.equal(known.scene.container.querySelector('.ded-finish-line').textContent, 'Finish closes the case file. The mission goes on.');
+    assert.equal(known.scene.container.querySelector('.ded-finish-line').nextElementSibling, ctl(known.scene, 'finish'), 'the line sits right above Finish');
+    const ends = await open({ ...r, caseView: cv, finishEnds: true });
+    assert.equal(ends.scene.container.querySelector('.ded-finish-line').textContent, 'Finish ends the mission.');
     const third = await open({ ...r, caseView: cv });
     ctl(third.scene, 'finish').click();
     assert.equal(third.rt.calls.filter((c) => c[0] === 'finishDebrief').length, 1);
