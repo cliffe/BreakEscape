@@ -242,8 +242,9 @@ def find_host_span(text, host_id=None, shell=None):
     With no host_id the host is the one positioned NPC whose storyPath is this shell's own ink
     (scenarios/<shell>/ink/<name>.json; checks name it <person>_pre.json), so `shell` (the folder name)
     is then required. Kit staff point at scenarios/_office_kit/ and another shell's ink never matches;
-    a second story NPC without a position (ca03's Leila) does not match either. If a shell ever
-    has two, pass host_id."""
+    a second story NPC without a position (ca03's Leila) does not match either, nor does a kit_ member
+    that an override points at the shell's own ink (ca11's Yusuf). A shell with two positioned story
+    NPCs (ca16's Ross) names its host in the episodes.json row's hostId, passed as host_id."""
     assert host_id is not None or shell, 'find_host_span needs a host_id or the shell folder name'
     tr = _training_room(text)
     na, _ = _member(text, tr, 'npcs')
@@ -254,7 +255,8 @@ def find_host_span(text, host_id=None, shell=None):
             ok = npc.get('id') == host_id
         else:
             sp = npc.get('storyPath', '')
-            ok = 'position' in npc and bool(re.fullmatch(rf'scenarios/{re.escape(shell)}/ink/[^/]+\.json', sp))
+            ok = (not office_kit.is_kit_member(npc) and 'position' in npc
+                  and bool(re.fullmatch(rf'scenarios/{re.escape(shell)}/ink/[^/]+\.json', sp)))
         if ok:
             found.append((a, b))
     assert len(found) == 1, f'expected one host NPC, found {len(found)}'
@@ -319,7 +321,7 @@ def refresh(outdir):
         if not json.loads(text)['rooms']['training_room']['type'].startswith('room_aw_'):
             print('SKIP (not wired):', name)
             continue
-        new = refresh_text(text, shell=name)
+        new = refresh_text(text, host_id=(office_kit.row_for(name) or {}).get('hostId'), shell=name)
         dest = path
         if outdir:
             d = os.path.join(outdir, name)
@@ -472,7 +474,7 @@ def kit_text(text, kit, row, shell, allow_drop=False, ledger=None):
 def kit_text_ledger(text, kit, row, shell, allow_drop=False, ledger=None):
     """kit_text, returning (new text, the ledger of the new text)."""
     old = json.loads(text)
-    host_id = office_kit._find_host(old)['id']
+    host_id = office_kit._find_host(old, row.get('hostId'))['id']
     expect = office_kit.apply_kit(old, kit, row, host_id=host_id, ledger=ledger)
     prefix, state_global = office_kit.shell_ids(old, row)
     # eventMappings (host and each kit NPC's own) are merged by key, with the position guard, once, in prepare:
@@ -548,6 +550,12 @@ def kit_text_ledger(text, kit, row, shell, allow_drop=False, ledger=None):
     # officePresets, chatter, timers, resources and roles after globalVariables
     tl = _try_member(text, _root(text), 'timers')
     if tl:
+        cur_t = json.loads(text[tl[0]:tl[1]])
+        if cur_t and all(office_kit.is_kit_member(t) or str(t.get('id', '')).startswith('kit_') for t in cur_t) and 'timers' in expect:
+            # all kit: strip_kit drops the key and apply_kit re-adds it after globalVariables (same as resources below)
+            text = _splice_object(text, _root(text), lambda k: k == 'timers', [])
+            tl = None
+    if tl:
         text = _splice_array(text, tl[0], lambda e: str(e.get('id', '')).startswith('kit_'), b['timers'], office_kit.member_ident, f'{shell} timers', unique=True)
         tl = _try_member(text, _root(text), 'timers')
         if json.loads(text[tl[0]:tl[1]]) == []:
@@ -565,10 +573,19 @@ def kit_text_ledger(text, kit, row, shell, allow_drop=False, ledger=None):
     text = _splice_object(text, _root(text), lambda k: k == office_kit.TTS_FLAG, [])   # re-added with adds, so a rerun is stable
     adds.extend(flags.items())
     if b['timers'] and not tl:
-        adds.append(('timers', b['timers']))
+        adds.append(('timers', expect.get('timers', b['timers'])))
     for key in office_kit.KIT_KEYED:   # kit-owned entries are replaced inside the shell's collection, or the collection is created
         mem = _try_member(text, _root(text), key)
         if mem:
+            cur = json.loads(text[mem[0]:mem[1]])
+            if cur and all(office_kit.is_kit_member(e) if isinstance(cur, list) else str(e).startswith('kit_') for e in cur):
+                # all kit: office_kit.strip_kit drops the key and apply_kit re-adds it after globalVariables,
+                # so do the same here (a hand-authored shell with keys after globalVariables, ca16's disguises)
+                text = _splice_object(text, _root(text), lambda k, key=key: k == key, [])
+                mem = None
+                if key in expect:
+                    adds.append((key, expect[key]))
+                continue
             if text[mem[0]] == '{':
                 text = _splice_object(text, mem[0], lambda k: k.startswith('kit_'), list(b.get(key, {}).items()), in_place=True)
             else:
