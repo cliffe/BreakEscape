@@ -2,7 +2,7 @@
 // test/js/fixtures/social_deduction/good/ (fixture B's data, §4.9 and §9.1, with stub ink); final_call/ and layout/
 // are DL17's and DL21's small fixtures. Each bad case is a one-change mutation of B (or of its small fixture). A case
 // passes when the output holds the expected message and no message from any other DL rule but the listed co-fires.
-// Staged co-fires (§8): a co-fire from a P10-C2b rule not yet built (of DL5 to DL9, DL12) is written as `afterC2b` and not
+// Staged co-fires (§8): a co-fire from a P10-C2b rule not yet built (of DL6 to DL9, DL12) is written as `afterC2b` and not
 // asserted yet, and those rules are ignored by the "no other DL rule" check until C2b turns them on.
 // The fixture is copied into a temp repo_root at the same relative path (as validator-social-pretext.test.mjs does)
 // and ValidateSocial.check runs in-process with valid_item_types: nil and scenario_dir: the temp copy.
@@ -29,7 +29,7 @@ if (ruby.status !== 0 && process.env.CI) {
 }
 
 // The rules P10-C2b builds: their co-fires are not asserted yet, and they are ignored by the "no other rule" check.
-const AFTER_C2B = new Set([5, 6, 7, 8, 9, 12]);
+const AFTER_C2B = new Set([6, 7, 8, 9, 12]);
 
 // A temp repo_root holding a copy of the named fixture folder at its own relative path; inkEdit(dir) may change
 // the copy's ink. Returns [repoRoot, scenarioDir].
@@ -172,7 +172,9 @@ test('DL4: a malformed rule is an error; an unsatisfiable profile is a warning',
   ]);
   expectOnly(r[0], 4, "profile 'insider' rule: unknown key 'hasnt'");
   expectOnly(r[1], 4, "⚠️ SOCIAL: deduction: DL4: profile 'insider' can be true for nobody",
-    [[10, 'the brief never says what makes a clue marked']]);
+    [[10, 'the brief never says what makes a clue marked'],
+      // the profile matches nobody, so the solution's 'insider' and the zero-guilty truth disagree
+      [5, "solution says 'ded_b_okoro' is 'insider' but the clues make them 'clear'"], [5, 'the clues make nobody guilty']]);
 });
 
 // ---- DL11, DL13, DL17, DL21, DL23 -----------------------------------------------------------------------------
@@ -335,6 +337,25 @@ test('DL33: a client route writes a server-written global', { skip }, () => {
 });
 
 // ---- DL10, DL14, DL15, DL22, DL30, DL31, DL32 --------------------------------------------------------------------
+
+test('DL5: the solution equals the truth', { skip }, () => {
+  const sol = (j) => ded(j).solution;
+  const r = lintAll([
+    { json: mut((j) => {
+      const f = j.social.intelFacts;
+      [f.b_okoro_grievance.deduction.clue, f.b_haddad_grievance.deduction.clue] = [f.b_haddad_grievance.deduction.clue, f.b_okoro_grievance.deduction.clue];
+    }) },
+    { json: mut((j) => { sol(j).ded_b_haddad = 'insider'; delete sol(j).ded_b_morgan; sol(j).ded_b_nobody = null; }) },
+    { json: mut((j) => { ded(j).guiltyCount = 2; }) },
+  ]);
+  // §8's case: the truth then has zero guilty; DL21 stays quiet (equal cells in every slot)
+  expectOnly(r[0], 5, "solution says 'ded_b_okoro' is 'insider' but the clues make them 'clear'", [[5, 'the clues make nobody guilty']]);
+  expectOnly(r[1], 5, "solution says 'ded_b_haddad' is 'insider' but the clues make them 'clear'", [
+    [5, "solution has no entry for 'ded_b_morgan'"],
+    [5, "solution names 'ded_b_nobody', which is not a suspect"],
+  ]);
+  expectOnly(r[2], 5, 'guiltyCount is 2 but the clues make 1 guilty', [[10, 'guiltyCount is 2 but neither the brief nor briefText says so']]);
+});
 
 test('DL10: the brief holds each profile, implies no count, and says guiltyCount', { skip }, () => {
   const r = lintAll([

@@ -53,6 +53,8 @@ module ValidateSocial
       shape.concat(dl3(d))
       shape.concat(dl4(d))
       issues.concat(shape)
+      shape_ok = shape.none? { |i| ValidateSocial.error?(i) }
+      issues.concat(dl5(d)) if shape_ok
       issues.concat(dl10(d))
       issues.concat(dl11(d))
       issues.concat(dl13(d))
@@ -60,7 +62,7 @@ module ValidateSocial
       issues.concat(dl15(d))
       issues.concat(dl17(d))
       issues.concat(dl18(d))
-      issues.concat(dl21(d)) unless shape.any? { |i| ValidateSocial.error?(i) }
+      issues.concat(dl21(d)) if shape_ok
       issues.concat(dl22(d))
       issues.concat(dl23(d))
       issues.concat(dl27(d))
@@ -1670,6 +1672,45 @@ module ValidateSocial
         warn_("DL18: trigger '#{t['id']}' fires on fingerprint_identified:#{owner}, whose prints are on #{surfaces} objects: " \
               'any of them sets it off')
       end
+    end
+
+    # ---- DL5: the solution equals the truth ------------------------------------------------------------------
+
+    # The truth (every cell held), memoised; nil on a bad rule
+    def self.truth(d)
+      d.memo.fetch(:truth) { d.memo[:truth] = EVAL.truth(d.ded, d.intel_facts) }
+    end
+
+    # A suspect's truth as the solution writes it: the matched profile's id, 'clear' or 'undetermined'
+    def self.truth_word(entry)
+      return entry['matched'] if entry['status'] == EVAL::GUILTY
+
+      entry['status']
+    end
+
+    def self.dl5(d)
+      t = truth(d)
+      return [] unless t
+
+      solution = d.hash_at('solution')
+      issues = (solution.keys - d.suspects).map { |s| err("DL5: solution names '#{s}', which is not a suspect") }
+      d.suspects.each do |s|
+        next issues << err("DL5: solution has no entry for '#{s}'") unless solution.key?(s)
+
+        said = solution[s]
+        ok = said.nil? ? t[s]['status'] == EVAL::CLEAR : t[s]['status'] == EVAL::GUILTY && t[s]['profiles'][said] == 'T'
+        issues << err("DL5: solution says '#{s}' is '#{said || 'clear'}' but the clues make them '#{truth_word(t[s])}'") unless ok
+      end
+      issues.concat(dl5_count(d, t))
+    end
+
+    def self.dl5_count(d, t)
+      guilty = d.suspects.count { |s| t[s]['status'] == EVAL::GUILTY }
+      k = d.ded['guiltyCount']
+      return [err("DL5: guiltyCount is #{k} but the clues make #{guilty} guilty")] if EVAL.js_int?(k) && k != guilty
+      return [warn_('DL5: the clues make nobody guilty')] if guilty.zero? && k != 0
+
+      []
     end
 
     # ---- DL28: a cell that comes only from dusting (§7.7, §7.11) ---------------------------------------------
