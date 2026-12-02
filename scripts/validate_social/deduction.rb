@@ -3104,10 +3104,29 @@ module ValidateSocial
       return [] if e[:kind] == :credits ? (e[:globals] & globals.to_a).any? : (e[:tasks] - tasks.to_a).empty?
 
       rooms = ValidateSocial.rooms(d.json)
+      # unlock_door's only key is room_id (apply-actions.js)
+      on_close = Array(d.hash_at('stakes')['onClose']).grep(Hash).filter_map { |a| a['room_id'] if a['type'] == 'unlock_door' }
       routes.filter_map do |r|
-        next if r[:unlocks].any? { |id| writes_ending?(rooms[id], e) }
+        next if (r[:unlocks] + on_close).any? { |id| writes_ending?(rooms[id], e) || room_call_ends?(d, rooms[id], id, e) }
 
         warn_("DL12: close route in #{r[:where]} leaves no way to the ending")
+      end
+    end
+
+    # A room the close opens reaches the ending through a call: an NPC's object_interacted mapping whose condition
+    # names one of the room's objects (data.objectName) or the room (data.roomId), in a story whose tags write it
+    def self.room_call_ends?(d, room, room_id, e)
+      return false unless room.is_a?(Hash)
+
+      names = Array(room['objects']).grep(Hash).filter_map { |o| o['name'] if text?(o['name']) } + [room_id]
+      d.npcs.any? do |n|
+        src = text?(n['storyPath']) ? story_source(d, n['storyPath']) : ''
+        next false unless e[:globals].any? { |g| src.match?(/#\s*set_global\s*:\s*#{Regexp.escape(g)}\b/) } ||
+                          e[:tasks].any? { |t| src.match?(/#\s*complete_task\s*:\s*#{Regexp.escape(t)}\b/) }
+
+        Array(n['eventMappings']).grep(Hash).any? do |m|
+          m['eventPattern'] == 'object_interacted' && names.any? { |w| m['condition'].to_s.match?(/(['"])#{Regexp.escape(w)}\1/) }
+        end
       end
     end
 

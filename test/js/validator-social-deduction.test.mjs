@@ -232,6 +232,23 @@ test('DL12: verdict and close wiring', { skip }, () => {
   expectOnly(r[5], 12, "verdict kind 'final' is allowed but nothing delivers it");
 });
 
+test('DL12: onClose opens a room whose object starts the call that writes the ending', { skip }, () => {
+  const lantern = (name) => mut((j) => {
+    ded(j).stakes.onClose = [{ type: 'unlock_door', room_id: 'b_server' }];
+    j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_security_manager').eventMappings = [
+      { eventPattern: 'object_interacted', condition: `data.objectName === '${name}' && globalVars.deduction_closed`,
+        conversationMode: 'phone-chat', targetKnot: 'after_close' }];
+  });
+  const ends = (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('Thanks for tonight.', 'Thanks for tonight. #complete_task:b_case_closed'));
+  };
+  const r = lintAll([{ json: lantern('Badge log'), inkEdit: ends }, { json: lantern('Case board'), inkEdit: ends }]);
+  const dl12 = (issues) => issues.filter((s) => s.includes('leaves no way to the ending'));
+  assert.deepEqual(dl12(r[0]), [], "the Badge log's call in the opened b_server completes the ending task");
+  expectOnly(r[1], 12, "close route in knot 'send' leaves no way to the ending");
+});
+
 test('DL13: every case global is declared, not imported', { skip }, () => {
   const r = lintAll([
     { json: mut((j) => { delete j.globalVariables.deduction_outcome_ded_b_morgan; }) },

@@ -47,7 +47,6 @@ Placements (every object and person NPC has this `position`; HaX, a phone NPC, h
 |---|---|---|
 | foyer | Mr Dunmore `sc2_curator` | 7, 3 |
 | foyer | sign-in sheet `sc2_signin_sheet` (on the desk) | 3, 3 |
-| foyer | lecture flyer `sc2_flyer` (noticeboard by the door) | 1, 2 |
 | foyer | cloak cupboard `sc2_cloak_cupboard` | 1, 8 |
 | foyer | case notes `sc2_case_file` (on the desk) | 6, 2 |
 | reading room | Ines Calloway `sc2_archivist` | 2, 4 |
@@ -56,6 +55,7 @@ Placements (every object and person NPC has this `position`; HaX, a phone NPC, h
 | reading room | Silas Penhallow `sc2_caretaker` | 8, 3 |
 | security | CCTV monitor `sc2_cctv` (on the desk) | 4, 4 |
 | security | shift notes `sc2_shift_notes` | 5, 4 |
+| security | lecture flyer `sc2_flyer` (the guard's noticeboard; not in the foyer, §15.3) | 8, 2 |
 | Society office | Society PC `sc2_society_pc` (on the desk) | 4, 4 |
 | Undercroft | the lantern `sc2_lantern` | 5, 3 |
 | Undercroft | acolyte `sc2_role_acolyte_1` (hidden) | 2, 7 |
@@ -69,7 +69,7 @@ Placements (every object and person NPC has this `position`; HaX, a phone NPC, h
 
 - **`sc2_case_file`**: `"type": "case-file"`, `"name": "Case notes"`, `"observations": "Your notes on the four members. Calls are made to their faces, through the curator, or through HaX."`, `"minigameData": { "mode": "deduction" }`. No `allowSubmit` (no final call), no top-level `mode` (DL20b).
 - **`sc2_signin_sheet`**: `"type": "notes"`, `"sprite": "aes_clipboard1"`, `"name": "Sign-in sheet"`, `"takeable": true, "readable": true`, `"observations": "The guest sign-in sheet for tonight's late opening."`, `"text": "Pale Lantern Society, late opening. Lecture, main hall, 20:00 to 21:00. Signed in for the lecture: B. Quist (patron), front row. Dr T. Morrow (speaker). Staff do not sign in."`.
-- **`sc2_flyer`**: `"type": "notes"`, `"sprite": "notice_board1"`, `"name": "Lecture flyer"`, `"readable": false`, `"observations": "A flyer for tonight's lecture, with the speaker's photograph."`, `"triggerOnInteract"`: `[ { "type": "hint", "title": "Lecture flyer", "message": "'Lights Under the Moor: folk lanterns of the south-west.' Tonight's speaker, Dr Thea Morrow. In the photo, a small lantern tattoo shows on her wrist." }, { "type": "grant_facts", "facts": ["sc2_lecturer_sign"], "place": "the lecture flyer in the foyer" } ]`.
+- **`sc2_flyer`**: `"type": "notes"`, `"sprite": "notice_board1"`, `"name": "Lecture flyer"`, `"readable": false`, `"observations": "A flyer for tonight's lecture, pinned up by the guard, with the speaker's photograph."`, `"triggerOnInteract"`: `[ { "type": "hint", "title": "Lecture flyer", "message": "'Lights Under the Moor: folk lanterns of the south-west.' Tonight's speaker, Dr Thea Morrow. In the photo, a small lantern tattoo shows on her wrist." }, { "type": "grant_facts", "facts": ["sc2_lecturer_sign"], "place": "the lecture flyer in the security office" } ]`. In the security office (§15.3).
 - **`sc2_cloak_cupboard`**: `"type": "safe"`, `"sprite": "m10_cupboard1"`, `"name": "Cloak cupboard"`, `"locked": true, "lockType": "pin", "requires": "0412"`, `"observations": "The cloak cupboard. Guests' coats hang inside, behind a keypad."`, `"contents"` (four notes, each `"type": "notes", "takeable": true, "readable": true`; the names carry no member name, the `text` does; DL32 tie texts):
   - **`sc2_coat_archivist`**: `"name": "Grey cardigan"`, `"observations": "A grey cardigan on a hanger."`, `"text": "Ines Calloway's grey cardigan. In the pocket, a staff pass for the annex archive. Nothing else: no ring box, no card."`.
   - **`sc2_coat_collector`**: `"name": "Camel overcoat"`, `"observations": "A camel overcoat with a silk lining."`, `"text": "Barnaby Quist's camel overcoat. In the inside pocket, an empty ring box lined in black velvet, stamped with a lantern sigil. Whatever ring it holds, he is wearing."`, `"textVariants": [ { "condition": "globalVars.deduction_faded_sc2_collector_sign", "value": "A camel overcoat. The inside pocket has been slit and emptied. Someone got here before you." } ]`.
@@ -277,7 +277,7 @@ Cell ids are `sc2_<role>_<slot>` (P-i). Each fact has `text`, `label`, `subject`
 |---|---|---|---|---|---|---|
 | `sc2_archivist_sign` | archivist | `no_sign` | Calloway: no sign on her | Ines Calloway carries a staff pass and nothing else: no ring, no tattoo card. | `sc2_coat_archivist` | trigger `t_sc2_coat_archivist` (foyer, in the cupboard), "the cardigan in the cloak cupboard". Server-earned: `sc2_ticket_archivist` (`revealsFacts`, a KO drop; not declared, as fixture D's `d_chen_carry_2`) |
 | `sc2_collector_sign` | collector | `sigil_ring` | Quist: a sigil ring | Barnaby Quist wears a sigil ring, and there is only one like it. | `sc2_cctv` | object `sc2_cctv` (security), "the CCTV monitor in the security office"; trigger `t_sc2_coat_collector` (foyer), "the overcoat in the cloak cupboard", **`closedBy: "deduction_faded_sc2_collector_sign"`**. Server-earned: `sc2_ticket_collector` |
-| `sc2_lecturer_sign` | lecturer | `lantern_tattoo` | Morrow: a lantern tattoo | Thea Morrow has a small lantern tattoo on her wrist. | `sc2_flyer` | object `sc2_flyer` (foyer), "the lecture flyer in the foyer"; trigger `t_sc2_coat_lecturer` (foyer), "the raincoat in the cloak cupboard", **`closedBy: "deduction_faded_sc2_lecturer_sign"`**. Server-earned: `sc2_ticket_lecturer` |
+| `sc2_lecturer_sign` | lecturer | `lantern_tattoo` | Morrow: a lantern tattoo | Thea Morrow has a small lantern tattoo on her wrist. | `sc2_flyer` | object `sc2_flyer` (security), "the lecture flyer in the security office"; trigger `t_sc2_coat_lecturer` (foyer), "the raincoat in the cloak cupboard", **`closedBy: "deduction_faded_sc2_lecturer_sign"`**. Server-earned: `sc2_ticket_lecturer` |
 | `sc2_caretaker_sign` | caretaker | `lantern_tattoo` | Penhallow: a lantern tattoo | Silas Penhallow has a lantern tattoo from the Lit Wick studio. | `sc2_coat_caretaker` | trigger `t_sc2_coat_caretaker` (foyer), "the donkey jacket in the cloak cupboard". Server-earned: `sc2_ticket_caretaker` |
 | `sc2_archivist_where` | archivist | `undercroft_stair` | Calloway: on the Undercroft stair | Ines Calloway went down the Undercroft stair during the lecture. | `sc2_cctv` | npc `sc2_curator` (foyer); object `sc2_cctv` (security), same place as above |
 | `sc2_collector_where` | collector | `in_hall` | Quist: in the lecture hall | Barnaby Quist sat in the front row of the lecture hall throughout. | `sc2_signin_sheet` | npc `sc2_curator` (foyer); trigger `t_sc2_signin` (foyer, loose), "the sign-in sheet in the foyer" |
@@ -611,19 +611,24 @@ is inside `{ sc2_curator_thanked: … }`; the lockpick never counts); `sc2_socie
 the closed security office); `sc2_undercroft` (rfid, no card; opened only by `onClose`); the cloak cupboard (a box in
 the foyer, PIN only on the shift notes).
 
-**Opening facts**: Dunmore's four `where` cells (his clue topics are gated only on his own intel); the sign-in sheet
-(`sc2_collector_where`, `sc2_lecturer_where`, loose in the foyer); the flyer (`sc2_lecturer_sign`).
+**Opening facts (derived)**: the sign-in sheet only (`sc2_collector_where`, `sc2_lecturer_where`, loose in the foyer).
+The flyer is in the closed security office (§15.3). Dunmore's four `where` grants are open in play from the start, but
+DL8 does not count them: a free NPC grant may sit only behind its own cell's `se_intel_` gate (`npc_grant_open?`,
+`deduction.rb` near `:2187`), and each of his topic gates names two cells (`not se_intel_a or not se_intel_b`). The
+derived opening is stricter than play; both pass with all four open, so the sheet takes the derived set rather than
+splitting his topics into four.
 
 | Held at the opening | Result |
 |---|---|
-| `in_hall` Quist and Morrow; `undercroft_stair` Calloway and Penhallow; `lantern_tattoo` Morrow | Morrow open (Keeper false: in the hall; one cult sign, a codex still possible). Quist open (Keeper false; sign and want unknown, two signs possible). Calloway open (stair; codex possible). Penhallow open (stair; codex possible). **0 decided, 4 open, 0 guilty: pass** (`maxGuilty` 0, `minOpen` 0.5, `deduction.rb:2232-2252`) |
+| Derived: `in_hall` Quist and Morrow | **0 decided, 4 open, 0 guilty: pass**, a margin of two over `minOpen` 0.5 (`maxGuilty` 0; DL8 in `deduction.rb`) |
+| In play, with Dunmore asked: + `undercroft_stair` Calloway and Penhallow | Morrow and Quist open (Keeper false; sign and want unknown, two signs possible). Calloway and Penhallow open (stair; codex possible). **0 decided, 4 open** |
 
 **One-place check** (`deduction.rb:2255-2280`: each closed place added alone; no warning expected):
 
 | Opening + | Decided | Still open |
 |---|---|---|
-| security office (CCTV) | none (Quist: ring, want unknown) | all four |
-| Society office (forum) | Penhallow Keeper; Calloway clear (other books, at most one sign); Morrow clear (one sign) | **Quist** (codex held, sign unknown: a ring or tattoo would make two) |
+| security office (CCTV, flyer) | none (Quist: ring, want unknown; Morrow: tattoo, want unknown) | all four |
+| Society office (forum) | Penhallow Keeper (both `in_hall` held, so he is on the stair); Calloway clear (other books, at most one sign); Morrow clear (in the hall, other books) | **Quist** (codex held, sign unknown: a ring or tattoo would make two) |
 | cloak cupboard (coats) | none | all four (no `want` cell held) |
 | Undercroft | none (no routes) | all four |
 
@@ -632,6 +637,10 @@ Penhallow Keeper by stair + codex, and also two signs if the coat is held: `solu
 profile; Calloway and Morrow clear). The witness has 2 charged clue topics and answers both before wary. After a wrong
 call (`lose_ally`, tamper): every Dunmore cell has a second route (sign-in sheet, CCTV) and both fadable cells keep an
 open route (flyer, CCTV), so every cell stays reachable.
+
+**DL12 and the ending**: the close's only door is `onClose`'s `unlock_door sc2_undercroft`; the ending (`sc2_won`,
+`sc2_lost` credits) is written by HaX's `lantern_choices` tag, opened by his `object_interacted` mapping on "The
+lantern" in that room. DL12 traces that path (`room_call_ends?`, `deduction.rb`), so neither close knot warns.
 
 **Expected validator result**: no DL error. Expected findings, on purpose: "No item opens" `sc2_undercroft` (only
 `stakes.onClose` opens it; fixture A has the same finding for its sanctum); the generic suggestions (VM, patrols,
@@ -741,7 +750,7 @@ done for the osint, CCTV and coat routes instead (job 1 step 5, job 2 step 1).
 | P-e | Help and favours do not track guilt | N/A: no favours or volunteers. Dunmore's key opens on the kind word for everyone | — |
 | P-f | Records verify both ways | Holds: the coats show Morrow's and Penhallow's tattoo cards alike, Quist's ring box and Calloway's bare pass; the forum shows two Codex requests and two other requests | §2.1, §3.1 |
 | P-g | Voice | Holds by spec: one warm and one guarded line each; four guarded shapes, Morrow's shares Quist's construction; blind-read target: no split between the guilty pair and the clear pair | §11.2 |
-| P-h | Tamper lists mix | Holds: `[sc2_lecturer_sign, sc2_collector_sign]`, one clear and one guilty (DL32(e) quiet) | §4 |
+| P-h | Tamper lists mix | Holds: `[sc2_lecturer_sign, sc2_collector_sign]`, one clear and one guilty, neither an opening fact (the flyer is in the security office, §15.3), so the fade can land on either; Morrow's is first (DL32(e) quiet) | §4, §15.3 |
 | P-i | Hidden foes by role; ids by suspect and slot | Holds: `sc2_role_*` foes; cell ids `sc2_<role>_<slot>`; the rite, seal and foe conditions read only W, M and the one shared `sc2_lifted`; no shipped string tests a member's outcome; debrief notes are server-held | §5, §6 |
 | P-j | After the close | Holds: every vouch, accuse and ring choice reads `not deduction_closed`; the server refuses verdicts after the close; the outcome-list conditions stop close-time lift and cost | §4, §11 |
 | P-k | Faded objects look faded | Holds: the two fadable coats have `textVariants`; their coat routes carry `closedBy` and their triggers the fade condition; the flyer, CCTV and tickets are the recovery routes | §2.1, §5, §6 |
@@ -758,7 +767,11 @@ done for the osint, CCTV and coat routes instead (job 1 step 5, job 2 step 1).
 3. **The tamper list is two cells, not four** (`[sc2_lecturer_sign, sc2_collector_sign]`). DL7 counts only declared
    routes (`deduction.rb:1700-1718`, `routes_of` at `:148-153`), so a `revealsFacts` ticket is not a second route, and
    Calloway's and Penhallow's sign cells would have none. The list still mixes clear and guilty (P-h). The tamper fades
-   one cell per run anyway (`deduction-runtime.js:986-1003`).
+   one cell per run anyway (`deduction-runtime.js:986-1003`). **The flyer hangs in the security office, not the
+   foyer**: in the foyer Morrow's sign was an opening fact, held before any wrong call, so the tamper skipped it and
+   always faded Quist's ring, the guilty cell (DL32(e) drops opening facts from the list). Beside the CCTV, the two
+   recovery routes share one room, and Morrow's cell is unheld at the opening, so the first fade is the innocent one
+   unless the player already holds it.
 4. **No `stakes.suspects`**: the lift is one shared `onRightClear` (`sc2_lifted`) and the helper is the curator ink's
    act global `sc2_vouched_<role>`. The plan's per-suspect `set_global sc2_helper_<role>` would trip DL32(d)
    (`deduction.rb:1520-1537`: a per-suspect list writing a read global its paired list does not write).

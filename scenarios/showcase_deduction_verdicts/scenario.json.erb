@@ -636,33 +636,6 @@
           "text": "Pale Lantern Society, late opening. Lecture, main hall, 20:00 to 21:00. Signed in for the lecture: B. Quist (patron), front row. Dr T. Morrow (speaker). Staff do not sign in."
         },
         {
-          "type": "notes",
-          "id": "sc2_flyer",
-          "name": "Lecture flyer",
-          "takeable": false,
-          "position": {
-            "x": 1,
-            "y": 2
-          },
-          "sprite": "notice_board1",
-          "readable": false,
-          "observations": "A flyer for tonight's lecture, with the speaker's photograph.",
-          "triggerOnInteract": [
-            {
-              "type": "hint",
-              "title": "Lecture flyer",
-              "message": "'Lights Under the Moor: folk lanterns of the south-west.' Tonight's speaker, Dr Thea Morrow. In the photo, a small lantern tattoo shows on her wrist."
-            },
-            {
-              "type": "grant_facts",
-              "facts": [
-                "sc2_lecturer_sign"
-              ],
-              "place": "the lecture flyer in the foyer"
-            }
-          ]
-        },
-        {
           "type": "safe",
           "id": "sc2_cloak_cupboard",
           "sprite": "m10_cupboard1",
@@ -926,6 +899,33 @@
           "readable": true,
           "observations": "The night guard's notebook, left open.",
           "text": "Late opening. Society office door: 3107. Cloak cupboard: 0412 (guests' coats, do NOT let anyone rummage). Undercroft: shut by order of the Society. Not my key, not my problem."
+        },
+        {
+          "type": "notes",
+          "id": "sc2_flyer",
+          "name": "Lecture flyer",
+          "takeable": false,
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "sprite": "notice_board1",
+          "readable": false,
+          "observations": "A flyer for tonight's lecture, pinned up by the guard, with the speaker's photograph.",
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Lecture flyer",
+              "message": "'Lights Under the Moor: folk lanterns of the south-west.' Tonight's speaker, Dr Thea Morrow. In the photo, a small lantern tattoo shows on her wrist."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "sc2_lecturer_sign"
+              ],
+              "place": "the lecture flyer in the security office"
+            }
+          ]
         }
       ]
     },
@@ -1306,7 +1306,7 @@
             {
               "via": "object",
               "id": "sc2_flyer",
-              "place": "the lecture flyer in the foyer"
+              "place": "the lecture flyer in the security office"
             },
             {
               "via": "trigger",
