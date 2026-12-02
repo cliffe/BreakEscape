@@ -20,3 +20,10 @@ Live (keyless :3455, BE_SPRITE female_office_worker_v2, fresh games 15011 ca20 a
 - ca20: day two reached by script, picks set (wifi sign_in_fake, laptop leave_it, call read_it_out), the "Where it led" montage shows the three café beats with the player's lines. Screenshot /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/merge/ca20_a.png.
 - test_receptacle_drop: Look up fired the world beat, items revealed, inventory menu showed "Put in Test box", clicking it set tr_a_to=box and removed the item, and the montage showed "Item A: box." Screenshots /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/merge/tr_menu.png, /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/merge/tr_montage.png.
 - Not run: a full ca20 play (call, laptop and Wi-Fi played in the world rather than set), ca16_insider_risk itself.
+
+## T490 fixes
+
+- realism_telltale_words_test: the test counts every test_ops_* scenario; test_ops_wifi_panel made it eleven. The count assertion went 10 to 11; the old-list and new-list lines match for all eleven, so no wording change.
+- scenario_schema_test marks: eventMapping action `value` and `item` marked x-free-data (item stays untyped: give_item object or remove_item id/array). item/portal and item/wifiPanel typed from real use: portal {page (free), button, submitGlobals and closeGlobals (id maps)}; wifiPanel {extraRows[{id, ssid, signal, setGlobal}]}.
+- setGlobal under nil: wifiPanel.extraRows[].setGlobal is typed as a string (it is a single global name, not a map), so the walk now reaches it.
+- Rails: 6695 runs, 0 failures, 0 errors, 6 skips. Validator 0 errors on ca20, test_ops_wifi_panel, ca16, test_receptacle_drop; no dungeon_graph changes.
