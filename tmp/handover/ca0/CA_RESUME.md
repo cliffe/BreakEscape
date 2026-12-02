@@ -2381,7 +2381,7 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 ### AGENTS RUNNING (2 Dec, late) — check on resume
 - a9beadfb9a5c43cfb: ca02 hint BUILD (Sonnet, b-ca02-hint, plan 80c1a7ad4). Next: opus55 build review loop (≤5), then live-proof check, then hash to BE0 (scenario/engine hash, separate from video).
 - a9e42f1c823d1232f: ca16 R5 plan rewrite (opus55). Next: final R5 review opus55 -> settled -> build waits? (ca16 owner Qs 6/7/8 affect content: goodbye, Craig voice, unvisited beat; defaults recommended -> can build on defaults, art items need PixelLab yes first).
-- afc615c93f507d011: ca20 R4 review (opus55). Next: R5 rewrite (opus55) + final review. ca20 owner Q7 (copy name) + Q2 barista + Q5 porch affect build.
+- ca20 R4 review DONE d4f0a8c7c (1B/4M/9m: B1 decline emits phone_call_declined; M1 re-talk skips start; M2 cleanFoothold always fills itemId; M3 laptop montage; M4 E6 exclusions). R5 rewrite running (opus55) -> final review opus55. ca20 owner Q7 (copy name) + Q2 barista + Q5 porch affect build.
 - ab559ffe4caaba4d6: attacker copy swap (Sonnet, b-ca-attacker, fix/ca-attacker-copy). Next: after T482 lands (BE0 pings) merge main, check, send own scenario hash to BE0.
 - ca13 plan SETTLED b5b4e0b06: build waits on owner Q2 (plain card + (a)/(b)).
 - Owner batch to BE0 (form round 8) when ca16+ca20 settle: ca13 Q1-3; ca02 Q1-5 (+BE0 rows); ca16 Q1-8; ca20 Q1-7 (+BE0 Mission row test_ops_wifi_panel); PixelLab items one at a time from each ASSETS.md. Also flag Zainab hub "Tarrowby exercise" wording.
