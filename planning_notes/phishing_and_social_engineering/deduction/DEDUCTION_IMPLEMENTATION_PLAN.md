@@ -396,8 +396,9 @@ choice ("I need to know now, Tomás.") beside the vague answer. It gets the clue
 the witness to the `reports` threshold: the witness tells the opposition someone is asking, and the
 tampering event that follows destroys a piece of evidence and says who talked ("Tomás told someone you
 were asking. A page is missing from Venn's file."). The player trades a clue now for a clue lost later,
-and knows why. It uses existing mechanics only: an `se_influence` delta big enough to reach `reports`, the
-`reports` band flag, a trigger running `deduction_tamper` with its `text` (§7.2, §7.6).
+and knows why. It uses existing mechanics only: the forced report tag `#report:<reason>` (which runs the
+witness's `reports` threshold at once), a trigger on the report running `deduction_tamper` with its
+`text` (§7.2, §7.6).
 
 ### 3.4 Favours
 
@@ -2279,7 +2280,10 @@ route is not lost); DL9 checks that a `cost: true` global is read by a gate.
 
 **Decision:** no runtime spawn (`registerNPC` runs only from the lazy loader, `systems/npc-lazy-loader.js`),
 and no deferral. An extra foe is an NPC placed in its room with `behavior.initiallyHidden: true` and
-`behavior.hostile: { startHostile: true, ...numbers }`.
+`behavior.hostile: { startHostile: true, ...numbers }`. The room payload reaches the browser, so name a
+foe by its role, not by the suspect it stands for (`a_sanctum_horror`, not `marsh_true_form`; its
+`displayName` likewise): DL32 warns when a hidden foe's id or `displayName` contains a suspect's id or
+name.
 
 **What the engine does today.** An NPC with `initiallyHidden` and `hostile.startHostile` turns hostile on
 its first reveal, whether or not its room has loaded (`systems/npc-behavior.js`, `_startHostileOnReveal`
@@ -2672,7 +2676,7 @@ created before its scenario opts in never gains the feature.
   "minigameData": { "mode": "deduction" } }`. Neither route can carry `allowSubmit` (the starter ignores
   it; DL24 makes it an error), so "Make the call" appears only on a placed `case-file` object.
   `view` is one of `'board'`, `'retry'`, `'debrief'`. With none given and the case still open, the board
-  opens on `'board'`; with none given and `debriefPending` true, it picks `'retry'` or `'debrief'` itself
+  opens on `'board'`; with none given and the case closed and not finished, it picks `'retry'` or `'debrief'` itself
   (§5.5 "Runtime and board"). The board exposes `showView(view)` for the runtime to switch an open board.
 - The runtime opens the debrief once, and only when no minigame is open (§5.5 "The debrief, once").
 - The deduction branch of the starter is the only place that loads the deduction stylesheet and the
@@ -2694,7 +2698,9 @@ New `minigames/intel-board/deduction-model.js` (imports only `systems/social-ded
 take their strings from `deductionStrings(deduction.strings)`:
 
 ```js
-export function buildDeductionModel(social, globals, { allowSubmit = false } = {})
+export function buildDeductionModel(social, globals, caseView, { allowSubmit = false } = {})
+// social is the public view (§4.1): hidden cells come from social.deduction.skeleton; caseView is the
+// runtime's copy of the server's client view (verdicts, closed, retry, disclosed, finished, favours, outcomes)
 // -> {
 //   title, nouns: { guilty, clear },
 //   progress: { found, total },                  // clue facts held, of every cell in the case
@@ -2720,7 +2726,9 @@ export function buildDeductionModel(social, globals, { allowSubmit = false } = {
 //   clearsByDefault,                             // true when `allowed` has neither `trust` nor `final` (no kind records a clear; §6.3)
 //   faded: [factIds], recovered: [factIds], favours: [suspectIds]
 // }
-export function buildDebriefModel(social, globals)
+export function buildDebriefModel(social, globals, caseView)
+// social is the reveal-merged social (§5.5 "Closing"): every cell with its routes, and deduction.reveal
+// with the stored per-suspect results and the notes that hold; called only once caseView.disclosed is true
 // -> { heading,
 //      cards: [{ id, name,
 //                truth: { status, profile, profileLabel },
@@ -2743,19 +2751,20 @@ export function buildDebriefModel(social, globals)
 //      closingLine, noBlame: 'allRight'|'missed'|'misread'|'notActed'|'early',
 //      summary: { right, total, early, reasonedClears,     // early: right calls made before the evidence decided them
 //                 rightGuilty, guiltyTotal, wrongGuilty, rightClear } }   // from grade().counts
-export function buildRetryModel(social, globals)   // -> { offered: bool } : names nothing (§5.5 Retry)
+export function buildRetryModel(caseView)   // -> { offered: caseView.retry === 'due' } : names nothing (§5.5 Retry)
 ```
 
-It reads `social.deduction`, `social.intelFacts`, `social.people`, the `se_intel_*` globals and the
-per-thing deduction globals (`deduction_case`, `ded_v:<suspect>`, `ded_mark:<suspect>`, `ded_fav:<suspect>`,
-`ded_nudged:<suspect>`, `ded_kow:<suspect>`, `ded_seen:<fact>`, `ded_faded:<fact>`, `ded_saved:<fact>`;
-§4.5); it calls the evaluator (§5.1) for `decidable`, the truth, `settlingFacts`,
-`brokenClause` (each clear card's `why`), `matchedClause` (each guilty card's `why`, with the counted
-marked cells for a threshold). `alreadyHeld.labels`, `settling` and `byCount` come from the ids
-`recordVerdict` stored with each verdict (`deciders`, `settling`, `byCount`, §4.5: `heldDeciders`,
-`settlingFacts` and `byCount` on the held set at the verdict, or at close for kind `none`; never the truth;
-`byCount` scoped to the deciding clause's leaves, §5.1), because the model, pure over the current globals,
-cannot rebuild an earlier held set. A route is closed when its `closedBy` global is true at close. A fact's place is
+It reads `social.deduction` (the public view, with its `skeleton`), `social.intelFacts` (earned cells
+only, until the reveal is merged), `social.people`, the `se_intel_*` globals, the case view, and the
+runtime's globals (`ded_mark:<suspect>`, `ded_nudged:<suspect>`, `ded_kow:<suspect>`, `ded_seen:<fact>`,
+`ded_faded:<fact>`, `ded_saved:<fact>`, `ded_pv:<suspect>`; §4.5). The board model calls only the
+held-set functions of the evaluator (§5.1 "Held cells are enough"), for `decidable` and `nudgeHow`; its
+verdicts and outcomes come from the case view (an outcome only once disclosed). The debrief model runs on
+the reveal-merged cells, so it calls the evaluator for the truth, `brokenClause` (each clear card's
+`why`) and `matchedClause` (each guilty card's `why`, with the counted marked cells for a threshold).
+`alreadyHeld.labels`, `settling`, `byCount`, `early` and the outcome come from what the server stored at
+each verdict and sent in the reveal (`deciders`, `settling`, `byCount`, `decided`, `outcome`, §5.14),
+because the model cannot rebuild an earlier held set and only the server could compute `settling`. A route is closed when its `closedBy` global is true at close. A fact's place is
 the authored `place` of its first open route, else of its first route, with `closed: true` on that
 settling entry (§4.2: an `npc` route without
 one prints the NPC's `social.people` name; a favour, "<name>'s favour"); the model never prints a raw id.
@@ -2905,7 +2914,7 @@ invariant 3). Layout, top to bottom:
    After a verdict the mark control becomes text: "Verdict given: Cultist (knocked out)" (§6.3).
 5. Footer: the authored `closeRoute` while the case is open and some suspect has no verdict, then
    `closeHint`; "Make the call" when `canSubmit`; "View the debrief" once closed, and only when no retry is
-   still due (`debriefPending` false, or `retryUsed` true); while one is due the board opens on the retry
+   still due (the case view's `retry` is not `due`); while one is due the board opens on the retry
    panel instead (§5.5 "Runtime and board").
 
 **Accessibility** (`designs/03_intel_board.md` "Accessibility and small screens"): a list of cards, one
@@ -2945,10 +2954,11 @@ on "Go back". It has no × and no Close or Cancel button: its two named buttons 
 "Go back". Confirm calls
 `runtime.submitFinal()`, which checks the same conditions again itself (`final` allowed, case open,
 `requireGlobal`, `requiresAll`) and returns `{ ok: false, reason }` without writing when one fails (a
-console or bridge call cannot skip them); otherwise `reconcileKOs()`, a `final` verdict for each suspect
-without a verdict, from their mark (undecided counts as clear; each verdict is one `ded_v:<suspect>`
-write), then `close()`, which sets `closed` and `debriefPending` in `deduction_case` and calls this board's
-`showView` with the retry panel or the debrief (§5.5). The retry panel is registered with
+console or bridge call cannot skip them); otherwise `reconcileKOs()`, then one `deduction/close` request
+carrying a `final` verdict for each suspect without a verdict, from their mark (undecided counts as
+clear), and the KO list. The server records, grades and either answers a due retry or discloses (§5.14);
+the runtime then calls this board's `showView` with the retry panel or the debrief (§5.5). On a failed
+request nothing changes and the board shows "Couldn't reach the case file. Try again."  The retry panel is registered with
 `this.pushLayer(declineRetry, 'retry')` and has no Close or Cancel button: its named buttons are "Try
 again" and "See the debrief", and its × and Escape act as "See the debrief". The board does not re-render on its own after the
 call. A jsdom case in §11.4 presses Escape on the confirm and checks that it runs "Go back" and leaves the
@@ -2973,11 +2983,12 @@ evidence destroyed (the §6.3 lines), the authored `closingLine`, the chosen no-
 a reason; 1 named before the evidence decided it"),
 and "Finish". Every line comes from §6.3 or authored data. The opt-in retry is not on the debrief: it is the
 panel before it (§5.5 "Retry"), so the debrief never shows the truth to a player who can still change the
-call. The panel's "See the debrief" (also what its × and Escape do) records the decline (`retryUsed` in
-`deduction_case`) and waits for the sync before the
-debrief renders, so a reload after any answer has been shown never offers the retry again. Finish
-(or the × or Escape) closes the overlay, then calls `runtime.finishDebrief()` without awaiting it
-(§5.5 "Endings"; it writes `debriefPending` and `debriefSeen` in `deduction_case`).
+call: the server sends the truth only when it discloses, and a due retry is not disclosed. The panel's
+"See the debrief" (also what its × and Escape do) posts the decline, and the debrief renders from the
+reveal in its answer; the server records `retry: "used"`, so a reload never offers the retry again.
+Finish (or the × or Escape) closes the overlay, then calls `runtime.finishDebrief()` without awaiting it
+(§5.5 "Endings"; the server sets `finished`). The hidden-results rule is enforced by the server: nothing
+in the browser can show the truth early, because the browser does not have it.
 
 The debrief keeps §6.4's keyboard rules: stable `data-suspect` / `data-control` on its controls and focus
 restored after a rebuild.
@@ -2995,9 +3006,9 @@ takes the flag as an input; P10-H2 reads it the way the episode runner does.
 
 ### 6.8 Test state
 
-`getTestState().board.deduction` is built from the same pure model, which reads the per-thing globals
-(`deduction_case`, `ded_v:<suspect>`, `ded_mark:<suspect>`, `ded_seen:<fact>` and the rest, §6.2); there is
-no `deduction_state` object to read. A nudge held for a later toast reads as `ded_nudged:<suspect>` equal to
+`getTestState().board.deduction` is built from the same pure model, which reads the case view and the
+runtime's globals (`ded_mark:<suspect>`, `ded_seen:<fact>` and the rest, §6.2); there is no
+`deduction_state` object to read. It never holds the truth before disclosure (invariant 10). A nudge held for a later toast reads as `ded_nudged:<suspect>` equal to
 `"pending"` and `true` once shown (§4.5).
 
 
@@ -3149,7 +3160,51 @@ vague answer charges nothing.
 - Budget: a witness who holds more clue topics than they answer before `wary` must offer a recovery (the
   kind word, a favour). DL6 warns otherwise (in a strict case a clue could be lost to wariness).
 
+**Press a wary witness (optional pattern, §3.3).** While the witness is wary, one extra choice on the
+topic trades the clue now for evidence lost later. The answer comes first, then the forced report
+(`#report:<reason>` runs the `reports` threshold's effects and latches it, `report` in
+`systems/social-influence.js`; it does not change influence, and a second report does nothing):
+
+```ink
+=== ask_unhappy ===
+{ ded_b_tomas_wary:
+    Narrator: He's stopped meeting your eye.
+    Tomás Rivera: I'd rather not talk about people behind their backs. Ask me nicely and I might remember more.
+    + [Press him: I need to know now, Tomás.] -> press_unhappy
+    + [Leave it for now.] -> topics
+}
+...
+=== press_unhappy ===
+Tomás Rivera: Fine. Okoro lost her appeal on the shift pattern. She took it badly. #grant_fact:b_okoro_grievance
+Narrator: He's already reaching for his phone as you turn away. #report:pressed
+-> leave
+```
+
+A trigger runs the tamper and names who talked:
+
+```jsonc
+{ "id": "t_b_tomas_talked", "on": "global_variable_changed:ded_b_tomas_reported", "where": { "value": true },
+  "once": true,
+  "actions": [ { "type": "deduction_tamper", "facts": ["b_haddad_badge", "b_morgan_badge"],
+                 "text": "Tomás told someone you were asking. A badge record has gone missing.",
+                 "emptyText": "Tomás told someone you were asking, but you already have what mattered." } ] }
+```
+
+Rules: the pressing choice appears only in the wary branch and only for a clue topic; its line says plainly
+that this has a cost ("He's already reaching for his phone"), so the player chose it knowing; the tamper's
+facts are cells the press did not just grant, each with a second route (DL7); and the tamper `text` names
+the witness, so the debrief's evidence-destroyed line is not a mystery. A witness with no `reports`
+threshold cannot use the pattern (DL12 already warns). **Engine gap to check at build:** the trigger above
+keys on the band flag the `reports` threshold writes. `report()` latches `reports` and runs its effects,
+but whether a forced report writes the band flag as a value crossing does is not yet checked; if it does
+not, key the trigger on the `npc_reported` event (`where: { character: "<id>" }`), which `report()`
+always emits. P10-I1 checks which, and the fixture that first uses the pattern pins it.
+
 ### 7.3 Favours
+
+Write `reward` and `onBackfire` freely, and per-suspect stake lists too: none of them reaches the
+browser, and the server runs them (§4.1 "Who runs each action"). Only `unlockFact`, `room` and `item` are
+public.
 
 ```ink
 === marsh_hub ===
@@ -3203,6 +3258,12 @@ Dr Okafor: We're done here. #exit_conversation
   (§5.3 timing note), for the reaction.
 - Offer an accusation only once per suspect (`deduction_verdict_<s> == ""`), and say in the choice text
   that it cannot be undone.
+- The verdict tag waits for the server (up to 5 s), so the next line reads the server's values. If the
+  connection is down the line after it sees `deduction_verdict_<s>` still `""`; write the reaction so that
+  a neutral line also reads well ("Dr Okafor: We're done here.").
+- Under `reveal: "end"`, an action timed `"at": "verdict"` shows its effect at the verdict and so tells
+  the player how the call went (DL9 warns on each). Use it only where that is the point (the "Speak up"
+  pattern); otherwise let the stakes wait for the close.
 - With the nudge on, a case may warn before a guess: a per-suspect fixed line, gated on `not
   deduction_decidable_<s>`, before "This can't be taken back" ("You've still got blanks on Okoro. Name her
   anyway?"). Write one line per suspect; never interpolate a name into a voiced line.
