@@ -861,8 +861,8 @@ module ValidateSocial
       end
     end
 
-    # Cells the server earns itself: an item's revealsFacts (not a timer's or triggerOnInteract's give_item),
-    # a flagRewards grant, an OSINT feed post's fact
+    # Cells the server earns itself: an item's revealsFacts (not a timer's or triggerOnInteract's give_item, nor a
+    # startItemsInInventory item's), a flagRewards grant, an OSINT feed post's fact
     def self.server_earned(d)
       d.memo[:earned] ||= begin
         out = Set.new
@@ -871,7 +871,8 @@ module ValidateSocial
           when Hash
             out.merge(strings(node['revealsFacts'])) unless skip
             node.each do |k, v|
-              next if %w[deduction intelFacts].include?(k)
+              # a start item never earns a cell (earned_facts.rb drops cell ids from start items in a case)
+              next if %w[deduction intelFacts startItemsInInventory].include?(k)
 
               walk.call(v, skip || %w[timers triggerOnInteract].include?(k))
             end
@@ -2044,7 +2045,8 @@ module ValidateSocial
     def self.dl18(d)
       issues = []
       d.cells.each do |f, cell|
-        issues << err("DL18: fact '#{f}' has no route") if d.routes_of(f).empty?
+        # an award the server earns itself (an item's revealsFacts, a flagRewards grant, a feed post) is a route too
+        issues << err("DL18: fact '#{f}' has no route") if d.routes_of(f).empty? && !server_earned(d).include?(f)
         Array(cell['routes']).grep(Hash).each { |r| issues.concat(dl18_route(d, f, r)) }
       end
       client_grants(d).each do |via, id, f|

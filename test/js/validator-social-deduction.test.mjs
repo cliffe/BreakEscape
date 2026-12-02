@@ -520,6 +520,21 @@ test('DL30: every cell can be earned or checked by the server', { skip }, () => 
   expectOnly(r[1], 30, "cell 'b_morgan_device' is granted by eventMappings of 'ded_b_okoro', which cannot claim a cell");
 });
 
+test('DL30: a start item never earns a cell; a room item\'s revealsFacts does', { skip }, () => {
+  // b_okoro_access leaves the badge log and its routes; the only award is an item's revealsFacts
+  const award = (place) => (j) => {
+    j.social.intelFacts.b_okoro_access.deduction.routes = [];
+    const log = j.triggers.find((t) => t.id === 't_b_badge_log').actions[0];
+    log.facts = log.facts.filter((f) => f !== 'b_okoro_access');
+    const item = { type: 'notes', id: 'b_old_log', name: 'Old badge log', takeable: true, revealsFacts: ['b_okoro_access'] };
+    if (place === 'start') j.startItemsInInventory = [item]; else j.rooms.b_office.objects.push(item);
+  };
+  const r = lintAll([{ json: mut(award('start')) }, { json: mut(award('room')) }]);
+  // earned_facts.rb drops cell ids from start items in a case (25051d12a), so nothing earns the cell
+  expectOnly(r[0], 30, "cell 'b_okoro_access' has no route the server can earn or check", [[18, "fact 'b_okoro_access' has no route"]]);
+  assert.deepEqual(r[1], [], 'a room item\'s revealsFacts earns the cell');
+});
+
 test('DL31: a suspect\'s own word is not a clue', { skip }, () => {
   const own = (j) => { j.social.intelFacts.b_okoro_device.deduction.routes.push({ via: 'npc', id: 'ded_b_okoro' }); };
   const ink = appendInk('ded_b_okoro', { after: 'on the console all night.', add: '\nNgozi Okoro: I keep my phone on me. #grant_fact:b_okoro_device' });
