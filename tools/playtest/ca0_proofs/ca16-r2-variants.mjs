@@ -449,7 +449,7 @@ if (V === 'A') {
   // f: Craig's ask must not appear before Sofia's last cooler line has finished
   const nB0 = (await barks()).length;
   let ask = null;
-  for (let i = 0; i < 100 && !ask; i++) { await sleep(1000); ask = (await barks()).slice(nB0).find(b => b.npc === 'craig_pickering' && /reckon/i.test(b.text)); }
+  for (let i = 0; i < 100 && !ask; i++) { await sleep(1000); ask = (await barks()).slice(nB0).find(b => b.npc === 'craig_pickering' && /what do you reckon/i.test(b.text)); }
   const sp = (await speaks()).filter(s => s.knot === 'ca16_cooler_talk');
   const last = sp[sp.length - 1];
   const lastEnd = last ? last.t + last.durMs : null;
@@ -532,7 +532,7 @@ if (V === 'B') {
   await sleep(1000);
   await shot('g2_back');
   await sleep(50000);
-  const asks = (await barks()).slice(nB0).filter(b => b.npc === 'craig_pickering' && /reckon/i.test(b.text));
+  const asks = (await barks()).slice(nB0).filter(b => b.npc === 'craig_pickering' && /what do you reckon/i.test(b.text)); // not the exchange line "Same new job, d'you reckon?"
   const sp = (await speaks()).filter(s => s.knot === 'ca16_cooler_talk');
   await shot('g3_after_wait');
   step('g-walk-away-no-double-ask', started && asks.length === 1, { started, leaveT: tLeave, backT: tBack, asks, exchangeLines: sp.map(s => [s.t, s.text.slice(0, 30), s.overheard]), g: await gsel(/ca16_craig|heard_ca16|w2/) });
@@ -566,7 +566,7 @@ if (V === 'C') {
   await L.page.evaluate(() => window.__test.moveToNear('ca16_op_cooler')).catch(() => {});
   const nB0 = (await barks()).length;
   let ask = null;
-  for (let i = 0; i < 100 && !ask; i++) { await sleep(1000); ask = (await barks()).slice(nB0).find(b => b.npc === 'craig_pickering' && /reckon/i.test(b.text)); }
+  for (let i = 0; i < 100 && !ask; i++) { await sleep(1000); ask = (await barks()).slice(nB0).find(b => b.npc === 'craig_pickering' && /what do you reckon/i.test(b.text)); }
   await L.page.evaluate(() => window.__test.moveToNear('craig_pickering')).catch(() => ({}));
   await L.page.evaluate(() => window.__test.interact('craig_pickering')).catch(() => {});
   await sleep(1500);
