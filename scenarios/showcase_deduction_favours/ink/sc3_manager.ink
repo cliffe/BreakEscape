@@ -25,7 +25,7 @@ Wren Halloway: Back again? The kettle's on. It's always on. I'm not sure it has 
 + [How's the café plan going?] -> ask_own
 + {se_intel_sc3_manager_desk and not sc3_manager_asked and not deduction_favour_sc3_manager and not deduction_closed} [Need a hand with anything?] -> ask_favour
 + {sc3_manager_asked} [What's the locker-room code again?] -> code_again
-+ {sc3_manager_asked and sc3_has_spare_keycard and not deduction_favour_sc3_manager and not deduction_closed} [Here's your spare keycard.] -> favour_done
++ {sc3_manager_asked and sc3_has_spare_keycard and not deduction_favour_sc3_manager and not deduction_closed} [Here's your spare keycard.] -> hand_over
 + [Leave it there.] -> leave
 
 === ask_shelf ===
@@ -42,9 +42,9 @@ Wren Halloway: The landlord says the lease is the hard part. I say it's the milk
 ~ sc3_manager_asked = true
 Wren Halloway: Actually, yes. The spare keycard has wandered off to lost property again. #set_global:sc3_manager_asked:true
 { sc3_has_spare_keycard:
-    Wren Halloway: Oh, you've found it already! Hand it over and keep a guest card for the day. It opens the IT cupboard.
+    Wren Halloway: Oh, you've found it already! Hand it over and keep a guest card. It opens the IT cupboard. The forum console lives in there.
 - else:
-    Wren Halloway: Bring it back and you can keep a guest card for the day. It opens the IT cupboard.
+    Wren Halloway: Bring it back and you can keep a guest card for the day. It opens the IT cupboard. The forum console lives in there.
 }
 { sc3_manager_asked:
     Wren Halloway: The locker-room code is 4417. Lost property is the crate by the lockers.
@@ -56,6 +56,11 @@ Wren Halloway: Actually, yes. The spare keycard has wandered off to lost propert
     Wren Halloway: It's 4417. I'd write it on the door, but that rather defeats the point.
 }
 -> hub.topics
+
+=== hand_over ===
+Narrator: You take it out. Hand it over now?
++ [Not yet.] -> hub.topics
++ {sc3_manager_asked and sc3_has_spare_keycard and not deduction_favour_sc3_manager and not deduction_closed} [Hand it over.] -> favour_done
 
 === favour_done ===
 Narrator: You hand it over. #deduction_favour

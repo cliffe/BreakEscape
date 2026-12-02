@@ -29,7 +29,7 @@ Ezra Lunt: Alright. The corner desk's mine, the window's mine, and the van belon
 
 === ask_shelf ===
 Ezra Lunt: Not my business. I carry boxes, I don't open them.
-Ezra Lunt: Rule of mine: what's inside is for whoever signs for it.
+Ezra Lunt: Rule of mine: I read the label, never the contents.
 -> hub.topics
 
 === ask_own ===

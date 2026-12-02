@@ -22,7 +22,7 @@ Dario Pike: Oh, hello again. The build's running, so I'm all yours for about fou
 + [What are you building?] -> ask_own
 + {se_intel_sc3_developer_desk and not sc3_developer_asked and not deduction_favour_sc3_developer and not deduction_closed} [Need a hand with anything?] -> ask_favour
 + {sc3_developer_asked} [What's the locker-room code again?] -> code_again
-+ {sc3_developer_asked and sc3_has_charger_box and not deduction_favour_sc3_developer and not deduction_closed} [Here's your box from locker 3.] -> favour_done
++ {sc3_developer_asked and sc3_has_charger_box and not deduction_favour_sc3_developer and not deduction_closed} [Here's your box from locker 3.] -> hand_over
 + [Leave it there.] -> leave
 
 === ask_shelf ===
@@ -39,9 +39,9 @@ Dario Pike: Nobody has finished it yet. Including me, and I wrote it.
 ~ sc3_developer_asked = true
 Dario Pike: Now you mention it, yes. My charger's still in locker 3. The latch never catches. #set_global:sc3_developer_asked:true
 { sc3_has_charger_box:
-    Dario Pike: Oh, you've got it already! Hand it over and I'll open the IT cupboard. The forum's admin console lives there.
+    Dario Pike: Oh, you've got it already! Hand it over and I'll open the IT cupboard. The forum console lives in there.
 - else:
-    Dario Pike: Bring it back and I'll open the IT cupboard for you. The forum's admin console lives there.
+    Dario Pike: Bring it back and I'll open the IT cupboard for you. The forum console lives in there.
 }
 { sc3_developer_asked:
     Dario Pike: The locker-room code is 4417. The lockers are along the back wall.
@@ -53,6 +53,11 @@ Dario Pike: Now you mention it, yes. My charger's still in locker 3. The latch n
     Dario Pike: 4417. Four, four, one, seven. Like a bad PIN, which it is.
 }
 -> hub.topics
+
+=== hand_over ===
+Narrator: You take it out. Hand it over now?
++ [Not yet.] -> hub.topics
++ {sc3_developer_asked and sc3_has_charger_box and not deduction_favour_sc3_developer and not deduction_closed} [Hand it over.] -> favour_done
 
 === favour_done ===
 Narrator: You hand it over. #deduction_favour

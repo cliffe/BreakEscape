@@ -7,7 +7,7 @@ Mabel Osei: Morning. Mind the invoices, please. They're in a very particular ord
 -> hub.topics
 
 === hub ===
-Mabel Osei: Hello again. Is it nearly lunch? The allotment won't water itself.
+Mabel Osei: Hello again. Don't mind me, I'm just losing an argument with a spreadsheet.
 -> topics
 
 = topics
