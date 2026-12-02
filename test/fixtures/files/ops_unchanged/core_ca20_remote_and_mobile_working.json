@@ -1496,8 +1496,8 @@
             "displayName": "Graham Whitfield",
             "npcType": "person",
             "position": {
-              "x": 7.2,
-              "y": 8.6
+              "x": 2.4,
+              "y": 3.3
             },
             "spriteSheet": "graham_whitfield",
             "spriteTalk": "assets/characters/graham_whitfield_talk.png",
@@ -1573,8 +1573,8 @@
             "displayName": "Agnieszka Duda",
             "npcType": "person",
             "position": {
-              "x": 6.9,
-              "y": 4.7
+              "x": 5.6,
+              "y": 3.3
             },
             "spriteSheet": "agnieszka_duda",
             "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
@@ -3929,8 +3929,8 @@
                   "initiallyHidden": true
                 },
                 "position": {
-                  "x": 7.2,
-                  "y": 8.6
+                  "x": 2.4,
+                  "y": 3.3
                 },
                 "storyPath": "scenarios/_office_kit/ink/graham_whitfield_ambient.json",
                 "spriteTalk": "assets/characters/graham_whitfield_talk.png",
@@ -4005,8 +4005,8 @@
                   "initiallyHidden": true
                 },
                 "position": {
-                  "x": 6.9,
-                  "y": 4.7
+                  "x": 5.6,
+                  "y": 3.3
                 },
                 "storyPath": "scenarios/_office_kit/ink/agnieszka_duda_ambient.json",
                 "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
