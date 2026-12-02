@@ -1,8 +1,9 @@
 // Live proof (CA0 ca13): drives S (inject or plain) to the assistant chat and photographs each approval/draft/close-guard state.
-// node ca13-live-proof.mjs <gid> <port> <outDir> <inject|plain> <approve|reject|review>   (S games)
+// node ca13-live-proof.mjs <gid> <port> <outDir> <inject|plain> <approve|reject|review> [send|skip]   (S games)
+// 'skip' = do not Send the draft before Check source (Don't approve + Check source, nothing sent). Runs on through triage, the debrief and Gwen's talk.
 import fs from 'node:fs';
 import { launch, sleep } from './_pl.mjs';
-const [gid, port, out, mode, choice] = process.argv.slice(2);
+const [gid, port, out, mode, choice, sendMode = 'send'] = process.argv.slice(2);
 const L = await launch(gid, port, out);
 const { page } = L;
 const log = (...a) => console.log(...a);
@@ -72,7 +73,7 @@ try {
   await page.keyboard.press('Escape'); await sleep(500);
   log('window still open after Esc:', await q('.ac-root'), 'notices:', await ev(() => document.querySelectorAll('.ac-close-notice').length));
   // send unchecked, then check source
-  if (await q('.ac-draft-send')) { await click('.ac-draft-send'); await scrollTo('.ac-draft-verdict'); log('verdict after send', await txt('.ac-draft-verdict')); await shot('14-draft-sent-unchecked'); }
+  if (sendMode !== 'skip' && await q('.ac-draft-send')) { await click('.ac-draft-send'); await scrollTo('.ac-draft-verdict'); log('verdict after send', await txt('.ac-draft-verdict')); await shot('14-draft-sent-unchecked'); }
   if (await q('.ac-checksource-btn')) { await click('.ac-checksource-btn'); await scrollTo('.ac-document'); log('doc', (await txt('.ac-document-body')).slice(0, 300)); log('verdict after check', await txt('.ac-draft-verdict')); await shot('15-check-source'); }
   log('state', JSON.stringify(await state()));
   // decisions kept on repeat
@@ -80,6 +81,46 @@ try {
   log('approval after repeat', JSON.stringify((await state()).approval), 'draft', (await state()).draftOutcome);
   await shot('16-after-repeat');
   await run(23); await run(24); await run(25); await shot('17-back-in-runner');
+  await run(26); await run(27);
+  await click('.tri-start'); await sleep(600);
+  log('triage body', (await ev(() => document.body.innerText)).slice(0, 600).replace(/\n+/g, ' / '));
+  await shot('18-triage-list');
+  // open the Mossgate injection card to read its reveal button and the tick wording
+  const opened = await ev(() => { const rows = [...document.querySelectorAll('.tri-row, .tri-item, [data-id]')]; const r = rows.find(e => /Mossgate/i.test(e.textContent)); if (r) { r.click(); return r.textContent.slice(0, 80); } return null; });
+  log('opened card', opened); await sleep(700); await shot('19-triage-card');
+  log('reveal btn', await ev(() => [...document.querySelectorAll('button')].map(b => b.textContent.trim()).filter(t => /assistant read/i.test(t)).join(' | ')));
+  log('ticks', await ev(() => (document.body.innerText.match(/A request written for the assistant/g) || []).length));
+  await run(28); await run(29); await run(30); await sleep(800);
+  log('recap text', (await txt('.aw-debrief')).slice(0, 2500));
+  await shot('20-debrief-top'); await scrollTo('.aw-recap, .aw-assist, .aw-concept-panel'); await shot('21-debrief-recap');
+  await ev(() => { const d = document.querySelector('.aw-debrief'); (d.querySelector('.aw-finish') || d).scrollIntoView({ block: 'end' }); }); await shot('22-debrief-end');
+  await run(33).then(r => log('debrief eval', JSON.stringify(r)?.slice(0, 600)));
+  await run(34); await sleep(1500);
+  for (let i = 0; i < 4 && await ev(() => !!window.MinigameFramework.currentMinigame); i++) { await ev(() => window.__test.minigame.close()).catch(() => {}); await sleep(600); }
+  log('globals', JSON.stringify(await ev(() => Object.fromEntries(Object.entries(window.gameState.globalVariables).filter(([k]) => /e13|assist|draft|episode_e13/.test(k))))));
+  // Gwen after: the success screen covers the room; shoot it, then Close
+  for (let i = 0; i < 40 && !(await q('#scenario-success-screen')); i++) await sleep(500);
+  await sleep(1500); await shot('22b-success-screen');
+  log('success buttons', await ev(() => [...document.querySelectorAll('#scenario-success-screen button')].map(b => b.textContent.trim()).join(' | ')));
+  log('dismiss', JSON.stringify(await ev(() => window.__test.dismissBlockingUi('Close')).catch(e => String(e))).slice(0, 200)); await sleep(800);
+  const gmv = await ev(id => window.__test.moveToNear(id), 'gwen_pritchard'); const git = await ev(id => window.__test.interact(id), 'gwen_pritchard'); await sleep(1800);
+  log('gwen mv/it', JSON.stringify(gmv)?.slice(0, 200), JSON.stringify(git)?.slice(0, 200), 'mg', await ev(() => window.MinigameFramework.currentMinigame?.constructor?.name), 'state', JSON.stringify(await ev(() => window.__test.getState?.()))?.slice(0, 300));
+  await shot('23-gwen-open');
+  const glines = [];
+  for (let k = 0; k < 40; k++) {
+    const d = await ev(() => window.__test.getState?.()?.dialogue ?? null);
+    if (!d) break;
+    if (d.text && glines[glines.length - 1] !== String(d.text).slice(0, 400)) { glines.push(String(d.text).slice(0, 400)); if (glines.length <= 3) await shot(`23-gwen-line${glines.length}`); }
+    if (d.awaitingChoice) {
+      const opts = (d.choices || []).map(c => String(c.text ?? c.label ?? c));
+      glines.push('CHOICES: ' + opts.join(' | '));
+      const exit = opts.findIndex(o => /Thanks|leave|bye|later/i.test(o));
+      const pick = exit >= 0 ? exit : 0;
+      await ev(p => window.__test.minigame.choose(p), '^' + opts[pick].replace(/^\d+\.\s*/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').slice(0, 30)).catch(() => {});
+      await sleep(700);
+    } else { await ev(() => window.__test.waitForDialogue?.({ timeoutMs: 4000 })).catch(() => {}); await ev(() => window.__test.minigame.continue?.()).catch(() => {}); await sleep(500); }
+  }
+  log('GWEN', JSON.stringify(glines));
   fs.writeFileSync(`${out}/pageerrors.json`, JSON.stringify(L.errs));
   log('errs', L.errs.length);
 } catch (e) { log('ERROR', String(e).slice(0, 400)); await shot('zz-error').catch(() => {}); }

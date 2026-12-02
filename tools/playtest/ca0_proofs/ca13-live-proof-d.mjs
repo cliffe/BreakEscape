@@ -95,6 +95,7 @@ try {
     await desk('k', { closeFirst: true });
     log('conclusion text visible?', await ev(() => /Messages done/.test(document.body.innerText)));
     await shot('k-conclusion');
+    log('dismiss', JSON.stringify(await ev(() => window.__test.dismissBlockingUi('Close')).catch(e => String(e))).slice(0, 160)); await sleep(800);
     await closeAll();
     log('Gwen after desk', JSON.stringify(await talk('gwen_pritchard')));
     log('final globals', JSON.stringify(await globals('episode_e13_ai_assistant_defend_defend_complete', 'e13_assist_desk_done', 'e13_draft_outcome')));
@@ -106,6 +107,8 @@ try {
     await sleep(1500);
     log('conclusion visible after triage:', await ev(() => /Messages done/.test(document.body.innerText)));
     await shot('d-conclusion');
+    log('dismiss', JSON.stringify(await ev(() => window.__test.dismissBlockingUi('Close')).catch(e => String(e))).slice(0, 160)); await sleep(800); await closeAll();
+    log('Gwen after both', JSON.stringify(await talk('gwen_pritchard')));
     log('final globals', JSON.stringify(await globals('episode_e13_ai_assistant_defend_defend_complete', 'e13_assist_desk_done', 'e13_draft_outcome')));
   }
   log('errs', L.errs.length, JSON.stringify(L.errs.slice(0, 3)));
