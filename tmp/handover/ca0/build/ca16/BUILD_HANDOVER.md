@@ -138,3 +138,22 @@ Plan wrong or changed:
 5. Warning: ink VAR ca16_craig_choice is also scenario global of the same name (intended sync). Add a "// Synced scenario global" comment if the owner wants it quiet.
 6. Ross's ink had no speaker prefix; added "Ross Garside:" to every line so dialoguelint sees them (it read 0 lines before).
 7. social-awareness-office-kit.test.mjs expected 3 conditioned ca16 panel entries; chunk C added the 16 world-beat ones. isKit now skips entries reading ca16_w1_seen, ca16_w2_seen or ca16_saw_samira_call.
+
+## Chunk E (run 9, stopped at the 150k guard after the render check)
+Commit: 433df52d4 (scenario fixes), then this note.
+Done:
+- Render check (keyless server :3472 from this worktree; games 14832, 14833, 14836 via new-game.sh, BE_SPRITE=female_office_worker_v2; scratch scripts in /tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/ca16e/ : render.mjs, shots/ and shots2/ (r01 = whole open plan, r03 = W2 with the printout, crops)). Camera trick: the game view is 700x400 world px; `cameras.main.setZoom(1)` plus centerOn(room.pos+320,+160) shows the whole 640x320 room.
+- Seen and fixed (text splice, validator 0 errors, drift 0 failures, 64 -> 57 warnings):
+  1. Ross's desk items were 19-26 px apart and drawn BEHIND the desk (item depth = bottom+0.5, desk bottom 160): now mug (1.5625,3.84), usb (2.5,4.28), photo (3.4375,3.81) on the desk with `elevation` 24.2 (the ca15 PC convention), pass on his chair seat (2.125,5.375, elevation 24.2), notes on the floor beside the chair (3.25,5.5). All pairs more than 32 px apart. Seen in shots2/r01: mug, usb, photo visible on the desk, pass on the chair, notes on the floor.
+  2. `ca16_client_list` was drawn over the copier body at (17.5,6.5); moved to the tray stub on the copier's left, (16.45,6.3) elevation 20. Seen in shots2/r03: it sits on the tray.
+  3. Craig's start (8.6,7.6) stood inside a chair footprint; moved to (9.0,8.4). OPEN: in shots2 he stands at abs (635,251), on top of the water cooler (cooler hidden behind him), though the first render with (8.6,7.6) showed him beside it and the cooler visible. Check in the next run whether he drifts there (needsHome ca16_op_cooler, thirst) or is nudged by the spawn; if he is nudged, try (8.2,8.5) or revert to (8.6,7.6) (that spot is beside a chair, harmless).
+  4. Not furniture: Samira's stairwell tile {9,3} (she stands in front of the door, shots2/r01), Sofia {17,8} (floor below the copier), Ross's seat (2.4,5.4) is his own chair. Stairwell door looks right (grey door, green exit sign above).
+- Seen live along the way: Craig's W1 bark ("Leaving do's at six, Ross...") and Samira's ("Sorry, I need to take this.") both showed on screen after the beat (V3b barks ross_garside_intro 0, Craig 2-5 and Sofia 2 are still UNCHECKED; Craig 2 W1 bark and Samira's showed).
+- bin/rubocop on scripts/validate_scenario.rb and test/unit/validate_custom_item_type_test.rb: no offences. tagdiff main vs ca16: 102 structural differences, all additions (the four new ink files; anjali_rao.ink unchanged). reopencheck with `{}` missions file and `< /dev/null`: "Total problems: 0" (ca16 has no phone ink).
+- `bin/test-js -j 8` was started in the background (output: .../scratchpad/ca16e/testjs.out); read its final tally first.
+Not done: Rails tests (validate_custom_item_type_test, scenario_ending_bypass_test, under flock tmp/tests.lock BE_TEST_WORKERS=8), live proof steps a-h, V3b bark confirmation, cooler exchange, debrief truth check, Craig position check.
+Gotchas for the live proof:
+- Beat shortcut: `window.eventDispatcher.emit('episode_world_beat', { beatId: 'ross_desk' })` (corner for W2) is what Look up emits; the real path is the kiosk (copy tools/playtest/ca0_proofs/ca16-full-x-proof.mjs lines 1-307 as a helper prefix: closeBrief, hook() records every barkSystem.showBark, openKiosk, advance, driveBoard, runConcern, triage; then clickBtnRe('^look up') at the gate).
+- `__test.enterRoom('open_plan')` walks the doorway; `__test.inventoryAct(itemId, 'Put in')` uses the Put in entry; `__test.roomContents(room).npcs` gives NPC positions (the npcManager map key is `npcs`, a Map).
+- Boot is 90-120 s per launch; `until grep` wait loops over 110 s get moved to the background by the harness, keep them under 110 s.
+- Kill the server by PID from test/dummy/tmp/pids/server-3472.pid (own PID only).
