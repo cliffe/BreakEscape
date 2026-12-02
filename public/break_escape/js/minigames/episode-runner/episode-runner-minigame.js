@@ -82,7 +82,7 @@ import {
     sentFromRecord, findSentRecord, flipEntry, measurementCtx, defendSummary,
     writeKind, worldFor, sentFromCall, callOutcomeKey, flipPage, flipCall, CALL_LANDED,
     callModeOf, openBookBlanks, openBookLaunch, callPanelState, callSessionOf,
-    awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap,
+    awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, worldSandboxRecap, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap,
     practicePending, practiceLaunchCopy, practiceLaunchParams, practiceRecord,
     drillPending, drillLaunchCopy, drillLaunchParams, drillRecord,
     concernPending, concernLaunchCopy, concernLaunchParams, concernRecord, concernRecap,
@@ -1034,7 +1034,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
      */
     _flipProps() {
         // flip.mode "montage" (ENG-04): every beat, with where the learner's choice led.
-        if (isMontage(this.episode)) return montageProps(this.episode, this.state.mistakeChoices ?? null);
+        if (isMontage(this.episode)) return montageProps(this.episode, this.state.mistakeChoices ?? null, this.globals);
         const sent = this.state.sent;
         const globals = this.globals || {};
         // ENG-02: a guess stage has no message, page or call to replay. It landed when the guesser wrote
@@ -1105,9 +1105,22 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
      * reopens (returnTo) and the stage advances to defend. Without the key, Continue completes
      * the flip exactly as before, so every built episode is unchanged.
      */
+    /**
+     * ca20 E3: at the flip the debrief recap becomes the card recap stored at the mistake stage
+     * plus the wrong choices made in the world, saved once through the state patch (at most five
+     * entries). {} when the episode has no world beats, so every other episode is unchanged.
+     */
+    _worldRecapPatch() {
+        const world = worldSandboxRecap(this.episode, this.globals);
+        if (!world.length) return {};
+        const card = Array.isArray(this.state.sandbox) ? this.state.sandbox : [];
+        return { sandbox: [...card.filter((r) => !world.some((w) => w.situation === r.situation)), ...world].slice(0, 5) };
+    }
+
     _flipContinue() {
         const config = this.episode.assistant;
-        if (!isObj(config)) { this._complete('flip'); return; }
+        const recap = this._worldRecapPatch();
+        if (!isObj(config)) { this._complete('flip', recap); return; }
         this._launching = 'flip';
         const child = this.launchChild('assistant-chat', socialOverlayParams({
             config,
@@ -1117,10 +1130,10 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // batch 11 (E13 B2 finding 11): the assistant window hands back a recap of the wrong
             // outcomes (password left in, figures sent unchecked). It is kept in the state so the
             // debrief looks back at the assistant stage, not only the inbox. Absent/empty → no key.
-            onComplete: (success, result) => { if (isNormal(success, result)) this._completeWhileAway('flip', { assistant: result?.recap ?? [] }); }
+            onComplete: (success, result) => { if (isNormal(success, result)) this._completeWhileAway('flip', { ...recap, assistant: result?.recap ?? [] }); }
         }));
         this._launching = null;
-        if (!child) this._complete('flip'); // the scene did not open: do not strand the learner
+        if (!child) this._complete('flip', recap); // the scene did not open: do not strand the learner
     }
 
     /**

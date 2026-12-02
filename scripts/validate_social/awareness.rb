@@ -79,6 +79,7 @@ module ValidateSocial
       issues.concat(id_suffix_checks(ep))
       issues.concat(attack_checks(ctx, ep)) if full?(ep) && attack_artefact_stage?(ep)
       issues.concat(mistake_checks(ep))
+      issues.concat(world_beat_checks(ctx, ep))
       issues.concat(play_checks(ctx, ep))
       issues.concat(practice_checks(ctx, ep))
       issues.concat(guess_checks(ctx, ep))
@@ -1638,6 +1639,27 @@ module ValidateSocial
         strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
         # the post-defend beat has built-in copy (STEP_AWAY_COPY), so only the other beats warn
         issues << warn_("#{at}: strings.#{pre} has no text; the engine falls back to its generic step-away copy") unless defend || (strings[pre].is_a?(String) && !strings[pre].strip.empty?)
+      end
+      issues
+    end
+
+    # ca20 E3: a mistake beat played in the world names the global its chosen option id is written
+    # to (beat.world.optionGlobal). It must be a declared global, so the write is saved.
+    def self.world_beat_checks(ctx, ep)
+      mistake = ep['mistake']
+      return [] unless mistake.is_a?(Hash) && mistake['beats'].is_a?(Array)
+
+      issues = []
+      mistake['beats'].each_with_index do |beat, i|
+        next unless beat.is_a?(Hash) && beat.key?('world')
+
+        w = "awarenessEpisode.mistake.beats[#{i}].world"
+        name = beat['world'].is_a?(Hash) ? beat['world']['optionGlobal'] : nil
+        if !name.is_a?(String) || name.empty?
+          issues << err("#{w}.optionGlobal must be a string naming a declared global; the option the learner chooses in the world is written there")
+        elsif !ctx.all_globals.key?(name)
+          issues << err("#{w}.optionGlobal '#{name}' is not declared in globalVariables; an undeclared name is not saved")
+        end
       end
       issues
     end

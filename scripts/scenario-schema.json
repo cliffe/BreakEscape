@@ -1153,7 +1153,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "revoke_card"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "revoke_card", "open_wifi_panel", "lock_screen"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -3509,6 +3509,14 @@
                 "properties": {
                   "id": {"type": "string", "description": "Stable beat id; the montage and strings.flipMontageByChoice key on it"},
                   "situation": {"type": "string", "description": "The on-screen prompt for this everyday choice"},
+                  "world": {
+                    "type": "object",
+                    "description": "ca20 E3: the beat is played in the world, not as a card. optionGlobal names a declared global that the scenario sets to the chosen option id (a string); the sandbox leaves the beat out, and the montage and the debrief recap read the global. An unset or unknown value counts as unplayed",
+                    "properties": {"optionGlobal": {"type": "string"}},
+                    "required": ["optionGlobal"],
+                    "patternProperties": {"^_": {}},
+                    "additionalProperties": false
+                  },
                   "options": {
                     "type": "array",
                     "items": {
@@ -6082,6 +6090,13 @@
         "panelPorts": { "type": "array", "description": "Pentest B1: this object is a patch panel. Each entry is a port; an entry with no jack is an unpatched port.", "items": { "type": "object", "required": ["port"], "additionalProperties": false, "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 24 }, "label": { "type": "string", "maxLength": 3 }, "desk": { "type": "string" }, "jack": { "type": "string", "description": "Id of a top-level networkJack in the same room." } } } },
         "rogueDevice": { "type": "boolean", "description": "Networks 3.3: a takeable item with an id that can be planted in a jack. Not droppable." },
         "wifiAp": { "type": "boolean", "description": "Slice 9.3b (Wi-Fi, 5.3): true marks this object a Wi-Fi access point on its network (which must define a wifi block). Its click is the join flow; it is not a sign-in host, a jack or a lock." },
+        "wifiOpen": { "type": "boolean", "description": "ca20 E1: on a wifiAp, true shows it as an open network (no lock mark) on the Wi-Fi panel. The validator refuses it on an AP whose network has a psk." },
+        "wifiSignal": { "type": "integer", "description": "ca20 E1: on a wifiAp, signal strength for the Wi-Fi panel's sort order (higher first)." },
+        "wifiLinkItem": { "type": "boolean", "description": "ca20 E1: on a wifiAp, false joins record the foothold but give no network_link item and open no network view (a venue's Wi-Fi). Absent: the lab's behaviour." },
+        "portal": { "type": "object", "description": "ca20 E1: on a wifiAp, a captive page shown in the device frame after a join: { page, button, submitGlobals, closeGlobals }. It opens again until a submit or close global is true.", "additionalProperties": true },
+        "wifiPanel": { "type": "object", "description": "ca20 E1: on a laptop (object or held item), opens the Wi-Fi panel from its Wi-Fi action; may carry an authored extra row.", "additionalProperties": true },
+        "playerOwned": { "type": "boolean", "description": "ca20 E2: with workstation: true, the laptop belongs to the player. Presence is tracked: workstation_owner_left:<id> and workstation_owner_returned:<id> fire when the player walks beyond playerLeaveRadius. ownerOf stays null, so no NPC path sees it." },
+        "playerLeaveRadius": { "type": "number", "description": "ca20 E2: tiles from a playerOwned object inside which the player counts as present (default 4)." },
         "wifiTwin": { "type": "boolean", "description": "Physical pentest A1 (4.3): true marks the planted rogue access point. Its click opens the rogue-ap console minigame (Recon, Clone, Log) through the minigame registry. It is not a jack, an access point to join or a lock." },
         "apScan": {
           "type": "array",
