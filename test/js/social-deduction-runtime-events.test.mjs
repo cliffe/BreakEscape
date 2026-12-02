@@ -452,3 +452,42 @@ test('every event listener goes with uninstall', () => {
 test('the runtime and this test share one social-intel module', () => {
     assert.equal(typeof intel.grantFact, 'function');
 });
+
+test('reconcileKOs: with attacks off a KO already on the NPC records nothing; with attacks on it records the ko verdict', async () => {
+    const hostile = { isNPCKO: (s) => s === 'ded_x' };
+    const off = setup({ hostile, scenarioKeys: { disableAttacks: true } });
+    assert.deepEqual(off.rt.reconcileKOs(), []);
+    window.eventDispatcher.emit('room_entered', {});
+    await settle();
+    assert.equal(off.log.length, 0, 'no refused ko request');
+    off.rt.uninstall();
+    const on = setup({ hostile });
+    assert.deepEqual(on.rt.reconcileKOs(), ['ded_x']);
+    await settle();
+    assert.deepEqual(on.log.map((l) => [l.route, l.body.kind]), [['verdict', 'ko']]);
+    on.rt.uninstall();
+});
+
+test('nudge: a held "pending" nudge is dropped (marked true, no toast) if the suspect is judged before the chat ends', async () => {
+    const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true }, current: { _sceneType: 'phone-chat' } });
+    earn(t, 'x_debt');
+    assert.equal(t.g['ded_nudged:ded_x'], 'pending');
+    t.g['ded_pv:ded_x'] = { value: 'guilty', kind: 'accuse' }; // judged while the chat is open
+    window.MinigameFramework.currentMinigame = null;
+    window.eventDispatcher.emit('minigame_ended', { success: true });
+    assert.equal(t.g['ded_nudged:ded_x'], true);
+    assert.ok(!t.toasts.some((x) => String(x[0]).includes('Ada Okafor')), 'no toast for the judged suspect');
+    assert.ok(t.toasts.some((x) => String(x[0]).includes('Ben Venn')), 'the other suspect still gets its toast');
+    t.rt.uninstall();
+});
+
+test('nudge: held nudges show nothing once the case is closed', async () => {
+    const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true }, current: { _sceneType: 'phone-chat' } });
+    earn(t, 'x_debt');
+    await t.rt.close?.();
+    window.MinigameFramework.currentMinigame = null;
+    t.toasts.length = 0;
+    window.eventDispatcher.emit('minigame_ended', { success: true });
+    assert.ok(!t.toasts.some((x) => String(x[0]).startsWith('You have enough')), 'no nudge after the close');
+    t.rt.uninstall();
+});

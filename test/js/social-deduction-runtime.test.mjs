@@ -287,7 +287,8 @@ test('verdict (reveal end): ded_pv before the request, one request, mark locked,
     t.api.gate = async () => { pvAtRequest = clone(window.gameState.globalVariables['ded_pv:ded_x']); };
     const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
     assert.deepEqual(out, { recorded: true, outcome: undefined });
-    assert.deepEqual(pvAtRequest, { value: 'guilty', kind: 'accuse' });
+    assert.deepEqual({ value: pvAtRequest.value, kind: pvAtRequest.kind, source: pvAtRequest.source }, { value: 'guilty', kind: 'accuse', source: 'ink' });
+    assert.equal(typeof pvAtRequest.earlyOpen, 'boolean', 'the early flag is saved for a replay');
     assert.deepEqual(t.log.map((l) => l.route), ['verdict']);
     assert.deepEqual(t.log[0].body, { suspect: 'ded_x', value: 'guilty', kind: 'accuse', source: 'ink' });
     assert.equal(t.g['ded_pv:ded_x'], undefined, 'cleared by the answer');
@@ -365,7 +366,7 @@ test('queue: a failing verdict holds the close: the board refuses, an ink close 
     const v = await t.rt.recordVerdict('ded_x', 'guilty', 'report');
     assert.deepEqual(v, { recorded: false, pending: true });
     assert.ok(t.toasts.some((x) => /Your call is noted/.test(x[0])));
-    assert.deepEqual(t.g['ded_pv:ded_x'], { value: 'guilty', kind: 'report' });
+    assert.deepEqual({ value: t.g['ded_pv:ded_x'].value, kind: t.g['ded_pv:ded_x'].kind }, { value: 'guilty', kind: 'report' });
     assert.equal(t.rt.isLocked('ded_x'), true);
     const board = await t.rt.submitFinal();
     assert.equal(board.ok, false);
@@ -395,7 +396,7 @@ test('ink waits: a slow answer is awaited; a silent one releases at the limit, k
     u.api.gate = () => (fail ? never.p : null);
     const out = await u.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
     assert.deepEqual(out, { recorded: false, pending: true });
-    assert.deepEqual(u.g['ded_pv:ded_x'], { value: 'guilty', kind: 'accuse' });
+    assert.deepEqual({ value: u.g['ded_pv:ded_x'].value, kind: u.g['ded_pv:ded_x'].kind }, { value: 'guilty', kind: 'accuse' });
     // the hung request finally fails; the next sync files it once
     fail = false;
     u.api.gate = () => { throw new Error('dropped'); };
@@ -452,12 +453,13 @@ test('effects: a deduction_tamper effect runs only after syncConfirmed(); a fail
     window.stateSync.confirmed = false;
     const e = [{ token: 'e:1:v', actions: [{ type: 'deduction_tamper', facts: ['x_debt'] }] }];
     await t.rt.runEffects(e);
-    assert.equal(t.g['ded_ran:e:1:v'], true, 'the mark is written first');
+    assert.equal(t.g['ded_ran:e:1:v'], undefined, 'the mark waits for the sync, so a reload re-runs the effect');
     assert.equal(t.ran.length, 0);
     window.stateSync.confirmed = true;
     window.dispatch('break-escape:sync-ok');
     await settle();
     assert.equal(t.ran.length, 1);
+    assert.equal(t.g['ded_ran:e:1:v'], true);
     await t.rt.runEffects(e); // a bootstrap replay after the mark landed
     assert.equal(t.ran.length, 1, 'at most once');
     t.rt.uninstall();
@@ -945,6 +947,25 @@ test('concluded mission: a failing Finish retries every finishRetryMs and on onl
     assert.equal(u.log.filter((l) => l.route === 'finish').length, 1, 'no request after uninstall');
 });
 
+test('credits conclusion (isMissionOver only), Finish failing: the poll stops at the first sight; retries follow finishRetryMs, not the poll', async () => {
+    const t = finishSetup('D', { opts: { pollMs: 5, finishRetryMs: 40 }, win: { BondVisualiser: { isOpen: () => false, isMissionOver: () => true } } });
+    for (let i = 0; i < 20; i++) t.stub.fail('finish', 503);
+    t.dispatcher.emit('game_loaded', {});
+    await wait(200);
+    const n = t.log.filter((l) => l.route === 'finish').length;
+    assert.ok(n >= 2 && n <= Math.ceil(200 / 40) + 1, `finish requests stay within the retry cadence (got ${n})`);
+    t.rt.uninstall();
+});
+
+test('concluded mission: a 4xx refusal of Finish is not retried; a 503 is', async () => {
+    const t = finishSetup('D', { opts: { finishRetryMs: 20 }, win: { breakEscapeConfig: { missionConcludedAt: 'x' } } });
+    for (let i = 0; i < 10; i++) t.stub.fail('finish', 422);
+    t.dispatcher.emit('game_loaded', {});
+    await wait(120);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1, 'one request, no retry after a 422');
+    t.rt.uninstall();
+});
+
 test('credits conclusion (isMissionOver only): the poll sends one Finish, step 0 skipped, no launch; a due retry is declined with no view first', async () => {
     let over = false;
     const views = [];
@@ -981,6 +1002,7 @@ test('a 403 on a verdict keeps ded_pv (state-sync treats 403 as a refusal to ret
     t.stub.fail('verdict', 403);
     const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
     assert.equal(out.pending, true);
-    assert.deepEqual(t.g['ded_pv:ded_x'], { value: 'guilty', kind: 'accuse' });
+    assert.equal(t.g['ded_pv:ded_x'].value, 'guilty');
+    assert.equal(t.g['ded_pv:ded_x'].kind, 'accuse');
     t.rt.uninstall();
 });

@@ -243,5 +243,5 @@ test('mail: a highlight grant passes source mail (the claim table\'s mail row)',
     const src = read('minigames/mail-client/mail-client-minigame.js');
     const lines = src.split('\n').filter((l) => /grantFact\(highlight\.grants/.test(l));
     assert.equal(lines.length, 1);
-    assert.match(lines[0], /grantFact\(highlight\.grants, \{ source: 'mail' \}\)/);
+    assert.match(lines[0], /source: window\.deductionRuntime \? 'mail' : \(highlight\.id \|\| 'highlight'\)/, 'source mail only while the deduction runtime is installed');
 });

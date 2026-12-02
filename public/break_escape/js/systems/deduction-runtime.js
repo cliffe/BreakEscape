@@ -240,12 +240,14 @@ export function installDeductionRuntime({
             if (!e || typeof e.token !== 'string' || !installed) continue;
             const key = `${PREFIX.ran}${e.token}`;
             if (readG(key) === true) continue;
-            writeState(key, true);
             if (holdsTamper(e)) {
-                // At most once: the mark must reach the server before the fade runs (§5.5, risk 26)
+                // At most once: the mark must reach the server before the fade runs (§5.5, risk 26).
+                // ded_ran is written only after the wait, so a reload while it waits re-runs the effect.
+                if (waitingTamper.some((w) => w.token === e.token)) continue;
                 const ok = await (window.stateSync?.syncConfirmed?.() ?? Promise.resolve(true));
                 if (!ok) { waitingTamper.push(e); continue; }
             }
+            writeState(key, true);
             await runActions(e.actions, { source: 'deduction_server' });
         }
     }
@@ -254,6 +256,7 @@ export function installDeductionRuntime({
             const ok = await (window.stateSync?.syncConfirmed?.() ?? Promise.resolve(true));
             if (!ok) return;
             const e = waitingTamper.shift();
+            writeState(`${PREFIX.ran}${e.token}`, true);
             await runActions(e.actions, { source: 'deduction_server' });
         }
     }
@@ -342,8 +345,8 @@ export function installDeductionRuntime({
     async function recordVerdict(s, value, kind, { source = 'scenario', fromClose = false } = {}) {
         const reason = localRefusal(s, value, kind, { fromClose });
         if (reason) return { recorded: false, reason };
-        writeState(`${PREFIX.pv}${s}`, { value, kind });
         const earlyOpen = !decidable(s);
+        writeState(`${PREFIX.pv}${s}`, { value, kind, source, earlyOpen });
         const job = verdictJob(s, value, kind, source, earlyOpen);
         let timer = null;
         const limit = new Promise((resolve) => { timer = setTimeout(() => resolve({ recorded: false, pending: true, limit: true }), verdictLimitMs); });
@@ -360,7 +363,7 @@ export function installDeductionRuntime({
     // ---- knockouts (§5.5 "Knockouts"): the sweep; U2 wires its listeners --------------------------
     function reconcileKOs() {
         const hostile = window.npcHostileSystem;
-        if (!hostile || typeof hostile.isNPCKO !== 'function' || kase.closed) return [];
+        if (!hostile || typeof hostile.isNPCKO !== 'function' || kase.closed || !attacksOn()) return [];
         const out = [];
         for (const s of suspects) {
             let ko = false;
@@ -449,7 +452,7 @@ export function installDeductionRuntime({
             if (isObj(value)) out.push({ key, send: () => sendClaim(key, value, {}) });
         }
         for (const { key, value } of entries(PREFIX.pv)) {
-            if (isObj(value)) out.push({ key, send: () => sendVerdict(key.slice(PREFIX.pv.length), value.value, value.kind, 'retry', false) });
+            if (isObj(value)) out.push({ key, send: () => sendVerdict(key.slice(PREFIX.pv.length), value.value, value.kind, value.source || 'retry', value.earlyOpen === true) });
         }
         return out;
     }
@@ -653,7 +656,7 @@ export function installDeductionRuntime({
             pollTimer = setInterval(() => {
                 if (!installed || !closedNotFinished()) { syncPoll(); return; }
                 if (waiting) return; // openDebrief's idle loop polls it while it waits
-                if (missionConcluded()) onConcluded();
+                if (missionConcluded()) { concludedSeen = true; syncPoll(); onConcluded(); }
             }, pollMs);
             pollTimer.unref?.();
         } else if (!want && pollTimer) {
@@ -811,7 +814,9 @@ export function installDeductionRuntime({
             // 2. the request
             const { answer, error } = await queued('finish', { endingConfirmed });
             if (error || !answer) {
-                if (over) scheduleFinishRetry(); else warn(S.toastFinishStopped);
+                if (!over) warn(S.toastFinishStopped);
+                else if (!error || keepsEntry(error)) scheduleFinishRetry();
+                else console.warn('[deduction] Finish refused; not retried', error.status);
                 return { ok: false, reason: 'request' };
             }
             // 3. skipped tasks, then the effects (one flat list: the collected group, then onClose)
