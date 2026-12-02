@@ -1,6 +1,7 @@
 // Fixture D, "Night train" (deduction plan §9.4, §7.1, §7.2): Ezra Lindgren, the conductor (he).
-// A witness, not a suspect, in carriage 4. Four clue topics: Sato's pass (the recovery for stop 1's
-// fade), de Vries's and Volkov's passes, and Volkov's want. The answer comes first, then the cost:
+// A witness, not a suspect, in carriage 4. Four clue topics, two about clear passengers and two about
+// guilty ones (KD-R2-2): Sato's pass (the recovery for stop 1's fade), Chen's and Mensah's passes (each
+// also on a ticket in their carriage), and Volkov's want. The answer comes first, then the cost:
 // Q1 free, Q2 -15, Q3 -30 and wary (one tell), the kind word back to -10, Q4 answered. A clue question
 // while wary gets the vague line, the same every time, which grants and costs nothing. The kind word
 // (+20, once) also gives the luggage master key for the briefcase (the tag sits on its own line
@@ -13,9 +14,9 @@ VAR ded_d_conductor_questions = 0
 VAR ded_d_conductor_wary = false
 VAR ded_d_conductor_reported = false
 VAR ded_d_conductor_kind_given = false
-VAR se_intel_d_devries_pass = false
+VAR se_intel_d_chen_pass = false
+VAR se_intel_d_mensah_pass = false
 VAR se_intel_d_sato_pass = false
-VAR se_intel_d_volkov_pass = false
 VAR se_intel_d_volkov_want = false
 
 === function se_influence(delta, reason) ===
@@ -36,9 +37,9 @@ Ezra Lindgren: Evening. Tickets are all clipped, so I've a minute. What do you n
 
 = menu
 + {not se_intel_d_sato_pass} [Where did Ms Sato in carriage 1 come from tonight?] -> ask_sato_pass
-+ {not se_intel_d_devries_pass} [Where was Mr de Vries before he boarded?] -> ask_devries_pass
-+ {not se_intel_d_volkov_pass} [Did you see Mr Volkov come aboard?] -> ask_volkov_pass
++ {not se_intel_d_chen_pass} [Where did Ms Chen in carriage 2 board?] -> ask_chen_pass
 + {not se_intel_d_volkov_want} [What's taking Mr Volkov to the coast?] -> ask_volkov_want
++ {not se_intel_d_mensah_pass} [Where did Mr Mensah in carriage 5 board?] -> ask_mensah_pass
 + {not ded_d_conductor_kind_given} [Thanks for keeping this train running tonight.] -> kind_word
 + [I'll let you get on.] -> leave
 
@@ -50,20 +51,20 @@ Ezra Lindgren: Ms Sato came from the Archive reading room. Her ticket was stampe
 Ezra Lindgren: Seat 1A, by the window. She asked me how long till the coast.
 -> charge
 
-=== ask_devries_pass ===
+=== ask_chen_pass ===
 { ded_d_conductor_wary:
     -> wary
 }
-Ezra Lindgren: Mr de Vries came straight from the lecture hall. I watched him cross the square to the platform. #grant_fact:d_devries_pass
-Ezra Lindgren: Made the train with a minute to spare. Most do.
+Ezra Lindgren: Ms Chen's ticket was stamped at the Archive reading room. I clipped it myself. #grant_fact:d_chen_pass
+Ezra Lindgren: Seat 2C. She brought her own flask, so the buffet lost out.
 -> charge
 
-=== ask_volkov_pass ===
+=== ask_mensah_pass ===
 { ded_d_conductor_wary:
     -> wary
 }
-Ezra Lindgren: Mr Volkov came aboard through the garden gate. I saw him from the step. #grant_fact:d_volkov_pass
-Ezra Lindgren: That gate sticks in the damp. He gave it a good shove.
+Ezra Lindgren: Mr Mensah's ticket was stamped at the lecture hall. I clipped it at the barrier. #grant_fact:d_mensah_pass
+Ezra Lindgren: Made the train with a minute to spare. Most do.
 -> charge
 
 === ask_volkov_want ===

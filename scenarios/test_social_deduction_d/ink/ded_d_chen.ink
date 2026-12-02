@@ -1,7 +1,7 @@
 // Fixture D, "Night train" (deduction plan §9.4, §7.1): Mei Chen, a passenger in carriage 2.
-// A suspect. Two topics: small talk and one more. Nothing the suspect says grants a clue; a clue they
-// show is granted on the Narrator line that describes it (truth only). Tone parity: one warm line
-// (start), one guarded line (small talk), the same register as the other passengers.
+// A suspect. Two topics: small talk and one more. No topic of any passenger grants a clue: the second
+// topic's Narrator line points at something the player can look at (KD-R2-2 mechanics parity). Tone
+// parity: one warm line (start), one guarded line (small talk, its own shape), one warm detail (topic 2).
 // Resting point: hub.menu; a re-talk re-enters `hub`, which speaks first (dialoguelint).
 VAR se_intel_d_chen_carry_2 = false
 
@@ -19,11 +19,11 @@ Mei Chen: Back again? There's still tea in the flask.
 + [Sorry to bother you.] -> leave
 
 === small_talk ===
-Mei Chen: Four stops, then the sea. Why I'm going is a long story, and not one for strangers.
+Mei Chen: Four stops, then the sea. Why I'm going is a long story, and I won't bore you with it.
 -> hub.menu
 
 === ask_reading ===
-Narrator: She holds up a notebook full of small, neat writing. #grant_fact:d_chen_carry_2
+Narrator: She closes a notebook and slips it into the small case at her feet.
 Mei Chen: My own notes. I write down what I see from the window. Tonight it's mostly my reflection.
 -> hub.menu
 

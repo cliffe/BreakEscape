@@ -1,7 +1,7 @@
 // Fixture D, "Night train" (deduction plan §9.4, §7.1): Lucas de Vries, a passenger in carriage 3.
-// A suspect. Two topics: small talk and one more. Nothing the suspect says grants a clue; a clue they
-// show is granted on the Narrator line that describes it (truth only). Tone parity: one warm line
-// (start), one guarded line (small talk), the same register as the other passengers.
+// A suspect. Two topics: small talk and one more. No topic of any passenger grants a clue: the second
+// topic's Narrator line points at something the player can look at (KD-R2-2 mechanics parity). Tone
+// parity: one warm line (start), one guarded line (small talk, its own shape), one warm detail (topic 2).
 // Resting point: hub.menu; a re-talk re-enters `hub`, which speaks first (dialoguelint).
 VAR se_intel_d_devries_want = false
 
@@ -19,12 +19,12 @@ Lucas de Vries: Back again? The sandwich offer stands.
 + [Sorry to bother you.] -> leave
 
 === small_talk ===
-Lucas de Vries: Long enough. It's been a long day, and I'd rather not go over it.
+Lucas de Vries: Long enough. I'm off the clock tonight, so no shop talk.
 -> hub.menu
 
 === ask_paper ===
 Narrator: He nods at the newspaper folded on the table.
-Lucas de Vries: Help yourself, it's there on the table. I've done the crossword, badly.
+Lucas de Vries: Help yourself. I've done the crossword, badly. My daughter would have finished it by now.
 -> hub.menu
 
 === leave ===

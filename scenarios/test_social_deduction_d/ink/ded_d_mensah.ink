@@ -1,7 +1,7 @@
 // Fixture D, "Night train" (deduction plan §9.4, §7.1): Kwame Mensah, a passenger in carriage 5.
-// A suspect. Two topics: small talk and one more. Nothing the suspect says grants a clue; a clue they
-// show is granted on the Narrator line that describes it (truth only). Tone parity: one warm line
-// (start), one guarded line (small talk), the same register as the other passengers.
+// A suspect. Two topics: small talk and one more. No topic of any passenger grants a clue: the second
+// topic's Narrator line points at something the player can look at (KD-R2-2 mechanics parity). Tone
+// parity: one warm line (start), one guarded line (small talk, its own shape), one warm detail (topic 2).
 // Resting point: hub.menu; a re-talk re-enters `hub`, which speaks first (dialoguelint).
 VAR se_intel_d_mensah_carry_1 = false
 
@@ -19,11 +19,11 @@ Kwame Mensah: Back again? It's still quiet in here.
 + [Sorry to bother you.] -> leave
 
 === small_talk ===
-Kwame Mensah: Long enough. I don't talk about work on trains. Ask me about anything else.
+Kwame Mensah: Long enough. There's family at the other end, and that's all I'll say.
 -> hub.menu
 
 === ask_umbrella ===
-Narrator: He leans a folded umbrella against the seat. #grant_fact:d_mensah_carry_1
+Narrator: He nods at the folded umbrella leaning by seat 5A.
 Kwame Mensah: Always. My mother lives by the sea, and it has never once been dry there.
 -> hub.menu
 

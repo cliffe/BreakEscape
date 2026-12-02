@@ -152,3 +152,26 @@ The orchestrator asked me to check that every passenger has the same mechanics (
 | Minor | 3 (KD-R2-3, KD-R2-4, KD-R2-5) |
 | R1 fixed | 8 of 9 (6 to 8 still need the plan mirror) |
 | R1 open | 1 (KD-R1-3, now inside KD-R2-2) |
+
+## Round 2 outcomes
+
+Commit `P10-K-D: review R2 fixes`. Route changes are logged as deviations in `handovers/P10-K-D-ink.md`
+("Round 2 review deviations"), with the `atoms.js`/`conformance.json` text for their owner.
+- KD-R2-1 (tone): five guarded lines with five different shapes (Sato "Ask me again after a coffee", Chen
+  "I won't bore you with it", de Vries "no shop talk", Volkov "if I'm left to it", Mensah "that's all I'll
+  say"); no "I'd rather" left among passengers; Mensah's open offer dropped; Volkov's hedge dropped ("It's
+  been on every trip I've taken."); warm specific details for Sato (recipes) and de Vries (his daughter);
+  the conductor's "good shove" line is gone with the topic.
+- KD-R2-2 (mechanics): no passenger topic grants anything now (each points at an object); every pass is on an
+  object in the passenger's own carriage; the conductor covers Sato, Chen, Volkov, Mensah (2 guilty, 2 clear).
+  DL8/DL6 re-run: identical to §9.4's hand check.
+- KD-R2-3: Chen's locked case `d_chen_case` (car 2) holds her notebook (true, harmless; lockpick or master key).
+- KD-R2-4: the guard warns about knockouts before stop 1 (`next_stop`) and in `at_stop`.
+- KD-R2-5: phone name neutral "Seat 3B" (no engine name variant exists); sprite `phone1` swaps to a blank
+  `empty_spot1` via `spriteVariants` on the fade (live listener, `rooms.js:713-757`). Not checked live.
+- Blind read (fresh Sonnet, truth hidden, ink + route/object table): Sato 35, Chen 40, de Vries 55, Volkov 55,
+  Mensah 45; "cannot form a confident guilt ranking"; a guilty passenger is lowest. Residual weak tell it named:
+  the witnesses mention de Vries and Volkov less (budget-bound; left).
+- Proofs: validator --strict-social --no-graph 0 errors, 1 warning (expected rfid); dialoguelint none (max 21
+  words); inkcheck and loopcheck clean on all 8 (witnesses also wary + `d_glass_smudged`, guard per stop);
+  social-deduction-eval and validator-social-deduction-eval 2 passed.

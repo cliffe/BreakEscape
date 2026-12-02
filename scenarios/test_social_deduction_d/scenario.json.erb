@@ -943,6 +943,41 @@
           ]
         },
         {
+          "id": "d_chen_case",
+          "type": "suitcase",
+          "name": "Small case by seat 2C",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "d_briefcase_lock",
+          "keyPins": [
+            40,
+            25,
+            60,
+            35
+          ],
+          "difficulty": "easy",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "observations": "A small locked case at the foot of seat 2C. The lock is old and simple.",
+          "contents": [
+            {
+              "id": "d_chen_notebook",
+              "type": "notes",
+              "name": "Notebook",
+              "takeable": true,
+              "readable": true,
+              "revealsFacts": [
+                "d_chen_carry_2"
+              ],
+              "text": "Small, neat writing, a line for each stretch of the trip: \"19:50 Fields. 20:10 A heron. 20:30 Dark now. Mostly my own reflection.\" Inside the cover: M. Chen.",
+              "observations": "A notebook full of small, neat writing."
+            }
+          ]
+        },
+        {
           "id": "d_door2",
           "type": "notes",
           "name": "Wait by the door for the next stop",
@@ -1022,6 +1057,24 @@
       ],
       "objects": [
         {
+          "id": "d_devries_ticket",
+          "type": "notes",
+          "name": "Ticket on the table",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "observations": "A day ticket on the fold-down table by seat 3A.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_devries_pass"
+            }
+          ]
+        },
+        {
           "id": "d_lost_property",
           "type": "suitcase",
           "name": "Lost-property box",
@@ -1080,7 +1133,14 @@
         {
           "id": "d_devries_phone",
           "type": "notes",
-          "name": "Phone on the seat",
+          "name": "Seat 3B",
+          "sprite": "phone1",
+          "spriteVariants": [
+            {
+              "condition": "globalVars.deduction_faded_d_devries_carry_2",
+              "value": "empty_spot1"
+            }
+          ],
           "takeable": false,
           "readable": false,
           "position": {
@@ -1463,6 +1523,42 @@
           ]
         },
         {
+          "id": "d_volkov_ticket",
+          "type": "notes",
+          "name": "Ticket on the table",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "observations": "A day ticket on the fold-down table by seat 4B.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_volkov_pass"
+            }
+          ]
+        },
+        {
+          "id": "d_volkov_bag",
+          "type": "notes",
+          "name": "Bag on seat 4B",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 4,
+            "y": 2
+          },
+          "observations": "A travel bag on seat 4B. Something small hangs from the strap.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_volkov_carry_2"
+            }
+          ]
+        },
+        {
           "id": "d_backup",
           "type": "backup_recovery",
           "name": "Lost-phone kiosk",
@@ -1579,6 +1675,24 @@
         }
       ],
       "objects": [
+        {
+          "id": "d_mensah_umbrella",
+          "type": "notes",
+          "name": "Umbrella by seat 5A",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "observations": "A folded umbrella leans by seat 5A, still damp at the tip.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_mensah_carry_1"
+            }
+          ]
+        },
         {
           "id": "d_board_call",
           "type": "case-file",
@@ -1837,6 +1951,10 @@
               "via": "object",
               "id": "d_chen_ticket",
               "place": "the ticket on the table in carriage 2"
+            },
+            {
+              "via": "npc",
+              "id": "ded_d_conductor"
             }
           ]
         }
@@ -1886,33 +2004,28 @@
         "text": "Mei Chen brought a notebook on the train.",
         "label": "Chen: a notebook",
         "subject": "ded_d_chen",
-        "source": "ded_d_chen",
+        "source": "d_chen_case",
         "timeline": "20:30 M. Chen was writing in her notebook",
         "deduction": {
           "suspect": "ded_d_chen",
           "clue": "notebook",
-          "routes": [
-            {
-              "via": "npc",
-              "id": "ded_d_chen",
-              "_why": "she holds up the notebook"
-            }
-          ]
+          "routes": []
         }
       },
       "d_devries_pass": {
-        "text": "The conductor saw Lucas de Vries come aboard straight from the lecture hall.",
+        "text": "Lucas de Vries's ticket is stamped at the lecture hall.",
         "label": "De Vries: in the lecture hall",
         "subject": "ded_d_devries",
-        "source": "ded_d_conductor",
+        "source": "d_devries_ticket",
         "timeline": "19:40 L. de Vries left the lecture hall",
         "deduction": {
           "suspect": "ded_d_devries",
           "clue": "lecture_hall",
           "routes": [
             {
-              "via": "npc",
-              "id": "ded_d_conductor"
+              "via": "object",
+              "id": "d_devries_ticket",
+              "place": "the ticket on the table in carriage 3"
             }
           ]
         }
@@ -1983,18 +2096,19 @@
         }
       },
       "d_volkov_pass": {
-        "text": "The conductor saw Dmitri Volkov come aboard through the garden gate.",
+        "text": "Dmitri Volkov's ticket is stamped at the garden gate.",
         "label": "Volkov: in the garden",
         "subject": "ded_d_volkov",
-        "source": "ded_d_conductor",
+        "source": "d_volkov_ticket",
         "timeline": "19:45 D. Volkov came in from the garden",
         "deduction": {
           "suspect": "ded_d_volkov",
           "clue": "garden",
           "routes": [
             {
-              "via": "npc",
-              "id": "ded_d_conductor"
+              "via": "object",
+              "id": "d_volkov_ticket",
+              "place": "the ticket on the table in carriage 4"
             }
           ]
         }
@@ -2032,16 +2146,16 @@
         "text": "Dmitri Volkov brought a ward charm on the train.",
         "label": "Volkov: a ward charm",
         "subject": "ded_d_volkov",
-        "source": "ded_d_volkov",
-        "timeline": "21:15 D. Volkov turned a ward charm in his hand",
+        "source": "d_volkov_bag",
+        "timeline": "21:15 D. Volkov's bag, a ward charm on the strap",
         "deduction": {
           "suspect": "ded_d_volkov",
           "clue": "ward_charm",
           "routes": [
             {
-              "via": "npc",
-              "id": "ded_d_volkov",
-              "_why": "he turns the charm over in his hand"
+              "via": "object",
+              "id": "d_volkov_bag",
+              "place": "the bag on seat 4B in carriage 4"
             }
           ]
         }
@@ -2060,6 +2174,10 @@
               "via": "object",
               "id": "d_mensah_ticket",
               "place": "the ticket in the seat back in carriage 5"
+            },
+            {
+              "via": "npc",
+              "id": "ded_d_conductor"
             }
           ]
         }
@@ -2085,16 +2203,16 @@
         "text": "Kwame Mensah brought a folded umbrella on the train.",
         "label": "Mensah: a folded umbrella",
         "subject": "ded_d_mensah",
-        "source": "ded_d_mensah",
+        "source": "d_mensah_umbrella",
         "timeline": "21:30 K. Mensah's folded umbrella",
         "deduction": {
           "suspect": "ded_d_mensah",
           "clue": "umbrella",
           "routes": [
             {
-              "via": "npc",
-              "id": "ded_d_mensah",
-              "_why": "he leans the folded umbrella on the seat"
+              "via": "object",
+              "id": "d_mensah_umbrella",
+              "place": "the umbrella by seat 5A in carriage 5"
             }
           ]
         }

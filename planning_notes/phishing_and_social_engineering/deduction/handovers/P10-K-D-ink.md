@@ -84,3 +84,51 @@ Plan §9.4 text changes (old -> new), applied to the fixture and to be mirrored 
 - Fact `d_sato_carry_1` (KD-R1-8): "It's the only bag Sato brought aboard." -> "It's the only thing Sato brought aboard."
 - Guard log row (KD-R1-6): "Luggage rack, car 3" -> "Seat 3B, car 3" (bridge D3 label check).
 - Fact `d_sato_want` text (KD-R1-2): "ask twice whether" -> "ask whether".
+
+## Round 2 review deviations (KD_R1 round 2; orchestrator: parity wins over §9.4's exact routes)
+
+Route changes (old -> new), to be mirrored in plan §9.4 by its owner. DL8 and DL6 re-run (§10.1): the
+evaluator over the new routes gives exactly §9.4's hand check (opening 0 of 5 decided; +car 2 clears Chen;
++car 3 convicts Sato and de Vries; +car 4 convicts Volkov, clears Mensah; +car 5 clears Mensah; cars 1-4
+decide all five). Validator `--strict-social`: 0 errors, no DL6/DL8 finding. No clue moved room, so no
+K-packet clue move was needed.
+- `d_chen_carry_2` (notebook): Chen's ink (`ask_reading`, Narrator grant) -> a notes item `d_chen_notebook`
+  with `revealsFacts` inside a new locked case `d_chen_case` (car 2, key lock `d_briefcase_lock`, same pins as
+  the briefcase, so the lockpick or the conductor's master key opens it); `routes: []`. Also KD-R2-3 (lock parity).
+- `d_volkov_carry_2` (ward charm): Volkov's ink -> object `d_volkov_bag` "Bag on seat 4B" (car 4, `triggerOnInteract` grant).
+- `d_mensah_carry_1` (umbrella): Mensah's ink -> object `d_mensah_umbrella` "Umbrella by seat 5A" (car 5).
+- `d_devries_pass`: the conductor -> object `d_devries_ticket` "Ticket on the table" (car 3). Fact text now
+  "Lucas de Vries's ticket is stamped at the lecture hall."
+- `d_volkov_pass`: the conductor -> object `d_volkov_ticket` "Ticket on the table" (car 4). Fact text now
+  "Dmitri Volkov's ticket is stamped at the garden gate."
+- `d_chen_pass`: ticket -> ticket + the conductor (new topic `ask_chen_pass`).
+- `d_mensah_pass`: ticket -> ticket + the conductor (new topic `ask_mensah_pass`).
+- Result: no passenger's own topic grants anything (each points at something to look at); every passenger's
+  pass is on an object in their own carriage (Sato's is the rack label, the stop-1 fade); the conductor's four
+  topics are Sato, Chen, Mensah (passes) and Volkov (want), two guilty and two clear. Conductor-only facts
+  drop from four to two (Sato's pass after the fade, Volkov's want); his budget is unchanged (four topics,
+  kind word). KO of Chen, Volkov or Mensah no longer removes a route (strictly easier).
+- Phone `d_devries_phone`: `name` "Phone on the seat" -> "Seat 3B"; `sprite` "phone1" with `spriteVariants`
+  on `deduction_faded_d_devries_carry_2` -> "empty_spot1" (new transparent 20x17 asset). The engine has no
+  name variant (`resolveObjectField` is only called for observations, sprite and hints), so the name is
+  neutral instead of switching.
+
+Knots: conductor `ask_devries_pass` and `ask_volkov_pass` removed; `ask_chen_pass` ("Where did Ms Chen in
+carriage 2 board?") and `ask_mensah_pass` ("Where did Mr Mensah in carriage 5 board?") added; menu order Sato,
+Chen, Volkov want, Mensah. Passenger knots and choice texts unchanged; `ask_reading`, `ask_charm`,
+`ask_umbrella` no longer carry `#grant_fact`. Guard: KO warning added in `next_stop` (before stop 1) and `at_stop`.
+
+### For the shared files (owner of `atoms.js` / `conformance.json`)
+`test/js/fixtures/social_deduction/atoms.js` D.atoms, replace:
+- `chen_ink` -> `{ id: 'chen_case', room: 'd_car2', facts: ['d_chen_carry_2'], req: car(2) }`
+- `volkov_ink` -> `{ id: 'volkov_bag', room: 'd_car4', facts: ['d_volkov_carry_2'], req: car(4) }`
+- `mensah_ink` -> `{ id: 'mensah_umbrella', room: 'd_car5', facts: ['d_mensah_carry_1'], req: car(5) }`
+- `cond_devries` -> `{ id: 'devries_ticket', room: 'd_car3', facts: ['d_devries_pass'], req: car(3) }`
+- `cond_volkov_pass` -> `{ id: 'volkov_ticket', room: 'd_car4', facts: ['d_volkov_pass'], req: car(4) }`
+- add `{ id: 'cond_chen', room: 'd_car4', facts: ['d_chen_pass'], req: car(4), witness: 'ded_d_conductor', charged: true }`
+  and `{ id: 'cond_mensah', room: 'd_car4', facts: ['d_mensah_pass'], req: car(4), witness: 'ded_d_conductor', charged: true }`
+- planStates: in the three bridge states replace `cond_devries`, `cond_volkov_pass` with `devries_ticket`,
+  `volkov_ticket` (claims unchanged: same facts held).
+`conformance.json`: the D single-room cases hold explicit fact sets; `D opening + d_car3` should add
+`d_devries_pass`, and `D opening + d_car4` should drop it and add `d_chen_pass`, `d_mensah_pass`; regenerate
+`expect` with `evaluateAll` (my probe gives the same statuses as now). Both tests pass unchanged meanwhile.
