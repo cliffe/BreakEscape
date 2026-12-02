@@ -73,6 +73,15 @@ test('code, markdown in code folders and an empty list are full', () => {
     assert.match(tier(), /^full no changed files/);
 });
 
+test('an early full verdict reads all input, so a long list under pipefail does not fail', () => {
+    // About 90 KB: more than a pipe buffer (64 KB), less than one environment string (128 KB).
+    const list = ['app/models/game.rb', ...Array.from({ length: 3500 }, (_, i) => `docs/zz_example_${i}.md`)].join('\n');
+    const r = spawnSync('bash', ['-c', 'set -o pipefail; printf "%s\\n" "$LIST" | bash tools/playtest/train-tier.sh'],
+        { cwd: repo, encoding: 'utf8', env: { ...process.env, LIST: list } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout.trim(), /^full app\/models\/game\.rb needs the full check$/);
+});
+
 test('train-tier.sh refuses arguments', () => {
     const r = spawnSync('bash', [join(repo, 'tools/playtest/train-tier.sh'), 'x'], { cwd: repo, encoding: 'utf8' });
     assert.equal(r.status, 2);
