@@ -709,3 +709,46 @@ Loop closed after round 5. Still open: R5-1 (optional minor wording, `ded_a_venn
 ## Blind playtest finding
 
 A hasty blind tester picked "I'm ready for the sanctum." then "Go in" with 0 of 18 clues and no calls, and closed the case in 77 s; the board went straight to the debrief. Fixed in `ded_a_handler.ink`: the choice now shows only once the player holds `SANCTUM_MIN_CLUES` (8) of the 18 clue facts (the badge log alone gives 5, so three more are needed); before that "Where do I start?" gives one nudge (`tips`). The `close_check` confirm now says how many guests are still unnamed ("You haven't named anyone yet; they'd all walk free." when none), with "Not yet" still first. Re-askable; no guilt in the wording.
+
+## Blind playtest fix: delta review
+
+Scope: commits 3753b8f4f (`ded_a_handler.ink`: clue gate, `tips`, honest confirm) and df8835206 (`bridge-deduction-a-wrong.jsonl` W4 grant). Delta review, read-only; the gate was traced against `scenario.json.erb` and the other NPC ink. Truth: unchanged.
+
+**1. Count.** The 18 `se_intel_a_*` globals declared at `ded_a_handler.ink:30-47` map one-to-one onto the 18 clue facts in `scenario.json.erb` (5 pass, 5 want, 8 carry). There are no duplicates, and the two `_tip` facts (`scenario.json.erb:875,881`) are correctly left out. The ink names match the scenario's globals (`:90-109`), and each fact is a plain boolean, so a clue is counted once. A fact granted by a trigger or the server still sets its `se_intel_` global through `grantIntelFact`, so those grants count too.
+- Count that is not counted: `a_marsh_carry_2` (burner SIM, `scenario.json.erb:846-852`, `routes: []`) has no grant site in the scenario or any ink (only a plan note says "from her favour"; the favour's reward at `:971` is `a_marsh_tip`). The player can reach at most 17 of the 18 clues. That does not affect the gate, but it is an existing fact-A issue (see KA2-4).
+
+**2. Stuck?** The threshold is reachable on every route that leaves clue sources open. The archive alone gives 7 (log 5 + camera + desk), and the forum laptop, the intern, the barstaff or the coats each add more, so a KO of an NPC or a fade of one clue does not cut it below 8. Held facts are never un-held by a fade or a KO. The thrown-out choice (`:149`) and the evening ending are not behind the gate, so those paths are fine. One real gap:
+- All five guests can carry a verdict with fewer than 8 clues (board verdicts are `anytime`; KO and accuse need no clue). The runtime then toasts "Message HaX when you're ready for the sanctum" (`deduction-runtime.js:381`, `closeHint` `scenario.json.erb:932`), but the choice is hidden (`ded_a_handler.ink:151`). The player has then decided everything and cannot close until they hunt clues they no longer need (and the cloakroom coats close after a wrong call).
+
+**3. Unnamed count.** `unnamed_count` (`:108-125`) reads the five `deduction_verdict_ded_a_*` globals declared at `:26-29`, and those are the right names. It is a pure read, so it is correct after a declined call and after a retry. Two small points: the globals are synced into ink at conversation open, so after a `key_seen` confront/seize in the same chat the confirm can still count Okafor as unnamed; and a `clear` verdict (kind `trust` or `final`) counts as "named", so "named all five" can include cleared guests.
+
+**4. House rules.**
+- "Not yet" is first in `close_check` (`:182-195`) and in `thrown_out`; "Nothing for now" stays first in the hub.
+- The call is re-askable: both declines return to `hub`.
+- The wording is truth-only and matches `closeRoute` ("Anyone you haven't named stays free").
+- There are no spoilers: `tips` (`:153-155`) names no suspect, only the archive, the badge log, the barstaff and the intern (rooms and sources, not guests).
+- Gap: `tips` and `closeRoute` (`:933`) never say the call needs clues, so a player who has done the log and the camera sees the choice missing and gets no reason.
+
+**5. Bridge.** The W4 step is a fair negative test of the gate (it checks the choice is absent first, then present), but it is weak as written:
+- `rt.grantFact` runs inside `try/catch {}`, and the loop then forces `gv['se_intel_'+f]=true` on the client and does `held++` unconditionally, so `held===8` is always true and a failed grant would pass. The forced globals are client-only (the server may not hold the facts).
+- It grants the five pass facts plus three wants, not a route a player walks, so the gate on a real route is covered only by the right-path bridge (`bridge-deduction-a.jsonl:108`), which must hold at least 8.
+
+### Findings
+
+| ID | Severity | File:line | Finding | Smallest fix |
+|---|---|---|---|---|
+| KA2-1 | major | `ded_a_handler.ink:151` | With all five verdicts given and under 8 clues held, the "message HaX" toast promises a call the hub hides; the player is stuck | Condition becomes `(clue_count() >= SANCTUM_MIN_CLUES or unnamed_count() == 0)`; add a bridge step for it |
+| KA2-2 | minor | `ded_a_handler.ink:153-155`, `scenario.json.erb:933` | Nothing says the call waits for clues, so the missing choice looks like a bug | Add "The sanctum call comes once you have a handful of clues" to `tips` |
+| KA2-3 | minor | `bridge-deduction-a-wrong.jsonl:37` | `held++` is unconditional and the `gv[...]=true` fallback hides a failed grant; the check always passes | Count only facts whose server grant succeeded (`r.granted`); drop the forced write, or log it as assisted |
+| KA2-4 | minor | `scenario.json.erb:846-852` | `a_marsh_carry_2` has no route, so 17 of 18 clues are reachable and Marsh's third marked clue is unobtainable (existing; plan 4665 says the favour grants it) | Settle with the plan owner; add the grant to the Marsh favour reward or fix the "18" wording |
+| KA2-5 | minor | `ded_a_handler.ink:108-125` | `unnamed_count` counts a `clear` verdict as named; in-chat verdicts are stale until reopen | Count only non-empty and non-"clear"? or reword to "no verdict yet"; or accept |
+| KA2-6 | minor | `ded_a_handler.ink:50-107` | The 18-global list is hand-kept; a new fact silently drifts the count | Validator/test that the `se_intel_a_` list in the ink equals the scenario clue facts |
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 1 |
+| Minor | 5 |
+| **Total** | **6** |
+
+Verdict: not clean (one major, KA2-1). The count mapping, the house rules and the stuck-path coverage otherwise hold.
