@@ -34,6 +34,7 @@ Findings:
   - Fix, either way:
     - gate it: `source: window.deductionRuntime ? 'mail' : (highlight.id || 'highlight')`; or
     - write the exception into §4.10 and pin a test that no consumer reads that `source`.
+  - **Outcome:** Fixed (P10-U1, f36156f41): `source: window.deductionRuntime ? 'mail' : (highlight.id || 'highlight')`; the hunks test pins the gated form.
 - **W2C-2 minor (P10-I1):** the `_beginSocialRun` hunks bind `se_influence` in every ordinary chat with a social
   character, not just in a case:
   - `person-chat-minigame.js:986-993`;
@@ -43,6 +44,7 @@ Findings:
     which makes the hunks' own try/catch dead code.
   - Record in the plan's fold that non-deduction SE scenarios now get `se_influence` in ordinary chats. It is a
     behaviour change for any SE ink that called it outside a pretext.
+  - **Outcome:** No code change. Binding reaches only ordinary person/phone chats with a social character; no `se_influence` call exists in any person or phone ink (only `*_mail.ink` and the pretext story, which bind it themselves), so no existing SE scenario changes. The plan fold note is for the plan owner.
 
 ## Check 2: the request queue
 
@@ -85,16 +87,19 @@ Findings:
   - Usually the unsynced `ded_ran` is lost too, so the bootstrap's `deductionEffects` re-run it. The window is narrow.
   - **Fix:** write `ded_ran` only after the wait. Or keep a `ded_ran:<token> = 'waiting'` value that `game_loaded`
     treats as not yet run.
+  - **Outcome:** Fixed (P10-U1): `ded_ran` is written after the sync wait (in `runWaitingTamper`); a waiting token is not queued twice. Test updated: the mark is absent while waiting and set after the run.
 - **W2C-5 minor (P10-U1b): a concluded mission's Finish retries a 4xx refusal forever.**
   - `finishDebrief` treats any error as retryable when `over` is true (:815-816). So a 422 (for example "not
     disclosed", or a server rule change) retries every 30 s for the whole session.
   - `keepsEntry` (:79-82) already draws the line for the queue.
   - **Fix:** use the same test here: schedule a retry only when `keepsEntry(error)`, and log the rest once.
+  - **Outcome:** Fixed (P10-U1): a concluded Finish retries only when `keepsEntry(error)` and warns once otherwise. Test: a 422 gives one request, no retry.
 - **W2C-6 minor (P10-U1a): a replayed verdict loses its context.** It is sent with `source: 'retry'` and
   `earlyOpen: false` (:452).
   - With `reveal: 'now'`, the outcome toast after a reload then never says "early" (§6.3's early wording), even when
     the call was made before the suspect was decidable.
   - **Fix:** store `earlyOpen` (and the original `source`) in the `ded_pv` value next to `value` and `kind`.
+  - **Outcome:** Fixed (P10-U1): `ded_pv` stores `source` and `earlyOpen`; the replay uses them. Tests updated.
 
 ## Check 3: Finish and the debrief
 
@@ -119,6 +124,7 @@ Findings:
   could then send it in `deductionCase` (the runtime already reads `scenario.deductionCase?.finishEnds`, :136). That
   would remove the extra warning after a reload. This is the build log's own "for review" suggestion; I recommend
   taking it.
+  - **Outcome:** Left: P10-S3.
 - **W2C-8 minor (P10-W handover):** `openDebrief` launches with `startRegisteredMinigame('case-file', …, { view })`
   (:760). The starter today, `startIntelBoardMinigame` (`minigame-starters.js:1227-1245`), passes neither
   `options.view` nor `allowSubmit` on to params.
@@ -134,6 +140,7 @@ Findings:
   - Fix, either way:
     - hold the credits global's apply until after step 3; or
     - write into §5.5 that client effects may run under the credits.
+  - **Outcome:** Plan option taken: §5.5 now says client effects may run under the credits (note after step 3). No code change.
 
 ## Check 4: events
 
@@ -192,15 +199,18 @@ Findings:
     matches the `radiogroup` and arrow-key model.
   - Correct §6.4. Update `social-deduction-board.test.mjs:249-264` to assert `aria-checked`, which :297 and :314
     already do.
+  - **Outcome:** Fixed (P10-H2, 82d95caac): `aria-pressed` dropped, `aria-checked` kept; board test now asserts `aria-checked` and no `aria-pressed`; plan §6.4 line corrected.
 - **W2C-13 minor (P10-H2):** the view builds one string itself: the fallback `"Couldn't reach the case file. Try
   again."` at :494.
   - `S.reachFailed` always exists, because `deductionStrings()` fills the defaults, so the fallback is dead code that
     duplicates H1's table.
   - **Fix:** drop the fallback.
+  - **Outcome:** Fixed (P10-H2): the fallback string is gone.
 - **W2C-14 minor (P10-H2):** `announce()` (:386-390) clears the live region and sets it again in the same task. Some
   screen readers coalesce that and do not repeat a message that is the same as the last one (for example the same
   confirmation twice).
   - **Fix:** set the new text on the next frame, or append a zero-width toggle.
+  - **Outcome:** Fixed (P10-H2): a repeated message toggles a trailing zero-width space so it is announced again.
 
 ## Check 6: the tests
 
@@ -212,9 +222,13 @@ What I ran:
 
 The tests do check the claims, with these exceptions:
 - **W2C-3:** the poll-driven concluded path with a failing Finish is untested, and it hides the blocker.
+  - **Outcome:** Fixed (P10-U1, f36156f41): the poll sets `concludedSeen = true` and calls `syncPoll()` on first sight. New poll-path test (Finish failing 503, pollMs 5, finishRetryMs 40) asserts requests within `ceil(t/finishRetryMs)+1`; it failed with 21 requests before the fix.
 - **W2C-10:** the `disableAttacks` sweep is untested.
+  - **Outcome:** Fixed (P10-U1): `reconcileKOs` returns `[]` when `!attacksOn()`. Test: `disableAttacks` with `isNPCKO` true sends nothing on the sweep or `room_entered`; attacks on still records the `ko`.
 - **W2C-11:** the held-nudge drop is untested.
+  - **Outcome:** Test added (P10-U2 events file): a held nudge is dropped for a judged suspect, and none shows after a close.
 - **W2C-8:** the real starter is never exercised.
+  - **Outcome:** Left: P10-W.
 
 The spy fixture and the T9 gate lift are real tests, not tautologies: the spy is recorded at a pre-edit hash, and the
 gate is lifted from the `game.js` source.

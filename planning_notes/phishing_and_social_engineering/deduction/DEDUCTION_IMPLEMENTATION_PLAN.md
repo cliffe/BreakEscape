@@ -2383,6 +2383,10 @@ says closed, disclosed and not finished. In this order:
    checked each frame, then is given back. If the credits entry's own ending check holds the ending, the
    10 s path applies and the engine's held ending owns the credits from there. When the ending comes from a
    later beat (A's altar), it is given back at once.
+   Client note (W2C-9): `request()` applies `serverGlobals` before it resolves, so a credits global can start the
+   credits before step 3's `skipTask` calls and effects run on the client. Those effects (a toast, a
+   `remove_item`) may therefore run under the credits overlay. The server-side order is unchanged, and Finish
+   still holds movement until the visualiser is up.
 4. With `settled: false` (a task refused, or the conclusion gate unmet), movement and the guard are given
    back at once and the runtime toasts "The case file could not be closed yet. Open the case file to try
    again." (in a concluded mission, no toast: Finish retries on its own, see "Retry" in the concluded-mission
@@ -6571,7 +6575,7 @@ On the debrief model:
   kind `none` card uses the ids stored at close.
 
 `social-deduction-board.test.mjs` (jsdom, P10-H2): one card per suspect; every cell's text reads its
-state in words; a marked cell shows the word "marked" (or `deduction.markedLabel`) beside a pixel icon element (`icon('<marked icon>')`) and no ✦ or ✗ glyph anywhere in the view's text; the outcome rows carry the tick and cross pixel icons beside their words; mark buttons with `aria-pressed`; the profile picker after a guilty mark,
+state in words; a marked cell shows the word "marked" (or `deduction.markedLabel`) beside a pixel icon element (`icon('<marked icon>')`) and no ✦ or ✗ glyph anywhere in the view's text; the outcome rows carry the tick and cross pixel icons beside their words; mark buttons as a `radiogroup` of `role=radio` with `aria-checked` (not `aria-pressed`, which is not a supported state on a radio); the profile picker after a guilty mark,
 the reasons picker after a clear mark; "Verdict given" after a verdict; the nudge line only when on and
 decidable; outcomes only when revealed; the final call's confirm with "Go back", registered through `pushLayer(goBack, 'final-confirm')` and
 styled with the shared confirm classes, with no × on it, and Esc on it runs Go back and leaves the board

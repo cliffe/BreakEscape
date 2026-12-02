@@ -1081,3 +1081,14 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **E-1a.** Test-only reset for the warn-once flag; the no-runtime test is order-independent.
 - **H1-6.** §6.2 `destroyed` is `{ label, place, recovered, line }`.
 - **Left.** Optional: error on an authored `route` key in `check_action_keys` (P10-C or later), not done.
+
+## Wave 2 client R1 fixes
+
+2026-12-02. Fixer for `reviews/W2_client_R1.md` (1 blocker, 13 minors; outcome lines in the review). Code: f36156f41 (P10-U1, U2 tests, mail hunk), 82d95caac (P10-H2).
+
+- **W2C-3 (blocker).** The `isMissionOver()` poll now sets `concludedSeen` and stops itself; a failing Finish retries on `finishRetryMs` and `online`. Poll-path test added.
+- **W2C-5, 10, 12.** No retry of a 4xx Finish; `reconcileKOs` honours `disableAttacks`; radios keep `aria-checked` only (plan §6.4 corrected).
+- **W2C-1, 4, 6, 11, 13, 14.** Mail `source` gated on the runtime; `ded_ran` after the tamper wait; `ded_pv` keeps `source` and `earlyOpen`; held-nudge drop tested; dead fallback string removed; repeat announcements re-read.
+- **W2C-9.** Plan §5.5 note: client effects may run under the credits.
+- **W2C-2.** No code change: no person or phone ink calls `se_influence`, so binding changes nothing in existing SE scenarios. **Left:** W2C-7 (P10-S3), W2C-8 (P10-W).
+
