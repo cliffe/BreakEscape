@@ -2377,3 +2377,12 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - T481 landed R8 (5ca758b9d) on main 4439ffcd2; owner has the R8 tab -> await verdicts (feedback/ca_trailers_r8). T482 checking copy c61fc8d96 (owner YES; pins count). Q2: keep ca07 + annual "fictional" lines.
 - Owner Q1 = red team/authorised exercise -> "the attacker"/"training exercise" EVERYWHERE incl. voiced ink + re-voice: Sonnet running on worktree b-ca-attacker, branch fix/ca-attacker-copy (from c61fc8d96; ca13 Gwen excluded). After T482 lands: merge main, own scenario hash to BE0.
 - Owner-question batch to BE0 once plans settle (collect from each PLAN.md "Owner questions" + ASSETS yeses, one PixelLab item at a time).
+
+### AGENTS RUNNING (2 Dec, late) — check on resume
+- a9beadfb9a5c43cfb: ca02 hint BUILD (Sonnet, b-ca02-hint, plan 80c1a7ad4). Next: opus55 build review loop (≤5), then live-proof check, then hash to BE0 (scenario/engine hash, separate from video).
+- a9e42f1c823d1232f: ca16 R5 plan rewrite (opus55). Next: final R5 review opus55 -> settled -> build waits? (ca16 owner Qs 6/7/8 affect content: goodbye, Craig voice, unvisited beat; defaults recommended -> can build on defaults, art items need PixelLab yes first).
+- afc615c93f507d011: ca20 R4 review (opus55). Next: R5 rewrite (opus55) + final review. ca20 owner Q7 (copy name) + Q2 barista + Q5 porch affect build.
+- ab559ffe4caaba4d6: attacker copy swap (Sonnet, b-ca-attacker, fix/ca-attacker-copy). Next: after T482 lands (BE0 pings) merge main, check, send own scenario hash to BE0.
+- ca13 plan SETTLED b5b4e0b06: build waits on owner Q2 (plain card + (a)/(b)).
+- Owner batch to BE0 (form round 8) when ca16+ca20 settle: ca13 Q1-3; ca02 Q1-5 (+BE0 rows); ca16 Q1-8; ca20 Q1-7 (+BE0 Mission row test_ops_wifi_panel); PixelLab items one at a time from each ASSETS.md. Also flag Zainab hub "Tarrowby exercise" wording.
+- R8 trailer verdicts come via BE0's form (its "round 7"). On ship: export to hacktivity-videos local commits.
