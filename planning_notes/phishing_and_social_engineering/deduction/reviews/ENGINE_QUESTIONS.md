@@ -15,3 +15,7 @@ EQ4 fixed in e8abf5f60
 
 EQ1 fixed in 382038381 (engine guard: no onEarn after disclosure; held while a retry is due, run on reopen; plan §5.14 sentence). R1 F4 (`when` default) and F8 (close `ko` checked) in the same commit. The DL warning for an unguarded onEarn reader is still open.
 EQ7 closed: 14 files (list in milestone1_R1.md "Outcomes") give 256 runs / 5857 assertions at 382038381.
+| EQ9 | Ink variables are not re-synced mid-conversation: Tomás's "Anything odd" stays offered after `b_heard_alarm` is set during the talk, so a repeat pick re-charges influence (fixture B). Engine-wide behaviour of writeGlobal vs a running story, or fixture gate? | T0-B | `ded_b_tomas.ink` |
+| EQ10 | Closing a board opened from a phone chat (`launchMinigameFromChat`, `ink-minigame-launch.js:173-214`) returns to the phone's contact list, not the thread, when the phone was opened from inventory | T0-B | as cited |
+| EQ11 | Duplicate "Noted" toasts for the same cell in some runs (one cell noted twice); toasts lag state by seconds under load | T0-B | — |
+| EQ12 | After a reload the player is back at the start room/position (likely engine-wide existing behaviour; check main) | T0-B | — |
