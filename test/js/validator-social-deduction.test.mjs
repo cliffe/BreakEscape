@@ -233,3 +233,38 @@ test('DL25 and DL26: B mutations', { skip }, () => {
   expectOnly(r[0], 25, "triggerOnInteract on locked 'hr_cabinet' grants 'b_okoro_grievance' before the lock");
   expectOnly(r[1], 26, "triggerOnInteract on 'b_device_list' grants 'b_okoro_device' and returns before its contents"); // (may) DL18, after C2b
 });
+
+// ---- DL27, DL33 ------------------------------------------------------------------------------------------------
+
+const shiftLog = (cb) => (j) => {
+  j.rooms.b_office.objects.push({ type: 'command_board', id: 'b_shift_log', name: 'Shift log', takeable: false, observations: 'The shift log.', commandBoard: cb });
+};
+
+test('DL27: a command board shows no grade, and a cell text ships only in the fact form', { skip }, () => {
+  const r = lintAll([
+    { json: mut(shiftLog({ timeline: [{ id: 'e1', text: 'Okoro named.', condition: "globalVars.deduction_outcome_ded_b_okoro === 'right_guilty'" }] })) },
+    { json: mut(shiftLog({ timeline: [{ id: 'e2', text: 'Badge log read.', condition: 'globalVars.se_intel_b_okoro_access' }] })) },
+    { json: mut(shiftLog({ timeline: [{ id: 'e3', fact: 'b_okoro_badge' }] })) },
+    { json: mut(shiftLog({ statusRows: [{ id: 'r1', states: [{ condition: 'globalVars.se_intel_b_okoro_access', label: 'Seen' }] }] })) },
+    { json: mut(shiftLog({ timeline: [{ id: 'e4', fact: 'b_okoro_access' }, { id: 'e5', text: 'Shift started.', watch: 'b_briefed' }] })) },
+  ]);
+  expectOnly(r[0], 27, "command board 'b_shift_log' reads 'deduction_outcome_ded_b_okoro': a case display must not show the grade");
+  expectOnly(r[1], 27, "timeline entry 'e2' reads 'se_intel_b_okoro_access' in the text form");
+  expectOnly(r[2], 27, "names fact 'b_okoro_badge', which is not a social.intelFacts id");
+  expectOnly(r[3], 27, "status row reads 'se_intel_b_okoro_access'");
+  assert.deepEqual(r[4], [], 'the fact form and a plain watch are clean');
+});
+
+test('DL33: a client route writes a server-written global', { skip }, () => {
+  const r = lintAll([
+    { json: B(), inkEdit: appendInk('ded_b_security_manager', { after: 'Priya Nair: Sent.', add: ' #set_global:deduction_closed:true' }) },
+    { json: mut((j) => { j.triggers[0].actions.push({ type: 'set_global', key: 'b_insider_named', value: true }); }) },
+    { json: mut((j) => { j.rooms.b_office.npcs[0].globalVarOnKO = 'deduction_outcome_ded_b_okoro'; }) },
+    { json: mut((j) => { j.rooms.b_office.npcs[0].eventMappings = [{ eventPattern: 'global_variable_changed:b_briefed', setGlobal: { deduction_solved: true } }]; }) },
+  ]);
+  expectOnly(r[0], 33, "global 'deduction_closed' is written by the server; ink 'test/js/fixtures/social_deduction/good/ink/ded_b_security_manager.ink' sets it too");
+  expectOnly(r[1], 33, "global 'b_insider_named' is written by the server; a set_global action sets it too");
+  expectOnly(r[2], 33, "global 'deduction_outcome_ded_b_okoro' is written by the server; NPC 'ded_b_okoro' globalVarOnKO sets it too");
+  expectOnly(r[3], 33, "global 'deduction_solved' is written by the server; an eventMappings setGlobal sets it too",
+    [[13, "global 'deduction_solved' is not declared"]]);
+});

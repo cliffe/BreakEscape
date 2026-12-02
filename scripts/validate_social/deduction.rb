@@ -55,6 +55,8 @@ module ValidateSocial
       issues.concat(dl17(d))
       issues.concat(dl21(d)) unless shape.any? { |i| ValidateSocial.error?(i) }
       issues.concat(dl23(d))
+      issues.concat(dl27(d))
+      issues.concat(dl33(d))
       issues
     end
 
@@ -526,7 +528,97 @@ module ValidateSocial
       end
     end
 
+    # ---- DL27: command boards show no grade, and a cell's text ships only with the cell ---------------------
+
+    def self.dl27(d)
+      issues = []
+      cells = d.cells.keys
+      ValidateSocial.rooms(d.json).each_value do |room|
+        Array(room['objects']).each do |obj|
+          next unless obj.is_a?(Hash) && obj['type'] == 'command_board'
+
+          cb = obj['commandBoard'].is_a?(Hash) ? obj['commandBoard'] : {}
+          name = obj['id'] || obj['name']
+          Array(cb['timeline']).each do |e|
+            next unless e.is_a?(Hash)
+
+            reads = strings(e['watch']) + BreakEscape::ActionCondition.globals_in(e['condition'])
+            issues.concat(grade_reads(name, reads))
+            if e.key?('text')
+              reads.grep(/\Ase_intel_(.+)\z/) { Regexp.last_match(1) }.select { |f| cells.include?(f) }.uniq.each do |f|
+                issues << err("DL27: command board '#{name}' timeline entry '#{e['id']}' reads 'se_intel_#{f}' in the text form: " \
+                              "its text ships before the cell is earned; use { \"id\", \"fact\": \"#{f}\" } with the text in the cell's timeline")
+              end
+            end
+            if e.key?('fact') && !d.intel_facts.key?(e['fact'])
+              issues << err("DL27: command board '#{name}' timeline entry names fact '#{e['fact']}', which is not a social.intelFacts id")
+            end
+          end
+          Array(cb['statusRows'] || obj['statusRows']).each do |row|
+            Array(row.is_a?(Hash) ? row['states'] : nil).each do |st|
+              reads = BreakEscape::ActionCondition.globals_in(st.is_a?(Hash) ? st['condition'] : nil)
+              issues.concat(grade_reads(name, reads))
+              reads.grep(/\Ase_intel_(.+)\z/) { Regexp.last_match(1) }.select { |f| cells.include?(f) }.uniq.each do |f|
+                issues << err("DL27: command board '#{name}' status row reads 'se_intel_#{f}': its label ships in the room data before the cell is earned")
+              end
+            end
+          end
+        end
+      end
+      issues.uniq
+    end
+
+    def self.grade_reads(name, reads)
+      reads.grep(/\Adeduction_(?:outcome|decidable)_/).uniq.map do |g|
+        err("DL27: command board '#{name}' reads '#{g}': a case display must not show the grade")
+      end
+    end
+
+    # ---- DL33: a server-written global is not written by a client route ------------------------------------
+
+    def self.dl33(d)
+      server = %w[deduction_closed deduction_wrong_calls deduction_missed deduction_right deduction_solved]
+      d.suspects.each { |s| server.push("deduction_verdict_#{s}", "deduction_outcome_#{s}") }
+      d.hash_at('favours').each_key { |s| server << "deduction_favour_#{s}" }
+      each_hash(d.ded) { |h| server << h['key'] if h['type'] == 'set_global' && h['key'].is_a?(String) }
+      server = (server.uniq - ['mission_failed']).to_set
+      writers = client_writers(d).select { |g, _| server.include?(g) }
+      writers.flat_map do |g, wheres|
+        wheres.uniq.map { |w| err("DL33: global '#{g}' is written by the server; #{w} sets it too, and the server ignores that write") }
+      end
+    end
+
+    # global => [where...] for every client route that writes a global
+    def self.client_writers(d)
+      out = Hash.new { |h, k| h[k] = [] }
+      rest = d.json.merge('social' => d.social.reject { |k, _| k == 'deduction' })
+      each_hash(rest) do |h|
+        out[h['key']] << "a set_global action" if h['type'] == 'set_global' && h['key'].is_a?(String)
+        out[h['globalVarOnKO']] << "NPC '#{h['id']}' globalVarOnKO" if h['globalVarOnKO'].is_a?(String)
+        h['setGlobal'].each_key { |g| out[g] << "an eventMappings setGlobal" } if h['setGlobal'].is_a?(Hash) && h.key?('eventPattern')
+        next unless h['stateWrites'].is_a?(Hash)
+
+        h['stateWrites'].each_value { |v| strings(v).each { |g| out[g] << "a minigame's stateWrites" } }
+      end
+      d.npcs.filter_map { |n| ValidateSocial.ink_source_path(d.ctx.repo_root, n['storyPath']) }.uniq.each do |src|
+        next unless File.exist?(src)
+
+        ValidateSocial.ink_files(src).each do |f|
+          rel = f.sub("#{d.ctx.repo_root}/", '')
+          ValidateSocial.ink_lines(f).each do |line, _|
+            line.scan(/#\s*set_global\s*:\s*(\w+)/) { |(g)| out[g] << "ink '#{rel}'" }
+            out[Regexp.last_match(1)] << "ink '#{rel}'" if line =~ /^\s*~\s*(\w+)\s*(?:=(?!=)|\+=|-=)/
+          end
+        end
+      end
+      out
+    end
+
     # ---- helpers -------------------------------------------------------------------------------------------
+
+    def self.strings(value)
+      (value.is_a?(Array) ? value : [value]).grep(String)
+    end
 
     def self.text?(value)
       value.is_a?(String) && !value.strip.empty?
