@@ -1,6 +1,7 @@
 # SC3 "Hot Desk": case sheet
 
-Status: **ready for the data and ink agents** (2026-12-02). Source: `../SHOWCASE_PLAN.md` rev 5, §0 and §4;
+Status: **built; review round 1 applied** (2026-12-02). §16 lists every R1 change; where an older section and §16
+differ, §16 and the shipped `scenario.json.erb` win (§12 to §15 are already updated). Source: `../SHOWCASE_PLAN.md` rev 5, §0 and §4;
 `../reviews/SHOWCASE_R1.md` (SR1-3, SR1-16, SR1-19, SR1-20, SR5-2, SR5-5, and round 5's fun note on Pike's
 hand-over); fixture A (favours, osint forum, `_why` on a clear favour), fixture C (the release and its debrief
 note), fixture D (timer, barks, credits). This sheet is the build contract: where it and the plan differ, this
@@ -197,8 +198,8 @@ Key order as fixture B. Every `text` and `label` here is final.
     "far_side":    { "slot": "desk",   "label": "on the far side",            "count": 1 },
     "drop_handle": { "slot": "handle", "label": "posts as the drop handle",   "count": 2, "clause": "posts as the drop handle" },
     "own_name":    { "slot": "handle", "label": "posts under own name",       "count": 2 },
-    "signed_drop": { "slot": "parcel", "label": "signed for the drop parcel", "count": 1, "clause": "signed for the drop parcel" },
-    "no_drop":     { "slot": "parcel", "label": "never signed for it",        "count": 3 }
+    "signed_drop": { "slot": "parcel", "label": "signed for the drop parcel", "count": 2, "clause": "signed for the drop parcel" },
+    "no_drop":     { "slot": "parcel", "label": "never signed for it",        "count": 2 }
   },
   "profiles": [
     {
@@ -220,7 +221,7 @@ Key order as fixture B. Every `text` and `label` here is final.
   "stakes": {
     "rigidity": "light",
     "disclosure": "hidden",
-    "twistNote": "A favour for the wrong member cost you evidence.",
+    "twistNote": "A favour for the wrong member cost you two pages of the parcel book.",
     "onRightGuilty": [],
     "onWrongGuilty": [],
     "onMissedGuilty": [],
@@ -254,9 +255,11 @@ Key order as fixture B. Every `text` and `label` here is final.
       ],
       "onBackfire": [
         { "type": "set_global", "key": "sc3_drop_away", "value": true },
-        { "type": "deduction_tamper", "facts": ["sc3_manager_parcel", "sc3_developer_parcel", "sc3_courier_parcel"],
+        { "type": "deduction_tamper", "facts": ["sc3_manager_parcel", "sc3_bookkeeper_parcel", "sc3_developer_parcel", "sc3_courier_parcel"],
           "text": "A page is torn from the parcel book.",
-          "emptyText": "Someone has been at the parcel book, but you'd already read every page." }
+          "emptyText": "Someone has been at the parcel book, but you'd already read every page." },
+        { "type": "deduction_tamper", "facts": ["sc3_manager_parcel", "sc3_bookkeeper_parcel", "sc3_developer_parcel", "sc3_courier_parcel"],
+          "text": "A second page is gone as well." }
       ],
       "debriefLine": "You fetched Dario Pike's taped box before clearing him. It was the drop parcel, and it left the building with him."
     }
@@ -268,11 +271,11 @@ Key order as fixture B. Every `text` and `label` here is final.
     "noBlameAllRight": "Every call matched the evidence. The drop is shut down."
   },
   "debrief": {
-    "closingLine": "The drop handle posted from two places: desk 7 and the front desk's shared login. A shared login names an account, not a person, so one handle match was never proof; the parcel book's one signature was. And a favour buys access whoever is asking: the reward told you nothing about who asked.",
+    "closingLine": "The drop handle posted from desk 7 and from the front desk's shared login, and two members signed for the parcel. A shared login names an account, not a person: one match was never proof, only all three together. And a favour buys access whoever is asking: the reward told you nothing about who asked.",
     "notes": [
       { "suspect": "sc3_courier",    "condition": "globalVars.sc3_courier_released", "text": "Letting Ezra Lunt leave was not clearing him. The floor plan did that: his desk is nowhere near the post shelf." },
       { "suspect": "sc3_manager",    "condition": "globalVars.deduction_outcome_sc3_manager === 'wrong_guilty'",    "text": "Wren Halloway runs the shared front desk login, so its posts name the account, not her. The parcel book shows she never signed for the drop." },
-      { "suspect": "sc3_bookkeeper", "condition": "globalVars.deduction_outcome_sc3_bookkeeper === 'wrong_guilty'", "text": "Mabel Osei sits by the shelf, but she posts only under her own name and never signed for the drop." },
+      { "suspect": "sc3_bookkeeper", "condition": "globalVars.deduction_outcome_sc3_bookkeeper === 'wrong_guilty'", "text": "Mabel Osei sits by the shelf and signed the drop parcel in, but she posts only under her own name. Two out of three is not the profile." },
       { "suspect": "sc3_courier",    "condition": "globalVars.deduction_outcome_sc3_courier === 'wrong_guilty'",    "text": "Ezra Lunt carries parcels for a living, but his desk is on the far side and he never signed for the drop." }
     ]
   }
@@ -523,7 +526,7 @@ VARs: `sc3_briefed` false, `deduction_closed` false.
 | `start` | Router: `{deduction_closed: -> after_close}`, `{start > 1: -> hub}`. Briefing: you're in as a day member; four names; the board on his laptop in the meeting pod holds the Collector profile; match the records, not the faces; **"Don't do favours for anyone you haven't cleared."** (fixed text); one call, and he acts on every name (P-l) → `hub` | none | the 1 s timed call |
 | `hub` | `{deduction_closed: -> after_close}` → `choices` | — | — |
 | `hub.choices` | "Where do I start?" → `start_tip`; "Read me the profile again." → `profile`; "Show me the case file." → `board`; "Talk later." → `bye` | none | first three `{not deduction_closed}`; `bye` ungated |
-| `start_tip` | The floor plan first; then anything locked at reception; your kit has a pick that likes old desk locks. Nothing about who | none | → `hub.choices` |
+| `start_tip` | The floor plan first; then the members' PC (R1); then anything locked at reception; your kit has a pick that likes old desk locks. Nothing about who | none | → `hub.choices` |
 | `profile` | The Collector text in his words, all three parts | none | → `hub.choices` |
 | `board` | "Go on, open it" on a line tagged `#trigger_minigame:case-file|mode=deduction`, then a resume line | `#trigger_minigame:case-file|mode=deduction` | → `hub.choices` |
 | `bye` | Short reply | `#exit_conversation` | → `hub.choices` |
@@ -543,42 +546,50 @@ key is in a closed room; `lock_open?` reads only codes and held keys, so the loc
 **and** its `room` is open. Both favours' `room` is `sc3_lockers`, which is closed, so they add nothing at the
 opening (why the locker room has a PIN door, §15.1).
 
-**Opening facts**: the floor plan (four `desk` cells) and the public board (`sc3_courier_handle`).
+**Opening facts** (R1): the floor plan (four `desk` cells) and the public board (`sc3_manager_handle`,
+`sc3_developer_handle`, `sc3_courier_handle`, and `sc3_courier_desk` again through `pub_lunt_desk`).
 
 | Held at the opening | Result |
 |---|---|
-| `near_shelf` Halloway, Pike, Osei; `far_side` Lunt; `own_name` Lunt | Lunt **clear** (no `near_shelf`). Halloway, Pike, Osei open: two `drop_handle` and one `own_name` left among three (no pigeonhole); one `signed_drop` and three `no_drop`, none placed. **1 decided, 3 open, 0 guilty: pass** (`maxGuilty` 0, `minOpen` 0.5) |
+| `near_shelf` Halloway, Pike, Osei; `far_side` Lunt; `drop_handle` Halloway, Pike; `own_name` Lunt | Lunt **clear** (far side). Osei **clear** by count (both `drop_handle` placed, so she is `own_name`). Halloway and Pike open at 2 of 3 each: two `signed_drop` and two `no_drop`, none placed. **2 decided, 2 open, 0 guilty: pass**. This is the case's "aha": two members match the same two parts, and only the parcel record splits them |
 
-**One-place check** (no single closed place decides everyone; no warning):
+**One-place check** (R1: two accepted warnings, recorded in §15.17):
 
 | Opening + | Decided | Still open |
 |---|---|---|
-| locker room (both favours) | Lunt; Halloway clear; Pike guilty | Osei (handle, parcel) |
-| IT cupboard (admin console) | Lunt; Osei (own name) | Halloway, Pike (parcel) |
-| reception drawer (parcel book) | Lunt; Halloway, Osei (never signed) | Pike (two `drop_handle` over three) |
-| corner pedestal (scanner) | as the drawer | Pike |
+| locker room (both favours) | everyone (Halloway clear, Pike guilty); not flagged, since the favours need the asks | none |
+| locker room (Pike's favour only) | Pike guilty | Halloway (parcel: one `signed_drop` left among three) |
+| IT cupboard (admin console) | nothing new (Osei's own name, already decided by count) | Halloway, Pike |
+| reception drawer (parcel book) | everyone: Halloway never signed, Pike signed. **DL8 one-place warning, accepted** | none |
+| corner pedestal (scanner) | as the drawer. **DL8 one-place warning, accepted** | none |
+| drawer after Pike's favour (Mon and Thu pages torn) | Pike guilty; Lunt never signed | Halloway (one `signed_drop` and one `no_drop` left between her and Osei): the scanner is needed |
 
 **DL6**: with every route, all four are decided as the solution; no witness, no progress topic. **DL14**: both
 favour items are in `sc3_lockers` (inside its unlocked containers, which `walk_objects` reaches); no other route to
 Halloway's or Pike's cells sits in `sc3_lockers`, so the "errand is no detour" warning (`deduction.rb:1766-1780`)
-stays quiet; neither item is a key (`:1167`). **DL7**: the three listed cells have `closedBy` routes, an open route
-(the scanner) and declared fade globals. **DL9**: light/hidden, `twistNote`, no `briefText`. **Expected: no DL
-finding of any kind.** The data agent runs
+stays quiet; neither item is a key (`:1167`). **DL7**: the four listed cells (R1 adds Osei's) have `closedBy`
+routes, an open route (the scanner) and declared fade globals. **DL9**: light/hidden, `twistNote`, no `briefText`.
+**Expected (R1): no DL error; the two one-place warnings of the table above.** The data agent runs
 `RBENV_VERSION=2.7.8 ruby scripts/validate_scenario.rb scenarios/showcase_deduction_favours/scenario.json.erb --strict-social --no-graph`
 on the data with stub ink (every knot, choice and tag of §11 present) **before** the ink agent starts, pastes the
 DL8 opening-room list and the full finding list into its handover, and stops if any DL finding appears.
 
 ## 13. Bridge-script outline
 
-### 13.0 Critical path (14 interactions, plus the lockpick minigame)
+### 13.0 Critical path (R1: 10 interactions, plus the lockpick minigame)
 
-The "verify first" path that HaX's advice points to: 1 floor plan; 2 pick the reception drawer (lockpick
-minigame); 3 take the parcel book (Halloway, Osei, Lunt clear; Pike open); 4 Halloway "Need a hand with
-anything?" (code 4417); 5 locker-room keypad; 6 open lost property; 7 take the spare keycard; 8 Halloway
-hand-over (favour: her cells, guest card, tip); 9 IT cupboard door (card); 10 admin console; 11 select "Desk 7
-(D. Pike)"; 12 meeting pod: case file, mark four; 13 make the call and confirm; 14 Finish. The path without the
-pick is 16 (favour, console, key, drawer, book). Optional: the public board, the noticeboard, Pike's favour, every
-member's talk, the release, HaX's topics.
+The "verify first" path that HaX's advice points to (his start tip, R1: floor plan, members' PC, reception):
+1 floor plan (Lunt clear; both asks appear); 2 members' PC; 3 select `pub_src_front` (Halloway's front desk login);
+4 select `pub_src_desk7` (Pike's desk 7). Osei is now clear by count; **Halloway and Pike both stand at 2 of 3**.
+5 pick the reception drawer (lockpick minigame); 6 take the parcel book (four one-clue toasts: Halloway never
+signed, so clear; Pike signed, so guilty; Osei signed it in but is cleared by her handle); 7 meeting pod: case file,
+mark four; 8 make the call; 9 confirm; 10 Finish. Without the pick: either favour opens the IT cupboard (master key),
+about 17. Optional: the admin console, the noticeboard, either favour, every member's talk, the release, HaX's topics.
+
+**Pike's favour path (the anti-lesson) is longer, and costs.** Floor plan, ask Pike, keypad, locker 3, take the box,
+hand over: Pike guilty, but Halloway stays open (§12). The backfire tears two pages (Halloway's Thu and Osei's Mon),
+so the book no longer decides Halloway; the scanner in the corner pedestal does (pick it, or the master key from the
+now open IT cupboard). About 14 interactions, and the debrief lists the favour.
 
 ### 13.1 Jobs
 
@@ -587,45 +598,50 @@ Files: `tools/playtest/se/bridge-showcase-favours.jsonl` (job 1), `bridge-showca
 
 **Job 1 `showcase-favours` (verify first, the win).**
 1. New game. T10 on bootstrap: the client case has no `solution` and no unearned cell; the skeleton is exact (4
-   suspects, 3 slots, 6 clues); `favours` shows only `unlockFact`, `room`, `item` (`PUBLIC_FAVOUR_KEYS`,
-   `deduction_case.rb:28`), and no `reward` or `onBackfire` appears anywhere in the page.
+   suspects, 3 slots, 6 clues; R1 counts: `signed_drop` 2, `no_drop` 2); `favours` shows only `unlockFact`, `room`,
+   `item` (`PUBLIC_FAVOUR_KEYS`, `deduction_case.rb:28`), and no `reward` or `onBackfire` appears anywhere in the page.
 2. Parity probe (P-a to P-d): the four member stories offer the same three shared choice texts in `hub.topics`;
    `social.characters` is absent; the askers' favour choices share their texts apart from the hand-over line; the
    drawer and the pedestal have identical lock fields.
 3. Before the floor plan, neither asker shows "Need a hand with anything?". Examine the floor plan: assert one toast
-   "Noted: 4 clues from the floor plan on the wall"; Lunt **clear**, the other three open (the DL8 table live);
-   both asks now appear, in the same step.
-4. Pick the reception drawer; take the parcel book. Assert four one-clue toasts with the book's place; Halloway and
-   Osei clear; Pike open.
-5. Halloway: ask. Assert `sc3_manager_asked` true and the 4417 line. Locker room: keypad 4417; open lost property;
-   take the spare keycard; assert `sc3_has_spare_keycard` true.
-6. Halloway: hand over. Assert a live `deduction/favour` request for `sc3_manager` answered 200; the spare keycard
-   gone from the inventory; `deduction_favour_sc3_manager` true; `sc3_manager_tip` held; the guest card in the
-   inventory; **no** tamper toast; every fade global false.
-7. IT cupboard: the door opens on the card. Admin console: select `adm_src_desk7`; assert `sc3_developer_handle`
-   **on the board** (server-held, not just the toast). Pike now matches Collector.
-8. Meeting pod: case file; mark Pike ENTROPY agent (profile Collector), the three Not an agent; make the call;
+   "Noted: 4 clues from the floor plan on the wall"; Lunt **clear**, the other three open; both asks now appear.
+4. Members' PC: select `pub_src_front` and `pub_src_desk7` (and `pub_lunt_sig`). Assert `sc3_manager_handle` and
+   `sc3_developer_handle` on the board; Osei **clear** (count); **Halloway and Pike both open** (the aha, live).
+5. Pick the reception drawer; take the parcel book. Assert four one-clue toasts with the book's place; Halloway
+   clear; Pike **guilty** (Collector); Osei clear.
+6. Optional favour coverage, Halloway (clear by now): ask (assert `sc3_manager_asked` true and the 4417 line);
+   locker room keypad 4417; lost property; take the spare keycard; hand over: the confirm shows HaX's rule line;
+   assert a live `deduction/favour` request for `sc3_manager` answered 200; the spare keycard gone;
+   `deduction_favour_sc3_manager` true; `sc3_manager_tip` held; the guest card in the inventory; **no** tamper
+   toast; every fade global false. IT cupboard opens on the card; admin console: select `adm_src_osei`.
+7. Meeting pod: case file; mark Pike ENTROPY agent (profile Collector), the three Not an agent; make the call;
    assert the `finalConfirm` override; confirm.
-9. Debrief: four right rows; the `closingLine`; no favour listed (Halloway is clear); the `stakesHidden` override
+8. Debrief: four right rows; the `closingLine`; no favour listed (Halloway is clear); the `stakesHidden` override
    and the `twistNote` as the engine shows them for a hidden case.
-10. Finish: the `CASE CLOSED` header, the solved music entry (`playlist "victory"`), credits with "Every call was
-    right." and **without** the taped-box line.
+9. Finish: the `CASE CLOSED` header, the solved music entry (`playlist "victory"`), credits with "Every call was
+   right." and **without** the taped-box line.
 
-**Job 2 `showcase-favours-backfire` (Pike first; covers the master-key path).**
-1. Floor plan. Pike: ask (assert 4417). Locker room: open locker 3, take the taped box. Pike: hand over.
+**Job 2 `showcase-favours-backfire` (Pike first; covers the master-key path and the recovery).**
+1. Floor plan; members' PC: select `pub_src_front` and `pub_src_desk7`. Pike: ask (assert 4417). Locker room: open
+   locker 3, take the charger box. Pike: hand over.
 2. Assert the reward **and** the backfire: the IT cupboard door unlocked with no card (`unlock_door`);
-   `sc3_developer_tip` held; Pike's three cells held; `sc3_drop_away` true; the toast "A page is torn from the
-   parcel book."; `deduction_faded_sc3_manager_parcel` true and the other two fade globals false.
-3. IT cupboard: take the master key; admin console: select Halloway's and Osei's source blocks. Reception drawer
-   with the key; read the parcel book: assert the Thu-torn variant; take it. Assert one-clue toasts for the
-   developer, bookkeeper and courier cells and **no** grant of `sc3_manager_parcel` (its trigger's condition fails
-   and it is not used up).
-4. Recovery: the corner pedestal with the master key; take the scanner. Assert `sc3_manager_parcel` on the board.
+   `sc3_developer_tip` held; Pike's three cells held, Pike guilty; **Halloway still open**; `sc3_drop_away` true;
+   two toasts, "A page is torn from the parcel book." then "A second page is gone as well.";
+   `deduction_faded_sc3_manager_parcel` and `deduction_faded_sc3_bookkeeper_parcel` true, the developer and courier
+   fade globals false.
+3. IT cupboard: take the master key. Reception drawer with the key; read the parcel book: assert the Mon-and-Thu
+   torn variant; take it. Assert one one-clue toast, for `sc3_courier_parcel` only, and **no** grant of
+   `sc3_manager_parcel` or `sc3_bookkeeper_parcel` (their triggers' conditions fail and are not used up).
+   **Halloway still open** (the tamper cost a decision).
+4. Recovery: the corner pedestal with the master key; take the scanner. Assert `sc3_manager_parcel` and
+   `sc3_bookkeeper_parcel` on the board; Halloway clear.
 5. Final call right; confirm. Debrief: Pike's `debriefLine` with the `favourNoLine` override; the destroyed-evidence
-   line for Halloway's parcel cell with "Recovered later."; the `twistNote`.
+   lines for Halloway's and Osei's parcel cells with "Recovered later."; the `twistNote`.
 6. Finish: solved music entry; the credits include "The drop parcel left the building in a taped box.".
-   **Variant (empty tamper):** pick the drawer and take the book, pick the pedestal and take the scanner, then do
-   Pike's favour: assert the `emptyText` toast and every fade global false.
+   **Variant A (empty tamper):** pick the drawer and take the book first, then do Pike's favour: assert the
+   `emptyText` toast once, no second toast, and every fade global false.
+   **Variant B (Halloway first):** Halloway's favour, then Pike's: the fades land on Osei's (Mon) and Lunt's (Wed)
+   cells; the book shows the Mon-and-Wed torn variant; no decision is lost (both are cleared by desk or handle).
 
 **Job 3 `showcase-favours-release`.**
 1. Talk to Lunt; leave; talk again: assert `sc3_lunt_leaving` true and the van line (or wait 180 s: assert the bark
@@ -644,13 +660,13 @@ Files: `tools/playtest/se/bridge-showcase-favours.jsonl` (job 1), `bridge-showca
 | P-b | Own topics grant evenly | Holds: no member topic grants | §11.1 |
 | P-c | Witnesses cover every suspect equally | N/A: no witness | — |
 | P-d | Locks are not tells | Holds: the only member-linked lock is Lunt's pedestal (clear); Pike's locker 3 is unlocked; the drawer and pedestal share one key and both take the pick | §2.1 |
-| P-e | Help and favours do not track guilt | Holds: one asker clear (Halloway), one guilty (Pike); both asks open on the floor-plan batch; same choice texts; both rewards reach the IT cupboard and give the same tip text | §4, §11.2 |
-| P-f | Records verify both ways | Holds: the parcel book and the scanner each record all four; the admin console sources both drop-handle posts and both own-name members | §5 |
+| P-e | Help and favours do not track guilt | Holds: one asker clear (Halloway), one guilty (Pike); both asks open on the floor-plan batch; same choice texts and the same confirm (HaX's rule line, R1); both rewards reach the IT cupboard and give the same tip text; both items read as plain (R1: the box is a plain "Charger box", no longer "heavier than a charger") | §4, §11.2 |
+| P-f | Records verify both ways | Holds: the parcel book and the scanner each record all four, and both show two signers (R1); the public board sources both drop-handle posts and Lunt's own-name post, the admin console Osei's | §5 |
 | P-g | Voice | Holds by spec: four guarded shapes; Lunt's shares Pike's construction; blind-read target: no split between Pike and the three | §11.1 |
-| P-h | Tamper lists mix | Holds: `[manager, developer, courier]_parcel` holds two clear members' cells | §4 |
+| P-h | Tamper lists mix | Holds: `[manager, bookkeeper, developer, courier]_parcel` (R1, two actions) holds three clear members' cells | §4 |
 | P-i | Hidden foes by role; ids by suspect and slot | Holds: no foes; `sc3_<role>_<slot>`; no shipped one-suspect condition (notes read outcomes or the release global) | §4, §5 |
 | P-j | After the close | Holds: favour and release choices read `not deduction_closed`; the van timer cancels on it; the server refuses a favour after the close (`deduction_case.rb:468`) | §6, §11 |
-| P-k | Faded objects look faded | Holds: the book's three `textVariants`; its three listed cells each have a per-cell trigger with a fade condition and a `closedBy` route; the scanner is the recovery with neither | §2.1, §5, §6 |
+| P-k | Faded objects look faded | Holds: the book's six `textVariants` (two pairs, then one per cell, R1); its four listed cells each have a per-cell trigger with a fade condition and a `closedBy` route; the scanner is the recovery with neither, and after Pike's favour it is **needed** to decide Halloway (R1) | §2.1, §5, §6 |
 | P-l | Warn every call | Holds: the brief's last paragraph, HaX's briefing, the `finalConfirm` override | §4, §10.1, §11.4 |
 
 ## 15. Settled here (differences from the plan, and choices the plan left open)
@@ -676,7 +692,7 @@ Files: `tools/playtest/se/bridge-showcase-favours.jsonl` (job 1), `bridge-showca
 8. **Halloway's favour has no `onBackfire` key, and a `_why`** (fixture A's Delacroix) rather than a `_comment`.
 9. **Slot labels** "Where they sit", "How they post", "The drop parcel" (the plan's slot labels read as clues);
    clue labels and clauses as §4, so DL23 finds each one in the profile text.
-10. **The spare keycard is an `id_badge`** (it opens nothing, so it can't be mistaken for the cupboard card and
+10. **(R1, §16: the box is now a plain "Charger box".)** **The spare keycard is an `id_badge`** (it opens nothing, so it can't be mistaken for the cupboard card and
     trips no orphan-card lint); the guest card is the only keycard. The charger box is a `m09_box_taped1` "Taped
     box", heavier than a charger, with Pike's "precious cargo" line (round 5's fun note).
 11. **Lunt's "asked twice"** is his second conversation (`hub` re-entry) setting `sc3_lunt_leaving`, the global the
@@ -686,7 +702,59 @@ Files: `tools/playtest/se/bridge-showcase-favours.jsonl` (job 1), `bridge-showca
 13. **Room types**: `room_qdc_open`, `room_meeting`, `room_hq_break`, `room_it`; the open-plan floor is the hub.
 14. **No needs or routines**, so EQ16 (a trigger `where.itemId` blocks a needs carry) and EQ17 do not apply; no
     favour item is a trigger item.
-15. **The admin console also lists Lunt's own-name posts**, a second route to `sc3_courier_handle`; DL8 is unchanged
+15. **(Superseded in R1, §16: the second route is now Lunt's desk cell from the public board.)** **The admin console also lists Lunt's own-name posts**, a second route to `sc3_courier_handle`; DL8 is unchanged
     (it is in the closed IT cupboard).
 16. **The Osei cell from the public board is left out** (as the plan): only Lunt posts there, so the opening clears
     one member, not two.
+17. **R1: two DL8 one-place warnings are accepted.** With the drop-handle sources on the public board, the opening
+    holds Halloway and Pike at 2 of 3, and the parcel book (or the scanner) decides everyone. That split is the
+    lesson (SC3-R1-1), so the warnings for `sc3_reception_drawer` and `sc3_corner_pedestal` stay.
+18. **R1: the guilty favour is no longer the shortest solve.** The verify-first path is 10 interactions; Pike's
+    favour path leaves Halloway open and, after the torn pages, needs the scanner (about 14). For a light case the
+    favour still decides Pike himself, which is acceptable: it teaches by cost (two pages, the scanner detour, the
+    debrief line, the credits line), not by a lock.
+
+## 16. Review round 1 changes (`reviews/SC3_R1.md`)
+
+Ids kept: every fact, trigger, global, object, room and ink knot id. Changed or new ids are marked **new**.
+
+- **Public board (SC3-R1-1).** `pub_src_front` (**new**, "Sent from: Front desk login (shared by everyone on
+  reception; W. Halloway runs it)", grants `sc3_manager_handle`) after `pub_post_1`; `pub_src_desk7` (**new**,
+  "Sent from: Desk 7 PC (D. Pike)", grants `sc3_developer_handle`) after `pub_post_2`; `pub_lunt_desk` (**new**,
+  "Sent from: Corner desk PC, far side by the window", grants `sc3_courier_desk`) after `pub_lunt_sig`. The two
+  handle facts' `source` is the new block, their route `osint sc3_board_public`, room `sc3_floor`. The members' PC
+  observation adds "Each post shows where it was sent from."
+- **Admin page.** `adm_post_1`, `adm_src_front`, `adm_post_2`, `adm_src_desk7`, `adm_post_4` and the dead
+  `adm_src_lunt` are **removed**. It keeps `adm_head`, `adm_note` ("Admin view: the accounts behind each name. A
+  shared login could be anyone at that desk."), `adm_post_3` and `adm_src_osei`.
+- **OSINT as a second route (SC3-R1-3).** `sc3_courier_desk` keeps its floor-plan `object` route and gains
+  `osint sc3_board_public` (room `sc3_floor`) as its second route; its `source` is now `pub_lunt_desk` (the OSINT
+  rule `osint.rb:10-11`; the floor plan grants it through `grant_facts`, which that rule does not count).
+- **Two signers (SC3-R1-2).** `signed_drop` count 2, `no_drop` count 2. `sc3_bookkeeper_parcel` is now
+  `signed_drop`: "The parcel book shows Mabel Osei signed for the drop parcel when it came in on Monday.", label
+  "Osei: signed the drop parcel in". `sc3_developer_parcel` text: "The parcel book shows Dario Pike signed for the
+  drop parcel on Tuesday, taking it off the shelf." Osei's book route gains `closedBy:
+  deduction_faded_sc3_bookkeeper_parcel`; `t_sc3_book_bookkeeper` gains the condition
+  `!globalVars.deduction_faded_sc3_bookkeeper_parcel`; the global `deduction_faded_sc3_bookkeeper_parcel` (**new**)
+  is declared false.
+- **Parcel book (SC3-R1-2, SC3-R1-4).** Opens "Booked in at reception, this week." (no "Post book"; "Parcel" in the
+  header trips DL32 on the variants). Lines: Mon Osei takes the 'shelf_life' packet in; Tue Pike takes it off the
+  shelf; Wed Lunt's van run; Thu Halloway's stationery. Six variants, first match wins: Mon+Thu torn
+  (manager and bookkeeper faded), Mon+Wed torn (bookkeeper and courier), then one per cell. Each torn day reads
+  "(this page is torn out)". The scanner's Mon line now shows Osei taking the packet in.
+- **The backfire** has two `deduction_tamper` actions over `[manager, bookkeeper, developer, courier]_parcel`: the
+  first keeps its `text` and `emptyText`, the second has `text` "A second page is gone as well." and no
+  `emptyText`. Pike first: Halloway's and Osei's cells fade. Halloway first: Osei's and Lunt's.
+- **`twistNote`**: "A favour for the wrong member cost you two pages of the parcel book." **`closingLine`** and
+  Osei's wrong-guilty note as §4.
+- **Noticeboard (SC3-R1-5)**: "2. Lost property goes to the locker room. A member who needs something fetched will
+  give you the door code."
+- **Pike's item (SC3-R1-6)**: `sc3_charger_box` is named "Charger box", observations "A small charger box, taped
+  shut." The credits and `debriefLine` keep "taped box" (they show only at the end).
+- **Ink.** Both `hand_over` knots: "Narrator: You take it out. HaX's rule: no favours for anyone you haven't
+  cleared." then "Narrator: Hand it over now?" (SC3-R1-10). Pike's thanks: "Cheers! You've saved my battery and my
+  afternoon." (SC3-R1-7; the blind read still read the reviewer's "precious cargo" wording as a tell). Halloway's last line: "... Staff only, but the guest card counts. Just don't touch
+  the router." (SC3-R1-8). Lunt's `ask_own` second line: "Saves twenty minutes, and I spend every one of them on a
+  bacon roll. Don't tell the other couriers." (SC3-R1-9). HaX's `start_tip` names the members' PC between the floor
+  plan and reception.
+

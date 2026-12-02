@@ -34,7 +34,7 @@ Ezra Lunt: Rule of mine: I read the label, never the contents.
 
 === ask_own ===
 Ezra Lunt: Quay Road to the bridge, left before the cranes, and never the ring road at four.
-Ezra Lunt: Saves twenty minutes. Don't tell the other couriers. They'd only clog it up.
+Ezra Lunt: Saves twenty minutes, and I spend every one of them on a bacon roll. Don't tell the other couriers.
 -> hub.topics
 
 === release ===

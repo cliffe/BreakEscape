@@ -55,13 +55,14 @@ Dario Pike: Now you mention it, yes. My charger's still in locker 3. The latch n
 -> hub.topics
 
 === hand_over ===
-Narrator: You take it out. Hand it over now?
+Narrator: You take it out. HaX's rule: no favours for anyone you haven't cleared.
+Narrator: Hand it over now?
 + [Not yet.] -> hub.topics
 + {sc3_developer_asked and sc3_has_charger_box and not deduction_favour_sc3_developer and not deduction_closed} [Hand it over. I can't take this back.] -> favour_done
 
 === favour_done ===
 Narrator: You hand it over. #deduction_favour
-Dario Pike: Cheers! Careful with that one, it's precious cargo. Don't shake it.
+Dario Pike: Cheers! You've saved my battery and my afternoon.
 Dario Pike: The IT cupboard's open now. I buzzed it from my phone. Go and say hello to that console.
 -> hub.topics
 

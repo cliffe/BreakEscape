@@ -31,7 +31,8 @@ You get one call, and I act on every name you give me. Make it count.
 + [Talk later.] -> bye
 
 === start_tip ===
-The floor plan on the wall first. Then see what's locked away at reception.
+The floor plan on the wall first. Then the members' PC: the forum shows where each post was sent from.
+Then see what's locked away at reception.
 Your kit has a pick that likes old desk locks. Use it before you owe anyone anything.
 -> hub.choices
 

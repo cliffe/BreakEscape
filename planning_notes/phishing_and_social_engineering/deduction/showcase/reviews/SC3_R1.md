@@ -179,3 +179,32 @@ Pike leads by 4 points, which is within noise; the lead comes from SC3-R1-6 and 
 | Blocker | 0 |
 | Major | 3 |
 | Minor | 7 |
+
+## Round 1 outcomes
+
+Applied by the R1 fixer (2026-12-02). Full change list for the bridge writer: `cases/SC3_CASE_SHEET.md` §16
+(§12, §13 and §14 are rewritten to match).
+
+| Finding | Outcome |
+|---|---|
+| SC3-R1-1 | **Fixed, option (a).** `pub_src_front` and `pub_src_desk7` (new ids) on the public board grant the two `drop_handle` cells; the admin page loses `adm_post_1/2/4`, `adm_src_front`, `adm_src_desk7` and the dead `adm_src_lunt`. Opening: Lunt clear, Osei clear by count, Halloway and Pike open at 2 of 3 (DL8 pass). HaX's start tip now runs floor plan, members' PC, reception. The two DL8 one-place warnings (drawer, pedestal) are accepted in sheet §15.17 |
+| SC3-R1-2 | **Fixed, option (a) with Osei as the second signer.** `signed_drop` 2, `no_drop` 2; Osei signs the packet in on Monday, Pike takes it off the shelf on Tuesday. The backfire runs two tampers over `[manager, bookkeeper, developer, courier]_parcel`, so Pike-first tears Halloway's and Osei's pages and the book no longer decides Halloway: the scanner is needed (checked with `DeductionEval.evaluate_all`). New global `deduction_faded_sc3_bookkeeper_parcel`; Osei's book route has `closedBy`. `twistNote` "...cost you two pages of the parcel book."; job 2 rewritten (§13.1). Verify-first path 10 interactions, Pike's path about 14 (§15.18) |
+| SC3-R1-3 | **Fixed.** `sc3_courier_desk` keeps the floor-plan object route and gains `osint sc3_board_public` from the new `pub_lunt_desk` field (source moved there; `grant_facts` does not count against `osint.rb:10-11`) |
+| SC3-R1-4 | Fixed: the book opens "Booked in at reception, this week." ("Parcel book" in the header trips DL32 on the variants) |
+| SC3-R1-5 | Fixed: "A member who needs something fetched will give you the door code." |
+| SC3-R1-6 | Fixed: "Charger box", "A small charger box, taped shut." |
+| SC3-R1-7 | Fixed, but not with the suggested words: the blind read still took "precious cargo" as Pike's tell, so the line is "Cheers! You've saved my battery and my afternoon." |
+| SC3-R1-8 | Fixed as suggested |
+| SC3-R1-9 | Fixed: the bacon-roll beat |
+| SC3-R1-10 | Fixed: both `hand_over` knots open with "HaX's rule: no favours for anyone you haven't cleared." |
+
+Proof: validator `--strict-social --no-graph` 0 errors, 6 warnings (the two accepted DL8 one-place notes plus the
+older non-DL ones); ink compiled (5/5); dialoguelint no findings; inkcheck and loopcheck clean on `start` and `hub`
+of all five, and on both askers holding their item.
+
+Blind read (fresh Sonnet, with the start lockpick, record texts withheld for part A): Pike 55, Halloway 20, Osei 15,
+Lunt 10. The reader found the two-place handle "interesting" and named the verify path in order (floor plan,
+members' PC, drawer by pick) unprompted. Pike's lead came from the public evidence (desk 7 handle) plus the old thank
+-you line and the lid label, both since neutralised. With the records, the reader named Pike and called Osei's
+signature "a good decoy, not a red herring". Open: the reader found Osei's and Lunt's warm topics flat; and the
+confirm still does not say what a favour costs, which is by design for hidden stakes.

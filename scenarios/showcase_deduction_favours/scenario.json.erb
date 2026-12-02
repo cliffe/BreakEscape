@@ -188,6 +188,7 @@
     "deduction_faded_sc3_manager_parcel": false,
     "deduction_faded_sc3_developer_parcel": false,
     "deduction_faded_sc3_courier_parcel": false,
+    "deduction_faded_sc3_bookkeeper_parcel": false,
     "sc3_briefed": false,
     "sc3_manager_asked": false,
     "sc3_developer_asked": false,
@@ -249,7 +250,8 @@
           ],
           "place": "the parcel book in the reception drawer"
         }
-      ]
+      ],
+      "condition": "!globalVars.deduction_faded_sc3_bookkeeper_parcel"
     },
     {
       "id": "t_sc3_book_courier",
@@ -459,7 +461,7 @@
           "sprite": "notice_board1",
           "readable": true,
           "observations": "A cork noticeboard by the door.",
-          "text": "QUAYSIDE WORKS: HOUSE RULES\n1. Parcels are booked in at reception and wait on the post shelf.\n2. Lost property goes to the locker room. Any member can give you the door code.\n3. The members' forum is open on the members' PC.\n4. The IT cupboard is staff only."
+          "text": "QUAYSIDE WORKS: HOUSE RULES\n1. Parcels are booked in at reception and wait on the post shelf.\n2. Lost property goes to the locker room. A member who needs something fetched will give you the door code.\n3. The members' forum is open on the members' PC.\n4. The IT cupboard is staff only."
         },
         {
           "type": "osint-workstation",
@@ -470,7 +472,7 @@
             "x": 1,
             "y": 3
           },
-          "observations": "A shared PC, open on the members' forum.",
+          "observations": "A shared PC, open on the members' forum. Each post shows where it was sent from.",
           "minigameData": {
             "siteIds": [
               "sc3_board_public"
@@ -496,19 +498,31 @@
               "name": "Parcel book",
               "takeable": true,
               "readable": true,
-              "text": "Post book, this week.\nMon: two boxes for desk 4. Sgd. M. Osei.\nTue: one small packet, no sender, held for 'shelf_life'. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway.",
+              "text": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway.",
               "textVariants": [
                 {
+                  "condition": "globalVars.deduction_faded_sc3_manager_parcel && globalVars.deduction_faded_sc3_bookkeeper_parcel",
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
+                },
+                {
+                  "condition": "globalVars.deduction_faded_sc3_bookkeeper_parcel && globalVars.deduction_faded_sc3_courier_parcel",
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
+                },
+                {
                   "condition": "globalVars.deduction_faded_sc3_manager_parcel",
-                  "value": "Post book, this week.\nMon: two boxes for desk 4. Sgd. M. Osei.\nTue: one small packet, no sender, held for 'shelf_life'. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (the page is torn out here)"
+                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
+                },
+                {
+                  "condition": "globalVars.deduction_faded_sc3_bookkeeper_parcel",
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway."
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_developer_parcel",
-                  "value": "Post book, this week.\nMon: two boxes for desk 4. Sgd. M. Osei.\nTue: (the page is torn out here)\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway."
+                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: (this page is torn out)\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway."
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_courier_parcel",
-                  "value": "Post book, this week.\nMon: two boxes for desk 4. Sgd. M. Osei.\nTue: one small packet, no sender, held for 'shelf_life'. Sgd. D. Pike.\nWed: (the page is torn out here)\nThu: stationery for reception. Sgd. W. Halloway."
+                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
                 }
               ]
             }
@@ -555,7 +569,7 @@
               "name": "Handheld scanner, docked",
               "takeable": true,
               "readable": true,
-              "text": "Courier scanner, this week's signatures.\nMon 10:12 desk 4, two boxes: M. Osei.\nTue 16:40 post shelf, one parcel for 'shelf_life': D. Pike.\nWed 09:05 van run out: E. Lunt.\nThu 11:30 reception, stationery: W. Halloway."
+              "text": "Courier scanner, this week's signatures.\nMon 10:12 front door, one packet for 'shelf_life', taken in: M. Osei.\nTue 16:40 post shelf, the 'shelf_life' packet: D. Pike.\nWed 09:05 van run out: E. Lunt.\nThu 11:30 reception, stationery: W. Halloway."
             }
           ],
           "locked": true,
@@ -621,9 +635,9 @@
             {
               "type": "m09_box_taped1",
               "id": "sc3_charger_box",
-              "name": "Taped box",
+              "name": "Charger box",
               "takeable": true,
-              "observations": "A small box, taped shut. Heavier than a charger.",
+              "observations": "A small charger box, taped shut.",
               "onPickup": {
                 "setVariable": {
                   "sc3_has_charger_box": true
@@ -798,7 +812,7 @@
         "text": "The floor plan puts Ezra Lunt at the corner desk on the far side, by the window.",
         "label": "Lunt: the corner desk, far side",
         "subject": "sc3_courier",
-        "source": "sc3_floor_plan",
+        "source": "pub_lunt_desk",
         "deduction": {
           "suspect": "sc3_courier",
           "clue": "far_side",
@@ -807,6 +821,11 @@
               "via": "object",
               "id": "sc3_floor_plan",
               "place": "the floor plan on the wall"
+            },
+            {
+              "via": "osint",
+              "id": "sc3_board_public",
+              "room": "sc3_floor"
             }
           ]
         }
@@ -815,15 +834,15 @@
         "text": "The drop handle shelf_life posted from the front desk's shared login, which Wren Halloway runs.",
         "label": "Halloway: her front desk login posts as the drop handle",
         "subject": "sc3_manager",
-        "source": "adm_src_front",
+        "source": "pub_src_front",
         "deduction": {
           "suspect": "sc3_manager",
           "clue": "drop_handle",
           "routes": [
             {
               "via": "osint",
-              "id": "sc3_board_admin",
-              "room": "sc3_it_cupboard"
+              "id": "sc3_board_public",
+              "room": "sc3_floor"
             }
           ]
         }
@@ -832,15 +851,15 @@
         "text": "The drop handle shelf_life posted from desk 7, Dario Pike's desk.",
         "label": "Pike: desk 7 posts as the drop handle",
         "subject": "sc3_developer",
-        "source": "adm_src_desk7",
+        "source": "pub_src_desk7",
         "deduction": {
           "suspect": "sc3_developer",
           "clue": "drop_handle",
           "routes": [
             {
               "via": "osint",
-              "id": "sc3_board_admin",
-              "room": "sc3_it_cupboard"
+              "id": "sc3_board_public",
+              "room": "sc3_floor"
             }
           ]
         }
@@ -903,7 +922,7 @@
         }
       },
       "sc3_developer_parcel": {
-        "text": "Dario Pike signed for the drop parcel on Tuesday.",
+        "text": "The parcel book shows Dario Pike signed for the drop parcel on Tuesday, taking it off the shelf.",
         "label": "Pike: signed for the drop parcel",
         "subject": "sc3_developer",
         "source": "sc3_reception_drawer",
@@ -926,18 +945,19 @@
         }
       },
       "sc3_bookkeeper_parcel": {
-        "text": "The parcel book shows Mabel Osei never signed for the drop parcel.",
-        "label": "Osei: never signed for it",
+        "text": "The parcel book shows Mabel Osei signed for the drop parcel when it came in on Monday.",
+        "label": "Osei: signed the drop parcel in",
         "subject": "sc3_bookkeeper",
         "source": "sc3_reception_drawer",
         "deduction": {
           "suspect": "sc3_bookkeeper",
-          "clue": "no_drop",
+          "clue": "signed_drop",
           "routes": [
             {
               "via": "trigger",
               "id": "t_sc3_book_bookkeeper",
-              "place": "the parcel book in the reception drawer"
+              "place": "the parcel book in the reception drawer",
+              "closedBy": "deduction_faded_sc3_bookkeeper_parcel"
             },
             {
               "via": "trigger",
@@ -1011,11 +1031,25 @@
                   "text": "Collection Tuesday, usual shelf. Small box."
                 },
                 {
+                  "id": "pub_src_front",
+                  "kind": "field",
+                  "label": "Sent from",
+                  "value": "Front desk login (shared by everyone on reception; W. Halloway runs it)",
+                  "fact": "sc3_manager_handle"
+                },
+                {
                   "id": "pub_post_2",
                   "kind": "post",
                   "author": "sc3_handle_shelf_life",
                   "date": "Thursday last week",
                   "text": "Thanks all. Same again next week."
+                },
+                {
+                  "id": "pub_src_desk7",
+                  "kind": "field",
+                  "label": "Sent from",
+                  "value": "Desk 7 PC (D. Pike)",
+                  "fact": "sc3_developer_handle"
                 },
                 {
                   "id": "pub_post_3",
@@ -1030,6 +1064,13 @@
                   "label": "Posted by",
                   "value": "Ezra Lunt, his own account",
                   "fact": "sc3_courier_handle"
+                },
+                {
+                  "id": "pub_lunt_desk",
+                  "kind": "field",
+                  "label": "Sent from",
+                  "value": "Corner desk PC, far side by the window",
+                  "fact": "sc3_courier_desk"
                 }
               ]
             }
@@ -1054,35 +1095,7 @@
                 },
                 {
                   "id": "adm_note",
-                  "text": "Admin view. Each post shows the login and the desk it came from. A shared login could be anyone at that desk."
-                },
-                {
-                  "id": "adm_post_1",
-                  "kind": "post",
-                  "author": "sc3_handle_shelf_life",
-                  "date": "Monday",
-                  "text": "Collection Tuesday, usual shelf. Small box."
-                },
-                {
-                  "id": "adm_src_front",
-                  "kind": "field",
-                  "label": "Posted from",
-                  "value": "Front desk account (shared login, run by W. Halloway)",
-                  "fact": "sc3_manager_handle"
-                },
-                {
-                  "id": "adm_post_2",
-                  "kind": "post",
-                  "author": "sc3_handle_shelf_life",
-                  "date": "Thursday last week",
-                  "text": "Thanks all. Same again next week."
-                },
-                {
-                  "id": "adm_src_desk7",
-                  "kind": "field",
-                  "label": "Posted from",
-                  "value": "Desk 7 (D. Pike)",
-                  "fact": "sc3_developer_handle"
+                  "text": "Admin view: the accounts behind each name. A shared login could be anyone at that desk."
                 },
                 {
                   "id": "adm_post_3",
@@ -1097,19 +1110,6 @@
                   "label": "Posted from",
                   "value": "M. Osei's own account, desk 4. No other handle.",
                   "fact": "sc3_bookkeeper_handle"
-                },
-                {
-                  "id": "adm_post_4",
-                  "kind": "post",
-                  "author": "sc3_courier",
-                  "date": "Tuesday",
-                  "text": "Van runs at 9 and 4. Leave outgoing parcels on the corner desk."
-                },
-                {
-                  "id": "adm_src_lunt",
-                  "kind": "field",
-                  "label": "Posted from",
-                  "value": "E. Lunt's own account, corner desk. No other handle."
                 }
               ]
             }
@@ -1172,13 +1172,13 @@
         "signed_drop": {
           "slot": "parcel",
           "label": "signed for the drop parcel",
-          "count": 1,
+          "count": 2,
           "clause": "signed for the drop parcel"
         },
         "no_drop": {
           "slot": "parcel",
           "label": "never signed for it",
-          "count": 3
+          "count": 2
         }
       },
       "profiles": [
@@ -1231,7 +1231,7 @@
       "stakes": {
         "rigidity": "light",
         "disclosure": "hidden",
-        "twistNote": "A favour for the wrong member cost you evidence.",
+        "twistNote": "A favour for the wrong member cost you two pages of the parcel book.",
         "onRightGuilty": [],
         "onWrongGuilty": [],
         "onMissedGuilty": [],
@@ -1291,11 +1291,22 @@
               "type": "deduction_tamper",
               "facts": [
                 "sc3_manager_parcel",
+                "sc3_bookkeeper_parcel",
                 "sc3_developer_parcel",
                 "sc3_courier_parcel"
               ],
               "text": "A page is torn from the parcel book.",
               "emptyText": "Someone has been at the parcel book, but you'd already read every page."
+            },
+            {
+              "type": "deduction_tamper",
+              "facts": [
+                "sc3_manager_parcel",
+                "sc3_bookkeeper_parcel",
+                "sc3_developer_parcel",
+                "sc3_courier_parcel"
+              ],
+              "text": "A second page is gone as well."
             }
           ],
           "debriefLine": "You fetched Dario Pike's taped box before clearing him. It was the drop parcel, and it left the building with him."
@@ -1308,7 +1319,7 @@
         "noBlameAllRight": "Every call matched the evidence. The drop is shut down."
       },
       "debrief": {
-        "closingLine": "The drop handle posted from two places: desk 7 and the front desk's shared login. A shared login names an account, not a person, so one handle match was never proof; the parcel book's one signature was. And a favour buys access whoever is asking: the reward told you nothing about who asked.",
+        "closingLine": "The drop handle posted from desk 7 and from the front desk's shared login, and two members signed for the parcel. A shared login names an account, not a person: one match was never proof, only all three together. And a favour buys access whoever is asking: the reward told you nothing about who asked.",
         "notes": [
           {
             "suspect": "sc3_courier",
@@ -1323,7 +1334,7 @@
           {
             "suspect": "sc3_bookkeeper",
             "condition": "globalVars.deduction_outcome_sc3_bookkeeper === 'wrong_guilty'",
-            "text": "Mabel Osei sits by the shelf, but she posts only under her own name and never signed for the drop."
+            "text": "Mabel Osei sits by the shelf and signed the drop parcel in, but she posts only under her own name. Two out of three is not the profile."
           },
           {
             "suspect": "sc3_courier",
