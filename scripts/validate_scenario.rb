@@ -5486,6 +5486,10 @@ rescue => e
   []
 end
 
+# The player starter avatars (BreakEscape::PlayerPreference::DEFAULT_SPRITE and HOOD_STARTERS, with the legacy
+# keys PlayerPreference.current_sprite maps to them); no NPC may wear one (lints_extra X22)
+PLAYER_STARTER_SPRITES = %w[female_hacker_hood_v2 male_hacker_hood_v2 female_hacker_hood male_hacker_hood].freeze
+
 def check_recurring_bugs(json_data, repo_root)
   issues = []
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
@@ -5600,6 +5604,15 @@ def check_recurring_bugs(json_data, repo_root)
     next if npc['npcType'] == 'phone'
     path = "rooms/#{rid}/npcs[#{i}]"
     sheet = npc['spriteSheet']
+    # lints_extra X22: a player starter avatar (PlayerPreference DEFAULT_SPRITE and HOOD_STARTERS, which
+    # tools/playtest/lib/avatar_swap.rb prefers) on an NPC makes the player and the NPC look alike and breaks
+    # the playtest avatar tooling (fixture A's Lookout, SC5's cleaner)
+    # An error in a deduction case; a warning elsewhere until the one shipped case (chat_minigame_demo's vega) is fixed.
+    if PLAYER_STARTER_SPRITES.include?(sheet)
+      level = json_data['social'].is_a?(Hash) && json_data['social'].key?('deduction') ? '❌ ERROR:' : '⚠️ WARNING:'
+      issues << "#{level} '#{path}' (#{npc['id']}) uses spriteSheet '#{sheet}', a player starter avatar: the player " \
+                "may wear it too. Give the NPC another sheet."
+    end
     if %w[person both].include?(npc['npcType'])
       world_sheet = sheet || 'hacker'
       unless sheet_loadable.call(world_sheet)
