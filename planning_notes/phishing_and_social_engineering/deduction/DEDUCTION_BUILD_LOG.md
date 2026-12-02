@@ -131,3 +131,34 @@ Base `61ad3524d` (main `7c3512d20` plus the setup docs); port edit `f9c082aaf` (
 - **Board opens:** every case-file board in the row opens and closes cleanly (boards outside the start room
   need an `enter` first). **Loads:** m09 and m10 load with no errors (diff and status hashes empty).
   **showEndScreen** via `test_simple_success`: one "MISSION COMPLETE" overlay, "Return to Missions".
+
+Spike scenario moved to `tmp/delete/test_social_deduction_spike-2026-12-02` (git-ignored) after F1-F4.
+
+## Wave 0 fold reviews
+
+- R1 (opus55, `reviews/W0_fold_R1.md`): 1 blocker, 3 major, 6 minor, all fixed in `1e56742c6`. The blocker
+  filed **AP-3** (P10-OT changes the offline credits title for every mission): held until the user approves.
+- R2 (opus55, `reviews/W0_fold_R2.md`): 0 blockers, 1 major (Finish in a concluded mission must retry), 8
+  minor; fixes in progress (Sonnet), including E and G code follow-ups.
+
+## Wave 1
+
+| Packet | Model | Commits | Proof (re-run by the orchestrator) |
+|---|---|---|---|
+| P10-CB timeline fact form | Sonnet | 6dd69e721 | own test PASS; 5 command-board tests pass |
+| P10-D triggers | Sonnet | 61b5bd215, 4a490e29e | own test PASS (27 tests) |
+| P10-G ink tags | Sonnet | 3070da295, 7d432bbbe | own test PASS (17); 16 chat-helpers tests pass |
+| P10-E actions | opus55 | 7a3875c8d, d077db208 | own test PASS (17); 34 apply-actions tests pass |
+| P10-A evaluator | opus55 | 651280409 | own test PASS (84); 62 conformance cases; full state walks of A, B, C (and D with `DEDUCTION_FULL=1`) agree with the sim oracle |
+| P10-H1 board model | Sonnet | running | |
+
+Notes for later packets:
+- **P10-U1:** `core/game.js` calls `installScenarioTriggers({ scenario: gameScenario, dispatcher:
+  window.eventDispatcher, applyActions: window.applyActions })` beside `watchReadinessGlobals`, before the
+  `game_loaded` emit. In `lose_ally`, "registered" means `npcManager.getNPC(npc)` is set.
+- **P10-B (Ruby port):** `conformance.json` also carries per-suspect `matchedClause`, `brokenClause` and
+  `heldDeciders`; the port checks these too. The JS module exports `buildContext(held, deduction,
+  intelFacts)`; `evalRule(rule, sid, ctx, { counting: false })` is the reduced evaluation behind `decidedBy`.
+- `applyActions` now takes an options object (`source, gameId, objectId, objectData, npcId`) and passes it
+  to the route form unread; `null` options no longer throw.
+- P10-A ran `git checkout --` once on its own just-committed test file (restoring it); no other file touched.
