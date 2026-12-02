@@ -1,0 +1,363 @@
+abena_asante	lead-jab_south	changed	EXPECTED
+abena_asante	taking-punch_north-east	changed	EXPECTED
+# abena_asante: 2 strips differ, 0 unexpected, 0 fixes not visible
+adaeze_okafor	falling-back-death_north-east	changed	EXPECTED
+adaeze_okafor	falling-back-death_north-west	changed	EXPECTED
+# adaeze_okafor: 2 strips differ, 0 unexpected, 0 fixes not visible
+agnieszka_duda	falling-back-death_north	changed	EXPECTED
+agnieszka_duda	falling-back-death_north-east	changed	EXPECTED
+agnieszka_duda	falling-back-death_north-west	changed	EXPECTED
+# agnieszka_duda: 3 strips differ, 0 unexpected, 0 fixes not visible
+ama_owusu	breathing-idle_north	changed	EXPECTED
+ama_owusu	cross-punch_north	changed	EXPECTED
+ama_owusu	cross-punch_north-west	changed	EXPECTED
+ama_owusu	falling-back-death_north	changed	EXPECTED
+ama_owusu	falling-back-death_north-east	changed	EXPECTED
+ama_owusu	falling-back-death_north-west	changed	EXPECTED
+ama_owusu	falling-back-death_south-west	changed	EXPECTED
+ama_owusu	lead-jab_north	changed	EXPECTED
+ama_owusu	taking-punch_north	changed	EXPECTED
+ama_owusu	taking-punch_north-west	changed	EXPECTED
+ama_owusu	taking-punch_south	changed	EXPECTED
+ama_owusu	walk_north	changed	EXPECTED
+# ama_owusu: 12 strips differ, 0 unexpected, 0 fixes not visible
+amy_clarke	cross-punch_north	changed	EXPECTED
+amy_clarke	falling-back-death_south	changed	EXPECTED
+# amy_clarke: 2 strips differ, 0 unexpected, 0 fixes not visible
+anjali_rao	cross-punch_north	changed	EXPECTED
+anjali_rao	taking-punch_north	changed	EXPECTED
+anjali_rao	walk_north	changed	EXPECTED
+# anjali_rao: 3 strips differ, 0 unexpected, 0 fixes not visible
+bernadette_lyons	cross-punch_north	no change in atlas	FIX-NOT-APPLIED
+bernadette_lyons	taking-punch_north	no change in atlas	FIX-NOT-APPLIED
+# bernadette_lyons: 0 strips differ, 0 unexpected, 2 fixes not visible
+bernie_nwosu	cross-punch_north	changed	EXPECTED
+bernie_nwosu	cross-punch_north-east	changed	EXPECTED
+bernie_nwosu	cross-punch_south	changed	EXPECTED
+bernie_nwosu	falling-back-death_north	changed	EXPECTED
+bernie_nwosu	falling-back-death_north-east	changed	EXPECTED
+bernie_nwosu	falling-back-death_north-west	changed	EXPECTED
+bernie_nwosu	taking-punch_north-east	changed	EXPECTED
+bernie_nwosu	taking-punch_south	changed	EXPECTED
+# bernie_nwosu: 8 strips differ, 0 unexpected, 0 fixes not visible
+camila_ospina	cross-punch_north	changed	EXPECTED
+camila_ospina	cross-punch_north-west	changed	EXPECTED
+camila_ospina	falling-back-death_north	changed	EXPECTED
+camila_ospina	falling-back-death_north-east	changed	EXPECTED
+camila_ospina	falling-back-death_north-west	changed	EXPECTED
+camila_ospina	lead-jab_north	changed	EXPECTED
+camila_ospina	lead-jab_north-west	changed	EXPECTED
+camila_ospina	lead-jab_west	changed	EXPECTED
+# camila_ospina: 8 strips differ, 0 unexpected, 0 fixes not visible
+chidi_okeke	cross-punch_north-west	changed	EXPECTED
+# chidi_okeke: 1 strips differ, 0 unexpected, 0 fixes not visible
+cody_old_coyote	falling-back-death_north	changed	EXPECTED
+cody_old_coyote	falling-back-death_north-west	changed	EXPECTED
+# cody_old_coyote: 2 strips differ, 0 unexpected, 0 fixes not visible
+daniel_seo	cross-punch_north	changed	EXPECTED
+# daniel_seo: 1 strips differ, 0 unexpected, 0 fixes not visible
+dani_okonkwo	cross-punch_north-east	changed	EXPECTED
+dani_okonkwo	cross-punch_north-west	changed	EXPECTED
+dani_okonkwo	taking-punch_north-west	changed	EXPECTED
+# dani_okonkwo: 3 strips differ, 0 unexpected, 0 fixes not visible
+david_osei	cross-punch_north	changed	EXPECTED
+# david_osei: 1 strips differ, 0 unexpected, 0 fixes not visible
+david_torres	taking-punch_north-west	changed	EXPECTED
+# david_torres: 1 strips differ, 0 unexpected, 0 fixes not visible
+delphine_arvanitis	cross-punch_north-west	changed	EXPECTED
+delphine_arvanitis	falling-back-death_north-west	changed	EXPECTED
+delphine_arvanitis	lead-jab_north-west	changed	EXPECTED
+delphine_arvanitis	taking-punch_north-west	changed	EXPECTED
+# delphine_arvanitis: 4 strips differ, 0 unexpected, 0 fixes not visible
+derek_lawson	taking-punch_north-east	changed	EXPECTED
+derek_lawson	taking-punch_north-west	changed	EXPECTED
+# derek_lawson: 2 strips differ, 0 unexpected, 0 fixes not visible
+dev_malhotra	falling-back-death_north	changed	EXPECTED
+# dev_malhotra: 1 strips differ, 0 unexpected, 0 fixes not visible
+elena_rodriguez	breathing-idle_north	changed	EXPECTED
+# elena_rodriguez: 1 strips differ, 0 unexpected, 0 fixes not visible
+ernesto_bautista	cross-punch_north-west	no change in atlas	FIX-NOT-APPLIED
+# ernesto_bautista: 0 strips differ, 0 unexpected, 1 fixes not visible
+farah_qureshi	falling-back-death_north	changed	EXPECTED
+farah_qureshi	taking-punch_north-east	changed	EXPECTED
+# farah_qureshi: 2 strips differ, 0 unexpected, 0 fixes not visible
+fatima_begum	cross-punch_north	changed	EXPECTED
+fatima_begum	taking-punch_north-east	changed	EXPECTED
+fatima_begum	walk_north	changed	EXPECTED
+# fatima_begum: 3 strips differ, 0 unexpected, 0 fixes not visible
+female_blowse_v2	taking-punch_north-east	changed	EXPECTED
+female_blowse_v2	taking-punch_north-west	changed	EXPECTED
+# female_blowse_v2: 2 strips differ, 0 unexpected, 0 fixes not visible
+female_hacker_hood_v2	falling-back-death_north	changed	EXPECTED
+female_hacker_hood_v2	taking-punch_north-east	changed	EXPECTED
+female_hacker_hood_v2	taking-punch_north-west	changed	EXPECTED
+# female_hacker_hood_v2: 3 strips differ, 0 unexpected, 0 fixes not visible
+female_nurse1_v2	cross-punch_east	changed	EXPECTED
+female_nurse1_v2	cross-punch_north	changed	EXPECTED
+female_nurse1_v2	falling-back-death_north	changed	EXPECTED
+female_nurse1_v2	falling-back-death_north-east	changed	EXPECTED
+female_nurse1_v2	lead-jab_north	changed	EXPECTED
+female_nurse1_v2	taking-punch_east	changed	EXPECTED
+female_nurse1_v2	taking-punch_north	changed	EXPECTED
+female_nurse1_v2	taking-punch_north-west	changed	EXPECTED
+female_nurse1_v2	walk_north	changed	EXPECTED
+# female_nurse1_v2: 9 strips differ, 0 unexpected, 0 fixes not visible
+female_nurse2_v2	cross-punch_north	changed	EXPECTED
+female_nurse2_v2	cross-punch_north-west	changed	EXPECTED
+female_nurse2_v2	falling-back-death_north-west	changed	EXPECTED
+# female_nurse2_v2: 3 strips differ, 0 unexpected, 0 fixes not visible
+female_office_worker_v2	cross-punch_north-east	changed	EXPECTED
+# female_office_worker_v2: 1 strips differ, 0 unexpected, 0 fixes not visible
+female_scientist_v2	cross-punch_north	changed	EXPECTED
+female_scientist_v2	falling-back-death_north-east	changed	EXPECTED
+# female_scientist_v2: 2 strips differ, 0 unexpected, 0 fixes not visible
+female_security_guard_v2	cross-punch_west	changed	EXPECTED
+# female_security_guard_v2: 1 strips differ, 0 unexpected, 0 fixes not visible
+female_telecom_v2	breathing-idle_north	changed	EXPECTED
+female_telecom_v2	cross-punch_north-east	changed	EXPECTED
+female_telecom_v2	falling-back-death_north-east	changed	EXPECTED
+female_telecom_v2	taking-punch_north-east	changed	EXPECTED
+female_telecom_v2	walk_north	changed	EXPECTED
+female_telecom_v2	walk_south	changed	EXPECTED
+female_telecom_v2	walk_west	changed	EXPECTED
+# female_telecom_v2: 7 strips differ, 0 unexpected, 0 fixes not visible
+ffion_rees	lead-jab_north	changed	EXPECTED
+ffion_rees	taking-punch_north	changed	EXPECTED
+# ffion_rees: 2 strips differ, 0 unexpected, 0 fixes not visible
+fiona_hartley	cross-punch_north-east	changed	EXPECTED
+fiona_hartley	falling-back-death_north	changed	EXPECTED
+# fiona_hartley: 2 strips differ, 0 unexpected, 0 fixes not visible
+frank_callahan	cross-punch_north-east	changed	EXPECTED
+frank_callahan	falling-back-death_north	changed	EXPECTED
+# frank_callahan: 2 strips differ, 0 unexpected, 0 fixes not visible
+gareth_fairbairn	falling-back-death_north	changed	EXPECTED
+gareth_fairbairn	lead-jab_north-west	changed	EXPECTED
+# gareth_fairbairn: 2 strips differ, 0 unexpected, 0 fixes not visible
+gary_whitlock	cross-punch_north	changed	EXPECTED
+gary_whitlock	cross-punch_north-west	changed	EXPECTED
+gary_whitlock	cross-punch_west	changed	EXPECTED
+gary_whitlock	falling-back-death_north	changed	EXPECTED
+gary_whitlock	falling-back-death_north-west	changed	EXPECTED
+# gary_whitlock: 5 strips differ, 0 unexpected, 0 fixes not visible
+graham_reeves	lead-jab_north-east	changed	EXPECTED
+graham_reeves	taking-punch_north-east	changed	EXPECTED
+graham_reeves	walk_south-west	changed	EXPECTED
+# graham_reeves: 3 strips differ, 0 unexpected, 0 fixes not visible
+gwen_pritchard	cross-punch_north	changed	EXPECTED
+gwen_pritchard	falling-back-death_north	changed	EXPECTED
+gwen_pritchard	walk_north	changed	EXPECTED
+# gwen_pritchard: 3 strips differ, 0 unexpected, 0 fixes not visible
+halina_kowalczyk	cross-punch_north-east	changed	EXPECTED
+# halina_kowalczyk: 1 strips differ, 0 unexpected, 0 fixes not visible
+hampshire	breathing-idle_north	changed	EXPECTED
+hampshire	cross-punch_north	changed	EXPECTED
+hampshire	cross-punch_north-west	changed	EXPECTED
+hampshire	falling-back-death_north	changed	EXPECTED
+hampshire	lead-jab_north	changed	EXPECTED
+hampshire	lead-jab_north-west	changed	EXPECTED
+hampshire	taking-punch_north	changed	EXPECTED
+hampshire	taking-punch_north-west	changed	EXPECTED
+hampshire	walk_north	changed	EXPECTED
+hampshire	walk_north-west	changed	EXPECTED
+# hampshire: 10 strips differ, 0 unexpected, 0 fixes not visible
+hamza_iqbal	falling-back-death_north-east	changed	EXPECTED
+# hamza_iqbal: 1 strips differ, 0 unexpected, 0 fixes not visible
+hashchain_guard	cross-punch_north-west	changed	EXPECTED
+hashchain_guard	cross-punch_south-west	changed	EXPECTED
+# hashchain_guard: 2 strips differ, 0 unexpected, 0 fixes not visible
+helen_carver	cross-punch_north	changed	EXPECTED
+helen_carver	cross-punch_north-west	changed	EXPECTED
+helen_carver	taking-punch_north	changed	EXPECTED
+# helen_carver: 3 strips differ, 0 unexpected, 0 fixes not visible
+ibrahim_diallo	falling-back-death_north-west	changed	EXPECTED
+# ibrahim_diallo: 1 strips differ, 0 unexpected, 0 fixes not visible
+imran_siddiqui	cross-punch_north-east	changed	EXPECTED
+# imran_siddiqui: 1 strips differ, 0 unexpected, 0 fixes not visible
+irina_volkova	cross-punch_north	changed	EXPECTED
+irina_volkova	cross-punch_north-east	changed	EXPECTED
+irina_volkova	lead-jab_north	changed	EXPECTED
+irina_volkova	taking-punch_north	changed	EXPECTED
+irina_volkova	taking-punch_north-east	changed	EXPECTED
+# irina_volkova: 5 strips differ, 0 unexpected, 0 fixes not visible
+jesse_tran	taking-punch_north	changed	EXPECTED
+# jesse_tran: 1 strips differ, 0 unexpected, 0 fixes not visible
+joanne_pell	falling-back-death_north	changed	EXPECTED
+# joanne_pell: 1 strips differ, 0 unexpected, 0 fixes not visible
+julian_sallow	cross-punch_north-west	changed	EXPECTED
+julian_sallow	falling-back-death_north-west	changed	EXPECTED
+# julian_sallow: 2 strips differ, 0 unexpected, 0 fixes not visible
+junior_analyst	lead-jab_north-west	changed	EXPECTED
+junior_analyst	taking-punch_north-east	changed	EXPECTED
+junior_analyst	taking-punch_south	changed	EXPECTED
+junior_analyst	taking-punch_west	changed	EXPECTED
+# junior_analyst: 4 strips differ, 0 unexpected, 0 fixes not visible
+jun_watanabe	cross-punch_north-west	changed	EXPECTED
+# jun_watanabe: 1 strips differ, 0 unexpected, 0 fixes not visible
+kieran_doyle	falling-back-death_north	changed	EXPECTED
+kieran_doyle	falling-back-death_north-east	changed	EXPECTED
+kieran_doyle	taking-punch_north-east	changed	EXPECTED
+# kieran_doyle: 3 strips differ, 0 unexpected, 0 fixes not visible
+lerato_dlamini	cross-punch_north-east	changed	EXPECTED
+# lerato_dlamini: 1 strips differ, 0 unexpected, 0 fixes not visible
+lisa_park	falling-back-death_north	changed	EXPECTED
+lisa_park	falling-back-death_north-east	changed	EXPECTED
+lisa_park	falling-back-death_north-west	changed	EXPECTED
+lisa_park	lead-jab_north	changed	EXPECTED
+# lisa_park: 4 strips differ, 0 unexpected, 0 fixes not visible
+lord	cross-punch_north	changed	EXPECTED
+lord	cross-punch_north-west	changed	EXPECTED
+lord	falling-back-death_north	changed	EXPECTED
+lord	lead-jab_north	changed	EXPECTED
+lord	walk_north-west	changed	EXPECTED
+# lord: 5 strips differ, 0 unexpected, 0 fixes not visible
+lorna_easton	cross-punch_north	changed	EXPECTED
+lorna_easton	cross-punch_north-west	changed	EXPECTED
+lorna_easton	lead-jab_north	changed	EXPECTED
+lorna_easton	taking-punch_north	changed	EXPECTED
+# lorna_easton: 4 strips differ, 0 unexpected, 0 fixes not visible
+lucia_moreno	cross-punch_north	changed	EXPECTED
+lucia_moreno	cross-punch_north-west	changed	EXPECTED
+lucia_moreno	cross-punch_west	changed	EXPECTED
+lucia_moreno	falling-back-death_north	changed	EXPECTED
+lucia_moreno	falling-back-death_north-west	changed	EXPECTED
+# lucia_moreno: 5 strips differ, 0 unexpected, 0 fixes not visible
+male_nerd_v2	falling-back-death_north	changed	EXPECTED
+# male_nerd_v2: 1 strips differ, 0 unexpected, 0 fixes not visible
+male_security_guard_v2	cross-punch_north-west	changed	EXPECTED
+male_security_guard_v2	lead-jab_south	changed	EXPECTED
+male_security_guard_v2	taking-punch_north-west	changed	EXPECTED
+# male_security_guard_v2: 3 strips differ, 0 unexpected, 0 fixes not visible
+male_spy_v2	cross-punch_north-east	changed	EXPECTED
+male_spy_v2	falling-back-death_north	changed	EXPECTED
+# male_spy_v2: 2 strips differ, 0 unexpected, 0 fixes not visible
+male_telecom_v2	cross-punch_north-east	changed	EXPECTED
+# male_telecom_v2: 1 strips differ, 0 unexpected, 0 fixes not visible
+margaret_sorensen	falling-back-death_north-east	changed	EXPECTED
+# margaret_sorensen: 1 strips differ, 0 unexpected, 0 fixes not visible
+marisol_quintero	cross-punch_north-east	changed	EXPECTED
+# marisol_quintero: 1 strips differ, 0 unexpected, 0 fixes not visible
+mei_lin_chow	falling-back-death_north-east	changed	EXPECTED
+mei_lin_chow	falling-back-death_west	changed	EXPECTED
+# mei_lin_chow: 2 strips differ, 0 unexpected, 0 fixes not visible
+netherton	falling-back-death_north	changed	EXPECTED
+# netherton: 1 strips differ, 0 unexpected, 0 fixes not visible
+ngozi_adeyemi	cross-punch_north-west	changed	EXPECTED
+ngozi_adeyemi	cross-punch_south	changed	EXPECTED
+ngozi_adeyemi	taking-punch_north-east	changed	EXPECTED
+ngozi_adeyemi	taking-punch_south	changed	EXPECTED
+# ngozi_adeyemi: 4 strips differ, 0 unexpected, 0 fixes not visible
+niamh_doherty	cross-punch_north	changed	EXPECTED
+niamh_doherty	falling-back-death_north	changed	EXPECTED
+niamh_doherty	falling-back-death_north-east	changed	EXPECTED
+niamh_doherty	falling-back-death_north-west	changed	EXPECTED
+# niamh_doherty: 4 strips differ, 0 unexpected, 0 fixes not visible
+nightshade	falling-back-death_north	changed	EXPECTED
+# nightshade: 1 strips differ, 0 unexpected, 0 fixes not visible
+nilesh_solanki	breathing-idle_north	changed	EXPECTED
+nilesh_solanki	cross-punch_north-east	changed	EXPECTED
+nilesh_solanki	falling-back-death_north-west	changed	EXPECTED
+nilesh_solanki	taking-punch_north-west	changed	EXPECTED
+nilesh_solanki	walk_north	changed	EXPECTED
+# nilesh_solanki: 5 strips differ, 0 unexpected, 0 fixes not visible
+noor_haddad	lead-jab_north	changed	EXPECTED
+# noor_haddad: 1 strips differ, 0 unexpected, 0 fixes not visible
+oleg_illiashenko	taking-punch_north-east	changed	EXPECTED
+# oleg_illiashenko: 1 strips differ, 0 unexpected, 0 fixes not visible
+operative_cipher	falling-back-death_north	changed	EXPECTED
+operative_cipher	falling-back-death_north-east	changed	EXPECTED
+operative_cipher	falling-back-death_north-west	changed	EXPECTED
+# operative_cipher: 3 strips differ, 0 unexpected, 0 fixes not visible
+operative_relay	lead-jab_north	changed	EXPECTED
+operative_relay	lead-jab_north-east	changed	EXPECTED
+operative_relay	lead-jab_north-west	changed	EXPECTED
+operative_relay	walk_north	changed	EXPECTED
+# operative_relay: 4 strips differ, 0 unexpected, 0 fixes not visible
+owen_gallagher	cross-punch_north-east	changed	EXPECTED
+owen_gallagher	cross-punch_north-west	changed	EXPECTED
+owen_gallagher	lead-jab_north-west	changed	EXPECTED
+# owen_gallagher: 3 strips differ, 0 unexpected, 0 fixes not visible
+pierce	cross-punch_north-east	changed	EXPECTED
+pierce	cross-punch_north-west	changed	EXPECTED
+pierce	falling-back-death_north-east	changed	EXPECTED
+pierce	falling-back-death_north-west	changed	EXPECTED
+pierce	falling-back-death_south-west	changed	EXPECTED
+# pierce: 5 strips differ, 0 unexpected, 0 fixes not visible
+pieter_vos	cross-punch_north	changed	EXPECTED
+# pieter_vos: 1 strips differ, 0 unexpected, 0 fixes not visible
+priya_raghavan	cross-punch_north	changed	EXPECTED
+priya_raghavan	cross-punch_north-west	changed	EXPECTED
+priya_raghavan	falling-back-death_north	changed	EXPECTED
+priya_raghavan	falling-back-death_north-west	changed	EXPECTED
+priya_raghavan	taking-punch_north-west	changed	EXPECTED
+priya_raghavan	walk_north-east	changed	EXPECTED
+# priya_raghavan: 6 strips differ, 0 unexpected, 0 fixes not visible
+priya_s	breathing-idle_north	changed	EXPECTED
+priya_s	lead-jab_north-west	changed	EXPECTED
+# priya_s: 2 strips differ, 0 unexpected, 0 fixes not visible
+ravi_anand	cross-punch_north	changed	EXPECTED
+ravi_anand	cross-punch_north-west	changed	EXPECTED
+ravi_anand	falling-back-death_north-west	changed	EXPECTED
+ravi_anand	lead-jab_north-west	changed	EXPECTED
+ravi_anand	taking-punch_north	changed	EXPECTED
+ravi_anand	taking-punch_north-west	changed	EXPECTED
+# ravi_anand: 6 strips differ, 0 unexpected, 0 fixes not visible
+ray_hollis	cross-punch_north	changed	EXPECTED
+# ray_hollis: 1 strips differ, 0 unexpected, 0 fixes not visible
+robert_vance	cross-punch_south	changed	EXPECTED
+robert_vance	cross-punch_west	changed	EXPECTED
+robert_vance	falling-back-death_north	changed	EXPECTED
+robert_vance	taking-punch_north	changed	EXPECTED
+# robert_vance: 4 strips differ, 0 unexpected, 0 fixes not visible
+ruth_adeyemi	cross-punch_north	changed	EXPECTED
+ruth_adeyemi	falling-back-death_north	changed	EXPECTED
+# ruth_adeyemi: 2 strips differ, 0 unexpected, 0 fixes not visible
+ruth_halloran	cross-punch_north	changed	EXPECTED
+# ruth_halloran: 1 strips differ, 0 unexpected, 0 fixes not visible
+sarah_kim	cross-punch_north	changed	EXPECTED
+sarah_kim	falling-back-death_north-west	changed	EXPECTED
+# sarah_kim: 2 strips differ, 0 unexpected, 0 fixes not visible
+sarah_mitchell	cross-punch_north-west	changed	EXPECTED
+sarah_mitchell	falling-back-death_north-west	changed	EXPECTED
+sarah_mitchell	lead-jab_north-west	changed	EXPECTED
+sarah_mitchell	taking-punch_north	changed	EXPECTED
+# sarah_mitchell: 4 strips differ, 0 unexpected, 0 fixes not visible
+sidhu_selvarajan	falling-back-death_north	changed	EXPECTED
+sidhu_selvarajan	falling-back-death_north-east	changed	EXPECTED
+sidhu_selvarajan	falling-back-death_north-west	changed	EXPECTED
+# sidhu_selvarajan: 3 strips differ, 0 unexpected, 0 fixes not visible
+sofia_marchetti	falling-back-death_north	changed	EXPECTED
+sofia_marchetti	falling-back-death_north-west	changed	EXPECTED
+# sofia_marchetti: 2 strips differ, 0 unexpected, 0 fixes not visible
+terry_mott	falling-back-death_west	changed	EXPECTED
+# terry_mott: 1 strips differ, 0 unexpected, 0 fixes not visible
+the_architect	cross-punch_north-west	changed	EXPECTED
+the_architect	lead-jab_south	changed	EXPECTED
+# the_architect: 2 strips differ, 0 unexpected, 0 fixes not visible
+# the_recruiter: 0 strips differ, 0 unexpected, 0 fixes not visible
+thomas_park	falling-back-death_north	changed	EXPECTED
+thomas_park	falling-back-death_north-west	changed	EXPECTED
+# thomas_park: 2 strips differ, 0 unexpected, 0 fixes not visible
+tomasz	cross-punch_north-east	changed	EXPECTED
+# tomasz: 1 strips differ, 0 unexpected, 0 fixes not visible
+tomasz_wisniewski	cross-punch_north	changed	EXPECTED
+tomasz_wisniewski	cross-punch_north-west	changed	EXPECTED
+tomasz_wisniewski	taking-punch_north-west	changed	EXPECTED
+# tomasz_wisniewski: 3 strips differ, 0 unexpected, 0 fixes not visible
+vivian_ashby	falling-back-death_north	changed	EXPECTED
+vivian_ashby	falling-back-death_north-west	changed	EXPECTED
+# vivian_ashby: 2 strips differ, 0 unexpected, 0 fixes not visible
+wendell_briggs	cross-punch_north-east	changed	EXPECTED
+# wendell_briggs: 1 strips differ, 0 unexpected, 0 fixes not visible
+yasmin_chaudhry	lead-jab_north-west	changed	EXPECTED
+yasmin_chaudhry	lead-jab_south-west	changed	EXPECTED
+# yasmin_chaudhry: 2 strips differ, 0 unexpected, 0 fixes not visible
+yusuf_demir	cross-punch_north-east	changed	EXPECTED
+yusuf_demir	cross-punch_north-west	changed	EXPECTED
+yusuf_demir	falling-back-death_north-west	changed	EXPECTED
+yusuf_demir	taking-punch_north-west	changed	EXPECTED
+# yusuf_demir: 4 strips differ, 0 unexpected, 0 fixes not visible
+zainab_hussain	cross-punch_north-west	changed	EXPECTED
+zainab_hussain	lead-jab_north	changed	EXPECTED
+zainab_hussain	lead-jab_north-west	changed	EXPECTED
+zainab_hussain	taking-punch_north-west	changed	EXPECTED
+# zainab_hussain: 4 strips differ, 0 unexpected, 0 fixes not visible

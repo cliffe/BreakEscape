@@ -6,7 +6,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "a0199c22-bf8b-4717-bbf1-64e70af5caab",
     "poses": {
       "drink": "cc98e3d3-9748-4527-af6e-299a4a914ef0",
@@ -21,7 +21,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "f46ac876-9e84-4df9-bcc0-3b74d3616e94",
     "poses": {
       "drink": "9435bcc8-777e-4f45-9593-63b3eb90eeb9",
@@ -81,7 +81,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "474f5750-93bc-49d3-9e02-4102733e051e",
     "poses": {
       "drink": "31a8e81b-d5c8-47a3-b54d-9ace389c3395",
@@ -96,7 +96,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "0933853d-f353-4242-b34d-4f3b4dd29582",
     "poses": {
       "drink": "94f66f50-b6ca-49dd-ad35-a2094b7c2137",
@@ -111,7 +111,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "f586042e-c3cb-41a3-a866-7377e11f8a55",
     "poses": {
       "drink": "9d9c82f0-a418-4be7-b47b-73a580dd1566",
@@ -126,7 +126,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "0da433ba-d559-4db5-8c63-453dd475219f",
     "poses": {
       "drink": "57f2f975-d1e7-4b41-a296-2c002aeaf50f",
@@ -141,7 +141,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "bf61a42e-5cf9-46a1-b80e-2d1de6540bcc",
     "poses": {
       "drink": "263c789c-353e-4103-833f-93dc65c26bec",
@@ -182,7 +182,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "a9fc7010-419f-4ea5-9497-7bcc4beb892d",
     "poses": {
       "drink": "fa888bda-1236-4c27-afe4-c4525400d8f9",
@@ -207,7 +207,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "f16329f9-b94e-4584-b4aa-e47de5090a3e",
     "poses": {
       "drink": "01809231-210a-47a2-add9-291050588d7e",
@@ -232,12 +232,12 @@
   },
   "cody_old_coyote": {
     "character_id": "30db8608-97e0-46fc-9bb2-1860721e6585",
-    "name": "Make portrait for Cody Old Coyote\nA young Apsáaloo...",
+    "name": "Make portrait for Cody Old Coyote\nA young Aps\u00e1aloo...",
     "size": {
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "87f3c106-0d11-4b58-9c4f-a65c6a682b01",
     "poses": {
       "drink": "cd96a280-352a-4b62-a5c1-816622e0ab2e",
@@ -267,7 +267,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "851a721d-6de8-4271-9d57-6fb6137c5946",
     "poses": {
       "drink": "c7b819c1-d171-4b74-b836-94126431d0e2",
@@ -282,7 +282,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "6f2edec6-a625-4f44-ac06-0785c06360be",
     "poses": {
       "drink": "213cc877-3f47-4d1b-980d-7f6d077a0074",
@@ -327,7 +327,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "b320403b-1921-47af-88f4-6dc471a62ad3",
     "poses": {
       "drink": "b956096f-20e3-42da-bf02-9c9d7cb8963c",
@@ -342,7 +342,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "0de56971-33a1-4dad-9636-65ae53d0a4ce",
     "poses": {
       "drink": "39a46046-9051-4c01-9fdd-ea4a40664a2b",
@@ -357,7 +357,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "58458568-e335-4437-8edb-048817f7652c",
     "poses": {
       "drink": "0b70affc-ea1f-4250-b95d-d1133f2e69fc",
@@ -388,7 +388,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "3beb367a-376b-41ce-a5e5-de8d77991219",
     "poses": {
       "drink": "1f9eb57f-4f65-4701-848c-2bd959066fdd",
@@ -403,7 +403,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "6da96f6a-0d21-4e31-9460-5255e778a47c",
     "poses": {
       "drink": "8f4666a3-56c9-43d0-936f-c837dcd53946",
@@ -434,7 +434,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "0751dc20-1bc5-40ae-91a9-2f470a02fd98",
     "poses": {
       "drink": "e64cc008-bbc5-4214-bb69-a4d803a829b8",
@@ -449,7 +449,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "1b4b8b58-21af-43e4-a019-c3fc6c106b9c",
     "poses": {
       "drink": "40738e45-3134-4dee-bafc-a3a03a25e88f",
@@ -464,7 +464,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "dac5beb6-07a8-401b-9112-93aca976e100",
     "poses": {
       "drink": "d327fe44-af63-4c95-a7f1-76575d80f4f8",
@@ -495,7 +495,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "7a080ed0-9285-4f37-972e-00d6932d9fe4",
     "poses": {
       "drink": "d7ba9f63-33da-4f03-990d-be34bc5dde4b",
@@ -510,7 +510,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "1b5c6391-d285-4599-a7a7-c1c1cb592fd8",
     "poses": {
       "drink": "18ecd250-09b9-4032-b6f4-4b3690f98414",
@@ -525,7 +525,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "8d23f919-b227-437e-82b0-953be3040c3b",
     "poses": {
       "drink": "54ea1468-3e83-4e90-bef7-0c773abd9713",
@@ -540,7 +540,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "6bdfe1f3-5b87-4120-940d-cfa8f580ec74",
     "poses": {
       "drink": "b3fa54b4-7e09-4d1b-9e93-1e0d40397cae",
@@ -555,7 +555,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "ace6ab66-8a37-4f8c-a3b2-78f1d94c62a1",
     "poses": {
       "drink": "4f6b842a-4968-4419-ae21-54225c9d4406",
@@ -570,7 +570,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "3ad98f35-6726-4599-a5b1-ae5622d8fee6",
     "poses": {
       "drink": "0c9bd426-b38b-4574-82c4-4ca21405bf39",
@@ -585,7 +585,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "6376b53b-db1b-4fcc-8c45-1b06509cd111",
     "poses": {
       "drink": "1b9ca796-0b7a-4e16-bd5b-824651d662d9",
@@ -600,7 +600,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "702d2782-e8ae-4a3c-9bd6-85f7966f266c",
     "poses": {
       "drink": "f9f1ca6b-62b1-4568-b9ac-5be672f96595",
@@ -615,7 +615,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "cd207a44-062d-4e88-829a-80b560b8f98c",
     "poses": {
       "drink": "f007a432-ef18-49ce-8981-004941f15625",
@@ -630,7 +630,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "881cc210-800c-4791-b2c7-a24675666ece",
     "poses": {
       "drink": "85f890ac-e81c-407f-a62e-5702b65c711c",
@@ -645,7 +645,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "6ae441cc-52cd-4bd0-9167-3a73cf3b82bd",
     "poses": {
       "drink": "bb35127f-f40a-41a1-83a6-806d1adae813",
@@ -660,7 +660,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "ce55b9a6-2d46-483d-a960-9417cabdc1e4",
     "poses": {
       "drink": "16af6a3c-a119-4829-a90b-508be8d3fe50",
@@ -675,7 +675,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "af8bdb85-0c29-49a5-9a83-ca0973dfa632",
     "poses": {
       "drink": "73c8acb5-197c-4f5e-8ff2-610d11803a47",
@@ -705,7 +705,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "3f407731-f2c5-46e0-9386-cd74667e6cd9",
     "poses": {
       "drink": "9073125b-84a6-4a55-8406-8697d1c3646d",
@@ -720,7 +720,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "20cf23d1-7590-4f70-a799-e011eb0a051e",
     "poses": {
       "drink": "56f145b3-6c66-4d73-9009-e9e30b49700d",
@@ -735,7 +735,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "7e026f23-c8b4-4588-957d-5c1971e18221",
     "poses": {
       "drink": "773683d9-64fd-4cd1-acf9-facc7a43cc75",
@@ -750,7 +750,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "943b4412-4ab0-44b5-bcca-fc04008a45c0",
     "poses": {
       "drink": "5bf423a5-92f9-4ca5-aaa5-2f1a4bf1a99b",
@@ -780,7 +780,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "f32bf9d9-61bc-4582-ae6b-5662b19a6c40",
     "poses": {
       "drink": "58f1f4e7-5318-46c9-b93e-849d1efc1a4e",
@@ -795,7 +795,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "b463fda0-bca7-4495-8bec-a78db86f7623",
     "poses": {
       "drink": "43823bfb-73ab-47b6-9383-ffe3e1b1edc0",
@@ -827,7 +827,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "881db3d2-0117-4192-82bd-10ecc88489a7",
     "poses": {
       "drink": "54236c87-f0ab-496d-8a14-3c3a30f62ddd",
@@ -842,7 +842,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "75ff2471-880f-48f2-9433-f81e38c8aa17",
     "poses": {
       "drink": "0484762d-7dfe-409e-976a-c2ef0ba68bb3",
@@ -857,7 +857,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "193e71f5-5fbe-44aa-a43c-bda29474598e",
     "poses": {
       "drink": "f82f7867-8395-497c-a544-9d20d0fac5c1",
@@ -887,7 +887,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "2bc80439-35e5-4ca1-b0ec-37fb2ee63d00",
     "poses": {
       "drink": "13729aae-4789-48b4-b1bc-f1f370986d11",
@@ -902,7 +902,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "4d857fed-e5ab-404a-bd00-d638ebe753bd",
     "poses": {
       "drink": "2fec1fb8-dedb-458c-a091-a6b2cbed81cc",
@@ -917,7 +917,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "2438ab23-dcfa-4dd6-8432-a026b5d0cecc",
     "poses": {
       "drink": "9de1aa36-9310-4668-9888-1b41e051b5e5",
@@ -932,7 +932,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "cb8723ec-ec3e-48d2-890f-da64e7b7add4",
     "poses": {
       "drink": "64dd41a0-2725-476c-9ebc-1b6fb60a85f7",
@@ -947,7 +947,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "42bcce6b-fdd2-4b50-82dc-63d80ff54b85",
     "poses": {
       "drink": "fb2755ce-5aa4-4627-ad86-5a824be35aad",
@@ -977,7 +977,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "d31ee10d-3c0d-4251-9d5b-b17a69a04f20",
     "poses": {
       "drink": "f62c8de6-78f9-4049-bad9-b2f933935539",
@@ -1023,7 +1023,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "aa51542b-72f6-4ce2-b529-07751bbf0487",
     "poses": {
       "drink": "c2319d38-6916-4df4-81b4-bb3651eec72b",
@@ -1038,7 +1038,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "b195e0fb-0f52-401b-84b8-6705679a9b24",
     "poses": {
       "drink": "870ed107-ec04-41e2-972b-2d2b289a677c",
@@ -1053,7 +1053,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "7506ca85-66ba-4c0d-a485-8ded202eb7fa",
     "poses": {
       "drink": "a2557d37-d92e-4083-9ae8-266aa6da376b",
@@ -1068,7 +1068,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "f46aacae-8dfe-4e2d-98b4-1342963866f6",
     "poses": {
       "drink": "333865c5-c7c2-45da-9c7b-9c027e0a03ff",
@@ -1083,7 +1083,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "a664de4d-399b-4515-bb9e-4d5a339d8f74",
     "poses": {
       "drink": "d764a1e9-9481-49d7-8b82-c389c10c3c6f",
@@ -1098,7 +1098,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "170c26bd-8dca-4650-82f4-98dc661deb5c",
     "poses": {
       "drink": "5b1c6707-9c21-461c-90c6-c5b532114806",
@@ -1159,7 +1159,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "d2346e82-0a06-4440-9efc-3bce63aca588",
     "poses": {
       "drink": "b0727a5d-1ec4-48b5-99cf-ea23a977ec6e",
@@ -1189,7 +1189,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "a6edc8b7-5486-45be-b33f-7a7e8490a38a",
     "poses": {
       "drink": "223aa375-36de-44e1-ac29-b7ad02758be9",
@@ -1204,7 +1204,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "adcbdf40-4e4c-420d-8446-4513565d65eb",
     "poses": {
       "drink": "8a52c793-904d-4005-b289-0c7bb64213d0",
@@ -1219,7 +1219,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "d8f040ad-0cb2-47a0-ad69-6a2ae51c5e1d",
     "poses": {
       "drink": "08fac113-7404-4f41-ac7a-7e060598e8ae",
@@ -1249,7 +1249,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "915cfb1b-c5e6-4ebd-80ba-c1c5fc5b4211",
     "poses": {
       "drink": "47b24857-be8d-40bb-bed7-1b9b6c4c68e4",
@@ -1264,7 +1264,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "8831fdcc-3c18-402a-aa5d-20754b076213",
     "poses": {
       "drink": "ac61afdb-cd4e-4246-a1a3-3c546c5fb795",
@@ -1279,7 +1279,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "8faf4ffa-e1ac-47fe-950e-835bd6ac4071",
     "poses": {
       "drink": "b47f67c8-9a90-41da-8cfe-fb85c6379741",
@@ -1294,7 +1294,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "28d186c9-2286-44f7-b386-4ae04d0afb83",
     "poses": {
       "drink": "29158f63-579b-43f9-882e-1d5d4b95b717",
@@ -1309,7 +1309,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "9262254a-68c7-4ff1-ad1e-4fbb8eaf6bff",
     "poses": {
       "drink": "673f934c-bb0e-4946-8a7c-9c73d453e90c",
@@ -1324,7 +1324,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "5706d57f-40dc-4187-a0d4-434365c1b303",
     "poses": {
       "drink": "c770048a-f206-40a7-a731-69876c51fa3a",
@@ -1339,7 +1339,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "b7458e5e-4dcd-4c64-9860-b78238708d86",
     "poses": {
       "drink": "046fb847-5275-45ab-acf0-7f9c4ac12520",
@@ -1354,7 +1354,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "0f499265-a225-478a-a96b-10a1c490325c",
     "poses": {
       "drink": "ec448283-1524-44e4-b6a6-ededc07689ab",
@@ -1369,7 +1369,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "c9298248-b838-4999-8202-376171df2d9b",
     "poses": {
       "drink": "e229093f-6ad4-40b1-a035-852bada20cbe",
@@ -1384,7 +1384,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "8d0c22c8-1c17-4eef-b512-56e12f06a45d",
     "poses": {
       "drink": "51401e22-3a05-4fdd-b6d8-ca8f07eaa774",
@@ -1399,7 +1399,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "3e90d88c-50dd-46f4-a375-9c491b756dd7",
     "poses": {
       "drink": "806d3fd9-5331-47fc-8790-7435acbd3e63",
@@ -1414,7 +1414,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "5c4d6bdb-ede5-4dcd-8028-1167a081c44f",
     "poses": {
       "drink": "ad1bf89e-5811-43f0-84ac-1fe0114d48f4",
@@ -1429,7 +1429,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "1a75ab99-9eb7-4b83-b9e7-ff0adccc0648",
     "poses": {
       "drink": "07392d09-7096-470c-b5c4-6e8f0e1bb6d7",
@@ -1459,7 +1459,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "f754a81b-80fc-4b4b-8d7c-8fd9d59e99e6",
     "poses": {
       "drink": "75225fda-e87a-4801-a45d-3d74444e9208",
@@ -1489,7 +1489,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "0f4b1bc2-dca1-414f-8b48-a4a9310f7efb",
     "poses": {
       "drink": "f6965a46-4adc-4c93-88eb-4dc90e47cf45",
@@ -1504,7 +1504,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "667c78f2-fde6-4798-9189-5be0da5293b4",
     "poses": {
       "drink": "2f728e2e-c2c7-4c09-a28e-6b7feafe7357",
@@ -1519,7 +1519,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "d6787f00-cf20-4729-a150-9c671b79bd52",
     "poses": {
       "drink": "371afca8-d0dc-4b09-8989-ad4445a9181c",
@@ -1534,7 +1534,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "8b8f5e54-9a33-41ec-8298-71fb8cd135a5",
     "poses": {
       "drink": "9e58149c-e159-4900-a97e-41e1c156a1eb",
@@ -1549,7 +1549,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "89b89fab-5b53-4842-8893-7a3f0eec4b34",
     "poses": {
       "drink": "321271c0-f710-4e00-a0b3-fa39152b39cb",
@@ -1564,7 +1564,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "ce9b2846-5e71-4ef0-aa02-552b176a741f",
     "poses": {
       "drink": "bb1dafc5-cf80-47fd-af2b-e63100a35b88",
@@ -1579,7 +1579,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "6a740a69-56d7-433a-bd21-047aff814271",
     "poses": {
       "drink": "5d5e8778-8773-4527-b384-2a4c11eeb0f6",
@@ -1594,7 +1594,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "356c8f00-a7ed-40b9-a646-21b1ef7f9070",
     "poses": {
       "drink": "1dc55320-837e-4e2f-918a-2109c949ddf2",
@@ -1609,7 +1609,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "a7a6c9f1-d097-4411-859a-0e53c8da3b4f",
     "poses": {
       "drink": "96ece4f5-743d-4311-9d2d-395372671f64",
@@ -1624,7 +1624,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "edaf8f72-1be6-4ea3-97d2-74844852b609",
     "poses": {
       "drink": "05403905-8891-4542-8d6f-07186eab8196",
@@ -1639,7 +1639,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "3b5704b9-a6d5-4d32-a549-e598774b01d1",
     "poses": {
       "drink": "61b333db-17ca-424c-845f-444ae0cca1c4",
@@ -1684,7 +1684,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "4f9ccdf9-feba-4989-a4b5-ad42d379de8a",
     "poses": {
       "drink": "748cb363-71c2-44e6-8147-c20fd182a778",
@@ -1714,7 +1714,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "f4f14844-3eb4-49cd-8940-d89576c9a06b",
     "poses": {
       "drink": "63ada29a-efdc-4b89-b471-90ed5c839ac3",
@@ -1729,7 +1729,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "cfe3d48c-0002-470b-a485-2890144c0b45",
     "poses": {
       "drink": "9eb81558-a8fe-4e4e-a65b-8c26f65345e6",
@@ -1759,7 +1759,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "poses": {
       "drink": "7c03d28f-efdd-401e-9403-e74fe9a86e91",
       "phone": "97c15b32-a694-4250-8d38-7b5876cd2c5d",
@@ -1773,7 +1773,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "poses": {
       "drink": "e942a526-159e-4953-842c-cdcdce24298c",
       "phone": "07acb00b-d019-4ebe-a52c-e4f8a8bd072f",
@@ -1788,7 +1788,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "a6790f4b-b1ba-4efd-9089-519cee6dc068",
     "poses": {
       "drink": "bb7671b7-0198-4b57-97ef-aa4f82f62ce5",
@@ -1818,7 +1818,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "73e5f2a4-eb31-499d-849b-096aea8aa896",
     "poses": {
       "drink": "43e77716-d7cd-44cb-b655-9fec44a7ca0f",
@@ -1833,7 +1833,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "b8336854-efd0-4ab5-b3be-3e6aa63a7e52",
     "poses": {
       "drink": "1f312118-6146-40b6-8af1-bf3012d3b06c",
@@ -1863,7 +1863,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "6b4a1d75-4e3a-4cc8-9c79-3611a1965e34",
     "poses": {
       "drink": "ba5b47e6-c195-4555-94a5-06909db28c61",
@@ -1893,7 +1893,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "3021e9f5-bcdc-43d9-984b-c9cf68efd7df",
     "poses": {
       "drink": "b1c7cad7-cc32-4e8a-afa2-e6a4510f8ad1",
@@ -1908,7 +1908,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "a0dd966c-c910-4e01-89e6-a72c318d9bb6",
     "poses": {
       "drink": "848219e8-51b4-456f-a96d-6c672bd5ad6c",
@@ -1923,7 +1923,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "dd5c37d3-ec7c-4e99-8171-194c1bc6b7f1",
     "poses": {
       "drink": "f64216e0-2458-4a48-b985-bf98a87ebb09",
@@ -1938,7 +1938,7 @@
       "width": 60,
       "height": 60
     },
-    "imported": "2026-11-16",
+    "imported": "2026-12-02",
     "sit_from": "0ba75387-3b46-48e6-b18c-e7bd54e6088d",
     "poses": {
       "drink": "d69dbb42-4dc7-43aa-9c50-a16242a52d79",
