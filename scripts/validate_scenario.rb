@@ -3815,8 +3815,9 @@ def check_common_issues(json_data, valid_item_types = nil)
       engine_type ||= custom_type
       # type == id with a handler-only key usually means an engine type (notes, text_file) was meant: the
       # item would silently lose that type's handlers.
-      if custom_type && (handler_keys = %w[text readable onRead lockType contents].select { |k| item.key?(k) }).any?
-        issues << "⚠️ WARNING: '#{item_path}' is a custom type ('#{t}' is its own id) but carries #{handler_keys.join(', ')}: a custom type has no handlers, so these do nothing. Did you mean an engine type (notes, text_file, safe, ...)?"
+      # contents, readable and lockType work on any type, so only text or onRead without readable is dead.
+      if custom_type && item['readable'] != true && (handler_keys = %w[text onRead].select { |k| item.key?(k) }).any?
+        issues << "⚠️ WARNING: '#{item_path}' is a custom type ('#{t}' is its own id) but carries #{handler_keys.join(', ')} without readable: true: a custom type has no notes/text_file display. Add readable: true or use an engine type (notes, text_file, ...)."
       end
       unless exact_match || variant_match || engine_type
         issues << "❌ ERROR: '#{item_path}' has type '#{t}' but no matching sprite found at assets/objects/#{t}.png (nor any #{t}*.png variant) — check the spelling or add the asset"

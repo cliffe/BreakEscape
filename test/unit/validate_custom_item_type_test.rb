@@ -54,9 +54,20 @@ class ValidateCustomItemTypeTest < ActiveSupport::TestCase
     assert_match(%r{contents\[0\]' has type 'tr_nested'}, validate(&nest.call('no_such_picture')))
   end
 
-  test 'a custom type that carries handler-only keys warns' do
+  test 'a custom type carrying text without readable warns' do
     out = validate { |objs| objs.find { |o| o['id'] == 'tr_item_a' }['text'] = 'Dear diary' }
-    assert_match(/custom type \('tr_item_a' is its own id\) but carries text/, out)
+    assert_match(/custom type \('tr_item_a' is its own id\) but carries text without readable/, out)
     assert_no_match(/custom type/, validate)
+  end
+
+  test 'a custom type with readable text, contents or a lock does not warn' do
+    out = validate do |objs|
+      o = objs.find { |x| x['id'] == 'tr_item_a' }
+      o['text'] = 'Dear diary'
+      o['readable'] = true
+      o['contents'] = []
+      o['lockType'] = 'key'
+    end
+    assert_no_match(/custom type \('tr_item_a'/, out)
   end
 end
