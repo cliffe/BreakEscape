@@ -209,3 +209,5 @@ Skipped:
 - m6 live step b (test_receptacle_drop) and the check-13 live variants: need a browser, for the later agent.
 - m9 `ca16_room_live` "nothing reads it" suggestion: it is a validator gap (NPC chatter requireGlobal is not counted); fixing the validator was not asked for. Open-plan listener warnings, droppable-without-needsTag on the boxes and the objective-wiring warning are the review's harmless set.
 - m10, m8: no change asked.
+
+R1 fixes, verification (head after the fixes): validator 0 errors, 57 warnings before, 18 after (ca16, ink on); mapping drift check 0 failures; ca16 routes r1-r6 pass (maxRun 9); bin/test-js 1184 of 1184 files pass (run with -j 4, not 8: free memory sat at about 2 GB for 25 minutes because of other sessions' browsers); Rails (BE_TEST_WORKERS=4 under the flock) scenario_schema, scenario_schema_boot, validate_custom_item_type, validate_declared_fields and the three ops_unchanged tests: 96 runs, 15599 assertions, 0 failures, 1 skip; no fixture re-record needed; rubocop clean on the five touched .rb files.
