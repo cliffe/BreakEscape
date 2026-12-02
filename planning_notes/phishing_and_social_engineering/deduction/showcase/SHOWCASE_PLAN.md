@@ -646,3 +646,191 @@ together.
 **Scope guard.** If the Haiku playtest takes over 12 minutes, split SC5 into `showcase_deduction_kit`
 (sources: E4, E5, E7, E10) and `showcase_deduction_channels` (verdict channels: E3, E11, E12), same cast.
 
+## 7. Settings at a glance
+
+| | SC1 board | SC2 verdicts | SC3 favours | SC4 tamper | SC5 kit |
+|---|---|---|---|---|---|
+| Framing | murder mystery | Eldritch Hacker | SAFETYNET | Eldritch Hacker | SAFETYNET, next-step nouns |
+| `verdictNoun` | Poisoner / Cleared | Cultist / Not a cultist | ENTROPY agent / Not an agent | Cultist / Not a cultist | Refer for interview / No further action |
+| `guiltyCount` | 1 | — | — | — | — |
+| Guilty / suspects | 1 / 4 | 2 / 4 | 1 / 4 | 2 / 4 | 2 / 4 |
+| `allowed` | final | accuse, report, act, trust, ko | final | accuse | report, act, trust |
+| `when` / `reveal` | final / end | anytime / now | final / end | anytime / end (+ `at: "verdict"`) | anytime / end |
+| Rigidity / disclosure | strict / brief | costly / brief | light / **hidden** | costly / brief | light / brief |
+| Nudge | **on** (both how-lines) | on | **off** | off | on |
+| `retry` | 1 | 0 | 0 | 0 | 0 |
+| Attacks | off | **on** (KO) | off (`disableAttacks`) | off | off (`disableAttacks`) |
+| Marked clues | — | yes, `markedLabel` "cult sign" | — | — | — |
+| Scoring | tasks, `scoreLine` | tasks, `scoreLine` | tasks | tasks | **completion** |
+| Ending | conclusion + credits; loss on declined retry | win / loss, two music entries, credits conditions | conclusion + credits | conclusion + credits | success screen |
+| Witness with influence | Mrs Ashdown | Mr Dunmore (lose-able ally) | — | Pip Arden (press, `reports`) | — |
+| Handler | Inspector Dace (phone) | HaX | HaX | HaX | HaX |
+
+Every showcase: `--strict-social` clean, DL31 (truth only) and DL33 quiet, DL32 cell ids by suspect and slot,
+neutral conclusion header, credits `headerText` on every entry, neutral `creditsOverlay.ticker`, a warned
+close, T10 (no hidden truth on bootstrap, outcome parity between bootstrap and ink) checked by its bridge.
+
+## 8. Coverage table
+
+Every §9.5 row (in the plan's order) and every 10b hook, mapped to the showcase(s) that use it. "All" means
+all five. A row the fixtures already cover is still mapped, so the showcases alone prove every feature.
+
+| §9.5 row | Showcase(s) |
+|---|---|
+| S16 schema, fact field, case-file mode | All |
+| Clue from what a lock hides | SC1 (will, briefcase, vanity case), SC3 (parcel book), SC4 (laptops), SC5 (drawers, stores) |
+| S17 `has` with count elimination | SC1, SC3, SC4, SC5 |
+| S17 pigeonhole step | SC1 (Thorne's place at nine; his motive after the will) |
+| S17 `not` | SC1 (first clause of the Poisoner rule) |
+| S17 `markedAtLeast` | SC2 (Lamplighter) |
+| S17 `any` | SC1 (will or business) |
+| More than one guilty | SC2, SC4, SC5 |
+| S18 triggers: global change | SC4 (Pip's report), SC5 (concern form, review form, severs, `onMatched`, `onOpen`, `onView`) |
+| S18 triggers: pickup | SC1 (coffee slip), SC5 (payroll print), SC3 (errand items) |
+| S18 triggers: fingerprint | SC4 (chalice), SC2 (glass) |
+| S18 `fingerprint_collected` `identified: false` | SC4 (Pip's fallback), SC2 (the curator's) |
+| S18 `card_cloned` / `card_emulated` | SC5 (E4 keys in `where`) |
+| S18 `room_entered` | SC1 (`sc1_study_seen`) |
+| S18 `condition` | SC2 (`onClose` rite strength), SC4 (faded routes), SC5 (concern picks) |
+| `triggerOnInteract` grant | SC1 (keypad panel), SC2 (CCTV monitor) |
+| S19 `#grant_fact` | SC1, SC2, SC4 (witnesses) |
+| S19 `#verdict:accuse` (own story and named) | SC2 (both), SC4 (own story) |
+| S19 `#verdict:act:<s>` from a handler's thread | SC2 (have the key seized) |
+| S19 `#verdict:report:<s>` and `#verdict_close` | SC2 (HaX's list, going down), SC4 (`#verdict_close`) |
+| S19 `#deduction_favour` | SC3 (both favours) |
+| S20 `verdict` action (any number) | SC5 (review form; concern-form triggers; nsm severs) |
+| S19 `#verdict:trust` / S20 `verdict` `value: "clear"` | **SC2** (`#verdict:trust:<s>` via the curator; right and wrong vouches), **SC5** (review form "No further action") — first worked example; orchestrator item 1 |
+| S20 `grant_facts` (one batch toast) | SC1 (photo, keypad log, will), SC3 (floor plan), SC5 (Wi-Fi tab) |
+| S20 `deduction_tamper` `emptyText` | SC4 (a bell with nothing left to take) |
+| S20 `verdict_close` in `confirm_action` | SC5 (Send to HR outbox) |
+| S20 `deduction_tamper` | SC4 (bells, press, report, wrong accusation), SC2 (escalation), SC3 (backfire), SC5 (clean-up) |
+| S20 `remove_item` | SC3 (favour items) |
+| S21 multiple names in one report | SC2 (HaX's list), SC5 (concern form) |
+| S20 `fail_mission` | SC1 (declined retry), SC2 (loss in the Undercroft) |
+| S20 `reveal_hostiles` | SC2 (acolytes, the lamplighter role) |
+| S20 `lose_ally` | SC2 (the curator at two wrong calls) |
+| Favour `reward` | SC3 (route, intel, item, for guilty and clear alike) |
+| S5 outcome globals read by a gate after the case | **SC2** (`deduction_wrong_calls`, `deduction_missed` → `sc2_rite`, foes, the Undercroft door) |
+| Server-earned cell route (`revealsFacts` on an item) | SC2 (cloakroom tickets on a KO) |
+| Press a wary witness | **SC4** (Pip) |
+| `guiltyCount` | **SC1** |
+| DL31 and DL33 quiet | All |
+| S21 KO verdict (anytime / final) | SC2 (anytime); `final` KO stays fixture D's |
+| S21 first-punch warning, KO reconcile on load | SC2 |
+| S21 reveal now / end | SC2 now; SC1, SC3, SC4, SC5 end |
+| S21 `at` override | SC4 (`at: "verdict"` on the wrong-accusation tamper) |
+| S21 per-suspect stakes, escalation | SC2 |
+| Forced warned close from escalation, with a path to the ending | SC2 (`showcase-verdicts-out`) |
+| S21 favour with errand and backfire | SC3 |
+| S21 nudge on / off | on: SC1, SC2, SC5; off: SC3, SC4 |
+| S21 `closeHint` | SC2, SC4, SC5 |
+| `closeRoute` footer | SC1, SC2, SC4, SC5 |
+| `markedLabel` | SC2 |
+| Mission framing through `strings` | SC1, SC2, SC4 |
+| A one-way release | SC3 (Lunt) |
+| `debrief.notes` | SC2 (outcome kinds), SC3 (release), SC5 (forced entry, stores by clone) |
+| A `reports` band | SC4 (reachable in play by pushing Pip; the bridge also sets it from the console) |
+| A favour gated on a clue the player works for | SC3 (`unlockFact` the `desk` cell from the floor plan, not a want) |
+| Nudge how line (card / count) | SC1 (both) |
+| Warned close | All |
+| S21 `solvedTask` completed / skipped | SC1, SC2, SC4 (right and wrong bridge jobs) |
+| S21 `retry` | **SC1** |
+| `reveal_hostiles` on a foe whose room has not loaded | SC2 (Undercroft) |
+| S21 KO reconcile, debrief "Why" lines on right calls | SC2 (KO), All ("Why") |
+| A loss in honest credits (two music entries) | SC2 |
+| Stops brought forward by the player | SC4 (ring the bell), SC1 (phone the inspector) |
+| DL8 counting a door the start keycard opens | SC5 (the office) |
+| S22 board marks, profile picker, reasons | All (SC1 leads) |
+| S22 final call (`requiresAll`, `requireGlobal`) | SC1 (both), SC3 (`requiresAll`) |
+| S22 debrief: already held, settling clue with place, Not named, favours, destroyed evidence | SC1 (held, settling, Not named), SC3 (favours), SC4 (destroyed) |
+| Stakes disclosed / hidden | disclosed: SC1, SC2, SC4, SC5; hidden: SC3 |
+| Rigidity | strict SC1; costly SC2, SC4; light SC3, SC5 |
+| Witness with influence cost and thresholds | SC1, SC2, SC4 |
+| No-combat held item (`#give_item`) | SC3 (Halloway's guest card) |
+| Physical puzzles as sources | All (SC5 leads: RFID, lockpick, BLE, door log) |
+| An `osint` route as a second route (P1) | SC3 (forum, the shared handle), SC2 (Society forum) |
+| A minigame's own global as a trigger route | SC5 (forensic `onView`, log-filter `onOpen`, mixer `onMatched`) |
+| A case display outside the board (`command_board`, P11) | SC4 (Pip's vigil log; plus alarm-panel lamps) |
+| The pass slot deciding someone | SC1 (Lark) |
+| Unique-item choice | SC2 (the Undercroft key) |
+| SAFETYNET framing, no marked clues, no combat, success-screen ending | SC5 (SC3 without the success screen) |
+| Scoring `completion` / `tasks` (`scoreLine`) | completion: SC5; tasks + `scoreLine`: SC1, SC2 |
+| Neutral conclusion header, credits `headerText`, neutral ticker | All |
+| Credits conditions (ending flags) | SC2 |
+| S23 lints | All (`--strict-social`) |
+| S24 board from `#trigger_minigame`; debrief through the registry | SC1 (Inspector Dace's call) |
+| S25 authoring notes, DL25, `shredder` schema entry | SC1 (DL25 quiet: the keypad grant is on a plain panel), SC4 (shredder bin) |
+| DL26 to DL29 | All quiet; SC2 and SC5 devices never armed from `deduction_decidable_*` (DL29) |
+| DL30 | All quiet (every cell's routes declared); the negative case stays in the validator |
+| DL32 | All (cell ids by suspect and slot; SC2 hidden foes by role; no one-suspect outcome condition) |
+| T10 no hidden truth | All (each bridge's bootstrap step and reloads) |
+| Server routes live (`deduction/verdict`, `deduction/close`, `deduction/favour`) | SC2 (verdict, close), SC3 (favour), SC5 (verdict, close) |
+| Phase 10b (E3 to E12) | SC5 (E3, E4, E5, E7, E10, E11, E12), SC2 (E6) |
+| S21 Finish under the engine's ending warning | **SC1** (the optional letter task) |
+
+| 10b hook | Showcase | What uses it |
+|---|---|---|
+| **E3** concern-form picked globals | SC5 | report triggers on `sc5_concern_done` with `globalVars.sc5_concern_picked_<chip>` |
+| **E4** RFID ids in payloads | SC5 | `card_cloned` `where: { cardOwner }`; `card_emulated` `where: { cardId, targetId, success }` |
+| **E5** unlock `method` | SC5 | `item_unlocked` `where: { method: "lockpick" }` against the key route |
+| **E6** esd-pushbutton `activatedVar` | SC2 | four seal levers; reopen shows pressed, no authored `set_global` |
+| **E7** log-filter record `onOpen` | SC5 | per-account network-log lookups, one cell each |
+| **E7** forensic tab `onView`, `showIf` via global-condition | SC5 | the Wi-Fi tab grant; the negated `showIf` purge block; a bare-name `showIf` kept |
+| **E8** log-filter columns | none (**skipped**, not built) | the door log is `ops-log` (SC5); no showcase needs a visitor or ledger log in log-filter. Backlog. |
+| **E10** mixer `onMatched` | SC5 | one cell per correct link, an innocent depositor |
+| **E11** coverage form `submittedVar`, `headerOrg` | SC5 | the access review form; reopen read-only, no second action |
+| **E12** nsm through `writeGlobal` | SC5 | four port maps; the handler's chat sees the sever live |
+| Orchestrator item: `trust` verdict | SC2, SC5 | the README's "no fixture yet" note gets SC2's vouch as its example |
+| Orchestrator item: next-step nouns | SC5 | the README's "no fixture yet" note gets SC5's nouns and debrief wording as its example |
+
+No row is empty.
+
+## 9. Build order and parallel work
+
+**Per showcase, the work splits into five steps.** Step 1 is the only one that needs the design pen; steps
+2 and 3 run in parallel on the frozen case sheet.
+
+1. **Case sheet** (Opus, ~1 short file per showcase at
+   `planning_notes/.../deduction/showcase/SC<n>_CASE_SHEET.md`): every id (people, facts, cells, globals,
+   triggers, objects, rooms, items), each fact's text and route list, the truth, the VAR list each ink
+   story declares, every tag each story emits, every trigger and its `where`, the parity checklist
+   filled in. This is the **contract** between the data and ink agents.
+2. **Data agent** (Sonnet): `scenario.json.erb` (rooms, objects, `social` block, `triggers`, timers,
+   objectives), `mission.json`; runs the validator with `--strict-social`, door alignment, the dungeon graph.
+3. **Ink agent** (Sonnet; Opus does the voice pass on the suspects' lines): `ink/*.ink` and compiled JSON;
+   dialoguelint, inkcheck, loopcheck; the blind tone and mechanics read (P-a to P-g) with numbers recorded.
+4. **Bridge agent** (Sonnet): `tools/playtest/se/bridge-showcase-<topic>*.jsonl` and the job lines in
+   `run-suite.sh` (shared file: through its owner, §10.3, as exact text in the report).
+5. **Playtest** (Haiku 5.5; a stuck claim re-run on Sonnet), then a review round (opus55 per the playtest
+   model split) and fixes.
+
+**Order across showcases.**
+
+| Wave | Work | Why |
+|---|---|---|
+| W1 | **SC1** end to end (case sheet → data ∥ ink → bridge → playtest) | the simplest; proves the `showcase_deduction_*` directory, the `testing` collection row, the run-suite wiring and the T10 bridge step that the other four copy |
+| W2 | Case sheets for **SC2, SC3, SC4, SC5** (one Opus agent each, in parallel) | design only; no shared files |
+| W3 | Data ∥ ink for SC2 to SC5: **eight agents** (four data, four ink), all in parallel; each owns only its own directory | the case sheets are the contract, so data and ink need not wait for each other |
+| W4 | Bridges for SC2 to SC5 in parallel; one agent collects the four `run-suite.sh` job lines for the owner | `run-suite.sh` is the one shared file |
+| W5 | Playtests (Haiku) in parallel, then reviews, fixes | |
+| W6 | Docs: the README "Deduction cases" gets the `trust` (SC2) and next-step-noun (SC5) worked examples, replacing "no fixture does this yet"; §9.5 gains a "Showcases" column (plan owner); `docs/IDEAS_BACKLOG.md` keeps E8 | owners: the orchestrator (README, P10-X2's slot), the plan owner (§9.5) |
+
+SC5 is the largest; if W5 runs over, apply its scope guard (§6) and split it. SC2 depends on the hidden-foe
+reveal (§5.7) and the KO reconcile already shipped; SC5 depends on every 10b packet (all landed).
+
+**Shared files and owners.** `tools/playtest/se/run-suite.sh` (job list), `README_scenario_design.md`
+(Fixture examples slot), the plan's §9.5, and the Hacktivity mission rows for the `testing` collection
+(through `tools/playtest/ensure-mission-rows.rb` or the swap script per plan §2, never `db:seed`). Nothing
+else is shared: each showcase owns its directory and its bridge files.
+
+## 10. Open points for review
+
+1. SC2 is the busiest scene (seven verdict channels). If its playtest runs past 10 minutes, drop the
+   named-accuse route (the curator) first; everything else is unique to SC2.
+2. SC3's `light` rigidity with a backfire tamper and hidden disclosure: DL9 decides whether `costly` is
+   required; the case sheet takes whatever the validator says and records why.
+3. SC5's four port maps and SC2's four seal levers are the price of mechanics parity (P-a, P-d). A single
+   device naming one fixed suspect would be a tell.
+4. Eldritch society names (Pale Lantern Society, Chapter of the Grey Bell) are placeholders until the
+   universe-bible pass (S13).
+5. E8 stays skipped: no showcase needs log-filter column overrides.
