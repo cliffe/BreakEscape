@@ -43,6 +43,8 @@ function fakeSprite(over = {}) {
         setOrigin(x, y) { this.originX = x; this.originY = y; return this; },
         setDepth(d) { this.depth = d; return this; },
         setVisible(v) { this.visible = v; return this; },
+        setActive(v) { this.active = v; return this; },
+        disableInteractive() { this.interactable = false; return this; },
         getTopLeft() { return { x: this.x - this.displayWidth * this.originX, y: this.y - this.displayHeight * this.originY }; },
         ...over
     };

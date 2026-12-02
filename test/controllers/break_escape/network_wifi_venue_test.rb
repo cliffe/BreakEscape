@@ -72,8 +72,8 @@ module BreakEscape
     test 'the bootstrap foothold carries the flag and no itemId' do
       build_network_game({ 'globalVariables' => { 'cafe_open' => true } }, venue_scenario)
       join('cafe_ap')
-      foothold = @game.reload.network_footholds_for_test('wifi_cafe_guest') if @game.respond_to?(:network_footholds_for_test)
-      foothold ||= @game.send(:footholds_for_client).find { |f| f['id'] == 'wifi_cafe_guest' }
+      foothold = @game.reload.footholds_for_client.find { |f| f['id'] == 'wifi_cafe_guest' }
+      assert foothold, 'foothold should be in the bootstrap list'
       assert_equal false, foothold['wifiLinkItem']
       refute foothold.key?('itemId')
     end
