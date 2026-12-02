@@ -2504,3 +2504,4 @@ Browser rule: max 2 CA0 browsers; count by parent cmdline matching b-ca02-hint|c
 - e8-full stale bridge: CA0 took it. Sonnet agent a63767937611d2ee0 on worktree b-ca08-e8 (fix/ca08-e8-bridge off main). Send BE0 its hash separately.
 - ca20: 06b6df3ba = R2 minors (m1 m2 m3 m4 m6; no voiced line changed). Run (a) PASS. Haiku agent aef1380f8cd6fb102 is finishing the AP click + run (b) on :3447 (owned by b-ca20-cafe) and the BUILD_HANDOVER section. NEXT: R3 Sonnet delta review → merge main → own checks → hash to BE0 (BE0 trains; don't chase main with full trains).
 - The old ca20 agent kill -9'd PID 3374098 (another session's bash); BE0 told.
+- e8-full fix 846101feb SENT to BE0 (e8/e7/e9-full pass). Backlog (ca08, minor): planning_notes/.../awareness/e8/full_only.json still lists old flipAftermath + 2 concept panels (now 3); scenario _notes.playerSentAuth looks dead since the write stage went. Not urgent; tidy with the next ca08 pass.
