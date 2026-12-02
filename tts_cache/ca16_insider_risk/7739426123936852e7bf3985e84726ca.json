@@ -1,0 +1,13 @@
+{
+  "key": "7739426123936852e7bf3985e84726ca",
+  "npc": "craig_pickering",
+  "text": "Cooler's cold for once.",
+  "voice": "Fenrir",
+  "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:48:56Z"
+}

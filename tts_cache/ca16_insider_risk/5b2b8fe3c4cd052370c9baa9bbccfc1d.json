@@ -1,0 +1,14 @@
+{
+  "key": "5b2b8fe3c4cd052370c9baa9bbccfc1d",
+  "npc": "craig_pickering",
+  "text": "Water's warm again. Somebody should report it.",
+  "delivery": "idle grumble, Bristol",
+  "voice": "Fenrir",
+  "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:06Z"
+}

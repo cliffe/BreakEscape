@@ -909,6 +909,11 @@
             "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'returns' && globalVars.ca16_ross_pass_to !== 'returns'"
           },
           {
+            "heading": "Ross's desk",
+            "text": "You didn't get to Ross's desk, so you never chose where his stick, pass and notes went. That was the part where each of them was in your hands.",
+            "condition": "globalVars.ca16_w1_on === true && !globalVars.ca16_w1_seen"
+          },
+          {
             "heading": "Seen, said, true",
             "text": "You heard Samira say she needed to take a call. What people saw of her that week was her in early, taking calls, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
             "condition": "globalVars.ca16_saw_samira_call === true"
@@ -962,6 +967,11 @@
             "heading": "The printout",
             "text": "The client list was still lying about when the moment passed. A client list belongs with its owner's manager or in confidential waste.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'left'"
+          },
+          {
+            "heading": "Out in the office",
+            "text": "You didn't get out into the office, so you missed Craig's question at the cooler and the client list on the copier.",
+            "condition": "globalVars.ca16_w2_on === true && !globalVars.ca16_w2_seen"
           },
           {
             "heading": "The report you built",
@@ -2369,8 +2379,7 @@
           "voice": {
             "name": "Charon",
             "style": "Ross Garside, Quayholt's account manager, in his 50s, white, calm and a little weary after twelve years at the firm. Speak with a consistent north-east England accent from Tyneside throughout, do not shift to any other accent.",
-            "language": "en-GB",
-            "_comment": "placeholder voice, pending owner"
+            "language": "en-GB"
           },
           "eventMappings": [
             {
@@ -2549,8 +2558,7 @@
           "voice": {
             "name": "Charon",
             "style": "Ross Garside, Quayholt's account manager, in his 50s, white, calm and a little weary after twelve years at the firm. Speak with a consistent north-east England accent from Tyneside throughout, do not shift to any other accent.",
-            "language": "en-GB",
-            "_comment": "placeholder voice, pending owner"
+            "language": "en-GB"
           },
           "behavior": {
             "initiallyHidden": true
@@ -2639,8 +2647,7 @@
           "voice": {
             "name": "Fenrir",
             "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
-            "language": "en-GB",
-            "_comment": "placeholder voice, pending owner"
+            "language": "en-GB"
           },
           "needsHome": "ca16_op_cooler",
           "needsRooms": [
@@ -2833,10 +2840,9 @@
           "storyPath": "scenarios/ca16_insider_risk/ink/samira_nawaz.json",
           "currentKnot": "start",
           "voice": {
-            "name": "Aoede",
+            "name": "Autonoe",
             "style": "Samira Nawaz, a Quayholt colleague in her 30s, quick, practical and observant. Speak with a consistent southern English accent throughout, do not shift to any other accent.",
-            "language": "en-GB",
-            "_comment": "placeholder voice, pending owner"
+            "language": "en-GB"
           },
           "needsHome": "ca16_op_pc_samira",
           "needsRooms": [
