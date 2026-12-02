@@ -177,3 +177,32 @@ progress, not lint faults. `_b` prints no deduction line.
 | major | 7 | F1, F2, F3, F4, F7, F8, F15 |
 | minor | 7 | F6, F9, F10, F11, F12, F13, F14 |
 | total | 15 | |
+
+## Round 1 outcomes (lint fixer, P10-C2b)
+
+Commits on `build/deduction`: 961545e9c (fixes), the test commit after it, and the records commit. Each finding has a
+test in `test/js/validator-social-deduction.test.mjs` (lines 975 to 1225) or `validator-social-triggers.test.mjs`
+(254 to 272) that fails on the pre-fix code (checked against `git archive 961545e9c^ scripts lib` in a scratch copy:
+16 of the 17 deduction cases and both trigger cases fail there; the invariant-8 case is coverage only and passes both).
+
+| # | Outcome | Where |
+|---|---|---|
+| F1 | Fixed: value and kind default as apply-actions.js does (guilty; trust for clear, else act); only a present bad value errors, printed with inspect | `deduction.rb:1079` (dl14_verdict); test 975 |
+| F2 | Fixed: entry knots are the root, `start`, the NPC's `currentKnot` and a knot an unconditioned `game_loaded` mapping opens; any other knot nothing diverts to is gated; `<- knot` counts as a divert | `deduction.rb:1864` (entry_knots), `:1885` (free_lines, now takes the NPC); test 990 (the reviewer's mutation is quiet; the same knot on `game_loaded` still collapses) |
+| F3 | Fixed: reads `room_id`; `where` names the owning object or trigger (each_hash_owned) | `deduction.rb:2891` (close_routes); test 1006 |
+| F4 | Fixed: label words are content words of four letters or more less `TIE_STOPWORDS`; clue-id words drop the stop list too; the message prints the name the text used | `deduction.rb:24`, `:1568` (label_words), DL32 hooks; test 1018; the existing DL32 case now expects "names Okoro" |
+| F5 | Fixed: DL12 reads `closeHint` and `closeRoute` on `social.deduction` only; trust/ fixture moved its closeHint to the top (schema-valid); the two DL9 test mutations moved too | `deduction.rb:2882`; `test/js/fixtures/social_deduction/trust/scenario.json:786`; tests 1030 and 1140 (schema run over all five small fixtures) |
+| F6 | Fixed: the first letter may change case; the message names the profile key (`text` or `parts.items[i]`), the text and where the brief lives | `deduction.rb:1341` and brief_where; test 1039; DL10 case updated |
+| F7 | Fixed: parse_ink records every `{ cond:` head on a line (`inline`), read by gate_readers; an aim's Hash unlockCondition gives its `globalVariable` | `deduction.rb:1800`, `:2374`; test 1049 (both of the reviewer's probes; an unread cost global still errors) |
+| F8 | Fixed (settled from the code, engine payload unchanged): `unlockTarget` emits `door_unlocked` with `roomId: doorProps.roomId, connectedRoom: doorProps.connectedRoom` (`unlock-system.js:1879-1885`); `doors.js:518-526` sets `roomId` to the room the sprite is built in and takes the lock from `connectedRoom`'s data, so the locked room is `connectedRoom`. `door_unlocked_by_npc` gives the opened room as `roomId` (`unlock-system.js:1139`). DL16 now warns on `door_unlocked` with `where.roomId` and no `connectedRoom` ("match connectedRoom: '<the locked room>'") and reads `connectedRoom` first for the NPC-opener warning; the C1 fixture's `t_door` now keys on `connectedRoom` | `triggers.rb:187`; `test/js/fixtures/social_triggers/good/scenario.json.erb:14`; test triggers 254. Not checked in a browser |
+| F9 | Fixed: hash_at walks one key at a time and returns {} at the first non-Hash | `deduction.rb:108`; test 1073 |
+| F10 | Fixed: only a truthy set_global joins the after-wrong set | `deduction.rb:2352`; test 1080 |
+| F11 | Fixed: a trigger or timer condition must hold `!globalVars.g`, `g === false` or `g !== true`; ink must test `{not g`, `{!g` or `g == false`. The old message text is kept as the prefix | `deduction.rb:1708`; test 1096 |
+| F12 | Fixed: the loop warning walks `confirm_action.onConfirm` at any depth | `triggers.rb:169` (loop_actions); test triggers 263 |
+| F13 | Fixed: case-insensitive, with a word boundary so "incomplete" is not a victory word | `deduction.rb:2606`, `:2802`; test 1112 |
+| F14 | Fixed: each_container descends into an open container's contents (a locked one once it is open) | `deduction.rb:1988`; test 1119 |
+| F15 | Fixed: schema run over every small fixture (1140); favours, escalation and per-suspect stakes on trust/ (1178); short verdict form (975); device close (1006); one-line gate and aim gate (1049); event-mapping entry knot (990); invariant 8 edges (1166: `triggers: []` with no social gives [], `social: {}` adds nothing); the four shipped fixtures through the CLI with `--strict-social` (1210). A `timer` route case is deferred: no small fixture carries a timer route and building one is fixture work |
+
+The two "fixture status" notes: `_a`'s DL32 hook errors and `_c`'s DL9(k) warnings no longer appear on the current
+fixtures (fixture work since the review). After these fixes `validate_scenario.rb --strict-social` prints no DL line
+on any of `scenarios/test_social_deduction_{a,b,c,d}`.

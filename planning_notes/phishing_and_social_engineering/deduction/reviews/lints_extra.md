@@ -13,3 +13,16 @@ Each is a finding against the validator or schema found while building fixtures 
 | X7 | minor | Unknown-field warnings: `commandBoard` on a log object, `reason` on `fail_mission` (fixtures D and strict/) | K-D data | Teach the validator field lists these keys (check where they are read) |
 | X8 | major | `validate_social/osint.rb:361` "granted by nothing" (14 errors on fixture A, which has an OSINT site) does not see deduction routes (`social.deduction` cells granted by triggers/ink/routes) | K-A data | Count deduction routes as sources for cell facts in that check, deduction scenarios only (invariant 6); test |
 | X9 | minor | `scripts/ink_runtime_check/dialoguelint.mjs:1090-1099` labels some person NPCs as phone characters (fixture B Haddad, fixture D steward), so the 25-word phone cap applies wrongly | K-B ink, K-D ink | Fix the phone/person detection (engine-wide tool: corpus dialoguelint ERROR/WARN counts must not change for shipped missions); test |
+
+## Outcomes (lint fixer, P10-C2b)
+
+| # | Outcome | Where |
+|---|---|---|
+| X1 | Fixed: `verdicts.required: ["when"]` in the schema and a DL1 error. Every fixture under `test/js/fixtures/social_deduction/` (five small fixtures, runtime-*.json) and the four shipped fixtures already set `when`, so none needed a change | `scenario-schema.json:1504`; `deduction.rb:366`; test 1133 |
+| X2 | Fixed: the action's `item` is any of an item object (give_item), an id string or a list of ids (remove_item; apply-actions.js and deduction_case.rb read ids) | `scenario-schema.json:1208`; test 1140 |
+| X3 | Fixed with F5 (see lints_R1.md outcomes) | `deduction.rb:2882` |
+| X4 | Fixed with F4: "the", "has", "left" and other function words never tie a suspect to a clue | `deduction.rb:24`, `:1568`; test 1018 ("has left the building") |
+| X5 | Fixed: the action schema declares `at` (verdict, close) and `cost`, and the action-key check allows them on lists under `social/deduction/` only. The same pass declared the deduction actions' own keys the engine reads but the schema missed: `npcs` (reveal_hostiles), `npc`, `global`, `leave` (lose_ally), `reason` (fail_mission) | `scenario-schema.json:1216-1222`; `validate_scenario.rb:3364`; test 1140 |
+| X6 | Not mine (validate_cracking.rb, its own agent). The R2-4 lines no longer print on A or B at this head | |
+| X7 | Fixed: `commandBoard` declared on the item definition as free data (command-board-minigame.js:56 reads `scenarioData.commandBoard`); `reason` on fail_mission as in X5 | `scenario-schema.json:6092`; test 1140 |
+| X8 | Fixed: the OSINT "granted by nothing" check skips a fact the deduction case awards (a cell with routes, a cell whose suspect has a favour, or a fact a grant_fact / grant_facts inside `social.deduction` names, such as a favour reward). Without `social.deduction` it is unchanged (invariant 6) | `osint.rb:339` (deduction_routed?); test 1193 (a non-cell fact still errors, and a cell does without the case) |
