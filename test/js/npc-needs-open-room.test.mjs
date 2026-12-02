@@ -1,12 +1,12 @@
 // NPCs open a closed room to reach a need source (needsKnownRooms): the needs core, stage 2a-1.
 // Plan: tmp/handover/lpp-dispensers/NPC_UNLOADED_ROOM_PLAN.md, 2.1-2.3, 2.9 and 6.1. Cases 1-7, 9,
-// 10, 15, 17 and the getState case; stage 2a-2 writes the rest. The stub world is
+// 10, 15, 17 and the getState case; stage 2a-2 (the rest: 8, 11-14, 16, 18-20). The stub world is
 // fixtures/needs-open-room-world.mjs; every step asserts "mode job implies a job".
 // Run with: bin/test-js test/js/npc-needs-open-room.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NPCNeedsSystem } from '../../public/break_escape/js/systems/npc-needs.js';
-import { makeOpenRoomWorld, secs } from './fixtures/needs-open-room-world.mjs';
+import { makeOpenRoomWorld, secs, OPEN_ROOM_SEED } from './fixtures/needs-open-room-world.mjs';
 
 const FAIL_COOLDOWN_TICKS = secs(60);
 const OPEN_ROOM_HOLD_TICKS = secs(20);
@@ -358,16 +358,20 @@ test('_openHandles tracks every handle (also one returned already opened) and dr
     assert.equal(w.log(sys, 'ana', 'open_room_done').length, 1);
     assert.equal(sys._openHandles.size, 0, 'dropped when the trip finished');
 
-    // a timeout and an abort leave nothing behind either
+    // a timeout and an abort keep a still-pending handle watched until it settles (plan 2.3, 2.5),
+    // then drop it: the set neither grows without bound nor loses a late opener
     for (const how of ['timeout', 'abort']) {
         const w2 = makeOpenRoomWorld();
         const s2 = w2.start(NPCNeedsSystem);
-        toDoor(w2, s2);
+        const h2 = toDoor(w2, s2);
         assert.equal(s2._openHandles.size, 1, `${how}: tracked while pending`);
         if (how === 'timeout') w2.until(s2, () => w2.log(s2, 'ana', 'open_room_failed').length > 0, OPEN_ROOM_HOLD_TICKS + 20);
         else { s2.isAvailable = id => id !== 'ana'; w2.step(s2, 1); }
         assert.equal(s2.getState('ana').job?.visitKind === 'open_room', false);
-        assert.equal(s2._openHandles.size, 0, `${how}: dropped`);
+        assert.equal(s2._openHandles.size, 1, `${how}: the job is gone but the pending handle is still watched`);
+        w2.settle(h2, how === 'timeout' ? 'server' : 'opened');
+        w2.step(s2, 1);
+        assert.equal(s2._openHandles.size, 0, `${how}: dropped once settled`);
     }
 });
 
@@ -383,4 +387,390 @@ test('a world without openRoomForNpc: no trip, no cooling, the need parks no_sou
     assert.equal(sys._roomCool.size, 0, 'nothing cooled');
     assert.equal(sys.states.get('ana').cooldowns['open_room:P2'] || 0, 0);
     assert.equal(w.log(sys, 'ana', 'parked')[0]?.reason, 'no_source');
+});
+
+// ── stage 2a-2 ───────────────────────────────────────────────────────────────
+
+/** Stop ana's walks from arriving (the stub completes moves at once); w.stall.on = false lets them. */
+function stallWalks(w, npc = 'ana') {
+    const stall = { on: true };
+    const orig = w.world.moveTo;
+    w.world.moveTo = (id, x, y, sp, o) => (id === npc && stall.on ? (w.calls.moves.push({ id, x, y }), { nudged: null }) : orig(id, x, y, sp, o));
+    return stall;
+}
+const onTrip = (sys, id = 'ana') => sys.getState(id).job?.visitKind === 'open_room';
+
+test('8. a chat at the door pauses the hold: a chat longer than the hold does not time out', () => {
+    for (const [name, settleAfterChat, expect] of [['main (opened during the chat)', null, 'done'], ['settles 19 s after the chat', 19, 'done'], ['settles 21 s after the chat', 21, 'timeout']]) {
+        const w = makeOpenRoomWorld();
+        const sys = w.start(NPCNeedsSystem);
+        const h = toDoor(w, sys);
+        w.setChat('ana');
+        w.step(sys, 1);   // the hold's first tick after arrival: the freeze stores the hold remaining
+        assert.equal(sys.getState('ana').mode, 'frozen');
+        assert.ok(sys.states.get('ana').job.holdRemaining >= OPEN_ROOM_HOLD_TICKS * 250 - 500, `${name}: about the full hold remains`);
+        w.step(sys, secs(10));
+        if (settleAfterChat === null) { w.settle(h, 'opened'); w.bumpGrid(); }
+        w.step(sys, secs(20));   // 30 s in all
+        w.setChat(null);
+        w.step(sys, 1);
+        assert.equal(sys.getState('ana').mode === 'frozen', false);
+        if (settleAfterChat !== null) {
+            w.step(sys, secs(settleAfterChat) - 2);
+            if (expect === 'done') assert.equal(w.log(sys, 'ana', 'open_room_failed').length, 0, `${name}: still waiting`);
+            w.step(sys, 2);
+            w.settle(h, 'opened');
+            w.bumpGrid();
+        }
+        w.until(sys, () => w.log(sys, 'ana', expect === 'done' ? 'open_room_done' : 'open_room_failed').length > 0, secs(12));
+        if (expect === 'done') {
+            assert.equal(w.log(sys, 'ana', 'open_room_failed').length, 0, `${name}: no open_room_failed`);
+            w.until(sys, () => w.events(sys, 'ana').includes('using'), 60);
+            assert.equal(sys.getLog().filter(e => e.ev === 'using' && e.target === 'p2_fridge').length, 1, `${name}: eats`);
+        } else {
+            assert.equal(w.log(sys, 'ana', 'open_room_failed')[0].why, 'timeout');
+        }
+    }
+});
+
+test('11. two hungry NPCs at once: one opens, the other waits without parking, then both use the fridge', () => {
+    const w = makeOpenRoomWorld({ hunger: { ana: 40, ben: 40, cara: 80 } });
+    const sys = w.start(NPCNeedsSystem);
+    const h = toDoor(w, sys);
+    assert.equal(sys.getState('ben').parked.length, 0, 'ben waits, not parked');
+    assert.equal(sys.getState('ben').job, null);
+    openAndMove(w, sys, h);
+    w.until(sys, () => ['ana', 'ben'].every(id => w.log(sys, id, 'using').some(e => e.target === 'p2_fridge')), secs(120));
+    for (const id of ['ana', 'ben']) assert.ok(w.log(sys, id, 'using').some(e => e.target === 'p2_fridge'), `${id} ate at the fridge`);
+    assert.equal(w.opens.length, 1, 'one open');
+});
+
+test('11b. the opener is frozen in a chat on the way: the second counts it absent and makes its own trip; one fake open', () => {
+    const w = makeOpenRoomWorld({ hunger: { ana: 40, ben: 40, cara: 80 } });
+    const stall = stallWalks(w, 'ana');
+    // the world opens a door once; a second call finds it open
+    const orig = w.world.openRoomForNpc;
+    let realOpens = 0;
+    w.world.openRoomForNpc = (d, id) => {
+        const h = orig(d, id);
+        if (w.door.open) w.settle(h, 'opened', 'already_open'); else realOpens++;
+        return h;
+    };
+    const sys = w.start(NPCNeedsSystem);
+    w.until(sys, () => onTrip(sys, 'ana'), 20);
+    w.step(sys, 1);
+    w.setChat('ana');
+    w.step(sys, 1);
+    assert.equal(sys.getState('ana').mode, 'frozen');
+    w.until(sys, () => onTrip(sys, 'ben'), 40);
+    assert.ok(onTrip(sys, 'ben'), 'ben made his own trip');
+    w.until(sys, () => w.handles.length > 0 && sys.getState('ben').job?.phase === 'using', 40);
+    const hb = w.handles[0];
+    assert.equal(hb.npcId, 'ben');
+    w.settle(hb, 'opened');
+    w.bumpGrid();
+    stall.on = false;
+    w.setChat(null);
+    w.until(sys, () => w.log(sys, 'ana', 'open_room_start').length > 0 || w.log(sys, 'ana', 'open_room_superseded').length > 0, 60);
+    w.step(sys, 12);
+    assert.equal(realOpens, 1, 'one real open');
+    const states = w.handles.map(h => h.why);
+    assert.ok(!states.includes('opened') || states.filter(x => x === 'opened').length === 1, `at most one handle opened the door: ${states}`);
+});
+
+test('12. a colleague parked, the room loads first: the load wake finds the door shut and parks again; the grid wake unparks it', () => {
+    const w = makeOpenRoomWorld({ hunger: { ana: 80, ben: 80, cara: 40 }, deferMin: 4 });
+    const sys = w.start(NPCNeedsSystem);
+    sys.states.get('cara').knownRooms = {};   // cara knows nothing of P2: she parks
+    w.step(sys, 4);
+    assert.equal(sys.getState('cara').parked.length, 1, 'cara parked no_source');
+    const parks = () => w.log(sys, 'cara', 'parked').length;
+    assert.equal(parks(), 1);
+    sys.states.get('ana').levels.hunger = 30;
+    const h = toDoor(w, sys);   // the handshake loaded P2
+    w.step(sys, 2);
+    assert.equal(w.loaded().includes('P2'), true);
+    w.until(sys, () => parks() === 2, secs(5));
+    assert.equal(parks(), 2, 'the load woke cara, she re-selected, found the fridge unreachable and parked again');
+    const p = () => sys.states.get('cara').parked.hunger;
+    assert.ok(!p().woken && p().until - sys.clockMs > 60000, 'parked for the full defer again');
+    w.settle(h, 'opened');
+    w.step(sys, 1);
+    assert.ok(!p().woken, 'not woken before the grid moves');
+    assert.ok(sys._gridWake, 'the wake is armed');
+    w.bumpGrid();
+    w.step(sys, 1);
+    assert.equal(sys._gridWake, null);
+    assert.ok(p() === undefined || p().woken, 'woken once the grid moved');
+    w.until(sys, () => w.log(sys, 'cara', 'using').some(e => e.target === 'p2_fridge'), secs(120));
+    assert.ok(w.log(sys, 'cara', 'using').some(e => e.target === 'p2_fridge'), 'cara ate at the fridge');
+});
+
+test('13. superseded on the way: a source switched on (no cooldown, the next job in the same tick)', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    stallWalks(w);
+    w.until(sys, () => onTrip(sys), 20);
+    w.step(sys, 1);
+    w.setGlobal(sys, 'snack_off', false);
+    w.until(sys, () => w.log(sys, 'ana', 'open_room_superseded').length > 0, 12);
+    const sup = w.log(sys, 'ana', 'open_room_superseded')[0];
+    assert.equal(sup.why, 'source');
+    assert.equal(sup.room, 'P2');
+    const start = w.log(sys, 'ana', 'job_start').find(e => e.target === 'snack_machine');
+    assert.ok(start, 'the snack machine job started');
+    assert.equal(start.t, sup.t, 'in the same tick');
+    assert.equal(sys.getState('ana').mode, 'job');
+    assert.equal(sys.states.get('ana').cooldowns['open_room:P2'] || 0, 0, 'no cooldown');
+    assert.equal(sys._roomCool.size, 0);
+    const d = w.calls.emits.find(e => e.name === 'npc_visit_dropped:ana');
+    assert.equal(d?.data.reason, 'superseded');
+    assert.equal(w.opens.length, 0);
+});
+
+test('13b. superseded: a dropped magnet', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    stallWalks(w);
+    w.until(sys, () => onTrip(sys), 20);
+    w.step(sys, 1);
+    w.objs.push({ id: 'cake', roomId: 'open_plan', x: 120, y: 120, pickable: true,
+        affordance: { satisfies: 'hunger', restores: 40, useSeconds: 8, capacity: 3, magnet: { tempt: 30, servings: 2, perPerson: 1 } } });
+    sys.states.get('ana').knows.add('cake');
+    w.until(sys, () => w.log(sys, 'ana', 'open_room_superseded').length > 0, 12);
+    const sup = w.log(sys, 'ana', 'open_room_superseded')[0];
+    assert.equal(sup.why, 'source');
+    const start = w.log(sys, 'ana', 'job_start').find(e => e.target === 'cake');
+    assert.equal(start?.t, sup.t, 'the magnet job starts in the same tick');
+});
+
+test('13c. superseded: the room opened by someone else (door open, grid moved)', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    stallWalks(w);
+    w.until(sys, () => onTrip(sys), 20);
+    w.step(sys, 1);
+    w.loadP2();
+    w.door.open = true;
+    w.door.gridAtOpen = w.grid();
+    w.step(sys, 1);   // the door is open but the grid has not moved: the fridge is still unreachable
+    assert.equal(w.log(sys, 'ana', 'open_room_superseded').length, 0);
+    w.bumpGrid();
+    w.until(sys, () => w.log(sys, 'ana', 'open_room_superseded').length > 0, 12);
+    assert.equal(w.log(sys, 'ana', 'open_room_superseded')[0].why, 'source');
+    assert.ok(w.log(sys, 'ana', 'job_start').some(e => e.target === 'p2_fridge'));
+    assert.equal(w.opens.length, 0);
+});
+
+test('13d. superseded: the need is met on the way (needs.set hunger 100): why met, a walk home', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    stallWalks(w);
+    w.until(sys, () => onTrip(sys), 20);
+    w.step(sys, 1);
+    assert.equal(sys.control('ana', { set: { hunger: 100 } }), true);
+    w.until(sys, () => w.log(sys, 'ana', 'open_room_superseded').length > 0, 12);
+    const sup = w.log(sys, 'ana', 'open_room_superseded')[0];
+    assert.equal(sup.why, 'met');
+    assert.equal(sys.getState('ana').mode, 'returning', 'walks home');
+    assert.equal(sys.getState('ana').job, null);
+    assert.equal(w.opens.length, 0);
+});
+
+test('13e. the supersede look runs once per needs-clock second and not at the door', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    stallWalks(w);
+    w.until(sys, () => onTrip(sys), 20);
+    const scans0 = sys.stats.objectScans;
+    w.step(sys, secs(8));
+    const scans = sys.stats.objectScans - scans0;
+    assert.ok(scans >= 6 && scans <= 10, `about one look a second (${scans} object scans in 8 s)`);
+    // at the door: no look
+    const w2 = makeOpenRoomWorld();
+    const s2 = w2.start(NPCNeedsSystem);
+    toDoor(w2, s2);
+    const before = s2.stats.objectScans;
+    w2.step(s2, secs(8));
+    assert.equal(s2.stats.objectScans - before, 0, 'waiting at the door scans nothing');
+});
+
+test('14. abort mid-trip: visit_dropped names the room; a late opened handle still arms the grid wake', () => {
+    const w = makeOpenRoomWorld({ hunger: { ana: 40, ben: 80, cara: 80 }, deferMin: 4 });
+    const sys = w.start(NPCNeedsSystem);
+    sys.states.get('cara').knownRooms = {};
+    sys.states.get('cara').levels.hunger = 30;   // parks no_source
+    const h = toDoor(w, sys);
+    w.until(sys, () => w.log(sys, 'cara', 'parked').length === 2, secs(5));
+    sys.isAvailable = id => id !== 'ana';
+    w.step(sys, 1);
+    assert.equal(w.log(sys, 'ana', 'visit_dropped')[0]?.target, 'P2');
+    assert.equal(sys._openHandles.has(h), true, 'still watched');
+    assert.equal(sys._gridWake, null);
+    w.settle(h, 'opened');
+    w.step(sys, 1);
+    assert.ok(sys._gridWake, 'the late open armed the wake');
+    assert.equal(sys._openHandles.size, 0, 'and the settled handle left the set');
+    const p = () => sys.states.get('cara').parked.hunger;
+    assert.ok(p() && !p().woken, 'cara still parked');
+    w.bumpGrid();
+    w.step(sys, 1);
+    assert.equal(sys._gridWake, null);
+    assert.ok(!p() || p().woken, 'the grid wake woke cara');
+});
+
+test('14b. timeout then a late open: the handle stays watched and arms the wake; settled refusals just leave', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    const h = toDoor(w, sys);
+    w.until(sys, () => w.log(sys, 'ana', 'open_room_failed').length > 0, OPEN_ROOM_HOLD_TICKS + 20);
+    assert.equal(sys._openHandles.size, 1);
+    w.settle(h, 'opened');
+    w.step(sys, 1);
+    assert.ok(sys._gridWake, 'late opener arms the wake');
+    assert.equal(sys._openHandles.size, 0);
+    // after the 2 s cap the wake fires with no grid move
+    w.step(sys, 9);
+    assert.equal(sys._gridWake, null);
+    // a refusal after an abort just leaves
+    const w2 = makeOpenRoomWorld();
+    const s2 = w2.start(NPCNeedsSystem);
+    const h2 = toDoor(w2, s2);
+    s2.isAvailable = id => id !== 'ana';
+    w2.step(s2, 1);
+    w2.settle(h2, 'server');
+    w2.step(s2, 1);
+    assert.equal(s2._openHandles.size, 0);
+    assert.equal(s2._gridWake, null);
+});
+
+test('16. hunger keeps decaying while the handle is pending', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    toDoor(w, sys);
+    const l0 = sys.states.get('ana').levels.hunger;
+    w.step(sys, secs(10));
+    const l1 = sys.states.get('ana').levels.hunger;
+    assert.ok(l1 < l0 - 1, `fell from ${l0} to ${l1}`);
+    // an ordinary use still holds its level
+    const w2 = makeOpenRoomWorld({ snackOff: false });
+    const s2 = w2.start(NPCNeedsSystem);
+    w2.until(s2, () => s2.getState('ana').job?.phase === 'using', 20);
+    const u0 = s2.states.get('ana').levels.hunger;
+    w2.step(s2, 2);
+    assert.ok(s2.states.get('ana').levels.hunger >= u0, 'a use does not decay the need it restores');
+});
+
+test('18. reset() mid-trip and mid-wake: no pre-reset handle arms a wake; cooling is empty; the next run matches a fresh one', () => {
+    const w = makeOpenRoomWorld({ loadOnOpen: false });
+    const sys = w.start(NPCNeedsSystem);
+    const h = toDoor(w, sys);
+    sys._roomCool.set('P2', sys.clockMs + 60000);
+    sys.reset(OPEN_ROOM_SEED);
+    assert.equal(sys._openHandles.size, 0);
+    assert.equal(sys._roomCool.size, 0);
+    assert.equal(sys._gridWake, null);
+    w.settle(h, 'opened');
+    w.step(sys, 2);
+    assert.equal(sys._gridWake, null, 'a pre-reset handle arms nothing');
+    // mid-wake
+    const w2 = makeOpenRoomWorld({ loadOnOpen: false });
+    const s2 = w2.start(NPCNeedsSystem);
+    const h2 = toDoor(w2, s2);
+    w2.settle(h2, 'opened');
+    s2.states.get('ana').job.openHandle = null;   // the job no longer tracks it: only the system's set does
+    w2.step(s2, 1);
+    assert.ok(s2._gridWake, 'armed');
+    s2.reset(OPEN_ROOM_SEED);
+    assert.equal(s2._gridWake, null);
+    // the next run matches a fresh system on a fresh world
+    const fresh = makeOpenRoomWorld({ loadOnOpen: false });
+    const fs = fresh.start(NPCNeedsSystem);
+    const w3 = makeOpenRoomWorld({ loadOnOpen: false });
+    const s3 = w3.start(NPCNeedsSystem);
+    toDoor(w3, s3);
+    s3.reset(OPEN_ROOM_SEED);
+    w3.door.open = false;
+    for (const id of ['ana', 'ben', 'cara']) Object.assign(w3.pos[id], { x: fresh.pos[id].x, y: fresh.pos[id].y });
+    const n = 12;
+    fresh.step(fs, n);
+    w3.step(s3, n);
+    const names = s => s.getLog().map(e => `${e.npc}:${e.ev}`);
+    assert.deepEqual(names(s3), names(fs));
+});
+
+test('19. byte-identical decision logs across two runs with the same seed', () => {
+    const run = () => {
+        const w = makeOpenRoomWorld({ hunger: { ana: 40, ben: 40, cara: 80 } });
+        const sys = w.start(NPCNeedsSystem);
+        const h = toDoor(w, sys);
+        w.setChat('ana');
+        w.step(sys, secs(5));
+        w.setChat(null);
+        w.step(sys, 2);
+        w.settle(h, 'opened');
+        w.step(sys, 1);
+        w.bumpGrid();
+        w.step(sys, secs(60));
+        return JSON.stringify(sys.getLog());
+    };
+    const a = run(), b = run();
+    assert.equal(a, b);
+    assert.ok(a.includes('open_room_done'));
+});
+
+test('20. tick cost: no scans or path searches while nothing is urgent, none from the supersede look when no trip runs', () => {
+    const w = makeOpenRoomWorld({ hunger: { ana: 90, ben: 90, cara: 90 }, snackOff: false });
+    const sys = w.start(NPCNeedsSystem);
+    const s0 = { ...sys.stats };
+    w.step(sys, secs(30));
+    assert.equal(sys.stats.objectScans, s0.objectScans, 'no object scans');
+    assert.equal(sys.stats.pathSearches, s0.pathSearches, 'no path searches');
+    // an ordinary use walking to the snack machine: the look is not run (it belongs to open_room jobs)
+    const w2 = makeOpenRoomWorld({ snackOff: false, hunger: { ana: 40, ben: 90, cara: 90 } });
+    const s2 = w2.start(NPCNeedsSystem);
+    stallWalks(w2);
+    w2.until(s2, () => s2.getState('ana').job?.phase === 'goto_target', 10);
+    const before = s2.stats.objectScans;
+    w2.step(s2, secs(6));
+    assert.equal(s2.stats.objectScans, before, 'a walk to a source does no look');
+});
+
+test('n3. a trip that ended before its handle opened announces npc_opened_room once when the handle opens late', () => {
+    for (const how of ['timeout', 'abort']) {
+        const w = makeOpenRoomWorld();
+        const sys = w.start(NPCNeedsSystem);
+        const h = toDoor(w, sys);
+        if (how === 'timeout') w.until(sys, () => w.log(sys, 'ana', 'open_room_failed').length > 0, OPEN_ROOM_HOLD_TICKS + 20);
+        else { sys.isAvailable = id => id !== 'ana'; w.step(sys, 1); }
+        const opened = () => w.calls.emits.filter(e => e.name === 'npc_opened_room:ana');
+        assert.equal(opened().length, 0, `${how}: nothing announced yet`);
+        w.settle(h, 'opened');
+        w.step(sys, 3);
+        assert.equal(opened().length, 1, `${how}: announced once`);
+        assert.deepEqual(opened()[0].data, { npcId: 'ana', roomId: 'P2', need: 'hunger', why: 'opened' });
+    }
+    // a late already_open is someone else's doing: no announcement
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    const h = toDoor(w, sys);
+    sys.isAvailable = id => id !== 'ana';
+    w.step(sys, 1);
+    w.settle(h, 'opened', 'already_open');
+    w.step(sys, 3);
+    assert.equal(w.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0);
+});
+
+test('n1. a colleague waits on an opener in its wind-up only for the wind-up and a margin, if the opener never ticks on', () => {
+    const w = makeOpenRoomWorld({ hunger: { ana: 40, ben: 40, cara: 80 }, windupMs: 700 });
+    const sys = w.start(NPCNeedsSystem);
+    w.step(sys, 1);
+    assert.ok(sys.states.get('ana').job?.windupUntil, 'ana winding up');
+    const pos = w.world.npcPos;
+    w.world.npcPos = id => (id === 'ana' ? null : pos(id));   // ana's tick now returns early for good
+    w.step(sys, secs(2));
+    assert.equal(onTrip(sys, 'ben'), false, 'still waiting inside the margin');
+    assert.equal(sys.getState('ben').parked.length, 0);
+    w.until(sys, () => onTrip(sys, 'ben'), secs(6));
+    assert.equal(onTrip(sys, 'ben'), true, 'then makes its own trip');
 });

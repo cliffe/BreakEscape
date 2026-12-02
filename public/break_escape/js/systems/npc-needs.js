@@ -29,6 +29,7 @@ const FAIL_COOLDOWN_MS = 60000;
 // door for the handshake, and how long after an open it waits for the path grid to rebuild.
 const OPEN_ROOM_HOLD_MS = 20000;
 const OPEN_ROOM_GRID_WAIT_MS = 2000;
+const OPEN_ROOM_WINDUP_MARGIN_MS = 2000;
 // Access 9.2 H review R3 m2: a failed walk to a borrowed PC. FAIL_COOLDOWN_MS equals the borrow's
 // start window, so it would always drop the borrow; a short wait lets the borrower try again
 // inside the window, and startBy stays the only bound
@@ -518,6 +519,8 @@ export class NPCNeedsSystem {
         // which no NPC tries), and every open handle until it settles
         this._roomCool = new Map();
         this._openHandles = new Set();
+        this._handleMeta = new Map();   // handle -> { npcId, roomId, need }, for a late opener's npc_opened_room
+        this._gridWake = null;   // { seq, at }: a handle of ours opened; wake parked colleagues once the grid has moved
         // Reveal slots set down at a target or shown as a cosmetic copy (slice 7): id -> clock ms
         // at which the engine stows (or removes) it. Client only; a reload stows on sight instead.
         this._placed = new Map();
@@ -725,6 +728,10 @@ export class NPCNeedsSystem {
         this._faintLine = null;
         this._mutterWaits = [];
         this._exPlayed.clear();
+        this._openHandles.clear();
+        this._handleMeta.clear();
+        this._gridWake = null;
+        this._roomCool.clear();
         this._rings.clear();
         this._calls.clear();
         this._callSeq = 0;
@@ -1271,6 +1278,7 @@ export class NPCNeedsSystem {
         if (this._magnets.size) this._tickMagnets();
         if (this._rings.size) this._tickRings();
         if (this._answers?.length) this._applyAnswers();
+        if (this._openHandles.size || this._gridWake) this._tickOpenHandles();
         if (this._mutterWaits.length) this._tickMutterWaits();
         for (const id of [...this.states.keys()].sort()) {
             try {
@@ -1545,6 +1553,8 @@ export class NPCNeedsSystem {
                 s.prevMode = s.mode;
                 s.mode = 'frozen';
                 if (s.job?.phase === 'using') s.job.useRemaining = Math.max(0, s.job.useUntil - this.clockMs);
+                // a chat at the door pauses the open_room hold, as it does a use (plan 2.3)
+                if (this._isOpenRoomJob(s.job) && s.job.phase === 'using') s.job.holdRemaining = Math.max(0, (s.job.holdUntil || 0) - this.clockMs);
                 if (s.job) s.job.frozenAt = this.clockMs;
                 this.world.cancelMove(id);
                 this._arrivals.delete(id);
@@ -1557,6 +1567,7 @@ export class NPCNeedsSystem {
             s.prevMode = null;
             this._log(id, 'unfrozen');
             if (s.mode === 'job' && s.job) {
+                if (this._isOpenRoomJob(s.job) && s.job.phase === 'using') s.job.holdUntil = this.clockMs + (s.job.holdRemaining ?? 0);
                 if (s.job.phase === 'using') s.job.useUntil = this.clockMs + (s.job.useRemaining || 0);
                 else {
                     s.job.deadline += this.clockMs - (s.job.frozenAt || this.clockMs);
@@ -1693,7 +1704,8 @@ export class NPCNeedsSystem {
                 this._unpark(s, name);
                 continue;
             }
-            if (s.job && s.job.need === name && s.job.phase === 'using') continue;
+            // a visit restores nothing: an open_room trip carries the need but the NPC is not eating
+            if (s.job && s.job.need === name && s.job.phase === 'using' && s.job.kind !== 'visit') continue;
             const before = s.levels[name];
             s.levels[name] = clamp(before - n.decayPerMin * NEEDS_TICK_MS / 60000, 0, 100);
             const urgent = s.levels[name] <= n.urgentAt;
@@ -2140,8 +2152,9 @@ export class NPCNeedsSystem {
     _openRoomOpener(s, roomId) {
         for (const o of this.states.values()) {
             if (o === s || !this._isOpenRoomJob(o.job) || o.job.visit.at?.room !== roomId || o.mode === 'frozen') continue;
-            // a job still in its wind-up has deadline 0 but is already on its way: it counts
-            if (o.job.windupUntil || this.clockMs <= Math.max(o.job.deadline || 0, o.job.holdUntil || 0)) return o;
+            // a job still in its wind-up has deadline 0 but is already on its way: it counts, for the wind-up
+            // and a margin (an opener whose tick returns early for good must not keep a colleague waiting)
+            if ((o.job.windupUntil && this.clockMs < o.job.windupUntil + OPEN_ROOM_WINDUP_MARGIN_MS) || this.clockMs <= Math.max(o.job.deadline || 0, o.job.holdUntil || 0)) return o;
         }
         return null;
     }
@@ -2191,6 +2204,69 @@ export class NPCNeedsSystem {
         this._goHome(s, { stayPut: false });
     }
 
+    /**
+     * Once per tick while a handle is watched: a handle that has turned `opened` arms the grid wake
+     * (whether or not its job is still running, plan 2.5), and any settled handle leaves the set.
+     * A pending one stays, so a trip that timed out or was aborted still wakes colleagues if the
+     * door opens late. Then the wake fires once the grid has rebuilt, or after the 2 s cap.
+     */
+    _tickOpenHandles() {
+        for (const h of [...this._openHandles]) {
+            if (h.state === 'pending') continue;
+            this._openHandles.delete(h);
+            const meta = this._handleMeta.get(h);
+            this._handleMeta.delete(h);
+            // a trip that ended before its handle opened (timeout, abort) announces the open here, once;
+            // a running trip announces it in its own finish
+            if (h.state === 'opened' && h.why === 'opened' && meta && ![...this.states.values()].some(o => o.job?.openHandle === h)) {
+                this._emit(`npc_opened_room:${meta.npcId}`, { npcId: meta.npcId, roomId: meta.roomId, need: meta.need, why: 'opened' });
+            }
+            if (h.state === 'opened' && !this._gridWake) this._gridWake = { seq: h.seqAtOpen, at: this.clockMs };   // the earliest wins
+        }
+        const w = this._gridWake;
+        if (!w) return;
+        const seq = typeof this.world.gridSeq === 'function' ? this.world.gridSeq() : -Infinity;
+        if (seq > w.seq || this.clockMs - w.at >= OPEN_ROOM_GRID_WAIT_MS) {
+            this._gridWake = null;
+            this._clearBackoffs();
+            this._wakeParked();
+        }
+    }
+
+    /**
+     * On the way to a closed room's door, about once a needs-clock second: is the trip still needed?
+     * Not when the need is no longer urgent or starved ('met'), nor when the selector's own quiet
+     * look now finds a source ('source': a switched-on machine, a dropped magnet, the room opened by
+     * someone else). Drops the trip with no cooldown and picks again in the same tick. Returns true
+     * when it did.
+     */
+    _superseded(s) {
+        const job = s.job;
+        if (job.windupUntil || this.clockMs < (job.supersedeAt || 0)) return false;
+        job.supersedeAt = this.clockMs + 1000;
+        const need = job.need, n = s.needs[need];
+        let why = null;
+        if (!n || (!(s.levels[need] <= n.urgentAt) && !this._starved(s, need))) why = 'met';
+        else {
+            const pos = this.world.npcPos(s.npcId);
+            if (pos) {
+                const searched = this._selectSearched, giveUp = s.giveUp;
+                const objects = this._objects();
+                const mags = this._magnets.size ? this._magnetsFor(s, need) : null;
+                let cand = mags?.length ? this._useCandidate(s, need, mags, pos, null, true) : null;
+                if (!cand) cand = this._useCandidate(s, need, objects, pos, null, true);
+                this._selectSearched = searched;
+                s.giveUp = giveUp;
+                if (cand) why = 'source';
+            }
+        }
+        if (!why) return false;
+        this._log(s.npcId, 'open_room_superseded', { room: job.visit.at.room, need, why });
+        this._abortJob(s, 'superseded', { cancel: true });
+        this._nextOrHome(s);
+        return true;
+    }
+
     /** Arrived at the door: ask the world to open it and hold until it answers. */
     _startOpenRoom(s) {
         const id = s.npcId, job = s.job, v = job.visit;
@@ -2202,7 +2278,7 @@ export class NPCNeedsSystem {
         this._log(id, 'open_room_start', { room: v.at.room, need: job.need });
         const h = this.world.openRoomForNpc(door, id);
         job.openHandle = h;
-        if (h) this._openHandles.add(h);   // every handle, settled or not: the grid wake (2a-2) reads them
+        if (h) { this._openHandles.add(h); this._handleMeta.set(h, { npcId: id, roomId: v.at.room, need: job.need }); }   // watched until it settles, even after its job is gone (_tickOpenHandles)
     }
 
     /** The trip's polling, once per tick while it waits at the door (plan 2.3's table). */
@@ -2215,7 +2291,6 @@ export class NPCNeedsSystem {
                 this._emit(`npc_visit_done:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data });
                 // only when this NPC opened the door: already_open and player_opened were someone else's doing
                 if (h.why === 'opened') this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why });
-                this._openHandles.delete(h);
                 this._clearBackoffs();
                 s.job = null;
                 this._nextOrHome(s);
@@ -3774,6 +3849,7 @@ export class NPCNeedsSystem {
                 if (typeof item.usbClass === 'string') job.usbClass = item.usbClass;   // access 9.2 U
             }
             if (!arrived) {
+                if (this._isOpenRoomJob(job) && job.phase === 'goto_target' && this._superseded(s)) return;
                 if (this.clockMs >= job.deadline) this._failJob(s, 'timeout');
                 return;
             }
@@ -4330,7 +4406,6 @@ export class NPCNeedsSystem {
         const job = s.job;
         if (!job) return;
         if (cancel) this.world.cancelMove(s.npcId);
-        if (job.openHandle) this._openHandles.delete(job.openHandle);
         // A slot is filed rather than dropped: the server cannot save where an NPC left it
         if (job.carrying && job.slot && typeof this.world.stowHeld === 'function') { this.world.stowHeld(s.npcId, job.itemId); this._worldChanged(); }
         else if (job.carrying) { this.world.dropHeld(s.npcId, job.itemId); this._worldChanged(); }
