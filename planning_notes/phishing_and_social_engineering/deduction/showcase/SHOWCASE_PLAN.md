@@ -1033,7 +1033,7 @@ what a person **is**. No combat, no marked clues, `scoring: "completion"`, succe
 for sale. SAFETYNET believes ENTROPY paid someone inside. The client has signed an **authorised physical
 test**: HaX reads the scope in the brief. *In scope:* the security desk, the office, the finance stores and
 the clean room; cloning the night guard's badge **with the client's consent** (the guard is briefed); the
-facilities key safe. *Out of scope unless logged:* forcing any lock. The player carries a visitor keycard, an
+facilities key safe. *Out of scope:* forcing any lock. The player carries a visitor keycard, an
 RFID cloner, a lockpick set and a BLE scanner. The forced-entry note then teaches "stay inside your scope
 and keep custody".
 

@@ -75,3 +75,24 @@ test('P10b-E15: default asks the final step; skipFinalTrace completes after the 
     k.nameSlot('4471');
     assert.equal(writes.length, 1);
 });
+
+test('skipFinalTrace with split wallets: no one-slot warning, finished panel has no big slot line', () => {
+    const split = { ...md({ onTraced: 'traced' }), skipFinalTrace: true };
+    split.withdrawals = [{ ...split.withdrawals[0] }, { ...split.withdrawals[1], slot: '9902' }];
+    const warns = [];
+    const old = console.warn; console.warn = (...a) => warns.push(a.join(' '));
+    const k = new MixerMatchBoard({}, split);
+    const d = new MixerMatchBoard({}, { ...split, skipFinalTrace: false });
+    console.warn = old;
+    assert.equal(warns.filter(w => /one slot/.test(w)).length, 1);
+    assert.match(warns[0], /one slot/);
+    k.render = () => {};
+    k.selected = 'a'; k.tryLink('a_ok'); k.selected = 'b'; k.tryLink('b_ok');
+    assert.equal(k.traced, true);
+    assert.doesNotMatch(k.renderMiddle(), /bce-mx-big/);
+    // same slot: the big line still shows (default unchanged)
+    const same = make({ onTraced: 'traced' });
+    same.traced = true; same.matches = { a: { slot: '4471' }, b: { slot: '4471' } };
+    assert.match(same.renderMiddle(), /bce-mx-big/);
+    assert.ok(d);
+});

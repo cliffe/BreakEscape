@@ -220,6 +220,10 @@
             "condition": "globalVars.sc5_referral_missed"
           },
           {
+            "text": "A device block went in with the client's two sign-offs.",
+            "condition": "globalVars.sc5_isolation_authorised"
+          },
+          {
             "text": "The asset tracker's own log filled the gap the clean-up left.",
             "condition": "globalVars.sc5_tracker_paired && globalVars.sc5_cleanup_go"
           },
@@ -853,7 +857,7 @@
             "anomaly": {
               "rowId": "s5"
             },
-            "flagActionLabel": "Flag the swipe that was refused",
+            "flagActionLabel": "Flag the odd swipe",
             "flagActions": [],
             "completionActions": [
               {
@@ -1614,7 +1618,7 @@
             ],
             "confirmText": "This will block Nadia Ferro's own devices from the lab Wi-Fi.",
             "consequencesLabel": "WHAT THEY LOSE:",
-            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi.",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi. This list says whose devices may join, not whose did.",
             "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
             "severReadyHint": "Check both sign-offs before you block."
           },
@@ -1725,7 +1729,7 @@
             ],
             "confirmText": "This will block Owen Brack's own devices from the lab Wi-Fi.",
             "consequencesLabel": "WHAT THEY LOSE:",
-            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi.",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi. This list says whose devices may join, not whose did.",
             "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
             "severReadyHint": "Check both sign-offs before you block."
           },
@@ -1836,7 +1840,7 @@
             ],
             "confirmText": "This will block Iris Cole's own devices from the lab Wi-Fi.",
             "consequencesLabel": "WHAT THEY LOSE:",
-            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi.",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi. This list says whose devices may join, not whose did.",
             "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
             "severReadyHint": "Check both sign-offs before you block."
           },
@@ -1947,7 +1951,7 @@
             ],
             "confirmText": "This will block Rupert Dane's own devices from the lab Wi-Fi.",
             "consequencesLabel": "WHAT THEY LOSE:",
-            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi.",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi. This list says whose devices may join, not whose did.",
             "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
             "severReadyHint": "Check both sign-offs before you block."
           },

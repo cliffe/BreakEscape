@@ -348,3 +348,14 @@ No blocker or major finding.
 | Blocker | 0 | 0 |
 | Major | 0 | 0 |
 | Minor | 5 | 1 (m9, the bridge screenshot) |
+
+### Round 2 fixes and outcomes
+
+- n1: engine change, defaults unchanged. With `skipFinalTrace`, the finished panel drops the big "wallet ..." line when the matches share no slot, and `checkCase` skips the one-slot rule (`mixer-match-board.js` `renderMiddle`, `mixer-match-model.js` `checkCase`). New test in `mixer-match-onmatched.test.mjs`; the four mixer and blockchain JS tests pass.
+- n2: flag label is now "Flag the odd swipe". n3: each access list adds "This list says whose devices may join, not whose did." n4: credits line "A device block went in with the client's two sign-offs." (`sc5_isolation_authorised`, set only on a sever).
+- n5 and parity: Brack's line is now "Oh, about the building somewhere. Boilers don't keep office hours." (same shape as Dane's rota line).
+- Parity re-read (fresh Sonnet, truth withheld): Ferro 3, Brack 4, Cole 1, Dane 4; referred Brack and Dane at about 55%, "a weak call". Brack no longer sits alone on top (tied with Dane, an innocent); the spread is wider than before, with Cole low on "specific mundane detail". Not chased further: one read, low confidence.
+- SHOWCASE_PLAN.md:1036 now reads "Out of scope: forcing any lock".
+- Validator (`--strict-social --no-graph`) 0 errors, 3 warnings; dialoguelint none; inkcheck and loopcheck clean on all six stories.
+
+Round 2 outcomes: loop closed after round 2 (0B/0M)

@@ -20,6 +20,8 @@
 //                     onMatched: { <depositId>: <global set true on that deposit's correct link> } }
 //   skipFinalTrace: optional boolean; true ends the board after the last correct link (traced,
 //                   onTraced written) with no final "which slot" question. Default: ask it.
+//                   The finished panel then drops the big "<slotLabel> <slot>" line when the
+//                   matches share no slot, and the case check skips the one-slot rule.
 //
 // Closing is a normal exit: complete(true) with { mode, traced }, so a close
 // never emits minigame_failed. Tasks key on the onTraced global.
@@ -67,7 +69,7 @@ export class MixerMatchBoard {
         this.feedback = null;       // { kind: 'ok'|'bad'|'info', text }
         this.traced = false;
 
-        const issues = checkCase({ deposits: this.deposits, withdrawals: this.withdrawals, mixer: this.mixer });
+        const issues = checkCase({ deposits: this.deposits, withdrawals: this.withdrawals, mixer: this.mixer, skipFinalTrace: this.skipFinalTrace });
         if (issues.length) console.warn('[BlockchainExplorer mixer_match] case data:', issues.join('; '));
     }
 
@@ -318,7 +320,7 @@ export class MixerMatchBoard {
             const slot = reusedSlot(this.deposits, this.matches);
             return `
                 <div class="bce-mx-mid-title">TRACED</div>
-                <div class="bce-mx-big">${esc(this.slotLabel)} ${esc(slot)}</div>
+                ${slot === null ? '' : `<div class="bce-mx-big">${esc(this.slotLabel)} ${esc(slot)}</div>`}
                 <div class="bce-mx-text">${esc(this.completionText || `Every deposit came out in ${this.slotLabel} ${slot}.`)}</div>`;
         }
         if (this.allMatched()) {
