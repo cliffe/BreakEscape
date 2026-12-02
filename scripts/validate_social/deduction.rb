@@ -10,9 +10,12 @@ require_relative '../../lib/break_escape/action_condition' unless defined?(Break
 #
 # Messages read "❌ ERROR: SOCIAL: deduction: DL<n>: ..." and "⚠️ SOCIAL: deduction: DL<n>: ..." (Mail.err, Mail.warn_).
 #
-# P10-C2a's rules: DL20, DL24 (the launch routes), DL1 to DL4 (shape, slots, cells, profiles), DL11 (KO), DL13
-# (declared globals), DL17 (final call), DL21 (cell layout) and DL23 (profile words). DL5 to DL9, DL12 and DL18 are
-# P10-C2b's; DL21 (like C2b's DL5, DL6 and DL8) is skipped once DL1 to DL4 report an error.
+# P10-C2a's rules: DL20, DL24 (the launch routes), DL1 to DL4 (shape, slots, cells, profiles), DL10 (the brief), DL11
+# (KO), DL13 (declared globals), DL14 (references, action keys), DL15 (banned terms), DL17 (final call), DL21 (cell
+# layout), DL22 (a lost case reaches its ending), DL23 (profile words), DL27 (command boards), DL30 (the server can earn
+# or check every cell), DL31 (truth only), DL32 (nothing shipped names the answer) and DL33 (server-written globals).
+# DL5 to DL9, DL12 and DL18 are P10-C2b's; DL21 (like C2b's DL5, DL6 and DL8) is skipped once DL1 to DL4 report an
+# error. DL32(e) and (f) count every tampered or tied cell until C2b's *opening facts* land.
 module ValidateSocial
   module Deduction
     EVAL = BreakEscape::DeductionEval
@@ -50,12 +53,19 @@ module ValidateSocial
       shape.concat(dl3(d))
       shape.concat(dl4(d))
       issues.concat(shape)
+      issues.concat(dl10(d))
       issues.concat(dl11(d))
       issues.concat(dl13(d))
+      issues.concat(dl14(d))
+      issues.concat(dl15(d))
       issues.concat(dl17(d))
       issues.concat(dl21(d)) unless shape.any? { |i| ValidateSocial.error?(i) }
+      issues.concat(dl22(d))
       issues.concat(dl23(d))
       issues.concat(dl27(d))
+      issues.concat(dl30(d))
+      issues.concat(dl31(d))
+      issues.concat(dl32(d))
       issues.concat(dl33(d))
       issues
     end
@@ -150,6 +160,10 @@ module ValidateSocial
 
       def declared?(name)
         ctx.own_globals.key?(name)
+      end
+
+      def memo
+        @memo ||= {}
       end
     end
 
@@ -612,6 +626,939 @@ module ValidateSocial
         end
       end
       out
+    end
+
+    # ---- the ink text and the ending (§8 derived sets) --------------------------------------------------------
+
+    INK_META = /\A(?:=|~|#|->|<-|(?:VAR|CONST|LIST|EXTERNAL|INCLUDE)\b)/.freeze
+
+    # The *ink text* of one .ink file: the words the player can see, one entry per line that has any (§8).
+    def self.ink_text_lines(file, speakers)
+      out = []
+      depth = 0
+      in_comment = false
+      File.readlines(file, encoding: 'UTF-8').each do |raw|
+        line = raw.chomp
+        if in_comment
+          close = line.index('*/')
+          next unless close
+
+          line = line[(close + 2)..]
+          in_comment = false
+        end
+        line = line.gsub(%r{/\*.*?\*/}, '')
+        if (open = line.index('/*'))
+          line = line[0...open]
+          in_comment = true
+        end
+        s = Pretext.strip_comment(line).strip
+        block = depth.positive?
+        depth = [depth + s.count('{') - s.count('}'), 0].max
+        next if s.empty? || s.start_with?('//', 'TODO:') || s.match?(INK_META) || s == '}'
+        next if s.match?(/\A\{[^{}]*:\s*\z/) || s.match?(/\A-\s*[^:]*:\s*\z/) && block
+
+        out << ink_text_of(s, block, speakers)
+      end
+      out.reject(&:empty?)
+    end
+
+    def self.ink_text_of(line, block, speakers)
+      s = line.dup
+      if s.match?(/\A[*+]/)
+        s = s.sub(/\A[*+\s]+/, '').sub(/\A\(\w+\)\s*/, '')
+        s = s.sub(/\A\{[^{}]*\}\s*/, '') while s.match?(/\A\{[^{}]*\}/)
+        s = s.delete('[]')
+      elsif s.start_with?('-')
+        s = s.sub(/\A[-\s]+/, '').sub(/\A\(\w+\)\s*/, '')
+        s = s.sub(/\A[^:]*:/, '') if block
+      end
+      s = s.sub(/(?<!\\)#.*\z/, '').gsub(/(?:->|<-)\s*[\w.]*/, '').gsub('<>', '')
+      s = s.gsub(/\{\s*[\w.]+\s*\}/, '')
+      while (m = s.match(/\{([^{}]*)\}/))
+        inner = m[1].sub(/\A[&~!]/, '')
+        inner = inner.sub(/\A[^:|]*:/, '') if inner.match?(/\A[^|]*:/)
+        s = m.pre_match + inner.split('|').join(' ') + m.post_match
+      end
+      s = s.sub(/\A([^:]{1,60}):\s*/) { |pre| speakers.include?(Regexp.last_match(1).strip.sub(/\[.*\]\z/, '').downcase) ? '' : pre }
+      s.gsub(/\s+/, ' ').strip
+    end
+
+    # The speakers a line may start with: Narrator, every NPC's id and displayName, the player's
+    def self.speakers(d)
+      names = ['narrator']
+      d.npcs.each { |n| names.push(n['id'], n['displayName']) }
+      player = d.json['player'].is_a?(Hash) ? d.json['player'] : {}
+      names.push(player['id'], player['displayName'], 'player', 'you')
+      names.grep(String).map(&:downcase).to_set
+    end
+
+    # storyPath => [ink text lines] (nil when the story has no source)
+    def self.story_text(d, story_path)
+      d.memo[:ink_text] ||= {}
+      return d.memo[:ink_text][story_path] if d.memo[:ink_text].key?(story_path)
+
+      src = ValidateSocial.ink_source_path(d.ctx.repo_root, story_path)
+      d.memo[:ink_text][story_path] =
+        (ValidateSocial.ink_files(src).flat_map { |f| ink_text_lines(f, speakers(d)) } if src && File.exist?(src))
+    end
+
+    # storyPath => raw source text (tags included), for tag scans; '' when there is no source
+    def self.story_source(d, story_path)
+      d.memo[:ink_source] ||= {}
+      d.memo[:ink_source][story_path] ||= begin
+        src = ValidateSocial.ink_source_path(d.ctx.repo_root, story_path)
+        if src && File.exist?(src)
+          ValidateSocial.ink_files(src).flat_map { |f| ValidateSocial.ink_lines(f).map(&:first) }.join
+        else
+          ''
+        end
+      end
+    end
+
+    # The one missing-source warning per story, whichever rule asks first
+    def self.missing_ink(d, rule, story_path)
+      d.memo[:missing] ||= Set.new
+      return [] unless d.memo[:missing].add?(story_path)
+
+      [warn_("#{rule}: no ink source for '#{story_path}'; its text was not checked")]
+    end
+
+    # Globals a credits ending keys on: music.events entries on global_variable_changed:<g> with credits or a
+    # closingCard (hasEnding in music/scenario-music-events.js)
+    def self.credits_globals(json)
+      music = json['music'].is_a?(Hash) ? json['music'] : {}
+      Array(music['events']).filter_map do |e|
+        next unless e.is_a?(Hash) && (Array(e['credits']).any? || e['closingCard'])
+
+        Regexp.last_match(1) if e['trigger'].to_s =~ /\Aglobal_variable_changed:(\w+)\z/
+      end.uniq
+    end
+
+    def self.conclusion_aims(json)
+      Array(json['objectives']).select { |a| a.is_a?(Hash) && a['missionConclusion'] == true }
+    end
+
+    # *The ending*: { globals: } for a credits ending, else { tasks: } (the conclusion aims' tasks bar solvedTask)
+    def self.ending(d)
+      credits = credits_globals(d.json)
+      return { kind: :credits, globals: credits, tasks: [] } if credits.any?
+
+      solved = d.hash_at('stakes')['solvedTask']
+      tasks = conclusion_aims(d.json).flat_map { |a| Array(a['tasks']).filter_map { |t| t['taskId'] if t.is_a?(Hash) } }
+      { kind: :success, globals: [], tasks: tasks - [solved] }
+    end
+
+    # ---- DL22: a lost case can still reach its ending --------------------------------------------------------
+
+    def self.dl22(d)
+      stakes = d.hash_at('stakes')
+      solved = stakes['solvedTask']
+      on_close = Array(stakes['onClose']).grep(Hash)
+      close_tasks = on_close.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' }
+      close_sets = on_close.filter_map { |a| a['key'] if a['type'] == 'set_global' }
+      outcome_only = outcome_set_globals(d) - other_set_globals(d)
+      indirect = indirect_close_globals(d, on_close) - close_sets
+      credits = credits_globals(d.json)
+      issues = []
+      conclusion_aims(d.json).each do |aim|
+        a = aim['aimId']
+        req = aim['concludeRequires'].is_a?(Hash) ? aim['concludeRequires'] : {}
+        uc = aim['unlockCondition'].is_a?(Hash) ? aim['unlockCondition'] : {}
+        tasks = strings(req['tasksCompleted'])
+        globals = (strings(req['globals']) + strings(uc['globalVariable'])).uniq
+        tasks.each do |t|
+          if t == solved
+            issues << err("DL22: aim '#{a}' waits on solved task '#{t}', which a lost case skips: the mission could never conclude")
+          elsif close_tasks.include?(t)
+            issues << warn_("DL22: aim '#{a}' waits on '#{t}', which the case completes at Finish")
+          end
+        end
+        globals.each do |g|
+          if outcome_only.include?(g)
+            issues << err("DL22: aim '#{a}' waits on '#{g}', which only an outcome list sets: a lost case never sets it, so the mission could never conclude")
+          elsif indirect.include?(g) && credits.empty?
+            issues << err("DL22: aim '#{a}' waits on '#{g}', which onClose sets only after the conclusion call; a success-screen ending never asks the server again")
+          elsif close_sets.include?(g) || indirect.include?(g)
+            issues << warn_("DL22: aim '#{a}' waits on '#{g}', which the case sets at Finish")
+          end
+        end
+        next unless credits.any? && aim['conclusionScreen'].is_a?(Hash) && aim['conclusionScreen']['type'] == 'success'
+
+        (globals & credits).each { |g| issues << err("DL22: gate global '#{g}' also rolls the credits: pick one ending") }
+      end
+      issues
+    end
+
+    # set_global targets in the outcome-conditional lists (outcome lists, per-suspect, escalation, onBackfire)
+    def self.outcome_set_globals(d)
+      stakes = d.hash_at('stakes')
+      lists = OUTCOME_KEYS.map { |k| stakes[k] }
+      d.hash_at('stakes', 'suspects').each_value { |own| lists.concat(OUTCOME_KEYS.map { |k| own[k] }) if own.is_a?(Hash) }
+      Array(stakes['escalation']).each { |s| lists << s['actions'] if s.is_a?(Hash) }
+      d.hash_at('favours').each_value { |f| lists << f['onBackfire'] if f.is_a?(Hash) }
+      lists.grep(Array).flatten.grep(Hash).filter_map { |a| a['key'] if a['type'] == 'set_global' }.to_set
+    end
+
+    # Globals anything else sets: onClose, onEarn, favour rewards and every client route
+    def self.other_set_globals(d)
+      stakes = d.hash_at('stakes')
+      lists = [stakes['onClose']] + d.hash_at('onEarn').values + d.hash_at('favours').values.grep(Hash).map { |f| f['reward'] }
+      own = lists.grep(Array).flatten.grep(Hash).filter_map { |a| a['key'] if a['type'] == 'set_global' }
+      (own + client_writers(d).keys).to_set
+    end
+
+    # Globals a trigger sets on an onClose emit_event, or on a global onClose sets
+    def self.indirect_close_globals(d, on_close)
+      events = on_close.filter_map { |a| a['event_name'] if a['type'] == 'emit_event' }
+      events += on_close.filter_map { |a| "global_variable_changed:#{a['key']}" if a['type'] == 'set_global' }
+      Array(d.json['triggers']).grep(Hash).select { |t| events.include?(t['on']) }.flat_map do |t|
+        Array(t['actions']).grep(Hash).filter_map { |a| a['key'] if a['type'] == 'set_global' }
+      end.to_set
+    end
+
+    # ---- DL30, DL31: every cell can be earned or checked; truth only -----------------------------------------
+
+    CLAIM_FREE_LISTS = %w[eventMappings onInteract onProceed onDecline completionActions onWear onRemove].freeze
+
+    # The cells an action list (or any node) grants
+    def self.granted_cells(node, cells)
+      out = []
+      each_hash(node) do |h|
+        out << h['fact'] if h['type'] == 'grant_fact'
+        out.concat(strings(h['facts'])) if h['type'] == 'grant_facts'
+      end
+      out.select { |f| cells.include?(f) }.uniq
+    end
+
+    # [[via, id, fact]] for every client grant: ink tags, triggerOnInteract, triggers, timers
+    def self.client_grants(d)
+      cells = d.cells.keys
+      out = []
+      d.npcs.each do |n|
+        story_source(d, n['storyPath']).scan(/#\s*grant_fact\s*:\s*(\w+)/) { |(f)| out << ['npc', n['id'], f] if cells.include?(f) }
+      end
+      room_objects(d).each do |o|
+        granted_cells(o['triggerOnInteract'], cells).each { |f| out << ['object', o['id'], f] }
+      end
+      Array(d.json['triggers']).grep(Hash).each { |t| granted_cells(t['actions'], cells).each { |f| out << ['trigger', t['id'], f] } }
+      Array(d.json['timers']).grep(Hash).each { |t| granted_cells(t, cells).each { |f| out << ['timer', t['id'], f] } }
+      out.uniq
+    end
+
+    def self.room_objects(d)
+      d.memo[:objects] ||= ValidateSocial.rooms(d.json).values.flat_map do |r|
+        list = []
+        Array(r['objects']).each { |o| walk_objects(o) { |x| list << x } }
+        list
+      end
+    end
+
+    # Cells the server earns itself: an item's revealsFacts (not a timer's or triggerOnInteract's give_item),
+    # a flagRewards grant, an OSINT feed post's fact
+    def self.server_earned(d)
+      d.memo[:earned] ||= begin
+        out = Set.new
+        walk = lambda do |node, skip|
+          case node
+          when Hash
+            out.merge(strings(node['revealsFacts'])) unless skip
+            node.each do |k, v|
+              next if %w[deduction intelFacts].include?(k)
+
+              walk.call(v, skip || %w[timers triggerOnInteract].include?(k))
+            end
+          when Array then node.each { |v| walk.call(v, skip) }
+          end
+        end
+        walk.call(d.json, false)
+        each_hash(d.json) { |h| out.merge(granted_cells(h['flagRewards'], d.cells.keys)) if h.key?('flagRewards') }
+        each_hash(d.social.reject { |k, _| %w[deduction intelFacts].include?(k) }) { |h| out << h['fact'] if h['fact'].is_a?(String) && !h.key?('type') }
+        out
+      end
+    end
+
+    def self.route_resolves?(d, fact, route, grants)
+      case route['via']
+      when 'npc', 'object', 'trigger', 'timer' then grants.include?([route['via'], route['id'], fact])
+      when 'osint', 'mail' then text?(route['room'])
+      else false
+      end
+    end
+
+    def self.dl30(d)
+      issues = []
+      grants = client_grants(d)
+      favours = d.hash_at('favours')
+      d.cells.each do |f, cell|
+        routes = Array(cell['routes']).grep(Hash)
+        ok = server_earned(d).include?(f) || favours.key?(cell['suspect']) || routes.any? { |r| route_resolves?(d, f, r, grants) }
+        issues << err("DL30: cell '#{f}' has no route the server can earn or check: declare its route in deduction.routes, or award it by revealsFacts") unless ok
+        grants.select { |_, _, g| g == f }.each do |via, id, _|
+          next if routes.any? { |r| r['via'] == via && r['id'] == id }
+
+          issues << err("DL30: cell '#{f}' is granted by #{via} '#{id}', which its routes do not declare: the server would refuse the claim")
+        end
+        routes.select { |r| r['via'] == 'trigger' }.each do |r|
+          next if ROUTES.room_of(d.json, r)
+
+          issues << err("DL30: cell '#{f}': trigger route '#{r['id']}' has no room (a KO drop); award it by the dropped item's revealsFacts")
+        end
+      end
+      issues.concat(claim_free_grants(d))
+    end
+
+    # A cell grant in a list whose route form carries no claimable route
+    def self.claim_free_grants(d)
+      issues = []
+      cells = d.cells.keys
+      each_hash(d.json.reject { |k, _| k == 'social' }) do |h|
+        CLAIM_FREE_LISTS.each do |k|
+          next unless h.key?(k)
+
+          granted_cells(h[k], cells).each do |f|
+            issues << err("DL30: cell '#{f}' is granted by #{k} of '#{h['id'] || h['name']}', which cannot claim a cell: " \
+                          'set a global there and grant from a trigger on it')
+          end
+        end
+      end
+      issues.uniq
+    end
+
+    def self.dl31(d)
+      issues = []
+      d.cells.each do |f, cell|
+        s = cell['suspect']
+        routes = Array(cell['routes']).grep(Hash)
+        next if routes.any? { |r| r['via'] == 'npc' && r['id'] == s && r.key?('_why') }
+
+        own_route = routes.any? { |r| r['via'] == 'npc' && r['id'] == s }
+        own_story = d.npcs.find { |n| n['id'] == s }
+        own_tag = own_story && story_source(d, own_story['storyPath']).match?(/#\s*grant_fact\s*:\s*#{Regexp.escape(f)}\b/)
+        next unless own_route || own_tag
+
+        issues << warn_("DL31: cell '#{f}' is granted by its own suspect '#{s}': a suspect's own word is not a clue; " \
+                        'grant it from what the player sees, or add a _why')
+      end
+      issues
+    end
+
+    # ---- DL14: references and action keys ------------------------------------------------------------------
+
+    KNOWN_KINDS = %w[accuse report ko act trust final].freeze
+    ALWAYS_KEYS = %w[type condition at cost].freeze
+
+    def self.action_table
+      @action_table ||= begin
+        path = File.expand_path('../action_key_table.json', __dir__)
+        JSON.parse(File.read(path))['actions']
+      end
+    end
+
+    # [[name, list]] for every deduction action list, named for messages
+    def self.named_lists(d)
+      stakes = d.hash_at('stakes')
+      out = OUTCOME_KEYS.map { |k| [k, stakes[k]] }
+      d.hash_at('stakes', 'suspects').each do |s, own|
+        OUTCOME_KEYS.each { |k| out << ["suspects.#{s}.#{k}", own[k]] } if own.is_a?(Hash)
+      end
+      Array(stakes['escalation']).each_with_index { |st, i| out << ["escalation[#{i}]", st['actions']] if st.is_a?(Hash) }
+      out << ['onClose', stakes['onClose']]
+      d.hash_at('onEarn').each { |f, l| out << ["onEarn.#{f}", l] }
+      d.hash_at('favours').each do |s, f|
+        out.push(["favours.#{s}.reward", f['reward']], ["favours.#{s}.onBackfire", f['onBackfire']]) if f.is_a?(Hash)
+      end
+      out.select { |_, l| l.is_a?(Array) }
+    end
+
+    # Every action in a list, with any confirm_action.onConfirm actions inside it
+    def self.flat_actions(list)
+      list.grep(Hash).flat_map { |a| [a] + (a['type'] == 'confirm_action' ? flat_actions(Array(a['onConfirm'])) : []) }
+    end
+
+    # item id => type, for every room object (nested), NPC-held item and start item
+    def self.items(d)
+      d.memo[:items] ||= begin
+        out = {}
+        add = ->(o) { out[o['id']] = o['type'] if o.is_a?(Hash) && o['id'].is_a?(String) }
+        room_objects(d).each(&add)
+        d.npcs.each { |n| Array(n['itemsHeld']).each(&add) }
+        Array(d.json['startItemsInInventory']).each(&add)
+        out
+      end
+    end
+
+    def self.task_ids(json)
+      Array(json['objectives']).grep(Hash).flat_map { |a| Array(a['tasks']).grep(Hash).map { |t| t['taskId'] } }
+    end
+
+    def self.dl14(d)
+      issues = []
+      named_lists(d).each { |name, list| issues.concat(dl14_list(d, name, list)) }
+      Array(d.json['triggers']).grep(Hash).each do |t|
+        next unless flat_actions(Array(t['actions'])).any? { |a| a['type'] == 'give_item' }
+
+        issues << err("DL14: trigger '#{t['id']}' holds give_item; give the item from ink or a triggerOnInteract")
+      end
+      each_hash(d.json) { |h| issues.concat(dl14_verdict(d, h)) if h['type'] == 'verdict' }
+      issues.concat(dl14_refs(d))
+      issues.concat(dl14_solved(d))
+      issues.concat(dl14_notes(d))
+      issues.concat(dl14_unlockable(d))
+      issues.uniq
+    end
+
+    def self.dl14_list(d, name, list)
+      issues = []
+      flat_actions(list).each do |a|
+        type = a['type']
+        spec = action_table[type]
+        if type == 'skip_task'
+          issues << err("DL14: stakes list '#{name}' holds skip_task, which is not an action: stakes.solvedTask covers it")
+          next
+        elsif spec.nil?
+          issues << err("DL14: stakes list '#{name}' action type '#{type}' is unknown")
+          next
+        end
+        issues << err("DL14: stakes list '#{name}' holds give_item; give the item from ink or a triggerOnInteract") if type == 'give_item'
+        keys = ALWAYS_KEYS + Array(spec['required']) + Array(spec['optional'])
+        a.each_key do |k|
+          issues << err("DL14: stakes list '#{name}' action '#{type}' has unknown key '#{k}'") unless keys.include?(k) || k.start_with?('_')
+        end
+        Array(spec['required']).each { |k| issues << err("DL14: stakes list '#{name}' action '#{type}' is missing '#{k}'") unless a.key?(k) }
+        if name.start_with?('onEarn.') && type != 'set_global'
+          issues << err("DL14: #{name} holds '#{type}': onEarn runs with no client effects, so it may hold only set_global")
+        end
+      end
+      if name.start_with?('onEarn.')
+        f = name.delete_prefix('onEarn.')
+        issues << err("DL14: onEarn key '#{f}' is not a cell") unless d.cells.key?(f)
+        list.grep(Hash).each do |a|
+          next unless a['type'] == 'set_global' && a['key'].is_a?(String) && !d.declared?(a['key'])
+
+          issues << err("DL14: #{name} sets '#{a['key']}', which is not declared")
+        end
+      end
+      issues
+    end
+
+    def self.dl14_verdict(d, a)
+      issues = []
+      s = a['suspect']
+      issues << err("DL14: verdict action names '#{s}', which is not a suspect") unless d.suspects.include?(s)
+      value = a['value']
+      kind = a['kind']
+      issues << err("DL14: verdict action on '#{s}' has value '#{value}': it must be guilty or clear") unless %w[guilty clear].include?(value)
+      if kind == 'trust' && value == 'guilty'
+        issues << err("DL14: verdict action on '#{s}' is guilty but kind 'trust'")
+      elsif value == 'clear' && kind != 'trust'
+        issues << err("DL14: verdict action on '#{s}' is clear but kind '#{kind}'")
+      end
+      if !KNOWN_KINDS.include?(kind)
+        issues << err("DL14: verdict action on '#{s}' has kind '#{kind}', which is not a verdict kind")
+      elsif !d.allowed.include?(kind)
+        issues << err("DL14: verdict action on '#{s}' has kind '#{kind}', which verdicts.allowed does not list")
+      end
+      issues
+    end
+
+    def self.dl14_refs(d)
+      issues = []
+      rooms = ValidateSocial.rooms(d.json)
+      room_npcs = rooms.values.flat_map { |r| Array(r['npcs']).grep(Hash) }.to_h { |n| [n['id'], n] }
+      tasks = task_ids(d.json)
+      each_hash(d.json) do |h|
+        case h['type']
+        when 'deduction_tamper'
+          strings(h['facts']).each { |f| issues << err("DL14: deduction_tamper names '#{f}', which is not a cell") unless d.cells.key?(f) }
+        when 'remove_item'
+          strings(h['item']).each { |i| issues.concat(removable(d, "remove_item names '#{i}'", i)) }
+        when 'reveal_hostiles'
+          strings(h['npcs']).each do |n|
+            b = (room_npcs[n] || {})['behavior']
+            b = {} unless b.is_a?(Hash)
+            next if b['initiallyHidden'] == true && b['hostile'].is_a?(Hash) && b['hostile']['startHostile'] == true
+
+            issues << err("DL14: reveal_hostiles names '#{n}', which needs to be a room NPC with behavior.initiallyHidden and hostile.startHostile")
+          end
+        when 'lose_ally'
+          issues << err("DL14: lose_ally names '#{h['npc']}', which is not an NPC") unless d.npcs.any? { |n| n['id'] == h['npc'] }
+          issues << err("DL14: lose_ally global '#{h['global']}' is not declared") if h['global'].is_a?(String) && !d.declared?(h['global'])
+        end
+      end
+      named_lists(d).each do |_, list|
+        flat_actions(list).each do |a|
+          next unless a['type'] == 'complete_task' && !tasks.include?(a['taskId'])
+
+          issues << err("DL14: complete_task names '#{a['taskId']}', which is not a task")
+        end
+      end
+      solved = d.hash_at('stakes')['solvedTask']
+      issues << err("DL14: stakes.solvedTask '#{solved}' is not a task") if solved && !tasks.include?(solved)
+      d.hash_at('favours').each do |s, f|
+        next unless f.is_a?(Hash)
+
+        issues << err("DL14: favours key '#{s}' is not a suspect") unless d.suspects.include?(s)
+        uf = f['unlockFact']
+        issues << err("DL14: favour of '#{s}' unlocks '#{uf}', which is not a cell of that suspect") unless (d.cells[uf] || {})['suspect'] == s
+        room = rooms[f['room']]
+        issues << err("DL14: favour of '#{s}' names room '#{f['room']}', which is not a room") unless room
+        issues.concat(removable(d, "favour of '#{s}' names item '#{f['item']}'", f['item'])) if f.key?('item')
+        next unless room && f['item']
+
+        here = []
+        Array(room['objects']).each { |o| walk_objects(o) { |x| here << x['id'] } }
+        issues << err("DL14: favour of '#{s}' names item '#{f['item']}', which is not in room '#{f['room']}'") unless here.include?(f['item'])
+      end
+      issues
+    end
+
+    def self.removable(d, what, id)
+      type = items(d)[id]
+      if !items(d).key?(id) then [err("DL14: #{what}, which is no item in the scenario")]
+      elsif type == 'key' then [err("DL14: #{what}, a key: keys cannot be removed")]
+      elsif type.to_s.match?(/\Anotes\d*\z/) then [err("DL14: #{what}, a notes item: notes go to the notepad and cannot be removed")]
+      else []
+      end
+    end
+
+    # stakes.solvedTask is completed only by the runtime
+    def self.dl14_solved(d)
+      solved = d.hash_at('stakes')['solvedTask']
+      return [] unless text?(solved)
+
+      issues = []
+      each_hash(d.json) do |h|
+        if h['completeTask'] == solved || h['taskOnKO'] == solved || (h['type'] == 'complete_task' && h['taskId'] == solved)
+          issues << err("DL14: something completes solved task '#{solved}'; only the runtime may (a skipped task completed later undoes the stake)")
+        end
+      end
+      d.npcs.each do |n|
+        next unless story_source(d, n['storyPath']).match?(/#\s*complete_task\s*:\s*#{Regexp.escape(solved)}\b/)
+
+        issues << err("DL14: the ink of '#{n['id']}' completes solved task '#{solved}'; only the runtime may")
+      end
+      issues
+    end
+
+    def self.dl14_notes(d)
+      issues = []
+      Array(d.hash_at('debrief')['notes']).grep(Hash).each do |note|
+        s = note['suspect']
+        issues << err("DL14: debrief note names '#{s}', which is not a suspect") unless d.suspects.include?(s)
+        cond = note['condition']
+        next if cond.nil?
+
+        unless BreakEscape::ActionCondition.well_formed?(cond)
+          issues << err("DL14: debrief note for '#{s}' has a condition the engine cannot read: #{cond.inspect}")
+          next
+        end
+        BreakEscape::ActionCondition.globals_in(cond).each do |g|
+          issues << err("DL14: debrief note for '#{s}' reads '#{g}', which is not declared") unless d.ctx.all_globals.key?(g)
+        end
+      end
+      issues
+    end
+
+    def self.dl14_unlockable(d)
+      d.npcs.flat_map do |n|
+        list = strings(n['unlockable'])
+        story_source(d, n['storyPath']).scan(/#\s*unlock_door\s*:\s*(\w+)/).flatten.uniq.filter_map do |r|
+          err("DL14: NPC '#{n['id']}' unlocks '#{r}' in its ink but its unlockable does not list it") unless list.include?(r)
+        end
+      end
+    end
+
+    # ---- DL15: banned terms -------------------------------------------------------------------------------
+
+    BANNED = /\b(fez council|quest cards?|elder sign|fade to black|tokens?|mystic|fez)\b/i.freeze
+    WARNED = /\b(quest|arkham)\b(?!\s+cards?\b)/i.freeze
+    LABEL_WARNED = /\b(herald|zealot|chosen)\b/i.freeze
+
+    # [[where, text]] of the player-facing strings in the data
+    def self.facing_strings(d)
+      ded = d.ded
+      out = [['title', ded['title']], ['briefText', d.hash_at('stakes')['briefText']], ['tamperText', ded['tamperText']],
+             ['closeHint', ded['closeHint']], ['closeRoute', ded['closeRoute']], ['markedLabel', ded['markedLabel']],
+             ['scenario_brief', d.json['scenario_brief']]]
+      d.hash_at('verdictNoun').each { |k, v| out << ["verdictNoun.#{k}", v] }
+      out.concat(d.slots.map { |s| ["slot '#{s['id']}' label", s['label']] })
+      d.clues.each do |id, c|
+        %w[label clause countLine].each { |k| out << ["clue '#{id}' #{k}", c[k]] }
+      end
+      d.profiles.each do |p|
+        %w[label text].each { |k| out << ["profile '#{p['id']}' #{k}", p[k]] }
+        Array(p['parts'].is_a?(Hash) ? p['parts']['items'] : nil).each { |t| out << ["profile '#{p['id']}' parts", t] }
+      end
+      each_strings(d.hash_at('strings'), 'strings') { |w, t| out << [w, t] }
+      each_strings(d.hash_at('debrief'), 'debrief') { |w, t| out << [w, t] }
+      d.hash_at('favours').each { |s, f| out << ["favour '#{s}' debriefLine", f['debriefLine']] if f.is_a?(Hash) }
+      each_hash(ded) { |h| out << ["#{h['type']} action text", h['text']] if h['type'] && h.key?('text') }
+      d.cells.each do |f, c|
+        out << ["fact '#{f}' text", d.intel_facts[f]['text']] << ["fact '#{f}' label", d.intel_facts[f]['label']]
+        Array(c['routes']).grep(Hash).each { |r| out << ["fact '#{f}' route place", r['place']] }
+      end
+      out.select { |_, t| text?(t) }
+    end
+
+    def self.each_strings(node, where, &block)
+      case node
+      when String then yield where, node
+      when Hash then node.each { |k, v| each_strings(v, "#{where}.#{k}", &block) unless k.start_with?('_') }
+      when Array then node.each_with_index { |v, i| each_strings(v, "#{where}[#{i}]", &block) }
+      end
+    end
+
+    # The stories DL15 reads: suspects, npc-route witnesses, and any story with a verdict, grant or favour tag
+    def self.dl15_stories(d)
+      witnesses = d.cells.values.flat_map { |c| Array(c['routes']).grep(Hash).filter_map { |r| r['id'] if r['via'] == 'npc' } }
+      d.npcs.select do |n|
+        d.suspects.include?(n['id']) || witnesses.include?(n['id']) ||
+          story_source(d, n['storyPath']).match?(/#\s*(verdict|grant_fact|deduction_favour)/)
+      end
+    end
+
+    def self.dl15(d)
+      allow = strings(d.ded['_allowTerms']).map(&:downcase)
+      issues = []
+      found = lambda do |text, re|
+        text.scan(re).flatten.map(&:downcase).uniq.reject { |w| allow.include?(w) }
+      end
+      facing_strings(d).each do |where, text|
+        found.call(text, BANNED).each { |w| issues << err("DL15: player-facing text uses '#{w}' (#{where})") }
+        found.call(text, WARNED).each { |w| issues << warn_("DL15: player-facing text uses '#{w}' (#{where})") }
+      end
+      d.profiles.each do |p|
+        found.call(p['label'].to_s, LABEL_WARNED).each { |w| issues << warn_("DL15: profile label uses '#{w}' (profile '#{p['id']}')") }
+      end
+      dl15_stories(d).uniq { |n| n['storyPath'] }.each do |n|
+        lines = story_text(d, n['storyPath'])
+        next issues.concat(missing_ink(d, 'DL15', n['storyPath'])) if lines.nil?
+
+        lines.each do |line|
+          found.call(line, BANNED).each do |w|
+            msg = "DL15: player-facing text uses '#{w}' (ink of '#{n['id']}')"
+            issues << (w.start_with?('token') ? warn_(msg) : err(msg))
+          end
+          found.call(line, WARNED).each { |w| issues << warn_("DL15: player-facing text uses '#{w}' (ink of '#{n['id']}')") }
+        end
+      end
+      issues.uniq
+    end
+
+    # ---- DL10: the brief ----------------------------------------------------------------------------------
+
+    NUMBER_WORDS = { 'one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6 }.freeze
+
+    def self.mission_json(d)
+      dir = d.ctx.scenario_dir
+      path = dir && File.join(dir, 'mission.json')
+      path && File.exist?(path) ? JSON.parse(File.read(path)) : {}
+    rescue JSON::ParserError
+      {}
+    end
+
+    # The brief's text, or nil when it cannot be read
+    def self.brief_text(d)
+      brief = d.hash_at('brief')
+      case brief['source']
+      when 'scenario_brief' then d.json['scenario_brief'].to_s
+      when 'ink'
+        return nil unless d.ctx.scenario_dir && text?(brief['file'])
+
+        path = File.join(d.ctx.scenario_dir, brief['file'])
+        File.exist?(path) ? ValidateSocial.ink_files(path).flat_map { |f| ink_text_lines(f, speakers(d)) }.join(' ') : nil
+      end
+    end
+
+    def self.number(word)
+      NUMBER_WORDS[word.downcase] || Integer(word, exception: false)
+    end
+
+    # [[match, n]] for each phrase implying a number of guilty
+    def self.implied_counts(text, noun)
+      n = Regexp.escape(noun.to_s)
+      pats = [
+        [/\b(?:exactly|only)\s+(one|two|three|\d)\s+(?:of (?:them|you|these|the suspects)|people|persons?|suspects?#{"|#{n}s?" unless n.empty?})\b/i, nil],
+        [/\bone of (?:them|you|these)\s+(?:is|was)\b/i, 1], [/\b(two|three|\d) of (?:them|you|these)\b/i, nil], [/\bthe one who\b/i, 1]
+      ]
+      pats << [/\b(?:the (?:real |actual )?|not the )#{n}\b/i, 1] unless n.empty?
+      pats.flat_map do |re, fixed|
+        out = []
+        text.scan(re) { out << [Regexp.last_match(0), fixed || number(Regexp.last_match(1))] }
+        out
+      end
+    end
+
+    def self.dl10(d)
+      issues = []
+      issues << warn_('DL10: scenario folder unknown: mission.json and an ink brief were not read') unless d.ctx.scenario_dir
+      brief = brief_text(d)
+      if brief
+        hay = brief.gsub(/\s+/, ' ')
+        d.profiles.each do |p|
+          texts = [p['text']] + Array(p['parts'].is_a?(Hash) ? p['parts']['items'] : nil)
+          texts.grep(String).each do |t|
+            next if hay.include?(t.gsub(/\s+/, ' ').strip)
+
+            issues << err("DL10: profile '#{p['id']}' text is not in the brief")
+            break
+          end
+        end
+        marked = d.profiles.any? { |p| p['rule'].to_s.include?('markedAtLeast') }
+        rest = d.profiles.reduce(hay.downcase) { |h, p| h.gsub(p['text'].to_s.downcase.gsub(/\s+/, ' '), ' ') }
+        words = ['marked', d.ded['markedLabel']].grep(String).map(&:downcase)
+        issues << warn_('DL10: the brief never says what makes a clue marked') if marked && words.none? { |w| rest.include?(w) }
+      end
+      issues.concat(dl10_counts(d, brief))
+    end
+
+    def self.dl10_counts(d, brief)
+      gc = d.ded['guiltyCount']
+      noun = d.hash_at('verdictNoun')['guilty']
+      stakes = d.hash_at('stakes')
+      m = mission_json(d)
+      missing = []
+      texts = [['the brief', brief], ['briefText', stakes['briefText']], ['title', d.ded['title']],
+               ['closeHint', d.ded['closeHint']], ['closeRoute', d.ded['closeRoute']],
+               ['debrief.closingLine', d.hash_at('debrief')['closingLine']], ['mission.json display_name', m['display_name']],
+               ['mission.json description', m['description']]]
+      d.hash_at('verdictNoun').each { |k, v| texts << ["verdictNoun.#{k}", v] }
+      Array(d.hash_at('debrief')['notes']).grep(Hash).each { |n| texts << ['debrief note', n['text']] }
+      Array(d.json['objectives']).grep(Hash).each do |a|
+        texts << ["aim '#{a['aimId']}' title", a['title']]
+        Array(a['tasks']).grep(Hash).each { |t| texts << ["task '#{t['taskId']}' title", t['title']] }
+      end
+      d.npcs.each do |n|
+        next unless story_source(d, n['storyPath']).match?(/#\s*(verdict|deduction_favour)/)
+
+        lines = story_text(d, n['storyPath'])
+        missing.concat(missing_ink(d, 'DL10', n['storyPath'])) if lines.nil?
+        Array(lines).each { |l| texts << ["ink of '#{n['id']}'", l] }
+      end
+      issues = missing
+      texts.each do |where, t|
+        next unless text?(t)
+
+        implied_counts(t, noun).each do |phrase, k|
+          next if gc == k
+
+          plural = k == 1 ? "there is one #{noun}" : "there are #{k} #{noun}s"
+          issues << warn_("DL10: '#{phrase}' implies #{plural} (#{where})")
+        end
+      end
+      if gc.is_a?(Integer)
+        said = [brief, stakes['briefText']].grep(String).join(' ')
+        word = NUMBER_WORDS.key(gc)
+        unless said.match?(/\b#{gc}\b/) || (word && said.match?(/\b#{word}\b/i))
+          issues << warn_("DL10: guiltyCount is #{gc} but neither the brief nor briefText says so")
+        end
+      end
+      issues.uniq
+    end
+
+    # ---- DL32: nothing the browser receives names the answer -------------------------------------------------
+
+    NEUTRAL_PAIRS = [%w[right_guilty right_clear], %w[wrong_guilty missed_guilty]].freeze
+    PAIRED_LISTS = { 'onRightGuilty' => 'onWrongGuilty', 'onWrongGuilty' => 'onRightGuilty',
+                     'onRightClear' => 'onMissedGuilty', 'onMissedGuilty' => 'onRightClear' }.freeze
+    OUTCOME_TEST = /deduction_outcome_(\w+?)\W{0,3}\s*(?:===|!==|==|!=)\s*\\?["']([a-z_]+)\\?["']/.freeze
+
+    # A warning, or an error in the four fixtures (scenarios/test_social_deduction_*)
+    def self.dl32_issue(d, msg)
+      File.basename(d.ctx.scenario_dir.to_s).start_with?('test_social_deduction') ? err(msg) : warn_(msg)
+    end
+
+    # The words of an id that can name a clue (split on _, less slot ids, suspect-id parts, numbers and short words)
+    def self.clue_words(d, id)
+      drop = d.slot_ids.grep(String) + d.suspects.flat_map { |s| s.split('_') }
+      id.to_s.split('_').reject { |w| w.length < 3 || w.match?(/\A\d+\z/) || drop.include?(w) }
+    end
+
+    def self.dl32(d)
+      issues = []
+      d.cells.each_key do |f|
+        words = f.split('_')
+        d.clues.each_key do |c|
+          next unless clue_words(d, c).any? { |w| words.include?(w) }
+
+          issues << dl32_issue(d, "DL32: cell id '#{f}' names clue '#{c}': the id reaches the browser; name the cell by suspect and slot")
+        end
+      end
+      issues.concat(dl32_hidden(d))
+      issues.concat(dl32_parity(d))
+      issues.concat(dl32_pairs(d))
+      issues.concat(dl32_tamper(d))
+      issues.concat(dl32_hooks(d))
+      issues.concat(dl32_items(d))
+      issues.uniq
+    end
+
+    # (b) a pre-placed hidden NPC named after a suspect
+    def self.dl32_hidden(d)
+      d.npcs.flat_map do |n|
+        b = n['behavior'].is_a?(Hash) ? n['behavior'] : {}
+        next [] unless b['initiallyHidden'] == true
+
+        hay = "#{n['id']} #{n['displayName']}".downcase
+        d.suspects.filter_map do |s|
+          name = (d.people[s] || {})['name'].to_s
+          next if s == n['id'] || !(hay.include?(s.downcase) || (text?(name) && hay.include?(name.downcase)))
+
+          dl32_issue(d, "DL32: hidden foe '#{n['id']}' names suspect #{text?(name) ? name : s}: name it by role")
+        end
+      end
+    end
+
+    # [[where, text]] for every string the scenario ships (social.deduction is server-held) and every ink line
+    def self.shipped_units(d)
+      d.memo[:units] ||= begin
+        out = []
+        rest = d.json.reject { |k, _| k == 'globalVariables' }
+        rest = rest.merge('social' => d.social.reject { |k, _| k == 'deduction' }) if d.social.is_a?(Hash)
+        each_strings(rest, '') { |w, t| out << [w, t] }
+        d.npcs.map { |n| n['storyPath'] }.uniq.each do |sp|
+          story_source(d, sp).each_line { |l| out << ["ink '#{sp}'", l] }
+        end
+        out
+      end
+    end
+
+    # (c) outcome parity: the values tested for each suspect's outcome global are the same for every suspect
+    def self.dl32_parity(d)
+      tested = Hash.new { |h, k| h[k] = {} }
+      shipped_units(d).each do |where, text|
+        pairs = text.scan(OUTCOME_TEST).select { |s, _| d.suspects.include?(s) }
+        pairs.group_by(&:first).each do |s, list|
+          values = list.map(&:last).uniq
+          values -= NEUTRAL_PAIRS.select { |pair| (pair - values).empty? }.flatten
+          values.each { |v| tested[s][v] ||= where }
+        end
+      end
+      all = tested.values.flat_map(&:keys).uniq
+      d.suspects.flat_map do |other|
+        (all - tested[other].keys).flat_map do |v|
+          tested.select { |_, vals| vals.key?(v) }.map do |s, vals|
+            dl32_issue(d, "DL32: '#{vals[v]}' tests deduction_outcome_#{s} === '#{v}' but nothing tests that value for '#{other}': " \
+                          'the bootstrap shows who can have it; write the line for every suspect, or read a count')
+          end
+        end
+      end
+    end
+
+    # (d) a per-suspect list writes a read global its paired list does not
+    def self.dl32_pairs(d)
+      issues = []
+      d.hash_at('stakes', 'suspects').each do |s, own|
+        next unless own.is_a?(Hash)
+
+        PAIRED_LISTS.each do |list, pair|
+          sets = ->(l) { Array(own[l]).grep(Hash).filter_map { |a| a['key'] if a['type'] == 'set_global' } }
+          (sets.call(list) - sets.call(pair)).each do |g|
+            next unless shipped_units(d).any? { |_, t| t.match?(/\b#{Regexp.escape(g)}\b/) }
+
+            issues << dl32_issue(d, "DL32: global '#{g}' is written by #{s}'s #{list} and read, but not by their #{pair}: " \
+                                    'write it on both, so it records the act, not the truth')
+          end
+        end
+      end
+      issues
+    end
+
+    # (e) the tampering that can run before disclosure fades only guilty suspects' cells
+    # (Opening facts are C2b's derived set; until it lands every tampered cell counts.)
+    def self.dl32_tamper(d)
+      reveal_now = d.hash_at('verdicts')['reveal'] == 'now'
+      facts = []
+      early = ->(node, all) { each_hash(node) { |h| facts.concat(strings(h['facts'])) if h['type'] == 'deduction_tamper' && (all || h['at'] == 'verdict') } }
+      early.call(d.json['timers'], true)
+      early.call(d.json['triggers'], true)
+      named_lists(d).each { |_, l| early.call(l, reveal_now) }
+      facts = facts.uniq.select { |f| d.cells.key?(f) }
+      solution = d.hash_at('solution')
+      return [] if facts.empty? || !facts.all? { |f| solution[d.cells[f]['suspect']].is_a?(String) }
+
+      [dl32_issue(d, "DL32: the tampering before disclosure fades only guilty suspects' cells (#{facts.join(', ')}): its toasts would name them")]
+    end
+
+    # (f) a hook reads a cell's earn global; a shipped text ties a suspect (id, name, given or family name) to their clue
+    def self.dl32_hooks(d)
+      issues = []
+      cells = d.cells.keys
+      hooks = Array(d.json['triggers']).grep(Hash).map { |t| ["trigger '#{t['id']}'", [t['on'], t['condition']]] }
+      hooks += Array(d.json['timers']).grep(Hash).map { |t| ["timer '#{t['id']}'", [t['condition']]] }
+      d.npcs.each do |n|
+        Array(n['eventMappings']).grep(Hash).each { |m| hooks << ["eventMappings of '#{n['id']}'", [m['eventPattern'], m['condition']]] }
+      end
+      hooks.each do |where, texts|
+        texts.grep(String).join(' ').scan(/se_intel_(\w+)/).flatten.uniq.select { |f| cells.include?(f) }.each do |f|
+          issues << err("DL32: #{where} reads 'se_intel_#{f}', which names who holds the cell: author it as onEarn.#{f}")
+        end
+      end
+      tie_texts(d).each do |where, text|
+        low = text.downcase
+        d.cells.each_value do |c|
+          s = c['suspect']
+          name = (d.people[s] || {})['name'].to_s
+          names = [s, name, name.split.first, name.split.last].grep(String).reject(&:empty?).map(&:downcase).uniq
+          next unless names.any? { |nm| low.match?(/\b#{Regexp.escape(nm)}\b/) }
+
+          clue = d.clues[c['clue']] || {}
+          words = (clue_words(d, c['clue']) + clue['label'].to_s.downcase.split(/\W+/).reject { |w| w.length < 3 }).uniq
+          hit = words.find { |w| low.match?(/\b#{Regexp.escape(w)}\b/) }
+          issues << dl32_issue(d, "DL32: #{where} names #{s} with '#{hit}', a word of their clue '#{c['clue']}'") if hit
+        end
+      end
+      issues
+    end
+
+    # The shipped strings (f) reads: credits and closing cards, trigger and timer messages and where values,
+    # mapping barks, object names, observations and textVariants, item names
+    def self.tie_texts(d)
+      out = []
+      music = d.json['music'].is_a?(Hash) ? d.json['music'] : {}
+      Array(music['events']).grep(Hash).each_with_index do |e, i|
+        each_strings(e.slice('credits', 'closingCard'), "music.events[#{i}]") { |w, t| out << [w, t] }
+      end
+      (Array(d.json['triggers']) + Array(d.json['timers'])).grep(Hash).each do |t|
+        each_strings(t.slice('hint', 'message', 'where'), "trigger or timer '#{t['id']}'") { |w, x| out << [w, x] }
+        each_hash(t['actions']) { |a| out << ["'#{t['id']}' #{a['type']} message", a['message']] if a['message'].is_a?(String) }
+      end
+      d.npcs.each do |n|
+        Array(n['eventMappings']).grep(Hash).each { |m| out << ["eventMappings bark of '#{n['id']}'", m['bark']] if m['bark'].is_a?(String) }
+        Array(n['itemsHeld']).grep(Hash).each { |it| out << ["item '#{it['id']}' name", it['name']] }
+      end
+      room_objects(d).each do |o|
+        each_strings(o.slice('name', 'observations', 'textVariants'), "object '#{o['id']}'") { |w, t| out << [w, t] }
+      end
+      out.select { |_, t| text?(t) }
+    end
+
+    # (f) comparable items: an NPC-held item revealing a cell needs one of the same type on every suspect with a
+    # cell in that slot; its name may not differ from theirs by a clue word
+    def self.dl32_items(d)
+      issues = []
+      held = d.npcs.to_h { |n| [n['id'], Array(n['itemsHeld']).grep(Hash)] }
+      held.each do |owner, list|
+        list.each do |it|
+          strings(it['revealsFacts']).select { |f| d.cells.key?(f) }.each do |f|
+            slot = (d.clues[d.cells[f]['clue']] || {})['slot']
+            others = d.cells.values.filter_map { |c| c['suspect'] if (d.clues[c['clue']] || {})['slot'] == slot }.uniq - [owner]
+            bare = others.reject { |s| Array(held[s]).any? { |x| x['type'] == it['type'] } }
+            if bare.any?
+              issues << err("DL32: item '#{it['id']}' (#{it['type']}) reveals '#{f}' but #{bare.join(', ')} hold no #{it['type']}: " \
+                            "the only #{it['type']} names its holder")
+              next
+            end
+            comps = others.flat_map { |s| held[s].select { |x| x['type'] == it['type'] } }
+            label = d.clues[d.cells[f]['clue']].to_h['label'].to_s.downcase.split(/\W+/)
+            word = it['name'].to_s.downcase.split(/\W+/).find do |w|
+              label.include?(w) && comps.any? { |x| !x['name'].to_s.downcase.split(/\W+/).include?(w) }
+            end
+            issues << dl32_issue(d, "DL32: item '#{it['id']}' is named '#{it['name']}', which differs from its comparables by '#{word}'") if word
+          end
+        end
+      end
+      issues
     end
 
     # ---- the gate_splits? mirrors (§5.14 "Mirrors") --------------------------------------------------------

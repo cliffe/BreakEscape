@@ -142,7 +142,7 @@ test('DL1: shape, suspects and names', { skip }, () => {
     [13, "global 'deduction_verdict_ded_b_morgen' is not declared"],
   ]); // afterC2b: DL12 for Nair's #verdict:report: tag naming ded_b_morgan
   expectOnly(r[1], 1, "deduction has no 'nudge': each case says true or false");
-  expectOnly(r[2], 1, 'guiltyCount must be a whole number from 0 to 4');
+  expectOnly(r[2], 1, 'guiltyCount must be a whole number from 0 to 4', [[10, 'guiltyCount is 5 but neither the brief nor briefText says so']]);
   expectOnly(r[3], 1, 'verdictNoun.clear must be a non-empty string');
 });
 
@@ -171,7 +171,8 @@ test('DL4: a malformed rule is an error; an unsatisfiable profile is a warning',
     { json: mut((j) => { ded(j).profiles[0].rule.all.push({ markedAtLeast: 4 }); }) },
   ]);
   expectOnly(r[0], 4, "profile 'insider' rule: unknown key 'hasnt'");
-  expectOnly(r[1], 4, "⚠️ SOCIAL: deduction: DL4: profile 'insider' can be true for nobody");
+  expectOnly(r[1], 4, "⚠️ SOCIAL: deduction: DL4: profile 'insider' can be true for nobody",
+    [[10, 'the brief never says what makes a clue marked']]);
 });
 
 // ---- DL11, DL13, DL17, DL21, DL23 -----------------------------------------------------------------------------
@@ -230,8 +231,11 @@ test('DL25 and DL26: B mutations', { skip }, () => {
     { json: mut((j) => { j.rooms.b_office.objects.find((o) => o.id === 'hr_cabinet').triggerOnInteract = [{ type: 'grant_fact', fact: 'b_okoro_grievance' }]; }) },
     { json: mut((j) => { j.rooms.b_server.objects.find((o) => o.id === 'b_device_list').triggerOnInteract = [{ type: 'grant_fact', fact: 'b_okoro_device' }]; }) },
   ]);
-  expectOnly(r[0], 25, "triggerOnInteract on locked 'hr_cabinet' grants 'b_okoro_grievance' before the lock");
-  expectOnly(r[1], 26, "triggerOnInteract on 'b_device_list' grants 'b_okoro_device' and returns before its contents"); // (may) DL18, after C2b
+  // DL30 co-fires on both: a triggerOnInteract grant the cell's routes do not declare.
+  expectOnly(r[0], 25, "triggerOnInteract on locked 'hr_cabinet' grants 'b_okoro_grievance' before the lock",
+    [[30, "cell 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not declare"]]);
+  expectOnly(r[1], 26, "triggerOnInteract on 'b_device_list' grants 'b_okoro_device' and returns before its contents",
+    [[30, "cell 'b_okoro_device' is granted by object 'b_device_list', which its routes do not declare"]]); // (may) DL18, after C2b
 });
 
 // ---- DL27, DL33 ------------------------------------------------------------------------------------------------
@@ -248,7 +252,8 @@ test('DL27: a command board shows no grade, and a cell text ships only in the fa
     { json: mut(shiftLog({ statusRows: [{ id: 'r1', states: [{ condition: 'globalVars.se_intel_b_okoro_access', label: 'Seen' }] }] })) },
     { json: mut(shiftLog({ timeline: [{ id: 'e4', fact: 'b_okoro_access' }, { id: 'e5', text: 'Shift started.', watch: 'b_briefed' }] })) },
   ]);
-  expectOnly(r[0], 27, "command board 'b_shift_log' reads 'deduction_outcome_ded_b_okoro': a case display must not show the grade");
+  expectOnly(r[0], 27, "command board 'b_shift_log' reads 'deduction_outcome_ded_b_okoro': a case display must not show the grade",
+    ['ded_b_lindqvist', 'ded_b_haddad', 'ded_b_morgan'].map((s) => [32, `nothing tests that value for '${s}'`]));
   expectOnly(r[1], 27, "timeline entry 'e2' reads 'se_intel_b_okoro_access' in the text form");
   expectOnly(r[2], 27, "names fact 'b_okoro_badge', which is not a social.intelFacts id");
   expectOnly(r[3], 27, "status row reads 'se_intel_b_okoro_access'");
@@ -267,6 +272,133 @@ test('DL33: a client route writes a server-written global', { skip }, () => {
   expectOnly(r[2], 33, "global 'deduction_outcome_ded_b_okoro' is written by the server; NPC 'ded_b_okoro' globalVarOnKO sets it too");
   expectOnly(r[3], 33, "global 'deduction_solved' is written by the server; an eventMappings setGlobal sets it too",
     [[13, "global 'deduction_solved' is not declared"]]);
+});
+
+// ---- DL10, DL14, DL15, DL22, DL30, DL31, DL32 --------------------------------------------------------------------
+
+test('DL10: the brief holds each profile, implies no count, and says guiltyCount', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => { ded(j).verdictNoun.clear = 'Not the ENTROPY agent'; }) },
+    { json: mut((j) => { j.scenario_brief = j.scenario_brief.replace(' and raised a grievance in the last month', ''); }) },
+    { json: mut((j) => { ded(j).guiltyCount = 1; }) },
+    { json: mut((j) => { ded(j).guiltyCount = 1; ded(j).stakes.briefText += ' One of them is the insider.'; j.scenario_brief += ' One of them is the insider.'; }) },
+    { json: B(), inkEdit: appendInk('ded_b_security_manager', { after: 'Priya Nair: Sent.', add: ' The one who did this will be found.' }) },
+  ]);
+  expectOnly(r[0], 10, "'Not the ENTROPY agent' implies there is one ENTROPY agent");
+  expectOnly(r[1], 10, "profile 'insider' text is not in the brief");
+  expectOnly(r[2], 10, 'guiltyCount is 1 but neither the brief nor briefText says so');
+  assert.deepEqual(r[3].filter((s) => rule(s) === 10), [], 'a count that matches guiltyCount, said in the brief, is quiet');
+  expectOnly(r[4], 10, "'The one who' implies there is one ENTROPY agent (ink of 'ded_b_security_manager')");
+});
+
+test('DL14: references, keys and the solved task', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => {
+      ded(j).stakes.onWrongGuilty.push({ type: 'remove_item', item: 'b_cabinet_key' });
+      j.rooms.b_office.objects.push({ type: 'key', id: 'b_cabinet_key', name: 'Cabinet key', takeable: true, observations: 'A small key.' });
+    }) },
+    { json: mut((j) => { ded(j).debrief.notes[0].condition = "globalVars.c_released_x === true"; }) },
+    { json: mut((j) => { ded(j).stakes.onWrongGuilty.push({ type: 'reveal_hostile', npcs: ['ded_b_okoro'] }); }) },
+    { json: mut((j) => { ded(j).stakes.onRightGuilty.push({ type: 'give_item', item: { id: 'medal', type: 'notes', name: 'Medal' } }); }) },
+    { json: mut((j) => { ded(j).stakes.onClose.push({ type: 'complete_task', taskId: 'b_case_solved' }); }) },
+    { json: mut((j) => { ded(j).stakes.onRightGuilty.push({ type: 'set_global', key: 'b_insider_named', value: true, colour: 'red' }); }) },
+    { json: mut((j) => { j.triggers[0].actions.push({ type: 'verdict', suspect: 'ded_b_okoro', value: 'clear', kind: 'report' }); }) },
+    { json: B(), inkEdit: appendInk('ded_b_lindqvist', { after: '4417', add: ' #unlock_door:b_server' }) },
+    { json: mut((j) => { ded(j).onEarn = { b_okoro_access: [{ type: 'emit_event', event_name: 'x' }] }; }) },
+  ]);
+  expectOnly(r[0], 14, "remove_item names 'b_cabinet_key', a key: keys cannot be removed"); // afterC2b: DL9 (rigidity becomes costly)
+  expectOnly(r[1], 14, "debrief note for 'ded_b_lindqvist' reads 'c_released_x', which is not declared");
+  expectOnly(r[2], 14, "stakes list 'onWrongGuilty' action type 'reveal_hostile' is unknown");
+  expectOnly(r[3], 14, "stakes list 'onRightGuilty' holds give_item; give the item from ink or a triggerOnInteract");
+  expectOnly(r[4], 14, "something completes solved task 'b_case_solved'");
+  expectOnly(r[5], 14, "stakes list 'onRightGuilty' action 'set_global' has unknown key 'colour'");
+  expectOnly(r[6], 14, "verdict action on 'ded_b_okoro' is clear but kind 'report'");
+  expectOnly(r[7], 14, "NPC 'ded_b_lindqvist' unlocks 'b_server' in its ink but its unlockable does not list it");
+  expectOnly(r[8], 14, "onEarn.b_okoro_access holds 'emit_event'");
+});
+
+test('DL15: banned terms in data and ink; _allowTerms exempts', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => { ded(j).clues.no_personal_device.label = 'the brass token'; }) },
+    { json: B(), inkEdit: appendInk('ded_b_okoro', { after: 'on the console all night.', add: ' My session token expired.' }) },
+    { json: B(), inkEdit: appendInk('ded_b_okoro', { after: 'on the console all night.', add: ' I sat with the mystic.' }) },
+    { json: mut((j) => { ded(j).clues.no_personal_device.label = 'the brass token'; ded(j)._allowTerms = ['token']; ded(j)._why = 'test'; }) },
+  ]);
+  expectOnly(r[0], 15, "player-facing text uses 'token' (clue 'no_personal_device' label)");
+  expectOnly(r[1], 15, "⚠️ SOCIAL: deduction: DL15: player-facing text uses 'token' (ink of 'ded_b_okoro')");
+  expectOnly(r[2], 15, "❌ ERROR: SOCIAL: deduction: DL15: player-facing text uses 'mystic' (ink of 'ded_b_okoro')");
+  assert.deepEqual(r[3].filter((s) => rule(s) === 15), [], '_allowTerms exempts the word');
+});
+
+test('DL22: a lost case can still reach its ending', { skip }, () => {
+  const aim = (j) => j.objectives[0];
+  const r = lintAll([
+    { json: mut((j) => { aim(j).concludeRequires = { tasksCompleted: ['b_case_solved'] }; }) },
+    { json: mut((j) => {
+      ded(j).stakes.onClose.push({ type: 'emit_event', event_name: 'b_filed_evt' });
+      j.triggers.push({ id: 't_b_filed', on: 'b_filed_evt', actions: [{ type: 'set_global', key: 'b_filed', value: true }] });
+      j.globalVariables.b_filed = false;
+      aim(j).concludeRequires = { globals: ['b_filed'] };
+    }) },
+    { json: mut((j) => { aim(j).concludeRequires = { tasksCompleted: ['b_case_closed'] }; }) },
+    { json: mut((j) => { aim(j).concludeRequires = { globals: ['b_insider_named'] }; }) },
+  ]);
+  expectOnly(r[0], 22, "aim 'b_night_shift' waits on solved task 'b_case_solved', which a lost case skips: the mission could never conclude");
+  expectOnly(r[1], 22, "aim 'b_night_shift' waits on 'b_filed', which onClose sets only after the conclusion call");
+  expectOnly(r[2], 22, "⚠️ SOCIAL: deduction: DL22: aim 'b_night_shift' waits on 'b_case_closed', which the case completes at Finish");
+  expectOnly(r[3], 22, "aim 'b_night_shift' waits on 'b_insider_named', which only an outcome list sets");
+});
+
+test('DL30: every cell can be earned or checked by the server', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => { j.social.intelFacts.b_okoro_access.deduction.routes = []; }) },
+    { json: mut((j) => {
+      j.rooms.b_office.npcs[0].eventMappings = [{ eventPattern: 'global_variable_changed:b_briefed', actions: [{ type: 'grant_fact', fact: 'b_morgan_device' }] }];
+    }) },
+  ]);
+  expectOnly(r[0], 30, "cell 'b_okoro_access' is granted by trigger 't_b_badge_log', which its routes do not declare: the server would refuse the claim", [
+    [30, "cell 'b_okoro_access' has no route the server can earn or check"],
+  ]); // afterC2b: DL8 (the fact has no placed route)
+  expectOnly(r[1], 30, "cell 'b_morgan_device' is granted by eventMappings of 'ded_b_okoro', which cannot claim a cell");
+});
+
+test('DL31: a suspect\'s own word is not a clue', { skip }, () => {
+  const own = (j) => { j.social.intelFacts.b_okoro_device.deduction.routes.push({ via: 'npc', id: 'ded_b_okoro' }); };
+  const ink = appendInk('ded_b_okoro', { after: 'on the console all night.', add: '\nNgozi Okoro: I keep my phone on me. #grant_fact:b_okoro_device' });
+  const r = lintAll([
+    { json: mut(own), inkEdit: ink },
+    { json: mut((j) => { own(j); j.social.intelFacts.b_okoro_device.deduction.routes.at(-1)._why = 'She shows you the phone.'; }), inkEdit: ink },
+  ]);
+  expectOnly(r[0], 31, "cell 'b_okoro_device' is granted by its own suspect 'ded_b_okoro'");
+  assert.deepEqual(r[1], [], 'a _why on the route is quiet');
+});
+
+test('DL32: nothing the browser receives names the answer', { skip }, () => {
+  const rename = () => JSON.parse(JSON.stringify(B()).replaceAll('b_okoro_access', 'b_okoro_access_out_of_role'));
+  const r = lintAll([
+    { json: rename() },
+    { json: mut((j) => { j.rooms.b_kitchen.npcs.push({ id: 'okoro_double', displayName: 'Ngozi Okoro', npcType: 'person', behavior: { initiallyHidden: true } }); }) },
+    { json: B(), inkEdit: appendInk('ded_b_security_manager', { after: 'Thanks for tonight.', add: '\n{ deduction_outcome_ded_b_lindqvist == "wrong_guilty": Priya Nair: Sorry, Erik. }' }) },
+    { json: mut((j) => {
+      ded(j).stakes.suspects = { ded_b_lindqvist: { onWrongGuilty: [{ type: 'set_global', key: 'b_erik_upset', value: true }] } };
+      j.globalVariables.b_erik_upset = false;
+      j.objectives[0].tasks[1].title = 'Send the shift report';
+      j.triggers.push({ id: 't_b_upset', on: 'global_variable_changed:b_erik_upset', actions: [{ type: 'emit_event', event_name: 'b_upset' }] });
+    }) },
+    { json: mut((j) => {
+      j.triggers.push({ id: 't_b_tamper', on: 'global_variable_changed:b_briefed', actions: [{ type: 'deduction_tamper', facts: ['b_okoro_access'] }] });
+      j.globalVariables.deduction_faded_b_okoro_access = false;
+    }) },
+    { json: mut((j) => { j.triggers.push({ id: 't_b_hook', on: 'global_variable_changed:se_intel_b_okoro_device', actions: [{ type: 'emit_event', event_name: 'b_hook' }] }); }) },
+    { json: mut((j) => { j.rooms.b_office.objects.push({ type: 'notes', id: 'b_memo', name: 'Memo', takeable: true, readable: true, observations: 'Okoro brought a personal device in again.' }); }) },
+  ]);
+  expectOnly(r[0], 32, "⚠️ SOCIAL: deduction: DL32: cell id 'b_okoro_access_out_of_role' names clue 'access_out_of_role'");
+  expectOnly(r[1], 32, "hidden foe 'okoro_double' names suspect Ngozi Okoro: name it by role");
+  expectOnly(r[2], 32, "tests deduction_outcome_ded_b_lindqvist === 'wrong_guilty' but nothing tests that value for 'ded_b_okoro'");
+  expectOnly(r[3], 32, "global 'b_erik_upset' is written by ded_b_lindqvist's onWrongGuilty and read, but not by their onRightGuilty");
+  expectOnly(r[4], 32, "the tampering before disclosure fades only guilty suspects' cells (b_okoro_access)"); // afterC2b: DL7 on the newly fadable fact
+  expectOnly(r[5], 32, "trigger 't_b_hook' reads 'se_intel_b_okoro_device', which names who holds the cell: author it as onEarn.b_okoro_device");
+  expectOnly(r[6], 32, "object 'b_memo'.observations names ded_b_okoro with 'personal', a word of their clue 'personal_device'");
 });
 
 // ---- the gate_splits? mirrors (§5.14 "Mirrors"): a gate on a case global splits only for a case ----------------
