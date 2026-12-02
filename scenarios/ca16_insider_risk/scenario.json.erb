@@ -118,6 +118,7 @@
     "ca16_saw_samira_call": false,
     "ca16_samira_asked": false,
     "ca16_craig_asked": false,
+    "ca16_craig_asked_re": false,
     "ca16_room_live": false,
     "ca16_w2_on": false,
     "ca16_w2_live": false,
@@ -2693,11 +2694,11 @@
             },
             {
               "eventPattern": "room_entered:open_plan",
-              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && globalVars.heard_ca16_cooler_talk === true",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && globalVars.heard_ca16_cooler_talk === true && !globalVars.ca16_craig_asked",
               "delayMs": 15000,
               "maxTriggers": 1,
               "setGlobal": {
-                "ca16_craig_asked": true
+                "ca16_craig_asked_re": true
               },
               "bark": "She'd know, wouldn't she? What do you reckon?",
               "targetKnot": "ca16_turn",
@@ -2723,7 +2724,7 @@
             },
             {
               "eventPattern": "npc_exchange_heard:ca16_cooler_talk",
-              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked && !globalVars.ca16_craig_asked_re",
               "onceOnly": true,
               "delayMs": 45000,
               "setGlobal": {
@@ -2738,12 +2739,36 @@
             },
             {
               "eventPattern": "npc_chatted:ca16_op_cooler",
-              "condition": "data.lineId === 'ca16_cooler_talk:5' && globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked",
+              "condition": "data.lineId === 'ca16_cooler_talk:5' && globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked && !globalVars.ca16_craig_asked_re",
               "onceOnly": true,
               "delayMs": 6000,
               "setGlobal": {
                 "ca16_craig_asked": true
               },
+              "bark": "She'd know, wouldn't she? What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && globalVars.heard_ca16_cooler_talk === true && globalVars.ca16_craig_asked === true",
+              "delayMs": 15000,
+              "maxTriggers": 1,
+              "bark": "She'd know, wouldn't she? What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && globalVars.heard_ca16_cooler_talk === true && globalVars.ca16_craig_asked_re === true",
+              "delayMs": 15000,
+              "maxTriggers": 1,
               "bark": "She'd know, wouldn't she? What do you reckon?",
               "targetKnot": "ca16_turn",
               "askCue": true,
