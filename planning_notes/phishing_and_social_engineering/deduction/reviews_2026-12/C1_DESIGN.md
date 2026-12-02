@@ -30,6 +30,8 @@ parity. Rewrite A's and C's credits lines to parity, and extend T10 to scan musi
 User decision: no for the parity rule (it is S7's own goal); optional if the planner prefers server-composed
 credit lines (a new mechanism).
 
+Outcome (C1 fix, design, 2026-12-02): Fixed (design fixer): the outcome-parity rule (§3.9 "Outcome parity", §7.10, §7.4 ink branches), DL32(c) and (d) (§8), A's and C's credits rewritten for every suspect alike, A's "watched" key lines on the verdict, Venn's `lose_ally` on both lists (§9.2, §9.3), T10 widened to a parity scan over the bootstrap and served ink and a skeleton-key check (§4.10, §9.5, §11.7, §11.5 cases). Also found: A, C and D named cells by clue (`a_okafor_brass_key`, `c_<id>_<clue>`, `d_volkov_key`), which the skeleton ships; renamed by suspect and slot, and DL32(a) now matches word by word (§4.2, §8, §9). Parity over server-composed lines adopted pending the user's confirmation (§13.8).
+
 ### C1-2 (major) A tamper toast can name the guilty before disclosure (P12 and press-a-wary-witness)
 
 Plan lines 760-772 (P12), 389-399 (§3.3 press), 3155-3195 (§7.2 sample), 2852 (§6.3 default tamper toast);
@@ -45,6 +47,8 @@ cells (the opposition also destroys what clears someone, as D's stop 2 does); re
 matter to the case", not "the guilty"); a DL32(c) warning when every fact in such a list belongs to a guilty
 suspect. User decision: no.
 
+Outcome (C1 fix, design, 2026-12-02): Fixed: §3.6 and §7.6 rule (the case's pre-disclosure tamper lists together never hold only guilty cells), P12 reworded, DL32(e) with a D mutation (§8).
+
 ### C1-3 (major) KO-drop routes cannot pass the server's claim check (fixtures A and D)
 
 Plan lines 4212 (A `t_a_key_drop`, "room none"), 4867 (D `t_d_key_drop`, "room none"), the check at §5.14
@@ -58,6 +62,8 @@ the cell on the inventory add (`add_inventory_item!`, the server-earned route of
 server's inventory record). The second half is §5.14 (reviewer C2's scope). User decision: no.
 
 Outcome (C1 fix, 2026-12-02): Fixed, server half (engine fixer): a `trigger` route whose room is none cannot pass the claim check, and DL30 now errors on it, pointing at the dropped item's `revealsFacts` (§5.14 "Earning a cell"; §8 DL30; §11.5). Fixture half (A `t_a_key_drop`, D `t_d_key_drop` in §9) left to the design fixer.
+
+Outcome (C1 fix, design, 2026-12-02): Fixture half fixed (design fixer): A's and D's KO-dropped keys carry `revealsFacts` for the key cell; the `t_*_key_drop` routes are gone; A keeps `a_key_dropped` on a pickup trigger that grants nothing (§9.2, §9.4).
 
 ### C1-4 (major) A close can overtake a pending verdict (fixture C's exit phone, B's report hub)
 
@@ -73,6 +79,8 @@ Runtime half is C2's scope; C's proof depends on it. User decision: no.
 
 Outcome (C1 fix, 2026-12-02): Fixed with E4 as one ordered request queue: a verdict enqueued before a close is always sent first, and a close waits until no `ded_pv`/`ded_pf` is left (§5.5 "One ordered queue"; §11.3 case with C's exit-phone shape). C's bridge check (§9.3) left to the design fixer.
 
+Outcome (C1 fix, design, 2026-12-02): Bridge half fixed (design fixer): C's wrong bridge asserts the close request goes after the waiting contacts' verdicts and the close holds Novak's `act` (§9.3).
+
 ### C1-5 (major) Truth only (S12, DL31): own-suspect grants in C and D, and a grant on a lie
 
 Plan lines 4521-4526, 4533-4536 (C), 4801-4803 and the D route table (Chen's notebook, Volkov's charm,
@@ -87,6 +95,8 @@ Fix: in C, put each kit grant on a `Narrator:` line describing what is shown ("S
 table.") and keep Novak's "This is all I carry" as an untagged line; add `_why` to all six routes; say in
 §9.5 that every fixture is quiet on DL31. User decision: no.
 
+Outcome (C1 fix, design, 2026-12-02): Fixed: C's kit grants sit on `Narrator:` lines with `_why`, Novak's "This is all I carry" untagged (§9.3); D's notebook, charm and umbrella routes carry `_why` (§9.4); §9.5 row "DL31 and DL33 quiet".
+
 ### C1-6 (major) No fixture feeds the end game from the case (S5, the Eldritch Hacker default)
 
 Plan §3.9 lines ~568-605 ("An Eldritch Hacker mission ... wires at least one end-game gate to
@@ -99,6 +109,8 @@ coats), so "every wrong accusation has a cost that changes play" (§3.9) does no
 Fix: A wires its sanctum fight to the count (e.g. `onClose` reveals a stronger pre-placed acolyte variant with
 `condition: "globalVars.deduction_wrong_calls >= 1"`, named by role for DL32(b)), which gives every wrong call
 a felt cost and proves S5 in a fixture; add a §9.5 row "S5 outcome globals read by a gate". User decision: no.
+
+Outcome (C1 fix, design, 2026-12-02): Fixed: A's `onClose` reveals a pre-placed sanctum warden on `deduction_wrong_calls >= 1` (a server-read action `condition`, §5.14), with a credits line and bridge checks (§9.2); §3.9 names it; §9.5 row "S5 outcome globals read by a gate". C (also `costly`) is `reveal: "end"` and ends at its close, so the public counts cannot gate play there; its in-play cost stays the `at: "verdict"` keycard and the escalation, as the §9.5 row says.
 
 ### C1-7 (major) Cross-section: §11.5 DL30 test still enforces the old DL30, and no fixture uses a server-earned cell route
 
@@ -114,6 +126,8 @@ is mine. User decision: no.
 
 Outcome (C1 fix, 2026-12-02): Fixed, §11 half (engine fixer): §11.5's DL30 cases flipped (award routes and a declared client route good; undeclared grant, no route, room-less trigger bad). Fixture half (B's `hr_summary` `revealsFacts`, §9.5 row) left to the design fixer.
 
+Outcome (C1 fix, design, 2026-12-02): Fixture half fixed (design fixer): B's `hr_summary` carries `revealsFacts` for the four grievance cells (the server-earned route); `t_b_hr_summary` stays as the batch toast (§9.1); §9.5 row "Server-earned cell route".
+
 ### C1-8 (major) Cross-section: the guiltyCount validator case contradicts B's truth
 
 Plan lines 6018-6020: "B with `"guiltyCount": 2` and 'Two of them are working for ENTROPY.' in the brief is
@@ -127,9 +141,13 @@ Outcome (C1 fix, 2026-12-02): Fixed (engine fixer): §11.5's case is now `guilty
 Their client effects (`grant_fact`, `unlock_door`, `reveal_hostiles`, toasts) do reach it as `effects`
 (§5.14). Say "never ship in the bootstrap; the server runs them and returns only their client effects".
 
+Outcome (C1 fix, design, 2026-12-02): Fixed (§3.4).
+
 ### C1-10 (minor) §3.3 vs §7.2 on what pressing costs
 §3.3 line 391: "its cost pushes the witness to the `reports` threshold"; §7.2: `#report` "does not change
 influence". Reword §3.3: "it forces the witness's report at once (`#report:<reason>`)".
+
+Outcome (C1 fix, design, 2026-12-02): Fixed (§3.3).
 
 ### C1-11 (minor) §7.2 "Engine gap to check at build" can be answered now
 `report()` latches `reports` and runs that threshold's effects (`systems/social-influence.js:725`, `:733`), and
@@ -138,23 +156,33 @@ effect is written and emits `global_variable_changed`; `npc_reported` is emitted
 (`minigames/helpers/chat-helpers.js:741`, `:794`). Keep the trigger on the band flag; note it depends on the
 flag being a `setGlobal` effect.
 
+Outcome (C1 fix, design, 2026-12-02): Fixed: the gap note replaced by the checked behaviour (§7.2).
+
 ### C1-12 (minor) §7.2 sample tamper ids
 Line ~3185 names `b_haddad_badge`, `b_morgan_badge`; B's cells are `b_<s>_access` (and DL32's mutation renames
 them). Those cells have one route in B, so a copied sample fails DL7. Use real ids and say the sample assumes
 second routes.
 
+Outcome (C1 fix, design, 2026-12-02): Fixed: real ids and a second-route note (§7.2).
+
 ### C1-13 (minor) §6.2 byCount `how` list
 Line ~2747 lists `'count' | 'pigeonhole' | 'markedForced'`; §5.1 line 1655 and §6.3 line 2862 add
 `'guiltyCount'`.
+
+Outcome (C1 fix, design, 2026-12-02): Fixed (§6.2).
 
 ### C1-14 (minor) §6.2 cell order
 "Cell order within a slot is fact order in `intelFacts`" (line ~2768): with cells withheld, `intelFacts`
 holds only earned entries, in merge order. Order by the skeleton (which is in fact order), or a granted cell
 jumps position.
 
+Outcome (C1 fix, design, 2026-12-02): Fixed: skeleton order (§6.2).
+
 ### C1-15 (minor) §6.3 stated-count strings at k = 1
 "The case has 1 guilty ..." and "In this case, 1 of the suspects fit a profile." need singular forms (or "one
 suspect fits").
+
+Outcome (C1 fix, design, 2026-12-02): Fixed: k = 1 forms (§6.3).
 
 ### C1-16 (minor) §9.5 table drift
 "Corporate skin, no marked clues, no combat, success-screen ending" (B is the SAFETYNET framing now). Missing
@@ -162,27 +190,39 @@ rows: favour `reward` (A has it, line 4306); press-a-wary-witness (no fixture: s
 DL31 and DL33 quiet in all four; `guiltyCount` (unit and validator only). The "clue from what a lock hides"
 row leaves D blank, but D's briefcase (lockpick, notes inside) is one.
 
+Outcome (C1 fix, design, 2026-12-02): Fixed: B row reworded; rows for favour reward, press-a-wary-witness, DL31/DL33, guiltyCount; D's briefcase in the lock row (§9.5).
+
 ### C1-17 (minor) §13.1 Q12 row is stale
 "it does not close the case" (line 6297): Q31 now lets a warned, named device close it. Add "unless it is the
 named close of Q31".
 
+Outcome (C1 fix, design, 2026-12-02): Fixed (§13.1 Q12).
+
 ### C1-18 (minor) Tattoo example vs the personal-traits rule
 §4.3 line 1041 uses a spiral tattoo (the user's example); §7.9 line 3463 bans personal traits in clauses. Say
 in §7.9 that a cult tattoo is an operational mark, like a sigil ring, not a trait.
+
+Outcome (C1 fix, design, 2026-12-02): Fixed (§7.9).
 
 ### C1-19 (minor) P1 and S16 are rules only
 P1 (line 729-733) cites A's lodge laptop, but A's post grants an innocent's `wants_codex`, not a handle clue;
 no fixture has a handle as a marked clue shared with an innocent (the `scribe` profile). Fine for Phase 10;
 name P10b-SC as where it is shown.
 
+Outcome (C1 fix, design, 2026-12-02): Fixed: P1 says what A proves and names P10b-SC for the shared handle (§3.12).
+
 ### C1-20 (minor) "Lying sources" in Out of scope (line 87)
 Sits beside the new truth-only rule and reads as if liars were not handled. Say "lying sources as a mechanic
 (unreliable witnesses, backlog); liars grant nothing (§3.2)".
+
+Outcome (C1 fix, design, 2026-12-02): Fixed (§1 Out of scope).
 
 ### C1-21 (minor) guiltyCount with reveal "now"
 After k "Right call" toasts the player knows everyone else is clear, but the board and nudge do not (they
 reason from held clues only), and an accusation spree can stop after k rights. Add an authoring note (prefer
 `reveal: "end"` or `when: "final"` with `guiltyCount`), or a DL9 advisory.
+
+Outcome (C1 fix, design, 2026-12-02): Fixed: authoring note in §3.1 and a DL9 advisory (§8).
 
 ## Sign-off fidelity (Part 1 against the plan)
 

@@ -948,3 +948,27 @@ Opus for the server sections (§4.1, §4.10, §5.14, P10-S1 to S3).
 `revealsFacts`), C1-4's C bridge check, C1-7's fixture half (B's `hr_summary` `revealsFacts`).
 `SERVER_SOLUTION_DESIGN.md` §3.1 and §3.2 still describe the route client as applying writes through
 `ApiClient.post` and name `mergeEarnedFactEntries`; the plan now supersedes both.
+
+## Round C1 fixes (design)
+
+2026-12-02. Fixer for `reviews_2026-12/C1_DESIGN.md` (all but C1-3, C1-4, C1-8 and C1-7's §11 half) and
+`C1_ENGINE.md` E22; also the fixture halves of C1-3, C1-4 and C1-7 handed over by the engine fixer.
+
+- **Leaks (C1-1, E22).** Outcome parity: a shipped condition or ink branch on one suspect's
+  `deduction_outcome_<s>` exists for every suspect with the same value, and a per-suspect stake global is
+  written on both outcomes of the verdict (§3.9, §7.4, §7.10). DL32 gains (c) parity, (d) per-suspect
+  globals and (e) all-guilty tamper sets, with mutations and §11.5 cases; T10 gains a parity scan over the
+  bootstrap and the served ink and a skeleton-key check (§4.10, §9.5, §11.7). A's and C's credits now
+  have lines for every suspect, A's "watched" key lines read the verdict, Venn's `lose_ally` runs on both
+  of her lists. Found on the way: A, C and D named cells by clue, which the skeleton ships; every fixture
+  cell is now `<f>_<s>_<slot>` (`_n` in a oneOrMore slot) and DL32(a) matches word by word. Parity over
+  server-composed ending lines is adopted pending the user (§13.8).
+- **Fixtures.** Truth-only kit grants in C and `_why` on D's shown items (C1-5); A's sanctum warden on
+  `deduction_wrong_calls >= 1` proves S5 (C1-6; C stays on its `at: "verdict"` costs, since its counts
+  land at close where it ends); KO-dropped keys carry `revealsFacts` (C1-3), B's HR summary too (C1-7);
+  C's bridge asserts the close follows the verdicts (C1-4).
+- **Text.** Tamper lists mix innocent and guilty cells (C1-2); §3.3, §3.4, §6.2, §6.3, §7.2, §7.9, §9.5,
+  §13.1, P1, §1 and the `guiltyCount` note (C1-9 to C1-21).
+
+Not done: `SERVER_SOLUTION_DESIGN.md` still describes the old cell ids and does not state parity; the K
+packets must write every suspect's accusation knot with both arms (§7.4).
