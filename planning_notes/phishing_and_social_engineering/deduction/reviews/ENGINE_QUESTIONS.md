@@ -7,3 +7,5 @@
 | EQ3 | **Bug (being fixed):** `deduction_skeleton` read `slot` from the fact (always null) -> board had no cells. Why did wave 2 tests and live proof miss it? | T0-A run | `deduction_case.rb:192` |
 | EQ4 | Forum signature click sets the fact and `held` but shows no "Noted:" feedback (fixture or engine?) | T0-A run | — |
 | EQ5 | `run-suite.sh` default NODE (`~/.cache/ms-playwright-go/1.57.0/node`) missing on this VM; agents pass `NODE=` | T0-A run | `tools/playtest/se/run-suite.sh` |
+
+EQ4 fixed in e8abf5f60
