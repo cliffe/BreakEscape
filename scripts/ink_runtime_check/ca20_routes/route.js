@@ -24,7 +24,9 @@ const DIR = path.join(REPO, MISSION, 'ink');
 const FILES = { zainab: 'zainab_hussain', kofi: 'cafe_barista', lorna: 'lorna_easton' };
 
 // Plan step 5: one binding for every renderer. Renders through the server's BreakEscape::ScenarioBinding.
-const scenario = JSON.parse(fs.readFileSync(path.join(__dirname,'globals.json'),'utf8'));
+// Globals come from the rendered scenario's globalVariables (chunk C declared all of them).
+const scenario = JSON.parse(execFileSync('ruby', ['-r', path.join(REPO, 'lib/break_escape/scenario_binding.rb'), '-e',
+  'print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))', path.join(REPO, MISSION, 'scenario.json.erb')], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 const G = Object.assign({}, scenario.globalVariables);
 const route = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 Object.assign(G, route.globals || {});
