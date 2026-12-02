@@ -209,7 +209,7 @@
           "name": "Case board",
           "takeable": false,
           "observations": "The night-shift case board.",
-          "mode": "deduction"
+          "minigameData": { "mode": "deduction" }
         },
         {
           "type": "safe",

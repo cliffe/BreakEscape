@@ -309,3 +309,10 @@ description that these keys belong to deduction lists.
 | major | 0 | 0 | |
 | minor | 0 | 3 | N1, N2, N3 |
 | total | 0 | 3 | F15's timer case deferred (fixture work); F8's browser check owed |
+
+### P10-C2b outcomes (N1-N3)
+
+- N1 fixed: `triggers.rb` `build_openers` now records, per opener NPC, the `#set_global` names on the same ink line as `#unlock_door:<room>`; `door_warnings` stays quiet for an opener when every trigger action is a `set_global` of one of them (`sets_only?`). Tests: validator-social-triggers 'N1' (quiet; different global warns; extra non-set_global action warns).
+- N2 fixed: DED_CASES in `validator-social-schema.test.mjs` has 'N2: verdicts without when' (error names `when` under `/verdicts`).
+- N3 left, by design: the action definition is one flat, type-agnostic property list that `check_unknown_fields` reads through `declared_property_keys`; restricting keys by action type would need `if/then` per type in the schema, which that reader does not follow, so the schema cannot do it simply. `check_action_keys` (`validate_scenario.rb`, `ACTION_KEY_TABLE`) already restricts them by type on every list in `ACTION_LIST_KEY_NAMES` (`at`/`cost` only under `social/deduction/`); only action lists outside those names are unchecked, and no shipped scenario has one.
+- Invariant 6: `validate_scenario.rb` on ca05_signin_pages(+_defend) and ca11_misdirected_data(+_defend), HEAD scripts vs these changes, outputs identical.

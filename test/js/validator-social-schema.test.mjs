@@ -177,6 +177,7 @@ test('social.awareness (aw1, aw4, aw6): the schema takes the three settings and 
 
 const DED_CASES = [
   ['verdicts.allowed: trust is allowed', (s) => { s.deduction.verdicts.allowed = ['accuse', 'report', 'ko', 'act', 'trust', 'final']; }, null],
+  ['N2: verdicts without when', (s) => { delete s.deduction.verdicts.when; }, "'when'"],
   ['verdicts.reveal: an unknown value', (s) => { s.deduction.verdicts.reveal = 'later'; }, '/verdicts/reveal'],
   ['verdicts.allowed: an unknown kind', (s) => { s.deduction.verdicts.allowed = ['vote']; }, '/verdicts/allowed/0'],
   ['strings: an unknown key', (s) => { s.deduction.strings = { stakesLight: 'x' }; }, 'stakesLight'],

@@ -109,6 +109,19 @@ test('DL20: a deduction board needs social.deduction, whatever the route; the ho
   expectOnly(r[4], 20, "case-file 'b_board' sets allowSubmit but 'final' is not in verdicts.allowed");
 });
 
+test('X10 (DL20b): mode at the board object\'s top level is an error; in minigameData it is clean; without social.deduction DL20 only', { skip }, () => {
+  const top = (j) => { const b = j.rooms.b_office.objects.find((o) => o.id === 'b_board'); b.mode = 'deduction'; delete b.minigameData.mode; };
+  const r = lintAll([
+    { json: mut(() => {}) },
+    { json: mut(top) },
+    { json: mut((j) => { top(j); delete j.social.deduction; }) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => s.includes('DL20b')), [], r[0].join('\n'));
+  const hits = r[1].filter((s) => s.startsWith('❌') && s.includes('DL20b') && s.includes("'b_board'") && s.includes('minigameData.mode'));
+  assert.equal(hits.length, 1, r[1].join('\n'));
+  assert.deepEqual(r[2].filter((s) => s.includes('DL20b')), [], 'no social.deduction: only DL20 speaks');
+});
+
 test('DL24: allowSubmit on a launch route, in every tag form and on a mapping', { skip }, () => {
   const tag = (t) => appendInk('ded_b_security_manager', { after: 'Priya Nair: Sent.', add: ` ${t}` });
   const r = lintAll([

@@ -194,14 +194,22 @@ module ValidateSocial
                         "not the room it opens: match connectedRoom: '<the locked room>'")
       end
       room = where['connectedRoom'] || where['roomId']
-      npc = room.is_a?(String) ? openers[room]&.first : nil
+      # Quiet for an opener whose ink line also sets every global this trigger sets: nothing is lost.
+      npc = room.is_a?(String) ? openers[room].find { |_n, globals| !sets_only?(trig['actions'], globals) }&.first : nil
       issues << warn_("DL16: #{label} listens for door_unlocked on '#{room}', which NPC '#{npc}' opens: also listen for door_unlocked_by_npc") if npc
       issues
     end
 
-    # room id => [npc ids whose ink holds #unlock_door:<room>]. Empty when the ink cannot be found.
+    # True when every action is a set_global of a global in `globals` (and there is at least one action).
+    def self.sets_only?(actions, globals)
+      acts = Array(actions)
+      !acts.empty? && acts.all? { |a| a.is_a?(Hash) && a['type'] == 'set_global' && globals.include?(a['key']) }
+    end
+
+    # room id => { npc id => globals set (#set_global:<name>) on the ink lines that hold #unlock_door:<room> }.
+    # Empty when the ink cannot be found.
     def self.build_openers(ctx)
-      map = Hash.new { |h, k| h[k] = [] }
+      map = Hash.new { |h, k| h[k] = {} }
       return map unless ctx.repo_root
 
       ValidateSocial.npc_story_paths(ctx.json).each do |npc, story|
@@ -209,8 +217,11 @@ module ValidateSocial
         next unless root && File.file?(root)
 
         ValidateSocial.ink_files(root).each do |file|
-          File.read(file, encoding: 'UTF-8').scan(/#\s*unlock_door\s*:\s*([A-Za-z0-9_]+)/) do |(room)|
-            map[room] << npc unless map[room].include?(npc)
+          File.read(file, encoding: 'UTF-8').each_line do |line|
+            line.scan(/#\s*unlock_door\s*:\s*([A-Za-z0-9_]+)/) do |(room)|
+              set = (map[room][npc] ||= [])
+              line.scan(/#\s*set_global\s*:\s*(\w+)/) { |(g)| set << g }
+            end
           end
         end
       end

@@ -158,6 +158,28 @@ test('DL16: a door_unlocked trigger on a room an NPC opens with #unlock_door war
   }
 });
 
+test('N1: DL16 door_unlocked warning is quiet when the opener ink line sets the trigger\'s global; still warns when it does not', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'trig-door-n1-'));
+  try {
+    mkdirSync(join(dir, 'ink'));
+    writeFileSync(join(dir, 'ink', 'opener.ink'), 'VAR x = 0\n=== start ===\nHere you go. # unlock_door:lab # set_global:lab_opened:true\n-> END\n');
+    const make = (key) => {
+      const j = clone();
+      j.rooms.office.npcs = [{ id: 'opener', displayName: 'Opener', npcType: 'phone', phoneId: 'p', storyPath: 'ink/opener.json' }];
+      j.triggers[2].actions = [{ type: 'set_global', key, value: true }];
+      return j;
+    };
+    assert.deepEqual(lint(make('lab_opened'), dir), [], 'the ink sets the same global: quiet');
+    const r = lint(make('other_global'), dir);
+    assert.equal(r.filter((s) => /DL16: .*which NPC 'opener' opens/.test(s)).length, 1, r.join('\n'));
+    const mixed = make('lab_opened');
+    mixed.triggers[2].actions.push({ type: 'hint', title: 'x', message: 'y' });
+    assert.equal(lint(mixed, dir).filter((s) => /which NPC 'opener' opens/.test(s)).length, 1, 'another effect would be lost: warns');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // ---- DL25, DL26 -------------------------------------------------------------------------------------------------
 
 const grant = [{ type: 'grant_fact', fact: 'f_hr' }];

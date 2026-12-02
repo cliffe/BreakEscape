@@ -51,6 +51,7 @@ module ValidateSocial
 
       issues = dl20(ded, boards)
       issues.concat(dl24(boards))
+      issues.concat(dl_x10(ctx)) if ded
       return issues unless ded
 
       return issues << err('DL1: social.deduction must be an object') unless ded.is_a?(Hash)
@@ -320,6 +321,26 @@ module ValidateSocial
         next unless b[:kind] == :object && b[:data]['allowSubmit'] == true && !allowed.include?('final')
 
         issues << err("DL20: case-file '#{b[:where]}' sets allowSubmit but 'final' is not in verdicts.allowed")
+      end
+      issues
+    end
+
+    # X10: a case-board object with `mode` at its top level opens in recon mode; the engine reads only
+    # minigameData.mode (minigame-starters.js startIntelBoardMinigame). Runs only with social.deduction.
+    def self.dl_x10(ctx)
+      issues = []
+      ValidateSocial.rooms(ctx.json).each do |rid, room|
+        Array(room['objects']).each do |obj|
+          walk_objects(obj) do |o|
+            next unless %w[case-file intel-board].include?(o['type']) && o.key?('mode')
+
+            md = o['minigameData']
+            next if md.is_a?(Hash) && md['mode'] == o['mode']
+
+            issues << err("DL20b: #{o['type']} '#{o['id'] || o['name']}' in room '#{rid}' has `mode` at the object's top level: " \
+                          "the engine reads only minigameData.mode, so it opens in recon mode; move it into minigameData")
+          end
+        end
       end
       issues
     end
