@@ -56,6 +56,7 @@ module ValidateSocial
       shape_ok = shape.none? { |i| ValidateSocial.error?(i) }
       issues.concat(dl5(d)) if shape_ok
       issues.concat(dl7(d))
+      issues.concat(dl8(d)) if shape_ok
       issues.concat(dl10(d))
       issues.concat(dl11(d))
       issues.concat(dl12(d))
@@ -1722,8 +1723,9 @@ module ValidateSocial
       knot = nil
       open = []
       block = 0
+      heads = []
       raw.each do |l|
-        line = l.strip
+        line = Pretext.strip_comment(l).strip
         if block.zero? && (m = line.match(/\A=+\s*(?:function\s+)?(\w+)/))
           knot = m[1]
           open = []
@@ -1732,17 +1734,31 @@ module ValidateSocial
         if block.zero? && (m = line.match(/\A((?:[*+]\s*)+)(.*)\z/))
           depth = m[1].count('*+')
           open = open.reject { |c| c[:depth] >= depth }
-          c = { knot: knot, depth: depth, text: choice_text(m[2]), parent: open.last, lines: [] }
+          c = { knot: knot, depth: depth, text: choice_text(m[2]), parent: open.last, lines: [], cond: choice_cond(m[2]) }
           out[:choices] << c
           open += [c]
         elsif block.zero? && (m = line.match(/\A((?:-(?!>)\s*)+)/))
           open = open.reject { |c| c[:depth] >= m[1].count('-') }
         end
         open.each { |c| c[:lines] << line }
-        out[:lines] << { text: line, knot: knot, open: open }
-        block = [block + line.count('{') - line.count('}'), 0].max
+        out[:lines] << { text: line, knot: knot, open: open, blocks: heads.dup }
+        after = [block + line.count('{') - line.count('}'), 0].max
+        (after - block).times { heads << line[/\{([^{}:]*):?/, 1].to_s.strip } if after > block
+        heads.pop(block - after) if after < block
+        block = after
       end
       out
+    end
+
+    # A choice's leading `{condition}`s, joined ('' when it has none)
+    def self.choice_cond(rest)
+      t = rest.sub(/\A\(\w+\)\s*/, '')
+      conds = []
+      while (m = t.match(/\A\{([^}]*)\}\s*/))
+        conds << m[1]
+        t = m.post_match
+      end
+      conds.join(' and ')
     end
 
     # The words of a choice line after its markers: label, leading conditions and brackets removed
@@ -1779,6 +1795,296 @@ module ValidateSocial
     # The NPC ids whose story is this storyPath
     def self.story_owners(d, path)
       d.npcs.select { |n| n['storyPath'] == path }.map { |n| n['id'] }
+    end
+
+    # ---- *free* ink lines (§8 "Freely"): reachable with no choice condition and no conditional block around them -
+
+    DIVERT = /->\s*([\w.]+)/.freeze
+    SAID_META = /\A(?:~|VAR\b|CONST\b|LIST\b|EXTERNAL\b|INCLUDE\b|#|->|<-|=|TODO:)/.freeze
+
+    # The line entries of a story that are free under ok (a callable on a condition's text: true when it does not
+    # gate). A knot is free when nothing diverts to it (an entry point) or a free line diverts to it; a line is free
+    # in a free knot when every choice it sits under and every block around it has a condition ok accepts.
+    def self.free_lines(structure, ok)
+      line_ok = ->(e) { e[:open].all? { |c| c[:cond].to_s.empty? || ok.call(c[:cond]) } && e[:blocks].all? { |h| ok.call(h) } }
+      targets = ->(e) { e[:text].scan(DIVERT).flatten.map { |t| t.split('.').last } - %w[DONE END] }
+      reached = structure[:lines].flat_map { |e| targets.call(e) }.to_set
+      free = structure[:lines].map { |e| e[:knot] }.uniq.reject { |k| k && reached.include?(k) }.to_set
+      loop do
+        more = structure[:lines].select { |e| free.include?(e[:knot]) && line_ok.call(e) }.flat_map { |e| targets.call(e) }
+        break if (more.to_set - free).empty?
+
+        free.merge(more)
+      end
+      structure[:lines].select { |e| free.include?(e[:knot]) && line_ok.call(e) }
+    end
+
+    # The words a source line shows (tags, diverts, glue, prints and inline conditionals dropped); nil for a meta line
+    def self.said_text(line)
+      return nil if line.match?(SAID_META)
+
+      t = line.sub(/\A(?:[*+\-]\s*)+(?:\(\w+\)\s*)?/, '')
+      t = t.gsub(/\{[^{}]*\}/, ' ') while t.match?(/\{[^{}]*\}/)
+      t.sub(/(?<!\\)#.*\z/, '').gsub(/->\s*[\w.]+/, ' ').gsub('<>', ' ').delete('[]')
+    end
+
+    def self.npc_structure(d, npc)
+      text?(npc['storyPath']) ? ink_structure(d, npc['storyPath']) : { lines: [], choices: [] }
+    end
+
+    STRICT = ->(_cond) { false }
+
+    # ---- *opening rooms*, *a code given freely* and *opening facts* (§8 derived sets, DL8) -------------------------
+
+    def self.code_in?(text, code)
+      text.to_s.match?(/(?<![[:alnum:]])#{Regexp.escape(code)}(?![[:alnum:]])/)
+    end
+
+    def self.lock_of(h)
+      h['locked'] == true ? [h['lockType'].to_s, h['requires']] : nil
+    end
+
+    # The parent container of each object or item id (contents nested under a room object)
+    def self.container_parents(d)
+      d.memo[:parents] ||= begin
+        out = {}
+        walk = lambda do |o|
+          Array(o['contents']).grep(Hash).each do |c|
+            out[c['id']] = o if c['id']
+            walk.call(c)
+          end
+        end
+        ValidateSocial.rooms(d.json).each_value { |r| Array(r['objects']).grep(Hash).each { |o| walk.call(o) } }
+        out
+      end
+    end
+
+    # The outermost container around an id that is not open from the start (nil when none)
+    def self.closed_container(d, id, open_ids)
+      found = nil
+      c = container_parents(d)[id]
+      while c
+        found = c if lock_of(c) && !open_ids.include?(c['id'])
+        c = container_parents(d)[c['id']]
+      end
+      found
+    end
+
+    def self.room_npc_list(room)
+      Array(room['npcs']).grep(Hash)
+    end
+
+    # Opening rooms by breadth-first over doors open from the start, with the containers open from the start;
+    # { rooms:, open_ids: (containers open from the start), warnings: }
+    def self.opening(d)
+      d.memo[:opening] ||= begin
+        rooms = ValidateSocial.rooms(d.json)
+        start = d.json['startRoom'].to_s
+        state = { rooms: Set[start], open_ids: Set.new, warnings: [] }
+        loop do
+          before = [state[:rooms].size, state[:open_ids].size]
+          opening_pass(d, rooms, state)
+          break if before == [state[:rooms].size, state[:open_ids].size]
+        end
+        state
+      end
+    end
+
+    def self.opening_pass(d, rooms, state)
+      have = opening_items(d, rooms, state)
+      npcs = state[:rooms].flat_map { |r| room_npc_list(rooms[r] || {}) }
+      state[:rooms].to_a.each do |rid|
+        each_container(rooms[rid] || {}) do |c|
+          state[:open_ids] << c['id'] if lock_of(c).nil? || lock_open?(d, lock_of(c), have, npcs, state)
+        end
+        conns = (rooms[rid] || {})['connections']
+        (conns.is_a?(Hash) ? conns.values.flatten : []).map(&:to_s).each do |dest|
+          next if state[:rooms].include?(dest) || !rooms.key?(dest)
+
+          lock = lock_of(rooms[dest])
+          state[:rooms] << dest if lock.nil? || lock_open?(d, lock, have, npcs, state) || npc_unlocks?(d, dest, npcs, state)
+        end
+      end
+    end
+
+    # Containers in a room whose parents are all open (room objects and nested containers)
+    def self.each_container(room, &block)
+      Array(room['objects']).grep(Hash).each { |o| block.call(o) if o.key?('contents') || lock_of(o) }
+    end
+
+    # Items the player can hold at once: start items, loose items in opening rooms (room objects and the contents of
+    # open containers), and items an opening-room NPC gives on a free line
+    def self.opening_items(d, rooms, state)
+      have = Array(d.json['startItemsInInventory']).grep(Hash)
+      state[:rooms].each do |r|
+        Array((rooms[r] || {})['objects']).grep(Hash).each { |o| have.concat(loose(o, state[:open_ids])) }
+      end
+      state[:rooms].flat_map { |r| room_npc_list(rooms[r] || {}) }.each { |n| have.concat(freely_given(d, n)) }
+      have
+    end
+
+    def self.loose(obj, open_ids)
+      out = [obj]
+      return out if lock_of(obj) && !open_ids.include?(obj['id'])
+
+      Array(obj['contents']).grep(Hash).each { |c| out.concat(loose(c, open_ids)) }
+      out
+    end
+
+    # The itemsHeld entries an NPC's free `#give_item` / `#give_npc_inventory_items` lines hand over
+    def self.freely_given(d, npc)
+      held = Array(npc['itemsHeld']).grep(Hash)
+      free_lines(npc_structure(d, npc), STRICT).flat_map do |e|
+        given = e[:text].scan(ROUTES::GIVE_ITEM_RE).filter_map { |(p)| ROUTES.given_entry(held, p) }
+        e[:text].scan(ROUTES::GIVE_INVENTORY_RE).each do |(p)|
+          types = p.to_s.split(',').map(&:strip).reject(&:empty?)
+          given.concat(held.select { |i| types.empty? || types.include?(i['type']) })
+        end
+        given
+      end
+    end
+
+    def self.lock_open?(d, lock, have, npcs, _state)
+      type, req = lock
+      if %w[pin password].include?(type)
+        return false if req.nil? || req.to_s.empty?
+
+        return code_given?(d, req.to_s, have, npcs)
+      end
+      keys = (req.is_a?(Array) ? req : [req]).map(&:to_s).reject(&:empty?)
+      return false if keys.empty?
+
+      have.any? { |i| (%w[id key_id card_id].map { |k| i[k]&.to_s } & keys).any? }
+    end
+
+    # *A code given freely*: in a loose object's text or observations, or on a free line an opening-room NPC says
+    def self.code_given?(d, code, have, npcs)
+      return true if have.any? { |o| [o['text'], o['observations']].grep(String).any? { |t| code_in?(t, code) } }
+
+      npcs.any? do |n|
+        free_lines(npc_structure(d, n), STRICT).any? { |e| code_in?(said_text(e[:text]), code) }
+      end
+    end
+
+    # A free `#unlock_door:<room>` of an opening-room NPC opens the door when its unlockable lists the room
+    def self.npc_unlocks?(d, dest, npcs, state)
+      npcs.any? do |n|
+        next false unless free_lines(npc_structure(d, n), STRICT).any? { |e| e[:text].match?(/#\s*unlock_door\s*:\s*#{Regexp.escape(dest)}\b/) }
+        next true if strings(n['unlockable']).include?(dest)
+
+        msg = "DL8: NPC '#{n['id']}' unlocks '#{dest}' but its unlockable does not list it"
+        state[:warnings] << warn_(msg) unless state[:warnings].include?(warn_(msg))
+        false
+      end
+    end
+
+    # The place a route's source sits: [room or ROUTES::NONE or nil, closed container or nil]
+    def self.route_place(d, route, open_ids)
+      room = route_room(d, route)
+      id = route['id'] if route['via'] == 'object'
+      if route['via'] == 'trigger'
+        src = route_source(d, 'trigger', route['id'])
+        where = src.is_a?(Hash) && src['where'].is_a?(Hash) ? src['where'] : {}
+        id = where['itemId'] || where['objectId']
+      end
+      [room, id && closed_container(d, id, open_ids)]
+    end
+
+    # Whether an npc route's #grant_fact of f is reached through conditions on f's own se_intel global and the
+    # witness's own influence, questions or wary variables only
+    def self.npc_grant_open?(d, fact, npc_id)
+      npc = d.npcs.find { |n| n['id'] == npc_id }
+      return false unless npc
+
+      ch = (d.social['characters'].is_a?(Hash) && d.social['characters'][npc_id]) || {}
+      own = ["se_intel_#{fact}", "#{npc_id}_questions", "#{npc_id}_wary", ch.dig('influence', 'global')].grep(String)
+      ok = ->(cond) { (cond.scan(/[A-Za-z_]\w*/) - %w[not and or true false] - own).empty? }
+      free_lines(npc_structure(d, npc), ok).any? { |e| e[:text].match?(/#\s*grant_fact\s*:\s*#{Regexp.escape(fact)}\b/) }
+    end
+
+    # Facts that a set of places opens: a route counts when its room is one of rooms and its source is in no closed
+    # container, or its source is in one of the containers named; favour routes only once their unlockFact is held
+    def self.facts_at(d, rooms, containers = [])
+      open_ids = opening(d)[:open_ids]
+      held = Set.new
+      [false, true].each do |favours|
+        d.cells.each_key do |f|
+          next if held.include?(f)
+
+          held << f if d.routes_of(f).any? { |r| route_opens?(d, f, r, rooms, containers, open_ids, favours ? held : nil) }
+        end
+      end
+      held
+    end
+
+    def self.route_opens?(d, fact, route, rooms, containers, open_ids, held)
+      if route['via'] == 'favour'
+        fav = d.hash_at('favours')[route['id']] || {}
+        return held && held.include?(fav['unlockFact']) && rooms.include?(route_room(d, route))
+      end
+      room, box = route_place(d, route, open_ids)
+      return false unless room.is_a?(String)
+      return containers.include?(box['id']) if box
+      return false unless rooms.include?(room)
+      return npc_grant_open?(d, fact, route['id']) if route['via'] == 'npc'
+
+      true
+    end
+
+    def self.opening_facts(d)
+      d.memo[:opening_facts] ||= facts_at(d, opening(d)[:rooms])
+    end
+
+    # ---- DL8: no early collapse ----------------------------------------------------------------------------------
+
+    def self.dl8(d)
+      issues = opening(d)[:warnings].dup
+      early = strings(d.ded['allowEarly'])
+      issues << err('DL8: allowEarly needs a _why note saying why those suspects may be decided early') if early.any? && !text?(d.ded['_why'])
+      counted = d.suspects - early
+      ev = EVAL.evaluate_all(opening_facts(d).to_a, d.ded, d.intel_facts)
+      return issues unless ev && counted.any?
+
+      ec = d.ded['earlyCollapse'].is_a?(Hash) ? d.ded['earlyCollapse'] : {}
+      max_guilty = EVAL.js_int?(ec['maxGuilty']) ? ec['maxGuilty'] : 0
+      min_open = ec['minOpen'].is_a?(Numeric) ? ec['minOpen'] : 0.5
+      guilty = counted.count { |s| ev[s]['status'] == EVAL::GUILTY }
+      open = counted.count { |s| ev[s]['status'] == EVAL::OPEN }
+      if guilty > max_guilty
+        issues << err("DL8: the opening rooms make #{guilty} of #{counted.size} suspects guilty (earlyCollapse.maxGuilty is #{max_guilty}); the case collapses early")
+      end
+      if open < (min_open * counted.size).ceil
+        issues << err("DL8: the opening rooms decide #{counted.size - open} of #{counted.size} suspects; the case collapses early")
+      end
+      issues.concat(dl8_one_room(d))
+    end
+
+    # ⚠️ with two or more closed places, the opening facts and any one of them decide every suspect
+    def self.dl8_one_room(d)
+      rooms = opening(d)[:rooms]
+      open_ids = opening(d)[:open_ids]
+      places = Set.new
+      d.cells.each_key do |f|
+        d.routes_of(f).each do |r|
+          next if r['via'] == 'favour'
+
+          room, box = route_place(d, r, open_ids)
+          next unless room.is_a?(String)
+
+          if box then places << [:box, box['id']] if rooms.include?(room)
+          elsif !rooms.include?(room) then places << [:room, room]
+          end
+        end
+      end
+      return [] if places.size < 2
+
+      places.sort.filter_map do |kind, id|
+        held = kind == :room ? facts_at(d, rooms + [id]) : facts_at(d, rooms, [id])
+        ev = EVAL.evaluate_all(held.to_a, d.ded, d.intel_facts)
+        next unless ev && d.suspects.all? { |s| ev[s]['status'] != EVAL::OPEN }
+
+        warn_("DL8: the opening rooms and '#{id}' decide every suspect: the rest of the map would not matter")
+      end
     end
 
     # ---- DL12: verdict and close wiring ----------------------------------------------------------------------

@@ -2,7 +2,7 @@
 // test/js/fixtures/social_deduction/good/ (fixture B's data, §4.9 and §9.1, with stub ink); final_call/ and layout/
 // are DL17's and DL21's small fixtures. Each bad case is a one-change mutation of B (or of its small fixture). A case
 // passes when the output holds the expected message and no message from any other DL rule but the listed co-fires.
-// Staged co-fires (§8): a co-fire from a P10-C2b rule not yet built (DL6, DL8, DL9) is written as `afterC2b` and not
+// Staged co-fires (§8): a co-fire from a P10-C2b rule not yet built (DL6, DL9) is written as `afterC2b` and not
 // asserted yet, and those rules are ignored by the "no other DL rule" check until C2b turns them on.
 // The fixture is copied into a temp repo_root at the same relative path (as validator-social-pretext.test.mjs does)
 // and ValidateSocial.check runs in-process with valid_item_types: nil and scenario_dir: the temp copy.
@@ -29,7 +29,7 @@ if (ruby.status !== 0 && process.env.CI) {
 }
 
 // The rules P10-C2b builds: their co-fires are not asserted yet, and they are ignored by the "no other rule" check.
-const AFTER_C2B = new Set([6, 8, 9]);
+const AFTER_C2B = new Set([6, 9]);
 
 // A temp repo_root holding a copy of the named fixture folder at its own relative path; inkEdit(dir) may change
 // the copy's ink. Returns [repoRoot, scenarioDir].
@@ -175,7 +175,9 @@ test('DL4: a malformed rule is an error; an unsatisfiable profile is a warning',
   expectOnly(r[1], 4, "⚠️ SOCIAL: deduction: DL4: profile 'insider' can be true for nobody",
     [[10, 'the brief never says what makes a clue marked'],
       // the profile matches nobody, so the solution's 'insider' and the zero-guilty truth disagree
-      [5, "solution says 'ded_b_okoro' is 'insider' but the clues make them 'clear'"], [5, 'the clues make nobody guilty']]);
+      [5, "solution says 'ded_b_okoro' is 'insider' but the clues make them 'clear'"], [5, 'the clues make nobody guilty'],
+      // with nobody guilty the opening facts clear everyone (DL8)
+      [8, 'the opening rooms decide 4 of 4 suspects']]);
 });
 
 // ---- DL11, DL13, DL17, DL21, DL23 -----------------------------------------------------------------------------
@@ -381,7 +383,9 @@ test('DL5: the solution equals the truth', { skip }, () => {
     [5, "solution has no entry for 'ded_b_morgan'"],
     [5, "solution names 'ded_b_nobody', which is not a suspect"],
   ]);
-  expectOnly(r[2], 5, 'guiltyCount is 2 but the clues make 1 guilty', [[10, 'guiltyCount is 2 but neither the brief nor briefText says so']]);
+  // with guiltyCount 2 the pigeonhole step convicts two from the opening facts (DL8)
+  expectOnly(r[2], 5, 'guiltyCount is 2 but the clues make 1 guilty', [[10, 'guiltyCount is 2 but neither the brief nor briefText says so'],
+    [8, 'the opening rooms make 2 of 4 suspects guilty'], [8, 'the opening rooms decide 4 of 4 suspects']]);
 });
 
 test('DL7: a fadable fact keeps a route the fade cannot close', { skip }, () => {
@@ -516,7 +520,7 @@ test('DL30: every cell can be earned or checked by the server', { skip }, () => 
     [30, "cell 'b_okoro_access' has no route the server can earn or check"],
     [18, "fact 'b_okoro_access' has no route"],
     [18, "fact 'b_okoro_access' is granted by trigger 't_b_badge_log', which its routes do not list"],
-  ]); // afterC2b: DL8 (the fact has no placed route)
+  ]); // DL8 stays quiet: the badge log was never an opening route, so the opening facts do not move
   expectOnly(r[1], 30, "cell 'b_morgan_device' is granted by eventMappings of 'ded_b_okoro', which cannot claim a cell");
 });
 
@@ -633,4 +637,81 @@ test('mirror: the dungeon graph labels a gate on deduction_solved a server pass 
   };
   assert.ok(!label(caseGate(false)).includes('gated:'), 'no case: the gate does not split');
   assert.match(label(caseGate(true)), /gated: server pass/);
+});
+
+// ---- DL8: no early collapse (§8 *opening rooms*, *a code given freely*, *opening facts*) ----------------------
+
+const server = (j) => j.rooms.b_server;
+const lockServer = (lock) => (j) => { Object.assign(server(j), { locked: true }, lock); };
+const sayInk = (story, after, add) => appendInk(story, { after, add });
+const COLLAPSE = 'the opening rooms decide';
+
+test('DL8: the opening rooms may not decide the case (B\'s mutation: the device list in the office)', { skip }, () => {
+  const move = (j) => {
+    const list = server(j).objects.find((o) => o.id === 'b_device_list');
+    server(j).objects = server(j).objects.filter((o) => o !== list);
+    j.rooms.b_office.objects.push(list);
+  };
+  const r = lintAll([
+    { json: mut(move) },
+    { json: mut((j) => { ded(j).allowEarly = ['ded_b_morgan']; }) },
+    { json: mut((j) => { ded(j).allowEarly = ['ded_b_morgan']; ded(j)._why = 'Morgan is cleared by the first room on purpose.'; }) },
+  ]);
+  expectOnly(r[0], 8, `${COLLAPSE} 3 of 4 suspects; the case collapses early`);
+  expectOnly(r[1], 8, 'allowEarly needs a _why note');
+  assert.deepEqual(r[2], [], 'allowEarly with _why is quiet');
+});
+
+test('DL8: a door the start keycard opens, a loose key, a key in a locked container', { skip }, () => {
+  const card = { type: 'keycard', id: 'b_server_card', name: 'Server room card', card_id: 'b_server_card' };
+  const keyLock = lockServer({ lockType: 'key', requires: 'b_server_key' });
+  const key = { type: 'key', id: 'b_server_key', key_id: 'b_server_key', name: 'Server room key', takeable: true };
+  const safe = (j) => ({ type: 'safe', id: 'b_safe', name: 'Safe', takeable: false, locked: true, lockType: 'pin', requires: '9182', contents: [key] });
+  const r = lintAll([
+    { json: mut((j) => { lockServer({ lockType: 'rfid', requires: ['b_server_card'] })(j); j.startItemsInInventory = [card]; }) },
+    { json: mut((j) => { lockServer({ lockType: 'rfid', requires: ['b_server_card'] })(j); }) },
+    { json: mut((j) => { keyLock(j); j.rooms.b_office.objects.push(key); }) },
+    { json: mut((j) => { keyLock(j); j.rooms.b_office.objects.push(safe(j)); }) },
+  ]);
+  expectOnly(r[0], 8, COLLAPSE);
+  assert.deepEqual(r[1].filter((s) => rule(s) === 8), [], 'no card: the server room stays closed');
+  expectOnly(r[2], 8, COLLAPSE);
+  assert.deepEqual(r[3].filter((s) => rule(s) === 8), [], 'a key in a locked safe opens nothing from the start');
+});
+
+test('DL8: a code given freely against a gated one, a VAR, a tag and a longer number', { skip }, () => {
+  const nair = (add) => sayInk('ded_b_security_manager', 'HR\'s cabinet code is 7310 if you need the files.', add);
+  const r = lintAll([
+    { json: B(), inkEdit: nair('\nPriya Nair: The server room is 4417.') },
+    { json: B(), inkEdit: nair('\n+ {b_heard_alarm} [The alarm?]\n    Priya Nair: The server room is 4417.\n    -> END') },
+    { json: B(), inkEdit: nair('\nPriya Nair: Good luck. #note:4417') },
+    { json: B(), inkEdit: nair('\nPriya Nair: Extension 44170 if you need me.') },
+    { json: B(), inkEdit: nair('\n{ b_heard_alarm:\n    Priya Nair: The server room is 4417.\n}') },
+  ]);
+  expectOnly(r[0], 8, COLLAPSE);
+  for (const i of [1, 2, 3, 4]) assert.deepEqual(r[i].filter((s) => rule(s) === 8), [], `case ${i}: the code is not given freely`);
+});
+
+test('DL8: a container whose code is free opens its contents; one that needs work does not, even a code inside it', { skip }, () => {
+  const note = { type: 'notes', id: 'b_code_note', name: 'Sticky note', takeable: true, readable: true, text: 'Server room: 4417' };
+  const inCabinet = (j) => { j.rooms.b_office.objects.find((o) => o.id === 'hr_cabinet').contents.push(note); };
+  const r = lintAll([
+    { json: mut(inCabinet) },
+    { json: mut((j) => { inCabinet(j); j.rooms.b_office.objects.find((o) => o.id === 'hr_cabinet').requires = '5521'; }) },
+  ]);
+  expectOnly(r[0], 8, COLLAPSE);
+  assert.deepEqual(r[1].filter((s) => rule(s) === 8 && s.includes(COLLAPSE)), [], 'the cabinet needs work: the note opens nothing');
+});
+
+test('DL8: an NPC unlock counts with unlockable; the one-closed-place warning needs two closed places', { skip }, () => {
+  const unlock = sayInk('ded_b_lindqvist', '=== pay ===', '\nErik Lindqvist: I\'ll open the server room for you. #unlock_door:b_server');
+  const r = lintAll([
+    { json: mut((j) => { j.rooms.b_kitchen.npcs.find((n) => n.id === 'ded_b_lindqvist').unlockable = ['b_server']; }), inkEdit: unlock },
+    { json: B(), inkEdit: unlock },
+    { json: mut((j) => { j.rooms.b_office.objects.find((o) => o.id === 'hr_cabinet').requires = '5521'; }) },
+  ]);
+  expectOnly(r[0], 8, COLLAPSE);
+  expectOnly(r[1], 8, "NPC 'ded_b_lindqvist' unlocks 'b_server' but its unlockable does not list it", [[14, "NPC 'ded_b_lindqvist' unlocks 'b_server'"]]);
+  // the HR cabinet's code is no longer given: the cabinet and the server room are both closed places
+  expectOnly(r[2], 8, "⚠️ SOCIAL: deduction: DL8: the opening rooms and 'b_server' decide every suspect");
 });
