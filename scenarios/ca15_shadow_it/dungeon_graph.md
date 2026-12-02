@@ -2,26 +2,26 @@
 
 # ca15_shadow_it — Scenario Graph Reference
 
-You're on an authorised exercise at Tarrowby Logistics, a fictional firm. A pack is due at a client by Monday and the file share has slowed to a crawl. First you make the calls anyone would under a deadline; then you see, six months on, where each shortcut led. Then you sort a short set of found sticks and shortcut messages, and match each shortcut to the approved way. Only the sort is scored.
+You're on a training exercise at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the file share has slowed to a crawl. First you make the calls anyone would under a deadline, then see, six months on, where each shortcut led. In between you can try the attacker's side, leaving an unlabelled USB stick where staff will find it. Then you sort an inbox of USB sticks that turned up and 'quicker way' messages, and match each shortcut to the approved way. Only the inbox is scored.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
+| Story aims | 2 |
 | Total tasks | 3 (2 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
 | Puzzle graph nodes / edges | 3 / 2 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 3 / 1 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**episode world beat → Try the attacker's side: the USB drop**
 
 ## How to Read These Diagrams
 
@@ -104,9 +104,13 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   aim_shortcuts_aim{{"Sort the shortcuts"}}
+  aim_red_team_drop_aim{{"Try the attacker's side: the USB drop"}}
+  story_episode_world_beat>"episode world beat"]
 
+  story_episode_world_beat -.->|unlockAim| aim_red_team_drop_aim
 
   class aim_shortcuts_aim aim
+  class aim_red_team_drop_aim,story_episode_world_beat critical
 ```
 
 ## Story + Puzzle (Integrated)
@@ -138,13 +142,17 @@ flowchart TD
   training_room("Training Room")
   open_plan("Open-Plan Office")
   aim_shortcuts_aim{{"Sort the shortcuts"}}
+  aim_red_team_drop_aim{{"Try the attacker's side: the USB drop"}}
+  story_episode_world_beat>"episode world beat"]
 
   training_room -.->|ca15_drop_used| grant_ca15_session_note
   training_room --> open_plan
+  story_episode_world_beat -.->|unlockAim| aim_red_team_drop_aim
 
   class grant_ca15_session_note item
   class training_room,open_plan room
   class aim_shortcuts_aim aim
+  class aim_red_team_drop_aim,story_episode_world_beat critical
   class node_start start
 ```
 
@@ -211,10 +219,10 @@ flowchart TD
   open_plan("Open-Plan Office")
   rc_training_kiosk_1{"Training kiosk"}
   rc_kit_vending_2{"Drinks machine"}
-  rc_kit_ca15_stick_3{"Memory stick"}
+  rc_kit_ca15_stick_3{"USB stick"}
   rc_kit_ca15_lost_property_4{"Lost property"}
   rc_npc_nilesh_solanki_5("Nilesh Solanki")
-  rc_ca15_red_stick_6{"Red-team stick"}
+  rc_ca15_red_stick_6{"Unlabelled USB stick"}
   rc_npc_fatima_begum_7("Fatima Begum")
   rc_npc_chidi_okeke_8("Chidi Okeke")
   rc_ca15_ops_pc_9{"Joanne's PC"}

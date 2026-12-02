@@ -156,6 +156,10 @@ Ravi Anand: And there's a login on our remote link, the VPN, that I don't like. 
     #set_global:itsec_authorised:true
     #complete_task:ravi_signoff
     Ravi Anand: Here's the change form, signed. It's in your notes.
+    // Minors pass: a player who only flags the VPN login never meets the phishing half. A lead, not the answer.
+    {not asked_missed:
+        Ravi Anand: One thing still bothers me. How did his password get out? My draft timeline's on the desk. Start at the top.
+    }
     Ravi Anand: Now David Osei. He's in the incident room, through that door. Get his sign-off, then confirm both at the network map.
 }
 -> hub

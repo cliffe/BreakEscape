@@ -105,7 +105,8 @@
       "systemName",
       "timeLimitSec",
       "onSuccessVar",
-      "onFailVar"
+      "onFailVar",
+      "verdictToast"
     ]
   },
   "vpn_log_terminal": {

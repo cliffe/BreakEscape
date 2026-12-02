@@ -223,8 +223,8 @@ const realBaseSrc = readFileSync(join(js, 'minigames/framework/base-minigame.js'
     .split(`'../../utils/escape-html.js'`).join(`'${dataUrl('export const escapeHtml = (s) => String(s);')}'`);
 const siemReal = await import(dataUrl(siemSrc.split(`'${base}'`).join(`'${dataUrl(realBaseSrc)}'`)));
 
-function siemHeld(allEscalated) {
-    const m = new siemReal.SiemDashboardMinigame(null, {});
+function siemHeld(allEscalated, params = { verdictToast: true }) {
+    const m = new siemReal.SiemDashboardMinigame(null, params);
     m.alerts = [{ id: 'a', critical: true, status: allEscalated ? 'escalated' : 'pending' }];
     m.setScenarioGlobal = () => {};
     m.showResultBanner = () => {};
@@ -299,4 +299,50 @@ test('m2: the banner CSS wraps (auto height, no nowrap or ellipsis), is centred,
     assert.ok(!/radius|blur|gradient/.test(rule + counts), 'no radius, blur or gradient');
     assert.ok(/transform: translateY\(-100%\)/.test(rule), 'starts one banner height above the panel, whatever the wrap');
     assert.ok(/\.siem-result-banner\.show \{[^}]*translateY\(0\)/.test(c), 'show slides it in');
+});
+
+test('SIEM verdict also goes out as a toast once, whether the hold runs out or the X closes early', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        const seen = [];
+        window.showNotification = (text, type) => seen.push([text, type]);
+        let { m } = siemHeld(true);
+        m.finalizeOutcome();
+        assert.equal(seen.length, 0, 'nothing until the scene closes');
+        mock.timers.tick(2100);
+        assert.equal(seen.length, 1);
+        assert.match(seen[0][0], /^INCIDENT TEAM NOTIFIED\./);
+        assert.equal(seen[0][1], 'success');
+        m.cleanup();
+        assert.equal(seen.length, 1, 'once only');
+
+        seen.length = 0;
+        ({ m } = siemHeld(false));
+        m.finalizeOutcome();
+        mock.timers.tick(500);
+        m.cleanup();
+        assert.equal(seen.length, 1, 'closed early still announces');
+        assert.match(seen[0][0], /^CRITICAL ALERTS MISSED\./);
+        assert.equal(seen[0][1], 'warning');
+    } finally { mock.timers.reset(); delete window.showNotification; }
+});
+
+test('SIEM verdict toast is opt-in: without verdictToast no toast goes out (sis02, lab SE unchanged)', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        const seen = [];
+        window.showNotification = (text, type) => seen.push([text, type]);
+        const { m } = siemHeld(true, {});
+        m.finalizeOutcome();
+        mock.timers.tick(10000);
+        m.announceVerdict();
+        assert.equal(seen.length, 0, 'no toast without the opt-in');
+    } finally { mock.timers.reset(); delete window.showNotification; }
+});
+
+test('SIEM verdict toast opt-in is read from the object minigameData too (the live starter path)', () => {
+    const { m } = siemHeld(true, { lockable: { scenarioData: { minigameData: { verdictToast: true } } } });
+    assert.equal(m.verdictToast, true);
+    const { m: off } = siemHeld(true, { lockable: { scenarioData: { minigameData: {} } } });
+    assert.equal(off.verdictToast, false);
 });
