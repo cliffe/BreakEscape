@@ -2523,3 +2523,13 @@ Browser rule: max 2 CA0 browsers; count by parent cmdline matching b-ca02-hint|c
 - ca12 door: REAL bug (side gates reverse door_side_open ends on frame 1). Fix c5960e619 + handover fae8c50ab on fix/ca12-tailgate-door-frame; Rails 6695/0, JS 1192/1192; SENT to BE0.
 
 - 2026-12-02: merged main 4e6601771 (T492) into video/ca-trailers-15-01 as 5cf22fdba. 96 stray validator graph files (other scenarios) copied to tmp/delete/graph-leftovers-pre-T492-merge/ and restored first. No live CA scenario branches open besides this one.
+
+## SNAPSHOT 14 (2 Dec, ~12:00): authoritative; written before the owner's ACCOUNT SWITCH
+- Owner answered form rounds 7+8 (record: main checkout tmp/handover/ac0/OWNER_ANSWERS_2026-12-02.md; option text in this folder's OWNER_BATCH_R8.md; "default" = option marked suggested/default there). Owner steer: selections are steer; use judgement on what plays best (fun, immersive, learning lands); note any deviation and why.
+- CA0 items: ca15_note, r8_ca_attacker_info, r8_ca13_q1..q3c, r8_ca02_q1..q6, r8_ca16_q1..q8 + a1..a4, r8_ca20_q1..q7 + a1..a4 + flag1. All defaults EXCEPT:
+  - ca13_q1 A + note: check the ca13 screenshot for buttons with no label; strike them out or label them.
+  - ca16_q5 A (one yes per art item, one at a time) + note: last day before PixelLab quota reset, use remaining balance today (get_balance first).
+  - ca16_q8 B (CHANGED): debrief says plainly "You didn't get to Ross's desk" when the learner looked up but never went next door.
+- Unblocked now: ca13 build (Q2 A), ca02 Q2a-e sentences (apply b-ca02-hint tmp/handover/ca0/build/ca02_hint/q2_optional_sentences.patch on a fresh branch off main; ca02 itself already landed), ca16 art a1-a4 + voices, ca20 art a1-a4.
+- Branches: video/ca-trailers-15-01 merged main 4e6601771 (5cf22fdba); feat/ca02-inbox-hint-layer 720712824; feat/ca13-design-r1 de4cd77c1 (worktree b-ca13-r2). video/ca-trailer-r3 is stale (T348), not merged, BE0 may delete.
+- ARTIFACT SOURCES (pages on the old account stop working after the switch): every page's source and builder is in this folder's artifacts/ (INDEX.md maps URL -> source -> feedback doc). Main review page = artifacts/ca_trailers_review.html (latest builder build9.py + tmpl9.html + r8_assets.json + r8_eps.json; video review copies under SCR/review/). Owner form for R8 was BE0's (5WMhMqys...), its sources in main checkout tmp/handover/ac0/artifacts/owner_batch_2811/. No CA0 page answers are awaited as of this snapshot (r8 verdicts in; exports done). To republish on a new account: re-upload the review copies, rebuild with the matching buildN.py, record the new URL in artifacts/INDEX.md.
