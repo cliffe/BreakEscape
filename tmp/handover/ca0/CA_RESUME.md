@@ -2396,3 +2396,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - 2 Dec: ca20 R5 review 746d2cec2: 0B/1M/10m (M1 timers fire after Carry on -> cancelOnGlobal ca20_cafe_done; voiced count 37). Sonnet folding all; no further review round (R5 cap); build live-tests the M1 path. Then ca20 plan FINAL -> finish owner batch.
 - 2 Dec: ca20 plan FINAL 79156b31b (37 voiced, 33 globals, live run 12 for M1). Sonnet finishing OWNER_BATCH_R8.md (ca20 section, gaps, images in batch_r8_img/). Then send to BE0 and start ca16/ca20 builds on defaults.
 - 2 Dec: ca20 build (Sonnet) + ca16 build (Sonnet) started on defaults; no TTS/art; handover at 150k.
+- 2 Dec: T482 landed (main ca67e2a4c). Attacker swap merged main -> 0ff36a9ce, Ruby 158/0, hash SENT to BE0. Open: HLS lab sheets not searched (asked BE0).
