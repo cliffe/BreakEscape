@@ -184,6 +184,16 @@ test('labels: verdict buttons, brief legend and list badge keep their words, the
     assert.equal($(own, '.mail-row[data-id="m2_payroll"]').textContent.includes('Flagged'), true);
 });
 
+test('labels: with the awareness skin the button lines are hidden but the brief legend keeps them', () => {
+    const s = open(makeSet(), { skin: 'awareness' });
+    assert.deepEqual([...$(s, '.tri-brief-buttons').querySelectorAll('dd')].map((d) => d.textContent),
+        ["This is real. I'd open it or act on it.", 'This is a phish. Send it to security.', 'This is junk. Bin it.']);
+    click($(s, '.tri-start'));
+    pick(s, 'm1_it');
+    assert.deepEqual($$(s, '.tri-verdict-word').map((n) => n.textContent), ['Trust', 'Report', 'Delete']);
+    assert.ok($$(s, '.tri-verdict-hint').every((h) => h.hidden === true));
+});
+
 test('labels.queue: the brief heading and item noun, layered by queue key', () => {
     const plain = open(makeSet());
     assert.match($(plain, '.tri-brief').textContent, /Inbox check: 4 messages/);

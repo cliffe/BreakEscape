@@ -1,0 +1,54 @@
+{
+  "globals": {
+    "ca16_w1_placed": true,
+    "ca16_in_op": true
+  },
+  "steps": [
+    {
+      "note": "Ross walks in, says goodbye, talks once more"
+    },
+    {
+      "bark": {
+        "npc": "ross",
+        "event": "npc_arrived:ross_garside",
+        "data": {
+          "owner": "walk"
+        },
+        "has": "Mind how you go"
+      }
+    },
+    {
+      "expect": {
+        "ca16_ross_leaving": true
+      }
+    },
+    {
+      "talk": "ross"
+    },
+    {
+      "said": [
+        "Look after yourself"
+      ],
+      "notSaid": [
+        "Can't stop long"
+      ]
+    },
+    {
+      "set": {
+        "ca16_w1_done": true
+      }
+    },
+    {
+      "noBark": {
+        "npc": "ross",
+        "event": "npc_arrived:ross_garside",
+        "data": {
+          "owner": "walk"
+        }
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

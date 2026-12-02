@@ -97,7 +97,7 @@ module BreakEscape
     def normalise(id, item)
       block = item['hideable']
       spots = block['spots']
-      {
+      out = {
         'id' => id,
         'name' => item['name'].to_s,
         'rooms' => Array(block['rooms']).select { |r| r.is_a?(String) && !r.empty? },
@@ -109,6 +109,10 @@ module BreakEscape
         'confirm' => block['confirm'].is_a?(String) ? block['confirm'] : "Hide the #{item['name']} in this plant?",
         'onHidden' => Array(block['onHidden'])
       }
+      # retireOnGlobal (ca20): once this global is true the hide is refused and the client offers
+      # nothing. Only present when set, so a lab-shaped definition is unchanged.
+      out['retireOnGlobal'] = block['retireOnGlobal'] if block['retireOnGlobal'].is_a?(String) && !block['retireOnGlobal'].empty?
+      out
     end
 
     # The decor id shape: "<roomId>_<imageName>_<tiledObjectId>". Returns [room, image] for the

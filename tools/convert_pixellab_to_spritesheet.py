@@ -164,6 +164,18 @@ DEFAULT_CANVAS = 80
 DEFAULT_FEET_Y = 69
 
 
+def placement_ref(path):
+    """
+    The frame to measure placement from. tools/pixellab_pipeline.py apply_overrides keeps the
+    export's own frame next to a hand-fixed one as <frame>.png.orig; measuring that keeps the
+    feet line, offsets and pose feet independent of overrides, so a hand-fixed frame never
+    moves the rest of the atlas. Without a .orig the frame itself is measured.
+    """
+    path = Path(path)
+    orig = path.with_name(path.name + '.orig')
+    return orig if orig.exists() else path
+
+
 def frame_offsets(character_data, canvas, feet_y):
     """
     Where to paste each frame on the canvas, keyed by source frame size.
@@ -192,7 +204,7 @@ def frame_offsets(character_data, canvas, feet_y):
         if anim_type == 'sit' or anim_type.startswith('pose_'):
             for frames in directions.values():
                 for f in frames:
-                    with Image.open(f) as img:
+                    with Image.open(placement_ref(f)) as img:
                         samples.setdefault(img.size, [])
                         if anim_type != 'sit':
                             pose_samples.setdefault(img.size, []).append(img.getbbox())
@@ -200,10 +212,10 @@ def frame_offsets(character_data, canvas, feet_y):
         for frames in directions.values():
             if not frames:
                 continue
-            with Image.open(frames[0]) as img:
+            with Image.open(placement_ref(frames[0])) as img:
                 samples.setdefault(img.size, []).append(img.getbbox())
             for f in frames[1:]:
-                with Image.open(f) as img:
+                with Image.open(placement_ref(f)) as img:
                     samples.setdefault(img.size, [])
     if not canvas or all(size == (canvas, canvas) for size in samples):
         return {size: (0, 0) for size in samples}, next(iter(samples))
@@ -245,7 +257,7 @@ def pose_feet_shifts(character_data):
             ref = (idle.get(direction) or [None])[0]
             if not frames or not ref:
                 continue
-            with Image.open(ref) as a, Image.open(frames[0]) as b:
+            with Image.open(placement_ref(ref)) as a, Image.open(frames[0]) as b:
                 ba, bb = a.getbbox(), b.getbbox()
                 if a.size != b.size or not ba or not bb:
                     continue

@@ -172,3 +172,26 @@ test('social.awareness (aw1, aw4, aw6): the schema takes the three settings and 
   assert.ok(r2.social.some((e) => e.includes('#/social/awareness') && e.includes('reportRoot')), r2.social.join('\n'));
   assert.ok(r2.social.some((e) => e.includes('/teamSize')), r2.social.join('\n'));
 });
+
+test('genuineCopy.reportCostOnlyWhenMarkedDown takes a boolean only', { skip }, () => {
+  const ok = clone();
+  ok.social.triageSets[0].genuineCopy = { reportCostOnlyWhenMarkedDown: true, costReport: 'x' };
+  const bad = clone();
+  bad.social.triageSets[0].genuineCopy = { reportCostOnlyWhenMarkedDown: 'yes' };
+  const typo = clone();
+  typo.social.triageSets[0].genuineCopy = { reportCostOnlyWhenMarkedDow: true };
+  const [a, b, c] = schemaRun([ok, bad, typo]);
+  assert.deepEqual(a, { social: [], other: [] });
+  assert.ok(b.social.some((e) => e.includes('reportCostOnlyWhenMarkedDown') && e.includes('boolean')), b.social.join('\n'));
+  assert.ok(c.social.some((e) => e.includes('reportCostOnlyWhenMarkedDow')), c.social.join('\n'));
+});
+
+test('verdictHints.afterMs is 0 or 3000 to 120000, as the validator and hintPolicy have it', { skip }, () => {
+  const mk = (v) => { const j = clone(); j.social.triageSets[0].verdictHints = { mode: 'layer', afterMs: v }; return j; };
+  const cases = [[0, true], [1, false], [1500, false], [2999, false], [3000, true], [20000, true], [120000, true], [120001, false]];
+  const out = schemaRun(cases.map(([v]) => mk(v)));
+  cases.forEach(([v, valid], i) => {
+    if (valid) assert.deepEqual(out[i], { social: [], other: [] }, `afterMs ${v} should be accepted`);
+    else assert.ok(out[i].social.length >= 1, `afterMs ${v} should be rejected`);
+  });
+});

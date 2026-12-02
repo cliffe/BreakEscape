@@ -829,3 +829,199 @@ whether a favour's item is removed after a reload (risk 24); what the server che
 opt-in contract (§4.10) and the server touchpoints (P10-S, DL30).
 
 **Status:** ready to build from wave 0; nothing built.
+
+### Sign-off folded in, 2026-12-02
+
+Source: `deduction/SIGNOFF_ANSWERS_2026-12-02.md` (S1 to S20). Every item except S7 (the server holds the
+solution) is folded into the plan; S7 is being designed in `deduction/SERVER_SOLUTION_DESIGN.md`, and the
+grading and server sections (§5.5 grading, P10-S, DL30, §4.10) were left as they were.
+
+- **S1** optional `guiltyCount` (§3.1, §4.1, §4.3 stated-count step, §5.1, §6.3 two rows, §7.9, DL5,
+  DL10, §11.1 conformance cases, §11.5 cases, §13.2 row).
+- **S2, S16** §4.3 worked "always guilty" profiles (`sigil`, `scribe`, `marked`); P1 says a handle is
+  never proof alone and is sometimes shared by an innocent.
+- **S3, S12** §3.2 "Clues come from what a lock hides" and "Truth only"; §7.1 bullet; new lint **DL31**
+  (⚠️ a suspect's own story grants their own cell); §9.5 row; DL range now DL1 to DL31.
+- **S4** `favours.<s>.reward` (§3.4, §4.1, §5.3 tag row, §5.5 `doFavour`, §7.3, §8 key checks, §11.3,
+  fixture A's flavour reward `a_marsh_tip`); the out-of-scope `grants`/`onThanks` line removed.
+- **S5** §3.9 "Stakes that feed the end game" and Eldritch Hacker's default `costly`; §4.4 three count
+  globals (server side: see the design note); DL9(a) counts a gate on them; DL13 declares them when read.
+- **S6** no `voice` key: the framing is the mission's (§3.11 Framings). §6.3's Pulp column became a
+  Mission override column; the optional `deduction.strings` map (eleven keys) replaces it; fixture A
+  carries its pulp lines as `strings`; DL9 (stakes overrides keep the engine line), DL15, DL19, §10 and
+  §11 rows updated; Q9 points at Q19.
+- **S8** fixture B keeps every mechanic and id but is a SAFETYNET "find the ENTROPY agents" case
+  (`verdictNoun` "ENTROPY agent" / "Not an agent", Nair the handler); `disableAttacks`, the no-combat
+  routes, `completion` scoring and the forensic device-list tab stay, so §9.5 loses nothing. Build order
+  stays B, A, C, D. §3.12's IS skin became SN (the SAFETYNET game); the DL10 mutation uses "Not the
+  ENTROPY agent".
+- **S9** P12 rewritten: lockouts never tamper; a wrong accusation may (§3.12, §7.11).
+- **S10** §10.4: Phase 10b outside the core, all of it before the first real mission, plus showcase
+  scenarios (new packet P10b-SC).
+- **S13** §1 first-mission sketch: an Eldritch Hacker lodge at the R'lyeh Society (placeholder for a
+  Cult of Cthulhu), drawing on office-life needs, the pen-testing kit and social media; the Incident
+  Simulations sketch dropped; Tesseract renamed everywhere (EH-I became EH-S).
+- **S14** `nudge` required (DL1 error when missing); every fixture sets it.
+- **S15, S17, S18, S20** wave 0 starts now; P11 only where the story has a timeline; a warned device that
+  names its suspect may be the only close route (§3.8, §7.4, DL12 ⚠️); §1 "The main loop".
+- **S19** Follow the money kept, only once E10 grants per payment, and not in the first mission.
+- **Records** §13.1 Q14 to Q34; §13.8 down to its four open items; header status updated.
+
+**Not done:** S7 (pending its design note); no review of these edits has been run. The confirmation-review
+recommendation that was in §13.8 still stands: review the folded plan before building.
+
+### Server-held solution folded in, 2026-12-02
+
+Source: `deduction/SIGNOFF_ANSWERS_2026-12-02.md` S5 and S7, and the design note
+`deduction/SERVER_SOLUTION_DESIGN.md` (§6, plan impact). The plan now states the design itself; the note
+stays as supporting reasoning.
+
+- **Scope and header.** §1 in-scope bullet for the server-held solution; the "grading stays in the
+  browser" out-of-scope line replaced by what stays out (ink served whole, a strict claim trace, secret
+  consequences, a stat scaler); two new rows in "Status of the parts it builds on"; header status line.
+- **Design summary.** §3.1 truth on the server only; §3.2 `revealsFacts` as the preferred pickup route;
+  §3.3 "Press a wary witness" (optional; uses the forced `#report` tag and a tamper whose `text` names who
+  talked); §3.4 server decides the backfire; §3.8 "Disclosure"; §3.9 the S5 globals renamed to the
+  design's (`deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved`) and the
+  rule that nothing outcome-based is written before close under `reveal: "end"`; §3.10 debrief from the
+  reveal.
+- **Data contract.** §4.1 "What the browser receives" (kept, removed, derived lists; `guiltyCount`,
+  `strings` and `nudge` public) and "Who runs each action"; §4.2 cells withheld until earned (DL30
+  reversed); §4.4 server-written globals with the memo and unions, `mission_failed` sticky, counts
+  declared only when read; §4.5 case record on the server, client globals `ded_hint`, `ded_pv`, `ded_pf`,
+  `ded_pc` (the `deduction_case`, `ded_v`, `ded_fav` globals removed); §4.10 invariants 6, 7 rewritten,
+  invariant 10 and T10 added, "Answer key" rewritten.
+- **Engine.** §5.1 skeleton input to `cellsOf`, "Held cells are enough", server-and-debrief-only marks;
+  §5.3 verdict tags awaited with the state write before the request; §5.4 `fail_mission` split; §5.5
+  rewritten around the route client (verdicts, `claimCell`, close, retry, Finish as one request, favours,
+  persistence, offline queue, effects replay); §5.7 foes named by role; §5.8 port moved to
+  `lib/break_escape/deduction_eval.rb` plus `action_condition.rb`; new §5.14 "The server's part".
+- **Board and authoring.** §6.2 model inputs (case view, reveal-merged social); §6.6, §6.7, §6.8; §7.2
+  press pattern with ink and trigger; §7.3, §7.4 notes.
+- **Lints.** DL30 reversed (a cell the server can neither earn nor check); the design's lint became
+  **DL32** (the plan already had DL31, truth only); a second new error **DL33** (a client route writes a
+  server-written global); DL9(k) warns per `at: "verdict"` under `reveal: "end"`; DL13 and DL9(a) use the
+  new count names. Range now DL1 to DL33.
+- **Packets, tests, risks, decisions.** P10-S replaced by P10-S1 to S3 (`opus55`, wave 2, with a route
+  stub for P10-U1/U2); P10-B owns the `lib/` port; §10.3 owners; §11.1 held-cells property; §11.3 runtime
+  tests against the stub; §11.6 live proof; new §11.9 Rails tests; risk 21 rewritten, risks 25 to 28
+  added; §13 rows rewritten; §13.8 lists the design's four open points as adopted pending confirmation.
+
+**Favour rewards:** server-run, like `onBackfire`, and never shipped (one rule: no action list ships).
+
+**Engine gap noted:** whether a forced `#report` writes the `reports` band flag; the press pattern falls
+back to a trigger on `npc_reported` (P10-I1 checks).
+
+**Not re-checked:** fixture cell ids against DL32 (a fixture id that contains a clue id would now be an
+error); the schema's handling of a derived `skeleton` key (it is never authored; DL19 could reject it);
+§2's process text beyond the T10 rename; the line-number pointers in the design note.
+
+**Not done:** the confirmation review of the whole folded plan, now due before wave 0. It should stay on
+Opus for the server sections (§4.1, §4.10, §5.14, P10-S1 to S3).
+
+## Round C1 fixes (engine)
+
+2026-12-02. Findings: `reviews_2026-12/C1_ENGINE.md` (all but E22) and `C1_DESIGN.md` C1-3, C1-4, C1-7
+(§11 half), C1-8. Each finding has its outcome line in the review file.
+
+- **Server (§5.14, §4.1).** `skip_task!(trusted:)` and the deduction tasks in `serverCompletedOnly`, so a
+  lost case can finish (E1); the six routes on `with_game_lock` (E3); per-route repeat answers (E5); a
+  route's `closedBy` closes that route only, and award paths skip a faded cell (E6); *room of a route* in
+  `lib/break_escape/deduction_routes.rb` (P10-B), shared by the claim check and DL8, no memo (E8); the
+  `gate_splits?` mirrors owned by P10-C2a (E9); `game.rb` scope widened and the memo written only with a
+  case (E10); server-run `unlock_door`/`unlock_object` (E16) and cell grants (E17); the conclusion task's
+  token recorded only without a warning, and Finish records the conclusion itself (E18); `effects`
+  pruned against stored `ded_ran:*`.
+- **Runtime (§5.5, §4.5).** The route client applies server writes with a dispatch `clientTs` (E2); one
+  ordered request queue, a close never overtaking a verdict (E4, C1-4); claim options table for `{ via,
+  id }` (E20); `ded_pf` written before the request (E21); merges through `grant_fact` with `entry` (E12); a
+  tamper effect runs only once its mark has synced (E13, option (a), because client triggers also tamper);
+  the two fade globals in one delta with an install repair (E23).
+- **Lints and tests.** DL30 errors on a room-less trigger route (C1-3, server half); DL7 counts award
+  routes as closed by a fade; P10-C2a's DL30 text and §11.5's DL30 cases match §8 (E7, C1-7); §11.5's
+  `guiltyCount` case uses B's one guilty (C1-8); §11.3 and §11.9 cases for each fix; T5 goldens (E14);
+  T10's live check in P10-T-B (E15).
+- **Process.** §2 puts P10-B and P10-S1 to S3 on `opus55` (E19); §10.3's `social-intel.js` exception
+  (E11).
+
+**Left to the design fixer:** C1-3's fixture half (A's and D's KO-drop routes become the dropped item's
+`revealsFacts`), C1-4's C bridge check, C1-7's fixture half (B's `hr_summary` `revealsFacts`).
+`SERVER_SOLUTION_DESIGN.md` §3.1 and §3.2 still describe the route client as applying writes through
+`ApiClient.post` and name `mergeEarnedFactEntries`; the plan now supersedes both.
+
+## Round C1 fixes (design)
+
+2026-12-02. Fixer for `reviews_2026-12/C1_DESIGN.md` (all but C1-3, C1-4, C1-8 and C1-7's §11 half) and
+`C1_ENGINE.md` E22; also the fixture halves of C1-3, C1-4 and C1-7 handed over by the engine fixer.
+
+- **Leaks (C1-1, E22).** Outcome parity: a shipped condition or ink branch on one suspect's
+  `deduction_outcome_<s>` exists for every suspect with the same value, and a per-suspect stake global is
+  written on both outcomes of the verdict (§3.9, §7.4, §7.10). DL32 gains (c) parity, (d) per-suspect
+  globals and (e) all-guilty tamper sets, with mutations and §11.5 cases; T10 gains a parity scan over the
+  bootstrap and the served ink and a skeleton-key check (§4.10, §9.5, §11.7). A's and C's credits now
+  have lines for every suspect, A's "watched" key lines read the verdict, Venn's `lose_ally` runs on both
+  of her lists. Found on the way: A, C and D named cells by clue, which the skeleton ships; every fixture
+  cell is now `<f>_<s>_<slot>` (`_n` in a oneOrMore slot) and DL32(a) matches word by word. Parity over
+  server-composed ending lines is adopted pending the user (§13.8).
+- **Fixtures.** Truth-only kit grants in C and `_why` on D's shown items (C1-5); A's sanctum warden on
+  `deduction_wrong_calls >= 1` proves S5 (C1-6; C stays on its `at: "verdict"` costs, since its counts
+  land at close where it ends); KO-dropped keys carry `revealsFacts` (C1-3), B's HR summary too (C1-7);
+  C's bridge asserts the close follows the verdicts (C1-4).
+- **Text.** Tamper lists mix innocent and guilty cells (C1-2); §3.3, §3.4, §6.2, §6.3, §7.2, §7.9, §9.5,
+  §13.1, P1, §1 and the `guiltyCount` note (C1-9 to C1-21).
+
+Not done: `SERVER_SOLUTION_DESIGN.md` does not state outcome parity (the plan supersedes it). The K
+packets must write every suspect's accusation knot with both arms (§7.4); no lint can check the tone.
+
+## Round C2 fixes (engine and minors)
+
+2026-12-02. Fixer for `reviews_2026-12/C2_ENGINE.md` (all) and `C2_DESIGN.md` (C2-D2, D5 to D10, D12, D13). The leak findings C2-D1, D3 and D4 belong to the opus55 fixer.
+
+- **C2E-1 (blocker).** `#grant_fact` sends `{ source: 'ink', npcId }` in §5.3, the §5.5 method list and §11.2; the runtime forwards its options to `social-intel` `grantFact`.
+- **Majors.** Escalation tokens split into `e:<n>:v` and `e:<n>:c` (C's credits line survives). DL32(c) fires unless every suspect tests the same value (also C2-D2), with a two-of-three §11.5 case. On the sync row every deduction check reads `player_state` only, and the memo follows `server_credit_global_names` (a §11.9 case through the narrow load).
+- **C2-D5.** DL6, the reachable set and *Room of a route* treat a held item's `revealsFacts` KO drop as room none; DL6's mutation puts `revealsFacts` on Haddad's items and states the lints that fire.
+- **Minors.** Skipped solved task reaches the browser (`skippedTasks`); Finish rechecks conclusions; `source: 'mail'` and via-only matching; `unlock_object` branch; bootstrap filters the payload only; retry clears `deduction_verdict_<s>`; `ded_pc` written at enqueue; test file rename; ownership gaps (C2a on `opus55`, `around_action` line, DL28/DL29 in C2b-2, `globalVarOnKO` in DL33, risk 24, ink-text example); tamper is at most once; D6 to D10, D12, D13 text fixes.
+- **Not fixed.** C2-D11 (C's first wrong call as a shortcut: a design decision for the planner). C2-D1, D3, D4 left to the leak fixer.
+- **Collisions.** None seen; edits were small, found by text, and the plan file is shared, so the commit holds whatever the leak fixer had written at that moment.
+
+## Round C2 fixes (leaks)
+
+2026-12-02. opus55 fixer for `reviews_2026-12/C2_DESIGN.md` C2-D1, D3, D4, and D11 (handed over by the orchestrator after the engine fixer left it).
+
+- **C2-D1 (blocker).** `debrief.closingLine` is server-held: Removed in §4.1, sent in `deductionReveal`, read from there by §6.7; invariant 10, T10 and §11.9 check it.
+- **C2-D3.** "Text parity" beside outcome parity (§3.9, §7.10): shipped words never pair a suspect with an unearned cell's clue; DL32(f) warns where it can see names next to clue words. A's key credits name the role; C's reader hint moves into the cell's text.
+- **C2-D4, option (a), adopted by the orchestrator pending the user.** In a case the server withholds what ties an item, object or hook to a cell (§4.1 "Room and NPC data in a case"): unearned `revealsFacts` ids, cell grants in shipped actions (a route form resolved by `deduction/fact` with no `fact`), hooks on `se_intel_<cell>` (now `onEarn`, a server-run `set_global` list), and text-form timeline entries (fact form, new packet P10-CB, Sonnet). Inventories ship under a comparable-items rule. T10 scans room and container answers; §1 softened; §13.8 records the decision and the best-effort limits. DL14, DL27 and DL32(f) gain checks; P10-S1, P10-U1 and P10-E scopes grow.
+- **C2-D11.** C's HaX code is gated on no contact left to open the bedroom; the contacts' offer is a charged ask, so a first wrong call costs something in play.
+- **Left.** Ink stays served whole; NPC inventories, object texts and the skeleton's slot counts ship (listed in §13.8). The user should confirm option (a).
+
+## Round C3 fixes
+
+2026-12-02. Fixer for `reviews_2026-12/C3_DELTA.md` (7 majors, 8 minors; all fixed, outcome lines in the review).
+
+- **Withholding (C3-1, C3-12).** `withhold_case_ties!` moves inside `filter_container_contents`, whose five callers are every container answer (`GET /container`'s three branches, the `POST /unlock` object answer, the sign-in desktop); the bootstrap's `playerInventory` echo is withheld too. T10 and §11.9 scan every path, with non-case goldens.
+- **Route claims (C3-2, C3-3, C3-9, C3-10).** Cell grants are numbered per source (`"route": <n>`, `DeductionRoutes.cell_grants` in P10-B, shared by rewrite, claim and DL30); a claim `{ via, id, n }` earns only that grant's cells. A pending `ded_pr:<via>:<id>:<n>` joins the ordered queue and the `game_loaded` retry. Only `triggerOnInteract`, `triggers` and timers can claim; a cell grant elsewhere is a DL30 error. `claimRoute(options, n)` uses U1's single mapping.
+- **Packet order (C3-4, C3-11).** S1 keeps the earn points through one `earn_cells!` (item stamp and flag rewards via `stamp_earned_facts!`, a feed post via `reveal_feed_post!`, the claim); `onEarn` and the server writes on the add and `feed_post` answers move to S2, which builds the split and memo. Scopes, §5.14 Files and §10.3 widened; U1 gains an `api-client.js` hunk and the full `inventory.js` scope.
+- **Fixture C (C3-6).** HaX's office code also opens when each contact is waiting, KO'd or wary. `deduction/sim/` now models wariness (500 combinations, door ask as a charged atom): 40 strand without the wary term, 0 with it. Office confirmed needed (travel log, Novak's bag, badge clone). New bridge `deduction-c-wary`.
+- **Tests (C3-7).** §11.3 bullets for the route form (P10-E), `claimRoute` and `ded_pr` (P10-U1), and the `inventory.js` hunk with a non-case spy recording (invariant 6, live code).
+- **Lints and minors.** DL32(f) comparable items split into a `type` error and a name warning (C3-5); the already-held add reads the stored copy (C3-8); A's hub keys on `a_key_sighted` (C3-13); `onEarn` skipped for a KO'd suspect (C3-14); DL27 covers status-row states (C3-15).
+- **Left.** A's `key_seen` knot still names Okafor (ink served whole, §13.8). The wary gate lets a player who presses the last willing contact into wariness get HaX's code instead of spending 15 influence on the door; judged fair (pressing costs that contact's clues). A delta check of this round is still due.
+
+## Round C4 fixes
+
+2026-12-02. Fixer for `reviews_2026-12/C4_DELTA.md` (3 majors, 5 minors; all fixed, outcome lines in the review).
+
+- **Flag-reward server writes (C4-1).** P10-S2 adds the case-only `add_server_writes_to_answer!` to the `submit_flag` answer and the `/unlock` object answer, the two answers that carry `process_flag_rewards`; P10-U1's new `flag-station-minigame.js` hunk applies a case answer's writes with a dispatch `clientTs`. Non-case answers stay byte-identical (tested against the base hash).
+- **DL32(f) name warning (C4-3).** Checked only once the `type` error passes; fires on a clue-label word missing from a comparable item's name. Clean A and D are quiet; §11.5 restated.
+- **Fixture C release (C4-4).** HaX's office-code gate gains `c_released_<s>` per contact. The sim's `haxGate` now reads the ink's four terms (waiting, KO'd, released, wary), not presence: `node run.js C` (Node 22) gives 0 of 500 strand; 40 with `HAX_NO_RELEASE=1`, 40 with `HAX_NO_WARY=1`, 120 with both. A broken `extra.js` replay (missing its `released` set) fixed and a mirrored release replay added; new bridge `deduction-c-release`.
+- **Minors.** Case ties withheld inside `client_inventory` and `item_for_answer` and on the flag-reward item (C4-2); cells live only in `earned`, the feed union and `earnedFacts` never hold one, and a refused feed cell's entry is left out (C4-5); `flagRewards` cell grants stripped from what ships, DL30 exempts them (C4-6); §11.3 tests the `feedPost` and flag-station hunks, the spy adds the reward note, and `clientTs` is taken only with the runtime installed (C4-7); `ded_pr` keeps `{ via, id, n }` in its value (C4-8).
+- **Left.** Nothing. A quick delta check of this round is still due.
+
+## Round C5 fixes
+
+2026-12-02. Fixer for `reviews_2026-12/C5_DELTA.md` (0 blockers, 0 majors, 6 minors; all fixed, outcome lines in the review).
+
+- **Feed answer (C5-1).** The case-only omission of a faded cell's `fact` entry moves inside `feed_answer`, so the live answer, the bootstrap's `feedPosts` and the phone answer agree; the §11 cells bullet checks all three.
+- **Tests (C5-2, C5-3, C5-4).** The network-answer test names an unplug answer's `added` item; the four `onEarn` answer checks move to S2's `deduction_routes_test.rb`, with the non-case answers recorded at S2's starting commit; U1's proof lists the existing tests naming `flag-station-minigame.js` and `api-client.js`.
+- **Flag answers (C5-5, C5-6).** The flag station applies server writes after `processRewardEvents`; on `/unlock` the global lands before the cell is granted, so §7 tells authors to read the `onEarn` global, never `se_intel_<cell>`; S1's Scope column agrees with §4.1.
+- **Sim ids.** P10-A's packet row and §11.1 say the sim's clue-named cell ids (`a_marsh_sigil_ring`) are renamed to `<f>_<suspect>_<slot>` (`_1`, `_2`) when ported to `test/js/fixtures/social_deduction/`.
+- **Left.** Nothing. This ends the review: rounds C1 to C5 are complete, and the plan is ready to build from wave 0.

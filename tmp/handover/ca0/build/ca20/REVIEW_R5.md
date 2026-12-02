@@ -1,0 +1,74 @@
+# ca20 café plan: review R5 (final; PLAN.md at 9ab6adcc0)
+
+I read the R5 plan in full and the delta since 17bf93cde, then checked the claims against the engine in the worktree (feat/ca20-cafe at 9ab6adcc0). I copied the planner's scratch inks to `scratchpad/ca20r5rev/` and recompiled all three with `bin/inklecate`: no errors or warnings. JS paths are under `public/break_escape/js/`.
+
+This is the last round, so a Major needs a real failure path. Counts: 0 Blocker, 1 Major, 9 minor.
+
+## R4 findings: status
+
+- **B1 is closed.** `declineOffer` emits `phone_call_declined:<npc>` and then `leaveMissed(o)` (minigames/phone-chat/phone-ringer.js:561-565). A timeout or rang-off emits `phone_call_missed` (:571-573), as do a give-up (:650) and a call closed from elsewhere (:774). L3 catches the decline and L2 the rest. Both leave a callback on the ring's own knot (`setCallback(o.npcId, o.knot, ...)`, :504). `incoming` diverts to `callback` once owed (scratch lorna_easton.ink:25-28). Both porch routes reach `callback`. "Call back" wins the button when a live callback exists (`pickButtonCall`, phone-ring-config.js:182-185). When the café open has cleared it as stale (`liveCallback`, phone-ringer-dom.js:660-668), the `call` entry's `when` takes over. After a reload, `_ringCallbackWhenFor` gets `callbackWhen` back from `m.ring.callbackWhen` by knot (npc-manager.js:3484-3497, used at :3560 and :3567), so the restored callback is porch-only again. A call that was live at the save emits `phone_call_missed` with `reload: true` (:3573-3575), so L2 also covers "reload during the call". See m2 for the exact L1 shape this depends on.
+- **M1 (re-talks) is fixed.** The routing sits in `hub` under the quiet check, and all three ca20 exits set `hub_quiet` before `-> hub` (scratch zainab_hussain.ink:49-60, 108-111, 133-137, 148-151). See "Zainab routing" below.
+- **M2 (restoreHandles) is fixed and agrees with the server.** `cleanFoothold` fills `itemId: f.itemId || linkItemId(f.id)` (network-links.js:99), and `restoreHandles` reads only `f.itemId` (:211-226). The plan keys the skip on `wifiLinkItem === false`, carries that key through `cleanFoothold`, and leaves the fallback alone. Today `foothold_for_client` always sends `itemId => link['id']` (network_access.rb:767-772), so having it omit `itemId` and add `wifiLinkItem: false` is a contained change. network_wifi_test.rb already exists, and the plan's assertion (no `itemId`, flag present, in both the join answer and the bootstrap) matches E1. `join_network!` appends the link item at :410 and passes the link id to `inventory_answer_fields` at :389 and :417. Those are exactly the three places E1 names.
+- **M3 (laptop montage) is fixed.** Both lines are true on every row of the 4.7 laptop table.
+- **M4 (E6) is fixed, with one gap (m3).** `_buildMappingConfig` exists and copies only named keys (npc-manager.js:1495-1547). The single wait is at :962. Nothing else in `_handleEventMapping` blocks a setGlobal-only mapping while a minigame is open.
+- R4 minors m1 to m9 are folded in (clone-log cue, ports, no condition on `remove_item`, `ca20_in_cafe`, the thread never dials, reasoning reorder, Lorna's text, display names, pool check).
+
+## Checks asked for
+
+1. **B1.** Closed (above).
+2. **`sendTimedMessage` on a phone NPC.** `_handleEventMapping` passes it to `scheduleTimedMessage` with `phoneId: npc.phoneId` (npc-manager.js:2082-2093). `_deliverTimedMessage` adds it to the thread history (`addMessage(..., { timed: true, phoneId })`, :2995-2998), updates the badge, and shows a phone-channel bark with `useTTS: npc.npcType === 'person' && !!npc.voice` (:3015). For Lorna (`npcType: phone`) that is false, so the text lands in her thread and is not spoken. The TTS extractor lists `sendTimedMessage.message` only as an event bark of a voiced person NPC (tts_line_extractor.rb:13-16, the "voiced person NPCs" pass at :116). The text is not in the batch, which matches the plan.
+3. **E6.** `_buildMappingConfig` is as the plan says. The "opens nothing" list matches the real field names (`conversationMode`, `ring`, `openMinigame`, `endingCheck`, `actions`) but misses one action type that opens UI (m3).
+4. **restoreHandles and cleanFoothold.** Consistent with each other, with the server omitting `itemId`, and with the network_wifi_test.rb plan (above).
+5. **Zainab's re-talk routing.** Correct on every stage. Brief, before the trap: welcome. Trap given, not done: `trap_again` (line 3), then `trap_choices`. `trap_reasoning` closed with X before a pick: the reopen re-enters `trap_reasoning`'s choices, so the beat can still be finished. Mistake stage: welcome (accepted in 4.6). Café day: `cafe_again` (line 11). After the café day: welcome or done lines. "Carry on" on either beat writes its done global (`_carryOn`, episode-runner-minigame.js:629-647), so `trap_again` and `cafe_again` stop routing. No state routes to both knots.
+6. **Montage and debrief lines on every 4.7 path.** Every montage line is true on every row. One situation line is not (m5).
+7. **Globals count.** 28 scenario globals plus 5 engine-written globals gives the 33 in 9.3. The list in 4.2 has exactly 28 names, and every mapping, timer and ink VAR uses a declared name. The claim "every global has a writer and a reader" is false for three of them (m7).
+8. **Hard constraints (PEN01).** They hold. No LAB scenario.json.erb, ink or ops_unchanged entries change. core_lab_physical_pentest.json, network_ops_unchanged_test.rb and test_access_* are untouched. password-minigame.js and capture-log-model.js are unchanged. The panel reads the object's own `ssid` and never `networks.<id>.wifi.ssid` (E1 Rows). Only the Ruby validator compares the two, server side, and its messages print no values.
+
+## Major
+
+**M1. "Carry on" partway through the café day leaves the day's timers live. Zainab then nags about Wi-Fi, and Lorna rings, during the scored kiosk sort.**
+Failure path. The player picks Look up on `cafe_day`, and Z9 sets `ca20_cafe_open` at the kiosk, which starts all four timers (4.2). The player taps the kiosk again within 90 s. `_pendingBeat` gives the waiting panel with Carry on (episode-runner-minigame.js:584-588), and `_carryOn` writes `ca20_cafe_done` (:639-641). The flip and the defend sort follow. Then:
+- At 90 s, `ca20_t_wifi_nudge` checks only `ca20_wifi_pick === ''`, sets `ca20_wifi_nudge`, and Z24 (condition `value === true`, no done guard) barks "You still haven't got online. The laptop's on the window table." over the sort.
+- At 120 s, `ca20_t_call` checks only `!ca20_call_due`, so L1 rings. A ring mapping does not wait for an open minigame (npc-manager.js:962, `!config.ring`), so Lorna rings during the scored sort. Answering it writes `ca20_call_pick` after the montage has already been shown.
+- Only `ca20_t_warn` has `cancelOnGlobal: ca20_cafe_done`. `ca20_t_cap` is guarded by its condition.
+The same path through the café is also open later: walking back to the café and ordering after Carry on sets `ca20_ordered`, and K1 sets `ca20_call_due` with no done guard.
+Fix:
+- Add `cancelOnGlobal: "ca20_cafe_done"` to `ca20_t_wifi_nudge` and `ca20_t_call` (the dispatcher supports it: ui/scenario-timer-dispatcher.js:78-80, :134-139).
+- Add `&& !globalVars.ca20_cafe_done` to Z24, K1 and L1.
+- Optionally do the same for Z7 (the dud bark after a trap Carry on; see m10 in the list below).
+- Add live run 12: "Look up on day two, back to the kiosk, Carry on at once; wait 130 s through the sort: no bark, no ring." Add the timer guards to ca20-mappings.test.mjs.
+Z23 ("That's your day. Back to the kiosk") also barks at the kiosk on this path. That is cosmetic and can stay.
+
+## minors
+
+- **m1. Lorna's lines 8 and 9 are thread texts, not voiced lines, so the count is 37, not 39.** Phone call voicing covers only the knots reachable from the call's start knots without entering the home knot `start` (tts_line_extractor.rb:224-233, 262-273; phone-call-voice.js applies the same rule). Lorna's start knots are `incoming` (the ring) and `callback` (the `call` entry). `revisit` is reached only from `start` (scratch lorna_easton.ink:14-23, 58-65), so line 8 and both line-9 sites show as unvoiced texts in her thread. That is the right behaviour for a thread, but section 8 ("Lorna ... 9", "Total ... 39"), the 6.1 table rows for Lorna 8 and 9, and 9.5 step 8 ("the 39 new lines") overstate the TTS batch. Fix: Lorna 7 voiced (lines 1 to 7) plus 2 thread texts, total 37. npc-dialog-review still covers lines 8 and 9 as texts. The `revisit` else branch is dead, because `ca20_call_ended` is only ever set with `ca20_call_code_given`. It is harmless; drop it or keep it as a guard.
+- **m2. Spell out L1's exact shape.** `callbackWhen` is read only from inside the ring object (`offer`: `callbackWhen: ring ? ring.callbackWhen : raw?.callbackWhen`, phone-ringer-dom.js, `phoneRinger.offer`). `_ringCallbackWhenFor` reads `m.ring.callbackWhen` with `m.targetKnot || m.knot` (npc-manager.js:3488-3494). `_buildMappingConfig` copies no top-level `callbackWhen` or `onMissed` (:1495-1547). The extractor counts a ring as voiced only with `conversationMode: "phone-chat"` (tts_line_extractor.rb:194, :269). If a builder writes `ring: true` with a top-level `callbackWhen`, the café callback is never cleared and the player can ring back from the queue. Fix: in 4.5 L1, write `"conversationMode": "phone-chat", "targetKnot": "incoming", "ring": { "onMissed": "callback", "callbackWhen": "globalVars.ca20_outside === true" }`. ca20-call-ringback.test.mjs should build the offer from the rendered L1 rather than a hand-written one.
+- **m3. E6's "opens nothing" list misses `show_end_screen`.** That action opens a full-screen end overlay (apply-actions.js:605-610). Add it to E6, the validator WARN and npc-mapping-delay.test.mjs beside `confirm_action` and `open_wifi_panel`.
+- **m4. G3 only schedules if Z14 has already run on the same event.** `_scheduleDelayedMapping` checks the condition before it schedules (npc-manager.js:946-951), so at the moment of the leave, `ca20_laptop_pick === 'leave_it'` and `player_laptop_owner_away === true` must already be true. That holds only because (a) Zainab's listeners are registered before Graham's (training_room loads first, and NPCEventDispatcher runs exact listeners in insertion order, npc-events.js:45-49), and (b) workstation-state writes `<id>_owner_away` before it emits `workstation_owner_left`. The plan states neither, and 4.5's note ("G3 at fire time reads the pick") describes only the fire-time check. Fix: state (b) in E2. Better, move G3 to `global_variable_changed:ca20_laptop_pick` with `value === 'leave_it' && globalVars.player_laptop_owner_away === true && ...`, which does not depend on listener order. Add a test with Graham registered before Zainab.
+- **m5. The `cafe_call` situation is false on the kiosk row of 4.7.** "Lorna ... rang while you were at the café" is untrue when she rang while the player stood at the kiosk (120 s timer, or the player walked back after ordering). Reword: "Lorna from Merrin & Sallow rang during your café day, asking for the alarm code and the room list."
+- **m6. Lorna's 30 s text is lost on a reload.** A pending delayed mapping is a setTimeout and does not survive a reload (5.4 already says so). If the game reloads inside the 30 s window, L4 to L6 never re-arm, because none of the three globals changes again. The cap still closes the day. Fix: say so in 3.4. Optionally add L7 on `room_entered:cafe` with the same condition and `delayMs: 30000`, appended after L6.
+- **m7. Not every global has a reader.** 4.2 says "Every global has a writer and a reader". `player_laptop_panel_opened`, `cafe_guest_ap_planted` and `cafe_copy_ap_planted` are written (by apply-actions and by network-links.js:661-663) but nothing in ca20 reads them. They are declared so the validator stays quiet, which is fine. Reword to "every global is written; all except these three engine-written ones are read". The count of 33 is correct.
+- **m8. Kofi's `hub_quiet` is set but never cleared.** "That's all, thanks." sets `hub_quiet = true` and diverts to `hub`, which never clears it (scratch cafe_barista.ink:21-38). A later restart at `start` (state seeded after a reload) then eats the flag and skips "Morning! What can I get you?" even before the order. Fix: drop `hub_quiet` from his ink, since his hub has no opener to suppress, or clear it at the top of `hub`.
+- **m9. The copy AP sits within one interaction range of the plant.** 4.3 puts `cafe_copy_ap` at the window plant's overlay anchor. Two pinned objects less than 32 px apart trigger the validator's "one click can open the other" WARN unless one is `interactable: false` (validate_scenario.rb, rule 6). The plant must stay interactable for the trap-morning hide. On day two a tap meant for the AP may hit the retired plant, and the reverse. Fix: offset the AP's pinned position by at least one tile on the plant's far side, and keep only the overlay sprite (not the joinable object) at the anchor. Or accept the WARN and record why in the scenario `_comment`. Live run 5 should click the AP sprite itself, not only the panel row.
+- **m10. A trap Carry on can still bark the dud line.** Z7's condition is `value === true && !ca20_trap_caught`. After Carry on (with `ca20_trap_done` true), Z4's pending 6 s delay can still set `ca20_trap_dud`, and Zainab barks "A page that asks for nothing..." at the kiosk. Add `&& !globalVars.ca20_trap_done` to Z7. The capture line in the console log is harmless.
+
+## Zainab routing (check 5, path by path)
+
+| Stage / state | Re-talk resumes at | Says | Right? |
+|---|---|---|---|
+| Brief, before the trap | `start` (first talk) → `hub` | welcome | Yes |
+| Trap given, not done (incl. after "On it.") | `hub` (quiet spent at exit) | line 3, then trap choices | Yes |
+| `trap_reasoning` closed before a pick | `trap_reasoning` choices | the three choices | Yes |
+| `trap_reasoning_close` closed before "Back to the kiosk." | `trap_reasoning_close` | line 9 again, then the choice | Yes |
+| After "Back to the kiosk." (mistake stage) | `hub` | welcome (accepted, 4.6) | As planned |
+| Café day, after "Will do." | `hub` | line 11 | Yes |
+| Reload mid-trap or mid-day, seeded state | `start` | line 3 or line 11 | Yes |
+| After the day, or after Carry on on either beat | `hub` | welcome or done lines | Yes |
+
+## Rubric (projected; 0 to 3; max 39; bar 26 with A1 and A2 at 3)
+
+F1 3, F2 3, F3 3, F4 2, F5 2 (M1 is a pace break on the Carry on path), F6 2, O1 3, O2 3, O3 3, O4 3, A1 3 (every montage line true on every 4.7 row; m5 is a situation line), A2 3, P1 3. **Total 36/39**, as the plan projects. A1 and A2 are at 3.
+
+## Owner questions
+
+Q1 to Q7 stand. Nothing here needs the owner: M1 and the minors are mapping, timer, ink and copy fixes that the builder can make directly.

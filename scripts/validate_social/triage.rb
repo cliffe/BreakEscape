@@ -195,6 +195,40 @@ module ValidateSocial
       issues << err("#{where}.verifyVerdict must be true or false") if set.key?('verifyVerdict') && ![true, false].include?(set['verifyVerdict'])
       issues << err("#{where}.genuineFeedback must be true or false") if set.key?('genuineFeedback') && ![true, false].include?(set['genuineFeedback'])
       issues << err("#{where}.missedPhishLine must be true or false") if set.key?('missedPhishLine') && ![true, false].include?(set['missedPhishLine'])
+      issues.concat(verdict_hint_checks(set, where))
+      issues
+    end
+
+    # The verdict hint layer (ca02_hint): set.verdictHints { mode, afterMs, afterWrong }.
+    VERDICT_HINT_MODES = %w[layer always off].freeze
+
+    def self.verdict_hint_checks(set, where)
+      return [] unless set.key?('verdictHints')
+
+      vh = set['verdictHints']
+      return [err("#{where}.verdictHints must be an object")] unless vh.is_a?(Hash)
+
+      issues = []
+      (vh.keys - %w[mode afterMs afterWrong]).reject { |k| k.to_s.start_with?('_') }.each do |k|
+        issues << err("#{where}.verdictHints has an unknown key '#{k}' (mode, afterMs, afterWrong)")
+      end
+      if vh.key?('mode') && !VERDICT_HINT_MODES.include?(vh['mode'])
+        issues << err("#{where}.verdictHints.mode '#{vh['mode']}' must be one of #{VERDICT_HINT_MODES.join(', ')}")
+      end
+      if vh.key?('afterMs')
+        ms = vh['afterMs']
+        unless ms.is_a?(Integer) && (ms.zero? || (3000..120_000).cover?(ms))
+          issues << err("#{where}.verdictHints.afterMs must be 0 (no pause) or an integer from 3000 to 120000")
+        end
+      end
+      if vh.key?('afterWrong') && ![true, false].include?(vh['afterWrong'])
+        issues << err("#{where}.verdictHints.afterWrong must be true or false")
+      end
+      msgs = set['messages']
+      if %w[layer off].include?(vh['mode']) && msgs.is_a?(Array) && !msgs.empty? &&
+         msgs.all? { |m| m.is_a?(Hash) && m['kind'] == 'voicemail' }
+        issues << warn_("#{where}.verdictHints.mode '#{vh['mode']}' on a voicemail-only set: its brief has no legend, so nothing defines the buttons until they show")
+      end
       issues
     end
 

@@ -1,0 +1,189 @@
+{
+  "scenario": "test_ops_wifi_panel",
+  "start_room": "lobby",
+  "nodes": [
+    {
+      "id": "wifiap_tw_open_ap",
+      "label": "Open access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lobby",
+      "label": "Wi-Fi test room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "net_tw_open",
+      "label": "Test open Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifiap_tw_accept_ap",
+      "label": "Accept access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_tw_accept",
+      "label": "Test accept Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifiap_tw_keyed_view_ap",
+      "label": "Keyed access point (with view)<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_tw_keyed_view",
+      "label": "Test keyed Wi-Fi with a view<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifikey_tw_keyed_view",
+      "label": "Wi-Fi key<br/>(Test Keyed View)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "clue_tw_key_card",
+      "label": "Key card",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "wifiap_tw_keyed_quiet_ap",
+      "label": "Keyed access point (no view)<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_tw_keyed_quiet",
+      "label": "Test keyed Wi-Fi, no view<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifikey_tw_keyed_quiet",
+      "label": "Wi-Fi key<br/>(Test Keyed Quiet)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "wifiap_tw_hidden_ap",
+      "label": "Hidden access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_tw_hidden",
+      "label": "Test hidden Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifiap_tw_fallback_ap",
+      "label": "Name fallback access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_tw_fallback",
+      "label": "Test fallback Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "lobby",
+      "to": "wifiap_tw_open_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_tw_open_ap",
+      "to": "net_tw_open",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "wifiap_tw_accept_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_tw_accept_ap",
+      "to": "net_tw_accept",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "wifiap_tw_keyed_view_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_tw_keyed_view_ap",
+      "to": "net_tw_keyed_view",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "clue_tw_key_card",
+      "soft": false
+    },
+    {
+      "from": "clue_tw_key_card",
+      "to": "wifikey_tw_keyed_view",
+      "soft": false
+    },
+    {
+      "from": "wifikey_tw_keyed_view",
+      "to": "wifiap_tw_keyed_view_ap",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "wifiap_tw_keyed_quiet_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_tw_keyed_quiet_ap",
+      "to": "net_tw_keyed_quiet",
+      "soft": false
+    },
+    {
+      "from": "clue_tw_key_card",
+      "to": "wifikey_tw_keyed_quiet",
+      "soft": false
+    },
+    {
+      "from": "wifikey_tw_keyed_quiet",
+      "to": "wifiap_tw_keyed_quiet_ap",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "wifiap_tw_hidden_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_tw_hidden_ap",
+      "to": "net_tw_hidden",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "wifiap_tw_fallback_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_tw_fallback_ap",
+      "to": "net_tw_fallback",
+      "soft": false
+    }
+  ]
+}

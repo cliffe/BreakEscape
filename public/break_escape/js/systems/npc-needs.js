@@ -6365,6 +6365,7 @@ export function installNpcNeeds(opts = {}) {
         // Slice 18b-i: a dropped magnet (affordance.magnet) becomes a source where it lies
         w.eventDispatcher?.on('item_dropped:*', (data) => {
             if (typeof data?.itemId !== 'string') return;
+            if (data.into) return;   // "Put in <receptacle>" (item-drop.js): the item has no world object to attract an NPC
             w.npcNeedsSystem?.world?.dropStale?.(data.itemId);
             w.npcNeedsSystem?.onItemDropped(data.itemId);
         });

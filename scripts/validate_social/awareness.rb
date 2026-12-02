@@ -79,6 +79,7 @@ module ValidateSocial
       issues.concat(id_suffix_checks(ep))
       issues.concat(attack_checks(ctx, ep)) if full?(ep) && attack_artefact_stage?(ep)
       issues.concat(mistake_checks(ep))
+      issues.concat(world_beat_checks(ctx, ep))
       issues.concat(play_checks(ctx, ep))
       issues.concat(practice_checks(ctx, ep))
       issues.concat(guess_checks(ctx, ep))
@@ -616,6 +617,7 @@ module ValidateSocial
       issues.concat(flip_by_choice_checks(ctx, strings['flipDefenderLineByChoice'])) if strings.key?('flipDefenderLineByChoice')
       issues.concat(flip_by_global_checks(ctx, strings['flipDefenderLineByGlobal'])) if strings.key?('flipDefenderLineByGlobal')
       issues.concat(brief_card_checks(strings))
+      issues.concat(world_beat_key_checks(ep, strings))
       if strings.key?('teamLine')
         t = strings['teamLine']
         if !t.is_a?(String) || t.strip.empty?
@@ -692,6 +694,23 @@ module ValidateSocial
         end
       end
       issues
+    end
+
+    WORLD_BEAT_SUFFIXES = %w[Heading Waiting ReadyWait].freeze
+
+    # E3: a strings key that starts worldBeat<Capital> is a beat's copy: <prefix> or <prefix> plus one
+    # of Heading, Waiting, ReadyWait, where <prefix> is "worldBeat" or a beat's own `strings` prefix.
+    # The schema pattern takes any worldBeat[A-Z]... as a prefix, so a misspelt suffix
+    # (worldBeatCornerHeadng) would pass and never be read. Anything else is an error.
+    def self.world_beat_key_checks(ep, strings)
+      prefixes = ['worldBeat']
+      Array(ep['stepAways']).each { |b| prefixes << b['strings'] if b.is_a?(Hash) && b['strings'].is_a?(String) }
+      strings.keys.select { |k| k.to_s.match?(/\AworldBeat[A-Z]/) }.filter_map do |k|
+        next if prefixes.any? { |pre| k == pre || WORLD_BEAT_SUFFIXES.any? { |sfx| k == "#{pre}#{sfx}" } }
+
+        err("strings.#{k} is not read: a world-beat copy key is <prefix> or <prefix> + #{WORLD_BEAT_SUFFIXES.join('/')}, " \
+            "where <prefix> is worldBeat or a stepAways beat's `strings` (#{prefixes.uniq.join(', ')}); check the spelling")
+      end
     end
 
     # E5: strings.flipDefenderLineByGlobal, an ordered list of { global, line, heading? }; the first
@@ -1638,6 +1657,27 @@ module ValidateSocial
         strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
         # the post-defend beat has built-in copy (STEP_AWAY_COPY), so only the other beats warn
         issues << warn_("#{at}: strings.#{pre} has no text; the engine falls back to its generic step-away copy") unless defend || (strings[pre].is_a?(String) && !strings[pre].strip.empty?)
+      end
+      issues
+    end
+
+    # ca20 E3: a mistake beat played in the world names the global its chosen option id is written
+    # to (beat.world.optionGlobal). It must be a declared global, so the write is saved.
+    def self.world_beat_checks(ctx, ep)
+      mistake = ep['mistake']
+      return [] unless mistake.is_a?(Hash) && mistake['beats'].is_a?(Array)
+
+      issues = []
+      mistake['beats'].each_with_index do |beat, i|
+        next unless beat.is_a?(Hash) && beat.key?('world')
+
+        w = "awarenessEpisode.mistake.beats[#{i}].world"
+        name = beat['world'].is_a?(Hash) ? beat['world']['optionGlobal'] : nil
+        if !name.is_a?(String) || name.empty?
+          issues << err("#{w}.optionGlobal must be a string naming a declared global; the option the learner chooses in the world is written there")
+        elsif !ctx.all_globals.key?(name)
+          issues << err("#{w}.optionGlobal '#{name}' is not declared in globalVariables; an undeclared name is not saved")
+        end
       end
       issues
     end

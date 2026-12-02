@@ -199,3 +199,18 @@ test('takeIcon returns no icon outside a browser, and the open hand in one', asy
         globalThis.window = saved;
     }
 });
+
+test('ca20 E2: an authored action with default: true runs the normal interaction, one without applies its list', () => {
+    resetWindow();
+    const sprite = { scenarioData: { id: 'player_laptop', actions: [
+        { label: 'Take it', default: true, do: [{ type: 'set_global', key: 'x', value: true }] },
+        { label: 'Lock the screen', do: [{ type: 'lock_screen', objectId: 'player_laptop' }] }
+    ] } };
+    const list = objectActions(sprite);
+    assert.equal(list.length, 2);
+    list[0].onSelect();
+    assert.equal(globalThis.window._handled, sprite);
+    assert.equal(globalThis.window._applied, undefined);
+    list[1].onSelect();
+    assert.deepEqual(globalThis.window._applied.list, [{ type: 'lock_screen', objectId: 'player_laptop' }]);
+});
