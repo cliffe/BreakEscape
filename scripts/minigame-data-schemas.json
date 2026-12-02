@@ -209,6 +209,7 @@
       "auth",
       "rules",
       "modalConsequences",
+      "confirmText",
       "defaultConsequences",
       "severConsequences",
       "severLockedHint",

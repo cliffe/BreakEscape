@@ -24,6 +24,7 @@ import { writeGlobal } from '../../systems/global-writer.js';
  *   defaultConsequences[] — [ { section, items[] } ] shown when no rule is toggled
  *   severConsequences[] — [ { severity, text } ] shown after sever
  *   modalConsequences[] — strings for the clinical-consequences bullet list in the confirm modal
+ *   confirmText        — optional first line of the confirm modal (default: the hospital wording)
  *
  * Optional params:
  *   severLockedHint:   shown beside SEVER while it is locked (why, and how to unlock it)
@@ -170,8 +171,11 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         const consequences = (this.params.modalConsequences || [])
             .map(c => `<br/>• ${escapeTitle(displayDashes(c))}`)
             .join('');
+        const confirmText = typeof this.params.confirmText === 'string' && this.params.confirmText
+            ? escapeTitle(displayDashes(this.params.confirmText))
+            : 'This will disconnect all clinical zone systems from the enterprise network.';
         return `
-            This will disconnect all clinical zone systems from the enterprise network.
+            ${confirmText}
             <br/><br/>
             <span class="mg-section-label">CLINICAL CONSEQUENCES:</span>
             ${consequences}
