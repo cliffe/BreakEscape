@@ -1093,6 +1093,21 @@ function objectEnd(s, idx) {
   return Infinity;
 }
 
+// index of the '{' opening the object that contains position idx (string-aware, forward scan); 0 if none
+function objectStart(s, idx) {
+  const stack = [];
+  let inStr = false;
+  for (let i = 0; i < idx; i++) {
+    const c = s[i];
+    if (inStr) { if (c === '\\') i++; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === '{' || c === '[') stack.push({ c, i });
+    else if (c === '}' || c === ']') stack.pop();
+  }
+  for (let k = stack.length - 1; k >= 0; k--) if (stack[k].c === '{') return stack[k].i;
+  return 0;
+}
+
 export function scenarioInfo(erb) {
   // npc channel by storyPath
   const channels = {};
@@ -1101,9 +1116,8 @@ export function scenarioInfo(erb) {
   const spRe = /"storyPath"\s*:\s*"([^"]+)"/g;
   let m;
   while ((m = spRe.exec(erb))) {
-    const objStart = erb.lastIndexOf('{', erb.lastIndexOf('"id"', m.index) >= 0 ? m.index : m.index);
-    // walk outwards to the enclosing NPC object: find the nearest earlier "npcType" within the same object
-    const before = erb.slice(Math.max(0, m.index - 1500), m.index);
+    // start at this NPC's own object (F3, milestone R1), so the previous NPC's npcType is not read as ours either
+    const before = erb.slice(Math.max(objectStart(erb, m.index), m.index - 1500), m.index);
     // stop at the end of this NPC's own object, so the next NPC's npcType (a phone NPC listed straight after a person) is not read as ours
     const after = erb.slice(m.index, Math.min(m.index + 1500, objectEnd(erb, m.index)));
     const bt = [...before.matchAll(/"npcType"\s*:\s*"(\w+)"/g)].pop();
@@ -1130,7 +1144,6 @@ export function scenarioInfo(erb) {
     const ak = after.match(/"currentKnot"\s*:\s*"(\w+)"/);
     const kType = (bk ? before.length - bk.index : Infinity) <= (ak ? ak.index : Infinity) ? bk?.[1] : ak?.[1];
     if (kType) homes[basename(m[1])] = kType;
-    void objStart;
   }
   // timed texts
   const texts = [];
