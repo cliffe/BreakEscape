@@ -339,3 +339,10 @@ test('SIEM verdict toast is opt-in: without verdictToast no toast goes out (sis0
         assert.equal(seen.length, 0, 'no toast without the opt-in');
     } finally { mock.timers.reset(); delete window.showNotification; }
 });
+
+test('SIEM verdict toast opt-in is read from the object minigameData too (the live starter path)', () => {
+    const { m } = siemHeld(true, { lockable: { scenarioData: { minigameData: { verdictToast: true } } } });
+    assert.equal(m.verdictToast, true);
+    const { m: off } = siemHeld(true, { lockable: { scenarioData: { minigameData: {} } } });
+    assert.equal(off.verdictToast, false);
+});

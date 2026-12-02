@@ -266,7 +266,8 @@ export class SiemDashboardMinigame extends MinigameScene {
 
         this.timeLimitSec = Number(params.timeLimitSec) > 0 ? Number(params.timeLimitSec) : 180;
         // Opt-in (scenario minigameData "verdictToast": true): repeat the result as a toast after the scene closes
-        this.verdictToast = params.verdictToast === true;
+        // The starter passes only named fields, so also read it from the object's minigameData (live path)
+        this.verdictToast = (params.verdictToast ?? params.lockable?.scenarioData?.minigameData?.verdictToast) === true;
         this.remainingSec = this.timeLimitSec;
         // TODO: For better reusability, support an inline `alerts` array in scenarioData so
         // scenario authors can define alert sets in their own scenario.json.erb without touching
