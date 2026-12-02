@@ -115,7 +115,8 @@ module BreakEscape
     # dispense saved over an inventory POST or sync_state that committed after set_game.
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
-                                          :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :dispense]
+                                          :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :dispense,
+                                          :deduction_fact]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -513,6 +514,10 @@ module BreakEscape
           # Since we're sending the actual inventory, we don't need the starting items
           filtered.delete('startItemsInInventory')
         end
+
+        # P10-S1 (deduction plan §4.1): the case's client view, its pending effects and, once
+        # disclosed, the reveal. Nothing is added without social.deduction.
+        filtered.merge!(@game.deduction_bootstrap_keys)
 
         render json: filtered
       rescue => e
@@ -1469,7 +1474,10 @@ module BreakEscape
             Rails.logger.info "[BreakEscape] Item already in inventory, accepted without revalidation: #{item['type']} / #{item['name']}"
             # R1-S1: a fact earned by a give_item reward arrives here as a held item; its entry is
             # served for the ids the player has earned (the ids come from the client's item; earned_fact_entries answers only earned ones)
-            held_entries = @game.earned_fact_entries(stored_item_fact_ids(item.to_unsafe_h))
+            # P10-S1: in a deduction case the client's copy carries no unearned cell id, so the ids
+            # come from the matching stored copy (deduction plan §4.1)
+            held_source = @game.deduction_case? ? held_inventory_copy(item.to_unsafe_h) : item.to_unsafe_h
+            held_entries = @game.earned_fact_entries(stored_item_fact_ids(held_source))
             return render json: held_entries.empty? ? { success: true, already: true } : { success: true, already: true, facts: held_entries }
           end
           # A dispensed coffee, water or fridge item comes only from POST dispense, which builds it
@@ -2002,6 +2010,18 @@ module BreakEscape
     # POST /games/:id/network/join (ap_id, optional key) -- join an in-game Wi-Fi network
     # through an access point (slice 9.3b sub-slice W, 5.3). The key is compared on the
     # server; an open network sends no key.
+    # POST /games/:id/deduction/fact { fact?, via, id, n? } (P10-S1, deduction plan §5.14 "Earning a
+    # cell"): earns one cell, or with no `fact` the cells of grant `n` of that source. 404 without a case.
+    def deduction_fact
+      authorize @game if defined?(Pundit)
+
+      # The body's `id` names the route's source; params[:id] is the game, so read the body itself
+      result = @game.claim_deduction_fact!(request.request_parameters.slice('fact', 'via', 'id', 'n'))
+      body = result[:body]
+      @game.add_server_writes_to_answer!(body) if result[:status] == :ok
+      render json: body, status: result[:status]
+    end
+
     def network_join
       authorize @game if defined?(Pundit)
 
@@ -3724,6 +3744,7 @@ module BreakEscape
       contents = container_data['contents']&.map do |item|
         item_copy = item.deep_dup
         @game.send(:filter_requires_and_contents_recursive, item_copy)
+        @game.withhold_case_ties!(item_copy) # P10-S1: no cell tie in a container answer (deduction plan §4.1)
         item_copy
       end || []
 
@@ -3796,6 +3817,20 @@ module BreakEscape
     ).freeze
 
     # The revealsFacts ids of an item's stored copy (the same level the stamp reads).
+    # The stored inventory copy an already-held add matches (Game#inventory_includes?'s rule), or the
+    # client's hash when none matches.
+    def held_inventory_copy(item)
+      Array(@game.player_state['inventory']).find do |held|
+        next false unless held.is_a?(Hash)
+
+        if item['id'].present? && held['id'].present?
+          held['id'] == item['id']
+        else
+          held['type'] == item['type'] && held['name'] == item['name']
+        end
+      end || item
+    end
+
     def stored_item_fact_ids(item)
       return [] unless item.is_a?(Hash)
 
@@ -4523,7 +4558,8 @@ module BreakEscape
       # Add to player inventory
       @game.add_inventory_item!(item, fact_source: true)
 
-      result = { type: 'give_item', item: item, success: true }
+      # P10-S1: in a deduction case a nested item's unearned cell id does not ship (deduction plan §4.1)
+      result = { type: 'give_item', item: @game.deduction_case? ? @game.withhold_case_ties!(item.deep_dup) : item, success: true }
       # R1-S1: entries of the facts the item earned (the bootstrap withholds them until earned)
       earned_entries = @game.earned_fact_entries(stored_item_fact_ids(item))
       result[:facts] = earned_entries unless earned_entries.empty?

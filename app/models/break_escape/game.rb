@@ -10,6 +10,7 @@ module BreakEscape
     include CaptureProofs
     include CredentialKeyring
     include EarnedFacts
+    include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
@@ -812,6 +813,7 @@ module BreakEscape
       copy = item.deep_dup
       copy.delete('saved_cards')
       filter_inventory_for_client!(copy)
+      withhold_case_ties!(copy) # P10-S1: no unearned cell id on an answer item (deduction plan §4.1)
       # Step 2b (plan item 3): author notes never ship. One item handed over; Node of an item.
       AuthorNotes.strip_notes!(copy, ScenarioSchema.at('#/definitions/item'))
       copy
@@ -1941,6 +1943,7 @@ module BreakEscape
 
       inventory.deep_dup.tap do |items|
         filter_inventory_for_client!(items)
+        withhold_case_ties!(items) # P10-S1: no unearned cell id in an inventory echo (deduction plan §4.1)
         # Step 2b (plan item 3): author notes never ship. A list of items; Node of a contents list.
         AuthorNotes.strip_notes!(items, ScenarioSchema.at('#/definitions/item/properties/contents'))
       end
@@ -2750,6 +2753,9 @@ module BreakEscape
       withhold_feed_facts!(filtered)
       # S7 review R1-S1: and an item's or a flag reward's fact until it is earned
       withhold_unearned_facts!(filtered)
+      # P10-S1 (deduction plan §4.1): social.deduction ships only as its public view, unearned cells
+      # and every tie to one are withheld. Returns at once without a case.
+      apply_deduction_public_view!(filtered)
 
       # Strip every authored capture secret from the bootstrap: a landing page's capture (the
       # phished portal password), an NPC's usePayload, a mapping's addCapture and an
@@ -3037,6 +3043,9 @@ module BreakEscape
       # deep_dup), after this method's own filtering, with the Node of a room. Covers GET /room/:id,
       # the door answer's roomData from POST /unlock (serve_opened_room) and POST /npc_workaround.
       BreakEscape::AuthorNotes.strip_notes!(room, BreakEscape::ScenarioSchema.at('#/definitions/room'))
+
+      # P10-S1 (deduction plan §4.1): in a case, no item, object or hook in the room ties to a cell
+      withhold_case_ties!(room)
 
       room
     end

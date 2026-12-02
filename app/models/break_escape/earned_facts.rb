@@ -19,7 +19,16 @@ module BreakEscape
     def earned_fact_ids
       ids = Array(player_state['earnedFacts']).grep(String)
       ids.concat(start_item_fact_ids)
-      ids.concat(served_feed_fact_ids)
+      feed = served_feed_fact_ids
+      # P10-S1 (deduction plan §5.14): in a case a cell is earned only through the record's `earned`
+      # (fade-checked), so a post served after its cell faded does not count; `earned` joins the union
+      # and stays outside EARNED_FACTS_CAP. Without a case the record never exists and nothing changes.
+      if deduction_case?
+        cells = deduction_cell_ids
+        feed -= cells unless cells.empty?
+        ids.concat(deduction_earned_cells)
+      end
+      ids.concat(feed)
       ids.reject(&:empty?).uniq.sort
     end
 
@@ -28,6 +37,14 @@ module BreakEscape
     # caller's save! writes the state. Returns the ids newly added.
     def stamp_earned_facts!(ids)
       known = known_intel_fact_ids
+      # P10-S1: in a case, cell ids go to earn_cells! (fade check, the record's `earned`, outside the
+      # cap) and never onto earnedFacts
+      earned_cells = []
+      if deduction_case?
+        cells = deduction_cell_ids
+        cell_ids, ids = Array(ids).partition { |id| cells.include?(id.to_s) }
+        earned_cells = earn_cells!(cell_ids.map(&:to_s))
+      end
       held = player_state['earnedFacts'] = Array(player_state['earnedFacts']).grep(String)
       added = []
       Array(ids).each do |id|
@@ -39,7 +56,7 @@ module BreakEscape
         held << id
         added << id
       end
-      added
+      earned_cells + added
     end
 
     # S7 review R1-S1: deletes from the bootstrap's social.intelFacts every fact that an item's
