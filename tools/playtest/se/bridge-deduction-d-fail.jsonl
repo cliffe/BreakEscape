@@ -1,0 +1,41 @@
+{"cmd": "bootstrap", "tutorial": "decline", "resume": "new", "autoBrief": true}
+{"cmd": "eval", "fn": "async () => { window.__test.throttleFps(20); return true; }"}
+{"cmd": "note", "message": "bridge-deduction-d-fail (partial): the lost lift in car 1 and the steward's fallback topic. The lift event is emitted from the console (exercised, not earned). Stops, punch, KO, wrong call and loss credits are pending the fixture's round 3."}
+{"cmd": "moveToNear", "id": "ded_d_steward"}
+{"cmd": "interact", "id": "ded_d_steward"}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "mg", "action": "chooseMatching", "args": ["Ms Sato in 1A"]}
+{"cmd": "waitFor", "kind": "global", "name": "se_intel_d_sato_want", "expected": true, "timeoutMs": 15000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "mg", "action": "chooseMatching", "args": ["Ms Chen in carriage 2"]}
+{"cmd": "waitFor", "kind": "global", "name": "se_intel_d_chen_want", "expected": true, "timeoutMs": 15000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "mg", "action": "chooseMatching", "args": ["Mr Mensah in carriage 5"]}
+{"cmd": "waitFor", "kind": "global", "name": "se_intel_d_mensah_want", "expected": true, "timeoutMs": 15000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* F1 three topics: steward wary at -30; no glass topic yet */ const G=window.gameState.globalVariables; return G.ded_d_steward_influence===-30 && G.ded_d_steward_wary===true && G.d_glass_smudged===false && !(window.__test.minigame.getState().dialogue.choices||[]).some(x=>/glass/i.test(x.text)); }"}
+{"cmd": "mg", "action": "chooseMatching", "args": ["let you get on"]}
+{"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 15000}
+{"cmd": "eval", "fn": "async () => { /* F1 lost lift (console event): d_glass_smudged set, the titled hint shows, no ring held */ window.eventDispatcher.emit('fingerprint_collected:ded_d_devries',{objectId:'d_glass',identified:false,quality:0.5}); const t0=Date.now(); while(Date.now()-t0<6000 && !(window.__toastLog||[]).some(t=>/didn.t give a name/.test(t.message))) await new Promise(r=>setTimeout(r,200)); const G=window.gameState.globalVariables; return G.d_glass_smudged===true && G.se_intel_d_devries_carry_1!==true && (window.__toastLog||[]).some(t=>t.title==='Night train' && /give a name/.test(t.message)); }"}
+{"cmd": "moveToNear", "id": "ded_d_steward"}
+{"cmd": "interact", "id": "ded_d_steward"}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "mg", "action": "chooseMatching", "args": ["Whose glass was that"]}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* F1 the glass question while wary gets the vague line: nothing granted */ const G=window.gameState.globalVariables; return G.se_intel_d_devries_carry_1!==true && (G.ded_d_steward_wary===true); }"}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "mg", "action": "chooseMatching", "args": ["Thank you"]}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => new Promise(r=>setTimeout(()=>r(true),1500))", "timeoutMs": 10000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* F1 the kind word: influence -10, wary cleared */ const G=window.gameState.globalVariables; return G.ded_d_steward_influence===-10 && G.ded_d_steward_wary===false && G.ded_d_steward_kind_given===true; }"}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "mg", "action": "chooseMatching", "args": ["Whose glass was that"]}
+{"cmd": "waitFor", "kind": "global", "name": "se_intel_d_devries_carry_1", "expected": true, "timeoutMs": 15000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* F1 the fallback grants the sigil ring at -25 */ const G=window.gameState.globalVariables; return G.se_intel_d_devries_carry_1===true && G.ded_d_steward_influence===-25; }"}
+{"cmd": "mg", "action": "chooseMatching", "args": ["let you get on"]}
+{"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 15000}
+{"cmd": "sync"}
+{"cmd": "quit"}
