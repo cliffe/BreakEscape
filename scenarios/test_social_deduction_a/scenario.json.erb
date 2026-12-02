@@ -369,14 +369,14 @@
             },
             {
               "eventPattern": "global_variable_changed:a_coatcheck_1",
-              "condition": "value === true && globalVars.a_coatcheck_2",
+              "condition": "value === true && globalVars.a_coatcheck_2 && !globalVars.deduction_closed",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Count what's left."
             },
             {
               "eventPattern": "global_variable_changed:a_coatcheck_2",
-              "condition": "value === true && globalVars.a_coatcheck_1",
+              "condition": "value === true && globalVars.a_coatcheck_1 && !globalVars.deduction_closed",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Count what's left."
