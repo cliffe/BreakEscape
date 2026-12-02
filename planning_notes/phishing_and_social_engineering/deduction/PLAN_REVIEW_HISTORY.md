@@ -983,3 +983,13 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **Minors.** Skipped solved task reaches the browser (`skippedTasks`); Finish rechecks conclusions; `source: 'mail'` and via-only matching; `unlock_object` branch; bootstrap filters the payload only; retry clears `deduction_verdict_<s>`; `ded_pc` written at enqueue; test file rename; ownership gaps (C2a on `opus55`, `around_action` line, DL28/DL29 in C2b-2, `globalVarOnKO` in DL33, risk 24, ink-text example); tamper is at most once; D6 to D10, D12, D13 text fixes.
 - **Not fixed.** C2-D11 (C's first wrong call as a shortcut: a design decision for the planner). C2-D1, D3, D4 left to the leak fixer.
 - **Collisions.** None seen; edits were small, found by text, and the plan file is shared, so the commit holds whatever the leak fixer had written at that moment.
+
+## Round C2 fixes (leaks)
+
+2026-12-02. opus55 fixer for `reviews_2026-12/C2_DESIGN.md` C2-D1, D3, D4, and D11 (handed over by the orchestrator after the engine fixer left it).
+
+- **C2-D1 (blocker).** `debrief.closingLine` is server-held: Removed in §4.1, sent in `deductionReveal`, read from there by §6.7; invariant 10, T10 and §11.9 check it.
+- **C2-D3.** "Text parity" beside outcome parity (§3.9, §7.10): shipped words never pair a suspect with an unearned cell's clue; DL32(f) warns where it can see names next to clue words. A's key credits name the role; C's reader hint moves into the cell's text.
+- **C2-D4, option (a), adopted by the orchestrator pending the user.** In a case the server withholds what ties an item, object or hook to a cell (§4.1 "Room and NPC data in a case"): unearned `revealsFacts` ids, cell grants in shipped actions (a route form resolved by `deduction/fact` with no `fact`), hooks on `se_intel_<cell>` (now `onEarn`, a server-run `set_global` list), and text-form timeline entries (fact form, new packet P10-CB, Sonnet). Inventories ship under a comparable-items rule. T10 scans room and container answers; §1 softened; §13.8 records the decision and the best-effort limits. DL14, DL27 and DL32(f) gain checks; P10-S1, P10-U1 and P10-E scopes grow.
+- **C2-D11.** C's HaX code is gated on no contact left to open the bedroom; the contacts' offer is a charged ask, so a first wrong call costs something in play.
+- **Left.** Ink stays served whole; NPC inventories, object texts and the skeleton's slot counts ship (listed in §13.8). The user should confirm option (a).

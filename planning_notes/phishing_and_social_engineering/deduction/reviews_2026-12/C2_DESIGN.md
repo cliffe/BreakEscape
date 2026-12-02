@@ -11,6 +11,7 @@ Line numbers are the plan's at HEAD (6593d7fd tree). "User" says whether the fix
 ### C2-D1 (blocker) `debrief.closingLine` ships in the bootstrap and names the solution in A, B and C
 
 **Outcome (round C2 fix, engine and minors):** not fixed here: a leak fix, owned by the opus55 fixer working in the plan at the same time.
+**Outcome (round C2 fix, leaks):** fixed (plan §4.1, §4.10 invariant 10 and T10, §6.7, §7.10, §11.9): `debrief.closingLine` moves from Kept to Removed and is sent in `deductionReveal`; T10 asserts it is absent before disclosure and present in the reveal. No fixture text changes.
 
 §4.1 "What the browser receives" (plan ~959-963) keeps `debrief.closingLine` "as authored" in the public
 view, and T10 (§4.10 invariant 10, ~1516-1521) does not list it among the removed keys. The fixtures'
@@ -43,6 +44,7 @@ Novak's "taken down for nothing" line removed (two of three) gives the error. Us
 ### C2-D3 (major) Shipped text, not only conditions, names who holds a deciding clue
 
 **Outcome (round C2 fix, engine and minors):** not fixed here: a leak fix, owned by the opus55 fixer.
+**Outcome (round C2 fix, leaks):** fixed (plan §3.9 "Text parity" beside outcome parity, §7.10, §8 DL32(f) warning on a suspect's name next to a clue word in shipped strings, §11.5 cases). A's key credits lines name the role ("the keyholder"), and their conditions read only the player's choice or a neutral global; C's reader hint is dropped from the trigger, and the cell's own text, sent with the claim, says it (the P10b-E4 re-key stays a 10b follow-up). The dialogue review covers what the lint cannot see.
 
 Outcome parity (§3.9, §7.10, DL32(c), T10) checks what a condition tests. Line text that ships whole is not
 checked, and two fixtures put a deciding clue in it:
@@ -66,6 +68,7 @@ name or id next to a marked clue's label in shipped strings; the dialogue review
 ### C2-D4 (major) Room payloads carry clue content and the unique-item hook; T10 and §13.8 do not cover them
 
 **Outcome (round C2 fix, engine and minors):** not fixed here: a leak fix needing the user's choice; owned by the opus55 fixer.
+**Outcome (round C2 fix, leaks):** fixed with option (a), adopted by the orchestrator pending the user's confirmation (plan §4.1 "Room and NPC data in a case", §5.14, §13.8). `withhold_case_ties!` in `deduction_case.rb`, at the end of `filtered_room_data`, on `GET /container` and in the public-view step, strips unearned cells' `revealsFacts` ids (the server earns from its stored copy; the add answer's `facts` drive the client grant), rewrites cell grants in shipped actions to a route form the server resolves (`deduction/fact` with no `fact`), drops hooks on `se_intel_<cell>` (authored as server-run `onEarn` writing a neutral global; A's HaX call uses it), and drops text-form timeline entries on a cell (fact form, text in the cell's `timeline`, packet P10-CB; D's guard log). NPC inventories ship, under a comparable-items rule (A and D: every guest or passenger holds a neutral "Key"). T10 gains a room scan; §1 is softened; §13.8 lists the best-effort limits. Non-case payloads stay byte-identical (invariant 6, golden room answers in §11.9).
 
 `GET /room/:id` serves `filtered_room_data` (`app/models/break_escape/game.rb:3004-3041`), which strips
 `requires`, locked contents, networks and author notes, but keeps NPC `itemsHeld` (with each item's id,
@@ -160,6 +163,7 @@ show "a wrong call changes what you can do next", gate HaX's code on the bedroom
 contact left to open it) or make it cost something (HaX's trust line). Planner's call. User: no.
 
 **Outcome (round C2 fix, engine and minors):** not fixed: the reviewer calls it the planner's call (gate HaX's code on the bedroom being unreachable, or add a trust cost); it needs a design decision on C's fixture, not a text edit.
+**Outcome (round C2 fix, leaks):** fixed (plan §9.3, §8 derived sets, C's wrong bridge, §13 row): HaX's office code is gated on the keycard being revoked and both contacts who could open the bedroom being out of the scene (sent to wait or knocked out); the contacts' bedroom offer is a charged ask (15 influence, can meet a wary refusal). A first wrong call now costs the keycard plus a contact's favour; HaX's code is only the safety net. DL6 still passes through the contact's door and the bag's code.
 
 ### C2-D12 (minor) §13.8's parity item: clear enough to decide, but say what parity does not cover
 The item states the trade well (shared sentences vs a server-composed list). Add one sentence: parity
