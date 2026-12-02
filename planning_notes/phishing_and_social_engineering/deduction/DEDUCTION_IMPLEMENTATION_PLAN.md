@@ -6244,6 +6244,11 @@ Persistence and the opt-in checks the board packets own (§4.10):
     only).
   - DL31: the mutation in its §8 row (Okoro grants her own device cell): the ⚠️; the same with a `_why`
     on the route is quiet.
+  - DL32: the mutations in its §8 row ((a), (c), (d) and (e)), each the fixture-level error; quiet cases: B's
+    `b_okoro_grievance` (a slot word), A's ten all-guest credits lines, a credits line on
+    `deduction_wrong_calls >= 1`, a condition testing `right_guilty || right_clear` for one suspect, and
+    Venn's `lose_ally` on both lists. Those of (a), (c) and (d), served by the Rails bootstrap, fail T10's
+    outcome-parity scan or its skeleton-key check (§4.10).
   - DL1: B with `nudge` removed (the error; co-fires: none; DL5, DL6, DL8 and DL21 are skipped after it,
     as after any DL1 error).
   - DL10 and DL5 with `guiltyCount`: B with `"guiltyCount": 1` and "One of them is working for ENTROPY."
