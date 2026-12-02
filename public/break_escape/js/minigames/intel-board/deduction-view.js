@@ -297,7 +297,7 @@ export function renderDebrief(root, dm, handlers) {
         if (c.alreadyHeld) {
             card.append(h('h4', { class: 'ded-h', text: H.alreadyHeld }), h('ul', { class: 'ded-list ded-already' }, c.alreadyHeld.labels.map((l) => h('li', { text: l }))));
         }
-        if (c.settling && !c.early) {
+        if (c.settling && !(c.early && GOOD.has(c.outcome))) { // an early right call names it in its early line
             card.append(h('h4', { class: 'ded-h', text: H.settling }), h('ul', { class: 'ded-list ded-settling' }, c.settling.map((e) => h('li', { 'data-closed': String(!!e.closed), text: e.line }))));
         }
         if (c.notRuledOut) card.appendChild(h('p', { class: 'ded-line ded-ruled-out', text: c.notRuledOut.line }));
