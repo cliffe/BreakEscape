@@ -32,7 +32,7 @@ const settle = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise(
 put('package.json', '{"type":"module"}');
 put('core/rooms.js', 'export const rooms = {};');
 put('systems/ink/ink-engine.js', 'export default class InkEngine {}');
-put('config.js', "export const CSRF_TOKEN = 'x';");
+put('config.js', "export const CSRF_TOKEN = 'x'; export const API_BASE = '/g'; export function getApiBase() { return '/g'; } export function getCsrfToken() { return 'x'; }");
 put('ui/info-label.js', 'export function setHudLabel() {} export function clearHudLabel() {}');
 put('systems/forced-minigame-guard.js', read('systems/forced-minigame-guard.js'));
 put('systems/consumables.js', read('systems/consumables.js'));
@@ -143,7 +143,6 @@ test('guard: blockingInventory blocks with no current minigame; absent, the guar
 });
 
 // ---- api-client.js feedPost (U1a's hunk) --------------------------------------------------------------
-put('config.js', "export const API_BASE = '/g'; export const CSRF_TOKEN = 'x';");
 const apiSrc = read('api-client.js');
 const { ApiClient } = await import(put('api-client.js', apiSrc));
 

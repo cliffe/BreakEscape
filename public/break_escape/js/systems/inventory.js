@@ -853,6 +853,8 @@ export async function addToInventory(sprite) {
         // Nor for an item the server has already added itself (slice 9.3a: the link item
         // a plant answers with, showServerItem).
         const gameId = window.breakEscapeConfig?.gameId;
+        // The add answer, kept for its facts map (deduction plan 5.5: in a case it can earn cells)
+        let addAnswer = null;
         if (gameId && !sprite._restoredFromSave && !sprite._serverAdded) {
             try {
                 // Create item data with ID from scenario if available
@@ -870,6 +872,9 @@ export async function addToInventory(sprite) {
                     ...(sprite.sourceResourceId && !sprite.sourcePcId
                         ? { source_resource_id: sprite.sourceResourceId, transfer: sprite.transfer || 'move' } : {})
                 });
+                // In a deduction case the answer can carry server writes: a clientTs taken at dispatch
+                const inCase = !!window.deductionRuntime;
+                const clientTs = inCase ? window.stateSync?.nextClientTs?.() : undefined;
                 const response = await fetch(`/break_escape/games/${gameId}/inventory`, {
                     method: 'POST',
                     credentials: 'same-origin',
@@ -899,6 +904,10 @@ export async function addToInventory(sprite) {
 
                 // The entries of the facts this add earned (R1-S1): in before the facts are granted
                 mergeEarnedFactEntries(result.facts);
+                addAnswer = result;
+                if (inCase && (result.serverGlobals || result.serverCompletedTasks || result.serverMissionConcluded)) {
+                    window.stateSync?.applyServerWrites?.(result, clientTs);
+                }
 
                 // Server accepted - continue with local inventory update
                 console.log('Server validated item collection:', result);
@@ -965,7 +974,7 @@ export async function addToInventory(sprite) {
         // Special handling for keys - group them together
         if (sprite.scenarioData.type === 'key') {
             // The server stamps a key's facts on its add too (S7, R1-C17)
-            grantRevealedFacts(sprite.scenarioData);
+            grantRevealedFacts(sprite.scenarioData, addAnswer);
             // addKeyToInventory is synchronous and returns a bare boolean.
             return addKeyToInventory(sprite)
                 ? { ok: true, reason: 'added' }
@@ -986,7 +995,7 @@ export async function addToInventory(sprite) {
                 receiveRewardNote(sprite.scenarioData);
             }
             // The server stamped a notes item's facts on its add too (S7)
-            grantRevealedFacts(sprite.scenarioData);
+            grantRevealedFacts(sprite.scenarioData, addAnswer);
             return { ok: true, reason: 'added' };
         }
 
@@ -1140,7 +1149,7 @@ export async function addToInventory(sprite) {
         // through window.applyActions so this module takes no static import. The grant is
         // flip-only, so a restore on reload (the fact is already in the saved globals) says
         // and changes nothing.
-        grantRevealedFacts(sprite.scenarioData);
+        grantRevealedFacts(sprite.scenarioData, addAnswer);
 
         return { ok: true, reason: 'added' };
     } catch (error) {
@@ -1165,9 +1174,13 @@ function mergeEarnedFactEntries(map) {
     }
 }
 
-// Grant the intel facts an item reveals (its `revealsFacts` ids), once each.
-function grantRevealedFacts(data) {
-    const ids = Array.isArray(data?.revealsFacts) ? data.revealsFacts : [];
+// Grant the intel facts an item reveals (its `revealsFacts` ids), once each. In a deduction case the
+// add answer's `facts` map can also name cells the add earned (deduction plan 5.5): those ids too.
+function grantRevealedFacts(data, answer = null) {
+    const own = Array.isArray(data?.revealsFacts) ? data.revealsFacts : [];
+    const map = window.deductionRuntime && answer?.facts && typeof answer.facts === 'object' && !Array.isArray(answer.facts)
+        ? Object.keys(answer.facts) : [];
+    const ids = map.length ? own.concat(map) : own;
     if (!ids.length || typeof window.applyActions !== 'function') return;
     const seen = new Set();
     for (const id of ids) {
