@@ -970,5 +970,5 @@ Opus for the server sections (§4.1, §4.10, §5.14, P10-S1 to S3).
 - **Text.** Tamper lists mix innocent and guilty cells (C1-2); §3.3, §3.4, §6.2, §6.3, §7.2, §7.9, §9.5,
   §13.1, P1, §1 and the `guiltyCount` note (C1-9 to C1-21).
 
-Not done: `SERVER_SOLUTION_DESIGN.md` still describes the old cell ids and does not state parity; the K
-packets must write every suspect's accusation knot with both arms (§7.4).
+Not done: `SERVER_SOLUTION_DESIGN.md` does not state outcome parity (the plan supersedes it). The K
+packets must write every suspect's accusation knot with both arms (§7.4); no lint can check the tone.
