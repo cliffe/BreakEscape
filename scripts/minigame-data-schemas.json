@@ -210,6 +210,8 @@
       "rules",
       "modalConsequences",
       "confirmText",
+      "consequencesLabel",
+      "rulesIntro",
       "defaultConsequences",
       "severConsequences",
       "severLockedHint",

@@ -25,6 +25,8 @@ import { writeGlobal } from '../../systems/global-writer.js';
  *   severConsequences[] — [ { severity, text } ] shown after sever
  *   modalConsequences[] — strings for the clinical-consequences bullet list in the confirm modal
  *   confirmText        — optional first line of the confirm modal (default: the hospital wording)
+ *   consequencesLabel  — optional heading of the confirm modal's consequences list (default: CLINICAL CONSEQUENCES:)
+ *   rulesIntro         — optional opening sentence of the rules panel (default: the "N legacy exception rules ..." wording)
  *
  * Optional params:
  *   severLockedHint:   shown beside SEVER while it is locked (why, and how to unlock it)
@@ -174,10 +176,13 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         const confirmText = typeof this.params.confirmText === 'string' && this.params.confirmText
             ? escapeTitle(displayDashes(this.params.confirmText))
             : 'This will disconnect all clinical zone systems from the enterprise network.';
+        const consequencesLabel = typeof this.params.consequencesLabel === 'string' && this.params.consequencesLabel
+            ? `<span class="mg-section-label">${escapeTitle(displayDashes(this.params.consequencesLabel))}</span>`
+            : '<span class="mg-section-label">CLINICAL CONSEQUENCES:</span>';
         return `
             ${confirmText}
             <br/><br/>
-            <span class="mg-section-label">CLINICAL CONSEQUENCES:</span>
+            ${consequencesLabel}
             ${consequences}
             <br/><br/>
             <span class="mg-section-label">DUAL AUTHORISATION STATUS:</span>
@@ -388,10 +393,13 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         const anyToggled = rules.some(r => this.ruleStates[r.id]);
 
         if (!this.rulesReviewedSet) {
+            const rulesIntro = typeof this.params.rulesIntro === 'string' && this.params.rulesIntro
+                ? escapeTitle(displayDashes(this.params.rulesIntro))
+                : `<span class="nsm-warn-text">${ruleCount} legacy exception rule${ruleCount !== 1 ? 's' : ''}</span>
+                    currently bridge enterprise and clinical zones.`;
             html += `
                 <div class="nsm-cons-intro">
-                    <span class="nsm-warn-text">${ruleCount} legacy exception rule${ruleCount !== 1 ? 's' : ''}</span>
-                    currently bridge enterprise and clinical zones.
+                    ${rulesIntro}
                     <br/><br/>
                     Click each orange dashed line on the map (or its ! marker) to see what it carries and what cutting it would cost. SEVER unlocks once you have opened one.
                 </div>
