@@ -1,6 +1,7 @@
 require 'test_helper'
 require_relative '../../support/deduction_case_scenario'
 require_relative '../../support/access_social_scenario'
+require_relative '../../support/deduction_t5'
 
 # P10-S2, plan §11.9 "Verdicts, close, retry, favour", "The lock", "Server-written globals" and the four
 # earn-path answers (inventory add, feed_post, submit_flag, a flag lock's /unlock).
@@ -61,28 +62,41 @@ module BreakEscape
     end
 
     # ---------------------------------------------------------------- non-case answers (T5)
-    # Recorded at the packet's starting commit (7346d7550), before its first app edit.
+    # Full golden bodies (invariant 6), recorded at 4d230b298 (the commit before P10-S2's first app edit,
+    # 95a214537^) from a sparse worktree of that commit; see test/fixtures/deduction_s2. Game ids and
+    # time stamps are masked. Write mode: DEDUCTION_S2_WRITE=1.
+    GOLDEN_DIR = File.expand_path('../../fixtures/deduction_s2', __dir__)
+
+    def assert_golden(name, body, game)
+      live = JSON.pretty_generate(DeductionT5.mask(body, game.id))
+      path = File.join(GOLDEN_DIR, "#{name}.json")
+      if ENV['DEDUCTION_S2_WRITE'] == '1'
+        FileUtils.mkdir_p(GOLDEN_DIR)
+        File.write(path, "#{live}\n")
+      end
+      assert_equal File.read(path).chomp, live
+    end
+
     test 'a non-case inventory add answer is unchanged' do
       game = game_for(flag_scenario(with_case: false))
       body = add_item(game, { id: 'evidence', type: 'notes', name: 'Evidence' })
       assert_equal %w[facts success], body.keys.sort
-      assert_equal %w[c_a_item plain_fact], body['facts'].keys.sort
+      assert_golden('inventory_add', body, game)
     end
 
     test 'a non-case submit_flag answer is unchanged' do
       game = game_for(flag_scenario(with_case: false))
       body = submit(game, FLAG_ONE)
-      assert_equal %w[completedTasks flag flagId message rewards success testFlagAlias updatedTasks vmId], body.keys.sort
       assert_equal true, body['success']
-      assert_equal [], body['completedTasks']
       assert_equal %w[grant_fact], body['rewards'].map { |r| r['type'] }
+      assert_golden('submit_flag', body, game)
     end
 
     test 'a non-case flag lock /unlock answer is unchanged' do
       game = game_for(flag_scenario(with_case: false))
       body = unlock_flag_safe(game, FLAG_ONE)
-      assert_equal %w[completedTasks rewards success type updatedTasks], body.keys.sort
       assert_equal %w[grant_fact], body['rewards'].map { |r| r['type'] }
+      assert_golden('unlock_flag_safe', body, game)
     end
 
     test 'a non-case feed_post answer is unchanged' do
@@ -92,7 +106,7 @@ module BreakEscape
       )
       post feed_post_game_url(game), params: { npc_id: 'jake' }, as: :json
       body = response.parsed_body
-      assert_equal %w[done fact index npcId person post seq site], body.keys.sort
+      assert_golden('feed_post', body, game)
     end
 
     # ---------------------------------------------------------------- a schema-shaped case
