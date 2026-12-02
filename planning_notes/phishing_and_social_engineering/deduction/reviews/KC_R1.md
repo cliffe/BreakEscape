@@ -168,3 +168,111 @@ All ten fixed; none withdrawn or deferred. Line numbers are as committed.
 - F10 fixed: `t_c_badge` now keyed on `{ cardId: "c_novak_badge", targetId: "c_garage", success: true }` (payload checked in `rfid-minigame.js:339,427-428,455-456`; the clone keeps the card id).
 
 Proof: validator `--strict-social --no-graph` 0 errors, 6 warnings; ink compiled; dialoguelint none; inkcheck and loopcheck clean.
+
+# Round 2 (P10-R2)
+
+Reviewer: fresh read-only reviewer. Scope: commits 9e46ca5bf and 5e5b08e46 ("P10-K-C: review R1
+fixes") against round 1, the fixture as it stands, and plan §7.1, §7.2 and §9.3. Line numbers are at
+the branch head.
+
+## Round 1 findings
+
+| R1 | Status | Check |
+|---|---|---|
+| F1 | Fixed | `press` is sticky and grant-free in both witnesses (`ded_c_ahmed.ink:43,66-72`, `ded_c_baptiste.ink:159,170-178`) and goes to `charge`. Walked: three presses on a fresh contact give 0, -15, -30, past `wary` (-20); the fourth press gets the wary answer at no cost (Ahmed via `=== wary`, Baptiste inline). Baptiste's wary door refusal and HaX's `ded_c_baptiste_wary` term (`ded_c_handler.ink:61`) are now live, so §9.3's C2 bridge step has a path. The parity side effect is N1. |
+| F2 | Fixed | Choice, grant line and cell text are on the quarry (`ded_c_ahmed.ink:42,62`, `scenario.json.erb:698`); nothing else contradicts the door log. |
+| F3 | Fixed | Both keys in `c_door_log.minigameData` (`scenario.json.erb:571-572`) and in `log_filter_terminal.optional`; the minigame reads them (`log-filter-minigame.js:205-206,1186,1489-1491`). Wording: N3. |
+| F4 | Fixed | Two `missed_guilty` notes split on `se_intel_c_novak_kit_2`; each is true on its own run. |
+| F5 | Fixed | `t_c_bedroom_open` (`scenario.json.erb:195-196`) matches the emit (`unlock-system.js:1879-1885`; `doorProperties.connectedRoom` is the far room, `doors.js:518-520`), so a keycard opening sets `c_bedroom_opened` and hides both asks. The DL16 warning is noise here: the NPC path sets the same global with its own `#set_global` on the unlock line (`ded_c_ahmed.ink:85`, `ded_c_baptiste.ink:186`). Accepted; no finding. |
+| F6 | Fixed | `ded_c_handler.ink:72`. |
+| F7 | Fixed | Three Narrator lines say SAFETYNET. The plan's §9.3 route table still says SAFENET (plan owner). |
+| F8 | Fixed | `scenario.json.erb:154-155`. Walked: `c_sleeper_escaped` with no wrong call means no guilty verdict was made at all (the only sleeper was missed), so "kept faith with everyone" is true on every run that shows it. |
+| F9 | Fixed in part | `c_garage_sign` exists, but its text contradicts the log (N2) and it hangs four tiles from the door (N4). |
+| F10 | Fixed | `where: { cardId: "c_novak_badge", targetId: "c_garage", success: true }` matches the success emit at a plain `requires` reader (`rfid-minigame.js:491-501`: `cardId` is `savedCard.card_id`, `:411`; `targetId` is the door's `connectedRoom`, `:317-320`). The clone keeps `card_id` from Novak's `rfidCard` (`chat-helpers.js:426-431`, `scenario.json.erb:409`). Failure emits (`:426-434`, `:454-463`) carry `success: false`, so they never match. A tap of her physical card emits no `card_emulated`; the door log still grants her cell, as before the re-key. |
+
+## New findings
+
+### N1 (major) The guilty contact is the only one with no influence: the mechanic tells
+
+`social.deduction.suspects` is all three contacts (`scenario.json.erb:718`); `solution` makes Novak
+the sleeper (`:745`). `social.characters` gives the §7.2 witness block to Ahmed and Baptiste only
+(`:592-611`), so the two witnesses are exactly the two clear suspects. What the player sees follows
+from that: the in-chat influence bar and number are mounted for every `social.characters` entry and
+default on (`person-chat-minigame.js:231`, `social-influence.js:146-157`), a world pip appears over a
+moved witness (`npc-influence-pips.js:24-50`), the kind word moves the bar for two contacts and does
+nothing for the third (`ded_c_novak.ink:272-275`). R1's `press` sharpens it: the same question,
+word for word, costs influence and ends in a refusal for Ahmed and Baptiste and is free and always
+answered for Novak (`ded_c_novak.ink:263-265`). A player who asks all three the same thing learns
+"one of these is not like the others", and that one is the sleeper. §7.1 says "the board decides
+guilt; the voice never does"; a per-suspect mechanic is a louder voice than tone. The asymmetry is
+in the plan (§9.3 "both contacts carry the witness influence block"), so R1's tone read could not
+catch it; R1's own fix (F1, "uncharged for Novak, for tone parity") made it plainer.
+**Fix:** give Novak the same witness block: a `social.characters.ded_c_novak` entry like Baptiste's
+(`:602-611`), the globals `ded_c_novak_influence`, `_questions`, `_wary`, `_kind_given`, `_reported`
+declared and in `syncedVars`, `EXTERNAL se_influence` and a `charge` knot in her ink; `press` goes
+to `charge` with a wary branch at no cost ("I've answered that. Ask someone else."), and her kind
+word gives +20 once. Keep `show_kit` uncharged (as Baptiste's) and the badge choice free and offered
+wary or not (§9.3). Nothing reads `ded_c_novak_wary`, so HaX's gate and the atoms do not change.
+Optional for full parity: make Ahmed's `show_kit` uncharged too (his hub keeps three charged topics:
+gossip, press, door). Plan owner: §9.3 "both contacts carry" becomes "all three contacts carry".
+Re-run the validator after (a witness with no grant of its own may warn).
+
+### N2 (major) The garage sign contradicts the door log
+
+`scenario.json.erb:320` "Garage: Irena Novak's badge only." But the log has `t.ahmed`, `c.baptiste`
+and `maint.svc` opening that door (`:535-542`), and both verified alibis rest on those swipes
+(`:639`, `:706`). The same class as R1's F2: a careful player who reads both decides one is false,
+and the false one may be the record that clears two contacts. It also points at Novak alone beside
+the door whose log holds her 03:40 swipe.
+**Fix:** "Garage: house badges only. The reader logs every swipe. Ask Irena Novak if you need in."
+It names the log, keeps Novak as the way in (her badge choice, `ded_c_novak.ink:246`), and matches
+the rows.
+
+### N3 (minor) The door log's cue says "at all"; the reject header still says "NOT THIS ONE"
+
+`scenario.json.erb:571` "Flag the one badge that should not be at this door at all." The maintenance
+badge belongs at the door on weekdays (its `accountHistory.role`, `:564`); what is wrong is the hour,
+as `flagConfirmBody` (`:575`) and `flagRejectedBody` ("no business here tonight", `:572`) say.
+**Fix:** "Every contact's swipe goes on your board when you finish. Flag the one badge with no business
+at this door that night." Separately, the overlay title is fixed in the engine ("NOT THIS ONE",
+`log-filter-minigame.js:1180`); it shows for every contact row alike, so it tells nothing about guilt,
+and the new body frames it. Accept, or an optional `flagRejectedTitle` for the minigame owner later.
+
+### N4 (minor) The sign hangs four tiles from the garage door
+
+The lounge's west door sits at tile row 2 (door alignment `c_garage east->c_lounge (16, 80)`), but the
+sign is at `{ x: 2, y: 6 }` (`scenario.json.erb:319`) while its observations say "beside the garage
+door". The comms sign (`:329`) sits one row from its door.
+**Fix:** `{ "x": 1, "y": 3 }` or the nearest free tile to the door; check in a render.
+
+## Tone parity (re-read after the rewording)
+
+Read with the truth hidden. `press` answers: Ahmed "At the stove, mostly. ... Why, what have you
+heard?", Baptiste "Out for the shopping, then home for my crossword. Why, who's asking?", Novak
+"Working late, same as every night. Is this an interview?". Each is a short plain answer ending in a
+mildly defensive counter-question; none hints at a plan, payer or threat, and each fits that
+contact's log rows (Ahmed out and back by 19:48, Baptiste by 21:15; Novak's is untagged story). Each
+contact still has one guarded and one warm line. No tone finding; the tell is the mechanic (N1). Small
+note, not a finding: Ahmed's wary line hints at the kind word, Baptiste's does not
+(`ded_c_baptiste.ink:174`); both are clear, so it tells nothing.
+
+## Proof (re-run here)
+
+- Validator `--strict-social --no-graph`: exit 0, "0 errors (0 known), 6 warnings" (DL16 on
+  `t_c_bedroom_open`, the expected `c_comms_seal`, revoke, two graph and one timing warning).
+- Fresh inklecate output equals the committed JSON for all four stories.
+- dialoguelint: "Totals by rule: none".
+- inkcheck: Ahmed and Baptiste at `start`/`hub` clean (24 and 20 paths, 0 failing), also with
+  `<s>_wary=true` and `c_keycard_revoked=true`; Novak and HaX clean (HaX also with the gate's globals).
+- loopcheck: all four, no runtime errors over 200 steps x 6 strategies.
+- Door alignment 4/4 OK.
+
+## Counts (round 2)
+
+| Severity | Count | Findings |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 2 | N1, N2 |
+| Minor | 2 | N3, N4 |
+| R1 fixed | 9 | F1-F8, F10 |
+| R1 fixed in part | 1 | F9 (see N2, N4) |
