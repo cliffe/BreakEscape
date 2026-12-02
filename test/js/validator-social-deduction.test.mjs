@@ -3,6 +3,7 @@
 // are DL17's and DL21's small fixtures. Each bad case is a one-change mutation of B (or of its small fixture). A case
 // passes when the output holds the expected message and no message from any other DL rule but the listed co-fires.
 // Staged co-fires (§8): P10-C2b has turned on every co-fire from its rules (DL6, DL9); AFTER_C2B is empty.
+// after_wrong/, opening/ and favour/ are the small fixtures of the end of this file (P10-C2b part d).
 // The fixture is copied into a temp repo_root at the same relative path (as validator-social-pretext.test.mjs does)
 // and ValidateSocial.check runs in-process with valid_item_types: nil and scenario_dir: the temp copy.
 // Run with: bin/test-js test/js/validator-social-deduction.test.mjs
@@ -466,18 +467,6 @@ test('DL14: references, keys and the solved task', { skip }, () => {
   expectOnly(r[8], 14, "onEarn.b_okoro_access holds 'emit_event'");
 });
 
-test('DL14 favour room: a favour sent to a room that already holds a route to that suspect warns', { skip }, () => {
-  const favour = (room) => (j) => {
-    (j.rooms[room].objects ||= []).push({ type: 'tablet', id: 'b_rota', name: 'Rota tablet', takeable: true });
-    j.globalVariables.deduction_favour_ded_b_haddad = false;
-    ded(j).favours = { ded_b_haddad: { unlockFact: 'b_haddad_access', room, item: 'b_rota' } };
-  };
-  const r = lintAll([{ json: mut(favour('b_server')) }, { json: mut(favour('b_kitchen')) }]);
-  expectOnly(r[0], 14, "favour of 'ded_b_haddad' sends the player to 'b_server', which already holds a route to their cells (b_haddad_access, b_haddad_device)");
-  // the favour's own (implicit) route sits in its room too, and never counts
-  assert.deepEqual(r[1], [], 'a favour room with no other route to the suspect is quiet');
-});
-
 test('DL15: banned terms in data and ink; _allowTerms exempts', { skip }, () => {
   const r = lintAll([
     { json: mut((j) => { ded(j).clues.no_personal_device.label = 'the brass token'; }) },
@@ -712,19 +701,6 @@ test('DL8: a container whose code is free opens its contents; one that needs wor
   assert.deepEqual(r[1].filter((s) => rule(s) === 8 && s.includes(COLLAPSE)), [], 'the cabinet needs work: the note opens nothing');
 });
 
-test('DL8: an NPC unlock counts with unlockable; the one-closed-place warning needs two closed places', { skip }, () => {
-  const unlock = sayInk('ded_b_lindqvist', '=== pay ===', '\nErik Lindqvist: I\'ll open the server room for you. #unlock_door:b_server');
-  const r = lintAll([
-    { json: mut((j) => { j.rooms.b_kitchen.npcs.find((n) => n.id === 'ded_b_lindqvist').unlockable = ['b_server']; }), inkEdit: unlock },
-    { json: B(), inkEdit: unlock },
-    { json: mut((j) => { j.rooms.b_office.objects.find((o) => o.id === 'hr_cabinet').requires = '5521'; }) },
-  ]);
-  expectOnly(r[0], 8, COLLAPSE);
-  expectOnly(r[1], 8, "NPC 'ded_b_lindqvist' unlocks 'b_server' but its unlockable does not list it", [[14, "NPC 'ded_b_lindqvist' unlocks 'b_server'"]]);
-  // the HR cabinet's code is no longer given: the cabinet and the server room are both closed places
-  expectOnly(r[2], 8, "⚠️ SOCIAL: deduction: DL8: the opening rooms and 'b_server' decide every suspect");
-});
-
 // ---- DL6: every suspect can be decided in the worst case (P10-C2b) ----------------------------------------------
 
 const CONFORMANCE = JSON.parse(readFileSync(join(root, FIX, 'conformance.json'), 'utf8'));
@@ -757,23 +733,6 @@ test('DL6: the KO-drop mutation is an error with attacks off and a warning with 
   assert.deepEqual(ko, ["⚠️ SOCIAL: deduction: DL6: 'ded_b_lindqvist' can only be decided by knocking someone out"]);
 });
 
-test('DL6: a witness with more charged topics than answers needs a recovery that re-arms wary', { skip }, () => {
-  const noKind = (dir) => {
-    const f = join(dir, 'ded_b_tomas.ink');
-    writeFileSync(f, readFileSync(f, 'utf8').replace('~ se_influence(20, "kind_word")', '~ se_influence(5, "kind_word")'));
-  };
-  const r = lintAll([
-    { json: B(), inkEdit: noKind },
-    { json: mut((j) => { j.social.characters.ded_b_tomas.thresholds[0].effects[0].clearOnRearm = false; }) },
-    { json: mut((j) => { j.social.characters.ded_b_tomas.influence.start = 20; }), inkEdit: noKind },
-  ]);
-  const msg = "witness 'ded_b_tomas' holds 4 clue topics but answers 3 before turning wary, with no way to win them back";
-  expectOnly(r[0], 6, msg);
-  expectOnly(r[1], 6, msg);
-  // from 20, the first question is free and three more are answered before -20: four answers for four topics
-  assert.deepEqual(r[2].filter((s) => rule(s) === 6), [], 'a higher start covers the topics');
-});
-
 test('DL6: a progress topic that is once-only or tests wary before its global write', { skip }, () => {
   const edit = (from, to) => (dir) => {
     const f = join(dir, 'ded_b_tomas.ink');
@@ -788,49 +747,6 @@ test('DL6: a progress topic that is once-only or tests wary before its global wr
   expectOnly(r[0], 6, msg);
   expectOnly(r[1], 6, msg);
   assert.deepEqual(r[2].filter((s) => rule(s) === 6), [], 'a wary test after the global write is quiet');
-});
-
-test('DL6: after one wrong call an innocent can still be decided', { skip }, () => {
-  const gate = (cond) => (j) => { j.triggers.find((t) => t.id === 't_b_device_list').condition = cond; };
-  const r = lintAll([
-    { json: mut(gate('!globalVars.b_wrong_name')) },
-    { json: mut(gate('globalVars.b_device_list_reviewed === true')) },
-  ]);
-  expectOnly(r[0], 6, "after one wrong call, 'ded_b_lindqvist' can only be decided by b_lindqvist_device");
-  assert.deepEqual(r[1].filter((s) => rule(s) === 6), [], 'a gate the wrong call does not touch');
-});
-
-test('DL6: a KO of the only witness to a needed fact strands a suspect; koImmune is quiet', { skip }, () => {
-  const tomasOnly = (j) => {
-    ded(j).verdicts.allowed.push('ko');
-    j.disableAttacks = false;
-    // two device cells only from Tomás: without him the one personal_device copy left could be either's
-    for (const f of ['b_okoro_device', 'b_lindqvist_device']) j.social.intelFacts[f].deduction.routes = [{ via: 'npc', id: 'ded_b_tomas' }];
-    const list = j.triggers.find((t) => t.id === 't_b_device_list').actions[0];
-    list.facts = list.facts.filter((f) => !['b_okoro_device', 'b_lindqvist_device'].includes(f));
-  };
-  const ink = sayInk('ded_b_tomas', '#grant_fact:b_okoro_device', ' #grant_fact:b_lindqvist_device');
-  const r = lintAll([
-    { json: mut(tomasOnly), inkEdit: ink },
-    { json: mut((j) => { tomasOnly(j); npcOf(j, 'ded_b_tomas').koImmune = true; }), inkEdit: ink },
-  ]);
-  const six = (i) => r[i].filter((s) => rule(s) === 6);
-  assert.deepEqual(six(0), ['ded_b_okoro', 'ded_b_lindqvist'].map((s) => `⚠️ SOCIAL: deduction: DL6: knocking out 'ded_b_tomas' would leave '${s}' undecidable`));
-  assert.deepEqual(six(1), [], 'a koImmune witness');
-});
-
-test('DL6: removing an NPC who holds the only key to a room with routes', { skip }, () => {
-  const key = { type: 'key', id: 'b_server_key', key_id: 'b_server_key', name: 'Server room key', takeable: true };
-  const hold = (j) => { lockServer({ lockType: 'key', requires: 'b_server_key' })(j); npcOf(j, 'ded_b_lindqvist').itemsHeld = [key]; };
-  const remove = sayInk('ded_b_security_manager', 'HR\'s cabinet code is 7310 if you need the files.', ' #remove_npc:ded_b_lindqvist');
-  const give = sayInk('ded_b_lindqvist', 'Here, have a copy. #give_item:notes', ' #give_item:key');
-  const r = lintAll([
-    { json: mut(hold), inkEdit: remove },
-    { json: mut(hold), inkEdit: (dir) => { remove(dir); give(dir); } },
-  ]);
-  const six = (i) => r[i].filter((s) => rule(s) === 6);
-  assert.deepEqual(six(0), ["⚠️ SOCIAL: deduction: DL6: 'ded_b_lindqvist' can be removed while holding the only way into 'b_server', which holds routes; give it first"]);
-  assert.deepEqual(six(1), [], 'the key is handed over first');
 });
 
 // ---- DL9: rigidity, wrong-call costs, retry and endings (P10-C2b) -----------------------------------------------
@@ -1138,7 +1054,7 @@ test('X1: verdicts.when is required (DL1 and the schema)', { skip }, () => {
 // F15 (1), F5, X1, X2, X5, X7: every small fixture is valid under the schema at social.deduction, and the action
 // keys a deduction list carries (at, cost, remove_item's id, lose_ally, reveal_hostiles, fail_mission) are known.
 test('F15: the small fixtures pass the schema under social; deduction action keys are known', { skip }, () => {
-  const names = ['good', 'trust', 'final_call', 'layout', 'strict'];
+  const names = ['good', 'trust', 'final_call', 'layout', 'strict', 'after_wrong', 'opening', 'favour'];
   const out = rubyEval(`
     schema = ${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}
     res = ${JSON.stringify(names)}.map do |n|
@@ -1216,4 +1132,186 @@ test('F15: scenarios/test_social_deduction_{a,b,c,d} raise no deduction error un
       (l.includes('social/deduction') && /unknown (field|key)/.test(l)));
     assert.deepEqual(bad, [], `fixture ${x}`);
   }
+});
+
+// ---- P10-C2b part d: the small fixtures after_wrong/, opening/ and favour/ (plan §8, §11.5) -----------------------
+// Each is B's data with one change that makes its cases a one-key flip; each is clean unmutated. The cases that ran as
+// inline B mutations (DL6's after-a-wrong-call, witness-KO and #remove_npc warnings and its budget; DL8's NPC unlock and
+// the one-closed-place warning; DL14's favour cases and `unlockable`; DL16's door_unlocked cases) run on them now.
+
+const AW = () => load('after_wrong');
+const OP = () => load('opening');
+const FV = () => load('favour');
+const onFix = (fixture, base, f, inkEdit) => ({ json: mut(f || (() => {}), base), fixture, inkEdit });
+const inkReplace = (story, from, to) => (dir) => {
+  const f = join(dir, `${story}.ink`);
+  const text = readFileSync(f, 'utf8');
+  assert.ok(text.includes(from), `${story}: '${from}' not in the ink`);
+  writeFileSync(f, text.replace(from, to));
+};
+const only32 = [[32, "item 'b_haddad_phone' (phone) reveals 'b_lindqvist_device'"], [32, "item 'b_haddad_laptop' (laptop) reveals"]];
+
+test('part d: after_wrong/, opening/ and favour/ are clean unmutated', { skip }, () => {
+  const r = lintAll([onFix('after_wrong', AW), onFix('opening', OP), onFix('favour', FV)]);
+  r.forEach((issues, i) => assert.deepEqual(issues, [], `fixture ${i}`));
+});
+
+test('after_wrong/ DL6: after one wrong call; a lose_ally that leaves; a code a wrong call frees is not re-read', { skip }, () => {
+  const gate = (cond) => (j) => { j.triggers.find((t) => t.id === 't_b_device_list').condition = cond; };
+  const tomasOnly = (j) => {
+    for (const f of ['b_okoro_device', 'b_lindqvist_device']) j.social.intelFacts[f].deduction.routes = [{ via: 'npc', id: 'ded_b_tomas' }];
+    const list = j.triggers.find((t) => t.id === 't_b_device_list').actions[0];
+    list.facts = list.facts.filter((f) => !['b_okoro_device', 'b_lindqvist_device'].includes(f));
+  };
+  const tomasInk = sayInk('ded_b_tomas', '#grant_fact:b_okoro_device', ' #grant_fact:b_lindqvist_device');
+  // attacks off, so the KO-witness warning stays out; the cost makes rigidity costly (DL9)
+  const lose = (leave) => (j) => {
+    tomasOnly(j);
+    j.disableAttacks = true;
+    ded(j).verdicts.allowed = ['report'];
+    ded(j).stakes.rigidity = 'costly';
+    ded(j).stakes.onWrongGuilty.push({ type: 'lose_ally', npc: 'ded_b_tomas', global: 'b_lost', leave });
+    j.globalVariables.b_lost = false;
+  };
+  // Lindqvist says the server code only after a wrong call: the gate holds then, and nothing re-reads it as given freely
+  const freed = (dir) => {
+    inkReplace('ded_b_lindqvist', 'VAR b_heard_alarm = false', 'VAR b_heard_alarm = false\nVAR b_wrong_name = false')(dir);
+    inkReplace('ded_b_lindqvist', '=== alarm ===\n', "=== alarm ===\n{ b_wrong_name:\n    Erik Lindqvist: Fine. It's 4417.\n}\n")(dir);
+  };
+  const r = lintAll([
+    onFix('after_wrong', AW, gate('!globalVars.b_wrong_name')),
+    onFix('after_wrong', AW, gate('globalVars.b_device_list_reviewed === true')),
+    onFix('after_wrong', AW, lose(true), tomasInk),
+    onFix('after_wrong', AW, lose(false), tomasInk),
+    onFix('after_wrong', AW, null, freed),
+  ]);
+  expectOnly(r[0], 6, "after one wrong call, 'ded_b_lindqvist' can only be decided by b_lindqvist_device, b_haddad_device");
+  assert.deepEqual(r[1].filter((s) => rule(s) === 6), [], 'a gate the wrong call does not touch');
+  expectOnly(r[2], 6, "after one wrong call, 'ded_b_lindqvist' can only be decided by b_lindqvist_device, b_okoro_device");
+  assert.deepEqual(r[3], [], 'a lose_ally that stays leaves Tomás\'s routes');
+  assert.deepEqual(r[4], [], 'a gate the wrong call sets holds; it does not free the code for DL8 or DL6');
+});
+
+test('after_wrong/ DL6: KO drops (error with attacks off, warning on), the witness budget, a KO witness, a removed key holder', { skip }, () => {
+  const noKind = inkReplace('ded_b_tomas', '~ se_influence(20, "kind_word")', '~ se_influence(5, "kind_word")');
+  const tomasOnly = (j) => {
+    for (const f of ['b_okoro_device', 'b_lindqvist_device']) j.social.intelFacts[f].deduction.routes = [{ via: 'npc', id: 'ded_b_tomas' }];
+    const list = j.triggers.find((t) => t.id === 't_b_device_list').actions[0];
+    list.facts = list.facts.filter((f) => !['b_okoro_device', 'b_lindqvist_device'].includes(f));
+  };
+  const tomasInk = sayInk('ded_b_tomas', '#grant_fact:b_okoro_device', ' #grant_fact:b_lindqvist_device');
+  const key = { type: 'key', id: 'b_server_key', key_id: 'b_server_key', name: 'Server room key', takeable: true };
+  const hold = (j) => { lockServer({ lockType: 'key', requires: 'b_server_key' })(j); npcOf(j, 'ded_b_lindqvist').itemsHeld = [key]; };
+  const remove = sayInk('ded_b_security_manager', 'HR\'s cabinet code is 7310 if you need the files.', ' #remove_npc:ded_b_lindqvist');
+  const give = sayInk('ded_b_lindqvist', 'Here, have a copy. #give_item:notes', ' #give_item:key');
+  const r = lintAll([
+    onFix('after_wrong', AW, koDrops),
+    onFix('after_wrong', AW, (j) => { koDrops(j); j.disableAttacks = true; ded(j).verdicts.allowed = ['report']; }),
+    onFix('after_wrong', AW, null, noKind),
+    onFix('after_wrong', AW, tomasOnly, tomasInk),
+    onFix('after_wrong', AW, (j) => { tomasOnly(j); npcOf(j, 'ded_b_tomas').koImmune = true; }, tomasInk),
+    onFix('after_wrong', AW, hold, remove),
+    onFix('after_wrong', AW, hold, (dir) => { remove(dir); give(dir); }),
+  ]);
+  const six = (i) => r[i].filter((s) => rule(s) === 6);
+  expectOnly(r[0], 6, "'ded_b_lindqvist' can only be decided by knocking someone out", only32);
+  assert.equal(six(0).length, 1, 'a warning, not the error');
+  expectOnly(r[1], 6, "'ded_b_lindqvist' cannot be decided once every tampering has happened", only32);
+  expectOnly(r[2], 6, "witness 'ded_b_tomas' holds 4 clue topics but answers 3 before turning wary, with no way to win them back");
+  assert.deepEqual(six(3), ['ded_b_okoro', 'ded_b_lindqvist'].map((s) => `⚠️ SOCIAL: deduction: DL6: knocking out 'ded_b_tomas' would leave '${s}' undecidable`));
+  assert.deepEqual(six(4), [], 'a koImmune witness');
+  assert.deepEqual(six(5), ["⚠️ SOCIAL: deduction: DL6: 'ded_b_lindqvist' can be removed while holding the only way into 'b_server', which holds routes; give it first"]);
+  assert.deepEqual(six(6), [], 'the key is handed over first');
+});
+
+test('opening/ DL8, DL14 unlockable: an NPC unlock counts only with unlockable; one closed place warns only beside another', { skip }, () => {
+  const unlockServer = inkReplace('ded_b_lindqvist', '#unlock_door:b_store', '#unlock_door:b_store #unlock_door:b_server');
+  const noUnlock = (dir) => inkReplace('ded_b_lindqvist', "\nErik Lindqvist: The store cupboard is stuck; I'll open it. #unlock_door:b_store", '')(dir);
+  const toStore = (j) => {
+    const list = j.rooms.b_server.objects.find((o) => o.id === 'b_device_list');
+    j.rooms.b_server.objects = j.rooms.b_server.objects.filter((o) => o !== list);
+    j.rooms.b_store.objects.push(list);
+  };
+  const r = lintAll([
+    onFix('opening', OP, (j) => { delete npcOf(j, 'ded_b_lindqvist').unlockable; }),
+    onFix('opening', OP, (j) => { npcOf(j, 'ded_b_lindqvist').unlockable.push('b_server'); }, unlockServer),
+    onFix('opening', OP, null, unlockServer),
+    onFix('opening', OP, toStore),
+    onFix('opening', OP, (j) => { toStore(j); delete npcOf(j, 'ded_b_lindqvist').unlockable; }, noUnlock),
+    onFix('opening', OP, (j) => { j.rooms.b_office.objects.find((o) => o.id === 'hr_cabinet').requires = '5521'; }),
+  ]);
+  expectOnly(r[0], 14, "NPC 'ded_b_lindqvist' unlocks 'b_store' in its ink but its unlockable does not list it",
+    [[8, "NPC 'ded_b_lindqvist' unlocks 'b_store' but its unlockable does not list it"]]);
+  expectOnly(r[1], 8, `${COLLAPSE} 4 of 4 suspects; the case collapses early`, [[8, 'the opening rooms make 1 of 4 suspects guilty']]);
+  expectOnly(r[2], 14, "NPC 'ded_b_lindqvist' unlocks 'b_server' in its ink but its unlockable does not list it",
+    [[8, "NPC 'ded_b_lindqvist' unlocks 'b_server' but its unlockable does not list it"]]);
+  expectOnly(r[3], 8, `${COLLAPSE} 3 of 4 suspects; the case collapses early`);
+  // the store stays shut with no NPC to open it: the device list there decides nothing from the start
+  assert.deepEqual(r[4].filter((s) => s.includes(COLLAPSE)), [], 'a closed store holds nothing the opening rooms use');
+  expectOnly(r[5], 8, "⚠️ SOCIAL: deduction: DL8: the opening rooms and 'b_server' decide every suspect");
+});
+
+test('opening/ DL16: a door_unlocked trigger for a room an NPC opens with #unlock_door', { skip }, () => {
+  const trig = (on, where) => (j) => {
+    j.triggers.push({ id: 't_store', on, where, actions: [{ type: 'hint', title: 'Store', message: 'The store is open.' }] });
+  };
+  const r = lintAll([
+    onFix('opening', OP, trig('door_unlocked', { connectedRoom: 'b_store' })),
+    onFix('opening', OP, trig('door_unlocked_by_npc', { roomId: 'b_store' })),
+    onFix('opening', OP, trig('door_unlocked', { roomId: 'b_store' })),
+  ]);
+  expectOnly(r[0], 16, "trigger 't_store' listens for door_unlocked on 'b_store', which NPC 'ded_b_lindqvist' opens: also listen for door_unlocked_by_npc");
+  assert.deepEqual(r[1], [], 'the by-NPC event is the one the ink path emits');
+  // roomId is the room the door stands in: that is its own warning
+  expectOnly(r[2], 16, "matches door_unlocked on roomId 'b_store', the room the door stands in", [[16, "which NPC 'ded_b_lindqvist' opens"]]);
+});
+
+test('favour/ DL14: room, item, unlockFact, the notes and key bans, the favour-room warning, DL8 stays B\'s', { skip }, () => {
+  const fav = (f) => (j) => f(ded(j).favours.ded_b_haddad);
+  const rota = (j) => j.rooms.b_kitchen.objects.find((o) => o.id === 'b_rota');
+  const moveTo = (room) => (j) => {
+    const item = j.rooms.b_kitchen.objects.pop();
+    j.rooms[room].objects.push(item);
+    ded(j).favours.ded_b_haddad.room = room;
+  };
+  const r = lintAll([
+    onFix('favour', FV, moveTo('b_office')),
+    onFix('favour', FV, moveTo('b_server')),
+    onFix('favour', FV, fav((x) => { x.unlockFact = 'b_haddad_grievance'; })),
+    onFix('favour', FV, fav((x) => { delete x.item; })),
+    onFix('favour', FV, fav((x) => { delete x.room; })),
+    onFix('favour', FV, fav((x) => { x.unlockFact = 'b_okoro_access'; })),
+    onFix('favour', FV, fav((x) => { x.item = 'b_nothing'; })),
+    onFix('favour', FV, fav((x) => { x.room = 'b_nowhere'; })),
+    onFix('favour', FV, (j) => { rota(j).type = 'key'; rota(j).key_id = 'b_rota_key'; }),
+    onFix('favour', FV, (j) => { rota(j).type = 'notes'; }),
+    onFix('favour', FV, (j) => { ded(j).favours.ded_b_tomas = { ...ded(j).favours.ded_b_haddad }; j.globalVariables.deduction_favour_ded_b_tomas = false; }),
+  ]);
+  expectOnly(r[0], 14, "favour of 'ded_b_haddad' sends the player to 'b_office', which already holds a route to their cells (b_haddad_grievance)");
+  expectOnly(r[1], 14, "favour of 'ded_b_haddad' sends the player to 'b_server', which already holds a route to their cells (b_haddad_access, b_haddad_device)");
+  // an opening unlockFact makes the favour route open from the start: DL8's collapse error (three of four)
+  expectOnly(r[2], 8, `${COLLAPSE} 3 of 4 suspects; the case collapses early`);
+  assert.deepEqual(r[3], [], 'the item is optional');
+  expectOnly(r[4], 14, "favour of 'ded_b_haddad' names room '', which is not a room");
+  expectOnly(r[5], 14, "favour of 'ded_b_haddad' unlocks 'b_okoro_access', which is not a cell of that suspect");
+  expectOnly(r[6], 14, "favour of 'ded_b_haddad' names item 'b_nothing', which is no item in the scenario",
+    [[14, "names item 'b_nothing', which is not in room 'b_kitchen'"]]);
+  expectOnly(r[7], 14, "favour of 'ded_b_haddad' names room 'b_nowhere', which is not a room");
+  expectOnly(r[8], 14, "favour of 'ded_b_haddad' names item 'b_rota', a key: keys cannot be removed");
+  expectOnly(r[9], 14, "favour of 'ded_b_haddad' names item 'b_rota', a notes item: notes go to the notepad and cannot be removed");
+  expectOnly(r[10], 14, "favours key 'ded_b_tomas' is not a suspect", [[14, "favour of 'ded_b_tomas' unlocks 'b_haddad_access', which is not a cell of that suspect"]]);
+});
+
+test('trust/ DL10: a markedAtLeast profile whose text the brief never explains', { skip }, () => {
+  // personal_device marked, and a second profile that reads the mark. The variant changes the truth: Haddad (a personal
+  // device, no other match) now matches 'carrier', so the solution says so (DL5 stays quiet), and the opening rooms make
+  // him guilty (DL8's collapse error, a co-fire). The brief carries the profile text, so the missing-text error is quiet.
+  const carrier = (j) => {
+    ded(j).clues.personal_device.marked = true;
+    ded(j).profiles.push({ id: 'carrier', label: 'Carrier', text: 'Carries at least one flagged item.', rule: { markedAtLeast: 1 } });
+    j.scenario_brief += ' Carrier: Carries at least one flagged item.';
+    ded(j).solution.ded_b_haddad = 'carrier';
+  };
+  const [r] = lintAll([onFix('trust', T, carrier)]);
+  expectOnly(r, 10, 'the brief never says what makes a clue marked', [[8, 'the opening rooms make 1 of 4 suspects guilty']]);
 });
