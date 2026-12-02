@@ -48,6 +48,7 @@ Ezra Lindgren: Evening. Tickets are all clipped, so I've a minute. What do you n
     -> wary
 }
 Ezra Lindgren: Ms Sato came from the Archive reading room. Her ticket was stamped there, and I clipped it myself. #grant_fact:d_sato_pass
+~ se_intel_d_sato_pass = true
 Ezra Lindgren: Seat 1A, by the window. She asked me how long till the coast.
 -> charge
 
@@ -56,6 +57,7 @@ Ezra Lindgren: Seat 1A, by the window. She asked me how long till the coast.
     -> wary
 }
 Ezra Lindgren: Ms Chen's ticket was stamped at the Archive reading room. I clipped it myself. #grant_fact:d_chen_pass
+~ se_intel_d_chen_pass = true
 Ezra Lindgren: Seat 2C. She brought her own flask, so the buffet lost out.
 -> charge
 
@@ -64,6 +66,7 @@ Ezra Lindgren: Seat 2C. She brought her own flask, so the buffet lost out.
     -> wary
 }
 Ezra Lindgren: Mr Mensah's ticket was stamped at the lecture hall. I clipped it at the barrier. #grant_fact:d_mensah_pass
+~ se_intel_d_mensah_pass = true
 Ezra Lindgren: Made the train with a minute to spare. Mr Volkov was in his window seat long before.
 -> charge
 
@@ -72,6 +75,7 @@ Ezra Lindgren: Made the train with a minute to spare. Mr Volkov was in his windo
     -> wary
 }
 Ezra Lindgren: He told me he's chasing funding for his research. #grant_fact:d_volkov_want
+~ se_intel_d_volkov_want = true
 Ezra Lindgren: Grants, all the way from the junction to the river bridge.
 -> charge
 

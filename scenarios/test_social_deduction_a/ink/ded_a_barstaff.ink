@@ -49,6 +49,7 @@ Callum Reid: Evening. Red, white, or the Society's own sherry? I'd take the red.
     -> wary
 }
 Callum Reid: Dr Okafor wants the Codex. Asked me three times when it comes out of its case. #grant_fact:a_okafor_want
+~ se_intel_a_okafor_want = true
 Callum Reid: I pour the drinks. Nobody tells me anything about books.
 -> charge
 
@@ -57,6 +58,7 @@ Callum Reid: I pour the drinks. Nobody tells me anything about books.
     -> wary
 }
 Callum Reid: Ms Venn. She's after funding for her research, and she's asked every trustee in the room. Twice. #grant_fact:a_venn_want
+~ se_intel_a_venn_want = true
 Callum Reid: Fair play to her. She tipped me a business card.
 -> charge
 
@@ -65,6 +67,7 @@ Callum Reid: Fair play to her. She tipped me a business card.
     -> wary
 }
 Callum Reid: Mr Delacroix. He's had a folded umbrella under his arm all night. Won't put it down, even to hold a glass. #grant_fact:a_delacroix_carry_1
+~ se_intel_a_delacroix_carry_1 = true
 Callum Reid: Dry as a bone outside, too.
 -> charge
 
@@ -73,6 +76,7 @@ Callum Reid: Dry as a bone outside, too.
     -> wary
 }
 Callum Reid: Ms Marsh's. She kept tapping it with that sigil ring of hers. #grant_fact:a_marsh_carry_1
+~ se_intel_a_marsh_carry_1 = true
 Callum Reid: Tap, tap, tap, all through the welcome speech. I nearly confiscated it.
 -> charge
 

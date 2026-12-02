@@ -49,6 +49,7 @@ Lowri Hughes: Evening, love. The tea's on and there's shortbread, if the trolley
     -> wary
 }
 Lowri Hughes: Ms Sato asked me whether the Codex will be on show at the coast. #grant_fact:d_sato_want
+~ se_intel_d_sato_want = true
 Lowri Hughes: I told her I only do the tea.
 -> charge
 
@@ -57,6 +58,7 @@ Lowri Hughes: I told her I only do the tea.
     -> wary
 }
 Lowri Hughes: Ms Chen told me she's waited years to see the Codex. #grant_fact:d_chen_want
+~ se_intel_d_chen_want = true
 Lowri Hughes: I told her it's four stops yet.
 -> charge
 
@@ -65,6 +67,7 @@ Lowri Hughes: I told her it's four stops yet.
     -> wary
 }
 Lowri Hughes: Mr Mensah asked for a quiet seat and no one bothering him. #grant_fact:d_mensah_want
+~ se_intel_d_mensah_want = true
 Lowri Hughes: So I've kept the trolley well away. Mr de Vries in 3 had the last sandwiches.
 -> charge
 
@@ -73,6 +76,7 @@ Lowri Hughes: So I've kept the trolley well away. Mr de Vries in 3 had the last 
     -> wary
 }
 Lowri Hughes: Mr de Vries's. He kept turning that sigil ring of his against it. #grant_fact:d_devries_carry_1
+~ se_intel_d_devries_carry_1 = true
 Lowri Hughes: I poured it myself. Red wine, from the buffet.
 -> charge
 

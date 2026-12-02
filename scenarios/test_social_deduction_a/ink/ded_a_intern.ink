@@ -45,6 +45,7 @@ Sunil Mehta: Hi! Welcome to the Ashcombe Society. Name badge? No? Don't worry, h
     -> wary
 }
 Sunil Mehta: A promotion. She wants the head librarian's job, and she's told half the room already. #grant_fact:a_marsh_want
+~ se_intel_a_marsh_want = true
 Sunil Mehta: She told me twice. I'm the intern. I can't promote anyone.
 -> charge
 
@@ -53,6 +54,7 @@ Sunil Mehta: She told me twice. I'm the intern. I can't promote anyone.
     -> wary
 }
 Sunil Mehta: She wants to handle the Codex before the night's out. I said I'd ask. #grant_fact:a_ishikawa_want
+~ se_intel_a_ishikawa_want = true
 Sunil Mehta: I haven't asked. I'm a bit scared of the trustees.
 -> charge
 
@@ -61,6 +63,7 @@ Sunil Mehta: I haven't asked. I'm a bit scared of the trustees.
     -> wary
 }
 Sunil Mehta: The Codex. He wants a copy, any condition. He asked me if we'd ever sell ours. #grant_fact:a_delacroix_want
+~ se_intel_a_delacroix_want = true
 Sunil Mehta: I said no. I think. I hope that was the right answer.
 -> charge
 
