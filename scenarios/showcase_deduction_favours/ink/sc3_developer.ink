@@ -57,7 +57,7 @@ Dario Pike: Now you mention it, yes. My charger's still in locker 3. The latch n
 === hand_over ===
 Narrator: You take it out. Hand it over now?
 + [Not yet.] -> hub.topics
-+ {sc3_developer_asked and sc3_has_charger_box and not deduction_favour_sc3_developer and not deduction_closed} [Hand it over.] -> favour_done
++ {sc3_developer_asked and sc3_has_charger_box and not deduction_favour_sc3_developer and not deduction_closed} [Hand it over. I can't take this back.] -> favour_done
 
 === favour_done ===
 Narrator: You hand it over. #deduction_favour

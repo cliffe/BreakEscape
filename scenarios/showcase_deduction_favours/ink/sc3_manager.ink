@@ -60,7 +60,7 @@ Wren Halloway: Actually, yes. The spare keycard has wandered off to lost propert
 === hand_over ===
 Narrator: You take it out. Hand it over now?
 + [Not yet.] -> hub.topics
-+ {sc3_manager_asked and sc3_has_spare_keycard and not deduction_favour_sc3_manager and not deduction_closed} [Hand it over.] -> favour_done
++ {sc3_manager_asked and sc3_has_spare_keycard and not deduction_favour_sc3_manager and not deduction_closed} [Hand it over. I can't take this back.] -> favour_done
 
 === favour_done ===
 Narrator: You hand it over. #deduction_favour
@@ -69,7 +69,7 @@ Wren Halloway: Thank you! That card has had more adventures this month than I ha
 { sc3_keycard_returned:
     Wren Halloway: Here's the guest card, as promised. Guard it with your life, or at least your lanyard. #give_item:keycard
 }
-Wren Halloway: The IT cupboard is east of the floor. Staff only, so try to look like staff.
+Wren Halloway: The IT cupboard is east of the floor. Staff only, but that card says you're a guest, so you're fine.
 -> hub.topics
 
 === leave ===
