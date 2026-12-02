@@ -355,6 +355,18 @@ end
 # The keys the schema declares for the object at a data pointer (properties of the node and of its
 # allOf/anyOf/oneOf branches), without "_" keys unless underscore is true. A grant_foothold action
 # uses its own definition.
+# The keys a branch's "x-type-only" map ({ key: [types] }) keeps for other `type`s: known only on the
+# listed types (lints_extra X20: an action's facts, place and route belong to grant_fact, grant_facts and
+# deduction_tamper only).
+def type_scoped_keys(snode, node)
+  return [] unless snode.is_a?(BreakEscape::ScenarioSchema::Node) && node.is_a?(Hash) && node['type'].is_a?(String)
+
+  snode.object_branches.flat_map do |b|
+    only = b['x-type-only']
+    only.is_a?(Hash) ? only.reject { |_, types| Array(types).include?(node['type']) }.keys : []
+  end
+end
+
 def schema_known_keys(schema, data, pointer, underscore: false)
   segs = pointer.sub(%r{\A#/?}, '').split('/').map { |s| s.gsub('~1', '/').gsub('~0', '~') }
   node = data
@@ -379,6 +391,7 @@ def schema_known_keys(schema, data, pointer, underscore: false)
     snode = nxt
   end
   keys = snode.is_a?(BreakEscape::ScenarioSchema::Node) ? snode.declared_property_keys : []
+  keys -= type_scoped_keys(snode, node)
   underscore ? keys : keys.reject { |k| k.start_with?('_') }
 rescue StandardError
   []
@@ -856,7 +869,7 @@ def schema_unknown_key_warnings(data, node, warnings, prefix: nil, seen: nil)
     next if obranches.empty? || obranches.any? { |b| schema.map_branch?(b) }
     next if obranches.any? { |b| b['additionalProperties'] == false }
 
-    declared = vnode.declared_property_keys
+    declared = vnode.declared_property_keys - type_scoped_keys(vnode, value)
     next if declared.empty?
 
     is_item = vnode.branches.any? { |b| b.equal?(item_def) }

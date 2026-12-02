@@ -309,3 +309,23 @@ puts JSON.generate(cases.map { |(ref, a)| JSON::Validator.fully_validate({ 'defi
   const n = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.deepEqual(n.map((x) => x > 0), [false, false, true, true, false, false]);
 });
+
+// lints_extra X20 (P10-C2b): an action's facts, place and route are known only on the types apply-actions.js reads
+// them for (x-type-only): facts on grant_facts and deduction_tamper, place on grant_facts, route on grant_fact and
+// grant_facts. Any other type still warns.
+test('X20: facts, place and route are known keys on grant_fact, grant_facts and deduction_tamper only', { skip }, () => {
+  const obj = (actions) => ({ scenario_brief: 'x', startRoom: 'a',
+    rooms: { a: { type: 'room_office', connections: {}, objects: [{ id: 'log', type: 'notes', name: 'Log', triggerOnInteract: actions }] } } });
+  const quiet = unknownFields(obj([
+    { type: 'grant_facts', facts: ['f'], place: 'the log', route: 0 },
+    { type: 'grant_fact', fact: 'f', route: 1 },
+    { type: 'deduction_tamper', facts: ['f'] },
+  ]));
+  assert.deepEqual(quiet.filter((m) => /'(facts|place|route)'/.test(m)), [], quiet.join('\n'));
+  const loud = unknownFields(obj([
+    { type: 'set_global', key: 'k', value: true, facts: ['f'] },
+    { type: 'grant_fact', fact: 'f', place: 'the log' },
+    { type: 'hint', message: 'm', route: 2 },
+  ]));
+  assert.equal(loud.filter((m) => /unknown field '(facts|place|route)'/.test(m)).length, 3, loud.join('\n'));
+});

@@ -1181,6 +1181,7 @@
         },
         "required": ["type", "item"]
       },
+      "x-type-only": { "facts": ["grant_facts", "deduction_tamper"], "place": ["grant_facts"], "route": ["grant_fact", "grant_facts"] },
       "properties": {
         "type": {
           "type": "string",
@@ -1195,6 +1196,9 @@
         "condition": { "type": "string", "minLength": 1, "description": "Any action: run it only while this holds, read when the action is reached. globalVars terms (globalVars.x, !globalVars.x, or a comparison with true, false, null, a number or a quoted string) joined by && and ||, no parentheses. Anything else never holds. Read by the client only: the server ignores it." },
         "message": { "type": "string", "description": "hint: the toast text. Its heading is `title` (default 'Intelligence Received')." },
         "fact": { "type": "string", "description": "grant_fact: the social intel fact id (00 S15)" },
+        "facts": { "type": "array", "items": { "type": "string" }, "description": "grant_facts: the bare social.intelFacts ids granted under one 'Case file' toast; deduction_tamper: the facts that fade (apply-actions.js)." },
+        "place": { "type": "string", "description": "grant_facts: where the clues came from, for the one 'Case file' toast (apply-actions.js)." },
+        "route": { "type": "number", "description": "grant_fact / grant_facts: the route form of a deduction case's withheld cell (a numeric route the runtime claims; written by the server on the shipped copy, deduction plan 4.1)." },
         "emptyText": { "type": "string", "description": "deduction_tamper: the optional text shown when the faded evidence leaves nothing to name (deduction plan 4.1)." },
         "value": {"x-free-data": true},
         "event_name": { "type": "string" },
