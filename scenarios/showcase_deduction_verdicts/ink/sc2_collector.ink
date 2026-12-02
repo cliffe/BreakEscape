@@ -1,19 +1,18 @@
-// SC2 "Lamplight": Barnaby Quist (suspect). Stub per SC2_CASE_SHEET.md section 11.2: the same shape for all four members.
+// SC2 "Lamplight": Barnaby Quist (suspect). SC2_CASE_SHEET.md section 11.2: the same shape for all four members.
 // No grants, no tags but #verdict:accuse and #exit_conversation. The board decides guilt; the voice never does.
-// Stub lines are placeholders for the ink agent.
 VAR deduction_closed = false
 VAR deduction_verdict_sc2_collector = ""
 
 === start ===
-Barnaby Quist: Ah, a new face. Do sit. Patrons are always glad of company.
-Barnaby Quist: Placeholder second line of the warm greeting.
+Barnaby Quist: Ah, a new face. Do sit. Patrons are always glad of company at these things.
+Barnaby Quist: Dunmore will have told you not to touch anything. He tells me every month. I've stopped listening.
 -> hub.topics
 
 === hub ===
 { deduction_verdict_sc2_collector != "":
-    Barnaby Quist: We have said all there is to say, I think.
+    Barnaby Quist: Your mind is made up about me, I gather. Then we have very little left to discuss.
 - else:
-    Barnaby Quist: Back for more? How flattering. Ask away, my dear.
+    Barnaby Quist: Back for more? How flattering. Ask away.
 }
 -> topics
 
@@ -25,25 +24,25 @@ Barnaby Quist: Placeholder second line of the warm greeting.
 
 === ask_night ===
 Barnaby Quist: Here and there. A patron doesn't account for his evening.
-Barnaby Quist: Placeholder follow-up line.
+Barnaby Quist: Though I will say the sherry tonight was older than some of the exhibits.
 -> hub.topics
 
 === ask_own ===
-Barnaby Quist: My first auction, I lost by a single bid. I have never forgotten the man who beat me.
-Barnaby Quist: Placeholder follow-up line.
+Barnaby Quist: My first auction, I lost by a single bid. A pair of brass bookends shaped like owls.
+Barnaby Quist: I have never forgotten the man who beat me. He wore a yellow waistcoat. Unforgivable.
 -> hub.topics
 
 === accuse_check ===
-Narrator: Say it and it is said. It cannot be taken back.
+Narrator: Say it to their face and it is said. It cannot be taken back.
 + [Not yet.] -> hub.topics
-+ [Say it.] -> accuse
++ {deduction_verdict_sc2_collector == "" and not deduction_closed} [Say it. This can't be taken back.] -> accuse
 
 === accuse ===
 Narrator: You say it to Barnaby Quist's face. #verdict:accuse
-Barnaby Quist: Ha! You are very amusing. Say it to the Society, and see who laughs.
-Barnaby Quist: Placeholder parting line. #exit_conversation
+Barnaby Quist: Ha! Oh, that is very good. Say it to the Society, my dear, and see who laughs.
+Barnaby Quist: Run along now. Do mind the exhibits. #exit_conversation
 -> hub.topics
 
 === leave ===
-Barnaby Quist: Placeholder parting line. #exit_conversation
+Barnaby Quist: Until later. Do enjoy the exhibits. #exit_conversation
 -> hub.topics

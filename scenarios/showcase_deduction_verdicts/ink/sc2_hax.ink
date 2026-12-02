@@ -1,8 +1,9 @@
-// SC2 "Lamplight": HaX, a phone contact (also the lantern's voice). Stub per SC2_CASE_SHEET.md section 11.3.
-// No speaker prefix on a phone contact's own lines; each line at most 24 words. Lines are placeholders.
+// SC2 "Lamplight": HaX, a phone contact (also the lantern's voice). SC2_CASE_SHEET.md section 11.3.
+// No speaker prefix on a phone contact's own lines; each line at most 25 words.
 // - start: the timed briefing with the warnings (every call is final, vouching is a call, a knockout names a cultist).
 // - hub.choices: "Nothing for now." first; the ring choice, the close and the forced close are gated on not deduction_closed.
-// - ring_seen / close_check / found_out: warned, each with a reversible first choice; verdict tags on content lines.
+// - ring_seen: "Watch" first; seize and confront each go through a confirm with "Not yet." first.
+// - close_check / found_out: warned, each with a "Not yet" first; verdict tags on content lines.
 // - after_close, lantern, lantern_choices: the end game; the cord, the seals and the last seal read the globals the triggers set.
 VAR sc2_briefed = false
 VAR sc2_ring_sighted = false
@@ -32,10 +33,13 @@ VAR sc2_seals_broken = 0
 { start > 1:
     -> hub
 }
-the Society, the Undercroft and the lantern. The two profiles are on your case notes.
-every call is final. Every wrong call, and every cultist missed, feeds the lantern.
-vouching is a call too, and a cultist you vouch for walks in ahead of you. Knocking someone out names them a cultist.
-Dunmore takes vouches, the members hear accusations, and I can act on something seen. Tell me when you're going down.
+Evening. The Pale Lantern Society keeps a lantern in its Undercroft that must never be lit. Some members disagree.
+Four members are in tonight. The two cult profiles are on your case notes in the foyer.
+Every call is final. Every wrong call, and every cultist you miss, feeds the lantern.
+Vouching is a call too. Vouch for a cultist and they walk down ahead of you.
+Knocking someone out names them a cultist. Fists are just an accusation with extra steps.
+Dunmore takes vouches. Accusations go to their faces. If you spot something, I can act on it.
+Tell me when you're going down.
 -> hub
 
 === hub ===
@@ -53,85 +57,101 @@ Dunmore takes vouches, the members hear accusations, and I can act on something 
 + {sc2_found_out and not deduction_closed} [They know. Get me down there.] -> found_out
 
 === hub_wait ===
-stay sharp. #exit_conversation
+Stay sharp. Whatever is under that floor has been patient for a very long time. #exit_conversation
 -> hub
 
 === board ===
-open your notes, I'll wait. #trigger_minigame:case-file\|mode=deduction
-back to it, then.
+Open your notes. I'll wait. #trigger_minigame:case-file\|mode=deduction
+Right. Back to it.
 -> hub
 
 === nudge ===
 {deduction_decidable_sc2_archivist:
     Calloway can be settled on what you hold.
 - else:
-    Don't name Calloway on a hunch; it isn't settled yet.
+    Don't name Calloway on a hunch. She isn't settled yet.
 }
 {deduction_decidable_sc2_collector:
     Quist can be settled on what you hold.
 - else:
-    Don't name Quist on a hunch; it isn't settled yet.
+    Don't name Quist on a hunch. He isn't settled yet.
 }
 {deduction_decidable_sc2_lecturer:
     Morrow can be settled on what you hold.
 - else:
-    Don't name Morrow on a hunch; it isn't settled yet.
+    Don't name Morrow on a hunch. She isn't settled yet.
 }
 {deduction_decidable_sc2_caretaker:
     Penhallow can be settled on what you hold.
 - else:
-    Don't name Penhallow on a hunch; it isn't settled yet.
+    Don't name Penhallow on a hunch. He isn't settled yet.
 }
-and a vouch is a call too.
+And a vouch is a call too. Be as sure of a friend as of a foe.
 -> hub
 
 === ring_seen ===
 { deduction_closed:
     -> after_close
 }
-I saw the ring on the hall camera. There is only one like it, and Quist is wearing it.
+That ring you turned up. There's only one like it in the world, and Barnaby Quist is wearing it tonight.
+One sign isn't a profile. But I can act on what's seen, if you want.
 + [Watch where it goes.]
     ~ sc2_ring_choice = "watch"
-    watching, then. He still needs naming. #set_global:sc2_ring_choice:watch
+    Watching, then. He's still your call. #set_global:sc2_ring_choice:watch
     -> hub
-+ [Have it seized at the door. This can't be taken back.]
++ {deduction_verdict_sc2_collector == "" and not deduction_closed} [Have it seized at the door.] -> seize_check
++ {deduction_verdict_sc2_collector == "" and not deduction_closed} [Confront him now.] -> confront_check
+
+= seize_check
+Seizing it names Quist a cultist. No apologies afterwards, and no giving it back.
++ [Not yet.]
+    Fine. It isn't going anywhere. Neither is he.
+    -> hub
++ {deduction_verdict_sc2_collector == "" and not deduction_closed} [Seize it. This can't be taken back.]
     ~ sc2_ring_choice = "seize"
-    consider it done. #set_global:sc2_ring_choice:seize #verdict:act:sc2_collector
+    Done. They'll take it at the door. Politely, then less politely. #set_global:sc2_ring_choice:seize #verdict:act:sc2_collector
     -> ring_after
-+ [Confront him now. This can't be taken back.]
+
+= confront_check
+Confronting him names Quist a cultist, to his face. There's no taking it back.
++ [Not yet.]
+    Fine. It isn't going anywhere. Neither is he.
+    -> hub
++ {deduction_verdict_sc2_collector == "" and not deduction_closed} [Confront him. This can't be taken back.]
     ~ sc2_ring_choice = "confront"
-    then face him down. I'll be listening. #set_global:sc2_ring_choice:confront #verdict:accuse:sc2_collector
+    Then go and face him down. I'll be listening. #set_global:sc2_ring_choice:confront #verdict:accuse:sc2_collector
     -> ring_after
 
 === ring_after ===
 + [Go on] -> hub
 
 === close_check ===
-going down closes the case. Anyone you haven't named goes down with you.
+Going down closes the case. Anyone you haven't named goes down with you, as they are.
 + [Not yet, I want to check something]
-    take your time.
+    Take your time. The lantern won't, but you should.
     -> hub
 + [Go down.]
-    opening the way now. #verdict_close
+    Opening the way. Finish with your case notes and the stair is yours. #verdict_close
     -> after_close
 
 === found_out ===
 { deduction_closed:
     -> after_close
 }
-they know. We go now. Going down closes the case, and anyone you haven't named goes down with you.
+They know what you're doing. We go now, before they light it without you.
+Going down closes the case. Anyone you haven't named goes down with you.
 + [Not yet.]
-    it will not wait long.
+    It won't wait long. Neither will they.
     -> hub
 + [Go down.]
-    going now. #verdict_close
+    Going now. Mind the stair. It was built by people who liked the dark. #verdict_close
     -> after_close
 
 === after_close ===
 { sc2_in_undercroft:
-    the lantern is right in front of you.
+    The lantern's on the plinth in front of you. Go and look it in the eye.
 - else:
-    the case is closed. The way down opens when you finish with the case notes. The stair is through the reading room.
+    The case is closed. The way down opens when you finish with the case notes. The stair is through the reading room.
 }
 -> rest
 
@@ -140,7 +160,7 @@ they know. We go now. Going down closes the case, and anyone you haven't named g
 + {sc2_in_undercroft and not sc2_won and not sc2_lost} [At the lantern.] -> lantern
 
 === signing_off ===
-night, then. #exit_conversation
+Night, then. Keep your torch on. #exit_conversation
 -> after_close.rest
 
 === lantern ===
@@ -149,41 +169,41 @@ night, then. #exit_conversation
 }
 { sc2_lifted:
     { sc2_vouched_lecturer:
-        one seal is already loose. Morrow read the inscription for you.
+        One seal is already loose. Morrow read the inscription for you.
     - else:
-        one seal is already loose. Calloway's plan showed you where it was weak.
+        One seal is already loose. Calloway's plan showed you where it was weak.
     }
 }
 { sc2_rite == "guttering":
-    the flame barely stands.
+    The flame barely stands. Your calls starved it. Lovely.
 }
 { sc2_rite == "kindled":
-    the flame is climbing.
+    The flame is climbing. Something you did tonight fed it.
 }
 { sc2_rite == "blazing":
-    the flame roars, and you are not alone down here.
+    The flame roars, and you are not alone down here. Mind your back.
 }
 -> lantern_choices
 
 === lantern_choices ===
 + [Step back for now.]
-    step back, then. #exit_conversation
+    Step back, then. It'll keep. Unfortunately. #exit_conversation
     -> lantern_choices
 + {sc2_inside_help and not sc2_cord_cut} [Cut the cord they tied.]
     ~ sc2_cord_cut = true
-    someone you vouched for got here first. That cord is theirs. #set_global:sc2_cord_cut:true
+    Someone you vouched for got here first. That cord is theirs. #set_global:sc2_cord_cut:true
     -> lantern_choices
 + {(not sc2_inside_help or sc2_cord_cut) and sc2_seals_broken < sc2_seals - 1} [Break a seal.]
     ~ sc2_seals_broken += 1
-    a seal gives way.
+    The seal cracks like old ice. The flame flinches.
     -> lantern_choices
 + {(not sc2_inside_help or sc2_cord_cut) and sc2_seals_broken == sc2_seals - 1} [Break the last seal. This ends the night.]
     ~ sc2_won = true
-    the last seal. #set_global:sc2_won:true #complete_task:sc2_night_over #exit_conversation
+    The last seal. Go on, then. Snuff it. #set_global:sc2_won:true #complete_task:sc2_night_over #exit_conversation
     -> lantern_done
 
 === lantern_done ===
-the flame is out.
+The flame's out. Best sound I've heard all year.
 + [Signing off.]
-    night. #exit_conversation
+    Night. Sleep with the lights on. Just not that one. #exit_conversation
     -> lantern_done
