@@ -188,7 +188,7 @@ function suspectCard(s, model, social, handlers) {
         if (s.mark === 'guilty' && model.profiles.length > 1) {
             extra.appendChild(h('p', { class: 'ded-line ded-picker-label', text: L.profilePicker }));
             extra.appendChild(radioGroup({
-                label: L.profilePicker, suspect: s.id, cls: 'ded-profile-pick', checked: s.profile,
+                label: L.profilePicker, suspect: s.id, cls: model.notesMode ? 'ded-profile-pick ded-marks-notes' : 'ded-profile-pick', checked: s.profile,
                 options: model.profiles.map((p) => ({ value: p.id, label: p.label, control: `profile-${p.id}` })),
                 onPick: (v) => handlers.mark(s.id, 'guilty', { profile: v })
             }));
