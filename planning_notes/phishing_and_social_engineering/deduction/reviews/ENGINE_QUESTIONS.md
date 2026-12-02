@@ -9,3 +9,4 @@
 | EQ5 | `run-suite.sh` default NODE (`~/.cache/ms-playwright-go/1.57.0/node`) missing on this VM; agents pass `NODE=` | T0-A run | `tools/playtest/se/run-suite.sh` |
 
 EQ4 fixed in e8abf5f60
+| EQ6 | Answered: a pending cell grant shows no toast at once (`apply-actions.js:296`, `:721` toast only on `granted`), but the runtime replays the cell on the server answer as `grant_fact` with the entry (`deduction-runtime.js` `grantEntries`, ~:413), which toasts. Feedback arrives on the server answer; the OSINT browser also says "Noted:" at once (e8abf5f60). Live check in T0 runs: one toast per earned cell, none doubled confusingly. | EQ4 fixer | `deduction-runtime.js:413-433` |
