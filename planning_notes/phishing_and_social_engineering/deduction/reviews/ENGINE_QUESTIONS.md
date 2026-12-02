@@ -51,3 +51,34 @@ Smallest fix, owner deduction (fixture, optional): add `resumeSpawn` to fixture 
 | EQ18 | On a strict-case loss the bond visualiser chrome still reads "THREAT SCAN COMPLETE" (engine string), undercutting the honest-ending rule (§5.4, DL9(h) does not read it). Also: `MAX_SHOWN_TOASTS = 2` (`notifications.js:723`) delays nudge toasts 30 s+ under load; a static ticker "CASE CLOSED" shows on loss too (accepted: §5.4 prescribes it; the case did close). | T0-D | `credits-theme.js:121`, visualiser chrome |
 | EQ19 | **Bug (queued, Opus, after the reconcile agent):** `deduction_reveal` sends only earned cells (`deduction_case.rb:149` -> `deduction_cell_entries` filters held at :259), but the plan says the reveal carries every cell with routes and places (plan ~694, ~3068). `mergeReveal` (`deduction-runtime.js:538`) then has no label/place for missed clues -> debrief ", from the scene"; `cellsOf` nulls unearned clues -> `D.truth` judges on held cells only -> "matched no profile" beside a right call. Fix: reveal all cells after disclosure; tests with a missed clue. | T-A recheck | as cited |
 | EQ16 update | BE0: server refusals are deliberate anti-cheat and stay; the client loop after a 422 is being fixed on main (fix/needs-carry-refusal). **Our slice must fix EQ16's cause:** `collect_lock_references` (game.rb) must skip the top-level `triggers` subtree (or its `where` blocks) so a trigger itemId is not a lock reference; Rails test: a trigger-referenced item stays carriable, a real lock reference still blocks. Queued with EQ19 for one Opus agent after the reconcile agent finishes. | BE0 | game.rb collect_lock_references |
+
+## EQ19, EQ16 and faded-but-earned answered (P10-S, commits ae796b792, a52375387)
+
+- **EQ19 fixed.** `deduction_reveal` now sends `deduction_cell_entries(deduction_cell_ids, all: true)`: every cell's
+  author-note-free entry, missed ones included (`deduction_case.rb` deduction_reveal and deduction_cell_entries). The
+  reveal is still nil until `disclosed` (T10), and the bootstrap's public view still withholds unearned cells before
+  that. No client change was needed: `mergeReveal` copies every `reveal.facts` entry into intelFacts, and `cellsOf`
+  nulls a clue only when its entry is missing, so `D.truth` and the place lines see all cells once the reveal lands.
+  Tests: Rails `deduction_routes_test` "EQ19: the reveal after close carries every cell..." (no reveal before close,
+  the missed cell's entry and place after, nothing earned by it); JS `social-deduction-board-model.test.mjs` "EQ19:
+  ..." (public view plus the reveal: "matched the profile", the missed clue's label and its place, not "the scene";
+  checked to fail with an earned-only reveal).
+- **EQ16 fixed.** `lock_referenced_object_ids` (game.rb) walks the scenario without the top-level `triggers`, then each
+  trigger without its `where`: a watched itemId is no longer a lock reference, a trigger's actions still count.
+  Scenarios without `triggers` walk exactly as before (invariant 6). Tests in `npc_carry_sources_test.rb`: a
+  where-named item is indexed and carries (200), a `requires` still blocks, an action field in a trigger still blocks,
+  a `where.itemId` outside `triggers` still blocks.
+- **Faded but earned.** Answer: yes, `deduction_earned_cells` could include a faded cell, two ways. (a) A recovery:
+  grants, favours and claims earn with `fade_check: false`, so a cell faded first and earned later is held and faded;
+  the board shows that on purpose as "(recovered)", and the server's grading already counts it. (b) A stale tamper:
+  the tamper is a client effect, and a client that never saw the answer earning a cell could fade it; the reconcile
+  then made it held as well, so it showed as "recovered" though nothing was lost. The server does not fade cells
+  itself. Fix for (b): the fade globals of an earned cell (`deduction_faded_<id>` and `ded_faded:<id>`) are read-only
+  to a client sync (`deduction_earned_fade_global_names`, added to `merge_global_variables!`'s read-only list; reads
+  player_state only, so it works on the sync row; [] without a case). `earned` stays the server's full list, since
+  verdict grading uses it; faded-and-held now only ever means (a). Test: `deduction_routes_test` "an earned cell
+  cannot be faded by a sync...".
+- Proof: Rails (under the lock) deduction_* (13 files), npc_carry_sources, npc_carried_items, lock_step_seams,
+  hide_device: 337 runs, 5401 assertions, 0 failures, 0 errors. JS (Node 22) social-deduction-*,
+  social-apply-actions-deduction, room-state-sync-refusal: pass; `social-tag-processor-deduction.test.mjs` fails
+  2 tests on `pushSetGlobalsToStory is not defined`, untouched by this slice (no JS source changed). Rubocop clean.
