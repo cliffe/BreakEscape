@@ -7045,8 +7045,7 @@ The user's answers are in §13.1; what is still open is in §13.8. AP-1 (the ser
 
 ### 13.8 Open with the user
 
-Adopted pending the user's confirmation (the server-held solution's four open points; the plan is written
-to these answers):
+Confirmed by the user on 2026-12-02 (all six points below; the plan is written to these answers):
 
 - **`mission_failed` ownership.** A deduction `fail_mission` writes it on the server, and it is sticky: a
   browser may still set it (a `fail_mission` outside the case), but once the server has written it, a
@@ -7068,8 +7067,8 @@ to these answers):
   server-held list of ending lines that the server composes at close and sends with the reveal, would allow
   bespoke credits lines per suspect at the cost of a new mechanism; it can be added later without changing
   the parity rule. Parity covers conditions only: line texts and room payloads need their own rules (§3.9, §7.10), so "outcome parity" does not read as closing every leak.
-- **Room and NPC data: withhold, limited to what matters** (adopted (orchestrator, option a), pending the
-  user's confirmation). In a case the server strips from room answers, container answers and the
+- **Room and NPC data: withhold, limited to what matters** (option a, confirmed by the user,
+  2026-12-02). In a case the server strips from room answers, container answers and the
   bootstrap's NPCs, triggers and timers what ties an item, object or hook to a cell: an item's
   `revealsFacts` ids, cell grants in shipped actions (sent as a route claim the server resolves), hooks on
   a cell's `se_intel_` global (run by the server as `onEarn` instead), and case-display timeline lines (sent
