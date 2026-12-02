@@ -12,6 +12,16 @@
     "x": 6,
     "y": 6.2
   },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["lorna_easton"],
+      "observations": "Your work phone"
+    }
+  ],
   "player": {
     "id": "player",
     "displayName": "Learner",
@@ -661,6 +671,34 @@
           "spriteVisemes": "assets/characters/zainab_hussain_visemes.png",
           "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/zainab_hussain.json",
           "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "rogue_ap",
+              "id": "ca20_kit_rogue_ap",
+              "name": "Pocket rogue AP",
+              "sprite": "rogue_ap",
+              "takeable": true,
+              "interactable": true,
+              "active": true,
+              "droppable": false,
+              "observations": "A pocket box that broadcasts a copy of a Wi-Fi network's name. Hide it in the big plant by the café window, then set it up from its console.",
+              "hideable": {
+                "rooms": [
+                  "cafe"
+                ],
+                "spots": [
+                  "cafe_window_plant"
+                ],
+                "exclude": [],
+                "device": "ca20_planted_ap",
+                "overlay": {
+                  "sprite": "rogue_ap_tucked"
+                },
+                "confirm": "Hide the pocket rogue AP in this plant?",
+                "retireOnGlobal": "ca20_cafe_open"
+              }
+            }
+          ],
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:episode_e20_remote_and_mobile_working_defend_complete",
@@ -706,7 +744,32 @@
               "setGlobal": {
                 "kit_quiet": false
               }
-            }
+            },
+            {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'set_trap'", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "set_trap"},
+            {"eventPattern": "global_variable_changed:ca20_jun_seated", "condition": "value === true && globalVars.ca20_portal_signin === true && !globalVars.ca20_trap_caught", "delayMs": 6000, "fireDuringMinigame": true, "setGlobal": {"ca20_trap_caught": true}},
+            {"eventPattern": "global_variable_changed:ca20_portal_signin", "condition": "value === true && globalVars.ca20_jun_seated === true && !globalVars.ca20_trap_caught", "delayMs": 6000, "fireDuringMinigame": true, "setGlobal": {"ca20_trap_caught": true}},
+            {"eventPattern": "global_variable_changed:ca20_jun_seated", "condition": "value === true && globalVars.ca20_portal_signin !== true && !globalVars.ca20_trap_dud", "delayMs": 6000, "fireDuringMinigame": true, "setGlobal": {"ca20_trap_dud": true}},
+            {"eventPattern": "room_entered:cafe", "condition": "globalVars.ca20_jun_seated === true && globalVars.ca20_portal_signin === true && !globalVars.ca20_trap_caught", "delayMs": 6000, "fireDuringMinigame": true, "setGlobal": {"ca20_trap_caught": true}, "cooldown": 0},
+            {"eventPattern": "room_entered:cafe", "condition": "globalVars.ca20_jun_seated === true && globalVars.ca20_portal_signin !== true && !globalVars.ca20_trap_dud", "delayMs": 6000, "fireDuringMinigame": true, "setGlobal": {"ca20_trap_dud": true}, "cooldown": 0},
+            {"eventPattern": "global_variable_changed:ca20_trap_dud", "condition": "value === true && !globalVars.ca20_trap_caught && !globalVars.ca20_trap_done", "bark": "A page that asks for nothing gets nothing. What would they ask a work laptop for?"},
+            {"eventPattern": "global_variable_changed:ca20_trap_caught", "condition": "value === true && !globalVars.ca20_trap_done", "delayMs": 2000, "conversationMode": "person-chat", "targetKnot": "trap_reasoning"},
+            {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'cafe_day'", "onceOnly": true, "setGlobal": {"ca20_cafe_open": true}, "actions": [{"type": "remove_item", "item": "ca20_kit_rogue_ap"}], "conversationMode": "person-chat", "targetKnot": "cafe_day"},
+            {"eventPattern": "global_variable_changed:ca20_copy_signed_in", "condition": "value === true && globalVars.ca20_cafe_open === true", "setGlobal": {"ca20_wifi_pick": "sign_in_fake"}},
+            {"eventPattern": "global_variable_changed:ca20_venue_accepted", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
+            {"eventPattern": "global_variable_changed:ca20_hotspot_used", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
+            {"eventPattern": "global_variable_changed:ca20_copy_closed", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
+            {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_pick": "leave_it"}, "cooldown": 0},
+            {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
+            {"eventPattern": "item_picked_up:laptop", "condition": "data.itemId === 'player_laptop' && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
+            {"eventPattern": "room_entered:cafe_porch", "setGlobal": {"ca20_outside": true, "ca20_in_cafe": false}, "cooldown": 0},
+            {"eventPattern": "room_entered:cafe", "setGlobal": {"ca20_outside": false, "ca20_in_cafe": true}, "cooldown": 0},
+            {"eventPattern": "room_entered:training_room", "setGlobal": {"ca20_outside": false, "ca20_in_cafe": false}, "cooldown": 0},
+            {"eventPattern": "global_variable_changed:ca20_wifi_pick", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_ordered", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "bark": "That's your day. Back to the kiosk when you're ready."},
+            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "You still haven't got online. The laptop's on the window table."},
+            {"eventPattern": "global_variable_changed:ca20_cafe_warn", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "Time's nearly up. Finish what you're doing and head back."}
           ]
         },
         {
@@ -806,6 +869,102 @@
               }
             }
           }
+        },
+        {
+          "id": "lorna_easton",
+          "displayName": "Lorna Easton",
+          "npcType": "phone",
+          "voiced": true,
+          "callLabel": "Lorna Easton, Merrin & Sallow",
+          "voice": {
+            "name": "Erinome",
+            "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "avatar": "assets/characters/lorna_easton_headshot.png",
+          "spriteTalk": "assets/characters/lorna_easton_talk.png",
+          "spriteVisemes": "assets/characters/lorna_easton_visemes.png",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.json",
+          "currentKnot": "start",
+          "call": [
+            {
+              "knot": "callback",
+              "when": "globalVars.ca20_call_owed === true && globalVars.ca20_outside === true",
+              "unavailable": "hidden"
+            }
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca20_call_due",
+              "condition": "value === true && !globalVars.ca20_cafe_done",
+              "onceOnly": true,
+              "actions": [
+                {
+                  "type": "set_global",
+                  "key": "ca20_call_pick",
+                  "value": "call_back",
+                  "condition": "globalVars.ca20_call_pick === ''"
+                }
+              ],
+              "conversationMode": "phone-chat",
+              "targetKnot": "incoming",
+              "ring": {
+                "onMissed": "callback",
+                "callbackWhen": "globalVars.ca20_outside === true"
+              }
+            },
+            {
+              "eventPattern": "phone_call_missed:lorna_easton",
+              "condition": "!globalVars.ca20_call_ended",
+              "setGlobal": {
+                "ca20_call_owed": true
+              }
+            },
+            {
+              "eventPattern": "phone_call_declined:lorna_easton",
+              "condition": "!globalVars.ca20_call_ended",
+              "setGlobal": {
+                "ca20_call_owed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca20_call_owed",
+              "condition": "globalVars.ca20_call_owed === true && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && !globalVars.ca20_call_ended && !globalVars.ca20_call_nudged && !globalVars.ca20_cafe_done",
+              "delayMs": 30000,
+              "setGlobal": {
+                "ca20_call_nudged": true
+              },
+              "sendTimedMessage": {
+                "delay": 0,
+                "message": "Whenever you're somewhere quiet. L."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca20_wifi_pick",
+              "condition": "globalVars.ca20_call_owed === true && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && !globalVars.ca20_call_ended && !globalVars.ca20_call_nudged && !globalVars.ca20_cafe_done",
+              "delayMs": 30000,
+              "setGlobal": {
+                "ca20_call_nudged": true
+              },
+              "sendTimedMessage": {
+                "delay": 0,
+                "message": "Whenever you're somewhere quiet. L."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca20_ordered",
+              "condition": "globalVars.ca20_call_owed === true && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && !globalVars.ca20_call_ended && !globalVars.ca20_call_nudged && !globalVars.ca20_cafe_done",
+              "delayMs": 30000,
+              "setGlobal": {
+                "ca20_call_nudged": true
+              },
+              "sendTimedMessage": {
+                "delay": 0,
+                "message": "Whenever you're somewhere quiet. L."
+              }
+            }
+          ]
         }
       ],
       "objects": [
@@ -876,7 +1035,295 @@
         ]
       },
       "connections": { "west": "training_room", "south": "cafe_porch" },
-      "npcs": [],
+      "npcs": [
+        {
+          "id": "cafe_barista",
+          "displayName": "Kofi Mensah",
+          "npcType": "person",
+          "position": {
+            "x": 7.5,
+            "y": 2.4
+          },
+          "spriteSheet": "chidi_okeke",
+          "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+          "spriteVisemes": "assets/characters/chidi_okeke_visemes.png",
+          "itemsHeld": [
+            {
+              "type": "coffee",
+              "id": "ca20_flat_white",
+              "name": "Flat white",
+              "sprite": "office-misc-cup3",
+              "takeable": true,
+              "interactable": true,
+              "active": true,
+              "droppable": true,
+              "observations": "A flat white from BeanBarrow, still hot."
+            }
+          ],
+          "_comment": "Stand-in sprite (chidi_okeke) until Kofi Mensah's own art is approved. Not in the hidden set: visible in both phases, so a tap on him before opening gets his closed line.",
+          "voice": {
+            "name": "Sadachbia",
+            "style": "BeanBarrow's owner and barista, in his 50s, warm and unhurried. Speak with a consistent West Yorkshire accent with a light Ghanaian inflection throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/cafe_barista.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "conversation_closed:cafe_barista",
+              "condition": "globalVars.ca20_ordered === true && !globalVars.ca20_call_due && !globalVars.ca20_cafe_done",
+              "setGlobal": {
+                "ca20_call_due": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca20_copy_closed",
+              "condition": "value === true && globalVars.ca20_cafe_open === true",
+              "bark": "Wi-Fi trouble? Ours never wants a password, love."
+            }
+          ]
+        },
+        {
+          "id": "jun_watanabe",
+          "displayName": "Jun Watanabe",
+          "npcType": "person",
+          "position": {
+            "x": 2.9,
+            "y": 7.0
+          },
+          "spriteSheet": "jun_watanabe",
+          "spriteTalk": "assets/characters/jun_watanabe_talk.png",
+          "spriteVisemes": "assets/characters/jun_watanabe_visemes.png",
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca20_twin_guest",
+              "condition": "value === true",
+              "walkIn": {
+                "from": "cafe_porch",
+                "to": {
+                  "x": 2.9,
+                  "y": 7.0
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:jun_watanabe",
+              "setGlobal": {
+                "ca20_jun_seated": true
+              }
+            },
+            {
+              "eventPattern": "room_entered:cafe",
+              "condition": "globalVars.ca20_twin_guest === true && !globalVars.ca20_jun_seated",
+              "setGlobal": {
+                "ca20_jun_seated": true
+              },
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "global_variable_changed:ca20_trap_done",
+              "condition": "value === true",
+              "walkOut": {
+                "to": "cafe_porch"
+              }
+            }
+          ]
+        },
+        {
+          "id": "graham_whitfield",
+          "displayName": "Graham Whitfield",
+          "npcType": "person",
+          "position": {
+            "x": 5.9,
+            "y": 5.3
+          },
+          "spriteSheet": "graham_whitfield",
+          "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+          "spriteVisemes": "assets/characters/graham_whitfield_visemes.png",
+          "voice": {
+            "name": "Umbriel",
+            "style": "A regular at the café, a neighbour from the next street, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/_office_kit/ink/graham_whitfield_ambient.json",
+          "currentKnot": "start",
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "chatter": {
+            "ca20_cafe": {
+              "lines": [
+                "Best flat white in town, they say.",
+                "Rain's holding off, at least."
+              ],
+              "requireGlobal": {
+                "ca20_cafe_open": true
+              }
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca20_cafe_open",
+              "condition": "value === true",
+              "walkIn": {
+                "from": "cafe_porch",
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "room_entered:cafe",
+              "condition": "globalVars.ca20_cafe_open === true",
+              "walkIn": {
+                "from": "cafe_porch",
+                "speed": 90
+              },
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "global_variable_changed:ca20_laptop_pick",
+              "condition": "value === 'leave_it' && globalVars.player_laptop_owner_away === true && !globalVars.player_laptop_screen_locked && !globalVars.ca20_laptop_read && !globalVars.ca20_cafe_done",
+              "delayMs": 6000,
+              "setGlobal": {
+                "ca20_laptop_read": true
+              },
+              "bark": "Busy inbox you've got there."
+            },
+            {
+              "eventPattern": "workstation_owner_left:player_laptop",
+              "condition": "data.screenLocked === true && !globalVars.ca20_cafe_done",
+              "onceOnly": true,
+              "bark": "Nice spot by the window, this.",
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "item_picked_up:laptop",
+              "condition": "data.itemId === 'player_laptop' && !globalVars.ca20_cafe_done",
+              "onceOnly": true,
+              "bark": "Taking it with you? Can't blame you.",
+              "cooldown": 0
+            }
+          ]
+        },
+        {
+          "id": "agnieszka_duda",
+          "displayName": "Agnieszka Duda",
+          "npcType": "person",
+          "position": {
+            "x": 6.4,
+            "y": 4.4
+          },
+          "spriteSheet": "agnieszka_duda",
+          "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
+          "spriteVisemes": "assets/characters/agnieszka_duda_visemes.png",
+          "voice": {
+            "name": "Callirrhoe",
+            "style": "A customer waiting in the queue, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/_office_kit/ink/agnieszka_duda_ambient.json",
+          "currentKnot": "start",
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "chatter": {
+            "ca20_cafe": {
+              "lines": [
+                "They've run out of croissants again."
+              ],
+              "requireGlobal": {
+                "ca20_cafe_open": true
+              }
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca20_cafe_open",
+              "condition": "value === true",
+              "walkIn": {
+                "from": "cafe_porch",
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "room_entered:cafe",
+              "condition": "globalVars.ca20_cafe_open === true",
+              "walkIn": {
+                "from": "cafe_porch",
+                "speed": 90
+              },
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "global_variable_changed:ca20_call_overheard",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "Was that an alarm code? Out loud?"
+            }
+          ]
+        },
+        {
+          "id": "yusuf_demir",
+          "displayName": "Yusuf Demir",
+          "npcType": "person",
+          "position": {
+            "x": 7.4,
+            "y": 4.8
+          },
+          "spriteSheet": "yusuf_demir",
+          "spriteTalk": "assets/characters/yusuf_demir_talk.png",
+          "spriteVisemes": "assets/characters/yusuf_demir_visemes.png",
+          "voice": {
+            "name": "Alnilam",
+            "style": "A customer waiting in the queue, in his 40s, British Turkish, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/_office_kit/ink/yusuf_demir_ambient.json",
+          "currentKnot": "start",
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "chatter": {
+            "ca20_cafe": {
+              "lines": [
+                "Long queue for a Tuesday."
+              ],
+              "requireGlobal": {
+                "ca20_cafe_open": true
+              }
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca20_cafe_open",
+              "condition": "value === true",
+              "walkIn": {
+                "from": "cafe_porch",
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "room_entered:cafe",
+              "condition": "globalVars.ca20_cafe_open === true",
+              "walkIn": {
+                "from": "cafe_porch",
+                "speed": 90
+              },
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "global_variable_changed:ca20_call_overheard",
+              "condition": "value === true",
+              "onceOnly": true,
+              "barkDelay": 2500,
+              "bark": "I really didn't need to hear that."
+            }
+          ]
+        }
+      ],
       "objects": [
         {
           "type": "table",
