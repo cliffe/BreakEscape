@@ -1,10 +1,10 @@
 # Implementation plan: the deduction board
 
-Status: plan, checked against main at commit `6d67f6c51` on 2026-11-26. **Ready to build** from wave 0.
-Nothing is built. The user's decisions are in §13.1. Still open with the user (§13.8): AP-1
-(`deduction/APPROVAL_LOG.md`) and the sign-off page's five blank questions (`q_10b`, `q_money`, `q_handle`,
-`q_timeline`, `q_seal`; its 11 design areas are all "approve"). How the plan was reviewed is recorded apart
-from it, in `deduction/PLAN_REVIEW_HISTORY.md`.
+Status: plan, checked against main at commit `6d67f6c51` on 2026-11-26. 2026-12-02: the user's sign-off
+folded in (§13.1, Q14 to Q34); the server-held solution (Q20) is pending its design note,
+`deduction/SERVER_SOLUTION_DESIGN.md`, and the grading and server sections do not yet reflect it.
+**Ready to build** from wave 0, which starts now. Nothing is built. Still open with the user (§13.8): four
+small items. How the plan was reviewed is recorded apart from it, in `deduction/PLAN_REVIEW_HISTORY.md`.
 
 This file wins over `designs/12_deduction_board.md` where they differ. Until packet P10-X1 copies its
 contract into `designs/00_data_contract.md`, this file is also the data contract for deduction. It is
@@ -5900,9 +5900,11 @@ changes this plan (the planner is resumed) before the packet that depends on it.
 
 ## 13. Decisions
 
-### 13.1 Decided by the user (2026-10-22 and 2026-11-03, `deduction/DECISIONS_PENDING.md`)
+### 13.1 Decided by the user (2026-10-22, 2026-11-03 and 2026-12-02)
 
-Q1 to Q9 were answered on 2026-10-22; Q10 to Q13 on 2026-11-03 (from `minigames/CATALOGUE.md` §6).
+Q1 to Q9 were answered on 2026-10-22 and Q10 to Q13 on 2026-11-03 (`deduction/DECISIONS_PENDING.md`, from
+`minigames/CATALOGUE.md` §6); Q14 to Q34 on 2026-12-02 (the sign-off page,
+`deduction/SIGNOFF_ANSWERS_2026-12-02.md`).
 
 | Decision | What it means here |
 |---|---|
@@ -5919,6 +5921,27 @@ Q1 to Q9 were answered on 2026-10-22; Q10 to Q13 on 2026-11-03 (from `minigames/
 | Q11: no relabelled VPN log as a shipped Eldritch Hacker door log | Configurable log-filter columns (catalogue E8, Phase 10b) come first. Test fixtures may use the relabelled log meanwhile, so §9's fixtures are unchanged by it |
 | Q12: devices as verdicts | A device (a seal lever, a network isolation map) may record an `act` verdict with no conversation, after a warned confirm: a `confirm_action` whose `onConfirm` holds the `verdict`, or a minigame's completion actions (or a trigger on its completion) when the minigame warns before it commits. Needs `when: "anytime"` and `act` allowed; it does not close the case (§3.8, §7.4, DL12) |
 | Q13: no deduction-debrief comment on concern forms | The concern form's own feedback is the only place the "jumped to a conclusion" lesson lands; the deduction debrief does not repeat it, so §6.7 gains no concern-form line (catalogue E3's verdict hook, Phase 10b, records the verdict only) |
+| Q14: a mission may state how many are guilty | Optional `guiltyCount`; the evaluator counts with it (§4.3); DL5 and DL10 keep brief and truth in step (§3.1) |
+| Q15: rules may say a sign, or a pair of signs, is always guilty | One profile per rule, a `has` or an `all` (§4.3 worked profiles) |
+| Q16: clues come from what a lock hides, not from unlocking | Authoring rule and fixtures (§3.2); unlock triggers still work but are not taught |
+| Q17: favours may reward the player | Optional `favours.<s>.reward`, run whatever the suspect's guilt; `onBackfire` still only for the guilty (§3.4) |
+| Q18: stakes feed the end game; Eldritch Hacker defaults to `costly` | Outcome globals and counts other systems can read, server side (§3.9, §4.4) |
+| Q19: framings, not two voices | No `voice` key; nouns and the optional `strings` come from the mission (§3.11, §6.3) |
+| Q20: the server holds the solution, best effort, and gates consequences | AP-1 approved and widened; designed in `deduction/SERVER_SOLUTION_DESIGN.md`, folded in separately |
+| Q21: fixture B leaves Incident Simulations | B is a no-combat SAFETYNET "find the ENTROPY agents" case with the same coverage (§9.1) |
+| Q22: a wrong guess at a lock never burns evidence; a wrong accusation can | P12 rewritten; lockouts run no tamper (§3.12, §7.11) |
+| Q23: Phase 10b is outside the core, all built before the first real mission, with showcase scenarios | §10.4, packet P10b-SC; listed in `docs/IDEAS_BACKLOG.md` |
+| Q24: unreliable witnesses and seeded random setup go to the backlog | `docs/IDEAS_BACKLOG.md`, deduction features; out of scope here (§1) |
+| Q25: only true facts are clues | A character who may be lying grants nothing (§3.2, §7.1); DL31 warns on a suspect's own cell |
+| Q26: the first real mission is an Eldritch Hacker lodge mission | §1 sketch; the Tesseract name is replaced by a placeholder Cthulhu society; no Incident Simulations case for now |
+| Q27: the nudge is each mission's choice | `nudge` required, no default; DL1 errors when it is missing |
+| Q28: building starts now | Wave 0 starts now (§1) |
+| Q29: a forum handle is sometimes shared by an innocent | One match is never proof (P1, §4.3) |
+| Q30: a case timeline only where the story has one | P11 (§3.12) |
+| Q31: a device verdict may be the only way to close, if warned and named | §3.8, §7.4; DL12 warns when the confirm does not name the suspect |
+| Q32: Follow the money left to judgement | Kept, only once E10 grants per payment; not in the first mission (P7) |
+| Q33: the main loop | Clues on each suspect, reached through phones, PCs, social media, phishing, talk and things in the world (§1) |
+| Q34: suspects per case vary by mission | Unchanged: 1 to 6 (§3.1) |
 
 ### 13.2 Settled in this plan (the user can overrule any)
 
@@ -6043,11 +6066,7 @@ The user's answers are in §13.1; what is still open is in §13.8. Two approvals
 
 ### 13.8 Open with the user
 
-- AP-1: strip the answer key (`social.deduction.solution`) from what the server serves. It costs nothing, because the runtime never reads it, and it is recommended before any real mission has a scored `solvedTask`. Packet P10-S waits on the answer.
 - Whether the `ops-log` door log changes the Q11 answer (no relabelled VPN log as a shipped Eldritch Hacker door log).
 - Suspect headshots on the board: adopted from the UI rules (`utils/npc-headshot.js`), easy to drop if the user does not want them.
 - "Go back" as a second button on the final-call confirm: kept, although the "X closes, no Cancel" UI rule may rule it out.
 - Whether Eldritch Hacker counts as inside the campaign for the `creditsTheme` rule.
-- The sign-off page (`deduction/SIGNOFF_PAGE.html`): its 11 design areas are all "approve" and need nothing more. Five questions were left blank: `q_10b` (when Phase 10b runs; the plan defaults to after the Phase 10 core passes), `q_money`, `q_handle`, `q_timeline` and `q_seal`. Each may change a default the plan states, so the plan keeps its defaults until the user answers.
-- A confirmation review of this rewritten plan (the opt-in contract in §4.10 and the server touchpoints) is recommended before building; none has been run.
-
