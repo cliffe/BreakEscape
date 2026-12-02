@@ -69,7 +69,7 @@
 </head>
 <body>
   <h1>ca20_remote_and_mobile_working — dependency graph</h1>
-  <p class="sub">You're on an authorised exercise at Tarrowby Logistics, a fictional haulier. First you spend two days working away from the depot, and make five everyday calls…</p>
+  <p class="sub">Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi.…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -140,9 +140,9 @@
       <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
-      <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
-      <tr><th>Rooms</th><td class="val">0</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">0 / 0</td></tr>
+      <tr><th>Physical locks (puzzle)</th><td class="val">2</td></tr>
+      <tr><th>Rooms</th><td class="val">5</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">7 / 6</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
@@ -171,10 +171,23 @@
   node_start(("▶"))
   node_start --> training_room
 
+  wifiap_cafe_guest_ap["BeanBarrow Guest access point<br/>Wi-Fi access point"]
+  cafe("BeanBarrow")
+  net_beanbarrow_guest("BeanBarrow Guest<br/>Network")
+  wifiap_cafe_copy_ap["BeanBarrow Guest access point (second)<br/>Wi-Fi access point"]
+  net_beanbarrow_copy("BeanBarrow Guest<br/>Network")
   training_room("Training Room")
+  cafe_porch("BeanBarrow porch")
 
+  cafe --> wifiap_cafe_guest_ap
+  wifiap_cafe_guest_ap --> net_beanbarrow_guest
+  cafe --> wifiap_cafe_copy_ap
+  wifiap_cafe_copy_ap --> net_beanbarrow_copy
+  training_room --> cafe
+  cafe --> cafe_porch
 
-  class training_room room
+  class wifiap_cafe_guest_ap,wifiap_cafe_copy_ap lock
+  class cafe,net_beanbarrow_guest,net_beanbarrow_copy,training_room,cafe_porch room
   class node_start start`,
       story:      `flowchart TD
 
@@ -217,12 +230,25 @@
   node_start(("▶"))
   node_start --> training_room
 
-  aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
+  wifiap_cafe_guest_ap["BeanBarrow Guest access point<br/>Wi-Fi access point"]
+  cafe("BeanBarrow")
+  net_beanbarrow_guest("BeanBarrow Guest<br/>Network")
+  wifiap_cafe_copy_ap["BeanBarrow Guest access point (second)<br/>Wi-Fi access point"]
+  net_beanbarrow_copy("BeanBarrow Guest<br/>Network")
   training_room("Training Room")
+  cafe_porch("BeanBarrow porch")
+  aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
 
+  cafe --> wifiap_cafe_guest_ap
+  wifiap_cafe_guest_ap --> net_beanbarrow_guest
+  cafe --> wifiap_cafe_copy_ap
+  wifiap_cafe_copy_ap --> net_beanbarrow_copy
+  training_room --> cafe
+  cafe --> cafe_porch
 
+  class wifiap_cafe_guest_ap,wifiap_cafe_copy_ap lock
+  class cafe,net_beanbarrow_guest,net_beanbarrow_copy,training_room,cafe_porch room
   class aim_tell_them_apart_aim aim
-  class training_room room
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -245,9 +271,13 @@
   node_start --> training_room
 
   training_room("Training Room")
+  cafe("BeanBarrow")
+  cafe_porch("BeanBarrow porch")
 
+  training_room --> cafe
+  cafe --> cafe_porch
 
-  class training_room room
+  class training_room,cafe,cafe_porch room
   class node_start start`,
       contents:   `flowchart TD
 
@@ -270,15 +300,71 @@
   node_start --> training_room
 
   training_room("Training Room")
+  cafe("BeanBarrow")
+  cafe_porch("BeanBarrow porch")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_zainab_hussain_2("Zainab Hussain")
+  rc_kit_vending_2{"Drinks machine"}
+  rc_npc_zainab_hussain_3("Zainab Hussain")
+  rc_ca20_kit_rogue_ap_4{"Pocket rogue AP"}
+  rc_npc_fatima_begum_5("Fatima Begum")
+  rc_npc_chidi_okeke_6("Chidi Okeke")
+  rc_npc_lorna_easton_7("Lorna Easton")
+  rc_cafe_counter_8{"BeanBarrow counter"}
+  rc_cafe_espresso_9{"Espresso machine"}
+  rc_cafe_cups_10{"Cups"}
+  rc_cafe_cake_11{"Cake"}
+  rc_cafe_chalkboard_12{"Menu board"}
+  rc_cafe_guest_ap_13{"BeanBarrow Guest access point"}
+  rc_cafe_window_plant_14{"Plant by the window"}
+  rc_cafe_copy_ap_15{"BeanBarrow Guest access point (second)"}
+  rc_ca20_planted_ap_16{"Planted rogue AP"}
+  rc_cafe_plant_dressing_17{"Tall plant"}
+  rc_cafe_planter_18{"Planter"}
+  rc_player_laptop_19{"Your laptop"}
+  rc_npc_kofi_mensah_20("Kofi Mensah")
+  rc_ca20_flat_white_21{"Flat white"}
+  rc_npc_jun_watanabe_22("Jun Watanabe")
+  rc_npc_graham_whitfield_23("Graham Whitfield")
+  rc_npc_agnieszka_duda_24("Agnieszka Duda")
+  rc_npc_yusuf_demir_25("Yusuf Demir")
+  rc_porch_aboard_26{"A-board"}
+  rc_porch_bench_a_27{"Bench"}
+  rc_porch_bench_b_28{"Bench"}
 
+  training_room --> cafe
+  cafe --> cafe_porch
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_zainab_hussain_2
+  training_room --> rc_kit_vending_2
+  training_room --> rc_npc_zainab_hussain_3
+  rc_npc_zainab_hussain_3 --> rc_ca20_kit_rogue_ap_4
+  training_room --> rc_npc_fatima_begum_5
+  training_room --> rc_npc_chidi_okeke_6
+  training_room --> rc_npc_lorna_easton_7
+  cafe --> rc_cafe_counter_8
+  cafe --> rc_cafe_espresso_9
+  cafe --> rc_cafe_cups_10
+  cafe --> rc_cafe_cake_11
+  cafe --> rc_cafe_chalkboard_12
+  cafe --> rc_cafe_guest_ap_13
+  cafe --> rc_cafe_window_plant_14
+  cafe --> rc_cafe_copy_ap_15
+  cafe --> rc_ca20_planted_ap_16
+  cafe --> rc_cafe_plant_dressing_17
+  cafe --> rc_cafe_planter_18
+  cafe --> rc_player_laptop_19
+  cafe --> rc_npc_kofi_mensah_20
+  rc_npc_kofi_mensah_20 --> rc_ca20_flat_white_21
+  cafe --> rc_npc_jun_watanabe_22
+  cafe --> rc_npc_graham_whitfield_23
+  cafe --> rc_npc_agnieszka_duda_24
+  cafe --> rc_npc_yusuf_demir_25
+  cafe_porch --> rc_porch_aboard_26
+  cafe_porch --> rc_porch_bench_a_27
+  cafe_porch --> rc_porch_bench_b_28
 
-  class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_zainab_hussain_2 npc
+  class training_room,cafe,cafe_porch room
+  class rc_training_kiosk_1,rc_kit_vending_2,rc_ca20_kit_rogue_ap_4,rc_cafe_counter_8,rc_cafe_espresso_9,rc_cafe_cups_10,rc_cafe_cake_11,rc_cafe_chalkboard_12,rc_cafe_guest_ap_13,rc_cafe_window_plant_14,rc_cafe_copy_ap_15,rc_ca20_planted_ap_16,rc_cafe_plant_dressing_17,rc_cafe_planter_18,rc_player_laptop_19,rc_ca20_flat_white_21,rc_porch_aboard_26,rc_porch_bench_a_27,rc_porch_bench_b_28 item
+  class rc_npc_zainab_hussain_3,rc_npc_fatima_begum_5,rc_npc_chidi_okeke_6,rc_npc_lorna_easton_7,rc_npc_kofi_mensah_20,rc_npc_jun_watanabe_22,rc_npc_graham_whitfield_23,rc_npc_agnieszka_duda_24,rc_npc_yusuf_demir_25 npc
   class node_start start`
     };
     const rendered = {};
