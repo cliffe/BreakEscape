@@ -2468,3 +2468,4 @@ RUNNING:
 Stopped: ca20 late retry (idle since 04:06, its :3487 server and browser killed).
 Browser rule: max 2 of mine at once; sweep after each agent.
 - 05:40 ca16 R3 delta (69c004c2f): 0 B, 1 M (live c/g/d/cap/e not run), 2 optional minors. Variants agent a6f9250 resumed to run B (14923) and C (14924); step e next on row 317, then merge main and send hash.
+- ca16 variants fd0afacab: c PASS, d PASS, g FAIL? (Craig asks twice, 2.2 s apart, after returning), cap timer across reload unresolved (no restart, but nothing fired at 170 s). Sonnet fixer launched for g and cap, with a live re-run. Step e still to do.
