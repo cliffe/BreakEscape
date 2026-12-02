@@ -533,3 +533,33 @@ nowhere in the scenario, opened only by the close's `#unlock_door` (the stairs; 
 | Minor | 15 (n1 to n15) |
 | **Total new** | **19** |
 | R1 findings | 27 hold, 1 partly (M5, carried as N1) |
+
+## Round 2 outcomes
+
+Revision: `EH_LODGE_PLAN.md` rev 2 (commit "EH lodge plan: R2 revision"). Section numbers are rev 2's.
+
+| Finding | Outcome | Where and why |
+|---|---|---|
+| **N1** phones break parity | Fixed | §2.2, §3, §5.2, §6.1. Each phone charges beside its owner's post (Oduya's bar shelf by her stool, Hargreaves's library desk) and opens in that owner's window; same PIN shape, tries and lockout; new "Phone, if placed" parity row |
+| **N2** hasten on a clock that cannot jump | Fixed | §1, §10.1, §17 D7. No clock anchors; the foyer tide board's `textVariants` read `deduction_wrong_calls` and `deduction_missed` (`&&` combinations, first match) as a water level; handler line per rung, and on every vouched cultist by a trigger on `global_variable_changed:deduction_missed`. "+30 min" and `eh_tide_trusted` dropped |
+| **N3** Menon's lure earns nothing; no print source | Fixed | §5.1, §6.2, §13.2. His mailbox holds the reader's enrolment list (Quayle, Menon, Siobhan), a hint; Kwame names all three glasses alike |
+| **N4** stairs and sea door lockpickable | Fixed | §3, §8.2. Undercroft and a new sea-steps room are NPC-only RFID (`lodge_rite_seal`, `lodge_sea_seal`, no such card anywhere), fixture A's sanctum pattern; only the close's unlock lines open them |
+| G12 string value | Applied | §8.3, §15. String global only; boolean fallback dropped |
+| G2 lure gated on an address | Applied | §5.1, §15. `revealedBy: "se_intel_oduya_address"` on the contact, `requiresIntelToAttempt` as a belt, route `room: lodge_office` with `_why` |
+| G13 lighting, sound, back-at-post | Applied | §6.1, §14, §15. Lighting `variants` and `lighting_dip` used; every lever is a needs job or magnet so `npc_left_post`/`npc_returned_post` fire; two birds is three triggers. Ambient sound out of v1, listed as G14 with a `play_sound` action recommended for later |
+| n1 office row | Fixed | §5.3. Office decides four (both cultists), Menon open by one cell; accepted as pacing, with condition 6 guarding the margin |
+| n2 founding years | Fixed | §5.2, §5.3 conditions 1 and 2, §6.2. Keypad code is Siobhan's own, only on the gated pretext line; no founding year anywhere; Oduya's PIN is her shop's anniversary date; no PIN appears as digits |
+| n3 sigil route shape | Fixed | §5.1. Named beside the flask as a C-and-C exception with `_why` |
+| n4 time words | Fixed | §1, §4, §5.1. Oduya in 21:05, out 21:25; the tide bell rang at 21:13, used by Kwame, Gwen and the profile |
+| n5 Menon's reward redundant | Fixed | §7. His reward is a print hint (his cup); keypad code no longer from him |
+| n6 print lesson next to the trusted row | Fixed | §6.2. Live panel row under the lifted print's name, one variant per enrolled member, and a handler line pointing at the two-sign rule |
+| n7 "own post never grants" | Fixed | §5. "What a post says never grants; that a post exists under a handle, with its metadata, is a record" |
+| n8 T2 vs the password card | Fixed | §9, §13.3. T2 removes only the keys item; the card stays |
+| n9 Oduya's backfire | Fixed | §7. `eh_buyer_paid`: the buyer's cash, one more voice at the rite |
+| n10 Quayle's cane | Fixed | §2.1. "Walks stiffly (her cane is with Gwen)" |
+| n11 step 5 label | Fixed | §13.1. "Q, M, O where" |
+| n12 decisions table | Fixed | §17 rewritten: plain question, options, recommendation and why for D1, D2, D4, D6, D7, D12, D15, D16, D17, D19 and new D20 (end-game art, recommend reuse); D3, D5, D8 to D11, D13, D14, D18 moved to "Settled" |
+| n13 flat solved finale | Fixed | §10.2, §11, §14. A solved case gets the spectacle: empty places, the rite faltering, the remaining robes fleeing, the tide gate as climax; no grind |
+| n14 Gwen pressable? | Fixed | §2.3, §9. Only Kwame can be pressed; T1 fires on his report |
+| n15 Siobhan in the opening set | Fixed | §2.3, §5.3. Opening NPCs are Gwen, Kwame and the five suspects |
+| DL8 recheck | Passes | §5.3. 11 opening facts: 2 clear, 0 guilty, 3 open; each closed place alone decides at most 4; seven build conditions recorded |
