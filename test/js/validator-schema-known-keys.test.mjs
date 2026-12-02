@@ -145,9 +145,8 @@ const NO_READER = [
   'showTitleScreen',      // top level: "No reader on main"
   'walkFrameEnd',         // player and npc spriteConfig
   'walkFrameStart',       // player and npc spriteConfig
-  // social.deduction (P10-C1 declares it; the server (P10-S*), runtime and deduction lints (P10-C2a) are the readers).
-  // Each entry goes when its reader lands: the test fails on a stale entry.
-  'twistNote'
+  // social.deduction: every key now has a reader (twistNote: DL9(d), P10-C2b). A new key goes here until its reader
+  // lands: the test fails on a stale entry.
 ];
 
 const declaredKeys = (schema) => {
