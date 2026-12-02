@@ -2397,3 +2397,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - 2 Dec: ca20 plan FINAL 79156b31b (37 voiced, 33 globals, live run 12 for M1). Sonnet finishing OWNER_BATCH_R8.md (ca20 section, gaps, images in batch_r8_img/). Then send to BE0 and start ca16/ca20 builds on defaults.
 - 2 Dec: ca20 build (Sonnet) + ca16 build (Sonnet) started on defaults; no TTS/art; handover at 150k.
 - 2 Dec: T482 landed (main ca67e2a4c). Attacker swap merged main -> 0ff36a9ce, Ruby 158/0, hash SENT to BE0. Open: HLS lab sheets not searched (asked BE0).
+- 2 Dec: HLS facilitator guide swap 9acedac (HLS main, unpushed) sent to BE0. Owner batch R8 ef52672fd (39 items, 20 imgs, owner-sprite checked) SENT to BE0. ca16 build slices 1-2 done (bd0c1bbdf, 36e863dd6, handover 44a04bdc2); continuation agent launched. ca20 build + ca02 build still running.
