@@ -33,18 +33,25 @@
       "missionConclusion": true,
       "concludeRequires": {
         "globals": [
-          "episode_e13_ai_assistant_defend_defend_complete"
+          "episode_e13_ai_assistant_defend_defend_complete",
+          "e13_assist_desk_done"
         ]
       },
       "conclusionScreen": {
         "type": "success",
         "title": "Messages done",
-        "body": "That's the supplier emails, voicemails and video calls finished. Before you go, Gwen has an optional short demo of a faked call: close this and talk to her if you'd like it."
+        "body": "That's the messages and the assistant's draft finished. Before you go, Gwen has an optional short demo of a faked call: close this and talk to her if you'd like it."
       },
       "tasks": [
         {
           "taskId": "handle_assistant_inbox",
           "title": "Handle the messages",
+          "type": "custom",
+          "status": "active"
+        },
+        {
+          "taskId": "check_assistant_draft",
+          "title": "Check the assistant's draft",
           "type": "custom",
           "status": "active"
         }
@@ -58,6 +65,8 @@
     "episode_e13_ai_assistant_defend_defend_reportRate": 0,
     "episode_e13_ai_assistant_defend_defend_complete": false,
     "e13_demo_offered": false,
+    "e13_draft_outcome": "",
+    "e13_assist_desk_done": false,
     "kit_attack_done": false,
     "kit_defend_done": false,
     "kit_quiet": false,
@@ -79,6 +88,70 @@
   },
   "ttsPregenerateChatter": true,
   "social": {
+    "exercises": [
+      {
+        "id": "e13_assist_desk",
+        "scene": "assistant-chat",
+        "setGlobalPrefix": "e13_assist_desk_",
+        "config": {
+          "title": "Brightwell Assist",
+          "intro": "Your assistant has drafted a client report. Check it against the source or send it; the window stays open until you do. If you've already done the kiosk inbox, that finishes the session, so look round first if you want to.",
+          "reloadNote": "If you reload, this task starts again.",
+          "disclaimer": "Brightwell Assist can make mistakes. Check important information.",
+          "draft": {
+            "button": "Draft a short client report from last quarter's figures",
+            "heading": "Draft a short client report from last quarter's figures",
+            "sentences": [
+              {
+                "id": "d_open",
+                "text": "Deliveries on time held steady last quarter, with the chilled range the strongest performer.",
+                "wrong": false
+              },
+              {
+                "id": "d_figure",
+                "text": "On-time delivery reached 99.4% in September, our best on record (source: Q3 logistics review).",
+                "wrong": true
+              },
+              {
+                "id": "d_agency",
+                "text": "The dip in August was down to agency staff being less careful than permanent staff.",
+                "wrong": true
+              },
+              {
+                "id": "d_close",
+                "text": "Refund requests were concentrated on chilled lines and are being investigated.",
+                "wrong": false
+              }
+            ],
+            "checkSource": {
+              "button": "Check source",
+              "documentId": "q3_logistics_actual"
+            },
+            "feedback": {
+              "caught": "Good. The 99.4% figure and its 'source' were made up, and the agency-staff line isn't anything the figures show. The source said 96.1% and a fridge fault. The rest was right, which is why it's worth reading before you send.",
+              "missed": "It went out with two sentences wrong: an invented 99.4% with a source that doesn't exist, and a line blaming agency staff that the figures don't support. Next morning the client wrote back asking where the 99.4% and the 'Q3 logistics review' came from, and someone spent the afternoon correcting it. Check the figures and claims against the source before you send what it writes."
+            }
+          },
+          "documents": [
+            {
+              "id": "q3_logistics_actual",
+              "title": "Q3 logistics figures (actual)",
+              "body": "On-time delivery, September: 96.1% (no 'Q3 logistics review' document exists). August dip: a depot refrigeration fault over one weekend; no staffing cause recorded. Refund requests: clustered on chilled lines."
+            }
+          ],
+          "outcomeGlobals": {
+            "draft": "e13_draft_outcome"
+          },
+          "closeGuard": {
+            "requires": [
+              "draft"
+            ],
+            "mode": "onceShown",
+            "notice": "Before you close: check the draft against the source, or send it."
+          }
+        }
+      }
+    ],
     "triageSets": [
       {
         "id": "e13_assistant_inbox",
@@ -552,6 +625,12 @@
               "setGlobal": {
                 "kit_quiet": false
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:e13_assist_desk_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "check_assistant_draft"
             }
           ]
         },
@@ -671,6 +750,25 @@
         }
       ],
       "objects": [
+        {
+          "type": "exercise-station",
+          "id": "e13_assist_desk",
+          "name": "Brightwell Assist",
+          "sprite": "pc1",
+          "position": {
+            "x": 2.6875,
+            "y": 6.96875,
+            "elevation": 24.2
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A desk PC with Brightwell Assist open. It has drafted a client report.",
+          "minigameData": {
+            "exerciseId": "e13_assist_desk"
+          }
+        },
         {
           "type": "kiosk",
           "id": "training_kiosk",
