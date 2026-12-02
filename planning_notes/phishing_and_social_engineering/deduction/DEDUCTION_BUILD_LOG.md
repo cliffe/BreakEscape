@@ -367,3 +367,5 @@ For the wave 2 review:
   SC2 R2 fixed (a7d41ce63, critical path 24); R3 on Opus. EQ19/EQ16 minors fixed (1785c35d4), Sonnet delta review running.
   Wave 5 started: P10-BL (A/D careful/hasty), P10-Q (Sonnet finisher after Haiku twice handed back mid-run).
   Blind finding: fixture A let the sanctum call close the case with 0 clues; fixer running, then a fresh A-hasty run.
+- Decision to batch for the owner (next BE0 send): `chat_minigame_demo` NPC `vega` wears a player starter sprite (female_hacker_hood_v2). Re-sheet vega (a non-deduction scenario edit) so the X22 rule can become an error everywhere? Recommendation: yes, low risk; until then X22 runs in deduction cases only (X3 F1).
+- EQ19/EQ16 loop closed (2 rounds; 03bdc6272). P10-BL: D both personas 5/5, A careful 5/5; A hasty found the early close (fixed 3753b8f4f; delta review major KA2-1 being fixed); a fresh A-hasty run is in progress.
