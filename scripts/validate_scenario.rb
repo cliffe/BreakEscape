@@ -3554,6 +3554,35 @@ def walk_door_gate(rooms, a, b)
   nil
 end
 
+# fireDuringMinigame (ca20 E6) lets a delayed mapping fire with a minigame open, so it needs
+# delayMs and must open nothing (the engine ignores it otherwise).
+FIRE_DURING_OPENING_ACTIONS = %w[confirm_action open_wifi_panel show_end_screen].freeze
+
+def check_fire_during_minigame(json_data)
+  issues = []
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash)
+
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
+
+    room['npcs'].each_with_index do |npc, nidx|
+      next unless npc.is_a?(Hash)
+
+      walk_event_mappings(npc).each_with_index do |m, idx|
+        next unless m.is_a?(Hash) && m.key?('fireDuringMinigame')
+
+        mp = "rooms/#{room_id}/npcs[#{nidx}]/eventMappings[#{idx}]"
+        issues << "⚠️ WARNING: '#{mp}' sets fireDuringMinigame without delayMs; the flag only applies to a delayed mapping." unless m['delayMs'].is_a?(Numeric) && m['delayMs'] > 0
+        opens = m['conversationMode'] || m['ring'] || m['openMinigame'] || m['endingCheck'] == true ||
+                Array(m['actions']).any? { |a| a.is_a?(Hash) && FIRE_DURING_OPENING_ACTIONS.include?(a['type']) }
+        issues << "⚠️ WARNING: '#{mp}' sets fireDuringMinigame on a mapping that opens a conversation, minigame or screen; the engine ignores the flag there." if opens
+      end
+    end
+  end
+  issues
+end
+
 def check_npc_walk(json_data, repo_root = nil)
   issues = []
   rooms = json_data['rooms']
@@ -9550,6 +9579,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run = ->(name, &blk) { common_issues.concat(report.run_check('common', name, &blk)) }
   run.call('check_common_issues') { check_common_issues(json_data, valid_item_types) }
   run.call('check_npc_walk') { check_npc_walk(json_data, repo_root) }
+  run.call('check_fire_during_minigame') { check_fire_during_minigame(json_data) }
   run.call('check_npc_pop') { check_npc_pop(json_data) }
   run.call('check_references') { check_references(json_data, repo_root) }
   run.call('check_room_types') { check_room_types(json_data, repo_root) }
