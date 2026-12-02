@@ -498,8 +498,11 @@ export class DoorGates {
             } else if (sprite.anims && typeof sprite.playReverse === 'function' && sprite.anims.currentAnim) {
                 sprite.playReverse(sprite.anims.currentAnim.key);
                 sprite.once?.('animationcomplete', () => {
-                    if (!props?.open && sprite.scene && sprite.texture?.key !== sheet) {
-                        sprite.setTexture?.(sheet, 0);
+                    if (!props?.open && sprite.scene) {
+                        if (sprite.texture?.key !== sheet) sprite.setTexture?.(sheet, 0);
+                        // The side sheet stays loaded, and door_side_open runs frames 1-4, so the
+                        // reverse ends on frame 1 (ajar). Frame 0 is the shut door.
+                        else if (side) sprite.setFrame?.(0);
                     }
                 });
             } else {

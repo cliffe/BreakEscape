@@ -247,6 +247,31 @@ test('side animation keys: the side sheet and door_side_open', () => {
     assert.deepEqual(played.slice(-1), ['tex:door_side_sheet_32']);
 });
 
+test('a shut side gate ends on frame 0 (closed), not the ajar frame 1 the reverse run stops on', () => {
+    const frames = [];
+    const mk = (sprite) => {
+        sprite.scene = { anims: { exists: () => true } };
+        sprite.play = () => {};
+        sprite.playReverse = () => {};
+        sprite.anims = { currentAnim: { key: 'door_side_open' } };
+        sprite.texture = { key: 'door_side_sheet_32' };      // same sheet: setTexture is not reached
+        sprite.setTexture = (k) => frames.push('tex:' + k);
+        sprite.setFrame = (f) => frames.push(f);
+        sprite.once = (ev, fn) => { sprite._done = fn; };
+    };
+    const { gates, hall, store, g } = setup({ globals: { vest: true } });
+    mk(hall); mk(store);
+    gates.open(g, 0);
+    gates.close(g, 10);
+    hall._done(); store._done();
+    assert.deepEqual(frames, [0, 0]);
+    // reopened before the reverse run ended: the late completion must not shut the frame
+    frames.length = 0;
+    gates.open(g, 20);
+    hall._done();
+    assert.deepEqual(frames, []);
+});
+
 // ---- the live window --------------------------------------------------------------------
 
 const WINDOW_GATE = { ...GATE, activeIf: 'globalVars.world_on && !globalVars.world_done' };
