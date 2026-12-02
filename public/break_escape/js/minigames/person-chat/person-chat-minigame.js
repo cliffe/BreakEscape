@@ -983,6 +983,14 @@ export class PersonChatMinigame extends MinigameScene {
         this._socialRunId = `chat:${npcId}:${Date.now()}`;
         influence.beginRun?.(this._socialRunId);
         this._undoTrackTurns = influence.trackTurns?.(this.inkEngine, this._socialRunId) || null;
+        // se_influence in an ordinary chat (a pretext call binds it through attachPretext)
+        if (!this.params?.pretextCallId) {
+            try {
+                influence.bindInfluenceExternals?.(this.inkEngine, {
+                    npcId, characterId: influence.resolveCharacter?.(npcId)?.characterId, channel: 'person', runId: this._socialRunId
+                });
+            } catch (e) { console.warn('[person-chat] bindInfluenceExternals failed:', e.message); }
+        }
     }
 
     /** End the influence ledger run and unwrap ChooseChoiceIndex. */
