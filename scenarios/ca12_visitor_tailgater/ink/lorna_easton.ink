@@ -2,7 +2,7 @@
 // Awareness E12, full episode: Lorna Easton (person, Training Room / studio kiosk)
 // Merrin & Sallow's Reception & Facilities Lead, 40s, white, north-west England.
 // She welcomes the learner to the visitor exercise at the kiosk; the kiosk and the
-// lobby do the rest. Jo Fairweather (Northlight Security) sets the red-team scope in
+// lobby do the rest. Jo Fairweather (Northlight Security) sets the attacker's scope in
 // the seeded brief, not here. Lorna's record carries the mappings that complete
 // run_front_desk_pretext (on the pretext outcome) and work_reception_desk (on the
 // defend set's done global). The ink reads the pretext outcome and the done global
@@ -56,7 +56,7 @@ VAR hub_quiet = false
             }
             Lorna Easton: Sign people in, walk them up, and if someone won't be checked, that's your answer.
         - else:
-            Lorna Easton: Welcome to the Merrin & Sallow exercise. Jo's set the red-team scope. I'll see you right.
+            Lorna Easton: Welcome to the Merrin & Sallow exercise. Jo's set the attacker's scope. I'll see you right.
             Lorna Easton: Try the front desk first in the hi-vis, then take the reception seat yourself. Nothing here leaves the game.
         }
     }

@@ -213,7 +213,7 @@ module BreakEscape
 
     # === an item an NPC hands over, dropped by the player =====================
     # An item an NPC hands over (itemsHeld) and the player drops again is carriable by a needs
-    # NPC once the drop is saved (ca15_shadow_it's red-team stick). Refused before: the client
+    # NPC once the drop is saved (ca15_shadow_it's attacker-side stick). Refused before: the client
     # undid its pick-up and the item stayed highlighted at the NPC's hand. Every case here
     # drops through the real add_object player_drop path, never a hand-written objects_added.
 

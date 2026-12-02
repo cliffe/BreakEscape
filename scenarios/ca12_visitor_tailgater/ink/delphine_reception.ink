@@ -2,7 +2,7 @@
 // Awareness E12, full episode: Delphine Arvanitis on the Merrin & Sallow front desk (in-person pretext)
 // Delphine (character id `delphine`, record `delphine_reception`), Front-of-House
 // Coordinator in the lobby. The learner, in a hi-vis courier costume on an
-// authorised red-team day, walks up and tries to talk her into buzzing them
+// training day playing the attacker, walks up and tries to talk her into buzzing them
 // through the badge door to the studio. pretext-prep opens person-chat here;
 // person-chat-pretext binds the real pretext_say / pretext_ask and the influence
 // write path. The fallbacks below let the story load unbound on a preload or dry run.
