@@ -152,6 +152,27 @@ function mergeEarnedFactEntries(map) {
     }
 }
 
+// The route form of a deduction cell grant (plan 4.1, 5.5): the caller's options go to the runtime
+// unread, with the route number; the runtime owns the options-to-claim table. With no runtime (which
+// a scenario without a case never reaches) it logs and does nothing.
+function claimDeductionRoute(options, route, type) {
+    const rt = typeof window !== 'undefined' ? window.deductionRuntime : null;
+    if (!rt || typeof rt.claimRoute !== 'function') {
+        console.warn(`[applyActions] ${type}: route ${route} needs the deduction runtime; not claimed`);
+        return;
+    }
+    runtimeCall(() => rt.claimRoute(options, route), type);
+}
+
+// A deduction runtime request: not waited for, and neither a throw nor a rejection stops the list
+function runtimeCall(fn, type) {
+    try {
+        Promise.resolve(fn()).catch(e => console.warn(`[applyActions] ${type} failed:`, e));
+    } catch (e) {
+        console.warn(`[applyActions] ${type} failed:`, e);
+    }
+}
+
 /**
  * Shared action executor for scenario-defined action descriptors.
  *
@@ -180,6 +201,11 @@ function mergeEarnedFactEntries(map) {
  *   start_patrol / resume_patrol { npc, speed? } — an NPC's authored patrol starts or resumes
  *   hint           { message, title? }: shows an informational alert to the player, for a time set by its length
  *   lighting_dip   { level?, ms? }   — one slow brownout dip of the room lights
+ *   Deduction board (plan 5.4; the runtime, window.deductionRuntime, does the work):
+ *   verdict        { suspect, value?, kind? }  verdict_close {}
+ *   grant_facts    { facts, place?, route?, entries? } — one "Case file" toast for the batch
+ *   deduction_tamper { facts, text?, emptyText? }  fail_mission { reason }
+ *   reveal_hostiles { npcs }        lose_ally { npc, global?, leave?, text? }
  *
  * Any action may carry a `condition` on the globals, in the syntax of timers and text
  * variants plus `||` ("!globalVars.a && globalVars.b === true"). It is read when the
@@ -203,7 +229,10 @@ function mergeEarnedFactEntries(map) {
 // triggerOnInteract, directly or through a confirm_action); remove_item sends it as used_on.
 // objectData: that object's scenario data, so a remove_item can tell whether its USB policy gates the
 // remove (apply-actions reads window.pcPolicy and window.pcSessions; no import is added).
-export function applyActions(actions, { source = 'scenario', gameId = null, objectId = null, objectData = null } = {}) {
+// The options object itself is kept whole for the deduction route form (grant_fact or grant_facts
+// with a numeric `route`), which hands it unread to window.deductionRuntime.claimRoute.
+export function applyActions(actions, options = {}) {
+    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null } = options || {};
     // The addToInventory promises started for give_item actions, in order, so a caller
     // (the timer dispatcher) can retry a give lost to the network. Each carries the action
     // it ran as `.action`: a give skipped by its condition starts no promise, so the list
@@ -236,10 +265,16 @@ export function applyActions(actions, { source = 'scenario', gameId = null, obje
                 break;
 
             case 'grant_fact':
-                if (action.fact) {
+                // The route form (a deduction case's withheld cell, plan 4.1): no fact id, a
+                // numeric `route`; the runtime maps the caller's options to the claim.
+                if (!action.fact && typeof action.route === 'number') {
+                    claimDeductionRoute(options, action.route, 'grant_fact');
+                } else if (action.fact) {
                     // Flip-only (social-intel.js): a repeat grant does nothing, so the
-                    // toast shows once, beside the note the grant adds.
-                    const granted = grantFact(action.fact, { source });
+                    // toast shows once, beside the note the grant adds. objectId rides
+                    // along so a deduction cell claim knows its route (plan 5.5); npcId too, for an
+                    // ink #grant_fact (chat helpers pass { source: 'ink', npcId }).
+                    const granted = grantFact(action.fact, { source, objectId, npcId });
                     if (granted.granted) {
                         // Title "Noted", body the fact label: the toast reads "Noted: <label>"
                         // once, not doubled (P1-T T5).
@@ -280,7 +315,9 @@ export function applyActions(actions, { source = 'scenario', gameId = null, obje
                         source
                     });
                     const apiClient = window.ApiClient || window.APIClient;
-                    if (apiClient && gameId) {
+                    // A deduction server effect: the server has already unlocked the object
+                    // (plan 5.14), so there is nothing to persist. flag_reward keeps its POST.
+                    if (apiClient && gameId && source !== 'deduction_server') {
                         apiClient.unlock('object', action.objectId, null, source).catch(err =>
                             console.warn('[applyActions] Failed to persist object unlock:', err)
                         );
@@ -296,8 +333,9 @@ export function applyActions(actions, { source = 'scenario', gameId = null, obje
                     // A flag reward has already unlocked the room on the server: open the
                     // door sprites to it now, as NPCGameBridge.unlockDoor does, or the door
                     // asks for its lock until the next reload (F18). Other sources are
-                    // client-only, and the server would refuse the room, so they don't.
-                    if (source === 'flag_reward') {
+                    // client-only, and the server would refuse the room, so they don't. A
+                    // deduction server effect is the same case: the server ran unlock_room! (5.14).
+                    if (source === 'flag_reward' || source === 'deduction_server') {
                         Object.values(window.rooms || {}).forEach(room => (room?.doorSprites || []).forEach(door => {
                             if (door?.doorProperties?.connectedRoom === action.room_id) door.doorProperties.locked = false;
                         }));
@@ -624,6 +662,108 @@ export function applyActions(actions, { source = 'scenario', gameId = null, obje
                 } else {
                     console.warn('[applyActions] grant_foothold: no networkLinks or pc', action);
                 }
+                break;
+            }
+
+            // ---- Deduction board actions (plan 5.4). The runtime owns the server requests; these
+            // cases only hand over. `at` and `cost` keys belong to the deduction runtime and are
+            // ignored here. With no runtime installed the runtime calls are no-ops.
+
+            // action: { type: 'verdict', suspect, value? ('guilty' | 'clear'), kind? }
+            case 'verdict': {
+                if (typeof action.suspect !== 'string' || !action.suspect) { console.warn('[applyActions] verdict: no suspect'); break; }
+                const value = action.value === 'clear' ? 'clear' : 'guilty';
+                const kind = (typeof action.kind === 'string' && action.kind) ? action.kind : (value === 'clear' ? 'trust' : 'act');
+                // A server request; not waited for (the runtime's queue covers a failure)
+                runtimeCall(() => window.deductionRuntime?.recordVerdict?.(action.suspect, value, kind, { source }), 'verdict');
+                break;
+            }
+
+            // action: { type: 'verdict_close' }; author it inside a confirm_action (DL12)
+            case 'verdict_close':
+                runtimeCall(() => window.deductionRuntime?.close?.({ source }), 'verdict_close');
+                break;
+
+            // Several clues from one record: each through grantFact with no toast of its own,
+            // then one "Case file" toast counting the new ones. `entries` (a server effect) is
+            // merged first; a numeric `route` claims the withheld cells through the runtime.
+            // action: { type: 'grant_facts', facts: [...], place?, route?, entries? }
+            case 'grant_facts': {
+                if (action.entries) {
+                    const bare = {};
+                    for (const [id, entry] of Object.entries(action.entries || {})) bare[String(id).replace(/^se_intel_/, '')] = entry;
+                    mergeEarnedFactEntries(bare);
+                }
+                if (typeof action.route === 'number') claimDeductionRoute(options, action.route, 'grant_facts');
+                const ids = Array.isArray(action.facts) ? action.facts : [];
+                let count = 0;
+                const ready = [];
+                for (const fact of ids) {
+                    if (typeof fact !== 'string' || !fact) continue;
+                    const granted = grantFact(fact, { source, objectId, npcId });
+                    if (!granted.granted) continue;
+                    count++;
+                    for (const t of granted.readiness?.newlyReady || []) if (!ready.includes(t)) ready.push(t);
+                }
+                if (count > 0) {
+                    const place = (typeof action.place === 'string' && action.place.trim()) ? action.place : null;
+                    window.gameAlert?.(place ? `Noted: ${count} clues from ${place}` : `Noted: ${count} clues`, 'info', 'Case file', 4000);
+                }
+                if (ready.length) window.gameAlert?.(readyToastText(ready), 'success', readyToastTitle(), 6000);
+                break;
+            }
+
+            // action: { type: 'deduction_tamper', facts: [...], text?, emptyText? }
+            case 'deduction_tamper': {
+                const facts = Array.isArray(action.facts) ? action.facts : [];
+                runtimeCall(() => window.deductionRuntime?.tamper?.(facts, { text: action.text, emptyText: action.emptyText, source }), 'deduction_tamper');
+                break;
+            }
+
+            // Outside a deduction list: write mission_failed as the reason. Inside one the server
+            // runs it and this case is never reached. No overlay: the ending carries the loss.
+            // action: { type: 'fail_mission', reason }
+            case 'fail_mission':
+                if (typeof action.reason === 'string' && action.reason) {
+                    writeGlobal('mission_failed', action.reason, { openChat: false });
+                } else {
+                    console.warn('[applyActions] fail_mission: no reason');
+                }
+                break;
+
+            // Reveal hidden foes placed with initiallyHidden and hostile.startHostile: the engine
+            // turns each hostile on its first reveal, loaded room or not. setNPCVisible asks for no
+            // save, so one save is requested for the list (W0 F1).
+            // action: { type: 'reveal_hostiles', npcs: [...] }
+            case 'reveal_hostiles': {
+                const bm = window.npcBehaviorManager;
+                const npcs = (Array.isArray(action.npcs) ? action.npcs : []).filter(id => typeof id === 'string' && id);
+                if (!npcs.length) { console.warn('[applyActions] reveal_hostiles: no npcs'); break; }
+                if (typeof bm?.setNPCVisible !== 'function') { console.warn('[applyActions] reveal_hostiles: no behaviour manager'); break; }
+                for (const id of npcs) {
+                    bm.setNPCVisible(id, true);
+                    window.eventDispatcher?.emit?.('npc_became_hostile', { npcId: id });
+                }
+                try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync saves it */ }
+                break;
+            }
+
+            // An ally walks away for good: the gate global (if any) is set, the NPC leaves (a walk
+            // out when it is registered, else a recorded hide that applies when it registers).
+            // action: { type: 'lose_ally', npc, global?, leave? (default true), text? }
+            case 'lose_ally': {
+                if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] lose_ally: no npc'); break; }
+                if (typeof action.global === 'string' && action.global) {
+                    writeGlobal(action.global, true, { emitAlways: true, openChat: false });
+                }
+                if (action.leave !== false) {
+                    const bm = window.npcBehaviorManager;
+                    const registered = !!window.npcManager?.getNPC?.(action.npc);
+                    if (registered && typeof bm?.walkNPCOut === 'function') bm.walkNPCOut(action.npc, {});
+                    else if (typeof bm?.setNPCVisible === 'function') bm.setNPCVisible(action.npc, false);
+                    else console.warn('[applyActions] lose_ally: no behaviour manager');
+                }
+                if (typeof action.text === 'string' && action.text) window.gameAlert?.(action.text, 'info', '', 5000);
                 break;
             }
 
