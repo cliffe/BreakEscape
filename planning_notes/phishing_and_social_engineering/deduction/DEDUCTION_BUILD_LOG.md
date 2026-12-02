@@ -179,3 +179,16 @@ Notes for later packets:
 - Delta-sync size check: not applicable yet (wave 1 writes no state through the runtime).
 - **Train check: not GREEN.** Main itself is red on this machine (B0: three JS files and an environment
   crash). The wave 1 landing waits for BE0's view on those.
+
+## Wave 2
+
+| Packet | Model | Commits | Proof (re-run by the orchestrator) |
+|---|---|---|---|
+| P10-I1 influence externals | Sonnet | ccf910319 | own test PASS (5 cases); 71 existing chat tests pass |
+
+- **The `#report` question (for §3.3/§7.2, the press-a-wary-witness pattern), read by the orchestrator in
+  `social-influence.js:714-737`:** the first forced report latches `reports`, writes the forced band, runs the
+  `reports` threshold's effects (so a band flag is written only if the scenario declares it as an effect
+  there) and emits `npc_reported` once. A repeat report returns at :723 with `alreadyLatched` and emits
+  nothing. So the tamper trigger keys on `npc_reported`; it fires once per witness. To fold into the plan's
+  §3.3/§7.2 note (it currently says P10-I1 checks which).
