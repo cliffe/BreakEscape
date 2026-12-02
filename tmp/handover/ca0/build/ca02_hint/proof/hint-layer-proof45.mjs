@@ -14,6 +14,24 @@ const openTriage = async (target = 'training_kiosk') => {
   await L.page.evaluate((t) => window.__test.interact(t), target).catch(() => {});
   for (let i = 0; i < 45; i++) {
     if ((await which())?.id === 'inbox-triage') break;
+    if ((await which())?.id === 'shared-desk') { // ca17 defend: the shared-desk week, then the cards drill, come before the sort
+      const press = (re) => L.page.evaluate((r) => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && new RegExp(r, 'i').test(b.innerText)); if (b) b.click(); return !!b; }, re);
+      for (let run = 1; run <= 4; run++) {
+        const ids = await L.page.evaluate(() => [...document.querySelectorAll('.shd-tile')].map(t => t.dataset.callId));
+        for (let j = 0; j < ids.length; j++) { await L.page.click(`.shd-tile[data-call-id="${ids[j]}"]`, { timeout: 3000 }).catch(() => {}); await L.page.evaluate((k) => document.querySelectorAll('.shd-opt')[k]?.click(), run === 1 ? 0 : 1); await sleep(400); }
+        await L.page.click('.shd-run', { timeout: 3000 }).catch(() => {}); await sleep(900);
+        if (await L.page.$('.shd-carry')) break;
+      }
+      await L.page.click('.shd-carry', { timeout: 3000 }).catch(() => {}); await sleep(1500); await shot('ca17_after_carry');
+      await press('Open the cards'); await sleep(800); await press('Start sorting'); await sleep(800);
+      for (let j = 0; j < 12; j++) { if (!(await L.page.$('.sd-situation'))) break; await L.page.evaluate(() => { [...document.querySelectorAll('.sd-bins button')].find(b => b.innerText.includes('Ask first'))?.click(); }); await sleep(600); await press('Next card|See where they went'); await sleep(500); }
+      await press('See where they went|Continue|Done|Close'); await sleep(1500); continue;
+    }
+    if ((await which())?.id === 'sheet-marker') { // ca11 defend twin: the practice sheet comes first
+      for (const k of ['dob', 'postcode', 'mobile', 'startDate', 'nokPhone']) { await L.page.click(`[data-key="col-${k}"]`, { timeout: 4000 }).catch(() => {}); }
+      await L.page.click('[data-key="rcpt-whitaker"]', { timeout: 4000 }).catch(() => {}); await L.page.click('[data-key="send"]', { timeout: 4000 }).catch(() => {}); await sleep(900);
+      await L.page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && /^(done|carry on|continue|finish)/i.test((b.innerText || '').trim())); b?.click(); }); await sleep(2500); continue;
+    }
     let hit = false;
     for (const s of ['.epr-start', '.epr-launch', '.aw-continue', '.epr-pst-land']) { if (await L.page.$(s)) { await L.page.click(s).catch(() => {}); await sleep(1000); hit = true; break; } }
     if (!hit) { await L.page.evaluate((t) => window.__test.interact(t), target).catch(() => {}); await sleep(1000); }
