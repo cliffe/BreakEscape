@@ -41,3 +41,18 @@ host `test_ko_countdown`). Findings with file:line: scratch `ded-F1/F1_findings.
 - Foes chase only within 160 px (default aggroDistance).
 - Slip: F1 drove `moveTo`/`walk` in game 340, another agent's game (player position only). Later briefs
   restrict agents to their own game ids.
+
+### P10-F4 door unlock from a phone NPC (Sonnet, 2026-12-02): PASS
+
+Games 371 (mapping path) and 372 (ink path); 359 and 360 spent on probes. Findings: scratch `ded-F4/F4_findings.md`.
+
+- Mapping path: `writeGlobal` of the mapped global fires the `unlockDoor` mapping (npc-manager.js:1900-1906),
+  POST `/unlock` (method npc) 200; the room stays open over a reload with **no `game_loaded` twin**, because the
+  server records it in `unlockedRooms`.
+- Ink path: `#unlock_door:vault` (chat-helpers.js:99-105) sends the same POST, 200; stays open over a reload.
+- Server: `game.rb:5255` accepts `npc_mapping_unlocks_door?` (game.rb:5692-5700: only that some mapping names
+  the room; no encounter or `unlockable` check) or `validate_npc_unlock` (encounter :5714, `unlockable`
+  :5720-5721).
+- **For the plan:** a raw `gameState.globalVariables` assignment fires no event; "set a global from the console"
+  means `writeGlobal`. Phone chats in playtests open through `MinigameFramework.startMinigame`
+  (interactions.js:2024) unless a phone item lists the NPC.
