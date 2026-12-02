@@ -60,6 +60,7 @@ module ValidateSocial
       issues.concat(dl11(d))
       issues.concat(dl13(d))
       issues.concat(dl14(d))
+      issues.concat(dl14_favour_rooms(d))
       issues.concat(dl15(d))
       issues.concat(dl17(d))
       issues.concat(dl18(d))
@@ -1666,6 +1667,38 @@ module ValidateSocial
         issues << warn_("DL7: route object '#{id}' of fact '#{fact}' is closedBy '#{g}', which cannot be traced: gate it with a trigger")
       end
       issues
+    end
+
+    # ---- *room of a route*, read through the ink sources --------------------------------------------------
+
+    # A bare `#give_item` (no parameter) hands nothing over: chat-helpers.js refuses it ("give_item requires item
+    # type parameter"), so the lints drop it before DeductionRoutes judges a gift (the port alone would give the
+    # NPC's first held item). `#give_npc_inventory_items` stays a hand-over, as the port reads it.
+    BARE_GIVE_ITEM = /#\s*give_item(?![\w-])(?!\s*:)/.freeze
+
+    def self.story_texts(d)
+      d.memo[:story_texts] ||= ->(npc) { [story_source(d, npc['storyPath']).gsub(BARE_GIVE_ITEM, '')] }
+    end
+
+    # The room of a route (a room id, ROUTES::NONE for a KO drop, or nil when unknown)
+    def self.route_room(d, route)
+      ROUTES.room_of(d.json, route, story_texts: story_texts(d))
+    end
+
+    # ---- DL14 (C2b's part): ⚠️ a favour whose room also holds another route to that suspect's cells ---------
+
+    def self.dl14_favour_rooms(d)
+      d.hash_at('favours').filter_map do |s, f|
+        next unless f.is_a?(Hash) && text?(f['room'])
+
+        shared = d.cells.select { |_, c| c['suspect'] == s }.keys.select do |fact|
+          d.routes_of(fact).any? { |r| r['via'] != 'favour' && route_room(d, r) == f['room'] }
+        end
+        next if shared.empty?
+
+        warn_("DL14: favour of '#{s}' sends the player to '#{f['room']}', which already holds a route to their cells " \
+              "(#{shared.join(', ')}): the errand is no detour")
+      end
     end
 
     # ---- DL18: every cell has a route, and each route exists, grants the fact and has a place ---------------

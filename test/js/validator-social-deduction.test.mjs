@@ -434,6 +434,18 @@ test('DL14: references, keys and the solved task', { skip }, () => {
   expectOnly(r[8], 14, "onEarn.b_okoro_access holds 'emit_event'");
 });
 
+test('DL14 favour room: a favour sent to a room that already holds a route to that suspect warns', { skip }, () => {
+  const favour = (room) => (j) => {
+    (j.rooms[room].objects ||= []).push({ type: 'tablet', id: 'b_rota', name: 'Rota tablet', takeable: true });
+    j.globalVariables.deduction_favour_ded_b_haddad = false;
+    ded(j).favours = { ded_b_haddad: { unlockFact: 'b_haddad_access', room, item: 'b_rota' } };
+  };
+  const r = lintAll([{ json: mut(favour('b_server')) }, { json: mut(favour('b_kitchen')) }]);
+  expectOnly(r[0], 14, "favour of 'ded_b_haddad' sends the player to 'b_server', which already holds a route to their cells (b_haddad_access, b_haddad_device)");
+  // the favour's own (implicit) route sits in its room too, and never counts
+  assert.deepEqual(r[1], [], 'a favour room with no other route to the suspect is quiet');
+});
+
 test('DL15: banned terms in data and ink; _allowTerms exempts', { skip }, () => {
   const r = lintAll([
     { json: mut((j) => { ded(j).clues.no_personal_device.label = 'the brass token'; }) },
