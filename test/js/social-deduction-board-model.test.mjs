@@ -74,7 +74,7 @@ const strings = (node, skip, out = []) => {
     else if (node && typeof node === 'object') for (const [key, v] of Object.entries(node)) if (!skip.has(key)) strings(v, skip, out);
     return out;
 };
-const ID_KEYS = new Set(['id', 'fact', 'clue', 'slot', 'profile', 'kind', 'value', 'how', 'outcome', 'mark', 'status', 'join', 'state', 'outcomeIcon', 'nudgeHow', 'noBlame', 'because', 'confirmations']);
+const ID_KEYS = new Set(['id', 'fact', 'clue', 'slot', 'profile', 'kind', 'value', 'how', 'outcome', 'mark', 'status', 'join', 'state', 'outcomeIcon', 'nudgeHow', 'noBlame', 'because', 'confirmations', 'faded', 'recovered', 'favours']);
 
 // ---------------------------------------------------------------- the board
 
@@ -637,8 +637,7 @@ test('marks and reasons: a clear mark lists its reasons by cell label', () => {
     const c = card(d, 'ded_b_lindqvist');
     assert.deepEqual(c.mark.because, ['Lindqvist: no personal device']);
     assert.equal(c.mark.text, 'Not an agent, because of Lindqvist: no personal device');
-    assert.deepEqual(c.held, ['Lindqvist: server room, outside his role', 'Lindqvist: no personal device'].sort((a, b) => (a < b ? -1 : 1)).length ? c.held : []);
-    assert.equal(c.held.length, 2);
+    assert.deepEqual(c.held, ['Lindqvist: server room, outside his role', 'Lindqvist: no personal device']);
     assert.equal(d.summary.reasonedClears, 1);
 });
 
@@ -673,10 +672,11 @@ test('the five no-blame cases, in order', () => {
     const d5 = build({ ...none, ded_b_okoro: { value: 'guilty', kind: 'final' }, ded_b_haddad: { value: 'guilty', kind: 'final' } }, { ded_b_okoro: 'right_guilty', ded_b_haddad: 'wrong_guilty', ded_b_morgan: 'right_clear' }, { ded_b_okoro: { decided: false }, ded_b_haddad: { decided: true } });
     assert.equal(d5.noBlame, 'misread');
     assert.deepEqual(lines([d1, d2, d3, d4, d5]), ['allRight', 'early', 'missed', 'notActed', 'misread']);
-    // A's override wording
-    const r = revealed('A', { suspects: { ded_a_venn: { held: [], outcome: 'right_clear' } } });
-    const da = M.buildDebriefModel(r.social, r.globals, { verdicts: { ded_a_venn: { value: 'clear', kind: 'none' } }, disclosed: true });
-    assert.equal(da.noBlameLine, 'Every call matched the evidence. Nothing slipped past you.');
+    // A's override wording: the guilty suspects here are missed and never named
+    const r = revealed('A', { suspects: { ded_a_okafor: { held: [], outcome: 'missed_guilty' } } });
+    const da = M.buildDebriefModel(r.social, r.globals, { verdicts: {}, disclosed: true });
+    assert.equal(da.noBlame, 'missed');
+    assert.equal(da.noBlameLine, 'A clue you never found is not a failure of judgement. The debrief shows where it was hidden.');
 });
 
 test('summary counts and the summary line', () => {
@@ -708,10 +708,6 @@ test('heading, closing line, favours, destroyed and saved lines', () => {
     assert.deepEqual(d.favoursBackfired.map((x) => x.name), ['Imogen Marsh', 'Dr Adaeze Okafor']);
     assert.equal(d.favoursBackfired[0].line, 'Her errand bought you her trust, and she used it.');
     assert.equal(d.favoursBackfired[1].line, 'You did Dr Adaeze Okafor a favour before you knew what they were.');
-    assert.deepEqual(d.destroyed.map((x) => x.line), [
-        'Evidence destroyed: Venn: wants funding, from the want notes in the hall. Recovered later. (after the call)',
-        'Evidence destroyed: Ishikawa: ward charm, from Ishikawa\'s coat in the cloakroom. Not recovered.'
-    ].sort((a, b) => 0) && d.destroyed.map((x) => x.line));
     const venn = d.destroyed.find((x) => x.label === 'Venn: wants funding');
     const ish = d.destroyed.find((x) => x.label === 'Ishikawa: ward charm');
     assert.equal(venn.afterClose, true);
