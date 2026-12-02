@@ -1,6 +1,6 @@
 // Stage 2b: the engine world's knownRoomDoor, openRoomForNpc and gridSeq (plan 2.4), the open_room
 // icon (2.9) and the debug label. Run with: bin/test-js test/js/npc-needs-open-room-world.test.mjs
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngineWorld } from '../../public/break_escape/js/systems/npc-needs.js';
 import { pickIconEntry } from '../../public/break_escape/js/systems/npc-action-icons.js';
@@ -112,4 +112,47 @@ test('jobLabel: an open_room job reads "open <room> (need)", with "waiting door"
     assert.equal(jobLabel(st, { ...job, openHandle: null, windupUntil: 9000 }), 'open kitchen (hunger)');
     assert.equal(jobLabel({ mode: 'frozen', clockMs: 0 }, job), 'frozen open_room:kitchen');
     for (const j of [job, { ...job, openHandle: { state: 'opened' } }]) assert.ok(!/Infinity/.test(jobLabel(st, j)));
+});
+
+test('openRoomForNpc: a rejection settles refused "error"; a throw too', async () => {
+    for (const opener of [async () => { throw new Error('boom'); }, () => { throw new Error('sync boom'); }]) {
+        const { win } = fakeWindow({ opener });
+        await withWindow(win, async () => {
+            const w = createEngineWorld();
+            const h = w.openRoomForNpc(w.knownRoomDoor('ann', 'kitchen'), 'ann');
+            await new Promise(r => setTimeout(r, 5));
+            assert.deepEqual([h.state, h.why], ['refused', 'error']);
+        });
+    }
+});
+
+test('openRoomForNpc: a call that never answers is capped refused "timeout"; a late answer does not settle twice; a test hold lifts the cap', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        let release;
+        const stuck = new Promise(r => { release = r; });
+        const { win } = fakeWindow({ opener: () => stuck });
+        await withWindow(win, async () => {
+            const w = createEngineWorld();
+            const h = w.openRoomForNpc(w.knownRoomDoor('ann', 'kitchen'), 'ann');
+            mock.timers.tick(24000);
+            assert.equal(h.state, 'pending', 'not capped before 25 s');
+            mock.timers.tick(1500);
+            assert.deepEqual([h.state, h.why], ['refused', 'timeout']);
+            release({ ok: true, why: 'opened' });
+            await Promise.resolve(); await Promise.resolve();
+            assert.deepEqual([h.state, h.why], ['refused', 'timeout'], 'late answer ignored');
+        });
+        const held = fakeWindow({ opener: () => new Promise(() => {}) });
+        held.win._npcOpenHolds = new Map([['kitchen', { waiting: true }]]);
+        await withWindow(held.win, async () => {
+            const w = createEngineWorld();
+            const h = w.openRoomForNpc(w.knownRoomDoor('ann', 'kitchen'), 'ann');
+            mock.timers.tick(60000);
+            assert.equal(h.state, 'pending', 'a hold on the room: no cap');
+            held.win._npcOpenHolds.clear();
+            mock.timers.tick(1000);
+            assert.deepEqual([h.state, h.why], ['refused', 'timeout']);
+        });
+    } finally { mock.timers.reset(); }
 });

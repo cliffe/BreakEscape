@@ -5550,6 +5550,9 @@ const conversationOpenIn = conversationOpen;
  * The world as the needs system sees it, read from the running engine through
  * window. Each method is small so the stub in the node tests mirrors it.
  */
+/** Cap on an engine-world open handle (doors.js has unbounded waits); longer than the core's door hold. */
+const OPEN_ROOM_HANDLE_CAP_MS = 25000;
+
 export function createEngineWorld() {
     const W = () => (typeof window !== 'undefined' ? window : {});
     // R1 m4: is a person-chat or phone-chat open? One shared rule, exported above (R3 m3)
@@ -5881,7 +5884,10 @@ export function createEngineWorld() {
         openRoomForNpc(door, id) {
             const h = { state: 'pending', why: null, seqAtOpen: null, openedAt: null, npcId: id };
             const clock = () => W().npcNeedsSystem?.clockMs ?? 0;
+            let timer = null;
             const settle = (ok, why) => {
+                if (h.state !== 'pending') return;   // never twice: a late answer after the cap is ignored
+                if (timer) { clearTimeout(timer); timer = null; }
                 h.state = ok ? 'opened' : 'refused';
                 h.why = why;
                 if (ok) { h.openedAt = clock(); h.seqAtOpen = this.gridSeq(); }
@@ -5893,9 +5899,19 @@ export function createEngineWorld() {
                 || (room?.doorSprites || []).find(sp => sp?.doorProperties?.connectedRoom === door.roomId);
             if (!sprite) { settle(!!room, room ? 'already_open' : 'no_door'); return h; }
             if (typeof W().openRoomForNpc !== 'function') { settle(false, 'no_door'); return h; }
-            Promise.resolve(W().openRoomForNpc(sprite, id)).then(
-                r => settle(!!r?.ok, r?.why || (r?.ok ? 'opened' : 'server')),
-                () => settle(false, 'server'));
+            // doors.js can wait without bound (a stuck POST or load), so the handle is capped: refused
+            // 'timeout' after OPEN_ROOM_HANDLE_CAP_MS, unless a test hold is parked on this room
+            const arm = (ms) => {
+                timer = setTimeout(() => {
+                    timer = null;
+                    if (W()._npcOpenHolds?.has?.(door.roomId)) { arm(1000); return; }
+                    settle(false, 'timeout');
+                }, ms);
+            };
+            arm(OPEN_ROOM_HANDLE_CAP_MS);
+            let p;
+            try { p = Promise.resolve(W().openRoomForNpc(sprite, id)); } catch (e) { p = Promise.reject(e); }
+            p.then(r => settle(!!r?.ok, r?.why || (r?.ok ? 'opened' : 'error')), () => settle(false, 'error'));
             return h;
         },
         gridSeq() { return W().pathfindingManager?.gridSeq ?? 0; },
