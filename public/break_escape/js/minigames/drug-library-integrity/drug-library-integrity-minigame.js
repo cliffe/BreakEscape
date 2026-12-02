@@ -604,7 +604,17 @@ ${restoreHint}`;
         // Attach source button listeners
         sources.forEach(s => {
             const btn = panel.querySelector(`#dli-src-btn-${s.id}`);
-            if (btn && !btn.disabled) {
+            if (!btn) return;
+            if (btn.getAttribute('aria-disabled') === 'true') {
+                // Locked: a click says why and where to look (sis01 reading R3 minor), via the
+                // source's lockedClickMessage, or its lockedMessage when none is set.
+                this.addEventListener(btn, 'click', () => {
+                    const hint = panel.querySelector('.dli-restore-hint');
+                    if (!hint) return;
+                    hint.textContent = displayDashes(s.lockedClickMessage || s.lockedMessage || 'Not available yet.');
+                    hint.style.color = '#e0a030';
+                });
+            } else {
                 this.addEventListener(btn, 'click', () => this._openSourceModal(s));
             }
         });
@@ -642,7 +652,7 @@ ${restoreHint}`;
         if (isConsulted) {
             btnHtml = `<span class="dli-source-consulted">CONSULTED &#x2713;</span>`;
         } else if (!isAvailable) {
-            btnHtml = `<button class="dli-source-btn" id="dli-src-btn-${escapeHtml(source.id)}" disabled>[${btnLabel}]</button>`;
+            btnHtml = `<button id="dli-src-btn-${escapeHtml(source.id)}" class="dli-source-btn dli-source-btn-locked" aria-disabled="true">[${btnLabel}]</button>`;
         } else {
             btnHtml = `<button class="dli-source-btn" id="dli-src-btn-${escapeHtml(source.id)}">[${btnLabel}]</button>`;
         }
