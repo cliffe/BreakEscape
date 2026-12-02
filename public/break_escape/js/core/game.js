@@ -690,6 +690,7 @@ export function preload() {
     this.load.image('office-misc-hdd5', 'objects/office-misc-hdd5.png');
     this.load.image('office-misc-speakers5', 'objects/office-misc-speakers5.png');
     this.load.image('office-misc-cup4', 'objects/office-misc-cup4.png');
+    this.load.image('water_glass1', 'objects/water_glass1.png');
     this.load.image('office-misc-speakers4', 'objects/office-misc-speakers4.png');
     this.load.image('office-misc-pencils5', 'objects/office-misc-pencils5.png');
 
