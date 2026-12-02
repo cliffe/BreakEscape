@@ -13,7 +13,7 @@ class ValidateCustomItemTypeTest < ActiveSupport::TestCase
   ROOT = File.expand_path('../..', __dir__)
   FIXTURE = File.join(ROOT, 'scenarios/test_receptacle_drop/scenario.json.erb')
 
-  def validate(mutate = nil)
+  def validate(&mutate)
     data = JSON.parse(File.read(FIXTURE))
     mutate&.call(data['rooms']['tr_room']['objects'])
     Dir.mktmpdir do |dir|
