@@ -245,8 +245,8 @@ export class AssistantChatMinigame extends SocialOverlayScene {
 
     _approvalLabel(ap, which) {
         const dflt = { approve: 'Approve', reject: "Don't approve", review: 'Review' };
-        const key = `${which}Button`;
-        return isStr(ap[key]) ? ap[key] : dflt[which];
+        const authored = { approve: ap.approveButton, reject: ap.rejectButton, review: ap.reviewButton }[which];
+        return isStr(authored) ? authored : dflt[which];
     }
 
     /**
