@@ -1,0 +1,116 @@
+Room room_ca20_cafe: 320x320 px (10x10 tiles; about 6 m wide, 6 m deep). Camera near the south wall looking north.
+Items left to right within each zone; desk/counter contents are listed under their table.
+Names are sprite names: look at the render to see what each one is.
+
+## back wall (hung on it)
+  uni_tv1  x=114..154 y=24..50
+  wall_clock1  x=212..237 y=16..42
+
+## against the back wall (standing on the floor)
+  qdc_kitchenette1  x=32..86 y=47..96
+  undercounter_fridge1  x=88..110 y=67..96
+    on undercounter_fridge1: qdc_collection_tin1  x=90..100
+    on undercounter_fridge1: kettle1  x=98..113
+  qdc_espresso1  x=158..202 y=42..96
+  ?(collision; look at the render)  x=160..200 y=76..86
+  notes3  x=202..216 y=93..104 (conditional; see EMPTY below)
+
+## second row (may stand out on the floor in front of the back wall: check the render and tour shot for floor between it and the wall)
+  qdc_fridge1  x=34..70 y=99..160  [feet ~1.6 m out from the back wall; a rough guide, confirm in the render]
+
+## right wall
+  fire_extinguisher1  x=292..308 y=132..160
+
+## behind the camera (leave out)
+  uni_sofa2  x=62..124 y=258..296  [feet ~4.2 m out from the back wall; a rough guide, confirm in the render]
+  ?(collision; look at the render)  x=64..122 y=276..286  [feet ~4.0 m out from the back wall; a rough guide, confirm in the render]
+  foosball_table2  x=122..170 y=237..294  [feet ~4.2 m out from the back wall; a rough guide, confirm in the render]
+  ?(collision; look at the render)  x=124..168 y=274..284  [feet ~4.0 m out from the back wall; a rough guide, confirm in the render]
+
+## floor, mid centre
+  desk3  x=83..134 y=157..196  [feet ~2.3 m out from the back wall; a rough guide, confirm in the render]
+    on desk3: office-misc-cup2  x=93..110
+  hospital_chair_south  x=112..128 y=132..167  [feet ~1.8 m out from the back wall; a rough guide, confirm in the render]
+  desk3  x=159..210 y=157..196  [feet ~2.3 m out from the back wall; a rough guide, confirm in the render]
+    on desk3: mugs_tray1  x=168..188
+  hospital_chair_south  x=168..184 y=132..167  [feet ~1.8 m out from the back wall; a rough guide, confirm in the render]
+  hospital_chair_south  x=188..204 y=132..167  [feet ~1.8 m out from the back wall; a rough guide, confirm in the render]
+
+## floor, mid left
+  ?(collision; look at the render)  x=36..68 y=136..148  [feet ~1.4 m out from the back wall; a rough guide, confirm in the render]
+  hospital_chair_south  x=92..108 y=132..167  [feet ~1.8 m out from the back wall; a rough guide, confirm in the render]
+
+## floor, mid right
+  vending_machine1  x=244..286 y=136..196  [feet ~2.3 m out from the back wall; a rough guide, confirm in the render]
+  ?(collision; look at the render)  x=246..284 y=176..186  [feet ~2.1 m out from the back wall; a rough guide, confirm in the render]
+
+## floor, near centre
+  hospital_chair_north  x=112..128 y=192..222  [feet ~2.8 m out from the back wall; a rough guide, confirm in the render]
+  hospital_chair_north  x=168..184 y=192..222  [feet ~2.8 m out from the back wall; a rough guide, confirm in the render]
+  hospital_chair_north  x=188..204 y=192..222  [feet ~2.8 m out from the back wall; a rough guide, confirm in the render]
+
+## floor, near left
+  ?(collision; look at the render)  x=42..67 y=230..240  [feet ~3.1 m out from the back wall; a rough guide, confirm in the render]
+  ?(collision; look at the render)  x=78..103 y=232..242  [feet ~3.2 m out from the back wall; a rough guide, confirm in the render]
+  hospital_chair_north  x=92..108 y=192..222  [feet ~2.8 m out from the back wall; a rough guide, confirm in the render]
+
+## floor, near right
+  ?(collision; look at the render)  x=197..251 y=238..248  [feet ~3.3 m out from the back wall; a rough guide, confirm in the render]
+
+## near edge (bottom of the frame, mostly cropped; include only if it matters)
+  beanbag_teal1  x=40..69 y=223..250  [feet ~3.3 m out from the back wall; a rough guide, confirm in the render]
+  beanbag_orange1  x=76..105 y=225..252  [feet ~3.4 m out from the back wall; a rough guide, confirm in the render]
+  qdc_recycling_bins1  x=195..253 y=226..258  [feet ~3.5 m out from the back wall; a rough guide, confirm in the render]
+
+## lighting config (the mood to draw; compare it when reusing another mission's background)
+  { "ambient": "#8e939f", "emitters": { "lw_guest_ap": { "color": "#2a8cff", "radius": 6, "intensity": 0.6, "effect": "blink", "above": true, "offsetX": 0, "offsetY": -1 }, "ca20_planted_ap": { "color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3 }, "fire_alarm_point": [ { "intensity": 0 } ] }, "lights": [ { "x": 7, "y": 3, "color": "#ffd9a0", "radius": 90, "intensity": 0.3 } ], "variants": [ { "condition": "globalVars.ca20_cafe_open === true", "ambient": "#d6d0c4", "lights": [ { "x": 7, "y": 3, "color": "#ffe2b0", "radius": 110, "inten
+
+## doors (scenario connections; the render does not draw doors)
+  {'west': 'training_room', 'south': 'cafe_porch'}
+  north = a door in the back wall (a single one sits in a back-wall corner);
+  east/west = doors in the side walls (position along the wall: see the in-game tour shot);
+  south = behind the camera.
+  Door art painted into the map's walls (render and strip) is not reliable: trust the connections and the tour shot.
+
+## scenario sprite overrides (the render shows the map sprite, the game shows these)
+  Flat white -> office-misc-cup3
+  BeanBarrow counter -> cafe_counter1
+  Espresso machine -> qdc_espresso1
+  Cups -> coffee_cups1
+  Menu board -> chalkboard
+  BeanBarrow Guest access point -> lw_guest_ap
+  Plant by the window -> plant-large12
+  BeanBarrow Guest access point (second) -> rogue_ap_tucked
+  Planted rogue AP -> rogue_ap_planted
+  Tall plant by the foosball -> plant-large13
+  Planter -> planter_fig1
+  Your laptop -> laptop1
+
+## EMPTY in this mission: conditional slots no scenario object claims
+  NPCs drawn as static props (e.g. patients in beds) can still fill these: check the NPC list and the tour shot.
+  notes3  x=202 (against the back wall (standing on the floor))
+
+## NPCs in this room (spriteSheet; static ones are drawn as props, not people)
+  cafe_barista: chidi_okeke  at (7.5, 2.4) tiles: 75% across, feet 34% of the way from the back wall. Back-wall items behind them: x~208..272
+  jun_watanabe: jun_watanabe  at (2.9, 7) tiles: 29% across, feet 80% of the way from the back wall. Back-wall items behind them: x~61..125
+  graham_whitfield: graham_whitfield  at (3.9, 3.9) tiles: 39% across, feet 49% of the way from the back wall. Back-wall items behind them: x~93..157
+  agnieszka_duda: agnieszka_duda  at (4.9, 3.9) tiles: 49% across, feet 49% of the way from the back wall. Back-wall items behind them: x~125..189
+  yusuf_demir: yusuf_demir  at (7.1, 6.3) tiles: 71% across, feet 73% of the way from the back wall. Back-wall items behind them: x~195..259
+  In the chat the speaking NPC stands at about 83% of the background's width, so what the map
+  shows around them belongs at about 55-90% across (see 'Behind the NPC' in the skill).
+
+## slot audit: which map slot each scenario object takes
+  NO SLOT  table "BeanBarrow counter": no free 'table' sprite -> random position
+  ok       qdc_espresso "Espresso machine" -> qdc_espresso1 (items) at 158,96
+  NO SLOT  coffee_cups "Cups": no free 'coffee_cups' sprite -> random position
+  NO SLOT  chalkboard "Menu board": no free 'chalkboard' sprite -> random position
+  NO SLOT  pc "BeanBarrow Guest access point": no free 'pc' sprite -> random position
+  NO SLOT  plant "Plant by the window": no free 'plant' sprite -> random position
+  NO SLOT  pc "BeanBarrow Guest access point (second)": no free 'pc' sprite -> random position
+  NO SLOT  pc "Planted rogue AP": no free 'pc' sprite -> random position
+  NO SLOT  plant "Tall plant by the foosball": no free 'plant' sprite -> random position
+  NO SLOT  plant "Planter": no free 'plant' sprite -> random position
+  NO SLOT  laptop "Your laptop": no free 'laptop' sprite -> random position
+
+## where this background will show
+  every conversation with this room's NPCs that has no background of its own
