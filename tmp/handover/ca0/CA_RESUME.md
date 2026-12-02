@@ -2369,7 +2369,7 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - Copy pass: Sonnet review c61fc8d96 clean (2 comma fixes 1fcc7760c); scenario hash c61fc8d96 SENT to BE0 with Qs (extend 'authorised exercise'/'red team' replacement beyond ca13/ca16? keep ca07 + annual 'fictional'?). Gwen ink :73 'red team' re-voice -> ca13 R3 plan (told planner).
 - ca02_hint R2 review eff3298ec (0B/3M/12m: 18 runner test scenarios get layer, unref timer, ca08 vs ca11 honesty) -> R3 rewrite (opus55) running -> r2/ archived. New owner Qs: Q4 ca08 Trust like ca11; Q5 pre/post keep always-on.
 ### RUNNING (2 Dec ~01:30) — consolidated
-- ca13 R4 delta review DONE c36e6edf5 (0B/0M/5m; all R3 fixed; inks compile, routes reach all 8). R5 Sonnet minor-fix pass running -> then R5 delta check -> plan settled; owner Qs to batch.
+- ca13 PLAN SETTLED b5b4e0b06 (R5 minor fixes; CA0 checked the diff: clean, :824 is JSON, unvoiced). 8 Gwen clips. Owner Qs for batch: Q1 p6 B trailer thread; Q2 plain card keep/drop + (a) default/(b); Q3 O-a/O-b/O-c. No PixelLab. Build waits on the owner answers (Q2 changes copy and t02c/d).
 - ca02_hint R3 review DONE e1f25886e (0B/2M/12m: M1 ca08 debrief costReport wording; M2 openbook proof never opens triage -> ca03-ringback-proof). R4 rewrite running (opus55) -> R4 Sonnet delta. Owner Qs Q1-Q5 + BE0 rows (see plan).
 - ca16 R3 plan DONE c8f468fb0 (two Ross records: intro + open-plan goodbye; 25 voiced lines new; owner Qs 1-7 incl. goodbye scene, Craig accent; plan not re-read by planner). R3 review running (opus55) -> R4 Sonnet delta.
 - ca20: PEN01 R3 notes e277cfe39 (wifiLinkItem keyed path via join() lookup; restoreHandles skip) -> fold into R4 rewrite.
