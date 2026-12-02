@@ -306,3 +306,46 @@ and says what a KO does under "guttering" or "kindled" (the engine default), so 
 3. **SC5, split: make the clone pay off in the log.** After the player emulates Sam's badge, the door log's one
    anomaly *is* "Sam" entering the stores while Sam sat at the desk (SR1-28). The player sees with their
    own eyes that a log records a card, not a person.
+
+## Round 1 outcomes
+
+Revision: `SHOWCASE_PLAN.md` rev 1 (2026-12-02). Section refs are rev 1's. All 30 findings are taken.
+
+| Finding | Outcome |
+|---|---|
+| SR1-1 | Fixed. Escalation at `wrongCount` 1 (lose the curator, tamper) and 2 (forced warned close), both reachable with two innocents; rite bands read `deduction_wrong_calls + deduction_missed`, so the `briefText` is true (§3) |
+| SR1-2 | Fixed. The code list is inside the study (code from Dace on a conditioned line); the photo is on a tablet whose PIN is in the study; the pigeonhole and `guiltyCount` now land together late, on the photo (§2, fun idea 2) |
+| SR1-3 | Fixed. §0.3 sets out how DL8 builds the opening set (incl. the X11 locked-device rule and the osint / mail / trigger-by-room trap); every case has a DL8 table and a one-place check, worked by hand (results in the §8 row). SC4 gains a third slot; SC3's counts change to 3/1; SC2's forum, coats and CCTV are gated |
+| SR1-4 | Fixed. §0.4 states fixture A's Finish pattern; SC2 uses it; the rite and foes come from triggers on `deduction_closed` (open point 1 covers the event check) |
+| SR1-5 | Fixed. SC2 job 2 asserts the lamplighter revealed; every SC2 job lists all four outcomes |
+| SR1-6 | Fixed. Report list → SC6; E6 levers → SC4 as stall bells; the curator's named accuse dropped; SC2 keeps five channels |
+| SR1-7 | Fixed. SC5 split into SC5 kit and SC6 channels; §0.5 measures a player's play time (≤ 25 interactions from the walkthrough) |
+| SR1-8 | Fixed. SC6's channels own distinct work: concern form facts only, HaX's list refers, the review form clears, isolation is containment; the overlap is a bridge job asserting the refusal |
+| SR1-9 | Fixed. The concern form has fact chips only; a referral is a next step made by HR |
+| SR1-10 | Fixed. SC4's tamper is in both `onRightGuilty` and `onWrongGuilty` with `at: "verdict"`, so it fires on every accusation and toll; `_why` given |
+| SR1-11 | Fixed. SC6 adds an authorised phishing simulation: four identical data-only lure targets, `outcome.setGlobal` (`phish-rules.js:666-688`) and a trigger grant per member |
+| SR1-12 | Fixed. Data agents run `--strict-social --no-graph` (§10) |
+| SR1-13 | Fixed. SC5 is an authorised physical test with a signed scope; forced entry is out of scope unless logged |
+| SR1-14 | Fixed. One `item_unlocked` trigger per drawer on `{ itemId, method: "lockpick" }`; the no-`scenarioData` emit has no `method`, noted |
+| SR1-15 | Fixed. `sc5_stores` named; `cardOwner` from Tully's `npc_id` |
+| SR1-16 | Fixed. SC3 stays `light`; no `briefText` |
+| SR1-17 | Moot for SC5 (no `act`); SC6's isolation carries a `cost: true` global instead |
+| SR1-18 | Fixed. SC1's two music entries; SC1 added to the honest-credits row |
+| SR1-19 | Fixed. "A page is torn from the parcel book"; SC4's texts say one page or line |
+| SR1-20 | Fixed. The cupboard opens once per favour: Halloway's card, Pike's `unlock_door`; both rewards add intel |
+| SR1-21 | Fixed. The unique item is the `sigil_ring` on CCTV; HaX offers "watch" first |
+| SR1-22 | Fixed. Right vouches set `sc2_lift_<role>`; the lantern needs one seal fewer per lift |
+| SR1-23 | Fixed. A mechanics row in every showcase; SC5 and SC6 suspects described |
+| SR1-24 | Fixed. Pip's costs and thresholds stated |
+| SR1-25 | Fixed. Bell 3's list named; Vale's laptop by the post-it; reports by `npc_reported` `where: { character }` |
+| SR1-26 | Fixed. Coverage says `final` KO stays fixture D's |
+| SR1-27 | Fixed. Sign-off items prefixed SO- |
+| SR1-28 | Fixed. The anomaly is the player's own clone if the emulated swipe writes a row (fun idea 3), else a closed cleaner line |
+| SR1-29 | Fixed. W5 runs jobs one after another on port 3043, one game each |
+| SR1-30 | Fixed. The `player_ko` event, both branches |
+
+Fun ideas: 1 (SC2 boss room as a scorecard) and 2 (SC1 pigeonhole as climax) are in; 3 (the clone in the log)
+is in, subject to the engine check in §6.
+
+New for round 2 to check: SC6 as a whole (new); the DL8 tables (hand-worked: the data agents confirm with the
+validator); open points 1, 2 and 4 (engine checks the case sheets must cite).
