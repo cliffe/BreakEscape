@@ -2366,3 +2366,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - PEN01 cleared ca20 R2 for lab with notes (appended PEN01_NOTES.md dc020380b; forwarded to R2 reviewer): server hide refusal on retired hideable, retire before first draw, validator ssid/open+psk ERRORs, rename open->wifiOpen.
 - ca13 R2 review c30c295b8 (0B/7M/13m: schema, ledger rebuild, Review panel accuracy, answer-before-decision, trailer t04/t05, ink routes) -> R3 rewrite (opus55) running -> r2/ archived. R3 review: opus55 (R2 had Majors); R4+ Sonnet delta.
 - PEN01 OK'd ca16 costume reuse; notes b-ca16-r2 build/ca16/PEN01_NOTES.md (7756feaa2), forwarded to ca16 R2 reviewer.
+- Copy pass: Sonnet review c61fc8d96 clean (2 comma fixes 1fcc7760c); scenario hash c61fc8d96 SENT to BE0 with Qs (extend 'authorised exercise'/'red team' replacement beyond ca13/ca16? keep ca07 + annual 'fictional'?). Gwen ink :73 'red team' re-voice -> ca13 R3 plan (told planner).
