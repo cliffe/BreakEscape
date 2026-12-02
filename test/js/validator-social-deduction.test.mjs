@@ -1501,3 +1501,18 @@ test("X17 DL37: a condition comparing a deduction global to '' warns and says wh
   assert.ok(!r[3].some((s) => rule(s) === 37), 'a non-deduction global is not DL37\'s');
 });
 
+// ---- lints_extra X18 (P10-C2b): DL38, a trigger route whose room cannot be traced -----------------------------------
+test('X18 DL38: a trigger route with no traceable room and no explicit room is an error; an explicit room is quiet', { skip }, () => {
+  const late = (room) => (j) => {
+    j.triggers.push({ id: 't_b_late', on: 'global_variable_changed:b_briefed', where: { value: true },
+      actions: [{ type: 'grant_fact', fact: 'b_haddad_grievance' }] });
+    j.social.intelFacts.b_haddad_grievance.deduction.routes.push({ via: 'trigger', id: 't_b_late', place: 'a late note', ...(room ? { room } : {}) });
+  };
+  const r = lintAll([
+    { json: mut(late()) },
+    { json: mut(late('b_office')) },
+  ]);
+  expectOnly(r[0], 38, "❌ ERROR: SOCIAL: deduction: DL38: 'b_haddad_grievance' trigger route 't_b_late' has no room the routes can infer, " +
+    'so the server never grants its claim: add "room" to the route');
+  assert.ok(!r[1].some((s) => rule(s) === 38), r[1].join('\n'));
+});

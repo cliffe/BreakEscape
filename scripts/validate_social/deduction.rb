@@ -92,6 +92,7 @@ module ValidateSocial
       issues.concat(dl35(d))
       issues.concat(dl36(d))
       issues.concat(dl37(d))
+      issues.concat(dl38(d))
       issues
     end
 
@@ -3455,6 +3456,26 @@ module ValidateSocial
         end
       end
       out.uniq
+    end
+
+    # ---- lints_extra X18: DL38, a trigger route whose room cannot be traced -----------------------------------------
+
+    # The server grants a trigger route's claim only once the player has reached its room (deduction_claim_ok?), so a
+    # trigger whose room the routes cannot infer (it listens on a global nothing in a room writes, a timer, a wildcard)
+    # can never be claimed. An explicit `room` on the route fixes it. A KO drop (no room by design) is DL30's.
+    def self.dl38(d)
+      d.cells.keys.flat_map do |fact|
+        d.routes_of(fact).filter_map do |r|
+          next unless r['via'] == 'trigger' && !text?(r['room'])
+          next unless Array(d.json['triggers']).grep(Hash).any? { |t| t['id'] == r['id'] }
+
+          # a KO drop (ROUTES::NONE) is DL30's
+          next unless route_room(d, r).nil?
+
+          err("DL38: '#{fact}' trigger route '#{r['id']}' has no room the routes can infer, so the server never grants its claim: " \
+              "add \"room\" to the route (the room where the player earns it)")
+        end
+      end
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------
