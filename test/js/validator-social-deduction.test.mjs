@@ -2,7 +2,7 @@
 // test/js/fixtures/social_deduction/good/ (fixture B's data, §4.9 and §9.1, with stub ink); final_call/ and layout/
 // are DL17's and DL21's small fixtures. Each bad case is a one-change mutation of B (or of its small fixture). A case
 // passes when the output holds the expected message and no message from any other DL rule but the listed co-fires.
-// Staged co-fires (§8): a co-fire from a P10-C2b rule not yet built (of DL6 to DL9, DL12) is written as `afterC2b` and not
+// Staged co-fires (§8): a co-fire from a P10-C2b rule not yet built (DL6, DL8, DL9, DL12) is written as `afterC2b` and not
 // asserted yet, and those rules are ignored by the "no other DL rule" check until C2b turns them on.
 // The fixture is copied into a temp repo_root at the same relative path (as validator-social-pretext.test.mjs does)
 // and ValidateSocial.check runs in-process with valid_item_types: nil and scenario_dir: the temp copy.
@@ -29,7 +29,7 @@ if (ruby.status !== 0 && process.env.CI) {
 }
 
 // The rules P10-C2b builds: their co-fires are not asserted yet, and they are ignored by the "no other rule" check.
-const AFTER_C2B = new Set([6, 7, 8, 9, 12]);
+const AFTER_C2B = new Set([6, 8, 9, 12]);
 
 // A temp repo_root holding a copy of the named fixture folder at its own relative path; inkEdit(dir) may change
 // the copy's ink. Returns [repoRoot, scenarioDir].
@@ -357,6 +357,42 @@ test('DL5: the solution equals the truth', { skip }, () => {
   expectOnly(r[2], 5, 'guiltyCount is 2 but the clues make 1 guilty', [[10, 'guiltyCount is 2 but neither the brief nor briefText says so']]);
 });
 
+test('DL7: a fadable fact keeps a route the fade cannot close', { skip }, () => {
+  const tamper = (j) => { j.timers = [{ id: 'b_t_wipe', delayMs: 60000, actions: [{ type: 'deduction_tamper', facts: ['b_okoro_access'] }] }]; };
+  const TAMPER32 = [32, "the tampering before disclosure fades only guilty suspects' cells (b_okoro_access)"];
+  // A fadable b_okoro_access with its fade declared and a second, gated copy of the badge log that the fade closes
+  const faded = (cond = '!globalVars.deduction_faded_b_okoro_access') => (j) => {
+    tamper(j);
+    j.globalVariables.deduction_faded_b_okoro_access = false;
+    j.triggers.push({ id: 't_b_badge_copy', on: 'global_variable_changed:b_badge_log_done', ...(cond ? { condition: cond } : {}),
+      actions: [{ type: 'grant_fact', fact: 'b_okoro_access' }] });
+    j.social.intelFacts.b_okoro_access.deduction.routes.push({ via: 'trigger', id: 't_b_badge_copy', place: 'a copy of the badge log', closedBy: 'deduction_faded_b_okoro_access' });
+  };
+  const r = lintAll([
+    { json: mut(tamper) },
+    { json: mut(faded()) },
+    { json: mut(faded(null)) },
+    { json: mut((j) => { faded()(j); j.social.intelFacts.b_okoro_access.deduction.routes[0].closedBy = 'deduction_faded_b_okoro_access'; }) },
+    { json: mut((j) => { faded()(j); j.social.intelFacts.b_okoro_access.deduction.routes.at(-1).id = 't_b_badge_log'; }) },
+    { json: mut((j) => { j.social.intelFacts.b_okoro_device.deduction.routes[0].closedBy = 'b_list_wiped'; }) },
+  ]);
+  // §8's case: DL13 co-fires for the undeclared fade global; not DL6 (the badge log has no closedBy)
+  expectOnly(r[0], 7, "fact 'b_okoro_access' can be destroyed but 'deduction_faded_b_okoro_access' is not declared as false", [
+    [7, "fact 'b_okoro_access' can be destroyed but no route is closedBy 'deduction_faded_b_okoro_access'"],
+    [13, "global 'deduction_faded_b_okoro_access' is not declared"], TAMPER32]);
+  expectOnly(r[1], 32, TAMPER32[1]);
+  assert.ok(!r[1].some((s) => rule(s) === 7), 'a declared, gated fade with an open route beside it is quiet');
+  expectOnly(r[2], 7, "route trigger 't_b_badge_copy' of fact 'b_okoro_access' is closedBy 'deduction_faded_b_okoro_access' but its condition does not name it", [TAMPER32]);
+  expectOnly(r[3], 7, "fact 'b_okoro_access' can be destroyed but has no other route", [
+    [7, "route trigger 't_b_badge_log' of fact 'b_okoro_access' is closedBy 'deduction_faded_b_okoro_access' but its condition does not name it"], TAMPER32]);
+  expectOnly(r[4], 7, "route trigger 't_b_badge_log' of fact 'b_okoro_access' is both closedBy 'deduction_faded_b_okoro_access' and open", [
+    [7, "route trigger 't_b_badge_log' of fact 'b_okoro_access' is closedBy 'deduction_faded_b_okoro_access' but its condition does not name it"],
+    [18, "fact 'b_okoro_access' is granted by trigger 't_b_badge_copy', which its routes do not list"],
+    [30, "cell 'b_okoro_access' is granted by trigger 't_b_badge_copy', which its routes do not declare"], TAMPER32]);
+  expectOnly(r[5], 7, "route trigger 't_b_device_list' of fact 'b_okoro_device' is closedBy 'b_list_wiped', which is not declared as a bool", [
+    [7, "route trigger 't_b_device_list' of fact 'b_okoro_device' is closedBy 'b_list_wiped' but its condition does not name it"]]);
+});
+
 test('DL10: the brief holds each profile, implies no count, and says guiltyCount', { skip }, () => {
   const r = lintAll([
     { json: mut((j) => { ded(j).verdictNoun.clear = 'Not the ENTROPY agent'; }) },
@@ -479,7 +515,8 @@ test('DL32: nothing the browser receives names the answer', { skip }, () => {
   expectOnly(r[1], 32, "hidden foe 'okoro_double' names suspect Ngozi Okoro: name it by role");
   expectOnly(r[2], 32, "tests deduction_outcome_ded_b_lindqvist === 'wrong_guilty' but nothing tests that value for 'ded_b_okoro'");
   expectOnly(r[3], 32, "global 'b_erik_upset' is written by ded_b_lindqvist's onWrongGuilty and read, but not by their onRightGuilty");
-  expectOnly(r[4], 32, "the tampering before disclosure fades only guilty suspects' cells (b_okoro_access)"); // afterC2b: DL7 on the newly fadable fact
+  expectOnly(r[4], 32, "the tampering before disclosure fades only guilty suspects' cells (b_okoro_access)",
+    [[7, "fact 'b_okoro_access' can be destroyed but no route is closedBy 'deduction_faded_b_okoro_access'"]]);
   expectOnly(r[5], 32, "trigger 't_b_hook' reads 'se_intel_b_okoro_device', which names who holds the cell: author it as onEarn.b_okoro_device");
   expectOnly(r[6], 32, "object 'b_memo'.observations names ded_b_okoro with 'personal', a word of their clue 'personal_device'");
 });

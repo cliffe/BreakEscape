@@ -55,6 +55,7 @@ module ValidateSocial
       issues.concat(shape)
       shape_ok = shape.none? { |i| ValidateSocial.error?(i) }
       issues.concat(dl5(d)) if shape_ok
+      issues.concat(dl7(d))
       issues.concat(dl10(d))
       issues.concat(dl11(d))
       issues.concat(dl13(d))
@@ -1610,6 +1611,62 @@ module ValidateSocial
     # ==== P10-C2b: the lints that derive sets or parse ink ======================================================
 
     PLACED_VIAS = %w[object trigger timer].freeze
+
+    # ---- DL7: a fadable fact keeps a route the fade cannot close (§4.2, §5.14) -------------------------------
+
+    def self.dl7(d)
+      issues = []
+      d.cells.each do |f, cell|
+        routes = Array(cell['routes']).grep(Hash)
+        issues.concat(dl7_fade(d, f, routes)) if d.fadable.include?(f)
+        routes.select { |r| text?(r['closedBy']) }.each { |r| issues.concat(dl7_gate(d, f, r)) }
+      end
+      issues
+    end
+
+    def self.dl7_fade(d, fact, routes)
+      faded = "deduction_faded_#{fact}"
+      issues = []
+      issues << err("DL7: fact '#{fact}' can be destroyed but '#{faded}' is not declared as false") unless d.ctx.own_globals[faded] == false
+      closed = routes.select { |r| r['closedBy'] == faded }
+      open = routes.reject { |r| text?(r['closedBy']) }
+      issues << err("DL7: fact '#{fact}' can be destroyed but no route is closedBy '#{faded}'") if closed.empty?
+      issues << err("DL7: fact '#{fact}' can be destroyed but has no other route") if open.empty?
+      open.each do |r|
+        next unless closed.any? { |c| c['via'] == r['via'] && c['id'] == r['id'] }
+
+        issues << err("DL7: route #{r['via']} '#{r['id']}' of fact '#{fact}' is both closedBy '#{faded}' and open: " \
+                      'the route that survives the fade must be another source')
+      end
+      issues
+    end
+
+    # A closedBy route is gated on its global: a trigger's or timer's condition names it, an NPC's ink tests it
+    def self.dl7_gate(d, fact, route)
+      g = route['closedBy']
+      via = route['via']
+      id = route['id']
+      issues = []
+      unless g == "deduction_faded_#{fact}" || [true, false].include?(d.ctx.own_globals[g])
+        issues << err("DL7: route #{via} '#{id}' of fact '#{fact}' is closedBy '#{g}', which is not declared as a bool")
+      end
+      named = /\b#{Regexp.escape(g)}\b/
+      case via
+      when 'trigger', 'timer'
+        source = route_source(d, via, id)
+        if source && !source['condition'].to_s.match?(named)
+          issues << err("DL7: route #{via} '#{id}' of fact '#{fact}' is closedBy '#{g}' but its condition does not name it")
+        end
+      when 'npc'
+        npc = route_source(d, via, id)
+        if npc && !story_source(d, npc['storyPath']).match?(/\{[^}]*#{named.source}/)
+          issues << err("DL7: route npc '#{id}' of fact '#{fact}' is closedBy '#{g}' but its ink tests it in no condition")
+        end
+      when 'object'
+        issues << warn_("DL7: route object '#{id}' of fact '#{fact}' is closedBy '#{g}', which cannot be traced: gate it with a trigger")
+      end
+      issues
+    end
 
     # ---- DL18: every cell has a route, and each route exists, grants the fact and has a place ---------------
 
