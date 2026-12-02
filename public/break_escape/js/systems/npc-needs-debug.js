@@ -89,6 +89,11 @@ function jobBase(st, job) {
     if (st.mode === 'frozen') return job ? `frozen ${job.targetId || ''}`.trim() : 'frozen';
     if (!job) return st.mode === 'returning' ? 'returning' : 'idle';
     const target = job.targetId || job.itemId || '';
+    // open_room trip: useUntil is Infinity while it waits, so it never reaches the `using` line below
+    if (job.kind === 'visit' && (job.visitKind === 'open_room' || job.visit?.kind === 'open_room')) {
+        const room = job.visit?.at?.room || String(job.targetId || '').replace(/^open_room:/, '');
+        return `open ${room} (${job.need})${job.openHandle?.state === 'pending' ? ' waiting door' : ''}`;
+    }
     if (job.windupUntil && st.clockMs < job.windupUntil) return `windup ${target}`;
     if (job.phase === 'using') return `using ${Math.max(0, Math.ceil((job.useUntil - st.clockMs) / 1000))}s ${target}`;
     return `${job.phase || 'job'} ${target}`.trim();
