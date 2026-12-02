@@ -2,7 +2,7 @@
   "scenario_id": "ca04_exec_whaling",
   "scenario_name": "Executive whaling: both sides",
   "titleScreenName": "Executive impersonation",
-  "scenario_brief": "Awareness episode E4. You're on an authorised exercise at Merrin & Sallow Architects. First you're on the red team: research what's public about the managing partner, Catherine Merrin, and her trip this week, then write one email to her PA that looks as if it came from her. Then you swap seats and cover the PA's inbox the same kind of message lands in, including a voicemail in a voice that sounds like hers. Only the inbox is scored.",
+  "scenario_brief": "Awareness episode E4. You're on a training exercise at Merrin & Sallow Architects. First you play the attacker: research what's public about the managing partner, Catherine Merrin, and her trip this week, then write one email to her PA that looks as if it came from her. Then you swap seats and cover the PA's inbox the same kind of message lands in, including a voicemail in a voice that sounds like hers. Only the inbox is scored.",
   "endGoal": "Send the email in Catherine's name, then sort the PA's inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -315,7 +315,7 @@
       },
       "variant": "full",
       "durationTargetMin": 15,
-      "scopeNote": "Authorised exercise at Merrin & Sallow Architects. In scope: one email to Catherine Merrin's PA, and the PA's inbox and voicemail. Nothing you write leaves the game.",
+      "scopeNote": "Training exercise at Merrin & Sallow Architects. In scope: one email to Catherine Merrin's PA, and the PA's inbox and voicemail. Nothing you write leaves the game.",
       "stages": [
         "brief",
         "osint",
@@ -345,7 +345,7 @@
         "reportAlwaysVisible": true
       },
       "strings": {
-        "brief": "You're on an authorised exercise at Merrin & Sallow Architects. First you're on the red team: look at what's public about Catherine Merrin, the managing partner, and her trip this week, then write one short email to her PA, Tomás Carvalho, that looks as if it came from her. Then you swap seats: you're Tomás, with emails and voicemails waiting while Catherine travels. Only Tomás's inbox is scored.",
+        "brief": "You're on a training exercise at Merrin & Sallow Architects. First you play the attacker: look at what's public about Catherine Merrin, the managing partner, and her trip this week, then write one short email to her PA, Tomás Carvalho, that looks as if it came from her. Then you swap seats: you're Tomás, with emails and voicemails waiting while Catherine travels. Only Tomás's inbox is scored.",
         "flipHeading": "Now you're the PA",
         "flipIntro": "This is the email you just sent, as Tomás saw it on his phone. The lines picked out below are what make it believable.",
         "flipDefenderLine": "Tomás read it between setting up two meetings, with more still to do. It fitted Catherine's week and it sounded like her, so he opened the payment form. When a message fits the week and sounds like the boss, acting on it is the ordinary thing to do.",
@@ -532,7 +532,7 @@
         {
           "id": "analyst",
           "address": "analyst@merrinsallow.example",
-          "displayName": "Red-team analyst",
+          "displayName": "Analyst (attacker)",
           "kind": "given",
           "person": null,
           "mailbox": "analyst",
@@ -562,13 +562,13 @@
           "id": "brief",
           "mailbox": "analyst",
           "from": {
-            "name": "Red team lead",
-            "address": "lead@redteam.example",
+            "name": "Exercise lead",
+            "address": "lead@exercise.example",
             "avatar": "npc_neutral"
           },
           "to": "analyst@merrinsallow.example",
-          "subject": "Authorised exercise: Merrin & Sallow",
-          "body": "Hello,\n\nThis is the authorised Merrin & Sallow exercise. In scope: this inbox and the people on it. Research the partner and her PA, then write one message. Nothing leaves this account.\n\nRed team lead",
+          "subject": "Training exercise: Merrin & Sallow",
+          "body": "Hello,\n\nThis is the Merrin & Sallow training exercise. In scope: this inbox and the people on it. Research the partner and her PA, then write one message. Nothing leaves this account.\n\nExercise lead",
           "time": "08:41",
           "unread": true,
           "folder": "inbox"
@@ -996,7 +996,7 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Merrin & Sallow exercise: first the red-team brief and research, then the PA's inbox.",
+          "observations": "A touch-screen training kiosk for the Merrin & Sallow exercise: first the attacker's brief and research, then the PA's inbox.",
           "observationVariants": [
             {
               "condition": "globalVars.episode_e4_exec_whaling_defend_complete",
