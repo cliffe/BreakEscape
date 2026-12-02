@@ -6,7 +6,8 @@
 //  - soundness against the truth over the four fixtures and twenty generated cases;
 //  - the two whole-fixture checks over the acquisition atoms (atoms.js) and the decidedBy direction table;
 //  - malformed data, grading, the stated count, heldFromGlobals and purity.
-// D's state space is sampled by default; DEDUCTION_FULL=1 walks it in full (a minute or two, several GB).
+// D's state space exceeds 2^24 states (a Set cannot hold it), so D is always checked by seeded random walks;
+// DEDUCTION_FULL=1 walks A, B and C exhaustively and gives D a larger sample.
 // Run with: bin/test-js test/js/social-deduction-eval.test.mjs
 
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -509,7 +510,9 @@ function randomWalks(P, mode, runs, seed, onState) {
 // One-way (decidedBy, direction) pairs the fixtures are allowed (§11.1; risk 18).
 const ONE_WAY = { B: ['count'] };
 
-function wholeFixture(k, { sampled = false } = {}) {
+const DWALKS_FULL = 200000;
+
+function wholeFixture(k, { sampled = false, walks = 3000 } = {}) {
     const fx = FX[k];
     const P = prep(fx);
     const sus = fx.suspects;
@@ -533,7 +536,7 @@ function wholeFixture(k, { sampled = false } = {}) {
             }
         }
     };
-    const res = sampled ? randomWalks(P, {}, 3000, 5, onState) : explore(P, {}, { onState });
+    const res = sampled ? randomWalks(P, {}, walks, 5, onState) : explore(P, {}, { onState });
     assert.equal(unsound, 0, `${k}: evaluator contradicts the truth`);
     assert.equal(gaps, 0, `${k}: evaluator U where full enumeration decides (needs a chained inference): ${gapEx.join('; ')}`);
     const dead = res.terminals.filter((t) => sus.some((s) => P.evalFm(P.fmOf(t))[s].status === 'undetermined'));
@@ -581,8 +584,9 @@ for (const k of ['B', 'A', 'C']) {
     });
 }
 
-test(`whole fixture D (${FULL ? 'full' : 'sampled: 3000 seeded walks; DEDUCTION_FULL=1 for the full walk'})`, () => {
-    wholeFixture('D', { sampled: !FULL });
+const D_WALKS = FULL ? DWALKS_FULL : 3000;
+test(`whole fixture D (sampled: ${D_WALKS} seeded walks; the state space is over 2^24, too big to walk)`, () => {
+    wholeFixture('D', { sampled: true, walks: D_WALKS });
     dl6Rule('D');
 });
 
