@@ -206,7 +206,7 @@ const driveBoard = async (max = 80) => {
 };
 
 // Talk to an NPC: walk over, open the conversation, take the first non-exit choice up to 8 times, then the exit.
-const talk = async (npc, tag) => {
+const talk = async (npc, tag, prefer = null) => {
   const mv = await L.page.evaluate(id => window.__test.moveToNear(id), npc).catch(e => ({ ok: false, error: String(e).slice(0, 200) }));
   const it = await L.page.evaluate(id => window.__test.interact(id), npc).catch(e => ({ ok: false, error: String(e).slice(0, 200) }));
   await sleep(1200);
@@ -219,7 +219,8 @@ const talk = async (npc, tag) => {
     if (d.awaitingChoice) {
       const opts = (d.choices || []).map(c => String(c.text ?? c.label ?? c));
       const exit = opts.findIndex(o => /^\d*\.?\s*Thanks/i.test(o));
-      const other = opts.findIndex((o, idx) => idx !== exit);
+      const pref = prefer ? opts.findIndex(o => prefer.test(o)) : -1;
+      const other = pref >= 0 ? pref : opts.findIndex((o, idx) => idx !== exit);
       const pickIdx = (picks >= 8 || other < 0) ? exit : other;
       if (pickIdx < 0) break;
       const label = opts[pickIdx].replace(/^\d+\.\s*/, '').slice(0, 40);
@@ -290,7 +291,7 @@ const runConcern = async (tag, facts, conclusions) => {
 };
 
 
-const hook = () => L.page.evaluate(() => { if (window.__barks) return; window.__barks = []; const bs = window.barkSystem, orig = bs.showBark.bind(bs); bs.showBark = (p) => { window.__barks.push({ t: Math.round(performance.now()), npc: p?.npcId, text: (p?.message || p?.text || '').slice(0, 90), cont: !!p?.continuation }); return orig(p); }; });
+const hook = () => L.page.evaluate(() => { if (window.__barks) return; window.__barks = []; const bs = window.barkSystem, orig = bs.showBark.bind(bs); bs.showBark = (p) => { window.__barks.push({ t: Math.round(performance.now()), npc: p?.npcId, text: (p?.message || p?.text || '').slice(0, 170), cont: !!p?.continuation }); return orig(p); }; });
 const barks = () => L.page.evaluate(() => (window.__barks || []).filter(b => !b.cont)).catch(() => []);
 const clickBtnRe = re => L.page.evaluate(r => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent !== null && new RegExp(r, 'i').test(x.innerText.trim())); if (b) { b.click(); return b.innerText.trim(); } return null; }, re).catch(() => null);
 const waitG = async (k, v, secs) => { for (let i = 0; i < secs * 2; i++) { const g = await globalsSnap(); if (g[k] === v) return true; await sleep(500); } return false; };
@@ -300,6 +301,7 @@ const npcAt = id => L.page.evaluate(i => { const c = window.__test.roomContents(
 const npcAnywhere = async id => { for (const r of ['training_room', 'open_plan']) { const p = await L.page.evaluate(([i, room]) => { try { const n = (window.__test.roomContents(room).npcs || []).find(x => x.id === i); return n ? { x: Math.round(n.x), y: Math.round(n.y), visible: n.visible, room } : null; } catch (e) { return null; } }, [id, r]).catch(() => null); if (p) return p; } return null; };
 const waitBark = async (npc, re, secs) => { for (let i = 0; i < secs * 2; i++) { const b = (await barks()).find(x => x.npc === npc && re.test(x.text)); if (b) return b; await sleep(500); } return null; };
 const t00 = Date.now();
+const VAR_B = process.env.VARIANT === 'B';
 await boot(twinGid); await closeBrief(); await hook();
 const tHook = Date.now();
 // V3b ross_garside_intro 0: bark 20 s after game_loaded, in the training room
@@ -346,6 +348,7 @@ step('c-craig-w1-bark', !!cb, { bark: cb });
 step('c-samira-bark-and-walk', !!sb, { bark: sb, before: s0, later: s1, saw: (await globalsSnap()).ca16_saw_samira_call });
 // pick up and put in
 const items = [['ca16_ross_mug', 'ca16_ross_box', /box/i], ['ca16_ross_photo', 'ca16_ross_box', /box/i], ['ca16_ross_usb', 'ca16_it_returns', /returns/i], ['ca16_ross_pass', 'ca16_it_returns', /returns/i], ['ca16_ross_notes', 'ca16_handover_folder', /folder/i]];
+const placeItems = VAR_B ? [['ca16_ross_mug', 'ca16_ross_box', /box/i], ['ca16_ross_photo', 'ca16_conf_waste', /waste/i], ['ca16_ross_usb', 'ca16_handover_folder', /folder/i]] : items;
 const putLog = [];
 const menuLabels = async id => { const o = await L.page.evaluate(i => window.__test.openInventoryItem(i), id).catch(e => ({ err: String(e).slice(0, 100) })); const l = (o?.menu?.items || o?.menu || []).map?.(x => x.label ?? x) ?? []; await L.page.evaluate(() => window.closeInteractionMenu?.()).catch(() => {}); return l; };
 for (const [id] of items) {
@@ -354,33 +357,189 @@ for (const [id] of items) {
   await sleep(700);
   putLog.push({ id, pickup: it?.ok ?? it, mvOk: mv?.ok ?? mv, labelsAtDesk: await menuLabels(id) });
 }
-for (const [id, recv, re] of items) {
-  const mv = await L.page.evaluate(i => window.__test.moveToNear(i), recv).catch(e => String(e).slice(0, 100));
-  await sleep(500);
-  const labels = await menuLabels(id);
-  const pick = labels.find(l => /put in/i.test(l) && re.test(l)) ?? labels.find(l => /put in/i.test(l));
+// Receptacles are not interactable sprites, so the bridge's moveToNear cannot see them (unknown-entity): walk to points around the sprite's bounds instead.
+const recvInfo = rid => L.page.evaluate(i => { const s = Object.values(window.rooms.open_plan.objects).find(o => (o.scenarioData?.id || o.objectId) === i); if (!s) return null; const b = s.getBounds(); return { x: Math.round(s.x), y: Math.round(s.y), left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom), active: s.active, visible: s.visible, interactable: !!s.interactable }; }, rid).catch(() => null);
+const recvSprites = {};
+for (const rid of ['ca16_ross_box', 'ca16_it_returns', 'ca16_handover_folder', 'ca16_conf_waste']) recvSprites[rid] = await recvInfo(rid);
+step('c-receptacle-sprites', null, { recvSprites });
+for (const [id, recv, re] of placeItems) {
+  const mvLog = [];
+  let labels = [], pick = null;
+  const rb0 = await recvInfo(recv);
+  const cands = rb0 ? [[(rb0.left + rb0.right) / 2, rb0.bottom + 14], [(rb0.left + rb0.right) / 2, rb0.top - 14], [rb0.left - 14, (rb0.top + rb0.bottom) / 2], [rb0.right + 14, (rb0.top + rb0.bottom) / 2]] : [];
+  for (const [cx, cy] of cands) {
+    const mv = await L.page.evaluate(([x, y]) => window.__test.moveTo(x, y), [cx, cy]).catch(e => String(e).slice(0, 100));
+    mvLog.push([Math.round(cx), Math.round(cy), mv?.ok ?? mv]);
+    await sleep(400);
+    labels = await menuLabels(id);
+    pick = labels.find(l => /put in/i.test(l) && re.test(l));
+    if (pick) break;
+  }
   let act = null;
   if (pick) act = await L.page.evaluate(([i, p]) => window.__test.inventoryAct(i, p), [id, pick]).catch(e => String(e).slice(0, 100));
   await sleep(900);
-  putLog.push({ id, near: recv, mv: mv?.ok ?? mv, labels, pick, ok: act?.ok ?? act });
+  putLog.push({ id, near: recv, mvLog, labels, pick, ok: act?.ok ?? act });
+}
+if (VAR_B) {
+  await L.page.evaluate(() => window.__test.enterRoom('training_room')).catch(() => {});
+  await sleep(2500);
+  const dropAct = await L.page.evaluate(() => window.__test.inventoryAct('ca16_ross_pass', 'Drop here')).catch(e => String(e).slice(0, 100));
+  await sleep(1200);
+  const gd = await globalsSnap();
+  step('f-variantB-pass-dropped-in-training-room', dropAct?.ok === true || dropAct === true, { dropAct: dropAct?.ok ?? dropAct, pass_to: gd.ca16_ross_pass_to, notes_to: gd.ca16_ross_notes_to });
+  await shot('p4b_pass_dropped_training');
+  await L.page.evaluate(() => window.__test.enterRoom('open_plan')).catch(() => {});
+  await sleep(2000);
 }
 step('c-put-in', putLog.filter(p => p.near).every(p => p.pick && p.ok === true), { putLog });
 await shot('p4_items_placed');
 const tPlaced = Date.now();
 const gP = await globalsSnap();
 step('c-placed-globals', null, { to: Object.fromEntries(Object.entries(gP).filter(([k]) => /^ca16_.*_to$|placed|ross_/.test(k))) });
-const wlk = await waitG('ca16_ross_walking', true, 20);
+const wlk = await waitG('ca16_ross_walking', true, VAR_B ? 200 : 20);
 const tWalk = Date.now();
 const rb2 = await waitBark('ross_garside', /Mind how you go/i, 40);
 await shot('p5_ross_goodbye');
 const tBark = Date.now();
 const rOut = await waitG('ca16_ross_out', true, 15);
-const done = await waitG('ca16_w1_done', true, 40);
+const done = await waitG('ca16_w1_done', true, VAR_B ? 60 : 40);
 await shot('p6_after_ross_gone');
 const rossGone = await npcAnywhere('ross_garside');
 step('e-ross-walk-goodbye-out', wlk && !!rb2 && done, { walking: wlk, goodbye: rb2, out: rOut, done, rossAfter: rossGone, secs: { placedToWalking: Math.round((tWalk - tPlaced) / 1000), walkToBark: Math.round((tBark - tWalk) / 1000), total: Math.round((Date.now() - tPlaced) / 1000) } });
 const gE = await globalsSnap();
 step('e-final-globals', null, { g: Object.fromEntries(Object.entries(gE).filter(([k]) => /^ca16_|kit_ca16/.test(k))) });
+
+// ── part 2: after W1, the kiosk returns; find the corner Look up (W2) ──
+const visBtns = () => L.page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => b.innerText.trim())).catch(() => []);
+await sleep(3000);
+await L.page.evaluate(() => window.__test.enterRoom('training_room')).catch(() => {});
+await sleep(2500);
+let k2 = await openKiosk();
+await shot('q1_kiosk_after_w1');
+step('f0-kiosk-after-w1', null, { open: k2?.ok ?? k2, which: await wid(), btns: await visBtns(), text: (await bodyText()).slice(0, 600), g: await stateKeys() });
+const pages2 = [];
+let btn2 = [];
+for (let i = 0; i < 60; i++) {
+  btn2 = await visBtns();
+  { const tt = await bodyText(); if (pages2[pages2.length - 1] !== tt) pages2.push(tt); }
+  if (btn2.some(b => /^look up/i.test(b))) break;
+  if ((await wid()) === 'reply-board') { await driveBoard(90); await sleep(1500); continue; }
+  await advance(async () => false, 1); await sleep(700);
+}
+await shot('q2_corner_gate');
+fs.writeFileSync(`${out}/kiosk_pages_after_w1.json`, JSON.stringify(pages2, null, 1));
+step('g0-corner-gate', btn2.some(b => /^look up/i.test(b)), { btns: btn2, which: await wid(), text: (await bodyText()).slice(0, 500) });
+
+// ── part 3: W2 (corner Look up, cooler exchange, Craig's ask, printout, debrief) ──
+const luC = await clickBtnRe('^look up');
+const live2 = await waitG('ca16_w2_live', true, 25);
+await sleep(1500);
+await shot('q3_after_corner_lookup');
+step('g1-corner-lookup-w2-live', live2 && !!luC, { clicked: luC, g: Object.fromEntries(Object.entries(await globalsSnap()).filter(([k]) => /w2|room_live|list_|craig|heard/.test(k))) });
+await closeAll();
+const printoutNow = await L.page.evaluate(() => { try { return (window.__test.roomContents('open_plan').objects || []).filter(o => /client_list/.test(o.id || '')).map(o => ({ id: o.id, x: Math.round(o.x), y: Math.round(o.y), visible: o.visible })); } catch (e) { return String(e).slice(0, 100); } }).catch(() => null);
+const cPre = await npcAnywhere('craig_pickering'), sPre = await npcAnywhere('sofia_marchetti');
+step('g2-printout-on-copier', null, { printoutNow, craigBeforeEnter: cPre, sofiaBeforeEnter: sPre });
+const nB0 = (await barks()).length;
+await L.page.evaluate(() => window.__test.enterRoom('open_plan')).catch(() => {});
+await sleep(1500);
+const coolerObj = await L.page.evaluate(() => { try { const o = window.__test.roomContents('open_plan').objects.find(x => x.id === 'ca16_op_cooler'); return o ? { x: Math.round(o.x), y: Math.round(o.y) } : null; } catch (e) { return null; } }).catch(() => null);
+const mvC = await L.page.evaluate(() => window.__test.moveToNear('ca16_op_cooler')).catch(e => ({ ok: false, reason: String(e).slice(0, 100) }));
+step('g3-0-player-to-cooler', mvC?.ok ?? null, { cooler: coolerObj, mv: mvC?.ok ?? mvC?.reason });
+const tEnter2 = Date.now();
+const pos2 = [];
+let exchangeSeen = null, askSeen = null;
+for (let i = 0; i < 60; i++) {
+  await sleep(2000);
+  const c = await npcAnywhere('craig_pickering'), so = await npcAnywhere('sofia_marchetti'), g = await globalsSnap();
+  pos2.push({ t: Math.round((Date.now() - tEnter2) / 1000), craig: c && [c.x, c.y], sofia: so && [so.x, so.y], heard: g.heard_ca16_cooler_talk, asked: g.ca16_craig_asked });
+  if (i % 6 === 5) await shot(`q4_w2_t${pos2[pos2.length - 1].t}`);
+  if (g.heard_ca16_cooler_talk && !exchangeSeen) { exchangeSeen = pos2[pos2.length - 1].t; await shot('q4_exchange_heard'); }
+  if (g.ca16_craig_asked && !askSeen) { askSeen = pos2[pos2.length - 1].t; await shot('q5_craig_ask'); break; }
+}
+const b2 = (await barks()).slice(nB0);
+console.log('POS2', JSON.stringify(pos2));
+step('g3-w2-barks-positions', null, { barks: b2, exchangeSeen, askSeen, craigStart: pos2[0]?.craig, craigEnd: pos2[pos2.length - 1]?.craig });
+step('g3b-craig-ask-bark-shown', b2.some(b => b.npc === 'craig_pickering' && /reckon/i.test(b.text)), { askBarks: b2.filter(b => b.npc === 'craig_pickering') });
+step('g3c-exchange-heard', !!exchangeSeen, { heard: exchangeSeen });
+const exLines = await L.page.evaluate(() => (window.__exchangeLog || null)).catch(() => null);
+await sleep(2500);
+await shot('q5b_after_ask');
+// d: reload mid-W2 with Craig's question open, walk back in: he asks again after ~4 s, once
+await reload('midw2');
+await hook();
+const gR = await globalsSnap();
+step('d1-after-reload-globals', gR.ca16_w2_live === true && !gR.ca16_craig_choice, { w2_live: gR.ca16_w2_live, choice: gR.ca16_craig_choice, asked: gR.ca16_craig_asked, heard: gR.heard_ca16_cooler_talk, room: await L.page.evaluate(() => window.currentPlayerRoom || window.player?.roomId).catch(() => null) });
+await closeAll();
+await L.page.evaluate(() => window.__test.enterRoom('open_plan')).catch(() => {});
+const tRe = Date.now();
+const reAsk = await waitBark('craig_pickering', /reckon/i, 20);
+await sleep(8000);
+const reBarks = (await barks()).filter(b => b.npc === 'craig_pickering' && /reckon/i.test(b.text));
+await shot('q6_after_reload_ask');
+step('d2-craig-asks-again-once', !!reAsk && reBarks.length === 1, { secs: reAsk ? Math.round((reAsk.t - 0) / 1000) : null, barks: reBarks, sinceEnterSecs: Math.round((Date.now() - tRe) / 1000) });
+// answer Craig by clicking him
+const tk = await talk('craig_pickering', 'w2_craig', VAR_B ? /Yeah, I.d heard/i : null);
+const gT = await globalsSnap();
+step('g4-craig-chat', !!gT.ca16_craig_choice, { choice: gT.ca16_craig_choice, interact: tk.interact, moveTo: tk.moveTo, lines: tk.lines.map(l => (l.text || l.choice || '').slice(0, 140)) });
+await shot('q7_after_craig_chat');
+// the printout: variant A leaves it on the copier (Sofia finds it); variant B puts it in the handover folder
+let g5ok;
+if (!VAR_B) {
+const sofiaFound = await waitG('ca16_list_sofia', true, 60);
+const sofB = await waitBark('sofia_marchetti', /client list/i, 60);
+const w2done = await waitG('ca16_w2_done', true, 90);
+await shot('q8_after_sofia');
+const gS = await globalsSnap();
+step('g5-printout-left-sofia-finds', !!sofB && w2done, { sofiaFlag: sofiaFound, bark: sofB, done: w2done, listTo: gS.ca16_list_to, choice: gS.ca16_craig_choice, listMoved: gS.ca16_list_moved });
+} else {
+const pk = await L.page.evaluate(() => window.__test.moveToNear('ca16_client_list')).catch(e => String(e).slice(0, 100));
+const pu = await L.page.evaluate(() => window.__test.interact('ca16_client_list')).catch(e => String(e).slice(0, 100));
+await sleep(900);
+const fi = await recvInfo('ca16_handover_folder');
+let lab = [], pk2 = null, act2 = null;
+for (const [cx, cy] of [[(fi.left + fi.right) / 2, fi.bottom + 14], [(fi.left + fi.right) / 2, fi.top - 14], [fi.left - 14, (fi.top + fi.bottom) / 2], [fi.right + 14, (fi.top + fi.bottom) / 2]]) {
+  await L.page.evaluate(([x, y]) => window.__test.moveTo(x, y), [cx, cy]).catch(() => {});
+  await sleep(400);
+  lab = await menuLabels('ca16_client_list');
+  pk2 = lab.find(l => /put in/i.test(l) && /folder/i.test(l));
+  if (pk2) break;
+}
+if (pk2) act2 = await L.page.evaluate(([i, p]) => window.__test.inventoryAct(i, p), ['ca16_client_list', pk2]).catch(e => String(e).slice(0, 100));
+await sleep(1500);
+const w2done = await waitG('ca16_w2_done', true, 30);
+const gS = await globalsSnap();
+step('g5-printout-into-folder', gS.ca16_list_to === 'folder', { pickup: pu?.ok ?? pu, labels: lab, pick: pk2, act: act2?.ok ?? act2, listTo: gS.ca16_list_to, done: w2done, choice: gS.ca16_craig_choice });
+await shot('q8_printout_in_folder');
+}
+// back to the kiosk: defend, triage, gate, debrief; read each debrief page
+await closeAll();
+await L.page.evaluate(() => window.__test.enterRoom('training_room')).catch(() => {});
+await sleep(3000);
+await openKiosk();
+await advance(async () => (await wid()) === 'concern-form' || (await cfVisible()) || (await wid()) === 'inbox-triage', 60);
+if ((await wid()) === 'concern-form' || (await cfVisible())) await runConcern('w2', ['fc_offer_what', 'fc_offer_when', 'fc_offer_where'], ['cc_ross']);
+const tw2 = await advance(async () => (await wid()) === 'inbox-triage', 60);
+const ts2 = tw2 ? await triStart() : { msgs: [] };
+for (const m of ts2.msgs) { await triVerdict(m, m.id === 'e16_offer' ? 'delete' : 'report'); await triNext(); }
+let btns3 = [];
+for (let i = 0; i < 60; i++) { btns3 = await visBtns(); if (btns3.some(b => /^carry on/i.test(b))) break; await sleep(700); }
+step('h0-final-gate', btns3.some(b => /^carry on/i.test(b)), { btns: btns3 });
+await carryOn();
+const pages = [];
+for (let i = 0; i < 60; i++) {
+  const t = await bodyText();
+  const key = t;
+  if (!pages.length || pages[pages.length - 1] !== key) { pages.push(key); await shot(`q9_debrief_${pages.length}`); }
+  const hit = await clickBtnRe('^(continue|next|finish|done|got it|see|show|start debrief|go on)');
+  if (!hit) { const e = await clickBtnRe('^close$'); if (e) { await sleep(900); break; } }
+  await sleep(900);
+}
+fs.writeFileSync(`${out}/debrief_pages.json`, JSON.stringify(pages, null, 1));
+const room = pages.filter(t => /Ross|Craig|Samira|Sofia|printout|client list|box|folder|desk/i.test(t));
+step('h1-debrief-pages', null, { n: pages.length, roomPages: room.map(t => t.slice(0, 900)) });
+const gF = await globalsSnap();
+step('h2-final-globals', null, { g: Object.fromEntries(Object.entries(gF).filter(([k]) => /^ca16_|heard_ca16/.test(k))) });
 fs.writeFileSync(`${out}/ca16_live_p1.json`, JSON.stringify({ res, barks: await barks() }, null, 1));
 await L.browser.close();
 console.log('P1 DONE errs', JSON.stringify(res.errs).slice(0, 300));
