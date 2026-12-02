@@ -395,3 +395,7 @@ Alternatively, accept it under P-e in §14 as a residual setting tell.
 | Major | 0 |
 | Minor | 1 (SC3-R3-1) |
 | R2 findings closed | 4 of 4 |
+
+### Round 3 outcomes
+
+Round 3 outcomes: loop closed after round 3 (0B/0M). SC3-R3-1 fixed: the fact labels are parallel ("the front desk login" / "the desk 7 login", `scenario.json.erb:835`, `:852`) and the floor plan says the hot desks are first come first served (`:438`). Validator `--strict-social --no-graph`: 0 errors, 6 warnings.
