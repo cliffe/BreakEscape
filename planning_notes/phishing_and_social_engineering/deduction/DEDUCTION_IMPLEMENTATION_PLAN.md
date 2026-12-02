@@ -1,9 +1,7 @@
 # Implementation plan: the deduction board
 
-Status: plan, checked against main at commit `6d67f6c51` on 2026-11-26. 2026-12-02: the user's sign-off
-folded in (§13.1, Q14 to Q34); the server-held solution (Q20) is pending its design note,
-`deduction/SERVER_SOLUTION_DESIGN.md`, and the grading and server sections do not yet reflect it.
-**Ready to build** from wave 0, which starts now. Nothing is built. Still open with the user (§13.8): four
+Status: plan, checked against main at commit `6d67f6c51` on 2026-11-26. 2026-12-02: sign-off and
+server-held solution folded; awaiting confirmation review. Wave 0 starts once that review is clean. Nothing is built. Still open with the user (§13.8): four
 small items. How the plan was reviewed is recorded apart from it, in `deduction/PLAN_REVIEW_HISTORY.md`.
 
 This file wins over `designs/12_deduction_board.md` where they differ. Until packet P10-X1 copies its
@@ -54,8 +52,9 @@ game").
 **In scope (engine stage, now).**
 
 - `social.deduction` data and the `deduction` field on `social.intelFacts` entries.
-- A pure evaluator and grader (`systems/social-deduction.js`) and a Ruby port for the validator, held
-  in step by shared conformance fixtures.
+- A pure evaluator and grader (`systems/social-deduction.js`) and a Ruby port
+  (`lib/break_escape/deduction_eval.rb`) that both the server and the validator use, held in step by
+  shared conformance fixtures.
 - A scenario-level `triggers` block (event → actions), so lockpicking, PIN, dusting, RFID, container
   pickups, log filters and any global change can grant clues.
 - New ink tags (`#grant_fact`, `#verdict`, `#verdict_close`, `#deduction_favour`) and new
@@ -64,18 +63,25 @@ game").
   its `case`. The existing `remove_item` action is used as it is, with the key `item`; Phase 10 adds no
   `remove_item` case and changes nothing in the existing one.
 - The deduction runtime (`systems/deduction-runtime.js`): verdicts from every delivery route including
-  a knockout, grading, stakes, tampering, favours, persistence, the nudge, the debrief.
+  a knockout, sent to the server; tampering, the nudge, the board's marks and the debrief in the browser;
+  client effects returned by the server; an offline queue and replay on load.
 - A `deduction` mode on the intel board, with marks, the profile card, the stakes line, the final call
   and the debrief view.
 - Validator lints (`scripts/validate_social/deduction.rb`, `scripts/validate_social/triggers.rb`),
-  including DL30 (an error: a fact with a `deduction` field must not be awarded by an item's `revealsFacts`,
-  a `flagRewards` `grant_fact` or a feed post, because the server withholds those until earned), and schema
-  entries.
-- One small server packet, P10-S: `filtered_scenario_for_bootstrap` removes `social.deduction.solution`
-  from the bootstrap. It is built once the user approves AP-1, and it is required before any real mission
-  sets a scored `solvedTask`; the fixtures do not depend on it.
+  including DL30 (an error: a cell the server can neither earn nor check) and DL32 (no cell id or hidden
+  foe gives the answer away), and schema entries.
+- **The server holds the solution** (user, 2026-12-02, approval AP-1). The server keeps the whole
+  `social.deduction` block and every unearned cell, sends the browser a public view of the case with a
+  derived skeleton (§4.1 "What the browser receives"), grades every verdict, keeps the case record in
+  `player_state['deduction']`, and runs every consequential action itself (globals, tasks, the solved task,
+  `mission_failed`). Six small routes (`deduction/fact`, `verdict`, `close`, `retry`, `favour`, `finish`,
+  §5.14) and a concern, `app/models/break_escape/deduction_case.rb`. The board, the nudge and the debrief
+  run in the browser on held clues and public counts; the browser never learns who is guilty before the
+  case discloses it. Packets P10-S1 to P10-S3. Best effort: ink is served whole, and the cell-claim check
+  is light (§13.8). The supporting design note is `deduction/SERVER_SOLUTION_DESIGN.md`; this plan states
+  everything a builder needs.
 - The opt-in contract of §4.10: two switches only (`social.deduction` and a non-empty top-level
-  `triggers`), with invariants and tests T0 to T9 proving that a scenario without them behaves exactly as
+  `triggers`), with invariants and tests T0 to T10 proving that a scenario without them behaves exactly as
   before.
 - Four test fixtures (`scenarios/test_social_deduction_a` to `_d`, collection `testing`), one per use
   case, with bridge scripts and playtests, built in the order B, A, C, D.
@@ -90,7 +96,10 @@ game").
 - Seeded randomisation of the case (design 12 "Randomisation"; open question 3 there, left open).
 - Runtime re-locking of doors or objects, and runtime NPC spawning. Neither is needed by the four use
   cases (§5.6 and §5.7 explain the authored alternatives).
-- A server verdict route. Grading stays in the browser; the server only withholds the answer key (P10-S).
+- Hiding witness ink from the browser (ink is served whole; §13.8), a strict trace of every cell claim on
+  the server, and consequences that change the world before the player is told under `reveal: "end"`.
+- A stat scaler keyed on a global (an encounter's stats from `deduction_wrong_calls`); authors pre-place
+  variant foes instead (§3.9).
 - A retry beyond the one opt-in "try the call again" of §5.5 (user, 2026-10-22: off by default).
 - Bringing a knocked-out innocent round (user, 2026-10-22: a KO is final).
 - Any score change beyond skipping the solved task (user, 2026-10-22). Under a mission's `completion` or
@@ -117,7 +126,7 @@ game").
 | Scenario timers running `applyActions` | Built, resume after reload | `ui/scenario-timer-dispatcher.js` (the calls to `applyActions`) |
 | NPC `eventMappings` running `actions[]` | Built (E4): a mapping's `actions` run through `applyActions` (source `event_mapping`) after its own condition, once-only, cooldown and `delayMs`, so a mapping can grant a fact. Mappings stay NPC-scoped (§5.2) | `_handleEventMapping` in `systems/npc-manager.js` |
 | Action key table | Built (E4): `scripts/action_key_table.json` lists the keys each action type reads; `test/js/action-key-table.test.mjs` fails when a `case` label in `apply-actions.js` has no row; `check_action_keys` in `scripts/validate_scenario.rb` walks every action list it knows and flags an unknown type or key (an error in an eventMapping's `actions`, a warning elsewhere) | `scripts/action_key_table.json`; `test/js/action-key-table.test.mjs` |
-| Server withholds unearned facts | Built since 2026-11-24: `filtered_scenario_for_bootstrap` deletes from `social.intelFacts` every entry that an item's `revealsFacts`, a `flagRewards` `grant_fact` or a feed post awards, until the player earns it. Facts granted only by a `grant_fact` action or `#grant_fact` tag ship in the bootstrap (§4.2, lint DL30) | `withhold_unearned_facts!` in `app/models/break_escape/earned_facts.rb`; `withhold_feed_facts!`; the bootstrap filter in `app/models/break_escape/game.rb` |
+| Server withholds unearned facts | Built since 2026-11-24: `filtered_scenario_for_bootstrap` deletes from `social.intelFacts` every entry that an item's `revealsFacts`, a `flagRewards` `grant_fact` or a feed post awards, until the player earns it. Facts granted only by a `grant_fact` action or `#grant_fact` tag ship in the bootstrap. `award_source_fact_ids` walks `scenario_data.except('social')`; earned entries return on the answers that earn them and merge with `mergeEarnedFactEntries`. Cells extend this (§4.2, §5.14): every cell is withheld until earned | `withhold_unearned_facts!` in `app/models/break_escape/earned_facts.rb`; `withhold_feed_facts!`; the bootstrap filter in `app/models/break_escape/game.rb` |
 | KO events | `npc_ko` and `npc_ko:<id>` emitted after items drop (client side; the server add of each drop now waits for the KO sync, `dropNPCItems(npcId, koSynced)`) | `dropNPCItems` and its caller in `systems/npc-hostile.js` |
 | Punching a calm NPC turns it hostile; hidden and `koImmune` NPCs are skipped | Built | `systems/player-combat.js:425-461` |
 | NPC visibility toggle, saved over reloads | Built | `systems/npc-manager.js` (`_npcVisibility`, applied on register; `setVisible`) |
@@ -130,6 +139,8 @@ game").
 | Per-mission scoring modes (`tasks`, `completion`, `partial_then_complete`) | Built (commit 76cb7432) | `mission.json` `"scoring"`; `app/models/break_escape/mission.rb` `scoring_mode`; `game.rb` `calculate_task_score` |
 | Ink `#give_item` from an NPC's `itemsHeld`, emitting `item_picked_up` | Built | the `#give_item` handling and the notes gifts in `systems/npc-game-bridge.js`; the `item_picked_up` emit in `systems/inventory.js` |
 | `npc_attacked:<id>` with `wasFriendly` when a calm NPC is punched | Built | `systems/player-combat.js:461` |
+| Server-written globals the client cannot overwrite; server-completed-only tasks; answer fields the client applies | Built for gate credits: `server_credit_global_names`, `server_owned_global_name?`, the read-only list in `merge_global_variables!`, `write_server_globals!` (`apply_credit_on_pass!`), `complete_task!(id, trusted: true)`; answers carry `serverGlobals`, `serverCompletedTasks`, `serverMissionConcluded` through `add_server_writes_to_answer!`, applied by `api-client.js` and `state-sync.js`. The deduction routes reuse all of it (§5.14) | `app/models/break_escape/game.rb` (those methods; `record_server_mission_concluded`, `unmet_conclude_requirements`, `skip_task!`, `npc_encountered?`, `player_reached_room?`); `api-client.js`; `state-sync.js` |
+| Plain-Ruby model files shared with the validator | Built: `lib/break_escape/network_model.rb`, `capture_model.rb`, `credential_model.rb` (no ActiveSupport; the validator `require_relative`s them). The deduction port follows them | their file headers |
 | Global condition evaluators (no imports) | Built: `evaluateGlobalCondition` (the lenient timer syntax) and `evaluateActionCondition` (a strict grammar, a malformed condition is false; every action may carry such a `condition`, which `applyActions` honours and the validator checks with `action_condition_problem`) | `utils/global-condition.js` |
 
 **Phase 10 is a number, not a place in a queue.** Wave 0 starts now (user, 2026-12-02: the SE work has
@@ -319,8 +330,10 @@ Adapted from `IMPLEMENTATION_PLAN.md` "How this plan is run" and AGENTS.md.
   from it and the player could decide things the board and the nudge cannot follow. Lint DL10 checks both
   ways: a stated number must agree with `guiltyCount`, and a number with no `guiltyCount` is a warning.
   The four fixtures leave it unset; the conformance cases of §11.1 cover it.
-- **Truth.** The truth is the evaluator run with every clue known. `solution` is authored for reviewers
-  and checked by the validator; the runtime never reads it.
+- **Truth.** The truth is the evaluator run with every clue known. Only the server computes it (with the
+  Ruby port, §5.8); the browser never has it before the case discloses it (§3.8 "Disclosure", §4.10
+  invariant 10). `solution` is authored for reviewers and checked by the validator; nothing at run time
+  reads it, and it never ships.
 
 ### 3.2 Where clues come from
 
@@ -350,7 +363,9 @@ on the document in the cabinet, the notes in the bag, a minigame's own reviewed 
 behind the password), never on the unlock itself. Triggers on `door_unlocked`, `item_unlocked` or a
 minigame's success event still work, but the docs do not teach them and the fixtures do not use them for
 a clue: opening a door is not evidence, and a player who unlocks a cabinet and walks away has learned
-nothing. The fixtures follow it (B's HR summary taken from the PIN cabinet; A's coats in the lockpicked
+nothing. The best route for such a pickup is the item's own `revealsFacts`: the server stamps the cell
+as earned on the pickup and returns its entry, with no claim from the browser (§4.2). The fixtures follow
+it (B's HR summary taken from the PIN cabinet; A's coats in the lockpicked
 cloakroom; C's kit bag and drawer contents behind lockpicks and the travel log in a PIN safe).
 
 **Truth only.** Only true facts are clues. Something a character says that may be a lie, in either
@@ -376,6 +391,14 @@ ink branches on the band flag), `refuses` ends the talk, `reports` tells the opp
 asking, which triggers one tampering event (§3.6). A witness has at least three topics, so that pushing
 past `wary` is a real choice. Recovering influence uses the usual `06` routes. No new meter.
 
+**Press a wary witness (optional pattern).** Once a witness is `wary`, the author may offer one pressing
+choice ("I need to know now, Tomás.") beside the vague answer. It gets the clue now, but its cost pushes
+the witness to the `reports` threshold: the witness tells the opposition someone is asking, and the
+tampering event that follows destroys a piece of evidence and says who talked ("Tomás told someone you
+were asking. A page is missing from Venn's file."). The player trades a clue now for a clue lost later,
+and knows why. It uses existing mechanics only: an `se_influence` delta big enough to reach `reports`, the
+`reports` band flag, a trigger running `deduction_tamper` with its `text` (§7.2, §7.6).
+
 ### 3.4 Favours
 
 A suspect with a favour asks the player for something once the clue named by the favour's `unlockFact` is
@@ -388,8 +411,9 @@ player has a reason to take the risk: intel (a `grant_fact` of a fact that is no
 `set_global` a gate reads, `unlock_door`, `unlock_object`) or a task. An item or influence as a reward is
 given in the hand-over ink (`#give_item`, the usual `06` influence routes), since no deduction action list
 may give an item (DL14). If the suspect is guilty, the runtime also runs the favour's `onBackfire` actions
-(the door you opened was the one they needed). The ink plays out the story; the engine applies the cost, so
-the author states the truth in one place only. A favour stays on offer after a verdict on its suspect
+(the door you opened was the one they needed). The server decides the backfire, because only the server
+knows who is guilty (§5.14); reward and backfire are both server-run lists that never reach the browser.
+The ink plays out the story; the engine applies the cost, so the author states the truth in one place only. A favour stays on offer after a verdict on its suspect
 other than a KO (accused, reported, acted on, vouched for). A knocked-out suspect can't be talked to, so a
 KO ends it. The brief or the handler gives one general warning ("Don't
 do favours for anyone you haven't cleared."), so breaking the rule is the player's choice. The debrief
@@ -480,9 +504,16 @@ it. A report or a final call can name any number of suspects;
 nothing in the interface may imply how many are guilty (§3.1). On close, every suspect with no verdict is ruled
 `clear` with kind `none` ("Not named"). A guilty suspect left without a verdict is a missed guilty.
 
-**Outcomes.** Each verdict is graded against the truth: `right_guilty`, `wrong_guilty` (an innocent
-accused), `missed_guilty` (a guilty suspect ruled clear, or never named) or `right_clear`. `reveal: "now"`
-tells the player at once (a toast and the board); `reveal: "end"` holds it for the debrief.
+**Outcomes.** Every verdict goes to the server, which records it and grades it against the truth:
+`right_guilty`, `wrong_guilty` (an innocent accused), `missed_guilty` (a guilty suspect ruled clear, or
+never named) or `right_clear`. `reveal: "now"` tells the player at once (a toast and the board);
+`reveal: "end"` holds it for the debrief.
+
+**Disclosure.** The case discloses its outcomes at one moment: each verdict's own outcome at the verdict
+under `reveal: "now"`; every outcome when the case closes (or the player declines a retry) under
+`reveal: "end"`. Until then the server keeps the outcome, and the browser holds nothing derived from it.
+The one exception is an action the author times `"at": "verdict"` under `reveal: "end"`: its effect shows
+at the verdict and so discloses that outcome by consequence (the author's choice; DL9 warns on each).
 
 ### 3.9 Stakes and disclosure
 
@@ -547,31 +578,42 @@ reviewers; the board shows "The stakes are not known."
 **Stakes that feed the end game.** A case's results must be readable by the rest of the mission, so a
 wrong call can change what comes after the case, not only inside it. Eldritch Hacker is the first user: a
 wrong call hastens and strengthens the end game (a summoning with different stats, an earlier or harder
-final encounter, or the hostile half of the game opening). The case exposes, as declared globals (§4.4):
+final encounter, or the hostile half of the game opening). The server writes these globals (§4.4) at
+disclosure; the browser can read them but not change them:
 
-- `deduction_outcome_<s>` per suspect (already there);
-- three running counts, `deduction_count_right`, `deduction_count_wrong_guilty` and
-  `deduction_count_missed_guilty`, updated as outcomes are revealed (at each verdict under `reveal: "now"`,
-  all at once at close under `"end"`);
+- `deduction_outcome_<s>` per suspect;
+- `deduction_wrong_calls` (innocents accused), `deduction_missed` (guilty suspects missed) and
+  `deduction_right` (right calls), counts written at each verdict under `reveal: "now"` and all at once at
+  disclosure under `"end"`;
+- `deduction_solved`, true at disclosure when every outcome is right (the solved task mirrors it);
 - `deduction_closed`, so a gate can wait for the whole case.
+
+**Nothing outcome-based before disclosure.** Under `reveal: "end"` no outcome, count or outcome-based
+global is written before the case closes, so nothing in the world changes in a way that gives a call away.
+A mission that wants a wrong call to bite before the close uses `reveal: "now"` or an `"at": "verdict"`
+action (above). A consequence that grows in secret (the cult quietly stronger, unexplained) is not
+supported.
 
 Anything that reads globals can use them: an encounter's or timer's `condition`, an aim's
 `unlockCondition`, an NPC `eventMappings` condition, an ink choice, a credits or closing-card `condition`,
-and the action lists' own `set_global`s for mission-specific flags (`eh_endgame_hastened`). The case does
-not need to know what the end game is: the author wires the end game to these globals. Server side: these
-outcome globals and the counts are written and gated by the server, never computed in the browser from the
-answer key; see `SERVER_SOLUTION_DESIGN.md`. A gate reading them is a play-changing effect for DL9, so a
-case whose only wrong-call cost is a hastened end game is `costly`.
+and the action lists' own `set_global`s for mission-specific flags (`eh_endgame_hastened`, server-written
+too, §4.4). The case does not need to know what the end game is: the author wires the end game to these
+globals. Because the server writes them, a door gate (`playerMayPassIf`) or `concludeRequires.globals` on
+one is checked by the server with no new gate code. "A summoning with other stats" needs no new engine
+either: the author pre-places the variants as hidden foes (§5.7) and `onClose` reveals one with a
+`condition` on `deduction_wrong_calls`. A gate reading them is a play-changing effect for DL9, so a case
+whose only wrong-call cost is a hastened end game is `costly`.
 
 **Eldritch Hacker's default rigidity is `costly`**: every wrong call hastens the end game. An Eldritch
 Hacker mission states it in `briefText` ("Every wrong call brings it closer.") and wires at least one
-end-game gate to `deduction_count_wrong_guilty`. A mission may still choose `light` or `strict`, saying why
+end-game gate to `deduction_wrong_calls`. A mission may still choose `light` or `strict`, saying why
 in a `_why` note.
 
 ### 3.10 The debrief
 
 Shown when the case closes, before any close-time stake or ending runs (and reopenable from the board
-afterwards). One card per suspect:
+afterwards). It is built in the browser from the reveal the server sends at disclosure (§5.14), so
+nothing in it waits on the server. One card per suspect:
 
 - the truth in the mission's own nouns, worded as §6.3's truth line ("The evidence says: Cultist (matched
   the Keyholder profile)" or "The evidence says: Not a cultist (matched no profile)");
@@ -601,9 +643,9 @@ afterwards). One card per suspect:
   elsewhere, so <name> could not have one."; "<Label>: the only one was found on someone else…" for a
   clue with count 1).
 
-These lines name clues the player never held, so the browser must hold every cell fact from the start. It
-does: the server withholds only facts awarded by an item's `revealsFacts`, a `flagRewards` `grant_fact` or
-a feed post, and lint DL30 keeps cell facts off those routes.
+These lines name clues the player never held. The browser gets them only at disclosure: the server's
+reveal carries every cell with its routes and places, the stored settling and deciding clues per suspect,
+and the debrief notes (§5.14 "Close, retry and disclosure").
 
 Then any favour done for a guilty suspect, any evidence destroyed and recovered, the mission's closing
 line, and a no-blame line chosen by case (§6.3). The summary counts right calls, separately the right calls
