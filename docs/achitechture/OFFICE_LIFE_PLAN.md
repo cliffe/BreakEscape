@@ -65,7 +65,12 @@ on its own, and puts the visible layer early (slice 3) so later slices have some
    loads them; `unloadNPCSprites` (`rooms.js:3335`) is exported but nothing calls it, so a loaded
    room stays loaded. NPCs register per room (`npc-lazy-loader.js:103, 139`). The needs system
    sees only loaded rooms' objects. An NPC in an unloaded room does not exist yet; an object in one
-   is not an option. Nothing below simulates unloaded rooms.
+   is not an option. Nothing below simulates unloaded rooms. One exception (added 2026-12-02): an
+   NPC with `needsKnownRooms` may open a closed, unlocked, ungated room that holds a source for a
+   need it would otherwise park on, through the player's own `POST /unlock` handshake, and then use
+   the source (`NPC_NEEDS_SYSTEM.md` 5.11). The room loads only because the NPC opened its door; no
+   unloaded room is simulated. The design assumes rooms are never unloaded: a door sprite that has
+   gone means an open doorway. Revisit that if room unloading is ever added.
 2. **The server owns takeable items.** The player can only collect an item the server knows about.
    So anything the player should be able to *take* (a printout, a left-behind badge) must be a
    declared scenario object that is revealed, never an item the engine invents at runtime.
@@ -1488,7 +1493,9 @@ and 11 only.
 ### 4.1 Cut
 
 - **Simulating unloaded rooms.** No off-screen NPCs or abstract time. If a scenario wants the
-  whole office alive from the start, it preloads the rooms (open question 5).
+  whole office alive from the start, it preloads the rooms (open question 5). A hungry NPC that
+  knows a closed, unlocked room holds food can open that room's door itself (`needsKnownRooms`,
+  `NPC_NEEDS_SYSTEM.md` 5.11); that loads one room on demand and simulates nothing in the others.
 - **A real-length working day.** Sessions are 20-40 minutes; schedules are compressed.
 - **Runtime-generated dialogue.** Standing rule; chatter is authored pools.
 - **Engine-invented takeable items.** Only declared slots can be taken (constraint 1.2.2).
@@ -1546,7 +1553,11 @@ and 11 only.
 5. **Preloading office rooms.** Load listed unlocked rooms at start so their NPCs and objects are
    live (the route-patrol preload at `npc-behavior.js:658-672` is the precedent)? **Opt-in per
    scenario (`officeLife.preloadRooms`), unlocked rooms only, off by default.** Not in any slice
-   yet; whichever slice adopts it adds the schema entry with it.
+   yet; whichever slice adopts it adds the schema entry with it. Note (2026-12-02): preloading does
+   not on its own make a kitchen usable. A preloaded room's door can still be shut, and a shut door
+   blocks the path grid, so the source stays unreachable. `needsKnownRooms` covers both cases
+   (unloaded, and loaded with the door shut): the NPC opens the door. Preloading and
+   `needsKnownRooms` are independent; the latter needs no preload.
 6. **Caught while in a minigame.** If the owner returns while the player has their PC open, does
    the engine close the minigame? **No: emit `npc_caught_at_post` with `inMinigame: true`; the
    scenario decides (a mapping can close it).**

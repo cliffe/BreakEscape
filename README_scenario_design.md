@@ -1504,6 +1504,32 @@ The validator errors on a feed whose site or person does not resolve, a bare lis
 
 Each entry has exactly one of `to` (a post or reply id) and `toComplaint` (the oldest served vent of that complaint, not the reactor's own), and a `key`: `like`, `laugh`, `sad` or `angry`. A reaction comes out with the reactor's next post after its target, or with the target itself if the reactor's feed was already done when the target was served (so the poster of a vent can like the replies to it). With `alongside` (one of the reactor's own posts or replies) it comes out only with that post, which is how a reaction is tied to an event: give it a reactive post. A reactor that is not done but never posts again never reacts. One reaction per NPC per post shows, the first to come out. Nothing is stored: the server derives reactions from the posts it has served. A reaction has no text, so there is nothing to voice, no toast, no phone badge and no sound; the browser shows a row of icons with counts under the post. A task on `npc_reacted:<npcId>` is a cue, not a step the mission can depend on: the event fires only on the live answer, and a reaction that comes back on a reload fires nothing. The validator errors on a bad shape, an unknown key, a `to` naming no post, the reactor's own post or one on another site, a `toComplaint` no other NPC carries and an `alongside` that is not the reactor's; it warns on an unknown field, a reactor that never posts, a target or `alongside` post that can never come out, an `alongside` that always comes out before its target, and two reactions of one NPC that can land on the same post. The work report prints one `Reaction` line each, saying when it comes out.
 
+### Closed rooms that hold a need source (`needsKnownRooms`)
+
+An office-life NPC normally uses only sources in rooms that are already loaded and reachable. A kitchen behind a shut door is neither. To let an NPC open it, list it on the NPC:
+
+```json
+"needsKnownRooms": { "kitchen": ["hunger"] }
+```
+
+When that NPC's hunger is urgent and every source it can reach is gone or off (the snack machine switched off at its socket, say), it walks to the kitchen door, opens it with the same request a player's click sends, and walks through to the fridge. A colleague whose need parked meanwhile wakes once the door is open. Nothing else changes: an NPC with no such field behaves as before.
+
+Rules the validator enforces (each an error naming the NPC and room):
+
+- The room exists, is not `locked`, has no `gate` on any door to a neighbour, and has no second lock step. An NPC never opens a locked, gated or stepped room.
+- It is one door from the NPC's home room or the start room, and the NPC's `needsRooms`/`needsAvoidRooms` leash allows it.
+- Each listed need is one of the NPC's needs, and an object in the room satisfies it.
+- It is not the `targetRoom` of an `unlock_room` task, and no eventMapping on `door_unlocked` or `door_opened` names it. An NPC open puts the room in `unlockedRooms` and removes the door sprite, so such a task would complete on the next reload without the player, and the mapping could never fire for the player.
+
+Warnings: the room holds NPCs (opening it records them as met). Things to know when you write the beats:
+
+- The room shows early. The player may see the kitchen, and anything in it, because a hungry NPC opened it. Keep the room's secrets out of an unlocked, ungated room.
+- The door stays open for the rest of the session, and after a reload it is shut again until someone opens it. `room_entered` and `room_discovered` stay player-only.
+- A hungry NPC at the door keeps getting hungrier while it waits (up to 20 s); a chat with the player there pauses the wait.
+- A refused or timed-out open cools that room for every NPC for 60 s, so tune hunger so a failed trip does not strand a beat.
+
+Demo and proof table: `scenarios/test_needs_open_room`. How it works: `docs/achitechture/NPC_NEEDS_SYSTEM.md` 5.11.
+
 ### Container Objects
 
 Containers hold `contents` arrays of nested items. Every container with `contents` **must** declare `locked: true` or `locked: false`. The validator warns when any other container with contents has no `locked` key (the game reads a missing `locked` as a key lock), and when an unlocked, non-takeable container nested in another container's `contents` is not a `folder`, because its icon does nothing.

@@ -60,9 +60,11 @@ module AvatarSwap
     return PREFERRED if offered.include?(PREFERRED)
 
     catalogue = BreakEscape::AvatarUnlocks.catalogue
-    plain = offered.reject { |s| Array(catalogue.dig(s, 'missions')).any? }
+    # Only catalogue keys: Game.pinned_sprite_in ignores any other sprite, so new-game would abort.
+    plain = offered.select { |s| catalogue.key?(s) }.reject { |s| Array(catalogue.dig(s, 'missions')).any? }
     pref_order = [BreakEscape::PlayerPreference::DEFAULT_SPRITE, *BreakEscape::PlayerPreference::HOOD_STARTERS]
-    (pref_order & plain).first || plain.first
+    # A starter hood an NPC also wears still beats an NPC-only sprite.
+    (pref_order & plain).first || (pref_order & offered).first || plain.first
   end
 
   # Chooses the sprite: want (BE_SPRITE) must be offered; with none, the neutral default.

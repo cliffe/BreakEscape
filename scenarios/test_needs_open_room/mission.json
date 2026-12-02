@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: NPCs open a closed room",
+  "description": "Throwaway engine test for NPCs opening a closed, unlocked room to reach a need source. A kitchen with a fridge, a gated pantry and a locked store. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "npc_needs",
+  "test_objective": "Verify an NPC can open a closed, unlocked, ungated room to reach a fridge, and that it never opens a gated or locked one"
+}

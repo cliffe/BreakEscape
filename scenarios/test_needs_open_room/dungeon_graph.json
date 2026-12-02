@@ -1,0 +1,53 @@
+{
+  "scenario": "test_needs_open_room",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "door_store",
+      "label": "Store<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "store",
+      "label": "Store",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Open-Plan Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "pantry",
+      "label": "Pantry",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_store",
+      "to": "store",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "kitchen",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "pantry",
+      "soft": false
+    }
+  ]
+}

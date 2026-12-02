@@ -143,6 +143,8 @@ export function pickIconEntry(job, actionIcons = {}, target = null) {
     // borrowed PC's use (borrow_session) shows the workaround picture
     if (job.workaround) return firstIcon(['workaround'], actionIcons);
     // Access slice 9.2 A (plan 5.5): any other visit (a check) shows the work picture
+    // An open_room visit (a closed room opened to reach a need source) shows the need's own picture
+    if (job.kind === 'visit' && job.visitKind === 'open_room') return firstIcon([job.need], actionIcons, { fallback: false }) || firstIcon(['work'], actionIcons);
     if (job.kind === 'visit') return firstIcon(['work'], actionIcons);
     // Access slice 9.2 C (plan 8.2): social_media (a phone use or a PC) shows the npc-social picture
     const social = job.need === 'social_media' ? 'social' : null;

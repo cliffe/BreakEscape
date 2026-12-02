@@ -302,6 +302,15 @@ module BreakEscape
       end
     end
 
+    test 'with both hood starters worn by NPCs the default is still a starter, never a sprite outside the catalogue' do
+      catalogue = { 'male_hacker_hood_v2' => { 'missions' => ['M01'] }, 'female_hacker_hood_v2' => { 'missions' => ['M02'] } }
+      BreakEscape::AvatarUnlocks.stub(:catalogue, catalogue) do
+        pick = AvatarSwap.neutral_pick(%w[vivian_ashby male_hacker_hood_v2 female_hacker_hood_v2], {})
+        assert_includes %w[male_hacker_hood_v2 female_hacker_hood_v2], pick
+        assert_nil AvatarSwap.neutral_pick(%w[vivian_ashby], {}), 'a sprite outside the catalogue is never picked'
+      end
+    end
+
     test 'a nested call under BE_AVATAR_LOCK_HELD does not lock again, and an outer hold does not deadlock the swap' do
       File.open(@lock, File::RDWR | File::CREAT) do |f|
         f.flock(File::LOCK_EX)
