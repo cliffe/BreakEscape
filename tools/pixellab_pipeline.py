@@ -2247,6 +2247,11 @@ def convert_and_record(args, key, cid, character, export_dir):
         sys.exit("conversion failed")
 
     manifest = json.loads(IMPORT_MANIFEST.read_text()) if IMPORT_MANIFEST.exists() else {}
+    # Fields this function owns are rebuilt from args; anything else recorded by hand or
+    # by another tool (e.g. "copied_from") is carried over, not dropped.
+    owned = {"character_id", "name", "size", "imported", "idle_from", "sit_from", "poses",
+             "white_bg", "white_threshold"}
+    kept = {f: v for f, v in manifest.get(key, {}).items() if f not in owned}
     manifest[key] = {"character_id": cid, "name": character["name"],
                      "size": character.get("size"),
                      "imported": datetime.now(timezone.utc).date().isoformat()}
@@ -2260,6 +2265,7 @@ def convert_and_record(args, key, cid, character, export_dir):
         manifest[key]["white_bg"] = True
     if getattr(args, "white_threshold", None):
         manifest[key]["white_threshold"] = args.white_threshold
+    manifest[key].update(kept)
     IMPORT_MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=2) + "\n")
     print(f"recorded {key} -> {cid} in {IMPORT_MANIFEST.relative_to(REPO)}")
     if args.register:
