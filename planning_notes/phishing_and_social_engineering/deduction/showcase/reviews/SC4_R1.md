@@ -333,3 +333,4 @@ A purpose-made hanging rope and sally can come at room dressing. This is not a b
 | Major | 0 | — |
 | Minor | 2 | n1, n2 |
 | R1 fixed | 6 of 6 | M1, m1, m2, m3, m4, m5 (m5 superseded by n2) |
+Round 2 outcomes: n1 and n2 fixed; loop closed after round 2 (0B/0M).
