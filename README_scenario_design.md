@@ -4550,6 +4550,103 @@ None of these is authored apart from the declaration in `globalVariables`.
 
 The runner opens the mail client with three extra parameters, which the client honours whenever they are present: `maxSends` (after that many sends this session Compose is disabled, and a line says the message has gone; Close carries on), `layout: "phone"` (the narrow layout in a phone frame on any viewport) and, on a reopen, `sentIds`. The close result carries `sentIds`, this session's sent record ids oldest first, only in this mode. A plain mail terminal passes none of them and behaves as before.
 
+## Deduction cases
+
+A deduction case is a small whodunnit the mission sets inside its own world: a handful of suspects, public profiles that say who counts as guilty, clues the player earns from systems the game already has, and verdicts that have consequences. It is opt-in. A scenario with no `social.deduction` block is not affected at all. The schema is `social.deduction`; the validator's `DL` lints check it.
+
+Make it fun and fair. The player should always know there are clues to find, always be able to find them, and never need to guess.
+
+### What a case is
+
+- **Suspects**: one to six NPCs, each also a `social.people` entry with a name.
+- **Slots and cells**: a slot is one question about a suspect ("how did they get into the server room?"). A cell is one possible answer to it ("went in outside their role"). A clue fact fills a cell for one suspect. A slot is `exactlyOne` (each suspect has one answer) or `oneOrMore`.
+- **Profiles**: the public rules for who is guilty ("an insider is anyone who went in outside their role and had a grievance"). The brief shows them. The player matches clues to profiles.
+- **Marked clues**: a cell may be `marked`, meaning "this is always a sign of guilt". Use it for a combination you want to be unambiguous (a sigil match, or a forum handle plus a codex). One marked clue on its own is a strong hint, not a verdict.
+- **Verdicts**: `accuse`, `report`, `ko`, `act` (a device), `trust` (vouch for someone), and `final` (the board's final call). The case says which are allowed and when.
+- **Stakes**: what a wrong call costs. The server grades the verdicts and runs the consequences.
+
+### The main loop
+
+Every suspect has clues to uncover. The player gets them by getting into a suspect's phone, PC or social media, by phishing them, by talking to the other NPCs and to the suspect, and from things in the game space (a note in a briefcase, a server log, a fingerprint on a chalice). The board collects what the player holds. The player matches it to the profiles, makes calls, and meets the consequences in a debrief.
+
+The clues are ordinary intel facts, so they come from systems you already know: lockpicking and keypads, text files, fingerprints, the shredder, the backup console, NPC conversations, the OSINT forum, phishing.
+
+### Rules for a good case
+
+**Truth only.** A clue is always true. An NPC who might be lying, in either direction, grants nothing on that line. The player learns that a clue on the board is real, and everything else is story. A suspect's own word never clears them: alibis and denials come from someone else or from a record.
+
+**Clues come from what a lock hides.** Put the evidence behind the lock, in the thing the player picks up or reads, and grant the clue from that (a pickup, a read). Do not grant it from the act of unlocking. A `triggerOnInteract` that grants a clue runs before the lock check, so on a locked object it grants the clue on the first touch (the validator warns, DL25). The usual fix is a takeable notes item inside the container with an `item_picked_up` trigger.
+
+**A forum handle is never proof alone.** Sometimes an innocent shares a handle. Make a handle match one clue among several, and ask for a second (a codex, a login time, a badge) before the profile applies.
+
+**Favours may reward.** A suspect may ask the player for an errand: fetch a phone, return a key. Give most favours a reward the player actually wants (a tip, a shortcut, an item, an unlocked route) and name it in the ask ("do this and I'll tell you where the archive key hangs"). The reward is paid whatever the suspect's guilt. A guilty suspect also triggers the favour's `onBackfire`. The favour also grants the suspect's clues, so doing one is a real choice. Say once, in the brief or from the handler, not to do favours for anyone they have not cleared.
+
+**Stakes feed the end game.** The server writes globals the rest of the mission can read: `deduction_outcome_<suspect>`, `deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved` and `deduction_closed`. An encounter, timer, aim, door gate, ink choice or closing card can use them. A wrong call can hasten or strengthen the end game: hidden foes placed in advance and revealed by `onClose` on a `condition` on `deduction_wrong_calls`, for example. A case whose wrong-call cost is a gate on these globals counts as `costly`. Under `reveal: "end"` nothing outcome-based is written before the close, so a wrong call cannot be felt early. Use `reveal: "now"` if it should. A wrong guess at a code or password never burns evidence. A wrong accusation can.
+
+**The nudge is chosen per mission.** `nudge` is a required `true` or `false`: there is no default. On, the board helps the player see where they stand and warns before a call the clues cannot yet decide. Off, they work it out themselves. Pick the one that matches your audience, and write a per-suspect warning line in ink if you use it.
+
+**Framing comes from `verdictNoun` and `strings`.** The engine has no built-in tone. `verdictNoun` gives your two nouns: "Cultist" and "Not a cultist", "ENTROPY agent" and "Not an agent". `markedLabel`, `closeHint`, `closeRoute`, `tamperText`, `debrief.closingLine` and the optional `strings` overrides carry the rest. Do not write "the <noun>" unless `guiltyCount` is 1, because it implies one.
+
+**Verdict nouns that name a next step.** A noun may name the step rather than label a person: "Refer to HR" and "No further action". Then a match justifies a referral and an interview, never a finding of guilt. Write the debrief to match: it says what the evidence supported, not what the person is.
+
+**Guilty and clear suspects speak alike.** Each suspect has one guarded line and one warm one. No line hints at tonight's plan. The board decides guilt; the voice never does.
+
+### Launching the board
+
+The board opens from three routes:
+
+- A placed object (a case-file on a desk) may carry `allowSubmit` to include the final call.
+- The ink tag `#trigger_minigame:case-file|mode=deduction`, and an `eventMappings` action `openMinigame: { "type": "case-file", "minigameData": { "mode": "deduction" } }`, open the board for viewing and marking only. A handler saying "let me see your board" is natural, and the chat resumes when it closes.
+
+The tag and mapping routes never carry the final call (the validator errors on `allowSubmit` there), because closing the case over a paused conversation would run the debrief under a chat that then reopens.
+
+### Closing the case
+
+Every route that closes the case is warned. The closing choice, device or object says in the speaker's own voice that this closes it, and offers "Not yet". A report may name any number of suspects and nothing in it hints at how many are guilty. `closeHint` appears once every suspect has a verdict.
+
+The board's final call, an object's `confirm_action` or the ink `#verdict_close` all open the debrief. The mission's ending waits for the debrief's Finish, and Finish asks the engine's question about open optional objectives. See [The engine's ending warning](#the-engines-ending-warning-endingcheck). A case does not need `#ending_check`. If you add it, put it first on the close line, or inside the choice's brackets.
+
+A device can be the verdict: a seal lever, a network isolation map, a door locked on someone. It records an `act` verdict through a `confirm_action` that names the suspect and what it does, and says it cannot be undone. Give it `when: "anytime"` and `act` in `allowed`. If it also closes the case, add `verdict_close` after the `verdict` in `onConfirm` and say so in the confirm text. It may be the only way to close.
+
+### Authoring notes
+
+- A later print of the same owner keys on `fingerprint_collected:<ownerId>` with `where: { objectId, identified: true }`. `fingerprint_identified:<ownerId>` fires only once per owner.
+- Every evidence item that a trigger or route names needs an `id`.
+- A `text_file` read fires on every read, so a trigger on one needs `once`.
+- A backup-recovery console used as a recovery route needs `network_isolated: true` set first, or a clean restore reinfects after 30 seconds.
+
+### Fixture examples
+
+<!-- P10-X2 part 2: fixture examples (one `trust` verdict example; the release pattern and `debrief.notes`; framing through `verdictNoun` and `strings`; verdict nouns that name a next step, "Refer to HR" / "No further action"; one worked marked-clue rule) -->
+
+### Ink tags
+
+See `README_ink_best_practices.md`, "Deduction Tags".
+
+## Scenario triggers
+
+A scenario may carry a top-level `triggers` array. It is engine-wide and works without `social` or `deduction`: listen for an event, check a condition, run actions. It only installs when the array is not empty, so a scenario without one is unaffected.
+
+```json
+"triggers": [
+  { "id": "t_badge_log",
+    "on": "global_variable_changed:badge_log_done",
+    "where": { "value": true },
+    "condition": "!globalVars.alarm_raised",
+    "once": true,
+    "actions": [ { "type": "grant_fact", "fact": "okoro_access" } ] }
+]
+```
+
+- `on` is any event name. A trailing `*` matches a prefix.
+- `where` is equality on payload fields. `condition` reads globals only (`globalVars.x`, `!`, `===`, `!==`, comparisons, `&&`, `||`, no brackets).
+- `once` defaults to true. The fired state is saved.
+- `actions` is an ordinary action list. It cannot hold `give_item`.
+- A door that an NPC's ink opens with `#unlock_door` fires `door_unlocked_by_npc`, not `door_unlocked`. Listen for both when either may open it.
+- Prefer a trigger on the item or document the player gets, not on an unlock.
+
+<!-- P10-X2 part 2: a worked `triggers` example from a fixture -->
+
 ## Dungeon Graph Metadata
 
 Break Escape uses a metadata layer on scenario objects to let the dungeon graph generator (`scripts/generate_dungeon_graph.rb`) produce an interactive HTML visualisation of the puzzle dependency graph — showing which items, clues, and tasks unlock which locks, rooms, and objectives.
