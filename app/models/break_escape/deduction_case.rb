@@ -104,6 +104,8 @@ module BreakEscape
     end
 
     # The client view of the case record (§5.14): `case` in route answers, `deductionCase` in the bootstrap.
+    # `earned` lists the earned cells only (never an unearned one, T10), so the runtime can make a
+    # server-earned cell held when the answer that earned it never reached the browser (EQ13 R1 minor 3).
     def deduction_client_case
       rec = deduction_record || {}
       verdicts = rec['verdicts'].is_a?(Hash) ? rec['verdicts'] : {}
@@ -116,7 +118,8 @@ module BreakEscape
       end
       { 'verdicts' => verdicts.transform_values { |v| v.is_a?(Hash) ? v.slice('value', 'kind') : {} },
         'closed' => rec['closed'] == true, 'retry' => rec['retry'] || 'none', 'disclosed' => disclosed,
-        'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes }
+        'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes,
+        'earned' => deduction_earned_cells & deduction_cell_ids }
     end
 
     # Issued client effects whose `ded_ran:<token>` mark is not stored (§5.14 "Reload"): the payload only.

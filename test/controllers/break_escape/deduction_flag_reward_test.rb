@@ -80,6 +80,51 @@ module BreakEscape
       assert_empty earned_cells(g)
     end
 
+    # EQ13 R1 minor 3: the client never applied the answer (lost, or a reload before it landed); the
+    # bootstrap's case view lists the earned cell and carries its entry, so the runtime can make it held.
+    test 'a cell a flag reward earned is in the bootstrap earned list with its entry though the client never applied it' do
+      g = game
+      submit(g, FLAG_ONE)
+      assert_nil g.reload.player_state.dig('globalVariables', 'se_intel_c_b_flag')
+      get scenario_game_url(g)
+      assert_response :success
+      body = response.parsed_body
+      assert_equal %w[c_a_motive c_b_flag], body.dig('deductionCase', 'earned').sort
+      assert_equal 'ded_b', body.dig('social', 'intelFacts', 'c_b_flag', 'deduction', 'suspect')
+      # T10: only earned cells are listed; an unearned one is neither listed nor shipped
+      assert_not_includes body.dig('deductionCase', 'earned'), 'c_a_means'
+      assert_not body.dig('social', 'intelFacts').key?('c_a_means')
+    end
+
+    test 'a second submission of the same flag earns nothing again and runs onEarn once' do
+      g = game
+      submit(g, FLAG_ONE)
+      post flags_game_url(g), params: { flag: FLAG_ONE, stationId: 'station' }, as: :json
+      assert_not response.parsed_body['success'], response.body
+      assert_nil Array(response.parsed_body['rewards']).find { |r| r['type'] == 'grant_facts' }
+      assert_equal %w[c_a_motive c_b_flag], earned_cells(g).sort
+      assert_equal 1, g.player_state.dig('deduction', 'ran').count('g:c_a_motive')
+    end
+
+    test 'after disclosure the flag still earns its cells, records the onEarn token and runs nothing' do
+      g = game({ 'deduction' => { 'v' => 1, 'earned' => [], 'closed' => true, 'disclosed' => true, 'verdicts' => {} } })
+      reward = submit(g, FLAG_ONE)['rewards'].find { |r| r['type'] == 'grant_facts' }
+      assert_equal %w[c_b_flag c_a_motive plain_fact], reward['facts']
+      assert_equal %w[c_a_motive c_b_flag], earned_cells(g).sort
+      assert_includes g.player_state.dig('deduction', 'ran'), 'g:c_a_motive'
+      assert_nil g.player_state.dig('globalVariables', 'a_key_sighted')
+    end
+
+    test 'a cell already earned another way rides on the answer with its entry and is not earned twice' do
+      g = game({ 'deduction' => { 'v' => 1, 'earned' => ['c_a_motive'], 'ran' => ['g:c_a_motive'] } })
+      reward = submit(g, FLAG_ONE)['rewards'].find { |r| r['type'] == 'grant_facts' }
+      assert_includes reward['facts'], 'c_a_motive'
+      assert_equal 'ded_a', reward.dig('entries', 'c_a_motive', 'deduction', 'suspect')
+      assert_equal %w[c_a_motive c_b_flag], earned_cells(g)
+      assert_equal 1, g.player_state.dig('deduction', 'ran').count('g:c_a_motive')
+      assert_nil g.player_state.dig('globalVariables', 'a_key_sighted'), 'onEarn does not run again'
+    end
+
     test 'without a case the same reward answers unknown and awards nothing, as before (invariant 6)' do
       g = game(with_case: false)
       body = submit(g, FLAG_ONE)

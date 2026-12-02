@@ -491,3 +491,45 @@ test('nudge: held nudges show nothing once the case is closed', async () => {
     assert.ok(!t.toasts.some((x) => String(x[0]).startsWith('You have enough')), 'no nudge after the close');
     t.rt.uninstall();
 });
+
+// ---- server-earned cells reconcile on load (EQ13 R1 minor 3) ------------------------------------------
+test('game_loaded: a server-earned cell missing from local state becomes held, quietly; held and unearned cells are untouched', async () => {
+    const t = setup({ globals: { se_intel_x_badge: true }, bootstrap: { deductionCase: { earned: ['x_badge', 'x_debt'] } } });
+    t.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt); // the earned entry the bootstrap carries
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.equal(t.g.se_intel_x_debt, true);
+    assert.deepEqual(named(t, 'se_intel_x_debt'), [['se_intel_x_debt', true]]);
+    assert.deepEqual(named(t, 'se_intel_x_badge'), [], 'an already-held cell is not written again');
+    assert.equal(t.g.se_intel_y_badge, undefined, 'a cell the server does not list stays unheld');
+    assert.equal(t.toasts.length, 0, 'no toast');
+    assert.equal(t.log.length, 0, 'no claim request');
+    // A second load (or an answer carrying the same case) changes nothing
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.deepEqual(named(t, 'se_intel_x_debt'), [['se_intel_x_debt', true]]);
+    assert.deepEqual(t.rt.reconcileEarned(), []);
+    assert.equal(t.toasts.length, 0);
+    t.rt.uninstall();
+});
+
+test('reconcile: an earned id with no entry here, or not a cell, is left alone and claims nothing', async () => {
+    const t = setup({ bootstrap: { deductionCase: { earned: ['y_debt', 'not_a_cell'] } } });
+    t.scenario.social.intelFacts.not_a_cell = { text: 'x', label: 'x' };
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.equal(t.g.se_intel_y_debt, undefined);
+    assert.equal(t.g.se_intel_not_a_cell, undefined);
+    assert.equal(t.log.length, 0);
+    t.rt.uninstall();
+});
+
+test('reconcile: a route answer whose case lists a newly earned cell with its entry makes it held', async () => {
+    const t = setup({ globals: { se_intel_x_badge: true, se_intel_x_debt: true } });
+    t.scenario.social.intelFacts.y_badge = clone(FIX.cells.y_badge);
+    t.stub.handle = () => ({ status: 200, body: { recorded: true, case: { earned: ['x_badge', 'y_badge'] } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'board' });
+    await settle();
+    assert.equal(t.g.se_intel_y_badge, true);
+    t.rt.uninstall();
+});

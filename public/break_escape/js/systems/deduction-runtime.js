@@ -47,7 +47,7 @@ const readValue = (raw) => {
 
 /** The client view of a case with nothing recorded (§5.14). */
 export function emptyCaseView() {
-    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {} };
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, earned: [] };
 }
 
 /**
@@ -194,6 +194,28 @@ export function installDeductionRuntime({
     const heldCells = () => D.cellsOf(deduction, intelFacts()).filter((c) => c.clue && globals()[intelGlobal(c.fact)] === true);
     const heldIds = () => heldCells().map((c) => c.fact);
     const decidable = (s, held = heldIds()) => D.isDecidable(s, held, deduction, intelFacts());
+    /**
+     * EQ13 R1 minor 3: the case view's `earned` (earned cells only) is the server's list. A cell earned
+     * without a client claim (a flag reward, a favour, an item's revealsFacts, a feed post) is held only
+     * once the browser applies the answer that earned it; if that answer was lost or the page reloaded,
+     * make it held now, through writeGlobal, from the entry the server sent. No toast: one quiet log line.
+     * A cell with no entry here is left alone (its answer's own handler merges the entry and grants it).
+     */
+    function reconcileEarned() {
+        if (!installed) return [];
+        const facts = intelFacts();
+        const skeleton = isObj(deduction.skeleton) ? deduction.skeleton : null;
+        const fixed = [];
+        for (const f of Array.isArray(kase.earned) ? kase.earned : []) {
+            if (typeof f !== 'string' || !f || !isObj(facts[f])) continue;
+            if (skeleton && !Object.prototype.hasOwnProperty.call(skeleton, f)) continue;
+            if (globals()[intelGlobal(f)] === true) continue;
+            const r = grantIntelFact(f, { scenario: window.gameScenario || scenario, source: 'deduction_server' });
+            if (r.granted) fixed.push(f);
+        }
+        if (fixed.length) console.log('[deduction] restored server-earned cells', fixed);
+        return fixed;
+    }
 
     // ---- the route client and the one ordered queue -----------------------------------------------
     /** POST deduction/<route>: clientTs at dispatch; server writes applied on every 2xx before it resolves. */
@@ -203,7 +225,7 @@ export function installDeductionRuntime({
         if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded)) {
             window.stateSync?.applyServerWrites?.(answer, clientTs);
         }
-        if (answer && isObj(answer.case)) kase = Object.assign(emptyCaseView(), clone(answer.case));
+        if (answer && isObj(answer.case)) { kase = Object.assign(emptyCaseView(), clone(answer.case)); reconcileEarned(); }
         syncPoll();
         return answer;
     }
@@ -900,6 +922,7 @@ export function installDeductionRuntime({
     }
     on('game_loaded', () => {
         const effects = scenario.deductionEffects;
+        reconcileEarned(); // before the effects, so a tamper never fades a cell the server has earned
         Promise.resolve(runEffects(effects)).then(() => runWaitingTamper()).then(() => flushPending())
             .then(() => { if (installed && closedNotFinished()) openDebrief(); });
     });
@@ -1104,6 +1127,7 @@ export function installDeductionRuntime({
         markSeen,
         getState,
         runEffects,
+        reconcileEarned,
         flushPending,
         announce,
         isLocked,
