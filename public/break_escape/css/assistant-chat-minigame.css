@@ -292,3 +292,6 @@
     color: #10241f;
     border-color: #b08a1c;
 }
+
+/* Once the source is checked, the "send without checking" button is gone. */
+.ac-root .ac-draft-send[hidden] { display: none; }

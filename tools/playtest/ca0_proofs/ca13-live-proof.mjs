@@ -103,24 +103,27 @@ try {
   await sleep(1500); await shot('22b-success-screen');
   log('success buttons', await ev(() => [...document.querySelectorAll('#scenario-success-screen button')].map(b => b.textContent.trim()).join(' | ')));
   log('dismiss', JSON.stringify(await ev(() => window.__test.dismissBlockingUi('Close')).catch(e => String(e))).slice(0, 200)); await sleep(800);
-  const gmv = await ev(id => window.__test.moveToNear(id), 'gwen_pritchard'); const git = await ev(id => window.__test.interact(id), 'gwen_pritchard'); await sleep(1800);
-  log('gwen mv/it', JSON.stringify(gmv)?.slice(0, 200), JSON.stringify(git)?.slice(0, 200), 'mg', await ev(() => window.MinigameFramework.currentMinigame?.constructor?.name), 'state', JSON.stringify(await ev(() => window.__test.getState?.()))?.slice(0, 300));
-  await shot('23-gwen-open');
-  const glines = [];
-  for (let k = 0; k < 40; k++) {
-    const d = await ev(() => window.__test.getState?.()?.dialogue ?? null);
-    if (!d) break;
-    if (d.text && glines[glines.length - 1] !== String(d.text).slice(0, 400)) { glines.push(String(d.text).slice(0, 400)); if (glines.length <= 3) await shot(`23-gwen-line${glines.length}`); }
-    if (d.awaitingChoice) {
-      const opts = (d.choices || []).map(c => String(c.text ?? c.label ?? c));
-      glines.push('CHOICES: ' + opts.join(' | '));
-      const exit = opts.findIndex(o => /Thanks|leave|bye|later/i.test(o));
-      const pick = exit >= 0 ? exit : 0;
-      await ev(p => window.__test.minigame.choose(p), '^' + opts[pick].replace(/^\d+\.\s*/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').slice(0, 30)).catch(() => {});
-      await sleep(700);
-    } else { await ev(() => window.__test.waitForDialogue?.({ timeoutMs: 4000 })).catch(() => {}); await ev(() => window.__test.minigame.continue?.()).catch(() => {}); await sleep(500); }
-  }
-  log('GWEN', JSON.stringify(glines));
+  for (const visit of [1, 2]) {
+    const gmv = await ev(id => window.__test.moveToNear(id), 'gwen_pritchard'); const git = await ev(id => window.__test.interact(id), 'gwen_pritchard'); await sleep(1800);
+    log('gwen mv/it', JSON.stringify(gmv)?.slice(0, 200), JSON.stringify(git)?.slice(0, 200), 'mg', await ev(() => window.MinigameFramework.currentMinigame?.constructor?.name), 'state', JSON.stringify(await ev(() => window.__test.getState?.()))?.slice(0, 300));
+    await shot(`23-gwen-v${visit}-open`);
+    const glines = [];
+    for (let k = 0; k < 40; k++) {
+      const d = await ev(() => window.__test.getState?.()?.dialogue ?? null);
+      if (!d) break;
+      if (d.text && glines[glines.length - 1] !== String(d.text).slice(0, 400)) { glines.push(String(d.text).slice(0, 400)); if (glines.length <= 3) await shot(`23-gwen-v${visit}-line${glines.length}`); }
+      if (d.awaitingChoice) {
+        const opts = (d.choices || []).map(c => String(c.text ?? c.label ?? c));
+        glines.push('CHOICES: ' + opts.join(' | '));
+        const exit = opts.findIndex(o => /Thanks|leave|bye|later/i.test(o));
+        const pick = exit >= 0 ? exit : 0;
+        await ev(p => window.__test.minigame.choose(p), '^' + opts[pick].replace(/^\d+\.\s*/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').slice(0, 30)).catch(() => {});
+        await sleep(700);
+      } else { await ev(() => window.__test.waitForDialogue?.({ timeoutMs: 4000 })).catch(() => {}); await ev(() => window.__test.minigame.continue?.()).catch(() => {}); await sleep(500); }
+    }
+    log(`GWEN visit ${visit}`, JSON.stringify(glines));
+      await sleep(800);
+    }
   fs.writeFileSync(`${out}/pageerrors.json`, JSON.stringify(L.errs));
   log('errs', L.errs.length);
 } catch (e) { log('ERROR', String(e).slice(0, 400)); await shot('zz-error').catch(() => {}); }
