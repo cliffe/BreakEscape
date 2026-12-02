@@ -1,6 +1,7 @@
 // Craig Pickering, account handler, Quayholt open plan. Lines carry his displayName.
 // ca16_cooler_talk is the exchange with Sofia Marchetti (needs system, never reached from chat).
 VAR ca16_w2_live = false
+// Synced scenario global
 VAR ca16_craig_choice = ""
 VAR heard_ca16_cooler_talk = false
 VAR hub_quiet = false
@@ -48,8 +49,8 @@ VAR hub_quiet = false
 // Exchange lines carry no tags (the validator reads tag text as a line) and each fits one 40-character bubble.
 Craig Pickering: Ross and Samira, both in with HR.
 Craig Pickering: Same new job, d'you reckon?
-Sofia Marchetti: I can't talk about anyone's situation,
-Sofia Marchetti: Craig. You know that.
+Sofia Marchetti: I can't discuss anyone, Craig.
+Sofia Marchetti: You know that, surely.
 Craig Pickering: That's a yes, then.
 Sofia Marchetti: And don't go reading anything into that.
 -> DONE

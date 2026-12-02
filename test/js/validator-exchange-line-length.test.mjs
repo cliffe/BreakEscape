@@ -14,11 +14,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
-function issuesFor(lines) {
+function issuesFor(lines, rawKnot) {
     const dir = mkdtempSync(join(tmpdir(), 'exch-len-'));
     try {
         const story = join(dir, 'story.json');
-        writeFileSync(story, JSON.stringify({ inkVersion: 21, root: [['done'], 'done', { knot_a: lines.map(l => `^${l}`) }] }));
+        writeFileSync(story, JSON.stringify({ inkVersion: 21, root: [['done'], 'done', { knot_a: rawKnot || lines.map(l => `^${l}`) }] }));
         const voice = { name: 'x' };
         const npc = (id, name, extra = {}) => ({ id, displayName: name, npcType: 'person', position: { x: 1, y: 1 }, voice, ...extra });
         const json = {
@@ -85,4 +85,19 @@ test('an exchange topic that is not a non-empty string is an error; a string top
     assert.equal(topicErr(topicIssues('   ')).length, 1, 'a blank topic');
     assert.equal(topicErr(topicIssues('coffee')).length, 0, 'a non-empty string topic passes the type-check');
     assert.equal(topicErr(topicIssues(undefined)).length, 0, 'no topic key at all');
+});
+
+// ink_knot_texts: a compiled #tag is "#", "^text", "/#". Its text is not a spoken line, so it is
+// neither a speaker error nor a length error (ca16 build review R1 m4).
+test('tag text in an exchange knot is not read as a line', { skip }, () => {
+    const knot = ['^Ernesto: Hi there.', '#', '^delivery: said very slowly, with a long pause before it', '/#', '\n',
+        '^Hodan: Hello.', '\n'];
+    const out = issuesFor([], knot);
+    assert.equal(long(out).length, 0, out.join('\n'));
+    assert.equal(out.filter(s => /delivery/.test(s)).length, 0, out.join('\n'));
+});
+
+test('a line that merely starts with # inside prose is still read', { skip }, () => {
+    const out = issuesFor([], ['^Ernesto: ' + 'y'.repeat(41), '\n']);
+    assert.equal(long(out).length, 1, out.join('\n'));
 });

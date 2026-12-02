@@ -974,9 +974,14 @@ module ValidateNpcNeeds
     return nil unless named.is_a?(Hash) && named[knot].is_a?(Array)
 
     out = []
+    in_tag = false   # compiled tags are "#", "^text", "/#": the text between is a tag, never a spoken line
     walk = lambda do |node|
       case node
-      when String then out << node[1..].strip if node.start_with?('^') && !node[1..].strip.empty?
+      when String
+        if node == '#' then in_tag = true
+        elsif node == '/#' then in_tag = false
+        elsif !in_tag && node.start_with?('^') && !node[1..].strip.empty? then out << node[1..].strip
+        end
       when Array then node.each { |c| walk.call(c) }
       when Hash then node.each { |k, v| walk.call(v) unless k == '#f' }
       end
