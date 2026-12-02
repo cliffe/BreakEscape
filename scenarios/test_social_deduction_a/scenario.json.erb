@@ -17,17 +17,22 @@
     handle "antiquarius" is a shop account two people post from. The handle grants nothing; the signature
     under one post is what grants Delacroix's want, and Delacroix is innocent. %>
 {
-  "scenario_brief": "You are undercover at the Ashcombe Society's open evening. Five guests have come to see the R'lyeh Codex. Any of them might belong to the lodge that wants it. Find out who does.\n\nA guest who fits any one of these profiles is a cultist:\nKeyholder: carries the brass Society key. There is only one.\nCourier: was in the Archive, wants the Codex, and has no ward charm. A Courier carrying the Codex can't carry a ward charm with it.\nDevotee: has three or more marked clues.\n\nName an innocent guest and the lodge will close ranks against you. Miss a cultist and they will be waiting at the ritual.\n\nDon't do favours for anyone you haven't cleared.",
+  "scenario_brief": "You are undercover at the Ashcombe Society's open evening. Five guests have come to see the R'lyeh Codex. Any of them might belong to the lodge that wants it. Find out who does.\n\nA guest who fits any one of these profiles is a cultist:\nKeyholder: Carries the brass Society key. There is only one.\nCourier: Was in the Archive, wants the Codex, and has no ward charm. A Courier carrying the Codex can't carry a ward charm with it.\nDevotee: Has three or more marked clues.\n\nA marked clue is one of the lodge's signs. The case board shows which clues are marked.\n\nName an innocent guest and the lodge will close ranks against you. Miss a cultist and they will be waiting at the ritual.\n\nDon't do favours for anyone you haven't cleared.",
   "show_scenario_brief": "on_resume",
   "startRoom": "a_hall",
   "startPosition": { "x": 5, "y": 7 },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": { "name": "Algenib", "style": "A low, dry narrator for a pulp horror evening.", "language": "en-GB" }
+  },
   "player": {
     "id": "player",
     "displayName": "Agent",
     "spriteSheet": "female_hacker_hood_v2"
   },
   "startItemsInInventory": [
-    { "type": "lockpick", "name": "Lockpick", "takeable": true, "observations": "A slim set of picks, tucked into your cuff." },
+    { "type": "lockpick", "name": "Lockpick", "takeable": true, "puzzle_graph_unlocks": "a_cloakroom", "observations": "A slim set of picks, tucked into your cuff." },
     { "type": "fingerprint_kit", "name": "Fingerprint Kit", "takeable": true, "observations": "Powder, brush and lifting tape." },
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone", "npcIds": ["ded_a_handler"], "observations": "HaX is on speed dial." }
   ],
@@ -73,7 +78,10 @@
     "deduction_decidable_ded_a_delacroix": false,
     "deduction_favour_ded_a_marsh": false,
 
+    "se_osint_state": {},
     "a_briefed": false,
+    "a_coatcheck_1": false,
+    "a_coatcheck_2": false,
     "a_badge_log_done": false,
     "a_glass_smudged": false,
     "a_key_dropped": false,
@@ -186,14 +194,14 @@
     "a_hall": {
       "type": "room_office",
       "door_sign": "Reception hall",
-      "connections": { "north": ["a_cloakroom", "a_archive"] },
+      "connections": { "north": "a_archive", "east": "a_cloakroom" },
       "npcs": [
         {
           "id": "ded_a_okafor",
           "displayName": "Dr Ifeoma Okafor",
           "npcType": "person",
           "position": { "x": 2, "y": 3 },
-          "spriteSheet": "female_scientist_v2",
+          "spriteSheet": "female_scientist",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_okafor.json",
           "currentKnot": "start",
           "itemsHeld": [
@@ -205,7 +213,7 @@
           "displayName": "Helen Venn",
           "npcType": "person",
           "position": { "x": 4, "y": 3 },
-          "spriteSheet": "female_office_worker_v2",
+          "spriteSheet": "female_office_worker",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_venn.json",
           "currentKnot": "start",
           "itemsHeld": [
@@ -217,7 +225,7 @@
           "displayName": "Imogen Marsh",
           "npcType": "person",
           "position": { "x": 6, "y": 3 },
-          "spriteSheet": "female_blowse_v2",
+          "spriteSheet": "female_blowse",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_marsh.json",
           "currentKnot": "start",
           "itemsHeld": [
@@ -229,7 +237,7 @@
           "displayName": "Yuki Ishikawa",
           "npcType": "person",
           "position": { "x": 8, "y": 3 },
-          "spriteSheet": "female_telecom_v2",
+          "spriteSheet": "female_telecom",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_ishikawa.json",
           "currentKnot": "start",
           "itemsHeld": [
@@ -241,7 +249,7 @@
           "displayName": "Luc Delacroix",
           "npcType": "person",
           "position": { "x": 2, "y": 5 },
-          "spriteSheet": "male_office_worker_v2",
+          "spriteSheet": "male_office_worker",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_delacroix.json",
           "currentKnot": "start",
           "itemsHeld": [
@@ -253,7 +261,7 @@
           "displayName": "Callum Reid",
           "npcType": "person",
           "position": { "x": 8, "y": 5 },
-          "spriteSheet": "male_telecom_v2",
+          "spriteSheet": "male_telecom",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_barstaff.json",
           "currentKnot": "start",
           "koImmune": true
@@ -263,7 +271,7 @@
           "displayName": "Sunil Mehta",
           "npcType": "person",
           "position": { "x": 6, "y": 5 },
-          "spriteSheet": "male_nerd_v2",
+          "spriteSheet": "male_nerd",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_intern.json",
           "currentKnot": "start",
           "koImmune": true
@@ -272,12 +280,14 @@
           "id": "ded_a_handler",
           "displayName": "HaX",
           "npcType": "phone",
+          "avatar": "assets/characters/agent_hax_v2_headshot.png",
           "phoneId": "player_phone",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_handler.json",
           "currentKnot": "start",
           "unlockable": ["a_sanctum"],
           "timedConversation": {
             "delay": 1000,
+            "waitForEvent": "game_loaded",
             "targetKnot": "start",
             "skipIfGlobal": "a_briefed",
             "setGlobalOnStart": "a_briefed"
@@ -300,15 +310,15 @@
               "targetKnot": "thrown_out"
             },
             {
-              "eventPattern": "global_variable_changed:se_intel_a_venn_carry_1",
-              "condition": "value === true && globalVars.se_intel_a_ishikawa_carry_1",
+              "eventPattern": "global_variable_changed:a_coatcheck_1",
+              "condition": "value === true && globalVars.a_coatcheck_2",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Count what's left."
             },
             {
-              "eventPattern": "global_variable_changed:se_intel_a_ishikawa_carry_1",
-              "condition": "value === true && globalVars.se_intel_a_venn_carry_1",
+              "eventPattern": "global_variable_changed:a_coatcheck_2",
+              "condition": "value === true && globalVars.a_coatcheck_1",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Count what's left."
@@ -320,7 +330,7 @@
           "displayName": "Doorman",
           "npcType": "person",
           "position": { "x": 5, "y": 8 },
-          "spriteSheet": "male_security_guard_v2",
+          "spriteSheet": "male_security_guard",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_foes.json",
           "currentKnot": "doorman",
           "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true } }
@@ -330,7 +340,7 @@
           "displayName": "Lookout",
           "npcType": "person",
           "position": { "x": 9, "y": 7 },
-          "spriteSheet": "male_hacker_hood_v2",
+          "spriteSheet": "male_hacker_hood",
           "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_foes.json",
           "currentKnot": "lookout",
           "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true } }
@@ -376,8 +386,9 @@
       "locked": true,
       "lockType": "key",
       "requires": "a_cloakroom_lock",
+      "keyPins": [65, 25, 65, 25],
       "difficulty": "easy",
-      "connections": { "south": "a_hall" },
+      "connections": { "west": "a_hall" },
       "objects": [
         {
           "type": "safe",
@@ -429,6 +440,7 @@
           "readable": true,
           "position": { "x": 8, "y": 4 },
           "text": "Archive door tonight: 2291. Do NOT give it to guests.",
+          "puzzle_graph_unlocks": "a_archive",
           "observations": "A note tucked behind the ticket rack."
         }
       ]
@@ -479,7 +491,6 @@
               "status": "ACTIVE",
               "anomalyBadge": "ONE BADGE, TWO DOORS, SAME MINUTE"
             },
-            "instructionText": "Click a row to open it. FLAG SWIPE is inside.",
             "flagActionLabel": "FLAG SWIPE",
             "flagConfirmTitle": "CONFIRM: FLAG SWIPE",
             "flagConfirmBody": "Flag the spare staff badge used at two doors at once?",
@@ -701,7 +712,7 @@
         "text": "Luc Delacroix wants the Codex: he has been asking after a copy, any condition.",
         "label": "Delacroix: wants the Codex",
         "subject": "ded_a_delacroix",
-        "source": "ded_a_intern",
+        "source": "post_codex_sig",
         "deduction": {
           "suspect": "ded_a_delacroix",
           "clue": "wants_codex",
@@ -855,6 +866,8 @@
         ]
       },
       "onEarn": {
+        "a_venn_carry_1": [ { "type": "set_global", "key": "a_coatcheck_1", "value": true } ],
+        "a_ishikawa_carry_1": [ { "type": "set_global", "key": "a_coatcheck_2", "value": true } ],
         "a_okafor_carry_1": [
           { "type": "set_global", "key": "a_key_sighted", "value": true, "condition": "globalVars.deduction_verdict_ded_a_okafor === ''" }
         ]
