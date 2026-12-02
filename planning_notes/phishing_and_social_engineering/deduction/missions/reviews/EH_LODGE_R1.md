@@ -253,3 +253,46 @@ Missing decisions:
    line in the Codex marginalia that was not there before (`textVariants`). Dusting the vestry gets one
    cold bark ("The handle is wet. Seawater."). It costs little and makes the stakes something the player
    can feel and hear.
+
+## Round 1 outcomes
+
+Revision: `EH_LODGE_PLAN.md` rev 1 (commit "EH lodge plan: R1 revision"). Section numbers are rev 1's.
+
+| Finding | Outcome | Where and why |
+|---|---|---|
+| **B1** early collapse | Fixed | §5.1, §5.3. The vestry print route is the reader's own panel inside the vestry; the AV laptop always needs a password (Menon's bag or Oduya's favour); Oduya's lure needs her address from the membership roll (route `room` = office). Opening set recomputed as DL8 defines it: 2 clear, 0 guilty, 3 open; each closed place checked alone, none decides all. The "one early guilty" alternative is not taken (D16 note only) |
+| M1 runtime re-locking | Fixed | §6.1, §7, §10.1. Hatch always locked; Gwen's keys only from her ink while `!eh_circle_warned`; lockpick always works. The chest has no combination, so no code change |
+| M2 biometric vs card | Fixed | §3, §5.1, §6.2. Biometric rows read "print accepted / print not enrolled"; lesson is "a print is not a person"; the caretaker's cloned card stays the flagged anomaly |
+| M3 21:12 / 21:13 | Fixed | §4, §4.2, §5.1. Quayle 21:13, Hargreaves 21:14; slot and profile say "around 21:13" |
+| M4 feeds as the suspect's word | Fixed | §5, §6.3, D8 (b). Feeds give hints and PINs only; replacements are witnesses and timestamped phone photos (records) |
+| M5 locks line up with guilt | Fixed | §5.2, §2.2. All five bags have the same lock; phones on the shelf are one guilty, one innocent |
+| M6 favour errands into own evidence | Fixed | §7. All five errand items in the cloakroom, which holds no evidence |
+| M7 "every wrong call" overpromises | Fixed | §1, §4.3, §10. Text says "every innocent you name"; vouching for a cultist hastens through the shared `onMissedGuilty` list; counting it as an escalation rung is gap G10 / D19 (recommend not for v1); trust's instant reveal accepted (G11) |
+| M8 mid-case combat in the hall | Fixed | §2.3, §8.1, §10, D17. No hostiles mid-case; doormen only at close on the vestry stairs; KO stays a verdict (DL11) behind the per-suspect first-punch warning; countdown cut |
+| M9 photocopy in three places | Fixed | §4.1, §7. She keeps her photocopy; Siobhan confiscated her notebook (the errand); clue label "A Codex leaf (or a copy of one)" |
+| M10 creative walkthrough does not settle Menon | Fixed | §13. Every walkthrough has a cell ledger; Menon is cleared by count only when sigil, both leaves and the flask are placed |
+| M11 real-time tamper timer | Fixed | §9, D18. T1 cut; tampering only on a pressed witness's report or a wrong call |
+| M12 flask with no ungated recovery | Fixed | §5.1, §9. The terrace-bench pickup is ungated and survives T1 |
+| M13 sigil knot names a cultist | Fixed | §8.3, D15. One template for all five, gated by a server-written holder global (G12 fallback: five booleans) |
+| M14 too much | Fixed | §18 and throughout. The cut order applied: Ana and T1, mid-case doormen and countdown, magnet and chest code, BLE scanner, second press and warden; also 3 clue types and the key register. 17 cells, 40 routes plus 5 favours, 9 NPCs. Both lures, the pretext call, the ops-log and favours kept |
+| M15 Oduya's reward a red herring | Fixed | §7. Her reward is Menon's laptop password, which opens the AV laptop and clears him (used in §13.3) |
+| m1 one sigil in two places | Fixed | §5.1. A ring in the handbag, the embroidered robe in the chest |
+| m2 "There is only one." | Fixed | §4.2. Dropped |
+| m3 tea lever direction | Fixed | §6.1. Kwame puts the kettle on; she walks to the bar |
+| m4 Wrona's magnet | Fixed (cut) | §18; his lever is the harbour-office call |
+| m5 T2 text vs sigil | Fixed | §9. General toast |
+| m6 phones | Fixed | §5.2. Two placed phone objects; `itemsHeld` is a member card only |
+| m7 Quayle hosts but sits in the library | Fixed | §2.1. Chair who introduced the speaker |
+| m8 second press and warden | Fixed (cut) | §10.2, §18 |
+| m9 fuse board location | Fixed | §3. In the Foyer |
+| m10 cloning Quayle's card | Fixed | §6.2. Siobhan's card only |
+| m11 no defender beat | Fixed | §6.3, §12. Menon reports the lure; debrief card on MFA and shared logins |
+| m12 item names ship | Fixed | §5.2, §8.3. "Ring", "Robe"; meaning only in withheld text |
+| Fun 1 shared login live | Used | §13.2, §14, O-route on Oduya's DeepOne cell |
+| Fun 2 combined levers | Used | §14 (bark depends on G13; the double window works regardless) |
+| Fun 3 horror answers progress | Used | §14, on server counts via `textVariants` (ambient and lighting only if they exist, G13) |
+| D15 to D18 | Added | §17, with D19 (missed calls on the escalation ladder) |
+
+Also applied (orchestrator rule after R1): **mechanics parity**, §2.2. Every suspect has the same beats,
+influence, wary path, one witness topic about them, one bag with the same lock, one window and one lever,
+one cloakroom favour; allowed differences are listed and none lines up with guilt.
