@@ -2,6 +2,10 @@
 //   node tools/playtest/lpp-lab-4b-proof.mjs <gameId> <port> <outDir> <mode> [socket=off|on] [maxMin]
 //   mode: trip:<hampshire|pierce|lord>[:p2first]   hook-driven hunger trip, timed
 //         beats                                    keylogger, USB and Melanie beats across forced trips
+//         barks[:p2first]                          snack-socket signpost barks (4c). socket off: two trips
+//                                                  per NPC prove the bark fires once and only once; socket on:
+//                                                  one trip per NPC proves no bark; :p2first: player opens P2
+//                                                  first, bark must still fire. Records showBark + /tts requests.
 //         unaided                                  no hooks, needs clock running from open_plan load
 // Make the game first (fresh, never an existing row):
 //   PLAYTEST_PORT=<port> tools/playtest/new-game.sh lab_physical_pentest --start-room open_plan \
@@ -20,6 +24,8 @@ const browser = await chromium.launch({ headless: true, executablePath: EXEC });
 const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });
 const errs = [];
 page.on('pageerror', e => errs.push(String(e).slice(0, 300)));
+const ttsReqs = [];
+page.on('request', r => { const u = r.url(); if (/\/tts(\b|\?|$)/.test(u)) { let npc = null; try { npc = JSON.parse(r.postData() || '{}').npc_id; } catch (e) {} ttsReqs.push({ npc, method: r.method(), url: u.slice(-50) }); } });
 await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
 await page.goto(`http://127.0.0.1:${port}/break_escape/games/${gid}?skip_resume=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForFunction(() => window.gameScenario && window.rooms && window.__test && window.player?.body && window.npcNeedsSystem, null, { timeout: 90000 });
@@ -45,6 +51,15 @@ await ev(() => {
         if (/^(workstation_|door_opened_by_npc|npc_|item_dropped|global_variable_changed|open_room)/.test(String(n))) window.__evs.push({ n, clock: window.npcNeedsSystem?.clockMs, d: JSON.stringify(data ?? null).slice(0, 200) });
         return o(n, data, ...r);
     };
+});
+// bark recorder: wrap showBark so every bark fire is logged with its NPC, text and useTTS flag.
+await ev(() => {
+    window.__barks = [];
+    const bs = window.barkSystem;
+    if (bs && bs.showBark) {
+        const o = bs.showBark.bind(bs);
+        bs.showBark = (p) => { try { window.__barks.push({ npcId: p?.npcId, message: p?.message, useTTS: !!p?.useTTS, clock: window.npcNeedsSystem?.clockMs }); } catch (e) {} return o(p); };
+    }
 });
 const checks = [];
 const check = (name, pass, detail = {}) => { checks.push({ name, pass: !!pass, ...detail }); console.log(pass ? 'PASS' : 'FAIL', name, JSON.stringify(detail).slice(0, 500)); };
@@ -257,6 +272,62 @@ if (mode === 'unaided') {
     out.totalWallS = +((Date.now() - w0) / 1000).toFixed(0); out.clockS = sec(await clockNow());
     console.log(JSON.stringify({ perNpc, totalWallS: out.totalWallS, clockS: out.clockS, clockCheck: clockCheck.slice(-3) }));
     check('at least one reached the fridge/snack machine inside 15 min', Object.values(perNpc).some(p => p.usingMin != null && p.usingMin <= 15), { perNpc });
+}
+
+if (mode.startsWith('barks')) {
+    const flag = mode.split(':')[1]; // 'p2first' or undefined
+    const EXPECTED = { hampshire: "Snack machine's dead again. I'll pop to the kitchen.", lord: "Oh, the machine's not working. I'll grab something from the fridge.", pierce: "Snack machine's off. Kitchen it is, then." };
+    const NPCS = flag === 'p2first' ? ['hampshire'] : ['hampshire', 'pierce', 'lord'];
+    out.roomsAtStart = await ev(() => Object.keys(window.rooms));
+    if (flag === 'p2first') {
+        await ev(() => { const d = window.rooms.open_plan.doorSprites.find(d => d.doorProperties.connectedRoom === 'P2'); const cell = window.pathfindingManager.findNearestWalkableStartCell(d.x + 16, d.y + 48); const p = window.player; p.body.reset(p.x + cell.x - p.body.center.x, p.y + cell.y - p.body.center.y); });
+        await t(800);
+        await ev(() => { const d = window.rooms.open_plan.doorSprites.find(d => d.doorProperties.connectedRoom === 'P2'); window.handleDoorInteraction(d); });
+        await t(3500); await closeMinigames();
+        const p2 = await ev(() => ({ loaded: !!window.rooms.P2 }));
+        check('P2 loaded and opened by the player first', p2.loaded, p2);
+    }
+    if (socketArg === 'off') check('socket switched off', await socket('off') && (await gvar('lw_snack_machine_off')) === true);
+    else check('socket left on (lw_snack_machine_off not set)', (await gvar('lw_snack_machine_off')) !== true, { v: await gvar('lw_snack_machine_off') });
+    await hold(['hampshire', 'pierce', 'lord']);
+    const tripsPerNpc = (socketArg === 'off' && flag !== 'p2first') ? 2 : 1;
+    const barkByNpc = {};
+    for (const npc of NPCS) {
+        const others = ['hampshire', 'pierce', 'lord'].filter(n => n !== npc);
+        barkByNpc[npc] = [];
+        for (let k = 0; k < tripsPerNpc; k++) {
+            await hold(['hampshire', 'pierce', 'lord']); await hold(others, ['hunger']);
+            const beforeLen = await ev(() => window.__barks.length);
+            await ev(n => window.__test.needs.set(n, 'hunger', 19), npc);
+            const r = await trackTrip(npc, { holdOthers: others });
+            const all = await ev(() => window.__barks.slice());
+            const mine = all.slice(beforeLen).filter(b => b.npcId === npc);
+            barkByNpc[npc].push({ trip: k + 1, barks: mine.map(b => ({ message: b.message, useTTS: b.useTTS, gameS: sec(b.clock) })), backAt: !!r.backAt, route: r.roomsSeq.join(' > '), usedTarget: r.using?.job, doorByNpc: r.doorEvents.some(e => e.n === 'door_opened_by_npc') });
+            await t(1500);
+        }
+    }
+    out.barkByNpc = barkByNpc;
+    out.ttsRequests = ttsReqs.filter(r => NPCS.includes(r.npc));
+    out.globalsEnd = { lw_snack_machine_off: await gvar('lw_snack_machine_off'), lw_snack_machine_off_ever: await gvar('lw_snack_machine_off_ever'), lw_staff_lured_kitchen: await gvar('lw_staff_lured_kitchen') };
+    console.log(JSON.stringify({ barkByNpc, globalsEnd: out.globalsEnd, ttsRequests: out.ttsRequests }));
+    for (const npc of NPCS) {
+        const trips = barkByNpc[npc];
+        const total = trips.reduce((s, tp) => s + tp.barks.length, 0);
+        if (socketArg === 'off') {
+            check(`${npc}: bark fired on its hunger trip`, trips[0].barks.length === 1 && trips[0].barks[0].message === EXPECTED[npc], { trip1: trips[0].barks });
+            if (flag !== 'p2first') check(`${npc}: bark fires ONCE across two trips (onceOnly)`, total === 1 && trips[1].barks.length === 0, { total, trip2: trips[1].barks });
+            check(`${npc}: that bark is voiced (useTTS true)`, trips[0].barks[0]?.useTTS === true, { useTTS: trips[0].barks[0]?.useTTS });
+        } else {
+            check(`${npc}: NO bark with the socket on`, total === 0, { trips });
+        }
+    }
+    if (socketArg === 'off') {
+        check('lw_snack_machine_off_ever true (off run)', out.globalsEnd.lw_snack_machine_off_ever === true, out.globalsEnd);
+        check('lw_staff_lured_kitchen true (a staffer was lured)', out.globalsEnd.lw_staff_lured_kitchen === true, out.globalsEnd);
+        const voicedNpcs = new Set(out.ttsRequests.map(r => r.npc));
+        check('each NPC bark produced a /tts request', NPCS.every(n => voicedNpcs.has(n)), { voicedNpcs: [...voicedNpcs], ttsCount: out.ttsRequests.length });
+        if (flag === 'p2first') check('hampshire: no door_opened_by_npc (player had opened P2)', !barkByNpc.hampshire[0].doorByNpc, { door: barkByNpc.hampshire[0].doorByNpc });
+    }
 }
 
 check('page errors 0', errs.length === 0, { errs });
