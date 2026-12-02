@@ -6,7 +6,7 @@
     "scenario_id": "ca20_remote_and_mobile_working",
     "scenario_name": "Remote and mobile working: two days on the road",
     "titleScreenName": "Working away from the office",
-    "scenario_brief": "You're on a training exercise at Tarrowby Logistics. First you spend two days working away from the depot, and make five everyday calls on the road: on the train, in the café and its queue, and when a tablet goes missing. You make each call, then you see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+    "scenario_brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
     "endGoal": "Walk the two days, then sort the networks and pages at the training kiosk.",
     "version": "1.0",
     "disableAttacks": true,
@@ -16,6 +16,18 @@
       "x": 6,
       "y": 6.2
     },
+    "startItemsInInventory": [
+      {
+        "type": "phone",
+        "name": "Your Phone",
+        "takeable": true,
+        "phoneId": "player_phone",
+        "npcIds": [
+          "lorna_easton"
+        ],
+        "observations": "Your work phone"
+      }
+    ],
     "player": {
       "id": "player",
       "displayName": "Learner",
@@ -54,6 +66,60 @@
         ]
       }
     ],
+    "networks": {
+      "beanbarrow_guest": {
+        "name": "BeanBarrow Guest",
+        "wifi": {
+          "ssid": "BeanBarrow Guest"
+        }
+      },
+      "beanbarrow_copy": {
+        "name": "BeanBarrow Guest",
+        "wifi": {
+          "ssid": "BeanBarrow Guest"
+        }
+      }
+    },
+    "timers": [
+      {
+        "id": "ca20_t_wifi_nudge",
+        "startOnGlobal": "ca20_cafe_open",
+        "delayMs": 90000,
+        "cancelOnGlobal": "ca20_cafe_done",
+        "condition": "globalVars.ca20_wifi_pick === ''",
+        "setGlobal": {
+          "ca20_wifi_nudge": true
+        }
+      },
+      {
+        "id": "ca20_t_call",
+        "startOnGlobal": "ca20_cafe_open",
+        "delayMs": 120000,
+        "cancelOnGlobal": "ca20_cafe_done",
+        "condition": "!globalVars.ca20_call_due",
+        "setGlobal": {
+          "ca20_call_due": true
+        }
+      },
+      {
+        "id": "ca20_t_warn",
+        "startOnGlobal": "ca20_cafe_open",
+        "delayMs": 210000,
+        "cancelOnGlobal": "ca20_cafe_done",
+        "setGlobal": {
+          "ca20_cafe_warn": true
+        }
+      },
+      {
+        "id": "ca20_t_cap",
+        "startOnGlobal": "ca20_cafe_open",
+        "delayMs": 240000,
+        "condition": "!globalVars.ca20_cafe_done",
+        "setGlobal": {
+          "ca20_cafe_done": true
+        }
+      }
+    ],
     "globalVariables": {
       "episode_e20_remote_and_mobile_working_state": {},
       "se_awareness_records": [],
@@ -66,7 +132,40 @@
       "kit_caught": false,
       "kit_ep": "ca20",
       "kit_ca20_host_said": false,
-      "kit_key_caught": false
+      "kit_key_caught": false,
+      "ca20_twin_guest": false,
+      "ca20_portal_signin": false,
+      "ca20_trap_given": false,
+      "ca20_jun_seated": false,
+      "ca20_trap_caught": false,
+      "ca20_trap_dud": false,
+      "ca20_trap_done": false,
+      "ca20_cafe_open": false,
+      "ca20_venue_accepted": false,
+      "ca20_copy_signed_in": false,
+      "ca20_copy_closed": false,
+      "ca20_hotspot_used": false,
+      "ca20_wifi_nudge": false,
+      "ca20_laptop_read": false,
+      "ca20_ordered": false,
+      "ca20_call_due": false,
+      "ca20_outside": false,
+      "ca20_in_cafe": false,
+      "ca20_call_overheard": false,
+      "ca20_call_owed": false,
+      "ca20_call_code_given": false,
+      "ca20_call_ended": false,
+      "ca20_call_nudged": false,
+      "ca20_cafe_warn": false,
+      "ca20_cafe_done": false,
+      "player_laptop_owner_away": false,
+      "player_laptop_screen_locked": false,
+      "player_laptop_panel_opened": false,
+      "cafe_guest_ap_planted": false,
+      "cafe_copy_ap_planted": false,
+      "ca20_wifi_pick": "",
+      "ca20_laptop_pick": "",
+      "ca20_call_pick": ""
     },
     "chatter": {
       "kit_tarrowby": {
@@ -425,7 +524,7 @@
         },
         "variant": "full",
         "durationTargetMin": 15,
-        "scopeNote": "Training exercise at Tarrowby Logistics. In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up.",
+        "scopeNote": "In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up.",
         "stages": [
           "brief",
           "mistake",
@@ -461,16 +560,19 @@
             },
             {
               "id": "cafe_call",
-              "situation": "In the café queue, a client rings and asks you to read out the building's alarm code and the room list. What do you say?",
+              "situation": "Lorna from Merrin & Sallow rang during your café day, asking for the alarm code and the room list.",
+              "world": {
+                "optionGlobal": "ca20_call_pick"
+              },
               "options": [
                 {
                   "id": "read_it_out",
-                  "label": "Read the code and the room list out quietly down the phone",
+                  "label": "Read them out on the call as it came in",
                   "safe": false
                 },
                 {
                   "id": "call_back",
-                  "label": "Tell them you'll call back from somewhere private",
+                  "label": "Didn't give them out on the call as it came in",
                   "safe": true,
                   "approvedRoute": true
                 }
@@ -478,33 +580,39 @@
             },
             {
               "id": "mind_laptop",
-              "situation": "You go to the counter. The friendly person at the next table offers to watch your laptop. What do you do?",
+              "situation": "The first time you walked away from your laptop in the café.",
+              "world": {
+                "optionGlobal": "ca20_laptop_pick"
+              },
               "options": [
                 {
                   "id": "take_it",
-                  "label": "Thank them, and take the laptop and tablet with you",
+                  "label": "Locked the screen or took the laptop with you",
                   "safe": true,
                   "approvedRoute": true
                 },
                 {
                   "id": "leave_it",
-                  "label": "Thank them and leave it with them, back in a minute",
+                  "label": "Left the screen open on the table",
                   "safe": false
                 }
               ]
             },
             {
               "id": "cafe_wifi",
-              "situation": "The café Wi-Fi list shows two networks that look like the venue's. The stronger one's page asks for your work email and password to get online. What do you do?",
+              "situation": "Two networks on your list were both called BeanBarrow Guest. The stronger one's page asked for your work email and password.",
+              "world": {
+                "optionGlobal": "ca20_wifi_pick"
+              },
               "options": [
                 {
                   "id": "sign_in_fake",
-                  "label": "Join the stronger network and sign in with your work account",
+                  "label": "Typed your work email and password into the Wi-Fi page",
                   "safe": false
                 },
                 {
                   "id": "venue_or_hotspot",
-                  "label": "Ask the staff which network is theirs, or use your phone's hotspot",
+                  "label": "Used your phone's hotspot, or got online without giving a Wi-Fi page your work password",
                   "safe": true,
                   "approvedRoute": true
                 }
@@ -512,7 +620,7 @@
             },
             {
               "id": "lost_tablet",
-              "situation": "That evening the survey tablet isn't in your bag. It's locked. What do you do?",
+              "situation": "At the end of a site visit, the survey tablet isn't in your bag. You last had it in the taxi. It's locked. What do you do?",
               "options": [
                 {
                   "id": "ring_now",
@@ -536,10 +644,16 @@
         "strings": {
           "weakestTells": "The signs most often missed: {names} ({counts} each).",
           "weakestTell": "The sign most often missed: {names} ({counts}).",
-          "brief": "You're on a training exercise at Tarrowby Logistics. First you spend two days working away from the depot, and make five everyday calls on the road: on the train, in the café and its queue, and when a tablet goes missing. You make each call, then you see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+          "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
           "flipHeading": "Later that day",
+          "worldBeatTrapHeading": "Before opening",
+          "worldBeatTrap": "BeanBarrow opens in ten minutes. Zainab has a box for you.",
+          "worldBeatTrapWaiting": "Plant the box, copy the network, wait for a laptop.",
+          "worldBeatCafeHeading": "Day two",
+          "worldBeatCafe": "You're working from BeanBarrow today.",
+          "worldBeatCafeWaiting": "Get online, order, take your call.",
           "allPhishRight": "Every trap was caught, with every sign named.",
-          "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
+          "noBlameLine": "Reading a screen over someone's shoulder, joining a network with the café's name, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
           "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
           "mondayCard": "On Monday, three things: turn on the screen lock and auto-lock on your own phone if they're not on already; set your devices to forget public Wi-Fi networks and turn off auto-join, so they don't rejoin a look-alike by themselves; and save the 24/7 service desk number in your phone, so if you lose a work device you can report it on the spot. Report anything at work using the route in the box below.",
           "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
@@ -551,7 +665,7 @@
             },
             {
               "heading": "The look-alike and the over-asking page",
-              "text": "You can't tell who runs a hotspot, so ask the venue for the network's name, and don't just pick the strongest signal. A venue's page asks you to accept the terms, sometimes an email or a room number. It never needs your work password; if one asks, close it, use your phone's hotspot, and report it."
+              "text": "A copy can add a word like FREE to look like the venue's, or carry the venue's exact name, so the name alone proves nothing. The copy may have the stronger signal or the weaker one. Ask the staff how theirs works: a venue's page asks you to accept the terms, sometimes an email or a room number, and never your work password. If a Wi-Fi page asks for your work password, close it. Treat any open network as untrusted: let the VPN connect before you work, or use your phone's hotspot."
             },
             {
               "heading": "Out of sight, out of earshot",
@@ -572,28 +686,52 @@
           ],
           "flipMontageByChoice": {
             "cafe_wifi": {
-              "sign_in_fake": "The stronger network wasn't the café's; it was named to look like it. Your work password went to whoever set it up, and by mid-afternoon someone had signed in as you from across town.",
-              "venue_or_hotspot": "You joined the network the staff named and waited for the VPN. The look-alike with the stronger signal was the one the attackers were hoping you'd pick, and it got nothing from you."
+              "sign_in_fake": "The stronger BeanBarrow Guest was the box in the plant, named letter for letter like the café's. Your work password went to whoever put it there, and by the afternoon someone had signed in as you from across town.",
+              "venue_or_hotspot": "You never typed your work password into a Wi-Fi page, so the box in the plant never got it."
             },
             "train_screen": {
               "aisle_open": "The student in the row behind read three clients' names off your screen before you closed it. She wasn't being nosy; the screen was just there.",
               "back_to_wall": "With your back to the wall and the privacy screen on, the names stayed yours. The student behind you saw a spreadsheet of nothing in particular."
             },
             "cafe_call": {
-              "read_it_out": "Everyone in the queue heard the alarm code and which rooms to go to. By the next day the client had changed the code, and every cleaner needed the new one.",
-              "call_back": "\"I'll call you back\" was a complete answer. You rang from outside, and nobody in the queue heard a thing."
+              "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day.",
+              "call_back": "You gave nothing to a call you hadn't checked. If the code went anywhere, it went to Lorna's own number, from somewhere nobody could hear."
             },
             "mind_laptop": {
-              "leave_it": "The stranger was lovely and touched nothing. The couple at the next table, though, could read your open inbox for the whole four minutes you were at the counter.",
-              "take_it": "The laptop and tablet came with you to the counter, so there was nothing on the table for anyone to read, and nothing to walk off."
+              "leave_it": "The first time you walked away, you left the screen open on the table. Anyone at the next table could read your inbox without meaning to; the screen was just there.",
+              "take_it": "The first time you walked away, the screen was locked or the laptop went with you. That time, nothing was left out for anyone to read."
             },
             "lost_tablet": {
-              "wait_morning": "The tablet sat in the café overnight, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours.",
-              "ring_now": "You rang the service desk that evening. They locked the tablet within minutes, and when the café found it the next day it was switched back on. The hours that matter never happened."
+              "wait_morning": "The tablet spent the night in the back of a taxi, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours.",
+              "ring_now": "You rang the service desk that evening. They locked the tablet within minutes, and the taxi firm handed it in the next day. The hours that matter never happened."
             }
           },
           "defendIntro": "Those were the everyday calls, and you've seen where each one can lead. None of it takes anything clever, just a moment's attention at the right time. Now it's your turn: tell the safe networks and pages from the look-alikes."
         },
+        "stepAways": [
+          {
+            "id": "set_trap",
+            "after": "brief",
+            "event": "episode_world_beat",
+            "readyGlobal": null,
+            "doneGlobal": "ca20_trap_done",
+            "pickedKey": "trapBeatPicked",
+            "strings": "worldBeatTrap",
+            "facilitated": false,
+            "resumeOnDone": true
+          },
+          {
+            "id": "cafe_day",
+            "after": "mistake",
+            "event": "episode_world_beat",
+            "readyGlobal": null,
+            "doneGlobal": "ca20_cafe_done",
+            "pickedKey": "cafeBeatPicked",
+            "strings": "worldBeatCafe",
+            "facilitated": false,
+            "resumeOnDone": true
+          }
+        ],
         "debrief": {
           "mondayCard": "slot:customer_report_route",
           "noBlameLine": true
@@ -656,7 +794,9 @@
             }
           ]
         },
-        "connections": {},
+        "connections": {
+          "east": "cafe"
+        },
         "npcs": [
           {
             "id": "zainab_hussain",
@@ -676,6 +816,34 @@
             "spriteVisemes": "assets/characters/zainab_hussain_visemes.png",
             "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/zainab_hussain.json",
             "currentKnot": "start",
+            "itemsHeld": [
+              {
+                "type": "rogue_ap",
+                "id": "ca20_kit_rogue_ap",
+                "name": "Pocket rogue AP",
+                "sprite": "rogue_ap",
+                "takeable": true,
+                "interactable": true,
+                "active": true,
+                "droppable": false,
+                "observations": "A pocket box that broadcasts a copy of a Wi-Fi network's name. Hide it in the big plant by the café window, then set it up from its console.",
+                "hideable": {
+                  "rooms": [
+                    "cafe"
+                  ],
+                  "spots": [
+                    "cafe_window_plant"
+                  ],
+                  "exclude": [],
+                  "device": "ca20_planted_ap",
+                  "overlay": {
+                    "sprite": "rogue_ap_tucked"
+                  },
+                  "confirm": "Hide the pocket rogue AP in this plant?",
+                  "retireOnGlobal": "ca20_cafe_open"
+                }
+              }
+            ],
             "eventMappings": [
               {
                 "eventPattern": "global_variable_changed:episode_e20_remote_and_mobile_working_defend_complete",
@@ -721,6 +889,201 @@
                 "setGlobal": {
                   "kit_quiet": false
                 }
+              },
+              {
+                "eventPattern": "episode_world_beat",
+                "condition": "data.beatId === 'set_trap'",
+                "onceOnly": true,
+                "conversationMode": "person-chat",
+                "targetKnot": "set_trap"
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_jun_seated",
+                "condition": "value === true && globalVars.ca20_portal_signin === true && !globalVars.ca20_trap_caught",
+                "delayMs": 6000,
+                "fireDuringMinigame": true,
+                "setGlobal": {
+                  "ca20_trap_caught": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_portal_signin",
+                "condition": "value === true && globalVars.ca20_jun_seated === true && !globalVars.ca20_trap_caught",
+                "delayMs": 6000,
+                "fireDuringMinigame": true,
+                "setGlobal": {
+                  "ca20_trap_caught": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_jun_seated",
+                "condition": "value === true && globalVars.ca20_portal_signin !== true && !globalVars.ca20_trap_dud",
+                "delayMs": 6000,
+                "fireDuringMinigame": true,
+                "setGlobal": {
+                  "ca20_trap_dud": true
+                }
+              },
+              {
+                "eventPattern": "room_entered:cafe",
+                "condition": "globalVars.ca20_jun_seated === true && globalVars.ca20_portal_signin === true && !globalVars.ca20_trap_caught",
+                "delayMs": 6000,
+                "fireDuringMinigame": true,
+                "setGlobal": {
+                  "ca20_trap_caught": true
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "room_entered:cafe",
+                "condition": "globalVars.ca20_jun_seated === true && globalVars.ca20_portal_signin !== true && !globalVars.ca20_trap_dud",
+                "delayMs": 6000,
+                "fireDuringMinigame": true,
+                "setGlobal": {
+                  "ca20_trap_dud": true
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_trap_dud",
+                "condition": "value === true && !globalVars.ca20_trap_caught && !globalVars.ca20_trap_done",
+                "bark": "A page that asks for nothing gets nothing. What would they ask a work laptop for?"
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_trap_caught",
+                "condition": "value === true && !globalVars.ca20_trap_done",
+                "delayMs": 2000,
+                "onceOnly": true,
+                "conversationMode": "person-chat",
+                "targetKnot": "trap_reasoning"
+              },
+              {
+                "eventPattern": "episode_world_beat",
+                "condition": "data.beatId === 'cafe_day'",
+                "onceOnly": true,
+                "setGlobal": {
+                  "ca20_cafe_open": true
+                },
+                "actions": [
+                  {
+                    "type": "remove_item",
+                    "item": "ca20_kit_rogue_ap"
+                  }
+                ],
+                "conversationMode": "person-chat",
+                "targetKnot": "cafe_day"
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_copy_signed_in",
+                "condition": "value === true && globalVars.ca20_cafe_open === true",
+                "setGlobal": {
+                  "ca20_wifi_pick": "sign_in_fake"
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_venue_accepted",
+                "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in",
+                "setGlobal": {
+                  "ca20_wifi_pick": "venue_or_hotspot"
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_hotspot_used",
+                "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in",
+                "setGlobal": {
+                  "ca20_wifi_pick": "venue_or_hotspot"
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_copy_closed",
+                "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in",
+                "setGlobal": {
+                  "ca20_wifi_pick": "venue_or_hotspot"
+                }
+              },
+              {
+                "eventPattern": "workstation_owner_left:player_laptop",
+                "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''",
+                "setGlobal": {
+                  "ca20_laptop_pick": "leave_it"
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "workstation_owner_left:player_laptop",
+                "condition": "data.screenLocked === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''",
+                "setGlobal": {
+                  "ca20_laptop_pick": "take_it"
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "item_picked_up:laptop",
+                "condition": "data.itemId === 'player_laptop' && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''",
+                "setGlobal": {
+                  "ca20_laptop_pick": "take_it"
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "room_entered:cafe_porch",
+                "setGlobal": {
+                  "ca20_outside": true,
+                  "ca20_in_cafe": false
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "room_entered:cafe",
+                "setGlobal": {
+                  "ca20_outside": false,
+                  "ca20_in_cafe": true
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "room_entered:training_room",
+                "setGlobal": {
+                  "ca20_outside": false,
+                  "ca20_in_cafe": false
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_wifi_pick",
+                "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done",
+                "setGlobal": {
+                  "ca20_cafe_done": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_ordered",
+                "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done",
+                "setGlobal": {
+                  "ca20_cafe_done": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_call_ended",
+                "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done",
+                "setGlobal": {
+                  "ca20_cafe_done": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_cafe_done",
+                "condition": "value === true && globalVars.ca20_cafe_open === true",
+                "bark": "That's your day. Back to the kiosk when you're ready."
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_wifi_nudge",
+                "condition": "value === true && !globalVars.ca20_cafe_done",
+                "bark": "You still haven't got online. The laptop's on the window table."
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_cafe_warn",
+                "condition": "value === true && !globalVars.ca20_cafe_done",
+                "bark": "Time's nearly up. Finish what you're doing and head back."
               }
             ]
           },
@@ -821,6 +1184,102 @@
                 }
               }
             }
+          },
+          {
+            "id": "lorna_easton",
+            "displayName": "Lorna Easton",
+            "npcType": "phone",
+            "voiced": true,
+            "callLabel": "Lorna Easton, Merrin & Sallow",
+            "voice": {
+              "name": "Erinome",
+              "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+              "language": "en-GB"
+            },
+            "avatar": "assets/characters/lorna_easton_headshot.png",
+            "spriteTalk": "assets/characters/lorna_easton_talk.png",
+            "spriteVisemes": "assets/characters/lorna_easton_visemes.png",
+            "phoneId": "player_phone",
+            "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.json",
+            "currentKnot": "start",
+            "call": [
+              {
+                "knot": "callback",
+                "when": "globalVars.ca20_call_owed === true && globalVars.ca20_outside === true",
+                "unavailable": "hidden"
+              }
+            ],
+            "eventMappings": [
+              {
+                "eventPattern": "global_variable_changed:ca20_call_due",
+                "condition": "value === true && !globalVars.ca20_cafe_done",
+                "onceOnly": true,
+                "actions": [
+                  {
+                    "type": "set_global",
+                    "key": "ca20_call_pick",
+                    "value": "call_back",
+                    "condition": "globalVars.ca20_call_pick === ''"
+                  }
+                ],
+                "conversationMode": "phone-chat",
+                "targetKnot": "incoming",
+                "ring": {
+                  "onMissed": "callback",
+                  "callbackWhen": "globalVars.ca20_outside === true"
+                }
+              },
+              {
+                "eventPattern": "phone_call_missed:lorna_easton",
+                "condition": "!globalVars.ca20_call_ended",
+                "setGlobal": {
+                  "ca20_call_owed": true
+                }
+              },
+              {
+                "eventPattern": "phone_call_declined:lorna_easton",
+                "condition": "!globalVars.ca20_call_ended",
+                "setGlobal": {
+                  "ca20_call_owed": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_call_owed",
+                "condition": "globalVars.ca20_call_owed === true && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && !globalVars.ca20_call_ended && !globalVars.ca20_call_nudged && !globalVars.ca20_cafe_done",
+                "delayMs": 30000,
+                "setGlobal": {
+                  "ca20_call_nudged": true
+                },
+                "sendTimedMessage": {
+                  "delay": 0,
+                  "message": "Whenever you're somewhere quiet. L."
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_wifi_pick",
+                "condition": "globalVars.ca20_call_owed === true && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && !globalVars.ca20_call_ended && !globalVars.ca20_call_nudged && !globalVars.ca20_cafe_done",
+                "delayMs": 30000,
+                "setGlobal": {
+                  "ca20_call_nudged": true
+                },
+                "sendTimedMessage": {
+                  "delay": 0,
+                  "message": "Whenever you're somewhere quiet. L."
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_ordered",
+                "condition": "globalVars.ca20_call_owed === true && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && !globalVars.ca20_call_ended && !globalVars.ca20_call_nudged && !globalVars.ca20_cafe_done",
+                "delayMs": 30000,
+                "setGlobal": {
+                  "ca20_call_nudged": true
+                },
+                "sendTimedMessage": {
+                  "delay": 0,
+                  "message": "Whenever you're somewhere quiet. L."
+                }
+              }
+            ]
           }
         ],
         "objects": [
@@ -864,18 +1323,912 @@
             }
           }
         ]
+      },
+      "cafe": {
+        "type": "room_ca20_cafe",
+        "door_sign": "BeanBarrow",
+        "_comment": "Positions are provisional (set by hand from room_qdc_break's baked layout; check at the live proof). The shell bakes two tables with four chairs, so those stay: the morning look comes from the closed lighting and Kofi. Counter and chalkboard art are stand-ins until the art list is approved.",
+        "lighting": {
+          "ambient": "#8e939f",
+          "emitters": {
+            "lw_guest_ap": {
+              "color": "#2a8cff",
+              "radius": 6,
+              "intensity": 0.6,
+              "effect": "blink",
+              "above": true,
+              "offsetX": 0,
+              "offsetY": -1
+            },
+            "ca20_planted_ap": {
+              "color": "#3fa8ff",
+              "radius": 5,
+              "intensity": 0.7,
+              "effect": "blink",
+              "above": true,
+              "offsetX": -4,
+              "offsetY": 3
+            },
+            "fire_alarm_point": [
+              {
+                "intensity": 0
+              }
+            ]
+          },
+          "lights": [
+            {
+              "x": 7,
+              "y": 3,
+              "color": "#ffd9a0",
+              "radius": 90,
+              "intensity": 0.3
+            }
+          ],
+          "variants": [
+            {
+              "condition": "globalVars.ca20_cafe_open === true",
+              "ambient": "#d6d0c4",
+              "lights": [
+                {
+                  "x": 7,
+                  "y": 3,
+                  "color": "#ffe2b0",
+                  "radius": 110,
+                  "intensity": 0.45
+                },
+                {
+                  "x": 3,
+                  "y": 6,
+                  "color": "#fff1d6",
+                  "radius": 100,
+                  "intensity": 0.4
+                }
+              ]
+            }
+          ]
+        },
+        "connections": {
+          "west": "training_room",
+          "south": "cafe_porch"
+        },
+        "npcs": [
+          {
+            "id": "cafe_barista",
+            "displayName": "Kofi Mensah",
+            "npcType": "person",
+            "position": {
+              "x": 7.5,
+              "y": 2.4
+            },
+            "spriteSheet": "chidi_okeke",
+            "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+            "spriteVisemes": "assets/characters/chidi_okeke_visemes.png",
+            "itemsHeld": [
+              {
+                "type": "coffee",
+                "id": "ca20_flat_white",
+                "name": "Flat white",
+                "sprite": "office-misc-cup3",
+                "takeable": true,
+                "interactable": true,
+                "active": true,
+                "droppable": true,
+                "needsTag": "tag_ca20_flat_white",
+                "observations": "A flat white from BeanBarrow, still hot."
+              }
+            ],
+            "_comment": "Stand-in sprite (chidi_okeke) until Kofi Mensah's own art is approved. Not in the hidden set: visible in both phases, so a tap on him before opening gets his closed line.",
+            "voice": {
+              "name": "Sadachbia",
+              "style": "BeanBarrow's owner and barista, in his 50s, warm and unhurried. Speak with a consistent West Yorkshire accent with a light Ghanaian inflection throughout — do not shift to any other accent.",
+              "language": "en-GB"
+            },
+            "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/cafe_barista.json",
+            "currentKnot": "start",
+            "eventMappings": [
+              {
+                "eventPattern": "conversation_closed:cafe_barista",
+                "condition": "globalVars.ca20_ordered === true && !globalVars.ca20_call_due && !globalVars.ca20_cafe_done",
+                "setGlobal": {
+                  "ca20_call_due": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_copy_closed",
+                "condition": "value === true && globalVars.ca20_cafe_open === true",
+                "bark": "Wi-Fi trouble? Ours never wants a password, love."
+              }
+            ]
+          },
+          {
+            "id": "jun_watanabe",
+            "displayName": "Jun Watanabe",
+            "npcType": "person",
+            "position": {
+              "x": 2.9,
+              "y": 7.0
+            },
+            "spriteSheet": "jun_watanabe",
+            "spriteTalk": "assets/characters/jun_watanabe_talk.png",
+            "spriteVisemes": "assets/characters/jun_watanabe_visemes.png",
+            "behavior": {
+              "initiallyHidden": true
+            },
+            "eventMappings": [
+              {
+                "eventPattern": "global_variable_changed:ca20_twin_guest",
+                "condition": "value === true",
+                "walkIn": {
+                  "from": "cafe_porch",
+                  "to": {
+                    "x": 2.9,
+                    "y": 7.0
+                  },
+                  "speed": 90
+                }
+              },
+              {
+                "eventPattern": "npc_arrived:jun_watanabe",
+                "setGlobal": {
+                  "ca20_jun_seated": true
+                }
+              },
+              {
+                "eventPattern": "room_entered:cafe",
+                "condition": "globalVars.ca20_twin_guest === true && !globalVars.ca20_jun_seated",
+                "setGlobal": {
+                  "ca20_jun_seated": true
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_trap_done",
+                "condition": "value === true",
+                "fireOnlyWhenLoaded": true,
+                "walkOut": {
+                  "to": "cafe_porch"
+                }
+              }
+            ]
+          },
+          {
+            "id": "graham_whitfield",
+            "displayName": "Graham Whitfield",
+            "npcType": "person",
+            "position": {
+              "x": 1.6,
+              "y": 6.7
+            },
+            "spriteSheet": "graham_whitfield",
+            "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+            "spriteVisemes": "assets/characters/graham_whitfield_visemes.png",
+            "voice": {
+              "name": "Umbriel",
+              "style": "A regular at the café, a neighbour from the next street, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+              "language": "en-GB"
+            },
+            "storyPath": "scenarios/_office_kit/ink/graham_whitfield_ambient.json",
+            "currentKnot": "start",
+            "behavior": {
+              "initiallyHidden": true
+            },
+            "chatter": {
+              "ca20_cafe": {
+                "lines": [
+                  "Best flat white in town, they say.",
+                  "Rain's holding off, at least."
+                ],
+                "requireGlobal": {
+                  "ca20_cafe_open": true
+                }
+              }
+            },
+            "eventMappings": [
+              {
+                "eventPattern": "global_variable_changed:ca20_cafe_open",
+                "condition": "value === true",
+                "walkIn": {
+                  "from": "cafe_porch",
+                  "speed": 90
+                }
+              },
+              {
+                "eventPattern": "room_entered:cafe",
+                "condition": "globalVars.ca20_cafe_open === true",
+                "walkIn": {
+                  "from": "cafe_porch",
+                  "speed": 90
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_laptop_pick",
+                "condition": "value === 'leave_it' && globalVars.player_laptop_owner_away === true && !globalVars.player_laptop_screen_locked && !globalVars.ca20_cafe_done",
+                "fireOnlyWhenLoaded": true,
+                "onceOnly": true,
+                "delayMs": 6000,
+                "setGlobal": {
+                  "ca20_laptop_read": true
+                },
+                "bark": "Busy inbox you've got there."
+              },
+              {
+                "eventPattern": "workstation_owner_left:player_laptop",
+                "condition": "data.screenLocked === true && !globalVars.ca20_cafe_done",
+                "onceOnly": true,
+                "bark": "Nice spot by the window, this.",
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "item_picked_up:laptop",
+                "condition": "data.itemId === 'player_laptop' && !globalVars.ca20_cafe_done",
+                "onceOnly": true,
+                "bark": "Taking it with you? Can't blame you.",
+                "cooldown": 0
+              }
+            ]
+          },
+          {
+            "id": "agnieszka_duda",
+            "displayName": "Agnieszka Duda",
+            "npcType": "person",
+            "position": {
+              "x": 4.55,
+              "y": 6.3
+            },
+            "spriteSheet": "agnieszka_duda",
+            "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
+            "spriteVisemes": "assets/characters/agnieszka_duda_visemes.png",
+            "voice": {
+              "name": "Callirrhoe",
+              "style": "A customer waiting in the queue, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+              "language": "en-GB"
+            },
+            "storyPath": "scenarios/_office_kit/ink/agnieszka_duda_ambient.json",
+            "currentKnot": "start",
+            "behavior": {
+              "initiallyHidden": true
+            },
+            "chatter": {
+              "ca20_cafe": {
+                "lines": [
+                  "They've run out of croissants again."
+                ],
+                "requireGlobal": {
+                  "ca20_cafe_open": true
+                }
+              }
+            },
+            "eventMappings": [
+              {
+                "eventPattern": "global_variable_changed:ca20_cafe_open",
+                "condition": "value === true",
+                "walkIn": {
+                  "from": "cafe_porch",
+                  "speed": 90
+                }
+              },
+              {
+                "eventPattern": "room_entered:cafe",
+                "condition": "globalVars.ca20_cafe_open === true",
+                "walkIn": {
+                  "from": "cafe_porch",
+                  "speed": 90
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_call_overheard",
+                "condition": "value === true",
+                "onceOnly": true,
+                "bark": "Was that an alarm code? Out loud?"
+              }
+            ]
+          },
+          {
+            "id": "yusuf_demir",
+            "displayName": "Yusuf Demir",
+            "npcType": "person",
+            "position": {
+              "x": 7.1,
+              "y": 6.3
+            },
+            "spriteSheet": "yusuf_demir",
+            "spriteTalk": "assets/characters/yusuf_demir_talk.png",
+            "spriteVisemes": "assets/characters/yusuf_demir_visemes.png",
+            "voice": {
+              "name": "Alnilam",
+              "style": "A customer waiting in the queue, in his 40s, British Turkish, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+              "language": "en-GB"
+            },
+            "storyPath": "scenarios/_office_kit/ink/yusuf_demir_ambient.json",
+            "currentKnot": "start",
+            "behavior": {
+              "initiallyHidden": true
+            },
+            "chatter": {
+              "ca20_cafe": {
+                "lines": [
+                  "Long queue for a Tuesday."
+                ],
+                "requireGlobal": {
+                  "ca20_cafe_open": true
+                }
+              }
+            },
+            "eventMappings": [
+              {
+                "eventPattern": "global_variable_changed:ca20_cafe_open",
+                "condition": "value === true",
+                "walkIn": {
+                  "from": "cafe_porch",
+                  "speed": 90
+                }
+              },
+              {
+                "eventPattern": "room_entered:cafe",
+                "condition": "globalVars.ca20_cafe_open === true",
+                "walkIn": {
+                  "from": "cafe_porch",
+                  "speed": 90
+                },
+                "cooldown": 0
+              },
+              {
+                "eventPattern": "global_variable_changed:ca20_call_overheard",
+                "condition": "value === true",
+                "onceOnly": true,
+                "barkDelay": 2500,
+                "bark": "I really didn't need to hear that."
+              }
+            ]
+          }
+        ],
+        "objects": [
+          {
+            "type": "table",
+            "id": "cafe_counter",
+            "name": "BeanBarrow counter",
+            "sprite": "reception_counter1",
+            "position": {
+              "x": 7.2,
+              "y": 3.2
+            },
+            "takeable": false,
+            "observations": "The counter, with a till and a cake case at one end. Kofi works behind it."
+          },
+          {
+            "type": "qdc_espresso",
+            "id": "cafe_espresso",
+            "name": "Espresso machine",
+            "sprite": "qdc_espresso1",
+            "position": {
+              "x": 6.1,
+              "y": 2.7,
+              "elevation": 30
+            },
+            "takeable": false,
+            "observations": "A two-group espresso machine, warm and humming."
+          },
+          {
+            "type": "coffee_cups",
+            "id": "cafe_cups",
+            "name": "Cups",
+            "sprite": "coffee_cups1",
+            "position": {
+              "x": 7.2,
+              "y": 3.1,
+              "elevation": 30
+            },
+            "takeable": false,
+            "observations": "A stack of paper cups by the till."
+          },
+          {
+            "type": "cake",
+            "id": "cafe_cake",
+            "name": "Cake",
+            "sprite": "cake1",
+            "position": {
+              "x": 8.3,
+              "y": 3.1,
+              "elevation": 30
+            },
+            "takeable": false,
+            "observations": "A lemon drizzle under a glass dome."
+          },
+          {
+            "type": "chalkboard",
+            "id": "cafe_chalkboard",
+            "name": "Menu board",
+            "sprite": "chalkboard",
+            "position": {
+              "x": 4.6,
+              "y": 1.1
+            },
+            "takeable": false,
+            "observations": "The menu board. At the bottom: \"Wi-Fi: BeanBarrow Guest. Just tick the box, we never ask for a password.\""
+          },
+          {
+            "type": "pc",
+            "id": "cafe_guest_ap",
+            "name": "BeanBarrow Guest access point",
+            "sprite": "lw_guest_ap",
+            "position": {
+              "x": 7.5,
+              "y": 1.5
+            },
+            "takeable": false,
+            "wifiAp": true,
+            "network": "beanbarrow_guest",
+            "ssid": "BeanBarrow Guest",
+            "wifiOpen": true,
+            "wifiSignal": 2,
+            "wifiLinkItem": false,
+            "revealOnGlobal": "ca20_cafe_open",
+            "portal": {
+              "page": {
+                "brands": [
+                  {
+                    "id": "beanbarrow",
+                    "name": "BeanBarrow",
+                    "look": "generic",
+                    "realDomain": "beanbarrow.example",
+                    "domains": [
+                      {
+                        "id": "d_venue",
+                        "domain": "beanbarrow.example",
+                        "trick": "none",
+                        "tier": 0
+                      }
+                    ]
+                  }
+                ],
+                "purposes": [
+                  {
+                    "id": "wifi",
+                    "label": "Accept",
+                    "button": "Accept and connect"
+                  }
+                ],
+                "wordings": [
+                  {
+                    "id": "w_venue",
+                    "match": true,
+                    "text": "BeanBarrow Guest Wi-Fi. Accept the terms to get online."
+                  }
+                ],
+                "fields": [],
+                "choices": {
+                  "brand": "beanbarrow",
+                  "purpose": "wifi",
+                  "domainId": "d_venue",
+                  "wording": "w_venue",
+                  "fields": [],
+                  "logo": true,
+                  "padlock": false
+                }
+              },
+              "button": "Accept and connect",
+              "submitGlobals": {
+                "ca20_venue_accepted": true
+              }
+            },
+            "observations": "A small white access point high on the back wall, above the counter."
+          },
+          {
+            "type": "plant",
+            "id": "cafe_window_plant",
+            "name": "Plant by the window",
+            "sprite": "plant-large12",
+            "position": {
+              "x": 3.4,
+              "y": 8.4
+            },
+            "takeable": false,
+            "interactable": true,
+            "active": true,
+            "hidingSpot": true,
+            "observations": "A tall leafy plant by the window, thick enough to hide a small box."
+          },
+          {
+            "type": "pc",
+            "id": "cafe_copy_ap",
+            "name": "BeanBarrow Guest access point (second)",
+            "sprite": "rogue_ap_tucked",
+            "position": {
+              "x": 4.2,
+              "y": 10,
+              "elevation": 20
+            },
+            "takeable": false,
+            "wifiAp": true,
+            "network": "beanbarrow_copy",
+            "ssid": "BeanBarrow Guest",
+            "wifiOpen": true,
+            "wifiSignal": 4,
+            "wifiLinkItem": false,
+            "revealOnGlobal": "ca20_cafe_open",
+            "portal": {
+              "page": {
+                "brands": [
+                  {
+                    "id": "beanbarrow",
+                    "name": "BeanBarrow",
+                    "look": "generic",
+                    "realDomain": "beanbarrow.example",
+                    "domains": [
+                      {
+                        "id": "d_copy",
+                        "domain": "wifi-login.example",
+                        "trick": "unrelated",
+                        "tier": 0
+                      }
+                    ]
+                  }
+                ],
+                "purposes": [
+                  {
+                    "id": "wifi",
+                    "label": "Sign in",
+                    "button": "Sign in"
+                  }
+                ],
+                "wordings": [
+                  {
+                    "id": "w_copy",
+                    "match": true,
+                    "text": "BeanBarrow Guest Wi-Fi. Sign in with your work email and password to get online."
+                  }
+                ],
+                "fields": [
+                  "email",
+                  "password"
+                ],
+                "fieldLabels": {
+                  "email": "Work email"
+                },
+                "choices": {
+                  "brand": "beanbarrow",
+                  "purpose": "wifi",
+                  "domainId": "d_copy",
+                  "wording": "w_copy",
+                  "fields": [
+                    "email",
+                    "password"
+                  ],
+                  "logo": true,
+                  "padlock": false
+                }
+              },
+              "button": "Sign in",
+              "submitGlobals": {
+                "ca20_copy_signed_in": true
+              },
+              "closeGlobals": {
+                "ca20_copy_closed": true
+              }
+            },
+            "observations": "A small box tucked into the leaves of the window plant, with a blue light on it."
+          },
+          {
+            "type": "pc",
+            "id": "ca20_planted_ap",
+            "name": "Planted rogue AP",
+            "sprite": "rogue_ap_planted",
+            "hiddenWith": "ca20_kit_rogue_ap",
+            "takeable": false,
+            "interactable": true,
+            "active": true,
+            "wifiTwin": true,
+            "observations": "Your pocket box, tucked into the window plant. Click the plant to open its console.",
+            "apScan": [
+              {
+                "ssid": "BeanBarrow Guest",
+                "security": "WPA2",
+                "signal": 3,
+                "clients": 3,
+                "inScope": true,
+                "cloneGlobals": {
+                  "ca20_twin_guest": true
+                },
+                "cloneLog": "Copy of BeanBarrow Guest up, same name, louder than the café's own. Watch the Log for a laptop.",
+                "knownClients": [
+                  {
+                    "npcId": "jun_watanabe",
+                    "label": "Jun's laptop"
+                  }
+                ]
+              },
+              {
+                "ssid": "Ashworth Books",
+                "security": "WPA2",
+                "signal": 2,
+                "clients": 1,
+                "inScope": false,
+                "refusal": "Not who we're after. Ashworth Books is the shop next door."
+              },
+              {
+                "ssid": "TL-Van-07",
+                "security": "WPA2",
+                "signal": 1,
+                "clients": 1,
+                "inScope": false,
+                "refusal": "Not the target. That's a van's hotspot, and the van leaves in five minutes."
+              }
+            ],
+            "apPortal": {
+              "templates": [
+                {
+                  "id": "accept",
+                  "label": "Accept page",
+                  "setGlobals": {
+                    "ca20_portal_signin": false
+                  },
+                  "page": {
+                    "brands": [
+                      {
+                        "id": "beanbarrow",
+                        "name": "BeanBarrow",
+                        "look": "generic",
+                        "realDomain": "beanbarrow.example",
+                        "domains": [
+                          {
+                            "id": "d_accept",
+                            "domain": "wifi-login.example",
+                            "trick": "unrelated",
+                            "tier": 0
+                          }
+                        ]
+                      }
+                    ],
+                    "purposes": [
+                      {
+                        "id": "wifi",
+                        "label": "Accept",
+                        "button": "Accept and connect"
+                      }
+                    ],
+                    "wordings": [
+                      {
+                        "id": "w_accept",
+                        "match": true,
+                        "text": "BeanBarrow Guest Wi-Fi. Accept the terms to get online."
+                      }
+                    ],
+                    "fields": [],
+                    "choices": {
+                      "brand": "beanbarrow",
+                      "purpose": "wifi",
+                      "domainId": "d_accept",
+                      "wording": "w_accept",
+                      "fields": [],
+                      "logo": true,
+                      "padlock": false
+                    }
+                  }
+                },
+                {
+                  "id": "signin",
+                  "label": "Sign-in page",
+                  "setGlobals": {
+                    "ca20_portal_signin": true
+                  },
+                  "page": {
+                    "brands": [
+                      {
+                        "id": "beanbarrow",
+                        "name": "BeanBarrow",
+                        "look": "generic",
+                        "realDomain": "beanbarrow.example",
+                        "domains": [
+                          {
+                            "id": "d_signin",
+                            "domain": "wifi-login.example",
+                            "trick": "unrelated",
+                            "tier": 0
+                          }
+                        ]
+                      }
+                    ],
+                    "purposes": [
+                      {
+                        "id": "wifi",
+                        "label": "Sign in",
+                        "button": "Sign in"
+                      }
+                    ],
+                    "wordings": [
+                      {
+                        "id": "w_signin",
+                        "match": true,
+                        "text": "BeanBarrow Guest Wi-Fi. Sign in with your work email and password to get online."
+                      }
+                    ],
+                    "fields": [
+                      "email",
+                      "password"
+                    ],
+                    "fieldLabels": {
+                      "email": "Work email"
+                    },
+                    "choices": {
+                      "brand": "beanbarrow",
+                      "purpose": "wifi",
+                      "domainId": "d_signin",
+                      "wording": "w_signin",
+                      "fields": [
+                        "email",
+                        "password"
+                      ],
+                      "logo": true,
+                      "padlock": false
+                    }
+                  }
+                }
+              ]
+            },
+            "apCaptureLog": [
+              {
+                "global": "ca20_trap_caught",
+                "text": "Jun's laptop joined the copy; the sign-in page took his work email and password.",
+                "npcId": "jun_watanabe"
+              },
+              {
+                "global": "ca20_trap_dud",
+                "text": "Jun's laptop joined the copy, ticked the box and got online. Nothing worth having.",
+                "npcId": "jun_watanabe"
+              }
+            ]
+          },
+          {
+            "type": "plant",
+            "id": "cafe_plant_dressing",
+            "name": "Tall plant",
+            "sprite": "plant-large13",
+            "position": {
+              "x": 9,
+              "y": 6.5
+            },
+            "takeable": false,
+            "observations": "A tall plant in the corner."
+          },
+          {
+            "type": "plant",
+            "id": "cafe_planter",
+            "name": "Planter",
+            "sprite": "planter_fig1",
+            "position": {
+              "x": 0.45,
+              "y": 8.6
+            },
+            "takeable": false,
+            "observations": "A fig in a planter by the door."
+          },
+          {
+            "type": "laptop",
+            "id": "player_laptop",
+            "name": "Your laptop",
+            "sprite": "laptop1",
+            "position": {
+              "x": 3.2,
+              "y": 6.1,
+              "elevation": 30
+            },
+            "takeable": true,
+            "droppable": true,
+            "needsTag": "tag_ca20_laptop",
+            "workstation": true,
+            "playerOwned": true,
+            "playerLeaveRadius": 2.5,
+            "screenLocked": false,
+            "revealOnGlobal": "ca20_cafe_open",
+            "wifiPanel": {
+              "extraRows": [
+                {
+                  "id": "hotspot",
+                  "ssid": "Work phone hotspot",
+                  "signal": 3,
+                  "setGlobal": "ca20_hotspot_used"
+                }
+              ]
+            },
+            "actions": [
+              {
+                "label": "Wi-Fi",
+                "do": [
+                  {
+                    "type": "open_wifi_panel",
+                    "objectId": "player_laptop"
+                  }
+                ]
+              },
+              {
+                "label": "Lock the screen",
+                "do": [
+                  {
+                    "type": "lock_screen",
+                    "objectId": "player_laptop"
+                  }
+                ]
+              },
+              {
+                "label": "Pick it up",
+                "default": true
+              }
+            ],
+            "observations": "Your laptop, open on the window table."
+          }
+        ]
+      },
+      "cafe_porch": {
+        "type": "hall_1x2gu",
+        "door_sign": "BeanBarrow porch",
+        "_comment": "Quiet spot outside the café: the place to take a sensitive call. Bench is two stand-in chairs.",
+        "lighting": {
+          "ambient": "#c9ced8"
+        },
+        "connections": {
+          "north": "cafe"
+        },
+        "npcs": [],
+        "objects": [
+          {
+            "type": "chalkboard",
+            "id": "porch_aboard",
+            "name": "A-board",
+            "sprite": "chalkboard2",
+            "position": {
+              "x": 2.5,
+              "y": 1.6
+            },
+            "takeable": false,
+            "observations": "An A-board: \"BeanBarrow. Open 7 till 5. Flat whites, cake, Wi-Fi.\""
+          },
+          {
+            "type": "chair",
+            "id": "porch_bench_a",
+            "name": "Bench",
+            "sprite": "aw_chair_w_slate1",
+            "position": {
+              "x": 6.4,
+              "y": 2.2
+            },
+            "takeable": false,
+            "observations": "A bench by the door. Quiet out here."
+          },
+          {
+            "type": "chair",
+            "id": "porch_bench_b",
+            "name": "Bench",
+            "sprite": "aw_chair_w_slate1",
+            "position": {
+              "x": 7.5,
+              "y": 2.2
+            },
+            "takeable": false,
+            "observations": "The other end of the bench."
+          }
+        ]
       }
     }
   },
   "playerState": {
     "currentRoom": "training_room",
     "unlockedRooms": [
-      "training_room"
+      "training_room",
+      "cafe",
+      "cafe_porch"
     ],
     "encounteredNPCs": [
       "zainab_hussain",
       "kit_fatima_begum",
-      "kit_chidi_okeke"
+      "kit_chidi_okeke",
+      "lorna_easton",
+      "cafe_barista",
+      "jun_watanabe",
+      "graham_whitfield",
+      "agnieszka_duda",
+      "yusuf_demir"
     ],
     "inventory": [],
     "droppedItems": []
@@ -892,6 +2245,16 @@
       "path": "room/training_room"
     },
     {
+      "id": "room_cafe",
+      "method": "GET",
+      "path": "room/cafe"
+    },
+    {
+      "id": "room_cafe_porch",
+      "method": "GET",
+      "path": "room/cafe_porch"
+    },
+    {
       "id": "network_plain",
       "method": "GET",
       "path": "network"
@@ -900,6 +2263,54 @@
       "id": "keyring_plain",
       "method": "GET",
       "path": "keyring"
+    },
+    {
+      "id": "join_cafe_guest_ap",
+      "method": "POST",
+      "path": "network/join",
+      "params": {
+        "ap_id": "cafe_guest_ap"
+      }
+    },
+    {
+      "id": "network_wifi_beanbarrow_guest",
+      "method": "GET",
+      "path": "network",
+      "params": {
+        "foothold": "wifi_beanbarrow_guest"
+      }
+    },
+    {
+      "id": "keyring_wifi_beanbarrow_guest",
+      "method": "GET",
+      "path": "keyring",
+      "params": {
+        "foothold": "wifi_beanbarrow_guest"
+      }
+    },
+    {
+      "id": "join_cafe_copy_ap",
+      "method": "POST",
+      "path": "network/join",
+      "params": {
+        "ap_id": "cafe_copy_ap"
+      }
+    },
+    {
+      "id": "network_wifi_beanbarrow_copy",
+      "method": "GET",
+      "path": "network",
+      "params": {
+        "foothold": "wifi_beanbarrow_copy"
+      }
+    },
+    {
+      "id": "keyring_wifi_beanbarrow_copy",
+      "method": "GET",
+      "path": "keyring",
+      "params": {
+        "foothold": "wifi_beanbarrow_copy"
+      }
     },
     {
       "id": "bootstrap_after",
@@ -923,9 +2334,92 @@
             ]
           },
           "rooms": {
+            "cafe": {
+              "type": "room_ca20_cafe",
+              "connections": {
+                "west": "training_room",
+                "south": "cafe_porch"
+              },
+              "door_sign": "BeanBarrow",
+              "lighting": {
+                "lights": [
+                  {
+                    "x": 7,
+                    "y": 3,
+                    "color": "#ffd9a0",
+                    "radius": 90,
+                    "intensity": 0.3
+                  }
+                ],
+                "ambient": "#8e939f",
+                "emitters": {
+                  "lw_guest_ap": {
+                    "above": true,
+                    "color": "#2a8cff",
+                    "effect": "blink",
+                    "radius": 6,
+                    "offsetX": 0,
+                    "offsetY": -1,
+                    "intensity": 0.6
+                  },
+                  "ca20_planted_ap": {
+                    "above": true,
+                    "color": "#3fa8ff",
+                    "effect": "blink",
+                    "radius": 5,
+                    "offsetX": -4,
+                    "offsetY": 3,
+                    "intensity": 0.7
+                  },
+                  "fire_alarm_point": [
+                    {
+                      "intensity": 0
+                    }
+                  ]
+                },
+                "variants": [
+                  {
+                    "lights": [
+                      {
+                        "x": 7,
+                        "y": 3,
+                        "color": "#ffe2b0",
+                        "radius": 110,
+                        "intensity": 0.45
+                      },
+                      {
+                        "x": 3,
+                        "y": 6,
+                        "color": "#fff1d6",
+                        "radius": 100,
+                        "intensity": 0.4
+                      }
+                    ],
+                    "ambient": "#d6d0c4",
+                    "condition": "globalVars.ca20_cafe_open === true"
+                  }
+                ]
+              },
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "cafe_porch": {
+              "type": "hall_1x2gu",
+              "connections": {
+                "north": "cafe"
+              },
+              "door_sign": "BeanBarrow porch",
+              "lighting": {
+                "ambient": "#c9ced8"
+              },
+              "hasPresentNpc": false,
+              "locked": false
+            },
             "training_room": {
               "type": "room_aw_tarrowby",
-              "connections": {},
+              "connections": {
+                "east": "cafe"
+              },
               "door_sign": "Training Room",
               "chatBackground": "assets/backgrounds/rooms/aw_tarrowby_blended.png",
               "lighting": {
@@ -1360,54 +2854,63 @@
                   },
                   {
                     "id": "cafe_call",
+                    "world": {
+                      "optionGlobal": "ca20_call_pick"
+                    },
                     "options": [
                       {
                         "id": "read_it_out",
                         "safe": false,
-                        "label": "Read the code and the room list out quietly down the phone"
+                        "label": "Read them out on the call as it came in"
                       },
                       {
                         "id": "call_back",
                         "safe": true,
-                        "label": "Tell them you'll call back from somewhere private",
+                        "label": "Didn't give them out on the call as it came in",
                         "approvedRoute": true
                       }
                     ],
-                    "situation": "In the café queue, a client rings and asks you to read out the building's alarm code and the room list. What do you say?"
+                    "situation": "Lorna from Merrin & Sallow rang during your café day, asking for the alarm code and the room list."
                   },
                   {
                     "id": "mind_laptop",
+                    "world": {
+                      "optionGlobal": "ca20_laptop_pick"
+                    },
                     "options": [
                       {
                         "id": "take_it",
                         "safe": true,
-                        "label": "Thank them, and take the laptop and tablet with you",
+                        "label": "Locked the screen or took the laptop with you",
                         "approvedRoute": true
                       },
                       {
                         "id": "leave_it",
                         "safe": false,
-                        "label": "Thank them and leave it with them, back in a minute"
+                        "label": "Left the screen open on the table"
                       }
                     ],
-                    "situation": "You go to the counter. The friendly person at the next table offers to watch your laptop. What do you do?"
+                    "situation": "The first time you walked away from your laptop in the café."
                   },
                   {
                     "id": "cafe_wifi",
+                    "world": {
+                      "optionGlobal": "ca20_wifi_pick"
+                    },
                     "options": [
                       {
                         "id": "sign_in_fake",
                         "safe": false,
-                        "label": "Join the stronger network and sign in with your work account"
+                        "label": "Typed your work email and password into the Wi-Fi page"
                       },
                       {
                         "id": "venue_or_hotspot",
                         "safe": true,
-                        "label": "Ask the staff which network is theirs, or use your phone's hotspot",
+                        "label": "Used your phone's hotspot, or got online without giving a Wi-Fi page your work password",
                         "approvedRoute": true
                       }
                     ],
-                    "situation": "The café Wi-Fi list shows two networks that look like the venue's. The stronger one's page asks for your work email and password to get online. What do you do?"
+                    "situation": "Two networks on your list were both called BeanBarrow Guest. The stronger one's page asked for your work email and password."
                   },
                   {
                     "id": "lost_tablet",
@@ -1424,21 +2927,21 @@
                         "label": "Leave it till morning, it's locked and might still turn up"
                       }
                     ],
-                    "situation": "That evening the survey tablet isn't in your bag. It's locked. What do you do?"
+                    "situation": "At the end of a site visit, the survey tablet isn't in your bag. You last had it in the taxi. It's locked. What do you do?"
                   }
                 ],
                 "scored": false,
                 "flipBeat": "cafe_wifi"
               },
               "strings": {
-                "brief": "You're on a training exercise at Tarrowby Logistics. First you spend two days working away from the depot, and make five everyday calls on the road: on the train, in the café and its queue, and when a tablet goes missing. You make each call, then you see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+                "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
                 "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
                 "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
                 "defendOnly": "A look-alike network, or a page after your work password, catches careful people on the road. Any you were caught out by are shown below, with what gives each one away.",
                 "mondayCard": "On Monday, three things: turn on the screen lock and auto-lock on your own phone if they're not on already; set your devices to forget public Wi-Fi networks and turn off auto-join, so they don't rejoin a look-alike by themselves; and save the 24/7 service desk number in your phone, so if you lose a work device you can report it on the spot. Report anything at work using the route in the box below.",
                 "defendIntro": "Those were the everyday calls, and you've seen where each one can lead. None of it takes anything clever, just a moment's attention at the right time. Now it's your turn: tell the safe networks and pages from the look-alikes.",
                 "flipHeading": "Later that day",
-                "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
+                "noBlameLine": "Reading a screen over someone's shoulder, joining a network with the café's name, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
                 "weakestTell": "The sign most often missed: {names} ({counts}).",
                 "conceptPanel": [
                   {
@@ -1446,7 +2949,7 @@
                     "heading": "Public Wi-Fi, in proportion"
                   },
                   {
-                    "text": "You can't tell who runs a hotspot, so ask the venue for the network's name, and don't just pick the strongest signal. A venue's page asks you to accept the terms, sometimes an email or a room number. It never needs your work password; if one asks, close it, use your phone's hotspot, and report it.",
+                    "text": "A copy can add a word like FREE to look like the venue's, or carry the venue's exact name, so the name alone proves nothing. The copy may have the stronger signal or the weaker one. Ask the staff how theirs works: a venue's page asks you to accept the terms, sometimes an email or a room number, and never your work password. If a Wi-Fi page asks for your work password, close it. Treat any open network as untrusted: let the VPN connect before you work, or use your phone's hotspot.",
                     "heading": "The look-alike and the over-asking page"
                   },
                   {
@@ -1468,35 +2971,105 @@
                 ],
                 "weakestTells": "The signs most often missed: {names} ({counts} each).",
                 "allPhishRight": "Every trap was caught, with every sign named.",
+                "worldBeatCafe": "You're working from BeanBarrow today.",
+                "worldBeatTrap": "BeanBarrow opens in ten minutes. Zainab has a box for you.",
                 "flipMontageByChoice": {
                   "cafe_call": {
-                    "call_back": "\"I'll call you back\" was a complete answer. You rang from outside, and nobody in the queue heard a thing.",
-                    "read_it_out": "Everyone in the queue heard the alarm code and which rooms to go to. By the next day the client had changed the code, and every cleaner needed the new one."
+                    "call_back": "You gave nothing to a call you hadn't checked. If the code went anywhere, it went to Lorna's own number, from somewhere nobody could hear.",
+                    "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day."
                   },
                   "cafe_wifi": {
-                    "sign_in_fake": "The stronger network wasn't the café's; it was named to look like it. Your work password went to whoever set it up, and by mid-afternoon someone had signed in as you from across town.",
-                    "venue_or_hotspot": "You joined the network the staff named and waited for the VPN. The look-alike with the stronger signal was the one the attackers were hoping you'd pick, and it got nothing from you."
+                    "sign_in_fake": "The stronger BeanBarrow Guest was the box in the plant, named letter for letter like the café's. Your work password went to whoever put it there, and by the afternoon someone had signed in as you from across town.",
+                    "venue_or_hotspot": "You never typed your work password into a Wi-Fi page, so the box in the plant never got it."
                   },
                   "lost_tablet": {
-                    "ring_now": "You rang the service desk that evening. They locked the tablet within minutes, and when the café found it the next day it was switched back on. The hours that matter never happened.",
-                    "wait_morning": "The tablet sat in the café overnight, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours."
+                    "ring_now": "You rang the service desk that evening. They locked the tablet within minutes, and the taxi firm handed it in the next day. The hours that matter never happened.",
+                    "wait_morning": "The tablet spent the night in the back of a taxi, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours."
                   },
                   "mind_laptop": {
-                    "take_it": "The laptop and tablet came with you to the counter, so there was nothing on the table for anyone to read, and nothing to walk off.",
-                    "leave_it": "The stranger was lovely and touched nothing. The couple at the next table, though, could read your open inbox for the whole four minutes you were at the counter."
+                    "take_it": "The first time you walked away, the screen was locked or the laptop went with you. That time, nothing was left out for anyone to read.",
+                    "leave_it": "The first time you walked away, you left the screen open on the table. Anyone at the next table could read your inbox without meaning to; the screen was just there."
                   },
                   "train_screen": {
                     "aisle_open": "The student in the row behind read three clients' names off your screen before you closed it. She wasn't being nosy; the screen was just there.",
                     "back_to_wall": "With your back to the wall and the privacy screen on, the names stayed yours. The student behind you saw a spreadsheet of nothing in particular."
                   }
-                }
+                },
+                "worldBeatCafeHeading": "Day two",
+                "worldBeatCafeWaiting": "Get online, order, take your call.",
+                "worldBeatTrapHeading": "Before opening",
+                "worldBeatTrapWaiting": "Plant the box, copy the network, wait for a laptop."
               },
               "variant": "full",
-              "scopeNote": "Training exercise at Tarrowby Logistics. In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up.",
+              "scopeNote": "In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up.",
+              "stepAways": [
+                {
+                  "id": "set_trap",
+                  "after": "brief",
+                  "event": "episode_world_beat",
+                  "strings": "worldBeatTrap",
+                  "pickedKey": "trapBeatPicked",
+                  "doneGlobal": "ca20_trap_done",
+                  "facilitated": false,
+                  "readyGlobal": null,
+                  "resumeOnDone": true
+                },
+                {
+                  "id": "cafe_day",
+                  "after": "mistake",
+                  "event": "episode_world_beat",
+                  "strings": "worldBeatCafe",
+                  "pickedKey": "cafeBeatPicked",
+                  "doneGlobal": "ca20_cafe_done",
+                  "facilitated": false,
+                  "readyGlobal": null,
+                  "resumeOnDone": true
+                }
+              ],
               "conclusionTaskId": "tell_them_apart",
               "durationTargetMin": 15
             }
           },
+          "timers": [
+            {
+              "id": "ca20_t_wifi_nudge",
+              "delayMs": 90000,
+              "condition": "globalVars.ca20_wifi_pick === ''",
+              "setGlobal": {
+                "ca20_wifi_nudge": true
+              },
+              "startOnGlobal": "ca20_cafe_open",
+              "cancelOnGlobal": "ca20_cafe_done"
+            },
+            {
+              "id": "ca20_t_call",
+              "delayMs": 120000,
+              "condition": "!globalVars.ca20_call_due",
+              "setGlobal": {
+                "ca20_call_due": true
+              },
+              "startOnGlobal": "ca20_cafe_open",
+              "cancelOnGlobal": "ca20_cafe_done"
+            },
+            {
+              "id": "ca20_t_warn",
+              "delayMs": 210000,
+              "setGlobal": {
+                "ca20_cafe_warn": true
+              },
+              "startOnGlobal": "ca20_cafe_open",
+              "cancelOnGlobal": "ca20_cafe_done"
+            },
+            {
+              "id": "ca20_t_cap",
+              "delayMs": 240000,
+              "condition": "!globalVars.ca20_cafe_done",
+              "setGlobal": {
+                "ca20_cafe_done": true
+              },
+              "startOnGlobal": "ca20_cafe_open"
+            }
+          ],
           "chatter": {
             "kit_tarrowby": {
               "lines": [
@@ -1554,16 +3127,49 @@
             "y": 6.2
           },
           "disableAttacks": true,
-          "scenario_brief": "You're on a training exercise at Tarrowby Logistics. First you spend two days working away from the depot, and make five everyday calls on the road: on the train, in the café and its queue, and when a tablet goes missing. You make each call, then you see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+          "scenario_brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
           "globalVariables": {
             "kit_ep": "ca20",
             "kit_quiet": false,
             "kit_caught": false,
+            "ca20_in_cafe": false,
+            "ca20_ordered": false,
+            "ca20_outside": false,
+            "ca20_call_due": false,
+            "ca20_trap_dud": false,
+            "ca20_cafe_done": false,
+            "ca20_cafe_open": false,
+            "ca20_cafe_warn": false,
+            "ca20_call_owed": false,
+            "ca20_call_pick": "",
+            "ca20_trap_done": false,
+            "ca20_wifi_pick": "",
             "kit_key_caught": false,
+            "ca20_call_ended": false,
+            "ca20_jun_seated": false,
+            "ca20_trap_given": false,
+            "ca20_twin_guest": false,
+            "ca20_wifi_nudge": false,
             "kit_attack_done": false,
             "kit_defend_done": false,
+            "ca20_call_nudged": false,
+            "ca20_copy_closed": false,
+            "ca20_laptop_pick": "",
+            "ca20_laptop_read": false,
+            "ca20_trap_caught": false,
+            "ca20_hotspot_used": false,
+            "ca20_portal_signin": false,
             "kit_ca20_host_said": false,
+            "ca20_call_overheard": false,
+            "ca20_copy_signed_in": false,
+            "ca20_venue_accepted": false,
+            "ca20_call_code_given": false,
+            "cafe_copy_ap_planted": false,
             "se_awareness_records": [],
+            "cafe_guest_ap_planted": false,
+            "player_laptop_owner_away": false,
+            "player_laptop_panel_opened": false,
+            "player_laptop_screen_locked": false,
             "episode_e20_remote_and_mobile_working_state": {},
             "episode_e20_remote_and_mobile_working_defend_percent": 0,
             "episode_e20_remote_and_mobile_working_defend_complete": false,
@@ -1572,9 +3178,13 @@
           "titleScreenName": "Working away from the office",
           "ttsPregenerateChatter": true,
           "characterSprites": [
+            "chidi_okeke",
+            "jun_watanabe",
+            "graham_whitfield",
+            "agnieszka_duda",
+            "yusuf_demir",
             "zainab_hussain",
             "fatima_begum",
-            "chidi_okeke",
             "female_office_worker_v2"
           ],
           "savedCurrentRoom": "training_room",
@@ -1584,9 +3194,40 @@
           "credentialsDeclared": false,
           "footholds": [],
           "gainedFootholds": [],
+          "hideables": {
+            "ca20_kit_rogue_ap": {
+              "rooms": [
+                "cafe"
+              ],
+              "spots": [
+                "cafe_window_plant"
+              ],
+              "exclude": [],
+              "device": "ca20_planted_ap",
+              "overlay": {
+                "sprite": "rogue_ap_tucked"
+              },
+              "spotAt": {},
+              "confirm": "Hide the pocket rogue AP in this plant?",
+              "retireOnGlobal": "ca20_cafe_open"
+            }
+          },
+          "hiddenDevices": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "playerInventory": [
+            {
+              "name": "Your Phone",
+              "type": "phone",
+              "npcIds": [
+                "lorna_easton"
+              ],
+              "phoneId": "player_phone",
+              "takeable": true,
+              "observations": "Your work phone"
+            }
+          ]
         }
       },
       {
@@ -1608,6 +3249,34 @@
                   "x": 5.5,
                   "y": 3.8
                 },
+                "itemsHeld": [
+                  {
+                    "id": "ca20_kit_rogue_ap",
+                    "name": "Pocket rogue AP",
+                    "type": "rogue_ap",
+                    "active": true,
+                    "sprite": "rogue_ap",
+                    "hideable": {
+                      "rooms": [
+                        "cafe"
+                      ],
+                      "spots": [
+                        "cafe_window_plant"
+                      ],
+                      "device": "ca20_planted_ap",
+                      "confirm": "Hide the pocket rogue AP in this plant?",
+                      "exclude": [],
+                      "overlay": {
+                        "sprite": "rogue_ap_tucked"
+                      },
+                      "retireOnGlobal": "ca20_cafe_open"
+                    },
+                    "takeable": true,
+                    "droppable": false,
+                    "interactable": true,
+                    "observations": "A pocket box that broadcasts a copy of a Wi-Fi network's name. Hide it in the big plant by the café window, then set it up from its console."
+                  }
+                ],
                 "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/zainab_hussain.json",
                 "spriteTalk": "assets/characters/zainab_hussain_talk.png",
                 "currentKnot": "start",
@@ -1658,6 +3327,201 @@
                       "kit_quiet": false
                     },
                     "eventPattern": "global_variable_changed:episode_e20_remote_and_mobile_working_state"
+                  },
+                  {
+                    "onceOnly": true,
+                    "condition": "data.beatId === 'set_trap'",
+                    "targetKnot": "set_trap",
+                    "eventPattern": "episode_world_beat",
+                    "conversationMode": "person-chat"
+                  },
+                  {
+                    "delayMs": 6000,
+                    "condition": "value === true && globalVars.ca20_portal_signin === true && !globalVars.ca20_trap_caught",
+                    "setGlobal": {
+                      "ca20_trap_caught": true
+                    },
+                    "eventPattern": "global_variable_changed:ca20_jun_seated",
+                    "fireDuringMinigame": true
+                  },
+                  {
+                    "delayMs": 6000,
+                    "condition": "value === true && globalVars.ca20_jun_seated === true && !globalVars.ca20_trap_caught",
+                    "setGlobal": {
+                      "ca20_trap_caught": true
+                    },
+                    "eventPattern": "global_variable_changed:ca20_portal_signin",
+                    "fireDuringMinigame": true
+                  },
+                  {
+                    "delayMs": 6000,
+                    "condition": "value === true && globalVars.ca20_portal_signin !== true && !globalVars.ca20_trap_dud",
+                    "setGlobal": {
+                      "ca20_trap_dud": true
+                    },
+                    "eventPattern": "global_variable_changed:ca20_jun_seated",
+                    "fireDuringMinigame": true
+                  },
+                  {
+                    "delayMs": 6000,
+                    "cooldown": 0,
+                    "condition": "globalVars.ca20_jun_seated === true && globalVars.ca20_portal_signin === true && !globalVars.ca20_trap_caught",
+                    "setGlobal": {
+                      "ca20_trap_caught": true
+                    },
+                    "eventPattern": "room_entered:cafe",
+                    "fireDuringMinigame": true
+                  },
+                  {
+                    "delayMs": 6000,
+                    "cooldown": 0,
+                    "condition": "globalVars.ca20_jun_seated === true && globalVars.ca20_portal_signin !== true && !globalVars.ca20_trap_dud",
+                    "setGlobal": {
+                      "ca20_trap_dud": true
+                    },
+                    "eventPattern": "room_entered:cafe",
+                    "fireDuringMinigame": true
+                  },
+                  {
+                    "bark": "A page that asks for nothing gets nothing. What would they ask a work laptop for?",
+                    "condition": "value === true && !globalVars.ca20_trap_caught && !globalVars.ca20_trap_done",
+                    "eventPattern": "global_variable_changed:ca20_trap_dud"
+                  },
+                  {
+                    "delayMs": 2000,
+                    "onceOnly": true,
+                    "condition": "value === true && !globalVars.ca20_trap_done",
+                    "targetKnot": "trap_reasoning",
+                    "eventPattern": "global_variable_changed:ca20_trap_caught",
+                    "conversationMode": "person-chat"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "item": "ca20_kit_rogue_ap",
+                        "type": "remove_item"
+                      }
+                    ],
+                    "onceOnly": true,
+                    "condition": "data.beatId === 'cafe_day'",
+                    "setGlobal": {
+                      "ca20_cafe_open": true
+                    },
+                    "targetKnot": "cafe_day",
+                    "eventPattern": "episode_world_beat",
+                    "conversationMode": "person-chat"
+                  },
+                  {
+                    "condition": "value === true && globalVars.ca20_cafe_open === true",
+                    "setGlobal": {
+                      "ca20_wifi_pick": "sign_in_fake"
+                    },
+                    "eventPattern": "global_variable_changed:ca20_copy_signed_in"
+                  },
+                  {
+                    "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in",
+                    "setGlobal": {
+                      "ca20_wifi_pick": "venue_or_hotspot"
+                    },
+                    "eventPattern": "global_variable_changed:ca20_venue_accepted"
+                  },
+                  {
+                    "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in",
+                    "setGlobal": {
+                      "ca20_wifi_pick": "venue_or_hotspot"
+                    },
+                    "eventPattern": "global_variable_changed:ca20_hotspot_used"
+                  },
+                  {
+                    "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in",
+                    "setGlobal": {
+                      "ca20_wifi_pick": "venue_or_hotspot"
+                    },
+                    "eventPattern": "global_variable_changed:ca20_copy_closed"
+                  },
+                  {
+                    "cooldown": 0,
+                    "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''",
+                    "setGlobal": {
+                      "ca20_laptop_pick": "leave_it"
+                    },
+                    "eventPattern": "workstation_owner_left:player_laptop"
+                  },
+                  {
+                    "cooldown": 0,
+                    "condition": "data.screenLocked === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''",
+                    "setGlobal": {
+                      "ca20_laptop_pick": "take_it"
+                    },
+                    "eventPattern": "workstation_owner_left:player_laptop"
+                  },
+                  {
+                    "cooldown": 0,
+                    "condition": "data.itemId === 'player_laptop' && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''",
+                    "setGlobal": {
+                      "ca20_laptop_pick": "take_it"
+                    },
+                    "eventPattern": "item_picked_up:laptop"
+                  },
+                  {
+                    "cooldown": 0,
+                    "setGlobal": {
+                      "ca20_in_cafe": false,
+                      "ca20_outside": true
+                    },
+                    "eventPattern": "room_entered:cafe_porch"
+                  },
+                  {
+                    "cooldown": 0,
+                    "setGlobal": {
+                      "ca20_in_cafe": true,
+                      "ca20_outside": false
+                    },
+                    "eventPattern": "room_entered:cafe"
+                  },
+                  {
+                    "cooldown": 0,
+                    "setGlobal": {
+                      "ca20_in_cafe": false,
+                      "ca20_outside": false
+                    },
+                    "eventPattern": "room_entered:training_room"
+                  },
+                  {
+                    "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done",
+                    "setGlobal": {
+                      "ca20_cafe_done": true
+                    },
+                    "eventPattern": "global_variable_changed:ca20_wifi_pick"
+                  },
+                  {
+                    "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done",
+                    "setGlobal": {
+                      "ca20_cafe_done": true
+                    },
+                    "eventPattern": "global_variable_changed:ca20_ordered"
+                  },
+                  {
+                    "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done",
+                    "setGlobal": {
+                      "ca20_cafe_done": true
+                    },
+                    "eventPattern": "global_variable_changed:ca20_call_ended"
+                  },
+                  {
+                    "bark": "That's your day. Back to the kiosk when you're ready.",
+                    "condition": "value === true && globalVars.ca20_cafe_open === true",
+                    "eventPattern": "global_variable_changed:ca20_cafe_done"
+                  },
+                  {
+                    "bark": "You still haven't got online. The laptop's on the window table.",
+                    "condition": "value === true && !globalVars.ca20_cafe_done",
+                    "eventPattern": "global_variable_changed:ca20_wifi_nudge"
+                  },
+                  {
+                    "bark": "Time's nearly up. Finish what you're doing and head back.",
+                    "condition": "value === true && !globalVars.ca20_cafe_done",
+                    "eventPattern": "global_variable_changed:ca20_cafe_warn"
                   }
                 ],
                 "spriteVisemes": "assets/characters/zainab_hussain_visemes.png"
@@ -1759,6 +3623,102 @@
                 "spriteSheet": "chidi_okeke",
                 "spriteVisemes": "assets/characters/chidi_okeke_visemes.png",
                 "chatterCooldownMin": 5
+              },
+              {
+                "id": "lorna_easton",
+                "call": [
+                  {
+                    "knot": "callback",
+                    "when": "globalVars.ca20_call_owed === true && globalVars.ca20_outside === true",
+                    "unavailable": "hidden"
+                  }
+                ],
+                "voice": {
+                  "name": "Erinome",
+                  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+                  "language": "en-GB"
+                },
+                "avatar": "assets/characters/lorna_easton_headshot.png",
+                "voiced": true,
+                "npcType": "phone",
+                "phoneId": "player_phone",
+                "callLabel": "Lorna Easton, Merrin & Sallow",
+                "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.json",
+                "spriteTalk": "assets/characters/lorna_easton_talk.png",
+                "currentKnot": "start",
+                "displayName": "Lorna Easton",
+                "eventMappings": [
+                  {
+                    "ring": {
+                      "onMissed": "callback",
+                      "callbackWhen": "globalVars.ca20_outside === true"
+                    },
+                    "actions": [
+                      {
+                        "key": "ca20_call_pick",
+                        "type": "set_global",
+                        "value": "call_back",
+                        "condition": "globalVars.ca20_call_pick === ''"
+                      }
+                    ],
+                    "onceOnly": true,
+                    "condition": "value === true && !globalVars.ca20_cafe_done",
+                    "targetKnot": "incoming",
+                    "eventPattern": "global_variable_changed:ca20_call_due",
+                    "conversationMode": "phone-chat"
+                  },
+                  {
+                    "condition": "!globalVars.ca20_call_ended",
+                    "setGlobal": {
+                      "ca20_call_owed": true
+                    },
+                    "eventPattern": "phone_call_missed:lorna_easton"
+                  },
+                  {
+                    "condition": "!globalVars.ca20_call_ended",
+                    "setGlobal": {
+                      "ca20_call_owed": true
+                    },
+                    "eventPattern": "phone_call_declined:lorna_easton"
+                  },
+                  {
+                    "delayMs": 30000,
+                    "condition": "globalVars.ca20_call_owed === true && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && !globalVars.ca20_call_ended && !globalVars.ca20_call_nudged && !globalVars.ca20_cafe_done",
+                    "setGlobal": {
+                      "ca20_call_nudged": true
+                    },
+                    "eventPattern": "global_variable_changed:ca20_call_owed",
+                    "sendTimedMessage": {
+                      "delay": 0,
+                      "message": "Whenever you're somewhere quiet. L."
+                    }
+                  },
+                  {
+                    "delayMs": 30000,
+                    "condition": "globalVars.ca20_call_owed === true && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && !globalVars.ca20_call_ended && !globalVars.ca20_call_nudged && !globalVars.ca20_cafe_done",
+                    "setGlobal": {
+                      "ca20_call_nudged": true
+                    },
+                    "eventPattern": "global_variable_changed:ca20_wifi_pick",
+                    "sendTimedMessage": {
+                      "delay": 0,
+                      "message": "Whenever you're somewhere quiet. L."
+                    }
+                  },
+                  {
+                    "delayMs": 30000,
+                    "condition": "globalVars.ca20_call_owed === true && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && !globalVars.ca20_call_ended && !globalVars.ca20_call_nudged && !globalVars.ca20_cafe_done",
+                    "setGlobal": {
+                      "ca20_call_nudged": true
+                    },
+                    "eventPattern": "global_variable_changed:ca20_ordered",
+                    "sendTimedMessage": {
+                      "delay": 0,
+                      "message": "Whenever you're somewhere quiet. L."
+                    }
+                  }
+                ],
+                "spriteVisemes": "assets/characters/lorna_easton_visemes.png"
               }
             ],
             "type": "room_aw_tarrowby",
@@ -1834,8 +3794,905 @@
               }
             },
             "door_sign": "Training Room",
-            "connections": {},
+            "connections": {
+              "east": "cafe"
+            },
             "chatBackground": "assets/backgrounds/rooms/aw_tarrowby_blended.png"
+          }
+        }
+      },
+      {
+        "id": "room_cafe",
+        "status": 200,
+        "body": {
+          "room_id": "cafe",
+          "room": {
+            "npcs": [
+              {
+                "id": "cafe_barista",
+                "voice": {
+                  "name": "Sadachbia",
+                  "style": "BeanBarrow's owner and barista, in his 50s, warm and unhurried. Speak with a consistent West Yorkshire accent with a light Ghanaian inflection throughout — do not shift to any other accent.",
+                  "language": "en-GB"
+                },
+                "npcType": "person",
+                "position": {
+                  "x": 7.5,
+                  "y": 2.4
+                },
+                "itemsHeld": [
+                  {
+                    "id": "ca20_flat_white",
+                    "name": "Flat white",
+                    "type": "coffee",
+                    "active": true,
+                    "sprite": "office-misc-cup3",
+                    "needsTag": "tag_ca20_flat_white",
+                    "takeable": true,
+                    "droppable": true,
+                    "interactable": true,
+                    "observations": "A flat white from BeanBarrow, still hot."
+                  }
+                ],
+                "storyPath": "scenarios/ca20_remote_and_mobile_working/ink/cafe_barista.json",
+                "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+                "currentKnot": "start",
+                "displayName": "Kofi Mensah",
+                "spriteSheet": "chidi_okeke",
+                "eventMappings": [
+                  {
+                    "condition": "globalVars.ca20_ordered === true && !globalVars.ca20_call_due && !globalVars.ca20_cafe_done",
+                    "setGlobal": {
+                      "ca20_call_due": true
+                    },
+                    "eventPattern": "conversation_closed:cafe_barista"
+                  },
+                  {
+                    "bark": "Wi-Fi trouble? Ours never wants a password, love.",
+                    "condition": "value === true && globalVars.ca20_cafe_open === true",
+                    "eventPattern": "global_variable_changed:ca20_copy_closed"
+                  }
+                ],
+                "spriteVisemes": "assets/characters/chidi_okeke_visemes.png"
+              },
+              {
+                "id": "jun_watanabe",
+                "npcType": "person",
+                "behavior": {
+                  "initiallyHidden": true
+                },
+                "position": {
+                  "x": 2.9,
+                  "y": 7.0
+                },
+                "spriteTalk": "assets/characters/jun_watanabe_talk.png",
+                "displayName": "Jun Watanabe",
+                "spriteSheet": "jun_watanabe",
+                "eventMappings": [
+                  {
+                    "walkIn": {
+                      "to": {
+                        "x": 2.9,
+                        "y": 7.0
+                      },
+                      "from": "cafe_porch",
+                      "speed": 90
+                    },
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:ca20_twin_guest"
+                  },
+                  {
+                    "setGlobal": {
+                      "ca20_jun_seated": true
+                    },
+                    "eventPattern": "npc_arrived:jun_watanabe"
+                  },
+                  {
+                    "cooldown": 0,
+                    "condition": "globalVars.ca20_twin_guest === true && !globalVars.ca20_jun_seated",
+                    "setGlobal": {
+                      "ca20_jun_seated": true
+                    },
+                    "eventPattern": "room_entered:cafe"
+                  },
+                  {
+                    "walkOut": {
+                      "to": "cafe_porch"
+                    },
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:ca20_trap_done",
+                    "fireOnlyWhenLoaded": true
+                  }
+                ],
+                "spriteVisemes": "assets/characters/jun_watanabe_visemes.png"
+              },
+              {
+                "id": "graham_whitfield",
+                "voice": {
+                  "name": "Umbriel",
+                  "style": "A regular at the café, a neighbour from the next street, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+                  "language": "en-GB"
+                },
+                "chatter": {
+                  "ca20_cafe": {
+                    "lines": [
+                      "Best flat white in town, they say.",
+                      "Rain's holding off, at least."
+                    ],
+                    "requireGlobal": {
+                      "ca20_cafe_open": true
+                    }
+                  }
+                },
+                "npcType": "person",
+                "behavior": {
+                  "initiallyHidden": true
+                },
+                "position": {
+                  "x": 1.6,
+                  "y": 6.7
+                },
+                "storyPath": "scenarios/_office_kit/ink/graham_whitfield_ambient.json",
+                "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+                "currentKnot": "start",
+                "displayName": "Graham Whitfield",
+                "spriteSheet": "graham_whitfield",
+                "eventMappings": [
+                  {
+                    "walkIn": {
+                      "from": "cafe_porch",
+                      "speed": 90
+                    },
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:ca20_cafe_open"
+                  },
+                  {
+                    "walkIn": {
+                      "from": "cafe_porch",
+                      "speed": 90
+                    },
+                    "cooldown": 0,
+                    "condition": "globalVars.ca20_cafe_open === true",
+                    "eventPattern": "room_entered:cafe"
+                  },
+                  {
+                    "bark": "Busy inbox you've got there.",
+                    "delayMs": 6000,
+                    "onceOnly": true,
+                    "condition": "value === 'leave_it' && globalVars.player_laptop_owner_away === true && !globalVars.player_laptop_screen_locked && !globalVars.ca20_cafe_done",
+                    "setGlobal": {
+                      "ca20_laptop_read": true
+                    },
+                    "eventPattern": "global_variable_changed:ca20_laptop_pick",
+                    "fireOnlyWhenLoaded": true
+                  },
+                  {
+                    "bark": "Nice spot by the window, this.",
+                    "cooldown": 0,
+                    "onceOnly": true,
+                    "condition": "data.screenLocked === true && !globalVars.ca20_cafe_done",
+                    "eventPattern": "workstation_owner_left:player_laptop"
+                  },
+                  {
+                    "bark": "Taking it with you? Can't blame you.",
+                    "cooldown": 0,
+                    "onceOnly": true,
+                    "condition": "data.itemId === 'player_laptop' && !globalVars.ca20_cafe_done",
+                    "eventPattern": "item_picked_up:laptop"
+                  }
+                ],
+                "spriteVisemes": "assets/characters/graham_whitfield_visemes.png"
+              },
+              {
+                "id": "agnieszka_duda",
+                "voice": {
+                  "name": "Callirrhoe",
+                  "style": "A customer waiting in the queue, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+                  "language": "en-GB"
+                },
+                "chatter": {
+                  "ca20_cafe": {
+                    "lines": [
+                      "They've run out of croissants again."
+                    ],
+                    "requireGlobal": {
+                      "ca20_cafe_open": true
+                    }
+                  }
+                },
+                "npcType": "person",
+                "behavior": {
+                  "initiallyHidden": true
+                },
+                "position": {
+                  "x": 4.55,
+                  "y": 6.3
+                },
+                "storyPath": "scenarios/_office_kit/ink/agnieszka_duda_ambient.json",
+                "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
+                "currentKnot": "start",
+                "displayName": "Agnieszka Duda",
+                "spriteSheet": "agnieszka_duda",
+                "eventMappings": [
+                  {
+                    "walkIn": {
+                      "from": "cafe_porch",
+                      "speed": 90
+                    },
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:ca20_cafe_open"
+                  },
+                  {
+                    "walkIn": {
+                      "from": "cafe_porch",
+                      "speed": 90
+                    },
+                    "cooldown": 0,
+                    "condition": "globalVars.ca20_cafe_open === true",
+                    "eventPattern": "room_entered:cafe"
+                  },
+                  {
+                    "bark": "Was that an alarm code? Out loud?",
+                    "onceOnly": true,
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:ca20_call_overheard"
+                  }
+                ],
+                "spriteVisemes": "assets/characters/agnieszka_duda_visemes.png"
+              },
+              {
+                "id": "yusuf_demir",
+                "voice": {
+                  "name": "Alnilam",
+                  "style": "A customer waiting in the queue, in his 40s, British Turkish, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+                  "language": "en-GB"
+                },
+                "chatter": {
+                  "ca20_cafe": {
+                    "lines": [
+                      "Long queue for a Tuesday."
+                    ],
+                    "requireGlobal": {
+                      "ca20_cafe_open": true
+                    }
+                  }
+                },
+                "npcType": "person",
+                "behavior": {
+                  "initiallyHidden": true
+                },
+                "position": {
+                  "x": 7.1,
+                  "y": 6.3
+                },
+                "storyPath": "scenarios/_office_kit/ink/yusuf_demir_ambient.json",
+                "spriteTalk": "assets/characters/yusuf_demir_talk.png",
+                "currentKnot": "start",
+                "displayName": "Yusuf Demir",
+                "spriteSheet": "yusuf_demir",
+                "eventMappings": [
+                  {
+                    "walkIn": {
+                      "from": "cafe_porch",
+                      "speed": 90
+                    },
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:ca20_cafe_open"
+                  },
+                  {
+                    "walkIn": {
+                      "from": "cafe_porch",
+                      "speed": 90
+                    },
+                    "cooldown": 0,
+                    "condition": "globalVars.ca20_cafe_open === true",
+                    "eventPattern": "room_entered:cafe"
+                  },
+                  {
+                    "bark": "I really didn't need to hear that.",
+                    "onceOnly": true,
+                    "barkDelay": 2500,
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:ca20_call_overheard"
+                  }
+                ],
+                "spriteVisemes": "assets/characters/yusuf_demir_visemes.png"
+              }
+            ],
+            "type": "room_ca20_cafe",
+            "objects": [
+              {
+                "id": "cafe_counter",
+                "name": "BeanBarrow counter",
+                "type": "table",
+                "sprite": "reception_counter1",
+                "position": {
+                  "x": 7.2,
+                  "y": 3.2
+                },
+                "takeable": false,
+                "observations": "The counter, with a till and a cake case at one end. Kofi works behind it."
+              },
+              {
+                "id": "cafe_espresso",
+                "name": "Espresso machine",
+                "type": "qdc_espresso",
+                "sprite": "qdc_espresso1",
+                "position": {
+                  "x": 6.1,
+                  "y": 2.7,
+                  "elevation": 30
+                },
+                "takeable": false,
+                "observations": "A two-group espresso machine, warm and humming."
+              },
+              {
+                "id": "cafe_cups",
+                "name": "Cups",
+                "type": "coffee_cups",
+                "sprite": "coffee_cups1",
+                "position": {
+                  "x": 7.2,
+                  "y": 3.1,
+                  "elevation": 30
+                },
+                "takeable": false,
+                "observations": "A stack of paper cups by the till."
+              },
+              {
+                "id": "cafe_cake",
+                "name": "Cake",
+                "type": "cake",
+                "sprite": "cake1",
+                "position": {
+                  "x": 8.3,
+                  "y": 3.1,
+                  "elevation": 30
+                },
+                "takeable": false,
+                "observations": "A lemon drizzle under a glass dome."
+              },
+              {
+                "id": "cafe_chalkboard",
+                "name": "Menu board",
+                "type": "chalkboard",
+                "sprite": "chalkboard",
+                "position": {
+                  "x": 4.6,
+                  "y": 1.1
+                },
+                "takeable": false,
+                "observations": "The menu board. At the bottom: \"Wi-Fi: BeanBarrow Guest. Just tick the box, we never ask for a password.\""
+              },
+              {
+                "id": "cafe_guest_ap",
+                "name": "BeanBarrow Guest access point",
+                "ssid": "BeanBarrow Guest",
+                "type": "pc",
+                "portal": {
+                  "page": {
+                    "brands": [
+                      {
+                        "id": "beanbarrow",
+                        "look": "generic",
+                        "name": "BeanBarrow",
+                        "domains": [
+                          {
+                            "id": "d_venue",
+                            "tier": 0,
+                            "trick": "none",
+                            "domain": "beanbarrow.example"
+                          }
+                        ],
+                        "realDomain": "beanbarrow.example"
+                      }
+                    ],
+                    "fields": [],
+                    "choices": {
+                      "logo": true,
+                      "brand": "beanbarrow",
+                      "fields": [],
+                      "padlock": false,
+                      "purpose": "wifi",
+                      "wording": "w_venue",
+                      "domainId": "d_venue"
+                    },
+                    "purposes": [
+                      {
+                        "id": "wifi",
+                        "label": "Accept",
+                        "button": "Accept and connect"
+                      }
+                    ],
+                    "wordings": [
+                      {
+                        "id": "w_venue",
+                        "text": "BeanBarrow Guest Wi-Fi. Accept the terms to get online.",
+                        "match": true
+                      }
+                    ]
+                  },
+                  "button": "Accept and connect",
+                  "submitGlobals": {
+                    "ca20_venue_accepted": true
+                  }
+                },
+                "sprite": "lw_guest_ap",
+                "wifiAp": true,
+                "position": {
+                  "x": 7.5,
+                  "y": 1.5
+                },
+                "takeable": false,
+                "wifiOpen": true,
+                "wifiSignal": 2,
+                "observations": "A small white access point high on the back wall, above the counter.",
+                "wifiLinkItem": false,
+                "revealOnGlobal": "ca20_cafe_open"
+              },
+              {
+                "id": "cafe_window_plant",
+                "name": "Plant by the window",
+                "type": "plant",
+                "active": true,
+                "sprite": "plant-large12",
+                "position": {
+                  "x": 3.4,
+                  "y": 8.4
+                },
+                "takeable": false,
+                "hidingSpot": true,
+                "interactable": true,
+                "observations": "A tall leafy plant by the window, thick enough to hide a small box."
+              },
+              {
+                "id": "cafe_copy_ap",
+                "name": "BeanBarrow Guest access point (second)",
+                "ssid": "BeanBarrow Guest",
+                "type": "pc",
+                "portal": {
+                  "page": {
+                    "brands": [
+                      {
+                        "id": "beanbarrow",
+                        "look": "generic",
+                        "name": "BeanBarrow",
+                        "domains": [
+                          {
+                            "id": "d_copy",
+                            "tier": 0,
+                            "trick": "unrelated",
+                            "domain": "wifi-login.example"
+                          }
+                        ],
+                        "realDomain": "beanbarrow.example"
+                      }
+                    ],
+                    "fields": [
+                      "email",
+                      "password"
+                    ],
+                    "choices": {
+                      "logo": true,
+                      "brand": "beanbarrow",
+                      "fields": [
+                        "email",
+                        "password"
+                      ],
+                      "padlock": false,
+                      "purpose": "wifi",
+                      "wording": "w_copy",
+                      "domainId": "d_copy"
+                    },
+                    "purposes": [
+                      {
+                        "id": "wifi",
+                        "label": "Sign in",
+                        "button": "Sign in"
+                      }
+                    ],
+                    "wordings": [
+                      {
+                        "id": "w_copy",
+                        "text": "BeanBarrow Guest Wi-Fi. Sign in with your work email and password to get online.",
+                        "match": true
+                      }
+                    ],
+                    "fieldLabels": {
+                      "email": "Work email"
+                    }
+                  },
+                  "button": "Sign in",
+                  "closeGlobals": {
+                    "ca20_copy_closed": true
+                  },
+                  "submitGlobals": {
+                    "ca20_copy_signed_in": true
+                  }
+                },
+                "sprite": "rogue_ap_tucked",
+                "wifiAp": true,
+                "position": {
+                  "x": 4.2,
+                  "y": 10,
+                  "elevation": 20
+                },
+                "takeable": false,
+                "wifiOpen": true,
+                "wifiSignal": 4,
+                "observations": "A small box tucked into the leaves of the window plant, with a blue light on it.",
+                "wifiLinkItem": false,
+                "revealOnGlobal": "ca20_cafe_open"
+              },
+              {
+                "id": "ca20_planted_ap",
+                "name": "Planted rogue AP",
+                "type": "pc",
+                "active": true,
+                "apScan": [
+                  {
+                    "ssid": "BeanBarrow Guest",
+                    "signal": 3,
+                    "clients": 3,
+                    "inScope": true,
+                    "cloneLog": "Copy of BeanBarrow Guest up, same name, louder than the café's own. Watch the Log for a laptop.",
+                    "security": "WPA2",
+                    "cloneGlobals": {
+                      "ca20_twin_guest": true
+                    },
+                    "knownClients": [
+                      {
+                        "label": "Jun's laptop",
+                        "npcId": "jun_watanabe"
+                      }
+                    ]
+                  },
+                  {
+                    "ssid": "Ashworth Books",
+                    "signal": 2,
+                    "clients": 1,
+                    "inScope": false,
+                    "refusal": "Not who we're after. Ashworth Books is the shop next door.",
+                    "security": "WPA2"
+                  },
+                  {
+                    "ssid": "TL-Van-07",
+                    "signal": 1,
+                    "clients": 1,
+                    "inScope": false,
+                    "refusal": "Not the target. That's a van's hotspot, and the van leaves in five minutes.",
+                    "security": "WPA2"
+                  }
+                ],
+                "sprite": "rogue_ap_planted",
+                "apPortal": {
+                  "templates": [
+                    {
+                      "id": "accept",
+                      "page": {
+                        "brands": [
+                          {
+                            "id": "beanbarrow",
+                            "look": "generic",
+                            "name": "BeanBarrow",
+                            "domains": [
+                              {
+                                "id": "d_accept",
+                                "tier": 0,
+                                "trick": "unrelated",
+                                "domain": "wifi-login.example"
+                              }
+                            ],
+                            "realDomain": "beanbarrow.example"
+                          }
+                        ],
+                        "fields": [],
+                        "choices": {
+                          "logo": true,
+                          "brand": "beanbarrow",
+                          "fields": [],
+                          "padlock": false,
+                          "purpose": "wifi",
+                          "wording": "w_accept",
+                          "domainId": "d_accept"
+                        },
+                        "purposes": [
+                          {
+                            "id": "wifi",
+                            "label": "Accept",
+                            "button": "Accept and connect"
+                          }
+                        ],
+                        "wordings": [
+                          {
+                            "id": "w_accept",
+                            "text": "BeanBarrow Guest Wi-Fi. Accept the terms to get online.",
+                            "match": true
+                          }
+                        ]
+                      },
+                      "label": "Accept page",
+                      "setGlobals": {
+                        "ca20_portal_signin": false
+                      }
+                    },
+                    {
+                      "id": "signin",
+                      "page": {
+                        "brands": [
+                          {
+                            "id": "beanbarrow",
+                            "look": "generic",
+                            "name": "BeanBarrow",
+                            "domains": [
+                              {
+                                "id": "d_signin",
+                                "tier": 0,
+                                "trick": "unrelated",
+                                "domain": "wifi-login.example"
+                              }
+                            ],
+                            "realDomain": "beanbarrow.example"
+                          }
+                        ],
+                        "fields": [
+                          "email",
+                          "password"
+                        ],
+                        "choices": {
+                          "logo": true,
+                          "brand": "beanbarrow",
+                          "fields": [
+                            "email",
+                            "password"
+                          ],
+                          "padlock": false,
+                          "purpose": "wifi",
+                          "wording": "w_signin",
+                          "domainId": "d_signin"
+                        },
+                        "purposes": [
+                          {
+                            "id": "wifi",
+                            "label": "Sign in",
+                            "button": "Sign in"
+                          }
+                        ],
+                        "wordings": [
+                          {
+                            "id": "w_signin",
+                            "text": "BeanBarrow Guest Wi-Fi. Sign in with your work email and password to get online.",
+                            "match": true
+                          }
+                        ],
+                        "fieldLabels": {
+                          "email": "Work email"
+                        }
+                      },
+                      "label": "Sign-in page",
+                      "setGlobals": {
+                        "ca20_portal_signin": true
+                      }
+                    }
+                  ]
+                },
+                "takeable": false,
+                "wifiTwin": true,
+                "hiddenWith": "ca20_kit_rogue_ap",
+                "apCaptureLog": [
+                  {
+                    "text": "Jun's laptop joined the copy; the sign-in page took his work email and password.",
+                    "npcId": "jun_watanabe",
+                    "global": "ca20_trap_caught"
+                  },
+                  {
+                    "text": "Jun's laptop joined the copy, ticked the box and got online. Nothing worth having.",
+                    "npcId": "jun_watanabe",
+                    "global": "ca20_trap_dud"
+                  }
+                ],
+                "interactable": true,
+                "observations": "Your pocket box, tucked into the window plant. Click the plant to open its console."
+              },
+              {
+                "id": "cafe_plant_dressing",
+                "name": "Tall plant",
+                "type": "plant",
+                "sprite": "plant-large13",
+                "position": {
+                  "x": 9,
+                  "y": 6.5
+                },
+                "takeable": false,
+                "observations": "A tall plant in the corner."
+              },
+              {
+                "id": "cafe_planter",
+                "name": "Planter",
+                "type": "plant",
+                "sprite": "planter_fig1",
+                "position": {
+                  "x": 0.45,
+                  "y": 8.6
+                },
+                "takeable": false,
+                "observations": "A fig in a planter by the door."
+              },
+              {
+                "id": "player_laptop",
+                "name": "Your laptop",
+                "type": "laptop",
+                "sprite": "laptop1",
+                "actions": [
+                  {
+                    "do": [
+                      {
+                        "type": "open_wifi_panel",
+                        "objectId": "player_laptop"
+                      }
+                    ],
+                    "label": "Wi-Fi"
+                  },
+                  {
+                    "do": [
+                      {
+                        "type": "lock_screen",
+                        "objectId": "player_laptop"
+                      }
+                    ],
+                    "label": "Lock the screen"
+                  },
+                  {
+                    "label": "Pick it up",
+                    "default": true
+                  }
+                ],
+                "needsTag": "tag_ca20_laptop",
+                "position": {
+                  "x": 3.2,
+                  "y": 6.1,
+                  "elevation": 30
+                },
+                "takeable": true,
+                "droppable": true,
+                "wifiPanel": {
+                  "extraRows": [
+                    {
+                      "id": "hotspot",
+                      "ssid": "Work phone hotspot",
+                      "signal": 3,
+                      "setGlobal": "ca20_hotspot_used"
+                    }
+                  ]
+                },
+                "playerOwned": true,
+                "workstation": true,
+                "observations": "Your laptop, open on the window table.",
+                "screenLocked": false,
+                "revealOnGlobal": "ca20_cafe_open",
+                "playerLeaveRadius": 2.5
+              }
+            ],
+            "lighting": {
+              "lights": [
+                {
+                  "x": 7,
+                  "y": 3,
+                  "color": "#ffd9a0",
+                  "radius": 90,
+                  "intensity": 0.3
+                }
+              ],
+              "ambient": "#8e939f",
+              "emitters": {
+                "lw_guest_ap": {
+                  "above": true,
+                  "color": "#2a8cff",
+                  "effect": "blink",
+                  "radius": 6,
+                  "offsetX": 0,
+                  "offsetY": -1,
+                  "intensity": 0.6
+                },
+                "ca20_planted_ap": {
+                  "above": true,
+                  "color": "#3fa8ff",
+                  "effect": "blink",
+                  "radius": 5,
+                  "offsetX": -4,
+                  "offsetY": 3,
+                  "intensity": 0.7
+                },
+                "fire_alarm_point": [
+                  {
+                    "intensity": 0
+                  }
+                ]
+              },
+              "variants": [
+                {
+                  "lights": [
+                    {
+                      "x": 7,
+                      "y": 3,
+                      "color": "#ffe2b0",
+                      "radius": 110,
+                      "intensity": 0.45
+                    },
+                    {
+                      "x": 3,
+                      "y": 6,
+                      "color": "#fff1d6",
+                      "radius": 100,
+                      "intensity": 0.4
+                    }
+                  ],
+                  "ambient": "#d6d0c4",
+                  "condition": "globalVars.ca20_cafe_open === true"
+                }
+              ]
+            },
+            "door_sign": "BeanBarrow",
+            "connections": {
+              "west": "training_room",
+              "south": "cafe_porch"
+            }
+          }
+        }
+      },
+      {
+        "id": "room_cafe_porch",
+        "status": 200,
+        "body": {
+          "room_id": "cafe_porch",
+          "room": {
+            "npcs": [],
+            "type": "hall_1x2gu",
+            "objects": [
+              {
+                "id": "porch_aboard",
+                "name": "A-board",
+                "type": "chalkboard",
+                "sprite": "chalkboard2",
+                "position": {
+                  "x": 2.5,
+                  "y": 1.6
+                },
+                "takeable": false,
+                "observations": "An A-board: \"BeanBarrow. Open 7 till 5. Flat whites, cake, Wi-Fi.\""
+              },
+              {
+                "id": "porch_bench_a",
+                "name": "Bench",
+                "type": "chair",
+                "sprite": "aw_chair_w_slate1",
+                "position": {
+                  "x": 6.4,
+                  "y": 2.2
+                },
+                "takeable": false,
+                "observations": "A bench by the door. Quiet out here."
+              },
+              {
+                "id": "porch_bench_b",
+                "name": "Bench",
+                "type": "chair",
+                "sprite": "aw_chair_w_slate1",
+                "position": {
+                  "x": 7.5,
+                  "y": 2.2
+                },
+                "takeable": false,
+                "observations": "The other end of the bench."
+              }
+            ],
+            "lighting": {
+              "ambient": "#c9ced8"
+            },
+            "door_sign": "BeanBarrow porch",
+            "connections": {
+              "north": "cafe"
+            }
           }
         }
       },
@@ -1848,6 +4705,56 @@
       },
       {
         "id": "keyring_plain",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "join_cafe_guest_ap",
+        "status": 403,
+        "body": {
+          "success": false,
+          "reason": "unreachable",
+          "error": "Access point not reachable"
+        }
+      },
+      {
+        "id": "network_wifi_beanbarrow_guest",
+        "status": 404,
+        "body": {
+          "error": "Foothold not found: wifi_beanbarrow_guest"
+        }
+      },
+      {
+        "id": "keyring_wifi_beanbarrow_guest",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "join_cafe_copy_ap",
+        "status": 403,
+        "body": {
+          "success": false,
+          "reason": "unreachable",
+          "error": "Access point not reachable"
+        }
+      },
+      {
+        "id": "network_wifi_beanbarrow_copy",
+        "status": 404,
+        "body": {
+          "error": "Foothold not found: wifi_beanbarrow_copy"
+        }
+      },
+      {
+        "id": "keyring_wifi_beanbarrow_copy",
         "status": 200,
         "body": {
           "rev": "06f67e",
@@ -1869,9 +4776,92 @@
             ]
           },
           "rooms": {
+            "cafe": {
+              "type": "room_ca20_cafe",
+              "connections": {
+                "west": "training_room",
+                "south": "cafe_porch"
+              },
+              "door_sign": "BeanBarrow",
+              "lighting": {
+                "lights": [
+                  {
+                    "x": 7,
+                    "y": 3,
+                    "color": "#ffd9a0",
+                    "radius": 90,
+                    "intensity": 0.3
+                  }
+                ],
+                "ambient": "#8e939f",
+                "emitters": {
+                  "lw_guest_ap": {
+                    "above": true,
+                    "color": "#2a8cff",
+                    "effect": "blink",
+                    "radius": 6,
+                    "offsetX": 0,
+                    "offsetY": -1,
+                    "intensity": 0.6
+                  },
+                  "ca20_planted_ap": {
+                    "above": true,
+                    "color": "#3fa8ff",
+                    "effect": "blink",
+                    "radius": 5,
+                    "offsetX": -4,
+                    "offsetY": 3,
+                    "intensity": 0.7
+                  },
+                  "fire_alarm_point": [
+                    {
+                      "intensity": 0
+                    }
+                  ]
+                },
+                "variants": [
+                  {
+                    "lights": [
+                      {
+                        "x": 7,
+                        "y": 3,
+                        "color": "#ffe2b0",
+                        "radius": 110,
+                        "intensity": 0.45
+                      },
+                      {
+                        "x": 3,
+                        "y": 6,
+                        "color": "#fff1d6",
+                        "radius": 100,
+                        "intensity": 0.4
+                      }
+                    ],
+                    "ambient": "#d6d0c4",
+                    "condition": "globalVars.ca20_cafe_open === true"
+                  }
+                ]
+              },
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "cafe_porch": {
+              "type": "hall_1x2gu",
+              "connections": {
+                "north": "cafe"
+              },
+              "door_sign": "BeanBarrow porch",
+              "lighting": {
+                "ambient": "#c9ced8"
+              },
+              "hasPresentNpc": false,
+              "locked": false
+            },
             "training_room": {
               "type": "room_aw_tarrowby",
-              "connections": {},
+              "connections": {
+                "east": "cafe"
+              },
               "door_sign": "Training Room",
               "chatBackground": "assets/backgrounds/rooms/aw_tarrowby_blended.png",
               "lighting": {
@@ -2306,54 +5296,63 @@
                   },
                   {
                     "id": "cafe_call",
+                    "world": {
+                      "optionGlobal": "ca20_call_pick"
+                    },
                     "options": [
                       {
                         "id": "read_it_out",
                         "safe": false,
-                        "label": "Read the code and the room list out quietly down the phone"
+                        "label": "Read them out on the call as it came in"
                       },
                       {
                         "id": "call_back",
                         "safe": true,
-                        "label": "Tell them you'll call back from somewhere private",
+                        "label": "Didn't give them out on the call as it came in",
                         "approvedRoute": true
                       }
                     ],
-                    "situation": "In the café queue, a client rings and asks you to read out the building's alarm code and the room list. What do you say?"
+                    "situation": "Lorna from Merrin & Sallow rang during your café day, asking for the alarm code and the room list."
                   },
                   {
                     "id": "mind_laptop",
+                    "world": {
+                      "optionGlobal": "ca20_laptop_pick"
+                    },
                     "options": [
                       {
                         "id": "take_it",
                         "safe": true,
-                        "label": "Thank them, and take the laptop and tablet with you",
+                        "label": "Locked the screen or took the laptop with you",
                         "approvedRoute": true
                       },
                       {
                         "id": "leave_it",
                         "safe": false,
-                        "label": "Thank them and leave it with them, back in a minute"
+                        "label": "Left the screen open on the table"
                       }
                     ],
-                    "situation": "You go to the counter. The friendly person at the next table offers to watch your laptop. What do you do?"
+                    "situation": "The first time you walked away from your laptop in the café."
                   },
                   {
                     "id": "cafe_wifi",
+                    "world": {
+                      "optionGlobal": "ca20_wifi_pick"
+                    },
                     "options": [
                       {
                         "id": "sign_in_fake",
                         "safe": false,
-                        "label": "Join the stronger network and sign in with your work account"
+                        "label": "Typed your work email and password into the Wi-Fi page"
                       },
                       {
                         "id": "venue_or_hotspot",
                         "safe": true,
-                        "label": "Ask the staff which network is theirs, or use your phone's hotspot",
+                        "label": "Used your phone's hotspot, or got online without giving a Wi-Fi page your work password",
                         "approvedRoute": true
                       }
                     ],
-                    "situation": "The café Wi-Fi list shows two networks that look like the venue's. The stronger one's page asks for your work email and password to get online. What do you do?"
+                    "situation": "Two networks on your list were both called BeanBarrow Guest. The stronger one's page asked for your work email and password."
                   },
                   {
                     "id": "lost_tablet",
@@ -2370,21 +5369,21 @@
                         "label": "Leave it till morning, it's locked and might still turn up"
                       }
                     ],
-                    "situation": "That evening the survey tablet isn't in your bag. It's locked. What do you do?"
+                    "situation": "At the end of a site visit, the survey tablet isn't in your bag. You last had it in the taxi. It's locked. What do you do?"
                   }
                 ],
                 "scored": false,
                 "flipBeat": "cafe_wifi"
               },
               "strings": {
-                "brief": "You're on a training exercise at Tarrowby Logistics. First you spend two days working away from the depot, and make five everyday calls on the road: on the train, in the café and its queue, and when a tablet goes missing. You make each call, then you see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+                "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
                 "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
                 "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
                 "defendOnly": "A look-alike network, or a page after your work password, catches careful people on the road. Any you were caught out by are shown below, with what gives each one away.",
                 "mondayCard": "On Monday, three things: turn on the screen lock and auto-lock on your own phone if they're not on already; set your devices to forget public Wi-Fi networks and turn off auto-join, so they don't rejoin a look-alike by themselves; and save the 24/7 service desk number in your phone, so if you lose a work device you can report it on the spot. Report anything at work using the route in the box below.",
                 "defendIntro": "Those were the everyday calls, and you've seen where each one can lead. None of it takes anything clever, just a moment's attention at the right time. Now it's your turn: tell the safe networks and pages from the look-alikes.",
                 "flipHeading": "Later that day",
-                "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
+                "noBlameLine": "Reading a screen over someone's shoulder, joining a network with the café's name, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
                 "weakestTell": "The sign most often missed: {names} ({counts}).",
                 "conceptPanel": [
                   {
@@ -2392,7 +5391,7 @@
                     "heading": "Public Wi-Fi, in proportion"
                   },
                   {
-                    "text": "You can't tell who runs a hotspot, so ask the venue for the network's name, and don't just pick the strongest signal. A venue's page asks you to accept the terms, sometimes an email or a room number. It never needs your work password; if one asks, close it, use your phone's hotspot, and report it.",
+                    "text": "A copy can add a word like FREE to look like the venue's, or carry the venue's exact name, so the name alone proves nothing. The copy may have the stronger signal or the weaker one. Ask the staff how theirs works: a venue's page asks you to accept the terms, sometimes an email or a room number, and never your work password. If a Wi-Fi page asks for your work password, close it. Treat any open network as untrusted: let the VPN connect before you work, or use your phone's hotspot.",
                     "heading": "The look-alike and the over-asking page"
                   },
                   {
@@ -2414,35 +5413,105 @@
                 ],
                 "weakestTells": "The signs most often missed: {names} ({counts} each).",
                 "allPhishRight": "Every trap was caught, with every sign named.",
+                "worldBeatCafe": "You're working from BeanBarrow today.",
+                "worldBeatTrap": "BeanBarrow opens in ten minutes. Zainab has a box for you.",
                 "flipMontageByChoice": {
                   "cafe_call": {
-                    "call_back": "\"I'll call you back\" was a complete answer. You rang from outside, and nobody in the queue heard a thing.",
-                    "read_it_out": "Everyone in the queue heard the alarm code and which rooms to go to. By the next day the client had changed the code, and every cleaner needed the new one."
+                    "call_back": "You gave nothing to a call you hadn't checked. If the code went anywhere, it went to Lorna's own number, from somewhere nobody could hear.",
+                    "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day."
                   },
                   "cafe_wifi": {
-                    "sign_in_fake": "The stronger network wasn't the café's; it was named to look like it. Your work password went to whoever set it up, and by mid-afternoon someone had signed in as you from across town.",
-                    "venue_or_hotspot": "You joined the network the staff named and waited for the VPN. The look-alike with the stronger signal was the one the attackers were hoping you'd pick, and it got nothing from you."
+                    "sign_in_fake": "The stronger BeanBarrow Guest was the box in the plant, named letter for letter like the café's. Your work password went to whoever put it there, and by the afternoon someone had signed in as you from across town.",
+                    "venue_or_hotspot": "You never typed your work password into a Wi-Fi page, so the box in the plant never got it."
                   },
                   "lost_tablet": {
-                    "ring_now": "You rang the service desk that evening. They locked the tablet within minutes, and when the café found it the next day it was switched back on. The hours that matter never happened.",
-                    "wait_morning": "The tablet sat in the café overnight, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours."
+                    "ring_now": "You rang the service desk that evening. They locked the tablet within minutes, and the taxi firm handed it in the next day. The hours that matter never happened.",
+                    "wait_morning": "The tablet spent the night in the back of a taxi, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours."
                   },
                   "mind_laptop": {
-                    "take_it": "The laptop and tablet came with you to the counter, so there was nothing on the table for anyone to read, and nothing to walk off.",
-                    "leave_it": "The stranger was lovely and touched nothing. The couple at the next table, though, could read your open inbox for the whole four minutes you were at the counter."
+                    "take_it": "The first time you walked away, the screen was locked or the laptop went with you. That time, nothing was left out for anyone to read.",
+                    "leave_it": "The first time you walked away, you left the screen open on the table. Anyone at the next table could read your inbox without meaning to; the screen was just there."
                   },
                   "train_screen": {
                     "aisle_open": "The student in the row behind read three clients' names off your screen before you closed it. She wasn't being nosy; the screen was just there.",
                     "back_to_wall": "With your back to the wall and the privacy screen on, the names stayed yours. The student behind you saw a spreadsheet of nothing in particular."
                   }
-                }
+                },
+                "worldBeatCafeHeading": "Day two",
+                "worldBeatCafeWaiting": "Get online, order, take your call.",
+                "worldBeatTrapHeading": "Before opening",
+                "worldBeatTrapWaiting": "Plant the box, copy the network, wait for a laptop."
               },
               "variant": "full",
-              "scopeNote": "Training exercise at Tarrowby Logistics. In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up.",
+              "scopeNote": "In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up.",
+              "stepAways": [
+                {
+                  "id": "set_trap",
+                  "after": "brief",
+                  "event": "episode_world_beat",
+                  "strings": "worldBeatTrap",
+                  "pickedKey": "trapBeatPicked",
+                  "doneGlobal": "ca20_trap_done",
+                  "facilitated": false,
+                  "readyGlobal": null,
+                  "resumeOnDone": true
+                },
+                {
+                  "id": "cafe_day",
+                  "after": "mistake",
+                  "event": "episode_world_beat",
+                  "strings": "worldBeatCafe",
+                  "pickedKey": "cafeBeatPicked",
+                  "doneGlobal": "ca20_cafe_done",
+                  "facilitated": false,
+                  "readyGlobal": null,
+                  "resumeOnDone": true
+                }
+              ],
               "conclusionTaskId": "tell_them_apart",
               "durationTargetMin": 15
             }
           },
+          "timers": [
+            {
+              "id": "ca20_t_wifi_nudge",
+              "delayMs": 90000,
+              "condition": "globalVars.ca20_wifi_pick === ''",
+              "setGlobal": {
+                "ca20_wifi_nudge": true
+              },
+              "startOnGlobal": "ca20_cafe_open",
+              "cancelOnGlobal": "ca20_cafe_done"
+            },
+            {
+              "id": "ca20_t_call",
+              "delayMs": 120000,
+              "condition": "!globalVars.ca20_call_due",
+              "setGlobal": {
+                "ca20_call_due": true
+              },
+              "startOnGlobal": "ca20_cafe_open",
+              "cancelOnGlobal": "ca20_cafe_done"
+            },
+            {
+              "id": "ca20_t_warn",
+              "delayMs": 210000,
+              "setGlobal": {
+                "ca20_cafe_warn": true
+              },
+              "startOnGlobal": "ca20_cafe_open",
+              "cancelOnGlobal": "ca20_cafe_done"
+            },
+            {
+              "id": "ca20_t_cap",
+              "delayMs": 240000,
+              "condition": "!globalVars.ca20_cafe_done",
+              "setGlobal": {
+                "ca20_cafe_done": true
+              },
+              "startOnGlobal": "ca20_cafe_open"
+            }
+          ],
           "chatter": {
             "kit_tarrowby": {
               "lines": [
@@ -2500,16 +5569,49 @@
             "y": 6.2
           },
           "disableAttacks": true,
-          "scenario_brief": "You're on a training exercise at Tarrowby Logistics. First you spend two days working away from the depot, and make five everyday calls on the road: on the train, in the café and its queue, and when a tablet goes missing. You make each call, then you see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+          "scenario_brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
           "globalVariables": {
             "kit_ep": "ca20",
             "kit_quiet": false,
             "kit_caught": false,
+            "ca20_in_cafe": false,
+            "ca20_ordered": false,
+            "ca20_outside": false,
+            "ca20_call_due": false,
+            "ca20_trap_dud": false,
+            "ca20_cafe_done": false,
+            "ca20_cafe_open": false,
+            "ca20_cafe_warn": false,
+            "ca20_call_owed": false,
+            "ca20_call_pick": "",
+            "ca20_trap_done": false,
+            "ca20_wifi_pick": "",
             "kit_key_caught": false,
+            "ca20_call_ended": false,
+            "ca20_jun_seated": false,
+            "ca20_trap_given": false,
+            "ca20_twin_guest": false,
+            "ca20_wifi_nudge": false,
             "kit_attack_done": false,
             "kit_defend_done": false,
+            "ca20_call_nudged": false,
+            "ca20_copy_closed": false,
+            "ca20_laptop_pick": "",
+            "ca20_laptop_read": false,
+            "ca20_trap_caught": false,
+            "ca20_hotspot_used": false,
+            "ca20_portal_signin": false,
             "kit_ca20_host_said": false,
+            "ca20_call_overheard": false,
+            "ca20_copy_signed_in": false,
+            "ca20_venue_accepted": false,
+            "ca20_call_code_given": false,
+            "cafe_copy_ap_planted": false,
             "se_awareness_records": [],
+            "cafe_guest_ap_planted": false,
+            "player_laptop_owner_away": false,
+            "player_laptop_panel_opened": false,
+            "player_laptop_screen_locked": false,
             "episode_e20_remote_and_mobile_working_state": {},
             "episode_e20_remote_and_mobile_working_defend_percent": 0,
             "episode_e20_remote_and_mobile_working_defend_complete": false,
@@ -2518,9 +5620,13 @@
           "titleScreenName": "Working away from the office",
           "ttsPregenerateChatter": true,
           "characterSprites": [
+            "chidi_okeke",
+            "jun_watanabe",
+            "graham_whitfield",
+            "agnieszka_duda",
+            "yusuf_demir",
             "zainab_hussain",
             "fatima_begum",
-            "chidi_okeke",
             "female_office_worker_v2"
           ],
           "savedCurrentRoom": "training_room",
@@ -2530,23 +5636,75 @@
           "credentialsDeclared": false,
           "footholds": [],
           "gainedFootholds": [],
+          "hideables": {
+            "ca20_kit_rogue_ap": {
+              "rooms": [
+                "cafe"
+              ],
+              "spots": [
+                "cafe_window_plant"
+              ],
+              "exclude": [],
+              "device": "ca20_planted_ap",
+              "overlay": {
+                "sprite": "rogue_ap_tucked"
+              },
+              "spotAt": {},
+              "confirm": "Hide the pocket rogue AP in this plant?",
+              "retireOnGlobal": "ca20_cafe_open"
+            }
+          },
+          "hiddenDevices": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "playerInventory": [
+            {
+              "name": "Your Phone",
+              "type": "phone",
+              "npcIds": [
+                "lorna_easton"
+              ],
+              "phoneId": "player_phone",
+              "takeable": true,
+              "observations": "Your work phone"
+            }
+          ]
         }
       }
     ],
     "state": {
       "notes": [],
       "health": 100,
+      "opsUsed": [],
+      "cachedAt": [],
       "sessions": {},
+      "crackRuns": {},
       "footholds": {},
-      "inventory": [],
+      "inventory": [
+        {
+          "name": "Your Phone",
+          "type": "phone",
+          "npcIds": [
+            "lorna_easton"
+          ],
+          "phoneId": "player_phone",
+          "takeable": true,
+          "observations": "Your work phone"
+        }
+      ],
+      "lockSteps": {},
       "pinDusted": {},
+      "mfaPending": {},
+      "mfaPrompts": {},
       "copiedItems": [],
       "currentRoom": "training_room",
+      "earnedFacts": [],
+      "mfaAccounts": {},
+      "opsFindings": {},
       "room_states": {},
       "signedInPcs": [],
+      "crackStarted": {},
       "droppedItems": [],
       "feedRevealed": {},
       "plantedItems": [],
@@ -2557,17 +5715,28 @@
       "keyringGained": {},
       "loginFailures": {},
       "loginLockouts": [],
+      "npcStepGrants": {},
+      "opsDiscovered": {},
       "unlockedRooms": [
-        "training_room"
+        "training_room",
+        "cafe",
+        "cafe_porch"
       ],
       "npcFrustration": {},
       "pending_events": [],
       "seLandingPages": {},
+      "crackedAccounts": [],
       "credentialClock": {},
       "encounteredNPCs": [
         "zainab_hussain",
         "kit_fatima_begum",
-        "kit_chidi_okeke"
+        "kit_chidi_okeke",
+        "lorna_easton",
+        "cafe_barista",
+        "jun_watanabe",
+        "graham_whitfield",
+        "agnieszka_duda",
+        "yusuf_demir"
       ],
       "gainedFootholds": [],
       "globalVariables": {},
@@ -2580,6 +5749,7 @@
       "biometricUnlocks": [],
       "bluetoothDevices": [],
       "endedCredentials": [],
+      "harvestedAccounts": [],
       "serverCompletedOnly": [],
       "serverCreditGlobals": [],
       "credentialEndGlobals": {},
