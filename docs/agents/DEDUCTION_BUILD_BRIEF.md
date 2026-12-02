@@ -28,8 +28,8 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
 - **Worktree:** `/data/be-deduction`, branch `build/deduction`. Work only there. Never commit on main, never
   edit `/home/deploy/BreakEscape` (the user's main checkout). (The plan's §2 names
   `.claude/worktrees/p-deduction`; on this machine the root disk is nearly full, so worktrees live on `/data`.)
-- **Scratch:** `/tmp/claude-1002/-home-deploy-Hacktivity/b5a7e910-0f65-46ba-bffc-b74ff82d497a/scratchpad/ded-<packet>/`
-  (the orchestrator gives the full path). Disk is tight on `/` and `/data`: keep scratch small, no video, no
+- **Scratch:** `/data/tmp/scratch/ded-<packet>/` (`/` is nearly full; older briefs named a scratchpad under `/tmp`, which
+  lives on `/`). Export `TMPDIR=/data/tmp` for test runs and browsers. Delete scratch only with `tools/safe-rm.sh`. Disk is tight on `/` and `/data`: keep scratch small, no video, no
   copies of the repo; check `df -h / /data` before anything large.
 - **Node:** the default `node` here is v10 and fails on the tests. Prefix every JS command with
   `PATH=/home/deploy/.local/node-v22.11.0-linux-x64/bin:$PATH` (`bin/test-js`, the sim, ink tools).
