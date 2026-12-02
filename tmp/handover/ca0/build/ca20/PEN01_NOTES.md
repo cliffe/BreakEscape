@@ -7,3 +7,11 @@ Verdict: fine for the lab, with these notes.
 4. Shared action menu: the dispenser actions (coffee, water, fridge) and the fridge food Eat/Drop menu are PEN01's (inventory-menu.js:11: magnet consumables get "Drop here / Eat / Examine"; drop via item-drop.js and player_drop in Game#add_item_to_room!). When adding the "Wi-Fi" item action and `lockAction`: leave those entries and their order unchanged; add test/controllers/break_escape/dispense_test.rb and the item-drop/inventory-menu JS tests to the run list; add any moved file to each test-harness copy list if inventory-menu.js gains an import.
 5. Small: inRange keys on `wifiAp === true`, so the lab's planted_rogue_ap (wifiTwin, not wifiAp) is not listed — correct; pin it with a test. The revealOnGlobal join refusal reuses hidden_until_reveal? (network_access.rb:137, used at :252); lab APs have no revealOnGlobal. Live proofs: keyless server on a port in 3400–3499, fresh games only; diff against a main-checkout run.
 Send PEN01 the final plan if E1 changes shape.
+
+## PEN01 on the R2 plan (5155bc58d), 2 Dec: OK for the lab, go ahead, with these
+1. E4 retireOnGlobal must also stop hiding: the server's hide endpoint (hiding_spots) refuses a hide into a hideable whose retireOnGlobal global is true (server-authoritative, cheat-resistance policy), and the client offers no hide then. (Alternative: the beat setting ca20_cafe_open requires ca20_trap_given and takes the kit away.) Pin with a test.
+2. On reload with the global already true, apply retire before the overlay first draws (no flash of the tucked box); the test proves load order.
+3. Lab has no retireOnGlobal; plant-hiding.test.mjs and hiding_spots_test.rb in the run list are right.
+4. Validator: ssid != networks.<id>.wifi.ssid is an ERROR (panel name won't match the join); `open: true` on a network with a psk is an ERROR. Both silent when fields are absent.
+5. Optional: rename AP `open` to `wifiOpen` (`open` is overloaded: doorProperties.open, props.open, row.open).
+Everything else (403, joinView guard, open_wifi_panel, Wi-Fi entry after PEN01's entries, actions[].default, name fallback, section 10 run list) is fine.
