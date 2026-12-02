@@ -2388,3 +2388,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - R8 trailer verdicts come via BE0's form (its "round 7"). On ship: export to hacktivity-videos local commits.
 - Agent IDs now (2 Dec late): ab1e2fcc77e7c4dd1 ca02 build cont. (Sonnet); ac1a069944ee337fe ca16 final R5 review (opus55); a405845d85936b546 ca20 R5 rewrite (opus55) -> then final R5 review opus55; ab559ffe4caaba4d6 attacker copy swap (Sonnet). After ca02 build: opus55 build review. After ca16/ca20 settle: send owner batch to BE0, then start builds on defaults (art waits for PixelLab yes).
 - 2 Dec 01:28: a85e507f7f83beeae (Sonnet) drafting tmp/handover/ca0/OWNER_BATCH_R8.md (ca13/ca02/ca16 Qs + PixelLab items; ca20 placeholder).
+- 2 Dec: ca20 R5 plan 9ab6adcc0 (B1 L3 decline, M1-M4 + minors folded; 39 voiced lines; r1-r9 pass). Final R5 review on opus55 launched.
