@@ -28,6 +28,7 @@ module ValidateSocial
       have has had having was were been being are is did does doing done get got gets make made makes
       went goes going gone come came comes left take took takes taken said says tell told give gave given
       work works worked keep kept know knew known like seen saw look looked back down once still
+      dr mr mrs ms miss mx sir lady lord dame prof professor rev reverend father sister brother doctor
     ].freeze
     REQUIRED = %w[title verdictNoun suspects slots clues profiles solution brief verdicts stakes].freeze
     PER_SUSPECT = %w[exactlyOne oneOrMore].freeze
@@ -1577,7 +1578,9 @@ module ValidateSocial
 
           s = c['suspect']
           name = (d.people[s] || {})['name'].to_s
-          names = [s, name, name.split.first, name.split.last].grep(String).reject(&:empty?).map(&:downcase).uniq
+          # an honorific ("Dr", "Mrs", "Sir") is no name word (lints_extra X23)
+          parts = name.split.reject { |w| TIE_STOPWORDS.include?(w.downcase.delete('.')) }
+          names = [s, name, parts.first, parts.last].grep(String).reject(&:empty?).map(&:downcase).uniq
           said = names.find { |nm| low.match?(/\b#{Regexp.escape(nm)}\b/) }
           next unless said
 
@@ -1585,7 +1588,7 @@ module ValidateSocial
           hit = words.find { |w| low.match?(/\b#{Regexp.escape(w)}\b/) }
           next unless hit
 
-          shown = [name, name.split.first, name.split.last, s].find { |nm| nm.to_s.downcase == said } || said
+          shown = [name, parts.first, parts.last, s].find { |nm| nm.to_s.downcase == said } || said
           issues << dl32_issue(d, "DL32: #{where} names #{shown} with '#{hit}', a word of their clue '#{c['clue']}'")
         end
       end

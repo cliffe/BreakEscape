@@ -1578,3 +1578,16 @@ test('X21 DL40: a #verdict tag or a verdict-trigger global set straight from a c
   assert.ok(!r[3].some((s) => rule(s) === 40), r[3].join('\n'));
   assert.deepEqual(r[4], [], 'the confirmed stub is clean');
 });
+
+// ---- lints_extra X23 (P10-C2b): DL32 reads no honorific as a name word -------------------------------------------
+test('X23 DL32: an honorific ("Dr") in a suspect\'s name ties nothing; the surname still does', { skip }, () => {
+  const dr = (j) => { j.social.people.find((p) => p.id === 'ded_b_okoro').name = 'Dr Ngozi Okoro'; };
+  const note = (text) => (j) => { dr(j); j.rooms.b_office.objects.push({ type: 'notes', id: 'b_desk_note', name: 'Memo', takeable: false, observations: text }); };
+  const r = lintAll([
+    { json: mut(note('Dr Smith from facilities checked every role on the rota.')) },
+    { json: mut(note('Okoro badged in outside her role again.')) },
+  ]);
+  assert.deepEqual(r[0], [], r[0].join('\n'));
+  expectOnly(r[1], 32, "object 'b_desk_note'.observations names Okoro with 'role'");
+});
+
