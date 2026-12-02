@@ -23,6 +23,7 @@ Mabel Osei: I only look at the shelf when my stationery's late. Which it always 
 === ask_own ===
 Mabel Osei: Prize marrows, three years running. The secret is patience, and a great deal of manure.
 Mabel Osei: This year's is the size of a toddler. I've named it Gerald.
+Mabel Osei: Plot nine has been eyeing him. I've started locking the shed.
 -> hub.topics
 
 === leave ===

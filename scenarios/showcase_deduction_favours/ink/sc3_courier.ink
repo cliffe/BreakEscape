@@ -35,6 +35,7 @@ Ezra Lunt: Rule of mine: I read the label, never the contents.
 === ask_own ===
 Ezra Lunt: Quay Road to the bridge, left before the cranes, and never the ring road at four.
 Ezra Lunt: Saves twenty minutes, and I spend every one of them on a bacon roll. Don't tell the other couriers.
+Ezra Lunt: One day I'll get a van with a radio that works. Till then it's me, singing.
 -> hub.topics
 
 === release ===

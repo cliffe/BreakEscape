@@ -309,3 +309,12 @@ that console." or record it under P-e in §14 as an accepted soft tell.
 | Major | 2 (SC3-R2-1, SC3-R2-2) |
 | Minor | 2 (SC3-R2-3, SC3-R2-4) |
 | R1 findings fixed | 10 of 10 (SC3-R1-1 reopened in wording as SC3-R2-1) |
+
+## Round 2 outcomes
+
+- R2-1 fixed: both "Sent from" fields read "X PC (Name's login)"; the shared-login caveat moved to the members' PC observation ("A login names an account, not who was sitting at it"); both handle facts word the posts as "on <Name>'s login". The closingLine and wrong-guilty note keep the shared-login story.
+- R2-2 fixed: `mission.json` no longer says "a shared login on an innocent"; it now says "a forum handle that posts from two desks" and names no one.
+- R2-3 fixed: one extra warm line each for Osei (shed) and Lunt (van radio).
+- R2-4 fixed: Pike now says Wren gave him the door app for the printer.
+- Checks: validator `--strict-social --no-graph` 0 errors, 6 warnings (unchanged); dialoguelint none; inkcheck and loopcheck clean on start and hub for the three edited stories.
+- Blind read (fresh Sonnet, not told the truth, given the lockpick), wording only: Halloway 40, Pike 35, Osei 15, Lunt 10. The Pike jump to 55 is gone and nobody stands out. Remaining soft tells it listed: only Halloway and Pike have "Sent from" fields (by design, those are the two handle matches); Lunt sits far side on the floor plan; Mabel and Lunt have no asker structure. All structural, left as designed.

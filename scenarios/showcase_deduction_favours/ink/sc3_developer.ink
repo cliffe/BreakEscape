@@ -63,7 +63,7 @@ Narrator: Hand it over now?
 === favour_done ===
 Narrator: You hand it over. #deduction_favour
 Dario Pike: Cheers! You've saved my battery and my afternoon.
-Dario Pike: The IT cupboard's open now. I buzzed it from my phone. Go and say hello to that console.
+Dario Pike: The IT cupboard's open now. Wren gave me the door app for the printer. Go and say hello to that console.
 -> hub.topics
 
 === leave ===
