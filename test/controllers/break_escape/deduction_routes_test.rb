@@ -65,6 +65,8 @@ module BreakEscape
     # Full golden bodies (invariant 6), recorded at 4d230b298 (the commit before P10-S2's first app edit,
     # 95a214537^) from a sparse worktree of that commit; see test/fixtures/deduction_s2. Game ids and
     # time stamps are masked. Write mode: DEDUCTION_S2_WRITE=1.
+    # inventory_add, submit_flag, unlock_flag_safe: the fact's `deduction.slot` line removed at f8cbb8e50 when the
+    # test scenario's facts stopped carrying it (input change, not server output).
     GOLDEN_DIR = File.expand_path('../../fixtures/deduction_s2', __dir__)
 
     def assert_golden(name, body, game)
@@ -141,10 +143,11 @@ module BreakEscape
     def case_config(verdict_when: 'anytime', reveal: 'end', retries: 0)
       {
         'title' => 'Who', 'suspects' => %w[ded_a ded_b],
-        'slots' => [{ 'id' => 'motive', 'label' => 'Motive', 'perSuspect' => 'oneOrMore' },
-                    { 'id' => 'office', 'label' => 'Office', 'perSuspect' => 'oneOrMore' }],
-        'clues' => { 'clue_motive' => { 'slot' => 'motive', 'label' => 'Motive', 'count' => 1 },
-                     'clue_office' => { 'slot' => 'office', 'label' => 'Office', 'count' => 1 } },
+        'slots' => DeductionCaseScenario::SLOTS.map { |id| { 'id' => id, 'label' => id.capitalize, 'perSuspect' => 'oneOrMore' } },
+        'clues' => DeductionCaseScenario.clues.merge(
+          'clue_motive' => { 'slot' => 'motive', 'label' => 'Motive', 'count' => 1 },
+          'clue_office' => { 'slot' => 'office', 'label' => 'Office', 'count' => 1 }
+        ),
         'profiles' => [{ 'id' => 'insider', 'label' => 'Insider', 'text' => 'Has a motive.', 'rule' => { 'has' => 'clue_motive' } }],
         'verdicts' => { 'allowed' => %w[accuse report trust ko final], 'when' => verdict_when, 'reveal' => reveal },
         'stakes' => {
@@ -445,7 +448,7 @@ module BreakEscape
     def feed_case_scenario(on_earn: true)
       s = AccessSocialScenario.scenario.deep_dup
       s['social']['intelFacts']['jake_pet_name']['deduction'] =
-        { 'suspect' => 'jake', 'clue' => 'clue_motive', 'slot' => 'motive', 'routes' => [] }
+        { 'suspect' => 'jake', 'clue' => 'clue_motive', 'routes' => [] }
       s['social']['deduction'] = case_config.merge('suspects' => %w[jake lena])
       s['social']['deduction'].delete('favours')
       s['social']['deduction']['onEarn'] = on_earn ? { 'jake_pet_name' => [sg('pet_seen')] } : {}

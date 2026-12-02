@@ -93,3 +93,13 @@ stopped carrying it (input change, not server output)."
 | Blocker | 0 |
 | Major | 0 |
 | Minor | 5 |
+
+## Outcome (P10-S1: skeleton review minors)
+
+- m1 fixed: `slot` dropped from `jake_pet_name` in `feed_case_scenario`.
+- m2 fixed: `DeductionCaseScenario::SLOTS` declares all nine slots (`perSuspect: oneOrMore`); `clues` and `deduction` use it.
+- m3 fixed: `case_config` builds `clues` from `DeductionCaseScenario.clues` with the motive and office labels overridden, and declares all nine slots.
+- m4 fixed: `deduction_skeleton` returns `{}` early when not `deduction_case?` (guard form, not the config-passing form the review suggested).
+- m5 fixed: golden-provenance comment gains the hand-edit line.
+- Proof: 12 deduction Rails files under the lock, 210 runs, 4842 assertions, 0 failures, 0 errors; Node 22 social-deduction and validator tests all 0 failures; rubocop on the 3 touched Ruby files clean.
+- Not done: the bootstrap-test "assert the whole skeleton map" extra in m2 (no `deduction_bootstrap_test.rb` found at the named path).

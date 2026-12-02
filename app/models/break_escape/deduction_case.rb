@@ -188,6 +188,8 @@ module BreakEscape
     # `deduction` names its clue, never a slot: the slot comes from `clues[<clue>].slot`, and the clue
     # id itself stays on the server.
     def deduction_skeleton
+      return {} unless deduction_case?
+
       facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
       clues = deduction_config['clues']
       clues = {} unless clues.is_a?(Hash)

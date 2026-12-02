@@ -4,6 +4,8 @@
 module DeductionCaseScenario
   CELLS = %w[c_a_motive c_a_means c_a_item c_a_said c_b_office c_b_closed c_b_flag c_b_trig c_b_timer].freeze
 
+  SLOTS = %w[motive means item said office closed flag trig timer].freeze
+
   module_function
 
   def cell(suspect, slot, routes, extra = {})
@@ -30,7 +32,7 @@ module DeductionCaseScenario
   # As authored (§4.1): a hash keyed by clue id, each naming its slot. A fact's `deduction` names only its
   # clue; the skeleton's slot comes from here.
   def clues
-    %w[motive means item said office closed flag trig timer].to_h do |slot|
+    SLOTS.to_h do |slot|
       ["clue_#{slot}", { 'slot' => slot, 'label' => "#{slot} clue", 'count' => 1 }]
     end
   end
@@ -39,7 +41,7 @@ module DeductionCaseScenario
     {
       'title' => 'Who did it', 'verdictNoun' => 'insider',
       'suspects' => [{ 'id' => 'ded_a', 'npc' => 'witness' }, { 'id' => 'ded_b' }],
-      'slots' => [{ 'id' => 'motive' }], 'clues' => clues,
+      'slots' => SLOTS.map { |id| { 'id' => id, 'perSuspect' => 'oneOrMore' } }, 'clues' => clues,
       'profiles' => [{ 'id' => 'insider', 'rule' => { 'has' => 'clue_motive' } }],
       'guiltyCount' => 1, 'strings' => { 'toast' => '{name}' }, 'nudge' => { 'after' => 3 },
       'brief' => { 'source' => 'scenario_brief' },
