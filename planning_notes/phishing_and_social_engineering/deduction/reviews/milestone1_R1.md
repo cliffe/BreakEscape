@@ -150,3 +150,25 @@ Otherwise leave it.
 | Blocker | 0 | |
 | Major | 0 | |
 | Minor | 9 | F1 invariant-9 text, F2 schema `item` loosened, F3 X9 half-fix, F4 `when` default split, F5 support scenarios unchecked, F6 OSINT pending Noted, F7 10b state without opt-in, F8 close trusts `ko` (optional), F9 CSS cache-busting (optional) |
+
+## Outcomes: server fixes (P10-S, 382038381)
+
+- **EQ1 done.** `run_on_earn!` (`deduction_case.rb:85-103`): after disclosure a later earn records `g:<cell>`
+  and runs nothing; while closed with a retry due the list is held (no token), and `retry_deduction_case!`'s
+  reopen runs every held list once, in earn order (`:430-431`). A declined retry runs nothing. Plan §5.14
+  "Earning a cell" gains the one sentence. The runtime needs no change (it applies `serverGlobals` on every
+  route answer, `deduction-runtime.js` `request`). The DL warning for an unguarded `onEarn` reader is not done.
+- **F4 done.** One private `deduction_when` (`deduction_case.rb:595-597`, `== 'final' ? 'final' : 'anytime'`)
+  at all three sites; the runtime's default (`deduction-runtime.js:130-132`) carries a comment naming it.
+- **F8 done.** `close_deduction_case!` takes a body `ko` only for a suspect with no stored verdict whose KO the
+  server has recorded (`npc_defeated?`); unknown claims are ignored and fall to `clear`/`none`. An honest
+  browser loses nothing: `reconcileKOs` queues each `ko` verdict on `/verdict` ahead of the close in the one
+  ordered queue, and a close waits for it. `/verdict` kind `ko` is still unchecked (its KO record races the
+  verdict, `npc-hostile.js:396-410`), which stays a §13.8 note.
+- Tests: 5 new or changed in `deduction_routes_test.rb` (F8 ignore and stand, F4 whenless, EQ1 after
+  disclosure, held then run on reopen, held then declined). Proof (EQ7's lesson, the file list with the count):
+  the 14 files `grep -rl deduction test --include=*_test.rb` (deduction_bootstrap, _fact, _lock, _parity,
+  _room_data, _room_requests, _routes controller tests; action_condition, deduction_eval,
+  deduction_route_rooms lib tests; deduction_case, _finish, _skeleton model tests; validate_cracking) give
+  **256 runs, 5857 assertions, 0 failures, 0 errors**. JS (Node 22): 11/11 `test/js/*deduction*` PASS.
+  Rubocop: no offences.
