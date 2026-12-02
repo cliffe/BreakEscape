@@ -1888,23 +1888,38 @@ Behaviour:
   belong in `where`. `npc-manager.js` is not touched.
 - Installed in `core/game.js` beside `watchReadinessGlobals`, only when the scenario has a non-empty
   `triggers` array (§4.10). The listeners are **armed on `game_loaded`** (the `game_loaded` emit at the end
-  of `create()` in `core/game.js`). Arming late is not enough on its own, and the two cases differ:
-  - **A reload with a saved inventory.** Restoring goes through `addToInventory`. A restored item carries
-    `_restoredFromSave`, so it skips the add POST and emits `item_picked_up:<type>` synchronously, inside
-    `processInitialInventoryItems()`, before `game_loaded`. Armed on `game_loaded`, the module never sees
-    those emits, so a restored item fires no trigger and needs no ignore entry.
-  - **The first load.** With no saved inventory the start items (`startItemsInInventory`) are added as new
-    items. `create()` calls `processInitialInventoryItems()` without awaiting it, and it calls the async
-    `addToInventory` without awaiting either; with a game id, each emit comes only after the server's `add`
-    POST resolves, so these pickups arrive **after** `game_loaded`. Their payload has no restore marker.
-  So when it arms, the module takes a **one-shot ignore map built only from `startItemsInInventory`**. It
-  is empty when `window.gameScenario.playerInventory` is an array (the same `Array.isArray` choice
-  `processInitialInventoryItems` makes, so an empty array wins and no start item is added) and empty when
-  there is no `breakEscapeConfig.gameId` (every emit has already run inside `create()`). The server sends
-  `playerInventory` only when the saved inventory is non-empty, and then drops `startItemsInInventory`;
-  it seeds the saved inventory with the start items when the game is created (`initialize_player_state` in
-  `game.rb`), so a real first load normally arrives as a `playerInventory` too and the map is empty. The
-  map is a **count map** keyed by `<type>|<emitted id>`, built with each emit's own expression: `id ||
+  of `create()` in `core/game.js`). Arming late is not enough on its own. With a game id, three kinds of pickup are emitted at load, and
+  only the last two arrive after `game_loaded`:
+  - **Restored items, on every load that has a saved inventory, the first load included.** The server
+    seeds the saved inventory with the start items when the game is created (`initialize_player_state`,
+    `game.rb` about :8261) and sends a non-empty saved inventory as `playerInventory`, deleting
+    `startItemsInInventory` (`games_controller.rb:509-514`). So a real first load of a scenario with start
+    items arrives as a restore too. `processInitialInventoryItems()` (`inventory.js:444-476`) marks each
+    item `_restoredFromSave`, which skips the add POST, and a restored non-notes item emits
+    `item_picked_up:<type>` (its id kept, `roomId` null) synchronously, a few milliseconds **before**
+    `game_loaded`. A restored notes item emits nothing (`restoreNoteFromSave`, `inventory.js:456`, `:599`).
+    Armed on `game_loaded`, the module never sees any of these, so a restored item fires no trigger and
+    needs no ignore entry.
+  - **The engine's own notepad, on every load.** `initializeInventory()` clears the tray and calls
+    `addNotepadToInventory()` (`inventory.js:359`, `:1380-1406`), a new add (no restore marker; a
+    `notepad` entry in `playerInventory` is skipped, `:449`). With a game id its `item_picked_up:notepad`
+    comes only after the add POST resolves, so **after** `game_loaded`, on the first load and on every
+    reload. It is not a player's pickup.
+  - **Start items, only when the server sends no saved inventory.** The client's
+    `startItemsInInventory` branch (`inventory.js:479-507`) runs only when `playerInventory` is absent:
+    an older game whose saved inventory was never seeded, or a saved inventory that is empty. Those items
+    are new adds: `create()` calls `processInitialInventoryItems()` without awaiting it, and it calls the
+    async `addToInventory` without awaiting either; with a game id, each emit comes only after the
+    server's `add` POST resolves, so these pickups arrive **after** `game_loaded`, with no restore marker.
+  So when it arms, the module takes a **one-shot ignore map** with two parts. **The notepad entry:** with
+  a `breakEscapeConfig.gameId`, one `notepad` entry keyed by type alone, which drops the first
+  `item_picked_up:notepad` after arming whatever its `itemId` (a trigger on `item_picked_up:*` would
+  otherwise fire on every load). **The start-item entries,** built from `startItemsInInventory`. These
+  are empty when `window.gameScenario.playerInventory` is an array (the same `Array.isArray` choice
+  `processInitialInventoryItems` makes, so an empty array wins and no start item is added), which is the
+  normal case for a game with start items. With no `breakEscapeConfig.gameId` the whole map is empty
+  (every emit, the notepad's included, has already run inside `create()`). The start-item part is a
+  **count map** keyed by `<type>|<emitted id>`, built with each emit's own expression: `id ||
   lockRef(item)` for items, and for keys `id || keyId` where `keyId` is derived (`lockRef(scenarioData) ||
   sprite.opens_lock`), not a stored field (`systems/inventory.js`). An item with none of `id`,
   `opens_lock` and `key_id` emits `itemId: undefined`, so its key is `<type>|undefined`, and two such items
@@ -1914,8 +1929,8 @@ Behaviour:
   actions). So two triggers on one pickup both skip it, and a handler that would have returned early
   cannot leave an entry behind to swallow a later real pickup. Later pickups of the same id run as usual.
   **The map uses the restore's own skip rules**, because an entry that never emits would stay on the map
-  and swallow a later real pickup with the same key (`notes|undefined` is the likely one). Left out:
-  `notepad` entries (skipped); every `/^notes\d*$/` type (`addToInventory` returns before the emit, and
+  and swallow a later real pickup with the same key (`notes|undefined` is the likely one). Left out of
+  the start-item part: `notepad` entries (skipped; the notepad entry above covers the engine's own add); every `/^notes\d*$/` type (`addToInventory` returns before the emit, and
   `restoreNoteFromSave` emits nothing); and every entry the duplicate check would skip (`id || lockRef`
   equal, or type and name equal), judged against `window.inventory.items` at arming. The remaining case,
   an add POST that fails so its emit never runs, leaves one entry behind (accepted, §12). An NPC
@@ -1923,9 +1938,11 @@ Behaviour:
   and fires nothing (accepted, §12). Globals restore silently. After that, only real play fires a
   trigger. DL16 also warns on a `once: false` trigger whose `on` is an `item_picked_up` event (only
   `once: false`; a `once` trigger on a pickup is fine).
+  A notepad entry left behind (its add POST failed) costs nothing: no player action emits
+  `item_picked_up:notepad`.
   **Test (owned by the triggers packet, not P10-G):** reload with a saved inventory that holds an item
   with no `id`, then pick up a second item of that type. The second pickup fires the trigger once, and the
-  restored one fires nothing.
+  restored one fires nothing; an `item_picked_up:*` trigger does not fire on the load's notepad add.
 - **Idempotent:** the handle is kept on `window.scenarioTriggers` only when the module is installed; a
   second install calls `uninstall()` on the first, so no listener doubles. With no switch the handle is
   never created.
@@ -5659,7 +5676,7 @@ check); `disableClose` as F3 needs.
 | Id | Scope | Owns | Consumes / provides | Model | After | Proof |
 |---|---|---|---|---|---|---|
 | **P10-A** Evaluator | §5.1: the pure module and its tests, `profileSatisfiable` and `decidedBy` included; the conformance file, seeded from `deduction/sim/` (§11.1), with at least 40 cases: every rule kind, each of T/F/U, count elimination, the pigeonhole step for `has` and for `markedAtLeast`, marked supply, `any` over `all` with `not`, the §4.3 worked lines, the four `decidedBy` cases and the six `satisfiable` cases of §11.1 (one per DL4 clause, plus A's Courier), A's `byCount` scoping cases (H+C+A, H+C+F), and every room-by-room set of §9 (opening rooms and each further room, A's eight states and C's six included: O, O+bag, O+bag+office, O+bag+office+garage, O+office (the DL8 single-room set and the after-a-wrong-call set without the bag: Novak guilty, Baptiste clear, Ahmed open) and O+garage (Novak guilty, Ahmed and Baptiste open, after L-84's gossip move)) for all four fixtures, plus the statuses of fixture B's DL6, DL7 and DL8 bad-case mutations (§8); and §11.1's two whole-fixture checks, over an atoms file it ports from `deduction/sim/fixtures.js` (tests use copied fixtures, never planning files): `test/js/fixtures/social_deduction/atoms.js`, one export per fixture with its atoms (every field the sim's atoms carry: `id`, `room`, `facts`, `witness`, `charged`, `noWary` (the alarm topic, which wariness does not block, `sim/run.js:48-49`; without it B's alarm-last-while-wary order never sets `b_heard_alarm` and check (2) fails on B), `kindWord`, `progress`, `forbid`, `fadable`, `v` (DL6's validator view: `closedBy`, `costGated`, `ko`), `place`, `inClosedContainer` (C's kit bag, which `sim/run.js`'s container check reads), and `req` as a predicate over the atom set and the verdict mode), witness budgets and verdict modes, the sim's short suspect ids mapped to the plan's `ded_<x>_<name>` and its fact ids to the plan's (B's from §4.9; A, C and D as `<f>_<suspect>_<slot>`, with `_1`, `_2` where a slot holds several, e.g. `a_marsh_carry_1`: the sim's `mkCells` still makes clue-named ids such as `a_marsh_sigil_ring`, so the port renames every cell id when it copies the sim into `test/js/fixtures/social_deduction/`; each K packet then keeps its own fixture's ids in step with what it builds) | `systems/social-deduction.js`, `test/js/social-deduction-eval.test.mjs`, `test/js/fixtures/social_deduction/conformance.json`, `test/js/fixtures/social_deduction/atoms.js` | Provides §5.1's exports; inputs also `deduction/sim/` (`eval.js`, `fixtures.js`, `run.js`, `strategies.js`, `extra.js`, `mutations.js`) | `opus55` | — | `bin/test-js` on its test: §11.1 green |
-| **P10-D** Triggers | §5.2, armed on `game_loaded`, idempotent; one `trig_fired:<triggerId>` boolean per fired trigger, written through `writeGlobal` as a per-key delta; conditions run through the strict `evaluateActionCondition`; the restore-pickup ignore map is built only from `startItemsInInventory` (a reload whose saved inventory holds an id-less item, then a second pickup of that type, still fires the trigger for the second); **T2** (its triggers half: a scenario with no `triggers` key, and a saved game lacking every new global, installs nothing) and **T3** (its triggers module imports with no side effect) | `systems/scenario-triggers.js`, `test/js/social-scenario-triggers.test.mjs` | Consumes `utils/global-condition.js` (`evaluateActionCondition`), `writeGlobal` (`deferEmit`); `applyActions` injected (the caller passes `window.applyActions`, so the module has no `apply-actions.js` import). Provides `installScenarioTriggers`, `matchesWhere` and `firedKey(id)` (`trig_fired:<id>`) | Sonnet | — | §11.3 triggers list; T2 (triggers half) |
+| **P10-D** Triggers | §5.2, armed on `game_loaded`, idempotent; one `trig_fired:<triggerId>` boolean per fired trigger, written through `writeGlobal` as a per-key delta; conditions run through the strict `evaluateActionCondition`; the load-pickup ignore map holds one `notepad` entry (with a game id; the engine adds the notepad after `game_loaded` on every load) plus start-item entries built from `startItemsInInventory` only when `playerInventory` is not an array (restored items, start items on a seeded first load included, emit before `game_loaded` and need none; a reload whose saved inventory holds an id-less item, then a second pickup of that type, still fires the trigger for the second); **T2** (its triggers half: a scenario with no `triggers` key, and a saved game lacking every new global, installs nothing) and **T3** (its triggers module imports with no side effect) | `systems/scenario-triggers.js`, `test/js/social-scenario-triggers.test.mjs` | Consumes `utils/global-condition.js` (`evaluateActionCondition`), `writeGlobal` (`deferEmit`); `applyActions` injected (the caller passes `window.applyActions`, so the module has no `apply-actions.js` import). Provides `installScenarioTriggers`, `matchesWhere` and `firedKey(id)` (`trig_fired:<id>`) | Sonnet | — | §11.3 triggers list; T2 (triggers half) |
 | **P10-E** Actions | §5.4: the seven new cases `verdict` (with `value` and the kind defaults, `trust` for clear), `verdict_close`, `grant_facts` (one batch toast), `deduction_tamper` (with `emptyText`), `fail_mission`, `reveal_hostiles` (`setNPCVisible(id, true)` for each id plus one `npc_became_hostile` event each, then one `window.stateSync?.requestSoon?.()` so the reveal is saved at once; no `room` key, no runtime call) and `lose_ally` (`walkNPCOut` when the NPC is registered and the manager has it, else `setNPCVisible(npc, false)`; no `removeNpcFromScene`), each with its row in `scripts/action_key_table.json` in the same commit as its `case` label (`test/js/action-key-table.test.mjs` enforces it; `at` and `cost` keep their names and are legal only inside `social.deduction` action lists, which the deduction lints key-check themselves). Two small changes to existing cases: the `grant_fact` case passes `{ source, objectId }` (the caller's options) to `grantFact`, not `{ source }` alone, so a cell claim knows its route (§5.5 "Where a claim's route comes from"); and `unlock_door` opens the door sprites, and `unlock_object` skips its persist POST as a new branch for source `deduction_server` (today it always posts; `flag_reward` keeps its POST), §5.14. The new `grant_facts` case merges an optional `entries` map before it grants. The route form (§4.1 "Room and NPC data in a case"): `grant_fact` with a numeric `route` and no `fact`, and `grant_facts` with a numeric `route`, call `window.deductionRuntime.claimRoute(options, route)` with the caller's options passed through unread (the options-to-claim mapping is P10-U1's one table, §5.5, never copied here), and with no runtime installed log once and do nothing; `grant_facts` still grants its non-cell ids. The existing `grant_fact` row of `scripts/action_key_table.json` gains the optional `route` key, and `grant_facts`' new row lists it. Nothing else is added: no `remove_item` case (the existing one, `{ "type": "remove_item", "item": "<id>" }`, is used as it is and stays unchanged), and no change to `confirm_action` (its `confirmLabel` and `cancelLabel` are already passed to `gameConfirm`) | `systems/apply-actions.js` (its own cases only), `scripts/action_key_table.json` (the seven rows), `test/js/social-apply-actions-deduction.test.mjs` | Consumes `window.deductionRuntime` (stubbed), `writeGlobal`, `npcBehaviorManager`, `npcHostileSystem`, `NPCGameBridge`. No new import in `apply-actions.js`. The test's scenario is bootstrap-shaped (no room `npcs`) | `opus55` | P10-F1, P10-F2 (their findings in the build log) | §11.3 actions list; `action-key-table.test.mjs` green; **T4** (its `remove_item` half: the existing `remove_item` tests and the seven shipped scenarios' shapes unchanged); T1 re-run; every `test/js` file that names `systems/apply-actions.js` (`grep -rlF 'systems/apply-actions.js' test/js` at build time, listed in the report) still passes; named ones, as examples: `flag-station-resubmit`, `flag-reward-door-sprites`, `engine-fixes-pass4c`, `npc-ko-immune-and-door-event`, `social-global-writer`, `social-intel`, `social-ready-toast`, `examine-minigame` |
 | **P10-CB** Timeline fact form | §4.1 "Room and NPC data in a case": `compileTimelineDefinition` accepts `{ id, fact }` with no `text`: `watch` `["se_intel_<fact>"]`, `when` that global true, and `text` a function reading `window.gameScenario.social.intelFacts[fact]` (`timeline`, else `text`; an empty string while the entry is absent), which the board already draws (`command-board-timeline.js:286`); a text-form entry is compiled exactly as today | `minigames/command-board/command-board-timeline.js` (`compileTimelineDefinition` only), `test/js/command-board-timeline-fact.test.mjs` | the intel fact entry's `timeline` key (§4.2); no import added | Sonnet | none | Unit test: a fact-form entry shows nothing before the fact's entry and global exist and the entry's `timeline` text once they do; a text-form entry and the built-ins deep-equal before and after; the command-board tests already in `test/js` (`grep -rl command-board test/js` at build time) green; sis01's re-run of its command-board bridge step unchanged |
 | **P10-G** Ink tags | §5.3: the four tag cases (`#verdict:trust[:<s>]` records `clear`), lazy `import()` only | `minigames/helpers/chat-helpers.js` (its own cases only), `test/js/social-tag-processor-deduction.test.mjs` (copies `apply-actions.js`, `social-intel.js`, `global-writer.js` and their imports, and rewrites the `import()` path as well as the static ones) | Consumes `applyActions` (lazily), `window.deductionRuntime` (stubbed); `minigames/person-chat/person-chat-pending-reply.js`, `minigames/person-chat/person-chat-minigame.js` (`_flushPendingReply`, the `_stateTagsApplied` handling in `displayAccumulatedDialogue`) and `test/js/person-chat-pending-reply.test.mjs` (its method-lifting harness, the model for the flush cases), all read only | Sonnet | — | §11.2, including the pending-reply flush cases; unchanged and green: every `test/js` file that names `chat-helpers.js` (`grep -rlF 'chat-helpers.js' test/js` at build time, listed in the report); named ones, as examples: `social-tag-processor`, `global-sync-declared`, `portrait-variants`, `engine-fixes-round3`, `ending-check` and `minigame-launch-ink` |
@@ -6015,14 +6032,18 @@ seeds `conformance.json` from it.
   `null` (§4.10); no listener, no `window` write, no global write, no DOM node, no `import()`;
   `window.scenarioTriggers` stays `undefined`. Importing the module does nothing (T3). The gate pin on
   the two install calls in `core/game.js` is T9, owned by P10-U1.
-- Nothing fires before `game_loaded`. Saved-inventory restores emit `item_picked_up` **before**
-  `game_loaded`, so they never reach a trigger and need no ignore entry; only a first load that takes
-  `startItemsInInventory` (no saved inventory) emits pickups after it. The ignore map is built only from
-  `startItemsInInventory`, and not at all when `gameScenario.playerInventory` is an array. Cases: with
+- Nothing fires before `game_loaded`. Saved-inventory restores (a seeded first load included) emit
+  `item_picked_up` **before** `game_loaded`, with `roomId` null, so they never reach a trigger and need no
+  ignore entry; a restored notes item emits nothing. After `game_loaded` come the engine's notepad add (every
+  load with a game id) and, only when `playerInventory` is absent, the client's start-items fallback. The
+  ignore map's start-item part is built only from `startItemsInInventory`, and not at all when
+  `gameScenario.playerInventory` is an array. Notepad cases: with a game id and `playerInventory` an array,
+  an `item_picked_up:notepad` after `game_loaded` runs no `item_picked_up:*` or `item_picked_up:notepad`
+  trigger and writes no `trig_fired:<id>`; with no game id there is no notepad entry. Start-item cases: with
   `startItemsInInventory` holding `{ type: 'id_badge', id: 'x' }` and no `playerInventory` key, an
-  `item_picked_up:id_badge { itemId: 'x' }` emitted after `game_loaded` (the restore-pickup emit) runs no
+  `item_picked_up:id_badge { itemId: 'x' }` emitted after `game_loaded` (the fallback branch's add) runs no
   trigger and `trig_fired:<id>` is not written; a second pickup of x, and a pickup of any other id, run as
-  usual. With `playerInventory: []` beside start items the map is empty. With `playerInventory` holding
+  usual. With `playerInventory: []` beside start items the start-item part is empty (the notepad entry stays). With `playerInventory` holding
   `{ type: 'id_badge', id: 'x' }`, the restore's `item_picked_up` is emitted **before** `game_loaded` and
   runs no trigger (nothing is listening), and a real pickup of x after `game_loaded` fires (no stale map
   entry swallows it). A reload with a saved inventory holding an id-less item, then a second real pickup of
@@ -6969,7 +6990,7 @@ The user's own decisions (retry, KO, score, how a loss ends) are in §13.1 and a
 | DL8 counts a door the start inventory opens, and warns when one room decides everything | The fixtures collapsed one room past the opening rooms |
 | Fixture D lets the player bring a stop forward | Removes idle waits and keeps the bridges inside 600 s, without timer surgery |
 | `reveal_hostiles` takes only a list of NPC ids, with no `room` | The engine turns a hidden `startHostile` NPC hostile on its reveal whether or not its room has loaded |
-| Triggers arm on `game_loaded` and drop the first pickup of each start item (the ignore map is built only from `startItemsInInventory`) | A saved-inventory restore emits its pickups before `game_loaded`; only start items emit after it because that restore is not awaited (R5-1) |
+| Triggers arm on `game_loaded` and drop the load's notepad add and, when the server sent no saved inventory, the first pickup of each start item (the ignore map holds one `notepad` entry plus entries built from `startItemsInInventory`) | A saved-inventory restore, which a seeded first load also is, emits its pickups before `game_loaded`; the notepad add and the client's start-items fallback emit after it because their adds are not awaited (R5-1; confirmed live in wave 0) |
 | Finish is one server request: the server runs the tasks one at a time with the conclusion aim last, then `onClose`'s ending global; the browser runs the client effects after the answer | The credits' conclude must not race the tasks, and with every case global on the server nothing in the browser can race them |
 | Grading, stake timing, escalation, the solved task and every deduction action list belong to the server; the board, the nudge, tampering and the debrief's wording belong to the browser | The browser never needs the truth before disclosure (§5.1), and every consequence is checked where the player cannot change it |
 | A favour's `reward` is server-run like `onBackfire`, through the same split, and never ships | One rule, "no action list ships", that a test can check; the reward's `set_global` and `complete_task` become server-written, so a gate on them is server-checked |
