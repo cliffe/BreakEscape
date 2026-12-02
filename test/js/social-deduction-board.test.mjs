@@ -272,7 +272,7 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     const picker = card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick');
     assert.equal(picker.getAttribute('role'), 'radiogroup');
     assert.ok(picker.parentNode.matches('.ded-marks + .ded-extra'), 'the picker opens inside the same slot, in DOM order after the verdict radios');
-    assert.equal(scene.container.querySelector('.ded-intro'), null, 'the intro goes after the first mark');
+    assert.ok(scene.container.querySelector('.ded-intro'), 'the intro stays after the first mark, so no row moves (it goes on the next visit)');
     ctl(scene, 'profile-courier', 'ded_a_okafor').click();
     await tick();
     assert.deepEqual(globals['ded_mark:ded_a_okafor'], { mark: 'guilty', profile: 'courier', because: [] });
