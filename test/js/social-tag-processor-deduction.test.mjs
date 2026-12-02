@@ -187,7 +187,7 @@ function method(name, params) {
 function flushHarness() {
     const env = setup({ npcId: 'someone_else' });
     const deps = {
-        processGameActionTags, splitReplyTags, partitionSlowTags, tagAction, window,
+        processGameActionTags, pushSetGlobalsToStory: () => {}, splitReplyTags, partitionSlowTags, tagAction, window,
         npcConversationStateManager: { saveNPCState() {} }, rememberShownText: () => {}, markClosedByExit: () => {},
         isExitTag: t => /^(exit|end)_conversation\b/i.test(String(t).trim()),
         isSessionOverlayShowing: () => false, onSessionOverlayClosed: () => () => {},
