@@ -3360,6 +3360,8 @@ def check_action_keys(json_data)
         next
       end
       allowed = spec['required'] + spec['optional'] + %w[type condition]
+      # at and cost on a deduction list belong to the deduction runtime and lints (deduction plan 5.4)
+      allowed += %w[at cost] if p.start_with?('social/deduction/')
       spec['required'].each do |k|
         issues << "#{sev}: '#{ap}' (#{type}) is missing required key '#{k}'." unless a.key?(k)
       end

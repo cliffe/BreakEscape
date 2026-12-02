@@ -20,6 +20,15 @@ module ValidateSocial
   module Deduction
     EVAL = BreakEscape::DeductionEval
     ROUTES = BreakEscape::DeductionRoutes
+    # Function words and common verbs that never tie a suspect to a clue (DL32(f))
+    TIE_STOPWORDS = %w[
+      the and for but not nor yet you your yours she her hers him his they them their theirs its our ours
+      this that these those there then than what when where which while who whom whose with from into onto
+      over under about after before again also only just very more most some any each every own same such
+      have has had having was were been being are is did does doing done get got gets make made makes
+      went goes going gone come came comes left take took takes taken said says tell told give gave given
+      work works worked keep kept know knew known like seen saw look looked back down once still
+    ].freeze
     REQUIRED = %w[title verdictNoun suspects slots clues profiles solution brief verdicts stakes].freeze
     PER_SUSPECT = %w[exactlyOne oneOrMore].freeze
     CLUE_ID = /\A[a-z][a-z0-9_]*\z/.freeze
@@ -95,9 +104,9 @@ module ValidateSocial
         json['social']
       end
 
+      # The Hash at the key path, or {} as soon as a step is not a Hash (a malformed block never raises).
       def hash_at(*keys)
-        v = ded.dig(*keys)
-        v.is_a?(Hash) ? v : {}
+        keys.reduce(ded) { |v, k| v.is_a?(Hash) ? v[k] : nil }.then { |v| v.is_a?(Hash) ? v : {} }
       end
 
       def suspects
@@ -185,6 +194,17 @@ module ValidateSocial
         yield node
         node.each_value { |v| each_hash(v, &block) }
       when Array then node.each { |v| each_hash(v, &block) }
+      end
+    end
+
+    # Every Hash with the id of the nearest enclosing hash that has a string id (an object, NPC or trigger)
+    def self.each_hash_owned(node, owner = nil, &block)
+      case node
+      when Hash
+        yield node, owner
+        own = node['id'].is_a?(String) ? node['id'] : owner
+        node.each_value { |v| each_hash_owned(v, own, &block) }
+      when Array then node.each { |v| each_hash_owned(v, owner, &block) }
       end
     end
 
@@ -341,6 +361,9 @@ module ValidateSocial
       d.suspects.uniq.each do |s|
         issues << err("DL1: suspect '#{s}' is not an NPC in any room") unless d.room_npc_ids.include?(s)
         issues << err("DL1: suspect '#{s}' has no social.people name") unless text?((d.people[s] || {})['name'])
+      end
+      if ded['verdicts'].is_a?(Hash) && !ded['verdicts'].key?('when')
+        issues << err('DL1: verdicts has no \'when\': say "anytime" or "final" (the browser and the server must agree)')
       end
       gc = ded['guiltyCount']
       if ded.key?('guiltyCount') && !gc.nil? && !(gc.is_a?(Integer) && gc >= 0 && gc <= d.suspects.size)
@@ -1057,16 +1080,19 @@ module ValidateSocial
       issues = []
       s = a['suspect']
       issues << err("DL14: verdict action names '#{s}', which is not a suspect") unless d.suspects.include?(s)
-      value = a['value']
-      kind = a['kind']
-      issues << err("DL14: verdict action on '#{s}' has value '#{value}': it must be guilty or clear") unless %w[guilty clear].include?(value)
+      # The runtime's defaults (apply-actions.js): value guilty; kind trust for clear, act otherwise
+      if a.key?('value') && !%w[guilty clear].include?(a['value'])
+        issues << err("DL14: verdict action on '#{s}' has value #{a['value'].inspect}: it must be guilty or clear")
+      end
+      value = a['value'] || 'guilty'
+      kind = a['kind'] || (value == 'clear' ? 'trust' : 'act')
       if kind == 'trust' && value == 'guilty'
         issues << err("DL14: verdict action on '#{s}' is guilty but kind 'trust'")
       elsif value == 'clear' && kind != 'trust'
         issues << err("DL14: verdict action on '#{s}' is clear but kind '#{kind}'")
       end
       if !KNOWN_KINDS.include?(kind)
-        issues << err("DL14: verdict action on '#{s}' has kind '#{kind}', which is not a verdict kind")
+        issues << err("DL14: verdict action on '#{s}' has kind #{kind.inspect}, which is not a verdict kind")
       elsif !d.allowed.include?(kind)
         issues << err("DL14: verdict action on '#{s}' has kind '#{kind}', which verdicts.allowed does not list")
       end
@@ -1308,11 +1334,15 @@ module ValidateSocial
       if brief
         hay = brief.gsub(/\s+/, ' ')
         d.profiles.each do |p|
-          texts = [p['text']] + Array(p['parts'].is_a?(Hash) ? p['parts']['items'] : nil)
-          texts.grep(String).each do |t|
-            next if hay.include?(t.gsub(/\s+/, ' ').strip)
+          texts = [['text', p['text']]]
+          texts += Array(p['parts'].is_a?(Hash) ? p['parts']['items'] : nil).each_with_index.map { |t, i| ["parts.items[#{i}]", t] }
+          texts.select { |_, t| t.is_a?(String) }.each do |key, t|
+            needle = t.gsub(/\s+/, ' ').strip
+            # verbatim, but the first letter may change case ("Keyholder: carries the brass key")
+            next if needle.empty? || hay.include?(needle) || hay.include?(needle[0].swapcase + needle[1..])
 
-            issues << err("DL10: profile '#{p['id']}' text is not in the brief")
+            short = needle.length > 40 ? "#{needle[0, 40]}..." : needle
+            issues << err("DL10: profile '#{p['id']}' #{key} \"#{short}\" is not in the brief (#{brief_where(d)}): copy it there verbatim")
             break
           end
         end
@@ -1322,6 +1352,11 @@ module ValidateSocial
         issues << warn_('DL10: the brief never says what makes a clue marked') if marked && words.none? { |w| rest.include?(w) }
       end
       issues.concat(dl10_counts(d, brief))
+    end
+
+    def self.brief_where(d)
+      b = d.hash_at('brief')
+      b['source'] == 'ink' ? "ink '#{b['file']}'" : 'scenario_brief'
     end
 
     def self.dl10_counts(d, brief)
@@ -1515,15 +1550,24 @@ module ValidateSocial
           s = c['suspect']
           name = (d.people[s] || {})['name'].to_s
           names = [s, name, name.split.first, name.split.last].grep(String).reject(&:empty?).map(&:downcase).uniq
-          next unless names.any? { |nm| low.match?(/\b#{Regexp.escape(nm)}\b/) }
+          said = names.find { |nm| low.match?(/\b#{Regexp.escape(nm)}\b/) }
+          next unless said
 
-          clue = d.clues[c['clue']] || {}
-          words = (clue_words(d, c['clue']) + clue['label'].to_s.downcase.split(/\W+/).reject { |w| w.length < 3 }).uniq
+          words = (clue_words(d, c['clue']) + label_words(d.clues[c['clue']])).uniq - TIE_STOPWORDS
           hit = words.find { |w| low.match?(/\b#{Regexp.escape(w)}\b/) }
-          issues << dl32_issue(d, "DL32: #{where} names #{s} with '#{hit}', a word of their clue '#{c['clue']}'") if hit
+          next unless hit
+
+          shown = [name, name.split.first, name.split.last, s].find { |nm| nm.to_s.downcase == said } || said
+          issues << dl32_issue(d, "DL32: #{where} names #{shown} with '#{hit}', a word of their clue '#{c['clue']}'")
         end
       end
       issues
+    end
+
+    # The content words of a clue label (four letters or more, less the stop list): what can tie a suspect to it
+    def self.label_words(clue)
+      label = clue.is_a?(Hash) ? clue['label'].to_s : ''
+      label.downcase.split(/[^a-z0-9']+/).reject { |w| w.length < 4 || TIE_STOPWORDS.include?(w) }
     end
 
     # The shipped strings (f) reads: credits and closing cards, trigger and timer messages and where values,
@@ -1659,17 +1703,22 @@ module ValidateSocial
       unless g == "deduction_faded_#{fact}" || [true, false].include?(d.ctx.own_globals[g])
         issues << err("DL7: route #{via} '#{id}' of fact '#{fact}' is closedBy '#{g}', which is not declared as a bool")
       end
-      named = /\b#{Regexp.escape(g)}\b/
+      e = Regexp.escape(g.to_s)
+      # the gate must close when g is set: a `!g` / `g === false` / `g !== true` term, or `{not g` / `{!g` in ink
+      closes_js = /(?:!\s*(?:globalVars\.)?#{e}\b|\b#{e}\s*(?:===?\s*false|!==?\s*true)\b)/
+      closes_ink = /\{[^}]*(?:\bnot\s+#{e}\b|!\s*#{e}\b|\b#{e}\s*(?:==\s*false|!=\s*true)\b)/
       case via
       when 'trigger', 'timer'
         source = route_source(d, via, id)
-        if source && !source['condition'].to_s.match?(named)
-          issues << err("DL7: route #{via} '#{id}' of fact '#{fact}' is closedBy '#{g}' but its condition does not name it")
+        if source && !source['condition'].to_s.match?(closes_js)
+          issues << err("DL7: route #{via} '#{id}' of fact '#{fact}' is closedBy '#{g}' but its condition does not name it " \
+                        "as a closing term (!globalVars.#{g})")
         end
       when 'npc'
         npc = route_source(d, via, id)
-        if npc && !story_source(d, npc['storyPath']).match?(/\{[^}]*#{named.source}/)
-          issues << err("DL7: route npc '#{id}' of fact '#{fact}' is closedBy '#{g}' but its ink tests it in no condition")
+        if npc && !story_source(d, npc['storyPath']).match?(closes_ink)
+          issues << err("DL7: route npc '#{id}' of fact '#{fact}' is closedBy '#{g}' but its ink tests it in no condition " \
+                        "that closes ({not #{g}})")
         end
       when 'object'
         issues << warn_("DL7: route object '#{id}' of fact '#{fact}' is closedBy '#{g}', which cannot be traced: gate it with a trigger")
@@ -1747,7 +1796,9 @@ module ValidateSocial
           open = open.reject { |c| c[:depth] >= m[1].count('-') }
         end
         open.each { |c| c[:lines] << line }
-        out[:lines] << { text: line, knot: knot, open: open, blocks: heads.dup }
+        # every `{ <cond>: ...` head on the line, closed or not: a one-line gate ({ x: -> leave }, {x: A|B})
+        inline = line.scan(/\{\s*([^{}:|]+?)\s*:/).flatten.map(&:strip).reject { |c| c.start_with?('-') }
+        out[:lines] << { text: line, knot: knot, open: open, blocks: heads.dup, inline: inline }
         after = [block + line.count('{') - line.count('}'), 0].max
         (after - block).times { heads << line[/\{([^{}:]*):?/, 1].to_s.strip } if after > block
         heads.pop(block - after) if after < block
@@ -1806,16 +1857,35 @@ module ValidateSocial
     # ---- *free* ink lines (§8 "Freely"): reachable with no choice condition and no conditional block around them -
 
     DIVERT = /->\s*([\w.]+)/.freeze
+    THREAD_OR_DIVERT = /(?:->|<-)\s*([\w.]+)/.freeze
+
+    # The knots the engine opens on an NPC with no gate: its currentKnot, and a mapping's knot (or startKnot) when
+    # the mapping has no condition and fires at load
+    def self.entry_knots(npc)
+      return Set[] unless npc.is_a?(Hash)
+
+      out = Set[]
+      out << npc['currentKnot'] if npc['currentKnot'].is_a?(String)
+      Array(npc['eventMappings']).grep(Hash).each do |m|
+        next unless m['eventPattern'] == 'game_loaded' && !text?(m['condition'])
+
+        [m['knot'], m['startKnot']].grep(String).each { |k| out << k }
+      end
+      out
+    end
     SAID_META = /\A(?:~|VAR\b|CONST\b|LIST\b|EXTERNAL\b|INCLUDE\b|#|->|<-|=|TODO:)/.freeze
 
     # The line entries of a story that are free under ok (a callable on a condition's text: true when it does not
     # gate). A knot is free when nothing diverts to it (an entry point) or a free line diverts to it; a line is free
     # in a free knot when every choice it sits under and every block around it has a condition ok accepts.
-    def self.free_lines(structure, ok)
+    #
+    # The story's entry points are its root, a `start` knot, the NPC's currentKnot and a knot an eventMapping with no
+    # condition opens on game_loaded. Any other knot nothing diverts to (one a gated mapping opens, a debrief knot) is
+    # reached through a gate, so it is not free. A thread (`<- knot`) counts as a divert.
+    def self.free_lines(structure, ok, npc = nil)
       line_ok = ->(e) { e[:open].all? { |c| c[:cond].to_s.empty? || ok.call(c[:cond]) } && e[:blocks].all? { |h| ok.call(h) } }
-      targets = ->(e) { e[:text].scan(DIVERT).flatten.map { |t| t.split('.').last } - %w[DONE END] }
-      reached = structure[:lines].flat_map { |e| targets.call(e) }.to_set
-      free = structure[:lines].map { |e| e[:knot] }.uniq.reject { |k| k && reached.include?(k) }.to_set
+      targets = ->(e) { e[:text].scan(THREAD_OR_DIVERT).flatten.map { |t| t.split('.').last } - %w[DONE END] }
+      free = Set[nil, 'start'] | entry_knots(npc)
       loop do
         more = structure[:lines].select { |e| free.include?(e[:knot]) && line_ok.call(e) }.flat_map { |e| targets.call(e) }
         break if (more.to_set - free).empty?
@@ -1900,7 +1970,7 @@ module ValidateSocial
       have = opening_items(d, rooms, state)
       npcs = state[:rooms].flat_map { |r| room_npc_list(rooms[r] || {}) }
       state[:rooms].to_a.each do |rid|
-        each_container(rooms[rid] || {}) do |c|
+        each_container(rooms[rid] || {}, state[:open_ids]) do |c|
           state[:open_ids] << c['id'] if lock_of(c).nil? || lock_open?(d, lock_of(c), have, npcs, state)
         end
         conns = (rooms[rid] || {})['connections']
@@ -1914,8 +1984,17 @@ module ValidateSocial
     end
 
     # Containers in a room whose parents are all open (room objects and nested containers)
-    def self.each_container(room, &block)
-      Array(room['objects']).grep(Hash).each { |o| block.call(o) if o.key?('contents') || lock_of(o) }
+    # A container inside an open container counts once its parent is in open_ids (the next pass reaches it).
+    def self.each_container(room, open_ids = Set.new, &block)
+      walk = lambda do |o|
+        return unless o.is_a?(Hash)
+
+        block.call(o) if o.key?('contents') || lock_of(o)
+        return if lock_of(o) && !open_ids.include?(o['id'])
+
+        Array(o['contents']).each { |c| walk.call(c) }
+      end
+      Array(room['objects']).each { |o| walk.call(o) }
     end
 
     # Items the player can hold at once: start items, loose items in opening rooms (room objects and the contents of
@@ -1940,7 +2019,7 @@ module ValidateSocial
     # The itemsHeld entries an NPC's free `#give_item` / `#give_npc_inventory_items` lines hand over
     def self.freely_given(d, npc)
       held = Array(npc['itemsHeld']).grep(Hash)
-      free_lines(npc_structure(d, npc), STRICT).flat_map do |e|
+      free_lines(npc_structure(d, npc), STRICT, npc).flat_map do |e|
         given = e[:text].scan(ROUTES::GIVE_ITEM_RE).filter_map { |(p)| ROUTES.given_entry(held, p) }
         e[:text].scan(ROUTES::GIVE_INVENTORY_RE).each do |(p)|
           types = p.to_s.split(',').map(&:strip).reject(&:empty?)
@@ -1968,14 +2047,14 @@ module ValidateSocial
       return true if have.any? { |o| [o['text'], o['observations']].grep(String).any? { |t| code_in?(t, code) } }
 
       npcs.any? do |n|
-        free_lines(npc_structure(d, n), STRICT).any? { |e| code_in?(said_text(e[:text]), code) }
+        free_lines(npc_structure(d, n), STRICT, n).any? { |e| code_in?(said_text(e[:text]), code) }
       end
     end
 
     # A free `#unlock_door:<room>` of an opening-room NPC opens the door when its unlockable lists the room
     def self.npc_unlocks?(d, dest, npcs, state)
       npcs.any? do |n|
-        next false unless free_lines(npc_structure(d, n), STRICT).any? { |e| e[:text].match?(/#\s*unlock_door\s*:\s*#{Regexp.escape(dest)}\b/) }
+        next false unless free_lines(npc_structure(d, n), STRICT, n).any? { |e| e[:text].match?(/#\s*unlock_door\s*:\s*#{Regexp.escape(dest)}\b/) }
         next true if strings(n['unlockable']).include?(dest)
 
         msg = "DL8: NPC '#{n['id']}' unlocks '#{dest}' but its unlockable does not list it"
@@ -2005,7 +2084,7 @@ module ValidateSocial
       ch = (d.social['characters'].is_a?(Hash) && d.social['characters'][npc_id]) || {}
       own = ["se_intel_#{fact}", "#{npc_id}_questions", "#{npc_id}_wary", ch.dig('influence', 'global')].grep(String)
       ok = ->(cond) { (cond.scan(/[A-Za-z_]\w*/) - %w[not and or true false] - own).empty? }
-      free_lines(npc_structure(d, npc), ok).any? { |e| e[:text].match?(/#\s*grant_fact\s*:\s*#{Regexp.escape(fact)}\b/) }
+      free_lines(npc_structure(d, npc), ok, npc).any? { |e| e[:text].match?(/#\s*grant_fact\s*:\s*#{Regexp.escape(fact)}\b/) }
     end
 
     # Facts that a set of places opens: a route counts when its room is one of rooms and its source is in no closed
@@ -2204,7 +2283,7 @@ module ValidateSocial
         st = npc ? npc_structure(d, npc) : { lines: [] }
         return true unless st[:lines].any? { |e| e[:text].match?(grant) }
 
-        free_lines(st, ->(c) { !gate_fails?(c, w[:set]) }).any? { |e| e[:text].match?(grant) }
+        free_lines(st, ->(c) { !gate_fails?(c, w[:set]) }, npc).any? { |e| e[:text].match?(grant) }
       when 'object' then !w[:removed].include?(route['id'])
       when 'trigger', 'timer'
         src = route_source(d, route['via'], route['id'])
@@ -2270,7 +2349,8 @@ module ValidateSocial
       gone = []
       acts.each do |a|
         case a['type']
-        when 'set_global' then set << a['key'].to_s
+        # only a truthy write sets the flag; a reset (false, null, 0, '') leaves a {not x} gate open
+        when 'set_global' then set << a['key'].to_s if a['value'] && a['value'] != 0 && a['value'] != ''
         when 'remove_item' then removed.concat(strings(a['item']))
         when 'lose_ally'
           set << a['global'].to_s if text?(a['global'])
@@ -2290,12 +2370,13 @@ module ValidateSocial
         (Array(d.json['triggers']) + Array(d.json['timers'])).grep(Hash).each { |t| texts << t['condition'] }
         each_hash(d.json) do |h|
           Array(h['eventMappings']).grep(Hash).each { |m| texts << m['condition'] }
-          texts << h['unlockCondition']
+          uc = h['unlockCondition']
+          texts << (uc.is_a?(Hash) ? uc['globalVariable'] : uc)
         end
         stories(d).each do |path, _|
           st = ink_structure(d, path)
           texts.concat(st[:choices].map { |c| c[:cond] })
-          texts.concat(st[:lines].flat_map { |e| e[:blocks] })
+          texts.concat(st[:lines].flat_map { |e| e[:blocks] + e[:inline] })
         end
         texts.grep(String).flat_map { |t| t.gsub('globalVars.', ' ').scan(/[A-Za-z_]\w*/) }.to_set
       end
@@ -2522,7 +2603,7 @@ module ValidateSocial
       'stakesHidden' => 'The stakes are not known.'
     }.freeze
     PLAY_CHANGING = %w[fail_mission remove_item lose_ally reveal_hostiles deduction_tamper].freeze
-    VICTORY_WORDS = /COMPLETE|SUCCESS/.freeze
+    VICTORY_WORDS = /\b(?:COMPLETE|SUCCESS)/i.freeze
 
     # *Play-changing*: the listed types, and a cost global that some gate reads
     def self.play_changing?(d, action)
@@ -2718,7 +2799,7 @@ module ValidateSocial
 
       ticker = d.json.dig('creditsOverlay', 'ticker')
       lines = strings(ticker.is_a?(Array) ? ticker : [ticker])
-      if lines.empty? || lines.any? { |l| l.match?(/COMPLETE|SUCCESS|WELL PLAYED/) }
+      if lines.empty? || lines.any? { |l| l.match?(/\b(?:COMPLETE|SUCCESS|WELL PLAYED)/i) }
         issues << err("DL9: the credits need a creditsOverlay.ticker without COMPLETE, SUCCESS or WELL PLAYED (or creditsTheme 'cyber')")
       end
       issues
@@ -2797,8 +2878,9 @@ module ValidateSocial
         issues << err("DL12: 'final' is in verdicts.allowed but when is not \"final\"")
       end
       if v['when'] == 'anytime'
-        issues << err('DL12: when: "anytime" needs a closeHint') unless text?(v['closeHint'])
-        unless d.allowed.include?('trust') || text?(v['closeRoute']) || text?(d.ded['closeRoute'])
+        # closeHint and closeRoute sit on social.deduction itself (schema, server PUBLIC_KEYS, deduction-runtime.js)
+        issues << err('DL12: when: "anytime" needs a closeHint on social.deduction') unless text?(d.ded['closeHint'])
+        unless d.allowed.include?('trust') || text?(d.ded['closeRoute'])
           issues << warn_('DL12: nothing tells the player how this case closes or that anyone left unnamed is cleared: set closeRoute')
         end
       end
@@ -2815,14 +2897,15 @@ module ValidateSocial
           out << { where: "knot '#{l[:knot]}'", unlocks: rooms, story: s, line: l }
         end
       end
-      each_hash(d.json) do |h|
+      each_hash_owned(d.json) do |h, owner|
         next unless h['onConfirm'].is_a?(Array) || h['actions'].is_a?(Array) || h['triggerOnInteract'].is_a?(Array)
 
         [h['onConfirm'], h['actions'], h['triggerOnInteract']].grep(Array).each do |list|
           next unless list.grep(Hash).any? { |a| a['type'] == 'verdict_close' }
 
-          rooms = list.grep(Hash).filter_map { |a| a['roomId'] || a['room'] if a['type'] == 'unlock_door' }
-          out << { where: "'#{h['id'] || h['type']}'", unlocks: rooms }
+          # unlock_door's only key is room_id (apply-actions.js)
+          rooms = list.grep(Hash).filter_map { |a| a['room_id'] if a['type'] == 'unlock_door' }
+          out << { where: "'#{h['id'] || owner || h['type']}'", unlocks: rooms }
         end
       end
       out << { where: 'the final call', unlocks: [] } if d.allowed.include?('final')

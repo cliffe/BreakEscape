@@ -432,7 +432,8 @@ test('DL10: the brief holds each profile, implies no count, and says guiltyCount
     { json: B(), inkEdit: appendInk('ded_b_security_manager', { after: 'Priya Nair: Sent.', add: ' The one who did this will be found.' }) },
   ]);
   expectOnly(r[0], 10, "'Not the ENTROPY agent' implies there is one ENTROPY agent");
-  expectOnly(r[1], 10, "profile 'insider' text is not in the brief");
+  expectOnly(r[1], 10, "profile 'insider' text \"");
+  assert.ok(r[1].some((s) => s.includes('is not in the brief (scenario_brief): copy it there verbatim')), r[1].join('\n'));
   expectOnly(r[2], 10, 'guiltyCount is 1 but neither the brief nor briefText says so');
   assert.deepEqual(r[3].filter((s) => rule(s) === 10), [], 'a count that matches guiltyCount, said in the brief, is quiet');
   expectOnly(r[4], 10, "'The one who' implies there is one ENTROPY agent (ink of 'ded_b_security_manager')");
@@ -591,7 +592,7 @@ test('DL32: nothing the browser receives names the answer', { skip }, () => {
   expectOnly(r[4], 32, "the tampering before disclosure fades only guilty suspects' cells (b_okoro_access)",
     [[7, "fact 'b_okoro_access' can be destroyed but no route is closedBy 'deduction_faded_b_okoro_access'"]]);
   expectOnly(r[5], 32, "trigger 't_b_hook' reads 'se_intel_b_okoro_device', which names who holds the cell: author it as onEarn.b_okoro_device");
-  expectOnly(r[6], 32, "object 'b_memo'.observations names ded_b_okoro with 'out', a word of their clue 'access_out_of_role'");
+  expectOnly(r[6], 32, "object 'b_memo'.observations names Okoro with 'out', a word of their clue 'access_out_of_role'");
   assert.deepEqual(r[7], [], 'a tie to an opening fact\'s clue names nobody');
   assert.deepEqual(r[8].filter((x) => rule(x) === 32), [], 'a tamper of an opening fact never fades, so it names nobody');
 });
@@ -865,12 +866,12 @@ test('DL9: B mutations (rigidity, cost global, retry, reveal, disclosure, string
 });
 
 test('DL9: verdicts before the close need a wrong call that changes play; a gate on deduction_wrong_calls is costly', { skip }, () => {
-  const accuse = (j) => { Object.assign(ded(j).verdicts, { when: 'anytime', reveal: 'now', closeHint: 'Report to Nair.' }); ded(j).verdicts.allowed.push('accuse'); };
+  const accuse = (j) => { Object.assign(ded(j).verdicts, { when: 'anytime', reveal: 'now' }); ded(j).closeHint = 'Report to Nair.'; ded(j).verdicts.allowed.push('accuse'); };
   const r = lintAll([
     { json: mut(accuse) },
     { json: mut((j) => { accuse(j); ded(j).stakes.rigidity = 'costly'; ded(j).stakes.onWrongGuilty.push({ type: 'lose_ally', npc: 'ded_b_tomas' }); }) },
     { json: mut((j) => { j.triggers[0].condition = 'globalVars.deduction_wrong_calls >= 1'; }) },
-    { json: mut((j) => { ded(j).guiltyCount = 1; ded(j).verdicts = { allowed: ['report'], when: 'anytime', reveal: 'now', closeHint: 'x' }; }) },
+    { json: mut((j) => { ded(j).guiltyCount = 1; ded(j).verdicts = { allowed: ['report'], when: 'anytime', reveal: 'now' }; ded(j).closeHint = 'x'; }) },
   ]);
   for (const s of ['ded_b_lindqvist', 'ded_b_haddad', 'ded_b_morgan']) {
     assert.ok(r[0].some((x) => x.includes(`DL9: a wrong call on '${s}' changes nothing in play`)), r[0].join('\n'));

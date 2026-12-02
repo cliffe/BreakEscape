@@ -11,7 +11,7 @@
       "actions": [ { "type": "grant_fact", "fact": "f_badge" }, { "type": "set_global", "key": "case_note", "value": true } ] },
     { "id": "t_notes_pickup", "on": "item_picked_up", "where": { "itemId": "hr_notes" },
       "actions": [ { "type": "grant_facts", "facts": ["f_hr_a", "f_hr_b"], "place": "the HR cabinet" } ] },
-    { "id": "t_door", "on": "door_unlocked", "where": { "roomId": "lab" }, "once": true,
+    { "id": "t_door", "on": "door_unlocked", "where": { "connectedRoom": "lab" }, "once": true,
       "actions": [ { "type": "hint", "title": "Case file", "message": "The lab is open." } ] },
     { "id": "t_door_npc", "on": "door_unlocked_by_npc", "where": { "roomId": "lab" },
       "actions": [ { "type": "confirm_action", "text": "Go in?", "onConfirm": [ { "type": "grant_fact", "fact": "f_lab" } ] } ] }

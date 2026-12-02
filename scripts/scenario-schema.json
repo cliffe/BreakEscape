@@ -1205,7 +1205,21 @@
         "objectId": { "type": "string", "x-ref": "object" },
         "itemId": { "type": "string", "x-ref": "item", "description": "wear: the held wearable item to put on; take_off: the worn item to take off (absent: whatever is worn)" },
         "room_id": { "type": "string", "x-ref": "room" },
-        "item": { "$ref": "#/definitions/item" },
+        "item": {
+          "description": "give_item: the item object to add. remove_item: an item id, or a list of ids (apply-actions.js, deduction_case.rb).",
+          "anyOf": [
+            { "$ref": "#/definitions/item" },
+            { "type": "string", "minLength": 1 },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        },
+        "at": { "type": "string", "enum": ["verdict", "close"], "description": "Deduction stakes lists: when the server runs this action (deduction plan 5.5); ignored by applyActions." },
+        "cost": { "type": "boolean", "description": "Deduction stakes lists: marks a set_global as the wrong call's cost (DL9); ignored by applyActions." },
+        "npcs": { "type": "array", "items": { "type": "string" }, "description": "reveal_hostiles: the NPC ids shown as hostile." },
+        "npc": { "type": "string", "description": "lose_ally: the NPC who turns away." },
+        "global": { "type": "string", "description": "lose_ally: an optional global set true as they go." },
+        "leave": { "type": "boolean", "description": "lose_ally: false keeps the NPC in place (default true)." },
+        "reason": { "type": "string", "description": "fail_mission: written to mission_failed." },
         "roomId": { "type": "string", "x-ref": "room" },
         "textureKey": { "type": "string" },
         "color": { "type": "number" },
@@ -1487,6 +1501,7 @@
         },
         "verdicts": {
           "type": "object",
+          "required": ["when"],
           "properties": {
             "allowed": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": ["accuse", "report", "ko", "act", "trust", "final"]}},
             "when": {"type": "string", "enum": ["anytime", "final"]},
@@ -6074,7 +6089,7 @@
     "item": {
       "type": "object",
       "required": ["type", "name"],
-      "properties": {"onPairSetGlobal": { "type": "object", "additionalProperties": true, "x-id-map": true }, "minigameData": { "type": "object", "x-free-data": true }, 
+      "properties": {"onPairSetGlobal": { "type": "object", "additionalProperties": true, "x-id-map": true }, "minigameData": { "type": "object", "x-free-data": true }, "commandBoard": { "type": "object", "x-free-data": true, "description": "command_board: the board's config (title, subtitle, preseed, statusRows), read by command-board-minigame.js from the object's scenarioData." }, 
         "type": {
           "type": "string",
           "description": "Sprite name for this item. Any valid sprite asset name is accepted. Certain types have special engine behaviour: 'pc' (file container), 'safe'/'suitcase'/'briefcase'/'bin'/'bin1' (locked containers), 'vm-launcher' (VM terminal), 'launch-device' (launch/abort prop), 'flag-station' (flag submission), 'lockpick'/'key'/'keycard'/'rfid_cloner'/'pin-cracker'/'bluetooth_scanner'/'fingerprint_kit' (security tools), 'phone_friendface' (a Friendface phone: opens the social feed; see owner), 'code_device' (MFA plan S8a: a code generator that shows its owner's current six-digit sign-in code while held; needs owner, an account NPC; one per account), 'helpdesk_form' (MFA plan S8b: a desktop icon, in a sign-in PC's contents, that opens the request form of the helpdesks entry named by desk; needs no sprite), 'notes'/'notes2'/'notes4'/'notes5'/'text_file'/'chalkboard' (readable content). Can be combined with 'observations' for any sprite."

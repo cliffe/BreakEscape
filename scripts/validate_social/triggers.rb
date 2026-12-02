@@ -155,9 +155,7 @@ module ValidateSocial
       if on.start_with?('item_picked_up')
         issues << warn_("DL16: #{label} has once: false on '#{on}': the pickup event fires again for the same item (drop it and pick it up), so the actions repeat; use once: true or a condition")
       end
-      Array(trig['actions']).each do |a|
-        next unless a.is_a?(Hash)
-
+      loop_actions(trig['actions']).each do |a|
         if a['type'] == 'set_global' && a['key'].is_a?(String) && own_event?(on, "global_variable_changed:#{a['key']}")
           issues << warn_("DL16: #{label} has once: false on '#{on}' and sets '#{a['key']}', which fires that event again: the trigger can loop")
         elsif a['type'] == 'emit_event' && a['event_name'].is_a?(String) && own_event?(on, a['event_name'])
@@ -167,6 +165,13 @@ module ValidateSocial
       issues
     end
 
+    # The actions a trigger runs, with those inside a confirm_action's onConfirm (at any depth)
+    def self.loop_actions(list)
+      Array(list).grep(Hash).flat_map do |a|
+        a['type'] == 'confirm_action' ? [a] + loop_actions(a['onConfirm']) : [a]
+      end
+    end
+
     # True when an event named `emitted` matches the trigger's `on` (a trailing * matches a prefix).
     def self.own_event?(on, emitted)
       on.end_with?('*') ? emitted.start_with?(on.chomp('*')) : on == emitted
@@ -174,16 +179,24 @@ module ValidateSocial
 
     # ⚠️ a trigger on door_unlocked for a room an NPC's ink opens with #unlock_door: that path emits
     # door_unlocked_by_npc, so the trigger would never hear it.
+    #
+    # door_unlocked's payload (unlock-system.js unlockTarget) gives roomId as the room the door sprite stands in
+    # and connectedRoom as the locked room behind it (doors.js doorProperties, lock read from connectedRoom's
+    # data), so a trigger keyed on the room that was opened matches connectedRoom. door_unlocked_by_npc gives
+    # the opened room as roomId.
     def self.door_warnings(trig, label, openers)
       return [] unless trig['on'] == 'door_unlocked' && trig['where'].is_a?(Hash)
 
-      room = trig['where']['roomId'] || trig['where']['connectedRoom']
-      return [] unless room.is_a?(String)
-
-      npc = openers[room]&.first
-      return [] unless npc
-
-      [warn_("DL16: #{label} listens for door_unlocked on '#{room}', which NPC '#{npc}' opens: also listen for door_unlocked_by_npc")]
+      issues = []
+      where = trig['where']
+      if where['roomId'].is_a?(String) && !where.key?('connectedRoom')
+        issues << warn_("DL16: #{label} matches door_unlocked on roomId '#{where['roomId']}', the room the door stands in, " \
+                        "not the room it opens: match connectedRoom: '<the locked room>'")
+      end
+      room = where['connectedRoom'] || where['roomId']
+      npc = room.is_a?(String) ? openers[room]&.first : nil
+      issues << warn_("DL16: #{label} listens for door_unlocked on '#{room}', which NPC '#{npc}' opens: also listen for door_unlocked_by_npc") if npc
+      issues
     end
 
     # room id => [npc ids whose ink holds #unlock_door:<room>]. Empty when the ink cannot be found.

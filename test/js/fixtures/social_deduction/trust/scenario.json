@@ -782,9 +782,9 @@
           "trust"
         ],
         "when": "anytime",
-        "reveal": "now",
-        "closeHint": "Send the shift report to Priya Nair when you are ready."
+        "reveal": "now"
       },
+      "closeHint": "Send the shift report to Priya Nair when you are ready.",
       "stakes": {
         "rigidity": "light",
         "disclosure": "brief",
