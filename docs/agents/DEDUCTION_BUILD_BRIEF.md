@@ -34,6 +34,9 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
 - **Node:** the default `node` here is v10 and fails on the tests. Prefix every JS command with
   `PATH=/home/deploy/.local/node-v22.11.0-linux-x64/bin:$PATH` (`bin/test-js`, the sim, ink tools).
 - **Ruby:** `RBENV_VERSION=2.7.8` for `bin/rubocop` and the validator if the default fails.
+- **Rails tests share one test database** with every session. Always run them under the shared lock:
+  `flock /home/deploy/BreakEscape/tmp/tests.lock bin/rails test <files>`. Never the whole Rails suite.
+- **Disk:** `/data` is about 95 % full. No large outputs in the worktree; keep logs in your scratch folder.
 - **Keyless server port: 3043** for this worktree. Never 3000, 3001, 3002, 3085 or 3086.
   `PLAYTEST_PORT=3043` goes on `tools/playtest/start-keyless-server.sh`, `new-game.rb` and `run-suite.sh`.
 
