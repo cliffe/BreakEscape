@@ -230,3 +230,106 @@ All six findings fixed; ids stable (no knot, global, object or fact id changed).
 Proof: validator `--strict-social --no-graph` 0 errors, 4 warnings (the 0 px chalice pair included); dialoguelint "Totals by rule: none"; inkcheck and loopcheck clean on all six stories; ink recompiled.
 
 For the bridge writer: Pip's key, meeting, fund and cup lines changed as above (any clip or assertion quoting the old hearsay or "go through with the key" needs updating); the wiped chalice position is now (8, 3); the bell pull sprite is `aes_hose_reel1`; accusing a member by word now closes their bell (`sc4_bell_<role>_tolled` true).
+
+## Round 2 (delta)
+
+Reviewer: a fresh, read-only reviewer, 2026-12-02. Scope: fix commit `8f8e2c366` against the R1 findings, plus one
+blind read of the whole cast.
+
+### Proof run
+
+- Validator `--strict-social --no-graph`: **0 errors, 4 warnings.** They are the timedConversation delay, the
+  lockpick's `puzzle_graph_unlocks`, the non-droppable `remove_world_item`, and the accepted 0 px chalice pair. No DL
+  finding.
+- inkcheck and loopcheck on `start` and `hub` are clean in all six stories. The ringer gives 11 of 11 paths clean.
+  Every story runs 200 steps under 6 strategies with no error.
+- dialoguelint: "Totals by rule: none".
+- All six committed `.json` files match a fresh `bin/inklecate` compile.
+
+### R1 findings
+
+| Id | Status | Note |
+|---|---|---|
+| M1 | **Fixed** | See below. |
+| m1 | **Fixed** | See below. |
+| m2 | **Fixed** | The key grant now names a signature, at `ink/sc4_ringer.ink:62` and `:137`. The choir-loft line is gone. |
+| m3 | **Fixed** | The twin is at (8, 3) (`scenario.json.erb:1123`). Sheet §2 records it, and the 0 px warning is accepted. |
+| m4 | **Fixed** | `sc4_ringer_thanked` is in `syncedVars` (`scenario.json.erb:1772`), and the warning is gone. |
+| m5 | **Fixed as asked, but the sprite is a poor fit** | See n2. |
+
+**M1: verified.**
+- Pip's four grants now fall on cells that no bell burns:
+  - Hale's `key`;
+  - Oakes's `meeting`;
+  - Vale's `fund`;
+  - Crane's `meeting` (through the cup).
+- Bells 1 and 2 burn Hale's and Vale's meeting cells, and Hale's and Oakes's fund cells (`scenario.json.erb:546-610`).
+  None of Pip's spoken lines touch those four cells.
+- Every neutral line names the other members and defers to a record. No relayed denial remains, so SO-S12 holds.
+- The aha now depends on the threatened records. From Pip and the members alone, the blind reader had Hale's
+  meeting and fund as "unknown". Pip ranked nobody: 35 % each. Tone gave Crane 30, Vale 30, Oakes 25 and Hale 20,
+  so tone points away from one of the guilty pair.
+- The ledger and minutes (or the shredder and the backup) are the only way to see that Hale fits.
+
+**The residual "the rest of the fund is Mr Hale's business": flavour, with a slight asymmetry.**
+- The reader took it as Hale administering the fund, not as Hale being paid from it.
+- The reader also noted that Hale gets a named role while Crane and Oakes get "I couldn't tell you". That gave a
+  faint lean of "Hale is the payer, so less likely a payee", which the reader said "cuts both ways".
+- It does not leak the cell, and the lean points away from the truth. So it is not a payee hint, and it is not a
+  blocker. See n1 for an optional reword.
+
+**m1: verified. No parity gap and no unfair skip.**
+- **Identical across members.** All four `accuse` knots carry the same tag pair on the verdict line, each with its
+  own role name (for example `ink/sc4_choir.ink:44`). The template is the same whether the member is guilty or clear.
+- **Nothing reacts to the flag.** No trigger, condition or observation listens on `sc4_bell_*_tolled`. The globals
+  are only declared at `scenario.json.erb:235-238` and used as `activatedVar` at `:1143-1233`. Setting one has no
+  visible effect beyond the bell's `alreadyActiveText`.
+- **The accusation tamper is unchanged.** It still fires through `onRightGuilty` and `onWrongGuilty`, the same for
+  word and bell.
+- **The accuse choice is guarded both ways.** It is gated on `deduction_verdict_sc4_<role> == ""` and not closed.
+  - A word verdict closes that member's bell.
+  - A bell verdict hides that member's word option.
+  - Either way, one verdict per member.
+- **Where the tag can only ever help the player.** If the server refuses the verdict (for example a pending verdict,
+  `systems/deduction-runtime.js:335-349`), the bell is still set tolled. The ink option stays open, though, because
+  the verdict global is still `""`. So the member can still be named by word. That is not a skip.
+- **No skip in the other direction.** No path sets `tolled` without also sending a verdict, so a bell cannot be
+  silenced for free.
+- **One deviation from the R1 fix text.** The four member stories do not `VAR`-declare their `tolled` global.
+  This is harmless: no ink reads it, and `pushSetGlobalsToStory` skips undeclared names
+  (`minigames/helpers/chat-helpers.js:897-915`). The tag still writes `gameState` and emits the change. No action
+  is needed.
+
+### New findings
+
+#### n1 (minor): Pip's fund neutral line singles Hale out
+
+`ink/sc4_ringer.ink:86`. Hale is the only member whose fund status gets a phrase of its own. The others get "I
+couldn't tell you". This is harmless as built, because the lean points away from the truth. But it is the one
+neutral line that is not the same in shape for every member.
+
+**Optional fix:** "The rest is in Mr Hale's ledger. I only carry the scholar's envelope. Miss Crane, Mr Hale, Mr
+Oakes: I couldn't tell you."
+
+#### n2 (minor): `aes_hose_reel1` reads as a modern fire-hose reel
+
+`scenario.json.erb:796`. The sprite is a red, modern fire-hose reel. In the tower it looks like 20th-century
+safety kit, which is worse than the bakelite panel for a Victorian vigil.
+
+**Fix:** use `aes_cable_drum1` instead. It is a wooden drum with a dark coiled rope, the closest thing in
+`assets/objects` to a wound bell rope. I checked the other candidates:
+- no rope, chain, lever, pull or cord sprite exists;
+- `cable` is a red wire;
+- `cable_tangle1` is grey wire;
+- the hook sprites are hi-vis gear.
+
+A purpose-made hanging rope and sally can come at room dressing. This is not a blocker for the bridge.
+
+### Counts (round 2)
+
+| Severity | Count | Ids |
+|---|---|---|
+| Blocker | 0 | — |
+| Major | 0 | — |
+| Minor | 2 | n1, n2 |
+| R1 fixed | 6 of 6 | M1, m1, m2, m3, m4, m5 (m5 superseded by n2) |
