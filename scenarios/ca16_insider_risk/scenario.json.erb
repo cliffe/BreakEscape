@@ -48,6 +48,36 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "aimId": "leaver_desk_aim",
+      "title": "Out in the office",
+      "description": "A couple of moments out in the open plan, away from the kiosk.",
+      "status": "locked",
+      "order": 1,
+      "tasks": [
+        {
+          "taskId": "clear_ross_desk",
+          "title": "Clear Ross's desk: stand by a box, then use an item from your bag",
+          "type": "custom",
+          "status": "locked",
+          "optional": true
+        },
+        {
+          "taskId": "answer_craig",
+          "title": "Answer Craig at the cooler",
+          "type": "custom",
+          "status": "locked",
+          "optional": true
+        },
+        {
+          "taskId": "deal_with_printout",
+          "title": "Deal with the printout on the copier",
+          "type": "custom",
+          "status": "locked",
+          "optional": true
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -2382,6 +2412,7 @@
           "name": "Ross's box",
           "sprite": "m09_box_open1",
           "takeable": false,
+          "droppable": true,
           "interactable": false,
           "revealOnGlobal": "ca16_desk_show",
           "observations": "Ross's box.",
@@ -2402,6 +2433,7 @@
           "name": "Ross's box (sealed)",
           "sprite": "m09_box_taped1",
           "takeable": false,
+          "droppable": true,
           "interactable": false,
           "revealOnGlobal": "ca16_box_sealed_show",
           "observations": "Ross's box, taped shut.",
