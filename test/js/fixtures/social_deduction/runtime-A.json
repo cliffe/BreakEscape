@@ -92,7 +92,7 @@
           "count": 1,
           "marked": true,
           "label": "brass key",
-          "clause": "carries the brass Tesseract key"
+          "clause": "carries the brass Society key"
         },
         "sigil_ring": {
           "slot": "carry",
@@ -130,7 +130,7 @@
         {
           "id": "keyholder",
           "label": "Keyholder",
-          "text": "Carries the brass Tesseract key. There is only one.",
+          "text": "Carries the brass Society key. There is only one.",
           "rule": {
             "has": "brass_key"
           }

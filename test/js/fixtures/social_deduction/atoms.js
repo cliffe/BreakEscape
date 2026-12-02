@@ -108,11 +108,11 @@ const A = {
   clues: {
     archive_pass: { slot: 'pass', count: 2, label: 'In the Archive', clause: 'was in the Archive' }, lecture_hall: { slot: 'pass', count: 2, label: 'In the lecture hall', clause: 'was in the lecture hall' }, garden: { slot: 'pass', count: 1, label: 'In the garden', clause: 'was in the garden' },
     wants_codex: { slot: 'want', count: 3, marked: true, label: 'wants the Codex' }, wants_promotion: { slot: 'want', count: 1, marked: true, label: 'wants a promotion' }, wants_funding: { slot: 'want', count: 1, label: 'wants funding' },
-    brass_key: { slot: 'carry', count: 1, marked: true, label: 'brass key', clause: 'carries the brass Tesseract key' }, sigil_ring: { slot: 'carry', count: 1, marked: true, label: 'sigil ring' }, burner_sim: { slot: 'carry', count: 1, marked: true, label: 'burner SIM' },
+    brass_key: { slot: 'carry', count: 1, marked: true, label: 'brass key', clause: 'carries the brass Society key' }, sigil_ring: { slot: 'carry', count: 1, marked: true, label: 'sigil ring' }, burner_sim: { slot: 'carry', count: 1, marked: true, label: 'burner SIM' },
     ward_charm: { slot: 'carry', count: 2, label: 'ward charm', clause: 'carries a ward charm' }, notebook: { slot: 'carry', count: 2, label: 'notebook' }, umbrella: { slot: 'carry', count: 1, label: 'folded umbrella' },
   },
   profiles: [
-    { id: 'keyholder', label: 'Keyholder', text: 'Carries the brass Tesseract key. There is only one.', rule: has('brass_key') },
+    { id: 'keyholder', label: 'Keyholder', text: 'Carries the brass Society key. There is only one.', rule: has('brass_key') },
     { id: 'courier', label: 'Courier', text: 'Was in the Archive, wants the Codex, and has no ward charm.', parts: { join: 'all', items: ['Was in the Archive', 'wants the Codex', 'has no ward charm'] }, rule: { all: [has('archive_pass'), has('wants_codex'), { not: has('ward_charm') }] } },
     { id: 'devotee', label: 'Devotee', text: 'Has three or more marked clues.', rule: { markedAtLeast: 3 } },
   ],
