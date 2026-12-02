@@ -96,3 +96,20 @@ test('skipFinalTrace with split wallets: no one-slot warning, finished panel has
     assert.match(same.renderMiddle(), /bce-mx-big/);
     assert.ok(d);
 });
+
+test('n1 minor 1: default mode with a null slot keeps the big line (unchanged from before d7825bc89)', () => {
+    const k = make({ onTraced: 'traced' });
+    k.traced = true; k.matches = { a: { slot: '4471' }, b: { slot: '9902' } };
+    assert.match(k.renderMiddle(), /bce-mx-big/);
+});
+
+test('n1 minor 2: skipFinalTrace, split slots, no completionText: neutral line, no "null"', () => {
+    const split = { ...md({ onTraced: 'traced' }), skipFinalTrace: true };
+    const old = console.warn; console.warn = () => {};
+    const k = new MixerMatchBoard({}, split);
+    console.warn = old;
+    k.traced = true; k.matches = { a: { slot: '4471' }, b: { slot: '9902' } };
+    const html = k.renderMiddle();
+    assert.doesNotMatch(html, /null/);
+    assert.match(html, /Trace complete\./);
+});

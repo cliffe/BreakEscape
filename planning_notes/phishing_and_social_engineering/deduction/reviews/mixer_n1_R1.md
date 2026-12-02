@@ -42,3 +42,9 @@ None.
 | Blocker | 0 |
 | Major | 0 |
 | Minor | 3 |
+
+## Outcome (minors fixed)
+
+- Minor 1: the null-slot drop of the big line now applies only when `skipFinalTrace` is true. Default mode renders as before d7825bc89.
+- Minor 2: with `skipFinalTrace`, a null slot and no `completionText`, the panel says "Trace complete." (no "null"). Default text is unchanged.
+- Tests added to `test/js/mixer-match-onmatched.test.mjs` (one each). Mixer/blockchain test files all pass under Node 22.

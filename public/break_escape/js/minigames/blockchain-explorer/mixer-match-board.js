@@ -320,8 +320,8 @@ export class MixerMatchBoard {
             const slot = reusedSlot(this.deposits, this.matches);
             return `
                 <div class="bce-mx-mid-title">TRACED</div>
-                ${slot === null ? '' : `<div class="bce-mx-big">${esc(this.slotLabel)} ${esc(slot)}</div>`}
-                <div class="bce-mx-text">${esc(this.completionText || `Every deposit came out in ${this.slotLabel} ${slot}.`)}</div>`;
+                ${(this.skipFinalTrace && slot === null) ? '' : `<div class="bce-mx-big">${esc(this.slotLabel)} ${esc(slot)}</div>`}
+                <div class="bce-mx-text">${esc(this.completionText || (this.skipFinalTrace && slot === null ? 'Trace complete.' : `Every deposit came out in ${this.slotLabel} ${slot}.`))}</div>`;
         }
         if (this.allMatched()) {
             const slots = [...new Set(this.withdrawals.map(w => String(w.slot)))].sort();
