@@ -341,8 +341,8 @@ Rewrite §13.0 to count every confirm and "Go on" the same way, and update job 1
 - Leave the escalation to jobs 2 and 2b, where it already lives.
 - Do not cut the Watch → forum → act order. It is F2's teaching.
 
-Then time one live run. If it is still over 10 minutes, the next cut is to stop the debrief's closing line being read
-twice: it appears in the case notes and again in the credits.
+Then time one live run. If it is still over 10 minutes, the next cut is reading, not steps. Trim HaX's 7-line briefing
+(`sc2_hax.ink:39-45`, about 100 words, much of it repeating the brief) to 4 lines.
 
 **N1 (minor, polish): "twenty years before he joined" next to "Twenty-two years I've kept this place warm" reads as a
 contradiction.** The blind reader flagged it. *Fix (optional):* `sc2_curator.ink:93` "Penhallow kept our boilers for
