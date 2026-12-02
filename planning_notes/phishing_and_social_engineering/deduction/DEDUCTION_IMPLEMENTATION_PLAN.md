@@ -6706,12 +6706,13 @@ fix (§10.3) and, after it, runs `test/js/dialoguelint.test.mjs` and
   whose `fact` is a cell earn it with no claim (each through `earn_cells!`), and earn nothing once
   `deduction_faded_<f>` is true; a declared grant's `revealsFacts` earns nothing; earned cells stay outside
   `EARNED_FACTS_CAP`; a route claim with no `fact` earns every cell of grant `n` that passes and none
-  that does not (Route claims, below); `onEarn.<cell>` runs once on each earn path (claim, `revealsFacts`, flag reward, favour,
-  a server list, a feed post), writes its `set_global` only when its condition holds, and a repeat earn
-  runs nothing; with the suspect knocked out on the server (`npc_defeated?`) and no verdict recorded
-  yet, the pickup of the KO drop earns the cell, records `g:<cell>` and writes no global (P10-S2's
-  half); a case's inventory add and `feed_post` answers carry `serverGlobals`, and non-case add and
-  `feed_post` answers are unchanged.
+  that does not (Route claims, below).
+- **`onEarn`** (`deduction_case_test.rb`, P10-S2, once the split and the memo exist): `onEarn.<cell>`
+  runs once on each earn path (claim, `revealsFacts`, flag reward, favour, a server list, a feed post),
+  writes its `set_global` only when its condition holds, and a repeat earn runs nothing; with the
+  suspect knocked out on the server (`npc_defeated?`) and no verdict recorded yet, the pickup of the KO
+  drop earns the cell, records `g:<cell>` and writes no global; a case's inventory add and `feed_post`
+  answers carry `serverGlobals`, and non-case add and `feed_post` answers are unchanged.
 - **Room data** (`deduction_room_data_test.rb`): in a small case, `GET /room/:id`, the door answer,
   `POST /npc_workaround`, and every container answer (`GET /container`'s scenario branch and its two scoped
   branches, the `POST /unlock` answer of a lockpicked drawer, the sign-in desktop's answer) hold no
