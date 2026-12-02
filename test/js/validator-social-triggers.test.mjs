@@ -249,3 +249,23 @@ test('CLI: DL25 and DL26 are warnings and never change the exit code', { skip },
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /⚠️ TRIGGERS: DL25: /);
 });
+
+// ---- lints review R1 (P10-C2b fixes) ------------------------------------------------------------------------
+test('R1 F8: door_unlocked keyed on roomId (the room the door stands in) warns; connectedRoom is quiet', { skip }, () => {
+  const byRoom = clone();
+  const door = byRoom.triggers.find((t) => t.id === 't_door');
+  door.where = { roomId: 'lab' };
+  const r = lintAll([byRoom, clone()]);
+  assert.ok(r[0].some((s) => s.startsWith('⚠️ TRIGGERS: DL16: ') && /matches door_unlocked on roomId 'lab'.*match connectedRoom/.test(s)), r[0].join('\n'));
+  assert.deepEqual(r[1], [], 'the fixture keys t_door on connectedRoom');
+});
+
+test('R1 F12: a once: false trigger whose confirm_action sets its own global warns about the loop', { skip }, () => {
+  const j = clone();
+  const t = j.triggers[0];
+  t.once = false;
+  t.actions.push({ type: 'confirm_action', text: 'Again?', onConfirm: [{ type: 'set_global', key: t.on.replace('global_variable_changed:', ''), value: true }] });
+  const issues = lint(j);
+  assert.ok(t.on.startsWith('global_variable_changed:'), t.on);
+  assert.ok(issues.some((s) => /can loop/.test(s)), issues.join('\n'));
+});

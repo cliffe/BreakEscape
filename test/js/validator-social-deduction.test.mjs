@@ -960,3 +960,260 @@ test('trust/ is clean; DL12 trust cases, DL14 verdict kind, DL9(c) and DL10 on i
   expectOnly(r[5], 10, "'One of them was' implies there is one ENTROPY agent (debrief note)");
   expectOnly(r[6], 10, "'the one who' implies there is one ENTROPY agent (closeRoute)");
 });
+
+// ---- lints review R1 and lints_extra (P10-C2b fixes) -------------------------------------------------------------
+// Each case failed before its fix (reviews/lints_R1.md F1 to F15, lints_extra.md X1 to X8) and passes after it.
+
+const T = () => load('trust');
+const rubyEval = (script) => {
+  const r = spawnSync('ruby', ['-e', `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}\n${script}`],
+    { encoding: 'utf8', env, maxBuffer: 64 << 20 });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout.trim().split('\n').pop());
+};
+
+test('R1 F1: a verdict action in the short form (value and kind defaulted) is quiet; a bad value names it', { skip }, () => {
+  const lever = (onConfirm) => (j) => {
+    j.rooms.b_office.objects.push({ type: 'notes', id: 'b_lever', name: 'Lever', takeable: false,
+      triggerOnInteract: [{ type: 'confirm_action', text: `Decide on Ngozi Okoro now?`, onConfirm }] });
+  };
+  const r = lintAll([
+    { json: mut((j) => { ded(j).verdicts.allowed.push('act'); lever([{ type: 'verdict', suspect: 'ded_b_okoro' }])(j); }, T), fixture: 'trust' },
+    { json: mut(lever([{ type: 'verdict', suspect: 'ded_b_okoro', value: 'clear' }]), T), fixture: 'trust' },
+    { json: mut((j) => { ded(j).verdicts.allowed.push('act'); lever([{ type: 'verdict', suspect: 'ded_b_okoro', value: 'maybe' }])(j); }, T), fixture: 'trust' },
+  ]);
+  assert.deepEqual(r[0].filter((s) => rule(s) === 14), [], r[0].join('\n'));
+  assert.deepEqual(r[1].filter((s) => rule(s) === 14), [], r[1].join('\n'));
+  assert.ok(r[2].some((s) => rule(s) === 14 && s.includes(`verdict action on 'ded_b_okoro' has value "maybe": it must be guilty or clear`)), r[2].join('\n'));
+});
+
+test('R1 F2: a code in a knot only a gated event mapping opens is not given freely; an ungated load mapping is', { skip }, () => {
+  const drop = (dir) => {
+    const f = join(dir, 'ded_b_lindqvist.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('+ {b_heard_alarm} [Tomás heard the server room alarm last night. What happened?] -> alarm\n', ''));
+  };
+  const map = (pattern) => (j) => {
+    npcOf(j, 'ded_b_lindqvist').eventMappings = [{ eventPattern: pattern, knot: 'alarm', conversationMode: 'person-chat' }];
+  };
+  const r = lintAll([
+    { json: mut(map('global_variable_changed:b_heard_alarm')), inkEdit: drop },
+    { json: mut(map('game_loaded')), inkEdit: drop },
+  ]);
+  assert.deepEqual(r[0].filter((s) => rule(s) === 8), [], r[0].join('\n'));
+  assert.ok(r[1].some((s) => rule(s) === 8 && s.includes('the case collapses early')), r[1].join('\n'));
+});
+
+test('R1 F3: a device close names its object and records the room its unlock_door room_id opens', { skip }, () => {
+  const fix = join(root, FIX, 'trust');
+  const out = rubyEval(`
+    j = JSON.parse(File.read(${JSON.stringify(join(fix, 'scenario.json'))}))
+    j['rooms']['b_office']['objects'] << { 'type' => 'notes', 'id' => 'b_file_box', 'name' => 'Filing box', 'triggerOnInteract' => [
+      { 'type' => 'confirm_action', 'text' => 'File the report now?', 'onConfirm' => [{ 'type' => 'verdict_close' }, { 'type' => 'unlock_door', 'room_id' => 'b_server' }] }] }
+    ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)}, social: j['social'], imports: [], scenario_dir: ${JSON.stringify(fix)})
+    d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+    puts JSON.generate(ValidateSocial::Deduction.close_routes(d).map { |r| [r[:where], r[:unlocks]] })`);
+  assert.deepEqual(out.find(([w]) => w.includes('b_file_box')), ["'b_file_box'", ['b_server']]);
+});
+
+test('R1 F4 / X4: DL32 ties a name to a clue by content words only, and prints the name', { skip }, () => {
+  const note = (text) => (j) => { j.rooms.b_office.objects.push({ type: 'notes', id: 'b_desk_note', name: "Okoro's desk", takeable: false, observations: text }); };
+  const r = lintAll([
+    { json: mut(note('Okoro left her coat on the chair and went for a coffee.')) },
+    { json: mut(note('Okoro said the kettle has left the building again.')) },
+    { json: mut(note('Okoro badged in outside her role again.')) },
+  ]);
+  assert.deepEqual(r[0], [], r[0].join('\n'));
+  assert.deepEqual(r[1], [], r[1].join('\n'));
+  expectOnly(r[2], 32, "object 'b_desk_note'.observations names Okoro with 'role'");
+});
+
+test('R1 F5 / X3: closeHint sits on social.deduction; one under verdicts does not count', { skip }, () => {
+  const r = lintAll([
+    { json: T(), fixture: 'trust' },
+    { json: mut((j) => { ded(j).verdicts.closeHint = ded(j).closeHint; delete ded(j).closeHint; }, T), fixture: 'trust' },
+  ]);
+  assert.deepEqual(r[0], [], 'trust/ with a top-level closeHint is clean');
+  expectOnly(r[1], 12, 'when: "anytime" needs a closeHint on social.deduction');
+});
+
+test('R1 F6: DL10 accepts a brief line whose first letter changes case, and names the missing text', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => {
+      const p = ded(j).profiles[0];
+      j.scenario_brief = j.scenario_brief.replace(p.text, `${p.label}: ${p.text[0].toLowerCase()}${p.text.slice(1)}`);
+    }) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => rule(s) === 10), [], r[0].join('\n'));
+});
+
+test('R1 F7: a one-line ink gate and an aim unlockCondition read a cost global', { skip }, () => {
+  const cost = (j) => {
+    j.globalVariables.b_nair_cold = false;
+    ded(j).stakes.onWrongGuilty.push({ type: 'set_global', key: 'b_nair_cold', value: true, cost: true, at: 'verdict' });
+    ded(j).stakes.rigidity = 'costly';
+  };
+  const tomas = (add) => (dir) => {
+    const f = join(dir, 'ded_b_tomas.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('=== topics ===\n', `=== topics ===\n${add}`));
+  };
+  const r = lintAll([
+    { json: mut(cost), inkEdit: tomas('{ b_nair_cold: -> leave }\n') },
+    { json: mut((j) => {
+      cost(j);
+      j.objectives.push({ aimId: 'b_side', title: 'Win Nair back', status: 'locked', unlockCondition: { globalVariable: 'b_nair_cold' },
+        tasks: [{ taskId: 'b_side_t', title: 'Talk to Nair', type: 'manual' }] });
+    }) },
+    { json: mut(cost) },
+  ]);
+  const unread = (i) => r[i].filter((s) => s.includes("cost global 'b_nair_cold' is read by no gate") || s.includes('no list holds a play-changing effect'));
+  for (const i of [0, 1]) assert.deepEqual(unread(i), [], r[i].join('\n'));
+  assert.ok(r[2].some((s) => s.includes("DL9: cost global 'b_nair_cold' is read by no gate")), 'unread: still an error');
+});
+
+test('R1 F9: a malformed stakes block does not crash the lints', { skip }, () => {
+  for (const v of ['oops', 3, ['x']]) {
+    const [issues] = lintAll([{ json: mut((j) => { ded(j).stakes = v; }) }]);
+    assert.ok(issues.every((s) => !s.includes('could not run')), issues.join('\n'));
+  }
+});
+
+test('R1 F10: a wrong call that resets a flag to false does not shut a {not x} gate', { skip }, () => {
+  const out = rubyEval(`
+    D = ValidateSocial::Deduction
+    w = { set: Set.new }
+    puts JSON.generate([D.gate_fails?('not b_x', Set['b_x']), D.gate_fails?('not b_x', Set.new)])`);
+  assert.deepEqual(out, [true, false]);
+  const j = load('good');
+  ded(j).stakes.onWrongGuilty = [{ type: 'set_global', key: 'b_x', value: false }];
+  const ctx = rubyEval(`
+    j = JSON.parse(${JSON.stringify(JSON.stringify(j))})
+    ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)}, social: j['social'], imports: [], scenario_dir: nil)
+    d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+    puts JSON.generate(ValidateSocial::Deduction.after_wrong(d, 'ded_b_morgan')[:set].to_a)`);
+  assert.deepEqual(ctx, []);
+});
+
+test('R1 F11: a DL7 closedBy gate must close on the global, not merely name it', { skip }, () => {
+  const faded = (cond) => (j) => {
+    j.timers = [{ id: 'b_t_wipe', delayMs: 60000, actions: [{ type: 'deduction_tamper', facts: ['b_okoro_access'] }] }];
+    j.globalVariables.deduction_faded_b_okoro_access = false;
+    j.triggers.push({ id: 't_b_badge_copy', on: 'global_variable_changed:b_badge_log_done', condition: cond,
+      actions: [{ type: 'grant_fact', fact: 'b_okoro_access' }] });
+    j.social.intelFacts.b_okoro_access.deduction.routes.push({ via: 'trigger', id: 't_b_badge_copy', place: 'a copy of the badge log', closedBy: 'deduction_faded_b_okoro_access' });
+  };
+  const r = lintAll([
+    { json: mut(faded('globalVars.deduction_faded_b_okoro_access')) },
+    { json: mut(faded('globalVars.deduction_faded_b_okoro_access === false')) },
+  ]);
+  assert.ok(r[0].some((s) => rule(s) === 7 && s.includes('is closedBy \'deduction_faded_b_okoro_access\' but its condition does not name it as a closing term')), r[0].join('\n'));
+  assert.deepEqual(r[1].filter((s) => rule(s) === 7 && s.includes('closing term')), []);
+});
+
+test('R1 F13: victory words in a header are caught in any case', { skip }, () => {
+  const out = rubyEval(`
+    V = ValidateSocial::Deduction::VICTORY_WORDS
+    puts JSON.generate(['Mission complete', 'SUCCESS', 'Mission incomplete', 'Case closed'].map { |t| t.match?(V) })`);
+  assert.deepEqual(out, [true, true, false, false]);
+});
+
+test('R1 F14: a locked box inside an open cupboard opens when its key is loose', { skip }, () => {
+  const j = load('good');
+  j.rooms.b_office.objects.push({ type: 'cabinet', id: 'b_cupboard', name: 'Cupboard', locked: false, contents: [
+    { type: 'safe', id: 'b_inner_box', name: 'Box', locked: true, lockType: 'key', requires: 'b_box_key', contents: [] }] });
+  j.rooms.b_office.objects.push({ type: 'key', id: 'b_box_key', name: 'Small key', takeable: true, key_id: 'b_box_key' });
+  const out = rubyEval(`
+    j = JSON.parse(${JSON.stringify(JSON.stringify(j))})
+    ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)}, social: j['social'], imports: [], scenario_dir: nil)
+    d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+    puts JSON.generate(ValidateSocial::Deduction.opening(d)[:open_ids].to_a)`);
+  assert.ok(out.includes('b_cupboard'), out.join(','));
+  assert.ok(out.includes('b_inner_box'), out.join(','));
+});
+
+test('X1: verdicts.when is required (DL1 and the schema)', { skip }, () => {
+  const [issues] = lintAll([{ json: mut((j) => { delete ded(j).verdicts.when; }) }]);
+  assert.ok(issues.some((s) => rule(s) === 1 && s.includes("verdicts has no 'when'")), issues.join('\n'));
+});
+
+// F15 (1), F5, X1, X2, X5, X7: every small fixture is valid under the schema at social.deduction, and the action
+// keys a deduction list carries (at, cost, remove_item's id, lose_ally, reveal_hostiles, fail_mission) are known.
+test('F15: the small fixtures pass the schema under social; deduction action keys are known', { skip }, () => {
+  const names = ['good', 'trust', 'final_call', 'layout', 'strict'];
+  const out = rubyEval(`
+    schema = ${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}
+    res = ${JSON.stringify(names)}.map do |n|
+      j = JSON.parse(File.read(File.join(${JSON.stringify(join(root, FIX))}, n, 'scenario.json')))
+      validate_json(j, schema).grep(%r{#/social})
+    end
+    j = JSON.parse(File.read(File.join(${JSON.stringify(join(root, FIX))}, 'good', 'scenario.json')))
+    j.delete('_comment')
+    st = j['social']['deduction']['stakes']
+    st['onWrongGuilty'] = [{ 'type' => 'remove_item', 'item' => 'b_badge', 'at' => 'verdict' },
+                           { 'type' => 'set_global', 'key' => 'b_x', 'value' => true, 'cost' => true, 'at' => 'verdict' },
+                           { 'type' => 'lose_ally', 'npc' => 'ded_b_morgan', 'global' => 'b_x', 'leave' => false },
+                           { 'type' => 'reveal_hostiles', 'npcs' => ['ded_b_morgan'] }]
+    st['onMissedGuilty'] = [{ 'type' => 'fail_mission', 'reason' => 'missed' }]
+    st['escalation'] = [{ 'wrongCount' => 2, 'actions' => [{ 'type' => 'set_global', 'key' => 'b_x', 'value' => true, 'cost' => true, 'at' => 'verdict' }] }]
+    j['rooms']['b_office']['objects'] << { 'type' => 'command_board', 'id' => 'b_log', 'name' => 'Log', 'takeable' => false, 'commandBoard' => { 'title' => 'Log' } }
+    schema_errs = validate_json(j, schema).grep(%r{#/social})
+    unknown = (check_unknown_fields(j) + check_action_keys(j)).grep(/social|b_log/).grep(/unknown/)
+    puts JSON.generate(res + [schema_errs, unknown])`);
+  names.forEach((n, i) => assert.deepEqual(out[i], [], `${n}: ${out[i].join('\n')}`));
+  assert.deepEqual(out[names.length], [], 'deduction action shapes are schema-valid');
+  assert.deepEqual(out[names.length + 1], [], 'no unknown-key warning on deduction action keys or commandBoard');
+});
+
+test('F15 invariant 8: top-level triggers [] with no social, and social {} with no deduction', { skip }, () => {
+  const rooms = { b_office: { type: 'room_office', connections: {}, objects: [{ type: 'notes', id: 'b_note', name: 'Note', takeable: true }] } };
+  const r = lintAll([
+    { json: { scenario_brief: 'x', startRoom: 'b_office', rooms, triggers: [] } },
+    { json: { scenario_brief: 'x', startRoom: 'b_office', rooms, social: {} } },
+    { json: { scenario_brief: 'x', startRoom: 'b_office', rooms } },
+  ]);
+  assert.deepEqual(r[0], [], r[0].join('\n'));
+  assert.deepEqual(r[1].filter((s) => /DL\d+|TRIGGERS/.test(s)), [], r[1].join('\n'));
+  assert.deepEqual(r[1], r[2], 'social: {} adds nothing to the pre-Phase-10 output');
+});
+
+test('F15: favours, escalation and per-suspect stakes run without error on the trust fixture', { skip }, () => {
+  const r = lintAll([{ json: mut((j) => {
+    ded(j).stakes.escalation = [{ wrongCount: 2, actions: [{ type: 'hint', title: 'Nair', message: 'Two wrong names now.' }] }];
+    ded(j).stakes.suspects = { ded_b_morgan: { onWrongGuilty: [{ type: 'hint', title: 'Morgan', message: 'Gwen looks hurt.' }] } };
+  }, T), fixture: 'trust' }, { json: mut((j) => {
+    j.globalVariables.deduction_favour_ded_b_morgan = false;
+    j.rooms.b_kitchen.objects = [...(j.rooms.b_kitchen.objects || []), { type: 'phone', id: 'b_mug', name: 'Spare phone', takeable: true }];
+    ded(j).favours = { ded_b_morgan: { unlockFact: 'b_morgan_grievance', room: 'b_kitchen', item: 'b_mug', debriefLine: 'You fetched her mug.',
+      reward: [{ type: 'hint', title: 'Morgan', message: 'Thanks.' }], onBackfire: [{ type: 'hint', title: 'Morgan', message: 'Oh.' }] } };
+  }, T), fixture: 'trust' }]);
+  assert.deepEqual(r[1].filter((s) => s.startsWith('❌') || s.includes('could not run')), [], r[1].join('\n'));
+  assert.ok(r[0].every((s) => !s.includes('could not run')), r[0].join('\n'));
+  assert.deepEqual(r[0].filter((s) => s.startsWith('❌')), [], r[0].join('\n'));
+});
+
+test('X8: a deduction cell routed by the case is not "granted by nothing"; without social.deduction it still is', { skip }, () => {
+  const j = load('good');
+  j.social.osint = { sites: [] };
+  j.social.intelFacts.b_okoro_access.deduction.routes = [{ via: 'favour', id: 'ded_b_okoro' }];
+  const lone = load('good');
+  lone.social.osint = { sites: [] };
+  lone.social.intelFacts.b_orphan = { text: 'An orphan fact.', label: 'Orphan', subject: 'ded_b_okoro', source: 'nowhere' };
+  const noCase = JSON.parse(JSON.stringify(lone));
+  delete noCase.social.deduction;
+  const r = lintAll([{ json: j }, { json: lone }, { json: noCase }]);
+  assert.deepEqual(r[0].filter((s) => s.includes('granted by nothing')), [], r[0].join('\n'));
+  assert.ok(r[1].some((s) => s.includes("fact 'b_orphan' is granted by nothing")), 'a non-cell fact is still checked');
+  assert.ok(r[2].some((s) => s.includes("fact 'b_orphan' is granted by nothing")), 'invariant 6');
+});
+
+// F15 (1): the four shipped deduction fixtures through the whole validator (schema on): no deduction lint error,
+// no schema error under social.deduction and no unknown-key warning on a deduction list.
+test('F15: scenarios/test_social_deduction_{a,b,c,d} raise no deduction error under --strict-social', { skip }, () => {
+  for (const x of ['a', 'b', 'c', 'd']) {
+    const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, `scenarios/test_social_deduction_${x}/scenario.json.erb`), '--no-graph', '--strict-social'],
+      { encoding: 'utf8', env, maxBuffer: 64 << 20 });
+    const lines = `${r.stdout}\n${r.stderr}`.split('\n');
+    const bad = lines.filter((l) => (l.includes('❌') && /DL\d+:|social\/deduction|#\/social\/deduction/.test(l)) ||
+      (l.includes('social/deduction') && /unknown (field|key)/.test(l)));
+    assert.deepEqual(bad, [], `fixture ${x}`);
+  }
+});
