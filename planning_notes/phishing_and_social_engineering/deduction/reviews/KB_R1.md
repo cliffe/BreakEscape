@@ -209,3 +209,4 @@ handover lists the bridge impact, but B3 will fail as written. **Fix (T0-B bridg
 
 R1 status: 9 fixed (F1 by the validator owner; F7 to F10 as recorded deviations), 1 withdrawn (F2), 1 deferred (F12 to
 X9), F6's reopen still owed in the browser (T0-B). No regressions in the ink, the validator or DL8.
+R2-1 fixed in 7e643971a; loop closed after round 2 (0B/0M).
