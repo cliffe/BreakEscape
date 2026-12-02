@@ -204,6 +204,7 @@ export function preload() {
     this.load.tilemapTiledJSON('room_qdc_hall', 'rooms/room_qdc_hall.json'); // m05 QDC main corridor: noticeboard, posters, vending (2x1 GU, 10x6)
     this.load.tilemapTiledJSON('room_qdc_server_hall', 'rooms/room_qdc_server_hall.json'); // m05 QDC server hallway: badge reader, notices, comms cabinet (2x1 GU, 10x6)
     this.load.tilemapTiledJSON('room_qdc_break', 'rooms/room_qdc_break.json'); // m05 QDC break room: kitchenette, espresso, tables, sofa (2x2 GU)
+    this.load.tilemapTiledJSON('room_ca20_cafe', 'rooms/room_ca20_cafe.json'); // ca20 BeanBarrow café: a copy of room_qdc_break under its own name (10x10)
     this.load.tilemapTiledJSON('room_qdc_open', 'rooms/room_qdc_open.json'); // m05 QDC open-plan office: desk banks, IT corner, rollout screen (2x2 GU)
     this.load.tilemapTiledJSON('room_qdc_torres', 'rooms/room_qdc_torres.json'); // m05 QDC Torres' office: desk, bookcase, lattice board, family drawing (2x2 GU)
     this.load.tilemapTiledJSON('room_qdc_security', 'rooms/room_qdc_security.json'); // m05 QDC security office (Patricia): CCTV wall, suspects board, filing (2x2 GU)
@@ -323,6 +324,7 @@ export function preload() {
     this.load.image('room_qdc_hall', 'tiles/rooms/room_qdc_hall.png'); // m05 Quantum Dynamics: slate carpet tiles
     this.load.image('room_qdc_server_hall', 'tiles/rooms/room_qdc_server_hall.png'); // m05 Quantum Dynamics: grey vinyl, trunking
     this.load.image('room_qdc_break', 'tiles/rooms/room_qdc_break.png'); // m05 Quantum Dynamics: wood-effect vinyl, kitchen strip
+    this.load.image('room_ca20_cafe', 'tiles/rooms/room_ca20_cafe.png'); // ca20 BeanBarrow café: copy of room_qdc_break's tiles
     this.load.image('room_qdc_open', 'tiles/rooms/room_qdc_open.png'); // m05 Quantum Dynamics: blue-grey carpet, walkway
     this.load.image('room_qdc_torres', 'tiles/rooms/room_qdc_torres.png'); // m05 Quantum Dynamics: oak, blue rug
     this.load.image('room_qdc_security', 'tiles/rooms/room_qdc_security.png'); // m05 Quantum Dynamics: plum carpet
