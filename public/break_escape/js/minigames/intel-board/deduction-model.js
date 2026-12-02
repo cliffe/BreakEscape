@@ -20,7 +20,7 @@
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
 
 import * as D from '../../systems/social-deduction.js';
-import { deductionStrings, fillString, kindWord, possessive } from '../../systems/deduction-strings.js';
+import { deductionStrings, fillString, kindWord, nudgeHowLine, possessive } from '../../systems/deduction-strings.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 
 const cap = (s) => (typeof s === 'string' && s ? s[0].toUpperCase() + s.slice(1) : '');
@@ -207,7 +207,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         const decidable = ev.status !== D.STATUS.OPEN;
         const nudge = decidable && nudgeOn && !locked && !closed;
         const nudgeHow = nudge ? ev.decidedBy : null;
-        const howLine = nudgeHow === 'count' ? S.nudgeHowCount : nudgeHow === 'card' ? S.nudgeHowCard : null;
+        const howLine = nudge ? nudgeHowLine(S, ev, ded.clues) : null;
         const nudgeLines = nudge ? [fillString(S.nudge, { name: info[s].name }), howLine, mark !== 'undecided' ? S.nudgeMarked : null].filter(Boolean) : [];
         const name = info[s].name;
         const noun = mark === 'guilty' ? nouns.guilty : mark === 'clear' ? nouns.clear : '';

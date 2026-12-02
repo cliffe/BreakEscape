@@ -350,7 +350,7 @@ test('the nudge and its how line only when on and decidable; "Verdict given" tex
     const nudges = card(scene, 'ded_b_okoro').querySelectorAll('.ded-nudge');
     assert.equal(nudges.length, 2);
     assert.equal(nudges[0].textContent, 'You have enough to decide about Ngozi Okoro.');
-    assert.match(nudges[1].textContent, /^Check (the counts|what's on their card)\.$/);
+    assert.match(nudges[1].textContent, /^Check (the counts(: .+)?|what's on their card against the profiles|how many there are)\.$/);
     const off = pub('B', ALL('B'), (s) => { s.deduction.nudge = false; });
     ({ scene } = await open(off));
     assert.equal(scene.container.querySelectorAll('.ded-nudge').length, 0);

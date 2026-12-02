@@ -289,7 +289,7 @@ test('the nudge: on for a decidable, unjudged suspect only; nudgeHow is count or
     assert.equal(haddad.nudge, true);
     assert.ok(['card', 'count'].includes(haddad.nudgeHow));
     assert.equal(haddad.nudgeLines[0], 'You have enough to decide about Samira Haddad.');
-    assert.ok(['Check the counts.', "Check what's on their card."].includes(haddad.nudgeLines[1]));
+    assert.match(haddad.nudgeLines[1], /^Check (the counts(: .+)?|what's on their card against the profiles|how many there are)\.$/);
     assert.equal(haddad.nudgeLines.length, 2);
     // a marked suspect gets the third line
     globals['ded_mark:ded_b_haddad'] = { mark: 'clear', because: [] };
@@ -302,7 +302,7 @@ test('the nudge: on for a decidable, unjudged suspect only; nudgeHow is count or
     social.deduction.nudge = false;
     assert.equal(M.buildDeductionModel(social, globals, {}).suspects[3].nudge, false);
     // no how string holds a noun, a profile label, "guilty", "clear" or "innocent"
-    for (const how of [STR.deductionStrings().nudgeHowCount, STR.deductionStrings().nudgeHowCard]) {
+    for (const how of [STR.deductionStrings().nudgeHowCount, STR.deductionStrings().nudgeHowCountClue, STR.deductionStrings().nudgeHowGuiltyCount, STR.deductionStrings().nudgeHowCard]) {
         assert.ok(!/guilty|clear|innocent|insider|agent/i.test(how), how);
     }
     // a card-decided suspect says card; a count-decided one says count
@@ -310,7 +310,17 @@ test('the nudge: on for a decidable, unjudged suspect only; nudgeHow is count or
     const mc = M.buildDeductionModel(...Object.values(pub('B', countHeld)), {});
     assert.equal(mc.suspects[2].nudgeHow, 'count');
     assert.equal(mc.suspects[2].decidable, true);
-    assert.equal(mc.suspects[2].nudgeLines[1], 'Check the counts.');
+    assert.equal(mc.suspects[2].nudgeLines[1], 'Check the counts: went in outside their role.', 'R1-F3: the count names the clue it rests on');
+});
+
+test('R1-F3: nudgeHowLine names the held clue, the guilty count or the card; with no trace it falls back', () => {
+    const S = STR.deductionStrings();
+    const clues = { c1: { label: 'Keycard log' }, c2: {} };
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c1', how: 'count' }] }, clues), 'Check the counts: Keycard log.');
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: null, how: 'guiltyCount' }] }, clues), 'Check how many there are.');
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'card', byCount: [] }, clues), "Check what's on their card against the profiles.");
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c2', how: 'count' }] }, clues), 'Check the counts.');
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: null, byCount: [] }, clues), null);
 });
 
 test('footer line, clearsByDefault, the board intro and the knockout line', () => {

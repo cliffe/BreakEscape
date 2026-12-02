@@ -362,7 +362,7 @@ test('nudge: one toast when a suspect first becomes decidable, with the card how
     const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true } });
     // x_badge and x_debt decide Okafor on her card; Okafor's badge (count 1) clears Venn by the count
     earn(t, 'x_debt');
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card.", 'You have enough to decide about Ben Venn. Check the counts.']);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card against the profiles.", 'You have enough to decide about Ben Venn. Check the counts.']);
     assert.equal(t.toasts[0][2], 'Case file');
     assert.equal(t.g.deduction_decidable_ded_x, true);
     assert.equal(t.g['ded_nudged:ded_x'], true);
@@ -377,7 +377,7 @@ test('nudge: the count how line, and the marked line when the suspect is already
     const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true, 'ded_mark:ded_y': { mark: 'clear', because: [] } } });
     earn(t, 'x_debt');
     assert.deepEqual(t.toasts.map((x) => x[0]), [
-        "You have enough to decide about Ada Okafor. Check what's on their card.",
+        "You have enough to decide about Ada Okafor. Check what's on their card against the profiles.",
         'You have enough to decide about Ben Venn. Check the counts. Check your mark against the profiles.'
     ]);
     assert.equal(t.g.deduction_decidable_ded_y, true);
@@ -416,7 +416,7 @@ test('nudge: with a chat open the global is written at once and only the toast w
     window.MinigameFramework.currentMinigame = null;
     window.eventDispatcher.emit('minigame_ended', { success: true });
     assert.equal(t.g['ded_nudged:ded_x'], true);
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card.", 'You have enough to decide about Ben Venn. Check the counts.']);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card against the profiles.", 'You have enough to decide about Ben Venn. Check the counts.']);
     window.eventDispatcher.emit('minigame_ended', { success: true });
     assert.equal(t.toasts.length, 2);
     t.rt.uninstall();
@@ -428,7 +428,7 @@ test('nudge: a reload with one "pending" shows it on game_loaded', async () => {
     assert.equal(t.toasts.length, 0);
     window.eventDispatcher.emit('game_loaded', {});
     await settle();
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card."]);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card against the profiles."]);
     assert.equal(t.g['ded_nudged:ded_x'], true);
     t.rt.uninstall();
 });
