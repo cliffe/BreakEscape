@@ -830,9 +830,11 @@ closed (`additionalProperties: false`), as the rest of `social` is (`scripts/sce
     //  optional "parts": { "join": "any" | "all", "items": ["…"] }: the text split for display (§6.4)
   ],
   "guiltyCount": null,                                       // optional integer 0..suspects: how many are guilty,
-                                                             //   stated in the brief; the evaluator counts with it (§4.3)
+                                                             //   stated in the brief; the evaluator counts with it (§4.3);
+                                                             //   public (it ships in the browser's view)
   "solution": { "ded_b_okoro": "insider", "ded_b_lindqvist": null },
   //   guilty suspect -> the id of the FIRST profile (in list order) that matches; clear -> null
+  //   a cross-check for the validator only: never shipped, never read at run time
   "brief": { "source": "scenario_brief" },                   // or { "source": "ink", "file": "ink/<x>.ink" }
   "verdicts": {
     "allowed": ["report"],                                   // subset of accuse, report, ko, act, trust, final
@@ -868,7 +870,8 @@ closed (`additionalProperties: false`), as the rest of `social` is (`scripts/sce
   //   unlockFact: any cell of that suspect, the clue that opens the ask (§3.4)
   //   { "<suspect>": { "unlockFact": "<fact>", "room": "<errand room>", "item": "<item id fetched>",
   //                    "reward": [ ... ], "onBackfire": [ ... ], "debriefLine": "..." } }
-  //   reward: optional, runs once when the favour is done, guilty or not (§3.4); onBackfire: only if guilty
+  //   reward: optional, runs once when the favour is done, guilty or not (§3.4); onBackfire: only if guilty;
+  //   both are server-run lists (§4.1 "What the browser receives")
   "tamperText": "Someone has been at the evidence.",         // toast on a fade; optional; replaces the default,
                                                              //   which names the cell (§6.3)
   "nudge": true,                                             // required boolean, no default: each mission chooses (DL1)
@@ -915,8 +918,53 @@ Rules on the values:
 - `debrief.notes`: each note is shown on that suspect's debrief card when its `condition` (the strict
   `evaluateActionCondition` of `utils/global-condition.js`: `globalVars.x`, `!`, `===`, `!==`, `>=`, `<=`,
   `>`, `<` against a literal, `&&`, `||`, no parentheses; globals only) is true at close; the text is fixed, authored and never
-  voiced. The condition is evaluated after the close writes `deduction_outcome_<s>` (§5.5 "Closing"), so a
-  note may key on an outcome (`globalVars.deduction_outcome_ded_b_lindqvist === 'wrong_guilty'`).
+  voiced. The server evaluates the condition at disclosure, after it writes `deduction_outcome_<s>`
+  (§5.14), and sends only the notes whose condition holds, so a note may key on an outcome
+  (`globalVars.deduction_outcome_ded_b_lindqvist === 'wrong_guilty'`).
+
+**What the browser receives.** The server never sends `social.deduction` as authored. One step in
+`filtered_scenario_for_bootstrap` (nil-safe; it returns at once without `social.deduction`) replaces it
+with a public view (P10-S1):
+
+- **Kept as authored:** `title`, `verdictNoun`, `suspects`, `slots`, `clues` (with `count`, `marked`,
+  `countLine`, `clause`), `profiles`, `guiltyCount`, `brief`, `verdicts`, `closeHint`, `closeRoute`,
+  `tamperText`, `nudge`, `strings`, `markedLabel`, `earlyCollapse`, `debrief.heading`,
+  `debrief.closingLine`, `favours.<s>.unlockFact`, `favours.<s>.room`, `favours.<s>.item`, and from
+  `stakes`: `rigidity`, `disclosure`, `briefText`, `scoreLine`, `retry`, `solvedTask` (an id the objective
+  list shows anyway). `guiltyCount` and `strings` hold no guilt: the brief states the count, and the
+  strings are fixed lines with placeholders.
+- **Removed:** `solution`; every action list (`stakes.onRightGuilty`, `onWrongGuilty`, `onMissedGuilty`,
+  `onRightClear`, `stakes.suspects`, `escalation`, `onClose`, `favours.<s>.reward`,
+  `favours.<s>.onBackfire`); `stakes.twistNote`; `favours.<s>.debriefLine`; `debrief.notes`; `allowEarly`.
+  The shared lists and the reward hold no guilt, but one rule ("no action list ships") is simple to test,
+  and the browser no longer needs any of them: the server runs them (below).
+- **Added, derived:** `skeleton: { "<factId>": { "suspect": "<s>", "slot": "<y>" } }`, one entry per
+  cell in fact order, with no clue, text, label or route. The skeleton tells the browser how many cells
+  each suspect has in each slot, which the board draws as "Hidden" cards anyway.
+- **Cells withheld until earned:** every `social.intelFacts` entry with a `deduction` field is deleted
+  from the bootstrap's `intelFacts` unless the player has earned it (§4.2). An earned cell keeps its full
+  entry, so a reload has its text.
+- **The case and its effects:** `deductionCase` (the client view of the case record, §5.14), and
+  `deductionEffects` (issued client effects not yet marked run, §5.14 "Reload").
+- **After disclosure:** `deductionReveal` (every cell with its routes and places, the stored per-suspect
+  results, the debrief notes that hold, the favours' `debriefLine`s, `twistNote`). `solution` never ships,
+  even then: the merged cells give the same answer.
+
+**Who runs each action.** Every deduction action list (the stakes lists, `stakes.suspects.*`,
+`escalation[].actions`, `onClose`, `favours.*.reward`, `favours.*.onBackfire`) is run by the server, which
+splits each action by type:
+
+| Action type | Run by | How |
+|---|---|---|
+| `set_global` | server | `write_server_globals!`; the global is server-owned (§4.4) |
+| `complete_task` | server | `complete_task!(id, trusted: true)`; the task joins the server-completed-only set, so the browser's own POST for it is refused |
+| the solved task (implicit) | server | `complete_task!(trusted: true)` when every outcome is right, else `skip_task!` |
+| `fail_mission` | server | writes `mission_failed` (the reason) as a server-owned global (§4.4) |
+| everything else (`grant_fact` of a non-cell fact, `reveal_hostiles`, `remove_item`, `lose_ally`, `deduction_tamper`, `unlock_door`, `unlock_object`, toasts, sounds) | browser | returned as an effect `{ token, actions }`; the runtime runs it through `window.applyActions` and writes `ded_ran:<token>` |
+
+A server-run action's `condition` is read by the server's port of `evaluateActionCondition`
+(`lib/break_escape/action_condition.rb`, §5.8); a client effect's `condition` passes through and
+`applyActions` reads it as today. `at` and `cost` keep their meaning. `give_item` stays banned (DL14).
 
 ### 4.2 The `deduction` field on an intel fact
 
@@ -952,11 +1000,21 @@ Every cell is one `social.intelFacts` entry. `socialIntelFact` gains one optiona
   `trigger` and `timer` route (DL18), scanned by DL15. An `npc` route without one prints the NPC's
   `social.people` name, so a witness who holds clues must be a `social.people` entry (DL18); a `favour`
   route prints "<name>'s favour"; `osint` and `mail` routes print "your research" and "your mail".
-- A fact with a `deduction` field is never awarded by an item's `revealsFacts`, a `flagRewards`
-  `grant_fact` or a feed post. The server holds those facts back from the bootstrap until the player earns
-  them (`earned_facts.rb`, `withhold_unearned_facts!`, `withhold_feed_facts!`), so the browser would lack
-  the cell and the evaluator's truth would be wrong. A cell is granted by `#grant_fact`, a `grant_fact` or
-  `grant_facts` action, or a trigger (for a pickup, a trigger on `item_picked_up`). DL30 (error) enforces it.
+- **Every cell is withheld until earned.** The server keeps cell entries out of the bootstrap until the
+  player earns them, as it does for award facts (`earned_facts.rb`), and every grant of a cell goes
+  through the server:
+  - **Server-earned routes**, preferred for a pickup (§3.2): an item's `revealsFacts` (the pickup stamps
+    it and the answer carries the entry), a `flagRewards` `grant_fact`, a feed post. These work as they do
+    for any award fact; cells join the award set.
+  - **Client-claimed routes**: `#grant_fact`, a `grant_fact` or `grant_facts` action, a trigger, a timer,
+    `osint`, `mail`. `grantFact` sees that the id is a cell with no entry yet and asks the runtime to claim
+    it from the server (`deduction/fact`, §5.14); the server checks the claim against the cell's `routes`
+    and grants the entry, and `grantFact` then runs as usual.
+  - **The favour** grants through its own route (`deduction/favour`).
+  DL30 (error) requires every cell to have a route the server can earn or check.
+- A cell's id must not contain any clue id (`b_lindqvist_device`, not `b_lindqvist_burner_phone`): ids
+  reach the browser in the skeleton, in ink tags and in trigger lists. DL32 (warning; an error in the
+  fixtures) checks it.
 - Reserved, not in the schema yet: `profilesFrom` (profiles found as evidence) and `profiles[].group`
   (two opposition groups with their own nouns).
 
@@ -1041,21 +1099,36 @@ others = 0`, so Sato `has archive_pass` = T.
 | Global | Type, default | Written by | Read by |
 |---|---|---|---|
 | `se_intel_<fact>` | bool, false | `grantFact` (existing) | ink, board, evaluator |
-| `deduction_case` and the `ded_*:<id>` globals | scalars and small records, absent by default | runtime | runtime, board (not ink); listed in §4.5, not declared |
-| `deduction_closed` | bool, false | runtime on close | ink, tasks, credits |
-| `deduction_verdict_<suspect>` | string, `""` | runtime: `"guilty"` or `"clear"` | ink (the suspect's own lines, the unique-item choice) |
-| `deduction_outcome_<suspect>` | string, `""` | runtime at reveal: `right_guilty`, `wrong_guilty`, `missed_guilty`, `right_clear` | ink (the handler's reaction), credits |
-| `deduction_faded_<fact>` | bool, false | `deduction_tamper` | the gated route (trigger condition, ink) |
-| `deduction_count_right`, `deduction_count_wrong_guilty`, `deduction_count_missed_guilty` | int, 0 | at reveal, as `deduction_outcome_<s>` (server side: see `SERVER_SOLUTION_DESIGN.md`) | gates of the end game (encounter, timer and `eventMappings` conditions, aim `unlockCondition`s), ink, credits (§3.9) |
-| `deduction_favour_<suspect>` | bool, false | runtime when a favour is done | ink |
-| `deduction_decidable_<suspect>` | bool, false | runtime, with the nudge, only when `nudge` is on | ink (a fixed warning before a guess, §7.4) |
-| `mission_failed` | string, `""` | `fail_mission` (the reason); a global, never an ink tag | credits and closing-card `condition`s, ink |
+| `ded_*:<id>` globals | scalars and small records, absent by default | runtime | runtime, board (not ink); listed in §4.5, not declared |
+| `deduction_closed` | bool, false | **server** at disclosure | ink, tasks, credits, gates |
+| `deduction_verdict_<suspect>` | string, `""` | **server** at the verdict: `"guilty"` or `"clear"` | ink (the suspect's own lines, the unique-item choice) |
+| `deduction_outcome_<suspect>` | string, `""` | **server** at disclosure (the verdict under `reveal: "now"`, else close or a declined retry): `right_guilty`, `wrong_guilty`, `missed_guilty`, `right_clear` | ink (the handler's reaction), credits, `debrief.notes` |
+| `deduction_wrong_calls` | int, 0 | **server** at disclosure; under `reveal: "now"` after each verdict | end-game gates and encounters (timer and `eventMappings` conditions, aim `unlockCondition`s, `playerMayPassIf`, `concludeRequires.globals`), ink, credits (§3.9) |
+| `deduction_missed` | int, 0 | as `deduction_wrong_calls` | as `deduction_wrong_calls` |
+| `deduction_right` | int, 0 | as `deduction_wrong_calls` | scoring in ink, credits |
+| `deduction_solved` | bool, false | **server** at disclosure: true when every outcome is right (the solved task mirrors it) | gates, ink, credits |
+| `deduction_favour_<suspect>` | bool, false | **server** when a favour is done | ink |
+| `mission_failed` | string, `""` | `fail_mission` (the reason); a global, never an ink tag. From a deduction list the **server** writes it, and it is sticky: once the server has written it, a browser change is ignored. Outside a deduction list `fail_mission` writes it in the browser as before | credits and closing-card `condition`s, ink |
+| every global a `set_global` in a deduction action list names | as declared | **server**, when that action runs | gates, `concludeRequires.globals`, timers' `cancelOnGlobal`, ink |
+| `deduction_faded_<fact>` | bool, false | `deduction_tamper` (browser) | the gated route (trigger condition, ink) |
+| `deduction_decidable_<suspect>` | bool, false | runtime (browser), with the nudge, only when `nudge` is on, from held clues only | ink (a fixed warning before a guess, §7.4) |
 | `trig_fired:<triggerId>` | bool, absent until fired | the triggers module | the triggers module |
 
-Every row except the `deduction_case` row and the `trig_fired` row must be declared in `globalVariables` and not imported (DL13); the three counts only when something reads them, so the fixtures declare none.
+**Server-written globals.** The rows marked **server** are written only by the server and are read-only
+to a browser sync: a memo `player_state['serverDeductionGlobals']`, derived at game creation like
+`serverCreditGlobals`, is unioned into `server_owned_global_name?` and into the read-only list of
+`merge_global_variables!`. They are not added to `SERVER_OWNED_GLOBAL_NAMES`, so the browser still sees
+them: they arrive in `serverGlobals` on the answer that writes them, and ink, music entries and listeners
+read them as ordinary globals. A door gate on one is server-checked (`gate_splits?` treats it as a
+provable path), and `concludeRequires.globals` is checked from server state. No outcome-based global is
+written before disclosure under `reveal: "end"` (§3.8).
+
+Every row except the `ded_*` row and the `trig_fired` row must be declared in `globalVariables` and not
+imported (DL13). The four outcome counts (`deduction_wrong_calls`, `deduction_missed`, `deduction_right`,
+`deduction_solved`) are declared only when something reads them, so the fixtures declare none.
 An undeclared name is not synced to ink (`isGlobalVariable`, `systems/npc-conversation-state.js`).
-These public globals are what ink, gates and credits read, and they stay as they are. They are separate
-from the runtime's private saved state in §4.5 (`deduction_case`, `ded_*:<id>`, `trig_fired:<id>`), which
+These public globals are what ink, gates and credits read. They are separate
+from the runtime's private saved state in §4.5 (`ded_*:<id>`, `trig_fired:<id>`), which
 ink never reads and which is not declared in `globalVariables`: the server accepts any global that is not
 server-owned, and `writeGlobal` needs no declaration. DL13 covers the ink-facing rows only. Design 12's
 `deduction_mark_<suspect>` globals are dropped: marks are board notes that ink never reads, so they live
@@ -1065,44 +1138,49 @@ can add opt-in mark globals later.) The `ded_` and `trig_fired:` prefixes are un
 
 ### 4.5 Saved state: one small global per thing
 
-There is no `deduction_state` object. The runtime keeps one small global per thing, so a change syncs as
-one key. Ids only, no free text. These are the runtime's private state, separate from the public
-globals of §4.4, and they are **not declared in `globalVariables`**: ink never reads them, and the server
-accepts any global that is not server-owned.
+The case record lives on the server, in `player_state['deduction']` (§5.14 "The case record"): earned
+cells, verdicts with their outcomes and stored debrief data, the wrong-call count, `closed`, `retry`,
+`disclosed`, `finished`, favours done, the tokens of actions already run, and the client effects issued.
+The server writes it; it is never accepted from a sync body and never sent whole. The browser gets the
+client view `deductionCase` instead.
+
+The runtime keeps its own private state as one small global per thing, so a change syncs as one key. Ids
+only, no free text. These are separate from the public globals of §4.4, and they are **not declared in
+`globalVariables`**: ink never reads them, and the server accepts any global that is not server-owned.
 
 | Global | Value | Written when | Cleared when |
 |---|---|---|---|
-| `deduction_case` | scalars only: `v` (1), `wrongCount` (wrong_guilty verdicts so far, for escalation), `hinted` (closeHint shown), `closed`, `debriefPending` (closed, debrief not yet finished: close-time actions still to run), `retryUsed`, `debriefSeen` | a scalar changes (the first verdict, a wrong call, the hint, `close()`, the debrief ending, a retry) | never |
-| `ded_v:<suspect>` | the verdict record: `value`, `kind`, `outcome`, `revealed`, `decidedAtVerdict`, `atMs`, `deciders`, `settling`, `byCount` | at the verdict, once; once more when `revealed` flips | a retry writes `null`, which deletes the global (only `final` verdicts) |
+| `ded_hint` | scalars only: `hinted` (closeHint shown), `debriefSeen` | the hint shows; the debrief is first seen | never |
+| `ded_pv:<suspect>` | a verdict waiting for the server: `{ value, kind }` | a verdict request fails or passes its 5 s limit | the server records it |
+| `ded_pf:<fact>` | a cell claim waiting for the server: `{ via, id }` | a claim request fails | the server answers it |
 | `ded_mark:<suspect>` | the board mark: `{ mark: "guilty", profile }` or `{ mark: "clear", because: [fact ids] }` | the player marks a suspect | the player clears the mark |
-| `ded_fav:<suspect>` | `true`, favour done | the favour completes | never |
 | `ded_nudged:<suspect>` | `"pending"` while the nudge toast waits for a chat to close, then `true` once shown | the suspect becomes decidable (`"pending"` if a chat is open; `true` when the toast shows) | never |
 | `ded_kow:<suspect>` | `true`, first-punch warning shown | the first punch on that suspect | never |
 | `ded_seen:<fact>` | `true`, fact shown on the board when it last closed (`runtime.markSeen()`) | the board closes | never |
 | `ded_faded:<fact>` | `true`, fact faded (the runtime's record; the public `deduction_faded_<fact>` is written with it) | `deduction_tamper` fades it | never |
 | `ded_saved:<fact>` | `true`, fact of a tamper list already held when it ran (for the debrief) | `deduction_tamper` runs | never |
-| `ded_ran:<token>` | `true`; tokens are `v:<suspect>` (verdict-time actions), `e:<n>` (escalation step), `c:<suspect>` (close-time actions), `t:<task>` (solved task) and `close` (onClose) | the actions for that token start | a retry re-arms its own tokens by clearing them |
+| `ded_ran:<token>` | `true`; client effects only: the token of an effect the server issued (`v:<suspect>`, `e:<n>`, `c:<suspect>`, `close`, `f:<suspect>`) | the runtime starts that effect | never (a retry's cleared tokens are the server's) |
 | `trig_fired:<triggerId>` | `true` | the trigger fires (§5.2) | never |
 
-`atMs` is game time (`systems/game-clock.js`). `decidedAtVerdict` is whether the held facts already
-decided that suspect when the verdict was given (for the debrief, §3.10). **What the debrief needs from
-the verdict's moment is stored at that moment**, ids only, because grants are flip-only booleans with no
-order (`se_intel_<id>`) and the model cannot rebuild an earlier held set: `recordVerdict` (including
-`close()`'s kind `none` verdicts, which go through it with `fromClose`, §5.5) writes `decidedAtVerdict`,
-`deciders` (`heldDeciders`, when the suspect was decided), `settling` (`settlingFacts`, when it was not)
-and `byCount` (`[{ clue, how }]`), each computed on the held set of that moment, into `ded_v:<suspect>`.
-A retry's cleared `final` verdicts drop them with the verdict.
+**What the debrief needs from the verdict's moment is stored at that moment**, on the server, ids only,
+because grants are flip-only and no earlier held set can be rebuilt: at each verdict (including the
+close's kind `none` verdicts) the server stores `at` (game time), `decided` (whether the earned cells
+already decided the suspect), `deciders` (`held_deciders`, when decided), `settling` (`settling_facts`,
+when not; it reads unheld cells, so only the server can compute it) and `byCount` (`[{ clue, how }]`),
+each computed by the Ruby port on the earned set of that moment. They reach the browser in the reveal. A
+retry's cleared `final` verdicts drop them with the verdict.
 
 A held nudge is not recomputed on load: `ded_nudged:<suspect>` is `"pending"` while its toast waits and
 `true` once shown, and a game saved with a pending toast shows it after the load. Each write is
 `writeGlobal(name, value, { openChat: false })` then `window.stateSync?.sync?.()`, as the board writes
 `se_board_state` (`minigames/intel-board/intel-board-minigame.js`, the board state write).
 
-**Sync deltas** (`docs/achitechture/SYNC_DELTAS_PLAN.md` §11). Owner: the client; the server decides
-nothing from this state (grading happens in the browser and there is no server verdict route). Bound:
-the number of suspects (at most 6) and of declared cell facts, plus the escalation steps, all fixed by
-authoring; nothing grows with play time. One sync sends one key of tens of bytes (the largest value is
-one verdict record, a few hundred bytes), never the whole case. Writes are idempotent: the first verdict
+**Sync deltas** (`docs/achitechture/SYNC_DELTAS_PLAN.md` §11). The case record is in the server-owned
+class, like `earnedFacts`: only the deduction routes write it, and a sync body never carries it. The
+runtime's private globals above stay client-owned per-key deltas; the server decides nothing from them.
+Bound: the number of suspects (at most 6) and of declared cell facts, plus the escalation steps and the
+lists' tasks, all fixed by authoring; nothing grows with play time. One sync sends one key of tens of
+bytes (the largest value is a mark or a pending verdict), never the whole case. Writes are idempotent: the first verdict
 stands and the booleans are safe to repeat. The delta size is asserted in the runtime unit test and
 checked in the live proof (§10.1).
 
@@ -1309,8 +1387,8 @@ Hand check against §8. The clean fixture produces **no errors and no warnings**
   costs; the alarm is a charged progress topic, so asked before the last clue topic it uses one of the
   three), with the kind word as recovery.
 - DL7: no fadable fact.
-- DL30: no cell fact is named by an item's `revealsFacts`, a flag reward or a feed post; every cell is
-  granted by a trigger or by Tomás's `#grant_fact`.
+- DL30: every cell has a route the server can earn or check (a trigger or Tomás's `#grant_fact`, each
+  declared in the cell's `routes`). DL32: no cell id contains a clue id.
 - DL8: the HR cabinet's PIN is given freely in Nair's opening call (an ungated line of an opening-room
   NPC), so the cabinet is open from the start and its HR summary's grievance facts are opening facts. The
   server door is a PIN pad whose code only Lindqvist gives, on a choice gated on `b_heard_alarm` (set by
@@ -1377,14 +1455,18 @@ game created before a scenario opts in never gains the feature.
    (`options.mode || data.mode || 'recon'`, new params only when given),
    `inventoryBlockedByForcedMinigame` (the new check reads a flag that is `undefined` without the
    runtime), `readyToastTitle` (reused, unchanged). (T4)
-6. The server needs no allow-list entry; it serves the new keys as authored, except that
-   `filtered_scenario_for_bootstrap` removes `social.deduction.solution` with a nil-safe lookup (packet
-   P10-S, which waits on AP-1). A scenario without `social.deduction` gets a byte-identical bootstrap
-   payload. (T5)
-7. Saved state: nothing is written to player state without a switch. With one, the runtime treats a
-   missing `deduction_case`, a missing `ded_*:<id>` or `trig_fired:<id>` global, or a missing new public
-   global as its declared default, so a game saved before its first verdict loads cleanly. No new state
-   section is added; every write goes through `writeGlobal` and syncs as a per-key delta (§4.5). (T2, T3)
+6. The server needs no allow-list entry. It serves `social.deduction` only as its public view (§4.1
+   "What the browser receives") and withholds unearned cells. A scenario without `social.deduction` gets
+   a byte-identical bootstrap **and a byte-identical `player_state`**: the new bootstrap step returns
+   before touching the payload, `initialize_player_state` seeds no `serverDeductionGlobals` key,
+   `player_state['deduction']` is never created, the read-only unions add nothing, `grantFact`'s new
+   branch is skipped (there is no skeleton), and the six deduction routes answer
+   `404 { error: 'no case' }`. (T5)
+7. Saved state: nothing is written to player state without a switch. With one, the runtime writes no
+   `deduction_case` or `ded_v` global (the case record is the server's), and treats a missing `ded_*:<id>`
+   or `trig_fired:<id>` global, or a missing new public global, as its declared default, so a game saved
+   before its first verdict loads cleanly. The runtime's own writes go through `writeGlobal` and sync as
+   per-key deltas (§4.5). (T2, T3)
 8. Validator: for every scenario without the new keys, `validate_scenario.rb` output is identical before
    and after, line for line, with and without `--strict-social`. The new hooks return `[]` at once when
    their key is absent. (T7)
@@ -1395,6 +1477,10 @@ game created before a scenario opts in never gains the feature.
    (no shipped scenario triggers them). The deduction lints' own key check of `social.deduction` action
    lists leaves `check_action_keys` and `ACTION_LIST_KEY_NAMES` unchanged. Any change not on this list
    that alters behaviour for a scenario without the switches is a defect. (T7, T8)
+10. **No hidden truth before disclosure.** The bootstrap of an open case has no `solution`, no action
+   list, no unearned cell entry, no `onBackfire`, `reward`, `debrief.notes` or `twistNote`, and no
+   outcome-based global under `reveal: "end"`; the runtime never calls `truth`, `grade`, `gradeVerdict`,
+   `settlingFacts` or `deciders` before disclosure. (T10)
 
 **Pattern for new modules.** Copy `watchReadinessGlobals` (`systems/social-intel.js`): read the config
 first and return `null` before touching the dispatcher, `window`, the DOM or the globals. Install from
@@ -1402,13 +1488,11 @@ first and return `null` before touching the dispatcher, `window`, the DOM or the
 `test/js/social-game-gating.test.mjs` does. Do not copy `initLighting`'s `window.lightingSystem = null`
 when off.
 
-**Answer key.** The runtime never reads `social.deduction.solution`; it computes the truth from the
-evaluator with every cell fact held. The validator uses `solution` as a cross-check. A fact that is a
-cell must not be awarded by an item's `revealsFacts`, a `flagRewards` `grant_fact` or a feed post: the
-server withholds such facts from the bootstrap until earned, and the evaluator would lose the cell (DL30,
-error). Grading stays in the browser; there is no server verdict route. Packet P10-S strips `solution`
-from the bootstrap. It is built only once the user approves AP-1 (`APPROVAL_LOG.md`), and it is required
-before any real mission sets a scored `solvedTask`. The fixtures do not depend on it.
+**Answer key.** The server holds it. Only the server computes the truth (the Ruby port over every
+cell), grades verdicts and runs the consequences (§5.14); `solution` is a validator cross-check that
+never ships. The browser works from the skeleton, its earned cells and the public counts, which is enough
+for the board, the nudge and ink (§5.1 "Held cells are enough"), and gets the truth only in the reveal at
+disclosure. This is best effort: ink is served whole, and the cell-claim check is light (§13.8).
 
 **Tests that prove it.**
 
@@ -1419,14 +1503,15 @@ before any real mission sets a scored `solvedTask`. The fixtures do not depend o
 | T2 Node boot test: a scenario with no switch through the installers with a recording dispatcher; zero listeners, zero `window` keys added, zero `writeGlobal` calls, zero DOM nodes; the same with a saved game whose globals lack every new name | invariants 1, 7 | P10-U1 and the triggers packet |
 | T3 Import test: import every new module in a bare context and assert no `window`, DOM or dispatcher change | invariant 2 | P10-U1 and P10-D |
 | T4 Shared-function regressions: an existing recon case-file's starter params deep-equal before and after; `inventoryBlockedByForcedMinigame` unchanged with no runtime (`forced-minigame-guard.test.mjs` unchanged and green); the existing `remove_item` tests pass and every scenario that uses it (found by grep at build time) keeps its shape | invariants 4, 5 | P10-W, P10-U1, P10-E |
-| T5 Rails: the bootstrap for `test_simple_success`, m01 and sis01 is byte-identical before and after; a deduction fixture's bootstrap has no `solution` | invariant 6 | P10-S |
+| T5 Rails: the bootstrap and `player_state` for `test_simple_success`, m01 and sis01 are byte-identical before and after; the six deduction routes answer 404 for them | invariant 6 | P10-S1 (routes: P10-S2, P10-S3) |
 | T6 CSS check: the deduction stylesheet is not linked by the layout, or every selector starts with the deduction root class | invariant 3 | P10-H2 |
 | T7 Corpus diff: T0's validator runs repeated after each wave on the same `scenarios/` content (the R0 method of `IMPLEMENTATION_PLAN.md` §2.4), over every scenario, not only those with `social`; zero changed lines outside the fixtures | invariants 8, 9 | P10-C1, P10-C2a, P10-C2b, P10-Q |
 | T8 Full suites and the train check (`tools/playtest/train-check.sh`, with its m01, sis01 and sis02 smoke) green at each landing hash, compared with T0; the dialoguelint fix shows count changes only on non-ASCII speaker lines and no new `ERROR` line | invariant 9 | each landing packet, P10-K-B, P10-Q |
 | T9 Gate pin: the two install calls in `core/game.js` are lifted and evaluated: `{}` and `{ social: {} }` install nothing; `{ social: { deduction: {} } }` installs the runtime; `{ triggers: [] }` installs nothing; `{ triggers: [{…}] }` installs triggers | invariant 1 | P10-U1 |
+| T10 No hidden truth: Rails, each fixture's bootstrap for an open case lacks every removed key of §4.1, has the exact skeleton and no unearned cell entry, and under `reveal: "end"` a wrong verdict writes no outcome-based global before close; node, a spy on the evaluator module shows the runtime never calls `truth`, `grade`, `gradeVerdict`, `settlingFacts` or `deciders` before disclosure; live, each fixture's playtest reads the bootstrap JSON in the page and asserts the same | invariant 10 | P10-S1 (bootstrap), P10-S2 (timing), P10-U1 (spy), P10-T-<x> (live) |
 
-A separate check, owned by P10-U1 because it needs no server change: in the browser, every cell fact is
-present in `intelFacts` (the evaluator's truth relies on it, DL30).
+A separate check, owned by P10-S1: in the browser of an open case, no unearned cell is present in
+`intelFacts`, and every earned one is.
 
 ## 5. Engine work items (S16 to S25)
 
@@ -1462,29 +1547,32 @@ copy or rewrite breaks them. So:
 ```js
 export const STATUS = { GUILTY: 'guilty', CLEAR: 'clear', OPEN: 'undetermined' };
 export function cellsOf(deduction, intelFacts)            // -> [{ fact, suspect, clue, slot, marked }]
-    // only cells whose suspect, clue and slot are all declared; any other fact is left out of every count
+    // only cells whose suspect, clue and slot are all declared; any other fact is left out of every count.
+    // When deduction.skeleton is present (the browser's public view, §4.1) the cells come from the skeleton
+    // (fact, suspect, slot) plus each held entry's deduction field; a cell whose entry is absent has
+    // clue: null and marked: false. The validator and the server pass the full table and no skeleton
 export function evalRule(rule, suspectId, ctx)            // -> 'T' | 'F' | 'U'   (§4.3, pigeonhole step included)
 export function evaluateSuspect(suspectId, heldIds, deduction, intelFacts)
     // -> { status, profiles: { <pid>: 'T'|'F'|'U' }, matched: <first T pid>|null,
     //      byCount: [{ clue, how: 'count'|'pigeonhole'|'markedForced' }],
     //      decidedBy: 'card'|'count'|null }   (rules below)
 export function evaluateAll(heldIds, deduction, intelFacts)   // -> { <sid>: evaluateSuspect(...) }
-export function truth(deduction, intelFacts)              // evaluateAll with every cell held
+export function truth(deduction, intelFacts)              // evaluateAll with every cell held (server and debrief only)
 export function isDecidable(suspectId, heldIds, deduction, intelFacts)   // status !== OPEN
-export function gradeVerdict(value, truthStatus)          // -> 'right_guilty'|'wrong_guilty'|'missed_guilty'|'right_clear'
+export function gradeVerdict(value, truthStatus)          // -> 'right_guilty'|'wrong_guilty'|'missed_guilty'|'right_clear' (server and debrief only)
 export function grade(verdicts, deduction, intelFacts)
     // verdicts { sid: 'guilty'|'clear'|null }; null is graded as clear (the close rule, §3.8), so call it at
-    // or after close. -> { perSuspect: { <sid>: outcome },
+    // or after close (server and debrief only). -> { perSuspect: { <sid>: outcome },
     //      counts: { right_guilty, wrong_guilty, missed_guilty, right_clear, right, total } }
     //      (right = right_guilty + right_clear; the debrief's summary reads right and total)
 export function settlingFacts(suspectId, heldIds, deduction, intelFacts)
     // the smallest set of unheld cells that decides the suspect. Candidate order: the suspect's own unheld
     // cells first, then every other unheld cell, each group in fact order. A single cell if one decides (the
     // first in that order), else the smallest pair (lexicographic in that order), else every unheld cell of
-    // that suspect (for the debrief)
+    // that suspect (for the debrief). Server and debrief only: it reads unheld cells
 export function deciders(suspectId, heldIds, deduction, intelFacts)
     // every single unheld cell that alone decides the suspect, in the same order (DL6's "needs one of <facts>";
-    // empty when only a pair or more decides)
+    // empty when only a pair or more decides). Server, debrief and validator only
 export function brokenClause(suspectId, heldIds, deduction, intelFacts)
     // for a suspect decided clear: [{ profile, leaves: [rule, ...] }], one entry per profile, recursive:
     // a leaf (`has`, `markedAtLeast`, or `not` over either) returns itself when F; `all` returns its first F
@@ -1515,8 +1603,9 @@ throw (JS) on a rule that fails it; the Ruby port returns `nil` instead (§5.8).
 data the validator passed. The validator skips DL5, DL6, DL8 and DL21 once DL1 to DL4 report an error (§8).
 
 **`byCount`** is judged on the held set it is given, never on the truth (where every count is used up):
-the runtime calls it with the held set at the verdict (at close for a suspect with kind `none`) and stores
-the result in the `byCount` field of `ded_v:<s>` (§4.5); the debrief model reads the stored list. It reads only
+the server computes it with the Ruby port on the earned set at the verdict (at close for a suspect with
+kind `none`) and stores it in the case record (§4.5); the debrief model reads the stored list from the
+reveal. It reads only
 the leaves that decided: for a guilty suspect those of `matchedClause`, for a clear one those of
 `brokenClause`, so a profile that did not decide adds no line. A `has c`
 that is F is listed as `count` only when `remaining(c) = 0` **while the suspect's slot still has a hidden
@@ -1525,9 +1614,17 @@ cell** (a fully revealed slot decides first and is not listed). A `has c` that i
 `markedAtLeast` that is T only because of `forced(y)` cells is listed as `markedForced` (with the slot's
 first marked clue whose `remaining` is above 0 as `clue`, never one already used up), so fixture A's Marsh after the archive (H+C+A) gets a line.
 
-**Every cell is present.** `truth` evaluates with every cell held, so it relies on the browser's
-`intelFacts` holding every cell fact. That holds because no cell fact is withheld by the server (DL30,
-§4.2): a fact with a `deduction` field is granted only by `#grant_fact`, a `grant_fact` action or a trigger.
+**Held cells are enough.** The browser has the skeleton and its earned cells, never the whole table
+before disclosure. That is enough for every function the live board, the nudge and ink use. §4.3 reads,
+for suspect `s` and slot `y`: `|cells(s, y)|` (skeleton), `revealed(s, y)` (held cells, from their own
+`deduction` fields), `hidden(s, y)` and `others(s, y)` (differences of the two), `count(c)` and `marked`
+(public `clues`), `seen(c)` (held cells) and `remaining(c)` (a difference). No step reads the clue of an
+unheld cell. So `evalRule`, `evaluateSuspect`, `evaluateAll`, `isDecidable`, `decidedBy`, `byCount`,
+`matchedClause`, `brokenClause` and `heldDeciders` give the same answer from the skeleton plus held
+entries as from the full cell table, and the stated-count step reads only statuses. `truth`, `grade`,
+`gradeVerdict`, `settlingFacts` and `deciders` read unheld cells: the server runs their Ruby twins, and in
+the browser they run only on the reveal-merged cells in the debrief (and in node tests). A property test
+over the conformance cases pins the equivalence (§11.1).
 
 **`decidedBy`** says how the held set decided the suspect, never which way. Evaluate the suspect again
 with counting off: a `has c` is T only from a revealed cell holding c, F only when `hidden(s, y) = 0`,
@@ -1561,7 +1658,10 @@ suspects. Without `guiltyCount` nothing in this module changes. The Ruby port do
 `test/js/fixtures/social_deduction/conformance.json`: an array of `{ name, deduction, intelFacts, held,
 expect: { <sid>: { status, profiles, settling?, deciders?, matched?, byCount?, decidedBy? } },
 satisfiable?: { <pid>: bool } }` cases (the optional keys, the case-level `satisfiable` for
-`profileSatisfiable` included, are checked by both ports when present). The same file drives the Ruby port's test (§5.8).
+`profileSatisfiable` included, are checked by both ports when present). The same file drives the Ruby
+port's tests (§5.8). A case may also give the `deduction` block a `skeleton` and `intelFacts` holding only
+the held cells; and for every case, the property test derives that skeleton-shaped input from the full one
+and asserts the held-set functions agree.
 
 **Back-compat:** a new file, imported only by the runtime and the board.
 
