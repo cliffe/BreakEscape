@@ -65,7 +65,7 @@ module BreakEscape
     end
 
     test 'a faded cell is not earned by the flag reward and its id is not in the answer' do
-      g = game('globalVariables' => { 'deduction_faded_c_b_flag' => true })
+      g = game({ 'globalVariables' => { 'deduction_faded_c_b_flag' => true } })
       reward = submit(g, FLAG_ONE)['rewards'].find { |r| r['type'] == 'grant_facts' }
       assert_equal %w[c_a_motive plain_fact], reward['facts']
       assert_not reward['entries'].key?('c_b_flag')
