@@ -1,220 +1,352 @@
 # ca20 "Working away from the office": café build plan
 
-Worktree `b-ca20-cafe`, branch `feat/ca20-cafe`, off main b10b2b50c. S = `scenarios/ca20_remote_and_mobile_working/scenario.json.erb`. LAB = `scenarios/lab_physical_pentest/scenario.json.erb` (read only: never edited, nor its ink, nor its fixture entries). JS paths are under `public/break_escape/js/`. Art list: `ASSETS.md` beside this file.
+Worktree `.claude/worktrees/b-ca20-cafe`, branch `feat/ca20-cafe`. S = `scenarios/ca20_remote_and_mobile_working/scenario.json.erb`. LAB = `scenarios/lab_physical_pentest/scenario.json.erb` (read only). JS paths are under `public/break_escape/js/`. Art: `ASSETS.md` beside this file. Lab owner's constraints: `PEN01_NOTES.md` beside this file (binding; summarised in 9.1).
 
 ## 1. Goal and the owner's picks
 
-ca20 gets a walkable café, BeanBarrow, next to the depot training room. The player first sets a rogue access point there as the attacker, then comes back the next day as a customer and makes the Wi-Fi, laptop and phone-call choices with their own hands. The kiosk sort (the scored defend) and the `_defend` twin stay as they are.
+ca20 gets a walkable café, BeanBarrow, on the high street near Tarrowby's Shipley depot. The player first plants a rogue access point there as the attacker, then comes back the next day as a customer and makes the Wi-Fi, laptop and phone-call choices with their own hands. The kiosk sort (the scored defend) and the `_defend` twin stay as they are.
 
-- p1 A: "a walkable café room."
-- p2 A: "a Wi-Fi panel on the laptop or phone. Owner: compatible with the physical pentest lab, where the player clicks an access point; with several APs in range the panel lists those in range and picking one acts the same as clicking that AP."
-- p3 A: "the player sets the trap first. Owner: reuse the rogue access point features already built for lab_physical_pentest."
-- p4 A: "Wi-Fi, the laptop at the counter and the call in the queue."
-- p5 A: "defend twin unchanged."
-- p6 B: "hold the r8 render until the café is built, then re-script."
+- p1 A: a walkable café room.
+- p2 A: a Wi-Fi panel on the laptop, compatible with the physical pentest lab's access points: with several APs in range the panel lists those in range, and picking one does exactly what clicking that AP does.
+- p3 A: the player sets the trap first, reusing the rogue AP features built for lab_physical_pentest (plant hiding, the rogue-ap console, capture log).
+- p4 A: Wi-Fi, the laptop at the counter, and the call in the queue.
+- p5 A: defend twin unchanged.
+- p6 B: hold the r8 trailer render until the café is built, then re-script.
 
-## 2. Player experience, beat by beat
+## 2. What the player learns, and why the design does it this way
 
-Rooms: `training_room` (as now: kiosk, Zainab, Fatima, Chidi, drinks machine) gets `connections.east: "cafe"`; the new room `cafe` (BeanBarrow, on the high street near the depot) has `connections.west: "training_room"`. The episode runner's world beats (ca15's pattern: `stepAways` with `event: episode_world_beat`, `resumeOnDone`) send the player through the door and bring them back to the kiosk when the beat's done global lands. Stages stay `brief, mistake, flip, defend, debrief`.
+The copy network carries the café's exact name, letter for letter. On the panel the player sees two rows both called "BeanBarrow Guest", one stronger. Nothing on the screen tells them apart, which is true of a real evil twin. So the game never rewards "pick the name on the board". It rewards the checks that actually work:
+
+- Never type a work email or password into a Wi-Fi page. A venue's page asks you to accept terms, sometimes an email or a room number; it never needs your work password. This is the tell the player can act on.
+- Ask staff, and listen to what they say: Kofi's answer is "ours never asks for a password". Asking confirms the name, but a copy can share it, so the answer that helps is how the real one behaves.
+- Treat any open café network as untrusted: let the VPN connect before you work, or use your phone's hotspot for anything that matters. The VPN protects traffic over the network; it does not make typing a password into a fake page safe, and no line says it does.
+
+The chalkboard stays as dressing ("Wi-Fi: BeanBarrow Guest. Just tick the box, we never ask for a password."), so the board supports the right check instead of the wrong one.
+
+## 3. Player experience, beat by beat
+
+Rooms: `training_room` (as now: kiosk, Zainab, Fatima, Chidi, drinks machine) gains `connections.east: "cafe"`. New room `cafe` (BeanBarrow) has `connections.west: "training_room"` and `connections.south: "cafe_porch"`. New small room `cafe_porch` (the café's entrance porch, out of earshot of the queue; see Q5) has `connections.north: "cafe"`. The episode runner's world beats (ca15's pattern: `stepAways` with `event: episode_world_beat`, `resumeOnDone: true`) send the player through the door and bring them back to the kiosk when the beat's done global lands. Stages stay `brief, mistake, flip, defend, debrief`.
 
 Cast (varied in age and background; recurring characters keep their own sprite keys and voices):
+
 | Role | Character (sprite key) | Voice | Notes |
 |---|---|---|---|
 | Guide | Zainab Hussain (`zainab_hussain`) | Achernar | as now |
-| Barista | new character, id `cafe_barista`, display name Kofi Mensah (Ghanaian-British, 50s, owner of BeanBarrow) | Sadachbia | ASSETS line 3; fallback in Q2 |
-| Early customer, trap morning | Jun Watanabe (`jun_watanabe`) | none (silent) | a Tarrowby HR assistant on his way in; his laptop is the one that joins the copy |
-| Neighbour, day two | Graham Whitfield (`graham_whitfield`) | Umbriel | a stranger at the next table |
-| Queue | Agnieszka Duda (`agnieszka_duda`), Yusuf Demir (`yusuf_demir`) | Callirrhoe, Alnilam | customers |
+| Barista | new character, id `cafe_barista`, Kofi Mensah, Ghanaian-British, 50s, owns BeanBarrow | Sadachbia | ASSETS line 3. Fallback in Q2 is a different person. |
+| Early customer, trap morning | Jun Watanabe (`jun_watanabe`) | silent here | Tarrowby's HR assistant on his way in; his laptop joins the copy |
+| Neighbour, day two | Graham Whitfield (`graham_whitfield`) | Umbriel | a customer at the next table |
+| Queue, day two | Agnieszka Duda (`agnieszka_duda`), Yusuf Demir (`yusuf_demir`) | Callirrhoe, Alnilam | customers |
 | Caller | Lorna Easton (`lorna_easton`), facilities lead at Merrin & Sallow, a Tarrowby client | Erinome | phone NPC; her existing headshot is the call avatar |
 
-No voice from training_room (Achernar, Vindemiatrix, Zubenelgenubi) is reused by a café character.
+No new café character reuses a training-room voice (Vindemiatrix, Zubenelgenubi). Sadachbia is used nowhere else in the Cyber Aware course; its only other use is a General American night guard in m10_full_disclosure (`guard_m`). A course learner is unlikely to know that guard, and the barista's style prompt (West Yorkshire with a light Ghanaian inflection, 50s, warm) sounds nothing like him, so the voice stays. Graham is Brightwell's finance training lead in other episodes (VOICE_CAST.md), with no link to Merrin & Sallow, so he works as a stranger at the next table; the course reuses its cast as extras.
 
-### 2.1 Brief (kiosk)
-The brief and scenario_brief are rewritten: first the attacker's morning in the café, then two days on the road as yourself (the card on the train, the café day, the lost tablet). No "authorised exercise", no ", a fictional haulier" (see the merge order in 9). After the brief the runner offers the first world beat, `set_trap`.
+### 3.1 Brief (kiosk)
+`strings.brief` and `scenario_brief` are rewritten (text in 4.1): first the attacker's early morning in the café, then two days working on the road as yourself. After the brief the runner offers the first world beat, `set_trap`.
 
-### 2.2 The trap (attacker; café at opening time)
-- The café is half open: chairs up on two tables (stacked-chair sprites shown by `revealOnGlobal` pairs on `ca20_cafe_open`), lights at the `closed` variant, Kofi behind the counter setting up. Kofi barks "We're not open yet, love. Ten minutes." if the player talks to him.
-- Zainab's knot `set_trap` (person-chat, opened by the beat's mapping) hands over the pocket rogue AP (`#give_item` with the kit's world id `ca20_kit_rogue_ap`, paired as the load-bearing give_item/world-object rule requires). Its `hideable` block copies the lab's shape with one spot: `spots: ["cafe_window_plant"]` (plant-large12 by the window). Every other plant is decoration, so the hiding place and the next day always agree.
-- Carry the box to the window plant and confirm "Hide the pocket rogue AP in this plant?" (plant-hiding.js, unchanged). A tap on the plant opens the existing rogue-ap console (`ca20_planted_ap`: `hiddenWith: ca20_kit_rogue_ap`, `wifiTwin: true`):
-  - Recon: "BeanBarrow Guest" (open, signal 4, 3 clients, in scope, known client Jun's laptop), "Ashworth Books" (next door, out of scope, refusal), "TL-Van-07" (a Tarrowby van's hotspot, out of scope, refusal: not the target).
-  - Clone: BeanBarrow Guest, with template "Accept page" (`ca20_portal_signin` false) or "Sign-in page" (asks for a work email and password; `ca20_portal_signin` true). The clone log names the copy "BeanBarrow Guest FREE".
-  - Sign-in clone: `ca20_twin_guest` true starts Jun's walk-in (initiallyHidden + `walkIn` on his own mapping); he sits at a table with his laptop; a timer 10 s after `ca20_jun_seated` sets `ca20_trap_caught`, which shows the capture log line "Jun's laptop joined the copy; the sign-in page took a work email and password." (apCaptureLog, `npcId: jun_watanabe`, his headshot).
-  - Accept-page clone: the log line "Jun's laptop joined the copy, ticked the box and got online. Nothing worth having." (a second apCaptureLog line on `ca20_trap_dud`), and Zainab barks the nudge "A page that asks for nothing gets nothing. What would they ask a work laptop for?" The player can re-clone with the sign-in page from the same console; the beat closes only on `ca20_trap_caught`.
-  - On `ca20_trap_caught` Zainab's `trap_reasoning` knot opens: the player first picks why the copy worked (three ink choices: the stronger signal, the familiar name, the page; unvoiced), then Zainab gives the attacker's reasoning (stronger signal, a name they know, a page that asks for more than a café needs, and that the copy can carry the café's exact name without "FREE"). Closing it sets `ca20_trap_done`; Jun walks out; the runner returns the player to the kiosk.
+### 3.2 The trap (attacker; café before opening)
+- The café is not open yet: lights at the `closed` variant, three tables bare (their chairs appear on day two through `revealOnGlobal: ca20_cafe_open`), one table by the window already set with two chairs (where Jun sits), Kofi behind the counter. A tap on Kofi gives his "not open yet" line. No stacked-chair props: nothing in the engine hides an object when a global turns true, so the morning look comes from the bare tables, the lights and Kofi.
+- Zainab's knot `set_trap` (person-chat opened by the beat's mapping) hands over the pocket rogue AP with `#give_item:rogue_ap:ca20_kit_rogue_ap`. The kit is in Zainab's `itemsHeld` (as ca15 holds its stick on Nilesh), so the player cannot take it before she gives it, and the give_item/world-object pairing is kept. The kit's `hideable` copies the lab's shape with one spot: `spots: ["cafe_window_plant"]` (plant-large12 by the window). Other plants are dressing only.
+- Carry the kit to the window plant; plant-hiding.js asks "Hide the pocket rogue AP in this plant?". A tap on the plant then opens the rogue-ap console (`ca20_planted_ap`: `hiddenWith: ca20_kit_rogue_ap`, `wifiTwin: true`):
+  - Scan rows: "BeanBarrow Guest" (open, signal 3, 3 clients, target, known client "Jun's laptop"); "Ashworth Books" (next door: refusal "Not who we're after. Ashworth Books is the shop next door."); "TL-Van-07" (a Tarrowby van's hotspot: refusal "Not the target. That's a van's hotspot, and the van leaves in five minutes."). No scope or engagement wording in any console copy.
+  - Clone BeanBarrow Guest with template "Accept page" (`setGlobals: { ca20_portal_signin: false }`) or "Sign-in page" (asks for a work email and password; `setGlobals: { ca20_portal_signin: true }`). `cloneGlobals: { ca20_twin_guest: true }`. Clone log: "Copy of BeanBarrow Guest up, same name, louder than the café's own. Waiting for someone to pick it."
+  - `ca20_twin_guest` true walks Jun in (his own mapping); `npc_arrived:jun_watanabe` sets `ca20_jun_seated`.
+  - Capture and dud are event mappings with `delayMs`, never one-shot timers (5.4 shows why; 4.5 lists them). Sign-in page in place when Jun is seated, or put in place after he is seated: 6 s later `ca20_trap_caught`, capture log line "Jun's laptop joined the copy; the sign-in page took his work email and password." (`npcId: jun_watanabe`). Accept page when he sits: 6 s later `ca20_trap_dud`, log line "Jun's laptop joined the copy, ticked the box and got online. Nothing worth having.", and Zainab's nudge bark. A re-clone with the sign-in page from the same console then captures. The beat closes only on `ca20_trap_caught` (or "Carry on").
+  - On `ca20_trap_caught` Zainab's `trap_reasoning` knot opens: the player first picks why the copy worked (three unvoiced choices: the stronger signal, the same name, the page), then Zainab gives the attacker's reasoning. Closing it sets `ca20_trap_done`; Jun walks out; the runner returns the player to the kiosk.
 
-### 2.3 Mistake (kiosk, two cards)
-The sandbox shows `train_screen` and `lost_tablet` as cards. The three café beats (`cafe_call`, `mind_laptop`, `cafe_wifi`) carry `world.optionGlobal` and are played in the room instead (E3).
+### 3.3 Mistake (kiosk, two cards)
+The sandbox shows `train_screen` and `lost_tablet` as cards. The three café beats (`cafe_call`, `mind_laptop`, `cafe_wifi`) carry `world.optionGlobal` and are played in the room instead (E3). `lost_tablet` is reworded so it does not depend on the café day coming first (4.1).
 
-### 2.4 The café day (you; world beat `cafe_day` after mistake)
-- The beat's mapping sets `ca20_cafe_open` at once (before the player can reach the café): lights at `open`, chairs down, the FREE access point appears, and Graham, Agnieszka and Yusuf walk in (initiallyHidden + `walkIn`, each on its own mapping keyed on `episode_world_beat` with `data.beatId === 'cafe_day'`, appended last). The box in the window plant is now the FREE access point: the hideable's new `retireOnGlobal: "ca20_cafe_open"` turns the host plant back into a plain plant (no console tap, overlay hidden), and `cafe_free_ap` (sprite rogue_ap_tucked, `revealOnGlobal: ca20_cafe_open`) is drawn at the same anchor.
-- Zainab: "Day two, and it's you at the table now." / "Get online, get a coffee, take your calls. Do it how you'd really do it."
-- **Wi-Fi.** The player's laptop (`player_laptop`, laptop1, `owner: "player"`) is open on the window table. Its authored `actions`: "Wi-Fi" (`open_wifi_panel`), "Lock the screen" (`lock_screen`), "Pick it up" (`default: true`, the normal take). The panel lists BeanBarrow Guest (signal 2), BeanBarrow Guest FREE (signal 4), and the authored row "Work phone hotspot". The chalkboard reads "Wi-Fi: BeanBarrow Guest, no password". Kofi answers "Ours is BeanBarrow Guest..." if asked.
-  - BeanBarrow Guest: the venue's accept page opens in the device frame (inert page, an "Accept and connect" button, X). Accept sets `ca20_venue_accepted`.
-  - FREE: the sign-in page opens (inert boxes; "Sign in" fills the boxes with a canned address and dots, then sets `ca20_free_signed_in`); X sets `ca20_free_closed` and Kofi barks "If you're after the Wi-Fi, it's the one on the board."
-  - Hotspot: sets `ca20_hotspot_used`. It is labelled as the phone's own network and posts nothing.
-- **The laptop at the counter.** Ordering means walking to the counter. Kofi's conversation offers a flat white (a consumable given and drunk from the inventory with a sound, as every consumable). Walking more than 2.5 tiles from the laptop with the screen open emits `workstation_owner_left:player_laptop` with `screenLocked: false` (E2); 6 s later, still away and open, Graham barks "Busy inbox you've got there." and `ca20_laptop_read` is set. The laptop's open/locked indicator lights (lighting.js workstationIndicators) show the state from the counter. Locked first: Graham "Nice spot by the window, this." Carried: Graham "Taking it with you? Can't blame you."
-- **The call in the queue.** Closing Kofi's conversation after the order (`ca20_ordered`) rings Lorna 2 s later (`ring` mapping on `conversation_closed:cafe_barista`, `onMissed: "callback"`, `callbackWhen: "globalVars.ca20_outside === true"`). Answer: she asks for the alarm code and the room list from the survey. Choices: read them out (Agnieszka and Yusuf bark that they heard; `ca20_call_overheard`); "I'll call you back on the number I have" (safe); or Decline, step outside, then ring back.
-- **Outside.** The café's front door (object `cafe_front_door`) has two authored actions: "Step outside" (sets `ca20_outside` true; the door's observation variant says you are on the pavement, out of earshot) and "Come back in" (sets it false). The ring-back is offered only while `ca20_outside` is true; the call's ink reads `ca20_outside` and runs the private version.
-- `ca20_cafe_done` is set when a Wi-Fi pick exists and the call has ended, or by the 4-minute cap (a Wi-Fi nudge from Zainab at 90 s if the panel has never been opened). Zainab: "That's your day. Back to the kiosk when you're ready." The runner returns the player.
+### 3.4 The café day (you; world beat `cafe_day` after mistake)
+- The beat's mapping sets `ca20_cafe_open` at once, while the player is still at the kiosk: lights at `open`, chairs at the bare tables, both access points shown, Graham, Agnieszka and Yusuf walk in. The same mapping removes the rogue AP kit from the inventory if the player still holds it (`remove_item`, conditional on holding it). The hideable retires (`retireOnGlobal: "ca20_cafe_open"`, E4): the plant takes no console tap and offers no hide, the overlay is hidden, and `cafe_copy_ap` (sprite rogue_ap_tucked, `revealOnGlobal: ca20_cafe_open`) is drawn at the plant's overlay anchor.
+- Zainab (knot `cafe_day`): "Day two, and it's you at the table now." / "Get online, get a coffee, take your calls. Do it how you'd really do it."
+- **Wi-Fi.** The player's laptop (`player_laptop`, sprite laptop1, `type: "laptop"`, `workstation: true`, `playerOwned: true`) is open on the window table. Its authored `actions`: "Wi-Fi" (`open_wifi_panel`), "Lock the screen" (`lock_screen`), "Pick it up" (`default: true`, the normal take). The panel lists "BeanBarrow Guest" (signal 4: the copy), "BeanBarrow Guest" (signal 2: the café's), and the authored extra row "Work phone hotspot". Clicking either AP sprite does the same as its row.
+  - The café's network: the venue accept page opens in the device frame ("Accept and connect", X). Accept sets `ca20_venue_accepted`.
+  - The copy: the sign-in page opens (inert boxes; "Sign in" fills them with a canned address and dots, Q1, then sets `ca20_copy_signed_in`). X sets `ca20_copy_closed`, and Kofi barks "Wi-Fi trouble? Ours never wants a password, love."
+  - Hotspot: sets `ca20_hotspot_used`; it is labelled as the phone's own network and posts nothing.
+  - Asking Kofi: "Which Wi-Fi is yours?" and "There are two BeanBarrow Guests on my list." get his two Wi-Fi lines (section 8).
+- **The laptop at the counter.** Ordering means walking to the counter. Kofi's conversation offers a flat white (held by Kofi, given and then drunk from the inventory with a sound, as every consumable). The laptop is "not yet arrived" until the player first comes within 2.5 tiles of it this session (E2). After that, walking more than 2.5 tiles away with the screen open emits `workstation_owner_left:player_laptop` with `screenLocked: false`. 6 s later, if still away and open, Graham barks "Busy inbox you've got there." and `ca20_laptop_read` is set. The open/locked indicator lights show the state from the counter. Locked first: Graham "Nice spot by the window, this." Carried: Graham "Taking it with you? Can't blame you."
+- **The call in the queue.** `ca20_call_due` is set when Kofi's conversation closes after the order (`ca20_ordered`), or 120 s into the day if the player has not ordered by then. Lorna rings on `ca20_call_due` (`onMissed: "callback"`, `callbackWhen: "globalVars.ca20_outside === true"`). The ring sets `ca20_call_pick = "call_back"` if it is still empty, so a declined or ignored call counts as the safe choice. Answered, she asks for the alarm code and the room list from the survey. Choices: read them out (in the café: Agnieszka and Yusuf bark, `ca20_call_overheard`, pick `read_it_out`; in the porch: private, pick stays `call_back`); "I'll call you back on the number I have" (safe); or decline the ring, walk into the porch, then ring her back from the phone.
+- **The porch.** `ca20_outside` is derived from where the player is: true on `room_entered:cafe_porch`, false on `room_entered:cafe` and `room_entered:training_room`. Walking through the café's south door is the habit being taught: move somewhere private before you say anything sensitive.
+- `ca20_cafe_done` is set when a Wi-Fi pick exists, the order is placed and the call has ended (`ca20_call_ended`), or by the 4-minute cap. Zainab nudges about Wi-Fi at 90 s if there is still no Wi-Fi pick, and warns at 210 s. On done: "That's your day. Back to the kiosk when you're ready." The runner returns the player.
 
-### 2.5 Flip, defend, debrief
+### 3.5 Flip, defend, debrief
 - Flip (montage, heading "Where it led"): all five beats; the café three read from their option globals; an unplayed world beat shows the unsafe line with no "your choice" mark, as an unanswered card does today. `flipBeat` stays `cafe_wifi`.
 - Defend: the kiosk sort, scored, unchanged.
-- Debrief: as now, plus the café slips in the recap (E3).
+- Debrief: as now, plus the café picks in the recap (E3).
 - "Carry on" on either world beat skips it, as in ca15.
 
-## 3. Changes by file
+## 4. Scenario changes (S, ink, mission files)
 
-### S (ca20)
-- Top level: `scenario_brief`, `strings.brief` rewritten (no exercise or fictional-firm wording). `timers` block (new): `ca20_t_capture` (startOnGlobal `ca20_jun_seated`, 10000 ms, condition `globalVars.ca20_portal_signin === true && !globalVars.ca20_trap_caught`, sets `ca20_trap_caught`), `ca20_t_dud` (same start, condition portal_signin false, sets `ca20_trap_dud`), `ca20_t_glance` (startOnGlobal `ca20_laptop_left_open`, 6000 ms, condition `globalVars.player_laptop_owner_away && !globalVars.player_laptop_screen_locked`, sets `ca20_laptop_read`), `ca20_t_wifi_nudge` (startOnGlobal `ca20_cafe_open`, 90000 ms, condition no panel opened), `ca20_t_cap` (startOnGlobal `ca20_cafe_open`, 240000 ms, sets `ca20_cafe_done`).
-- `networks` (new top-level block, withheld from the bootstrap by WITHHELD_SCENARIO_KEYS): `beanbarrow_guest` `{ "name": "BeanBarrow Guest", "wifi": { "ssid": "BeanBarrow Guest" } }`, `beanbarrow_free` `{ "name": "BeanBarrow Guest FREE", "wifi": { "ssid": "BeanBarrow Guest FREE" } }`. Both open (no psk), no hosts.
-- `awarenessEpisode.stepAways`: `{ id: "set_trap", after: "brief", event: "episode_world_beat", doneGlobal: "ca20_trap_done", pickedKey: "trapBeatPicked", strings: "worldBeatTrap", facilitated: false, resumeOnDone: true }` and `{ id: "cafe_day", after: "mistake", ..., doneGlobal: "ca20_cafe_done", pickedKey: "cafeBeatPicked", strings: "worldBeatCafe", ... }`. Strings `worldBeatTrap` / `worldBeatCafe` (heading, text, waiting).
-- `mistake.beats`: `cafe_call`, `mind_laptop`, `cafe_wifi` gain `"world": { "optionGlobal": "ca20_call_pick" | "ca20_laptop_pick" | "ca20_wifi_pick" }`. Option ids kept. Situation text, option labels and both montage lines rewritten to match the room (not voiced):
-  - cafe_call: situation "In the café queue, Lorna from Merrin & Sallow rang for the alarm code and the room list." Options "Read them out in the queue" / "Called back from outside, or said you'd ring back". Montage: read_it_out "Two people in the queue heard the alarm code and the room list. Merrin & Sallow changed the code the next day, and every cleaner needed the new one."; call_back "You gave Lorna the code from the pavement, where nobody else could hear it."
-  - mind_laptop: situation "You went to the counter to order." Options "Locked the screen or took the laptop with you" / "Left it open on the table". Montage: leave_it "The man at the next table read your open inbox while you waited for your coffee. He meant nothing by it; the screen was just there."; take_it "There was nothing on the table for anyone to read."
-  - cafe_wifi: situation "Two networks looked like the café's. The stronger one's page asked for your work email and password." Options "Signed in on the stronger network" / "Used the café's own network or your phone's hotspot". Montage: sign_in_fake "BeanBarrow Guest FREE was the box in the plant. Your work password went to whoever put it there, and by the afternoon someone had signed in as you from across town."; venue_or_hotspot "You used the network on the board, or your own hotspot, and the copy in the plant got nothing from you." (No line says the VPN made a sign-in safe.)
-  - lost_tablet: situation "That evening, on the train home, the survey tablet isn't in your bag." and its two montage lines move from the café to the train.
-- `conceptPanel`: one sentence added to "The look-alike and the over-asking page": "A copy can carry the venue's exact name; the word FREE is not the tell." The "mostly fine" framing stays.
-- Room `cafe` (type `room_ca20_cafe`, copied from room_qdc_break; door_sign "BeanBarrow"; lighting variants `closed`/`open` keyed on `ca20_cafe_open`; `chatBackground` after the POV background exists). Objects: counter (ASSETS 1) with qdc_espresso1, coffee_cups1, cake1 on it; chalkboard; four tables (ASSETS 2) with aw_chair_* slate chairs as seat objects; stacked chairs (two pairs, revealOnGlobal); `cafe_window_plant` (plant-large12), plant-large13 and planter_fig1 as decoration; `cafe_guest_ap` (lw_guest_ap sprite, `wifiAp`, `network: beanbarrow_guest`, `ssid: "BeanBarrow Guest"`, `open: true`, `wifiSignal: 2`, `joinView: false`, `linkName: "BeanBarrow Guest (connected)"`, `portal` accept page); `cafe_free_ap` (rogue_ap_tucked, `wifiAp`, `network: beanbarrow_free`, `ssid`, `open: true`, `wifiSignal: 4`, `joinView: false`, `revealOnGlobal: ca20_cafe_open`, `linkName`, `portal` sign-in page); `ca20_kit_rogue_ap` (as the lab's kit, spots `["cafe_window_plant"]`, `retireOnGlobal: "ca20_cafe_open"`); `ca20_planted_ap` (console: apScan, apPortal templates `accept` and `signin`, apCaptureLog for `ca20_trap_caught` and `ca20_trap_dud`); `player_laptop` (laptop1, `owner: "player"`, `playerLeaveRadius: 2.5`, `revealOnGlobal: ca20_cafe_open`, takeable, droppable, `actions`, `wifiPanel: { extraRows: [{ id: "hotspot", ssid: "Work phone hotspot", signal: 3, setGlobal: "ca20_hotspot_used" }] }`); `cafe_front_door` (authored actions Step outside / Come back in).
-- Room `training_room`: `connections: { east: "cafe" }`.
-- NPCs in `cafe`: `cafe_barista` (visible in both phases; ink `cafe_barista.ink`), `jun_watanabe` (initiallyHidden; walkIn on `ca20_twin_guest` + portal_signin or dud; walkOut on `ca20_trap_done`), `graham_whitfield`, `agnieszka_duda`, `yusuf_demir` (initiallyHidden; walkIn on the cafe_day beat; barks in JSON). Phone NPC `lorna_easton` (`npcType: phone`, `phoneId: player_phone`, avatar lorna_easton_headshot.png, ink `lorna_easton.ink`, voiced).
-- `startItemsInInventory`: the work phone (`type: phone`, `phoneId: player_phone`), no action menu change.
-- Globals (declared, defaults false or ""): `ca20_trap_offered`, `ca20_trap_given`, `ca20_twin_guest`, `ca20_portal_signin`, `ca20_jun_seated`, `ca20_trap_caught`, `ca20_trap_dud`, `ca20_trap_done`, `ca20_cafe_open`, `ca20_venue_accepted`, `ca20_free_signed_in`, `ca20_free_closed`, `ca20_hotspot_used`, `ca20_panel_opened`, `ca20_wifi_pick`, `ca20_laptop_left_open`, `ca20_laptop_read`, `ca20_laptop_pick`, `ca20_ordered`, `ca20_outside`, `ca20_call_overheard`, `ca20_call_pick`, `ca20_call_ended`, `ca20_cafe_done`.
-- eventMappings appended LAST on Zainab's array (the six existing keep their indexes): episode_world_beat beatId set_trap → knot `set_trap`; ca20_trap_dud → bark; ca20_trap_caught → knot `trap_reasoning`; episode_world_beat beatId cafe_day → setGlobal `ca20_cafe_open` + knot `cafe_day`; the pick writers below; ca20_cafe_done → bark. Pick writers (last relevant write wins, sticky where a consequence already happened):
-  - `ca20_wifi_pick`: `ca20_free_signed_in` → "sign_in_fake" (always, overrides); `ca20_venue_accepted` or `ca20_hotspot_used` → "venue_or_hotspot" only while `!ca20_free_signed_in`. FREE joined and closed writes nothing.
-  - `ca20_laptop_pick`: `workstation_owner_left:player_laptop` with `screenLocked === false` → "leave_it" + `ca20_laptop_left_open`; with `screenLocked === true` → "take_it" only while `!ca20_laptop_read`; `item_picked_up:player_laptop` → "take_it" only while `!ca20_laptop_read`. A return writes nothing.
-  - `ca20_call_pick`: set by Lorna's ink (`read_it_out` sets it and `ca20_call_overheard`; `call_back` only while the pick is not read_it_out).
-  - NPC mappings on each café NPC's own array (walkIn/walkOut, barks), on Kofi (`conversation_closed:cafe_barista` with `ca20_ordered && !ca20_call_rung` → ring Lorna, delayMs 2000).
-  - Run `tools/check_mapping_index_drift.rb main` after.
-- Ink: `ink/zainab_hussain.ink` new knots `set_trap`, `trap_reasoning`, `cafe_day`, `cafe_wrap`; new `ink/cafe_barista.ink`, `ink/lorna_easton.ink`. Compiled JSON beside each. `#give_item` paired with the world id.
-- `scripts/ink_runtime_check/missions.json`: a ca20 routes block (own block only).
-- `mission.json`: description updated (no fictional-firm wording).
-- `scenarios/test_wifi_panel/` (new focused test scenario, E1/E2).
+### 4.1 Copy (on screen, not voiced)
+- `scopeNote`: drop the opening sentence (exercise and fictional-company wording). Keep: "In scope: the everyday choices you make working away from the office, and the public networks and sign-in pages you sort afterwards. No real network is joined and no real password is ever typed; every network, page, venue and message is made up." If fix/ca-fictional-copy has already rewritten this field when this branch rebases, keep its text.
+- `strings.brief` and `scenario_brief`: "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed."
+- `stepAways` strings `worldBeatTrap` (heading "Before opening", text "BeanBarrow opens in ten minutes. Zainab has a box for you.", waiting "Plant the box, copy the network, wait for a laptop.") and `worldBeatCafe` (heading "Day two", text "You're working from BeanBarrow today.", waiting "Get online, order, take your call.").
+- Mistake beats (option ids unchanged):
+  - `cafe_call`: situation "In the café queue, Lorna from Merrin & Sallow rang for the alarm code and the room list." Options `read_it_out` "Read them out in the queue"; `call_back` "Said you'd ring back, or gave them where nobody could hear". Montage `read_it_out` "Two people in the queue heard the alarm code and the room list. Merrin & Sallow changed the code the next day, and every cleaner needed the new one."; `call_back` "Nobody in the queue heard a thing. Lorna got the code where only she could hear it."
+  - `mind_laptop`: situation "You went to the counter to order." Options `take_it` "Locked the screen or took the laptop with you"; `leave_it` "Left it open on the table". Montage `leave_it` "The man at the next table read your open inbox while you waited for your coffee. He meant nothing by it; the screen was just there."; `take_it` "There was nothing on the table for anyone to read, and nothing to walk off with."
+  - `cafe_wifi`: situation "Two networks on your list were both called BeanBarrow Guest. The stronger one's page asked for your work email and password." Options `sign_in_fake` "Typed your work email and password into the Wi-Fi page"; `venue_or_hotspot` "Used your phone's hotspot, or got online without giving a Wi-Fi page your work password". Montage `sign_in_fake` "The stronger BeanBarrow Guest was the box in the plant, named letter for letter like the café's. Your work password went to whoever put it there, and by the afternoon someone had signed in as you from across town."; `venue_or_hotspot` "You never typed your work password into a Wi-Fi page, so the copy in the plant got nothing worth having from you."
+  - `lost_tablet`: situation "At the end of a site visit, the survey tablet isn't in your bag. You last had it in the taxi. It's locked. What do you do?" Montage `wait_morning` "The tablet spent the night in the back of a taxi, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours."; `ring_now` "You rang the service desk that evening. They locked the tablet within minutes, and the taxi firm handed it in the next day. The hours that matter never happened."
+- `conceptPanel`, "The look-alike and the over-asking page": "A copy can carry the venue's exact name, so the name alone proves nothing, and the strongest signal may be the copy. Ask the staff how theirs works: a venue's page asks you to accept the terms, sometimes an email or a room number, and never your work password. If a Wi-Fi page asks for your work password, close it. Treat any open network as untrusted: let the VPN connect before you work, or use your phone's hotspot." The "mostly fine" panel stays.
+- `noBlameLine`: "joining a network named like the café" becomes "joining a network with the café's name".
+- Chalkboard object observation: "Wi-Fi: BeanBarrow Guest. Just tick the box, we never ask for a password."
+- `mission.json` description updated with no exercise or fictional-firm wording.
+
+### 4.2 Top level
+- `networks` (new; withheld from the bootstrap by WITHHELD_SCENARIO_KEYS): `beanbarrow_guest` `{ "name": "BeanBarrow Guest", "wifi": { "ssid": "BeanBarrow Guest" } }`, `beanbarrow_copy` `{ "name": "BeanBarrow Guest copy", "wifi": { "ssid": "BeanBarrow Guest" } }`. Both open (no psk), no hosts. The authored object `ssid` on each AP deliberately ships a copy of a name the engine otherwise withholds; that is fine for a public café name, and the schema description says so (E1).
+- `timers` (all `startOnGlobal: ca20_cafe_open`; all resume from their saved running time on reload): `ca20_t_wifi_nudge` 90000 ms, condition `globalVars.ca20_wifi_pick === ''`, sets `ca20_wifi_nudge`; `ca20_t_call` 120000 ms, condition `!globalVars.ca20_call_due`, sets `ca20_call_due`; `ca20_t_warn` 210000 ms, `cancelOnGlobal: ca20_cafe_done`, sets `ca20_cafe_warn`; `ca20_t_cap` 240000 ms, condition `!globalVars.ca20_cafe_done`, sets `ca20_cafe_done`. Each is a single one-shot check, which is all these need. Nothing in the trap uses a timer.
+- `awarenessEpisode.stepAways`: `{ "id": "set_trap", "after": "brief", "event": "episode_world_beat", "readyGlobal": null, "doneGlobal": "ca20_trap_done", "pickedKey": "trapBeatPicked", "strings": "worldBeatTrap", "facilitated": false, "resumeOnDone": true }` and `{ "id": "cafe_day", "after": "mistake", ..., "doneGlobal": "ca20_cafe_done", "pickedKey": "cafeBeatPicked", "strings": "worldBeatCafe", ... }`.
+- `mistake.beats`: `cafe_call`, `mind_laptop`, `cafe_wifi` gain `"world": { "optionGlobal": "ca20_call_pick" | "ca20_laptop_pick" | "ca20_wifi_pick" }`.
+- Globals, all declared (false, or "" for picks): `ca20_twin_guest`, `ca20_portal_signin`, `ca20_jun_seated`, `ca20_trap_caught`, `ca20_trap_dud`, `ca20_trap_done`, `ca20_cafe_open`, `ca20_venue_accepted`, `ca20_copy_signed_in`, `ca20_copy_closed`, `ca20_hotspot_used`, `ca20_wifi_pick`, `ca20_wifi_nudge`, `ca20_laptop_left_open`, `ca20_laptop_read`, `ca20_laptop_pick`, `ca20_ordered`, `ca20_call_due`, `ca20_outside`, `ca20_call_overheard`, `ca20_call_pick`, `ca20_call_ended`, `ca20_cafe_warn`, `ca20_cafe_done`. The engine also writes `player_laptop_owner_away`, `player_laptop_screen_locked` and `player_laptop_panel_opened`; these are declared too. Every global has a writer and a reader (5.4).
+
+### 4.3 Rooms and objects
+- `training_room`: `connections: { "east": "cafe" }`.
+- `cafe`: type `room_ca20_cafe` (a copy of room_qdc_break, 10x10 tiles), door_sign "BeanBarrow", lighting variants `closed`/`open` keyed on `ca20_cafe_open`, `chatBackground` once the POV background exists. Objects: counter (ASSETS line 1; stand-in reception_counter1) with qdc_espresso1, coffee_cups1 and cake1 on it; chalkboard; four tables (ASSETS line 2; stand-in glass_coffee_table1); the window table's two aw_chair_* chairs always shown; the other tables' chairs `revealOnGlobal: ca20_cafe_open`; `cafe_window_plant` (plant-large12, the hiding spot); plant-large13 and planter_fig1 as dressing.
+  - `cafe_guest_ap`: lw_guest_ap sprite on the back wall behind the counter, `wifiAp: true`, `network: beanbarrow_guest`, `ssid: "BeanBarrow Guest"`, `wifiOpen: true`, `wifiSignal: 2`, `wifiLinkItem: false`, `revealOnGlobal: ca20_cafe_open` (so it cannot be joined on the trap morning: the server answers 403 unreachable), `portal` accept page.
+  - `cafe_copy_ap`: rogue_ap_tucked at the window plant's overlay anchor, `wifiAp: true`, `network: beanbarrow_copy`, `ssid: "BeanBarrow Guest"`, `wifiOpen: true`, `wifiSignal: 4`, `wifiLinkItem: false`, `revealOnGlobal: ca20_cafe_open`, `portal` sign-in page.
+  - `ca20_planted_ap`: the console (3.2), `apScan`, `apPortal` templates `accept` and `signin`, `apCaptureLog` lines on `ca20_trap_caught` and `ca20_trap_dud`.
+  - `player_laptop`: laptop1, `type: "laptop"`, `workstation: true`, `playerOwned: true`, `playerLeaveRadius: 2.5`, `revealOnGlobal: ca20_cafe_open`, takeable, droppable, `actions` (3.4), `wifiPanel: { "extraRows": [ { "id": "hotspot", "ssid": "Work phone hotspot", "signal": 3, "setGlobal": "ca20_hotspot_used" } ] }`.
+- `cafe_porch`: a small existing shell (Q5 and ASSETS REUSED), door from the café's south wall, a bench and an A-board, lit. `connections: { "north": "cafe" }`.
+- The kit `ca20_kit_rogue_ap` (type rogue_ap, sprite rogue_ap) is in Zainab's `itemsHeld` with the lab kit's fields, `hideable: { "rooms": ["cafe"], "spots": ["cafe_window_plant"], "exclude": [], "device": "ca20_planted_ap", "overlay": { "sprite": "rogue_ap_tucked" }, "retireOnGlobal": "ca20_cafe_open" }`.
+
+### 4.4 NPCs
+- `cafe_barista` in `cafe`, visible in both phases; ink `cafe_barista.ink`; `itemsHeld`: one flat white consumable `ca20_flat_white` given by `#give_item` in the order branch.
+- `jun_watanabe`: initiallyHidden; walks in on `ca20_twin_guest`, walks out on `ca20_trap_done`; no voice lines.
+- `graham_whitfield`, `agnieszka_duda`, `yusuf_demir`: initiallyHidden; walk in on the `cafe_day` beat; barks in NPC JSON bark fields.
+- `lorna_easton`: `npcType: phone`, `phoneId: player_phone`, avatar lorna_easton_headshot.png, ink `lorna_easton.ink`.
+- `startItemsInInventory`: the work phone (`type: phone`, `phoneId: player_phone`).
+
+### 4.5 Event mappings
+Zainab's six existing mappings keep their indexes; every new mapping on her array is appended after them, in this order. New NPCs' arrays hold only new mappings. Run `ruby tools/check_mapping_index_drift.rb main` after.
+
+Zainab (global-only and guide mappings):
+1. `episode_world_beat`, condition `data.beatId === 'set_trap'` → person-chat knot `set_trap`.
+2. `global_variable_changed:ca20_jun_seated`, condition `value === true && globalVars.ca20_portal_signin === true && !globalVars.ca20_trap_caught`, `delayMs: 6000` → setGlobal `ca20_trap_caught`.
+3. `global_variable_changed:ca20_portal_signin`, condition `value === true && globalVars.ca20_jun_seated === true && !globalVars.ca20_trap_caught`, `delayMs: 6000` → setGlobal `ca20_trap_caught`.
+4. `global_variable_changed:ca20_jun_seated`, condition `value === true && globalVars.ca20_portal_signin !== true && !globalVars.ca20_trap_dud`, `delayMs: 6000` → setGlobal `ca20_trap_dud` and bark (Zainab 5).
+5. `room_entered:cafe`, condition `globalVars.ca20_jun_seated === true && globalVars.ca20_portal_signin === true && !globalVars.ca20_trap_caught`, `delayMs: 6000` → setGlobal `ca20_trap_caught` (reload recovery: a delayed mapping does not survive a reload).
+6. `room_entered:cafe`, condition `globalVars.ca20_jun_seated === true && globalVars.ca20_portal_signin !== true && !globalVars.ca20_trap_dud`, `delayMs: 6000` → setGlobal `ca20_trap_dud` (reload recovery).
+7. `global_variable_changed:ca20_trap_caught`, condition `value === true` → person-chat knot `trap_reasoning`.
+8. `episode_world_beat`, condition `data.beatId === 'cafe_day'` → setGlobal `ca20_cafe_open`; `remove_item` `ca20_kit_rogue_ap` with condition (held); person-chat knot `cafe_day`.
+9. Wi-Fi pick: `global_variable_changed:ca20_copy_signed_in`, condition `value === true && globalVars.ca20_cafe_open === true` → `ca20_wifi_pick = "sign_in_fake"`.
+10–12. `global_variable_changed:ca20_venue_accepted` / `:ca20_hotspot_used` / `:ca20_copy_closed`, each condition `value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in` → `ca20_wifi_pick = "venue_or_hotspot"`.
+13. Laptop pick: `workstation_owner_left:player_laptop`, condition `data.screenLocked === false && globalVars.ca20_cafe_open === true` → `ca20_laptop_left_open = true`, `ca20_laptop_pick = "leave_it"`.
+14. `workstation_owner_left:player_laptop`, condition `data.screenLocked === true && !globalVars.ca20_laptop_left_open` → `ca20_laptop_pick = "take_it"`.
+15. `item_picked_up:laptop`, condition `data.itemId === 'player_laptop' && !globalVars.ca20_laptop_left_open` → `ca20_laptop_pick = "take_it"`.
+16. Room position: `room_entered:cafe_porch` → `ca20_outside = true`.
+17. `room_entered:cafe` → `ca20_outside = false`.
+18. `room_entered:training_room` → `ca20_outside = false`.
+19. Done: `global_variable_changed:ca20_wifi_pick`, condition `globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done` → setGlobal `ca20_cafe_done`.
+20. Same on `global_variable_changed:ca20_ordered`.
+21. Same on `global_variable_changed:ca20_call_ended`.
+22. `global_variable_changed:ca20_cafe_done`, condition `value === true && globalVars.ca20_cafe_open === true` → bark (Zainab 13).
+23. `global_variable_changed:ca20_wifi_nudge`, condition `value === true` → bark (Zainab 12).
+24. `global_variable_changed:ca20_cafe_warn`, condition `value === true && !globalVars.ca20_cafe_done` → bark (Zainab 14).
+
+A pick written once stays put where a consequence has already happened: `sign_in_fake` always wins; `leave_it` sticks once the laptop was left open (coming back does not undo what was on screen).
+
+Jun: `global_variable_changed:ca20_twin_guest` value true → walk in to the window table; `npc_arrived:jun_watanabe` → setGlobal `ca20_jun_seated`; `room_entered:cafe`, condition `globalVars.ca20_twin_guest === true && !globalVars.ca20_jun_seated` → walk in (reload recovery: the walk ends with `npc_arrived`); `global_variable_changed:ca20_trap_done` value true → walk out.
+
+Kofi: `conversation_closed:cafe_barista`, condition `globalVars.ca20_ordered === true && !globalVars.ca20_call_due` → setGlobal `ca20_call_due`; `global_variable_changed:ca20_copy_closed` value true, condition `globalVars.ca20_cafe_open === true` → bark (Kofi 7); trap-morning tap answered by his ink (Kofi 1).
+
+Lorna: `global_variable_changed:ca20_call_due` value true, onceOnly → set `ca20_call_pick = "call_back"` (condition `globalVars.ca20_call_pick === ''`), then ring (`onMissed: "callback"`, `callbackWhen: "globalVars.ca20_outside === true"`).
+
+Graham: `global_variable_changed:ca20_cafe_open` → walk in; `workstation_owner_left:player_laptop`, condition `data.screenLocked === false`, `delayMs: 6000`, re-checked at fire with `globalVars.player_laptop_owner_away === true && !globalVars.player_laptop_screen_locked && !globalVars.ca20_laptop_read` → setGlobal `ca20_laptop_read` and bark (Graham 1); `workstation_owner_left:player_laptop`, condition `data.screenLocked === true`, onceOnly → bark (Graham 2); `item_picked_up:laptop`, condition `data.itemId === 'player_laptop'`, onceOnly → bark (Graham 3). A leave, return and second leave within 6 s schedules once (one pending delay per handler); the glance fires if the laptop is still away and open at the end. That is accepted: the pick is already `leave_it`.
+
+Agnieszka and Yusuf: walk in on `ca20_cafe_open`; `global_variable_changed:ca20_call_overheard` value true → barks (Agnieszka 1, then Yusuf 1 with `barkDelay`); ambient barks in their bark pools.
+
+### 4.6 Ink
+- `ink/zainab_hussain.ink`: new knots `set_trap`, `trap_reasoning`, `cafe_day` and the bark knots for lines 5, 12, 13, 14. `#give_item:rogue_ap:ca20_kit_rogue_ap` in `set_trap`.
+- New `ink/cafe_barista.ink`: `start` branches on `ca20_cafe_open` (closed line, or the counter hub); hub choices "A flat white, please." (sets `ca20_ordered`, `#give_item:coffee:ca20_flat_white`), "Which Wi-Fi is yours?", "There are two BeanBarrow Guests on my list.", "That's all, thanks."; revisit after ordering.
+- New `ink/lorna_easton.ink`: `start` (ring answered) → ask → choices; `callback` (rung back) → private version; `revisit` once the pick is set. Each ending sets `ca20_call_ended`. `read_it_out` is set only when `ca20_outside` is false at the moment of the choice; reading it out in the porch keeps `call_back`.
+- Compiled JSON beside each. `scripts/ink_runtime_check/missions.json`: the existing `ca20_remote_and_mobile_working` block gains routes for every new knot and branch (accept-then-sign-in trap, porch call, callback, declined call, revisit).
 - Defend twin: unchanged.
 
-## 4. Engine work
+## 5. Engine work
 
-### E1. Wi-Fi panel (shared with lab_physical_pentest; off in the lab)
-- **Rows.** New `systems/wifi-panel.js` (`window.wifiPanel`): `inRange()` returns the loaded sprites in the player's room with `scenarioData.wifiAp === true` that are visible (revealOnGlobal met), sorted by `wifiSignal` then label. Label = `ssid`, else the AP's `name` (the lab today shows "Ledgerwell-Staff access point" and "Ledgerwell-Guest access point"). The client never reads or sends a network's `wifi` block. `wifiTwin` consoles (the lab's planted_rogue_ap) are never rows. Each row `{ apId, label, open, signal, joined }`; `open` is the AP's authored `open` (absent: no lock mark), `joined` comes from `networkLinks.heldAt(apId) !== null` (network membership is withheld from the client).
-- **Pick.** `pick(apId)` closes the panel, then calls `networkLinks.interactWifiAp(sprite)` on that sprite, the same call a click makes (interactions.js:1050). Every prompt, event, global, foothold, task and ops-log row is the click's. Extra rows (`wifiPanel.extraRows`) write their `setGlobal` through writeGlobal and post nothing.
-- **Entry.** `open_wifi_panel` action type in apply-actions.js (new case; reads `wifiPanel` from the source object, sets `<id>_panel_opened`). A carried laptop gets "Wi-Fi" first in its tray menu (inventory-menu.js: a new branch for items with `wifiPanel`, placed before the generic droppable entries; every existing entry and its order is unchanged; no new static import). No phone menu; the phone tray click still opens phone-chat.
-- **Minigame.** `minigames/wifi-panel/wifi-panel-minigame.js`, registered as `wifi-panel` in minigames/index.js and minigame-registry.js. Rows drawn with `wifiRow` (triage-kinds.js:998, exported) and the triage `tri-wifi-*` CSS loaded with the panel, in the shared device frame (device-frame.css), pixel fonts, 2px borders, X closes, textContent only.
-- **Portal.** wifi-panel.js listens for `network_joined` with `already === false`; when that AP's scenarioData has `portal: { page, button, submitGlobals, closeGlobals }`, it opens the page with renderLandingPage (inert boxes, as the console's preview) plus its own pixel-UI button (`button`: "Sign in" or "Accept and connect") and X. No real input. "Sign in" fills the inert boxes with a canned address and dots, then writes `submitGlobals`; X writes `closeGlobals`. Lab APs have no `portal`.
-- **joinView.** network-links.js, one guarded line: `if (body.first && data?.joinView !== false) this.open(...)`. The AP's scenarioData is passed through `join()`; absent in the lab, so the lab path is identical.
-- **Server.** network_access.rb `join_network!`: an AP hidden by `revealOnGlobal` (`hidden_until_reveal?`, :137) answers 403 `{ reason: 'unreachable' }`, exactly as the hidden jack at :251-253. No room-answer change: `attach_network_state!` is untouched, so no golden moves. The server checks its own copy of the global; ca20 sets `ca20_cafe_open` at the start of the beat, long before the laptop can be reached, and the live proof joins straight after the reveal.
-- **Schema and validator.** Schema: `ssid`, `open`, `wifiSignal`, `joinView`, `portal` (object), `wifiPanel` (object), `actions[].default`, hideable `retireOnGlobal`, action type `open_wifi_panel`, `lock_screen`. `scripts/validate_network.rb`: on a wifiAp with `ssid`, it must equal `networks.<network>.wifi.ssid`; `open: true` must match a network with no psk; `portal` only on wifiAp objects, with a page shape. Every rule is silent when the field is absent, so the lab and every other networked scenario print nothing new.
-- **Test bridge.** `window.__test.wifiPanel.open()` / `.rows()` / `.pick(id)` in systems/test-bridge/.
-- **Tests.** `test/js/wifi-panel.test.mjs`: in-range filter, hidden APs dropped, wifiTwin never listed (the lab's planted_rogue_ap shape), sort, label falls back to `name`, pick closes the panel then calls interactWifiAp with the same sprite, extra row writes only its global, joined mark from heldAt. Parity test: a click and a panel pick produce the same event sequence on a stubbed api (open AP; keyed AP wrong key then right; already joined). Portal: opens once per AP (not on `already`), Sign in writes only globals, X writes closeGlobals. `network-links.test.mjs` extended for `joinView: false`. Rails: `test/models/break_escape/network_access_*`: revealOnGlobal AP join refused 403 unreachable while the global is false, accepted once true; a lab-shaped AP unchanged. Validator: the new rules fire on test_wifi_panel's bad cases and stay silent on LAB. New static imports go into each JS test-harness copy list.
+### E1. Wi-Fi panel (shared with the lab; off in the lab)
+- **Rows.** New `systems/wifi-panel.js` (`window.wifiPanel`), imported only from core/game.js (as network-links.js is) and reached elsewhere through `window.wifiPanel`. `inRange()` returns the loaded sprites in the player's room with `scenarioData.wifiAp === true` that are visible (their `revealOnGlobal` met), sorted by `wifiSignal` (descending) then label. Label = the object's `ssid`, else its `name` (the lab shows "Ledgerwell-Staff access point" and "Ledgerwell-Guest access point"). Rows are keyed by `apId`, so two rows with the same label are fine. `wifiTwin` consoles (the lab's planted_rogue_ap) are never rows. Each row is `{ apId, label, secured, signal, joined }`: `secured` is `!wifiOpen` when `wifiOpen` is present and absent otherwise (no lock mark); `joined` is `networkLinks.heldAt(apId) !== null`. The client never reads or sends `networks.<id>.wifi.ssid` or the psk; network membership stays withheld.
+- **Pick.** `pick(apId)` closes the panel minigame and waits for it to finish closing (its `_ending` settles and `MinigameFramework.currentMinigame` is null), then calls `networkLinks.interactWifiAp(sprite)`, the same call a click makes (interactions.js:1050). Every prompt, key minigame, event, global, foothold, task and ops-log row is the click's. Extra rows write their `setGlobal` through writeGlobal and post nothing.
+- **Entry.** New `open_wifi_panel` case in apply-actions.js (reads `wifiPanel` from the source object; sets `<id>_panel_opened`). In inventory-menu.js, the magnet/consumable branches are evaluated first and stay unchanged; for an item with `wifiPanel`, "Wi-Fi" is its first entry, ahead of the generic droppable entries, whose order is unchanged. No phone menu; the phone tray click still opens phone-chat.
+- **Minigame.** `minigames/wifi-panel/wifi-panel-minigame.js`, registered as `wifi-panel` in minigames/index.js only (as rogue-ap is). Rows drawn with `wifiRow` from triage-kinds.js, which gains `export` on that function (triage-kinds.js has no imports, so no harness change). The triage `tri-wifi-*` CSS loads with the panel, inside the shared device frame (device-frame.css), pixel fonts, 2px borders, X closes, textContent only.
+- **Portal.** wifi-panel.js listens for `network_joined` with `already === false`. When that AP's scenarioData has `portal: { page, button, submitGlobals, closeGlobals }`, it opens the page with renderLandingPage (inert boxes) plus a pixel-UI button ("Sign in" or "Accept and connect") and X. No real input. "Sign in" fills the inert boxes with a canned address and dots, then writes `submitGlobals`; X writes `closeGlobals`. Opened once per AP join. Lab APs have no `portal`.
+- **No link item, no network view.** An AP with `wifiLinkItem: false`: the server's `join_network!` records the foothold and `gainedFootholds` as usual but does not append the `network_link` item, and passes no link id to `inventory_answer_fields` (both the first-join and `already` answers). The client passes `scenarioData` through `join(apId, key, data)` from `interactWifiAp` and from `_promptWifiKey`'s retry, and skips `this.open(foothold.id)` when `data?.wifiLinkItem === false`. A customer never gets a network view or a link item. Absent in the lab, so the lab's join, item and view are unchanged.
+- **Hidden AP.** network_access.rb `join_network!`: an AP hidden by `revealOnGlobal` (`hidden_until_reveal?`, :137) answers 403 `{ reason: 'unreachable' }`, as the hidden jack at :251-253. The check reads the server's copy of the global. Non-owner refusal keeps its precedence.
+- **Schema.** `ssid` (the description says writing it on an AP publishes the name to the browser; the payload scan does not count SSIDs as secrets), `wifiOpen`, `wifiSignal`, `wifiLinkItem`, `portal`, `wifiPanel`, `actions[].default`, `playerOwned`, `playerLeaveRadius`, hideable `retireOnGlobal`, action types `open_wifi_panel` and `lock_screen`.
+- **Validator** (`scripts/validate_network.rb`). ERROR: an AP's `ssid` differs from `networks.<network>.wifi.ssid`. ERROR: `wifiOpen: true` on an AP whose network has a psk (`NetworkModel.present_string?(psk)`). ERROR: `portal` on an object that is not a wifiAp, or a portal page missing its shape. Messages name the object path and `networks/<id>/wifi` only, never the SSID or psk value. Every rule is silent when its field is absent.
+- **Test bridge.** `window.__test.wifiPanel.open()`, `.rows()`, `.pick(id)` in systems/test-bridge/.
 
-### E2. Player-owned laptop (workstation-state.js)
-- `owner: "player"`: presence is the player's distance to the object (`playerLeaveRadius` tiles), checked on the needs tick (ca20 has needs NPCs, so the tick runs) and written only on a change. Leave emits `workstation_owner_left:<id>` `{ objectId, ownerId: "player", screenLocked, reason: "walked_away" }` and sets `<id>_owner_away`, `<id>_screen_locked`; return emits `workstation_owner_returned:<id>`. The reload reset of owner_away pairs (workstation-state.js ~503-511) covers it.
-- `lock_screen` action: sets `screenLocked` (and the global) and emits `workstation_player_locked:<id>`; the next leave carries `screenLocked: true`. Returning unlocks it.
-- Carried: picking it up ends presence checks (no leave event); `item_picked_up:<id>` is the signal. A drop lands at the player's feet (item-drop.js); the object is found by id and presence resumes from where it lies.
-- `actions[].default: true` in action-menu.js runs the object's normal interaction (the take). The dispenser actions and the fridge Eat/Drop menu are untouched.
-- Tests: `test/js/workstation-state-player.test.mjs` (leave open, leave locked, carried, dropped and left, return, reload with no away record); existing `workstation-state.test.mjs`, `lighting-workstation-indicators.test.mjs`, `action-menu.test.mjs`, `inventory-menu.test.mjs`, `item-drop.test.mjs` green.
+### E2. Player-owned laptop (workstation-state.js, lighting.js, action-menu.js)
+- A separate field: `playerOwned: true` (with `workstation: true`). `ownerOf` is unchanged and returns null for it, so no NPC path (habits, `_stationsOf`, borrowed sessions, guest sessions, needs, validate_access_work.rb) sees the laptop.
+- Presence: a per-station state `notArrived → present → away`. It starts `notArrived` on every load and when the object is revealed. The first time the player is within `playerLeaveRadius` tiles it becomes `present`, with no event. Only `present → away` emits `workstation_owner_left:<id>` `{ objectId, ownerId: "player", screenLocked, reason: "walked_away" }` and sets `<id>_owner_away`; `away → present` emits `workstation_owner_returned:<id>` and unlocks the screen. Checked on the workstation tick, written only on a change. The reload reset (workstation-state.js:495-511) still publishes both globals false; the state is `notArrived`, so nothing emits until the player has come back to the laptop.
+- `lock_screen`: sets `<id>_screen_locked` and emits `workstation_player_locked:<id>`; the next leave carries `screenLocked: true`.
+- Carried: picking it up ends presence checks; `item_picked_up:laptop` with `data.itemId` is the signal (the event is keyed by type). A drop lands at the player's feet (item-drop.js), and presence resumes from `present`.
+- lighting.js `workstationIndicators` accepts `playerOwned` as an owner. The builder confirms laptop1 has a `screenAnchor` entry (lighting.js:220) and adds one if not.
+- action-menu.js: `actions[].default: true` runs the object's normal interaction (the take). Dispenser actions and the fridge Eat/Drop menu are untouched.
 
 ### E3. Mistake beats played in the world (episode runner)
-- episode-model.js: a mistake beat with `world.optionGlobal` is left out of the consequence sandbox; `worldChoices(episode, globals)` reads each option global (a valid option id, else unplayed). `montageProps` takes card choices merged with world choices.
-- Recap: at the flip, the runner rebuilds `sandbox` as the card recap already stored at the mistake stage plus `sandboxRecap` over the world beats, and saves it with the same state patch path (`'sandbox' in patch`, episode-model.js ~716) on the episode's state global `episode_e20_remote_and_mobile_working_state`. Written once, bounded to five beats.
-- Validator: `optionGlobal` must be declared; each `stepAways` entry must survive `stepAwayBeats` (warn when one is dropped by a shared `pickedKey` or `after`).
-- Tests: `test/js/episode-model-world-beats.test.mjs` (sandbox skips world beats; montage from globals; unplayed shows the unsafe line untaken; both ca20 stepAways survive; recap after a reload between flip and debrief); ca15 and ca19 montage tests green.
+- episode-model.js: a mistake beat with `world.optionGlobal` is left out of the sandbox; `worldChoices(episode, globals)` reads each option global (a valid option id, else unplayed). `montageProps` merges card and world choices.
+- Recap: at the flip the runner rebuilds `sandbox` as the card recap stored at the mistake stage plus a recap over the world beats, and saves it through the existing state patch path (`'sandbox' in patch`) on `episode_e20_remote_and_mobile_working_state`. Written once, bounded to five beats.
+- Validator: `optionGlobal` must be declared; each `stepAways` entry must survive `stepAwayBeats` (a WARN when one is dropped by a shared `pickedKey` or `after`). ca03_helpdesk_reset and ca12_visitor_tailgater have `stepAways` and are in the JS ops-unchanged list: if either prints the new warning, the rule is fixed, never the fixture.
 
-### E4. Plant hiding: retire on a global
-- plant-hiding.js: an optional `hideable.retireOnGlobal`. While that global is true the host plant takes no console tap and the overlay is hidden (on load and live through `global_variable_changed`). The server's hiddenDevices record is untouched. Absent in the lab, so nothing changes there. Test in `test/js/plant-hiding.test.mjs`; `test/unit/hiding_spots_test.rb` stays green (no spot list change).
+### E4. Plant hiding: retire on a global (client and server)
+- `lib/break_escape/hiding_spots.rb` `normalise`: add `'retireOnGlobal'` only when the block has a non-empty string there. `capture_proofs.rb` `hideables_for_client`: add `'retireOnGlobal'` to the slice the same way (present only when set). The lab's kit has none, so its bootstrap `hideables` and core_lab_physical_pentest.json do not move.
+- `hide_device!` (capture_proofs.rb:81): after the definition lookup, refuse with `hide_refusal('retired')` (403) while the server's copy of that global is true. Server-authoritative, per the cheat-resistance policy.
+- plant-hiding.js `load()` copies `retireOnGlobal`. While the global is true: no hide offer, no console tap, overlay hidden. On load the retire check runs before the overlay's first draw, so a reload on day two never flashes the tucked box; live through `global_variable_changed`.
 
-## 5. Voiced lines
+### E5. Harness copy lists
+apply-actions.js, inventory-menu.js, action-menu.js, network-links.js, workstation-state.js, plant-hiding.js, episode-model.js, minigame-registry.js and lighting.js gain no static import, so none of the test files that inline them (61, 26, 11, 20, 17, 1, 32 and 30 files respectively) needs a change. wifi-panel.js is imported only from core/game.js; the panel minigame only from minigames/index.js (the tests that touch index.js read its text). The new test's own copy list is exactly: systems/wifi-panel.js, minigames/wifi-panel/wifi-panel-minigame.js, minigames/inbox-triage/triage-kinds.js, minigames/landing-page-builder/landing-page-render.js, minigames/landing-page-builder/landing-page-model.js, systems/global-writer.js, and, for the parity test that loads the real module, systems/network-links.js with its four imports (utils/conditional-text.js, systems/global-writer.js, utils/sync-before-fetch.js, utils/remote-host-text.js). If any change needs a new import in a listed module, the builder adds the file to every copy list of that module before committing.
 
-New: 39. Changed: none (Zainab's existing lines and the training-room chatter stay). npc-dialog-review runs on the new lines before voicing. No variables, no stage directions; `#delivery:` tags for performance.
+### 5.4 Why the trap uses mappings, not timers
+scenario-timer-dispatcher.js `_fireTimer` adds a timer to `firedTimers` when its condition is false ("Still mark as fired"), and a `startOnGlobal` timer starts only once (its handler starts it while dormant). A capture timer started by Jun sitting down would be spent if the accept page was in place, and a later sign-in clone could never capture. The mappings in 4.5 (2–6) fire on whichever of "Jun sits" and "the sign-in page goes up" comes second, re-check their condition when the delay ends, and recover on re-entry after a reload, since a pending delayed mapping is a setTimeout and does not survive one.
+
+## 6. Tests
+
+Unit (JS, `bin/test-js`):
+- `test/js/wifi-panel.test.mjs`: in-range filter; hidden APs dropped; the lab's planted_rogue_ap shape (wifiTwin, not wifiAp) never listed; sort; label falls back to `name`; two rows with the same label kept apart by apId; `secured` mapping (absent `wifiOpen` gives no lock mark); `pick` waits for the panel to finish closing, then calls interactWifiAp with the same sprite; extra row writes only its global; joined mark from heldAt. Parity: a click and a panel pick produce the same event sequence on a stubbed api (open AP; keyed AP wrong key then right, from the panel; already joined). Portal: opens once per AP (not on `already`), Sign in writes only `submitGlobals`, X only `closeGlobals`.
+- `network-links.test.mjs`: `wifiLinkItem: false` skips the view on the open and the keyed path; absent, the view opens as before.
+- `test/js/workstation-state-player.test.mjs`: revealed while far away (no event); first approach (no event); leave open; leave locked; carried (no leave event); dropped and left; return (event, unlocked); reload while far away (no event); reload after a locked leave (no event, pick unchanged); no NPC path sees a `playerOwned` station. Existing workstation-state, lighting-workstation-indicators, action-menu, inventory-menu and item-drop tests stay green.
+- `test/js/episode-model-world-beats.test.mjs`: sandbox skips world beats; montage from globals; unplayed shows the unsafe line untaken; both ca20 stepAways survive; recap after a reload between flip and debrief. ca15 and ca19 montage tests green.
+- `test/js/plant-hiding.test.mjs`: retire hides the overlay and the hide offer; retire applied before the first overlay draw on load; lab shape unchanged.
+- Mapping logic for the trap (a test over ca20's rendered mappings with a stubbed dispatcher): sign-in first; accept first then sign-in (dud, then capture); sign-in then accept within 6 s (no capture); re-entry after reload with each pending state.
+
+Rails:
+- `test/controllers/break_escape/network_wifi_test.rb`: hidden AP 403 `unreachable` while its global is false, joinable once true; non-owner refusal still takes precedence over the hidden check for a hidden AP; `wifiLinkItem: false` join records the foothold with no `network_link` item (first and `already` answers); a lab-shaped AP unchanged.
+- `test/unit/hiding_spots_test.rb`: `retireOnGlobal` kept when set, absent when not; existing cases green.
+- A controller test for the refused hide (`retired`) while the global is true, and the hide allowed while false.
+- Validator test: each new ERROR fires on `test_ops_wifi_panel`'s bad cases, and neither the SSID nor any psk value appears in the output; LAB and every other networked scenario print nothing new.
+- Payload scan with `RUN_OPENED_SCAN=1`.
+
+Focused test scenario: `scenarios/test_ops_wifi_panel/` (the `test_ops_` prefix is exempt from `core_network_scenario_names`, so no new core fixture). Contents: one room; an open AP with `ssid`, `wifiOpen`, `portal` sign-in; an open AP with an accept portal and `wifiLinkItem: false`; a keyed AP; a hidden AP on a global with a switch to set it; an AP with no `ssid` (name fallback); a `wifiTwin` console; a `playerOwned` laptop with `wifiPanel` extra row and `actions`; a hideable with `retireOnGlobal`; a second, validator-only file or ERB flag for the bad cases (ssid mismatch, `wifiOpen` with a psk, portal on a non-AP), kept out of the playable render. It needs a Mission row for `new-game.rb` (Q6).
+
+Route runs: every ca20 route in missions.json (maxRun 9) before any hash; `dialoguelint.mjs`; reopencheck.
+
+## 7. Live proof
+
+A keyless server from this worktree on a free port in 3400–3499; fresh games via `tools/playtest/new-game.sh` only; never edit a game row; BE_SPRITE set for takes and the owner's pick restored. Headless browser; `window.__test.throttleFps(20)`.
+
+Until BE0 creates a Mission row for test_ops_wifi_panel, the proofs run like this:
+- Lab (its existing row), against a main-checkout run on another port: click lw_guest_ap and lw_staff_ap, same prompts, events, footholds, link items and ops-log rows as main; `__test.wifiPanel.open()` lists both by name, never planted_rogue_ap; picking each from the panel gives the click's outcome, including the key prompt for the staff AP.
+- ca20 (its existing row), on the branch tip with the café in place: everything else (portal both ways, `wifiLinkItem: false`, hidden AP 403 before `ca20_cafe_open`, the laptop states, retire, world beats).
+- With the row: the same E1/E2/E4 checks in test_ops_wifi_panel before the engine landing, plus the extra-row and name-fallback rows.
+
+ca20 runs (each a fresh game; screenshots of the panel with two same-name rows, both portals, the console, the plant on day two, the laptop indicator open and locked, the porch, the montage and recap):
+1. Trap, accept page first: dud log line and nudge, beat stays open; re-clone with the sign-in page: capture, reasoning, return. (The order that matters most.)
+2. Trap, sign-in page first: capture.
+3. Trap morning: click the café's AP: refused, no Wi-Fi pick recorded; on day two its accept page opens.
+4. Reloads in the trap: while Jun is walking in; after the kit is hidden and before the clone; after the accept clone with Jun seated, then re-clone sign-in.
+5. Day two Wi-Fi: venue accept; copy sign-in; copy close then venue; hotspot only. No link item in the bag after any join.
+6. Laptop: not touched for 60 s from the kiosk (no pick, no glance); left open (glance); locked; carried; left open and back within 6 s (still `leave_it`); reload while away after a locked leave (pick unchanged, no glance).
+7. Call: read out in the queue (barks); call back; declined (pick `call_back`); declined, porch, ring back; read out in the porch (`call_back`); never ordered (ring at 120 s).
+8. Reloads on day two: in the porch (`ca20_outside` false at the kiosk after respawn: the builder confirms `room_entered:training_room` fires on the spawn; if it does not, a Zainab mapping on `game_loaded` clears `ca20_outside`, once the builder has confirmed NPC mappings are registered before core/game.js emits it; if neither holds, flag it to CA0 before building the porch); during the call; with a missed call pending.
+9. The 4-minute cap with no Wi-Fi pick (montage shows it unplayed); the montage and recap after a reload between flip and debrief; a reload mid-café fires no mapping twice; kiosk sort and debrief unchanged.
+`tools/playtest/verify-run.rb` shows progress.
+
+## 8. Voiced lines
+
+New: 38. Changed: none (Zainab's existing lines and the training-room chatter stay). No variables, no stage directions; `#delivery:` tags for performance. npc-dialog-review runs on these lines (new lines only) before any voicing.
 
 Zainab Hussain (Achernar), 14:
-1. "Before we're you, we're them. Half the depot buys its coffee here."
-2. "This box copies a Wi-Fi name. Tuck it in the big plant by the window, then open its console."
-3. "The plant by the window. Nobody looks at it till lunch."
-4. "Scan first. Then copy the one the regulars already trust."
-5. "A page that asks for nothing gets nothing. What would they ask a work laptop for?"
-6. "Stronger signal, and a name he already knew. Nobody checks who runs a network."
-7. "And the page asked for more than a café ever needs. That's where his work password went."
-8. "It didn't need the word free, either. A copy can carry the café's exact name."
-9. "Tomorrow you're the customer. Same café, same box in the plant."
-10. "Day two, and it's you at the table now."
-11. "Get online, get a coffee, take your calls. Do it how you'd really do it."
-12. "You still haven't got online. The laptop's waiting."
-13. "That's your day. Back to the kiosk when you're ready."
-14. "Time's nearly up. Finish what you're doing and head back."
+1. set_trap: "Before we're you, we're them. Half the depot buys its coffee here."
+2. set_trap: "This box copies a Wi-Fi name. Tuck it in the big plant by the window, then open its console."
+3. set_trap (asked again): "The plant by the window. Nobody looks at it till lunch."
+4. set_trap: "Scan first. Then copy the one the regulars already trust."
+5. trap_dud_bark: "A page that asks for nothing gets nothing. What would they ask a work laptop for?"
+6. trap_reasoning: "Stronger signal, and the same name he already knew. Nobody checks who runs a network."
+7. trap_reasoning: "And the page asked for more than a café ever needs. That's where his work password went."
+8. trap_reasoning: "Same name, letter for letter. On his screen there was nothing to tell them apart."
+9. trap_reasoning: "Tomorrow you're the customer. Same café, same box in the plant."
+10. cafe_day: "Day two, and it's you at the table now."
+11. cafe_day: "Get online, get a coffee, take your calls. Do it how you'd really do it."
+12. cafe_wifi_nudge: "You still haven't got online. The laptop's on the window table."
+13. cafe_done_bark: "That's your day. Back to the kiosk when you're ready."
+14. cafe_warn_bark: "Time's nearly up. Finish what you're doing and head back."
 
-Kofi Mensah, barista (Sadachbia), 7:
-1. "We're not open yet, love. Ten minutes."
-2. "Morning! What can I get you?"
-3. "Flat white, coming up. Card on the reader when you're ready."
-4. "Ours is BeanBarrow Guest. It's on the board. No password, just tick the box."
-5. "FREE? That's not ours. We've only got the one."
-6. "There you go. Mind, it's hot."
-7. "If you're after the Wi-Fi, it's the one on the board."
+Kofi Mensah, barista (Sadachbia; style: in his 50s, warm and unhurried, owns the café; consistent West Yorkshire accent with a light Ghanaian inflection), 7, in `cafe_barista.ink`:
+1. start (closed): "We're not open yet, love. Ten minutes."
+2. hub: "Morning! What can I get you?"
+3. order: "Flat white, coming up. Card on the reader when you're ready."
+4. which_wifi: "Ours is BeanBarrow Guest. You just tick the box, it never asks for a password."
+5. two_networks: "Two of them? We've only got the one. Anyone can call a network anything, mind."
+6. order_done: "There you go. Mind, it's hot."
+7. copy_closed_bark: "Wi-Fi trouble? Ours never wants a password, love."
 
-Graham Whitfield, neighbour (Umbriel), 5: "Busy inbox you've got there." / "Nice spot by the window, this." / "Taking it with you? Can't blame you." / "Best flat white in Tarrowby, they say." / "Rain's holding off, at least."
+Graham Whitfield, neighbour (Umbriel), 5, bark fields: "Busy inbox you've got there." / "Nice spot by the window, this." / "Taking it with you? Can't blame you." / "Best flat white in town, they say." / "Rain's holding off, at least."
 
-Lorna Easton, caller (Erinome), 9:
-1. "Hello, it's Lorna at Merrin and Sallow. Have you got a minute?"
-2. "The cleaners are locked out of the new building, and I'm stuck in Leeds."
-3. "Can you read me the alarm code and which rooms they can use? It's on your survey."
-4. "Sorry, I know it's a lot to ask on the phone."
-5. "Brilliant, thank you. That's them sorted."
-6. "Of course. Ring me when you're somewhere quiet."
-7. "Thanks for ringing back. Is that better?"
-8. "Perfect. And nobody heard it but me."
-9. "Thanks. I'll let them know."
+Lorna Easton, caller (Erinome), 8, in `lorna_easton.ink`:
+1. start: "Hello, it's Lorna at Merrin and Sallow. Have you got a minute?"
+2. start: "The cleaners are locked out of the new building, and I'm stuck in Leeds."
+3. start: "Can you read me the alarm code and which rooms they can use? It's on your survey."
+4. read_out: "Brilliant, thank you. That's them sorted."
+5. call_back: "Of course. Ring me when you're somewhere quiet."
+6. callback: "Thanks for ringing back. Is that better?"
+7. read_private: "Perfect. And nobody heard it but me."
+8. revisit: "Thanks again. The cleaners are in now."
 
-Queue, 4: Agnieszka Duda (Callirrhoe) "Did she just read out an alarm code?" / "They've run out of croissants again." Yusuf Demir (Alnilam) "I really didn't need to hear that." / "Long queue for a Tuesday."
+Queue, 4, bark fields: Agnieszka Duda (Callirrhoe) "Was that an alarm code? Out loud?" / "They've run out of croissants again." Yusuf Demir (Alnilam) "I really didn't need to hear that." / "Long queue for a Tuesday."
 
-Player lines are ink choices (unvoiced). Jun Watanabe has no lines.
+Player lines are ink choices (unvoiced). Jun has no lines. If Q2 picks the fallback barista, the seven barista lines are voiced by that character instead (same text).
 
-## 6. Art
+## 9. Lab safety, constraints, landing
 
-New (ASSETS.md, each needs the owner's yes, one at a time): café counter (create_map_object, cropped 110x44), café table without chairs (create_map_object, cropped 40x32), barista character (pixellab-character-pipeline, 80x80 walk atlas, 32x32 headshot, talk visemes), café POV background (room-pov-background, 400x400). Everything else reused by key (ASSETS.md REUSED). Until the art lands, the café builds with reception_counter1 and glass_coffee_table1 as stand-ins and the barista on the fallback sprite (Q2), so the slices are testable.
+### 9.1 Binding constraints
+No edits to LAB, its ink or its ops-unchanged fixture entries. `test/fixtures/files/ops_unchanged/core_lab_physical_pentest.json` and `test/controllers/break_escape/network_ops_unchanged_test.rb` untouched. Every `test_access_*` scenario and fixture untouched. ca20 re-records only its own fixture entries, and only after the engine slice has landed. The lab's Wi-Fi panel stays off; after ca20 lands and the lab click path is proven unchanged, PEN01 takes "panel in the lab too?" to the owner via BE0. This plan goes to PEN01 because E1 changed shape (`wifiLinkItem` replaces a join-view flag; `wifiOpen`).
 
-## 7. Scoring and rubric
+### 9.2 Per-file lab-safety table
 
-- Score unchanged: only the kiosk sort counts. The café picks feed the montage and the debrief recap, unscored as the cards were.
-- Each pick records what the player did: signing in on FREE (not joining it), the laptop's state when they actually walked off (a return after leaving it open is not safe; a read inbox sticks), the call's last outcome. Mistakes show in the room as they happen (Graham's bark, the queue barks, the sign-in page) and again in the montage and the recap.
-- Rubric (CA_FUN_USP_RUBRIC): F1 2→3 (the first minute is hiding a box in a plant); F3 2→3 (choices change the room); F4 1→3 (a café with a barista, a queue and a neighbour); O1 1→3 (the player runs the scan and the clone); O2 2→3 (the player says why the copy worked, then Zainab gives the attacker's reasoning); P1 2→3 (the three habits done by hand). Target about 24/27 against 18 now.
+| Shared file | Change | Lab identical? Why |
+|---|---|---|
+| app/models/break_escape/network_access.rb | hidden-AP 403 in `join_network!`; `wifiLinkItem: false` skips the link item | Yes: lab APs have no `revealOnGlobal` (`hidden_until_reveal?` false) and no `wifiLinkItem`. Proven by the click-parity live run and network_ops_unchanged_test.rb with no fixture change. |
+| lib/break_escape/hiding_spots.rb | `retireOnGlobal` added only when set | Yes: the lab kit has none, so the normalised hash is byte-identical; core_lab_physical_pentest.json does not move. |
+| app/models/break_escape/capture_proofs.rb | slice passes `retireOnGlobal` when set; `hide_device!` retired refusal | Yes: no key in the lab, so the bootstrap and hide path are unchanged; hiding_spots_test.rb and the lab routes green. |
+| systems/network-links.js | `join(apId, key, data)`; skip view when `wifiLinkItem === false` | Yes: `data.wifiLinkItem` undefined in the lab, view opens as before. network-links tests and lab routes r1–r6. |
+| systems/wifi-panel.js, minigames/wifi-panel/* | new | Not reachable in the lab except through `__test.wifiPanel.open()`; no lab object has `wifiPanel`. |
+| minigames/inbox-triage/triage-kinds.js | `export` on `wifiRow` | Yes: no behaviour change. |
+| systems/apply-actions.js | `open_wifi_panel`, `lock_screen` cases | Yes: new action types only; no new import. |
+| systems/inventory-menu.js | "Wi-Fi" entry for items with `wifiPanel` | Yes: magnet/consumable branches first and unchanged; no lab item has `wifiPanel`. dispense_test.rb, item-drop and inventory-menu tests in the run list. |
+| systems/action-menu.js | `actions[].default` | Yes: no lab `actions` with `default`; dispenser branch untouched. |
+| systems/workstation-state.js, systems/lighting.js | `playerOwned` presence and indicator | Yes: no lab object has `playerOwned`; `ownerOf` unchanged. |
+| systems/plant-hiding.js | retire on a global | Yes: no `retireOnGlobal` in the lab. |
+| minigames/episode-runner/episode-model.js | world beats, recap | The lab has no episode. ca03/ca12 must print nothing new in the JS ops-unchanged test. |
+| scripts/validate_network.rb, schema | new ERRORs, field docs | Silent when fields are absent; the lab and every networked scenario print nothing new (JS ops-unchanged test with the lab's folder hash unchanged). |
+| core/game.js, minigames/index.js, test bridge | one import each / registration | Load order only; lab routes r1–r6 green. |
 
-## 8. Trailer
+### 9.3 Delta-only player_state sync
+About 27 fixed booleans or short strings (4.2), at most two footholds and no link items (wifiLinkItem false), one plantedItems entry, and a recap bounded at five beats written once at the flip. Nothing grows; every change goes as a delta on the existing paths. Timer state is the dispatcher's existing saved block.
 
-r8 shots 3 to 5 (topic, pick, led) go stale; r8 stays held (p6 B). New shots: hiding the box in the window plant; the console scan and clone; Jun's laptop in the capture log; the Wi-Fi panel with two names and the stronger one; the FREE sign-in page; the open-laptop indicator from the counter with Graham's glance; the phone ringing in the queue; stepping outside. r9 is scripted after the build lands. The r8:36 citation is the stages list, not `disableAttacks`.
+### 9.4 Fixtures and landings
+ca20 and ca20_defend are in both ops-unchanged suites (`test/js/ops-unchanged-validator.test.mjs`, which hashes every file in the scenario folder except the graph, and `test/support/ops_unchanged_cases.rb` CORE_NAMED_EXTRA with goldens `core_ca20_remote_and_mobile_working*.json`). test_ops_wifi_panel is exempt by prefix.
 
-## 9. Risks, owner questions, build order
+- **Landing A (engine: E1–E5, test_ops_wifi_panel).** Touches no ca20 file, so no ca20 fixture may move. If any ops-unchanged entry moves, stop and fix the rule. Sent once ca20's live proofs (section 7) have passed on the branch tip, or once test_ops_wifi_panel's live proofs have, if BE0 has made the row. The suites run on the landing-A commit itself, and that hash goes to BE0 with the run list.
+- **Landing B (ca20 content: S, ink, routes, mission.json, TTS).** Rebased onto main with fix/ca-fictional-copy in (that branch already moved both ca20 cores and validator_and_graph.json). Its final commit is the fixture re-record alone: `OPS_UNCHANGED_RECORD=1 OPS_UNCHANGED_ONLY=ca20_remote_and_mobile_working node test/js/ops-unchanged-validator.test.mjs` and `ONLY=core_ca20_remote_and_mobile_working bin/rails app:ops:unchanged:capture`, from the final tree. The `_defend` entries must not move relative to main. The commit's `git diff --stat` (only ca20's own entries) goes in the hash message. `ruby tools/check_mapping_index_drift.rb main` and the lab run list run on that same tree.
+- **Landing C and later (art, dressing, lighting, office life, POV background).** Each that edits the ca20 folder ends with the same re-record commit and diff stat.
 
-Risks:
-- Fixtures. ca20 and ca20_defend are in both ops-unchanged suites (`test/js/ops-unchanged-validator.test.mjs:40`; `test/support/ops_unchanged_cases.rb:120` CORE_NAMED_EXTRA, goldens `test/fixtures/files/ops_unchanged/core_ca20_remote_and_mobile_working*.json`). The new top-level `networks` block also adds join steps to ca20's capture. Only ca20's own entries are re-recorded, in slice 6, from a tree with no validator, schema or model edits pending. core_lab_physical_pentest.json, network_ops_unchanged_test.rb and every test_access_* fixture are never touched; if any other entry fails, stop and flag it.
-- fix/ca-fictional-copy (b-ca-copy) edits S. This branch rebases onto it after it lands; the re-record follows that rebase.
-- The hidden-AP refusal reads the server's copy of `ca20_cafe_open`; the live proof joins FREE straight after the reveal to rule out lag.
-- The join adds a network_link item to the inventory; `linkName` makes it read "BeanBarrow Guest (connected)".
+### 9.5 Build order (commit each slice before testing)
+1. E1 server: hidden-AP 403, `wifiLinkItem`, Rails tests; lab run list green, no fixture change.
+2. E1 client: panel, portal, view skip, `open_wifi_panel`, schema and validator, test bridge, test_ops_wifi_panel; JS tests; lab live proof.
+3. E2 + E4: player laptop, `lock_screen`, default action, `retireOnGlobal` (client and server); tests.
+4. E3: world beats in the montage and the recap; tests; JS ops-unchanged run (ca03, ca12 silent).
+5. ca20 café rooms with stand-in props, the trap beat, ink, mappings; validator, ink compile, routes (maxRun 9), live runs 1–4.
+6. The café day (Wi-Fi, laptop, call, porch); routes; live runs 5–9. Then landing A, then landing B steps up to TTS.
+7. npc-dialog-review on the 38 new lines; fixes; routes again; then TTS; then landing B's fixture commit and hash.
+8. Art after the owner's yes per line, then dressing, lighting, office life, then the POV background (landing C).
+9. Trailer r9 script (section 11).
 
-Owner questions:
-1. The panel's FREE sign-in page has no real text box: "Sign in" fills the boxes with a canned address and dots, so no learner ever types a real password. Is that right, or do you want the boxes left empty?
-2. Barista: approve a new character (ASSETS line 3), or use the fallback: an existing generic sprite (female_blowse_v2 with its headshot) named as the barista?
+## 10. Verification run list
+- `ruby scripts/validate_scenario.rb` on ca20, ca20_defend, test_ops_wifi_panel; LAB with `--skip-ink --no-graph` shows no new lines. `ruby tools/check_mapping_index_drift.rb main`.
+- Ink: compile; `node scripts/ink_runtime_check/dialoguelint.mjs scenarios/ca20_remote_and_mobile_working/`; every ca20 route in missions.json (maxRun 9) before any hash; reopencheck.
+- Lab run list, every slice that touches engine code: `node scripts/ink_runtime_check/lab_pp_routes/route.js r1` to `r6`; `bin/test-js test/js/ops-unchanged-validator.test.mjs`; `bin/rails test test/controllers/break_escape/dispense_test.rb`; `bin/test-js test/js/item-drop.test.mjs test/js/inventory-menu.test.mjs test/js/action-menu.test.mjs`; `bin/rails test test/controllers/break_escape/network_ops_unchanged_test.rb`; `bin/ops-golden-compare`.
+- `bin/test-js` for the new and touched tests (wifi-panel, network-links*, workstation-state*, plant-hiding, rogue-ap*, social-episode-*, episode-model-world-beats, lighting-workstation-indicators); `bin/rails test test/controllers/break_escape/network_wifi_test.rb test/unit/hiding_spots_test.rb` and the hide-refusal test; payload scan with `RUN_OPENED_SCAN=1`; `bin/rubocop` on touched Ruby before any hash.
+
+## 11. Scoring, rubric, trailer
+- Score unchanged: only the kiosk sort counts. The café picks feed the montage and the recap, unscored as the cards were. Client-written picks are best-effort under the cheat-resistance policy; the server enforces the hidden-AP refusal and the retired-hide refusal.
+- Each pick records what the player did: typing the work password into the copy's page (not merely joining it); the laptop's state when they first walked off (a return does not undo it); the call's outcome, with an ignored call counted safe.
+- Rubric (CA fun/USP): F1 2→3 (the first minute is hiding a box in a plant); F3 2→3 (choices change the room); F4 1→3 (a café with a barista, a queue and a neighbour); O1 1→3 (the player runs the scan and the clone); O2 2→3 (the player says why the copy worked, then Zainab gives the attacker's reasoning); P1 2→3 (the three habits done by hand). Target about 24/27 against 18 now.
+- Trailer: r8 shots 3 to 5 (topic, pick, led) go stale; r8 stays held. r9 is written after landing B as a script document with narrator VO throughout, then script review rounds (Opus for sell and truth, Sonnet for silent viewing and timing) before any TTS or render, integer pixel scales, less zoom on chats. New shots: hiding the box in the window plant; the console scan and clone; Jun's laptop in the capture log; the panel with two identical "BeanBarrow Guest" rows; the copy's sign-in page; the open-laptop indicator from the counter with Graham's glance; the phone ringing in the queue; walking into the porch to take the call.
+
+## 12. Owner questions
+1. The copy's sign-in page has no real text box: "Sign in" fills the boxes with a canned address and dots, so no learner ever types a real password. Is that right, or should the boxes stay empty?
+2. Barista: approve a new character, Kofi Mensah (ASSETS line 3), or use the fallback: the existing female_blowse_v2 sprite and headshot as Rosa Pereira, Portuguese-British, 40s, voice Laomedeia (unused in ca20)?
 3. The caller is Lorna Easton (Merrin & Sallow's facilities lead, existing cast, existing headshot) instead of a new character. OK?
-4. Approve ASSETS lines 1, 2 and 4 (one at a time).
-
-Build order (each slice leaves the game working; commit each before testing):
-1. E1 server: hidden-AP 403 refusal + Rails tests; lab routes r1..r6, ops-unchanged JS test, network_ops_unchanged_test.rb green with no fixture change.
-2. E1 client: panel, portal, joinView, open_wifi_panel, validator/schema rules, test bridge, test_wifi_panel; JS tests; live proof in test_wifi_panel and the lab (panel opened through the test bridge only).
-3. E2 + E4: player laptop, lock_screen, default action, retireOnGlobal; tests; live proof in test_wifi_panel.
-4. E3: world beats in the montage and the recap; tests.
-5. Engine slice lands on main (hash to BE0 with the full run list).
-6. Rebase onto main (after b-ca-copy lands). Fixture step on its own: re-record ca20's entries only (`OPS_UNCHANGED_RECORD=1 OPS_UNCHANGED_ONLY=ca20_remote_and_mobile_working node test/js/ops-unchanged-validator.test.mjs`; `ONLY=core_ca20_remote_and_mobile_working bin/rails app:ops:unchanged:capture`) from a tree with no validator, schema or model edits pending, after the S changes of slices 7 and 8 are written. The `_defend` entries must not move. Commit the fixtures alone; the commit's `git diff --stat` shows only ca20 entries and goes in the hash message to BE0.
-7. ca20 café room with stand-in props, the trap beat, ink, mappings; validator, ink compile, routes, live.
-8. The café day (Wi-Fi, laptop, call, outside), dialogue review, then TTS (39 lines).
-9. Art after the owner's yes, then dressing, lighting, office life, then the POV background.
-10. Trailer r9 script (separate round).
-
-## 10. Verification
-
-- `ruby scripts/validate_scenario.rb` on ca20, ca20_defend, test_wifi_panel; LAB with `--skip-ink --no-graph` to show no new lines. `tools/check_mapping_index_drift.rb main`.
-- Ink: compile; `node scripts/ink_runtime_check/dialoguelint.mjs scenarios/ca20_remote_and_mobile_working/`; every ca20 route in missions.json (maxRun 9); reopencheck.
-- Lab run list (every slice that touches engine code): `node scripts/ink_runtime_check/lab_pp_routes/route.js r1` to `r6`; `bin/test-js test/js/ops-unchanged-validator.test.mjs`; `bin/rails test test/controllers/break_escape/dispense_test.rb`; `bin/test-js test/js/item-drop.test.mjs test/js/inventory-menu.test.mjs test/js/action-menu.test.mjs`; `bin/rails test test/controllers/break_escape/network_ops_unchanged_test.rb`; `bin/ops-golden-compare`.
-- `bin/test-js` for the new and touched tests (wifi-panel, network-links*, workstation-state*, plant-hiding, rogue-ap*, social-episode-*, episode-model-world-beats, lighting-workstation-indicators); `bin/rails test` for network_access and the payload scan (`RUN_OPENED_SCAN=1`); `test/unit/hiding_spots_test.rb`; `bin/rubocop` on touched Ruby.
-- Live proof: a keyless server started from this worktree on a free port in 3400–3499, fresh games via new-game.sh only (no new Mission rows without asking; no game-row edits; BE_SPRITE set and restored).
-  - test_wifi_panel: every row type; keyed AP prompt; hidden AP absent, then present and joinable after its global; portal both ways; the carried laptop's tray Wi-Fi.
-  - Lab, against a main-checkout run on another port: click lw_guest_ap and lw_staff_ap, same prompts, events, footholds and ops-log rows as main; `__test.wifiPanel.open()` lists both by their names (the `name` fallback), never planted_rogue_ap; picking each gives the click's outcome.
-  - ca20 both ways: trap with the accept page (dud log, nudge, no close) then the sign-in page (capture, reasoning, return); day two: the plant has no console and FREE sits in it; venue accept; FREE sign-in; FREE close then venue; hotspot only; laptop left open (glance), locked, carried, left open and back within 6 s (still leave_it); call read out, call back, declined then rung back outside; the 4-minute cap with no Wi-Fi pick (unplayed); montage and debrief recap show the café slips, including after a reload between flip and debrief; a reload mid-café keeps the NPCs and fires no mapping twice; kiosk sort and debrief unchanged. Screenshots of the panel, both portals, the console, the plant on day two and the laptop states looked at. `tools/playtest/verify-run.rb` shows progress.
+4. Approve ASSETS lines 1, 2 and 4, one at a time.
+5. Stepping outside: a small porch room through the café's south door (recommended: the player physically moves out of earshot, which is the habit; the state comes from where the player is, so it survives a reload; it reuses an existing shell with no new art), or a door action that sets a flag and clears when the player walks more than a tile from the door (no new room, but the player can stand in the queue while "outside")?
+6. For BE0: may we create a Mission row for test_ops_wifi_panel so `new-game.sh` can start it? Without it, the engine's live proofs run in the lab and in ca20 (section 7), and landing A waits for ca20's café to be live-proved on the branch.
