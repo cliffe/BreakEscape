@@ -75,7 +75,7 @@ Tomás Rivera: Fair enough, mind. Nobody pays me for the stairs either.
 
 === ask_code ===
 // Free: no charge, no influence, no grant; the code is plain text so it is always recoverable.
-Tomás Rivera: It's 7310. HR's cabinet, in the office, by the board.
+Tomás Rivera: It's 7310. HR's cabinet, in the office.
 Tomás Rivera: Nair said to pass it on. Don't lose it twice.
 -> hub.topics
 
