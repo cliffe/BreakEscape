@@ -204,6 +204,7 @@ module BreakEscape
     def server_owned_global_name?(name)
       return false if name.blank?
       (worn_global_names + imported_global_names + server_credit_global_names +
+       server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
        self.class::SERVER_OWNED_GLOBAL_NAMES).include?(name.to_s)
     end
 
@@ -438,6 +439,8 @@ module BreakEscape
           end
         end
       end
+      # P10-S2: a case's solved task and deduction complete_task targets (deduction plan §5.14)
+      ids.concat(deduction_task_ids_in(data))
       ids.uniq.sort
     end
 
@@ -970,7 +973,11 @@ module BreakEscape
       # them), and the gated-door credit globals (GATED_DOOR §3.4: only the server's creditOnPass
       # write sets them, so a tampered client cannot forge a tailgate/clone finding).
       read_only = imported_global_names + wearable_read_only_globals + server_credit_global_names
+      read_only += server_deduction_global_names # P10-S2 (deduction plan §4.4): [] without a case
+      # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
+      mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true
       variables.each do |key, value|
+        next if mission_failed_sticky && key.to_s == 'mission_failed'
         if key.to_s == REVOKED_CARDS_GLOBAL
           # Grow-only union (the left-card consequence, apply-actions.js revoke_card, only ever
           # adds ids). A client that drops or clears the key on a later sync cannot un-revoke a
@@ -6002,7 +6009,9 @@ module BreakEscape
     #  - never satisfies concludeRequires.tasksCompleted.
     # A completed task is left alone, and complete_task! can still complete a
     # skipped one later. Mirrors ObjectivesManager#skipTask.
-    def skip_task!(task_id)
+    # trusted: the server's own skip (P10-S2, deduction plan §5.14: the solved task of a lost case);
+    # it bypasses the server-completed-only guard only. The /skip_task route never passes it.
+    def skip_task!(task_id, trusted: false)
       initialize_objectives
 
       task = find_task_in_scenario(task_id)
@@ -6018,7 +6027,7 @@ module BreakEscape
       # skipped branch so an honest re-post of a credited task already completed by the server gets
       # the idempotent "Already completed"; a forge targets a not-yet-settled task and still hits
       # the guard here.
-      if server_completed_only_task_ids.include?(task_id.to_s)
+      if !trusted && server_completed_only_task_ids.include?(task_id.to_s)
         return { success: false, error: 'Task is server-completed only' }
       end
 
@@ -8335,6 +8344,10 @@ module BreakEscape
       if scenario_data.is_a?(Hash)
         self.player_state['serverCreditGlobals'] = self.class.credit_global_names_in(scenario_data)
         self.player_state['serverCompletedOnly'] = self.class.completed_only_task_ids_in(scenario_data)
+        # P10-S2 (deduction plan §4.4): only a case seeds the memo
+        if scenario_data.dig('social', 'deduction').is_a?(Hash)
+          self.player_state['serverDeductionGlobals'] = self.class.deduction_global_names_in(scenario_data)
+        end
       end
     end
 

@@ -37,7 +37,8 @@ module BreakEscape
                                         :log_rows, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send,
                                         :helpdesk_request, # S8b unit 13
-                                        :deduction_fact] # P10-S1
+                                        :deduction_fact, # P10-S1
+                                        :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour] # P10-S2
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
     before_action :require_game_in_host_event, only: [:show]
@@ -117,7 +118,7 @@ module BreakEscape
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :dispense,
-                                          :deduction_fact]
+                                          :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -1421,6 +1422,7 @@ module BreakEscape
             response[:updatedTasks]   = []
           end
 
+          @game.add_server_writes_to_answer!(response) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)
           render json: response
         end
       end
@@ -1522,7 +1524,9 @@ module BreakEscape
           # R1-S1: the entries of the facts this take earned (the bootstrap withholds an unearned
           # fact's entry); nothing is added when the item reveals none.
           earned_entries = @game.earned_fact_entries(stored_item_fact_ids(stored_item))
-          render json: earned_entries.empty? ? { success: true } : { success: true, facts: earned_entries }
+          answer = earned_entries.empty? ? { success: true } : { success: true, facts: earned_entries }
+          @game.add_server_writes_to_answer!(answer) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)
+          render json: answer
 
         when 'remove'
           # A plant (engine plan section 6): the client names the object the device was used
@@ -1911,6 +1915,7 @@ module BreakEscape
       source = params[:object_id]
       source = false unless source.nil? || source.is_a?(String) # any other shape is refused
       result = @game.reveal_feed_post!(params[:npc_id].is_a?(String) ? params[:npc_id] : nil, source)
+      @game.add_server_writes_to_answer!(result[:body]) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)
       render json: result[:body], status: result[:status]
     end
 
@@ -2022,6 +2027,26 @@ module BreakEscape
       body = result[:body]
       @game.add_server_writes_to_answer!(body) if result[:status] == :ok
       render json: body, status: result[:status]
+    end
+
+    # POST /games/:id/deduction/verdict { suspect, value, kind, source } (P10-S2, deduction plan §5.14)
+    def deduction_verdict
+      deduction_answer(:record_deduction_verdict!, %w[suspect value kind source])
+    end
+
+    # POST /games/:id/deduction/close { verdicts?, ko? } (P10-S2)
+    def deduction_close
+      deduction_answer(:close_deduction_case!, %w[verdicts ko])
+    end
+
+    # POST /games/:id/deduction/retry { choice } (P10-S2)
+    def deduction_retry
+      deduction_answer(:retry_deduction_case!, %w[choice])
+    end
+
+    # POST /games/:id/deduction/favour { suspect } (P10-S2)
+    def deduction_favour
+      deduction_answer(:do_deduction_favour!, %w[suspect])
     end
 
     def network_join
@@ -2605,7 +2630,7 @@ module BreakEscape
         Rails.logger.info "[BreakEscape] Flag submitted: #{flag_key}, flagId: #{flag_id}, " \
                           "completedTasks: #{task_outcomes[:completed_tasks]}, rewards: #{reward_results.length}"
 
-        render json: {
+        flag_answer = {
           success:        true,
           message:        result[:message],
           # Surfaced so a playtest report can never silently claim a VM step was
@@ -2618,6 +2643,8 @@ module BreakEscape
           completedTasks: task_outcomes[:completed_tasks],
           updatedTasks:   task_outcomes[:updated_tasks]
         }
+        @game.add_server_writes_to_answer!(flag_answer) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)
+        render json: flag_answer
       else
         # No reason means Hacktivity could not record a flag the scenario accepts: not a wrong flag.
         render json: result.merge(reason: result[:reason] || 'flag_not_recorded'), status: :unprocessable_entity
@@ -2745,6 +2772,17 @@ module BreakEscape
     end
 
     private
+
+    # The four P10-S2 deduction routes: the player's own game (as show, so GamePolicy is unchanged), the
+    # body read itself (params[:id] is the game), and the request's server writes on a 2xx answer.
+    def deduction_answer(method, keys)
+      authorize @game, :show? if defined?(Pundit)
+
+      result = @game.public_send(method, request.request_parameters.slice(*keys))
+      body = result[:body]
+      @game.add_server_writes_to_answer!(body) if result[:status] == :ok || result[:status] == :unprocessable_entity
+      render json: body, status: result[:status]
+    end
 
     # Every id of an ops request is a non-empty String of at most 200 characters.
     def ops_ids_well_formed?(ids)

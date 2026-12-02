@@ -58,7 +58,7 @@ module BreakEscape
     # The one earn point (§5.14 "Earning a cell"). Adds each cell id not already earned to the record's
     # `earned`, skipping a faded one when `fade_check` (every server-earned route; the claim judges its
     # route's `closedBy` instead). Does not save: every caller saves. Returns the ids newly earned.
-    # P10-S2 adds `onEarn` here.
+    # Runs each new cell's `onEarn` (P10-S2).
     def earn_cells!(ids, fade_check: true)
       return [] unless deduction_case?
 
@@ -73,7 +73,24 @@ module BreakEscape
         record['earned'] << id
         added << id
       end
+      added.each { |id| run_on_earn!(id) }
       added
+    end
+
+    # §5.14 "Earning a cell": onEarn.<cell> once (token g:<cell>), set_global actions only, through the
+    # split. A cell whose suspect is knocked out on the server records the token and runs nothing.
+    def run_on_earn!(cell)
+      list = deduction_config.dig('onEarn', cell)
+      return unless list.is_a?(Array) && !list.empty?
+
+      token = "g:#{cell}"
+      return if deduction_ran?(token)
+
+      deduction_mark_ran!(token)
+      suspect = BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(cell, 'deduction', 'suspect')
+      return if suspect.is_a?(String) && npc_defeated?(suspect)
+
+      run_deduction_actions!(list.select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }, token)
     end
 
     # The client view of the case record (§5.14): `case` in route answers, `deductionCase` in the bootstrap.
@@ -224,7 +241,483 @@ module BreakEscape
       end
     end
 
+    # ------------------------------------------------------------------ P10-S2: verdicts and consequences
+
+    OUTCOME_LISTS = { 'right_guilty' => 'onRightGuilty', 'wrong_guilty' => 'onWrongGuilty',
+                      'missed_guilty' => 'onMissedGuilty', 'right_clear' => 'onRightClear' }.freeze
+    WRONG_OUTCOMES = %w[wrong_guilty missed_guilty].freeze
+    VERDICT_KINDS = %w[accuse report ko act trust final].freeze
+    FIXED_SERVER_GLOBALS = %w[deduction_closed deduction_wrong_calls deduction_missed deduction_right
+                              deduction_solved].freeze
+    # Keys a server-run action loses before it goes to the browser as an effect (already read here).
+    EFFECT_DROP_KEYS = %w[at cost condition].freeze
+
+    class_methods do
+      # Every deduction action list of a case (§4.1): the outcome lists, each suspect's own lists, the
+      # escalation steps, onClose, onEarn and the favours' reward and onBackfire.
+      def deduction_action_lists_in(config)
+        return [] unless config.is_a?(Hash)
+
+        stakes = config['stakes'].is_a?(Hash) ? config['stakes'] : {}
+        lists = OUTCOME_LISTS.values.map { |k| stakes[k] }
+        (stakes['suspects'].is_a?(Hash) ? stakes['suspects'] : {}).each_value do |own|
+          lists.concat(OUTCOME_LISTS.values.map { |k| own[k] }) if own.is_a?(Hash)
+        end
+        Array(stakes['escalation']).each { |step| lists << step['actions'] if step.is_a?(Hash) }
+        lists << stakes['onClose']
+        (config['onEarn'].is_a?(Hash) ? config['onEarn'] : {}).each_value { |l| lists << l }
+        (config['favours'].is_a?(Hash) ? config['favours'] : {}).each_value do |f|
+          lists.push(f['reward'], f['onBackfire']) if f.is_a?(Hash)
+        end
+        lists.select { |l| l.is_a?(Array) }
+      end
+
+      def deduction_actions_of_type(config, type)
+        deduction_action_lists_in(config).flatten.select { |a| a.is_a?(Hash) && a['type'] == type }
+      end
+
+      # §4.4: every global the server writes for the case. [] without social.deduction.
+      def deduction_global_names_in(data)
+        config = data.is_a?(Hash) ? data.dig('social', 'deduction') : nil
+        return [] unless config.is_a?(Hash)
+
+        names = FIXED_SERVER_GLOBALS.dup
+        Array(config['suspects']).grep(String).each do |s|
+          names.push("deduction_verdict_#{s}", "deduction_outcome_#{s}", "deduction_favour_#{s}")
+        end
+        deduction_actions_of_type(config, 'set_global').each { |a| names << a['key'].to_s if a['key'].present? }
+        names.uniq.sort
+      end
+
+      # §5.14 "Server-completed-only tasks": the solved task and every deduction complete_task target.
+      def deduction_task_ids_in(data)
+        config = data.is_a?(Hash) ? data.dig('social', 'deduction') : nil
+        return [] unless config.is_a?(Hash)
+
+        ids = deduction_actions_of_type(config, 'complete_task').map { |a| a['taskId'].to_s }
+        solved = config.dig('stakes', 'solvedTask')
+        ids << solved.to_s if solved.present?
+        ids.reject(&:empty?).uniq.sort
+      end
+    end
+
+    # The memo, read like server_credit_global_names (safe on the sync row: never reads scenario_data
+    # unless it is loaded, and writes the memo only for a case).
+    def server_deduction_global_names
+      return [] unless player_state.is_a?(Hash)
+
+      names = player_state['serverDeductionGlobals']
+      return names.grep(String) if names.is_a?(Array)
+      return [] unless deduction_case?
+
+      player_state['serverDeductionGlobals'] = self.class.deduction_global_names_in(scenario_data)
+    end
+
+    # POST deduction/verdict { suspect, value, kind, source } (§5.14 "Verdicts").
+    def record_deduction_verdict!(params)
+      return deduction_no_case unless deduction_case?
+
+      prune_deduction_effects!
+      s = params['suspect'].to_s
+      value = params['value'].to_s
+      kind = params['kind'].to_s
+      rec = deduction_record!
+      rec['verdicts'] ||= {}
+      stored = rec['verdicts'][s]
+      return deduction_verdict_repeat(s, stored) if stored.is_a?(Hash) && stored['value'] == value && stored['kind'] == kind
+
+      reason = deduction_verdict_refusal(s, value, kind, stored)
+      return { status: :ok, body: { recorded: false, reason: reason, case: deduction_client_case } } if reason
+
+      outcome = store_deduction_verdict!(s, value, kind)
+      body = { recorded: true }
+      effects = []
+      config = deduction_config
+      if config.dig('verdicts', 'when') == 'anytime'
+        token = "v:#{s}"
+        deduction_mark_ran!(token)
+        effects.concat(run_deduction_actions!(outcome_actions(s, outcome, 'verdict'), token))
+        rec['wrongCount'] = rec['wrongCount'].to_i + 1 if outcome == 'wrong_guilty'
+        effects.concat(run_escalation!('verdict'))
+        if reveal_now?
+          write_server_globals!("deduction_outcome_#{s}" => outcome)
+          write_server_globals!(deduction_count_globals(judged_outcomes))
+          body[:outcome] = outcome
+          t = deduction_truth[s] || {}
+          body[:truth] = { status: t['status'], profile: t['matched'] }
+        end
+      end
+      save!
+      body.merge(case: deduction_client_case, effects: effects).then { |b| { status: :ok, body: b } }
+    end
+
+    # POST deduction/close { verdicts?: [{ suspect, value }], ko?: [suspect] } (§5.14 "Close").
+    def close_deduction_case!(params)
+      return deduction_no_case unless deduction_case?
+
+      prune_deduction_effects!
+      rec = deduction_record!
+      return { status: :ok, body: deduction_closed_answer } if rec['closed'] == true
+
+      rec['verdicts'] ||= {}
+      Array(params['verdicts']).each do |v|
+        v = v.to_unsafe_h if v.respond_to?(:to_unsafe_h)
+        next unless v.is_a?(Hash)
+
+        s = v['suspect'].to_s
+        next unless deduction_suspects.include?(s) && !rec['verdicts'].key?(s)
+
+        store_deduction_verdict!(s, v['value'] == 'guilty' ? 'guilty' : 'clear', 'final')
+      end
+      if attacks_on?
+        Array(params['ko']).grep(String).each do |s|
+          store_deduction_verdict!(s, 'guilty', 'ko') if deduction_suspects.include?(s) && !rec['verdicts'].key?(s)
+        end
+      end
+      deduction_suspects.each { |s| store_deduction_verdict!(s, 'clear', 'none') unless rec['verdicts'].key?(s) }
+      rec['wrongCount'] = judged_outcomes.values.count('wrong_guilty') if deduction_config.dig('verdicts', 'when') == 'final'
+      rec['closed'] = true
+      if deduction_retry_due?
+        rec['retry'] = 'due'
+      else
+        disclose_deduction_case!
+      end
+      save!
+      { status: :ok, body: deduction_closed_answer }
+    end
+
+    # POST deduction/retry { choice: "retry" | "decline" } (§5.14 "Retry").
+    def retry_deduction_case!(params)
+      return deduction_no_case unless deduction_case?
+
+      prune_deduction_effects!
+      rec = deduction_record!
+      return { status: :ok, body: deduction_closed_answer.except(:retry) } if rec['retry'] == 'used'
+      return { status: :unprocessable_entity, body: { error: 'no retry due', case: deduction_client_case } } unless rec['retry'] == 'due'
+
+      if params['choice'] == 'decline'
+        rec['retry'] = 'used'
+        disclose_deduction_case!
+      elsif params['choice'] == 'retry'
+        cleared = rec['verdicts'].select { |_, v| v.is_a?(Hash) && %w[final none].include?(v['kind']) }.keys
+        cleared.each do |s|
+          kind = rec['verdicts'].delete(s)['kind']
+          rec['ran'].delete("v:#{s}") if rec['ran'].is_a?(Array)
+          write_server_globals!("deduction_verdict_#{s}" => '') if kind == 'final'
+        end
+        rec['closed'] = false
+        rec['retry'] = 'used'
+      else
+        return { status: :unprocessable_entity, body: { error: 'bad choice', case: deduction_client_case } }
+      end
+      save!
+      { status: :ok, body: deduction_closed_answer.except(:retry) }
+    end
+
+    # POST deduction/favour { suspect } (§5.14 "Favours").
+    def do_deduction_favour!(params)
+      return deduction_no_case unless deduction_case?
+
+      prune_deduction_effects!
+      s = params['suspect'].to_s
+      favour = deduction_config.dig('favours', s)
+      return { status: :unprocessable_entity, body: { error: 'no favour', case: deduction_client_case } } unless favour.is_a?(Hash)
+
+      rec = deduction_record!
+      rec['favours'] ||= []
+      token = "f:#{s}"
+      cells = deduction_cell_ids.select { |c| BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(c, 'deduction', 'suspect') == s }
+      if rec['favours'].include?(s)
+        return { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells),
+                                      effects: deduction_effects_for(token) } }
+      end
+      item = favour['item']
+      if item.is_a?(String) && !item.empty? && !deduction_holds_item?(item)
+        return { status: :unprocessable_entity, body: { error: 'item not held', case: deduction_client_case } }
+      end
+
+      earn_cells!(cells, fade_check: false)
+      rec['favours'] << s
+      write_server_globals!("deduction_favour_#{s}" => true)
+      deduction_mark_ran!(token)
+      actions = []
+      actions << { 'type' => 'remove_item', 'item' => item } if item.is_a?(String) && !item.empty?
+      actions.concat(Array(favour['reward']))
+      actions.concat(Array(favour['onBackfire'])) if deduction_truth.dig(s, 'status') == BreakEscape::DeductionEval::GUILTY
+      effects = run_deduction_actions!(actions, token)
+      save!
+      { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), effects: effects } }
+    end
+
+    # The server's half of a deduction action list (§5.14 "Running the consequences"): set_global,
+    # complete_task, fail_mission, unlock_door, unlock_object and cell grants run here; unlock_door,
+    # unlock_object, cell grants (with their entries) and every other action come back as one client
+    # effect under the token, also kept in the record's `effects` until the browser marks it run.
+    def run_deduction_actions!(actions, token)
+      globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
+      client = []
+      Array(actions).each do |action|
+        next unless action.is_a?(Hash)
+        next if action['condition'] && !BreakEscape::ActionCondition.evaluate(action['condition'], globals)
+
+        effect = action.except(*EFFECT_DROP_KEYS)
+        case action['type']
+        when 'set_global'
+          write_server_globals!(action['key'].to_s => action['value']) if action['key'].present?
+          next
+        when 'complete_task'
+          complete_task!(action['taskId'].to_s, {}, trusted: true) if action['taskId'].present?
+          next
+        when 'fail_mission'
+          write_server_globals!('mission_failed' => action['reason'].to_s)
+          deduction_record!['missionFailed'] = true
+          next
+        when 'unlock_door'
+          unlock_room!(action['room_id'].to_s) if action['room_id'].present?
+        when 'unlock_object'
+          unlock_object!(action['objectId'].to_s) if action['objectId'].present?
+        when 'grant_fact'
+          if deduction_cell_ids.include?(action['fact'])
+            earn_cells!([action['fact']], fade_check: false)
+            entry = deduction_cell_entries([action['fact']])[action['fact']]
+            effect['entry'] = entry if entry
+          end
+        when 'grant_facts'
+          cells = Array(action['facts']) & deduction_cell_ids
+          if cells.any?
+            earn_cells!(cells, fade_check: false)
+            effect['entries'] = deduction_cell_entries(cells)
+          end
+        end
+        client << effect
+      end
+      return [] if client.empty?
+
+      entry = { 'token' => token, 'actions' => client }
+      (deduction_record!['effects'] ||= []) << entry
+      [entry.deep_dup]
+    end
+
+    def deduction_ran?(token)
+      Array(deduction_record&.dig('ran')).include?(token)
+    end
+
+    def deduction_mark_ran!(token)
+      ran = (deduction_record!['ran'] ||= [])
+      ran << token unless ran.include?(token)
+    end
+
     private
+
+    def deduction_no_case
+      { status: :not_found, body: { error: 'no case' } }
+    end
+
+    def deduction_suspects
+      Array(deduction_config['suspects']).grep(String)
+    end
+
+    def reveal_now?
+      deduction_config.dig('verdicts', 'reveal') == 'now'
+    end
+
+    def attacks_on?
+      scenario_data['disableAttacks'] != true
+    end
+
+    def deduction_truth
+      @deduction_truth ||= BreakEscape::DeductionEval.truth(deduction_config, BreakEscape::DeductionRoutes.intel_facts(scenario_data)) || {}
+    end
+
+    # §5.5 the refusal rules; nil when the verdict may be recorded.
+    def deduction_verdict_refusal(suspect, value, kind, stored)
+      config = deduction_config
+      allowed = Array(config.dig('verdicts', 'allowed'))
+      return 'unknown suspect' unless deduction_suspects.include?(suspect)
+      return 'case closed' if deduction_record['closed'] == true
+      return 'verdict already given' if stored
+      return 'unknown kind' unless VERDICT_KINDS.include?(kind)
+      return 'kind not allowed' unless kind == 'ko' ? attacks_on? : allowed.include?(kind)
+      return 'not before the final call' if config.dig('verdicts', 'when') == 'final' && %w[accuse act trust].include?(kind)
+      return 'value does not fit the kind' unless %w[guilty clear].include?(value)
+      return 'value does not fit the kind' if value == 'clear' && !%w[trust final].include?(kind)
+      return 'value does not fit the kind' if value == 'guilty' && kind == 'trust'
+
+      nil
+    end
+
+    # Stores one verdict with the debrief data computed on `earned` now (§4.5), and its outcome.
+    def store_deduction_verdict!(suspect, value, kind)
+      config = deduction_config
+      facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
+      held = deduction_earned_cells
+      e = BreakEscape::DeductionEval.evaluate_suspect(suspect, held, config, facts) || {}
+      decided = e['status'].present? && e['status'] != BreakEscape::DeductionEval::OPEN
+      outcome = BreakEscape::DeductionEval.grade_verdict(value, deduction_truth.dig(suspect, 'status'))
+      at = started_at ? ((Time.current - started_at) * 1000).to_i : 0
+      deduction_record!['verdicts'][suspect] = {
+        'value' => value, 'kind' => kind, 'at' => at, 'outcome' => outcome, 'decided' => decided,
+        'deciders' => decided ? Array(BreakEscape::DeductionEval.held_deciders(suspect, held, config, facts)) : [],
+        'settling' => decided ? [] : Array(BreakEscape::DeductionEval.settling_facts(suspect, held, config, facts)),
+        'byCount' => Array(e['byCount'])
+      }
+      write_server_globals!("deduction_verdict_#{suspect}" => value) unless kind == 'none'
+      outcome
+    end
+
+    def judged_outcomes
+      (deduction_record&.dig('verdicts') || {}).each_with_object({}) do |(s, v), out|
+        out[s] = v['outcome'] if v.is_a?(Hash) && v['outcome']
+      end
+    end
+
+    def deduction_count_globals(outcomes)
+      list = outcomes.values
+      { 'deduction_wrong_calls' => list.count('wrong_guilty'), 'deduction_missed' => list.count('missed_guilty'),
+        'deduction_right' => list.count('right_guilty') + list.count('right_clear') }
+    end
+
+    # An action's effective timing (§5.5): its `at`, else verdict under reveal now and close under end.
+    def deduction_timing(action)
+      at = action['at']
+      return at if %w[verdict close].include?(at)
+
+      reveal_now? ? 'verdict' : 'close'
+    end
+
+    # The outcome's shared list then the suspect's own, the actions of one timing.
+    def outcome_actions(suspect, outcome, timing)
+      stakes = deduction_config['stakes'].is_a?(Hash) ? deduction_config['stakes'] : {}
+      key = OUTCOME_LISTS[outcome]
+      (Array(stakes[key]) + Array(stakes.dig('suspects', suspect, key))).select do |a|
+        a.is_a?(Hash) && deduction_timing(a) == timing
+      end
+    end
+
+    # Each escalation step reached by wrongCount, once per timing half (e:<n>:v / e:<n>:c).
+    def run_escalation!(timing)
+      rec = deduction_record!
+      effects = []
+      Array(deduction_config.dig('stakes', 'escalation')).each_with_index do |step, n|
+        next unless step.is_a?(Hash) && rec['wrongCount'].to_i >= step['wrongCount'].to_i
+
+        token = "e:#{n}:#{timing == 'verdict' ? 'v' : 'c'}"
+        next if deduction_ran?(token)
+
+        deduction_mark_ran!(token)
+        effects.concat(run_deduction_actions!(Array(step['actions']).select { |a| a.is_a?(Hash) && deduction_timing(a) == timing }, token))
+      end
+      effects
+    end
+
+    def deduction_retry_due?
+      rec = deduction_record
+      return false unless deduction_config.dig('stakes', 'retry') == 1 && (rec['retry'] || 'none') == 'none'
+
+      wrong = rec['verdicts'].values.select { |v| v.is_a?(Hash) && WRONG_OUTCOMES.include?(v['outcome']) }
+      wrong.any? && wrong.all? { |v| v['kind'] == 'final' }
+    end
+
+    # §5.14 disclosure: the outcome globals and counts, then closed and disclosed.
+    def disclose_deduction_case!
+      rec = deduction_record!
+      outcomes = judged_outcomes
+      writes = outcomes.transform_keys { |s| "deduction_outcome_#{s}" }
+      writes.merge!(deduction_count_globals(outcomes))
+      writes['deduction_closed'] = true
+      writes['deduction_solved'] = outcomes.values.none? { |o| WRONG_OUTCOMES.include?(o) }
+      write_server_globals!(writes)
+      rec['closed'] = true
+      rec['disclosed'] = true
+    end
+
+    def deduction_closed_answer
+      rec = deduction_record || {}
+      body = { case: deduction_client_case }
+      if rec['disclosed'] == true
+        body[:reveal] = deduction_reveal
+        body[:finishEnds] = deduction_finish_ends?
+      elsif rec['retry'] == 'due'
+        body[:retry] = 'due'
+      end
+      body
+    end
+
+    # §5.14: whether Finish reaches the mission's ending: a conclusion-aim task among the tasks Finish
+    # completes, or an onClose set_global that a credits or closing-card music entry keys on.
+    def deduction_finish_ends?
+      config = deduction_config
+      stakes = config['stakes'].is_a?(Hash) ? config['stakes'] : {}
+      tasks = []
+      tasks << stakes['solvedTask'] if deduction_record['verdicts'].values.none? { |v| WRONG_OUTCOMES.include?(v['outcome']) }
+      judged_outcomes.each do |s, o|
+        (Array(stakes[OUTCOME_LISTS[o]]) + Array(stakes.dig('suspects', s, OUTCOME_LISTS[o]))).each do |a|
+          tasks << a['taskId'] if a.is_a?(Hash) && a['type'] == 'complete_task'
+        end
+      end
+      Array(stakes['onClose']).each { |a| tasks << a['taskId'] if a.is_a?(Hash) && a['type'] == 'complete_task' }
+      conclusion = Array(scenario_data['objectives']).select { |aim| aim.is_a?(Hash) && aim['missionConclusion'] }
+      conclusion_tasks = conclusion.flat_map { |aim| Array(aim['tasks']).map { |t| t.is_a?(Hash) ? t['taskId'] : nil } }
+      return true if tasks.compact.any? { |t| conclusion_tasks.include?(t) }
+
+      keys = Array(stakes['onClose']).select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }.map { |a| a['key'].to_s }
+      keys.any? { |k| music_ending_keys_on?(k) }
+    end
+
+    def music_ending_keys_on?(key)
+      re = /(?<![A-Za-z0-9_])#{Regexp.escape(key)}(?![A-Za-z0-9_])/
+      found = false
+      walk = lambda do |node|
+        case node
+        when Hash
+          ending = node.key?('credits') || node.key?('closingCard') || %w[credits closingCard].include?(node['type'])
+          found ||= ending && re.match?(node.to_json)
+          node.each_value { |v| walk.call(v) }
+        when Array then node.each { |v| walk.call(v) }
+        end
+      end
+      walk.call(scenario_data['music'])
+      found
+    end
+
+    # §5.14 "Repeats": a verdict repeat replays its globals and its still-unmarked effects.
+    def deduction_verdict_repeat(suspect, stored)
+      body = { recorded: true, case: deduction_client_case, effects: deduction_effects_for("v:#{suspect}") }
+      names = ["deduction_verdict_#{suspect}"]
+      if reveal_now?
+        body[:outcome] = stored['outcome']
+        t = deduction_truth[suspect] || {}
+        body[:truth] = { status: t['status'], profile: t['matched'] }
+        names.concat(["deduction_outcome_#{suspect}"] + deduction_count_globals({}).keys)
+      end
+      names.concat(outcome_actions(suspect, stored['outcome'], 'verdict').select { |a| a['type'] == 'set_global' }.map { |a| a['key'].to_s })
+      globals = player_state['globalVariables'] || {}
+      record_server_global_writes(names.select { |n| globals.key?(n) })
+      { status: :ok, body: body }
+    end
+
+    def deduction_effects_for(token)
+      g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
+      Array(deduction_record&.dig('effects')).select { |e| e['token'] == token && g["ded_ran:#{token}"] != true }.map(&:deep_dup)
+    end
+
+    # Every deduction request drops the issued effects the browser has marked run (§5.14).
+    def prune_deduction_effects!
+      rec = deduction_record
+      return unless rec.is_a?(Hash) && rec['effects'].is_a?(Array)
+
+      g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
+      rec['effects'] = rec['effects'].reject { |e| e.is_a?(Hash) && g["ded_ran:#{e['token']}"] == true }
+    end
+
+    def deduction_holds_item?(item_id)
+      Array(player_state['inventory']).any? do |inv|
+        next false unless inv.is_a?(Hash)
+
+        data = inv['scenarioData'].is_a?(Hash) ? inv['scenarioData'] : inv
+        [data['id'], data['type']].map(&:to_s).include?(item_id)
+      end
+    end
 
     def deduction_record
       rec = player_state.is_a?(Hash) ? player_state['deduction'] : nil
