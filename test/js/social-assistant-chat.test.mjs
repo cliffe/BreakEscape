@@ -155,6 +155,22 @@ test('paste panel: striking a line out omits it from the themes summary', () => 
     assert.ok(ids.includes('p1'), 'a kept line is in the summary');
 });
 
+test('paste panel: every line shows its text before its Strike out button, and every button has a label', () => {
+    const s = open();
+    const rows = $$(s, '.ac-paste-line');
+    assert.ok(rows.length >= 3, 'the paste task has lines');
+    for (const li of rows) {
+        const kids = [...li.children];
+        const text = kids.find((c) => c.classList.contains('ac-paste-line-text'));
+        assert.ok(text && text.textContent.trim().length > 0, `line ${li.dataset.id} carries its text`);
+        const btn = li.querySelector('.ac-strike-btn');
+        assert.ok(kids.indexOf(text) < kids.indexOf(btn), 'the text comes before the button');
+    }
+    for (const b of $$(s, 'button')) {
+        assert.ok((b.textContent || b.getAttribute('aria-label') || '').trim().length > 0, 'no unlabelled button in the window');
+    }
+});
+
 test('paste panel: a secret line left in draws the warning and a one-click report', () => {
     const s = open();
     // Leave the password line (p3, secret) in; summarise.
