@@ -373,9 +373,9 @@ route that declares `room` (a trigger on a global; §0.6 SR5-1). **C** marks `cl
 Route JSON shapes: `{ "via": "trigger", "id": "t_sc5_mix_finance", "room": "sc5_stores", "place": "the wallet tracer in the finance stores" }`;
 `{ "via": "trigger", "id": "t_sc5_net_finance", "room": "sc5_comms", "place": "the network log in the comms closet", "closedBy": "deduction_faded_sc5_finance_device" }`;
 `{ "via": "trigger", "id": "t_sc5_seed_card", "place": "the recovery card in a desk drawer" }` (a pickup trigger is
-placed through its `where.itemId`, `deduction_routes.rb:220-229`). Declared-room routes: **13** (door log 1, mixer 4,
-network log 4, forensic 2 triggers × the cells they name; the plan's "ten" did not count the door log, which this
-sheet routes through a global, §15). Every one gets the bridge's on-board assert (§13).
+placed through its `where.itemId`, `deduction_routes.rb:220-229`). Declared-room routes: **22 route entries over 11 triggers** (door log
+1 trigger × 4 cells, mixer 4, network log 4, forensic `t_sc5_wifi_all` × 4 and `t_sc5_wifi_part` × 2; the plan's
+"ten" counted triggers and left out the door log, which this sheet routes through a global, §15). Every one gets the bridge's on-board assert (§13).
 
 `sc5_tech_device` and `sc5_facilities_device` are in no tamper list: no `closedBy`, and their `t_sc5_wifi_all`
 route needs none. `sc5_finance_device` and `sc5_contractor_device` are fadable: every non-recovery route has
@@ -754,7 +754,7 @@ the "Purged" callout persist; the timers do not refire.
 2. **The door log grants on the flag.** An `ops_log_terminal` opens a minigame, so it cannot grant from
    `triggerOnInteract` (DL26). Flagging the cleaner's seed row writes `sc5_doorlog_flagged` from `completionActions`,
    and `t_sc5_doorlog` grants the four `badge` cells (declared room `sc5_security`). The plan's "open and read (2)"
-   becomes "open and flag (2)". So the declared-room routes number 13 trigger references across 11 triggers, not ten.
+   becomes "open and flag (2)". So eleven triggers carry declared-room routes (22 route entries), not the plan's ten.
 3. **No `guiltyCount`**: the brief must not say how many to refer (DL10); the plan set none either.
 4. **No clone debrief note**: DL14 needs a suspect on every note and Tully is not one. The clone's lesson is in the
    closing line, Tully's disowning line and HaX's `clone_row` knot.
