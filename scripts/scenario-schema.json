@@ -3412,7 +3412,7 @@
             "stepAwayHeading": {"type": "string", "description": "EC1: the step-away panel's heading; default 'Before the debrief'"},
             "stepAwayWaiting": {"type": "string", "description": "E3: the post-defend beat's line while its doneGlobal has not landed (default 'Still out there. Carry on whenever you like.')"},
             "stepAwayReadyWait": {"type": "string", "description": "E3: the post-defend beat's line while Look up is not ready yet (default 'Look up is ready once your result has saved.')"},
-            "worldBeat": {"type": "string", "description": "E3: the default panel line for a stepAways beat after a stage other than defend (a beat's `strings` names another prefix; <prefix>, <prefix>Heading, <prefix>Waiting and <prefix>ReadyWait are the four keys). Custom prefixes are not in this schema: use the defaults or stepAway"},
+            "worldBeat": {"type": "string", "description": "E3: the default panel line for a stepAways beat after a stage other than defend (a beat's `strings` names another prefix; <prefix>, <prefix>Heading, <prefix>Waiting and <prefix>ReadyWait are the four keys). A custom prefix matches the worldBeat[A-Z]... pattern below"},
             "worldBeatHeading": {"type": "string", "description": "E3: the heading for a worldBeat panel"},
             "worldBeatWaiting": {"type": "string", "description": "E3: a worldBeat panel's line while its doneGlobal has not landed"},
             "worldBeatReadyWait": {"type": "string", "description": "E3: a worldBeat panel's line while Look up is not ready yet"},
@@ -3495,7 +3495,7 @@
               ]
             }
           },
-          "patternProperties": {"^_": {}},
+          "patternProperties": {"^_": {}, "^worldBeat[A-Z][A-Za-z]*(Heading|Waiting|ReadyWait)?$": {"type": "string", "description": "E3: a custom world-beat prefix (a stepAways beat's `strings` names it): <prefix>, <prefix>Heading, <prefix>Waiting and <prefix>ReadyWait"}},
           "additionalProperties": false
         },
         "debrief": {
