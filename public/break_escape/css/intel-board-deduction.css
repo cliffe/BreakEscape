@@ -136,6 +136,12 @@
     margin: 8px 0;
 }
 
+/* The picker (and the parts of the chosen profile) open inside this box, which already has their height,
+   so marking a suspect guilty does not push the cards below. Same in both themes: it is only a size. */
+.ded-root .ded-extra-reserved {
+    min-height: calc(84px + var(--ded-parts-rows, 0) * 26px);
+}
+
 .ded-root .ded-radio,
 .ded-root .ded-btn {
     font-family: var(--se-font-readable);

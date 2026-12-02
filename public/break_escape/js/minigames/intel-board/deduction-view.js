@@ -174,15 +174,23 @@ function suspectCard(s, model, social, handlers) {
             ],
             onPick: (v) => handlers.mark(s.id, v)
         }));
+        // One wrapper always follows the verdict radios, so the picker and the clear reasons open inside it.
+        // With several profiles it reserves the picker's height (and the longest parts list), so the cards
+        // below do not move when a suspect is marked guilty.
+        const extra = h('div', { class: `ded-extra${model.profiles.length > 1 ? ' ded-extra-reserved' : ''}` });
+        if (model.profiles.length > 1) {
+            const rows = Math.max(0, ...model.profiles.map((p) => (p.parts ? p.parts.items.length * 2 - 1 : 0)));
+            extra.style.setProperty('--ded-parts-rows', String(rows));
+        }
         if (s.mark === 'guilty' && model.profiles.length > 1) {
-            card.appendChild(h('p', { class: 'ded-line ded-picker-label', text: L.profilePicker }));
-            card.appendChild(radioGroup({
+            extra.appendChild(h('p', { class: 'ded-line ded-picker-label', text: L.profilePicker }));
+            extra.appendChild(radioGroup({
                 label: L.profilePicker, suspect: s.id, cls: 'ded-profile-pick', checked: s.profile,
                 options: model.profiles.map((p) => ({ value: p.id, label: p.label, control: `profile-${p.id}` })),
                 onPick: (v) => handlers.mark(s.id, 'guilty', { profile: v })
             }));
             const chosen = model.profiles.find((p) => p.id === s.profile);
-            if (chosen && chosen.parts) card.appendChild(partsList(chosen.parts, false));
+            if (chosen && chosen.parts) extra.appendChild(partsList(chosen.parts, false));
         }
         if (s.mark === 'clear') {
             const held = s.slots.flatMap((y) => y.cells).filter((c) => c.state === 'shown');
@@ -196,9 +204,10 @@ function suspectCard(s, model, social, handlers) {
                     });
                     fs.appendChild(h('label', { class: 'ded-reason' }, box, h('span', { text: c.label })));
                 }
-                card.appendChild(fs);
+                extra.appendChild(fs);
             }
         }
+        card.appendChild(extra);
     }
     for (const line of s.nudgeLines || []) card.appendChild(h('p', { class: 'ded-nudge', text: line }));
     if (s.verdictLine) card.appendChild(h('p', { class: 'ded-verdict', text: s.verdictLine }));

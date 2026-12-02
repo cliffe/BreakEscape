@@ -260,6 +260,10 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('tabindex'), '-1');
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').textContent, 'Cultist');
     assert.equal(card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick'), null);
+    const slot = card(scene, 'ded_a_okafor').querySelector('.ded-marks + .ded-extra.ded-extra-reserved');
+    assert.ok(slot, 'the picker\'s slot is already there, right after the verdict radios, before any mark');
+    assert.equal(slot.children.length, 0, 'and empty, so nothing is read out');
+    assert.ok(Number(slot.style.getPropertyValue('--ded-parts-rows')) > 0, 'sized for the longest parts list');
 
     ctl(scene, 'mark-guilty', 'ded_a_okafor').click();
     await tick();
@@ -267,6 +271,7 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('aria-checked'), 'true');
     const picker = card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick');
     assert.equal(picker.getAttribute('role'), 'radiogroup');
+    assert.ok(picker.parentNode.matches('.ded-marks + .ded-extra'), 'the picker opens inside the same slot, in DOM order after the verdict radios');
     assert.equal(scene.container.querySelector('.ded-intro'), null, 'the intro goes after the first mark');
     ctl(scene, 'profile-courier', 'ded_a_okafor').click();
     await tick();
