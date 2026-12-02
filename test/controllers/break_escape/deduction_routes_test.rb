@@ -415,5 +415,99 @@ module BreakEscape
       body = unlock_flag_safe(ded_game, FLAG_ONE)
       assert_equal true, body.dig('serverGlobals', 'b_flagged'), body.inspect
     end
+
+    # ---------------------------------------------------------------- onEarn through a feed post
+    # Jake's feed (AccessSocialScenario): the first post carries jake_pet_name. Make it a cell of a
+    # small case so serving the post earns it.
+    def feed_case_scenario(on_earn: true)
+      s = AccessSocialScenario.scenario.deep_dup
+      s['social']['intelFacts']['jake_pet_name']['deduction'] =
+        { 'suspect' => 'jake', 'clue' => 'clue_motive', 'slot' => 'motive', 'routes' => [] }
+      s['social']['deduction'] = case_config.merge('suspects' => %w[jake lena])
+      s['social']['deduction'].delete('favours')
+      s['social']['deduction']['onEarn'] = on_earn ? { 'jake_pet_name' => [sg('pet_seen')] } : {}
+      s['objectives'] = [{ 'aimId' => 'aim_case', 'title' => 'Case', 'missionConclusion' => true,
+                           'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'manual' }] }]
+      s
+    end
+
+    def feed_game(scenario)
+      create_access_game(
+        mission: break_escape_missions(:ceo_exfil), player: @player, scenario: scenario,
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby office], 'encounteredNPCs' => %w[jake] }
+      )
+    end
+
+    test 'a feed post that is a cell runs its onEarn once and the feed_post answer carries serverGlobals' do
+      game = feed_game(feed_case_scenario)
+      post feed_post_game_url(game), params: { npc_id: 'jake' }, as: :json
+      body = response.parsed_body
+      assert_equal 'jake_pet_name', body.dig('fact', 'id'), body.inspect
+      assert_equal({ 'pet_seen' => true }, body['serverGlobals'], body.inspect)
+      state = game.reload.player_state
+      assert_equal true, state.dig('globalVariables', 'pet_seen')
+      assert_includes state.dig('deduction', 'earned'), 'jake_pet_name'
+      assert_includes state.dig('deduction', 'ran'), 'g:jake_pet_name'
+      # A browser sync cannot unwrite it, and a later post (a different fact) runs nothing again
+      put sync_state_game_url(game), params: { globalVariables: { 'pet_seen' => false } }, as: :json
+      assert_equal true, game.reload.player_state.dig('globalVariables', 'pet_seen')
+      post feed_post_game_url(game), params: { npc_id: 'jake' }, as: :json
+      assert_nil response.parsed_body['serverGlobals'], response.body
+      assert_equal 1, game.reload.player_state.dig('deduction', 'ran').count('g:jake_pet_name')
+    end
+
+    test 'the same feed post with no onEarn answers with no serverGlobals, and the cell is still earned' do
+      game = feed_game(feed_case_scenario(on_earn: false))
+      post feed_post_game_url(game), params: { npc_id: 'jake' }, as: :json
+      assert_nil response.parsed_body['serverGlobals'], response.body
+      assert_includes game.reload.player_state.dig('deduction', 'earned'), 'jake_pet_name'
+    end
+
+    # ---------------------------------------------------------------- a door gate on deduction_wrong_calls
+    # A split gated door (openFor an NPC) whose pass global is the server-written count: the player may
+    # slip into the route room only once a call has gone wrong, and the browser cannot forge the count.
+    def gate_game
+      s = flag_scenario
+      s['social']['deduction'] = case_config(reveal: 'now')
+      s['objectives'] = [{ 'aimId' => 'aim_case', 'title' => 'Case', 'missionConclusion' => true,
+                           'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'manual' }] }]
+      s['rooms']['lobby']['doors'] = [{ 'connectedRoom' => 'vault', 'direction' => 'north', 'requires' => 'vault_key',
+                                        'gate' => { 'openFor' => ['guard'], 'openRadius' => 72,
+                                                    'playerMayPassIf' => 'deduction_wrong_calls' } }]
+      s['rooms']['lobby']['connections'] = (s['rooms']['lobby']['connections'] || {}).merge('north' => 'vault')
+      s['rooms']['vault'] = { 'type' => 'room_office', 'connections' => { 'south' => 'lobby' }, 'locked' => true,
+                              'lockType' => 'key', 'requires' => 'vault_key', 'objects' => [] }
+      game_for(s, 'npcRouteRooms' => ['vault'])
+    end
+
+    def sync_room(game, room)
+      put sync_state_game_url(game), params: { currentRoom: room }, as: :json
+      assert_response :success
+      game.reload.player_state
+    end
+
+    test 'a door gate on deduction_wrong_calls: a browser write does not pass it, only a wrong call does' do
+      game = gate_game
+      assert game.server_owned_global_name?('deduction_wrong_calls')
+      assert game.gate_splits?(game.gate_for_connected_room('vault'))
+      # Before any call, and with the browser claiming the count: refused (the global is read-only to sync)
+      put sync_state_game_url(game), params: { currentRoom: 'vault', globalVariables: { 'deduction_wrong_calls' => 3 } }, as: :json
+      state = game.reload.player_state
+      assert_not_includes Array(state['unlockedRooms']), 'vault'
+      assert_includes Array(state['npcRouteRooms']), 'vault'
+      assert_nil state.dig('globalVariables', 'deduction_wrong_calls')
+      # A right call writes the count 0: zero wrong calls must not open the gate
+      ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      assert_equal 0, globals(game)['deduction_wrong_calls']
+      state = sync_room(game, 'vault')
+      assert_not_includes Array(state['unlockedRooms']), 'vault', 'a count of 0 wrong calls passed the gate'
+      assert_includes Array(state['npcRouteRooms']), 'vault'
+      # A wrong call writes 1: the slip-in is credited and the room promoted
+      ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
+      assert_equal 1, globals(game)['deduction_wrong_calls']
+      state = sync_room(game, 'vault')
+      assert_includes Array(state['unlockedRooms']), 'vault'
+      assert_not_includes Array(state['npcRouteRooms']), 'vault'
+    end
   end
 end
