@@ -531,11 +531,46 @@ if (V === 'B') {
   const tBack = await nowT();
   await sleep(1000);
   await shot('g2_back');
-  await sleep(50000);
-  const asks = (await barks()).slice(nB0).filter(b => b.npc === 'craig_pickering' && /what do you reckon/i.test(b.text)); // not the exchange line "Same new job, d'you reckon?"
+  const askRe = /what do you reckon/i; // not the exchange line "Same new job, d'you reckon?"
+  const craigAsks = () => barks().then(bs => bs.slice(nB0).filter(x => x.npc === 'craig_pickering' && askRe.test(x.text)));
+  for (let i = 0; i < 120 && (await craigAsks()).length === 0; i++) await sleep(500);
+  await sleep(20000); // long enough for a late second ask, or the line-5 ask, to show
+  const asks = await craigAsks();
   const sp = (await speaks()).filter(s => s.knot === 'ca16_cooler_talk');
   await shot('g3_after_wait');
-  step('g-walk-away-no-double-ask', started && asks.length === 1, { started, leaveT: tLeave, backT: tBack, asks, exchangeLines: sp.map(s => [s.t, s.text.slice(0, 30), s.overheard]), g: await gsel(/ca16_craig|heard_ca16|w2/) });
+  // The ask must not land inside any exchange line's speak window (R4 M1).
+  const overlaps = asks.length ? sp.filter(s => asks[0].t >= s.t && asks[0].t < s.t + (s.durMs || 0)).map(s => [s.t, s.durMs, s.text.slice(0, 30)]) : null;
+  const lastEnd = sp.length ? Math.max(...sp.map(s => s.t + (s.durMs || 0))) : null;
+  step('g-walk-away-no-double-ask', started && asks.length === 1, { started, leaveT: tLeave, backT: tBack, asks, exchangeLines: sp.map(s => [s.t, s.durMs, s.text.slice(0, 30), s.overheard]), g: await gsel(/ca16_craig|ca16_cooler|heard_ca16|w2/) });
+  step('g-ask-after-exchange-no-overlap', asks.length >= 1 && overlaps.length === 0 && (lastEnd === null || asks[0].t >= lastEnd - 200), { askT: asks[0]?.t ?? null, lastExchangeEnd: lastEnd, overlaps, exchangeWindows: sp.map(s => [s.t, s.t + (s.durMs || 0)]) });
+  // m1: reminder after the ask. Step out and straight back in; the reminder must not come before 45 s after the ask.
+  const askT = asks[0]?.t ?? 0;
+  const nB1 = (await barks()).length;
+  await L.page.evaluate(() => window.__test.enterRoom('training_room')).catch(() => {});
+  await sleep(2000);
+  await L.page.evaluate(() => window.__test.enterRoom('open_plan')).catch(() => {});
+  const tIn = await nowT();
+  await shot('g4_quick_reentry');
+  await sleep(35000);
+  const early = (await barks()).slice(nB1).filter(x => x.npc === 'craig_pickering' && askRe.test(x.text));
+  await sleep(45000);
+  const rem = (await barks()).slice(nB1).filter(x => x.npc === 'craig_pickering' && askRe.test(x.text));
+  await shot('g5_reminder');
+  step('g-reminder-gap-after-ask', early.length === 0 && rem.length === 1 && rem[0].t - askT >= 44000, { askT, reentryT: tIn, earlyWithin35s: early, reminders: rem, gapMs: rem[0] ? rem[0].t - askT : null, g: await gsel(/ca16_craig|ca16_cooler/) });
+  // m4: reload after an ask. The flags persist, no second ask, and at most one reminder, no sooner than 45 s after the reload.
+  const gBefore = await gsel(/ca16_craig_asked|ca16_cooler_done|ca16_craig_choice/);
+  await reload('afterAsk');
+  await hook(); await hook2();
+  const tRl = await nowT();
+  await L.page.evaluate(() => window.__test.enterRoom('open_plan')).catch(() => {});
+  await sleep(40000);
+  const earlyRl = (await barks()).filter(x => x.npc === 'craig_pickering' && askRe.test(x.text));
+  await sleep(40000);
+  const afterRl = (await barks()).filter(x => x.npc === 'craig_pickering' && askRe.test(x.text));
+  const gAfter = await gsel(/ca16_craig_asked|ca16_cooler_done|ca16_craig_choice/);
+  await shot('g6_after_reload');
+  const sameFlags = JSON.stringify(gBefore) === JSON.stringify(gAfter);
+  step('g-reload-after-ask-one-reminder-no-new-ask', sameFlags && earlyRl.length === 0 && afterRl.length <= 1 && afterRl.every(x => x.t - tRl >= 44000), { gBefore, gAfter, reloadT: tRl, within40s: earlyRl, within80s: afterRl });
 }
 
 if (V === 'C') {
