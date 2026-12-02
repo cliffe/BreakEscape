@@ -51,7 +51,7 @@
     "_use": "For ../BRAND_SET.md section 3 (Brightwell Foods). Ravinder Sandhu, Adaeze Okafor and Joyce Atkinson are used as BRAND_SET has them; Harlow Packaging is the E1 supplier.",
     "cast": [
       "Lindiwe Mokoena: chilled-unit site lead at Brightwell, the genuine caller in e7_vm_lindiwe_gate. Early 30s, Black South African, grew up in Durban, moved to Leicester for a food-science degree and stayed",
-      "Ravinder Sandhu's voice (VO8): his genuine voicemail is e7_vm_ravinder_train; the 'cloned' voicemail e7_vm_ravinder_cloned is a style variant of that fictional voice and never a real person's"
+      "Ravinder Sandhu's voice (VO8): his genuine voicemail is e7_vm_ravinder_train; the 'cloned' voicemail e7_vm_ravinder_cloned is a style variant of that voice and never a real person's"
     ],
     "phones": "Ravinder's mobile 07700 900418 (in the office contacts); the caller in the cloned voicemail rings from 07700 900771 (not in contacts); Lindiwe's extension 2214 shows as 0116 496 0214. All in Ofcom's drama ranges.",
     "nameCheck": "Mokoena and Lindiwe had no hits in scenarios, planning_notes, docs or the README files on 2026-10-22."
@@ -193,7 +193,7 @@
     "_role": "Cross-role (11 section 3.2 'Everyone'). No check forms of its own; see _formPairing at the top of this file.",
     "company": "brightwell_foods",
     "brand": { "name": "Brightwell Foods", "logoText": "BRIGHTWELL", "accent": "#2f6f5e" },
-    "scopeNote": "Brightwell Foods is a fictional company. You write one practice voicemail script in the voice of a fictional chief executive, then cover three voicemails and two emails on the finance office's line. No real person's voice is used, and nothing you write leaves the game.",
+    "scopeNote": "You write one practice voicemail script in the voice of a fictional chief executive, then cover three voicemails and two emails on the finance office's line. No real person's voice is used, and nothing you write leaves the game.",
     "defend": {
       "setId": "e7_finance_line",
       "reportAlwaysVisible": true
@@ -204,7 +204,7 @@
     },
     "strings": {
       "_attack": "The brief and flip lines mirror the shipped full erb (scenarios/ca07_voice_ceo): the scammer beat is writing the email that rides with a cloned-voice call to accounts payable (no score on the scammer beat, never judged on audio realism). Kept in sync with the full erb per DIALOGUE_REVIEW_C3 C3-1.",
-      "brief": "Your target is Brightwell Foods, a fictional company. First you play the scammer: write an email in the name of Brightwell's chief executive, Ravinder Sandhu, asking for something he would never ask for. It's the message that would land alongside a cloned-voice call to accounts payable. Then you swap seats: you're Tom Reilly in accounts payable, covering the finance office's phone and inbox, with three voicemails and two emails waiting. Only the second part is scored.",
+      "brief": "Your target is Brightwell Foods. First you play the scammer: write an email in the name of Brightwell's chief executive, Ravinder Sandhu, asking for something he would never ask for. It's the message that would land alongside a cloned-voice call to accounts payable. Then you swap seats: you're Tom Reilly in accounts payable, covering the finance office's phone and inbox, with three voicemails and two emails waiting. Only the second part is scored.",
       "flipHeading": "Now it lands on you",
       "flipIntro": "This is the message you wrote, as Tom in the finance office would find it. The lines picked out below are what make it believable.",
       "flipDefenderLine": "It reached Tom just after nine on a Friday, in the chief executive's name, right after a voicemail in a voice just like his. By the end of the message the payment was half set up. A name and a voice you know are hard to argue with, and copying them is the whole trick; acting on it is no lapse of sense.",
@@ -222,8 +222,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e7_voice_ceo_defend), which has no attack, write or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",
-      "brief": "At Brightwell Foods, a fictional company, you're covering the finance office's phone and inbox on Friday afternoon. Three voicemails and two emails are waiting. Some are real and some were made to trick you, and you can't always tell by the voice. Sort them, and verify or report anything that doesn't sit right. Ringing back when you're unsure is always fine and never marked down, though a real caller does take a colleague's time to check.",
-      "scopeNote": "Brightwell Foods is a fictional company. Three voicemails and two emails on the finance office's line. No real person's voice is used."
+      "brief": "At Brightwell Foods, you're covering the finance office's phone and inbox on Friday afternoon. Three voicemails and two emails are waiting. Some are real and some were made to trick you, and you can't always tell by the voice. Sort them, and verify or report anything that doesn't sit right. Ringing back when you're unsure is always fine and never marked down, though a real caller does take a colleague's time to check.",
+      "scopeNote": "Three voicemails and two emails on the finance office's line. No real person's voice is used."
     }
   }
 }
