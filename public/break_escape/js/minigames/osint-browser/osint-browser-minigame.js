@@ -910,7 +910,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             const info = this._fact(fact);
             const factText = info?.text || block.text || fact;
             const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint' });
-            if (res.granted) {
+            // A withheld deduction cell answers { pending: true }: the runtime has claimed it and the
+            // server decides, so the player still sees the same "Noted" (nothing else in the result differs).
+            if (res.granted || res.pending) {
                 outcome = 'noted';
                 text = `Noted: ${factText}`;
                 this._collected.push(fact);
