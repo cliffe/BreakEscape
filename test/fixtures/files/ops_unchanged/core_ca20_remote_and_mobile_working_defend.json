@@ -6,7 +6,7 @@
     "scenario_id": "ca20_remote_and_mobile_working_defend",
     "scenario_name": "On the road: tell the safe networks and pages from the fakes",
     "titleScreenName": "Working away from the office",
-    "scenario_brief": "You're on an authorised exercise at Tarrowby Logistics, a fictional company. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
+    "scenario_brief": "You're on an authorised exercise at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
     "endGoal": "Sort the networks and pages at the training kiosk.",
     "version": "1.0",
     "disableAttacks": true,
@@ -425,7 +425,7 @@
         },
         "variant": "defendOnly",
         "durationTargetMin": 8,
-        "scopeNote": "Authorised exercise at Tarrowby Logistics, a fictional company. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed.",
+        "scopeNote": "Authorised exercise at Tarrowby Logistics. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed.",
         "stages": [
           "brief",
           "defend",
@@ -440,7 +440,7 @@
         "strings": {
           "weakestTells": "The signs most often missed: {names} ({counts} each).",
           "weakestTell": "The sign most often missed: {names} ({counts}).",
-          "brief": "You're on an authorised exercise at Tarrowby Logistics, a fictional company. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
+          "brief": "You're on an authorised exercise at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
           "allPhishRight": "Every trap was caught, with every sign named.",
           "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
           "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
@@ -1213,7 +1213,7 @@
                 "noBlameLine": true
               },
               "strings": {
-                "brief": "You're on an authorised exercise at Tarrowby Logistics, a fictional company. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
+                "brief": "You're on an authorised exercise at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
                 "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
                 "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
                 "defendOnly": "A look-alike network, or a page after your work password, catches careful people on the road. Any you were caught out by are shown below, with what gives each one away.",
@@ -1247,7 +1247,7 @@
                 "allPhishRight": "Every trap was caught, with every sign named."
               },
               "variant": "defendOnly",
-              "scopeNote": "Authorised exercise at Tarrowby Logistics, a fictional company. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed.",
+              "scopeNote": "Authorised exercise at Tarrowby Logistics. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed.",
               "conclusionTaskId": "tell_them_apart",
               "durationTargetMin": 8
             }
@@ -1309,7 +1309,7 @@
             "y": 6.2
           },
           "disableAttacks": true,
-          "scenario_brief": "You're on an authorised exercise at Tarrowby Logistics, a fictional company. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
+          "scenario_brief": "You're on an authorised exercise at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
           "globalVariables": {
             "kit_ep": "ca20",
             "kit_quiet": false,
@@ -2037,7 +2037,7 @@
                 "noBlameLine": true
               },
               "strings": {
-                "brief": "You're on an authorised exercise at Tarrowby Logistics, a fictional company. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
+                "brief": "You're on an authorised exercise at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
                 "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
                 "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
                 "defendOnly": "A look-alike network, or a page after your work password, catches careful people on the road. Any you were caught out by are shown below, with what gives each one away.",
@@ -2071,7 +2071,7 @@
                 "allPhishRight": "Every trap was caught, with every sign named."
               },
               "variant": "defendOnly",
-              "scopeNote": "Authorised exercise at Tarrowby Logistics, a fictional company. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed.",
+              "scopeNote": "Authorised exercise at Tarrowby Logistics. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed.",
               "conclusionTaskId": "tell_them_apart",
               "durationTargetMin": 8
             }
@@ -2133,7 +2133,7 @@
             "y": 6.2
           },
           "disableAttacks": true,
-          "scenario_brief": "You're on an authorised exercise at Tarrowby Logistics, a fictional company. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
+          "scenario_brief": "You're on an authorised exercise at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
           "globalVariables": {
             "kit_ep": "ca20",
             "kit_quiet": false,
