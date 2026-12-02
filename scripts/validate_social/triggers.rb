@@ -5,11 +5,13 @@
 #   DL16  the top-level `triggers` array: ids, `on`, `actions` (types and keys from scripts/action_key_table.json,
 #         the one source), `where`, `condition`, and the loop, door and double-grant warnings. Runs only when the
 #         scenario has a `triggers` key.
-#   DL25  a locked object whose triggerOnInteract grants a fact: it runs before the lock check. Warning.
+#   DL25  a locked object whose triggerOnInteract grants a fact: it runs before the lock check. Warning; an error
+#         (X13) when the lock is a PIN or password and a granted fact is a deduction cell (the clue leaks on the
+#         first click). Only a scenario with social.deduction has cells.
 #   DL26  an unlocked object that has contents, a minigame or takeable: true and whose triggerOnInteract grants a
 #         fact: it runs and returns before the contents, scene or pickup. Warning.
 #
-# DL25 and DL26 run over every scenario's objects and are warnings only; nothing shipped trips them. Errors print as
+# DL25 and DL26 run over every scenario's objects and are warnings only (bar DL25's cell error); nothing shipped trips them. Errors print as
 # "❌ ERROR: TRIGGERS: DL<n>: ..." and warnings as "⚠️ TRIGGERS: DL<n>: ...". Neither needs a `social` block.
 module ValidateSocial
   module Triggers
@@ -265,8 +267,20 @@ module ValidateSocial
 
     # ---- DL25 and DL26 ---------------------------------------------------------------------------------------
 
+    # Lock types the engine asks for after triggerOnInteract has run (a `login` PC never runs it)
+    CODE_LOCKS = %w[pin password].freeze
+
+    # The deduction cells (intel facts with a `deduction` hash) of a scenario that opts in with social.deduction
+    def self.deduction_cells(json)
+      social = json['social']
+      return [] unless social.is_a?(Hash) && social['deduction'].is_a?(Hash) && social['intelFacts'].is_a?(Hash)
+
+      social['intelFacts'].select { |_, f| f.is_a?(Hash) && f['deduction'].is_a?(Hash) }.keys
+    end
+
     def self.grant_on_interact(json)
       issues = []
+      cells = deduction_cells(json)
       Mail.each_object(json) do |obj, path|
         acts = obj['triggerOnInteract']
         next unless acts.is_a?(Array)
@@ -276,7 +290,12 @@ module ValidateSocial
 
         id = obj['id'] || obj['name'] || path
         fact = facts.first
-        if obj['locked'] == true
+        leak = obj['locked'] == true && CODE_LOCKS.include?(obj['lockType']) ? (facts & cells).first : nil
+        if leak
+          issues << err("DL25: triggerOnInteract on #{obj['lockType']}-locked '#{id}' grants deduction cell '#{leak}' on the " \
+                        'first click, before the lock is asked for (interactions.js runs it first): put the evidence in ' \
+                        "contents, or grant it from a trigger on the unlock event")
+        elsif obj['locked'] == true
           issues << warn_("DL25: triggerOnInteract on locked '#{id}' grants '#{fact}' before the lock: put the evidence in contents")
         elsif early_return?(obj)
           issues << warn_("DL26: triggerOnInteract on '#{id}' grants '#{fact}' and returns before its contents, minigame or pickup: grant from a trigger on the scene's event")

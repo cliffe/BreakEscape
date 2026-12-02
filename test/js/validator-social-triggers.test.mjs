@@ -291,3 +291,35 @@ test('R1 F12: a once: false trigger whose confirm_action sets its own global war
   assert.ok(t.on.startsWith('global_variable_changed:'), t.on);
   assert.ok(issues.some((s) => /can loop/.test(s)), issues.join('\n'));
 });
+
+// ---- lints_extra X13 (P10-C2b) ----------------------------------------------------------------------------------
+test('X13 DL25: a PIN or password object whose triggerOnInteract grants a deduction cell is an error; else a warning', { skip }, () => {
+  // a deduction case marks f_hr as a cell; f_note stays a plain intel fact
+  const withCase = (mutate) => {
+    const j = clone();
+    j.social = { deduction: {}, intelFacts: { f_hr: { deduction: { suspect: 's1', clue: 'c1' } }, f_note: {} } };
+    mutate(j);
+    return j;
+  };
+  const cabinet = (fact, lock) => (j) => {
+    const o = byId(j, 'hr_cabinet');
+    o.triggerOnInteract = [{ type: 'grant_fact', fact }];
+    Object.assign(o, lock);
+  };
+  const cases = [
+    withCase(cabinet('f_hr', {})), // pin
+    withCase(cabinet('f_hr', { lockType: 'password', requires: 'pw' })),
+    withCase(cabinet('f_note', {})), // not a cell
+    withCase(cabinet('f_hr', { lockType: 'key', requires: 'k1' })), // not a code lock
+    (() => { const j = clone(); cabinet('f_hr', {})(j); return j; })(), // no case: f_hr is no cell
+  ];
+  const [pin, pw, plain, key, noCase] = lintAll(cases).map((r) => only(r, 25));
+  for (const r of [pin, pw]) {
+    assert.equal(r.length, 1, r.join('\n'));
+    assert.match(r[0], /^❌ ERROR: TRIGGERS: DL25: triggerOnInteract on (pin|password)-locked 'hr_cabinet' grants deduction cell 'f_hr' on the first click/);
+  }
+  for (const r of [plain, key, noCase]) {
+    assert.equal(r.length, 1, r.join('\n'));
+    assert.match(r[0], /^⚠️ TRIGGERS: DL25: /);
+  }
+});
