@@ -280,3 +280,10 @@ For the wave 2 review:
 - C2b part c (DL6, DL9, small fixtures) launched on opus55 from `handovers/P10-C2b-b.md`.
 - BE0 (integrator, owner's PC) made contact via remote control. Agreed flow: no pushes to origin/main; the branch is pushed as `origin/vm/deduction-engine` (same commits as `build/deduction`); slices go to BE0 with hash + proof; merge origin/main after each landing. Status, the main-RED questions and the user decisions (AP-3, be-ops-tourfix, §13.8 open items) sent to BE0.
 - Plan owner: §8 *room of a route* line on a bare `#give_item` is stale; DL30's staged DL8 co-fire is not reproduced (badge log never opening).
+
+### 2026-12-02 evening: parallel push (user: ~15 agents at once for 24 h, batch decisions via BE0)
+- Merged origin/main into the branch (0d14efe75): 5 keep-both conflicts (ca20 `open_wifi_panel`/`lock_screen` beside the deduction actions in apply-actions.js and action_key_table.json; schema enum union; tests side by side; run-suite.sh port line kept ours).
+- Removed /data/be-ops-tourfix with `tools/wt-clean.sh --apply` (user's standing yes; BE0 concurred). /data 95% -> 88%.
+- Decisions sent to BE0's owner page; build to recommendations, each easy to flip: AP-3 stays HELD (engine-wide, needs the owner's own yes); Q11 stands (EH door logs on ops-log; **P10b-E8 skipped -> backlog**); headshots kept; "Go back" kept; EH outside the campaign for creditsTheme, missions set a neutral ticker.
+- Deviation from §10.1 order (user asked to parallelise): the four fixture data halves (K-B, K-A, K-C, K-D) run at once. Shared `conformance.json`/`atoms.js`/`good`,`final_call`,`layout` edits are deferred to the orchestrator, applied one fixture at a time from each handover's "For the shared files". Phase 10b packets run now beside the core (static proof only); their live re-runs are batched later on Haiku.
+- Running: C2b part c (opus55); P10-W (opus55, port 3043); P10-X1 (Sonnet); lint review R1 (opus55, `reviews/lints_R1.md`); K-B/K-A/K-C/K-D data (opus55); P10b-E3, E4, E5, E6, E7, E10, E11, E12 (Sonnet); EH lodge mission design draft (opus55, `missions/EH_LODGE_PLAN.md`).
