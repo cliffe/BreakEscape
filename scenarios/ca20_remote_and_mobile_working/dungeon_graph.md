@@ -238,24 +238,23 @@ flowchart TD
   rc_cafe_counter_8{"BeanBarrow counter"}
   rc_cafe_espresso_9{"Espresso machine"}
   rc_cafe_cups_10{"Cups"}
-  rc_cafe_cake_11{"Cake"}
-  rc_cafe_chalkboard_12{"Menu board"}
-  rc_cafe_guest_ap_13{"BeanBarrow Guest access point"}
-  rc_cafe_window_plant_14{"Plant by the window"}
-  rc_cafe_copy_ap_15{"BeanBarrow Guest access point (second)"}
-  rc_ca20_planted_ap_16{"Planted rogue AP"}
-  rc_cafe_plant_dressing_17{"Tall plant by the foosball"}
-  rc_cafe_planter_18{"Planter"}
-  rc_player_laptop_19{"Your laptop"}
-  rc_npc_kofi_mensah_20("Kofi Mensah")
-  rc_ca20_flat_white_21{"Flat white"}
-  rc_npc_jun_watanabe_22("Jun Watanabe")
-  rc_npc_graham_whitfield_23("Graham Whitfield")
-  rc_npc_agnieszka_duda_24("Agnieszka Duda")
-  rc_npc_yusuf_demir_25("Yusuf Demir")
-  rc_porch_aboard_26{"A-board"}
-  rc_porch_bench_a_27{"Bench"}
-  rc_porch_bench_b_28{"Bench"}
+  rc_cafe_chalkboard_11{"Menu board"}
+  rc_cafe_guest_ap_12{"BeanBarrow Guest access point"}
+  rc_cafe_window_plant_13{"Plant by the window"}
+  rc_cafe_copy_ap_14{"BeanBarrow Guest access point (second)"}
+  rc_ca20_planted_ap_15{"Planted rogue AP"}
+  rc_cafe_plant_dressing_16{"Tall plant by the foosball"}
+  rc_cafe_planter_17{"Planter"}
+  rc_player_laptop_18{"Your laptop"}
+  rc_npc_kofi_mensah_19("Kofi Mensah")
+  rc_ca20_flat_white_20{"Flat white"}
+  rc_npc_jun_watanabe_21("Jun Watanabe")
+  rc_npc_graham_whitfield_22("Graham Whitfield")
+  rc_npc_agnieszka_duda_23("Agnieszka Duda")
+  rc_npc_yusuf_demir_24("Yusuf Demir")
+  rc_porch_aboard_25{"A-board"}
+  rc_porch_bench_a_26{"Bench"}
+  rc_porch_bench_b_27{"Bench"}
 
   training_room --> cafe
   cafe --> cafe_porch
@@ -269,27 +268,26 @@ flowchart TD
   cafe --> rc_cafe_counter_8
   cafe --> rc_cafe_espresso_9
   cafe --> rc_cafe_cups_10
-  cafe --> rc_cafe_cake_11
-  cafe --> rc_cafe_chalkboard_12
-  cafe --> rc_cafe_guest_ap_13
-  cafe --> rc_cafe_window_plant_14
-  cafe --> rc_cafe_copy_ap_15
-  cafe --> rc_ca20_planted_ap_16
-  cafe --> rc_cafe_plant_dressing_17
-  cafe --> rc_cafe_planter_18
-  cafe --> rc_player_laptop_19
-  cafe --> rc_npc_kofi_mensah_20
-  rc_npc_kofi_mensah_20 --> rc_ca20_flat_white_21
-  cafe --> rc_npc_jun_watanabe_22
-  cafe --> rc_npc_graham_whitfield_23
-  cafe --> rc_npc_agnieszka_duda_24
-  cafe --> rc_npc_yusuf_demir_25
-  cafe_porch --> rc_porch_aboard_26
-  cafe_porch --> rc_porch_bench_a_27
-  cafe_porch --> rc_porch_bench_b_28
+  cafe --> rc_cafe_chalkboard_11
+  cafe --> rc_cafe_guest_ap_12
+  cafe --> rc_cafe_window_plant_13
+  cafe --> rc_cafe_copy_ap_14
+  cafe --> rc_ca20_planted_ap_15
+  cafe --> rc_cafe_plant_dressing_16
+  cafe --> rc_cafe_planter_17
+  cafe --> rc_player_laptop_18
+  cafe --> rc_npc_kofi_mensah_19
+  rc_npc_kofi_mensah_19 --> rc_ca20_flat_white_20
+  cafe --> rc_npc_jun_watanabe_21
+  cafe --> rc_npc_graham_whitfield_22
+  cafe --> rc_npc_agnieszka_duda_23
+  cafe --> rc_npc_yusuf_demir_24
+  cafe_porch --> rc_porch_aboard_25
+  cafe_porch --> rc_porch_bench_a_26
+  cafe_porch --> rc_porch_bench_b_27
 
   class training_room,cafe,cafe_porch room
-  class rc_training_kiosk_1,rc_kit_vending_2,rc_ca20_kit_rogue_ap_4,rc_cafe_counter_8,rc_cafe_espresso_9,rc_cafe_cups_10,rc_cafe_cake_11,rc_cafe_chalkboard_12,rc_cafe_guest_ap_13,rc_cafe_window_plant_14,rc_cafe_copy_ap_15,rc_ca20_planted_ap_16,rc_cafe_plant_dressing_17,rc_cafe_planter_18,rc_player_laptop_19,rc_ca20_flat_white_21,rc_porch_aboard_26,rc_porch_bench_a_27,rc_porch_bench_b_28 item
-  class rc_npc_zainab_hussain_3,rc_npc_fatima_begum_5,rc_npc_chidi_okeke_6,rc_npc_lorna_easton_7,rc_npc_kofi_mensah_20,rc_npc_jun_watanabe_22,rc_npc_graham_whitfield_23,rc_npc_agnieszka_duda_24,rc_npc_yusuf_demir_25 npc
+  class rc_training_kiosk_1,rc_kit_vending_2,rc_ca20_kit_rogue_ap_4,rc_cafe_counter_8,rc_cafe_espresso_9,rc_cafe_cups_10,rc_cafe_chalkboard_11,rc_cafe_guest_ap_12,rc_cafe_window_plant_13,rc_cafe_copy_ap_14,rc_ca20_planted_ap_15,rc_cafe_plant_dressing_16,rc_cafe_planter_17,rc_player_laptop_18,rc_ca20_flat_white_20,rc_porch_aboard_25,rc_porch_bench_a_26,rc_porch_bench_b_27 item
+  class rc_npc_zainab_hussain_3,rc_npc_fatima_begum_5,rc_npc_chidi_okeke_6,rc_npc_lorna_easton_7,rc_npc_kofi_mensah_19,rc_npc_jun_watanabe_21,rc_npc_graham_whitfield_22,rc_npc_agnieszka_duda_23,rc_npc_yusuf_demir_24 npc
   class node_start start
 ```

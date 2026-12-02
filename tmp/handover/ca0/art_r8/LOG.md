@@ -1,0 +1,4 @@
+# CA0 art round 8 log (2 Dec). Balance at start 34.75. Floor to keep: 4 (CA0 update).
+- ca20_a1 counter: create_map_object 112x48 high top-down, 4 generations (c1 84x39 narrow; c2 side view, rejected; c3 thin; c4 chosen, 105x34 trimmed, till + grinder + cake case). Installed as cafe_counter1 (105x34, not 110x44: trimmed to the art). Balance after: 30.75.
+- ca20_a2 table: create_map_object 48x48, 2 generations (c1 34x31 chosen as cafe_table_round1; c2 flat disc 36x36 kept as spare). Balance after: 28.75 (to confirm).
+- Wiring: cafe_counter1 replaces reception_counter1 in cafe_counter; cafe_cake removed (cake case is painted into the counter). The tables are baked in the room shell (two 51x39 tables, eight chairs): glass_coffee_table1 is not used in the cafe, so cafe_table_round1 is registered but not placed (replacing the baked tables would move the chairs and NPC seats).

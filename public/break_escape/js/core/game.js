@@ -506,6 +506,8 @@ export function preload() {
     this.load.image('usb_storage_swivel', 'objects/usb_storage_swivel.png');
     this.load.image('usb_storage_swivel_taken', 'objects/usb_storage_swivel_taken.png');
     this.load.image('keylogger_flat', 'objects/keylogger_flat.png');
+    this.load.image('cafe_counter1', 'objects/cafe_counter1.png');
+    this.load.image('cafe_table_round1', 'objects/cafe_table_round1.png');
     this.load.image('page-builder', 'objects/page-builder.png');
     this.load.image('report-workstation', 'objects/report-workstation.png');
     this.load.image('suitcase', 'objects/suitcase-1.png');
