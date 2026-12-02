@@ -655,7 +655,7 @@ suggestions; possibly a note on the `timedConversation` delay.
 
 ### 13.0 Critical path (19 interactions; 23 with the tracker)
 
-1 open the door log and flag the refused 02:14 row (one minigame step after opening: counted 1 + 1 = 2, steps 1–2);
+1 open the door log and flag the 02:14 row ("Flag the odd swipe"; one minigame step after opening: counted 1 + 1 = 2, steps 1–2);
 3 Tully: show the scope; 4 Tully: copy the badge; 5 the cloner reads it; 6 Tully: the key-safe code; 7 key safe
 3816; 8 take the comms key; 9 emulate at the stores reader; 10 open the wallet tracer; 11–14 the four links;
 15 open the comms closet with the key; 16 open the forensic platform; 17 the Wi-Fi tab; 18 open the case file and
@@ -674,7 +674,7 @@ Files: `tools/playtest/se/bridge-showcase-kit.jsonl` (job 1), `bridge-showcase-k
 2. Parity probe: each suspect story's `hub.topics` offers exactly the same three choice texts; `social.characters`
    is empty; the two drawers have identical lock fields; the four port maps differ only in `<s>`, name and desk.
 3. Door log: assert six seed rows, no "Finance stores" play row for Tully. Flag s3 (Dane's stores row): "NOT THIS
-   ONE", `sc5_doorlog_flagged` false. Flag s5 (the refused swipe): assert the 4-clue toast "the door log at the security desk", the
+   ONE", `sc5_doorlog_flagged` false. Flag s5 (the refused swipe): assert two "Noted" toasts, one per clue (engine question, pending P10-R2 R2), the
    four `badge` cells **server-held on the board**, and the DL8 table live (0 decided, 4 open).
 4. Tully: door log topic (cleaner lines now shown, after the flag; no disowning line yet); scope (`sc5_scope_shown`); copy the badge: the
    cloner opens after the line; assert `card_cloned` with `cardOwner: "sc5_guard"` and `sc5_cloned_guard` true;
@@ -685,8 +685,9 @@ Files: `tools/playtest/se/bridge-showcase-kit.jsonl` (job 1), `bridge-showcase-k
    present and Tully's flagged state unchanged; Tully's door-log topic now shows the disowning line.
 7. Office: drawers with the desk key: assert `item_unlocked` `method: "key"`, `sc5_forced_entry` false; take the
    recovery card and receipts: Cole `paid`, Ferro `not_paid` on the board; Ferro **decided clear**.
-8. Wallet tracer: one wrong link (dep_finance to w2): nothing written. Then the four links one at a time: after
-   each, exactly one new `money` cell **on the board** (server-held). Brack decided (Access), Dane decided clear.
+8. Wallet tracer: one wrong link (dep_finance to w2): nothing written. The kit bridge runs the tracer first, before the
+   drawers of step 7, so Cole's and Ferro's money cells are not yet held. Then the four links one at a time: the
+   tracer adds one new `money` cell per link **on the board** (server-held). Brack decided (Access), Dane decided clear.
    After the fourth link: `completionText` shows, the status reads done, and **no slot prompt** ("Which wallet…")
    appears (`"skipFinalTrace": true`, R1 M2; engine packet P10b-E15).
 9. Comms closet by key. Network log: look up all four accounts, one `device` cell each **on the board**; flag a
@@ -698,7 +699,8 @@ Files: `tools/playtest/se/bridge-showcase-kit.jsonl` (job 1), `bridge-showcase-k
 12. Debrief: four right rows; the "Why" lines and closing line in next-step wording; no note line. Assert
     `sc5_cleanup_timer` cancelled (`deduction_closed`), and no "Evidence destroyed" line.
 13. Finish: success screen "Review sent", the music event's credits with "Every call matched the evidence.",
-    `scoring: "completion"`.
+    `scoring: "completion"`. `sc5_review_sent` and the referral-outcome globals (`sc5_referral_right`, `_wrong`,
+    `_missed`) are set at Finish, not when the debrief opens: assert them after Finish.
 
 **Job 2 `showcase-kit-forced`.** Through job 1 step 4 (no key safe). Lockpick Cole's drawer: assert
 `item_unlocked` with `itemId: "sc5_cole_drawer"`, `method: "lockpick"`, the "Out of scope" hint, `sc5_forced_entry`
@@ -727,7 +729,8 @@ drawer note, the credits show "Some of it was done outside the scope." Job 1's k
   "Port's down at Iris's desk." live; `sc5_isolation_authorised` true. HaX "Put the port back": `sc5_port_sc5_finance`
   false; reopen the map: unsevered; reload: still unsevered.
 - *Game B.* No sign-offs; cut Brack's port: the modal names both missing sign-offs; `sc5_isolation_authorised` stays
-  false; finish the case: Brack's port note shows in the debrief.
+  false; finish the case: the debrief shows Brack's port note, "You blocked Owen Brack's devices from the lab Wi-Fi
+  without the client's two sign-offs: outside the scope." (keyed on `sc5_port_unauth_sc5_facilities`).
 
 **Job 5 `showcase-kit-reload`.** T10 on bootstrap and reload: mid-game with marks set, reload; marks persist, no
 `deduction_outcome_*` written. After the clean-up has faded two cells, reload: the faded state, the purged rows and
