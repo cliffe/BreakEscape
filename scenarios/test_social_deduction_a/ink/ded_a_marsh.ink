@@ -1,6 +1,7 @@
 // Fixture A, "Open evening" (deduction plan §9.2, §7.1, §7.3, §7.4): Imogen Marsh, assistant librarian.
-// A suspect. Her own words grant nothing. Her favour (§7.3): the ask is gated on her ring's cell
-// (`se_intel_a_marsh_carry_1`, from the glass) and names the reward; the hand-over needs the phone
+// A suspect. Her own words grant nothing. Her favour (§7.3): the ask is gated on her pass cell
+// (`se_intel_a_marsh_pass`, from the badge log, the same trigger and moment as Delacroix's ask, KA-R3-1)
+// and names the reward; the hand-over needs the phone
 // (`has_marsh_phone`) and carries #deduction_favour. The ink stays neutral about what the favour did:
 // the cost and the debrief line come from the case data. The tip she gives is the favour's reward
 // fact, granted by the data, not by this ink. Tone parity: one warm line (start), one guarded line
@@ -10,7 +11,7 @@
 VAR deduction_verdict_ded_a_marsh = ""
 VAR deduction_outcome_ded_a_marsh = ""
 VAR deduction_decidable_ded_a_marsh = false
-VAR se_intel_a_marsh_carry_1 = false
+VAR se_intel_a_marsh_pass = false
 VAR deduction_favour_ded_a_marsh = false
 VAR has_marsh_phone = false
 VAR marsh_asked = false
@@ -30,7 +31,7 @@ Imogen Marsh: Oh, hello! Are you a member? No? Good, members never ask me anythi
 
 = topics
 + {deduction_verdict_ded_a_marsh == ""} [How are you finding the evening?] -> small_talk
-+ {se_intel_a_marsh_carry_1 and not deduction_favour_ded_a_marsh and not marsh_asked and not deduction_closed} [Do you need anything?] -> ask_favour
++ {se_intel_a_marsh_pass and not deduction_favour_ded_a_marsh and not marsh_asked and not deduction_closed} [Do you need anything?] -> ask_favour
 + {marsh_asked and not deduction_favour_ded_a_marsh and has_marsh_phone and not deduction_closed} [Give Marsh her phone] -> favour_done
 + {deduction_verdict_ded_a_marsh == ""} [What's the oddest thing in the library?] -> oddest
 + {deduction_verdict_ded_a_marsh == ""} [Accuse Marsh. There is no taking this back.] -> accuse

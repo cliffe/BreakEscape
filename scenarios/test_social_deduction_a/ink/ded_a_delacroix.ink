@@ -6,7 +6,8 @@
 // His favour (§7.3, KA-R2-3) has the same shape as Marsh's, so asking one does not track guilt: the
 // ask is gated on one of his cells (`se_intel_a_delacroix_pass`, from the badge log) and names the
 // reward; the hand-over needs the catalogue (`has_delacroix_catalogue`) and carries #deduction_favour;
-// both choices read deduction_closed. The tip is the favour's reward fact, granted by the data.
+// both choices read deduction_closed. The tip is the favour's reward fact, granted by the data: a true
+// point about the sanctum, ahead of the player and about no guest (KA-R3-2).
 VAR deduction_verdict_ded_a_delacroix = ""
 VAR deduction_outcome_ded_a_delacroix = ""
 VAR deduction_decidable_ded_a_delacroix = false
@@ -54,16 +55,16 @@ Luc Delacroix: Once, a sermon nobody could read aloud. I sold it three times. It
 ~ delacroix_asked = true
 { has_delacroix_catalogue:
     Luc Delacroix: Would you? Is that my catalogue? It is! I left it on a shelf in the cloakroom.
-    Luc Delacroix: Hand it over and I'll tell you a secret about the archive. A small one, but true.
+    Luc Delacroix: Hand it over and I'll tell you a secret about the sanctum. A small one, but true.
 - else:
     Luc Delacroix: Would you? My sale catalogue is on a shelf in the cloakroom and the attendant has gone home.
-    Luc Delacroix: Fetch it for me and I'll tell you a secret about the archive. A small one, but true.
+    Luc Delacroix: Fetch it for me and I'll tell you a secret about the sanctum. A small one, but true.
 }
 -> hub.topics
 
 === favour_done ===
 Narrator: You hand the catalogue over. #deduction_favour
-Luc Delacroix: Thank you. As promised: the reading desk is where visiting scholars leave their notes. They forget them there.
+Luc Delacroix: Thank you. As promised: nobody comes back out of the sanctum to ask questions. Settle every account before you go in.
 -> hub.topics
 
 === accuse ===

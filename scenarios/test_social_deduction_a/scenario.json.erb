@@ -139,6 +139,7 @@
     "a_key_choice": "",
     "has_marsh_phone": false,
     "has_delacroix_catalogue": false,
+    "a_in_cloakroom": false,
     "a_lodge_suspicious": false,
     "ded_a_ally_lost": false,
     "a_thrown_out": false,
@@ -194,6 +195,12 @@
       "actions": [
         { "type": "grant_facts", "facts": ["a_okafor_pass", "a_venn_pass", "a_marsh_pass", "a_ishikawa_pass", "a_delacroix_pass"], "place": "the badge log in the archive" }
       ]
+    },
+    {
+      "id": "t_a_in_cloakroom",
+      "on": "room_entered:a_cloakroom",
+      "once": true,
+      "actions": [ { "type": "set_global", "key": "a_in_cloakroom", "value": true } ]
     },
     {
       "id": "t_a_coat_venn",
@@ -872,8 +879,8 @@
         "source": "ded_a_marsh"
       },
       "a_delacroix_tip": {
-        "text": "Delacroix says visiting scholars leave their notes on the archive's reading desk.",
-        "label": "Delacroix: a tip about the archive",
+        "text": "Delacroix says nobody comes back out of the sanctum to ask questions: settle every account before going in.",
+        "label": "Delacroix: a tip about the sanctum",
         "subject": "ded_a_delacroix",
         "source": "ded_a_delacroix"
       }
@@ -958,7 +965,7 @@
       },
       "favours": {
         "ded_a_marsh": {
-          "unlockFact": "a_marsh_carry_1",
+          "unlockFact": "a_marsh_pass",
           "room": "a_cloakroom",
           "item": "a_marsh_phone",
           "reward": [ { "type": "grant_fact", "fact": "a_marsh_tip" } ],
@@ -973,7 +980,8 @@
           "room": "a_cloakroom",
           "item": "a_delacroix_catalogue",
           "reward": [ { "type": "grant_fact", "fact": "a_delacroix_tip" } ],
-          "debriefLine": "You fetched Delacroix's catalogue before clearing him. This time it was only a catalogue."
+          "debriefLine": "You fetched Delacroix's catalogue before clearing him. This time it was only a catalogue.",
+          "_why": "Unused while Delacroix is clear: the debrief lists favours for guilty suspects only (plan §3.10, §6.7). Kept so both favours have the same shape (KA-R3-4)."
         }
       },
       "tamperText": "Someone has been at the evidence, and a clue is gone. The case file shows what was lost.",

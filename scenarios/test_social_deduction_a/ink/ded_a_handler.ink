@@ -9,6 +9,8 @@
 // - key_seen: the unique-item choice (§7.8), stored in a_key_choice. An event mapping can open it
 //   directly, so it reads deduction_closed at its top too (KA-R2-1). Confront and seize are verdicts
 //   (a phone verdict names the suspect); follow is not. The knot names Okafor and ships whole (§13.8).
+// - key_seen, close_check and thrown_out put the reversible choice first (KA-R3-3): an unasked prompt
+//   never offers an instant verdict or close as its first option.
 // - close_check and thrown_out: warned closes, each with a "Not yet" sibling (DL12). #unlock_door and
 //   #set_global come before #verdict_close on the line (DL12).
 VAR a_key_sighted = false
@@ -52,6 +54,10 @@ Stay sharp, and keep your drink in your hand. Nobody suspects someone holding a 
     -> after_close
 }
 That's the brass key on the lecture hall feed, and Okafor is slipping it into her pocket. There's only one. Your call.
++ [Leave her be and watch where she goes]
+    ~ a_key_choice = "follow"
+    Watching, then. She still needs naming before the night is out.
+    -> hub
 + [Confront her now. This can't be taken back.]
     ~ a_key_choice = "confront"
     Then go and face her down. I'll be listening. #verdict:accuse:ded_a_okafor
@@ -60,31 +66,27 @@ That's the brass key on the lecture hall feed, and Okafor is slipping it into he
     ~ a_key_choice = "seize"
     Consider it done. She won't leave the building with it. #verdict:act:ded_a_okafor
     -> key_after
-+ [Leave her be and watch where she goes]
-    ~ a_key_choice = "follow"
-    Watching, then. She still needs naming before the night is out.
-    -> hub
 
 === key_after ===
 + [Go on] -> hub
 
 === close_check ===
 Once you go in, you can't come back out to question anyone. Anyone you haven't named stays free.
-+ [Go in]
-    Opening the sanctum now. Mind the candles. #unlock_door:a_sanctum #verdict_close
-    -> after_close
 + [Not yet, I want to check something]
     Take your time. The candles will keep.
     -> hub
++ [Go in]
+    Opening the sanctum now. Mind the candles. #unlock_door:a_sanctum #verdict_close
+    -> after_close
 
 === thrown_out ===
 You've burned the evening. They know what you're asking, and they've stopped smiling. Get out now?
-+ (get_out) [Get out]
-    Out you come. Side door, then don't look back. #set_global:a_got_out:true #verdict_close
-    -> after_close
 + [Not yet]
     Your neck. Message me when you've had enough.
     -> hub
++ (get_out) [Get out]
+    Out you come. Side door, then don't look back. #set_global:a_got_out:true #verdict_close
+    -> after_close
 
 === after_close ===
 { thrown_out.get_out:
