@@ -402,6 +402,60 @@ test('M1: a click that walked out of range while it waited sends nothing', async
     assert.equal(unlocks.length, 0);
 });
 
+// A claim the test settles by hand, put straight on the doorway entry.
+function manualClaim() {
+    let settle;
+    const claim = new Promise((r) => { settle = r; });
+    D.doorwayOps.set('kitchen|office', { playerAt: 0, preLoad: null, npcClaim: claim });
+    return settle;
+}
+
+test('n1: a second click during the claim wait joins it: one sound, one unlock', async () => {
+    const w = clickWorld({ loaded: true });
+    const settle = manualClaim();
+    const first = window.handleDoorInteraction(w.sprite);
+    await sleep(30);
+    const second = window.handleDoorInteraction(w.sprite);
+    await sleep(30);
+    assert.equal(plays.filter(p => p[0] === 'lock').length, 1, 'the joined click made no second sound');
+    settle();
+    await Promise.all([first, second]);
+    assert.equal(unlocks.length, 1, 'one handleUnlock, not two');
+    // the flag is released: a later click waits and sounds again
+    const settle2 = manualClaim();
+    const third = window.handleDoorInteraction(w.sprite);
+    await sleep(30);
+    assert.equal(plays.filter(p => p[0] === 'lock').length, 2, 'a fresh wait sounds once more');
+    settle2();
+    await third;
+});
+
+test('n2: an entry pruned during the wait is re-fetched and re-stamped fresh', async () => {
+    const w = clickWorld({ loaded: true });
+    const settle = manualClaim();
+    const click = window.handleDoorInteraction(w.sprite);
+    await sleep(30);
+    D.doorwayOps.delete('kitchen|office');   // pruned while the click waited
+    settle();
+    await click;
+    const e = D.doorwayOps.get('kitchen|office');
+    assert.ok(e, 'the entry was re-created');
+    assert.ok(Date.now() - e.playerAt < 1000, 'and stamped fresh');
+});
+
+test('nit: a click that walks out of range during the wait clears its own stamp', async () => {
+    const w = clickWorld({ loaded: true });
+    const settle = manualClaim();
+    const click = window.handleDoorInteraction(w.sprite);
+    await sleep(30);
+    assert.ok(D.doorwayOps.get('kitchen|office').playerAt > 0, 'stamped while waiting');
+    window.player.x = 5000;
+    settle();
+    await click;
+    assert.equal(D.doorwayOps.get('kitchen|office').playerAt, 0, 'stamp cleared');
+    assert.equal(unlocks.length, 0);
+});
+
 test('m1: a claim that ends with the sprite adopted into a gate sends the click down the gate path', async () => {
     const w = clickWorld();   // room unloaded
     const outcomes = [];

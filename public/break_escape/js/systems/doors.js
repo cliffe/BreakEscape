@@ -680,16 +680,23 @@ async function handleDoorInteraction(doorSprite) {
     let clickSounded = false;
     if (!props.gate && !gateGroup && props.locked === false) {
         opEntry = doorwayEntry(props);
-        opEntry.playerAt = Date.now();
+        const myStamp = Date.now();
+        opEntry.playerAt = myStamp;
         if (opEntry.npcClaim) {
+            // A second click while one is already waiting joins that wait: no second sound, no second unlock
+            if (doorSprite._claimWaitInFlight) return;
+            doorSprite._claimWaitInFlight = true;
             // Feedback first: the wait can be long. Bounded: a stalled request must not kill the doorway.
             try { window.playUISound?.('lock'); clickSounded = true; } catch (e) { /* no audio */ }
-            await raceWait(opEntry.npcClaim, PLAYER_OPEN_WAIT_MS);
+            try { await raceWait(opEntry.npcClaim, PLAYER_OPEN_WAIT_MS); }
+            finally { doorSprite._claimWaitInFlight = false; }
             // the NPC opened it (this sprite or its twin): no second handshake, no second open
             if (doorSprite.doorProperties?.open === true || doorSprite.active === false) return;
             // he may have walked off while he waited
             if (Phaser.Math.Distance.Between(player.x, player.y, doorSprite.x, doorSprite.y) > DOOR_INTERACTION_RANGE) {
                 console.log('Door too far to interact (after waiting on an NPC)');
+                // drop this click's stamp so NPCs stop deferring to a click that went nowhere
+                if (opEntry.playerAt === myStamp) opEntry.playerAt = 0;
                 return;
             }
             // the NPC's run may have adopted this sprite into a gate: take the gate path below
