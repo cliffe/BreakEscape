@@ -172,6 +172,7 @@ Same voice, model and style as above (Sulafat, gemini-3.8-flash-tts, en-GB, `too
 |---|---|---|---|---|---|
 | v12 | Attackers try one password firm-wide. Weak ones open. | 4.992 | 4.56 | FAIL (0.43 s over); one re-roll 4.680, still over (kept in `Sulafat/spare_try1/` is the first take) | -15.5 |
 | v12r | Attackers try one password firm-wide. | 3.504 | 4.56 | pass, USE THIS (script reserve; caption becomes "Attackers try one password" / "firm-wide.") | -15.6 |
+| v12s | Attackers often run password attacks at scale. | 3.384 | 4.56 | pass, 2.07 w/s, first take (r4, 1 Dec 2026, owner round 7 replaces v12r; caption "Attackers often run" / "password attacks at scale."; not transcribed, no tool) | -15.7 |
 | v15 | Now defend the firm. | 1.920 | 2.28 | pass | -16.0 |
 | v16 | IT spots it. Then come the lockout alerts. | 3.744 | 4.56 | pass | -16.3 |
 | v17 | A different password for every account. None off the website. | 4.368 | 5.70 | pass | -16.4 |

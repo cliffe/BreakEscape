@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sorts a train's changed files into a check tier for train-check.sh. Reads one repo-relative path per
 # line on stdin (git diff --name-only main...HEAD), run from the repo root, and prints one line:
-#   light <why>   every file is prose or a video tool: markdown outside the code folders, or tools/video/
+#   light <why>   every file is prose, a video tool or a handover file: markdown outside the code folders,
+#                 tools/video/, or tmp/handover/
 #   tts <why>     every file is light or voice audio (tts_cache/), and at least one is audio
 #   full <why>    anything else, an empty list, or a file whose path or name a test mentions
 # A file counts as light or tts only when no test, script or tool names it (its path or its file name),
@@ -28,20 +29,24 @@ mentioned() {
   return 1
 }
 
-n=0; audio=0; video=0
+n=0; audio=0; video=0; handover=0
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   n=$((n + 1))
   case "$f" in
     tts_cache/*) audio=$((audio + 1)); continue ;;
     tools/video/*) kind=video ;;
+    # Session handover notes, review-page sources and proof evidence: written by agents and proof scripts,
+    # read by no test or code (a test or script naming the exact file still sends it to full, below).
+    tmp/handover/*) kind=handover ;;
     *.md) if [[ "$f" =~ $CODE_DIRS ]]; then echo "full $f is markdown in a code folder"; exit 0; fi; kind=md ;;
     *) echo "full $f needs the full check"; exit 0 ;;
   esac
-  if [ "$kind" = md ] && mentioned "$f"; then echo "full $f is named by a test or script"; exit 0; fi
+  if [ "$kind" != video ] && mentioned "$f"; then echo "full $f is named by a test or script"; exit 0; fi
   [ "$kind" = video ] && video=$((video + 1))
+  [ "$kind" = handover ] && handover=$((handover + 1))
 done
 
 if [ "$n" -eq 0 ]; then echo "full no changed files against the base"; exit 0; fi
-if [ "$audio" -gt 0 ]; then echo "tts $n files: $audio voice audio, $video video tool, $((n - audio - video)) markdown"; exit 0; fi
-echo "light $n files: $video video tool, $((n - video)) markdown"
+if [ "$audio" -gt 0 ]; then echo "tts $n files: $audio voice audio, $video video tool, $handover handover, $((n - audio - video - handover)) markdown"; exit 0; fi
+echo "light $n files: $video video tool, $handover handover, $((n - video - handover)) markdown"
