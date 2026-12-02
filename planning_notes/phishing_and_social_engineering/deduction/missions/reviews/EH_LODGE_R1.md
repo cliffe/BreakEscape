@@ -1021,3 +1021,20 @@ and a witness walk.
 | **Total new** | **8** |
 | R3 findings | B1 holds on the server (residues N1, n1); M1 holds; M2 holds on the engine (residues N3, n2, n3); r1 to r4, r6 hold; r5 holds only with N2's object type |
 | DL8 | Confirmed by hand: 11 opening facts, 2 clear, 0 guilty, 3 open |
+
+## Round 4 outcomes
+
+Revision: `EH_LODGE_PLAN.md` rev 4 (commit "EH lodge plan: R4 revision"). Section numbers are rev 4's.
+
+| Finding | Outcome | Where and why |
+|---|---|---|
+| **N1** onClose condition grammar | Fixed as proposed | §8.2: `"condition": "globalVars.eh_sea_door_known"`; the server's grammar quoted from `action_condition.rb:9-14` (read at `deduction_case.rb:534`). §10.2 rewritten as exact condition strings (`=== 0 && … >= 1`, no `==`); §10.3 export mirrors are one `set_global` per value with grammar conditions; §10.1's board conditions written the same way. Lint gap noted as X14 in §15 (`reviews/lints_extra.md`); until it lands, §5.3 condition 5 checks every server-run condition by hand |
+| **N2** phone type | Fixed as proposed | §5.2: both phones `type: "phone"`, not takeable, `locked`, `lockType: "pin"`, clues in `contents`, no `phoneId`/`npcIds`/`text`/`voice`/`callId`; the container branch (`interactions.js:1957`) runs before phone-chat. D22 asks the owner whether the feed should also show (recommend no; engine change) |
+| **N3** silent lever | Fixed, three parts, plus the fun ideas | §6.1: every lever item's `observations` names owner and destination; one pickup bark per voice on `npc_picked_up:<itemId>` (`npc-needs.js:3894`), lines in the table; every `accepts` object is plain furniture nobody `use`s. Lever menu of three for every suspect: carry, hand-over (Gwen or Kwame; a hidden copy revealed by `revealOnGlobal`, `core/rooms.js:3084-3123`, the player's copy removed by a trigger's `remove_item`), and the shared plate magnet (a `snack` need for all five). Pairs per shared room (bar, library, office and AV), one line for every pair (§14). Owner decision D21 |
+| n1 onClose timing | Fixed | §8.2 says "at the debrief's Finish" and walks what the player sees: Go below → phone closes → debrief opens after 1 s idle (`deduction-runtime.js:779-800`) → Finish is the only way out (× and Esc run it too, `deduction-view.js:522-526`) → doors unlock with two hint toasts → walk down. §5.3 condition 5 adds: `lodge_case_solved` not a `missionConclusion` task, no `onClose` credits; an end-to-end check both ways down |
+| n2 no cross-room carry ships | Fixed | §6.1 "The first build slice": Menon's clicker hall → foyer with a needs trace before any other lever; if refused, stop and report, and the plate carries the lever role for all five |
+| n3 ±25 % parity | Fixed | Every carry now crosses one door each way (Oduya's display case moved to the hall, Wrona's tide board to the terrace). Parity is by route count and kind (one carry, one hand-over, the plate), with a one-door band of 20 to 40 s; a time is fixed by moving the `accepts` object within its room, never the route |
+| n4 lectern busy | Fixed | §3: the lecture is a recording, no speaker NPC; the `accepts` is a side table beside the lectern |
+| n5 repeatable | Fixed | §6.1 "Repeatable" (`_npcPlacedBy`, `npc-needs.js:6398`); hand-over once per item, carry as often as wanted |
+| DL8 recheck | Passes, unchanged | §5.3, with X11 landed (3397e43a7): a locked `phone` or `laptop` is closed even if a route names it. Rev 4's moves (phone type, item text, barks, hand-over copies, the plate, moved `accepts` objects, `onClose` hints) grant nothing and give no code: 11 facts, 2 clear, 0 guilty, 3 open. New condition 8: no locked device has a `triggerOnInteract` (fires before the lock, `interactions.js:1108-1205`; DL25 warns, X13 will error) |
+| §17 and §18 | Updated | D21 (lever menu) and D22 (phone feed) in plain words; two settled lines (doors at Finish, plain phones). §18 adds two-door carries, a dead-drop hint, a walking hand-over, the phone feed and per-person magnets |
