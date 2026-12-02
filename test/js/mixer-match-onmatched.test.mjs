@@ -59,3 +59,19 @@ test('the already-solved restore writes the onMatched globals too (change-only, 
     delete globalThis.__traced;
     assert.deepEqual(writes.sort(), [['matched_a', true], ['matched_b', true]]);
 });
+
+test('P10b-E15: default asks the final step; skipFinalTrace completes after the links, onTraced once', () => {
+    const b = make({ onTraced: 'traced' });
+    b.selected = 'a'; b.tryLink('a_ok'); b.selected = 'b'; b.tryLink('b_ok');
+    assert.equal(b.traced, false);
+    assert.deepEqual(writes, []);
+    const s = (sw) => { const x = new MixerMatchBoard({}, { ...md(sw), skipFinalTrace: true }); x.render = () => {}; writes.length = 0; return x; };
+    const k = s({ onTraced: 'traced' });
+    k.selected = 'a'; k.tryLink('a_ok');
+    assert.equal(k.traced, false);
+    k.selected = 'b'; k.tryLink('b_ok');
+    assert.equal(k.traced, true);
+    assert.deepEqual(writes, [['traced', true]]);
+    k.nameSlot('4471');
+    assert.equal(writes.length, 1);
+});

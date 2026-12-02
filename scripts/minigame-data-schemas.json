@@ -468,6 +468,7 @@
       "deposits",
       "withdrawals",
       "slotLabel",
+      "skipFinalTrace",
       "filesLabel",
       "completionText"
     ]
