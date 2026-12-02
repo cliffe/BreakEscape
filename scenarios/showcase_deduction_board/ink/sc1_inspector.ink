@@ -8,6 +8,8 @@ VAR sc1_dace_briefed = false
 VAR sc1_inspector_here = false
 VAR sc1_study_seen = false
 VAR deduction_closed = false
+// Synced scenario global.
+VAR deduction_solved = false
 VAR se_intel_sc1_partner_at_nine = false
 VAR deduction_decidable_sc1_niece = false
 VAR deduction_decidable_sc1_partner = false
@@ -108,9 +110,13 @@ Right. Message me if anything turns up. Keep everyone away from their cars. #exi
 -> hub.topics
 
 === after_close ===
-It's with me now. You did the hard part. Go and get some sleep.
 { not se_intel_sc1_partner_at_nine:
     For the file: Thorne was at the end of that corridor at nine. #grant_fact:sc1_partner_at_nine
+}
+{ deduction_solved:
+    You did the hard part. Go and get some sleep.
+- else:
+    It's with me now. I'll do what I can.
 }
 + [Goodnight, Inspector.]
     Goodnight. Lock up behind me. #exit_conversation

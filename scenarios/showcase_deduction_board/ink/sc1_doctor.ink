@@ -18,7 +18,7 @@ Dr Edwin Lark: Yes? Ask away. The road isn't going anywhere, and neither am I.
 
 === ask_nine ===
 Dr Edwin Lark: Somewhere about the house. Doctors never wear a watch to dinner; it makes the guests nervous.
-Dr Edwin Lark: Ask the garden album. The house's tablet photographs everything that moves.
+Dr Edwin Lark: Ask the garden album. Everyone's photos end up on the house's tablet.
 -> hub.topics
 
 === ask_own ===

@@ -478,3 +478,7 @@ None.
 | Minor | 4 | R3-m1 (after_close text), R3-m2 (debrief place wording), R3-m3 (log ignores the player's entry), R3-m4 (Lark's tablet line) |
 | R2 fixed | 8 of 8 | M1, M2, M3, m1 to m5 |
 | R1 carried open | 3 | m2 arrival delay (engine), m3 screenshot, m9 schema (X20) |
+
+## Round 3 outcomes
+
+Round 3 outcomes: loop closed after round 3 (0B/0M). m1 Dace after_close rewritten (deduction_solved VAR, grant before goodbye); m2 route place is now "the garden photo, by elimination"; m3 keypad screen and log say "before you: 21:01"; m4 Lark says "Everyone's photos end up on the house's tablet". Validator 0 errors, dialoguelint none, inkcheck and loopcheck clean. Blind read (fresh Sonnet): Niece 2, Cook 3, Thorne 6, Lark 6; no hard fact; four guest shapes identical.
