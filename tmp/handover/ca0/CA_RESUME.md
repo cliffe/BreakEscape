@@ -2560,3 +2560,9 @@ QUEUED by BE0: T499 = kit fix 3bada1875 then art cff1f8514 (after T497/T498).
 LANDED: T496 ca02 Q2 sentences (main 71ae76eaa).
 NEXT after reset (3 Dec): character pipelines for kofi_mensah/ross_garside/craig_pickering/samira_nawaz from picked busts (b04/b01/b04/b04, state tmp/pixellab/<key>/ in b-ca-art-r8); four talk-init options per character go to the owner via BE0 before visemes; then walk atlas stock six + seated; then wire into ca16/ca20 replacing placeholders. ca13 trailer r9 later: un-hide paste-line text in t02 take.
 - ca13 agent 6 ad0ff7959: S inject proofs PASS (CA0 looked at 05 card, 15 check source). Agent 7 (Sonnet) running: Q3->Quarter 3 if unvoiced (pixel font reads 03), Done badge only after card decision (if plan agrees), remaining proofs (close-guard re-shot, S debrief, plain, skip-send, D desk, test station), final checks.
+
+## APPEND 2 Dec late (after compaction)
+- T499 landed (main c25a36a91: kit fix 3bada1875 + art cff1f8514).
+- ca16-owner: merged main twice (second merge 36663f42d includes T499). Validator 0 errors, drift 0, tree clean. test-js + full Rails running in bg (logs SCR/ca16owner_{js,rails}_3666.log). Send hash to BE0 when green; q8 natural proof PASS (15099 line shown, control 15065 none).
+- ca13: agent 7 stopped at 370b1f4b9 (Quarter 3; Summarise Done after decision; S1-S4, D1-D2 PASS). Agent 8 (Sonnet, a92a1310c1a94d707) running: Draft Done only after send/skip (CA0 decision), S DC line, station_assistant_guard live, D reopen, merge main, full checks. Then I review screenshots, send hash.
+- proof5 agent ab085eb0249d182e1 still running (b-proof5); its hash goes after ca16-owner.
