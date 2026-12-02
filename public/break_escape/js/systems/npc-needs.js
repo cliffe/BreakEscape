@@ -5845,6 +5845,60 @@ export function createEngineWorld() {
             }
             return { x: obj.x, y: obj.y + TILE };
         },
+        // Open-room trips (plan 2.4). The door of a shut, unloaded room that a loaded room holds: a
+        // sprite in a loaded room's doorSprites whose connectedRoom is `roomId`, still shut, unlocked,
+        // not a gate and with no second step. The cell is one tile in from the door on the loaded side.
+        // Nearest by path length among the doors this NPC can reach; null when none.
+        knownRoomDoor(id, roomId) {
+            const pm = W().pathfindingManager;
+            const pos = this.npcPos(id);
+            if (!pm?.findNearestWalkableWorldCell || !pos) return null;
+            if (W().gameScenario?.rooms?.[roomId]?.secondStep) return null;
+            const back = { north: [0, 1], south: [0, -1], east: [-1, 0], west: [1, 0] };
+            let best = null;
+            for (const [rid, room] of Object.entries(W().rooms || {})) {
+                for (const sp of room?.doorSprites || []) {
+                    const p = sp?.doorProperties;
+                    if (!p || p.connectedRoom !== roomId || (p.roomId || rid) === roomId) continue;
+                    if (sp.active === false || p.open === true || p.locked !== false || p.secondStep) continue;
+                    if (p.gate || W().doorGates?.isGate?.(sp)
+                        || W().doorGates?.groupAtPosition?.(p.worldX ?? sp.x, p.worldY ?? sp.y, p.direction)) continue;
+                    const wx = p.worldX ?? sp.x, wy = p.worldY ?? sp.y;
+                    const b = back[p.direction] || [0, 0];
+                    const cell = pm.findNearestWalkableWorldCell(wx + b[0] * TILE, wy + b[1] * TILE, 1);
+                    if (!cell) continue;
+                    const len = this.routeLength(pos, cell);
+                    if (len == null) continue;
+                    if (!best || len < best.len) best = { len, d: { fromRoom: p.roomId || rid, roomId, x: wx, y: wy, cell: { x: cell.x, y: cell.y } } };
+                }
+            }
+            return best ? best.d : null;
+        },
+        // The handle { state: 'pending' | 'opened' | 'refused', why, openedAt, seqAtOpen }. It re-finds
+        // the sprite from the descriptor now (the player may have opened the door since), then asks
+        // window.openRoomForNpc (doors.js). openedAt is the needs clock; seqAtOpen is sampled after the
+        // door has opened, so a rebuild the open itself caused does not count (plan 2.4).
+        openRoomForNpc(door, id) {
+            const h = { state: 'pending', why: null, seqAtOpen: null, openedAt: null, npcId: id };
+            const clock = () => W().npcNeedsSystem?.clockMs ?? 0;
+            const settle = (ok, why) => {
+                h.state = ok ? 'opened' : 'refused';
+                h.why = why;
+                if (ok) { h.openedAt = clock(); h.seqAtOpen = this.gridSeq(); }
+            };
+            const room = door && W().rooms?.[door.fromRoom];
+            const sprite = (room?.doorSprites || []).find(sp => sp?.doorProperties?.connectedRoom === door.roomId
+                && (sp.doorProperties.roomId || door.fromRoom) === door.fromRoom
+                && (sp.doorProperties.worldX ?? sp.x) === door.x && (sp.doorProperties.worldY ?? sp.y) === door.y)
+                || (room?.doorSprites || []).find(sp => sp?.doorProperties?.connectedRoom === door.roomId);
+            if (!sprite) { settle(!!room, room ? 'already_open' : 'no_door'); return h; }
+            if (typeof W().openRoomForNpc !== 'function') { settle(false, 'no_door'); return h; }
+            Promise.resolve(W().openRoomForNpc(sprite, id)).then(
+                r => settle(!!r?.ok, r?.why || (r?.ok ? 'opened' : 'server')),
+                () => settle(false, 'server'));
+            return h;
+        },
+        gridSeq() { return W().pathfindingManager?.gridSeq ?? 0; },
         // The world path grid is built (npc-pathfinding.js): before it, findWorldPath answers null
         // and approachCell finds no cell, so the needs layer waits rather than park. No
         // pathfinding manager at all reads as ready, as reachable() treats it.
