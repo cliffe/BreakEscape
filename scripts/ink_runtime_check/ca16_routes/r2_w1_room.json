@@ -1,0 +1,113 @@
+{
+  "globals": {
+    "ca16_w1_on": true,
+    "ca16_w1_live": true,
+    "ca16_room_live": true
+  },
+  "steps": [
+    {
+      "note": "Both W1 barks and the pool lines"
+    },
+    {
+      "bark": {
+        "npc": "craig",
+        "event": "room_entered:open_plan",
+        "has": "stick"
+      }
+    },
+    {
+      "bark": {
+        "npc": "samira",
+        "event": "room_entered:open_plan",
+        "has": "take this"
+      }
+    },
+    {
+      "expect": {
+        "ca16_saw_samira_call": true
+      }
+    },
+    {
+      "talk": "craig"
+    },
+    {
+      "said": [
+        "Water's warm"
+      ]
+    },
+    {
+      "talk": "samira",
+      "picks": [
+        "Ask how"
+      ]
+    },
+    {
+      "said": [
+        "Hi.",
+        "Bit of a week"
+      ]
+    },
+    {
+      "choices": {
+        "has": [
+          "Leave her"
+        ],
+        "lacks": [
+          "suspic",
+          "report",
+          "worried",
+          "accuse"
+        ],
+        "count": 1
+      }
+    },
+    {
+      "talk": "samira",
+      "picks": [
+        "Leave her"
+      ]
+    },
+    {
+      "expect": {
+        "ca16_samira_asked": true
+      }
+    },
+    {
+      "talk": "samira"
+    },
+    {
+      "said": [
+        "Thanks again"
+      ]
+    },
+    {
+      "pool": {
+        "npc": "craig",
+        "id": "ca16_open_plan"
+      }
+    },
+    {
+      "pool": {
+        "npc": "sofia",
+        "id": "ca16_open_plan"
+      }
+    },
+    {
+      "pool": {
+        "npc": "samira",
+        "id": "ca16_open_plan"
+      }
+    },
+    {
+      "said": [
+        "Is it Friday yet",
+        "Anyone want a brew",
+        "Just topping up my water",
+        "Back in a minute"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

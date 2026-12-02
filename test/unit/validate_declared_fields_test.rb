@@ -18,6 +18,19 @@ class ValidateDeclaredFieldsTest < ActiveSupport::TestCase
     assert schema.dig('definitions', 'item', 'properties', 'emptyText'), 'item.emptyText declared'
   end
 
+  test 'the schema declares the five ask-cue eventMapping keys with the engine types' do
+    schema = JSON.parse(File.read(File.join(ROOT, 'scripts/scenario-schema.json')))
+    props = schema.dig('definitions', 'eventMapping', 'properties')
+    { 'whenPerceivable' => 'boolean', 'askCue' => 'boolean', 'askCueQuiet' => 'boolean',
+      'askCueUntil' => 'string', 'askCueMs' => 'number' }.each do |key, type|
+      assert_equal type, props.dig(key, 'type'), "eventMapping.#{key}"
+    end
+  end
+
+  test 'no unknown-field warning for the ask-cue keys in ca16' do
+    refute_match(/unknown field '(whenPerceivable|askCue|askCueUntil|askCueMs|askCueQuiet)'/, validator_output('ca16_insider_risk'))
+  end
+
   test 'no unknown-field warning for emptyText (m02) or timer onceOnly (m02, m04)' do
     %w[m02_ransomed_trust m04_critical_failure].each do |m|
       out = validator_output(m)

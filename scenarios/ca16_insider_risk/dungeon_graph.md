@@ -2,26 +2,26 @@
 
 # ca16_insider_risk — Scenario Graph Reference
 
-You're on an authorised exercise at Quayholt Insurance, a fictional firm. A colleague is leaving on Friday and the office is talking. Your job is not to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict on anyone. First you make this week's calls and see where each led; then a fair way to raise a concern, and a short set of messages. Only the set is scored.
+You're on a training exercise at Quayholt Insurance. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague is leaving on Friday and the office is talking. Your job is not to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict on anyone. First you make this week's calls and see where each led, then take the seat of whoever sent the offer; after that, a fair way to raise a concern, and a short set of messages. Only the set is scored.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Story aims | 2 |
+| Total tasks | 4 (3 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 0 |
-| Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 1 / 0 |
+| Rooms | 2 |
+| Puzzle graph nodes / edges | 2 / 1 |
+| Story graph nodes / edges | 3 / 1 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**episode world beat → Out in the office**
 
 ## How to Read These Diagrams
 
@@ -70,9 +70,11 @@ flowchart TD
   node_start --> training_room
 
   training_room("Training Room")
+  open_plan("Open-Plan Office")
 
+  training_room --> open_plan
 
-  class training_room room
+  class training_room,open_plan room
   class node_start start
 ```
 
@@ -99,9 +101,13 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   aim_leaver_week_aim{{"Handle the leaver week"}}
+  aim_leaver_desk_aim{{"Out in the office"}}
+  story_episode_world_beat>"episode world beat"]
 
+  story_episode_world_beat -.->|unlockAim| aim_leaver_desk_aim
 
   class aim_leaver_week_aim aim
+  class aim_leaver_desk_aim,story_episode_world_beat critical
 ```
 
 ## Story + Puzzle (Integrated)
@@ -129,12 +135,18 @@ flowchart TD
   node_start(("▶"))
   node_start --> training_room
 
-  aim_leaver_week_aim{{"Handle the leaver week"}}
   training_room("Training Room")
+  open_plan("Open-Plan Office")
+  aim_leaver_week_aim{{"Handle the leaver week"}}
+  aim_leaver_desk_aim{{"Out in the office"}}
+  story_episode_world_beat>"episode world beat"]
 
+  training_room --> open_plan
+  story_episode_world_beat -.->|unlockAim| aim_leaver_desk_aim
 
+  class training_room,open_plan room
   class aim_leaver_week_aim aim
-  class training_room room
+  class aim_leaver_desk_aim,story_episode_world_beat critical
   class node_start start
 ```
 
@@ -164,9 +176,11 @@ flowchart TD
   node_start --> training_room
 
   training_room("Training Room")
+  open_plan("Open-Plan Office")
 
+  training_room --> open_plan
 
-  class training_room room
+  class training_room,open_plan room
   class node_start start
 ```
 
@@ -196,14 +210,64 @@ flowchart TD
   node_start --> training_room
 
   training_room("Training Room")
+  open_plan("Open-Plan Office")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_anjali_rao_2("Anjali Rao")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_kit_ca16_pc_3{"Niamh's PC"}
+  rc_kit_ca16_binders_4{"Binders"}
+  rc_npc_anjali_rao_5("Anjali Rao")
+  rc_npc_darren_price_6("Darren Price")
+  rc_npc_niamh_doherty_7("Niamh Doherty")
+  rc_npc_ross_garside_8("Ross Garside")
+  rc_ca16_ross_mug_9{"Ross's mug"}
+  rc_ca16_ross_photo_10{"Photo"}
+  rc_ca16_ross_usb_11{"USB stick (account notes)"}
+  rc_ca16_ross_pass_12{"Ross's pass"}
+  rc_ca16_ross_notes_13{"Handover notes"}
+  rc_ca16_ross_box_14{"Ross's box"}
+  rc_ca16_ross_box_sealed_15{"Ross's box (sealed)"}
+  rc_ca16_handover_folder_16{"Handover folder"}
+  rc_ca16_it_returns_17{"IT and security returns"}
+  rc_ca16_conf_waste_18{"Confidential waste"}
+  rc_ca16_client_list_19{"Client list (spare copy)"}
+  rc_ca16_op_cooler_20{"Water cooler"}
+  rc_ca16_op_pc_samira_21{"Samira's PC"}
+  rc_ca16_op_pc_sofia_22{"Sofia's PC"}
+  rc_npc_ross_garside_23("Ross Garside")
+  rc_npc_craig_pickering_24("Craig Pickering")
+  rc_npc_samira_nawaz_25("Samira Nawaz")
+  rc_npc_sofia_marchetti_26("Sofia Marchetti")
 
+  training_room --> open_plan
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_anjali_rao_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_kit_ca16_pc_3
+  training_room --> rc_kit_ca16_binders_4
+  training_room --> rc_npc_anjali_rao_5
+  training_room --> rc_npc_darren_price_6
+  training_room --> rc_npc_niamh_doherty_7
+  training_room --> rc_npc_ross_garside_8
+  open_plan --> rc_ca16_ross_mug_9
+  open_plan --> rc_ca16_ross_photo_10
+  open_plan --> rc_ca16_ross_usb_11
+  open_plan --> rc_ca16_ross_pass_12
+  open_plan --> rc_ca16_ross_notes_13
+  open_plan --> rc_ca16_ross_box_14
+  open_plan --> rc_ca16_ross_box_sealed_15
+  open_plan --> rc_ca16_handover_folder_16
+  open_plan --> rc_ca16_it_returns_17
+  open_plan --> rc_ca16_conf_waste_18
+  open_plan --> rc_ca16_client_list_19
+  open_plan --> rc_ca16_op_cooler_20
+  open_plan --> rc_ca16_op_pc_samira_21
+  open_plan --> rc_ca16_op_pc_sofia_22
+  open_plan --> rc_npc_ross_garside_23
+  open_plan --> rc_npc_craig_pickering_24
+  open_plan --> rc_npc_samira_nawaz_25
+  open_plan --> rc_npc_sofia_marchetti_26
 
-  class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_anjali_rao_2 npc
+  class training_room,open_plan room
+  class rc_training_kiosk_1,rc_kit_cooler_2,rc_kit_ca16_pc_3,rc_kit_ca16_binders_4,rc_ca16_ross_mug_9,rc_ca16_ross_photo_10,rc_ca16_ross_usb_11,rc_ca16_ross_pass_12,rc_ca16_ross_notes_13,rc_ca16_ross_box_14,rc_ca16_ross_box_sealed_15,rc_ca16_handover_folder_16,rc_ca16_it_returns_17,rc_ca16_conf_waste_18,rc_ca16_client_list_19,rc_ca16_op_cooler_20,rc_ca16_op_pc_samira_21,rc_ca16_op_pc_sofia_22 item
+  class rc_npc_anjali_rao_5,rc_npc_darren_price_6,rc_npc_niamh_doherty_7,rc_npc_ross_garside_8,rc_npc_ross_garside_23,rc_npc_craig_pickering_24,rc_npc_samira_nawaz_25,rc_npc_sofia_marchetti_26 npc
   class node_start start
 ```

@@ -675,3 +675,59 @@ test('Eat on dispensed food consumes it with the eating sound, at full health', 
     assert.deepEqual(used, [sprite]);
     assert.match(notes[0], /eat the pizza/i);
 });
+
+// ---- receptacles: "Put in <label>" sits just before "Drop here" (ca16 desk boxes) ----
+const REC = (id, label, distance) => ({ id, label, distance });
+const mug = () => held({ id: 'ca16_ross_mug', type: 'ca16_ross_mug', name: 'Ross\'s mug', droppable: true, needsTag: 'ca16_desk_item' });
+
+test('Put in entries come just before Drop here, in the order given (nearest first)', () => {
+    const el = mug();
+    const base = labels(inventoryMenuFor(el, { inventoryItems: items, dropBlocked: null, receptacles: [] }));
+    assert.deepEqual(base, ['Drop here', 'Examine']);
+    const entries = inventoryMenuFor(el, {
+        inventoryItems: items, dropBlocked: null,
+        receptacles: [REC('ca16_ross_box', "Ross's box"), REC('ca16_handover_folder', 'the handover folder')]
+    });
+    assert.deepEqual(labels(entries), ["Put in Ross's box", 'Put in the handover folder', 'Drop here', 'Examine']);
+    assert.deepEqual(entries.slice(0, 2).map(e => e.id), ['put:ca16_ross_box', 'put:ca16_handover_folder']);
+});
+
+test('no receptacle in range: the menu is exactly what it was', () => {
+    const el = mug();
+    assert.deepEqual(inventoryMenuFor(el, { inventoryItems: items, dropBlocked: null, receptacles: [] }),
+        inventoryMenuFor(el, { inventoryItems: items, dropBlocked: null }));
+});
+
+test('a greyed Drop here leaves Put in enabled', () => {
+    const el = mug();
+    const entries = inventoryMenuFor(el, { inventoryItems: items, dropBlocked: 'doorway', receptacles: [REC('b', 'the box')] });
+    assert.equal(entries.find(e => e.id === 'put:b').disabled, undefined);
+    assert.equal(entries.find(e => e.id === 'drop').disabled, true);
+});
+
+test('real lookup: receptacles come from the player room objects within reach', () => {
+    const el = mug();
+    const w = {
+        currentPlayerRoom: 'r', player: { x: 100, y: 100 },
+        rooms: { r: { objects: {
+            box: { x: 110, y: 100, displayWidth: 32, displayHeight: 32, scenarioData: { id: 'box', receptacle: { label: 'the box', accepts: ['ca16_desk_item'] } } },
+            far: { x: 900, y: 100, displayWidth: 32, displayHeight: 32, scenarioData: { id: 'far', receptacle: { label: 'far box' } } }
+        } } }
+    };
+    assert.deepEqual(labels(inventoryMenuFor(el, { inventoryItems: items, dropBlocked: null, window: w })), ['Put in the box', 'Drop here', 'Examine']);
+});
+
+test('choosing Put in calls the put handler with the receptacle id', async () => {
+    const el = mug();
+    const calls = [];
+    let shown = null;
+    openInventoryItemMenu(el, 5, 5, {
+        ctx: { inventoryItems: items, dropBlocked: null, receptacles: [REC('ca16_ross_box', "Ross's box")] },
+        showInteractionMenu: (entries) => { shown = entries; },
+        putInventoryItem: (sprite, rid) => calls.push([sprite, rid]),
+        dropBlockedReason: () => null
+    });
+    shown[0].onSelect();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][1], 'ca16_ross_box');
+});

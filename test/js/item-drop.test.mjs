@@ -537,3 +537,43 @@ test('persistDrop of a dispensed copy evicts the oldest sprite and its servings 
     assert.ok(room.objects.dispensed_food__drop_new);
     assert.equal('dispensed_food__drop_o0_servings' in window.gameState.globalVariables, false);
 });
+
+// ---- putInventoryItem: "Put in <label>" (ca16 desk boxes) ----
+const { putInventoryItem } = await import(pathToFileURL(join(js, 'systems/item-drop.js')).href);
+
+function putWorld(extra = {}) {
+    const events = []; const removes = []; const alerts = []; const removed = [];
+    const w = {
+        player: { x: 100, y: 100 }, currentPlayerRoom: 'r',
+        rooms: { r: { objects: { box: { x: 110, y: 100, displayWidth: 32, displayHeight: 32, scenarioData: { id: 'box', receptacle: { label: 'the box' } } } } } },
+        removeFromInventory: (s) => { removed.push(s); return true; },
+        sendInventoryRemove: (id) => removes.push(id),
+        gameAlert: (...a) => alerts.push(a),
+        eventDispatcher: { emit: (n, d) => events.push([n, d]) },
+        ...extra
+    };
+    return { w, events, removes, alerts, removed };
+}
+
+test('a put emits item_dropped with into, removes once, saves no room object and registers no magnet', () => {
+    const { w, events, removes, alerts, removed } = putWorld();
+    const sprite = { scenarioData: { id: 'ca16_ross_mug', needsTag: 'ca16_desk_item', droppable: true } };
+    const before = Object.keys(w.rooms.r.objects).length;
+    const payload = putInventoryItem(sprite, 'box', { window: w });
+    assert.equal(payload.into, 'box');
+    assert.equal(payload.itemId, 'ca16_ross_mug');
+    assert.deepEqual(events.map(e => e[0]), ['item_dropped:ca16_ross_mug']);
+    assert.equal(events[0][1].into, 'box');
+    assert.deepEqual(removes, ['ca16_ross_mug']);
+    assert.equal(removed.length, 1);
+    assert.equal(Object.keys(w.rooms.r.objects).length, before);
+    assert.equal(w.needsMagnets, undefined);
+    assert.match(alerts[0][0], /Put in the box/);
+});
+
+test('a put out of range does nothing and says so', () => {
+    const { w, events, removes, removed } = putWorld({ player: { x: 900, y: 900 } });
+    const sprite = { scenarioData: { id: 'x', droppable: true } };
+    assert.equal(putInventoryItem(sprite, 'box', { window: w }), null);
+    assert.equal(events.length + removes.length + removed.length, 0);
+});

@@ -1,0 +1,61 @@
+{
+  "globals": {},
+  "steps": [
+    {
+      "note": "Intro bark, then a talk with the last-week choice"
+    },
+    {
+      "bark": {
+        "npc": "ross_intro",
+        "event": "game_loaded",
+        "has": "Twelve years"
+      }
+    },
+    {
+      "expect": {
+        "ca16_ross_intro": true
+      }
+    },
+    {
+      "talk": "ross",
+      "picks": [
+        "last week",
+        "See you"
+      ]
+    },
+    {
+      "said": [
+        "Can't stop long",
+        "Strange. Twelve years",
+        "Look after yourself"
+      ],
+      "notSaid": []
+    },
+    {
+      "talk": "ross"
+    },
+    {
+      "said": [
+        "Can't stop long"
+      ]
+    },
+    {
+      "note": "Quiet mode stays silent"
+    },
+    {
+      "set": {
+        "ca16_ross_intro": false,
+        "kit_quiet": true
+      }
+    },
+    {
+      "noBark": {
+        "npc": "ross_intro",
+        "event": "game_loaded"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

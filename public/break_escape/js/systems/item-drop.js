@@ -33,6 +33,7 @@
  * can be tested in node.
  */
 
+import { receptaclesInRange } from './receptacle-drop.js';
 import { snapToTable, spriteRect, savedPosition, placedDepth, tableUnder, edgeCell, TABLE_DEPTH_STEP } from './table-drop.js';
 
 const TILE = 32;
@@ -574,6 +575,38 @@ export function dropInventoryItem(sprite) {
         });
     }
     w.gameAlert?.(`Dropped ${obj.name}`, 'info', '', 1500, { low: true });
+    return payload;
+}
+
+/**
+ * "Put in <label>": the held item goes into a receptacle (receptacle-drop.js) instead of
+ * onto the floor. It leaves the bag through sendInventoryRemove (no `usedOn`; the server
+ * takes it straight to remove_inventory_item!), places no world object and registers no
+ * needs magnet. Emits `item_dropped:<itemId>` { itemId, tag, roomId, into, x, y } so a
+ * mapping can read `data.into`. Best effort under the cheat policy: unscored.
+ * Returns the payload, or null when nothing was put (no longer in range, not held).
+ */
+export function putInventoryItem(sprite, receptacleId, deps = {}) {
+    const w = deps.window ?? window;
+    const player = w.player;
+    const roomId = w.currentPlayerRoom;
+    const room = roomId ? w.rooms?.[roomId] : null;
+    if (!player || !room?.objects || !sprite?.scenarioData) return null;
+    const data = sprite.scenarioData;
+    const tag = typeof data.needsTag === 'string' ? data.needsTag : null;
+    const feet = { x: player.body?.center?.x ?? player.x, y: player.body?.center?.y ?? player.y };
+    const target = receptaclesInRange(room.objects, feet, tag).find(r => r.id === receptacleId);
+    if (!target) {
+        w.gameAlert?.('Too far away to put that there.', 'warning', '', 2000, { low: true, plainText: true });
+        return null;
+    }
+    if (!w.removeFromInventory?.(sprite)) return null;
+    const itemId = data.id;
+    if (itemId) w.sendInventoryRemove?.(itemId);
+    try { w.playUISound?.('item'); } catch { /* sound is optional */ }
+    const payload = { itemId, tag, roomId, into: target.id, x: Math.round(feet.x), y: Math.round(feet.y) };
+    w.gameAlert?.(`Put in ${target.label}.`, 'info', '', 1500, { low: true, plainText: true });
+    w.eventDispatcher?.emit(`item_dropped:${itemId}`, payload);
     return payload;
 }
 

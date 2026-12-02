@@ -616,6 +616,7 @@ module ValidateSocial
       issues.concat(flip_by_choice_checks(ctx, strings['flipDefenderLineByChoice'])) if strings.key?('flipDefenderLineByChoice')
       issues.concat(flip_by_global_checks(ctx, strings['flipDefenderLineByGlobal'])) if strings.key?('flipDefenderLineByGlobal')
       issues.concat(brief_card_checks(strings))
+      issues.concat(world_beat_key_checks(ep, strings))
       if strings.key?('teamLine')
         t = strings['teamLine']
         if !t.is_a?(String) || t.strip.empty?
@@ -692,6 +693,23 @@ module ValidateSocial
         end
       end
       issues
+    end
+
+    WORLD_BEAT_SUFFIXES = %w[Heading Waiting ReadyWait].freeze
+
+    # E3: a strings key that starts worldBeat<Capital> is a beat's copy: <prefix> or <prefix> plus one
+    # of Heading, Waiting, ReadyWait, where <prefix> is "worldBeat" or a beat's own `strings` prefix.
+    # The schema pattern takes any worldBeat[A-Z]... as a prefix, so a misspelt suffix
+    # (worldBeatCornerHeadng) would pass and never be read. Anything else is an error.
+    def self.world_beat_key_checks(ep, strings)
+      prefixes = ['worldBeat']
+      Array(ep['stepAways']).each { |b| prefixes << b['strings'] if b.is_a?(Hash) && b['strings'].is_a?(String) }
+      strings.keys.select { |k| k.to_s.match?(/\AworldBeat[A-Z]/) }.filter_map do |k|
+        next if prefixes.any? { |pre| k == pre || WORLD_BEAT_SUFFIXES.any? { |sfx| k == "#{pre}#{sfx}" } }
+
+        err("strings.#{k} is not read: a world-beat copy key is <prefix> or <prefix> + #{WORLD_BEAT_SUFFIXES.join('/')}, " \
+            "where <prefix> is worldBeat or a stepAways beat's `strings` (#{prefixes.uniq.join(', ')}); check the spelling")
+      end
     end
 
     # E5: strings.flipDefenderLineByGlobal, an ordered list of { global, line, heading? }; the first

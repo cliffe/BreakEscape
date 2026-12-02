@@ -255,6 +255,33 @@ OPEN_PLAN_OPS = [
     ("add", "items", "plant-large1", 588, 150),
 ]
 
+# ---- the ca16 Quayholt open plan (tmp/handover/ca0/build/ca16/PLAN.md section 3b) ---------
+# Same room_lw_accounts layout (desks, chairs, PCs, copier and bins stay put), Quayholt shell.
+# The closed stairwell door and its exit sign sit on the back wall between the clock and the
+# windows; Samira walks to the tile in front of it (scenario tile 9.4, 2.9).
+QUAYHOLT_OPEN_PLAN_STEM = "room_quayholt_open_plan"
+QUAYHOLT_OPEN_PLAN_SHEET = "room_quayholt_open_plan_20"
+QUAYHOLT_OPEN_PLAN_OPS = [
+    ("delete", 49, 50, 51, 52, 54, 55, 56, 57),
+    ("add", "items", "binder_shelves1", 140, 74),
+    ("add", "items", "filing_cabinet_steel1", 196, 76),
+    ("add", "items", "m10_service_door1", 300, 64),      # the closed stairwell door
+    ("add", "items", "exit_sign1", 284, 40),
+    ("add", "items", "aw_logo_quayholt1", 232, 38),      # the Quayholt plate, where the ACCOUNTS sign was
+    ("add", "items", "window_blinds1", 356, 56),
+    ("add", "items", "window_blinds1", 398, 56),
+    ("add", "items", "notice_board1", 470, 59),
+    ("add", "items", "plant-large11", 520, 62),
+    ("move", 58, 72, 30),
+    ("move", 60, 582, 240),
+    ("add", "items", "plant-large1", 588, 150),
+    ("add", "items", "plant-large11", 30, 150),
+]
+OPEN_PLANS = {
+    "tarrowby": (OPEN_PLAN_STEM, OPEN_PLAN_SHEET, "room_aw_tarrowby", OPEN_PLAN_OPS),
+    "quayholt": (QUAYHOLT_OPEN_PLAN_STEM, QUAYHOLT_OPEN_PLAN_SHEET, "room_aw_quayholt", QUAYHOLT_OPEN_PLAN_OPS),
+}
+
 
 def apply(room, op, co):
     kind, *args = op
@@ -291,26 +318,27 @@ def build(co, out_dir):
     return stem
 
 
-def build_open_plan(out_dir, tiles_dir):
-    """room_tarrowby_open_plan.json in out_dir and its 20-wide sheet in tiles_dir."""
+def build_open_plan(out_dir, tiles_dir, co="tarrowby"):
+    """room_<co>_open_plan.json in out_dir and its 20-wide sheet in tiles_dir."""
     from PIL import Image
     from make_lw_tileset import widen_sheet
-    sheet = widen_sheet(Image.open(ROOMS.parent / "tiles/rooms/room_aw_tarrowby.png").convert("RGBA"))
+    stem, sheet_name, shell, ops = OPEN_PLANS[co]
+    sheet = widen_sheet(Image.open(ROOMS.parent / f"tiles/rooms/{shell}.png").convert("RGBA"))
     tiles_dir.mkdir(parents=True, exist_ok=True)
-    sheet.save(tiles_dir / f"{OPEN_PLAN_SHEET}.png")
-    shutil.copyfile(ROOMS / f"{OPEN_PLAN_SOURCE}.json", out_dir / f"{OPEN_PLAN_STEM}.json")
+    sheet.save(tiles_dir / f"{sheet_name}.png")
+    shutil.copyfile(ROOMS / f"{OPEN_PLAN_SOURCE}.json", out_dir / f"{stem}.json")
     room_edit.ROOMS = out_dir
     try:
-        room = room_edit.Room(OPEN_PLAN_STEM)
+        room = room_edit.Room(stem)
         for d in room.docs:
             ts = next(t for t in d.data["tilesets"] if t.get("name") == "room_lw_tiles_20")
-            d.put_tileset(dict(ts, name=OPEN_PLAN_SHEET, image=f"../tiles/rooms/{OPEN_PLAN_SHEET}.png"))
-        for op in OPEN_PLAN_OPS:
-            apply(room, op, "tarrowby")
+            d.put_tileset(dict(ts, name=sheet_name, image=f"../tiles/rooms/{sheet_name}.png"))
+        for op in ops:
+            apply(room, op, co)
         room.save()
     finally:
         room_edit.ROOMS = ROOMS
-    return OPEN_PLAN_STEM
+    return stem
 
 
 def main(argv):
@@ -319,9 +347,12 @@ def main(argv):
     ap.add_argument("--out", type=Path, help="build into this directory instead of assets/rooms")
     ap.add_argument("--check", action="store_true", help="build to a temp dir and diff with assets/rooms")
     a = ap.parse_args(argv)
-    want_plan = OPEN_PLAN in a.companies
-    cos = [c for c in a.companies if c != OPEN_PLAN] if a.companies else COMPANIES
-    want_plan = want_plan or not a.companies
+    plans = []
+    if OPEN_PLAN in a.companies or not a.companies:
+        plans.append("tarrowby")
+    if "quayholt_open_plan" in a.companies or not a.companies:
+        plans.append("quayholt")
+    cos = [c for c in a.companies if c not in (OPEN_PLAN, "quayholt_open_plan")] if a.companies else COMPANIES
     for co in cos:
         if co not in COMPANY_OPS:
             ap.error(f"unknown company {co!r}")
@@ -334,11 +365,12 @@ def main(argv):
                     same = (Path(tmp) / f"{stem}.{ext}").read_bytes() == (ROOMS / f"{stem}.{ext}").read_bytes()
                     print(f"{stem}.{ext}: {'same' if same else 'DIFFERS'}")
                     bad += not same
-            if want_plan:
+            for plan in plans:
+                stem, sheet, _shell, _ops = OPEN_PLANS[plan]
                 tiles = Path(tmp) / "tiles"
-                build_open_plan(Path(tmp), tiles)
-                for label, a_, b_ in ((f"{OPEN_PLAN_STEM}.json", Path(tmp) / f"{OPEN_PLAN_STEM}.json", ROOMS / f"{OPEN_PLAN_STEM}.json"),
-                                      (f"{OPEN_PLAN_SHEET}.png", tiles / f"{OPEN_PLAN_SHEET}.png", ROOMS.parent / "tiles/rooms" / f"{OPEN_PLAN_SHEET}.png")):
+                build_open_plan(Path(tmp), tiles, plan)
+                for label, a_, b_ in ((f"{stem}.json", Path(tmp) / f"{stem}.json", ROOMS / f"{stem}.json"),
+                                      (f"{sheet}.png", tiles / f"{sheet}.png", ROOMS.parent / "tiles/rooms" / f"{sheet}.png")):
                     same = a_.read_bytes() == b_.read_bytes()
                     print(f"{label}: {'same' if same else 'DIFFERS'}")
                     bad += not same
@@ -348,9 +380,10 @@ def main(argv):
     for co in cos:
         stem = build(co, out)
         print(f"wrote {out / stem}.json and .tmj")
-    if want_plan:
+    for plan in plans:
+        stem, sheet, _shell, _ops = OPEN_PLANS[plan]
         tiles = a.out / "tiles" if a.out else ROOMS.parent / "tiles/rooms"
-        print(f"wrote {out / build_open_plan(out, tiles)}.json and {tiles / OPEN_PLAN_SHEET}.png")
+        print(f"wrote {out / build_open_plan(out, tiles, plan)}.json and {tiles / sheet}.png")
 
 
 if __name__ == "__main__":

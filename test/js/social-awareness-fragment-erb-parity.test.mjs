@@ -82,8 +82,10 @@ const STRINGS_VALUE_EXEMPT = new Set(['defendIntro', 'conceptPanel']);
 //     which has the panel; the defend-only fragment has none.
 //   - worldBeatHeading, worldBeat, worldBeatWaiting (ca15, plan E3): the copy for a mid-episode world beat in a `stepAways`
 //     list; only the full shell has the beat, the defend-only fragment has none.
+//   - worldBeatCorner, worldBeatCornerHeading, worldBeatCornerWaiting, flipMontageWorld (ca16): the second world beat (the corner, W2) and the
+//     montage lines gated on what the learner did in the room; the defend twin has no world and no beat.
 const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageIntro', 'flipPageHeading', 'voicePanel', 'defendIntro', 'flipDefenderLineByChoice', 'flipMontageByChoice', 'flipMontageIntro', 'sandbox', 'stages',
-    'sandboxRecapHeading', 'sandboxRecapMove', 'assistantRecapHeading', 'assistantRecapMove', 'stepAwayHeading', 'stepAway', 'worldBeat', 'worldBeatHeading', 'worldBeatWaiting',
+    'sandboxRecapHeading', 'sandboxRecapMove', 'assistantRecapHeading', 'assistantRecapMove', 'stepAwayHeading', 'stepAway', 'worldBeat', 'worldBeatHeading', 'worldBeatWaiting', 'worldBeatCorner', 'worldBeatCornerHeading', 'worldBeatCornerWaiting', 'flipMontageWorld',
     'flipGuessIntroNoSpray', 'flipDefenderLineNoSpray', 'flipPageIntroByHost', 'flipDefenderLineByHost', 'flipDefenderLineByGlobal', 'debriefHostLineByHost',
     'flipPlay']);
 // triage-set-level keys allowed to exist only in the erb.
