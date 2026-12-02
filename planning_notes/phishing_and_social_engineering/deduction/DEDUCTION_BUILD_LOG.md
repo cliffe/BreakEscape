@@ -23,4 +23,21 @@ Plan: `DEDUCTION_IMPLEMENTATION_PLAN.md`. Brief: `docs/agents/DEDUCTION_BUILD_BR
 
 ## Wave 0
 
-(B0 and spike results go here before wave 1 starts.)
+Ports for wave 0: B0 keyless 3043 and train check 3045; spikes F1/F2 3044, F3 3046, F4 3047.
+
+### P10-F1 hidden foe reveal (Sonnet, 2026-12-02): PASS
+
+Spike scenario `scenarios/test_social_deduction_spike/` (untracked; validator 0 errors, 6 warnings: the
+intended keyless vault and stock sprites without talk frames). Games 336-339, 352, 353, 356-358 (swap tool,
+host `test_ko_countdown`). Findings with file:line: scratch `ded-F1/F1_findings.md`.
+
+- Reveal with the room loaded, reveal before load then walk in, reload before and after load, chase, KO:
+  all pass. The engine's reveal needs **no deferral** (npc-manager.js:379-381, :2649; npc-behavior.js:520-523,
+  :694-700), as §5.7 assumes.
+- KO drops land in the room where the body lies and persist over a reload. `debugKO` was used, not punches.
+- **For P10-E:** `setNPCVisible` does not call `requestSoon`; an unloaded-room reveal is saved only by the
+  30 s sync or `pagehide` (state-sync.js:511, :515, :566). The `reveal_hostiles` case should request a
+  save.
+- Foes chase only within 160 px (default aggroDistance).
+- Slip: F1 drove `moveTo`/`walk` in game 340, another agent's game (player position only). Later briefs
+  restrict agents to their own game ids.
