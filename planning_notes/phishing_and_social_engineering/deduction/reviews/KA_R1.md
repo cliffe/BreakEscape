@@ -309,3 +309,42 @@ sealed shelf, cellar, closing card) are one sentence each.
 | **Total** | **0** | **6** | **6** |
 
 All 15 R1 findings fixed (KA-R1-2's hub guard holds; its event-mapped twin is KA-R2-1).
+
+## Round 2 outcomes (P10-K-A)
+
+| Finding | Status | Note |
+|---|---|---|
+| KA-R2-1 | Fixed | `key_seen` opens with `{ deduction_closed: -> after_close }`. `onEarn.a_okafor_carry_1`, the `a_key_sighted` mapping and the `a_thrown_out` mapping each add `&& !globalVars.deduction_closed`. inkcheck and loopcheck at `key_seen` with `deduction_closed=true` are clean. |
+| KA-R2-2 | Fixed | Marsh's `oddest` uses the suggested line (a shelf mark with no shelf, no knowing). |
+| KA-R2-3 | Fixed (treated as major), a deviation from §9.2 | Delacroix (clear) asks a favour of Marsh's shape. It is gated on his badge-log pass, the errand is in the cloakroom, and the reward is a true tip. Okafor (guilty) volunteers true help: where the code note is. See the `P10-K-A-ink.md` "Review round 2" section. DL8, DL6 and DL14 are quiet. |
+| KA-R2-4 | Fixed | The STAFF 07 role is now "Not signed out tonight". |
+| KA-R2-5 | Fixed | Marsh's and Delacroix's favour choices read `not deduction_closed`, so they are withdrawn after the close. |
+| KA-R2-6 | Fixed | The post-verdict hub line and the `wrong_guilty` arm are in each guest's own voice. Each arm keeps "You've got it wrong.". The Venn `lectures` joke now lands last. |
+
+Also fixed, from the bridge run:
+- `a_board` has `minigameData.mode`.
+- HaX's first hub choice is now "Nothing for now.".
+- The Lookout no longer wears a hood sprite.
+
+Proof:
+- Validator `--strict-social --no-graph`: 0 errors, 4 warnings (the same four).
+- 9 of 9 ink files compile.
+- dialoguelint: "Totals by rule: none".
+- inkcheck: clean at every `start`, every foes knot, HaX `key_seen` with the key sighted (with and without the close), and the favour states before and after the close.
+- loopcheck: clean on every hub. That includes HaX with the case closed, and `key_seen` with the case closed.
+- Door alignment: 3 of 3 doors OK.
+- Eval test in a scratch copy with the new atoms: 85 of 85 pass.
+
+Blind Sonnet reads, truth withheld, tone % / mechanics %:
+
+| Guest | Read 1 | Read 2 |
+|---|---|---|
+| Okafor | 40/35 | 45/40 |
+| Venn | 30/30 | 40/25 |
+| Marsh | 25/25 | 35/55 |
+| Ishikawa | 35/15 | 50/60 |
+| Delacroix | 40/25 | 55/55 |
+
+- Read 2's top tone guesses are two clear guests.
+- On mechanics, the favour-askers (one guilty, one clear) were read as "a weak lean". Read 1's mechanics lean went the other way.
+- Read 1 flagged two new Okafor lines (menace, steering), and they were reworded. Read 2 flagged a Marsh comment that named a status; it was reworded, and no comment names a status now.

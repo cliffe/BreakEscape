@@ -5,7 +5,7 @@
 // the cost and the debrief line come from the case data. The tip she gives is the favour's reward
 // fact, granted by the data, not by this ink. Tone parity: one warm line (start), one guarded line
 // (small talk), the same shape and register as the other four guests. Resting point: hub.topics.
-// Ishikawa (clear) asks a favour of the same shape, so asking one does not track guilt (KA-R2-3).
+// Delacroix asks a favour of the same shape, so asking one does not track the truth (KA-R2-3).
 // Both favour choices read deduction_closed: after the close the favour is withdrawn (KA-R2-5).
 VAR deduction_verdict_ded_a_marsh = ""
 VAR deduction_outcome_ded_a_marsh = ""

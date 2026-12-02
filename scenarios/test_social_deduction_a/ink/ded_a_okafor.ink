@@ -45,8 +45,8 @@ Dr Ifeoma Okafor: Every account of it stops mid-sentence. Scholars find that cha
     -> hub.topics
 
 === advice ===
-Dr Ifeoma Okafor: Who isn't? If you want more than a glass case, try the archive. The good papers are kept there.
-Dr Ifeoma Okafor: The attendant left tonight's code on a note behind the cloakroom ticket rack. That lock wouldn't stop a curious child.
+Dr Ifeoma Okafor: Who isn't? I asked to see the archive and was told no. Then the attendant tucked tonight's code behind the cloakroom ticket rack.
+Dr Ifeoma Okafor: In plain sight, too. Honestly, the security here is a scandal.
 -> hub.topics
 
 === accuse ===
@@ -67,7 +67,7 @@ Narrator: You tell Okafor what you've found. #verdict:accuse
 - deduction_outcome_ded_a_okafor == "right_guilty":
     Dr Ifeoma Okafor: Well. You did the reading. I'd give you full marks, if anyone still let me mark things.
 - deduction_outcome_ded_a_okafor == "wrong_guilty":
-    Dr Ifeoma Okafor: I came here for one book, and I'll leave as a warning to other scholars. You've got it wrong.
+    Dr Ifeoma Okafor: I flew six thousand miles to see one book, and I'll fly home a scandal. You've got it wrong.
 }
 Dr Ifeoma Okafor: We're done here. #exit_conversation
 -> hub.topics

@@ -70,3 +70,81 @@ data is kept: Dr Ifeoma Okafor, and the coat bark on the neutral globals `a_coat
   (`a_marsh_carry_2`, a favour route; `a_marsh_tip`, the `favours.reward` grant). There are no DL findings, so DL8 passes on
   the re-run.
 - A probe with "MISSION COMPLETE" in the header made DL9 fire, so the deduction lints do run.
+
+## Review round 2 fixes (P10-K-A, KA_R1.md "Round 2")
+
+Commits on `build/deduction`: `4dd8047d2` and the follow-up commit "P10-K-A: review R2 fixes (blind-read tweaks, notes)".
+
+### Deviation from §9.2, recorded (KA-R2-3)
+
+In §9.2 the only guest who volunteers help (Venn, with the code) is clear, and the only guest who asks a favour (Marsh) is
+guilty. A blind reader read both in the truth's direction. Parity wins over §9.2's exact routes, so two changes make help and
+favours independent of guilt:
+
+- **Delacroix (clear) now asks a favour of Marsh's shape.** The data is `favours.ded_a_delacroix`:
+  - `unlockFact: "a_delacroix_pass"` (the badge log);
+  - `room: "a_cloakroom"`, `item: "a_delacroix_catalogue"`;
+  - reward `grant_fact a_delacroix_tip`, which is flavour, true, and opens nothing;
+  - no `onBackfire`, and a `debriefLine`.
+
+  New globals: `deduction_favour_ded_a_delacroix`, `has_delacroix_catalogue`, `se_intel_a_delacroix_tip`. New object:
+  `a_delacroix_catalogue` (`book1`, cloakroom at (5, 4), `onPickup.setVariable`). New intel fact: `a_delacroix_tip`.
+
+  Why Delacroix, and why that gate:
+  - Ishikawa was tried first. DL14 warned that every room holds one of her routes, so the errand was no detour.
+  - Delacroix has no route in the cloakroom, so DL14 stays quiet.
+  - Gating the ask on his archive pass keeps DL8: hall plus cloakroom still leaves Delacroix open, because DL8 reads the
+    `unlockFact`.
+- **Okafor (guilty) now volunteers true help.** Her new `advice` topic is gated on `se_intel_a_okafor_want` and on no
+  verdict for her yet, which mirrors Venn's `code`. She says where the attendant's code note is. It grants and opens nothing.
+
+K-packet rule:
+- DL8 and DL6: the validator `--strict-social` reports no DL finding, and the warnings are the same four as R2.
+- The state claims are unchanged, so §9.2's hand check still holds.
+
+### For the shared files (owner applies)
+
+- **`atoms.js` fixture A** (optional; it models the new route). Insert this before the `code_note` atom:
+  ```js
+  { id: 'catalogue', room: 'a_cloakroom', facts: [], progress: true, req: () => true },
+  { id: 'favour_delacroix', room: 'a_cloakroom', favour: 'ded_a_delacroix', facts: ['a_delacroix_pass', 'a_delacroix_want', 'a_delacroix_carry_1'],
+    req: (S, m) => S.has('catalogue') && S.held('a_delacroix_pass') && present(m, 'ded_a_delacroix'), place: "Delacroix's favour" },
+  ```
+  With this in a scratch copy, `social-deduction-eval.test.mjs` passes 85 of 85. That includes `verdictStrands('A')` still at
+  24 (the KO-Marsh rows) and every `planStates` claim.
+- **`conformance.json`:** no change. Every A held set is still reachable, and the statuses are unchanged.
+
+### Changed or new for T0-A (choices, knots, cells, routes)
+
+- **HaX** (`ded_a_handler`):
+  - `hub.choices` order is now "Nothing for now." first, then the key, "Get me out", and "I'm ready for the sanctum."
+    (bridge run: an autoBrief that took the first choice could close the case).
+  - `key_seen` starts with `{ deduction_closed: -> after_close }`.
+- **Data:**
+  - The `a_key_sighted` and `a_thrown_out` mapping conditions and the `onEarn.a_okafor_carry_1` condition now each add
+    `&& !globalVars.deduction_closed`.
+  - `a_board` has `minigameData: { mode: "deduction" }`; the old top-level `mode` is gone.
+  - The STAFF 07 role is now "Not signed out tonight".
+  - The Lookout sprite is `hacker-red`; it was `male_hacker_hood`.
+- **Okafor:** new choice "The bar staff say you're keen on the Codex." leads to the new knot `advice`.
+- **Marsh:**
+  - Both favour choices also need `not deduction_closed` (new `VAR deduction_closed`).
+  - The `oddest` line is reworded.
+- **Delacroix:**
+  - New choices "Do you need anything?" (to `ask_favour`) and "Give Delacroix his catalogue" (to `favour_done`, with
+    `#deduction_favour`).
+  - New VARs `se_intel_a_delacroix_pass`, `deduction_favour_ded_a_delacroix`, `has_delacroix_catalogue`,
+    `delacroix_asked`, `deduction_closed`.
+- **All five suspects:** the post-verdict `hub` line and the `wrong_guilty` arm are reworded in each guest's own voice. Each
+  arm still ends "You've got it wrong.". Venn's `lectures` line is reworded. Knot names, tags and cell ids are otherwise
+  unchanged.
+
+### Engine notes (not fixture data)
+
+- **The forum signature shows no "Noted:".** In `osint-browser-minigame.js:912-930`, `selectBlock` handles `res.granted` and
+  "already held" only. For a withheld deduction cell, `grantFact` returns `{ granted: false, pending: true }`
+  (`social-intel.js:210-218`), so the browser shows the "nothing" text while the server claim lands asynchronously. This is an
+  engine gap, for the owner of the OSINT browser or runtime.
+- The Acolyte and the Warden wear `male_hacker_hood_down_v2` and `female_hacker_hood_down_v2`. These are not in
+  `PlayerPreference::HOOD_STARTERS` (`player_preference.rb:51`). In fixtures B, C and D, only the player uses a starter hood;
+  no NPC does.
