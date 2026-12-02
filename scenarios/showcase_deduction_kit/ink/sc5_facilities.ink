@@ -1,13 +1,14 @@
 // SC5 "Access Review": Owen Brack (suspect). Structure per SC5_CASE_SHEET.md section 11.2:
 // the same shape as the other three suspects (one guarded topic, one warm topic, no grants, no tags
-// but #exit_conversation). The board decides who is referred; the voice never does. Stub for the ink agent.
+// but #exit_conversation). The board decides who is referred; the voice never does.
 
 === start ===
-Owen Brack: Tester, is it? Mind the boiler pipes. They bite.
+Owen Brack: Tester, is it? Owen. Facilities. If it leaks, hums or bangs, it's mine.
+Owen Brack: Mind the pipes by the door. They bite.
 -> hub.topics
 
 === hub ===
-Owen Brack: Back again? Go on.
+Owen Brack: You again. Go on, I've a minute.
 -> topics
 
 = topics
@@ -16,15 +17,15 @@ Owen Brack: Back again? Go on.
 + [I'll let you get on.] -> leave
 
 === ask_evening ===
-Owen Brack: Oh, about the building. I don't clock myself in and out.
-Owen Brack: The rest was ordinary. Tea, a programme, an early night.
+Owen Brack: Oh, about the building somewhere. I don't clock myself in and out.
+Owen Brack: Buildings don't keep office hours. Something always wants seeing to.
 -> hub.topics
 
 === ask_own ===
-Owen Brack: Older than me, that boiler. I keep it alive with patience and a spanner.
-Owen Brack: Every winter someone says replace it. Every winter I say it has one more in it.
+Owen Brack: Older than me and twice as stubborn. I keep it going with patience and a spanner.
+Owen Brack: Every winter someone says replace it. Every winter it proves them wrong.
 -> hub.topics
 
 === leave ===
-Owen Brack: Right. Mind how you go. #exit_conversation
+Owen Brack: Right. Shout if anything starts dripping. #exit_conversation
 -> hub.topics

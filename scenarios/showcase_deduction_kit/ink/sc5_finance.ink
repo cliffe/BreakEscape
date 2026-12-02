@@ -1,13 +1,14 @@
 // SC5 "Access Review": Iris Cole (suspect). Structure per SC5_CASE_SHEET.md section 11.2:
 // the same shape as the other three suspects (one guarded topic, one warm topic, no grants, no tags
-// but #exit_conversation). The board decides who is referred; the voice never does. Stub for the ink agent.
+// but #exit_conversation). The board decides who is referred; the voice never does.
 
 === start ===
-Iris Cole: You'll want my invoices. They are riveting. Nobody has ever said so.
+Iris Cole: You'll be the tester. You'll want my invoices, I expect. They're riveting.
+Iris Cole: Nobody has ever said so, but there's a first time for everything.
 -> hub.topics
 
 === hub ===
-Iris Cole: Back again? Go on.
+Iris Cole: Back again? I'm mid-column, but go on.
 -> topics
 
 = topics
@@ -17,14 +18,14 @@ Iris Cole: Back again? Go on.
 
 === ask_evening ===
 Iris Cole: Finance never goes anywhere interesting. We just count where everyone else went.
-Iris Cole: The rest was ordinary. Tea, a programme, an early night.
+Iris Cole: A crossword, mostly. I lost, as usual. Seven down is still bothering me.
 -> hub.topics
 
 === ask_own ===
-Iris Cole: Year-end is a month of reconciling. A cat sits on the invoices, which helps nobody.
-Iris Cole: The cat belongs to the building. It has opinions about my filing.
+Iris Cole: A month of matching numbers that refuse to match. I've stopped taking it personally.
+Iris Cole: I take the invoices home and my cat sits on them. She has strong views on filing.
 -> hub.topics
 
 === leave ===
-Iris Cole: Right. Mind how you go. #exit_conversation
+Iris Cole: Off you go. These won't reconcile themselves. #exit_conversation
 -> hub.topics

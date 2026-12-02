@@ -1,5 +1,5 @@
 // SC5 "Access Review": Sam Tully, night guard (not a suspect). Structure per SC5_CASE_SHEET.md section 11.1.
-// Stub for the ink agent. He names no suspect. The key-safe code is said only inside { sc5_scope_shown: }.
+// He names no suspect. The key-safe code is said only inside { sc5_scope_shown: }, and stays re-askable.
 VAR sc5_scope_shown = false
 VAR sc5_cloned_guard = false
 VAR sc5_stores_by_clone = false
@@ -7,11 +7,12 @@ VAR sc5_client_signoff = false
 VAR deduction_closed = false
 
 === start ===
-Sam Tully: End of the shift, tea gone cold. They said a tester was coming. That you?
+Sam Tully: Morning. End of a night shift, and this tea went cold about four.
+Sam Tully: They said a tester was coming. That'll be you, then?
 -> hub.topics
 
 === hub ===
-Sam Tully: Back again. Anything else before I go home?
+Sam Tully: Still here. Ten minutes till my bus, so ask away.
 -> topics
 
 = topics
@@ -23,40 +24,42 @@ Sam Tully: Back again. Anything else before I go home?
 + [Thanks, Sam.] -> leave
 
 === scope ===
-Narrator: You show him the signed scope. He reads it slowly, lips moving.
+Narrator: You hand over the signed scope. He reads every line, one finger under the words.
 ~ sc5_scope_shown = true
-Sam Tully: Yes, that matches what the site manager told me. You're all right. #set_global:sc5_scope_shown:true
+Sam Tully: That's what the site manager told me. Badge, key safe, the lot. You're all right. #set_global:sc5_scope_shown:true
 Sam Tully: Ask what you need. I'll help where I can.
 -> hub.topics
 
 === clone ===
-Narrator: He holds the badge out, the way you'd offer a stranger's dog a biscuit.
-Sam Tully: Consent's in the scope, so go on. #clone_keycard:sc5_guard_badge
+Narrator: He unclips his badge and holds it out at arm's length, like it might go off.
+Sam Tully: Consent's in the scope, so go on. Copy away. #clone_keycard:sc5_guard_badge
 Sam Tully: Don't go buying lunch on it.
 -> hub.topics
 
 === key_safe ===
 { sc5_scope_shown:
-    Sam Tully: Facilities key safe, behind me. Code is 3816.
-    Sam Tully: Comms key and the spare desk key are both in there.
+    Sam Tully: Facilities key safe, on the wall behind me. Code's 3816.
+    Sam Tully: Comms closet key's in there, and the spare desk key.
 }
 -> hub.topics
 
 === door_log ===
-Sam Tully: Cleaner mops the clean room on Thursdays. Ask her if you like.
+Sam Tully: If you see the night cleaner on it, she mops the clean room Thursday nights. She's gone home now.
+Sam Tully: Terminal's by the case file. Every swipe lands there. Flag whatever looks odd.
 { sc5_stores_by_clone:
-    Sam Tully: That wasn't me in the stores. I was sat here.
-    Sam Tully: The log only knows the card, not who's holding it.
+    Sam Tully: That stores swipe this morning wasn't me, mind. I was sat right here.
+    Sam Tully: The log only knows the card. It's got no idea whose hand it was in.
 }
 -> hub.topics
 
 === site_manager ===
-Sam Tully: I'll ring the site manager for you.
+Sam Tully: I'll ring the site manager. Two minutes.
+Narrator: He makes a short call, nodding at the wall.
 ~ sc5_client_signoff = true
 Sam Tully: She says yes, if you're sure it's needed. #set_global:sc5_client_signoff:true
-Sam Tully: Be sure.
+Sam Tully: So be sure. Cut someone off mid-shift and you'll hear about it.
 -> hub.topics
 
 === leave ===
-Sam Tully: Mind how you go. #exit_conversation
+Sam Tully: Mind how you go. I'm off to my bed. #exit_conversation
 -> hub.topics

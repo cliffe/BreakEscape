@@ -1,13 +1,14 @@
 // SC5 "Access Review": Rupert Dane (suspect). Structure per SC5_CASE_SHEET.md section 11.2:
 // the same shape as the other three suspects (one guarded topic, one warm topic, no grants, no tags
-// but #exit_conversation). The board decides who is referred; the voice never does. Stub for the ink agent.
+// but #exit_conversation). The board decides who is referred; the voice never does.
 
 === start ===
-Rupert Dane: Agency sent me. Maintenance. Tell me where to look and I'll look.
+Rupert Dane: Agency sent me. Maintenance. Rupert.
+Rupert Dane: Tell me where to look and I'll look. Tell me what to fix and I'll fix it.
 -> hub.topics
 
 === hub ===
-Rupert Dane: Back again? Go on.
+Rupert Dane: Back again? Go on, I'm between jobs.
 -> topics
 
 = topics
@@ -16,15 +17,15 @@ Rupert Dane: Back again? Go on.
 + [I'll let you get on.] -> leave
 
 === ask_evening ===
-Rupert Dane: Wherever the rota sent me. Contractors go where they're told.
-Rupert Dane: The rest was ordinary. Tea, a programme, an early night.
+Rupert Dane: Oh, wherever the rota sent me. Contractors go where they're told.
+Rupert Dane: Jobs come in at all hours. You turn up, you fix it, you sign the sheet.
 -> hub.topics
 
 === ask_own ===
-Rupert Dane: Beans are in. Slugs have their eye on them, but I have a plan.
-Rupert Dane: The agency rota changes weekly, so the allotment is the one thing I plan.
+Rupert Dane: Beans are in. The slugs have their eye on them, but I have a plan.
+Rupert Dane: The rota changes every week. The allotment's the one thing I get to plan.
 -> hub.topics
 
 === leave ===
-Rupert Dane: Right. Mind how you go. #exit_conversation
+Rupert Dane: Right you are. I'll be about. #exit_conversation
 -> hub.topics

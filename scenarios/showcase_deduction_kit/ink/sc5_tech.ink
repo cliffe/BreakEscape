@@ -1,13 +1,14 @@
 // SC5 "Access Review": Nadia Ferro (suspect). Structure per SC5_CASE_SHEET.md section 11.2:
 // the same shape as the other three suspects (one guarded topic, one warm topic, no grants, no tags
-// but #exit_conversation). The board decides who is referred; the voice never does. Stub for the ink agent.
+// but #exit_conversation). The board decides who is referred; the voice never does.
 
 === start ===
-Nadia Ferro: You're the tester. Mind the benches; the new coating is fussy about dust.
+Nadia Ferro: You're the tester? Hello. Don't mind the gloves; I'm about to gown up for the lab.
+Nadia Ferro: Ask your questions now. Once I'm in there, I'm no use to anyone.
 -> hub.topics
 
 === hub ===
-Nadia Ferro: Back again? Go on.
+Nadia Ferro: Back again? Quick, then. The coating won't wait.
 -> topics
 
 = topics
@@ -17,14 +18,14 @@ Nadia Ferro: Back again? Go on.
 
 === ask_evening ===
 Nadia Ferro: Why, did something go missing?
-Nadia Ferro: The rest was ordinary. Tea, a programme, an early night.
+Nadia Ferro: Nothing worth telling, honestly. I burnt a risotto and blamed the pan.
 -> hub.topics
 
 === ask_own ===
-Nadia Ferro: The coating needs a spotless clean room and a steady hand. I have one of those.
-Nadia Ferro: Two layers, forty minutes each, and the whole batch rejected if a hair lands. So I fuss.
+Nadia Ferro: Two layers, forty minutes each. One hair lands and the whole batch is scrap.
+Nadia Ferro: So I fuss. The clean room is fussier than me, and it's winning.
 -> hub.topics
 
 === leave ===
-Nadia Ferro: Right. Mind how you go. #exit_conversation
+Nadia Ferro: Right. Mind the benches on your way out. #exit_conversation
 -> hub.topics

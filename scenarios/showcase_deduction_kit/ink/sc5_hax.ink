@@ -1,5 +1,6 @@
-// SC5 "Access Review": HaX, SAFETYNET handler (phone, no self-prefix). Structure per SC5_CASE_SHEET.md section 11.3.
-// Stub for the ink agent. No grants. sc5_hax_signoff is never set from a deduction_decidable_* read.
+// SC5 "Access Review": HaX, SAFETYNET handler (phone text thread, no self-prefix). Structure per
+// SC5_CASE_SHEET.md section 11.3. No grants. sc5_hax_signoff is never set from a deduction_decidable_* read.
+// HaX never guesses a name and never says how many to refer.
 // Synced scenario global.
 VAR sc5_hax_briefed = false
 // Synced scenario global.
@@ -28,24 +29,28 @@ VAR deduction_decidable_sc5_contractor = false
 
 === first_call ===
 ~ sc5_hax_briefed = true
-HaX here. The scope is signed: desk, office, stores, clean room, the guard's badge and the key safe. #set_global:sc5_hax_briefed:true
-Forcing a lock is out of scope unless you log it, and you submit the review once.
-Brightwater IT runs a scheduled log clean-up early this morning. Read the network records first.
+Morning. Brightwater signed the scope: security desk, office, finance stores and clean room. #set_global:sc5_hax_briefed:true
+Plus Sam Tully's badge to clone, with his consent, and the facilities key safe.
+Two rules. Don't force any lock: keys, codes and the badge only. And you submit the review once.
+One clock. Brightwater IT runs a scheduled log clean-up early this morning. Read the network records first.
 -> hub.topics
 
 === hub ===
-HaX. Go on.
+HaX here. What do you need?
+{ sc5_cleanup_go and not deduction_closed:
+    The clean-up's run. The asset tracker in the clean room keeps its own device log.
+}
 { sc5_port_sc5_tech:
-    Port's down at Nadia's desk.
+    Heads up: port's down at Nadia's desk.
 }
 { sc5_port_sc5_facilities:
-    Port's down at Owen's desk.
+    Heads up: port's down at Owen's desk.
 }
 { sc5_port_sc5_finance:
-    Port's down at Iris's desk.
+    Heads up: port's down at Iris's desk.
 }
 { sc5_port_sc5_contractor:
-    Port's down at Rupert's desk.
+    Heads up: port's down at Rupert's desk.
 }
 -> topics
 
@@ -61,8 +66,8 @@ HaX. Go on.
 + [Talk soon.] -> bye
 
 === board ===
-Go on, open it. I'm listening. #trigger_minigame:case-file\|mode=deduction
-Right. Keep going.
+Open it up. I'll read along. #trigger_minigame:case-file\|mode=deduction
+Right. Anything you can't back with a record stays open.
 -> hub.topics
 
 === nudge ===
@@ -86,45 +91,46 @@ Right. Keep going.
 - else:
     Don't refer Dane on a hunch; it isn't settled yet.
 }
-Remember, you submit once.
+And remember: one submission. No take-backs.
 -> hub.topics
 
 === signoff ===
-I'll get their IT security on the line.
+I'll message Brightwater's IT security now.
 ~ sc5_hax_signoff = true
-They agree, if the site manager does too. #set_global:sc5_hax_signoff:true
+They've replied: yes, if the site manager agrees too. #set_global:sc5_hax_signoff:true
+That's one sign-off. Sam Tully can reach the site manager for the other.
 -> hub.topics
 
 === restore_sc5_tech ===
 ~ sc5_port_sc5_tech = false
-IT will re-patch Nadia's port now. #set_global:sc5_port_sc5_tech:false
+Done. IT will re-patch Nadia's port now. #set_global:sc5_port_sc5_tech:false
 -> hub.topics
 
 === restore_sc5_facilities ===
 ~ sc5_port_sc5_facilities = false
-IT will re-patch Owen's port now. #set_global:sc5_port_sc5_facilities:false
+Done. IT will re-patch Owen's port now. #set_global:sc5_port_sc5_facilities:false
 -> hub.topics
 
 === restore_sc5_finance ===
 ~ sc5_port_sc5_finance = false
-IT will re-patch Iris's port now. #set_global:sc5_port_sc5_finance:false
+Done. IT will re-patch Iris's port now. #set_global:sc5_port_sc5_finance:false
 -> hub.topics
 
 === restore_sc5_contractor ===
 ~ sc5_port_sc5_contractor = false
-IT will re-patch Rupert's port now. #set_global:sc5_port_sc5_contractor:false
+Done. IT will re-patch Rupert's port now. #set_global:sc5_port_sc5_contractor:false
 -> hub.topics
 
 === clone_row ===
-That row records a card, and the card was yours. The log can't tell who held it.
-Keep that in mind when you read any log.
+That swipe is your clone. The log records a card, and that card was in your pocket.
+So a row puts a card at a door. Who held it is a separate question.
 -> hub.topics
 
 === bye ===
-Talk soon. #exit_conversation
+Talk soon. Stay inside the scope. #exit_conversation
 -> hub.topics
 
 === after_close ===
-The review is with Brightwater. Good work.
+The review is with Brightwater. Interviews get booked from here. Good work.
 + [Thanks, HaX.] #exit_conversation
     -> after_close
