@@ -483,7 +483,7 @@ module BreakEscape
           deduction_mark_ran!('close')
           effects.concat(run_deduction_actions!(plan[:on_close], 'close'))
         end
-        rec['finished'] = true
+        deduction_record!['finished'] = true # the task steps' saves can replace player_state's hashes
       end
       save!
       { status: :ok, body: deduction_finish_body(settled, effects, plan) }
