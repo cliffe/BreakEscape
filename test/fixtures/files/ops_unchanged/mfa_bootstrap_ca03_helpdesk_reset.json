@@ -1472,7 +1472,7 @@
             "interactable": true,
             "active": true,
             "locked": false,
-            "observations": "A touch-screen training kiosk for the Quayholt service desk: first the red-team brief and research, then the service desk queue.",
+            "observations": "A touch-screen training kiosk for the Quayholt service desk: first the attacker's brief and research, then the service desk queue.",
             "observationVariants": [
               {
                 "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
@@ -3076,7 +3076,7 @@
                 "minigameData": {
                   "episodeId": "e3_helpdesk_reset"
                 },
-                "observations": "A touch-screen training kiosk for the Quayholt service desk: first the red-team brief and research, then the service desk queue.",
+                "observations": "A touch-screen training kiosk for the Quayholt service desk: first the attacker's brief and research, then the service desk queue.",
                 "observationVariants": [
                   {
                     "value": "A touch-screen training kiosk for the Quayholt service desk. That's this one finished.",
