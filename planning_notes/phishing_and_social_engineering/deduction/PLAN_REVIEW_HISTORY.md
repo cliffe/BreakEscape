@@ -1040,3 +1040,15 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **Offline credits title (§5.4, new packet P10-OT in wave 1, §10.3, DL9(h), §12 risk 15).** The orchestrator's decision: fix at the source. `OFFLINE_TITLE` in `music/conclude-mission.js` becomes "RESULT NOT YET RECORDED" for every mission; Sonnet, its own test; DL9(h) asks nothing for the offline case.
 - **Doors and console state (§8 DL8, §9.4 D, §9.2 bridges, §11.6, §12 risk 4, P10-F4 row).** Console globals go through `writeGlobal`; door unlocks persist in the server's `unlockedRooms`, so fixture D's `game_loaded` twin is dropped; a mapping unlock needs no `unlockable` or encounter, an ink unlock needs both; phone chats in playtests open through the phone item or `MinigameFramework.startMinigame('phone-chat', …)`.
 - **Left.** Nothing from the spikes. The concluded-mission debrief rule is a design choice of this fold and may want the user's eye.
+
+## Wave 0 fold, round 1 fixes
+
+2026-12-02. Fixer for `reviews/W0_fold_R1.md` (1 blocker, 3 majors, 6 minors; all fixed, outcome lines in the review).
+
+- **P10-OT needs the user (W0R1-1).** Filed as AP-3 in `APPROVAL_LOG.md`, Pending. Invariant 9 lists it as pending approval; P10-OT's row, §5.4, §10.3, DL9(h) and risk 15 say it is held until AP-3 is approved, with the decline fallback (DL9(h) asks nothing). §10.3's engine-batch question names `music/conclude-mission.js`. Wave 1's other packets do not wait.
+- **Concluded-mission detection (W0R1-2).** A credits entry's conclusion emits no `mission_concluded` and sets no `missionConcludedAt`; the runtime now also reads `BondVisualiser.isMissionOver()` (an existing method, true only after a conclusion opened the visualiser), polled every 250 ms while the case is closed and not finished. A due retry is declined without a view, then Finish once. P10-U1 owns it; new §11.3 case.
+- **Event order (W0R1-3).** §5.4 and §5.5 give both orders: the `completeTask` POST path concludes first; `applyServerWrites` (Finish and other server credits) runs globals, tasks, then the conclusion.
+- **`reconcileKOs` owner (W0R1-4).** P10-U1 builds the method and its close, submit and model-build calls; P10-U2 wires its `game_loaded` and `room_entered` listeners. Rows, §5.5 and §11.3 agree.
+- **Minors (W0R1-5 to W0R1-10).** Flag-task caller label; P10-OT's proof assertion per branch; DL9(h) does not read credits lines; `startEndingReplayMusic` file named; risk 2's accepted case restated for fallback adds; fixture D's early console unlock accepted in §9.4.
+- **Wave 1 rows.** Only P10-OT's row changed (held, proof wording). A, D, E, CB, G and H1 untouched.
+- **Left.** AP-3's answer. A ⚠️ lint for a credits entry whose global can be set while the case is closed and not finished (the review's suggestion) is not added.
