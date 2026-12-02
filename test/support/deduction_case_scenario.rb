@@ -14,6 +14,7 @@ module DeductionCaseScenario
   def intel_facts
     {
       'plain_fact' => { 'text' => 'Not a cell.', 'label' => 'Plain' },
+      'open_fact' => { 'text' => 'Not a cell, no award route.', 'label' => 'Open' },
       'c_a_motive' => cell('ded_a', 'motive', [{ 'via' => 'object', 'id' => 'desk', 'place' => 'the desk' }]),
       'c_a_means' => cell('ded_a', 'means', [{ 'via' => 'object', 'id' => 'desk', 'place' => 'the desk' }]),
       'c_a_item' => cell('ded_a', 'item', []),

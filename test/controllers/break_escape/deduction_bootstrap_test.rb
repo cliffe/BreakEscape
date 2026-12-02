@@ -73,8 +73,11 @@ module BreakEscape
     end
 
     test 'the skeleton is exact: one entry per cell in fact order, suspect and slot only' do
-      skeleton = bootstrap(case_game).dig('social', 'deduction', 'skeleton')
-      assert_equal DeductionCaseScenario::CELLS, skeleton.keys
+      game = case_game
+      skeleton = bootstrap(game).dig('social', 'deduction', 'skeleton')
+      # fact order is the stored scenario's (jsonb keeps its own key order)
+      assert_equal DeductionRoutes.cell_ids(game.scenario_data), skeleton.keys
+      assert_equal DeductionCaseScenario::CELLS.sort, skeleton.keys.sort
       assert_equal({ 'suspect' => 'ded_a', 'slot' => 'motive' }, skeleton['c_a_motive'])
       assert(skeleton.values.all? { |v| v.keys.sort == %w[slot suspect] })
     end
@@ -82,7 +85,7 @@ module BreakEscape
     test 'unearned cells are absent from intelFacts and an earned cell is present with its deduction field' do
       facts = bootstrap(case_game).dig('social', 'intelFacts')
       assert_empty facts.keys & DeductionCaseScenario::CELLS
-      assert facts.key?('plain_fact')
+      assert facts.key?('open_fact')
 
       facts = bootstrap(case_game('deduction' => { 'v' => 1, 'earned' => ['c_a_said'] })).dig('social', 'intelFacts')
       assert_equal ['c_a_said'], facts.keys & DeductionCaseScenario::CELLS
