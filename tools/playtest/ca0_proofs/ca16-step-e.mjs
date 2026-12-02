@@ -497,13 +497,23 @@ for (let i = 0; i < 440; i++) {
   const bye = (await barks()).find(x => x.npc === 'ross_garside' && /Mind how you go/i.test(x.text));
   const box = await boxInfo();
   const pp = await L.page.evaluate(() => { const b = window.player?.body; return b ? { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2), room: window.currentPlayerRoom } : null; }).catch(() => null);
-  samp.push({ s, g, pl: pp, ross: ros, anjali: ana ? { room: ana.room, visible: ana.visible, x: ana.x, y: ana.y } : null, bye: !!bye, box: box ? { active: box.active, visible: box.visible } : null });
+  samp.push({ s, g, pl: pp, ross: ros, anjali: ana ? { room: ana.room, visible: ana.visible, x: ana.x, y: ana.y } : null, bye: !!bye, box: box ? box : null });
   if (g.ca16_w1_placed === true && tPlaced === null) {
     tPlaced = s;
     tNext = ev.nextdoor_ms !== undefined ? ev.nextdoor_ms / 1000 : null;
   }
   if (g.ca16_ross_leaving === true && tLeave === null) { tLeave = s; if (HOLD === 'leaving') leavingHoldP = chatHold('hold_leaving', 10, null); }
   if (g.ca16_ross_walking === true && tWalk === null) tWalk = s;
+  if (box && box.visible && !ev.box_probe) {
+    ev.box_probe = await L.page.evaluate(() => {
+      const r = window.rooms.open_plan, o = Object.values(r.objects || {}), b = o.find(x => (x.scenarioData?.id || x.objectId) === 'ca16_ross_box_sealed');
+      const pos = r.position, map = r.map;
+      const near = o.filter(x => x !== b && x.visible && x.getBounds).map(x => { const q = x.getBounds(); return { id: x.scenarioData?.id || x.objectId || x.name, tex: x.texture?.key, left: Math.round(q.left), right: Math.round(q.right), top: Math.round(q.top), bottom: Math.round(q.bottom) }; });
+      const bb = b ? b.getBounds() : null;
+      return { roomPos: pos, mapPx: map ? [map.widthInPixels, map.heightInPixels] : null, box: bb && { left: Math.round(bb.left), right: Math.round(bb.right), top: Math.round(bb.top), bottom: Math.round(bb.bottom), x: Math.round(b.x), y: Math.round(b.y), origin: [b.originX, b.originY], depth: b.depth, tex: b.texture?.key },
+        overlaps: bb ? near.filter(n => n.left < bb.right && n.right > bb.left && n.top < bb.bottom && n.bottom > bb.top) : null };
+    }).catch(e => String(e).slice(0, 200));
+  }
   if (bye && tBye === null) tBye = s;
   if (g.ca16_ross_out === true && tOut === null) tOut = s;
   if (g.ca16_w1_done === true && tDone === null) { tDone = s; await shot(`${tag}_e2_done_state`); }

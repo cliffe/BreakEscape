@@ -106,6 +106,7 @@
     "ca16_ross_intro": false,
     "ca16_ross_leaving": false,
     "ca16_ross_walking": false,
+    "ca16_ross_late": false,
     "ca16_in_op": false,
     "ca16_list_moved": false,
     "ca16_w1_on": false,
@@ -1735,7 +1736,7 @@
               "onceOnly": true,
               "delayMs": 25000,
               "setGlobal": {
-                "ca16_w1_done": true
+                "ca16_ross_late": true
               }
             },
             {
@@ -2062,6 +2063,15 @@
               "condition": "value === true && !globalVars.ca16_ross_leaving && !globalVars.ca16_w1_done",
               "onceOnly": true,
               "delayMs": 23500,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_late",
+              "condition": "value === true && !globalVars.ca16_ross_walking && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 1500,
               "setGlobal": {
                 "ca16_w1_done": true
               }
