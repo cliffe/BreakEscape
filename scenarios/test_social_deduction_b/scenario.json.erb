@@ -3,7 +3,7 @@
     word, with each object and trigger route's "place"; the clean validator fixture
     test/js/fixtures/social_deduction/good/ mirrors this data. Not a mission. %>
 {
-  "scenario_brief": "SAFETYNET believes ENTROPY has people on the night shift, and someone has been in the server room at night. You may read the badge log, the HR summary and the network device list. Insider: Went into the server room outside their role, had a personal device on the staff network, and raised a grievance in the last month. Anyone you name will be looked into. Anyone you don't is cleared. A profile match is a reason to refer someone and talk to them, not a finding. Name anyone the evidence supports.",
+  "scenario_brief": "SAFETYNET believes ENTROPY is working inside the night shift, and someone has been in the server room at night. You may read the badge log, the HR summary and the network device list. Insider: Went into the server room outside their role, had a personal device on the staff network, and raised a grievance in the last month. Anyone you name will be looked into. Anyone you don't is cleared. A profile match is a reason to refer someone and talk to them, not a finding. Name anyone the evidence supports.",
   "show_scenario_brief": "once",
   "startRoom": "b_office",
   "startPosition": {
@@ -366,6 +366,15 @@
               "value": true
             }
           ]
+        },
+        {
+          "type": "notes",
+          "id": "b_badge_printout",
+          "name": "Badge log printout",
+          "takeable": false,
+          "readable": true,
+          "observations": "A printout of the badge log, pinned beside the terminal.",
+          "text": "Server room door, last night. N. Okoro 02:10. E. Lindqvist 23:40, out before 01:00. S. Haddad, on her ticket. G. Morgan, on her supervisor checks."
         },
         {
           "type": "forensic_data_platform",
@@ -856,6 +865,7 @@
           }
         ]
       },
+      "closeRoute": "How this case closes: message Priya Nair with your report. Anyone you don't name is cleared.",
       "nudge": true,
       "debrief": {
         "closingLine": "The access log, the network and the HR file each cleared someone. Okoro fitted all three.",

@@ -18,7 +18,7 @@ Samira Haddad: Something broken already?
 + [I'll let you get on.] -> leave
 
 === desk ===
-Samira Haddad: Slow. I went into the server room once, for a ticket I logged myself. I'd rather not go into what it was.
+Samira Haddad: Slow. I went into the server room once, for a ticket I logged myself.
 Samira Haddad: And yes, my own laptop's on the staff network. I know. It's on my list to sort.
 -> hub.topics
 

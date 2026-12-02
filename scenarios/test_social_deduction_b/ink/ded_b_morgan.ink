@@ -18,7 +18,7 @@ Gwen Morgan: Need me for something?
 
 === rounds ===
 Gwen Morgan: Checks, mostly. Walking the server room twice a shift is part of the job. The rest is tea and paperwork.
-Gwen Morgan: What goes in the shift book stays there until it's signed off. Nothing personal.
+Gwen Morgan: Each check goes in the shift book and gets signed off. Nothing personal.
 -> hub.topics
 
 === worst_shift ===

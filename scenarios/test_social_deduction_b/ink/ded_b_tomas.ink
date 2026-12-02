@@ -24,7 +24,7 @@ VAR se_intel_b_lindqvist_grievance = false
 ~ return 0
 
 === start ===
-Tomás Rivera: Evening. Mind the floor by the sink, it's still wet. There's coffee in the pot if you want one.
+Tomás Rivera: Evening. Mind the wet floor. Coffee's in the pot. Nair asked me to pass on the HR cabinet code: 7310.
 -> hub.topics
 
 === hub ===

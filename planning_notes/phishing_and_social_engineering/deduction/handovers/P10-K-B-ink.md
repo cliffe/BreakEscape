@@ -56,3 +56,12 @@ compiled `*.json` beside them). Starts from `P10-K-B-data.md`.
   tell relies on it), and the phone reopen behaviour after `still_looking` and after close.
 - No change to `conformance.json`, `atoms.js` or `good/`, `final_call/`, `layout/`. Nothing to mirror from the
   ink: the stubs in `good/` still carry every tag and knot the lints need.
+
+## Round 1 review fixes: plan deviations (P10-R1, KB_R1.md)
+
+- F7 closeRoute (§4.9): old none; new "How this case closes: message Priya Nair with your report. Anyone you don't name is cleared."
+- F8 badge log (§9.1): old hint toast only; new also a readable `notes` printout `b_badge_printout` in b_server with the same text.
+- F9 cabinet code (§9.1 Nair opening): old Nair "HR's cabinet code is 7310 if you need the files."; new Nair "The cleaner, Tomás, has the HR cabinet code, and he hears everything on nights." and Tomás start: "Evening. Mind the wet floor. Coffee's in the pot. Nair asked me to pass on the HR cabinet code: 7310." (the start knot plays once).
+- F10 scenario_brief: old "ENTROPY has people on the night shift"; new "ENTROPY is working inside the night shift".
+- Also: Nair opening gains choice "On it." -> new knot `on_it` (F6); close_check gains a gated line (F11).
+- Bridge impact: new knot `on_it`, new choice text "On it."; Nair's first message no longer contains 7310; it is in Tomás's start line; new object id `b_badge_printout`. No renamed knots, tags, cell ids or globals.

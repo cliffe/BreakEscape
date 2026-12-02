@@ -114,3 +114,19 @@ which follows Haddad's. Her lines get the 25-word phone cap and phone-only rules
 | blocker | 1 | F1 (validator owner) |
 | major | 1 | F3 |
 | minor | 10 | F2, F4, F5, F6, F7, F8, F9, F10, F11, F12 |
+
+## Round 1 outcomes
+
+Proof after fixes: validator `--strict-social --no-graph` 0 errors, 1 warning (the 1500 ms delay); dialoguelint "Totals by rule: none" (max 23 words phone, 22 face to face); inkcheck and loopcheck clean on all six; ink recompiled. Blind tone-parity read (fresh sonnet, not told who is guilty): Haddad 50, Okoro 20, Lindqvist 15, Morgan 15. The guilty suspect (Okoro) is not the pick; Haddad's "Dull one, mind." was read as a deflection, so it was removed again.
+
+- F1: handled elsewhere (validator owner; the validator now reports 0 errors on the fixture).
+- F2: withdrawn; 1500 kept per §7.8.
+- F3, F4: fixed by "none of them invite a follow-up": `ink/ded_b_okoro.ink:21` ("I'll say no more than that."), `ded_b_haddad.ink:21` (invitation removed), `ded_b_morgan.ink:21` (the shift book as where her checks are signed off). Tone parity kept; no new grants.
+- F5: `ded_b_security_manager.ink:25` names Tomás as the person with the HR cabinet code and who hears everything on nights; no server code mentioned.
+- F6: `ded_b_security_manager.ink:28-33`: opening ends on one choice "On it." (new knot `on_it`, replies and exits into `report_hub.names`).
+- F7: `scenario.json.erb:868` closeRoute added (plan deviation).
+- F8: `scenario.json.erb` b_server, new readable `notes` object `b_badge_printout` carrying the log text; no revealsFacts (no second route) (plan deviation).
+- F9: the cabinet code moved from Nair to Tomás's greeting (`ded_b_tomas.ink:27`), so the natural route goes through his topics and the pressure loop (plan deviation).
+- F10: `scenario.json.erb:6` count-neutral (plan deviation).
+- F11: `ded_b_security_manager.ink:75-77`: "Nobody is on the report yet." when all four verdicts are empty; states a fact, no count.
+- F12: deferred (lint owner, lints_extra X9).

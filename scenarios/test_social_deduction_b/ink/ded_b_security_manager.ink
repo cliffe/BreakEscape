@@ -21,10 +21,14 @@ VAR deduction_verdict_ded_b_morgan = ""
     -> report_hub
 }
 You're in. As far as the night shift knows, you're cover from head office.
-HR's cabinet code is 7310 if you need the files.
+The cleaner, Tomás, has the HR cabinet code, and he hears everything on nights.
 The profile needs all three: the server room outside their role, a personal device on the staff network, a grievance this month.
 A match means we refer someone and talk to them. It isn't proof on its own.
 Message me when you're ready to report. Name anyone the evidence supports.
++ [On it.] -> on_it
+
+=== on_it ===
+Good. I'm here when you need me. #exit_conversation
 -> report_hub.names
 
 === report_hub ===
@@ -70,6 +74,9 @@ Noted. Gwen Morgan is on the report. #verdict:report:ded_b_morgan
 === close_check ===
 { deduction_closed:
     -> after_close
+}
+{ deduction_verdict_ded_b_okoro == "" and deduction_verdict_ded_b_lindqvist == "" and deduction_verdict_ded_b_haddad == "" and deduction_verdict_ded_b_morgan == "":
+    Nobody is on the report yet.
 }
 Anyone you haven't named is cleared, the shift report goes up tonight, and that ends the exercise. Send it?
 + [Yes, send it] -> send

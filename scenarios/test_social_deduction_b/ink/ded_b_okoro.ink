@@ -18,7 +18,7 @@ Ngozi Okoro: Back for the biscuits?
 
 === night ===
 Ngozi Okoro: Quiet one. I was on the console all night.
-Ngozi Okoro: The rota's a sore point, mind. Ask me about it again when I've had a coffee.
+Ngozi Okoro: The rota's a sore point, mind. I'll say no more than that.
 -> hub.topics
 
 === radio ===
