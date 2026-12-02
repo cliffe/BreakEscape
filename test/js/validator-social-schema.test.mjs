@@ -172,3 +172,16 @@ test('social.awareness (aw1, aw4, aw6): the schema takes the three settings and 
   assert.ok(r2.social.some((e) => e.includes('#/social/awareness') && e.includes('reportRoot')), r2.social.join('\n'));
   assert.ok(r2.social.some((e) => e.includes('/teamSize')), r2.social.join('\n'));
 });
+
+test('genuineCopy.reportCostOnlyWhenMarkedDown takes a boolean only', { skip }, () => {
+  const ok = clone();
+  ok.social.triageSets[0].genuineCopy = { reportCostOnlyWhenMarkedDown: true, costReport: 'x' };
+  const bad = clone();
+  bad.social.triageSets[0].genuineCopy = { reportCostOnlyWhenMarkedDown: 'yes' };
+  const typo = clone();
+  typo.social.triageSets[0].genuineCopy = { reportCostOnlyWhenMarkedDow: true };
+  const [a, b, c] = schemaRun([ok, bad, typo]);
+  assert.deepEqual(a, { social: [], other: [] });
+  assert.ok(b.social.some((e) => e.includes('reportCostOnlyWhenMarkedDown') && e.includes('boolean')), b.social.join('\n'));
+  assert.ok(c.social.some((e) => e.includes('reportCostOnlyWhenMarkedDow')), c.social.join('\n'));
+});

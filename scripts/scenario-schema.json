@@ -3789,7 +3789,8 @@
             "costBoth": {"type": "string", "description": "The cost line when both a report and a delete/refuse happened"},
             "costReport": {"type": "string", "description": "The cost line when only a report happened"},
             "costBin": {"type": "string", "description": "The cost line when only a delete/refuse happened"},
-            "whyBothHalves": {"type": "string", "description": "The 'both halves matter' closing line (default mentions catching a phish)"}
+            "whyBothHalves": {"type": "string", "description": "The 'both halves matter' closing line (default mentions catching a phish)"},
+            "reportCostOnlyWhenMarkedDown": {"type": "boolean", "description": "Opt-in: a report on a real item that scored full marks adds no report cost to the cost line. Default false."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
