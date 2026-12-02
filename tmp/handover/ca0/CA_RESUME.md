@@ -2559,3 +2559,4 @@ RUNNING (wait for notifications; don't duplicate):
 QUEUED by BE0: T499 = kit fix 3bada1875 then art cff1f8514 (after T497/T498).
 LANDED: T496 ca02 Q2 sentences (main 71ae76eaa).
 NEXT after reset (3 Dec): character pipelines for kofi_mensah/ross_garside/craig_pickering/samira_nawaz from picked busts (b04/b01/b04/b04, state tmp/pixellab/<key>/ in b-ca-art-r8); four talk-init options per character go to the owner via BE0 before visemes; then walk atlas stock six + seated; then wire into ca16/ca20 replacing placeholders. ca13 trailer r9 later: un-hide paste-line text in t02 take.
+- ca13 agent 6 ad0ff7959: S inject proofs PASS (CA0 looked at 05 card, 15 check source). Agent 7 (Sonnet) running: Q3->Quarter 3 if unvoiced (pixel font reads 03), Done badge only after card decision (if plan agrees), remaining proofs (close-guard re-shot, S debrief, plain, skip-send, D desk, test station), final checks.
