@@ -50,7 +50,7 @@ JOBS=(
   e17-defend:ca17_acceptable_use_defend
   core00:ca00_first_play
   core17:ca_annual_2027_defend
-  deduction-d:test_social_deduction_d deduction-d-fail:test_social_deduction_d
+  deduction-d:test_social_deduction_d deduction-d-end:test_social_deduction_d deduction-d-fail:test_social_deduction_d
 )
 
 new_game() { # scenario -> game id
