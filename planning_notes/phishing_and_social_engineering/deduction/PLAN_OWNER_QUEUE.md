@@ -1,0 +1,14 @@
+# Plan text to update (for the plan owner; collected during the build)
+
+The plan is the authority, but where the build deliberately changed fixed text, or found the plan stale, it is listed here to fold in one pass.
+
+- §8 *room of a route*: the bare `#give_item` line is stale (a bare tag gives nothing, d8d07e130).
+- §8 DL6 row "co-fires: none": its mutation also fires two DL32 errors (C2b part c).
+- §8 DL30: the staged DL8 co-fire does not reproduce (C2b part b).
+- §8 DL9 row: message text given for only some clauses.
+- §9.1 / §4.9 fixture B: R1 deviations F7-F10 and the cabinet code on Tomás (`handovers/P10-K-B-ink.md`); `good/` mirror and `sim/fixtures.js:66` comment describe the old data (KB R2-2).
+- §9.2 fixture A: A7's credits line names Okafor (breaks text parity) -> role line; "Velloran Codex", "Cornish coast", Dr Ifeoma Okafor.
+- §9.3 fixture C: "SAFENET" typo in the route table; `revoke_card` at the verdict; `c_bedroom_opened`; `t_c_badge` re-keyed on cardId+targetId (E4 landed).
+- §9.4 fixture D: R1 deviations (guard's log row "Seat 3B, car 3", brief phrasing, "the only thing Sato brought aboard"; `handovers/P10-K-D-ink.md`); "Saltmarsh Halt", "A. Sato".
+- §10.1 P10-W row: no CSS `<link>` in show.html.erb (T6 pins the run-time link).
+- §5.1/§4.1: `verdicts.when` is now required (lint decision X1).
