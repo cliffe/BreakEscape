@@ -94,6 +94,15 @@ export function dropBlockedReason(w = (typeof window !== 'undefined' ? window : 
  * @param {string|null} [ctx.dropBlocked] - dropBlockedReason(), worked out here when omitted
  */
 export function inventoryMenuFor(sprite, ctx = {}) {
+    const base = baseInventoryMenuFor(sprite, ctx);
+    const data = sprite?.scenarioData;
+    // ca20 E1: a held item with a wifiPanel (the player's laptop) leads with "Wi-Fi"; the rest is unchanged
+    if (!data || !data.wifiPanel || typeof data.wifiPanel !== 'object') return base;
+    if (base && base.some(e => e.id === 'crack' || e.id === 'connect')) return base;
+    return [{ id: 'wifi', label: 'Wi-Fi' }, ...(base || [{ id: 'examine', label: 'Examine' }])];
+}
+
+function baseInventoryMenuFor(sprite, ctx = {}) {
     const data = sprite?.scenarioData;
     if (!data) return null;
 
@@ -237,7 +246,7 @@ export function inventoryMenuIcon(id, el) {
     if (id === 'drop') return { src: `${menuIconsBase()}/menu-drop.png`, width: 64, height: 64 };
     if (id === 'examine') return { src: `${menuIconsBase()}/menu-examine.png`, width: 64, height: 64 };
     // Connect (keyring K3b) shows the item's own picture, as Use does
-    if ((id !== 'use' && id !== 'connect' && id !== 'crack' && id !== 'unlock' && id !== 'open') || !el?.src) return undefined;
+    if ((id !== 'use' && id !== 'wifi' && id !== 'connect' && id !== 'crack' && id !== 'unlock' && id !== 'open') || !el?.src) return undefined;
     const w = el.naturalWidth || 0;
     const h = el.naturalHeight || 0;
     if (!(w > 0 && h > 0)) return { src: el.src };
@@ -298,6 +307,8 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
             (deps.dropInventoryItem ?? dropInventoryItem)(el);
         },
         examine: () => w.examineHeldItem?.(el),
+        // ca20 E1: the held item's own Wi-Fi panel (apply-actions open_wifi_panel)
+        wifi: () => w.applyActions?.([{ type: 'open_wifi_panel', objectId: el.scenarioData?.id }]),
         // Keyring K3b (plan 8.2): the entry is greyed while one runs, and connect() ignores a second
         connect: () => w.keyring?.connect?.(el),
         // S7-2: the cracker for the hash this file proves
