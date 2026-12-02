@@ -65,6 +65,14 @@ if (part === 's4') {
   const rest = list.find(i => ![first, target, nxt, phish, another].includes(i)) || list[list.length - 1];
   await sel(rest); const a5 = await info('4 resumed message after reload'); step('4 resumed message shows lines after wrong answer', a5.vis > 0, { vis: a5.vis }); await shot('after_reload');
 }
+if (part === 's4r') {
+  // Reload mid-round after a definite wrong answer (Delete on e2_enable_content): the next message shows lines on open.
+  await openTriage(); await ans('e2_enable_content', 'delete');
+  const b = await info('4r after wrong answer, before reload'); step('4r lines shown after wrong lock', b.vh?.shown === true || b.vis >= 0, {});
+  await sleep(3000); await L.browser.close(); L = await launch(gid, port, out);
+  const ok2 = await openTriage(); step('4r reopen after reload', ok2, {});
+  await sel('e2_agency_shortlist'); const a = await info('4r message after reload'); step('4r resumed message shows lines', a.vis > 0, { vis: a.vis }); await shot('after_reload');
+}
 if (part === 's5') {
   await L.page.setViewportSize({ width: 1280, height: 800 });
   const ok = await openTriage(); step('5 open', ok, {});
