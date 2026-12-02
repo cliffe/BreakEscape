@@ -45,7 +45,7 @@ The log tells us which phones aren't enrolled. That's all we take from it.
 -> hub.topics
 
 === hub ===
-HaX. What have you got?
+HaX. Kettle's on. What have you got?
 -> topics
 
 = topics
@@ -65,7 +65,10 @@ Results are coming in on the console. When you've seen them, tell the team: thei
 
 === concern_reply ===
 You sent HR the facts. The referral is theirs to make, with you.
--> referrals
++ [Not yet. I'll come back to it.]
+    Fine. The list's on my hub when you want it. #exit_conversation
+    -> hub.topics
++ [Go through the names.] -> referrals
 
 === referrals ===
 Anyone you name goes to HR for interview, and that can't be taken back. Who are we sending?
@@ -78,25 +81,25 @@ Anyone you name goes to HR for interview, and that can't be taken back. Who are 
 === ref_designer ===
 ~ sc6_referred_sc6_designer = true
 Sending Callum to HR. #set_global:sc6_referred_sc6_designer:true #verdict:report:sc6_designer
-That's one name with HR. Anyone else?
+That name's with HR now. Anyone else?
 -> referrals
 
 === ref_intern ===
 ~ sc6_referred_sc6_intern = true
 Sending Joss to HR. #set_global:sc6_referred_sc6_intern:true #verdict:report:sc6_intern
-That's one name with HR. Anyone else?
+That name's with HR now. Anyone else?
 -> referrals
 
 === ref_lead ===
 ~ sc6_referred_sc6_lead = true
 Sending Fern to HR. #set_global:sc6_referred_sc6_lead:true #verdict:report:sc6_lead
-That's one name with HR. Anyone else?
+That name's with HR now. Anyone else?
 -> referrals
 
 === ref_admin ===
 ~ sc6_referred_sc6_admin = true
 Sending Ollie to HR. #set_global:sc6_referred_sc6_admin:true #verdict:report:sc6_admin
-That's one name with HR. Anyone else?
+That name's with HR now. Anyone else?
 -> referrals
 
 === ref_done ===
@@ -107,8 +110,8 @@ That's one name with HR. Anyone else?
 
 = none_referred
 You're referring no one. The review form clears whoever you mark. Sure?
-+ [Sure. No referrals.] -> ref_close
 + [Not yet] -> referrals
++ [Sure. No referrals.] -> ref_close
 
 === ref_close ===
 Then the review form is next: the PC in the HR office. Mark everyone, then send it. #exit_conversation
@@ -116,7 +119,7 @@ Then the review form is next: the PC in the HR office. Mark everyone, then send 
 
 === board ===
 Go on, open it. I'll wait. #trigger_minigame:case-file\|mode=deduction
-Right. Keep going.
+Right. Keep going. Facts first, names after.
 -> hub.topics
 
 === nudge ===

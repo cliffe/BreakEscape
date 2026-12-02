@@ -1,12 +1,22 @@
 // SC6 "Referral": Fern Whitlock (suspect). Structure per SC6_CASE_SHEET.md section 11.3: the same shape for all four
 // members (one warm line, one guarded line, no grants, no tags but #exit_conversation). The board decides; the voice never does.
 
+// Synced scenario global. Read only for the "This was a test" reaction on re-entry (same shape in all four).
+VAR sc6_test_note_sent = false
+
 === start ===
 Fern Whitlock: Whitlock. Design lead. You've got two minutes before my next call.
 -> hub.topics
 
 === hub ===
-Fern Whitlock: Back again? Go on.
+{ sc6_test_note_sent:
+    {stopping:
+    - Fern Whitlock: Good test. Annoying, but good. I'm telling the team to look twice when a deadline's on.
+    - Fern Whitlock: Back? Quickly, then. I've a call on the hour.
+    }
+- else:
+    Fern Whitlock: Back? Quickly, then. I've a call on the hour.
+}
 -> topics
 
 = topics
@@ -25,5 +35,5 @@ Fern Whitlock: It's pinned by the window if you want to look.
 -> hub.topics
 
 === leave ===
-Fern Whitlock: Right. I'll be here. #exit_conversation
+Fern Whitlock: Good. Door's open. Mostly. #exit_conversation
 -> hub.topics

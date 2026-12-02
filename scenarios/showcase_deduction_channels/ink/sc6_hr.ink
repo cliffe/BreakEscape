@@ -70,6 +70,7 @@ Dr Priya Hale-Okoro: The simulation PC is in the HR office, through the design o
 === inquiry ===
 Dr Priya Hale-Okoro: A design file leaked, and I will not guess who sent it. Four people had access: Callum, Joss, Fern and Ollie.
 Dr Priya Hale-Okoro: Whatever the facts show, the referral is HR's next step, taken with you.
+Dr Priya Hale-Okoro: A match on the evidence earns someone an interview. It never makes them guilty, and a click never counts against anyone.
 -> hub.topics
 
 === leave ===
