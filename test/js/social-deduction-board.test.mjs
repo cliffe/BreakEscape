@@ -313,7 +313,7 @@ test('keyboard: arrow keys move and select within the radio group; focus returns
     assert.notEqual(g, und, 'the card was rebuilt');
     assert.equal(g.getAttribute('aria-checked'), 'true');
     assert.equal(document.activeElement, g, 'focus restored to the same control');
-    for (const el of scene.container.querySelectorAll('button, input, summary')) {
+    for (const el of scene.root.querySelectorAll('button, input, summary')) {
         if (el.classList.contains('se-overlay-close')) continue;
         assert.ok(el.dataset.control, `${el.outerHTML.slice(0, 60)} has data-control`);
     }
