@@ -1,6 +1,7 @@
 // lab_physical_pentest: dropped fridge food has takers. Staff only come to a dropped magnet
 // (npc-needs.js onItemDropped / _magnetsFor) when they have a need it satisfies. Before this the
 // open-plan staff had only work and caffeine, so the drop logged magnet_unreachable and nobody ate.
+// Timing intent (stage 4a): staff get hungry 10-15 minutes in and walk to the kitchen when the machine is off.
 // Live proof: tmp/handover/eatdrop/live (hampshire and lord eat the dropped pizza).
 // Run with: node --test test/js/lab-fridge-food-hunger.test.mjs
 
@@ -29,15 +30,39 @@ test('the fridge food magnets satisfy hunger', () => {
     for (const m of magnets) assert.match(m, /hunger/);
 });
 
+// First urgent after open_plan loads: (initial - urgentAt) / decayPerMin. Staggered so the three
+// do not go together; with the snack machine off they open P2 (needsKnownRooms) and use p2_fridge.
+// Plan: NPC_UNLOADED_ROOM_PLAN.md 7.2.
+const expected = { hampshire: { initial: 40, min: 10 }, pierce: { initial: 45, min: 12.5 }, lord: { initial: 50, min: 15 } };
+const firstUrgent = {};
+
 for (const id of ['hampshire', 'lord', 'pierce']) {
-    test(`${id} has a hunger need, slow enough not to send them out in a session`, () => {
+    test(`${id} gets hungry within 8 to 20 minutes, and knows P2 holds food`, () => {
         const block = npcBlock(id);
         const m = block.match(/"hunger":\s*\{\s*"decayPerMin":\s*([\d.]+),\s*"urgentAt":\s*(\d+),\s*"initial":\s*(\d+)/);
         assert.ok(m, `${id} needs include hunger`);
         const minutesToUrgent = (Number(m[3]) - Number(m[2])) / Number(m[1]);
-        assert.ok(minutesToUrgent >= 60, `${id} first urgent hunger is ${minutesToUrgent} min away`);
+        firstUrgent[id] = minutesToUrgent;
+        assert.ok(minutesToUrgent >= 8 && minutesToUrgent <= 20, `${id} first urgent hunger is ${minutesToUrgent} min away`);
+        assert.equal(minutesToUrgent, expected[id].min);
+        assert.equal(Number(m[3]), expected[id].initial);
+        // needsKnownRooms sits beside needs in the NPC's block, before "needs".
+        const start = scen.indexOf(`"id": "${id}",`);
+        const from = scen.lastIndexOf('"needsHome"', scen.indexOf('"needs": {', start));
+        const seg = scen.slice(from, scen.indexOf('"needs": {', start));
+        assert.match(seg, /"needsKnownRooms":\s*\{\s*"P2":\s*\[\s*"hunger"\s*\]\s*\}/, `${id} lists P2 for hunger`);
     });
 }
+
+test('the three first-urgent times are staggered', () => {
+    const t = ['hampshire', 'lord', 'pierce'].map((id) => firstUrgent[id]);
+    assert.equal(new Set(t).size, 3, `distinct first-urgent times: ${t}`);
+    assert.ok(Math.max(...t) - Math.min(...t) >= 4, 'at least 4 minutes between first and last');
+});
+
+test('P2 holds a hunger source for the known-room trip', () => {
+    assert.match(scen, /"id": "p2_fridge"[\s\S]{0,2500}"satisfies": "hunger"/);
+});
 
 test('a hunger source exists in open_plan so the needs validator accepts the need', () => {
     assert.match(scen, /"id": "snack_machine"[\s\S]{0,600}"satisfies": "hunger"/);
