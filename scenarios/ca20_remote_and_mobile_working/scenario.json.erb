@@ -583,7 +583,7 @@
         "worldBeatCafe": "You're working from BeanBarrow today.",
         "worldBeatCafeWaiting": "Get online, order, take your call.",
         "allPhishRight": "Every trap was caught, with every sign named.",
-        "noBlameLine": "Reading a screen over someone's shoulder, joining a network with the café's name, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
+        "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
         "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
         "mondayCard": "On Monday, three things: turn on the screen lock and auto-lock on your own phone if they're not on already; set your devices to forget public Wi-Fi networks and turn off auto-join, so they don't rejoin a look-alike by themselves; and save the 24/7 service desk number in your phone, so if you lose a work device you can report it on the spot. Report anything at work using the route in the box below.",
         "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
@@ -1064,8 +1064,9 @@
     },
     "cafe": {
       "type": "room_ca20_cafe",
+      "chatBackground": "assets/backgrounds/rooms/ca20_cafe_blended.png",
       "door_sign": "BeanBarrow",
-      "_comment": "Positions are provisional (set by hand from room_qdc_break's baked layout; check at the live proof). The shell bakes two tables with four chairs, so those stay: the morning look comes from the closed lighting and Kofi. Counter and chalkboard art are stand-ins until the art list is approved.",
+      "_comment": "Positions are provisional (set by hand from room_qdc_break's baked layout; check at the live proof). The shell bakes two tables with four chairs, so those stay: the morning look comes from the closed lighting and Kofi. Counter art is cafe_counter1 (till, grinder and cake case painted on); the chalkboard is still a stand-in.",
       "lighting": {
         "ambient": "#8e939f",
         "emitters": {
@@ -1387,8 +1388,8 @@
           "type": "table",
           "id": "cafe_counter",
           "name": "BeanBarrow counter",
-          "sprite": "reception_counter1",
-          "position": { "x": 5.5, "y": 2.2 },
+          "sprite": "cafe_counter1",
+          "position": { "x": 4.3, "y": 2.2 },
           "takeable": false,
           "observations": "The counter, with a till and a cake case at one end. Kofi works behind it."
         },
@@ -1406,18 +1407,9 @@
           "id": "cafe_cups",
           "name": "Cups",
           "sprite": "coffee_cups1",
-          "position": { "x": 5.5, "y": 2.1, "elevation": 30 },
+          "position": { "x": 5.1, "y": 2.1, "elevation": 30 },
           "takeable": false,
           "observations": "A stack of paper cups by the till."
-        },
-        {
-          "type": "cake",
-          "id": "cafe_cake",
-          "name": "Cake",
-          "sprite": "cake1",
-          "position": { "x": 6.55, "y": 2.1, "elevation": 30 },
-          "takeable": false,
-          "observations": "A lemon drizzle under a glass dome."
         },
         {
           "type": "chalkboard",

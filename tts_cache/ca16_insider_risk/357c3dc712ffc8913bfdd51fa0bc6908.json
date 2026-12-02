@@ -1,0 +1,14 @@
+{
+  "key": "357c3dc712ffc8913bfdd51fa0bc6908",
+  "npc": "ross_garside_intro",
+  "text": "Look after yourself.",
+  "delivery": "warm, brief",
+  "voice": "Charon",
+  "style": "Ross Garside, Quayholt's account manager, in his 50s, white, calm and a little weary after twelve years at the firm. Speak with a consistent north-east England accent from Tyneside throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:02Z"
+}

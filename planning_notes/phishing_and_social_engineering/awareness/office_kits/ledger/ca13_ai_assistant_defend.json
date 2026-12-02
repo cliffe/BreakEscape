@@ -7,7 +7,8 @@
    {"k": "quiet_on", "h": "d27cbe1e"},
    {"k": "defend_done", "h": "ba986237"},
    {"k": "caught", "h": "4de91111"},
-   {"k": "quiet_off_debrief", "h": "98cafb31"}
+   {"k": "quiet_off_debrief", "h": "98cafb31"},
+   {"k": null, "h": "b31096ed"}
   ],
   "npc:kit_graham_whitfield": [
    {"k": "chg_defend_done_knot_ca13_react", "h": "a3f013c5"}

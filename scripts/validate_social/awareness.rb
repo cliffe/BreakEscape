@@ -101,7 +101,7 @@ module ValidateSocial
       issues.concat(concern_form_checks(ep)) if ep.key?('concernForm')
       issues.concat(privacy_panel_checks(ctx, ep)) if ep.key?('privacyPanel')
       issues.concat(world_checks(ctx, ep)) if ep.key?('world')
-      issues.concat(assistant_checks(ep))
+      issues.concat(assistant_checks(ctx, ep))
       set = defend_set(ctx, ep, issues)
       done = nil
       if set
@@ -1893,19 +1893,71 @@ module ValidateSocial
       temperature maxTokens max_tokens stream freeText free_text completion
     ].freeze
 
-    def self.assistant_checks(ep)
+    def self.assistant_checks(ctx, ep)
       return [] unless ep.key?('assistant')
 
-      assistant_config_checks(ep['assistant'])
+      assistant_config_checks(ep['assistant'], ctx)
     end
 
     # The assistant's own rules, shared by an episode and a social.exercises entry.
-    def self.assistant_config_checks(a)
+    def self.assistant_config_checks(a, ctx = nil)
       return [err('awarenessEpisode.assistant must be an object (the authored assistant config; ENG-06)')] unless a.is_a?(Hash)
 
       issues = []
       assistant_walk(a, 'assistant', issues)
+      assistant_approval_checks(a, issues)
+      assistant_guard_checks(a, ctx, issues)
       issues
+    end
+
+    # ca13: the approval card. At least one decision must be a right one (or the learner has no way
+    # to get it right), and the card must say what the assistant wants to do. A branch with an
+    # approval but no flat fallback leaves an unmatched sent template without a card.
+    def self.assistant_approval_checks(a, issues)
+      sum = a['summarise']
+      return unless sum.is_a?(Hash)
+
+      cards = []
+      cards << ['summarise.approval', sum['approval']] if sum.key?('approval')
+      by = sum['byChoice']
+      if by.is_a?(Hash)
+        by.each { |id, br| cards << ["summarise.byChoice.#{id}.approval", br['approval']] if br.is_a?(Hash) && br.key?('approval') }
+      end
+      cards.each do |path, ap|
+        next issues << err("awarenessEpisode.assistant.#{path} must be an object (an approval card)") unless ap.is_a?(Hash)
+
+        issues << err("awarenessEpisode.assistant.#{path}.action is empty; the card must say what the assistant wants to do") if Mail.blank?(ap['action'])
+        ch = ap['choices']
+        right = ch.is_a?(Hash) && %w[approve reject].any? { |k| ch[k].is_a?(Hash) && ch[k]['right'] == true }
+        issues << err("awarenessEpisode.assistant.#{path}.choices has no choice with right: true; the learner cannot get it right") unless right
+      end
+      return unless by.is_a?(Hash) && !sum.key?('approval') && by.values.any? { |br| br.is_a?(Hash) && br.key?('approval') }
+
+      issues << warn_('awarenessEpisode.assistant.summarise has an approval on a byChoice entry but none on the flat summarise; an unmatched sent template would get no card')
+    end
+
+    # ca13: closeGuard needs the draft it guards (with a missed verdict and a Check source to
+    # resolve it), and each outcomeGlobals name must be a declared global with a String default.
+    def self.assistant_guard_checks(a, ctx, issues)
+      guard = a['closeGuard']
+      if guard.is_a?(Hash)
+        draft = a['draft']
+        has_draft = draft.is_a?(Hash) && draft['checkSource'].is_a?(Hash) && draft.dig('feedback', 'missed').is_a?(String) && !draft.dig('feedback', 'missed').empty?
+        issues << err('awarenessEpisode.assistant.closeGuard needs a draft block with checkSource and feedback.missed; there would be no way to resolve it') unless has_draft
+        issues << err('awarenessEpisode.assistant.closeGuard.notice is empty; the learner would not be told why the window stays open') if Mail.blank?(guard['notice'])
+      end
+      og = a['outcomeGlobals']
+      return unless og.is_a?(Hash) && ctx
+
+      og.each do |kind, name|
+        next unless name.is_a?(String)
+
+        if !ctx.all_globals.key?(name)
+          issues << err("awarenessEpisode.assistant.outcomeGlobals.#{kind} '#{name}' is not declared in globalVariables; an undeclared name is not saved")
+        elsif !ctx.all_globals[name].is_a?(String)
+          issues << err("awarenessEpisode.assistant.outcomeGlobals.#{kind} '#{name}' must be declared with a string default (the window writes a string)")
+        end
+      end
     end
 
     # Walk the assistant config: reject any model/free-text key and any non-string `reply`.

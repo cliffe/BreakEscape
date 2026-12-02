@@ -1350,3 +1350,71 @@ test('D227 A1: the weakest-skill fallback is the set resultCopy line, else the g
     assert.match(foldedWeakestNudge({ messages: [{ id: 'p', kind: 'page' }] }), /^Read the address bar/);
     assert.equal(foldedWeakestNudge({ resultCopy: { weakest: 'Practise {it} daily.' }, messages: [] }, true), 'Practise them daily.');
 });
+
+// ── ca13: the assistant window's outcome globals and approval recap ───────────────
+const outcomeEpisode = () => ({ ...fullEpisode(),
+    assistant: { title: 'Brightwell Assist', summarise: { button: 'Go', reply: 'Hi' },
+        outcomeGlobals: { draft: 'e13_draft_outcome', approval: 'e13_approval' } } });
+const atFlip = (ep) => setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint', 'write'] } });
+const gv = () => window.gameState.globalVariables;
+
+test('assistant outcomes: the flip writes only the configured names, strings only, before the stage completes', () => {
+    const ep = outcomeEpisode();
+    atFlip(ep);
+    open(ep);
+    click('.stub-continue');
+    cur().gameResult = { setGlobals: { e13_draft_outcome: 'missed', e13_approval: 'injection_approved',
+        stray_global: 'x', e13_other: 'y' } };
+    closeChild();
+    assert.equal(gv().e13_draft_outcome, 'missed');
+    assert.equal(gv().e13_approval, 'injection_approved');
+    assert.equal(gv().stray_global, undefined, 'a name the episode did not configure is ignored');
+    assert.equal(gv().e13_other, undefined);
+    assert.ok(stored(ep.id).done.includes('flip'));
+});
+
+test('assistant outcomes: a non-string value is ignored, and no setGlobals writes nothing', () => {
+    const ep = outcomeEpisode();
+    atFlip(ep);
+    open(ep);
+    click('.stub-continue');
+    cur().gameResult = { setGlobals: { e13_draft_outcome: 5, e13_approval: { a: 1 } } };
+    closeChild();
+    assert.equal(gv().e13_draft_outcome, undefined);
+    assert.equal(gv().e13_approval, undefined);
+    assert.ok(stored(ep.id).done.includes('flip'));
+    // an episode with no outcomeGlobals ignores setGlobals altogether
+    const plain = { ...fullEpisode(), assistant: { title: 'A', summarise: { button: 'Go', reply: 'Hi' } } };
+    atFlip(plain);
+    open(plain);
+    click('.stub-continue');
+    cur().gameResult = { setGlobals: { e13_draft_outcome: 'missed' } };
+    closeChild();
+    assert.equal(gv().e13_draft_outcome, undefined);
+});
+
+test('assistant outcomes: finished:false writes nothing and leaves the flip open', () => {
+    const ep = outcomeEpisode();
+    atFlip(ep);
+    open(ep);
+    click('.stub-continue');
+    cur().gameResult = { finished: false, setGlobals: { e13_approval: 'injection_refused' } };
+    closeChild();
+    assert.equal(gv().e13_approval, undefined);
+    assert.ok(!stored(ep.id).done.includes('flip'), 'the flip is not complete');
+    assert.equal(epState().stage, 'flip');
+});
+
+test('assistant recap: the approval row reaches the debrief with the chosen and safer move', () => {
+    const ep = outcomeEpisode();
+    atFlip(ep);
+    open(ep);
+    click('.stub-continue');
+    const row = { situation: 'The assistant asked to send the contact list', chosen: 'Approve', right: "Don't approve", reason: 'It came from the email.' };
+    cur().gameResult = { recap: [row] };
+    closeChild();
+    click('.epr-launch');
+    cur().gameResult = { setId: 'fixture_inbox', percent: 100, reportRate: 1, answers: [] };
+    cur().complete(true);
+    assert.deepEqual(calls.debrief.at(-1).assistantRecap, [row]);
+});

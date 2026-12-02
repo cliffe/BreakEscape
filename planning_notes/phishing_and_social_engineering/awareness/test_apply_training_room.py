@@ -34,7 +34,8 @@ class RefreshTests(unittest.TestCase):
         for p in shells:
             text = open(p).read()
             shell = os.path.basename(os.path.dirname(p))
-            self.assertEqual(atr.refresh_text(text, shell=shell), text, p)
+            host_id = (atr.office_kit.row_for(shell) or {}).get('hostId')
+            self.assertEqual(atr.refresh_text(text, host_id=host_id, shell=shell), text, p)
 
     def test_second_positioned_npc_is_ignored(self):
         for name in ('ca01_invoice_fraud', 'ca03_helpdesk_reset', 'ca_pre_general_v2_ab', 'ca13_ai_assistant_defend'):
@@ -59,7 +60,8 @@ class RefreshTests(unittest.TestCase):
     def test_ca03_second_story_npc_without_position(self):
         # ca03 has two story NPCs of its own (host with a position, Leila without): only the host matches
         text, d = self._load('ca03_helpdesk_reset')
-        npcs = [n for n in d['rooms']['training_room']['npcs'] if not n['id'].startswith('kit_')]   # kit staff added in wave 2
+        own = 'scenarios/ca03_helpdesk_reset/ink/'
+        npcs = [n for n in d['rooms']['training_room']['npcs'] if n.get('storyPath', '').startswith(own)]   # kit staff and ring callers are not story NPCs
         self.assertEqual([('position' in n) for n in npcs], [True, False])
         a, b = atr.find_host_span(text, shell='ca03_helpdesk_reset')
         self.assertEqual(json.loads(text[a:b])['id'], npcs[0]['id'])

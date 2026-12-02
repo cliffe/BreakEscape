@@ -1,0 +1,13 @@
+{
+  "key": "6b11e1be146fa9444aa1dd634b0ff9b2",
+  "npc": "sofia_marchetti",
+  "text": "I can't discuss anyone's situation.",
+  "voice": "Despina",
+  "style": "Quayholt's HR adviser, in her 30s, warm and approachable; second-generation Italian-British. Speak with a consistent southern English accent with a light Italian-British lilt throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:36Z"
+}

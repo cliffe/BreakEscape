@@ -1118,6 +1118,20 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         return { sandbox: [...card.filter((r) => !world.some((w) => w.situation === r.situation)), ...world].slice(0, 5) };
     }
 
+    /**
+     * The assistant window's outcome strings, written to the globals the episode's own
+     * `assistant.outcomeGlobals` names and nothing else (a stray name or a non-string is ignored).
+     */
+    _writeAssistantOutcomes(result) {
+        const set = result?.setGlobals;
+        const allowed = this.episode?.assistant?.outcomeGlobals;
+        if (!isObj(set) || !isObj(allowed)) return;
+        const names = Object.values(allowed).filter((n) => typeof n === 'string' && n);
+        for (const [name, value] of Object.entries(set)) {
+            if (names.includes(name) && typeof value === 'string') this.deps.write(name, value, { openChat: false });
+        }
+    }
+
     _flipContinue() {
         const config = this.episode.assistant;
         const recap = this._worldRecapPatch();
@@ -1131,7 +1145,12 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // batch 11 (E13 B2 finding 11): the assistant window hands back a recap of the wrong
             // outcomes (password left in, figures sent unchecked). It is kept in the state so the
             // debrief looks back at the assistant stage, not only the inbox. Absent/empty → no key.
-            onComplete: (success, result) => { if (isNormal(success, result)) this._completeWhileAway('flip', { ...recap, assistant: result?.recap ?? [] }); }
+            onComplete: (success, result) => {
+                // A close with the draft guard unmet (finished: false) writes nothing and leaves the flip open.
+                if (!isNormal(success, result) || result?.finished === false) return;
+                this._writeAssistantOutcomes(result);
+                this._completeWhileAway('flip', { ...recap, assistant: result?.recap ?? [] });
+            }
         }));
         this._launching = null;
         if (!child) this._complete('flip', recap); // the scene did not open: do not strand the learner

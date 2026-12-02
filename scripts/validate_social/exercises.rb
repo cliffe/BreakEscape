@@ -77,7 +77,7 @@ module ValidateSocial
         when 'sort-drill' then Awareness.sort_drill_config_checks(config)
         when 'concern-form' then Awareness.concern_form_config_checks(config)
         when 'privacy-panel' then Awareness.privacy_panel_config_checks(ctx, config)
-        when 'assistant-chat' then Awareness.assistant_config_checks(config)
+        when 'assistant-chat' then Awareness.assistant_config_checks(config, ctx)
         when 'password-guesser' then Awareness.guess_config_checks(ctx, config)
         else []
         end
