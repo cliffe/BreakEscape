@@ -83,7 +83,7 @@ Pip Arden: Miss Crane, Mr Oakes, Dr Vale? I only saw who I rang down. The regist
 }
 { not deduction_faded_sc4_scholar_fund:
     Pip Arden: I pay Dr Vale's grant at the tower door every quarter-day. An envelope from the vigil fund. #grant_fact:sc4_scholar_fund
-    Pip Arden: The rest of the fund is Mr Hale's business, his and the ledger's. I only carry the scholar's envelope. Miss Crane and Mr Oakes I couldn't tell you.
+    Pip Arden: The rest is in Mr Hale's ledger. I only carry the scholar's envelope. Miss Crane, Mr Hale, Mr Oakes: I couldn't tell you.
 - else:
     ~ sc4_ringer_fund_moot = true
     Pip Arden: The scholar's grant? It's in the ledger. If the ledger's still there, after tonight.
