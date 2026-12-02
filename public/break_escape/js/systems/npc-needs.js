@@ -1831,8 +1831,8 @@ export class NPCNeedsSystem {
             }
             if (cand) best = { ...cand, need: name, score, ...(tempted ? { tempted: true } : {}) };
             else if (s.giveUp && s.knownRooms && s.giveUp.reason === 'no_source'
-                && typeof this.world.knownRoomDoor === 'function'
-                && (hook = this._openRoomHook(s, name, pos))) {
+                && typeof this.world.knownRoomDoor === 'function' && typeof this.world.openRoomForNpc === 'function'
+                && (hook = this._openRoomHook(s, name))) {
                 // needsKnownRooms: a closed room is known to hold a source. A trip to its door is a
                 // candidate like any other; `wait` is another NPC already on it (no park, no trip)
                 if (hook.cand) best = { ...hook.cand, need: name, score };
@@ -2140,7 +2140,8 @@ export class NPCNeedsSystem {
     _openRoomOpener(s, roomId) {
         for (const o of this.states.values()) {
             if (o === s || !this._isOpenRoomJob(o.job) || o.job.visit.at?.room !== roomId || o.mode === 'frozen') continue;
-            if (this.clockMs <= Math.max(o.job.deadline || 0, o.job.holdUntil || 0)) return o;
+            // a job still in its wind-up has deadline 0 but is already on its way: it counts
+            if (o.job.windupUntil || this.clockMs <= Math.max(o.job.deadline || 0, o.job.holdUntil || 0)) return o;
         }
         return null;
     }
@@ -2151,7 +2152,7 @@ export class NPCNeedsSystem {
      * `open_room` visit candidate. { wait: true } when another NPC is already on that room (the
      * need neither parks nor starts a trip); null when no room answers (the need parks as before).
      */
-    _openRoomHook(s, need, pos) {
+    _openRoomHook(s, need) {
         for (const roomId of Object.keys(s.knownRooms)) {
             if (!s.knownRooms[roomId].includes(need)) continue;
             if (this._roomForbidden(s, roomId)) continue;
@@ -2201,7 +2202,7 @@ export class NPCNeedsSystem {
         this._log(id, 'open_room_start', { room: v.at.room, need: job.need });
         const h = this.world.openRoomForNpc(door, id);
         job.openHandle = h;
-        if (h && h.state === 'pending') this._openHandles.add(h);
+        if (h) this._openHandles.add(h);   // every handle, settled or not: the grid wake (2a-2) reads them
     }
 
     /** The trip's polling, once per tick while it waits at the door (plan 2.3's table). */
@@ -2212,7 +2213,8 @@ export class NPCNeedsSystem {
             if (seq > h.seqAtOpen || this.clockMs - h.openedAt >= OPEN_ROOM_GRID_WAIT_MS) {
                 this._log(id, 'open_room_done', { room: roomId, need: job.need });
                 this._emit(`npc_visit_done:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data });
-                this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need });
+                // only when this NPC opened the door: already_open and player_opened were someone else's doing
+                if (h.why === 'opened') this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why });
                 this._openHandles.delete(h);
                 this._clearBackoffs();
                 s.job = null;
@@ -2226,7 +2228,6 @@ export class NPCNeedsSystem {
         if (!why) return;
         this._log(id, 'open_room_failed', { room: roomId, why });
         if (cool) this._roomCool.set(roomId, this.clockMs + FAIL_COOLDOWN_MS);
-        if (h?.state === 'refused') this._openHandles.delete(h);
         this._abortJob(s, 'open_room_failed', { cancel: false, failed: true });
         this._nextOrHome(s);
     }
@@ -4329,6 +4330,7 @@ export class NPCNeedsSystem {
         const job = s.job;
         if (!job) return;
         if (cancel) this.world.cancelMove(s.npcId);
+        if (job.openHandle) this._openHandles.delete(job.openHandle);
         // A slot is filed rather than dropped: the server cannot save where an NPC left it
         if (job.carrying && job.slot && typeof this.world.stowHeld === 'function') { this.world.stowHeld(s.npcId, job.itemId); this._worldChanged(); }
         else if (job.carrying) { this.world.dropHeld(s.npcId, job.itemId); this._worldChanged(); }

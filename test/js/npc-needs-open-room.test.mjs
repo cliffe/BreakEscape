@@ -55,17 +55,26 @@ test('1. hungry, no loaded source, P2 known and unloaded: opens the door, waits 
 
 test('2. no false return: returned_post and the workstation return fire once, on the real arrival at the desk', () => {
     const w = makeOpenRoomWorld();
+    const collected = [];   // tick of each collection of what ana left on her desk
+    w.world.leftBehindItems = id => (id === 'ana' ? [{ id: 'note', chance: 1 }] : []);
+    w.world.revealLeftBehind = () => true;
+    w.world.stowSlot = () => { collected.push(sys.tickCount); return true; };
     const sys = w.start(NPCNeedsSystem);
     const h = toDoor(w, sys);
+    const doorTick = sys.tickCount;
+    assert.equal(w.log(sys, 'ana', 'left_behind').length, 1, 'ana left her note at the start of the trip');
     assert.deepEqual(w.workstation.filter(x => x === 'left:ana'), ['left:ana'], 'one npc_left_post, at the start of the trip');
     openAndMove(w, sys, h);
     w.until(sys, () => w.events(sys, 'ana').includes('using'), 40);
     assert.equal(w.workstation.filter(x => x === 'workstation_owner_returned:ana').length, 0, 'not at the door, not at the fridge');
     assert.equal(sys.getState('ana').atPost, false);
+    assert.equal(collected.length, 0, 'left items not collected at the door or the fridge');
     w.until(sys, () => w.events(sys, 'ana').includes('returned_post'), 400);
     assert.equal(w.workstation.filter(x => x === 'workstation_owner_returned:ana').length, 1, 'once, on the real return');
     assert.equal(w.events(sys, 'ana').filter(e => e === 'returned_post').length, 1);
     assert.equal(sys.getState('ana').atPost, true);
+    assert.equal(collected.length, 1, 'left items collected once, on the real return');
+    assert.ok(collected[0] > doorTick, 'and not at the door');
     // the next leave emits npc_left_post again
     w.step(sys, 1);
     w.setGlobal(sys, 'snack_off', false);
@@ -192,22 +201,25 @@ test('9. walk failure on the trip: cooldown for this NPC only; its next select p
     assert.equal(w.opens.length, 0);
 });
 
-test('10. opened, nothing to pick (fridge busy and the NPC will not queue): walks home, returned_post only on arrival', () => {
-    const w = makeOpenRoomWorld();
+test('10. opened, nothing to pick (fridge claimed by a colleague and the NPC will not queue): walks home, returned_post only on arrival', () => {
+    const w = makeOpenRoomWorld({ hunger: { ana: 80, ben: 40, cara: 80 } });
     const sys = w.start(NPCNeedsSystem);
-    const h = toDoor(w, sys);
-    // someone else is using the fridge: a claim by ben
-    sys.states.get('ben').job = { need: 'hunger', kind: 'use', targetId: 'p2_fridge', phase: 'using', useUntil: Infinity, startedAt: 0, deadline: 0 };
-    sys.states.get('ben').mode = 'job';
-    sys.states.get('ben').atPost = false;
-    openAndMove(w, sys, h);
-    const st = sys.getState('ana');
+    const h = toDoor(w, sys, 'ben');
+    // the door opens and the grid moves; ana (first in id order) goes hungry and takes the fridge in
+    // the tick before ben's finish, through a real claim
+    w.settle(h, 'opened');
+    w.bumpGrid();
+    sys.states.get('ana').levels.hunger = 30;
+    w.step(sys, 1);
+    assert.equal(sys.getState('ana').job?.targetId, 'p2_fridge', 'ana claimed the fridge');
+    const st = sys.getState('ben');
+    assert.equal(w.log(sys, 'ben', 'open_room_done').length, 1);
     assert.notEqual(st.job?.targetId, 'p2_fridge');
-    assert.equal(w.log(sys, 'ana', 'open_room_done').length, 1);
-    assert.equal(w.events(sys, 'ana').includes('returned_post'), false, 'not back yet when the trip ends');
-    assert.equal(w.workstation.filter(x => x.startsWith('workstation_owner_returned')).length, 0);
-    w.until(sys, () => w.events(sys, 'ana').includes('returned_post'), 400);
-    assert.equal(w.events(sys, 'ana').filter(e => e === 'returned_post').length, 1);
+    assert.equal(w.events(sys, 'ben').includes('returned_post'), false, 'not back yet when the trip ends');
+    assert.equal(w.workstation.filter(x => x.startsWith('workstation_owner_returned:ben')).length, 0);
+    w.until(sys, () => w.events(sys, 'ben').includes('returned_post'), 400);
+    assert.equal(w.events(sys, 'ben').filter(e => e === 'returned_post').length, 1);
+    assert.equal(w.workstation.filter(x => x === 'workstation_owner_returned:ben').length, 1);
 });
 
 test('15. grid never moves after opened (already_open): the finish runs after OPEN_ROOM_GRID_WAIT_MS', () => {
@@ -298,5 +310,77 @@ test('feature off without needsKnownRooms: parks as before, never asks the world
     const sys = w.start(NPCNeedsSystem);
     w.step(sys, 12);
     assert.equal(asked, 0);
+    assert.equal(w.log(sys, 'ana', 'parked')[0]?.reason, 'no_source');
+});
+
+test('colleague bound with the live wind-up: an opener still winding up counts, so only one trip starts', () => {
+    const w = makeOpenRoomWorld({ hunger: { ana: 40, ben: 40, cara: 80 }, windupMs: 700 });
+    const sys = w.start(NPCNeedsSystem);
+    w.step(sys, 1);
+    const ana = sys.states.get('ana');
+    assert.ok(ana.job?.windupUntil, 'ana is winding up (deadline still 0)');
+    assert.equal(ana.job.deadline, 0);
+    w.step(sys, 1);
+    const trips = ['ana', 'ben'].filter(id => sys.getState(id).job?.visitKind === 'open_room');
+    assert.deepEqual(trips, ['ana'], 'ben did not start a second trip');
+    assert.equal(sys.getState('ben').parked.length, 0, 'and did not park');
+    assert.equal(w.log(sys, 'ben', 'job_start').length, 0);
+});
+
+test('npc_opened_room fires only when this NPC opened the door; why is in the payload', () => {
+    for (const [why, fires] of [['opened', true], ['already_open', false], ['player_opened', false]]) {
+        const w = makeOpenRoomWorld();
+        const sys = w.start(NPCNeedsSystem);
+        const h = toDoor(w, sys);
+        w.settle(h, 'opened', why);
+        w.step(sys, 1);
+        w.bumpGrid();
+        w.step(sys, 1);
+        assert.equal(w.log(sys, 'ana', 'open_room_done').length, 1, `${why}: the trip finished`);
+        assert.ok(w.calls.emits.some(e => e.name === 'npc_visit_done:ana'), `${why}: npc_visit_done still emitted`);
+        const ev = w.calls.emits.filter(e => e.name === 'npc_opened_room:ana');
+        assert.equal(ev.length, fires ? 1 : 0, `${why}: npc_opened_room ${fires ? 'fires' : 'does not fire'}`);
+        if (fires) assert.equal(ev[0].data.why, 'opened');
+    }
+});
+
+test('_openHandles tracks every handle (also one returned already opened) and drops it when the trip ends', () => {
+    // a world that answers synchronously: the handle comes back already opened
+    const w = makeOpenRoomWorld();
+    const orig = w.world.openRoomForNpc;
+    w.world.openRoomForNpc = (d, id) => { const h = orig(d, id); w.settle(h, 'opened', 'already_open'); return h; };
+    const sys = w.start(NPCNeedsSystem);
+    w.until(sys, () => w.handles.length > 0, 200);
+    assert.equal(w.handles[0].state, 'opened');
+    assert.ok(sys._openHandles.has(w.handles[0]), 'tracked although already opened');
+    w.bumpGrid();
+    w.step(sys, 2);
+    assert.equal(w.log(sys, 'ana', 'open_room_done').length, 1);
+    assert.equal(sys._openHandles.size, 0, 'dropped when the trip finished');
+
+    // a timeout and an abort leave nothing behind either
+    for (const how of ['timeout', 'abort']) {
+        const w2 = makeOpenRoomWorld();
+        const s2 = w2.start(NPCNeedsSystem);
+        toDoor(w2, s2);
+        assert.equal(s2._openHandles.size, 1, `${how}: tracked while pending`);
+        if (how === 'timeout') w2.until(s2, () => w2.log(s2, 'ana', 'open_room_failed').length > 0, OPEN_ROOM_HOLD_TICKS + 20);
+        else { s2.isAvailable = id => id !== 'ana'; w2.step(s2, 1); }
+        assert.equal(s2.getState('ana').job?.visitKind === 'open_room', false);
+        assert.equal(s2._openHandles.size, 0, `${how}: dropped`);
+    }
+});
+
+test('a world without openRoomForNpc: no trip, no cooling, the need parks no_source', () => {
+    const w = makeOpenRoomWorld();
+    delete w.world.openRoomForNpc;
+    let asked = 0;
+    const orig = w.world.knownRoomDoor;
+    w.world.knownRoomDoor = (...a) => { asked++; return orig(...a); };
+    const sys = w.start(NPCNeedsSystem);
+    w.step(sys, 12);
+    assert.equal(w.log(sys, 'ana', 'job_start').length, 0, 'no trip');
+    assert.equal(sys._roomCool.size, 0, 'nothing cooled');
+    assert.equal(sys.states.get('ana').cooldowns['open_room:P2'] || 0, 0);
     assert.equal(w.log(sys, 'ana', 'parked')[0]?.reason, 'no_source');
 });

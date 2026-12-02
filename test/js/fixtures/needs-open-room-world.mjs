@@ -29,6 +29,7 @@ export function makeOpenRoomWorld({
     doorAnswer = true,                             // false: knownRoomDoor answers null (locked, stepped, gated)
     loadOnOpen = true,                             // the handshake loads P2, as the live one does
     deferMin = 0.25,
+    windupMs = 0,                                  // wind-up before an NPC leaves its post (live: 700)
     leash = {}                                     // { ana: { needsAvoidRooms: ['P2'] } }
 } = {}) {
     const mk = (id, x) => ({
@@ -83,6 +84,7 @@ export function makeOpenRoomWorld({
         return h;
     };
     w.world.gridSeq = () => grid;
+    w.world.windupMs = () => windupMs;
 
     // Fake workstation listener
     const emit = w.world.emit;

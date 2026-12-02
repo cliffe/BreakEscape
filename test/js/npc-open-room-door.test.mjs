@@ -456,6 +456,24 @@ test('nit: a click that walks out of range during the wait clears its own stamp'
     assert.equal(unlocks.length, 0);
 });
 
+test('m3: a double click then a walk-off clears the stamp (the joined click does not re-stamp)', async () => {
+    const w = clickWorld({ loaded: true });
+    const settle = manualClaim();
+    const first = window.handleDoorInteraction(w.sprite);
+    await sleep(30);
+    const stamp = D.doorwayOps.get('kitchen|office').playerAt;
+    assert.ok(stamp > 0);
+    await sleep(15);
+    const second = window.handleDoorInteraction(w.sprite);
+    await sleep(15);
+    assert.equal(D.doorwayOps.get('kitchen|office').playerAt, stamp, 'the joined click left the first click\'s stamp');
+    window.player.x = 5000;
+    settle();
+    await Promise.all([first, second]);
+    assert.equal(D.doorwayOps.get('kitchen|office').playerAt, 0, 'stamp cleared after the walk-off');
+    assert.equal(unlocks.length, 0);
+});
+
 test('m1: a claim that ends with the sprite adopted into a gate sends the click down the gate path', async () => {
     const w = clickWorld();   // room unloaded
     const outcomes = [];

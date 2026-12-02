@@ -680,11 +680,12 @@ async function handleDoorInteraction(doorSprite) {
     let clickSounded = false;
     if (!props.gate && !gateGroup && props.locked === false) {
         opEntry = doorwayEntry(props);
+        // A second click while one is already waiting joins that wait: no second sound, no second unlock,
+        // and no new stamp (the first click's walk-off clear must still match its own stamp)
+        if (opEntry.npcClaim && doorSprite._claimWaitInFlight) return;
         const myStamp = Date.now();
         opEntry.playerAt = myStamp;
         if (opEntry.npcClaim) {
-            // A second click while one is already waiting joins that wait: no second sound, no second unlock
-            if (doorSprite._claimWaitInFlight) return;
             doorSprite._claimWaitInFlight = true;
             // Feedback first: the wait can be long. Bounded: a stalled request must not kill the doorway.
             try { window.playUISound?.('lock'); clickSounded = true; } catch (e) { /* no audio */ }
