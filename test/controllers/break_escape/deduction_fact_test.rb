@@ -69,7 +69,7 @@ module BreakEscape
     test 'a repeat returns the stored entry and earns nothing twice' do
       game = case_game('encounteredNPCs' => ['witness'])
       first = claim(game, fact: 'c_a_said', via: 'npc', id: 'witness')
-      game.update_columns(player_state: game.player_state.merge('encounteredNPCs' => []))
+      game.reload.update_columns(player_state: game.player_state.merge('encounteredNPCs' => []))
       again = claim(game, fact: 'c_a_said', via: 'npc', id: 'witness')
       assert_equal first['facts'], again['facts']
       assert again['granted']
