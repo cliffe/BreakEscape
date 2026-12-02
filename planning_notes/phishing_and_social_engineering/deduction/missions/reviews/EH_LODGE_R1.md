@@ -810,3 +810,23 @@ belongs in D16's text.
 | **Total new** | **9** |
 | R2 findings | 15 hold, 3 hold with a residue (N1, N2, n2), 1 partly (n6) |
 | Planner's doubts | 1: accept the early lead (no change to clues); 2: not enforceable, use `onClose`; 3a: yes; 3b: no |
+
+## Round 3 outcomes
+
+Revision: `EH_LODGE_PLAN.md` rev 3 (commit "EH lodge plan: R3 revision"). Section numbers are rev 3's.
+
+| Finding | Outcome | Where and why |
+|---|---|---|
+| **B1** close unlocks | Fixed as proposed | §8.2. Vestry, undercroft and (on `eh_sea_door_known`) sea steps unlock from `stakes.onClose` (`deduction_case.rb:514-536`); no NPC lists them in `unlockable`, no ink `#unlock_door`. Handler is a phone NPC in the foyer's `npcs`, "Go below" is `#verdict_close` only; `eh_by_sea` from a `room_entered:lodge_sea_steps` trigger. §15 G15 (`beyond_close` reads `onClose`, one line) and G16 (server does not check closure before an NPC unlock: engine question, not this plan) |
+| **M1** office two locks | Fixed as proposed | §3, §6.2, §6.3, §13.1. Office is RFID only (`lodge_office_card`); a `pin` key safe on the foyer wall holds a spare card with that `card_id`; the pretext call to Siobhan's desk line (a foyer phone NPC) gives the safe's code on a gated line. Conditions 1 and 4 extended |
+| **M2** levers with no mechanism | Fixed, one pattern for all | §6.1. Every suspect and Siobhan: a tagged item the player drops in their notice room, carried to an `accepts` object in another room (`interests` carry: `npc-needs.js:460-471`, `:3477-3495`; `npc_left_post` from `_leavePost`, `:3639-3652`; shipped in `test_needs_sims`). One shape keeps parity by construction. Each lever has a one-line play check (trace, 20 s to leave, 25 s away, ±25 % across suspects); magnet fallback. Desk-phone and fuse-board levers cut (§18). Note: the reviewer's colleague-answers-the-foyer-phone variant also fails, since `_claimAnswerer` takes only a colleague homed in the phone's room (`npc-needs.js:5088`). Gwen's lever stays ink (keys) with her natural tea run as the hatch window |
+| r1 lockout | Fixed | §2.2, §5.2. No lockout; `maxAttempts: 3` per opening; owner-catch is the soft window. Dust route noted (`pin-minigame.js:19-23`) |
+| r2 date order | Fixed | §2.2, §5.2. Both lock screens: "PIN: day and month" (DDMM) |
+| r3 live print row | Fixed | §6.2. Three `biometric_scan` triggers, one per enrolled owner, each a fixed `set_global` |
+| r4 vouch line at close | Fixed | §10.1. From `stakes.onMissedGuilty`, `at: "verdict"`; every count trigger says `once: false` |
+| r5 DL8 device trap | Fixed in layout; bug queued | §5.1, §5.3, §15 X11. Device clues in `contents`, routes name the item; never `allowEarly` |
+| r6 D2, D16 | Reworded | §17. D2 separates "state the number" from "answer at once" with three options and the real reason; D16 states the early lead in plain words; D6 (c) says what it adds |
+| Doubt 1 | Accepted | §5.3 "controlled early lead", condition 2's purpose reworded, D16, §16 |
+| Doubt 3a | Applied | §10.1, §14. `once: false` on count triggers |
+| Build conditions | Marked | §5.3 table: 1 to 4 DL8 today; 5 new lint X12 (plus G15); 6 DL8 ⚠ as a stop for this mission; 7 simulator and npc-dialog-review |
+| DL8 recheck | Passes | §5.3. Rev 3 moves (onClose, foyer phone NPCs, key safe, lever props, device `contents`) add no opening fact: 11 facts, 2 clear, 0 guilty, 3 open. The hand check treats locked devices as closed; the built DL8 agrees only through the `contents` layout until X11 lands |

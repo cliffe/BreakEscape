@@ -1,23 +1,25 @@
-# Eldritch Hacker lodge: deduction mission plan (rev 2)
+# Eldritch Hacker lodge: deduction mission plan (rev 3)
 
-Status: **plan only, revised after review round 2** (`reviews/EH_LODGE_R1.md`; "Round 1 outcomes" and
-"Round 2 outcomes" map every finding to a section here). No game files are written by this plan. Working
-title **"Members' Night"** (placeholder). Written against the deduction plan
+Status: **plan only, revised after review round 3** (`reviews/EH_LODGE_R1.md`; "Round 1 outcomes",
+"Round 2 outcomes" and "Round 3 outcomes" map every finding to a section here). No game files are written
+by this plan. Working title **"Members' Night"** (placeholder). Written against the deduction plan
 (`DEDUCTION_IMPLEMENTATION_PLAN.md`, "the plan") as amended by the user's sign-off
 (`SIGNOFF_ANSWERS_2026-12-02.md`, S1 to S20). Section numbers such as §3.4 are the plan's.
 
 The bar: **fun, engaging and fair, not hard.** Players should feel clever, find their own way in, and
 enjoy the cosmic-horror flavour. Every name is a placeholder until the universe-bible pass.
 
-**What changed in rev 2, in one paragraph.** The two phones now work the same way: each charges beside its
-owner and opens in that owner's window (N1). "Hasten" is carried by a tide board in the foyer that reads
-the server's counts, not by clock jumps, which cannot work (N2, D7). Menon's lure now pays: his mailbox
-holds the vestry reader's enrolment list, which tells the player whose print to lift (N3). The vestry
-stairs and the sea door are NPC-only RFID doors that no player tool opens (N4). The sigil knot uses the
-string global only (G12); Oduya's lure uses `revealedBy` (G2); levers are needs jobs so the "two birds"
-bark fires, and the horror answers through lighting and music, not ambient sound (G13). Fifteen small
-fixes (n1 to n15), a better finale for a solved case (n13), and §17 rewritten for the owner (n12, D20).
-DL8 hand-checked again after every move (§5.3): it passes.
+**What changed in rev 3, in one paragraph.** The end-game doors open from the server's `stakes.onClose`,
+not from a handler line, and no NPC can unlock them (B1). The office has one lock, RFID; the keypad is now
+a PIN key safe on the foyer wall holding a spare staff card (M1). Every lever is now the same engine
+pattern, named with file:line: the player puts a tagged item where the suspect will see it, and the
+suspect carries it to where it belongs in another room (`interests` carry job, which fires
+`npc_left_post`); the desk-phone and fuse-board levers are gone because the engine cannot make them move
+anyone (M2). The phones lose the lockout the engine does not have, and say "day and month" (r1, r2). An
+open phone or bag may name one cultist early, by design (Doubt 1). Count triggers say `once: false`; the
+vouch line runs from `onMissedGuilty` at the verdict (r4); the live print row is three triggers (r3);
+device clues sit in the device's `contents` (r5); D2 and D16 reworded (r6). DL8 hand-checked again (§5.3):
+it passes. Rev 2's paragraph is kept in "Round 2 outcomes".
 
 Contents: 1 Premise and stakes · 2 Cast and mechanics parity · 3 Rooms · 4 The case · 5 Clue routes and
 the DL8 check · 6 Needs, levers and kit · 7 Favours · 8 Verdicts and close · 9 Tamper and recovery ·
@@ -86,8 +88,8 @@ influence, who refuses what) must learn nothing a clue would not tell them. Ever
 | Wary path | Each turns wary when caught at their post (`npc_caught_at_post`, all five fire it) and has the same wary lines count; a wary suspect still shows and still asks the favour |
 | Witness topics about them | **Exactly one** witness topic per suspect, charged the same, granting one cell (Kwame → Quayle's tattoo, Kwame → Wrona's terrace, Gwen → Hargreaves's vestry corridor, Siobhan → Menon's DeepOne, Siobhan → Oduya's DeepOne) |
 | Bag | One bag each, the **same brass luggage lock** (lockpick), at the owner's post in an open room, reachable in that owner's window (§5.2) |
-| Phone, if placed | A placed phone **charges beside its owner's post** and opens only in that owner's window: same 4-digit PIN shape (a date from a Tidings post), three tries, lockout until the owner next leaves their post (N1). Pocket phones are never reachable |
-| Needs and window | One or more needs; **one window that takes them from their bag** (and phone, if placed), and **one player lever** that opens it, built as a needs job or magnet (§6.1) |
+| Phone, if placed | A placed phone **charges beside its owner's post** and is safe to open only in that owner's window: same 4-digit PIN shape (a day and month from a Tidings post), the same lock-screen hint "day and month", `maxAttempts: 3` per opening of the pad (r1: no lockout, the engine has none). Pocket phones are never reachable |
+| Needs and window | One or more needs; **one window that takes them from their bag** (and phone, if placed), and **one player lever of the same engine shape for all five**: a tagged item the player sets down where that suspect sees it, which the suspect carries to where it belongs in another room (§6.1, M2) |
 | Favour | One each, errand in the cloakroom, a reward for all, a backfire only on the guilty (server-held) (§7) |
 | Verdict routes | The same five kinds through the same routes (§8.1) |
 | Credits and debrief | One line per outcome for every member (DL32(c)) |
@@ -106,7 +108,8 @@ against this table (npc-dialog-review: line counts, register, topic counts, whic
 | `ded_l_steward` | **Gwen Pryce**, 63, Welsh; cardigan, keys on a ribbon | Foyer desk and cloak hatch | Witness (Hargreaves's topic); keeper of the cloakroom; lever target. **Cannot be pressed** (n14): her ink has no press beat, so her keys route is the only thing a wrong call costs her |
 | `ded_l_barman` | **Kwame Mensah**, 41, Ghanaian British; waistcoat | Bar (servery folded in) | Witness (Quayle's and Wrona's topics); points out three glasses to dust, alike (§6.2); **the one pressable witness** (§3.3; T1, §9) |
 | `ded_l_secretary` | **Siobhan Doyle**, 36, Irish; headset, staff RFID card on a clip | Secretary's office | Witness (both DeepOne topics; her post is the closed office, so DL8 does not count her, n15); gatekeeper (P10); her card is cloneable, her print is enrolled |
-| `ded_l_handler` | The handler (top-level `phoneNPCs` entry, placeholder) | Player's phone | Brief, reports, the sigil choice, the warned close |
+| `ded_l_handler` | The handler (placeholder), a phone NPC (`npcType: "phone"`) in the **foyer's `npcs`**, not a top-level entry (B1: top-level `phoneNPCs` is a validator error, `scripts/validate_scenario.rb:4685-4691`; top-level `npcs` is invisible to the server, `game.rb:5719-5726`) | Player's phone | Brief, reports, the sigil choice, the warned close (`#verdict_close` only; it unlocks nothing, §8.2). An opening-room NPC for DL8, so it grants no fact and gives no code |
+| `ded_l_secretary_line` | Siobhan's desk line, a phone NPC in the foyer's `npcs` (the lodge phone dials it) | Player's phone, from the lodge phone | The pretext call only (§6.3): no topics, no grants; the key-safe code is on one line gated on the pretext passing (§5.3 condition 1) |
 
 Witnesses are `koImmune: true` (DL6). Hidden hostiles, named by role (DL32(b)), all away from the social
 rooms: `ded_l_robed_doorman_1`, `_2` (vestry stairs), `ded_l_robed_figure_1`, `_2` (undercroft), and the
@@ -129,22 +132,22 @@ undercroft open only at the close.
  [ Library ]──[ Great Hall ]──[ Bar ]──────────[ Terrace ] (outdoor)
                      │
  [ Secretary's ]──[ Foyer ]──[ Cloakroom ]
-   office (RFID      (start)    (hatch: lockpick or Gwen's keys)
-   or keypad)
+   office (RFID)     (start:    (hatch: lockpick or Gwen's keys)
+                      key safe)
 ```
 
 | Room | Open? | What is here |
 |---|---|---|
-| **Foyer** (start) | Open | Gwen's desk and cloak hatch; the board (`case-file`, `mode: "deduction"`); the guest PC (`mail_terminal`, phishing and landing page); the lodge phone (rings the office; the pretext call); the fuse board (m9); the notice board (alarm company name; a harbour-pilots photo); **the tide board** (§10.1) |
-| **Great Hall** | Open | The lecture; Menon's AV desk with the AV laptop (password-locked) and his laptop bag; a window with the green glow (§14) |
-| **Bar** | Open | Kwame; glasses to dust; the kettle (tea and coffee needs); Oduya's stool with her briefcase and, on the shelf beside it, her phone charging; Wrona's stool with his duffel |
+| **Foyer** (start) | Open | Gwen's desk and cloak hatch; on the desk, three things left for members (the first-edition catalogue, a rolled tide table "for Capt. Wrona", a copy of the speaker's book: lever items, §6.1); the board (`case-file`, `mode: "deduction"`); the guest PC (`mail_terminal`, phishing and landing page); the lodge phone (dials Siobhan's desk line: the pretext call); **the key safe** on the wall (`pin`-locked container holding a spare staff card, M1); the AV cupboard (`accepts` the clicker); the notice board (alarm company name; a harbour-pilots photo; `accepts` the tide table); **the tide board** (§10.1) |
+| **Great Hall** | Open | The lecture and its lectern (`accepts` the speaker's notes); the signing table (`accepts` the speaker's book); the door table (`accepts` the sign-in sheet); Menon's AV desk with the AV laptop (password-locked) and his laptop bag; a window with the green glow (§14) |
+| **Bar** | Open | Kwame; glasses to dust; the kettle (tea and coffee needs); left on the bar, the speaker's notes, his slide clicker and the sign-in sheet (lever items, §6.1); Oduya's stool with her briefcase and, on the shelf beside it, her phone charging; Wrona's stool with his duffel |
 | **Terrace** | Open | Smokers' bench (`fresh_air`); the sea door down to the sea steps |
-| **Library** | Open | Catalogue PC (`osint-workstation`: the forum and "Tidings"); Quayle's armchair and handbag; Hargreaves's desk with her tote and her phone charging; the copier |
-| **Secretary's office** | **Locked**: RFID (Siobhan's card) or keypad | Siobhan's PC (membership roll); the door controller (`ops_log_terminal`) |
+| **Library** | Open | Catalogue PC (`osint-workstation`: the forum and "Tidings"); Quayle's armchair and handbag; Hargreaves's desk with her tote and her phone charging; the copier; the display case (`accepts` the catalogue) |
+| **Secretary's office** | **Locked**: one lock, RFID, `requires: "lodge_office_card"` (Siobhan's card and the spare in the key safe carry that `card_id`; M1, the server checks one lock type per room, `game.rb:5254-5275`) | Siobhan's PC (membership roll); the door controller (`ops_log_terminal`) |
 | **Cloakroom** | **Locked hatch**: lockpick, or Gwen's keys | The five favour errand items (§7). No evidence |
 | **Vestry** | **Locked**: biometric reader (enrolled: Quayle, Menon, Siobhan) | The reader's own log panel; the robing chest (officers' robes, unlocked inside); the Codex lectern (lore, §14); the stairs down |
-| **Sea steps** | **NPC-only**: `lockType: "rfid"`, `requires: "lodge_sea_seal"`, a card that exists nowhere | A wet stair; opened only by the close's "Go by the sea door" (§8.2) |
-| **Undercroft** | **NPC-only**: `lockType: "rfid"`, `requires: "lodge_rite_seal"`, a card that exists nowhere | The rite; hidden manifestations and robed figures; the tide gate (`esd-pushbutton`). Opened only by the close (§8.2) |
+| **Sea steps** | **NPC-only**: `lockType: "rfid"`, `requires: "lodge_sea_seal"`, a card that exists nowhere | A wet stair; opened only by `stakes.onClose` when `eh_sea_door_known` (§8.2) |
+| **Undercroft** | **NPC-only**: `lockType: "rfid"`, `requires: "lodge_rite_seal"`, a card that exists nowhere | The rite; hidden manifestations and robed figures; the tide gate (`esd-pushbutton`). Opened only by `stakes.onClose` (§8.2) |
 
 **Why NPC-only RFID (N4).** A lockpick opens every key lock (plan §8 "A door only an NPC may open"), so a
 key-locked stair would let the player walk into the end game mid-case. The pattern is fixture A's sanctum
@@ -153,7 +156,8 @@ id anywhere, so neither the lockpick nor the RFID cloner opens it; the validator
 is expected and an ERB comment says so; `lockedHint` shows only for key locks, so a door sign carries the
 hint ("Members of the inner circle only").
 
-Foyer, Hall, Bar and Library are always-loaded neighbours for the needs system. The office and vestry are
+Foyer, Hall, Bar and Library are always-loaded neighbours for the needs system. The lever carries (§6.1) cross
+these rooms, so Menon's and Wrona's leashes include the foyer and Siobhan's the hall. The office and vestry are
 `needsPrivateTo` Siobhan and nobody (no suspect has a vestry routine: a routine there would ship and point
 at its owner). Lighting: warm hall and bar, motion-sensor office, cold flickering vestry, undercroft lit by
 the rite and the player's lamp; the hall window's green glow steps down with right calls (§14).
@@ -255,7 +259,7 @@ found-account mailbox highlight · **L** the door controller · **B** the vestry
 | Quayle have | drowned_sigil ✦ | **C** her handbag: a sigil ring (library; tea window) · **C** robing chest: her name-taped robe, the sigil embroidered under the collar (vestry) (m1) | No |
 | Menon where | in_hall | **L** door log: hall door, his card in at 21:02, out 21:40 · **P** AV laptop recording: him at the desk at 21:13 (password) | No |
 | Menon online | posts_as_deepone ✦ | **S** shows his forum admin page · **T** Siobhan · **R** moderation printout on the copier (his print habit) · **M** his mailbox after the forum-host lure (the mailbox also holds the vestry reader's enrolment list, a hint, N3) | Yes |
-| Menon have | lodge_keys | **C** his laptop bag (AV desk; projector window) · **P** AV laptop: the key-safe app, "spare set: R. Menon" | No |
+| Menon have | lodge_keys | **C** his laptop bag (AV desk; his window) · **P** AV laptop: the key-loan log, "spare set: R. Menon" | No |
 | Oduya where | in_hall | **L** door log: hall door, her card in 21:05, out 21:25 (the lecture break) (n4) · **Ph** her phone: front-row selfie stamped 21:13 | No |
 | Oduya online | posts_as_deepone ✦ | **S** shows her sale notices posted as DeepOne · **T** Siobhan · **R** the printout: "DeepOne 21:30 from DELPHINE-PHONE" · **O** the live post's device metadata (§14, fun 1) | Yes |
 | Oduya have | codex_leaf | **C** her briefcase (bar stool; her terrace window) · **Ph** her phone: the insurer's note "leaf 213 travels with you tonight" · **M** her mailbox after the collector's lure (her private address is only on the membership roll: route `room: lodge_office`, `_why`, G2) | No |
@@ -276,6 +280,13 @@ Oduya and Wrona `where` at once (G8); each grant carries `condition: "!globalVar
 (§9). Hargreaves is not on the door log: her print is not enrolled, so the vestry row reads "print not
 enrolled, 21:14" and names nobody (M2). The log's one flagged anomaly is a non-suspect row: the caretaker's
 card at the vestry corridor and the sea door one minute apart (a card is not a person).
+
+**Device clues sit in the device's `contents` (r5).** Every clue on a locked device (the AV laptop's
+recording and key-loan log; Oduya's selfie and insurer's note; Hargreaves's door photo and photocopy
+photo) is an item in that device's `contents`, and the route names the item, not the device. DL8 as built
+encloses a source only by its parents (`closed_container`, `deduction.rb:1960-1969`), so a route naming a
+locked phone or laptop itself would count as open (validator bug X11, queued). If the phone type cannot
+hold `contents`, the build waits for X11; it never reaches for `allowEarly`.
 
 **Phishing** uses the SE mail client on the foyer guest PC. A landed lure gives a found account; the clue
 is a highlight in the mailbox (S3).
@@ -299,33 +310,57 @@ Hargreaves's tote (library desk). Container names are neutral ("Handbag", "Lapto
 "Duffel", "Tote"); item names inside are neutral ("Ring", "Robe"), the meaning lives only in withheld
 `revealsFacts` text (m12). Every suspect `itemsHeld` one "Member card" and nothing else.
 
-**Phones (N1).** Two placed `phone_friendface` objects, one guilty owner and one innocent (m6), each
-**charging beside its owner's post**: Oduya's on the bar shelf by her stool, Hargreaves's on her library
-desk by her tote. Each opens in its owner's window, with the same 4-digit PIN shape (a date from one of the
-owner's Tidings posts: Oduya's shop anniversary, Hargreaves's cat's birthday), three tries, and a lockout
-until the owner next leaves their post (`npc_left_post:<owner>`). Neither PIN appears as digits in any
-text: the post gives a date ("Twenty years of Oduya Books today!", posted 9 June), the player writes the
-PIN (§5.3). The other three phones stay in pockets.
+**Phones (N1, r1, r2).** Two placed `phone_friendface` objects, one guilty owner and one innocent (m6),
+each **charging beside its owner's post**: Oduya's on the bar shelf by her stool, Hargreaves's on her
+library desk by her tote. Each is safe to open in its owner's window, with the same 4-digit PIN shape (a
+day and month from one of the owner's Tidings posts: Oduya's shop anniversary, Hargreaves's cat's
+birthday) and the same lock-screen hint, "PIN: day and month" (DDMM), so a careful player never guesses
+the order. Both set `maxAttempts: 3`, which counts per opening of the pad (`pin-minigame.js:4-7`); there
+is **no lockout** (r1: the engine has none, and nothing resets a lock on `npc_left_post`). The window is
+the soft one every bag has: the owner catches you (`npc_caught_at_post`, −15, wary). Neither PIN appears
+as digits in any text: the post gives a date ("Twenty years of Oduya Books today!", posted 9 June), the
+player writes the PIN (§5.3). **A second route to the digits:** the fingerprint kit dusts a PIN pad and
+returns its distinct digits, unordered (`pin-minigame.js:19-23`); with a four-digit date that is at most 24
+orders. That is another skill route, accepted (Doubt 1). The other three phones stay in pockets.
 
-### 5.3 The DL8 check (rev 2, after all moves; hand-checked against DL8's own definition)
+### 5.3 The DL8 check (rev 3, after all moves; hand-checked against DL8's own definition)
 
 DL8 as built (`scripts/validate_social/deduction.rb:1934-2196`): opening rooms are a breadth-first walk
 from `startRoom` through doors with no lock or whose key, card or freely given code the player holds;
-lockpicking and lifted prints count as closed (`lock_open?` matches only item `id`/`key_id`/`card_id`
-and freely given codes); a route counts when its room is opening and no closed container encloses its
-source; an NPC route counts only if its grant is gated on nothing but that NPC's own influence, questions,
-wary state or the fact's own intel; favour routes count once their `unlockFact` is held and their room is
+lockpicking and lifted prints count as closed (`lock_open?`, `:2053-2064`, matches only item
+`id`/`key_id`/`card_id` and freely given codes); a code is given freely only in a loose object's `text` or
+`observations` or on a free line of an opening-room NPC (`code_given?`, `:2067-2073`; `code_in?` matches
+the digit string, `:1936-1938`); a door also opens if an opening-room NPC has a free `#unlock_door` to it
+and lists it in `unlockable` (`npc_unlocks?`, `:2076-2085`); a route counts when its room is opening and
+no closed container encloses its source (`closed_container`, `:1960-1969`, parents only: see X11 below);
+an NPC route counts only if its grant is gated on nothing but that NPC's own influence, questions, wary
+state or the fact's own intel; favour routes count once their `unlockFact` is held and their room is
 counted. DL8 fails if the opening facts make more than `maxGuilty` (0) guilty or leave fewer than
 ceil(0.5 × 5) = 3 open; it warns if the opening facts plus any one closed place decide every suspect.
 
-**Opening rooms:** Foyer, Hall, Bar, Terrace, Library. **Closed:** office (Siobhan's card is cloned, never
-loose; the keypad code is on no free line, condition 1), cloakroom (Gwen's keys only on a gated line,
-condition 3), vestry (biometric; condition 4), sea steps and undercroft (NPC-only RFID; condition 5). The
-five bags (lockpick), the two phones (PIN, condition 2), the AV laptop (password). **Opening NPCs:** Gwen,
-Kwame and the five suspects; not Siobhan, whose post is the office (n15).
+**What moved in rev 3, and what each does to the sets.**
+- The end-game unlocks left the handler's ink for `stakes.onClose` (B1). DL8's opening walk does not read
+  `onClose`, and no NPC lists the vestry, sea steps or undercroft in `unlockable`, so `npc_unlocks?` opens
+  none of them: all three stay closed.
+- The handler and Siobhan's desk line are phone NPCs in the foyer's `npcs`, so both are opening NPCs.
+  Neither grants a fact; the handler gives no code; the desk line's one code line is gated on the pretext
+  passing (condition 1). Nothing added.
+- The office keypad became the foyer key safe (M1): a `pin` container in an opening room whose code is not
+  given freely, so it is closed, and the spare card inside (`card_id: "lodge_office_card"`) is not a held
+  item. The office stays closed.
+- The lever items (§6.1) are plain props with no `revealsFacts` and no text with a code. Nothing added.
+- Device clues moved into `contents` (r5). The devices stay closed, and the built DL8 now sees them so.
 
-**Opening facts (11):** Quayle tattoo (S, Kwame), own_name (O); Menon DeepOne (S, printout, his lure);
-Oduya DeepOne (S, printout, O); Wrona tattoo (S, notice board), flask (bench), terrace (Kwame),
+**Opening rooms:** Foyer, Hall, Bar, Terrace, Library. **Closed:** the key safe (PIN, condition 1); the
+office (RFID; Siobhan's card is in her `itemsHeld`, cloned only, never on a free `#give_item`, and the
+spare is in the key safe; condition 4); the cloakroom (Gwen's keys only on a gated line, condition 3); the
+vestry (biometric; condition 4); the sea steps and undercroft (NPC-only RFID, opened only by `onClose`;
+condition 5). The five bags (lockpick), the two phones (PIN, condition 2), the AV laptop (password).
+**Opening NPCs:** Gwen, Kwame, the five suspects, the handler and Siobhan's desk line; not Siobhan in
+person, whose post is the office (n15).
+
+**Opening facts (11), unchanged:** Quayle tattoo (S, Kwame), own_name (O); Menon DeepOne (S, printout,
+his lure); Oduya DeepOne (S, printout, O); Wrona tattoo (S, notice board), flask (bench), terrace (Kwame),
 not_on_forum (O); Hargreaves vestry (Gwen), leaf (S), own_name (O).
 - Hargreaves: vestry, own name, her one `have` cell is the leaf: no sigil, no tattoo, no DeepOne →
   **clear**.
@@ -334,13 +369,19 @@ not_on_forum (O); Hargreaves vestry (Gwen), leaf (S), own_name (O).
   Quayle's second cell, Menon's and Oduya's. Each of the three has a consistent guilty and a consistent
   innocent assignment (Quayle innocent only with keys and hall; Menon or Oduya guilty with the leaf or the
   sigil) → all three **open**.
-- **2 decided, 0 guilty, 3 open (= ceil(0.5 × 5)): DL8 passes with no `allowEarly`.** No change from rev 1.
+- **2 decided, 0 guilty, 3 open (= ceil(0.5 × 5)): DL8 passes with no `allowEarly`.**
+
+**X11 and this hand check.** DL8 as built has a bug (r5, queued as X11): it encloses a route's source only
+by its parents, so a route that names a locked phone or laptop *itself* counts as open. This hand check
+treats every locked device as closed, as DL8 is meant to. The two agree only because §5.1 puts every
+device clue in the device's `contents`. If the built DL8 fails on a phone or laptop row, check that layout
+first; never add `allowEarly` to pass it.
 
 **Each closed place alone** (the ⚠️ fires only if one decides all five; none does):
 
 | Place | Adds | Decides |
 |---|---|---|
-| Office | four `where` rows (L); the roll (nothing new); Oduya's leaf through her lure (route room = office, n1) | **Quayle guilty** (Tidemarked), **Oduya guilty** (Scribe), Wrona and Hargreaves clear; **Menon open** ({sigil, keys} over his cell and Quayle's second): 4 decided |
+| Office, or the foyer key safe (whose only content opens the office) | four `where` rows (L); the roll (nothing new); Oduya's leaf through her lure (route room = office, n1) | **Quayle guilty** (Tidemarked), **Oduya guilty** (Scribe), Wrona and Hargreaves clear; **Menon open** ({sigil, keys} over his cell and Quayle's second): 4 decided |
 | Vestry | Quayle `where` (B), the sigil (robe) | Quayle guilty; `at_vestry` now full, so Menon and Oduya are both in the hall, with {leaf, keys} between them: both open. 3 decided |
 | Quayle's handbag | sigil | Quayle guilty; Menon, Oduya open ({leaf, keys}). 3 |
 | Oduya's briefcase | leaf | Oduya guilty; Quayle, Menon open ({sigil, keys}). 3 |
@@ -350,26 +391,28 @@ not_on_forum (O); Hargreaves vestry (Gwen), leaf (S), own_name (O).
 | Cloakroom | favours whose `unlockFact` is an opening fact: Quayle, Wrona, Hargreaves (all `online`) | Quayle guilty; Menon, Oduya open. 3 |
 | Wrona's duffel, Hargreaves's tote and phone | nothing new | 2 |
 
-**The office decides both cultists (n1), accepted as pacing.** It is the strong room, behind a clone or a
-pretext call, and the phish there is a lure the player had to set up. The margin is one cell: Menon stays
-open only because the sigil and the keys are both unplaced. Hence **condition 6**.
+**The controlled early lead (Doubt 1, accepted).** "The opening rooms decide no cultist" holds. But any
+one lock the player beats by skill, a bag or a phone, can name **one** cultist early, and never more:
+Oduya's briefcase and Oduya's phone each decide her and leave Quayle and Menon open. An open phone decides
+no more than her briefcase does. The lockpick is a start item and opens the briefcase from minute one; a
+PIN worked out from a Tidings post (or dusted off the pad) is the same kind of skill, and it is the OSINT
+lesson (§12). So the phones keep their clues.
 
-**Conditions that keep this true** (the build checks each; the simulator confirms the table):
-1. **The keypad code** (n2) is a code Siobhan set that nothing in the lodge prints. It appears in no
-   opening-room object's `text` or `observations`, and only on the pretext call's line that is gated on the
-   pretext passing. It is not Menon's favour reward any more (n5). No "founding year" anywhere.
-2. **The phone PINs** appear as digits in no opening-room text and on no free line; Tidings shows a date in
-   words or a different format, never the 4-digit string (`code_in?`, `deduction.rb:1936`).
-3. **Gwen's keys** come only from her "mind the desk" choice, gated on `!eh_circle_warned`; no loose key
-   object on her desk hook.
-4. **The vestry's biometric `requires`** matches no loose item's `id`, `key_id` or `card_id`.
-5. **The close's unlock lines** (§8.2) are on the handler, a top-level `phoneNPCs` entry that no room's
-   `npcs` lists, and on choices gated by the close knot; otherwise a free `#unlock_door:lodge_vestry` from
-   an opening-room NPC would make the vestry opening and Quayle guilty from the start.
-6. **No route for the sigil or Menon's keys may sit in the office**, and no single place may place two of
-   {sigil on Quayle, keys on Menon, leaf on Oduya}, or the third falls by count.
-7. No witness speaks to Quayle's, Menon's or Oduya's `where`; Menon's enrolment email and Kwame's dusting
-   tip are hints and grant nothing.
+**The office decides both cultists (n1), accepted as pacing.** It is the strong room, behind a clone, a
+pretext call and the key safe, and the phish there is a lure the player had to set up. The margin is one
+cell: Menon stays open only because the sigil and the keys are both unplaced. Hence **condition 6**.
+
+**Conditions that keep this true**, with what enforces each (so the build checklist is clear):
+
+| # | Condition | Enforced by |
+|---|---|---|
+| 1 | **The key-safe code** (n2, M1) is a code Siobhan set that nothing in the lodge prints. It appears in no opening-room object's `text` or `observations`, and only on the desk line's pretext line, gated on the pretext passing. Not a favour reward (n5). No "founding year" anywhere | **DL8 today** (`code_given?`): a loose or free code makes the safe, and so the office, opening, and DL8 errors. Checklist: the code line's condition is the pretext passing |
+| 2 | **The phone PINs** appear as digits in no opening-room text and on no free line; Tidings shows the date in words. This keeps the PIN a puzzle and keeps DL8's model honest (a literal PIN would make DL8 count the phone open and fail). It is **not** what keeps the case open: an opened phone names one cultist at most, by design (Doubt 1) | **DL8 today** (`code_in?`) |
+| 3 | **Gwen's keys** come only from her "mind the desk" choice, gated on `!eh_circle_warned`; no loose key object on her desk hook | **DL8 today** (`freely_given` with `STRICT`, `:2041-2051`) |
+| 4 | **No loose item** carries the vestry's biometric `requires` or the office's `card_id` (`lodge_office_card`): Siobhan's card stays in her `itemsHeld`, the spare stays in the key safe | **DL8 today** (`lock_open?`) |
+| 5 | **The vestry, sea steps and undercroft** appear in no NPC's `unlockable` and in no ink `#unlock_door`; they unlock only from `stakes.onClose` (B1, §8.2) | **New lint, queued as X12**, with the `beyond_close` change (§15, G15). Until X12 lands: checklist, `grep -n unlock_door` over the ink and `unlockable` over the JSON |
+| 6 | **No route for the sigil or Menon's keys sits in the office**, and no single place places two of {sigil on Quayle, keys on Menon, leaf on Oduya}, or the third falls by count | **DL8 promotion**: DL8's one-place ⚠ fires exactly when this breaks; for this mission any DL8 ⚠ is a stop (or an opt-in `earlyCollapse.onePlace: "error"`, if added) |
+| 7 | No witness speaks to Quayle's, Menon's or Oduya's `where`; Menon's enrolment email and Kwame's dusting tip are hints and grant nothing | **Simulator and dialogue review**: the simulator asserts the opening set is exactly these 11 facts; npc-dialog-review checks that hint lines carry no `#grant_fact` |
 
 **Pairs** (not linted, for pacing): office + any bag of Quayle, Oduya or Menon decides four or five; the
 "check the counts" moment comes when the sigil and both leaves are placed and Menon's one cell can only hold
@@ -385,20 +428,61 @@ are rhythms that open windows; nothing is lost by waiting (settled D18).
 
 ### 6.1 People table (one window and one lever per suspect, §2.2)
 
-**Every lever is a needs job or a magnet, never a scripted walk** (G13): `npc_left_post:<id>` fires only
-for a needs job (`npc-needs.js:3405-3416`), and the phone lockout, the two-birds bark and the window
-timing all read it and `npc_returned_post:<id>` (`npc-needs.js:1580-1586`).
+**What the needs system can be told to do (M2).** The player moves an NPC only through the inputs the
+needs system listens to (`npc-needs.js:6684-6706`): a dropped item (`item_dropped:*`, :6690-6696), a desk
+phone ring (`desk_phone_ring:*`, :6697-6701), a door opening (:6688) and a global that switches a source on
+(:6702-6705). No `applyActions` type sends an NPC on a job (`apply-actions.js`, case list from :274). Two
+of rev 2's ideas fail on the engine:
+- **A desk phone does not move its owner.** The owner idle at its post answers in place
+  (`_ownerCanAnswer`, `npc-needs.js:5044-5053`). A colleague with `answersPhones` walks over only if it is
+  idle at its post **in the phone's own room** (`_claimAnswerer`, :5077-5097, the check at :5088). So
+  ringing Siobhan's desk keeps her at her desk, and ringing the foyer phone cannot fetch her from the
+  office either (the reviewer's colleague variant fails on :5088).
+- **"A job at the fuse board / the foyer phone / the stacks"** names no input. A check visit to a broken
+  thing exists only for a server work plan's resource (`_countFailure`, :2776-2806), far too heavy here.
 
-| NPC | Post (`needsHome`) | Leash | Needs | Window | Player lever (as a job or magnet) |
+**The lever, one shape for all five suspects and Siobhan: put the thing where they will see it.** Each
+has one `interests` tag (`normaliseInterest`, `npc-needs.js:460-471`; picked per tick at :1891). The
+player picks up a tagged, `takeable`, `droppable` item from where it was left (never in that NPC's notice room) and drops it in the
+NPC's notice room. The NPC sees it (`_carryCandidate`, :3477-3495: an item with `needsTag` in its
+`noticeRooms`, within `noticeRadius`) and starts a `carry` job: walk to it, pick it up, take it to the
+object whose `affordance.accepts` lists the tag, **in another room**, then go home. A carry is a job, so
+`_leavePost` fires `npc_left_post:<id>` on the way out (:3639-3652) and `npc_returned_post:<id>` on return.
+The pattern ships in `scenarios/test_needs_sims/scenario.json.erb` (the parcel with `needsTag: "post"`,
+:76-83; Amara's `interests`, :574; the `accepts` tray, :206). One shape means parity holds by
+construction (§2.2): every suspect's lever is the same mechanism, so the lever's kind says nothing about
+guilt. Every item is a plain prop with no `revealsFacts` (DL8 unmoved). Each NPC's leash includes the
+room the item is carried to.
+
+| NPC | Post (`needsHome`) | Leash | Needs (natural windows) | Window | Lever: item (left at) → dropped in (notice room) → carried to (`accepts`) |
 |---|---|---|---|---|---|
-| Quayle | Library armchair (handbag) | Library, Bar, Hall | `tea` (bar kettle) | Handbag; her sherry glass left on the bar (dust) | Ask Kwame to put the kettle on for the Professor: a `tea` job, she walks to the bar (m3) |
-| Menon | AV desk (laptop bag) | Hall, Library, Bar | `caffeine`, `print` (copier), `social_media` | Laptop bag; the printout; his coffee cup (dust) | **Trip the projector** at the fuse board in the foyer: a job at the fuse board, he walks to it |
-| Oduya | Bar stool (briefcase; phone on the shelf beside it) | Bar, Terrace, Library | `fresh_air`, `social_media` | Briefcase and phone | Put out the Society's first-edition catalogue in the library (`interests: books` magnet) |
-| Wrona | Bar stool (duffel) | Bar, Terrace | `fresh_air` (pipe, often) | Duffel; the flask on the bench | Tell him the harbour office rang the lodge phone: a job at the foyer phone |
-| Hargreaves | Library desk (tote; phone beside it) | Library, Hall, Bar | `caffeine`, `social_media` | Tote and phone | Ask her to fetch a reference from the stacks: a job at the stacks |
-| Siobhan | Office PC | Office, Bar, Foyer | `tea` | Office empty (door shuts behind her) | **Ring her desk phone** from the lodge phone: a job at the foyer, she walks out to see who rang; her mug (dust) |
-| Gwen | Foyer desk | Foyer, Bar | `tea` | Hatch unattended (lockpick) | "I'll mind the desk": she hands you her keys (only while `!eh_circle_warned`, §10) |
+| Quayle | Library armchair (handbag) | Library, Bar, Hall | `tea` (bar kettle) | Handbag; her sherry glass left on the bar (dust) | The speaker's notes (bar) → library → the lectern in the hall ("the chair should have these") |
+| Menon | AV desk (laptop bag) | Hall, Library, Bar, Foyer | `caffeine`, `print` (copier), `social_media` | Laptop bag; the printout; his coffee cup (dust) | The speaker's slide clicker (bar) → hall → the AV cupboard in the foyer |
+| Oduya | Bar stool (briefcase; phone on the shelf beside it) | Bar, Terrace, Library | `fresh_air`, `social_media` | Briefcase and phone | The first-edition catalogue (Gwen's desk) → bar → the display case in the library |
+| Wrona | Bar stool (duffel) | Bar, Terrace, Foyer | `fresh_air` (pipe, often) | Duffel; the flask on the bench | The tide table "for Capt. Wrona" (Gwen's desk) → bar → pinned on the foyer notice board |
+| Hargreaves | Library desk (tote; phone beside it) | Library, Hall, Bar | `caffeine`, `social_media` | Tote and phone | A copy of the speaker's book (Gwen's desk) → library → the signing table in the hall |
+| Siobhan | Office PC | Office, Bar, Foyer, Hall | `tea` | Office empty (door shuts behind her); she passes through the foyer (clone her card, or talk); her mug (dust) | The sign-in sheet (bar) → foyer (her `noticeRooms` is the foyer; the office is next door, inside the default 24-tile radius) → the door table in the hall |
+| Gwen | Foyer desk | Foyer, Bar | `tea` | Hatch unattended (lockpick) on her natural tea run (a `use` job at the bar kettle, so `npc_left_post` fires) | No walk needed: "I'll mind the desk" hands you her keys (ink `#give_item`, only while `!eh_circle_warned`, §10) |
 | Kwame | Bar | Bar | none | — | — |
+
+**Play check per lever (one line each; the build runs every one with a needs trace, mission-office-life's
+live proof).** Each check: drop the item in the notice room with the NPC idle at its post; pass when the
+trace shows `npc_left_post:<id>` within 20 s, the NPC delivers to the named `accepts` object, and the post
+stays empty for at least 25 s (time to open a bag); the five suspects' measured absences sit within ±25 % of
+each other (parity).
+- Quayle: notes dropped in the library → `npc_left_post:ded_l_quayle`, delivered to the hall lectern.
+- Menon: clicker dropped in the hall → `npc_left_post:ded_l_menon`, delivered to the foyer AV cupboard.
+- Oduya: catalogue dropped in the bar → `npc_left_post:ded_l_oduya`, delivered to the library display case.
+- Wrona: tide table dropped in the bar → `npc_left_post:ded_l_wrona`, delivered to the foyer notice board.
+- Hargreaves: book dropped in the library → `npc_left_post:ded_l_hargreaves`, delivered to the hall signing table.
+- Siobhan: sheet dropped in the foyer → `npc_left_post:ded_l_secretary`, the office empty, delivered to the hall door table.
+- Gwen: natural tea run → `npc_left_post:ded_l_steward`; the "mind the desk" line gives the keys with no walk.
+
+If a check fails (the NPC never notices, or a carry target in another room is refused), the fallback is a
+magnet the player sets down (`affordance.magnet`, `onItemDropped`, `npc-needs.js:950-972`; the cake in
+`test_needs_sims`, :93-104): a pot of tea for Quayle and Siobhan, coffee for Menon and Hargreaves, applied
+to all of them alike. A magnet only lowers the level at which a need acts (:234-236), so it is the slower
+lever; the carry is preferred. No lever needs an engine change.
 
 **Caught snooping.** All five suspects and Siobhan fire `npc_caught_at_post`: a short bark, −15 influence
 with that NPC, the wary branch. Never a lost clue, never a tamper, never a verdict.
@@ -410,16 +494,20 @@ with that NPC, the wary branch. Never a lost clue, never a tamper, never a verdi
 | Lockpick | The five bags; the cloak hatch. Never the vestry, sea door or stairs (§3) |
 | Fingerprint kit | Lift Quayle's (sherry glass), Menon's (coffee cup) or Siobhan's (mug) print: any of the three opens the vestry. Kwame's tip names all three alike ("Nobody's cleared the sherry glass, Ravi's cup or Siobhan's mug all night"), so it leans on no one; Menon's enrolment email (§5.1) says why those three |
 | Biometric reader | Vestry gate; its own panel is a clue source and a lesson (n6, below) |
-| RFID cloner | Clone Siobhan's staff card in conversation; emulate at the office (m10) |
-| Keypad | Office, second route: the code from a pretext call to Siobhan (prep: the alarm company's name on the foyer notice board). Nothing else gives it (§5.3 condition 1) |
+| RFID cloner | Clone Siobhan's staff card in conversation when she is out of the office (her tea run, or the sign-in sheet lever, §6.1); emulate at the office (m10) |
+| Key safe (PIN) | On the foyer wall; holds a spare staff card with the office's `card_id` (M1). The code comes from the pretext call to Siobhan's desk line (prep: the alarm company's name on the foyer notice board). Nothing else gives it (§5.3 condition 1). Two routes to the office, one lock each: clone the card, or open the safe and use the spare |
 | Door controller (ops-log) | Office: four `where` cells; flag the caretaker anomaly |
 | Phone PIN | Oduya's (her shop's anniversary date, from Tidings) and Hargreaves's (her cat's birthday, from Tidings) |
 | AV laptop password | From Menon's laptop bag (a card in the pocket) or Oduya's favour reward |
 | esd-pushbutton | The tide gate in the undercroft (E6) |
 
-**The live print row (n6).** A `biometric_scan` trigger (`result: "accepted"`, any owner) sets
-`lodge_vestry_print` to the owner's id; the panel's `textVariants` add a live row under that name
-("print accepted: R. Menon, 21:52"), one variant per enrolled member, all written alike. The handler
+**The live print row (n6, r3).** Three top-level triggers, one per enrolled member, written alike:
+`on: "biometric_scan"`, `where: { targetId: "lodge_vestry", result: "accepted", owner: "<name>" }`
+(payload `fingerprint-reader-minigame.js:238-243`; `matchesWhere`, `scenario-triggers.js:23-30`), each
+`set_global lodge_vestry_print` to its own fixed id (`set_global` writes a fixed value,
+`apply-actions.js:274-284`, so one trigger cannot copy the owner). The panel's `textVariants` add a live
+row under that name ("print accepted: R. Menon, 21:52"), one variant per enrolled member, all written
+alike. The handler
 texts once: "That row's you, under someone else's name. A print row is half a story; that's why the
 profiles want two signs." The lesson lands as a moment, and it points at the profile rule, not at anyone.
 
@@ -433,8 +521,9 @@ profiles want two signs." The lesson lands as a moment, and it points at the pro
 - **Defender beat** (m11): after Menon's lure lands, Siobhan's toast: "Ravi forwarded me a dodgy renewal
   email. Everyone change your forum password." The debrief card: "What would have stopped this: MFA on the
   forum host, and not sharing the admin login."
-- **Pretext call** to Siobhan for the keypad code; her `knows` checks claims against facts the player
-  holds; the code line is gated on the pretext passing.
+- **Pretext call** from the lodge phone to Siobhan's desk line (`ded_l_secretary_line`, §2.3) for the
+  key-safe code ("the alarm engineer needs the spare card"); her `knows` checks claims against facts the
+  player holds; the code line is gated on the pretext passing.
 
 ---
 
@@ -476,18 +565,38 @@ hatch, so no favour is ever stranded.
 Under `reveal: "now"` a `trust` verdict tells the player at once whether that suspect was guilty (M7). Per-
 kind reveal does not exist (G11); accepted: the verdict cannot be taken back, so the answer is paid for.
 
-### 8.2 Close
+### 8.2 Close (B1)
 
 Warned, through the handler: "Once you go below, there's no coming back up to ask questions. Anyone you
-haven't named stands in the circle." The choices (all inside the close knot, so gated; §5.3 condition 5):
-- "Go below": `#unlock_door:lodge_vestry #unlock_door:lodge_undercroft #verdict_close`. The vestry opens
-  for a player who never lifted a print, and the stairs lead down.
-- When `eh_sea_door_known`: "Go by the sea door": `#unlock_door:lodge_sea_steps
-  #unlock_door:lodge_undercroft #set_global:eh_by_sea:true #verdict_close`.
+haven't named stands in the circle." The choices, inside the close knot:
+- "Go below": `#verdict_close`. When `eh_sea_door_known`, the handler adds "And Tomasz's sea door will be
+  open: you could come at them from behind." The player picks the way by walking: the vestry stairs or
+  the terrace's sea door.
 - "Not yet".
 
-The handler's `unlockable` lists `lodge_vestry`, `lodge_sea_steps` and `lodge_undercroft`. The third
-wrong call's forced close is warned the same way (§10.1). Anyone without a verdict is "Not named".
+**The doors open from the server, not the ink.** `stakes.onClose` runs only at the close, and
+`unlock_door` is a server action there (`run_deduction_actions!`, `deduction_case.rb:514-536`;
+`unlock_room!` at :536; a per-action `condition` is checked at :521):
+
+```jsonc
+"onClose": [
+  { "type": "unlock_door", "room_id": "lodge_vestry" },
+  { "type": "unlock_door", "room_id": "lodge_undercroft" },
+  { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "eh_sea_door_known" }
+  // plus the §10.2 end-game actions and the §10.3 export mirrors
+]
+```
+
+No NPC lists `lodge_vestry`, `lodge_sea_steps` or `lodge_undercroft` in `unlockable`, and no ink has an
+`#unlock_door` to them (§5.3 condition 5), so no NPC route can open them, forged or not. The third wrong
+call's forced close (§10.1) runs the same `onClose`, so it opens the same doors with no extra ink.
+`eh_by_sea` (first strike from behind the circle) is set by a top-level trigger on
+`room_entered:lodge_sea_steps` (`core/rooms.js:3249`), not on a close line, so its value never races the
+close. Anyone without a verdict is "Not named".
+
+Two engine notes, both in §15: DL6's `beyond_close` does not yet read `onClose` (G15, one line in the
+validator); and the server does not check closure before an NPC unlock (G16, logged as an engine
+question, not this plan's to fix; this plan sidesteps it by giving no NPC the unlock).
 
 ### 8.3 The sigil choice, with no name in the ink (D15, M13)
 
@@ -545,14 +654,18 @@ the server-written counts, in order, first match wins (`&&` only, so each rung l
 
 (`wrong` and `missed` are `globalVars.deduction_wrong_calls` and `globalVars.deduction_missed`.) A water
 level, not a time, so it never contradicts the running clock. Each rung change also gets a handler line
-(below), and the stairs' sign in the vestry repeats the level.
+(below), and the stairs' sign in the vestry repeats the level. **Every top-level trigger on a count
+(`global_variable_changed:deduction_*`) says `once: false`**: triggers default to once
+(`scenario-triggers.js:108`), and these must fire at every wrong or right call (Doubt 3a). They fire on a
+change only, and the counts are declared so they start at 0 (DL13). The `deduction_right` lighting and
+music steps also move at the close for unnamed innocents, which is fine at that moment (r4).
 
 | Trigger (server) | Effect | What the player feels |
 |---|---|---|
 | Wrong call 1 (`escalation` wrongCount 1) | `eh_circle_warned` (`cost: true`: Gwen's ink stops offering her keys); T2 tamper; handler: "The tide board's moved. They know someone's asking, and they've moved the rite up." | The board rises a step; a route closes |
 | Wrong call 2 | handler: "Another foot. There are men on the vestry stairs now." (they appear only at close, §10.2) | Dread, no fight |
 | Wrong call 3 | handler's warned forced close: "The water's in the undercroft. Go now?" "Go" / "Not yet" | Ends on the player's word |
-| **Vouching for a cultist** (`missed_guilty`) | The board rises a step (it reads `deduction_missed`); a top-level trigger on `global_variable_changed:deduction_missed` sends the handler's line "Whoever you just spoke for went straight to the vestry. Check the tide board." every time, not once | Hastened, as the user asked; visible; no engine change |
+| **Vouching for a cultist** (`missed_guilty`) | The board rises a step (it reads `deduction_missed`); the handler's line "Whoever you just spoke for went straight to the vestry. Check the tide board." comes from `stakes.onMissedGuilty` with `at: "verdict"` (r4): server-run, at every such verdict and never at the close (`deduction_timing`, `outcome_actions`, `deduction_case.rb:641-655`). Not a trigger on `deduction_missed`, which the close's disclosure also rewrites (:683-691) | Hastened, as the user asked; visible; no engine change |
 | Accusing anyone | That suspect's `lose_ally` (show me and favour close), on `onWrongGuilty` and `onRightGuilty` alike (DL32(d)) | You lose a helper whatever their truth |
 
 Dropped from rev 1: the clock anchors `eh_tide_1`/`eh_tide_2`, "+30 min" and the `eh_tide_trusted`
@@ -620,7 +733,7 @@ The worse cases keep the fight; the solved case keeps the spectacle and skips th
 | Human Factors | Talks witnesses round, presses one, does favours | People help strangers; pressure has costs; a favour is a classic pretext |
 | Adversarial Behaviours (SE) | Pretext call with prep; two lures; a landing page | Pretexting runs on facts the caller holds; good lures are specific; a phished mailbox leaks more than the login |
 | Privacy & Online Rights | OSINT; a feed post gives a PIN | What you post is someone else's reconnaissance |
-| AAA | A shared admin login told apart by device; a phone lockout; a cloned card | Shared accounts destroy accountability; lockouts push attackers to people |
+| AAA | A shared admin login told apart by device; a phone PIN guessed from a post or dusted off the pad; a cloned card; a key safe opened on a pretext | Shared accounts destroy accountability; a PIN from your own life is no secret; a spare credential is only as safe as the code that guards it |
 | Physical security | Lockpicks, an RFID clone, a lifted print on a biometric reader, and the reader logging the player under someone else's name | Biometrics are not secrets; clear desks and screen locks matter |
 | Security Operations | Reads the door log, flags the impossible swipe; recovers after a tamper | Logs record credentials, not people; keep a second source |
 | Defence (m11) | Sees Menon report the lure; reads the debrief card | Report it; MFA and no shared logins would have stopped it |
@@ -639,9 +752,9 @@ The worse cases keep the fight; the solved case keeps the spectacle and skips th
 | 2 | "Show me" with all five | Q tattoo, W tattoo, H leaf, M DeepOne, O DeepOne | 6 |
 | 3 | Catalogue PC: forum and directory | Q own_name, H own_name, W not_on_forum | 9 |
 | 4 | Kwame's Wrona topic; Wrona's flask on the terrace bench | W terrace, W flask | 11 → nudge: Mei Lin and Tomasz can be decided (both clear) |
-| 5 | Ring Siobhan's desk phone; clone her card as she passes; office; flag the caretaker swipe | Q, M, O where (n11) | 14 → **Quayle: Tidemarked.** Accuse her (right) |
+| 5 | Take the sign-in sheet off the bar and drop it in the foyer; Siobhan comes out for it; clone her card as she passes; office; flag the caretaker swipe | Q, M, O where (n11) | 14 → **Quayle: Tidemarked.** Accuse her (right) |
 | 6 | Oduya goes out for air; lockpick her briefcase | O leaf | 15 → **Oduya: Scribe.** Accuse her (right) |
-| 7 | Trip the projector; lockpick Menon's laptop bag | M keys | 16 → Menon clear |
+| 7 | Drop the speaker's clicker in the hall; Menon takes it to the foyer AV cupboard; lockpick his laptop bag | M keys | 16 → Menon clear |
 | 8 | Handler: "Go below". Debrief all right; the circle falters; the tide gate | — | 16 of 17 (sigil unheld) |
 
 ### 13.2 A creative route (social media and devices, no lockpicks)
@@ -649,19 +762,19 @@ The worse cases keep the fight; the solved case keeps the spectacle and skips th
 | Step | Action | Cells gained | Held |
 |---|---|---|---|
 | 1 | Steps 1 to 4 above | 11 cells | 11 |
-| 2 | In the hall: the "DeepOne" live post appears while Menon's hands are on the projector; the metadata says DELPHINE-PHONE (fun 1) | (O DeepOne, held) | 11 |
-| 3 | Oduya steps out; her phone on the shelf by her stool; PIN = her shop's anniversary date from Tidings | O where, O leaf | 13 → **Oduya: Scribe.** Report her |
+| 2 | In the hall: the "DeepOne" live post appears while Menon is in plain view at the AV desk running the slides; the metadata says DELPHINE-PHONE (fun 1) | (O DeepOne, held) | 11 |
+| 3 | Drop the catalogue in the bar; Oduya carries it to the library; her phone on the shelf by her stool; PIN = her shop's anniversary, day and month, from Tidings | O where, O leaf | 13 → **Oduya: Scribe.** Report her |
 | 4 | Foyer guest PC: phish Menon (forum-host renewal). His mailbox: the reader's enrolment list (Quayle, Menon, Siobhan). Kwame: "Nobody's cleared the sherry glass, Ravi's cup or Siobhan's mug." Dust the sherry glass; the reader accepts the lift and adds a live row in her name (n6); read the panel; open the robing chest | (M DeepOne, held); Q where, Q sigil | 15 → the sigil choice: "have it taken" (`act`) |
 | 5 | Menon's one `have` cell can only hold the keys (sigil, both leaves, flask placed); the vestry's two prints fill `at_vestry`, so he was in the hall | — | Nudge: "You have enough to decide about Ravi." (clear, by count) |
 | 6 | Wrona's favour: Gwen gives her keys if you mind the desk; fetch his tin | (W, held) | Sea door and lamp |
-| 7 | Vouch for Hargreaves and Menon (`trust`); "Go by the sea door" | — | 15 of 17 |
+| 7 | Vouch for Hargreaves and Menon (`trust`); "Go below", then down by the sea door | — | 15 of 17 |
 
 ### 13.3 A recovering route
 
 Accuse Wrona on the tattoo alone: wrong. The tide board rises to 2 ft and the handler says so, Gwen stops
 offering her keys, and T2 fades Menon's keys (the first unheld): his laptop bag is now empty of them. The
 player rereads Tidemarked, clones Siobhan's card and reads the door log, then lockpicks Menon's bag: the
-keys are gone, but the password card is still in the pocket (n8), and the AV laptop's key-safe app
+keys are gone, but the password card is still in the pocket (n8), and the AV laptop's key-loan log
 restores the keys. Below, the Dreamer rises: harder, still beatable. The debrief: "You named him before
 the evidence decided it."
 
@@ -671,12 +784,14 @@ the evidence decided it."
 
 - **You always know what's left.** Seventeen face-down cells are a to-do list.
 - **Many keys, one door.** Lockpick fans, phishers and talkers all finish.
-- **Making the windows yourself.** Every suspect has a lever. **Two birds** (fun 2): ring Siobhan's phone
-  and trip the projector within a minute and the office and the AV desk are empty together; the handler
-  texts "Two birds. Nicely done." Three top-level triggers (G13): `npc_left_post:ded_l_secretary` sets
-  `lodge_siobhan_away` true (`once: false`); `npc_returned_post:ded_l_secretary` sets it false;
-  `npc_left_post:ded_l_menon` with condition `globalVars.lodge_siobhan_away` sends the line (once). Both
-  levers are needs jobs (§6.1), so the events fire.
+- **Making the windows yourself.** Every suspect has a lever, and it is the same small trick for all:
+  put the right thing where they will see it, and they tidy it away to another room (§6.1). **Two birds**
+  (fun 2): drop the sign-in sheet in the foyer and the clicker in the hall within a minute, and the office
+  and the AV desk are empty together; the handler texts "Two birds. Nicely done." Three top-level
+  triggers (G13): `npc_left_post:ded_l_secretary` sets `lodge_siobhan_away` true (`once: false`);
+  `npc_returned_post:ded_l_secretary` sets it false (`once: false`); `npc_left_post:ded_l_menon` with
+  condition `globalVars.lodge_siobhan_away` sends the line (once). Both levers are carry jobs, so the
+  events fire (`npc-needs.js:3639-3652`); the build's play check (§6.1) proves both.
 - **Catch the shared login live** (fun 1): a DeepOne post lands while Menon is on stage; the metadata names
   another device. The player has *watched* why one handle is not proof.
 - **The phish pays off.** Menon's mailbox tells you whose prints open the vestry; then the vestry logs
@@ -688,7 +803,7 @@ the evidence decided it."
   - each right call dims the green glow in the hall window (room lighting `variants` with
     `globalVars.deduction_right >= 1`, `>= 2`, `lighting.js:26-39`) and drops the sea from the music
     (a playlist switch on `global_variable_changed:deduction_right`, `scenario-music-events.js:9-13`);
-  - each wrong call: a `lighting_dip` from a top-level trigger on
+  - each wrong call: a `lighting_dip` from a top-level trigger (`once: false`, Doubt 3a) on
     `global_variable_changed:deduction_wrong_calls` (`apply-actions.js:619-625`), a `hint` "Something
     knocks, under the floor.", a heavier music layer, and a new line in the Codex lectern's marginalia
     (`textVariants` on `deduction_wrong_calls`);
@@ -714,7 +829,11 @@ the evidence decided it."
 | G10 | Escalation counts only `wrong_guilty` | Vouching for a cultist as a rung | D19: not for v1; the tide board and a robed figure below carry it |
 | G11 | No per-kind reveal | `trust` reveals at once | Accepted (§8.1) |
 | G12 | **Closed.** String value from an `onEarn` `set_global` | The sigil knot (§8.3) | Works (`deduction_case.rb:85-96`, `:518-520`; `wearables.rb:136-139`); fallback dropped |
-| G13 | **Closed for v1.** Lighting on a global; "NPC back at post" | §14 | Lighting `variants` and `lighting_dip` exist; `npc_left_post`/`npc_returned_post` exist but fire only for needs jobs, so every lever is a job or magnet (§6.1) |
+| G13 | **Closed for v1.** Lighting on a global; "NPC back at post" | §14 | Lighting `variants` and `lighting_dip` exist; `npc_left_post`/`npc_returned_post` exist but fire only for needs jobs, so every lever is an `interests` carry job (M2, §6.1), with a magnet as the fallback; no lever needs an engine change |
+| G15 | DL6's `beyond_close` (`deduction.rb:2201-2221`) counts an `unlock_door` as beyond the close only when it shares an ink line or an action list with `verdict_close`; it does not read `stakes.onClose` | The vestry, sea steps and undercroft open from `onClose` (B1, §8.2); without the change DL6 treats the undercroft as reachable mid-case | **Validator change, one line:** in the `each_hash` pass, also count the list under `social.deduction.stakes.onClose` as a close list. Needed before this mission's validator run |
+| G16 | The server does not check closure before an NPC unlock: `validate_npc_unlock` checks "encountered" and `unlockable` only (`game.rb:5729-5741`) | Nothing: no NPC here lists the end-game rooms (§5.3 condition 5) | **Logged as an engine question, not for this plan.** Any mission that does put an end-game room in an `unlockable` would be open to a forged unlock mid-case |
+| X11 | DL8 bug (r5): `closed_container` (`deduction.rb:1960-1969`) starts at the source's parent, so a route naming a locked device itself counts as open | Device clues in `contents` (§5.1) | **Queued as X11:** let `closed_container` include the source object's own lock. Until then the layout carries it; never `allowEarly` |
+| X12 | No lint for §5.3 condition 5 | The end-game rooms unlock only from `onClose` | **Queued as X12:** a room unlocked by `stakes.onClose` must appear in no NPC's `unlockable` and in no ink `#unlock_door` |
 | G14 | Ambient sound keyed on a global: does not exist (`ambient-choice.js:18-30` fixed; no play-sound action in `apply-actions.js:186-212`) | "The sea quietens", "wet knocking" | **Out of v1**: music-layer switches, `lighting_dip` and a `hint` line do the job. Later, a small engine addition: either room `ambientSound` variants with a `condition` (the lighting pattern) or a `play_sound` action for triggers. Recommend the `play_sound` action, one action and a test, when a second mission wants it |
 
 Removed since rev 0: G1 (feeds are hints), G7 (no device verdict), G9 (no timers).
@@ -730,13 +849,14 @@ E8, E10 to E12.
 | Risk | Mitigation |
 |---|---|
 | Scope | 17 cells, 40 routes, 9 NPCs, no timers, no mid-case fight, no new end-game art (D20 (b)) (§18). Build in slices: rooms and cast; the case and board; routes by system; needs and levers; end game. The sim checks each slice |
-| Too easy | The opening rooms clear two innocents and decide no cultist (§5.3) |
+| Too easy | The opening rooms clear two innocents and decide no cultist; any one beaten lock names one cultist at most (§5.3, D16) |
 | DL8 margin | The office decides four, Menon open by one cell. §5.3's seven conditions are build checks; the simulator and DL8 confirm each slice |
 | Stranded after a tamper or KO | Every faded cell keeps an ungated route; favours never strand (lockpick on the hatch); witnesses `koImmune`; T2 leaves the AV password card |
-| Walking into the end game early | Stairs and sea door are NPC-only RFID (§3); only the close opens them |
+| Walking into the end game early | Stairs and sea door are NPC-only RFID (§3); only `stakes.onClose` opens them; no NPC lists them in `unlockable` (§8.2, condition 5) |
 | Structural leaks | Mechanics parity (§2.2, now with phones), lock parity (§5.2), neutral names, the five-branch sigil knot, no suspect routine in the vestry, three enrolled prints named alike |
 | Tone or mechanics parity slips | npc-dialog-review checks every suspect's row against §2.2 |
-| Needs timing | Measure walk and use times; every window has a lever and every cell another route |
+| Needs timing | Measure walk and use times; every lever has a one-line play check with a needs trace (§6.1); every window has a lever and every cell another route |
+| A lever that does not fire | Each lever is the one tested carry pattern (`test_needs_sims`); a failing check falls back to a magnet for all five alike (§6.1) |
 | Classifier stops on lure text | `opus48` under CVP; a stop is reported, not reworded |
 | The end-game fight frustrates | All variants beatable; rewards soften it; the gate ends it; a solved case skips the fight |
 
@@ -750,11 +870,15 @@ Each: the question, the options, the recommendation, and why.
 (a) Use them now and rename after the universe bible. (b) Hold the build until the bible names them.
 **Recommend (a).** Renaming is a search-and-replace; waiting stalls the build.
 
-**D2. Tell the player how many are guilty?**
-(a) No: the player is not told the number, and each verdict is answered the moment it is given. (b) Yes,
-"two of them", and every verdict is answered only at the end.
-**Recommend (a).** A wrong call should cost something during play (the tide rises, a route closes); with
-(b) nothing bites until the end.
+**D2. Tell the player how many are guilty?** Two settings are involved: whether the brief states the
+number, and whether each verdict is answered at once (this mission answers at once, so that wrong calls
+bite during play).
+(a) Don't state the number; answer each verdict at once.
+(b) State "two of them"; answer each verdict at once.
+(c) State "two of them"; answer verdicts only at the end.
+**Recommend (a).** With (b), the moment the player names two cultists and is told "right" twice, the other
+three are cleared by count with no evidence, so half the case ends on arithmetic. With (c), a wrong call
+costs nothing until the end (no tide, no lost route), which removes the stakes the user asked for.
 
 **D4. Which ways can the player give a verdict?**
 (a) All five: accuse them to their face, report them to the handler, have the sigil taken (act), knock
@@ -765,7 +889,8 @@ player at once whether that person was guilty, because the engine answers every 
 
 **D6. How does the end game play?**
 (a) A short fight whose size depends on the player's calls, ended by pulling the tide gate. (b) A puzzle
-only, no fight. (c) Both.
+only, no fight. (c) Both: a fight, plus a puzzle to reach the gate (more to do at the end of a long
+night, and more to build).
 **Recommend (a).** The player's calls visibly shape what waits below, and the gate gives every player a
 way to win.
 
@@ -785,11 +910,13 @@ it taken, or watch. If that dialogue names the bearer, anyone reading the game f
 (b) Accept the leak. (c) Make the sigil need a second sign before it proves guilt.
 **Recommend (a).** No leak, the moment stays, and the cost is some repeated dialogue.
 
-**D16. Can the rooms that start open decide a cultist?**
-(a) No: what the player can reach without beating a lock clears two innocents and decides no cultist.
-(b) Allow one cultist to be worked out early by a clever count.
-**Recommend (a)** (built that way). The locks and devices are the fun; the clever count still exists,
-behind the AV laptop's password.
+**D16. How early can a cultist be named?**
+What you reach without beating a lock clears two innocents and names no cultist. Beating any one lock (a
+bag with the lockpick, or a phone with a PIN read off a post) can name one cultist, never two.
+(a) Keep it so. (b) Stricter: no single lock names a cultist (take the leaf off Oduya's phone and out of
+her briefcase). (c) Looser: let the open rooms name one cultist by themselves.
+**Recommend (a)** (built that way). The first lock you beat paying off is the fun; (b) makes every lock
+pay nothing decisive, and (c) lets a player name a cultist without using any of the kit.
 
 **D17. Can the player hit a suspect?**
 (a) Fighting is on only for the end game; hostiles appear only on the vestry stairs and below; hitting a
@@ -839,6 +966,8 @@ Cut to make the first mission tight; each can come back in a sequel or a v2.
   signal (N2).
 - **The robing chest's combination** (and the code change after a wrong call: no runtime re-lock); the
   chest is unlocked inside the vestry.
+- **The desk-phone and fuse-board levers** (M2: a desk phone is answered at the desk, and nothing sends an
+  NPC to a fuse board without a server work plan); the fuse board itself.
 - **Wrona's whisky magnet** (m4); **the BLE scanner** (D10); **the second tide-gate press and the warden** (m8).
 - **Clue types**: the lecture USB, the loupe, the ward charm as a clue (the charm stays as a favour reward).
 - **Key register, vestry handle dusting, Quayle's member-card clone, Quayle's `prepare` routine** (each was
