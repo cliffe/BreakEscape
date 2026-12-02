@@ -50,8 +50,8 @@ VAR hub_quiet = false
 // Exchange lines carry no tags (the validator reads tag text as a line) and each fits one 40-character bubble.
 Craig Pickering: Ross and Samira, both in with HR.
 Craig Pickering: Same new job, d'you reckon?
-Sofia Marchetti: I can't discuss anyone, Craig.
-Sofia Marchetti: You know that, surely.
+Sofia Marchetti: I can't discuss anyone's situation.
+Sofia Marchetti: Craig, you know that.
 Craig Pickering: That's a yes, then.
 Sofia Marchetti: And don't go reading anything into that.
 -> DONE
