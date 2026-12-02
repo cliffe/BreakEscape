@@ -454,7 +454,7 @@ module BreakEscape
     end
 
     test 'a favour for an innocent runs the reward only, once' do
-      game = ded_game
+      game = ded_game(state: { 'encounteredNPCs' => %w[ded_a ded_b] })
       body = ded(game, 'favour', suspect: 'ded_b')
       assert_equal({ 'b_flagged' => true, 'deduction_favour_ded_b' => true, 'b_helped' => true }, body['serverGlobals'])
       assert_includes body['facts'].keys, 'c_b_office'
@@ -466,7 +466,7 @@ module BreakEscape
     end
 
     test 'a favour for a guilty suspect needs the item, runs reward then backfire, and opens what it unlocks' do
-      game = ded_game
+      game = ded_game(state: { 'encounteredNPCs' => %w[ded_a ded_b] })
       assert_equal 'item not held', ded(game, 'favour', suspect: 'ded_a')['error']
       game.player_state['inventory'] = [{ 'type' => 'mug', 'name' => 'Mug', 'id' => 'mug' }]
       game.save!
@@ -708,6 +708,38 @@ module BreakEscape
       assert_equal true, response.parsed_body['deductionFinishEnds']
     end
 
+    test 'R1-S1: a forged favour at the opening is refused: no cells, no globals, no backfire effects' do
+      game = ded_game(verdict_when: 'final')
+      %w[ded_a ded_b].each do |who|
+        body = ded(game, 'favour', suspect: who)
+        assert_response :unprocessable_entity
+        assert_equal 'not offered', body['error'], who
+        assert_not body.key?('effects')
+        assert_not body.key?('facts')
+      end
+      state = game.reload.player_state
+      assert_empty Array(state.dig('deduction', 'favours'))
+      assert_empty Array(state.dig('deduction', 'earned'))
+      assert_nil globals(game)['a_backfired']
+      assert_nil globals(game)['deduction_favour_ded_a']
+    end
+
+    test 'R1-S1: with an unlockFact the favour needs that cell earned, not just the suspect met; earning it opens it' do
+      s = flag_scenario
+      cfg = case_config(verdict_when: 'final')
+      cfg['favours']['ded_b']['unlockFact'] = 'c_b_flag'
+      s['social']['deduction'] = cfg
+      s['objectives'] = [{ 'aimId' => 'aim_case', 'title' => 'Case', 'missionConclusion' => true,
+                           'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'manual' }] }]
+      game = game_for(s, 'encounteredNPCs' => %w[ded_a ded_b])
+      assert_equal 'not offered', ded(game, 'favour', suspect: 'ded_b')['error']
+      assert_response :unprocessable_entity
+      game.player_state['deduction'] = (game.player_state['deduction'] || {}).merge('earned' => %w[c_b_flag])
+      game.save!
+      ded(game, 'favour', suspect: 'ded_b')
+      assert_response :ok
+    end
+
     test 'm6: a favour is refused once the case is closed' do
       game = ded_game(verdict_when: 'final')
       ded(game, 'close', {})
@@ -718,7 +750,7 @@ module BreakEscape
     end
 
     test 'N1: a favour done before close replays after close; a new favour is still refused' do
-      game = ded_game(verdict_when: 'final')
+      game = ded_game(verdict_when: 'final', state: { 'encounteredNPCs' => %w[ded_a ded_b] })
       first = ded(game, 'favour', suspect: 'ded_b')
       ded(game, 'close', {})
       again = ded(game, 'favour', suspect: 'ded_b')

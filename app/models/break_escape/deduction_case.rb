@@ -481,6 +481,13 @@ module BreakEscape
       end
       return { status: :unprocessable_entity, body: { error: 'case closed', case: deduction_client_case } } if rec['closed'] == true
 
+      # R1-S1: the favour must have been offered. Its unlockFact (a cell of this suspect) is earned, or, with
+      # no unlockFact, the suspect has been met. Otherwise a forged request would earn the suspect's cells and,
+      # for a guilty one, return the onBackfire effects, which tell the client the suspect is guilty.
+      unless deduction_favour_offered?(s, favour)
+        return { status: :unprocessable_entity, body: { error: 'not offered', case: deduction_client_case } }
+      end
+
       item = favour['item']
       if item.is_a?(String) && !item.empty? && !deduction_holds_item?(item)
         return { status: :unprocessable_entity, body: { error: 'item not held', case: deduction_client_case } }
@@ -497,6 +504,13 @@ module BreakEscape
       effects = run_deduction_actions!(actions, token)
       save!
       { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), effects: effects } }
+    end
+
+    def deduction_favour_offered?(suspect, favour)
+      fact = favour['unlockFact']
+      return deduction_earned_cells.include?(fact) if fact.is_a?(String) && !fact.empty?
+
+      npc_encountered?(suspect)
     end
 
     # POST deduction/finish { endingConfirmed } (P10-S3, §5.14 "Finish", §5.5 "Endings"). Refuses unless
