@@ -452,7 +452,15 @@ if (variant === 'refusals') {
             await t(500);
         }
         await t(600);
-        const clicked = await ev(([x, y]) => window.__test.clickAt(x, y), [sp.x, sp.y]);
+        let clicked = null;
+        for (let i = 0; i < 12; i++) {   // the title screen can open late after a reload: dismiss it and retry
+            clicked = await ev(([x, y]) => window.__test.clickAt(x, y), [sp.x, sp.y]);
+            if (clicked?.ok || clicked?.reason !== 'minigame-active') break;
+            await page.keyboard.press('Space');
+            await ev(() => { try { window.__test.minigame.close(); } catch (e) {} });
+            await t(800);
+            await ev(([x, y]) => window.player.setPosition(x, y + 24), [sp.x, sp.y]);
+        }
         check('real click dispatched on the canvas', clicked?.ok === true, clicked);
         await until(() => window.__pr.events.includes('door_opened'), null, 15000, 250);
         await t(1000);
