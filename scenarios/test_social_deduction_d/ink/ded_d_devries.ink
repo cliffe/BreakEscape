@@ -19,12 +19,12 @@ Lucas de Vries: Back again? The sandwich offer stands.
 + [Sorry to bother you.] -> leave
 
 === small_talk ===
-Lucas de Vries: Long enough. Do you always ask strangers where they're going?
+Lucas de Vries: Long enough. It's been a long day, and I'd rather not go over it.
 -> hub.menu
 
 === ask_paper ===
 Narrator: He nods at the newspaper folded on the table.
-Lucas de Vries: Help yourself. I've done the crossword, badly.
+Lucas de Vries: Help yourself, it's there on the table. I've done the crossword, badly.
 -> hub.menu
 
 === leave ===

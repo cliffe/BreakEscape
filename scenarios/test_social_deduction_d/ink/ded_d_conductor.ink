@@ -71,7 +71,7 @@ Ezra Lindgren: That gate sticks in the damp. He gave it a good shove.
     -> wary
 }
 Ezra Lindgren: He told me he's chasing funding for his research. #grant_fact:d_volkov_want
-Ezra Lindgren: Grants, all the way from the junction to the river bridge. I nodded a lot.
+Ezra Lindgren: Grants, all the way from the junction to the river bridge.
 -> charge
 
 === wary ===

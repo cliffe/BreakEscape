@@ -19,7 +19,7 @@ Dmitri Volkov: Back again? The window seat's still free.
 + [Sorry to bother you.] -> leave
 
 === small_talk ===
-Dmitri Volkov: Long enough to finish a chapter. I'd rather not be read over, if you don't mind.
+Dmitri Volkov: Long enough to finish a chapter. I'd rather keep my head in the book, if you don't mind.
 -> hub.menu
 
 === ask_charm ===

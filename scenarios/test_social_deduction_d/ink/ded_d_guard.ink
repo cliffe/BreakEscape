@@ -26,7 +26,7 @@ Still here. What do you need?
 {
 - d_stop_4:
     That was the last stop before the coast. Carriage five's open, and the case board with it.
-    Make your call only when you're sure. There's no second go.
+    Make your call only when you're sure. Knocking someone out counts as a call too. There's no second go.
 - d_stop_3:
     One more stop, then carriage five opens.
 - d_stop_2:

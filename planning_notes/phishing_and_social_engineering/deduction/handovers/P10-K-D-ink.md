@@ -75,3 +75,12 @@ after the fixes.
    `at_stop`. Bridges (T0-D) should converse by choice text, not knot.
 4. Not checked live in the browser (no bridge yet): the conductor's give_item tag form and the wary tell
    timing rely on the same binding as fixture B.
+
+## Round 1 review deviations (KD_R1)
+
+Plan §9.4 text changes (old -> new), applied to the fixture and to be mirrored in the plan by its owner:
+- Brief (KD-R1-7): "wanting the Codex or a post in the Archive," -> "wanting the Codex or a promotion (a post in the Archive, say),". `briefText` unchanged.
+- Brief (KD-R1-1): added after the stakes line: "Knocking a passenger out counts as a call too: knock out an innocent and the ritual completes."
+- Fact `d_sato_carry_1` (KD-R1-8): "It's the only bag Sato brought aboard." -> "It's the only thing Sato brought aboard."
+- Guard log row (KD-R1-6): "Luggage rack, car 3" -> "Seat 3B, car 3" (bridge D3 label check).
+- Fact `d_sato_want` text (KD-R1-2): "ask twice whether" -> "ask whether".

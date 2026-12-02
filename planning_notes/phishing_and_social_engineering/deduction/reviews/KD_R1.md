@@ -65,3 +65,16 @@ The re-read after `32ca161f0` put every passenger near the prior (25-45 %, top g
 | Blocker | 0 |
 | Major | 1 |
 | Minor | 8 |
+
+## Round 1 outcomes
+
+All nine addressed; knot names, tags, cell ids and globals unchanged. Commit `P10-K-D: review R1 fixes`.
+- KD-R1-1: brief now says a knockout is a call (`briefText` verbatim); guard's after-stop-4 line adds "Knocking someone out counts as a call too."
+- KD-R1-2: witness second lines made plain and practical (steward x4, conductor's Volkov line); "asked me twice" -> "asked me" (also in fact text).
+- KD-R1-3: Sato's lost-notebook topic now points to carriage 3 lost property; de Vries's paper line says it is on the table.
+- KD-R1-4: `t_d_rack` success path adds a hint ("A reading-room cloakroom tag is tied under the reservation.").
+- KD-R1-5: `observationVariants` on `d_rack`, `d_devries_phone`, `d_coat`. The phone sprite still shows on the seat (not changed).
+- KD-R1-6/7/8: plan-text deviations logged in P10-K-D-ink.md.
+- KD-R1-9: guard avatar `female_security_guard_v2_headshot.png`.
+- Blind read (sonnet, truth hidden): guesses de Vries 70, Volkov 55, Sato 45, Mensah 30, Chen 25. Tells it named: de Vries's counter-question and Volkov's "read over" small-talk lines, now softened to plain guarded lines. Not re-read after that last tweak; clue-driven items (the sigil ring) rightly point to the guilty.
+- Proofs: validator --strict-social --no-graph 0 errors, 1 warning (expected rfid); dialoguelint none; inkcheck and loopcheck clean.

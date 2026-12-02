@@ -48,8 +48,8 @@ Lowri Hughes: Evening, love. The tea's on and there's shortbread, if the trolley
 { ded_d_steward_wary:
     -> wary
 }
-Lowri Hughes: Ms Sato has asked me twice whether the Codex will be on show at the coast. #grant_fact:d_sato_want
-Lowri Hughes: I told her I only do the tea. She laughed, at least.
+Lowri Hughes: Ms Sato asked me whether the Codex will be on show at the coast. #grant_fact:d_sato_want
+Lowri Hughes: I told her I only do the tea.
 -> charge
 
 === ask_chen ===
@@ -57,7 +57,7 @@ Lowri Hughes: I told her I only do the tea. She laughed, at least.
     -> wary
 }
 Lowri Hughes: Ms Chen told me she's waited years to see the Codex. #grant_fact:d_chen_want
-Lowri Hughes: Lit up when she said it. I hope it's worth the wait for her.
+Lowri Hughes: I told her it's four stops yet.
 -> charge
 
 === ask_mensah ===
@@ -65,7 +65,7 @@ Lowri Hughes: Lit up when she said it. I hope it's worth the wait for her.
     -> wary
 }
 Lowri Hughes: Mr Mensah asked for a quiet seat and no one bothering him. #grant_fact:d_mensah_want
-Lowri Hughes: So I've kept the trolley well away. He seemed glad of it.
+Lowri Hughes: So I've kept the trolley well away.
 -> charge
 
 === ask_glass ===
@@ -73,7 +73,7 @@ Lowri Hughes: So I've kept the trolley well away. He seemed glad of it.
     -> wary
 }
 Lowri Hughes: Mr de Vries's. He kept turning that sigil ring of his against it. #grant_fact:d_devries_carry_1
-Lowri Hughes: I poured it myself. Red wine, and he hardly touched a drop.
+Lowri Hughes: I poured it myself. Red wine, from the buffet.
 -> charge
 
 === wary ===

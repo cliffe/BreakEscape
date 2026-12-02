@@ -24,7 +24,7 @@ Akiko Sato: Far enough. It's been a long week, and I'd rather not go over it.
 
 === ask_lost ===
 Narrator: She pats the empty seat beside her.
-Akiko Sato: My notebook. It was right here earlier. Trains swallow things.
+Akiko Sato: My notebook. It was right here earlier. The steward says lost property ends up in carriage 3.
 -> hub.menu
 
 === leave ===
