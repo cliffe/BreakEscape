@@ -81,7 +81,6 @@ game").
   `partial_then_complete` scoring mode that skip costs nothing (§3.9).
 - Two opposition groups with their own nouns in one case (deferred until a mission needs it).
   Lying sources, relational rules and changing display names wait with it.
-- `favours.<s>.grants` and `onThanks`, until the first corporate "comply with a request" case.
 - People-only suspects with no NPC, OSINT `hideIf`, and OSINT `showIf` / `unlockedBy` tracing in DL8,
   until the first online case.
 - "At risk" cells, a `deduction_stage` music global, a staged debrief reveal, symmetric witness costs and
@@ -350,8 +349,12 @@ known: any clue about that suspect, chosen by the author (the ink gates the ask 
 `se_intel_<id>` global). The favour is a **real errand**: fetching an item
 from somewhere the player has to reach, gated on holding that item (`#give_item` back to the suspect, or
 a check on the item in ink). Doing it runs `#deduction_favour:<suspect>`: every clue on that suspect is
-granted at once. If the suspect is guilty, the runtime also runs the favour's `onBackfire` actions (the
-door you opened was the one they needed). The ink plays out the story; the engine applies the cost, so
+granted at once. The favour's optional `reward` actions then run, whatever the suspect's guilt, so a
+player has a reason to take the risk: intel (a `grant_fact` of a fact that is not a cell), a route (a
+`set_global` a gate reads, `unlock_door`, `unlock_object`) or a task. An item or influence as a reward is
+given in the hand-over ink (`#give_item`, the usual `06` influence routes), since no deduction action list
+may give an item (DL14). If the suspect is guilty, the runtime also runs the favour's `onBackfire` actions
+(the door you opened was the one they needed). The ink plays out the story; the engine applies the cost, so
 the author states the truth in one place only. A favour stays on offer after a verdict on its suspect
 other than a KO (accused, reported, acted on, vouched for). A knocked-out suspect can't be talked to, so a
 KO ends it. The brief or the handler gives one general warning ("Don't
@@ -739,7 +742,8 @@ closed (`additionalProperties: false`), as the rest of `social` is (`scripts/sce
   "favours": { },
   //   unlockFact: any cell of that suspect, the clue that opens the ask (§3.4)
   //   { "<suspect>": { "unlockFact": "<fact>", "room": "<errand room>", "item": "<item id fetched>",
-  //                    "onBackfire": [ ... ], "debriefLine": "..." } }
+  //                    "reward": [ ... ], "onBackfire": [ ... ], "debriefLine": "..." } }
+  //   reward: optional, runs once when the favour is done, guilty or not (§3.4); onBackfire: only if guilty
   "tamperText": "Someone has been at the evidence.",         // toast on a fade; optional; replaces the default,
                                                              //   which names the cell (§6.3)
   "nudge": true,                                             // default true
@@ -1555,7 +1559,7 @@ tag names are names no shipped ink uses, so they are new cases only; an unknown 
 | `#verdict:<kind>` | Verdict on the conversation's NPC: `window.deductionRuntime?.recordVerdict(npcId, kind === 'trust' ? 'clear' : 'guilty', kind, { source: 'ink' })` |
 | `#verdict:<kind>:<suspect>` | The same on a named suspect (a report to a manager, a confrontation from a handler's call) |
 | `#verdict_close` | `window.deductionRuntime?.close({ source: 'ink' })`, not awaited (its steps 1 and 2 run synchronously) |
-| `#deduction_favour[:<suspect>]` | `window.deductionRuntime?.doFavour(suspect)`, not awaited: grant every clue on the suspect, run `onBackfire` if guilty |
+| `#deduction_favour[:<suspect>]` | `window.deductionRuntime?.doFavour(suspect)`, not awaited: grant every clue on the suspect, run `reward`, run `onBackfire` if guilty |
 
 **Decision on the verdict tag's name:** `verdict`, not `report`. `#report[:reason]` is already the forced
 influence report for social characters (`processGameActionTags`, and the `case 'report'` branch of
@@ -2016,8 +2020,9 @@ is not yet set (`doFavour` does not check verdicts). Removes `favours[s].item` f
 takes no wait option, and any wait for a minigame to close is the runtime's own, run before the
 unchanged action), grants every clue fact of `s` through
 `grantFact` (one note per fact, and one toast for the batch, as `grant_facts` shows it, with the place
-"<name>'s favour"), writes `ded_fav:<s>` = true, and
-if `truth()[s]` is guilty runs `favours[s].onBackfire`. **Re-removal:** the runtime listens to
+"<name>'s favour"), writes `ded_fav:<s>` = true, runs `favours[s].reward` (if any) whatever the truth, and
+then, if `truth()[s]` is guilty, runs `favours[s].onBackfire`. Both run once, because `ded_fav:<s>` guards
+the whole call. **Re-removal:** the runtime listens to
 `item_picked_up:*` itself (the triggers module installs nothing when `triggers` is empty and is not one of
 the runtime's imports, so there is no hook to share). For a suspect with `ded_fav:<s>` set whose
 `favours[s].item` id matches the payload's `itemId`, it removes the item (the same `remove_item`, key `item`). The
@@ -2811,8 +2816,10 @@ vague answer charges nothing.
   `onPickup.setVariable`). The hand-over line carries `#deduction_favour`, and the runtime takes the
   item named in `favours.<s>.item` out of the inventory with the existing `remove_item` action
   (`{ "type": "remove_item", "item": "<id>" }`, §5.5).
-- `#deduction_favour` grants every clue on the suspect and, if they are guilty, runs the favour's
-  `onBackfire`. The ink plays out what happened in neutral words; the cost and its debrief line come
+- `#deduction_favour` grants every clue on the suspect, runs the favour's `reward` (guilty or not) and,
+  if they are guilty, runs the favour's `onBackfire`. Give most favours a reward the player wants (a tip, a
+  shortcut, a task), so doing one is a real temptation; name it in the ask ("Do this and I'll tell you
+  where the archive key hangs"). The ink plays out what happened in neutral words; the cost and its debrief line come
   from the data, so the truth is stated once.
 - `favours.<s>.room` names the errand's room for DL8.
 - A favour stays on offer after a verdict on its suspect other than a KO (accused, reported, acted on,
@@ -3151,7 +3158,7 @@ lint here adds an entry to `scripts/validator_known_failures.json`: the corpus g
 
 **Action key checks.** The deduction lints key-check the `social.deduction` action lists themselves
 (`onRightGuilty`, `onWrongGuilty`, `onMissedGuilty`, `onRightClear`, `onClose`, `escalation[].actions`,
-per-suspect lists, `favours.<s>.onBackfire`, and any `confirm_action.onConfirm` among them): each action's
+per-suspect lists, `favours.<s>.reward`, `favours.<s>.onBackfire`, and any `confirm_action.onConfirm` among them): each action's
 type must be in `scripts/action_key_table.json`, and its keys must be that type's table keys plus `at` and
 `cost`. `at` and `cost` are legal only in these lists; `triggers[].actions` is an ordinary action list
 where they are not used. The engine-wide `check_action_keys` and its always-allowed set are unchanged, and
@@ -3861,6 +3868,9 @@ gone home." Her ink declares `marsh_asked` (false) for the sample's ask guard. T
 { npcs: ["ded_a_lookout"] }` (the lookout in the hall, not the cloakroom: the phone was her
 signal) plus a `hint` with a `title` and the message "That phone just lit up. Who did she message?";
 `debriefLine` "You fetched Marsh's phone before clearing her: it was how she signalled the others."
+`reward`: `[{ "type": "grant_fact", "fact": "a_marsh_tip" }]`, an intel fact with no `deduction` field
+("Marsh says the bar staff keep a spare cloakroom ticket under the till."), flavour only: it opens nothing,
+so A's solve paths are unchanged and the reward route is still tested.
 "Look inside the case" grants nothing (in particular not `burner_sim`). HaX's opening message, a
 `timedConversation` with `a_briefed` (§7.8), says "Don't do favours for anyone you haven't cleared." The
 cloakroom holds no route to Marsh's own cells other than the favour, so the favour is the only way to her
@@ -5276,8 +5286,8 @@ seeds `conformance.json` from it.
 - Favour: removes the favour item at once, while the stub chat is still open, by calling the unchanged
   action with `{ type: 'remove_item', item: '<favour item id>' }` through the stubbed `window.applyActions`
   (the key is `item`; no `now`, `wait`, `text` or `keepalive` key), grants every
-  cell with one batch toast ("Noted: <n> clues from <name>'s favour"), records it, runs `onBackfire` only
-  for a guilty suspect, only once; a "reload" with the favour recorded and the item restored re-removes it
+  cell with one batch toast ("Noted: <n> clues from <name>'s favour"), records it, runs `reward` for any
+  suspect and `onBackfire` only for a guilty suspect, each only once (a second `doFavour` runs neither); a "reload" with the favour recorded and the item restored re-removes it
   when the restore's `item_picked_up` for that id arrives (not on install), through the runtime's own
   `item_picked_up:*` listener with no `triggers` block in the scenario, again with the key `item`. The
   favour is recorded in `ded_fav:<suspect>`. A favour stays on offer after a non-KO verdict on its suspect (`doFavour` checks no verdict).
