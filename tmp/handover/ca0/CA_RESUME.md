@@ -2546,3 +2546,6 @@ Browser rule: max 2 CA0 browsers; count by parent cmdline matching b-ca02-hint|c
 - BE0: test_apply_training_room failures came from MY 079e1d1ff (ca16 hostId). Sonnet fix agent on b-kit-fix (fix/training-room-kit off 7cd8c6a31): fix tests, --kit all scenarios, ca12 rebuild-ledger if genuine, wire Python tests into a train tier; hash to BE0. BE0 training ca02 Q2 68d5741f7 after T495.
 - T496 LANDED: main 71ae76eaa has ca02 Q2 68d5741f7. Trailers branch merged; running agents merge main themselves before hashes.
 - ca16 owner c5b7b8644 (q8 panels W1+W2 kept, CA0 call; 46 clips; Craig Fenrir, Samira Autonoe CA0 accepts; Rails 1 flake log_rows_test:60). Haiku natural-path q8 proof running (SCR/q8natural); on PASS send hash to BE0.
+- SENT to BE0: kit fix 3bada1875 (first), art cff1f8514 (second); trial merge with ca16-owner clean. Art: 9.75 gens left; busts picked (kofi b04, ross b01, craig b04, samira b04) in b-ca-art-r8 tmp/handover/ca0/art_r8/LOG.md; rest of pipelines after reset (talk inits -> owner via BE0 first).
+- ca13: ab9a749cc (TTS 10 clips, graphs, routes; no line changes). Sonnet running live proofs + full Rails + rubocop.
+- ca16-owner c5b7b8644 waits on Haiku natural q8 proof.
