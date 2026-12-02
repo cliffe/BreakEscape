@@ -2386,3 +2386,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - ca13 plan SETTLED b5b4e0b06: build waits on owner Q2 (plain card + (a)/(b)).
 - Owner batch to BE0 (form round 8) when ca16+ca20 settle: ca13 Q1-3; ca02 Q1-5 (+BE0 rows); ca16 Q1-8; ca20 Q1-7 (+BE0 Mission row test_ops_wifi_panel); PixelLab items one at a time from each ASSETS.md. Also flag Zainab hub "Tarrowby exercise" wording.
 - R8 trailer verdicts come via BE0's form (its "round 7"). On ship: export to hacktivity-videos local commits.
+- Agent IDs now (2 Dec late): ab1e2fcc77e7c4dd1 ca02 build cont. (Sonnet); ac1a069944ee337fe ca16 final R5 review (opus55); a405845d85936b546 ca20 R5 rewrite (opus55) -> then final R5 review opus55; ab559ffe4caaba4d6 attacker copy swap (Sonnet). After ca02 build: opus55 build review. After ca16/ca20 settle: send owner batch to BE0, then start builds on defaults (art waits for PixelLab yes).
