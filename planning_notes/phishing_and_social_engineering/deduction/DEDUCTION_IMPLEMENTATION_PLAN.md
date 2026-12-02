@@ -506,6 +506,30 @@ the debrief read it. With `disclosure: "brief"` the brief carries `briefText` an
 the standard rigidity line. With `disclosure: "hidden"` the scenario must give a `twistNote` for
 reviewers; the board shows "The stakes are not known."
 
+**Stakes that feed the end game.** A case's results must be readable by the rest of the mission, so a
+wrong call can change what comes after the case, not only inside it. Eldritch Hacker is the first user: a
+wrong call hastens and strengthens the end game (a summoning with different stats, an earlier or harder
+final encounter, or the hostile half of the game opening). The case exposes, as declared globals (§4.4):
+
+- `deduction_outcome_<s>` per suspect (already there);
+- three running counts, `deduction_count_right`, `deduction_count_wrong_guilty` and
+  `deduction_count_missed_guilty`, updated as outcomes are revealed (at each verdict under `reveal: "now"`,
+  all at once at close under `"end"`);
+- `deduction_closed`, so a gate can wait for the whole case.
+
+Anything that reads globals can use them: an encounter's or timer's `condition`, an aim's
+`unlockCondition`, an NPC `eventMappings` condition, an ink choice, a credits or closing-card `condition`,
+and the action lists' own `set_global`s for mission-specific flags (`eh_endgame_hastened`). The case does
+not need to know what the end game is: the author wires the end game to these globals. Server side: these
+outcome globals and the counts are written and gated by the server, never computed in the browser from the
+answer key; see `SERVER_SOLUTION_DESIGN.md`. A gate reading them is a play-changing effect for DL9, so a
+case whose only wrong-call cost is a hastened end game is `costly`.
+
+**Eldritch Hacker's default rigidity is `costly`**: every wrong call hastens the end game. An Eldritch
+Hacker mission states it in `briefText` ("Every wrong call brings it closer.") and wires at least one
+end-game gate to `deduction_count_wrong_guilty`. A mission may still choose `light` or `strict`, saying why
+in a `_why` note.
+
 ### 3.10 The debrief
 
 Shown when the case closes, before any close-time stake or ending runs (and reopenable from the board
@@ -920,6 +944,7 @@ others = 0`, so Sato `has archive_pass` = T.
 | `deduction_verdict_<suspect>` | string, `""` | runtime: `"guilty"` or `"clear"` | ink (the suspect's own lines, the unique-item choice) |
 | `deduction_outcome_<suspect>` | string, `""` | runtime at reveal: `right_guilty`, `wrong_guilty`, `missed_guilty`, `right_clear` | ink (the handler's reaction), credits |
 | `deduction_faded_<fact>` | bool, false | `deduction_tamper` | the gated route (trigger condition, ink) |
+| `deduction_count_right`, `deduction_count_wrong_guilty`, `deduction_count_missed_guilty` | int, 0 | at reveal, as `deduction_outcome_<s>` (server side: see `SERVER_SOLUTION_DESIGN.md`) | gates of the end game (encounter, timer and `eventMappings` conditions, aim `unlockCondition`s), ink, credits (§3.9) |
 | `deduction_favour_<suspect>` | bool, false | runtime when a favour is done | ink |
 | `deduction_decidable_<suspect>` | bool, false | runtime, with the nudge, only when `nudge` is on | ink (a fixed warning before a guess, §7.4) |
 | `mission_failed` | string, `""` | `fail_mission` (the reason); a global, never an ink tag | credits and closing-card `condition`s, ink |
