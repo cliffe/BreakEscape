@@ -1102,3 +1102,20 @@ test('R3-4: a tamper effect does nothing when the runtime is uninstalled during 
     assert.equal(t.ran.length, 0, 'no fade');
     assert.equal(t.g['ded_ran:v:ded_x'], undefined, 'no mark');
 });
+
+// ---- EQ19 R1 minor 3: the real mergeReveal, run through a boot with a reveal -----------------------------
+test('EQ19: a booted deductionReveal puts every cell\'s entry in intelFacts (a missed one too) and leaves its intel global unset; the rest goes to deduction.reveal', () => {
+    const fx = FX.B;
+    const cells = Object.keys(fx.cells);
+    const missed = cells[0];
+    const t = setup({
+        fixture: fx,
+        bootstrap: { deductionCase: closedCase(), deductionReveal: { ...revealOf(fx), closingLine: 'Merged.' } }
+    });
+    const live = window.gameScenario.social;
+    for (const c of cells) assert.deepEqual(live.intelFacts[c], fx.cells[c], `${c} entry merged`);
+    assert.equal(window.gameState.globalVariables[`se_intel_${missed}`], undefined, 'merging an entry does not hold the cell');
+    assert.equal(live.deduction.reveal.closingLine, 'Merged.');
+    assert.equal(live.deduction.reveal.facts, undefined, 'facts are split out of deduction.reveal');
+    t.rt.uninstall();
+});

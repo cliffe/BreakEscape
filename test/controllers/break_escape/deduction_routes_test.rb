@@ -266,7 +266,11 @@ module BreakEscape
       assert_equal 0, w['deduction_right']
       assert_equal true, w['wrong_later'] # default timing is verdict under reveal now
       assert_equal({ 'ded_b' => 'wrong_guilty' }, body.dig('case', 'outcomes'))
+      assert_nil body['reveal'], 'T10: reveal now answers with the verdict only, no reveal'
+      assert_not body.key?('facts'), 'T10: and no missed entries'
       a = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      assert_nil a['reveal']
+      assert_not a.key?('facts')
       assert_equal 'right_guilty', a['outcome']
       assert_equal 'insider', a.dig('truth', 'profile')
       assert_equal 1, a.dig('serverGlobals', 'deduction_right')
@@ -278,6 +282,11 @@ module BreakEscape
       body = ded(game, 'verdict', suspect: 'ded_a', value: 'clear', kind: 'trust')
       assert_equal 'missed', body.dig('serverGlobals', 'mission_failed')
       assert game.reload.player_state.dig('deduction', 'missionFailed')
+      assert_nil body['reveal'], 'T10: a strict loss discloses nothing'
+      assert_not body.key?('facts')
+      assert_not_equal true, game.reload.player_state.dig('deduction', 'disclosed')
+      get scenario_game_url(game), as: :json
+      assert_not response.parsed_body.key?('deductionReveal')
       put sync_state_game_url(game), params: { globalVariables: { 'mission_failed' => '' } }, as: :json
       assert_equal 'missed', globals(game)['mission_failed']
       # Before the server writes it, a browser write is accepted
@@ -438,6 +447,7 @@ module BreakEscape
       assert_equal 'used', body.dig('case', 'retry')
       assert_equal 'wrong_guilty', body.dig('serverGlobals', 'deduction_outcome_ded_b')
       assert body.key?('reveal')
+      assert_equal game.deduction_cell_ids.sort, body.dig('reveal', 'facts').keys.sort, 'a declined retry reveals every cell'
       fresh = ded_game(verdict_when: 'final', retries: 1)
       assert_equal 'no retry due', ded(fresh, 'retry', choice: 'retry')['error']
       assert_response :unprocessable_entity

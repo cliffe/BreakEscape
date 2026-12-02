@@ -533,3 +533,25 @@ test('reconcile: a route answer whose case lists a newly earned cell with its en
     assert.equal(t.g.se_intel_y_badge, true);
     t.rt.uninstall();
 });
+
+test('reconcile: a fade this browser wrote on a cell the server had already earned is cleared when the answer says so (EQ19 R1 minor 1); a server-sent fade is left', async () => {
+    const t = setup({ globals: { se_intel_x_badge: true } });
+    t.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    assert.equal(t.rt.tamper(['x_badge', 'x_debt'], {}), 'x_debt');
+    assert.equal(t.g.deduction_faded_x_debt, true);
+    t.stub.handle = () => ({ status: 200, body: { recorded: true, case: { earned: ['x_badge', 'x_debt'] } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'board' });
+    await settle();
+    assert.equal(t.g.se_intel_x_debt, true, 'now held');
+    assert.equal(t.g.deduction_faded_x_debt, undefined, 'the fade is gone');
+    assert.equal(t.g['ded_faded:x_debt'], undefined);
+    t.rt.uninstall();
+    // a fade the server sent (present at boot) is not this browser's tamper: kept, shows "(recovered)"
+    const u = setup({ globals: { se_intel_x_badge: true, deduction_faded_x_debt: true, 'ded_faded:x_debt': true }, bootstrap: { deductionCase: { earned: ['x_badge', 'x_debt'] } } });
+    u.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.equal(u.g.se_intel_x_debt, true);
+    assert.equal(u.g.deduction_faded_x_debt, true);
+    u.rt.uninstall();
+});

@@ -207,6 +207,16 @@ export function installDeductionRuntime({
         const skeleton = isObj(deduction.skeleton) ? deduction.skeleton : null;
         const fixed = [];
         for (const f of Array.isArray(kase.earned) ? kase.earned : []) {
+            // EQ19/EQ16 R1 minor 1: a fade this browser wrote (tamper) on a cell the server had already earned
+            // was dropped by the server (earned fades are read-only), so clear it here; a fade that came from
+            // the server (a reload) is left alone and still shows "(recovered)".
+            if (typeof f === 'string' && tamperedHere.has(f)) {
+                tamperedHere.delete(f);
+                for (const [name] of fadePairs(f)) {
+                    writeGlobal(name, null, { openChat: false });
+                    try { delete globals()[name]; } catch (e) { /* frozen in a test */ }
+                }
+            }
             if (typeof f !== 'string' || !f || !isObj(facts[f])) continue;
             if (skeleton && !Object.prototype.hasOwnProperty.call(skeleton, f)) continue;
             if (globals()[intelGlobal(f)] === true) continue;
@@ -254,6 +264,7 @@ export function installDeductionRuntime({
 
     // ---- effects (§5.5 "Talking to the server") ---------------------------------------------------
     const waitingTamper = [];
+    const tamperedHere = new Set(); // cells this browser faded this session (reconcileEarned undoes one the server had earned)
     const tamperBusy = new Set(); // tokens whose tamper effect is mid-wait or mid-run (one run per token)
     const holdsTamper = (e) => Array.isArray(e?.actions) && e.actions.some((a) => a && a.type === 'deduction_tamper');
     async function runActions(actions, opts) {
@@ -998,6 +1009,7 @@ export function installDeductionRuntime({
             return null;
         }
         writeTogether(fadePairs(f));
+        tamperedHere.add(f);
         // After close the fade is recorded for the debrief and nothing else shows
         if (!kase.closed) {
             const line = text || deduction.tamperText || tamperDefault(f);
