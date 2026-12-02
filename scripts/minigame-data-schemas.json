@@ -69,6 +69,8 @@
     "optional": [
       "anomaly",
       "flagActionLabel",
+      "flagCue",
+      "instructionText",
       "flagActions",
       "completionActions"
     ]
@@ -90,6 +92,7 @@
       "flagConfirmBodyClosed",
       "flagRejectedBody",
       "instructionText",
+      "flagCue",
       "additionalTabs",
       "requireAllTabs",
       "stateOverrides",
