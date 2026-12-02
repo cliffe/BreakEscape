@@ -426,6 +426,13 @@ const blockPath = async () => {
 
 await boot(twinGid);
 await hook(); await hook2();
+await L.page.evaluate(() => {
+  window.__rooms = []; const ed = window.eventDispatcher, t = () => Math.round(performance.now());
+  const feet = () => { const b = window.player?.body; return b ? [Math.round(b.x + b.width / 2), Math.round(b.y + b.height)] : null; };
+  ed.on('room_entered', d => window.__rooms.push({ t: t(), ev: 'room_entered', room: d?.roomId, prev: d?.previousRoom, feet: feet() }));
+  ed.on('global_variable_changed:ca16_in_op', d => window.__rooms.push({ t: t(), ev: 'in_op', value: d?.value, feet: feet() }));
+  let last = ''; setInterval(() => { const k = `${window.currentPlayerRoom}|${window.globalVars?.ca16_in_op}`; if (k !== last) { last = k; window.__rooms.push({ t: t(), ev: 'poll', room: window.currentPlayerRoom, in_op: window.globalVars?.ca16_in_op, feet: feet() }); } }, 200);
+}).catch(() => {});
 await kioskToGate();
 const l1 = await lookUp('ca16_w1_live');
 step('e-w1-lookup', l1.live, l1);
@@ -444,12 +451,6 @@ const HOLDSECS = Number(process.env.HOLDSECS || 10);
 // drop cannot, because the inventory menu is not reachable while a minigame is up. The scenario's own mappings
 // do the rest (the fifth *_to global, then ca16_w1_placed).
 const dropFifth = () => L.page.evaluate(() => { window.eventDispatcher.emit('item_dropped:ca16_ross_notes', { itemId: 'ca16_ross_notes', roomId: 'open_plan', into: 'ca16_handover_folder' }); return true; });
-await L.page.evaluate(() => {
-  window.__rooms = []; const ed = window.eventDispatcher, t = () => Math.round(performance.now());
-  const feet = () => { const b = window.player?.body; return b ? [Math.round(b.x + b.width / 2), Math.round(b.y + b.height)] : null; };
-  ed.on('room_entered', d => window.__rooms.push({ t: t(), ev: 'room_entered', room: d?.roomId, prev: d?.previousRoom, feet: feet() }));
-  ed.on('global_variable_changed:ca16_in_op', d => window.__rooms.push({ t: t(), ev: 'in_op', value: d?.value, feet: feet() }));
-}).catch(() => {});
 const chatState = () => L.page.evaluate(() => ({ minigame: !!window.MinigameFramework?.currentMinigame, which: window.__test.minigame.which?.() ?? null })).catch(() => null);
 if (HOLD === 'placed') {
   // Open a chat with Craig, then place the fifth item while it is open.
@@ -484,7 +485,7 @@ if (HOLD === 'placed') {
   put5 = await place(...items[4]);
 }
 ev.put5 = put5;
-step('e-put-in-fifth', put5.pick && put5.ok === true, { put5 });
+step('e-put-in-fifth', (put5.pick || put5.via) && put5.ok === true, { put5 });
 await shot(`${tag}_e1_placed`);
 
 let tPlaced = null, tWalk = null, tBye = null, tOut = null, tDone = null, tGone = null, tLeave = null, tNext = null;
