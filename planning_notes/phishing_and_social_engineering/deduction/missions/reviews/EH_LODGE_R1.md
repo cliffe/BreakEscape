@@ -830,3 +830,194 @@ Revision: `EH_LODGE_PLAN.md` rev 3 (commit "EH lodge plan: R3 revision"). Sectio
 | Doubt 3a | Applied | §10.1, §14. `once: false` on count triggers |
 | Build conditions | Marked | §5.3 table: 1 to 4 DL8 today; 5 new lint X12 (plus G15); 6 DL8 ⚠ as a stop for this mission; 7 simulator and npc-dialog-review |
 | DL8 recheck | Passes | §5.3. Rev 3 moves (onClose, foyer phone NPCs, key safe, lever props, device `contents`) add no opening fact: 11 facts, 2 clear, 0 guilty, 3 open. The hand check treats locked devices as closed; the built DL8 agrees only through the `contents` layout until X11 lands |
+
+## Round 4
+
+Reviewer: fresh adversarial read-only reviewer, 2026-12-02. Target: `EH_LODGE_PLAN.md` rev 3 (commit
+1f30ddf7c). Line numbers below are rev 3's. Bar unchanged: fun, engaging and fair, not hard.
+
+Overall: the case logic is sound and the R3 fixes are the right shapes. Rev 3's new problems are two
+engine facts the plan states without checking: the sea-steps unlock's `condition` is not in the grammar
+the server reads, so Wrona's favour reward silently does nothing; and `phone_friendface` cannot be a
+PIN-locked container. The lever loop works on the engine as built, but nothing ships that proves a carry
+**to another room**, and a drop nobody picks up gives the player no feedback at all. Each has a cheap fix.
+
+### R3 findings: status
+
+| Finding | Status | Note |
+|---|---|---|
+| **B1** close unlocks | **Holds on the server**, with two residues | `unlock_door` is a server action in `run_deduction_actions!` (`deduction_case.rb:535-536`, `unlock_room!` at `game.rb:150-156`); a per-action `condition` is read at :521. But the sea-steps condition as written never holds (N1), and `onClose` runs at the debrief's Finish, not at "Go below" (n1) |
+| **M1** office two locks | **Holds** | The server matches an rfid `requires` by **card id**, not by object: `rfid_requires_card` intersects `requires` with every inventory keycard's `card_id` (`game.rb:4521-4547`, `held_keycard_ref_ids` :4553-4565), and a clone counts by the same id (`held_rfid_cards`, :4450-4466). Two keycards with one `card_id` both open the door. The validator warns only on duplicate **object** ids (`validate_scenario.rb:9395`), so the spare needs its own object id and nothing else. E4's "you went in on the secretary's card" reads true for either route |
+| **M2** levers | **Holds on the engine; the proof is overstated** | Mechanism confirmed below (M2 answers). New gaps: no cross-room carry ships (n2), the ±25 % check fails by layout (n3), and a failed drop is silent (N3) |
+| r1, r2, r3, r4, r6 | Hold | |
+| r5 device `contents` | **Holds only for a container type the phone is not** | See N2. X11 is in flight in the worktree (uncommitted: `closed_device`, `DEVICE_TYPES = %w[phone pc laptop tablet workstation]`, `scripts/validate_social/deduction.rb:2088-2098`); `phone_friendface` is not in that list |
+| Doubts 1, 3a | Hold | |
+| DL8 recheck | **Confirmed** (below) | |
+
+### Answers to the round-4 questions
+
+**B1: can `onClose` unlock rooms, conditionally, on the server? Yes, both.** `finish_deduction_case!`
+(`deduction_case.rb:477-509`) runs `plan[:on_close]` through `run_deduction_actions!` once the Finish is
+settled (token `close`); each action's `condition` is evaluated against the server's globals first (:521),
+and `unlock_door` writes `unlockedRooms` and returns a client effect (:535-536). `eh_sea_door_known` is set
+by Wrona's favour reward, which also runs through `run_deduction_actions!` (:467), so the server holds it.
+Two catches: the condition string (N1) and the timing (n1).
+
+**M1: a second card with the same id? Yes** (table above). No engine or validator change.
+
+**M2: will an NPC reliably notice a dropped tagged item and carry it to another room?**
+- *Notice.* Yes, at once. An idle NPC runs `_select` every 250 ms tick (`NEEDS_TICK_MS`, `npc-needs.js:24`;
+  `_tickNpc` :1676-1678, no wait unless it backed off). The item counts when it carries the NPC's tag, is
+  `pickable`, lies in a `noticeRooms` room (default: the NPC's home room) and within `noticeRadius`
+  (default 24 tiles, :107) of where the NPC **stands** (:3477-3486). An interest beats any need whose score
+  is lower than its weight (:1888-1893), so weight 3 or more wins over everything short of a starved need.
+- *Carry.* `_carryCandidate` then needs a free, leash-permitted `accepts` object it can path to; it prefers
+  the NPC's **own** `needsHome` if that accepts the tag (:3488-3493), else the nearest reachable. A carry is a
+  job, so `_leavePost` fires `npc_left_post` (:3639-3652; `_atOwnPost` exempts only use and visit jobs) and
+  the walk home fires `npc_returned_post` (`_advanceJob`, around :3911).
+- *How long.* Not measured anywhere. Default walk speed is 80 px/s, 2.5 tiles a second (`speedFor`,
+  :6229-6234). A one-room carry (library → hall → library) is roughly 15 to 25 s away from the post; a
+  two-room carry (bar → hall → library and back) roughly 25 to 40 s. Start latency is under a second if the
+  NPC is idle, or the rest of its current job if not. Fair, if the play check confirms the numbers.
+- *Silent failures.* Yes, five, none of which tells the player anything (N3): the NPC is in a conversation
+  with the player (frozen, :1550-1560; the carry waits until the player walks off); the item went into a
+  receptacle (`item_dropped` with `into` is ignored, :6692); the `accepts` object is in use (`_free`;
+  the hall lectern, if the lecture has a speaker using it, never accepts); the target room is outside the
+  leash or the path is blocked (the carry is simply not a candidate, and the NPC backs off); or the item
+  was dropped outside the notice room. A magnet has `magnet_unreachable` (:969-972); a carry has no
+  equivalent event.
+- *Repeatable.* Yes, and the plan should say so: a delivered item is barred to NPCs only
+  (`_npcPlacedBy`, :5668); the player can take it back, and a drop makes a fresh sprite
+  (`item-drop.js:1-20`), so the lever works again.
+- *What ships.* `test_needs_sims` carries the parcel to Amara's **own desk in the same room** (her
+  `needsHome` `amara_pc` is the `accepts` object, scenario :206 and :574), so the home-object preference
+  picks it. Nothing ships that walks a carry through a door to another room (n2).
+
+**Can `phone_friendface` hold `contents` behind a PIN? No** (N2). Use a plain `phone` object; then the
+build does not need to wait for X11.
+
+**DL8 hand check: confirmed.** Opening rooms foyer, hall, bar, terrace, library. Opening facts 11: Quayle
+tattoo and own_name; Menon DeepOne; Oduya DeepOne; Wrona terrace, not_on_forum, tattoo, flask; Hargreaves
+vestry, own_name, leaf. Hargreaves (vestry, own name, leaf; no tattoo, no DeepOne, no sigil) and Wrona
+(terrace, so Tidemarked fails; no sigil; not on the forum) are clear. Left: `where` {vestry, hall, hall}
+for Quayle, Menon and Oduya; `have` {sigil, leaf, keys} for Quayle's second cell, Menon's and Oduya's.
+Quayle is innocent only with hall and keys or leaf; Menon and Oduya are innocent only with the keys; each
+has a consistent guilty and a consistent innocent completion. **2 decided, 0 guilty, 3 open =
+ceil(0.5 × 5): passes, at the margin.** Rev 3's moves add nothing: the handler and the desk line grant no
+fact; the desk line's code line is gated (if the pretext's pass knot were an entry knot, `entry_knots`,
+`deduction.rb:1885-1896`, would make it free and DL8 would **error**, so a mistake there is loud, not
+silent); the key safe is a `pin` container whose code is not given freely; the lever props carry no
+`revealsFacts`.
+
+### New findings
+
+#### Major
+
+**N1. The sea-steps unlock's condition is not in the grammar, so it never runs** (:585). The server reads
+an action's `condition` with `ActionCondition` (`lib/break_escape/action_condition.rb:6-15`): every term
+must be `globalVars.name`, `!globalVars.name` or a comparison on `globalVars.name`, and a malformed
+condition is **false** (:47-52). `"eh_sea_door_known"` is malformed, so the sea steps never open, Wrona's
+favour reward (the sea door, §7) is a promise the game breaks, and the handler's line "Tomasz's sea door
+will be open" is false. Neither validator catches it: `check_action_conditions` walks only
+`actions triggerOnInteract onConfirm completionActions flagRewards` (`validate_scenario.rb:7406`), and the
+deduction lints check well-formedness only on debrief notes (`deduction.rb:1206-1212`). The same trap waits
+in §10.2 (:684), where `deduction_wrong_calls == 0` uses `==`, which the grammar does not have.
+**Fix:** write `"condition": "globalVars.eh_sea_door_known"`, and in §10.2 write every `onClose` condition in
+the grammar (`globalVars.deduction_wrong_calls === 0 && globalVars.deduction_missed >= 1`). Queue a lint
+(**X13**): DL14 runs `ActionCondition.well_formed?` and the declared-global check over every action in
+`named_lists` (`deduction.rb:1014-1027`), the same two checks `dl14_notes` already makes.
+
+**N2. `phone_friendface` cannot be a PIN-locked container** (:313; §5.1's device `contents`). A Friendface
+phone is an inventory item that opens the feed at its owner's profile (`friendface-phone.js:1-12`). Placed
+`takeable`, a click picks it up and skips its lock (`interactions.js:1286-1300`: only `mail_terminal` is
+sent to the unlock first) and then opens the feed, never its `contents`. Placed not takeable, the starter
+registry opens the feed (`interactions.js:1559-1574`, `minigame-registry.js:35`) before the container and
+lock branch is reached (:1957), and the server refuses a phone the player does not hold
+(`friendface-phone.js:8`). Either way the PIN pad and the selfie, insurer's note, door photo and photocopy
+photo are unreachable, and X11's device list does not include the type. **Fix:** make both phones type
+`phone`, not takeable, `locked: true`, `lockType: "pin"`, with the clue items in `contents` and no
+`phoneId`, `npcIds`, `text` or `voice` (so the phone-chat branch at `interactions.js:1999-2005` never
+applies). The generic container branch (:1957) sends it to `handleUnlock`, the PIN pad and the container
+view; the server strips a locked container's contents until it is opened; and `phone` is in X11's
+`DEVICE_TYPES`, so the layout and the fixed DL8 agree. The build need not wait for X11. Only if the owner
+wants the open phone to show the owner's Friendface feed as well is an engine change needed (a lock check
+ahead of the registry branch for a placed `phone_friendface`); that is not needed for this case.
+
+**N3. A drop that does nothing is silent, and this is the mission's core loop** (§6.1, :444-480). Five ways
+a lever fails without a sign (M2 answers). A player who drops the catalogue in the bar and sees nothing
+happen will not know whether they put it in the wrong place, chose the wrong person or hit a bug, and will
+stop using the one tool the user asked for. **Fix, three cheap parts, the same for every NPC:**
+1. Each lever item's `observations` names who it is for and where it belongs ("The Society's first-edition
+   catalogue. It belongs in the library display case; Mrs Oduya was asking after it."). The player then
+   knows the notice room (the owner's room) and the destination.
+2. An `eventMappings` bark on `npc_picked_up:<item>` (emitted at `npc-needs.js:3894`), one line per NPC of
+   the same length ("Oh, that shouldn't be lying about. I'll put it back."): the player sees the lever take.
+3. Check the `accepts` objects can never be busy: no NPC `use`s the lectern, the signing table, the door
+   table, the display case, the AV cupboard or the notice board.
+The play check (:470-480) adds one line per lever: drop the item with the player standing in conversation
+range and confirm the carry starts once they step away.
+
+#### Minor
+
+- **n1** (:577) "`stakes.onClose` runs only at the close" is loose. It runs at the debrief's **Finish**, and
+  only when the Finish is settled (`deduction_case.rb:497-505`). That matches §11's order (debrief, then
+  below), but two build checks follow: `lodge_case_solved` must not be a `missionConclusion` task and no
+  `onClose` `set_global` may start the credits, or Finish raises the engine's ending warning
+  (`deduction-runtime.js:841-848`) and the end game is skipped; and if a task refuses, Finish is unsettled,
+  the doors stay shut and the player sees "stopped" (`toastFinishStopped`). **Fix:** reword §8.2 to "at
+  Finish, after the debrief", and add both checks to §5.3's condition 5.
+- **n2** (:451) "The pattern ships in `test_needs_sims`" overstates it: the shipped carry ends at the
+  NPC's own desk in the same room. **Fix:** say so, and make the first needs slice of the build a single
+  cross-room carry (Menon's clicker, hall to foyer) with a needs trace before the other five are written.
+- **n3** (:470-472) "The five suspects' measured absences sit within ±25 % of each other" will fail by the
+  map: Quayle, Menon and Hargreaves carry one room over, Oduya and Wrona two. It is not a leak (one guilty
+  and one innocent each way), but the check as written stops the build. **Fix:** either set each `accepts`
+  object so every round trip crosses the same number of doors (for example Quayle's lectern and
+  Hargreaves's signing table at the far end of the hall, Menon's cupboard at the far side of the foyer),
+  or change the check to "every absence at least 25 s; the guilty pair's times fall inside the innocents'
+  range".
+- **n4** (:142, :130) If the lecture has a speaker NPC at the lectern, the lectern is in use and never
+  `accepts` Quayle's notes (N3 part 3). Put the `accepts` on a side table by the lectern.
+- **n5** (§6.1) Say the lever is repeatable (the player can take a delivered item back and drop it again)
+  so a botched first window is never the end of that route. It also answers "nothing punishes patience".
+
+### Fun: one lever shape for everyone
+
+One shape is right for parity, but six identical "drop a thing, they walk off" beats will feel samey by the
+fourth. Variety that keeps parity, cheapest first:
+1. **Pairs, not one combo.** Generalise "two birds" to any two suspects who share a room: the bar
+   (Oduya and Wrona) and the library (Quayle and Hargreaves) can each be emptied at once with two drops, and
+   the office plus the AV desk stays the showpiece. Same three-trigger pattern per pair; the handler's line
+   is the same for each. Pairs mix guilt (one guilty and one innocent at the bar and in the library), so
+   nothing leans.
+2. **Two ways to place the item, for every lever.** Carry it yourself, or hand it to Gwen or Kwame ("Could
+   you see Captain Wrona gets this?") and they drop it in the notice room on their next round (a `#give_item`
+   to a witness who then walks it there is ink plus one carry; if that is too much, the hand-over can simply
+   place the item in the room through an existing ink action). The social route reads differently from the
+   sneaky one and teaches pretexting gently.
+3. **Reactions with character.** The pickup bark (N3) written in each voice: Quayle sniffs at the notes,
+   Wrona grumbles about tide tables, Hargreaves is thrilled by the book. Same count and length, different
+   colour; the loop feels like people, not a mechanism.
+4. **A second, shared lever class for all five:** a magnet every suspect's needs answer (tea for some, the
+   terrace brazier for the pipe and fresh-air smokers), so the patient player has a broadcast lever that pulls
+   whoever is ready, against the carry's targeted pull. Keep it the declared fallback (:476-479) and make it
+   visible in play, not only on failure.
+
+### §17: can the owner decide from the page?
+
+Yes, for every listed decision. D2 and D16 now stand alone; D6 (c) says what it adds. N2 is a build fact,
+not an owner's choice, unless the owner wants the open phones to show the Friendface feed (then it is an
+engine change to approve; one line under D16 or a new D21 would make that visible). The lever variety above
+is the designer's call; if the plan adopts idea 2, add it to §17 as a scope decision, because it adds ink
+and a witness walk.
+
+### Count, round 4
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 3 (N1 onClose condition grammar, N2 phone type, N3 silent lever) |
+| Minor | 5 (n1 to n5) |
+| **Total new** | **8** |
+| R3 findings | B1 holds on the server (residues N1, n1); M1 holds; M2 holds on the engine (residues N3, n2, n3); r1 to r4, r6 hold; r5 holds only with N2's object type |
+| DL8 | Confirmed by hand: 11 opening facts, 2 clear, 0 guilty, 3 open |
