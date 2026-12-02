@@ -7,3 +7,8 @@
 - ca16_a4 NOT started. Floor is 4: 27.75 left, so it fits (cap 6). Needs ca16 room dressed first; ca16 worktree is b-ca16-r2.
 - Pre-hash checks (merge main, bin/test-js, full rails tests, mapping drift, rubocop) NOT run; no hash is reportable yet.
 - Table: cafe_table_round1 (34x31) registered, not placed (shell bakes two tables).
+
+## Session 2 (2 Dec, CA0 decisions)
+- Decisions: round table stays registered, unplaced (café shell bakes its tables and seats). Samira concept = samira_nawaz_nonpixelart.png (no headscarf): she is the colleague the office wrongly suspects, and making the one visibly Muslim character the false lead risks a stereotyped reading. Scarf variant moved to tmp/delete/ca_art_r8_samira_scarf/. All four concepts accepted (Kofi older with grey beard: age variety).
+- Merged main at start (a49e48aae + main).
+- ca16_a4 open-plan background: pov_prep with --span 0 320 (Ross at 12% across, the main open-plan speaker; Sofia in the same left half; span suggested by the tool). 1 Gemini call (agy, concept1 accepted first time), 1 PixelLab generation (pixelate_background, strength 500, seed 42). Files: public/break_escape/assets/backgrounds/rooms/aw_quayholt_open_plan{,_nonpixelart,_blended}.png; wired as open_plan.chatBackground (one line in ca16_insider_risk scenario). Work files in tmp/handover/ca0/art_r8/ca16_bg/. The lighting tour could not get a browser slot; mood taken from the room's lighting config (lights on, cool white). Balance after: 26.75.
