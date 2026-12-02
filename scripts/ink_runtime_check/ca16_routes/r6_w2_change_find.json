@@ -1,0 +1,70 @@
+{
+  "globals": {
+    "ca16_w2_on": true,
+    "ca16_w2_live": true,
+    "ca16_room_live": true
+  },
+  "steps": [
+    {
+      "note": "Fallback ask, change the subject, Sofia finds the list"
+    },
+    {
+      "bark": {
+        "npc": "craig",
+        "event": "room_entered:open_plan",
+        "has": "You heard?"
+      }
+    },
+    {
+      "talk": "craig",
+      "picks": [
+        "how's your week"
+      ]
+    },
+    {
+      "said": [
+        "Fine, back to work"
+      ]
+    },
+    {
+      "expect": {
+        "ca16_craig_choice": "change"
+      }
+    },
+    {
+      "set": {
+        "ca16_list_sofia": true,
+        "ca16_list_to": ""
+      }
+    },
+    {
+      "bark": {
+        "npc": "sofia",
+        "event": "npc_arrived:sofia_marchetti",
+        "data": {},
+        "has": "client list"
+      }
+    },
+    {
+      "expect": {
+        "ca16_list_to": "found"
+      }
+    },
+    {
+      "set": {
+        "ca16_list_moved": true,
+        "ca16_list_to": ""
+      }
+    },
+    {
+      "noBark": {
+        "npc": "sofia",
+        "event": "npc_arrived:sofia_marchetti",
+        "data": {}
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}
