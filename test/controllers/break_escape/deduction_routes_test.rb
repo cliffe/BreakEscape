@@ -314,8 +314,20 @@ module BreakEscape
       assert_equal body.except('serverGlobals'), again
     end
 
+    # ded_b as a room NPC the player met and knocked out (the server's KO record, npc_defeated?)
+    def ko_scenario_state
+      { 'encounteredNPCs' => ['ded_b'], 'npcHostility' => { 'ded_b' => { 'ko' => true } } }
+    end
+
+    def ko_ded_game(**opts)
+      s = flag_scenario
+      s['social']['deduction'] = case_config(**opts)
+      s['rooms']['lobby']['npcs'] << { 'id' => 'ded_b', 'displayName' => 'B', 'npcType' => 'person' }
+      game_for(s, ko_scenario_state)
+    end
+
     test 'close fills unnamed suspects with none and takes ko' do
-      game = ded_game(verdict_when: 'final')
+      game = ko_ded_game(verdict_when: 'final')
       body = ded(game, 'close', ko: ['ded_b'])
       v = body.dig('case', 'verdicts')
       assert_equal({ 'value' => 'guilty', 'kind' => 'ko' }, v['ded_b'])
@@ -323,6 +335,81 @@ module BreakEscape
       assert_equal false, body.dig('serverGlobals', 'deduction_solved')
       assert_equal 1, game.reload.player_state.dig('deduction', 'wrongCount')
       assert_equal %w[n_lost], body.dig('reveal', 'notes').map { |n| n['text'] }
+    end
+
+    test 'F8: close ignores a ko the server has no record of' do
+      game = ded_game(verdict_when: 'final')
+      body = ded(game, 'close', ko: %w[ded_a ded_b nobody])
+      v = body.dig('case', 'verdicts')
+      assert_equal({ 'value' => 'clear', 'kind' => 'none' }, v['ded_a'])
+      assert_equal({ 'value' => 'clear', 'kind' => 'none' }, v['ded_b'])
+      assert_equal %w[ded_a ded_b], v.keys.sort
+      # a ko verdict recorded through /verdict before close stands, whatever the close body says
+      kod = ko_ded_game(verdict_when: 'final')
+      assert ded(kod, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'ko')['recorded']
+      assert_equal 'ko', ded(kod, 'close', ko: ['ded_a']).dig('case', 'verdicts', 'ded_b', 'kind')
+      assert_equal 'none', kod.reload.player_state.dig('deduction', 'verdicts', 'ded_a', 'kind')
+    end
+
+    # ---------------------------------------------------------------- F4: a missing verdicts.when
+    def whenless_game
+      game = ded_game
+      game.scenario_data['social']['deduction']['verdicts'].delete('when')
+      game.save!
+      game
+    end
+
+    test 'F4: a case with no verdicts.when behaves as anytime' do
+      game = whenless_game
+      assert_equal 'anytime', game.send(:deduction_when)
+      body = ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
+      assert body['recorded'], body.inspect
+      assert_equal true, body.dig('serverGlobals', 'wrong_now') # verdict-timed effects run
+      assert_equal 1, game.reload.player_state.dig('deduction', 'wrongCount')
+      closed = ded(game, 'close', {})
+      assert_equal 1, game.reload.player_state.dig('deduction', 'wrongCount') # close does not recount (final only)
+      assert closed.dig('case', 'disclosed')
+      odd = ded_game
+      odd.scenario_data['social']['deduction']['verdicts']['when'] = 'sometime'
+      odd.save!
+      assert_equal 'anytime', odd.send(:deduction_when)
+    end
+
+    # ---------------------------------------------------------------- EQ1: onEarn after close
+    test 'EQ1: a cell earned after disclosure records g:<cell> and runs nothing, even on a later earn path' do
+      game = ded_game(verdict_when: 'final')
+      assert ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty' }])['case']['disclosed']
+      body = ded(game, 'fact', fact: 'c_a_motive', via: 'object', id: 'desk')
+      assert_nil body.dig('serverGlobals', 'a_sighted')
+      assert_nil globals(game)['a_sighted']
+      rec = game.player_state['deduction']
+      assert_includes rec['earned'], 'c_a_motive'
+      assert_includes rec['ran'], 'g:c_a_motive'
+    end
+
+    test 'EQ1: a cell earned while a retry is due is held, then runs once when the retry reopens' do
+      game = ded_game(verdict_when: 'final', retries: 1)
+      assert_equal 'due', ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'clear' }, { suspect: 'ded_b', value: 'guilty' }])['retry']
+      body = ded(game, 'fact', fact: 'c_a_motive', via: 'object', id: 'desk')
+      assert_nil body.dig('serverGlobals', 'a_sighted')
+      rec = game.reload.player_state['deduction']
+      assert_includes rec['earned'], 'c_a_motive'
+      assert_not_includes Array(rec['ran']), 'g:c_a_motive'
+      assert_nil globals(game)['a_sighted']
+      retried = ded(game, 'retry', choice: 'retry')
+      assert_equal true, retried.dig('serverGlobals', 'a_sighted'), retried.inspect
+      assert_equal 1, game.reload.player_state.dig('deduction', 'ran').count('g:c_a_motive')
+      assert_nil ded(game, 'fact', fact: 'c_a_motive', via: 'object', id: 'desk')['serverGlobals']
+    end
+
+    test 'EQ1: a cell held while a retry is due never runs when the retry is declined' do
+      game = ded_game(verdict_when: 'final', retries: 1)
+      ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'clear' }, { suspect: 'ded_b', value: 'guilty' }])
+      ded(game, 'fact', fact: 'c_a_motive', via: 'object', id: 'desk')
+      declined = ded(game, 'retry', choice: 'decline')
+      assert declined.dig('case', 'disclosed')
+      assert_nil declined.dig('serverGlobals', 'a_sighted')
+      assert_nil globals(game)['a_sighted']
     end
 
     test 'retry due, then used: verdicts cleared, nothing outcome-based written, never due again' do

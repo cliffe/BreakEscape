@@ -127,6 +127,8 @@ export function installDeductionRuntime({
     const suspects = Array.isArray(deduction.suspects) ? deduction.suspects.slice() : [];
     const verdictsCfg = isObj(deduction.verdicts) ? deduction.verdicts : {};
     const allowed = Array.isArray(verdictsCfg.allowed) ? verdictsCfg.allowed : [];
+    // The one default for `verdicts.when`, shared with the server (deduction_case.rb `deduction_when`): only
+    // 'final' is final; anything else, a missing value included, is 'anytime' (milestone R1 F4).
     const when = verdictsCfg.when === 'final' ? 'final' : 'anytime';
     const revealMode = verdictsCfg.reveal === 'now' ? 'now' : 'end';
 

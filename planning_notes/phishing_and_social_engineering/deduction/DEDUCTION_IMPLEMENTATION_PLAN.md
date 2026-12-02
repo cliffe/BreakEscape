@@ -3005,7 +3005,7 @@ paths, `earn_cells!` runs `onEarn.<cell>` if it is authored and token `g:<cell>`
 the split, in the same request. When the cell's suspect is knocked out on the server (`npc_defeated?`, which
 the KO drop path records before the drop can be picked up, `game.rb:1124-1132`), it records `g:<cell>`
 and runs nothing: a sighting hook never fires for someone already down, whether or not the `ko` verdict,
-which waits in the browser's ordered queue, has reached the server yet. `onEarn` lists hold `set_global` actions only (with a `condition` each if
+which waits in the browser's ordered queue, has reached the server yet. After disclosure a cell earned later records `g:<cell>` and runs nothing, and while the case is closed with a retry due its `onEarn` is held (no token) and runs when `retry` reopens the case (milestone R1 EQ1). `onEarn` lists hold `set_global` actions only (with a `condition` each if
 wanted; DL14 errors on any other type), so nothing in them is a client effect; the globals come back in the
 answer's `serverGlobals`. `server_write_record` lasts one request (`game.rb:217-218`), so the answer of the
 request that earns is the only one that can carry the write: every answer on an earn path calls

@@ -82,6 +82,8 @@ module BreakEscape
 
     # §5.14 "Earning a cell": onEarn.<cell> once (token g:<cell>), set_global actions only, through the
     # split. A cell whose suspect is knocked out on the server records the token and runs nothing.
+    # Milestone R1 EQ1: once the case is disclosed a cell earned later records the token and runs nothing;
+    # while it is closed with a retry due the list is held (no token), and the retry's reopen runs it.
     def run_on_earn!(cell)
       list = deduction_config.dig('onEarn', cell)
       return unless list.is_a?(Array) && !list.empty?
@@ -89,7 +91,12 @@ module BreakEscape
       token = "g:#{cell}"
       return if deduction_ran?(token)
 
+      rec = deduction_record || {}
+      return if rec['closed'] == true && rec['disclosed'] != true
+
       deduction_mark_ran!(token)
+      return if rec['disclosed'] == true
+
       suspect = BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(cell, 'deduction', 'suspect')
       return if suspect.is_a?(String) && npc_defeated?(suspect)
 
@@ -348,7 +355,7 @@ module BreakEscape
       body = { recorded: true }
       effects = []
       config = deduction_config
-      if config.dig('verdicts', 'when') == 'anytime'
+      if deduction_when == 'anytime'
         token = deduction_verdict_token(s)
         deduction_mark_ran!(token)
         effects.concat(run_deduction_actions!(outcome_actions(s, outcome, 'verdict'), token))
@@ -387,11 +394,15 @@ module BreakEscape
       end
       if attacks_on?
         Array(params['ko']).grep(String).each do |s|
-          store_deduction_verdict!(s, 'guilty', 'ko') if deduction_suspects.include?(s) && !rec['verdicts'].key?(s)
+          # F8: only a knockout the server has recorded (npc_defeated?); an honest browser's ko verdict
+          # reaches /verdict first through its ordered queue, so an unknown claim here is ignored
+          next unless deduction_suspects.include?(s) && !rec['verdicts'].key?(s) && npc_defeated?(s)
+
+          store_deduction_verdict!(s, 'guilty', 'ko')
         end
       end
       deduction_suspects.each { |s| store_deduction_verdict!(s, 'clear', 'none') unless rec['verdicts'].key?(s) }
-      rec['wrongCount'] = judged_outcomes.values.count('wrong_guilty') if deduction_config.dig('verdicts', 'when') == 'final'
+      rec['wrongCount'] = judged_outcomes.values.count('wrong_guilty') if deduction_when == 'final'
       rec['closed'] = true
       if deduction_retry_due?
         rec['retry'] = 'due'
@@ -425,6 +436,8 @@ module BreakEscape
         end
         rec['closed'] = false
         rec['retry'] = 'used'
+        # EQ1: the onEarn lists held while the case was closed run now (each once, in earn order)
+        deduction_earned_cells.each { |cell| run_on_earn!(cell) }
       else
         return { status: :unprocessable_entity, body: { error: 'bad choice', case: deduction_client_case } }
       end
@@ -577,6 +590,12 @@ module BreakEscape
       Array(deduction_config['suspects']).grep(String)
     end
 
+    # The case's `verdicts.when` (§5.5), with the runtime's default (deduction-runtime.js `when`): anything
+    # but 'final', a missing value included, is 'anytime'. The schema and DL1 require it; this stays defensive.
+    def deduction_when
+      deduction_config.dig('verdicts', 'when') == 'final' ? 'final' : 'anytime'
+    end
+
     def reveal_now?
       deduction_config.dig('verdicts', 'reveal') == 'now'
     end
@@ -599,7 +618,7 @@ module BreakEscape
       return 'verdict already given' if stored
       return 'unknown kind' unless VERDICT_KINDS.include?(kind)
       return 'kind not allowed' unless kind == 'ko' ? attacks_on? : allowed.include?(kind)
-      return 'not before the final call' if config.dig('verdicts', 'when') == 'final' && %w[accuse act trust].include?(kind)
+      return 'not before the final call' if deduction_when == 'final' && %w[accuse act trust].include?(kind)
       return 'value does not fit the kind' unless %w[guilty clear].include?(value)
       return 'value does not fit the kind' if value == 'clear' && !%w[trust final].include?(kind)
       return 'value does not fit the kind' if value == 'guilty' && kind == 'trust'
