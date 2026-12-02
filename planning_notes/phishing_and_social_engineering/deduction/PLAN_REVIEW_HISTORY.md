@@ -1052,3 +1052,13 @@ packets must write every suspect's accusation knot with both arms (§7.4); no li
 - **Minors (W0R1-5 to W0R1-10).** Flag-task caller label; P10-OT's proof assertion per branch; DL9(h) does not read credits lines; `startEndingReplayMusic` file named; risk 2's accepted case restated for fallback adds; fixture D's early console unlock accepted in §9.4.
 - **Wave 1 rows.** Only P10-OT's row changed (held, proof wording). A, D, E, CB, G and H1 untouched.
 - **Left.** AP-3's answer. A ⚠️ lint for a credits entry whose global can be set while the case is closed and not finished (the review's suggestion) is not added.
+
+## Wave 0 fold, round 2 fixes
+
+2026-12-02. Fixer for `reviews/W0_fold_R2.md` (1 major, 8 minors; all fixed, outcome lines in the review).
+
+- **Concluded-mission Finish (W0R2-1, -2, -4).** §5.5 retries a failed or unsettled Finish silently every 30 s and on `online` until settled; the decline in that branch is `declineRetry({ show: false })`; the `:944` citations are now `:935`. New U1 §11.3 cases.
+- **`reconcileKOs` (W0R2-3).** Called first in U1's `getState()`.
+- **Wave 1 text (W0R2-5, -6, -8, -9, -7).** No-runtime wording, singular clue toasts, ignore-map key fields, bare `#deduction_favour` names the conversation's NPC, nested action lists keep the caller's options.
+- **Code follow-ups.** P10-E commit 2ae534573 (toast singular, `onConfirm` and gated-remove options); P10-G commit 0fe2e646b (bare favour suspect).
+- **Left.** Nothing.

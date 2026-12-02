@@ -30,6 +30,7 @@ checked against code in /data/be-deduction; plus the plan against the wave 1 cod
   uninstalls. Add the matching U1 §11.3 case: a stub `deduction/finish` that fails once and then answers
   settled gives two requests and no toast. Optionally say that a Finish cut off by EXIT MISSION is recovered
   only by a reload (accepted).
+- **Outcome:** Fixed 2026-12-02: §5.5's concluded-mission paragraph now says the method is true when the mission has concluded or offline-concluded, and adds a "Retry" rule: a Finish that fails or answers `settled: false` is retried with no toast every 30 s and on `online` (the cadence of `conclude-mission.js:150-185`), until `settled: true` or uninstall, its guard flag shared with the board's Finish; a Finish cut off by EXIT MISSION is recovered only by a reload (accepted). Step 4's toast carries a concluded-mission exception. New U1 §11.3 case (stub finish fails once, then settled: two requests, no toast); U1's row names it.
 
 ### W0R2-2 (minor, P10-U1): "`declineRetry()` without showing a view" contradicts `declineRetry()`'s own contract
 
@@ -43,6 +44,7 @@ checked against code in /data/be-deduction; plus the plan against the wave 1 cod
   `showView` and no launch").
 - The design call itself (decline, then Finish, then the loss credits reopen over the win credits when
   the wrong call stands) is sound. The server will not Finish a case that is not disclosed, and the mission is over.
+- **Outcome:** Fixed 2026-12-02: the concluded branch calls `declineRetry({ show: false })`, which posts the decline and merges the reveal but skips `showView` and any launch, so it cannot route through `openDebrief()`; the runtime API line, §5.5 and U1's row say so, and the new §11.3 case checks no `showView` and no launch.
 
 ### W0R2-3 (minor, P10-U1 / P10-H2): `reconcileKOs()` "in the board and debrief model build" has no code to live in
 
@@ -58,6 +60,7 @@ checked against code in /data/be-deduction; plus the plan against the wave 1 cod
   before it builds a model. The U1 test then reads "`getState()` calls it". Or add `reconcileKOs` to H2's
   stub shape and its call to H2's row. Low impact either way: `game_loaded`, `room_entered` and the
   close and submit calls already cover every grading path.
+- **Outcome:** Fixed 2026-12-02: `reconcileKOs()` is called first in U1's `getState()` (the board reads it before building a model; H1's builders stay pure). §5.5, U1's row and the §11.3 `reconcileKOs` bullet say "`getState()` calls it first".
 
 ### W0R2-4 (minor): the POST-path citation `:944` is stale in both rewritten paragraphs
 
@@ -70,6 +73,7 @@ checked against code in /data/be-deduction; plus the plan against the wave 1 cod
 conclusion fires `mission_concluded` inside `applyServerWrites`, before the runtime merges `finished`, and
 "sends none while it runs" (:6366) covers it, provided that the guard flag is shared by the board's Finish and
 the concluded branch. Say that in U1's row.
+- **Outcome:** Fixed 2026-12-02: both citations (§5.4 and §5.5) now read `objectives-manager.js:889-891` before `:935`. U1's row states that the guard flag is shared by the board's Finish and the concluded branch.
 
 ### W0R2-5 (minor, P10-E, plan §11.3): "grants nothing" with no runtime contradicts P10-E's row; the code follows the row
 
@@ -82,6 +86,7 @@ the concluded branch. Say that in U1's row.
 - The plan should say (§11.3): "with no runtime installed, the route claim logs once and claims nothing,
   and throws nothing; a `grant_fact` route form grants nothing; `grant_facts` still grants its listed
   `facts` through `grantFact` with the batch toast."
+- **Outcome:** Fixed 2026-12-02: §11.3 now reads: with no runtime the route claim logs once and claims nothing, throws nothing, a `grant_fact` route form grants nothing, and `grant_facts` still grants its listed `facts` through `grantFact` with the batch toast.
 
 ### W0R2-6 (minor, P10-E and the §6.3 Text table): the batch toast reads "Noted: 1 clues"; the plan gives only the plural, and only with a place
 
@@ -93,6 +98,7 @@ the concluded branch. Say that in U1's row.
   from <place>", and with no `place` "Noted: 1 clue" / "Noted: <n> clues". The same rule applies to the
   favour toast (:6431, P10-U2) and the card progress line "<n> of <m> clues found" (`m` = 1, P10-H1).
 - P10-E fixes its toast and the test line in a follow-up commit.
+- **Outcome:** Fixed 2026-12-02: §5.4's `grant_facts` row, the §6.3 Text row and the §11.3 case give "Noted: 1 clue from <place>" / "Noted: <n> clues from <place>" and, with no `place`, "Noted: 1 clue" / "Noted: <n> clues"; the favour toast and the "1 of 1 clue found" card line follow the same rule. Code: `apply-actions.js` and its test pin the singular (commit 2ae534573).
 
 ### W0R2-7 (minor, P10-E; pre-existing engine code): `confirm_action`'s `onConfirm` (and the gated `remove_item` follow-up) rebuild the options and drop `npcId`
 
@@ -108,6 +114,7 @@ the concluded branch. Say that in U1's row.
   rest) run with the caller's options object passed through whole (`applyActions(onConfirm, options)`).
   E owns those two lines (`apply-actions.js`, its own cases). Or §5.5's claim table states that it reads
   only `source` and `objectId` for an object route, so a missing `npcId` there is by design.
+- **Outcome:** Fixed 2026-12-02: P10-E's row says nested lists run with the caller's options object passed through whole. Code: `confirm_action`'s `onConfirm` and the gated remove's rest now call `applyActions(…, options)`, with a test that `npcId` survives (commit 2ae534573).
 
 ### W0R2-8 (minor, P10-D, plan §5.2): the ignore-map key comes from the payload; say so
 
@@ -122,6 +129,7 @@ the concluded branch. Say that in U1's row.
 - The plan should say: "keyed on the payload's `itemType` and `itemId` (every emitter's event suffix equals
   its `itemType`), so a wildcard listener (`item_picked_up:*`) and an exact one match the same entry."
 - The code is right.
+- **Outcome:** Fixed 2026-12-02: §5.2 says the ignore map keys on the payload's `itemType` and `itemId`, and that every emitter's suffix equals its `itemType`, so wildcard and exact listeners match the same entry.
 
 ### W0R2-9 (minor, P10-G, plan §5.3): bare `#deduction_favour` has no defined suspect
 
@@ -133,6 +141,7 @@ the concluded branch. Say that in U1's row.
 - The plan should say: "bare form: the conversation's NPC (`options.npcId || window.currentConversationNPCId`,
   as `#grant_fact`)". If the bare form is not wanted, say "`:<suspect>` required", with a DL12-style lint.
 - G then follows up with one line.
+- **Outcome:** Fixed 2026-12-02: §5.3's `#deduction_favour` row says the bare form names the conversation's NPC (`options.npcId || window.currentConversationNPCId`, as `#grant_fact`). Code: `chat-helpers.js` and its test (commit 0fe2e646b).
 
 ## Checked and sound
 
