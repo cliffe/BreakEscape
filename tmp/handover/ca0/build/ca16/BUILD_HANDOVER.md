@@ -95,3 +95,12 @@ Read PLAN.md sections 1-3b, 4, 6, 8, 10, the ERB anchors and the models. Nothing
 3. tools/check_mapping_index_drift.rb main; scripts/validate_scenario.rb --no-graph --skip-ink (0 errors; watch for `||` in any mapping condition and for unknown action keys); ca16_routes r1-r6 (new, async-main route.js per PLAN section 8); dialoguelint on ca16; whenPerceivable, exchange and objectives unit tests; scenario_ending_bypass_test.
 4. Left for the last commit (not this series): brief/scenario_brief wording, durationTargetMin 20, mission.json "about 20 minutes" (they wait on fix/ca-fictional-copy).
 Not run: the full-room render (next-next run: confirm the positions above).
+
+## Chunk A (run 5, commit c23a111d9)
+In: globals ca16_desk_show, ca16_box_sealed_show, ca16_list_show; `disguises.ross`; ross_garside_intro (training_room, 8.6/2.7) and ross_garside (open_plan, initiallyHidden, 2.4/5.4) with a byte-identical placeholder voice (Charon); craig_pickering (Fenrir), samira_nawaz (Aoede), sofia_marchetti (Despina), no eventMappings; open_plan objects: five desk items, four receptacles, sealed box, ca16_client_list at the copier (17.5, 6.5), ca16_op_cooler (9.5, 7, capacity 2, chatter ca16_open_plan), pc_desktop ca16_op_pc_samira (10.75, 3.5) and ca16_op_pc_sofia (5.75, 6.5). Voice blocks carry `_comment` "placeholder voice, pending owner" (validator accepts it). Validator: 0 errors, 31 warnings (expected: missing ink files, no mappings, the ca16_open_plan chatter pool not yet defined, desk items closer than 32 px).
+Plan/handover problems:
+- needs.work rejects `askCueQuiet` for these NPCs without decayPerMin/urgentAt/initial; I used 0.01/50/90 on Samira and Sofia work. Schema also rejects askCueQuiet there at all, so it was dropped (Niamh's record has it and passes, check why).
+- Desk items are 0.5 to 0.7 tiles apart at the handover positions, inside the 32 px click range: validator warns. Spread them in the render run.
+- Sofia's find tile (17.5, 8.0) is not an object; it is a goToAndStay target for the W2 mappings. Sofia's NPC position (5.75, 8.0) and Craig/Samira positions are my guesses, verify in the render.
+- Ink files (craig_pickering, samira_nawaz, sofia_marchetti_ca16, ross_garside .json) are not copied yet; storyPaths point at them.
+- Next chunk: strings pool `ca16_open_plan` chatter, the exchange, then Anjali mappings.
