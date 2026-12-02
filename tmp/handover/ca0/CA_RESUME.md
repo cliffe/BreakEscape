@@ -2401,3 +2401,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - 2 Dec: BE0 put batch R8 on owner form (v12, same page). BE0 lands ca02 first, then asks us to merge main into ca16 before its hash. T483 testing.
 - 2 Dec: ca20 build part 1 (E1 server 9a6f520eb, E6 a007bbbac, E4 server cb72b29e0, E1 client part 8a33e223d; handover 158d8c6c4). Deviation: retired hide 403 (others 422). Continuation launched.
 - 2 Dec: T483 landed (main ad5382c02, attacker swap GREEN). ca13 merged main -> a559e1e6c. ca02/ca16/ca20 agents told to merge main at next safe point.
+- 2 Dec: ca02 build cont. done to d864b9f7f (slice B engine c02d4680c, live 1-3 pass, main merged cbed22470); killed its :3470 server. Next continuation launched (slice B content, C, live 4-8, suite). Then opus55 build review.
