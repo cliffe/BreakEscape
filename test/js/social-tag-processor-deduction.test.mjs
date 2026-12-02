@@ -66,7 +66,9 @@ function setup({ runtime = true, npcId = 'npc_a' } = {}) {
         NPCGameBridge: {},
         currentConversationNPCId: npcId,
         gameAlert: (body, kind, title) => alerts.push([body, kind, title]),
-        eventDispatcher: { emit() {} }
+        eventDispatcher: { emit() {} },
+        addEventListener() {},
+        removeEventListener() {}
     };
     if (runtime) window.deductionRuntime = rt;
     return { calls, alerts, g: window.gameState.globalVariables };
