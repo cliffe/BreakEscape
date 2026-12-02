@@ -53,6 +53,7 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
   `db:schema:load`, `db:migrate`, `db:reset`, `db:drop` or `db:setup`, and no global `db:seed`. Mission rows
   only as the plan's §2 "Playtests" bullet says (games before landing come from
   `tools/playtest/swap-scenario-game.rb`).
+- **Validator: always pass `--no-graph`** (and `--skip-ink` when you only need data checks). Without it the validator rewrites every scenario's tracked `dungeon_graph.*` files, which dirties the shared tree and blocks the train check.
 - **Deleting.** Never `rm -rf`. Move to `tmp/delete/`, or use `tools/safe-rm.sh`.
 - **Static checks before hand-back** (plan §2): `bin/test-js test/js/<file>.test.mjs` on every test you
   touched and every existing test your row names; `bin/rails test <files>` if you touched `app/` or `lib/`;
