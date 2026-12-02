@@ -54,6 +54,9 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
   only as the plan's §2 "Playtests" bullet says (games before landing come from
   `tools/playtest/swap-scenario-game.rb`).
 - **Validator: always pass `--no-graph`** (and `--skip-ink` when you only need data checks). Without it the validator rewrites every scenario's tracked `dungeon_graph.*` files, which dirties the shared tree and blocks the train check.
+- **Index-only patch** (a shared file with others' unstaged edits): write the blob with `git hash-object -w`, stage it
+  with `git update-index --cacheinfo`, check `git diff --cached --name-only` shows only that file, then a plain
+  `git commit -m …` with **no pathspec**: `git commit -- <path>` commits the working-tree file and drops the patch.
 - **Deleting.** Never `rm -rf`. Move to `tmp/delete/`, or use `tools/safe-rm.sh`.
 - **Static checks before hand-back** (plan §2): `bin/test-js test/js/<file>.test.mjs` on every test you
   touched and every existing test your row names; `bin/rails test <files>` if you touched `app/` or `lib/`;
