@@ -354,7 +354,7 @@ function prep(fx) {
     const fbit = {};
     factIds.forEach((f, i) => { fbit[f] = 1 << i; });
     const abit = {};
-    if (fx.atoms.length > 31) throw new Error('too many atoms');
+    if (fx.atoms.length > 32) throw new Error('too many atoms');
     fx.atoms.forEach((a, i) => { abit[a.id] = 1 << i; });
     const wmask = {};
     const kindBit = {};

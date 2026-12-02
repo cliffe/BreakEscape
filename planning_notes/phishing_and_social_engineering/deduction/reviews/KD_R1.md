@@ -242,3 +242,5 @@ That gives 2, 2, 2, 2, 1(+1), keeps each line under 25 words, and grants nothing
 | R2 fixed | 5 of 5 (R2-5 not checked live) |
 | R2 open | 0 |
 | Plan mirrors owed | R1-6, R1-7, R1-8 and the R2 routes |
+
+R3 minors fixed in 48257e5e8; loop closed after round 3 (0B/0M).

@@ -331,7 +331,7 @@ D.atoms = [
   { id: 'stop1', room: 'stop', facts: [], req: () => true, progress: true },
   { id: 'chen_ticket', room: 'd_car2', facts: ['d_chen_pass'], req: car(2) },
   { id: 'coat', room: 'd_car2', facts: ['d_chen_carry_1'], req: car(2), forbid: ['stop2'], fadable: true, v: { closedBy: true } },
-  { id: 'chen_ink', room: 'd_car2', facts: ['d_chen_carry_2'], req: (S, m) => car(2)(S) && notKO(m, 'ded_d_chen') },
+  { id: 'chen_case', room: 'd_car2', facts: ['d_chen_carry_2'], req: car(2) },
   { id: 'stop2', room: 'stop', facts: [], req: S => S.has('stop1'), progress: true },
   { id: 'lost_property', room: 'd_car3', facts: ['d_sato_carry_1'], req: car(3) },
   { id: 'newspaper', room: 'd_car3', facts: ['d_devries_want'], req: car(3) },
@@ -345,28 +345,30 @@ D.atoms = [
   { id: 'shred', room: 'd_car3', facts: ['d_chen_carry_1'], req: car(3) },
   { id: 'stop3', room: 'stop', facts: [], req: S => S.has('stop2'), progress: true },
   { id: 'cond_sato', room: 'd_car4', facts: ['d_sato_pass'], req: car(4), witness: 'ded_d_conductor', charged: true },
-  { id: 'cond_devries', room: 'd_car4', facts: ['d_devries_pass'], req: car(4), witness: 'ded_d_conductor', charged: true },
-  { id: 'cond_volkov_pass', room: 'd_car4', facts: ['d_volkov_pass'], req: car(4), witness: 'ded_d_conductor', charged: true },
+  { id: 'devries_ticket', room: 'd_car3', facts: ['d_devries_pass'], req: car(3) },
+  { id: 'volkov_ticket', room: 'd_car4', facts: ['d_volkov_pass'], req: car(4) },
   { id: 'cond_volkov_want', room: 'd_car4', facts: ['d_volkov_want'], req: car(4), witness: 'ded_d_conductor', charged: true },
+  { id: 'cond_chen', room: 'd_car4', facts: ['d_chen_pass'], req: car(4), witness: 'ded_d_conductor', charged: true },
+  { id: 'cond_mensah', room: 'd_car4', facts: ['d_mensah_pass'], req: car(4), witness: 'ded_d_conductor', charged: true },
   { id: 'cond_kind', room: 'd_car4', facts: [], req: car(4), witness: 'ded_d_conductor', kindWord: true, progress: true },
   { id: 'briefcase', room: 'd_car4', facts: ['d_volkov_carry_1'], req: car(4) },
-  { id: 'volkov_ink', room: 'd_car4', facts: ['d_volkov_carry_2'], req: (S, m) => car(4)(S) && notKO(m, 'ded_d_volkov') },
+  { id: 'volkov_bag', room: 'd_car4', facts: ['d_volkov_carry_2'], req: car(4) },
   { id: 'backup', room: 'd_car4', facts: ['d_devries_carry_2'], req: car(4) },
   { id: 'ko_key', room: 'none', facts: ['d_volkov_carry_1'], req: (S, m) => car(4)(S) && !notKO(m, 'ded_d_volkov'), v: { ko: true } },
   { id: 'stop4', room: 'stop', facts: [], req: S => S.has('stop3'), progress: true },
   { id: 'mensah_ticket', room: 'd_car5', facts: ['d_mensah_pass'], req: car(5) },
-  { id: 'mensah_ink', room: 'd_car5', facts: ['d_mensah_carry_1'], req: (S, m) => car(5)(S) && notKO(m, 'ded_d_mensah') },
+  { id: 'mensah_umbrella', room: 'd_car5', facts: ['d_mensah_carry_1'], req: car(5) },
 ];
 D.openingS8 = ['rack', 'steward_sato', 'steward_chen', 'steward_mensah'];
 D.openingRooms = ['d_car1'];
 D.planStates = [
   { name: 'opening (car 1)', atoms: D.openingS8, claim: ded('d', { sato: 'undetermined', chen: 'undetermined', devries: 'undetermined', volkov: 'undetermined', mensah: 'undetermined' }), line: '2709-2718' },
   // D main bridge (2743-2752): car 1 steward only (rack faded); car 2 nothing; car 3 shred only; car 4 stop4, backup, conductor x4 with kind word, briefcase; car 5 nothing named
-  { name: 'D main bridge, literal (steward; shred; backup, conductor, briefcase)', atoms: ['steward_sato', 'steward_chen', 'steward_mensah', 'stop1', 'stop2', 'shred', 'stop3', 'stop4', 'backup', 'cond_sato', 'cond_devries', 'cond_volkov_pass', 'cond_kind', 'cond_volkov_want', 'briefcase'],
+  { name: 'D main bridge, literal (steward; shred; backup, conductor, briefcase)', atoms: ['steward_sato', 'steward_chen', 'steward_mensah', 'stop1', 'stop2', 'shred', 'stop3', 'stop4', 'backup', 'cond_sato', 'devries_ticket', 'volkov_ticket', 'cond_kind', 'cond_volkov_want', 'briefcase'],
     claim: ded('d', { sato: 'undetermined', chen: 'clear', devries: 'undetermined', volkov: 'guilty', mensah: 'clear' }), line: 'R6F-4: literal path leaves Sato, de Vries U' },
-  { name: 'D main bridge after L-102 (D3 adds the lost-property notebook and the glass)', atoms: ['steward_sato', 'steward_chen', 'steward_mensah', 'stop1', 'stop2', 'shred', 'stop3', 'lost_property', 'glass', 'stop4', 'backup', 'cond_sato', 'cond_devries', 'cond_volkov_pass', 'cond_kind', 'cond_volkov_want', 'briefcase'],
+  { name: 'D main bridge after L-102 (D3 adds the lost-property notebook and the glass)', atoms: ['steward_sato', 'steward_chen', 'steward_mensah', 'stop1', 'stop2', 'shred', 'stop3', 'lost_property', 'glass', 'stop4', 'backup', 'cond_sato', 'devries_ticket', 'volkov_ticket', 'cond_kind', 'cond_volkov_want', 'briefcase'],
     claim: ded('d', { sato: 'guilty', chen: 'clear', devries: 'guilty', volkov: 'guilty', mensah: 'clear' }), line: '§9.4 D3/D4 ("a correct submit")' },
-  { name: 'D main bridge with the lift lost (R7F-1: steward fallback, steward kind word)', atoms: ['steward_sato', 'steward_chen', 'steward_mensah', 'stop1', 'stop2', 'shred', 'stop3', 'lost_property', 'glass_lost', 'steward_kind', 'steward_ring', 'stop4', 'backup', 'cond_sato', 'cond_devries', 'cond_volkov_pass', 'cond_kind', 'cond_volkov_want', 'briefcase'],
+  { name: 'D main bridge with the lift lost (R7F-1: steward fallback, steward kind word)', atoms: ['steward_sato', 'steward_chen', 'steward_mensah', 'stop1', 'stop2', 'shred', 'stop3', 'lost_property', 'glass_lost', 'steward_kind', 'steward_ring', 'stop4', 'backup', 'cond_sato', 'devries_ticket', 'volkov_ticket', 'cond_kind', 'cond_volkov_want', 'briefcase'],
     claim: ded('d', { sato: 'guilty', chen: 'clear', devries: 'guilty', volkov: 'guilty', mensah: 'clear' }), line: '§9.4 hand check, lift lost' },
 ];
 D.verdictModes = () => {
