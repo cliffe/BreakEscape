@@ -19,6 +19,8 @@
       "interactionType",
       "label",
       "confirmDesc",
+      "confirmTitle",
+      "confirmButtonText",
       "unauthorizedText",
       "unauthorizedTextVariants",
       "alreadyActiveText",
