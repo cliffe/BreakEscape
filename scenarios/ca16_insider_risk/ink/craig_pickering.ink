@@ -46,6 +46,7 @@ VAR hub_quiet = false
 -> hub
 
 === ca16_cooler_talk ===
+// Craig's ask is keyed on the last line (ca16_cooler_talk:5) in scenario.json.erb and the ca16 r4 route: update both, and the 6000 ms delay, if lines change.
 // Exchange lines carry no tags (the validator reads tag text as a line) and each fits one 40-character bubble.
 Craig Pickering: Ross and Samira, both in with HR.
 Craig Pickering: Same new job, d'you reckon?

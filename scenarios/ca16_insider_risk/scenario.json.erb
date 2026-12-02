@@ -2739,8 +2739,9 @@
             {
               "eventPattern": "npc_chatted:ca16_op_cooler",
               "condition": "data.lineId === 'ca16_cooler_talk:5' && globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked",
+              <%# delayMs 6000 = line 5 bubble (4500 ms) + 1500 quiet. The :5 index is the last line of ca16_cooler_talk: update it and the delay if the exchange line count or line 5 changes (see craig_pickering.ink). %>
               "onceOnly": true,
-              "delayMs": 1500,
+              "delayMs": 6000,
               "setGlobal": {
                 "ca16_craig_asked": true
               },
