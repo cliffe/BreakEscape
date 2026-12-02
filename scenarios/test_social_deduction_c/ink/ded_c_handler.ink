@@ -1,5 +1,15 @@
-// STUB (P10-K-C data). P10-K-C ink writes the story; knots, tags and gates are the contract.
-// Phone ink: HaX's own lines carry no prefix (§7.8). Every knot returns to the hub.
+// Fixture C, "Safe house" (deduction plan §9.3, §7.5, §7.8): Agent HaX, the player's handler, phone
+// texts only. His own lines carry no speaker prefix (phone-self-prefix).
+// start: the opening message (timedConversation on c_briefed), once. It repeats the brief's Sleeper
+// profile word for word and never says how many sleepers there are. A reopen resumes at the knot
+// that held the last choices, so every resting knot reads deduction_closed at its top.
+// hub: one fixed "<name>'s in there." line per waiting contact, then the choices. The lock and each
+// release are warned, with a "Not yet" sibling; after a tag, a "Go on" choice lets phone chat run the
+// tags before the hub reads its guards again (§5.3 timing note). The office code is offered only
+// once the keycard is revoked and no contact is left who would open the bedroom (each waiting,
+// KO'd, released or wary; §9.3). The pull-out (escalation at two wrong calls) is a warned close:
+// "Get out" carries the close with #verdict_close last, beside "Not yet"; the hub re-offers it.
+// His lines read no outcome (reveal: end; the debrief carries it).
 VAR c_keycard_revoked = false
 VAR c_comms_locked = false
 VAR c_pull_out = false
@@ -17,26 +27,50 @@ VAR ded_c_ahmed_wary = false
 VAR ded_c_baptiste_wary = false
 
 === start ===
-Safe house. Three field contacts share it with you. Stub brief.
-Sleeper: Carries a cult-issued burner (there is one), or went to the quarry site and has no verified alibi for the night of the leak.
-Trust no one.
--> hub
+{ deduction_closed:
+    -> after_close
+}
+{ start > 1:
+    -> hub
+}
+Safe house. Three field contacts share it with you.
+On the night of the leak, our network was passed to the cult.
+A sleeper is a contact who works for the cult while we still trust them.
+Here's what to look for in a sleeper.
+Carries a cult-issued burner (there is one), or went to the quarry site and has no verified alibi for the night of the leak.
+Check what they carry, where they have been and where they were that night.
+Want someone out of the way? Ask them to wait in the comms room. I lock it from here.
+When you're done, the exit phone in the lounge calls extraction. Trust no one.
+-> hub.choices
 
 === hub ===
+{ deduction_closed:
+    -> after_close
+}
 { c_waiting_ded_c_ahmed: Ahmed's in there. }
 { c_waiting_ded_c_novak: Novak's in there. }
 { c_waiting_ded_c_baptiste: Baptiste's in there. }
+{ not (c_waiting_ded_c_ahmed or c_waiting_ded_c_novak or c_waiting_ded_c_baptiste): Go ahead. }
+-> choices
+
+= choices
 + {(c_waiting_ded_c_ahmed or c_waiting_ded_c_novak or c_waiting_ded_c_baptiste) and not c_comms_locked} [Lock the comms room with whoever is waiting inside] -> lock_comms
 + {c_waiting_ded_c_ahmed and not c_comms_locked} [Let Ahmed go] -> release_ahmed
 + {c_waiting_ded_c_novak and not c_comms_locked} [Let Novak go] -> release_novak
 + {c_waiting_ded_c_baptiste and not c_comms_locked} [Let Baptiste go] -> release_baptiste
 + {c_keycard_revoked and (c_waiting_ded_c_ahmed or c_out_ded_c_ahmed or c_released_ded_c_ahmed or ded_c_ahmed_wary) and (c_waiting_ded_c_baptiste or c_out_ded_c_baptiste or c_released_ded_c_baptiste or ded_c_baptiste_wary)} [I need the office code.] -> office_code
 + {c_pull_out and not c_leaving and not deduction_closed} [About getting out.] -> pull_out
++ [What does a sleeper look like again?] -> profile
 + [Talk later.] -> bye
 
+=== profile ===
+Here's what to look for in a sleeper.
+Carries a cult-issued burner (there is one), or went to the quarry site and has no verified alibi for the night of the leak.
+-> hub.choices
+
 === lock_comms ===
-Stub. Lock it?
-+ [Lock it.]
+Once I lock it, whoever's inside stays there until extraction. That's your call on them, and it sticks. Sure?
++ [Lock it. I can't take this back.]
     Locked. #set_global:c_comms_locked:true
     + + [Go on] -> hub
 + [Not yet] -> hub
@@ -63,18 +97,32 @@ I open the back door, she walks, and she's done with us. You won't get her back 
 + [Not yet] -> hub
 
 === office_code ===
-The office is 5183. Stub.
--> hub
+Nobody's opening that bedroom for you, then. The office door is 5183.
+-> hub.choices
 
 === pull_out ===
+{ deduction_closed:
+    -> after_close
+}
 You've turned on two of our own. Get out now?
 + [Get out]
-    Stub. Extraction's on its way. #set_global:c_leaving:true #set_global:c_comms_locked:true #verdict_close
-    -> hub
+    Extraction's on its way. Out the front, and don't look back. #set_global:c_leaving:true #set_global:c_comms_locked:true #verdict_close #exit_conversation
+    -> after_close
 + [Not yet]
     Then I'll be here when you're ready to go.
-    -> hub
+    -> hub.choices
 
 === bye ===
-Stub. #exit_conversation
--> hub
+I'm here when you need me. #exit_conversation
+-> hub.choices
+
+=== after_close ===
+You're out. Get some sleep, then read the debrief.
+-> rest
+
+= rest
++ [Thanks, HaX.] -> goodnight
+
+=== goodnight ===
+Any time. #exit_conversation
+-> after_close.rest

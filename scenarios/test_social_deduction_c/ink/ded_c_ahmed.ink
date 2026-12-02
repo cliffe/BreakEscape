@@ -1,6 +1,14 @@
-// STUB (P10-K-C data). P10-K-C ink writes the story; knots, tags and gates are the contract.
-// Witness (§7.2): first question free, each later one charges 15 after its answer.
-// Charged topics: show_kit, gossip, door (the door is a progress ask, charged, refused while wary).
+// Fixture C, "Safe house" (deduction plan §9.3, §7.1, §7.2): Tariq Ahmed (he), a field contact and a
+// witness. Charged topics: show_kit, gossip and door (a progress ask). The answer comes first, then
+// the cost: the first question is free, each later one costs 15 (charge). A clue topic asked while
+// wary gets the same vague line every time, grants nothing and costs nothing. The door is refused
+// while wary (no cost). The kind word gives +20 once. Small talk is free and grants nothing.
+// Truth only: each grant sits on a line that is true whatever his motive. The kit grant is on a
+// Narrator: line (what the player sees); the gossip is a third party's word on Baptiste.
+// Each grant is followed by one more line before the hub, so a guard reads the granted fact (§7.1).
+// Tone parity (§7.1): one guarded line (home), one warm line (the kind word), nothing about a plan,
+// a payer or a threat. Resting point: the goodbye parks at hub.topics; a re-talk re-enters `hub`,
+// which says a fresh line first.
 EXTERNAL se_influence(delta, reason)
 VAR se_intel_c_ahmed_kit_1 = false
 VAR se_intel_c_baptiste_travel = false
@@ -9,44 +17,64 @@ VAR ded_c_ahmed_questions = 0
 VAR ded_c_ahmed_wary = false
 VAR ded_c_ahmed_kind_given = false
 VAR c_keycard_revoked = false
+VAR c_bedroom_opened = false
 VAR c_comms_locked = false
+VAR asked_home = false
+
+=== function se_influence(delta, reason) ===
+// Fallback only: the real binding does the work.
+~ return 0
 
 === start ===
-Tariq Ahmed: Stub greeting.
--> hub
+Tariq Ahmed: You must be the new one. The kettle's just boiled, and the mugs are by the sink.
+-> hub.topics
 
 === hub ===
+{ ded_c_ahmed_wary:
+    Tariq Ahmed: Still here? I was about to start on dinner.
+- else:
+    Tariq Ahmed: Back again? Pull up a chair.
+}
+-> topics
+
+= topics
 + {not se_intel_c_ahmed_kit_1} [Show me your kit.] -> show_kit
-+ {not se_intel_c_baptiste_travel} [Has Baptiste been away lately?] -> gossip
-+ {c_keycard_revoked} [Can you open the bedroom for me?] -> door
++ {not se_intel_c_baptiste_travel} [Did Baptiste go anywhere the week of the leak?] -> gossip
++ {c_keycard_revoked and not c_bedroom_opened} [Can you open the bedroom for me?] -> door
++ {not asked_home} [Where's home for you?] -> home
 + {not ded_c_ahmed_kind_given} [Thanks for keeping the kettle on.] -> kind_word
 + {not c_comms_locked} [Ask Ahmed to wait in the comms room. He won't be back to help.] -> wait_comms
 + [I'll let you get on.] -> leave
 
 === show_kit ===
 { ded_c_ahmed_wary:
-    Narrator: He's stopped meeting your eye.
-    Tariq Ahmed: Stub vague answer.
-    -> hub
+    -> wary
 }
 Narrator: He sets a SAFENET phone on the table. #grant_fact:c_ahmed_kit_1
+Tariq Ahmed: That's the work phone. Nothing exciting on it.
 -> charge
 
 === gossip ===
 { ded_c_ahmed_wary:
-    Narrator: He's stopped meeting your eye.
-    Tariq Ahmed: Stub vague answer.
-    -> hub
+    -> wary
 }
 Tariq Ahmed: Baptiste never left the house that week. #grant_fact:c_baptiste_travel
+Tariq Ahmed: She had a stinking cold. I made her soup every day, and she complained about every bowl.
 -> charge
+
+=== wary ===
+Narrator: He's stopped meeting your eye.
+Tariq Ahmed: That's enough questions for now. A bit of kindness might jog my memory.
+-> hub.topics
 
 === door ===
 { ded_c_ahmed_wary:
-    Tariq Ahmed: Not now.
-    -> hub
+    Narrator: He doesn't get up.
+    Tariq Ahmed: Not now. I've done enough for you tonight. Try someone else.
+    -> hub.topics
 }
-Tariq Ahmed: Stub. I'll open it. #unlock_door:c_bedroom
+Tariq Ahmed: Locked out? Hang on. There, it's open. #unlock_door:c_bedroom #set_global:c_bedroom_opened:true
+Tariq Ahmed: Don't make a habit of it.
 -> charge
 
 === charge ===
@@ -55,25 +83,29 @@ Tariq Ahmed: Stub. I'll open it. #unlock_door:c_bedroom
     ~ se_influence(-15, "pressed")
 }
 { ded_c_ahmed_wary:
-    Narrator: He glances at the door.
+    Tariq Ahmed: You ask a lot of questions for a house guest.
 }
--> hub
+-> hub.topics
+
+=== home ===
+~ asked_home = true
+Tariq Ahmed: Somewhere a long way from here. I keep that to myself. No offence.
+-> hub.topics
 
 === kind_word ===
 ~ ded_c_ahmed_kind_given = true
 ~ se_influence(20, "kind_word")
-Tariq Ahmed: Stub thanks.
--> hub
+Tariq Ahmed: Somebody has to. You're welcome to the last of the biscuits, too.
+-> hub.topics
 
 === wait_comms ===
-Tariq Ahmed: Stub. I'll wait. #set_global:c_waiting_ded_c_ahmed:true
+Tariq Ahmed: The comms room? Fine. I'll take a book.
+#set_global:c_waiting_ded_c_ahmed:true
 #remove_npc
 #exit_conversation
--> hub
+Narrator: He goes through, and the door shuts behind him.
+-> hub.topics
 
 === leave ===
-Tariq Ahmed: Stub goodbye. #exit_conversation
--> hub
-
-=== function se_influence(delta, reason) ===
-~ return 0
+Tariq Ahmed: Shout if you want a brew. #exit_conversation
+-> hub.topics
