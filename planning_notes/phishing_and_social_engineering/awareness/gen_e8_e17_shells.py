@@ -844,9 +844,6 @@ EPISODES = {
     'e20': {
         'frag': f'{AW}/e20/defend.json',
         'full_id': 'e20_remote_and_mobile_working',
-        # ca20 defend was reworded by hand (café build): "a network named like the café". The full
-        # episode erb and the fragment keep "with the café's name" until the owner decides.
-        'strings_override': {'noBlameLine': "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change."},
         'defend_set': 'e20_on_the_road_inbox',
         'defend_host': 'zainab',
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
