@@ -265,6 +265,8 @@ export class SiemDashboardMinigame extends MinigameScene {
         });
 
         this.timeLimitSec = Number(params.timeLimitSec) > 0 ? Number(params.timeLimitSec) : 180;
+        // Opt-in (scenario minigameData "verdictToast": true): repeat the result as a toast after the scene closes
+        this.verdictToast = params.verdictToast === true;
         this.remainingSec = this.timeLimitSec;
         // TODO: For better reusability, support an inline `alerts` array in scenarioData so
         // scenario authors can define alert sets in their own scenario.json.erb without touching
@@ -925,7 +927,7 @@ export class SiemDashboardMinigame extends MinigameScene {
 
     /** The scene closes on its own, so the verdict also goes out as a toast that outlasts it (sis01 reading R3 minor). Once only. */
     announceVerdict() {
-        if (!this._verdict || this._verdictShown) return;
+        if (!this.verdictToast || !this._verdict || this._verdictShown) return;
         this._verdictShown = true;
         window.showNotification?.(displayDashes(this._verdict.text), this._verdict.type, '', 6000);
     }
