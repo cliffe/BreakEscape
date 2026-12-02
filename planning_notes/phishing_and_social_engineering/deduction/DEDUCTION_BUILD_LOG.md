@@ -301,3 +301,5 @@ For the wave 2 review:
 - New corpus baseline at main 87cd80988 being built (old t0 predates the merge). Q0 (Haiku, port 3044) running.
 - **Mission rows** (BE0 agreed 2026-12-02, VM dev DB only; dry run listed only these four, then --apply via `tools/playtest/ensure-mission-rows.rb`): test_social_deduction_a id 180, _b 181, _c 182, _d 183. No seed, no prune. Name them in the slice message so BE0 creates them on its PC and adds them to the deploy reseed list.
 - EH lodge mission plan draft 4c8b5e7dd (`missions/EH_LODGE_PLAN.md`; 14 open decisions D1-D14, gaps G1-G7) -> review R1 running. Fixture B ink done (d75400092..58e2a6942): review KB_R1 and T0-B write running. 10b R2 (Opus) running.
+- **10b review loop closed** after R2 (Opus): R1 0B/1M/21m -> 73b52d390 (+29a3dd952 `method: 'action'`); R2 0B/0M/4m (test gaps N1-N4, being added). E5's new method values change no shipped listener (none reads `method`). Deferred to P10-X2 README list: E11 object-valued `submittedVar` cannot live in an ink var.
+- Fixture C ink f3428fc8f/34b5b9d46 (accepted `c_bedroom_opened`: no double charge for an open door). KC_R1 review and T0-C write (port 3043) running.
