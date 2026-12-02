@@ -14,7 +14,7 @@
 # tmp/se-suite-<timestamp>). ONLY="1b 4" limits the run to those bridges. Exit status is 1 if any bridge fails.
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
-NODE=${NODE:-$HOME/.cache/ms-playwright-go/1.57.0/node}
+NODE=${NODE:-$HOME/.cache/ms-playwright-go/1.57.0/node}; [ -x "$NODE" ] || NODE=$(command -v node)
 PORT="${PLAYTEST_PORT:-3001}"
 OUT=${1:-tmp/se-suite-$(date +%Y%m%d-%H%M%S)}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
