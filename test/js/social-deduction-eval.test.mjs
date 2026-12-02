@@ -354,7 +354,9 @@ function prep(fx) {
     const fbit = {};
     factIds.forEach((f, i) => { fbit[f] = 1 << i; });
     const abit = {};
+    // Masks are int32 words used only with & and | (and truthiness), so bit 31 (negative) is safe: no <, >, >>, arithmetic.
     if (fx.atoms.length > 32) throw new Error('too many atoms');
+    if (factIds.length > 32) throw new Error('too many cells');
     fx.atoms.forEach((a, i) => { abit[a.id] = 1 << i; });
     const wmask = {};
     const kindBit = {};
@@ -380,7 +382,7 @@ function prep(fx) {
         if (!o) { o = oracleAll(c, factsOf(fm)); ocache.set(fm, o); }
         return o;
     };
-    const popc = (x) => { let n = 0; while (x) { x &= x - 1; n += 1; } return n; };
+    const popc = (x) => { let n = 0; x >>>= 0; while (x) { x &= x - 1; x >>>= 0; n += 1; } return n; };
     const influence = (mask, w) => {
         const cfg = fx.witnesses[w];
         const charged = popc(mask & (wmask[w] || 0));
@@ -409,7 +411,7 @@ function prep(fx) {
     const forbidders = new Set();
     fx.atoms.forEach((a) => (a.forbid || []).forEach((x) => forbidders.add(x)));
     const safe = new Set(fx.atoms.filter((a) => !a.witness && !a.forbid && !forbidders.has(a.id)).map((a) => a.id));
-    return { c, fx, factIds, fbit, fmOf, factsOf, evalFm, oracleFm, avail, safe, has };
+    return { c, fx, factIds, fbit, fmOf, factsOf, evalFm, oracleFm, avail, safe, has, popc };
 }
 
 // Every completion of the hidden cells consistent with the counts (duplicates allowed, as the prototype).
@@ -582,6 +584,26 @@ for (const k of ['B', 'A', 'C']) {
 test(`whole fixture D (${FULL ? 'full' : 'sampled: 3000 seeded walks; DEDUCTION_FULL=1 for the full walk'})`, () => {
     wholeFixture('D', { sampled: !FULL });
     dl6Rule('D');
+});
+
+test('masks: an atom on bit 31 (the sign bit) is held, counted, reachable and keyed consistently', () => {
+    const P = prep(FX.D);
+    const last = FX.D.atoms[31];
+    assert.ok(last._bit < 0, 'bit 31 is the sign bit');
+    assert.equal(P.popc(last._bit), 1);
+    assert.equal(P.popc(last._bit | FX.D.atoms[0]._bit), 2);
+    assert.equal(P.popc(-1), 32);
+    assert.ok(P.has(last._bit, last._bit));
+    assert.ok(!P.has(FX.D.atoms[0]._bit, last._bit));
+    const all = FX.D.atoms.reduce((m, a) => m | a._bit, 0);
+    assert.equal(all, -1);
+    assert.equal(P.popc(all), 32);
+    assert.deepEqual(new Set(FX.D.atoms.map((a) => a._bit)).size, 32);
+    assert.equal(P.fmOf(last._bit), last._fmask);
+    assert.equal(new Set([last._bit | 0, (last._bit | 0) | last._bit]).size, 1);
+    let seen31 = false;
+    randomWalks(P, {}, 300, 5, (m) => { if (P.has(m, last._bit)) seen31 = true; });
+    assert.ok(seen31, 'the bit-31 atom is reachable in a walk');
 });
 
 test('verdict modes: only A\'s accepted KO-Marsh-plus-wrong-call terminals strand an unjudged suspect', () => {
