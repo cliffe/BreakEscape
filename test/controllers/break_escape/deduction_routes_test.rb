@@ -92,7 +92,7 @@ module BreakEscape
       )
       post feed_post_game_url(game), params: { npc_id: 'jake' }, as: :json
       body = response.parsed_body
-      assert_equal %w[done npcId post revealed], body.keys.sort
+      assert_equal %w[done fact index npcId person post seq site], body.keys.sort
     end
   end
 end
