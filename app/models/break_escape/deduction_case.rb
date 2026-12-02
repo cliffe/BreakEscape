@@ -184,12 +184,17 @@ module BreakEscape
       view
     end
 
-    # { fact => { suspect, slot } }, one entry per cell in fact order, nothing else.
+    # { fact => { suspect, slot } }, one entry per cell in fact order, nothing else (§4.1). A fact's
+    # `deduction` names its clue, never a slot: the slot comes from `clues[<clue>].slot`, and the clue
+    # id itself stays on the server.
     def deduction_skeleton
       facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
+      clues = deduction_config['clues']
+      clues = {} unless clues.is_a?(Hash)
       deduction_cell_ids.each_with_object({}) do |id, out|
         d = facts[id]['deduction']
-        out[id] = { 'suspect' => d['suspect'], 'slot' => d['slot'] }
+        clue = clues[d['clue']]
+        out[id] = { 'suspect' => d['suspect'], 'slot' => clue.is_a?(Hash) ? clue['slot'] : nil }
       end
     end
 
