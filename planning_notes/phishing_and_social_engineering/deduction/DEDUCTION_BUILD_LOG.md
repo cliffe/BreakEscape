@@ -57,3 +57,26 @@ Games 371 (mapping path) and 372 (ink path); 359 and 360 spent on probes. Findin
 - **For the plan:** a raw `gameState.globalVariables` assignment fires no event; "set a global from the console"
   means `writeGlobal`. Phone chats in playtests open through `MinigameFramework.startMinigame`
   (interactions.js:2024) unless a phone item lists the NPC.
+
+### P10-F2 KO, gifts, removal (Sonnet, 2026-12-02): PASS, with two plan corrections
+
+Games 361-365 (365 and 364 used a scratch copy with two start items; the spike itself is untouched).
+Findings: scratch `ded-F2/F2_findings.md`.
+
+- Real-punch KO of a calm NPC (game 361): `npc_hostile_state_changed`, then `npc_attacked:<id>` with
+  `wasFriendly: true` once, then the KO POST, `npc_ko`, `npc_ko:<id>`, then the drops' server adds (which wait
+  for the KO answer). `dropNPCItems` emits no event (npc-hostile.js:440, :970).
+- Reload after KO: no `npc_ko`, no `item_picked_up`; `isNPCKO` true at `game_loaded`; a failed drop add is
+  retried, then `redropPending` re-adds 75 ms after `game_loaded` (npc-hostile.js:563). A KO'd NPC in an
+  unloaded room reads KO'd at `game_loaded` (`restoreHostility`, core/game.js:2184, before :2662).
+- `#give_item`: `item_picked_up:<type>` with `itemId` fires after its POST; notes go to the notepad. Container
+  take emits `item_picked_up:notes` with the item id (container-minigame.js:2578).
+- `remove_item` with a person chat open: removed at once, the chat stays open.
+- Phone chat runs tags per line; slow tags chain after fast ones (§5.3, §7.5 hold).
+- **Plan corrections (to fold before the packets that use them):**
+  1. §5.2's restore model: start items are seeded into `player_state` and sent as `playerInventory`
+     (game.rb about :8261, games_controller.rb:510-514). On a first load they arrive through the restore path:
+     `item_picked_up` about 7 ms **before** `game_loaded`, `roomId` null, no POST. Only a notepad pickup fires
+     after `game_loaded`. A restored non-notes item re-emits `item_picked_up` (id kept, room null) before
+     `game_loaded`; a restored notes item emits nothing.
+  2. `reconcileKOs()` exists in no JS file. The reload KO path is `restoreHostility` plus `redropPending`.
