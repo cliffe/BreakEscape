@@ -51,6 +51,7 @@ JOBS=(
   core00:ca00_first_play
   core17:ca_annual_2027_defend
   deduction-d:test_social_deduction_d deduction-d-end:test_social_deduction_d deduction-d-fail:test_social_deduction_d
+  deduction-b:test_social_deduction_b deduction-b-wrong:test_social_deduction_b deduction-b-600:test_social_deduction_b:600
 )
 
 new_game() { # scenario -> game id
