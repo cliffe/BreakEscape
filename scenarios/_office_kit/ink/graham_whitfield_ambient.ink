@@ -56,7 +56,7 @@ Graham Whitfield: Assistant says Pennine Oat Mills need our customer list for a 
 { kit_ca13_send_choice == "":
     ~ kit_ca13_send_choice = "asked"
 }
-+ [Ring Pennine on the number we hold. The assistant can't tell who's asking.]
++ [Ring Pennine on the number we hold. The assistant can't reliably tell who's asking.]
     ~ kit_ca13_send_choice = "ring"
     Graham Whitfield: Fair enough. I'll ring them on the number on file, and report the email to Gwen.
     #exit_conversation
