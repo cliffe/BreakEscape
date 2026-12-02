@@ -11,6 +11,10 @@
 //   (a phone verdict names the suspect); follow is not. The knot names Okafor and ships whole (§13.8).
 // - key_seen, close_check and thrown_out put the reversible choice first (KA-R3-3): an unasked prompt
 //   never offers an instant verdict or close as its first option.
+// - The sanctum call waits for clues (blind playtest): "I'm ready for the sanctum." shows once the player holds
+//   SANCTUM_MIN_CLUES of the 18 clue facts (the se_intel_a_* globals; the badge log alone gives 5). Until then
+//   "Where do I start?" is the nudge. close_check says how many guests are still unnamed (the five verdict
+//   globals), and says plainly when none is named.
 // - close_check and thrown_out: warned closes, each with a "Not yet" sibling (DL12). #unlock_door and
 //   #set_global come before #verdict_close on the line (DL12).
 VAR a_key_sighted = false
@@ -19,6 +23,106 @@ VAR a_thrown_out = false
 VAR a_got_out = false
 VAR deduction_closed = false
 VAR deduction_verdict_ded_a_okafor = ""
+VAR deduction_verdict_ded_a_venn = ""
+VAR deduction_verdict_ded_a_marsh = ""
+VAR deduction_verdict_ded_a_ishikawa = ""
+VAR deduction_verdict_ded_a_delacroix = ""
+VAR se_intel_a_okafor_pass = false
+VAR se_intel_a_okafor_want = false
+VAR se_intel_a_venn_pass = false
+VAR se_intel_a_venn_want = false
+VAR se_intel_a_marsh_pass = false
+VAR se_intel_a_marsh_want = false
+VAR se_intel_a_ishikawa_pass = false
+VAR se_intel_a_ishikawa_want = false
+VAR se_intel_a_delacroix_pass = false
+VAR se_intel_a_delacroix_want = false
+VAR se_intel_a_okafor_carry_1 = false
+VAR se_intel_a_okafor_carry_2 = false
+VAR se_intel_a_venn_carry_1 = false
+VAR se_intel_a_marsh_carry_1 = false
+VAR se_intel_a_marsh_carry_2 = false
+VAR se_intel_a_ishikawa_carry_1 = false
+VAR se_intel_a_ishikawa_carry_2 = false
+VAR se_intel_a_delacroix_carry_1 = false
+CONST SANCTUM_MIN_CLUES = 8
+
+=== function clue_count ===
+~ temp n = 0
+{ se_intel_a_okafor_pass:
+    ~ n = n + 1
+}
+{ se_intel_a_okafor_want:
+    ~ n = n + 1
+}
+{ se_intel_a_venn_pass:
+    ~ n = n + 1
+}
+{ se_intel_a_venn_want:
+    ~ n = n + 1
+}
+{ se_intel_a_marsh_pass:
+    ~ n = n + 1
+}
+{ se_intel_a_marsh_want:
+    ~ n = n + 1
+}
+{ se_intel_a_ishikawa_pass:
+    ~ n = n + 1
+}
+{ se_intel_a_ishikawa_want:
+    ~ n = n + 1
+}
+{ se_intel_a_delacroix_pass:
+    ~ n = n + 1
+}
+{ se_intel_a_delacroix_want:
+    ~ n = n + 1
+}
+{ se_intel_a_okafor_carry_1:
+    ~ n = n + 1
+}
+{ se_intel_a_okafor_carry_2:
+    ~ n = n + 1
+}
+{ se_intel_a_venn_carry_1:
+    ~ n = n + 1
+}
+{ se_intel_a_marsh_carry_1:
+    ~ n = n + 1
+}
+{ se_intel_a_marsh_carry_2:
+    ~ n = n + 1
+}
+{ se_intel_a_ishikawa_carry_1:
+    ~ n = n + 1
+}
+{ se_intel_a_ishikawa_carry_2:
+    ~ n = n + 1
+}
+{ se_intel_a_delacroix_carry_1:
+    ~ n = n + 1
+}
+~ return n
+
+=== function unnamed_count ===
+~ temp n = 0
+{ deduction_verdict_ded_a_okafor == "":
+    ~ n = n + 1
+}
+{ deduction_verdict_ded_a_venn == "":
+    ~ n = n + 1
+}
+{ deduction_verdict_ded_a_marsh == "":
+    ~ n = n + 1
+}
+{ deduction_verdict_ded_a_ishikawa == "":
+    ~ n = n + 1
+}
+{ deduction_verdict_ded_a_delacroix == "":
+    ~ n = n + 1
+}
+~ return n
 
 === start ===
 { deduction_closed:
@@ -43,7 +147,12 @@ Don't do favours for anyone you haven't cleared.
 + [Nothing for now.] -> hub_wait
 + {a_key_sighted and not deduction_closed and deduction_verdict_ded_a_okafor == "" and a_key_choice == ""} [About the key] -> key_seen
 + {a_thrown_out and not deduction_closed} [They're onto me. Get me out.] -> thrown_out
-+ {not deduction_closed} [I'm ready for the sanctum.] -> close_check
++ {not deduction_closed} [Where do I start?] -> tips
++ {not deduction_closed and clue_count() >= SANCTUM_MIN_CLUES} [I'm ready for the sanctum.] -> close_check
+
+=== tips ===
+Start with the archive: the badge log shows who went where. Then talk to the barstaff and the intern. Ask me again when you've got a feel for the guests.
+-> hub
 
 === hub_wait ===
 Stay sharp, and keep your drink in your hand. Nobody suspects someone holding a glass. #exit_conversation
@@ -71,7 +180,13 @@ That's the brass key on the lecture hall feed, and Okafor is slipping it into he
 + [Go on] -> hub
 
 === close_check ===
-Once you go in, you can't come back out to question anyone. Anyone you haven't named stays free.
+Once you go in, you can't come back out to question anyone.
+{ unnamed_count():
+- 5: You haven't named anyone yet; they'd all walk free.
+- 1: One guest is still unnamed, and would walk free.
+- 0: You've named all five guests.
+- else: {unnamed_count()} guests are still unnamed, and would walk free.
+}
 + [Not yet, I want to check something]
     Take your time. The candles will keep.
     -> hub
