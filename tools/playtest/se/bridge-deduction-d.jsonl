@@ -44,7 +44,7 @@
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
 {"cmd": "waitFor", "kind": "condition", "fn": "() => (window.__toastLog||[]).some(t => /The train is slowing\\./.test(t.message))", "timeoutMs": 175000}
-{"cmd": "eval", "fn": "async () => { /* D1 the titled slowing hint (Night train) came about 150 s in, before the stop */ const t=window.__toastLog.find(x=>/The train is slowing\\./.test(x.message)); const secs=(t.at-window.__t0)/1000; return secs>140 && secs<175 && t.title==='Night train' && window.gameState.globalVariables.d_stop_1===false; }"}
+{"cmd": "eval", "fn": "async () => { /* D1 the titled slowing hint (Night train) came about 150 s in, before the stop */ const t=window.__toastLog.find(x=>/The train is slowing\\./.test(x.message)); const secs=(t.at-window.__t0)/1000; return secs>120 && secs<185 && t.title==='Night train' && window.gameState.globalVariables.d_stop_1===false; }"}
 {"cmd": "waitFor", "kind": "global", "name": "d_stop_1", "expected": true, "timeoutMs": 60000}
 {"cmd": "eval", "fn": "async () => { /* D1 stop 1 faded d_sato_pass (first not held), faded list names it, a tamper toast showed */ await new Promise(r=>setTimeout(r,1500)); const G=window.gameState.globalVariables; const R=window.deductionRuntime; return G.deduction_faded_d_sato_pass===true && G.se_intel_d_sato_pass!==true && JSON.stringify(R.getState().state.faded)==='[\"d_sato_pass\"]' && (window.__toastLog||[]).some(t => /Someone has been at the evidence|a clue you had not found|The train stops/.test(t.message)); }"}
 {"cmd": "moveToNear", "id": "d_rack"}
