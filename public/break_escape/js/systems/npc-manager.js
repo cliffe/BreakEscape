@@ -3588,7 +3588,10 @@ export default class NPCManager {
       setTimeout(() => {
         this.eventDispatcher?.emit?.(`phone_call_missed:${npc.id}`, { npcId: npc.id, knot: live.knot, reload: true });
       }, 0);
-      // onMissed (callback or voicemail) as for any missed call, without a toast (A6)
+      // onMissed (callback or voicemail) as for any missed call, without a toast (A6). The ringing or
+      // connected call's callbackWhen is recovered from the ring config too, or the callback it leaves
+      // would be offered everywhere instead of only where its ring says.
+      live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
       ringer.missedOffline?.(npc.id, live);
     }
     if (forced.length) {

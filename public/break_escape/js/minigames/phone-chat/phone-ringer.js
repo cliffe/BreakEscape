@@ -1279,6 +1279,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             npcId, knot: rec.knot, onMissed: rec.onMissed === 'voicemail' ? 'voicemail' : 'callback',
             voicemailKnot: typeof rec.voicemailKnot === 'string' ? rec.voicemailKnot : null,
             withheld: !!rec.withheld, callLabel: typeof rec.callLabel === 'string' ? rec.callLabel : null,
+            callbackWhen: typeof rec.callbackWhen === 'string' && rec.callbackWhen ? rec.callbackWhen : undefined,
             disableClose: false,
         }, { answered: rec.state === 'connected', quiet: true });
         return true;
