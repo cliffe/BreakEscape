@@ -918,7 +918,9 @@ function unlockDoor(doorSprite, roomData) {
 
     // TODO: Implement unlock animation/effect
 
-    // Open the door
+    // Open the door, unless it is already open (an NPC opened it first: openProppedDoor
+    // unlocks every sprite into a room, one of them already gone). Strict tests only.
+    if (props.open === true || doorSprite.active === false) return;
     openDoor(doorSprite);
 }
 
@@ -936,6 +938,9 @@ function openDoor(doorSprite, opts = {}) {
     // Wait for game scene to be ready before proceeding
     // This prevents crashes when called immediately after minigame cleanup
     const finishOpeningDoor = () => {
+        // Already open (or its sprite gone): a second open builds no second animated door and
+        // emits no second event. Strict tests: a fake sprite may carry no `active` field.
+        if (props.open === true || doorSprite.active === false) return;
         // A gate opens through door-gates.js only: this destroys the sprite for good
         if (window.doorGates?.isGate?.(doorSprite)) {
             // unlockDoor/openDoor on a gate does nothing: it opens through door-gates.js only
@@ -995,6 +1000,8 @@ function openDoor(doorSprite, opts = {}) {
         
         // Process door sprites after room is ready
         const processRoomDoors = () => {
+            // Another open finished while this one waited for the room
+            if (props.open === true || doorSprite.active === false) return;
             console.log('Processing room doors after load');
 
             // The room just loaded may have adopted this sprite into a gate (it was an ordinary
@@ -1149,6 +1156,134 @@ export function openDoorForNpc(doorSprite, npcId, opts = {}) {
     return true;
 }
 window.openDoorForNpc = openDoorForNpc;
+
+// ---------------------------------------------------------------------------------------------
+// An NPC opens a closed room to reach a need source (needs system, window.openRoomForNpc).
+// ---------------------------------------------------------------------------------------------
+
+// Doorway state, keyed by the room pair so both twin sprites of a doorway share an entry.
+// Stage 1a holds only the NPC's claim; the player's stamp and pre-load arrive in stage 1b.
+// Entry: { playerAt, preLoad, npcClaim }. Entries are cleared in a finally (the claim).
+export const doorwayOps = new Map();
+export function doorwayKey(props) {
+    return [props?.roomId, props?.connectedRoom].sort().join('|');
+}
+
+export const NPC_DOOR_SOUND_NEAR_PX = 96;
+export const NPC_DOOR_SOUND_FAR_PX = 384;
+export const NPC_DOOR_SOUND_VOLUME = 0.9;
+export const NPC_DOOR_ONSCREEN_MIN = 0.3;
+
+/**
+ * Pure: the volume of an NPC's door-open sound. Heard from a doorway room it follows the gate
+ * falloff (full to 96 px, silent from 384 px); on screen it plays at no less than
+ * NPC_DOOR_ONSCREEN_MIN. The larger of the two; 0 means silent.
+ */
+export function npcDoorSoundVolume({ distancePx, inDoorwayRoom = false, onScreen = false } = {}) {
+    let v = 0;
+    const d = Number(distancePx);
+    if (inDoorwayRoom && Number.isFinite(d)) {
+        if (d <= NPC_DOOR_SOUND_NEAR_PX) v = NPC_DOOR_SOUND_VOLUME;
+        else if (d < NPC_DOOR_SOUND_FAR_PX) {
+            v = NPC_DOOR_SOUND_VOLUME * (NPC_DOOR_SOUND_FAR_PX - d) / (NPC_DOOR_SOUND_FAR_PX - NPC_DOOR_SOUND_NEAR_PX);
+        }
+    }
+    if (onScreen) v = Math.max(v, NPC_DOOR_ONSCREEN_MIN);
+    return v;
+}
+
+/** Pure: which of lock_interact_1..4 an NPC's open plays, 0-3 (32-bit FNV-1a over npcId|roomId). */
+export function npcDoorSoundIndex(npcId, roomId) {
+    const str = `${npcId}|${roomId}`;
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0) % 4;
+}
+
+function playNpcDoorSound(doorSprite, npcId) {
+    try {
+        const props = doorSprite.doorProperties;
+        const side = props.direction === 'east' || props.direction === 'west';
+        const cx = (props.worldX ?? doorSprite.x) + (side ? (props.direction === 'east' ? 16 : -16) : 0);
+        const cy = props.worldY ?? doorSprite.y;
+        const room = window.currentPlayerRoom || window.lastPlayerRoom;
+        const inDoorwayRoom = !!room && (room === props.roomId || room === props.connectedRoom);
+        let distancePx = Infinity;
+        const p = window.player;
+        if (inDoorwayRoom && p) distancePx = Math.hypot((p.x ?? 0) - cx, (p.y ?? 0) - cy);
+        const view = (gameRef?.cameras?.main || window.game?.scene?.getScene?.('default')?.cameras?.main)?.worldView;
+        const onScreen = !!view && cx >= view.x && cx <= view.x + view.width && cy >= view.y && cy <= view.y + view.height;
+        const volume = npcDoorSoundVolume({ distancePx, inDoorwayRoom, onScreen });
+        if (volume <= 0) return null;
+        const key = `lock_interact_${npcDoorSoundIndex(npcId, props.connectedRoom) + 1}`;
+        if (typeof window.playUISound === 'function') window.playUISound('door_release', { key, volume });
+        else window.soundManager?.play?.(key, { volume });
+        return { key, volume };
+    } catch (e) { /* a sound never breaks a door */ return null; }
+}
+
+// The door's gate test, wherever it shows up: its own flag, a registered group, or a group at the doorway.
+function npcDoorIsGate(doorSprite) {
+    const props = doorSprite.doorProperties;
+    return !!(props.gate || window.doorGates?.isGate?.(doorSprite)
+        || window.doorGates?.groupAtPosition?.(props.worldX ?? doorSprite.x, props.worldY ?? doorSprite.y, props.direction));
+}
+
+const doorIsOpen = (s) => s.doorProperties?.open === true || s.active === false;
+
+/**
+ * An NPC opens a closed, unlocked, ungated, single-step room's door so the room loads, then
+ * opens the door. Resolves { ok, why }: ok with 'opened', 'already_open'; not ok with 'locked',
+ * 'step', 'gate', 'server', 'load', 'no_door'. Reuses loadRoomBehindDoor and openDoorForNpc.
+ * (Stage 1a: the player-defer step arrives in stage 1b.)
+ */
+export async function openRoomForNpc(doorSprite, npcId) {
+    const props = doorSprite?.doorProperties;
+    if (!props) return { ok: false, why: 'no_door' };
+    // 1. already open
+    if (doorIsOpen(doorSprite)) return { ok: true, why: 'already_open' };
+    const room = props.connectedRoom;
+    // 2. refusals before any request
+    if (props.locked !== false) return { ok: false, why: 'locked' };
+    if (props.secondStep || window.gameScenario?.rooms?.[room]?.secondStep) return { ok: false, why: 'step' };
+    if (npcDoorIsGate(doorSprite)) return { ok: false, why: 'gate' };
+
+    // 4. claim the doorway
+    const key = doorwayKey(props);
+    let entry = doorwayOps.get(key);
+    if (!entry) { entry = { playerAt: 0, preLoad: null, npcClaim: null }; doorwayOps.set(key, entry); }
+    if (entry.npcClaim) {
+        try { await entry.npcClaim; } catch (e) { /* the first caller's failure is its own */ }
+        if (doorIsOpen(doorSprite)) return { ok: true, why: 'already_open' };
+    }
+    const run = (async () => {
+        // 5. handshake, always, even for a loaded room
+        const pre = await loadRoomBehindDoor(doorSprite, room, { skipLoad: !!window.rooms?.[room] });
+        if (pre.sent && !pre.response?.success) return { ok: false, why: 'server' };
+        if (!window.rooms?.[room]) return { ok: false, why: 'load' };
+        // 6. the far room may have adopted the sprite into a gate
+        if (npcDoorIsGate(doorSprite)) return { ok: false, why: 'gate' };
+        // 7. (stage 1b) test hold point after_handshake
+        // 8. open
+        if (!openDoorForNpc(doorSprite, npcId)) {
+            return doorIsOpen(doorSprite) ? { ok: true, why: 'already_open' } : { ok: false, why: 'no_door' };
+        }
+        // 9. sound
+        playNpcDoorSound(doorSprite, npcId);
+        return { ok: true, why: 'opened' };
+    })();
+    entry.npcClaim = run;
+    try {
+        return await run;
+    } finally {
+        // 10. clear the claim if it is still this call's
+        if (entry.npcClaim === run) entry.npcClaim = null;
+    }
+}
+window.openRoomForNpc = openRoomForNpc;
 
 // Function to remove the matching door sprite from the connected room
 function removeMatchingDoorSprite(roomId, fromRoomId, direction, doorWorldX, doorWorldY) {

@@ -1,0 +1,118 @@
+{
+  "scenario_id": "test_needs_open_room",
+  "scenario_name": "Test: NPCs open a closed room",
+  "scenario_brief": "TEST: NPCs open a closed room\n\nThrowaway engine test. The office has a kitchen to the north (shut, not locked), a pantry to the east behind a gate, and a store to the south (locked with a key). Each holds a fridge. Nothing to solve.",
+  "endGoal": "Demo only: watch the staff.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "office",
+  "startPosition": { "x": 5, "y": 6 },
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "globalVariables": {
+    "office_snacks_off": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "watch_the_door",
+      "title": "Watch the staff",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "see_kitchen_opened", "title": "Someone opens the kitchen door to reach the fridge", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [],
+
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Open-Plan Office",
+      "connections": { "north": "kitchen", "east": "pantry", "south": "store" },
+      "doors": [
+        { "connectedRoom": "pantry", "direction": "east",
+          "gate": { "openFor": [], "openRadius": 56, "holdMs": 2500 } }
+      ],
+      "objects": [
+        {
+          "type": "key",
+          "id": "store_key",
+          "name": "Store key",
+          "takeable": true,
+          "opens_lock": "store_key",
+          "keyPins": [30, 45, 35, 50],
+          "observations": "A small brass key labelled STORE."
+        }
+      ]
+    },
+
+    "kitchen": {
+      "type": "room_office",
+      "door_sign": "Kitchen",
+      "connections": { "south": "office" },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "kitchen_fridge",
+          "name": "Kitchen fridge",
+          "sprite": "qdc_fridge1",
+          "position": { "x": 5, "y": 1 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The kitchen fridge.",
+          "affordance": { "satisfies": "hunger", "restores": 80, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "eat_snack" }
+        }
+      ]
+    },
+
+    "pantry": {
+      "type": "room_office",
+      "door_sign": "Pantry",
+      "connections": { "west": "office" },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "pantry_fridge",
+          "name": "Pantry fridge",
+          "sprite": "qdc_fridge1",
+          "position": { "x": 5, "y": 1 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The pantry fridge.",
+          "affordance": { "satisfies": "hunger", "restores": 80, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "eat_snack" }
+        }
+      ]
+    },
+
+    "store": {
+      "type": "room_office",
+      "door_sign": "Store",
+      "locked": true,
+      "lockType": "key",
+      "requires": "store_key",
+      "keyPins": [30, 45, 35, 50],
+      "connections": { "north": "office" },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "store_fridge",
+          "name": "Store fridge",
+          "sprite": "qdc_fridge1",
+          "position": { "x": 5, "y": 1 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The store fridge.",
+          "affordance": { "satisfies": "hunger", "restores": 80, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "eat_snack" }
+        }
+      ]
+    }
+  }
+}
