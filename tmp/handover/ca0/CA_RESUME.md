@@ -2407,3 +2407,4 @@ Next: plan reviews (opus55 R1–R3, Sonnet R4+, ≤5, plans rewritten standalone
 - 2 Dec: ca20 build run 3: failures fixed ca6c96242 (both test bugs), E2 c5c26bd3b, E3+schema docs 407e594ca, handover b9760f58a. Run 4 launched (schema rest, test_ops_wifi_panel, ca20 scenario/ink, fixtures, suites, live 1-12).
 - 2 Dec: ca20 build run 4: schema a67aefe86, test_ops_wifi_panel 3ebf5665d, ink+routes ea3fb33ac (r1-r9 pass), handover 3015c23e5. Run 5 launched: scenario splice + static checks + fixtures only; run 6 = suites + live 1-12.
 - 2 Dec: ca16 build run 3: validator test fixed 0aa4c1bcc (block arg bug), render partial, handover 188cb7709. Run 4 launched: splice + ink + static checks only; run 5 = render check, suites, live.
+- 2 Dec: ca20 build run 5: only room copy cd8bc7249 + research handover. Rulings: keep baked tables; Kofi stand-in chidi_okeke; ambient lines -> chatter pools (37 voiced stays). Run 6 launched (splice in 3 chunks + static checks + fixtures).
