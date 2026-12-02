@@ -11,7 +11,7 @@ Ollie Baird: Morning. Or whatever it is. Tea's in the kitchen, plants are by the
 === hub ===
 { sc6_test_note_sent:
     {stopping:
-    - Ollie Baird: I've pinned the test note by the kettle. Next quarter I'm reading the sender first.
+    - Ollie Baird: Clicked it, obviously. I've pinned the test note by the kettle, so nobody else feels daft.
     - Ollie Baird: Back again? The kettle's just boiled.
     }
 - else:
