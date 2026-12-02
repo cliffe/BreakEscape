@@ -1,13 +1,13 @@
 // Fixture A, "Open evening" (deduction plan §9.2, §7.1, §7.4): Helen Venn, independent researcher.
-// A suspect. Her own words grant nothing. Two extra topics, both from §9.2: `code` (gated on her coat's
-// cell and `not ded_a_ally_lost`; it gives the archive code and sets nothing) and `lectures` (flavour,
+// A suspect. Her own words grant nothing. Two extra topics, both from §9.2: `code` (gated on `a_in_cloakroom`, the
+// same event as Okafor's `advice` (KA-R4-2), and `not ded_a_ally_lost`; it gives the archive code and sets nothing) and `lectures` (flavour,
 // no fact). Tone parity: one warm line (start), one guarded line (small talk), the same shape and
 // register as the other four guests. Accusing her loses her help whatever her truth (lose_ally), so
 // reading `ded_a_ally_lost` names nobody. Resting point: hub.topics, re-entered through `hub`.
 VAR deduction_verdict_ded_a_venn = ""
 VAR deduction_outcome_ded_a_venn = ""
 VAR deduction_decidable_ded_a_venn = false
-VAR se_intel_a_venn_carry_1 = false
+VAR a_in_cloakroom = false
 VAR ded_a_ally_lost = false
 
 === start ===
@@ -24,7 +24,7 @@ Helen Venn: Hello. You look like someone with a budget. No? Pity. Have a canapé
 
 = topics
 + {deduction_verdict_ded_a_venn == ""} [How are you finding the evening?] -> small_talk
-+ {se_intel_a_venn_carry_1 and not ded_a_ally_lost} [I saw your coat in the cloakroom.] -> code
++ {a_in_cloakroom and not ded_a_ally_lost} [I've been in the cloakroom.] -> code
 + {deduction_verdict_ded_a_venn == ""} [What are the Society's lectures like?] -> lectures
 + {deduction_verdict_ded_a_venn == ""} [Accuse Venn. There is no taking this back.] -> accuse
 + [Leave it there.] -> leave
@@ -35,8 +35,8 @@ Helen Venn: I never sit near the bookcases, mind. The draught off those windows 
 -> hub.topics
 
 === code ===
-Helen Venn: You've been through my coat? Fine. The archive code is 2291.
-Helen Venn: Put everything back where you found it. I sewed that lining myself.
+Helen Venn: Then you'll have seen the note behind the ticket rack. Save yourself the squint: 2291.
+Helen Venn: Don't tell the attendant I helped. I'd like to keep my free canapés.
 -> hub.topics
 
 === lectures ===

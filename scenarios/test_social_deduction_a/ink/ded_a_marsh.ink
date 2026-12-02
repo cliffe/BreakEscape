@@ -49,17 +49,17 @@ Imogen Marsh: A shelf mark with no shelf. The catalogue swears it's on the secon
 === ask_favour ===
 ~ marsh_asked = true
 { has_marsh_phone:
-    Imogen Marsh: Would you? Is that my phone? It is! I left it on a hook in the cloakroom.
-    Imogen Marsh: Hand it over and I'll tell you a secret about the sanctum. A small one, but true.
+    Imogen Marsh: Oh, bless you, that's my phone! It was on a hook in the cloakroom, and I'd have lost a week looking for it.
+    Imogen Marsh: Hand it over and I'll tell you a secret about the sanctum. Small, but true. I do keep my lists.
 - else:
-    Imogen Marsh: Would you? My phone is on a hook in the cloakroom and the attendant has gone home.
-    Imogen Marsh: Fetch it for me and I'll tell you a secret about the sanctum. A small one, but true.
+    Imogen Marsh: Would you? My phone's on a hook in the cloakroom, and the attendant has gone home. I'd have lost a week looking.
+    Imogen Marsh: Fetch it and I'll tell you a secret about the sanctum. Small, but true. I do keep my lists.
 }
 -> hub.topics
 
 === favour_done ===
 Narrator: You hand the phone over. #deduction_favour
-Imogen Marsh: Thank you. As promised: that sanctum door takes no key. It opens by arrangement, or not at all.
+Imogen Marsh: Saved my evening. Here's your secret, filed under oddities: that sanctum door takes no key. It opens by arrangement, or not at all.
 -> hub.topics
 
 === accuse ===

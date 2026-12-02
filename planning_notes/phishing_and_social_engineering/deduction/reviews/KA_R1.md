@@ -657,3 +657,13 @@ All of these can be fixed in the text, except KA-R4-1.
 
 KA-R3-1, KA-R3-2 and KA-R3-3 are fixed, and KA-R3-4 is accepted by design. DL6, DL8 and the validator are
 clean.
+
+## Round 4 outcomes
+
+- **KA-R4-1 (major): decided: plan amended.** The orchestrator, as plan owner, accepts the post-archive timing. No fixture change. Queued in `PLAN_OWNER_QUEUE.md` (§9.2 lines 4654-4657, 4818-4821, 4845); T0-A bridges cover the coats-skipped route.
+- **KA-R4-2: fixed.** Venn's `code` choice now gates on `a_in_cloakroom and not ded_a_ally_lost` (`ded_a_venn.ink:27`), so both cloakroom choices key on the same event. Her `se_intel_a_venn_carry_1` VAR is dropped from the ink (the scenario still declares it for the coat cell). Okafor's gate is unchanged.
+- **KA-R4-3: fixed.** Okafor's `advice` points forward to the archive badge log (`ded_a_okafor.ink:50-51`); true, opens nothing, names no guest.
+- **KA-R4-4: fixed.** Marsh and Delacroix asks and hand-overs use the review's voiced rewrites. Same mechanics (2 variants of 2 lines, `#deduction_favour`, "a secret about the sanctum", "Small, but true"), same length band, every line under 30 words. Delacroix's tip is now an echo of his ask ("Settle every account").
+- Changed choice text: Venn's `code` choice "I saw your coat in the cloakroom." became "I've been in the cloakroom." No other choice text changed. Knot, cell and global names are stable.
+- Proof: validator `--strict-social --no-graph` 0 errors, 4 warnings; ink compiled (9 of 9); dialoguelint "Totals by rule: none"; inkcheck and loopcheck clean for Okafor, Venn, Marsh (phone and not) and Delacroix (catalogue, and closed).
+- Blind read (fresh sonnet, not told the truth): guessed Okafor 60 and Delacroix 55 (Okafor guilty, Delacroix not), Venn 35, Marsh 25, Ishikawa 25. No clean tell; Marsh, the other guilty guest, read as the most innocent. Marsh and Delacroix are distinct. Noted but not in scope: the shared leave and "You've got it wrong." lines across guests.

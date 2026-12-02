@@ -2,8 +2,8 @@
 // A suspect. Her own words grant nothing (a suspect's word is never a clue). Tone parity: one warm
 // line (start), one guarded line (her work), the same shape and register as the other four guests.
 // `advice` (KA-R2-3): once her want is on the board, the player has been in the cloakroom
-// (`a_in_cloakroom`, the same moment as Venn's `code`, KA-R3-1) and before a verdict on her, she says
-// where the archive code is kept. True and useful, it grants and opens nothing (the cloakroom stays locked), and
+// (`a_in_cloakroom`, the same moment as Venn's `code`, KA-R3-1) and before a verdict on her, she warns
+// that the archive keeps a badge log (KA-R4-3, forward-looking). True and useful, it grants and opens nothing, and
 // it mirrors Venn's `code`, so "volunteers help" does not track guilt.
 // The accusation reaction has both arms in her voice. Resting point: hub.topics, re-entered through
 // `hub`, which says a fresh line first (dialoguelint blank-reentry).
@@ -47,8 +47,8 @@ Dr Ifeoma Okafor: Every account of it stops mid-sentence. Scholars find that cha
     -> hub.topics
 
 === advice ===
-Dr Ifeoma Okafor: Who isn't? I asked to see the archive and was told no. Then the attendant tucked tonight's code behind the cloakroom ticket rack.
-Dr Ifeoma Okafor: In plain sight, too. Honestly, the security here is a scandal.
+Dr Ifeoma Okafor: Who isn't? I asked to see the archive and was told no. Apparently the badge log in there records every pass, guests included.
+Dr Ifeoma Okafor: Which rather spoils the romance of a locked room. Honestly, the security here is a scandal.
 -> hub.topics
 
 === accuse ===

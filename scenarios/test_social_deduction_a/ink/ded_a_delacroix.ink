@@ -54,17 +54,17 @@ Luc Delacroix: Once, a sermon nobody could read aloud. I sold it three times. It
 === ask_favour ===
 ~ delacroix_asked = true
 { has_delacroix_catalogue:
-    Luc Delacroix: Would you? Is that my catalogue? It is! I left it on a shelf in the cloakroom.
-    Luc Delacroix: Hand it over and I'll tell you a secret about the sanctum. A small one, but true.
+    Luc Delacroix: Ah, my catalogue, c'est ça! I left it on the hat shelf in the cloakroom, between two umbrellas.
+    Luc Delacroix: Hand it over and I'll tell you a secret about the sanctum. Small, but true. A bookseller always settles his account.
 - else:
-    Luc Delacroix: Would you? My sale catalogue is on a shelf in the cloakroom and the attendant has gone home.
-    Luc Delacroix: Fetch it for me and I'll tell you a secret about the sanctum. A small one, but true.
+    Luc Delacroix: Would you? My sale catalogue is on the hat shelf in the cloakroom, and the attendant has fled.
+    Luc Delacroix: Bring it, and I'll tell you a secret about the sanctum. Small, but true. A bookseller always settles his account.
 }
 -> hub.topics
 
 === favour_done ===
 Narrator: You hand the catalogue over. #deduction_favour
-Luc Delacroix: Thank you. As promised: nobody comes back out of the sanctum to ask questions. Settle every account before you go in.
+Luc Delacroix: Merci. Here is your secret: nobody comes back out of the sanctum to ask questions. Settle every account before you go in.
 -> hub.topics
 
 === accuse ===
