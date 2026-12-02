@@ -878,6 +878,19 @@ test('m3. a handle the cap settled timeout that then really opens: onLateOpen an
     assert.ok(s2._gridWake);
 });
 
+test('Nm1. a handle that timed out before reset() and then really opens neither announces nor wakes', () => {
+    const w = makeOpenRoomWorld();
+    const sys = w.start(NPCNeedsSystem);
+    const h = toDoor(w, sys);
+    w.settle(h, 'timeout');
+    w.step(sys, 2);
+    sys.reset(OPEN_ROOM_SEED);
+    h.lateOpen = { why: 'opened', openedAt: sys.clockMs, seqAtOpen: w.grid() };
+    sys.onLateOpen(h);
+    assert.equal(w.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0, 'no announce after reset');
+    assert.equal(sys._gridWake, null, 'no wake after reset');
+});
+
 test('n4. reset() inside the grid wait does not announce npc_opened_room', () => {
     const w = makeOpenRoomWorld();
     const sys = w.start(NPCNeedsSystem);

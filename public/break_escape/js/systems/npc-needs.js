@@ -731,6 +731,7 @@ export class NPCNeedsSystem {
         this._exPlayed.clear();
         this._openHandles.clear();
         this._handleMeta.clear();
+        this._lateMeta = new WeakMap(); // a pre-reset late open must not wake or announce
         this._gridWake = null;
         this._roomCool.clear();
         this._rings.clear();
