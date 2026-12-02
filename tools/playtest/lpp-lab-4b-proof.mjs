@@ -25,7 +25,8 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });
 const errs = [];
 page.on('pageerror', e => errs.push(String(e).slice(0, 300)));
 const ttsReqs = [];
-page.on('request', r => { const u = r.url(); if (/\/tts(\b|\?|$)/.test(u)) { let npc = null; try { npc = JSON.parse(r.postData() || '{}').npc_id; } catch (e) {} ttsReqs.push({ npc, method: r.method(), url: u.slice(-50) }); } });
+page.on('request', r => { const u = r.url(); if (/\/tts(\b|\?|$)/.test(u)) { let npc = null, txt = null; try { const b = JSON.parse(r.postData() || '{}'); npc = b.npc_id; txt = (b.text || '').slice(0, 50); } catch (e) {} ttsReqs.push({ npc, text: txt, method: r.method(), status: null, ct: null }); } });
+page.on('response', async resp => { const u = resp.url(); if (/\/tts(\b|\?|$)/.test(u)) { const last = ttsReqs[ttsReqs.length - 1]; if (last && last.status == null) { last.status = resp.status(); try { last.ct = resp.headers()['content-type'] || null; } catch (e) {} } } });
 await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
 await page.goto(`http://127.0.0.1:${port}/break_escape/games/${gid}?skip_resume=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForFunction(() => window.gameScenario && window.rooms && window.__test && window.player?.body && window.npcNeedsSystem, null, { timeout: 90000 });
@@ -324,8 +325,10 @@ if (mode.startsWith('barks')) {
     if (socketArg === 'off') {
         check('lw_snack_machine_off_ever true (off run)', out.globalsEnd.lw_snack_machine_off_ever === true, out.globalsEnd);
         check('lw_staff_lured_kitchen true (a staffer was lured)', out.globalsEnd.lw_staff_lured_kitchen === true, out.globalsEnd);
-        const voicedNpcs = new Set(out.ttsRequests.map(r => r.npc));
-        check('each NPC bark produced a /tts request', NPCS.every(n => voicedNpcs.has(n)), { voicedNpcs: [...voicedNpcs], ttsCount: out.ttsRequests.length });
+        const servedNpcs = new Set(out.ttsRequests.filter(r => r.status === 200 && /audio/.test(r.ct || '')).map(r => r.npc));
+        const reqNpcs = new Set(out.ttsRequests.map(r => r.npc));
+        check('each NPC bark produced a /tts request', NPCS.every(n => reqNpcs.has(n)), { reqNpcs: [...reqNpcs], ttsCount: out.ttsRequests.length });
+        check('each NPC bark /tts served cached audio (200, audio/*)', NPCS.every(n => servedNpcs.has(n)), { servedNpcs: [...servedNpcs], ttsRequests: out.ttsRequests });
         if (flag === 'p2first') check('hampshire: no door_opened_by_npc (player had opened P2)', !barkByNpc.hampshire[0].doorByNpc, { door: barkByNpc.hampshire[0].doorByNpc });
     }
 }
