@@ -24,6 +24,25 @@ ActiveSupport::TestCase.set_fixture_class(
 )
 ActiveSupport::TestCase.fixtures :break_escape_missions, :break_escape_demo_users
 
+# Parallel workers, opt-in (the train check sets BE_TEST_WORKERS; owner's yes, 1 Dec 2026). Rails gives
+# worker n its own database, "<test db>-<n>", and on every run drops, re-creates and loads the schema into
+# it. That is allowed for break_escape_test-<n> only: anything but the plain test database as the base
+# stops the run before a worker starts. PARALLEL_WORKERS (Rails' own switch) is refused so nobody turns
+# this on by accident. Unset or 1: one process on break_escape_test, as before.
+if ENV["PARALLEL_WORKERS"]
+  abort "test_helper: PARALLEL_WORKERS is not used here; set BE_TEST_WORKERS (2-16) for parallel workers"
+end
+be_test_workers = ENV.fetch("BE_TEST_WORKERS", "1").to_i
+if be_test_workers > 1
+  base_db = ActiveRecord::Base.connection_db_config
+  unless Rails.env.test? && base_db.adapter == "postgresql" && base_db.database == "break_escape_test" && be_test_workers <= 16
+    abort "test_helper: BE_TEST_WORKERS=#{be_test_workers} refused: parallel workers need RAILS_ENV=test on the " \
+          "postgresql database break_escape_test and at most 16 workers (got #{Rails.env}, " \
+          "#{base_db.adapter} #{base_db.database})"
+  end
+  ActiveSupport::TestCase.parallelize(workers: be_test_workers)
+end
+
 # Reload configuration after setting ENV variable
 BreakEscape.configure do |config|
   config.standalone_mode = true
