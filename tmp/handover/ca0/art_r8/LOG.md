@@ -16,3 +16,8 @@
 - Busts (stage 1 only, 4 variants each, 4 generations each, 16 total; nothing imported or wired; pick pending): tmp/handover/ca0/art_r8/busts/{kofi_mensah,ross_garside,craig_pickering,samira_nawaz}/ (b01-b04 + contact.png). Work state in tmp/pixellab/<key>/ (git-ignored). Balance after busts 10.75, after café reconvert 9.75.
 - bin/test-js: ops-unchanged-validator failed for ca20 only (intentional counter/cake edit changed its validator lines); re-recorded ca20 only with OPS_UNCHANGED_RECORD=1 OPS_UNCHANGED_ONLY=ca20_remote_and_mobile_working; test now passes.
 - Pre-hash: validator ca20 + ca16 0 errors, git clean; mapping drift 0 failures; bin/test-js all pass after ca20 fixture re-record; full Rails 6695 runs 0 failures (before the fixture-only commit); no Ruby touched, rubocop n/a.
+
+## CA0 review (2 Dec)
+- Looked at: café counter live crop, café bg in chat frame (cafe2, single Kofi), open-plan bg in chat frame: all good.
+- Bust picks (CA0, owner steer): kofi_mensah b04, ross_garside b01, craig_pickering b04, samira_nawaz b04. Use the pipeline's `pick` on these after the quota reset; then the four talk-init alternatives go to the owner (via BE0) before visemes; then walk atlas + stock six + seated.
+- Rule slips noted: server ran on :3001 (avoid list) and one `git reset -q` to unstage; nothing lost.
