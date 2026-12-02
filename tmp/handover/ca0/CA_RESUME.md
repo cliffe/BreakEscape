@@ -2494,3 +2494,9 @@ RUNNING (await notifications; don't duplicate):
 Later: Sofia lines dialogue review -> TTS once owner answers ca16 voices; ca13 build after owner Q2; trailer r8 verdicts pending.
 Browser rule: max 2 CA0 browsers; count by parent cmdline matching b-ca02-hint|ca16|ca20|ad8eaaeb; ignore others' (3374098 is a bash shell, not a browser).
 - ca20 final Haiku runs: nothing ran (context out after ~60 min browser wait). 12c CLOSED by CA0: unreachable in play (Carry on card only at training-room kiosk; dud fires 6 s after Jun sits in cafe; guarded by !trap_done anyway). Sonnet launched: R2 minors m1,m2,m3,m4,m6 + live (a) porch missed call, (b) reload in connected call + guest AP click; voiced-line change (m4) listed for dialogue review/TTS by CA0.
+
+## Append 2026-12-02 (after SNAPSHOT 12)
+- ca16 step e FINAL: all live steps PASS (std box, n5 after 0deb19459, p4, h4_60). BUILD_HANDOVER line-240 fix 15b401818.
+- ca02: full train GREEN on cf3d28bea (docs a8ecc5465 on top). Hash SENT to BE0 (lands first). Q2 sentences held in q2_optional_sentences.patch. Flake: AvatarSwapTest sprite-restore ENOENT race (told BE0). Never export TRAIN_CHECK_TIER.
+- ca16: merged main → a17f7768a (b-ca16-r2), mapdrift 0. Dirty dungeon_graph copies in b-ca16-r2 tmp/delete/ca16_dirty_dg/. Sonnet train-check agent RUNNING (af398b8d61924ca00); on GREEN send BE0 the hash + LANDING_NOTES (row 317, reseed, sealed-box).
+- ca20: Sonnet agent a041940c6cec81c61 still RUNNING (R2 minors + live runs, then R3 delta, merge main, hash).
