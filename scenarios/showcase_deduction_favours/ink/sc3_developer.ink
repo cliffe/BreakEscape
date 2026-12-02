@@ -1,4 +1,4 @@
-// SC3 "Hot Desk": Dario Pike, freelance developer (an asker, the guilty member). Per SC3_CASE_SHEET.md 11.1, 11.2.
+// SC3 "Hot Desk": Dario Pike, freelance developer (an asker). Per SC3_CASE_SHEET.md 11.1 and 11.2.
 // Identical shape to Halloway's. The code 4417 is said only inside { sc3_developer_asked: } blocks. His
 // reward (the IT cupboard door, the tip) comes from the server, not from ink.
 VAR deduction_closed = false
@@ -10,11 +10,11 @@ VAR sc3_developer_asked = false
 VAR sc3_has_charger_box = false
 
 === start ===
-Dario Pike: Hi. Headphones are on, but I can still hear you. Mostly.
+Dario Pike: Hi. Headphones are on, but I can still hear you. Mostly. Wave if it's important.
 -> hub.topics
 
 === hub ===
-Dario Pike: Oh, hello again. Build's running, so I'm all yours.
+Dario Pike: Oh, hello again. The build's running, so I'm all yours for about four minutes.
 -> topics
 
 = topics
@@ -31,35 +31,35 @@ Dario Pike: Rule of mine: what's not on my desk is not my problem.
 -> hub.topics
 
 === ask_own ===
-Dario Pike: A game, at weekends. You run a lighthouse and keep the ships off the rocks. Sounds easy. It isn't.
-Dario Pike: Nobody has finished it yet, including me.
+Dario Pike: A game, at weekends. You keep a lighthouse and steer ships off the rocks. Sounds relaxing. It isn't.
+Dario Pike: Nobody has finished it yet. Including me, and I wrote it.
 -> hub.topics
 
 === ask_favour ===
 ~ sc3_developer_asked = true
-Dario Pike: Now you mention it, yes. My charger is in locker 3. It never latches properly. #set_global:sc3_developer_asked:true
+Dario Pike: Now you mention it, yes. My charger's still in locker 3. The latch never catches. #set_global:sc3_developer_asked:true
 { sc3_has_charger_box:
-    Dario Pike: Oh, you've got it already. Hand it over and I'll open the IT cupboard for you. The forum's admin console is in there.
+    Dario Pike: Oh, you've got it already! Hand it over and I'll open the IT cupboard. The forum's admin console lives there.
 - else:
-    Dario Pike: Fetch it and I'll open the IT cupboard for you. The forum's admin console is in there.
+    Dario Pike: Bring it back and I'll open the IT cupboard for you. The forum's admin console lives there.
 }
 { sc3_developer_asked:
-    Dario Pike: Locker room code is 4417. Lockers are along the back wall.
+    Dario Pike: The locker-room code is 4417. The lockers are along the back wall.
 }
 -> hub.topics
 
 === code_again ===
 { sc3_developer_asked:
-    Dario Pike: 4417. Four, four, one, seven. Easy to remember, hard to forget.
+    Dario Pike: 4417. Four, four, one, seven. Like a bad PIN, which it is.
 }
 -> hub.topics
 
 === favour_done ===
 Narrator: You hand it over. #deduction_favour
-Dario Pike: Cheers. Careful with that one, it's precious cargo. Don't shake it.
-Dario Pike: The IT cupboard's open now. Go and have a look at that console.
+Dario Pike: Cheers! Careful with that one, it's precious cargo. Don't shake it.
+Dario Pike: The IT cupboard's open now. I buzzed it from my phone. Go and say hello to that console.
 -> hub.topics
 
 === leave ===
-Dario Pike: Right. Back to the build. #exit_conversation
+Dario Pike: Right. Back to the build. Fingers crossed. #exit_conversation
 -> hub.topics

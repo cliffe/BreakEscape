@@ -1,4 +1,4 @@
-// SC3 "Hot Desk": Wren Halloway, community manager (an asker, clear). Per SC3_CASE_SHEET.md 11.1 and 11.2.
+// SC3 "Hot Desk": Wren Halloway, community manager (an asker). Per SC3_CASE_SHEET.md 11.1 and 11.2.
 // Warm line, guarded line, one warm topic. Her favour (the spare keycard) has the same shape as Pike's.
 // The locker-room code is said only inside { sc3_manager_asked: } blocks; the guest card only inside
 // { sc3_keycard_returned: }. The ~ and the tagged line share a beat.
@@ -13,11 +13,11 @@ VAR sc3_has_spare_keycard = false
 VAR sc3_keycard_returned = false
 
 === start ===
-Wren Halloway: Welcome to Quayside Works. Day member, yes? Take any desk that isn't covered in someone's cables.
+Wren Halloway: Welcome to Quayside Works! Day member? Take any desk that isn't buried in someone's cables. Cables mean it's claimed.
 -> hub.topics
 
 === hub ===
-Wren Halloway: Back again. The kettle's mine, but you can borrow it.
+Wren Halloway: Back again? The kettle's on. It's always on. I'm not sure it has an off switch.
 -> topics
 
 = topics
@@ -34,39 +34,39 @@ Wren Halloway: I do the booking, not the watching. Shelves look after themselves
 -> hub.topics
 
 === ask_own ===
-Wren Halloway: I want to open a café downstairs. Proper coffee, a long counter, and no one allowed to talk on a call in it.
-Wren Halloway: The landlord says the lease is the hard part. I say the coffee machine is.
+Wren Halloway: A café downstairs. Proper coffee, a long counter, and nobody allowed on a video call at it.
+Wren Halloway: The landlord says the lease is the hard part. I say it's the milk frother.
 -> hub.topics
 
 === ask_favour ===
 ~ sc3_manager_asked = true
-Wren Halloway: Actually, yes. The spare keycard has walked off to lost property again. #set_global:sc3_manager_asked:true
+Wren Halloway: Actually, yes. The spare keycard has wandered off to lost property again. #set_global:sc3_manager_asked:true
 { sc3_has_spare_keycard:
-    Wren Halloway: You've found it already? Hand it over and keep a guest card for the day. It opens the IT cupboard.
+    Wren Halloway: Oh, you've found it already! Hand it over and keep a guest card for the day. It opens the IT cupboard.
 - else:
-    Wren Halloway: Fetch it, and keep a guest card for the day. It opens the IT cupboard, east of the floor.
+    Wren Halloway: Bring it back and you can keep a guest card for the day. It opens the IT cupboard.
 }
 { sc3_manager_asked:
-    Wren Halloway: The locker room code is 4417. Lost property is the crate by the lockers.
+    Wren Halloway: The locker-room code is 4417. Lost property is the crate by the lockers.
 }
 -> hub.topics
 
 === code_again ===
 { sc3_manager_asked:
-    Wren Halloway: It's 4417. I'd write it down, but then everyone would know it.
+    Wren Halloway: It's 4417. I'd write it on the door, but that rather defeats the point.
 }
 -> hub.topics
 
 === favour_done ===
 Narrator: You hand it over. #deduction_favour
 ~ sc3_keycard_returned = true
-Wren Halloway: Thank you. That card has been missing for a week. #set_global:sc3_keycard_returned:true
+Wren Halloway: Thank you! That card has had more adventures this month than I have. #set_global:sc3_keycard_returned:true
 { sc3_keycard_returned:
-    Wren Halloway: Here's the guest card, as promised. Don't lose it. #give_item:keycard
+    Wren Halloway: Here's the guest card, as promised. Guard it with your life, or at least your lanyard. #give_item:keycard
 }
-Wren Halloway: The IT cupboard is east of the floor. Staff only, so don't linger.
+Wren Halloway: The IT cupboard is east of the floor. Staff only, so try to look like staff.
 -> hub.topics
 
 === leave ===
-Wren Halloway: Mind the cables. #exit_conversation
+Wren Halloway: Mind the cables on your way. #exit_conversation
 -> hub.topics

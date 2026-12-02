@@ -11,8 +11,9 @@ VAR deduction_closed = false
 { start > 1:
     -> hub
 }
-Morning. You're in as a day member at Quayside Works. Four members could be running the drop.
-The board on my laptop in the meeting pod holds the Collector profile. Match the records, not the faces.
+Morning. You're signed in as a day member at Quayside Works. Four members could be working the drop.
+My laptop's in the meeting pod. The case file holds the Collector profile. Match the records, not the faces.
+People here will ask you for little favours. They're a friendly lot.
 Don't do favours for anyone you haven't cleared.
 You get one call, and I act on every name you give me. Make it count.
 -> hub.choices
@@ -30,13 +31,13 @@ You get one call, and I act on every name you give me. Make it count.
 + [Talk later.] -> bye
 
 === start_tip ===
-The floor plan on the wall first. Then see what's locked at reception.
+The floor plan on the wall first. Then see what's locked away at reception.
 Your kit has a pick that likes old desk locks. Use it before you owe anyone anything.
 -> hub.choices
 
 === profile ===
 The Collector sits near the post shelf, posts as the drop handle, and signed for the drop parcel.
-All three parts, or it isn't them. Two out of three is a coincidence.
+All three, or it isn't them. Two out of three is just a busy office.
 -> hub.choices
 
 === board ===
@@ -45,10 +46,10 @@ It's all there. Come back when you've read it.
 -> hub.choices
 
 === bye ===
-Right. I'll be here. #exit_conversation
+Right. I'll be here, pretending this coffee is drinkable. #exit_conversation
 -> hub.choices
 
 === after_close ===
-The case is with me now. Good work.
+The case is with me now. Good work today.
 + [Thanks, HaX.] #exit_conversation
     -> after_close

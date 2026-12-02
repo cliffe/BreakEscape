@@ -1,13 +1,13 @@
-// SC3 "Hot Desk": Mabel Osei, bookkeeper (clear). Per SC3_CASE_SHEET.md 11.1. No VARs but deduction_closed;
+// SC3 "Hot Desk": Mabel Osei, bookkeeper. Per SC3_CASE_SHEET.md 11.1. No VARs but deduction_closed;
 // no favour, no tags but #exit_conversation. Her guarded line throws a question back.
 VAR deduction_closed = false
 
 === start ===
-Mabel Osei: Morning. Mind the invoices, please. They're in a particular order, and it's mine.
+Mabel Osei: Morning. Mind the invoices, please. They're in a very particular order, and the order is mine.
 -> hub.topics
 
 === hub ===
-Mabel Osei: Hello again. Is it nearly lunch? My allotment never waits.
+Mabel Osei: Hello again. Is it nearly lunch? The allotment won't water itself.
 -> topics
 
 = topics
@@ -17,7 +17,7 @@ Mabel Osei: Hello again. Is it nearly lunch? My allotment never waits.
 
 === ask_shelf ===
 Mabel Osei: Why do you ask? Has something gone missing?
-Mabel Osei: I only look at the shelf when my stationery's late. Which it usually is.
+Mabel Osei: I only look at the shelf when my stationery's late. Which it always is.
 -> hub.topics
 
 === ask_own ===
@@ -26,5 +26,5 @@ Mabel Osei: This year's is the size of a toddler. I've named it Gerald.
 -> hub.topics
 
 === leave ===
-Mabel Osei: Don't let me keep you. #exit_conversation
+Mabel Osei: Don't let me keep you. Invoices wait for no one. #exit_conversation
 -> hub.topics
