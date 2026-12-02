@@ -15,3 +15,12 @@ Send PEN01 the final plan if E1 changes shape.
 4. Validator: ssid != networks.<id>.wifi.ssid is an ERROR (panel name won't match the join); `open: true` on a network with a psk is an ERROR. Both silent when fields are absent.
 5. Optional: rename AP `open` to `wifiOpen` (`open` is overloaded: doorProperties.open, props.open, row.open).
 Everything else (403, joinView guard, open_wifi_panel, Wi-Fi entry after PEN01's entries, actions[].default, name fallback, section 10 run list) is fine.
+
+## R3 notes (PEN01, 2 Dec, on fc0b540b1)
+
+Lab fine on items 1–5. wifiLinkItem absent in the lab; the lab's door-controller reach keeps its link item. Two gaps in ca20's own wifiLinkItem:false behaviour:
+
+1. Keyed path: the key prompt is the password minigame; its submit calls `links.join(this.join.apId, key)` with no data (minigames/password/password-minigame.js:1381). A keyed AP with wifiLinkItem:false would still open the network view. Fix: inside join(), look the flag up from the AP's own sprite/scenario object by apId; keep join's signature and password-minigame.js unchanged. The network-links test must use the real password-minigame submit, not a direct join(apId, key, data).
+2. Reload: networkLinks.restoreHandles() (network-links.js:210-222) rebuilds a `network_link` tray item for every held foothold missing from the tray; a wifiLinkItem:false foothold has none, so a reload grows a "Network link" item (maybe null id). capture-log-model.js:34 linkNames reads those too. Fix: skip footholds with no itemId or whose source AP has wifiLinkItem:false; assert in a reload test. The day-two "no link item after any join" check includes a reload.
+
+Keep the click-parity live run against main.
