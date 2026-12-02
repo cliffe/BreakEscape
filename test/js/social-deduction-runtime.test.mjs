@@ -59,7 +59,7 @@ const settle = async (n = 8) => { for (let i = 0; i < n; i++) await tick(); };
 function spyDispatcher() {
     const d = new Dispatcher();
     d.calls = [];
-    for (const m of ['on', 'off', 'once']) {
+    for (const m of ['on', 'off', 'once', 'emit']) {
         const orig = d[m].bind(d);
         d[m] = (...a) => { d.calls.push([m, a[0]]); return orig(...a); };
     }
@@ -236,7 +236,9 @@ test('install: a second install uninstalls the first; one pair of announcement n
     assert.equal(window.deductionRuntime, rt2);
     const ons = a.dispatcher.calls.filter((c) => c[0] === 'on').length;
     const offs = a.dispatcher.calls.filter((c) => c[0] === 'off').length;
-    assert.equal(ons - offs, 2, 'one live listener each for game_loaded and mission_concluded');
+    // U1's game_loaded and mission_concluded, then P10-U2's: npc_ko, npc_attacked:<s> per suspect (2),
+    // game_loaded, room_entered, item_picked_up:*, intel_collected, minigame_ended
+    assert.equal(ons - offs, 10, 'one live set of listeners');
     assert.equal(window.winEvents['break-escape:sync-ok'].length, 1);
     assert.equal(window.winEvents.online.length, 1);
     rt2.uninstall();
@@ -604,7 +606,7 @@ test('reconcileKOs: one ko verdict per KO-d suspect with none; a second call pos
     t.rt.reconcileKOs();
     await settle();
     assert.equal(t.log.length, 1);
-    assert.equal(t.dispatcher.calls.filter((c) => c[1] === 'npc_ko').length, 0);
+    assert.equal(t.dispatcher.calls.filter((c) => c[0] === 'emit' && String(c[1]).startsWith('npc_ko')).length, 0);
     t.rt.uninstall();
 });
 

@@ -1,0 +1,449 @@
+// The deduction runtime, events half (deduction plan 5.5, 11.3; P10-U2): knockouts (the npc_ko verdict,
+// the first-punch warning, the game_loaded and room_entered listeners that call P10-U1's reconcileKOs),
+// tampering (the cell-naming toast, emptyText, saved, both fade globals in one delta, the install
+// repair), favours (one request, the batch toast, the unchanged remove_item, re-removal on a restore's
+// pickup) and the nudge (the how line, the marked line, deduction_decidable_<s>, held while a chat is
+// open). Against P10-S1's route stub, with the board and chat stubs of §5.5 "Runtime and board".
+// Run with: bin/test-js test/js/social-deduction-runtime-events.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+const read = (p) => readFileSync(join(js, p), 'utf8');
+const FIX = JSON.parse(readFileSync(join(here, 'fixtures/social_deduction/runtime-core.json'), 'utf8'));
+const { createRouteStub } = await import('./fixtures/social_deduction/route-stub.mjs');
+
+const writerUrl = dataUrl(read('systems/global-writer.js'));
+const evalUrl = dataUrl(read('systems/social-deduction.js'));
+const stringsUrl = dataUrl(read('systems/deduction-strings.js'));
+const intelUrl = dataUrl(read('systems/social-intel.js').split("'./global-writer.js'").join(`'${writerUrl}'`));
+const RT = await import(dataUrl(read('systems/deduction-runtime.js')
+    .split("'./social-deduction.js'").join(`'${evalUrl}'`)
+    .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
+    .split("'./global-writer.js'").join(`'${writerUrl}'`)
+    .split("'./social-intel.js'").join(`'${intelUrl}'`)));
+const intel = await import(intelUrl);
+const { deductionStrings } = await import(stringsUrl);
+const { default: Dispatcher } = await import(dataUrl(read('systems/npc-events.js')));
+
+// ---- harness (the shape of social-deduction-runtime.test.mjs's) --------------------------------------
+const S = deductionStrings({});
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const settle = async (n = 10) => { for (let i = 0; i < n; i++) await tick(); };
+
+function spyDispatcher() {
+    const d = new Dispatcher();
+    d.calls = [];
+    for (const m of ['on', 'off', 'emit']) {
+        const orig = d[m].bind(d);
+        d[m] = (...a) => { d.calls.push([m, a[0]]); return orig(...a); };
+    }
+    return d;
+}
+
+function fakeDocument() {
+    const children = [];
+    return {
+        children,
+        body: { appendChild(n) { children.push(n); } },
+        createElement() {
+            return {
+                attrs: {}, style: {}, textContent: '',
+                setAttribute(k, v) { this.attrs[k] = v; },
+                remove() { const i = children.indexOf(this); if (i >= 0) children.splice(i, 1); }
+            };
+        }
+    };
+}
+
+function apiFrom(stub, log) {
+    return {
+        async post(endpoint, body) {
+            const route = endpoint.split('/').pop();
+            log.push({ route, body: clone(body) });
+            const { status, body: json } = stub.handle(route, body);
+            if (status >= 200 && status < 300) return json;
+            const err = new Error(json.error || 'stub'); err.status = status; err.body = json;
+            throw err;
+        }
+    };
+}
+
+const SLOTS = [{ id: 'access', label: 'Access' }, { id: 'motive', label: 'Motive' }];
+
+function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, current = null, hostile = null, scenarioKeys = {} } = {}) {
+    const scenario = clone({ social: FIX.social, ...bootstrap, ...scenarioKeys });
+    Object.assign(scenario.social.deduction, { slots: SLOTS }, deduction);
+    const dispatcher = spyDispatcher();
+    const toasts = [];
+    const writes = [];
+    const ran = [];
+    const g = { ...globals };
+    globalThis.document = fakeDocument();
+    globalThis.window = {
+        gameState: { globalVariables: g },
+        gameScenario: scenario,
+        eventDispatcher: dispatcher,
+        gameAlert: (...a) => toasts.push(a),
+        MinigameFramework: { currentMinigame: current },
+        npcHostileSystem: hostile,
+        addEventListener() {},
+        removeEventListener() {},
+        stateSync: {
+            nextClientTs() { return 1; },
+            applyServerWrites(answer) { Object.assign(window.gameState.globalVariables, answer.serverGlobals || {}); },
+            sync() { writes.push(['#sync']); },
+            async syncConfirmed() { return true; }
+        },
+        async applyActions(actions, opts) { ran.push({ actions: clone(actions), opts: clone(opts || {}) }); }
+    };
+    const proxy = new Proxy(g, {
+        set(t, k, v) { writes.push([k, clone(v ?? null)]); t[k] = v; return true; },
+        deleteProperty(t, k) { delete t[k]; return true; }
+    });
+    window.gameState.globalVariables = proxy;
+    const routeStub = createRouteStub({ suspects: FIX.social.deduction.suspects, cells: FIX.cells, ...stub });
+    const log = [];
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: apiFrom(routeStub, log), verdictLimitMs: 200 });
+    return { rt, scenario, dispatcher, toasts, writes, ran, g: proxy, stub: routeStub, log };
+}
+const emitted = (t, prefix) => t.dispatcher.calls.filter((c) => c[0] === 'emit' && String(c[1]).startsWith(prefix));
+const named = (t, name) => t.writes.filter((w) => w[0] === name);
+const alertText = () => document.children.find((n) => n.attrs.role === 'alert')?.textContent;
+
+// ---- knockouts --------------------------------------------------------------------------------------
+test('KO: npc_ko for a suspect records a ko verdict under anytime; the mark locks as guilty', async () => {
+    const t = setup();
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    await settle();
+    assert.deepEqual(t.log.map((l) => [l.route, l.body.suspect, l.body.value, l.body.kind]), [['verdict', 'ded_x', 'guilty', 'ko']]);
+    assert.equal(t.rt.isLocked('ded_x'), true);
+    assert.equal(t.g['ded_mark:ded_x'].mark, 'guilty');
+    t.rt.uninstall();
+});
+
+test('KO: under when "final" the KO is recorded at once (judged at the close)', async () => {
+    const t = setup({ deduction: { verdicts: { allowed: ['final', 'ko'], when: 'final', reveal: 'end' } } });
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_y' });
+    await settle();
+    assert.deepEqual(t.log.map((l) => [l.route, l.body.suspect, l.body.kind]), [['verdict', 'ded_y', 'ko']]);
+    assert.equal(t.rt.case.verdicts.ded_y.kind, 'ko');
+    assert.equal(t.rt.case.closed, false);
+    t.rt.uninstall();
+});
+
+test('KO: ignored for a non-suspect, and with attacks off', async () => {
+    const t = setup();
+    window.eventDispatcher.emit('npc_ko', { npcId: 'guard_1' });
+    await settle();
+    assert.equal(t.log.length, 0);
+    t.rt.uninstall();
+    const u = setup({ scenarioKeys: { disableAttacks: true } });
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
+    await settle();
+    assert.equal(u.log.length, 0);
+    assert.equal(u.toasts.length, 0);
+    u.rt.uninstall();
+});
+
+test('first punch: the first npc_attacked:<s> with wasFriendly warns once (alert node, warning, 10 s)', async () => {
+    const t = setup();
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: false });
+    assert.equal(t.toasts.length, 0);
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
+    assert.equal(t.toasts.length, 1);
+    assert.deepEqual(t.toasts[0].slice(0, 2), [S.firstPunch, 'warning']);
+    assert.equal(t.toasts[0][3], 10000);
+    assert.equal(alertText(), S.firstPunch);
+    assert.equal(t.g['ded_kow:ded_x'], true);
+    assert.equal(named(t, 'ded_kow:ded_x').length, 1);
+    // another suspect gets its own warning; a reload with ded_kow set warns no more
+    window.eventDispatcher.emit('npc_attacked:ded_y', { npcId: 'ded_y', wasFriendly: true });
+    assert.equal(t.toasts.length, 2);
+    t.rt.uninstall();
+    const u = setup({ globals: { 'ded_kow:ded_x': true } });
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
+    assert.equal(u.toasts.length, 0);
+    u.rt.uninstall();
+});
+
+test('first punch: a strict case adds "A wrong one loses the mission."', () => {
+    const t = setup({ deduction: { stakes: { rigidity: 'strict' } } });
+    window.eventDispatcher.emit('npc_attacked:ded_y', { npcId: 'ded_y', wasFriendly: true });
+    assert.equal(t.toasts[0][0], S.firstPunch + S.firstPunchStrict);
+    assert.equal(t.toasts[0][0], 'Knocking out a suspect counts as accusing them. A wrong one loses the mission.');
+    t.rt.uninstall();
+});
+
+test('KO listeners: game_loaded and room_entered call reconcileKOs; a silent reload KO gets its verdict, no npc_ko emitted', async () => {
+    const ko = new Set();
+    const t = setup({ hostile: { isNPCKO: (id) => ko.has(id) } });
+    await settle();
+    assert.equal(t.log.length, 0, 'install sweeps nothing');
+    ko.add('ded_x');
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.deepEqual(t.log.filter((l) => l.route === 'verdict').map((l) => [l.body.suspect, l.body.kind]), [['ded_x', 'ko']]);
+    ko.add('ded_y');
+    window.eventDispatcher.emit('room_entered', { roomId: 'r2' });
+    await settle();
+    assert.deepEqual(t.log.filter((l) => l.route === 'verdict').map((l) => [l.body.suspect, l.body.kind]), [['ded_x', 'ko'], ['ded_y', 'ko']]);
+    window.eventDispatcher.emit('room_entered', { roomId: 'r3' });
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.equal(t.log.filter((l) => l.route === 'verdict').length, 2, 'idempotent');
+    assert.equal(emitted(t, 'npc_ko').length, 0);
+    t.rt.uninstall();
+});
+
+// ---- tampering --------------------------------------------------------------------------------------
+test('tamper: fades the first unheld, unfaded fact; both fade globals in one delta; the default toast names the cell', () => {
+    const t = setup({ globals: { se_intel_x_badge: true } });
+    t.writes.length = 0;
+    const out = t.rt.tamper(['x_badge', 'x_debt', 'y_debt'], {});
+    assert.equal(out, 'x_debt');
+    assert.equal(t.g.deduction_faded_x_debt, true);
+    assert.equal(t.g['ded_faded:x_debt'], true);
+    assert.equal(t.g['ded_saved:x_badge'], true);
+    // ded_saved then its sync; then both fade globals before one sync
+    assert.deepEqual(t.writes.map((w) => w[0]), ['ded_saved:x_badge', '#sync', 'deduction_faded_x_debt', 'ded_faded:x_debt', '#sync']);
+    assert.equal(t.toasts.length, 1);
+    assert.equal(t.toasts[0][0], 'Someone has been at the evidence: Ada Okafor, Motive. It may turn up elsewhere.');
+    assert.equal(t.toasts[0][1], 'warning');
+    // the next call fades the next one; ded_saved is written once
+    assert.equal(t.rt.tamper(['x_badge', 'x_debt', 'y_debt'], {}), 'y_debt');
+    assert.equal(named(t, 'ded_saved:x_badge').length, 1);
+    assert.equal(t.toasts[1][0], 'Someone has been at the evidence: Ben Venn, Motive. It may turn up elsewhere.');
+    t.rt.uninstall();
+});
+
+test('tamper: nothing left returns null; emptyText toasts when given, nothing otherwise', () => {
+    const t = setup({ globals: { se_intel_x_badge: true, 'ded_faded:x_debt': true, deduction_faded_x_debt: true } });
+    assert.equal(t.rt.tamper(['x_badge', 'x_debt'], {}), null);
+    assert.equal(t.toasts.length, 0);
+    assert.equal(t.rt.tamper(['x_badge', 'x_debt'], { emptyText: 'The desk is bare.' }), null);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ['The desk is bare.']);
+    t.rt.uninstall();
+});
+
+test('tamper: tamperText, then the action text, replace the default', () => {
+    const t = setup({ deduction: { tamperText: 'Someone has been at the evidence.' } });
+    t.rt.tamper(['x_debt'], {});
+    t.rt.tamper(['y_debt'], { text: 'The ledger is gone.' });
+    assert.deepEqual(t.toasts.map((x) => x[0]), ['Someone has been at the evidence.', 'The ledger is gone.']);
+    t.rt.uninstall();
+});
+
+test('tamper: after close it is recorded and nothing else (no toast)', () => {
+    const t = setup({ globals: { se_intel_y_badge: true }, bootstrap: { deductionCase: { closed: true, disclosed: true } } });
+    assert.equal(t.rt.tamper(['y_badge', 'y_debt'], { text: 'Gone.' }), 'y_debt');
+    assert.equal(t.g['ded_faded:y_debt'], true);
+    assert.equal(t.g['ded_saved:y_badge'], true);
+    assert.equal(t.toasts.length, 0);
+    assert.equal(t.rt.tamper(['y_badge', 'y_debt'], { emptyText: 'Bare.' }), null);
+    assert.equal(t.toasts.length, 0);
+    t.rt.uninstall();
+});
+
+test('tamper: install repairs a disagreement (either fade global true makes both true)', () => {
+    const t = setup({ globals: { 'ded_faded:x_debt': true, deduction_faded_y_debt: true, deduction_faded_x_badge: false } });
+    assert.equal(t.g.deduction_faded_x_debt, true);
+    assert.equal(t.g['ded_faded:y_debt'], true);
+    assert.equal(t.g['ded_faded:x_badge'], undefined);
+    assert.equal(t.writes.filter((w) => w[0] === '#sync').length, 1, 'one sync for the repair');
+    t.rt.uninstall();
+    const u = setup({ globals: { 'ded_faded:x_debt': true, deduction_faded_x_debt: true } });
+    assert.equal(u.writes.length, 0, 'nothing to repair, nothing written');
+    u.rt.uninstall();
+});
+
+// ---- favours ----------------------------------------------------------------------------------------
+const FAVOUR = {
+    deduction: { favours: { ded_y: { unlockFact: 'y_badge', room: 'archive', item: 'ledger_1' } } },
+    stub: {
+        favourFacts: { ded_y: ['y_badge', 'y_debt'] },
+        effects: { 'f:ded_y': [{ type: 'remove_item', item: 'ledger_1' }, { type: 'set_global', key: 'b_reward', value: true }] }
+    }
+};
+const chat = { _sceneType: 'person-chat' };
+
+test('favour: one request; facts granted with one batch toast; remove_item (key item only) first, at once with the chat open', async () => {
+    const t = setup({ ...FAVOUR, current: chat });
+    const p = t.rt.doFavour('ded_y');
+    await p;
+    assert.deepEqual(t.log.map((l) => [l.route, l.body]), [['favour', { suspect: 'ded_y' }]]);
+    assert.equal(t.g.se_intel_y_badge, true);
+    assert.equal(t.g.se_intel_y_debt, true);
+    const batch = t.toasts.filter((x) => x[2] === S.toastTitle);
+    assert.deepEqual(batch.map((x) => x[0]), ["Noted: 2 clues from Ben Venn's favour"]);
+    assert.equal(t.ran.length, 1);
+    assert.deepEqual(t.ran[0].actions[0], { type: 'remove_item', item: 'ledger_1' });
+    assert.equal(t.ran[0].actions[1].key, 'b_reward');
+    assert.equal(window.MinigameFramework.currentMinigame, chat, 'the chat is still open');
+    assert.deepEqual(t.rt.case.favours, ['ded_y']);
+    assert.equal(t.g['ded_ran:f:ded_y'], true);
+    // a second doFavour sends nothing and runs nothing
+    await t.rt.doFavour('ded_y');
+    assert.equal(t.log.length, 1);
+    assert.equal(t.ran.length, 1);
+    t.rt.uninstall();
+});
+
+test('favour: one clue toasts the singular; an unconfigured suspect sends nothing; a favour stays on offer after a non-KO verdict', async () => {
+    const t = setup({ deduction: FAVOUR.deduction, stub: { favourFacts: { ded_y: ['y_debt'] } } });
+    await t.rt.doFavour('ded_x');
+    assert.equal(t.log.length, 0);
+    await t.rt.recordVerdict('ded_y', 'clear', 'trust', {});
+    await t.rt.doFavour('ded_y');
+    assert.deepEqual(t.log.map((l) => l.route), ['verdict', 'favour']);
+    assert.ok(t.toasts.some((x) => x[0] === "Noted: 1 clue from Ben Venn's favour"));
+    t.rt.uninstall();
+});
+
+test('favour: with another minigame open the effects wait until it closes', async () => {
+    const box = { _sceneType: 'container' };
+    const t = setup({ ...FAVOUR, current: box });
+    let done = false;
+    t.rt.doFavour('ded_y').then(() => { done = true; });
+    await settle();
+    assert.equal(t.log.length, 1);
+    assert.equal(t.ran.length, 0, 'waits for the container to close');
+    assert.equal(done, false);
+    window.MinigameFramework.currentMinigame = null;
+    window.eventDispatcher.emit('minigame_ended', { success: true });
+    await settle();
+    assert.equal(done, true);
+    assert.deepEqual(t.ran[0].actions[0], { type: 'remove_item', item: 'ledger_1' });
+    t.rt.uninstall();
+});
+
+test('favour: a failed request leaves the case view unchanged and toasts the reach line', async () => {
+    const t = setup(FAVOUR);
+    t.stub.fail('favour', 503);
+    const out = await t.rt.doFavour('ded_y');
+    assert.equal(out.ok, false);
+    assert.deepEqual(t.rt.case.favours, []);
+    assert.equal(t.ran.length, 0);
+    assert.ok(t.toasts.some((x) => x[0] === S.reachFailed && x[1] === 'warning'));
+    t.rt.uninstall();
+});
+
+test('favour: a reload with the favour recorded re-removes the item when the restore pickup arrives, not on install', async () => {
+    const t = setup({ deduction: FAVOUR.deduction, bootstrap: { deductionCase: { favours: ['ded_y'] } } });
+    assert.equal(t.scenario.triggers, undefined, 'no triggers block');
+    await settle();
+    assert.equal(t.ran.length, 0, 'nothing on install');
+    window.eventDispatcher.emit('item_picked_up:ledger', { itemId: 'ledger_1', roomId: null });
+    window.eventDispatcher.emit('item_picked_up:key', { itemId: 'other_1' });
+    await settle();
+    assert.equal(t.ran.length, 1);
+    assert.deepEqual(t.ran[0].actions, [{ type: 'remove_item', item: 'ledger_1' }]);
+    assert.equal(t.log.length, 0, 'no request');
+    t.rt.uninstall();
+});
+
+// ---- the nudge --------------------------------------------------------------------------------------
+/** Hold a cell: its entry merged and its global set, then the event social-intel emits. */
+function earn(t, fact) {
+    t.scenario.social.intelFacts[fact] = clone(FIX.cells[fact]);
+    t.g[`se_intel_${fact}`] = true;
+    window.eventDispatcher.emit('intel_collected', { id: fact });
+}
+
+test('nudge: one toast when a suspect first becomes decidable, with the card how line; deduction_decidable_<s> with it', () => {
+    const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true } });
+    earn(t, 'x_debt');
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card."]);
+    assert.equal(t.toasts[0][2], 'Case file');
+    assert.equal(t.g.deduction_decidable_ded_x, true);
+    assert.equal(t.g['ded_nudged:ded_x'], true);
+    assert.equal(t.g.deduction_decidable_ded_y, undefined);
+    earn(t, 'y_debt'); // ded_x already nudged; ded_y not decidable on one cell
+    assert.equal(t.toasts.length, 1);
+    t.rt.uninstall();
+});
+
+test('nudge: the count how line, and the marked line when the suspect is already marked', () => {
+    const t = setup({ deduction: { nudge: true, guiltyCount: 1 }, globals: { se_intel_x_badge: true, 'ded_mark:ded_y': { mark: 'clear', because: [] } } });
+    earn(t, 'x_debt');
+    assert.deepEqual(t.toasts.map((x) => x[0]), [
+        "You have enough to decide about Ada Okafor. Check what's on their card.",
+        'You have enough to decide about Ben Venn. Check the counts. Check your mark against the profiles.'
+    ]);
+    assert.equal(t.g.deduction_decidable_ded_y, true);
+    t.rt.uninstall();
+});
+
+test('nudge: none with nudge false, none for a judged suspect, none after close', async () => {
+    const off = setup({ deduction: { nudge: false }, globals: { se_intel_x_badge: true } });
+    earn(off, 'x_debt');
+    assert.equal(off.toasts.length, 0);
+    assert.equal(off.g.deduction_decidable_ded_x, undefined);
+    off.rt.uninstall();
+    const ko = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true }, hostile: { isNPCKO: (id) => id === 'ded_x' } });
+    ko.rt.reconcileKOs();
+    await settle();
+    ko.toasts.length = 0;
+    earn(ko, 'x_debt');
+    assert.equal(ko.toasts.length, 0);
+    assert.equal(ko.g.deduction_decidable_ded_x, undefined);
+    ko.rt.uninstall();
+    const closed = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true }, bootstrap: { deductionCase: { closed: true } } });
+    earn(closed, 'x_debt');
+    assert.equal(closed.toasts.length, 0);
+    closed.rt.uninstall();
+});
+
+test('nudge: with a chat open the global is written at once and only the toast waits ("pending", then true)', () => {
+    const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true }, current: { _sceneType: 'phone-chat' } });
+    earn(t, 'x_debt');
+    assert.equal(t.g.deduction_decidable_ded_x, true);
+    assert.equal(t.g['ded_nudged:ded_x'], 'pending');
+    assert.equal(t.toasts.length, 0);
+    window.MinigameFramework.currentMinigame = null;
+    window.eventDispatcher.emit('minigame_ended', { success: true });
+    assert.equal(t.g['ded_nudged:ded_x'], true);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card."]);
+    window.eventDispatcher.emit('minigame_ended', { success: true });
+    assert.equal(t.toasts.length, 1);
+    t.rt.uninstall();
+});
+
+test('nudge: a reload with one "pending" shows it on game_loaded', async () => {
+    const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true, se_intel_x_debt: true, 'ded_nudged:ded_x': 'pending' } });
+    t.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    assert.equal(t.toasts.length, 0);
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card."]);
+    assert.equal(t.g['ded_nudged:ded_x'], true);
+    t.rt.uninstall();
+});
+
+test('every event listener goes with uninstall', () => {
+    const t = setup({ ...FAVOUR, deduction: { ...FAVOUR.deduction, nudge: true }, bootstrap: { deductionCase: { favours: ['ded_y'] } } });
+    t.rt.uninstall();
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
+    window.eventDispatcher.emit('item_picked_up:ledger', { itemId: 'ledger_1' });
+    window.eventDispatcher.emit('intel_collected', { id: 'x_debt' });
+    assert.equal(t.toasts.length, 0);
+    assert.equal(t.ran.length, 0);
+    assert.equal(t.log.length, 0);
+    const ons = t.dispatcher.calls.filter((c) => c[0] === 'on').length;
+    const offs = t.dispatcher.calls.filter((c) => c[0] === 'off').length;
+    assert.equal(ons, offs);
+});
+
+// keep the imported social-intel instance referenced (the runtime grants through the same module)
+test('the runtime and this test share one social-intel module', () => {
+    assert.equal(typeof intel.grantFact, 'function');
+});
