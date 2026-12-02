@@ -509,11 +509,16 @@ module BreakEscape
       assert_not g.key?('deduction_faded_c_a_motive')
       assert_not g.key?('ded_faded:c_a_motive')
       assert_equal [true, true], g.values_at('deduction_faded_c_b_office', 'ded_faded:c_b_office')
-      assert_equal %w[c_a_motive], ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report').dig('case', 'earned')
+      first = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report').fetch('case')
+      assert_equal %w[c_a_motive], first['earned']
+      assert_equal [], first['fadedEarned'], 'the dropped tamper left no fade, so nothing is listed'
       # A faded cell earned later by a route that skips the fade check is recovered: the fade stays
       body = ded(game, 'verdict', suspect: 'ded_b', value: 'clear', kind: 'trust')
       assert_includes body.dig('case', 'earned'), 'c_b_office' # onRightClear grant_fact
       assert_equal true, globals(game)['deduction_faded_c_b_office']
+      # EQ19 R2-1: the case view lists the earned cells whose fade the server kept (held ones only)
+      assert_equal %w[c_b_office], body.dig('case', 'fadedEarned')
+      assert_equal %w[c_b_office], game.reload.deduction_client_case['fadedEarned']
     end
 
     test 'a sync cannot write a server-written global; the solved task is server-completed only' do

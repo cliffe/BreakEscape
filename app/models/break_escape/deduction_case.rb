@@ -124,10 +124,13 @@ module BreakEscape
 
         out[s] = v['outcome']
       end
+      earned = deduction_earned_cells & deduction_cell_ids
+      # EQ19 R2-1: earned cells whose fade the server kept (recovered after a fade). Earned cells are already
+      # held by the player, so this gives nothing away; the client clears only a local tamper not listed here.
       { 'verdicts' => verdicts.transform_values { |v| v.is_a?(Hash) ? v.slice('value', 'kind') : {} },
         'closed' => rec['closed'] == true, 'retry' => rec['retry'] || 'none', 'disclosed' => disclosed,
         'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes,
-        'earned' => deduction_earned_cells & deduction_cell_ids }
+        'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }
     end
 
     # Issued client effects whose `ded_ran:<token>` mark is not stored (§5.14 "Reload"): the payload only.

@@ -534,6 +534,24 @@ test('reconcile: a route answer whose case lists a newly earned cell with its en
     t.rt.uninstall();
 });
 
+test('reconcile: a fade the server accepted, then the cell earned by a route that skips the check, stays faded (EQ19 R2-1, R2-2)', async () => {
+    const t = setup({ globals: { se_intel_x_badge: true } });
+    t.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    assert.equal(t.rt.tamper(['x_badge', 'x_debt'], {}), 'x_debt');
+    t.stub.handle = () => ({ status: 200, body: { recorded: true, case: { earned: ['x_badge', 'x_debt'], fadedEarned: ['x_debt'] } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'board' });
+    await settle();
+    assert.equal(t.g.se_intel_x_debt, true, 'now held');
+    assert.equal(t.g.deduction_faded_x_debt, true, 'the server kept the fade: "(recovered)" stays');
+    assert.equal(t.g['ded_faded:x_debt'], true);
+    // the tamper is spent: a later answer that no longer lists it does not clear the (now server-sent) fade
+    t.stub.handle = () => ({ status: 200, body: { recorded: true, case: { earned: ['x_badge', 'x_debt'] } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'board' });
+    await settle();
+    assert.equal(t.g.deduction_faded_x_debt, true);
+    t.rt.uninstall();
+});
+
 test('reconcile: a fade this browser wrote on a cell the server had already earned is cleared when the answer says so (EQ19 R1 minor 1); a server-sent fade is left', async () => {
     const t = setup({ globals: { se_intel_x_badge: true } });
     t.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);

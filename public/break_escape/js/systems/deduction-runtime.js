@@ -47,7 +47,7 @@ const readValue = (raw) => {
 
 /** The client view of a case with nothing recorded (§5.14). */
 export function emptyCaseView() {
-    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, earned: [] };
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, earned: [], fadedEarned: [] };
 }
 
 /**
@@ -210,11 +210,15 @@ export function installDeductionRuntime({
             // EQ19/EQ16 R1 minor 1: a fade this browser wrote (tamper) on a cell the server had already earned
             // was dropped by the server (earned fades are read-only), so clear it here; a fade that came from
             // the server (a reload) is left alone and still shows "(recovered)".
+            // EQ19 R2-1: a cell in the server's `fadedEarned` kept its fade (faded, then earned by a route that
+            // skips the fade check): that fade is real, so keep it and show "(recovered)".
             if (typeof f === 'string' && tamperedHere.has(f)) {
                 tamperedHere.delete(f);
-                for (const [name] of fadePairs(f)) {
-                    writeGlobal(name, null, { openChat: false });
-                    try { delete globals()[name]; } catch (e) { /* frozen in a test */ }
+                if (!(Array.isArray(kase.fadedEarned) && kase.fadedEarned.includes(f))) {
+                    for (const [name] of fadePairs(f)) {
+                        writeGlobal(name, null, { openChat: false });
+                        try { delete globals()[name]; } catch (e) { /* frozen in a test */ }
+                    }
                 }
             }
             if (typeof f !== 'string' || !f || !isObj(facts[f])) continue;
