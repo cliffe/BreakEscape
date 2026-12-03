@@ -72,7 +72,8 @@ export function normaliseDamageSource(source) {
   const name = clean(source.name);
   const npcId = clean(source.npcId);
   if (!name) return null;
-  return { npcId: npcId || null, name };
+  // roleLabel: the NPC is named by a role ("An informant"), so the KO line may lower its article
+  return source.roleLabel === true ? { npcId: npcId || null, name, roleLabel: true } : { npcId: npcId || null, name };
 }
 
 function damagePlayer(amount, source) {

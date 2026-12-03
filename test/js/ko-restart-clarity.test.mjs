@@ -85,6 +85,13 @@ test('knockoutMessage: names the cause, else the old text', () => {
     assert.equal(knockoutMessage({ name: 'The Dreamer' }), 'Knocked out by the Dreamer.');
     assert.equal(knockoutMessage({ name: 'Theo Grant' }), 'Knocked out by Theo Grant.');
     assert.equal(knockoutMessage({ name: 'Anna Price' }), 'Knocked out by Anna Price.');
+    // S4-L3: a person called An or A keeps the capital unless the NPC is flagged roleLabel
+    assert.equal(knockoutMessage({ npcId: 'an', name: 'An Nguyen' }), 'Knocked out by An Nguyen.');
+    assert.equal(knockoutMessage({ name: 'A Lin' }), 'Knocked out by A Lin.');
+    assert.equal(knockoutMessage({ name: 'One Direction' }), 'Knocked out by One Direction.');
+    assert.equal(knockoutMessage({ name: 'An informant', roleLabel: true }), 'Knocked out by an informant.');
+    assert.equal(knockoutMessage({ name: 'A guard', roleLabel: true }), 'Knocked out by a guard.');
+    assert.equal(knockoutMessage({ name: 'An Nguyen', roleLabel: false }), 'Knocked out by An Nguyen.');
 });
 
 test('PLAYER_KO carries the attacker and the screen shows it via textContent', () => {

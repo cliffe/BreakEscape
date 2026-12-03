@@ -20,12 +20,15 @@ export function respawnNote(scenario, globals) {
 
 /**
  * "Knocked out by <name>." when the cause names someone, else the generic line. A role label that opens
- * with "The", "A", "An" or "One" reads mid-sentence in lower case ("Knocked out by one of the circle.").
+ * with "The" or "One of" reads mid-sentence in lower case ("Knocked out by one of the circle."). "A" and
+ * "An" are also first names ("An Nguyen"), so those are lowered only when the NPC is flagged
+ * `roleLabel: true` in the scenario (cause.roleLabel).
  */
 export function knockoutMessage(cause) {
   const name = cause && typeof cause.name === 'string' ? cause.name.trim() : '';
   if (!name) return DEFEATED_TEXT;
-  const mid = name.replace(/^(The|A|An|One)(?= )/, (w) => w.toLowerCase());
+  const re = cause.roleLabel === true ? /^(The|One|An|A)(?= )/ : /^(The|One(?= of ))(?= )/;
+  const mid = name.replace(re, (w) => w.toLowerCase());
   return `Knocked out by ${mid}.`;
 }
 

@@ -199,7 +199,7 @@ export function hitPlayer(npcId, centre, amount) {
   const w = globalThis.window;
   if (!w?.playerHealth) return;
   const npc = w.npcManager?.getNPC?.(npcId);
-  w.playerHealth.damage(amount, { npcId, name: npc?.displayName || null });
+  w.playerHealth.damage(amount, npc?.roleLabel === true ? { npcId, name: npc?.displayName || null, roleLabel: true } : { npcId, name: npc?.displayName || null });
   w.spriteEffects?.flashDamage?.(w.player);
   w.damageNumbers?.show?.(w.player.x, w.player.y - 30, amount, 'damage');
   w.screenEffects?.flashDamage?.();
