@@ -133,7 +133,7 @@ test('tailgate unaffected: a disguised player is never barred, the gate opens at
     assert.equal(s.gates.blocksPlayer(s.g, { playerRoom: 'lobby', now: 0 }), false, 'the player may follow him in');
     tick(s.gates, 100, HELD_UP_CAP_MS + 2000);
     assert.equal(s.g.open, true, 'held open while the guard is near');
-    assert.equal(s.g.barredSince, -1);
+    assert.equal(s.g.heldMs, 0);
 });
 
 test('a disguise put on mid-hold ends it: the clock is not carried', () => {
@@ -172,4 +172,65 @@ test('the guard still turns back after GUARD_TURN_BACK_MS when the cap is longer
     s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
     tick(s.gates, 0, GUARD_TURN_BACK_MS + 300);
     assert.equal(s.behaviour.turnBacks.length, 1);
+});
+
+test('loitering before the guard arrives does not count: the full cap of guard waiting is needed', () => {
+    const s = setup({ player: NEAR });
+    // The player stands at the door for 10 s with no guard in range
+    tick(s.gates, 0, 10000);
+    s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
+    s.gates.update(10100);
+    assert.equal(s.g.open, false, 'not opened on arrival');
+    tick(s.gates, 10200, 10000 + HELD_UP_CAP_MS - 500);
+    assert.equal(s.g.open, false, 'still held short of the cap');
+    assert.equal(s.events.filter(e => e[0] === 'npc_held_up_released').length, 0);
+    tick(s.gates, 10000 + HELD_UP_CAP_MS - 400, 10000 + HELD_UP_CAP_MS + 500);
+    assert.equal(s.g.open, true, 'opened after the full cap of waiting');
+});
+
+test('a guard who has gone for good resets the clock; laps within the grace add up', () => {
+    const s = setup({ player: NEAR });
+    s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
+    tick(s.gates, 0, HELD_UP_CAP_MS - 1000);
+    s.guard.x = 300; s.guard.y = 300;
+    tick(s.gates, HELD_UP_CAP_MS - 900, HELD_UP_CAP_MS + 30000);   // gone far longer than a lap
+    s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
+    s.gates.update(HELD_UP_CAP_MS + 30100);
+    assert.equal(s.g.open, false, 'back and held again, not opened on return');
+    assert.equal(s.events.filter(e => e[0] === 'npc_held_up_released').length, 0);
+});
+
+test('a patrol lap away adds up: two visits of waiting reach the cap', () => {
+    const s = setup({ player: NEAR });
+    s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
+    tick(s.gates, 0, 5000);
+    assert.equal(s.g.open, false);
+    s.guard.x = 300; s.guard.y = 300;
+    tick(s.gates, 5100, 16000);          // an 11 s lap away
+    s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
+    tick(s.gates, 16100, 18900);
+    assert.equal(s.g.open, false, 'about 7.8 s of waiting so far');
+    tick(s.gates, 19000, 19500);
+    assert.equal(s.g.open, true, 'opens once the waiting adds up to the cap');
+});
+
+test('two guards on one gate: the clock runs while either is near', () => {
+    const s = setup({ gate: { openFor: ['guard', 'guard2'], openRadius: 56, holdMs: 2500, playerMayPassIf: 'disguised' }, player: NEAR });
+    const g2 = { x: 300, y: 300, visible: true, active: true };
+    window.npcManager.npcs.set('guard2', { id: 'guard2', _sprite: g2 });
+    window.npcBehaviorManager.getBehavior = (id) => (id === 'guard' || id === 'guard2' ? s.behaviour : null);
+    s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
+    tick(s.gates, 0, 4000);
+    // The first guard goes, the second arrives within the gap: one continuous hold
+    s.guard.x = 300; s.guard.y = 300;
+    g2.x = GUARD_NEAR.x; g2.y = GUARD_NEAR.y;
+    tick(s.gates, 4100, HELD_UP_CAP_MS + 300);
+    assert.equal(s.g.open, true, 'opened at the cap of continuous waiting');
+    const rel = s.events.filter(e => e[0] === 'npc_held_up_released');
+    assert.equal(rel.length, 1);
+    assert.equal(rel[0][1].npcId, 'guard2', 'released for the guard now waiting');
+});
+
+test('heldUpCapMs: true means the default cap, not 1 ms', () => {
+    assert.equal(normaliseGate({ openFor: ['guard'], heldUpCapMs: true }).heldUpCapMs, HELD_UP_CAP_MS);
 });

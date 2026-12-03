@@ -128,6 +128,13 @@ export const GUARD_TURN_BACK_MS = 5000;
 export const HELD_UP_CAP_MS = 8000;
 // A bar that lapses for less than this (a step across the radius edge) does not restart the clock
 const HELD_UP_GAP_MS = 1500;
+// The cap counts the time a guard spends waiting at the gate, added up over his laps (a held
+// guard turns back and walks off, then returns a lap later). The count restarts once no guard
+// has been near for this long: longer than a patrol lap, so a guard who has really gone does not
+// leave a part-served hold behind for the next one.
+const HELD_GUARD_ABSENT_MS = 25000;
+// A tick gap longer than this (a hidden tab) adds nothing to the count
+const HELD_TICK_MAX_MS = 500;
 // The bump (doors.js): walking into an open gate that bars the player answers like a
 // refused click, at most once this often per gate.
 export const BUMP_INTERVAL_MS = 4000;
@@ -171,6 +178,7 @@ export function normaliseGate(raw) {
         noHold: Array.isArray(raw.noHold) ? raw.noHold.filter(s => typeof s === 'string') : [],
         // The held-up cap in ms; null for none (heldUpCapMs: false)
         heldUpCapMs: raw.heldUpCapMs === false ? null
+            : raw.heldUpCapMs === true ? HELD_UP_CAP_MS
             : (Number.isFinite(Number(raw.heldUpCapMs)) && raw.heldUpCapMs !== null && raw.heldUpCapMs !== '' && Number(raw.heldUpCapMs) >= 0
                 ? Number(raw.heldUpCapMs) : HELD_UP_CAP_MS),
         // The live window: a condition string, or null for a gate that is always live
@@ -309,7 +317,7 @@ export class DoorGates {
             }
             g = {
                 key, cfg, sprites: new Set(), open: false, lastNpcNear: -Infinity, forcedUntil: 0,
-                guardBlockedSince: -1, barredSince: -1, barredLastSeen: -Infinity, heldYield: false,
+                guardBlockedSince: -1, heldMs: 0, heldTickAt: -Infinity, guardLastNear: -Infinity, barredLastSeen: -Infinity, heldYield: false,
                 playerHoldUntil: 0, exitHoldUntil: 0, lastBumpAt: -Infinity,
                 // The guards this open period belongs to (noHold): set by open(), added to
                 // each tick while open, cleared by close()
@@ -790,7 +798,7 @@ export class DoorGates {
         g.open = false;
         g.lastGuards = new Set();
         // A gate that opened for a guard past the held-up cap starts the next hold afresh
-        if (g.heldYield) { g.heldYield = false; g.barredSince = -1; }
+        if (g.heldYield) { g.heldYield = false; g.heldMs = 0; }
         for (const s of g.sprites) this._applySprite(s, false);
         this._applyBodies(g, now);
         const pm = W().pathfindingManager;
@@ -971,27 +979,36 @@ export class DoorGates {
 
     /**
      * Held-up clock, once per tick: how long the undisguised player has kept this gate barred
-     * (playerMayPassIf false, not a careful guard's refusal). A bar that lapses for more than
+     * (playerMayPassIf false, not a careful guard's refusal) with a guard waiting. A bar that lapses for more than
      * HELD_UP_GAP_MS starts over.
      */
-    _trackHeldUp(g, barred, now) {
+    _trackHeldUp(g, barred, now, guardNear = true) {
         const name = g.cfg?.playerMayPassIf;
         const byDisguise = barred && !!name && !W().gameState?.globalVariables?.[name];
+        const dt = Number.isFinite(g.heldTickAt) ? Math.min(Math.max(now - g.heldTickAt, 0), HELD_TICK_MAX_MS) : 0;
+        g.heldTickAt = now;
         if (!byDisguise) {
-            if (g.barredSince >= 0 && now - g.barredLastSeen > HELD_UP_GAP_MS) g.barredSince = -1;
+            if (g.heldMs > 0 && now - g.barredLastSeen > HELD_UP_GAP_MS) g.heldMs = 0;
             return;
         }
-        if (g.barredSince < 0) g.barredSince = now;
         g.barredLastSeen = now;
+        // The clock times a guard being held, not the player loitering: it only runs while an
+        // openFor guard is within the radius
+        if (guardNear) {
+            g.heldMs += dt;
+            g.guardLastNear = now;
+        } else if (now - g.guardLastNear > HELD_GUARD_ABSENT_MS) {
+            g.heldMs = 0;
+        }
     }
 
     /** Has the player held a guard up at this gate for the cap (see HELD_UP_CAP_MS)? */
     _heldUpCapped(g, now = Date.now()) {
         const cap = g?.cfg?.heldUpCapMs;
-        if (cap === null || cap === undefined || g.barredSince < 0) return false;
+        if (cap === null || cap === undefined || !(g.heldMs > 0)) return false;
         const name = g.cfg.playerMayPassIf;
         if (!name || W().gameState?.globalVariables?.[name]) return false;
-        return now - g.barredSince >= cap;
+        return g.heldMs >= cap;
     }
 
     /** Whether any openFor NPC is within openRadius (one distance rule: nearGuardIds). */
@@ -1088,7 +1105,7 @@ export class DoorGates {
             if (g.open) for (const id of this.nearGuardIds(g)) g.lastGuards.add(id);
             // Once per tick; both branches below read this one value
             const playerBarred = this._playerBarred(g);
-            this._trackHeldUp(g, playerBarred, now);
+            this._trackHeldUp(g, playerBarred, now, npcNear);
             // Past the held-up cap the bar no longer keeps the gate shut for a guard (the bodies
             // still stop the player: _applyBodies and blocksPlayer read the bar itself)
             const capped = playerBarred && this._heldUpCapped(g, now);
