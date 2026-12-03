@@ -2739,11 +2739,29 @@ module ValidateSocial
     PLAY_CHANGING = %w[fail_mission remove_item lose_ally reveal_hostiles deduction_tamper].freeze
     VICTORY_WORDS = /\b(?:COMPLETE|SUCCESS)/i.freeze
 
-    # *Play-changing*: the listed types, and a cost global that some gate reads
+    # *Play-changing*: the listed types, a cost global that some gate reads, and a doom_add that raises the level in
+    # a scenario whose doom block has a threshold with effects (DOOM_BAR_DESIGN §2.3 and §3.4, S5: a deduction list's
+    # doom_add moves the level, and a crossed threshold runs its effects: doors, hostiles, the close)
     def self.play_changing?(d, action)
       return true if PLAY_CHANGING.include?(action['type'])
+      return true if action['type'] == 'doom_add' && doom_rise?(d, action) && doom_threshold_effects?(d)
 
       action['type'] == 'set_global' && action['cost'] == true && gate_readers(d).include?(action['key'].to_s)
+    end
+
+    def self.doom_threshold_effects?(d)
+      doom = d.json['doom']
+      doom.is_a?(Hash) && Array(doom['thresholds']).any? { |t| t.is_a?(Hash) && Array(t['actions']).any? }
+    end
+
+    # a positive amount, on the action or on the doom source it names
+    def self.doom_rise?(d, action)
+      amount = action['amount']
+      if !amount.is_a?(Numeric) && action['source'].is_a?(String)
+        src = d.json.dig('doom', 'sources')
+        amount = src[action['source']]['amount'] if src.is_a?(Hash) && src[action['source']].is_a?(Hash)
+      end
+      amount.is_a?(Numeric) && amount.positive?
     end
 
     # [[name, actions]] of the lists DL9(a) derives the rigidity from

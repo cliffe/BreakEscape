@@ -882,6 +882,24 @@ test('DL9: verdicts before the close need a wrong call that changes play; a gate
   assert.ok(r[3].some((s) => s.includes("guiltyCount with reveal 'now' and when 'anytime'")), r[3].join('\n'));
 });
 
+test('DL9: a doom_add rise from a wrong call is play-changing only with a doom threshold that has effects', { skip }, () => {
+  const doomCost = (j, doom) => {
+    if (doom) j.doom = doom;
+    ded(j).stakes.onWrongGuilty = [{ type: 'doom_add', source: 'wrong_call' }];
+  };
+  const withThreshold = (actions) => ({ sources: { wrong_call: { amount: 10 } }, thresholds: [{ id: 'rite', at: 50, actions }] });
+  const r = lintAll([
+    { json: mut((j) => doomCost(j, withThreshold([{ type: 'hint', text: 'x' }]))) },
+    { json: mut((j) => doomCost(j, null)) },
+    { json: mut((j) => doomCost(j, withThreshold([]))) },
+    { json: mut((j) => doomCost(j, { sources: { wrong_call: { amount: 0 } }, thresholds: [{ id: 'rite', at: 50, actions: [{ type: 'hint', text: 'x' }] }] })) },
+    { json: mut((j) => { doomCost(j, withThreshold([{ type: 'hint', text: 'x' }])); ded(j).stakes.rigidity = 'costly'; }) },
+  ]);
+  assert.ok(r[0].some((s) => s.includes("stakes.rigidity is 'light' but onWrongGuilty holds doom_add, which is 'costly'")), r[0].join('\n'));
+  for (const i of [1, 2, 3]) assert.ok(!r[i].some((s) => s.includes('onWrongGuilty holds doom_add')), `case ${i}`);
+  assert.ok(!r[4].some((s) => s.includes('onWrongGuilty holds doom_add')), 'declared costly agrees');
+});
+
 test('DL9: strict/ is clean; each strict-ending piece removed fires only its message (e, h, i, j, scoreLine)', { skip }, () => {
   const S = () => load('strict');
   const on = (f) => ({ json: mut(f, S), fixture: 'strict' });
