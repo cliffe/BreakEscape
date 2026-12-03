@@ -1394,10 +1394,10 @@ them as they stand at Finish.
 
 | `condition` (exact) | What waits below |
 |---|---|
-| `globalVars.deduction_solved === true` | **The circle falters** (n13, below): `ded_l_manifest_dim`, one short telegraphed dread wave at low HP (rev 8, m11, pending the owner, §21 O1), then the tide gate |
+| `globalVars.deduction_solved === true` | **The circle falters** (n13, below): `ded_l_manifest_dim`, one short telegraphed dread wave at low HP (rev 8, m11; the owner chose (a), yes one wave, 3 Dec, §21 O1), then the tide gate |
 | `globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true` | **The Dreamer wakes**: `ded_l_manifest_waking` (the area attack on its slowest cycle) |
 | `globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true` | **The Dreamer rises**: `ded_l_manifest_risen` (more HP, the area attack more often) |
-| `globalVars.doom_threshold_rite === true` | **The Dreamer stands**: `ded_l_manifest_risen` with the full-tide pattern (most HP; the area attack and a second wave) |
+| `globalVars.doom_threshold_rite === true` | **The Dreamer stands**: `ded_l_manifest_stands` with the full-tide pattern (most HP; the area attack with two rings) |
 | `globalVars.deduction_missed >= 1`; `globalVars.deduction_missed >= 2` | One robed figure each (two actions), whatever the tide |
 | `globalVars.doom_threshold_robes === true` | The two robed doormen on the vestry stairs (revealed at close, away from every suspect) |
 | `globalVars.eh_end_a`; `globalVars.eh_end_b` | Each backfire adds HP or an attack pattern |
@@ -1409,9 +1409,9 @@ robed doormen (read from the same latch). A solved case cannot latch the robes (
 implies the robes. `lodge-tide-sim.test.mjs` checks the four rows over every reachable run, in both call orders; L7 reads these
 strings from `stakes.onClose` and the sim then follows the data. **`onClose` rows read `doom_threshold_*` without the close
 guard on purpose** (they run at Finish, after `deduction_closed` is true; L6 R1 M6): checklist 18's guard applies to everything
-but `onClose`. **L7 as built:** four variants, not three (`ded_l_manifest_dim`, `_waking`, `_risen`, `_stands`): G21 gives "stands" its own numbers (`ring`s 2), and without `statsWhen` that needs its own NPC, so row 4 reveals `_stands`, not `_risen`. The doormen and robed figures stand in the undercroft at the foot of the stair (west door), so the sea door comes in behind the circle. The undercroft sits east of the vestry (above the bar) and the sea steps (now a 10x10 `room_closet`) join its east door, the only layout in which every door pair aligns (`check_door_alignment.py`). `eh_end_a`/`eh_end_b` reveal one extra robed figure each (`ded_l_backfire_a`, `_b`). `eh_by_sea` is a flavour hint in v1.
+but `onClose`. **L7 as built:** four variants, not three (`ded_l_manifest_dim`, `_waking`, `_risen`, `_stands`): G21 gives "stands" its own numbers (`ring`s 2), and without `statsWhen` that needs its own NPC, so row 4 reveals `_stands`, not `_risen`. The doormen and robed figures stand in the undercroft at the foot of the stair (west door), so the sea door comes in behind the circle. The undercroft sits east of the vestry (above the bar) and the sea steps (now a 10x10 `room_closet`) join its east door, the only layout in which every door pair aligns (`check_door_alignment.py`). `eh_end_a`/`eh_end_b` reveal one extra robed figure each (`ded_l_backfire_a`, `_b`). `eh_by_sea` is a flavour hint in v1. **Stand-in sprites (L7 R1 Q7):** the doormen and figures use the `*_hacker_hood_down_v2` sheets (a hood is not a robe; whether they fit is the owner's A3 call, from a render on L8's review page), and the Dreamer's four variants use `male_spy_v2`, tinted and made see-through by `spriteStyle`, as a stand-in for the creature (A1).
 **The Dreamer's
-tiers stay pre-placed hidden variants** (`ded_l_manifest_dim`, `_waking`, `_risen`, each with its own
+tiers stay pre-placed hidden variants** (`ded_l_manifest_dim`, `_waking`, `_risen`, `_stands`, each with its own
 `behavior.hostile` numbers, revealed by one `onClose` row): doom rev 2 has no `statsWhen` in v1 (its §4.1; the
 optional DB-J is not used by the lodge, and DB19 warns if the key appears).
 
@@ -1434,15 +1434,37 @@ beatable.
 2. The rite falters on screen: a `lighting_dip`, the music drops a layer, and the Codex lectern's
    marginalia, read from the stairs, gains its last line: "Too few. The deep will not answer too few."
 3. The dim manifestation half-forms and drags itself toward the steps; the robed figures who remain break
-   and flee (no fight with them).
-4. **One short wave (rev 8, m11; pending the owner, §21 O1).** The dim manifestation lets out one dread wave,
+   and flee (no fight with them). **Backfire figures stay (L7 R1 Q4):** a favour that went wrong (`eh_end_a`, `eh_end_b`) reveals its
+   robed figure even in a solved case, because Quayle's backfire is written the moment the favour is done (`deduction_case.rb:503`) whatever is
+   called later. That figure is a real fight, 40 HP and 6 damage each (at most two), the cost of the mistake the player made; the solved case's
+   "no fight with the robed figures" covers the circle's own members only.
+4. **One short wave (rev 8, m11; the owner chose (a), 3 Dec, §21 O1).** The dim manifestation lets out one dread wave,
    telegraphed, at the dim tier's low HP: the ward and the harbour lamp now matter for the best player too,
    and the new monster and its attack (d6, d20) are met by every player. The ward blocks it if held.
 5. The tide gate is the climax, not a mop-up: the warned confirm, the sea comes through, a long
    `lighting_dip`, the music's closing cue, and the handler: "Slack water. Whatever it was, the sea has it
    back."
 The worse cases keep the full fight; the solved case keeps the spectacle and one wave, not the grind. If the
-owner prefers no fight for a solved case, step 4 is cut and the rest stands.
+owner prefers no fight for a solved case, step 4 is cut and the rest stands (the owner chose to keep it, 3 Dec).
+
+**Worst-case fallbacks (L7 R1 M2; data only, none applied).** The worst case (`_stands`: 200 HP, 12 a punch, two 15-point rings every 7 s, plus
+two doormen, two robed figures and two backfire figures in one 10x10 room) has not been played. `L7_LIVE_RUN.md` Part 5 has a Sonnet persona
+play it and states the bar. Nothing is tuned until it fails. Each lever is one `<% fb_... %>` switch at the top of `scenario.json.erb`, and each
+defaults to the current number, so the rendered scenario is unchanged until one is edited. Change them one at a time, in this order, and replay Part 5.
+
+| Switch | Default | Lever |
+|---|---|---|
+| `fb_stands_rings` | 2 | 1: a wave is one ring, so one ward blocks the whole wave (the "wider ward") |
+| `fb_free_ward` | false | true: `lodge_ward_up` is set on entering the undercroft in the rite tier whether or not the favour was done |
+| `fb_stands_hp` | 200 | for example 160 (ten punches become eight) |
+| `fb_stands_damage` | 12 | for example 8 |
+| `fb_crowd_damage` | 5 | the doormen's and figures' hit, for example 3 |
+| `fb_doormen` | 2 | 1 or 0: fewer doormen at the stair foot |
+| `fb_figures` | 2 | 1 or 0: fewer robed figures for unnamed cultists |
+
+The two backfire figures are not on a switch (they are the cost of a visible mistake, 40 HP each); if Part 5 needs them cut, that is a separate
+decision. The tide mirror reads the latches (L7 R1 m1): `eh_lodge_tide` is 0 with no `stirs` latch, 1 with `stirs` and no `robes`, 2 with `robes` and
+no `rite`, 3 with `rite`.
 
 ### 10.3 Beyond this mission
 
@@ -1452,8 +1474,8 @@ feed the hostile half of the game). `set_global` writes a fixed value
 (`apply-actions.js:274-284`; the server's twin likewise), so each mirror is one action per value with a
 grammar condition: `eh_lodge_wrong_calls` = 0, 1, 2, 3 on `globalVars.deduction_wrong_calls === 0` … `=== 2`
 and `>= 3`; `eh_lodge_missed` = 0, 1, 2 on `=== 0`, `=== 1`, `>= 2`; `eh_lodge_solved` = true on
-`globalVars.deduction_solved === true` (declared false); `eh_lodge_tide` = 0, 1, 2, 3 on `doom_level < 50`,
-`doom_threshold_stirs` alone, `doom_threshold_robes` without `_rite`, and `doom_threshold_rite` (the design's §4
+`globalVars.deduction_solved === true` (declared false); `eh_lodge_tide` = 0, 1, 2, 3 on no `doom_threshold_stirs` latch,
+`doom_threshold_stirs` without `_robes`, `doom_threshold_robes` without `_rite`, and `doom_threshold_rite` (the design's §4
 carry-over: a mirror global, no new carry code).
 
 ---
@@ -1470,8 +1492,8 @@ carry-over: a mirror global, no new carry code).
    mission's end, the one `missionConclusion` aim. Credits lines, one per member per outcome (DL32(c)):
    "<Full name> walked free to the circle." (`missed_guilty`), "<Full name> was thrown out of the Society
    for nothing." (`wrong_guilty`); count lines "The circle was too few, and the sea took back what
-   stirred." (solved) / "The tide came in early."; a tide line by band ("Slack water." under 50, "The tide
-   came in early." from 50, "Full tide. It very nearly had you." at 100); sigil lines by the
+   stirred." (solved) / "The tide came in early."; a tide line by band ("Slack water." with no `stirs` latch, "The tide
+   came in early." from the `stirs` latch, "Full tide. It very nearly had you." at 100); sigil lines by the
    player's choice, naming Harriet (d15=b).
    If the server refuses the conclusion, the engine's AP-3 behaviour applies (held for the owner's yes;
    BE0's reading: offline keeps the retry and the credits, a 4xx refusal shows "MISSION ENDED" and no
@@ -1688,7 +1710,7 @@ E8, E10 to E12.
 | A lever item used up | A delivered item is consumed (spike), so each works once. Three per member, and the player is told in the item's text and the handler's line; after them fridge food and the natural windows remain, and nothing is lost by waiting (D18) |
 | Food draws nobody | It draws only the room it is in (spike), and the handler says to put it near them; everyone starts peckish, the supply is unlimited (d23), and the item's text says how it works; drop lines wait on G19 (§6.1, §15) |
 | Classifier stops on lure text | `opus48` under CVP; a stop is reported, not reworded |
-| The end-game fight frustrates | All variants beatable; the dread wave is telegraphed and the ward blocks the first; rewards soften it; the gate ends it; a solved case meets one wave only (pending the owner) |
+| The end-game fight frustrates | All variants beatable; the dread wave is telegraphed and the ward blocks the first; rewards soften it; the gate ends it; a solved case meets one wave only (owner: yes, 3 Dec) |
 | A fight by accident | The first-punch confirm, "Not yet" first and focused, Esc safe (EP1); witnesses `koImmune` |
 | The tide punishes patience | Drift's own rise is capped at 12 (`until: 35`), below the first mark, and pauses in chats and minigames; no source fires on time, snooping or a failed attempt (§10.1) |
 | The close surprises the player | Finish adds nothing to the tide and shows no wrong-call line; the rite's offer never appears after the close (§8.2, condition 18) |
@@ -1784,7 +1806,7 @@ build: this plan's review rounds (2 to 5, Opus, read-only), as for every plan re
 | **EP1 First-punch confirm** (engine) | §8.1, G20; reusable, opt-in with a case | **Opus** (`opus55`) design and build; a fresh Opus review | **The owner's approval** (§21 O2) | JS tests listed in G20; P9; the deduction Rails tests unchanged; a Haiku live check |
 | **L6 Tide** | The `doom` block with `showWhen`, `pauseIn`, the conditioned sources and thresholds, the brass board on the HUD's bands, the marks' triggers (§10.1) = DOOM_BAR_DESIGN's **DB-I** | Sonnet | DB-C (with DB-H's fixes), DB-D1, DB-D2 landed; P8 | The lodge sim asserting every row of §10.1's table, including the two close rows; a Haiku run crossing each threshold, declining the rite's offer and closing from the hub, the offer arriving only after a conversation, the EP1 confirm and a minigame have closed, "Go below" accepted mid-fight (R2-m7), and a reload |
 | **EP3 Area attack** (engine) | G21 as sized; reusable hostile data | **Opus** (`opus55`) | **The owner's approval** (§21 O2) | JS tests listed in G21; a showcase hostile |
-| **L7 End game** | **Built (L7, "Lodge L7: end game"; live proof pending, `L7_LIVE_RUN.md`).** Undercroft, `onClose` rows (§8.2, §10.2), tide gate, the Dreamer's hidden variants (stand-in sprites until the art and EP3 land), the solved case's one wave (pending §21 O1), exports (§10.3), credits (§11) | Sonnet | L6 (or the counts stand-in), L3 | The end-to-end check of §8.2 (both ways down); the four manifestation rows over a table of `doom_level` and `deduction_solved`; X12/X14 by hand |
+| **L7 End game** | **Built (L7, "Lodge L7: end game"; live proof pending, `L7_LIVE_RUN.md`).** Undercroft, `onClose` rows (§8.2, §10.2), tide gate, the Dreamer's hidden variants (stand-in sprites until the art and EP3 land), the solved case's one wave (owner chose (a), 3 Dec), exports (§10.3), credits (§11) | Sonnet | L6 (or the counts stand-in), L3 | The end-to-end check of §8.2 (both ways down); the four manifestation rows over a table of `doom_level` and `deduction_solved`; X12/X14 by hand |
 | **L7l Lighting pass** | The lodge's `lighting` block (L1 listed lighting but it has not landed; the scenario has no top-level `lighting` key, so `initLighting` sets no system). Which rooms start lit, which are dark until walked into, the foyer's green window glow variants on `deduction_right` (§14), and the `stirs` mark's `lighting_dip` (§10.1), which does nothing until this lands (L6 R1 M1) | Sonnet (mission-room-lighting); Haiku render review | L1, L7 | Every room rendered dark and lit; the `stirs` crossing seen live to dip the lights once |
 | **L8 Art** | §20, after the owner's yes through BE0 (§21 O3) | Sonnet runs the PixelLab pipeline skills, **one image at a time with the owner's feedback**; the owner picks between alternatives on a review page (AGENTS.md; rev 8, m12: not Opus) | The owner's yes | Imported atlases; headshots on the board's cards |
 | **L9 Voice** | TTS for every voiced line; the handler's deep deadpan style (d12) | Sonnet (tts-audio); Haiku for top-ups | L3; **the owner's yes on the TTS cost** (§21 O3; AGENTS.md: audio only when the user agrees to the cost) | Every line cached; a listening check of the handler |
@@ -1831,7 +1853,7 @@ owner says otherwise.
 
 | # | Question | Recommendation |
 |---|---|---|
-| O1 | **Does a solved case still get one short fight?** d6 (a) said "a short fight sized by the calls" and d20 (a) asked for new art and an area attack; rev 7 gave the best player no fight at all, so the new monster, the ward and the lamp did nothing for them. Rev 8 plans one telegraphed dread wave at the dim tier's low HP, then the tide gate (§10.2) | **Yes, one wave.** Every player meets the new monster; the solved case stays the shortest and most spectacular finale |
+| O1 | **Does a solved case still get one short fight?** d6 (a) said "a short fight sized by the calls" and d20 (a) asked for new art and an area attack; rev 7 gave the best player no fight at all, so the new monster, the ward and the lamp did nothing for them. Rev 8 plans one telegraphed dread wave at the dim tier's low HP, then the tide gate (§10.2) | **Answered (a), 3 Dec: yes, one wave.** Every player meets the new monster; the solved case stays the shortest and most spectacular finale |
 | O2 | **Engine approvals:** **EP1** (a confirm before the first punch on an unnamed suspect; the verdict recorded on "Fight", §8.1, G20; about one Opus packet with JS tests), **EP3** (a reusable area attack for hostiles, G21; one Opus packet; the lodge builds against a stand-in until it lands) and the **G19 alias** (the needs system also emits `magnet_placed:dispensed_food` and `magnet_unreachable:dispensed_food`, so a food drop gets a line; a few lines and a test) | **Approve all three**, each logged in `APPROVAL_LOG.md` with its size. EP1 is what makes d17 safe; EP3 is d20; G19 is small and reusable |
 | O3 | **The art and voice cost:** A1 to A9 (§20; A4 is eight characters through the full pipeline) and the L9 TTS run (every voiced line, a new deep deadpan handler voice) | **Yes to A1, A4, A5 and the TTS run; A2, A6, A7 cheap or free; A3 only if no existing robed sprite fits; A8 and A9 later.** Images one at a time with the owner's feedback |
 

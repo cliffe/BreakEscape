@@ -377,13 +377,17 @@ test('onClose at Finish, over every reachable run: one Dreamer tier, doormen on 
         assert.equal(revealed.filter((id) => id.startsWith('ded_l_robed_doorman')).length, r.crossed.includes('robes') ? 2 : 0);
         assert.equal(revealed.filter((id) => id.startsWith('ded_l_robed_figure')).length, Math.min(r.globals.deduction_missed, 2));
         assert.equal(g.eh_lodge_solved, r.globals.deduction_solved ? true : sc.globalVariables.eh_lodge_solved);
-        assert.equal(g.eh_lodge_tide, r.crossed.includes('rite') ? 3 : r.crossed.includes('robes') ? 2 : r.level >= 50 ? 1 : 0);
+        assert.equal(g.eh_lodge_tide, r.crossed.includes('rite') ? 3 : r.crossed.includes('robes') ? 2 : r.crossed.includes('stirs') ? 1 : 0);
         assert.equal(g.eh_lodge_wrong_calls, Math.min(r.globals.deduction_wrong_calls, 3));
         assert.equal(g.eh_lodge_missed, Math.min(r.globals.deduction_missed, 2));
         assert.equal(order.at(-1).key, 'lodge_gone_below');
         // each mirror is written once per run: its conditions are disjoint
         for (const key of ['eh_lodge_wrong_calls', 'eh_lodge_missed', 'eh_lodge_tide']) assert.equal(order.filter((a) => a.key === key).length, 1, key);
     }
+    // L7 R1 m1: the tide mirror reads the latches, not the level. One mistake (stirs latched) and then enough clears to fall under 50 still exports 1.
+    const fell = { ...all[0].globals, doom_level: 41, doom_threshold_stirs: true, doom_threshold_robes: false, doom_threshold_rite: false };
+    assert.equal(runOnClose(fell).g.eh_lodge_tide, 1, 'a latched stirs mark survives the level falling under 50');
+    assert.equal(runOnClose({ ...fell, doom_threshold_stirs: false }).g.eh_lodge_tide, 0);
     // the backfires (eh_end_a, eh_end_b) and the sea door
     const base = { ...all[0].globals };
     assert.deepEqual(runOnClose({ ...base, eh_end_a: true, eh_end_b: true }).revealed.filter((id) => id.startsWith('ded_l_backfire')), ['ded_l_backfire_a', 'ded_l_backfire_b']);
@@ -496,9 +500,12 @@ test('every hostile in the undercroft is hidden, named by role, and revealed onl
     assert.equal(gate.type, 'emergency-button');
     assert.equal(gate.minigameData.authVar, 'lodge_dreamer_down');
     assert.equal(gate.minigameData.activatedVar, 'lodge_gate_closed');
-    assert.deepEqual(gate.minigameData.completionActions.map((a) => a.key || a.taskId || a.type), ['lodge_rite_ended', 'lodge_close_gate', 'lighting_dip', 'lodge_ending']);
+    assert.deepEqual(gate.minigameData.completionActions.map((a) => a.key || a.taskId || a.type), ['lodge_rite_ended', 'lodge_ending', 'lodge_close_gate', 'lighting_dip']); // lodge_ending before the task, as m04 does (L7 R1 m7)
     const aim = sc.objectives.find((o) => o.aimId === 'lodge_stop_the_rite');
     assert.deepEqual(aim.unlockCondition, { globalVariable: 'lodge_gone_below' });
+    assert.equal(aim.status, 'locked', 'the engine reads unlockCondition only on a locked aim (L7 R1 M1)');
+    assert.deepEqual(aim.tasks.find((t) => t.taskId === 'lodge_go_down'), { taskId: 'lodge_go_down', title: aim.tasks[0].title, type: 'enter_room', targetRoom: 'lodge_undercroft', status: 'active' }, 'a server-checked task (L7 R1 m6)');
+    assert.equal(sc.triggers.find((t) => t.id === 't_lodge_dread_dip').once, false, 'the dip fires every wave (L7 R1 m2)');
     assert.equal(aim.missionConclusion, true);
     assert.deepEqual(aim.tasks.map((t) => t.taskId), ['lodge_go_down', 'lodge_find_gate', 'lodge_close_gate']);
     assert.equal(sc.objectives.filter((o) => o.missionConclusion).length, 1, 'the tide gate is the one conclusion');
@@ -575,7 +582,8 @@ test('checklist 18: every trigger on a mark, or reading a doom_threshold_ global
     // its rows must read doom_threshold_rite / _robes to put the doormen and the Dreamer's tier on the stairs. A guard
     // there would make every one of them false (L6 R1 M6).
     const bare = [];
-    walk(sc, (o) => {
+    // t_lodge_go_down is the other exemption: it fires on entering the undercroft, after the close, and its "behind the circle" line reads the robes latch (L7 R1 m5).
+    walk({ ...sc, triggers: sc.triggers.filter((t) => t.id !== 't_lodge_go_down') }, (o) => {
         if (typeof o.condition === 'string' && /doom_threshold_/.test(o.condition) && !o.condition.includes(GUARD)) bare.push(o.condition);
     }, 'onClose');
     assert.deepEqual(bare, []);
@@ -625,4 +633,28 @@ test('the handler keeps a second close route: the hub offers verdict_close', () 
     const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
     assert.match(ink, /#verdict_close/);
     assert.match(ink, /doom_threshold_rite/);
+});
+
+// L7 R1 M2: the worst-case fallbacks are one switch each at the top of the ERB, and each one renders valid JSON that changes only its own number.
+test('worst-case fallbacks: every switch renders, defaults match the plan, and each flips one thing', () => {
+    const rows = (x) => x.social.deduction.stakes.onClose.filter((a) => a.type === 'reveal_hostiles').flatMap((a) => a.npcs);
+    const stands = (x) => x.rooms.lodge_undercroft.npcs.find((n) => n.id === 'ded_l_manifest_stands').behavior.hostile;
+    assert.equal(stands(sc).maxHP, 200);
+    assert.equal(stands(sc).areaAttack.rings, 2);
+    assert.deepEqual(rows(sc).filter((id) => /doorman|figure_/.test(id)).sort(), ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2', 'ded_l_robed_figure_1', 'ded_l_robed_figure_2']);
+    const one = (from, to) => renderLodge([from, to]);
+    assert.equal(stands(one('<% fb_stands_hp = 200 %>', '<% fb_stands_hp = 160 %>')).maxHP, 160);
+    assert.equal(stands(one('<% fb_stands_damage = 12 %>', '<% fb_stands_damage = 8 %>')).attackDamage, 8);
+    assert.equal(stands(one('<% fb_stands_rings = 2 %>', '<% fb_stands_rings = 1 %>')).areaAttack.rings, 1);
+    assert.deepEqual(rows(one('<% fb_figures = 2 %>', '<% fb_figures = 1 %>')).filter((id) => /figure_/.test(id)), ['ded_l_robed_figure_1']);
+    assert.deepEqual(rows(one('<% fb_doormen = 2 %>', '<% fb_doormen = 0 %>')).filter((id) => /doorman/.test(id)), []);
+    const crowd = one('<% fb_crowd_damage = 5 %>', '<% fb_crowd_damage = 3 %>').rooms.lodge_undercroft.npcs.filter((n) => /doorman|robed_figure/.test(n.id));
+    assert.ok(crowd.length === 4 && crowd.every((n) => n.behavior.hostile.attackDamage === 3));
+});
+
+test('worst-case fallback fb_free_ward adds one ward action for the rite tier and nothing else', () => {
+    const acts = (x) => x.triggers.find((t) => t.id === 't_lodge_go_down').actions;
+    const on = renderLodge(['<% fb_free_ward = false %>', '<% fb_free_ward = true %>']);
+    assert.equal(acts(on).length, acts(sc).length + 1);
+    assert.ok(acts(on).some((a) => a.key === 'lodge_ward_up' && a.condition === 'globalVars.doom_threshold_rite === true'));
 });
