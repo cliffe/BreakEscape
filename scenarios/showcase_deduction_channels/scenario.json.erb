@@ -126,6 +126,7 @@
     "sc6_test_note_sent": false,
     "phish_sc6_lure_team_attempts": 0,
     "sc6_concern_done": false,
+    "sc6_referrals_done": false,
     "sc6_concern_picked_designer_sent": false,
     "sc6_concern_picked_lead_client": false,
     "sc6_concern_picked_phones_unenrolled": false,
@@ -287,7 +288,7 @@
       "actions": [
         {
           "type": "confirm_action",
-          "text": "Send the review to HR? Anyone you marked 'Referred' but did not refer to HaX is recorded as no further action.",
+          "text": "Send the review to HR? Anyone marked 'Referred' without a referral is recorded as no further action.",
           "confirmLabel": "Send to HR",
           "cancelLabel": "Not yet",
           "onConfirm": [
@@ -583,6 +584,7 @@
             },
             {
               "type": "hint",
+              "display": "panel",
               "title": "Posted to design-team",
               "message": "This week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing was collected but device and enrolment. The pack is real and stays on the intranet; the email just came from the test sender."
             }
@@ -627,6 +629,7 @@
             "y": 7
           },
           "commandBoard": {
+            "statusOnly": true,
             "title": "Awareness simulation: design team, quarter 4",
             "subtitle": "Device and enrolment per visit to the brand-pack page",
             "preseed": [],
@@ -766,6 +769,8 @@
             "y": 7
           },
           "minigameData": {
+            "requiresGlobal": "sc6_referrals_done",
+            "lockedMessage": "HR wants the facts and your referrals first: the concern form, then HaX's list.",
             "formTitle": "Design team: access review",
             "headerRef": "HR-IR-Q4-07",
             "claimsManager": "Dr Priya Hale-Okoro, insider-risk lead",
@@ -885,6 +890,7 @@
           "triggerOnInteract": [
             {
               "type": "hint",
+              "display": "panel",
               "title": "Client contract, Lumen launch",
               "message": "Brightwater Optics and Lumen Retail: design services. Working files go to the client's review address each Friday. Signed for Brightwater: Fern Whitlock, design lead."
             },
@@ -903,12 +909,14 @@
           "sprite": "m10_wall_screen1",
           "name": "Outbox status screen",
           "takeable": false,
+          "revealOnGlobal": "sc6_review_done",
           "observations": "What the review will send HR, member by member.",
           "position": {
             "x": 7,
             "y": 3
           },
           "commandBoard": {
+            "statusOnly": true,
             "title": "Access review: calls so far",
             "subtitle": "Sent to HR from the outbox",
             "preseed": [],
@@ -998,6 +1006,7 @@
           "sprite": "pc11",
           "name": "HR outbox",
           "takeable": false,
+          "revealOnGlobal": "sc6_review_done",
           "readable": false,
           "observations": "The outbox for HR's access review.",
           "position": {
@@ -1060,6 +1069,7 @@
           "triggerOnInteract": [
             {
               "type": "hint",
+              "display": "panel",
               "title": "Mail gateway: outbound, design team",
               "message": "Outside recipients, this month. C. Reyes: three messages with design files, to a personal webmail address. F. Whitlock: four messages with design files, to the client's review address. J. Amari: none. O. Baird: none."
             },
@@ -1391,9 +1401,12 @@
           }
         ]
       },
-      "closeHint": "Every member has a call. Send the review to HR from the outbox in the HR office.",
-      "closeRoute": "How this case closes: send the review to HR, from the review form's confirm or the outbox in the HR office. Anyone you have not referred is recorded as no further action.",
+      "closeHint": "Every member has a call. Send the review to HR from the review form's confirm, or the outbox in the HR office if you said Not yet.",
+      "closeRoute": "How this case closes, in order: 1. Send HR the facts on the concern form. 2. Refer names through HaX. 3. The review form for everyone else, then Send to HR.",
       "nudge": true,
+      "strings": {
+        "notesHow": "Calls go through HR: facts on the concern form, names through HaX, the rest on the review form."
+      },
       "debrief": {
         "closingLine": "A phishing simulation is the organisation's own test, run by signed rules: work addresses only, nothing collected, everyone told, and a click is never a finding. Everyone opened the pack, and that counted against nobody: the inquiry read only device and enrolment, the one purpose the data protection officer signed for. The gateway log and the contract did the rest: facts to HR first, then a call on everyone.",
         "notes": [

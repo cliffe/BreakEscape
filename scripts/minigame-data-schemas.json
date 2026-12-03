@@ -254,6 +254,8 @@
       "headerRef",
       "claimsManager",
       "openVar",
+      "requiresGlobal",
+      "lockedMessage",
       "formTitle",
       "outcomeSpeaker",
       "outcomeQuoteSection",

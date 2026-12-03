@@ -11,6 +11,8 @@ VAR sc6_pack_visited = false
 VAR sc6_test_note_sent = false
 // Synced scenario global.
 VAR sc6_concern_done = false
+// Synced scenario global.
+VAR sc6_referrals_done = false
 VAR deduction_closed = false
 VAR deduction_verdict_sc6_designer = ""
 VAR deduction_verdict_sc6_intern = ""
@@ -65,20 +67,24 @@ Results are coming in on the console. When you've seen them, tell the team: thei
 
 === concern_reply ===
 You sent HR the facts. The referral is theirs to make, with you.
-+ [Not yet. I'll come back to it.]
-    Fine. The list's on my hub when you want it. #exit_conversation
-    -> hub.topics
-+ [Go through the names.] -> referrals
+-> referrals
 
 === referrals ===
 Anyone you name goes to HR for interview, and that can't be taken back. Who are we sending?
-+ {deduction_verdict_sc6_designer == "" and not sc6_referred_sc6_designer and not deduction_closed} [Refer Callum Reyes] -> ref_designer
-+ {deduction_verdict_sc6_intern == "" and not sc6_referred_sc6_intern and not deduction_closed} [Refer Joss Amari] -> ref_intern
-+ {deduction_verdict_sc6_lead == "" and not sc6_referred_sc6_lead and not deduction_closed} [Refer Fern Whitlock] -> ref_lead
-+ {deduction_verdict_sc6_admin == "" and not sc6_referred_sc6_admin and not deduction_closed} [Refer Ollie Baird] -> ref_admin
++ [Not yet. I'll come back to it.]
+    Fine. The list's on my hub when you want it. #exit_conversation
+    -> hub.topics
++ {not deduction_closed} [Refer Callum Reyes] -> ref_designer
++ {not deduction_closed} [Refer Joss Amari] -> ref_intern
++ {not deduction_closed} [Refer Fern Whitlock] -> ref_lead
++ {not deduction_closed} [Refer Ollie Baird] -> ref_admin
 + [That's everyone] -> ref_done
 
 === ref_designer ===
+{ sc6_referred_sc6_designer or deduction_verdict_sc6_designer != "":
+    Callum's call is already with HR.
+    -> referrals
+}
 You're sending Callum Reyes to HR for interview. It goes on their record and can't be taken back. Sure?
 + [Not yet] -> referrals
 + [Yes, refer Callum] -> ref_designer_go
@@ -90,6 +96,10 @@ That name's with HR now. Anyone else?
 -> referrals
 
 === ref_intern ===
+{ sc6_referred_sc6_intern or deduction_verdict_sc6_intern != "":
+    Joss's call is already with HR.
+    -> referrals
+}
 You're sending Joss Amari to HR for interview. It goes on their record and can't be taken back. Sure?
 + [Not yet] -> referrals
 + [Yes, refer Joss] -> ref_intern_go
@@ -101,6 +111,10 @@ That name's with HR now. Anyone else?
 -> referrals
 
 === ref_lead ===
+{ sc6_referred_sc6_lead or deduction_verdict_sc6_lead != "":
+    Fern's call is already with HR.
+    -> referrals
+}
 You're sending Fern Whitlock to HR for interview. It goes on their record and can't be taken back. Sure?
 + [Not yet] -> referrals
 + [Yes, refer Fern] -> ref_lead_go
@@ -112,6 +126,10 @@ That name's with HR now. Anyone else?
 -> referrals
 
 === ref_admin ===
+{ sc6_referred_sc6_admin or deduction_verdict_sc6_admin != "":
+    Ollie's call is already with HR.
+    -> referrals
+}
 You're sending Ollie Baird to HR for interview. It goes on their record and can't be taken back. Sure?
 + [Not yet] -> referrals
 + [Yes, refer Ollie] -> ref_admin_go
@@ -134,7 +152,8 @@ You're referring no one. The review form clears whoever you mark. Sure?
 + [Sure. No referrals.] -> ref_close
 
 === ref_close ===
-Then the review form is next: the PC in the HR office. Mark everyone, then send it. #exit_conversation
+~ sc6_referrals_done = true
+Then the review form is next: the PC in the HR office. Mark everyone, then send it. #set_global:sc6_referrals_done:true #exit_conversation
 -> hub.topics
 
 === board ===
