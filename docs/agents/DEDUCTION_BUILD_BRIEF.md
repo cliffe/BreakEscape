@@ -76,6 +76,11 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
 
 ## Landing and the integrator
 
+**Gates run in their own checkout.** Many agents share `/data/be-deduction`, and uncommitted work in it changes what
+tests see. A landing gate (full suites, train check, bridges) runs in a detached `git worktree` at the pinned hash
+(e.g. `/data/tmp/scratch/ded-gate-wt`), never in the shared tree; holding commits is not enough.
+
+
 The integrator session (**BE0**; the plan calls it AC0) runs trains. At each milestone (end of wave 1, the
 first engine milestone after wave 3, each fixture's T0, wave 5) the orchestrator sends the branch head hash
 to BE0 after `tools/playtest/train-check.sh` is GREEN on it. Main is merged into the branch after every
