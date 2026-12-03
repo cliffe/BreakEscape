@@ -266,8 +266,12 @@ module BreakEscape
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       res = DoomModel.tick(config, rec, now, elapsed_ms: elapsed.nil? ? nil : elapsed.to_i, globals: globals, resume: resume)
       rec['activeMs'] = [rec['activeMs'], BreakEscape::Game::MAX_SCENARIO_CLOCK_ELAPSED_MS].min
+      # D-m3 (an apply bumps it itself, once). Bump before the crossings run: a complete_task threshold save!s and
+      # replaces player_state's hashes, which would leave a later bump on the detached record.
+      rev_before = rec['rev']
+      rec['rev'] = rev_before.to_i + 1
       changed = doom_after_change!(config, rec, before, res[:newly_crossed])
-      rec['rev'] = rec['rev'].to_i + 1 if changed # D-m3 (an apply bumps it itself, once)
+      rec['rev'] = rev_before unless changed # nothing ran, so rec is still the live record
       changed
     end
 

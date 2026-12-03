@@ -306,7 +306,9 @@ module BreakEscape
         body = tick(game) # drift 3 -> 10 + 29 + 3 = 42
         assert_equal ['gallery'], body.dig('doom', 'crossed')
         assert_equal 'doom:gallery', body['doomEffects'].first['token']
+        assert_equal 1, body.dig('doom', 'rev'), 'the crossing answer carries the bumped rev'
       end
+      assert_equal 1, stored(game)['doom']['rev'], 'complete_task save!s mid-crossing; the rev bump must still be persisted (it was lost on the detached hash)'
       assert_includes stored(game)['unlockedRooms'], 'culvert'
       assert_equal 'completed', Game.find(game.id).task_status('doom_task') # the narrow row runs the trusted complete_task too
     end
