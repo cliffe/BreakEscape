@@ -4,11 +4,23 @@
 {"cmd": "note", "message": "bridge-deduction-icons (test_social_deduction_icons): icon board fixture C9 and the find-moment routes of ICON_BOARD_PLAN section 11.6, one object per route: a trigger grant (the diary), an ink #grant_fact (Mo Pike), a route the server refuses (the forged slip, closed by c9_slip_void), a container take (the lodge safe), a three-suspect route claim (the safe key log), the tamper and its recovery (the shredder and the torn page), and a hostile for the mid-fight hold (the alarm button). Written for F1 to reuse; the reload and retry cases are F1's Playwright proof, not this file."}
 {"cmd": "eval", "fn": "async () => { /* C1 bootstrap: the icon board is on, the skeleton is exact, no cell is held */ const D=window.gameScenario.social.deduction; const R=window.deductionRuntime.getState(); return D.boardView==='icons' && !('solution' in D) && D.suspects.length===5 && D.slots.length===3 && Object.keys(D.clues).length===10 && D.slots.every(s=>s.icon&&s.short) && Object.values(D.clues).every(c=>c.icon&&c.short) && (R.case.earned||[]).length===0 && Object.keys(window.__s.g()).filter(k=>/^se_intel_/.test(k)&&window.__s.g()[k]===true).length===0; }"}
 {"cmd": "note", "message": "M1 a trigger grant: the diary on the hall table (t_c9_diary)"}
-{"cmd": "moveToNear", "id": "c9_diary"}
-{"cmd": "moveToNear", "id": "c9_diary"}
+{"cmd": "moveToNear", "id": "c9_decoy_slip"}
+{"cmd": "moveToNear", "id": "c9_decoy_slip"}
+{"cmd": "note", "message": "the diary lies on the far side of the hall table; the south edge is out of reach, so walk round the north (bridge waypoints)"}
+{"cmd": "moveTo", "x": 150, "y": 84}
+{"cmd": "waitFor", "kind": "movement", "timeoutMs": 8000}
+{"cmd": "moveTo", "x": 190, "y": 84}
+{"cmd": "waitFor", "kind": "movement", "timeoutMs": 8000}
+{"cmd": "moveToNear", "id": "c9_decoy_slip"}
+{"cmd": "moveToNear", "id": "c9_decoy_slip"}
+{"cmd": "note", "message": "the diary lies on the far side of the hall table; the south edge is out of reach, so walk round the north (bridge waypoints)"}
+{"cmd": "moveTo", "x": 150, "y": 84}
+{"cmd": "waitFor", "kind": "movement", "timeoutMs": 8000}
+{"cmd": "moveTo", "x": 190, "y": 84}
+{"cmd": "waitFor", "kind": "movement", "timeoutMs": 8000}
 {"cmd": "interact", "id": "c9_diary"}
 {"cmd": "waitFor", "kind": "global", "name": "se_intel_c9_birch_where", "expected": true, "timeoutMs": 15000}
-{"cmd": "eval", "fn": "async () => { /* M1 one cell held, its toast shown */ await window.__s.closeAny(); const G=window.__s.g(); return G.se_intel_c9_birch_where===true && (await window.__s.waitToast('Noted',10000)) && Object.keys(G).filter(k=>/^se_intel_/.test(k)&&G[k]===true).length===1; }"}
+{"cmd": "eval", "fn": "async () => { /* M1 one cell held, its toast shown */ await window.__s.closeAny(); const G=window.__s.g(); return G.se_intel_c9_birch_where===true && (await window.__s.waitToast('the diary on the hall table',10000)) && Object.keys(G).filter(k=>/^se_intel_/.test(k)&&G[k]===true).length===1; }"}
 {"cmd": "note", "message": "M5 a refused route: the forged slip is a declared route closed by c9_slip_void, so the server refuses the claim and nothing is drawn"}
 {"cmd": "moveToNear", "id": "c9_decoy_slip"}
 {"cmd": "moveToNear", "id": "c9_decoy_slip"}
@@ -19,14 +31,9 @@
 {"cmd": "moveToNear", "id": "c9_clerk"}
 {"cmd": "interact", "id": "c9_clerk"}
 {"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
-{"cmd": "eval", "fn": "async () => { /* M3 Eve Elm's whereabouts, then Dune's flask (the second also has a recovery route) */ window.__lines=[]; if(!(await window.__s.pick('Where was Eve Elm'))) return false; if(!(await window.__s.waitG('se_intel_c9_elm_where',true))) return false; await window.__s.hub(); if(!(await window.__s.pick('Does Dee Dune keep anything'))) return false; if(!(await window.__s.waitG('se_intel_c9_dune_carry_3',true))) return false; await window.__s.hub(); return true; }"}
+{"cmd": "eval", "fn": "async () => { /* M3 Eve Elm's whereabouts (Dune's flask is left unheld on purpose: the tamper only fades a cell the case does not hold, and the torn page is its recovery route) */ window.__lines=[]; if(!(await window.__s.pick('Where was Eve Elm'))) return false; if(!(await window.__s.waitG('se_intel_c9_elm_where',true))) return false; await window.__s.hub(); return true; }"}
 {"cmd": "mg", "action": "chooseMatching", "args": ["That's all"]}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 15000}
-{"cmd": "note", "message": "M6 a hostile for the mid-fight hold: the alarm button reveals the guard; the card hold is F1's to assert while he is on the field"}
-{"cmd": "moveToNear", "id": "c9_alarm"}
-{"cmd": "moveToNear", "id": "c9_alarm"}
-{"cmd": "interact", "id": "c9_alarm"}
-{"cmd": "eval", "fn": "async () => { /* M6 the guard is on the field and hostile */ await window.__s.sleep(1500); await window.__s.closeAny(); const n=window.__test.getState().npcs||[]; const g=(window.npcManager&&window.npcManager.npcs&&window.npcManager.npcs.get)?window.npcManager.npcs.get('c9_guard'):null; return !!g || n.some(x=>x.id==='c9_guard'); }"}
 {"cmd": "enter", "room": "c9_study"}
 {"cmd": "note", "message": "M2 a container take: the receipt in the lodge safe (t_c9_receipt)"}
 {"cmd": "moveToNear", "id": "c9_safe"}
@@ -50,12 +57,17 @@
 {"cmd": "moveToNear", "id": "c9_torn_page"}
 {"cmd": "moveToNear", "id": "c9_torn_page"}
 {"cmd": "interact", "id": "c9_torn_page"}
-{"cmd": "eval", "fn": "async () => { /* T2 the torn page is the recovery route: the cell is earned again and the faded flag clears */ await window.__s.sleep(2500); await window.__s.closeAny(); return window.__s.g().se_intel_c9_dune_carry_3===true; }"}
+{"cmd": "eval", "fn": "async () => { /* T2 the torn page is the recovery route: the cell is earned again; the fade is kept as the record (the board shows it recovered, B1) */ await window.__s.sleep(2500); await window.__s.closeAny(); return window.__s.g().se_intel_c9_dune_carry_3===true && window.__s.g().deduction_faded_c9_dune_carry_3===true; }"}
 {"cmd": "note", "message": "The board: icon view, tiles by state, the key lines"}
 {"cmd": "enter", "room": "c9_hall"}
 {"cmd": "eval", "fn": "async () => { return await window.__s.openBoard(); }"}
-{"cmd": "eval", "fn": "async () => { /* B1 the board is the icon board and reports tiles and fits */ const b=window.__s.board(); return !!b && b.boardView==='icons' && b.suspects.length===5; }"}
+{"cmd": "eval", "fn": "async () => { /* B1 the board is the icon board: every find route's tile is shown, the refused slip's tile is not, the shredded-then-recovered tile reads recovered */ const b=window.__s.board(); const sh=(su,f)=>window.__s.cell(b,su,f).state==='shown'; const held=[['c9_birch','c9_birch_where'],['c9_elm','c9_elm_where'],['c9_dune','c9_dune_carry_2'],['c9_dune','c9_dune_carry_3'],['c9_ash','c9_ash_key'],['c9_cedar','c9_cedar_key'],['c9_elm','c9_elm_key']].every(([su,f])=>sh(su,f)); const refused=window.__s.cell(b,'c9_cedar','c9_cedar_where').state==='hidden'; const rec=window.__s.cell(b,'c9_dune','c9_dune_carry_3').recovered===true; return !!b && b.boardView==='icons' && b.suspects.length===5 && held && refused && rec; }"}
 {"cmd": "screenshot", "path": "/tmp/be-c9-icons-board.png"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
+{"cmd": "note", "message": "M6 a hostile for the mid-fight hold: the alarm button reveals the guard; the card hold is F1's to assert while he is on the field"}
+{"cmd": "moveToNear", "id": "c9_alarm"}
+{"cmd": "moveToNear", "id": "c9_alarm"}
+{"cmd": "interact", "id": "c9_alarm"}
+{"cmd": "eval", "fn": "async () => { /* M6 the guard is on the field and hostile */ await window.__s.sleep(1500); await window.__s.closeAny(); const n=window.__test.getState().npcs||[]; const g=(window.npcManager&&window.npcManager.npcs&&window.npcManager.npcs.get)?window.npcManager.npcs.get('c9_guard'):null; return !!g || n.some(x=>x.id==='c9_guard'); }"}
 {"cmd": "quit"}
