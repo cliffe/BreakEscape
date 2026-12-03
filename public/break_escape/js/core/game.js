@@ -2205,7 +2205,9 @@ export async function create() {
     // initPlayerHealth uses up the KO respawn mark, so read it first (combat.respawnCheckpoint)
     const afterRespawn = peekRespawnMark();
     // The Mission Brief popup (introduceScenario) must not reopen over the fight after a KO Respawn
-    window.loadFollowsRespawn = afterRespawn;
+    // Only a respawn that boots into combat.respawnCheckpoint counts: others behave as a plain load.
+    // (Also read by the title card to skip its Continue? click.)
+    window.loadFollowsRespawn = !!respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
     window.playerHealth = initPlayerHealth();
     // HP saved before a reload (m05 E6); a save at 0 HP comes back as full. Always called, even
     // with no saved HP (the server withholds a 0 HP save): restore also uses up the Respawn mark,
@@ -2274,6 +2276,7 @@ export async function create() {
         if (!response.ok && checkpoint) {
             console.warn(`respawnCheckpoint room ${startRoomId} refused (${response.status}); using startRoom`);
             checkpoint = null;
+            window.loadFollowsRespawn = false;
             startRoomId = gameScenario.startRoom;
             startingRoomPosition = roomPositions[startRoomId];
             response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);

@@ -27,10 +27,35 @@ test('peekRespawnMark reads the mark without using it up, and only for this game
   assert.equal(peekRespawnMark(s, 7), false, 'gone once taken');
 });
 
-test('main.js passes the peeked mark and the title screen auto-continues on it', () => {
+test('S4-M2: main.js asks at game_loaded; the title card only auto-continues when asked and told yes', () => {
   const main = readFileSync(join(js, 'main.js'), 'utf8');
-  assert.match(main, /autoContinue: peekRespawnMark\(\)/);
+  assert.match(main, /autoContinueWhen: respawnMayAutoContinue/);
+  assert.doesNotMatch(main, /autoContinue: peekRespawnMark\(\)/);
   const t = readFileSync(join(js, 'minigames/title-screen/title-screen-minigame.js'), 'utf8');
   assert.match(t, /this\.autoContinue = !!params\?\.autoContinue/);
+  assert.match(t, /this\.autoContinueWhen = typeof params\?\.autoContinueWhen === 'function'/);
   assert.match(t, /if \(this\.autoContinue\) this\._playerClicked = true;/);
+  assert.match(t, /!this\._playerClicked && this\.autoContinueWhen/);
+});
+
+test('S4-M2: game.js marks loadFollowsRespawn only when respawnCheckpointFor applies, and clears it on the fallback', () => {
+  const g = readFileSync(join(js, 'core/game.js'), 'utf8');
+  assert.match(g, /window\.loadFollowsRespawn = !!respawnCheckpointFor\(gameScenario, window\.gameState\?\.globalVariables, afterRespawn\)/);
+  assert.match(g, /checkpoint = null;\s+window\.loadFollowsRespawn = false;/);
+});
+
+test('S4-M2: the mark still works for the checkpoint boot path (game.js peeks it before the restore uses it up)', () => {
+  const g = readFileSync(join(js, 'core/game.js'), 'utf8');
+  assert.ok(g.indexOf('const afterRespawn = peekRespawnMark()') < g.indexOf('initPlayerHealth()'));
+  assert.match(g, /respawnCheckpointFor\(gameScenario, window\.gameState\?\.globalVariables, afterRespawn\)/);
+});
+
+test('S4-M2: respawnMayAutoContinue needs the opt-in flag and a prior user gesture', async () => {
+  const { respawnMayAutoContinue } = await import(pathToFileURL(join(js, 'core/respawn-checkpoint.js')).href);
+  const active = { userActivation: { hasBeenActive: true } };
+  assert.equal(respawnMayAutoContinue({ loadFollowsRespawn: true }, active), true);
+  assert.equal(respawnMayAutoContinue({ loadFollowsRespawn: false }, active), false, 'plain respawn keeps the click');
+  assert.equal(respawnMayAutoContinue({}, active), false);
+  assert.equal(respawnMayAutoContinue({ loadFollowsRespawn: true }, { userActivation: { hasBeenActive: false } }), false, 'no gesture: keep the click for audio');
+  assert.equal(respawnMayAutoContinue({ loadFollowsRespawn: true }, {}), false, 'unknown: keep the click');
 });

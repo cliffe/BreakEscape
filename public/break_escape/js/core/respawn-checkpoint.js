@@ -33,3 +33,17 @@ export function respawnCheckpointFor(scenario, globals, respawned) {
     }
     return { room: spec.room, x: spec.x, y: spec.y };
 }
+
+/**
+ * Whether the title card may skip its "Continue?" click: this load follows a KO Respawn that boots into
+ * a combat.respawnCheckpoint (window.loadFollowsRespawn, set by game.js only then) AND the browser has
+ * already seen a user gesture on this page, which is what unlocks audio and TTS. Where the browser does
+ * not say (no navigator.userActivation) or a gesture has not carried over the reload, the card keeps
+ * its click, a lightweight "Continue?", so music and voice still start.
+ * @param {object} [win] window, for tests
+ * @param {object} [nav] navigator, for tests
+ */
+export function respawnMayAutoContinue(win = globalThis.window, nav = globalThis.navigator) {
+    if (!win || win.loadFollowsRespawn !== true) return false;
+    return nav?.userActivation?.hasBeenActive === true;
+}

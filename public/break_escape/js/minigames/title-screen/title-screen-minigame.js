@@ -37,8 +37,11 @@ export class TitleScreenMinigame extends MinigameScene {
     constructor(container, params) {
         super(container, params);
         this.autoCloseTimeout = params?.autoCloseTimeout ?? 3000;
-        // After a KO Respawn: no Continue? click; closes on game_loaded (main.js)
+        // After a KO Respawn that boots into a combat.respawnCheckpoint (and only then): no Continue?
+        // click, closes on game_loaded. autoContinueWhen is asked at game_loaded, once the scenario is
+        // loaded (the card opens before it is); autoContinue is a fixed yes for tests and callers.
         this.autoContinue = !!params?.autoContinue;
+        this.autoContinueWhen = typeof params?.autoContinueWhen === 'function' ? params.autoContinueWhen : null;
     }
 
     init() {
@@ -187,6 +190,11 @@ export class TitleScreenMinigame extends MinigameScene {
             console.log('🎬 Title screen: game_loaded received');
             this._gameLoaded = true;
             if (this._caStyle) this._caTick();
+            if (!this._playerClicked && this.autoContinueWhen) {
+                let yes = false;
+                try { yes = !!this.autoContinueWhen(); } catch (err) { yes = false; }
+                if (yes) this._playerClicked = true;
+            }
             if (this._playerClicked) {
                 this.complete(true);
             }
