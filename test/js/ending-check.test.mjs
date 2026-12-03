@@ -136,6 +136,46 @@ test('the modal names what is open, and Keep going resolves false', async () => 
     assert.equal(window.player.disableMovement, false);
 });
 
+test('a long list shows the first few, folds the rest behind a +N more toggle, and drops "Optional:" leads', async () => {
+    const tasks = [task('a', 'Do the work')];
+    tasks.push(task('o0', 'harvest the key page', { optional: true }));   // no lead-in (optional aim style)
+    for (let i = 1; i < 24; i++) tasks.push(task(`o${i}`, `Optional: extra ${i}`, { optional: true }));
+    window.objectivesManager = manager([aim('main', tasks)]);
+    const answer = E.confirmEnding({ reason: 'credits' });
+    const items = [...overlay().querySelectorAll('li')];
+    assert.equal(items.length, 24);
+    assert.ok(items.every((li) => !/^Optional/i.test(li.textContent)), 'no item carries the lead-in, so none differs');
+    assert.equal(items[0].textContent, 'Harvest the key page');
+    assert.equal(items.filter((li) => !li.hidden).length, E.LIST_VISIBLE);
+    assert.match(overlay().querySelector('.ending-check-intro').textContent, /24 optional objectives are still open/);
+    const more = document.getElementById('ending-check-more');
+    assert.equal(more.textContent, '+19 more');
+    assert.equal(more.getAttribute('aria-expanded'), 'false');
+    more.click();
+    assert.equal(items.filter((li) => !li.hidden).length, 24);
+    assert.equal(more.getAttribute('aria-expanded'), 'true');
+    assert.equal(more.textContent, 'Show fewer');
+    more.click();
+    assert.equal(items.filter((li) => !li.hidden).length, E.LIST_VISIBLE);
+    // Keep going still has the focus; Tab reaches the toggle; Esc keeps going.
+    assert.equal(document.activeElement.id, 'ending-check-keep');
+    key('Tab');
+    assert.equal(document.activeElement.id, 'ending-check-end');
+    key('Tab');
+    assert.equal(document.activeElement.id, 'ending-check-close');
+    key('Tab');
+    assert.equal(document.activeElement.id, 'ending-check-more');
+    key('Escape');
+    assert.equal(await answer, false);
+});
+
+test('a short list has no toggle', async () => {
+    const answer = E.confirmEnding();
+    assert.equal(document.getElementById('ending-check-more'), null);
+    click('ending-check-keep');
+    await answer;
+});
+
 test('one open objective reads in the singular', async () => {
     window.objectivesManager.taskIndex.opt2.status = 'completed';
     const answer = E.confirmEnding();
