@@ -12,6 +12,7 @@ VAR deduction_favour_ded_l_oduya = false
 VAR deduction_closed = false
 VAR ded_l_oduya_questions = 0
 VAR ded_l_oduya_wary = false
+VAR ded_l_oduya_named = false
 VAR se_intel_lodge_oduya_online = false
 VAR se_intel_lodge_hargreaves_have_1 = false
 VAR se_intel_lodge_oduya_where = false
@@ -25,12 +26,14 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 
 === hub ===
 {
+- ded_l_oduya_named:
+    Delphine Oduya: You've said your piece. Ask what you like; I'll show you nothing. #delivery: cool, clipped
 - deduction_verdict_ded_l_oduya == "trust":
     Delphine Oduya: My character witness. Sit, have a drink on me.
 - ded_l_oduya_wary:
     Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
 - else:
-    Delphine Oduya: Back again. Kwame's rum is improving, or I am getting worse. One of the two.
+    Delphine Oduya: Kwame's rum is improving, or I am getting worse. One of the two.
 }
 -> topics
 
@@ -41,9 +44,9 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + {not se_intel_lodge_oduya_online} [Do you sell through the forum?] -> oduya_show
 + {ded_l_oduya_questions > 0 and not se_intel_lodge_hargreaves_have_1} [Has anyone brought anything interesting tonight?] -> oduya_gossip
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
-+ {se_intel_lodge_oduya_where and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya == ""} [Can I help with anything tonight?] -> oduya_favour_ask
++ {se_intel_lodge_oduya_where and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya == ""} [Can I do anything for you tonight?] -> oduya_favour_ask
 + {oduya_asked and lodge_got_umbrella and not oduya_given and not deduction_favour_ded_l_oduya and not deduction_closed and deduction_verdict_ded_l_oduya == ""} [I've brought your umbrella.] -> oduya_favour_done
-+ {not oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [You seem to have something on your mind.] -> oduya_worry
++ {not oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [Something's bothering you, isn't it?] -> oduya_worry
 + {oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [About your buyer.] -> oduya_trust_ask
 + {deduction_verdict_ded_l_oduya == "" and not deduction_closed} [I know what you are.] -> oduya_accuse
 + [I'll leave you to your drink.] -> oduya_leave
@@ -67,12 +70,19 @@ Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coas
 -> hub.topics
 
 === oduya_show ===
+// Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
+// the opening, when nobody is named).
+{ ded_l_oduya_named: -> oduya_show_refused }
 { ded_l_oduya_wary:
     Delphine Oduya: You're very curious for a guest. Still, it's public. Look. #delivery: cool
 }
 Narrator: She turns her phone round: her sale notices on the forum, every one posted as DeepOne. #grant_fact:lodge_oduya_online
 ~ se_intel_lodge_oduya_online = true
 Delphine Oduya: Ravi set me up with it. My own account kept losing its password, and I kept losing patience.
+-> hub.topics
+
+=== oduya_show_refused ===
+Delphine Oduya: No. Our business is finished. #delivery: cold
 -> hub.topics
 
 === oduya_gossip ===
@@ -82,12 +92,12 @@ Delphine Oduya: She showed me too, very proudly. Mei Lin, the student. I'd have 
 -> hub.topics
 
 === oduya_bag ===
-Delphine Oduya: My briefcase? Stock, invoices and a sandwich. A dealer never opens her case at the bar.
+Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
 -> hub.topics
 
 === oduya_favour_ask ===
 ~ oduya_asked = true
-Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and Gwen's hatch is being difficult.
+Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and I'd rather not queue at the hatch.
 Delphine Oduya: Bring it, and I'll tell you what Ravi's laptop wants for a password. He told the whole bar.
 -> hub.topics
 
@@ -95,6 +105,8 @@ Delphine Oduya: Bring it, and I'll tell you what Ravi's laptop wants for a passw
 ~ oduya_given = true
 Narrator: You hand her the umbrella. #deduction_favour
 Delphine Oduya: Wonderful. Fair's fair; here's what I promised.
+#give_item:book:lodge_keepsake_oduya
+Delphine Oduya: Have a catalogue too, with my card. Every good customer starts somewhere.
 -> hub.topics
 
 === oduya_worry ===
@@ -103,7 +115,7 @@ Delphine Oduya: If he asks you, say I'm known here. That's all he needs to hear.
 -> oduya_trust_ask
 
 === oduya_trust_ask ===
-+ [Not yet. I've only just arrived.] -> oduya_not_yet
++ [Not yet. I'd like to know you better first.] -> oduya_not_yet
 + [I'll put in a word for you.] -> oduya_trust_confirm
 
 === oduya_trust_confirm ===
@@ -129,8 +141,12 @@ Delphine Oduya: Of course. Good things are worth waiting for. Ask any collector.
 
 === oduya_accuse ===
 Narrator: Name Delphine as one of the circle, to her face? It can't be taken back.
-+ [Not yet.] -> oduya_not_yet
++ [Not yet.] -> oduya_accuse_off
 + [Say it.] -> oduya_accuse_go
+
+=== oduya_accuse_off ===
+Delphine Oduya: Careful. People in my trade remember exactly who said what. #delivery: cool, measuring
+-> hub.topics
 
 === oduya_accuse_go ===
 Narrator: You tell her what you've found. #verdict:accuse
@@ -146,5 +162,5 @@ Delphine Oduya: Good night. #exit_conversation
 -> hub.topics
 
 === oduya_leave ===
-Delphine Oduya: Enjoy the evening. Don't touch the display case; it bites harder than Ravi's cables. #exit_conversation
+Delphine Oduya: Enjoy the evening. Don't lean on the display case; the glass is older than the Society. #exit_conversation
 -> hub.topics

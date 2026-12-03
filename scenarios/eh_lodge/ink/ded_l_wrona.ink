@@ -12,26 +12,28 @@ VAR deduction_favour_ded_l_wrona = false
 VAR deduction_closed = false
 VAR ded_l_wrona_questions = 0
 VAR ded_l_wrona_wary = false
+VAR ded_l_wrona_named = false
 VAR se_intel_lodge_wrona_have_1 = false
 VAR se_intel_lodge_quayle_online = false
 VAR se_intel_lodge_wrona_online = false
 VAR lodge_got_tin = false
-VAR has_lamp = false
 VAR wrona_asked = false
 VAR wrona_given = false
 
 === start ===
-Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit, the stool won't bite.
+Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit; the stool is sturdier than it looks.
 -> hub.topics
 
 === hub ===
 {
+- ded_l_wrona_named:
+    Tomasz Wrona: You named me. I have nothing more to show you. #delivery: slow, hard
 - deduction_verdict_ded_l_wrona == "trust":
     Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
 - ded_l_wrona_wary:
     Tomasz Wrona: You. I keep an eye on my bag now. Pilots notice things. #delivery: gruff, slow
 - else:
-    Tomasz Wrona: Back again. Good. Most people only talk to me when they want a boat moved.
+    Tomasz Wrona: Good. Most people only talk to me when they want a boat moved.
 }
 -> topics
 
@@ -42,9 +44,9 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not se_intel_lodge_wrona_have_1} [Are those tattoos from your time at sea?] -> wrona_show
 + {ded_l_wrona_questions > 0 and not se_intel_lodge_quayle_online} [Do you follow the Society's forum?] -> wrona_gossip
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
-+ {se_intel_lodge_wrona_online and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona == ""} [Can I help with anything tonight?] -> wrona_favour_ask
++ {se_intel_lodge_wrona_online and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona == ""} [Anything I can do for you?] -> wrona_favour_ask
 + {wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona == ""} [I've brought your tobacco tin.] -> wrona_favour_done
-+ {not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You seem to have something on your mind.] -> wrona_worry
++ {not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
 + {wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [About the harbour office.] -> wrona_trust_ask
 + {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are.] -> wrona_accuse
 + [I'll let you get back to your drink.] -> wrona_leave
@@ -68,12 +70,19 @@ Tomasz Wrona: My tin is in my coat in the cloakroom, which is the worst place fo
 -> hub.topics
 
 === wrona_show ===
+// Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
+// the opening, when nobody is named).
+{ ded_l_wrona_named: -> wrona_show_refused }
 { ded_l_wrona_wary:
     Tomasz Wrona: After you went through my things? Fine. Look, then. #delivery: grudging
 }
 Narrator: He pushes up a sleeve. Among the faded anchors curls a blue wave. #grant_fact:lodge_wrona_have_1
 ~ se_intel_lodge_wrona_have_1 = true
 Tomasz Wrona: Every pilot on this coast has one. We had them done together, the night we qualified. Stupid and young.
+-> hub.topics
+
+=== wrona_show_refused ===
+Tomasz Wrona: No. Not for you, not now. #delivery: cold
 -> hub.topics
 
 === wrona_gossip ===
@@ -83,12 +92,12 @@ Tomasz Wrona: She signs everything. I respect that. A pilot signs the log.
 -> hub.topics
 
 === wrona_bag ===
-Tomasz Wrona: My duffel? Oilskins and the things a pilot needs at three in the morning. Not for show.
+Tomasz Wrona: My duffel? A pilot's business. Not for show.
 -> hub.topics
 
 === wrona_favour_ask ===
 ~ wrona_asked = true
-Tomasz Wrona: Yes. My tobacco tin, in my coat in the cloakroom. Gwen's hatch sticks and my knees are old.
+Tomasz Wrona: Yes. My tobacco tin, in my coat in the cloakroom. My knees are too old for that hatch.
 Tomasz Wrona: Bring it, and I'll show you another way down to the water. Not many know it.
 -> hub.topics
 
@@ -96,10 +105,8 @@ Tomasz Wrona: Bring it, and I'll show you another way down to the water. Not man
 ~ wrona_given = true
 Narrator: You hand him the tin. #deduction_favour
 Tomasz Wrona: Good. A pilot keeps his word. Listen.
-{ has_lamp:
-    #give_item:lamp:lodge_harbour_lamp
-    Tomasz Wrona: And take my harbour lamp. Down there, you will want a light that the sea cannot put out.
-}
+#give_item:lamp:lodge_harbour_lamp
+Tomasz Wrona: And take my harbour lamp. Down there, you will want a light that the sea cannot put out.
 -> hub.topics
 
 === wrona_worry ===
@@ -108,7 +115,7 @@ Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
 -> wrona_trust_ask
 
 === wrona_trust_ask ===
-+ [Not yet. I've only just arrived.] -> wrona_not_yet
++ [Not yet. Let me see how the night goes.] -> wrona_not_yet
 + [I'll cover for you.] -> wrona_trust_confirm
 
 === wrona_trust_confirm ===
@@ -134,8 +141,12 @@ Tomasz Wrona: Fine. The tide does not hurry either.
 
 === wrona_accuse ===
 Narrator: Name Tomasz as one of the circle, to his face? It can't be taken back.
-+ [Not yet.] -> wrona_not_yet
++ [Not yet.] -> wrona_accuse_off
 + [Say it.] -> wrona_accuse_go
+
+=== wrona_accuse_off ===
+Tomasz Wrona: Say what you mean, or say nothing. The sea teaches that. #delivery: slow, hard
+-> hub.topics
 
 === wrona_accuse_go ===
 Narrator: You tell him what you've found. #verdict:accuse

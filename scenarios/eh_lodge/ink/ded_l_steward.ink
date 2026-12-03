@@ -19,7 +19,7 @@ VAR gwen_lp_siobhan = false
 
 === start ===
 Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch, when it agrees to open.
-Gwen Pryce: Kwame's fridge is full tonight, love. Help yourself, and put some out where folk are sitting; you'll soon see who comes.
+Gwen Pryce: Kwame's fridge is full tonight. Help yourself, and put some out where folk are sitting; you'll soon see who comes.
 -> hub.topics
 
 === hub ===
@@ -40,7 +40,7 @@ Gwen Pryce: Kwame's fridge is full tonight, love. Help yourself, and put some ou
 
 === gwen_talk_night ===
 Gwen Pryce: Busy! Forty members, one speaker, and a cloak hatch that sticks if you look at it wrong.
-Gwen Pryce: And the tide bell went at quarter past nine, right on time. Gives me the shivers every turn of the tide. #delivery: cheerful, a little spooked
+Gwen Pryce: And the tide bell went at thirteen minutes past nine, on the turn, right on time. Gives me the shivers every turn of the tide. #delivery: cheerful, a little spooked
 -> hub.topics
 
 === gwen_witness ===

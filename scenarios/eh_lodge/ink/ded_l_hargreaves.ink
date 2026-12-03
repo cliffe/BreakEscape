@@ -12,6 +12,7 @@ VAR deduction_favour_ded_l_hargreaves = false
 VAR deduction_closed = false
 VAR ded_l_hargreaves_questions = 0
 VAR ded_l_hargreaves_wary = false
+VAR ded_l_hargreaves_named = false
 VAR se_intel_lodge_hargreaves_have_1 = false
 VAR se_intel_lodge_menon_online = false
 VAR se_intel_lodge_hargreaves_online = false
@@ -25,12 +26,14 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 
 === hub ===
 {
+- ded_l_hargreaves_named:
+    Mei Lin Hargreaves: I don't really want to talk to you. But fine. No more showing. #delivery: hurt, guarded
 - deduction_verdict_ded_l_hargreaves == "trust":
     Mei Lin Hargreaves: My hero! Sit down, I've got so many footnotes to show you.
 - ded_l_hargreaves_wary:
     Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
 - else:
-    Mei Lin Hargreaves: Hi again! Have you seen the Codex lectern yet? Nobody will let me near it.
+    Mei Lin Hargreaves: Have you seen the Codex lectern yet? Nobody will let me near it.
 }
 -> topics
 
@@ -41,9 +44,9 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 + {not se_intel_lodge_hargreaves_have_1} [Can I see what you're working on?] -> hargreaves_show
 + {ded_l_hargreaves_questions > 0 and not se_intel_lodge_menon_online} [Who runs the forum?] -> hargreaves_gossip
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
-+ {se_intel_lodge_hargreaves_online and not deduction_favour_ded_l_hargreaves and not hargreaves_asked and not deduction_closed and deduction_verdict_ded_l_hargreaves == ""} [Can I help with anything tonight?] -> hargreaves_favour_ask
++ {se_intel_lodge_hargreaves_online and not deduction_favour_ded_l_hargreaves and not hargreaves_asked and not deduction_closed and deduction_verdict_ded_l_hargreaves == ""} [Do you need help with anything?] -> hargreaves_favour_ask
 + {hargreaves_asked and lodge_got_notebook and not hargreaves_given and not deduction_favour_ded_l_hargreaves and not deduction_closed and deduction_verdict_ded_l_hargreaves == ""} [I've brought your notebook.] -> hargreaves_favour_done
-+ {not hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [You seem to have something on your mind.] -> hargreaves_worry
++ {not hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [Are you all right? You seem a bit nervous.] -> hargreaves_worry
 + {hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [About Siobhan.] -> hargreaves_trust_ask
 + {deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [I know what you are.] -> hargreaves_accuse
 + [I'll let you get back to it.] -> hargreaves_leave
@@ -67,12 +70,19 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 -> hub.topics
 
 === hargreaves_show ===
+// Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
+// the opening, when nobody is named).
+{ ded_l_hargreaves_named: -> hargreaves_show_refused }
 { ded_l_hargreaves_wary:
     Mei Lin Hargreaves: I suppose so. Just don't touch, okay? #delivery: hesitant
 }
 Narrator: She slides a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_have_1
 ~ se_intel_lodge_hargreaves_have_1 = true
 Mei Lin Hargreaves: It's only a copy, not the real thing. Please don't tell anyone where I copied it.
+-> hub.topics
+
+=== hargreaves_show_refused ===
+Mei Lin Hargreaves: No. Not after that. #delivery: cold
 -> hub.topics
 
 === hargreaves_gossip ===
@@ -82,7 +92,7 @@ Mei Lin Hargreaves: I'd assumed DeepOne was some ancient professor. Turns out it
 -> hub.topics
 
 === hargreaves_bag ===
-Mei Lin Hargreaves: My tote? Notes, snacks and research materials. Sorry, it's a mess and it's private.
+Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 -> hub.topics
 
 === hargreaves_favour_ask ===
@@ -94,8 +104,9 @@ Mei Lin Hargreaves: Could you get it back for me? I'll give you something for lu
 === hargreaves_favour_done ===
 ~ hargreaves_given = true
 Narrator: You hand her the notebook. #deduction_favour
+Mei Lin Hargreaves: You absolute star. My transcriptions! Thank you.
 #give_item:key-ring:lodge_ward_charm
-Mei Lin Hargreaves: You absolute star. Here, my grandmother's ward charm, as promised. Keep it close tonight.
+Mei Lin Hargreaves: Here, my grandmother's ward charm, as promised. Keep it close tonight.
 -> hub.topics
 
 === hargreaves_worry ===
@@ -104,7 +115,7 @@ Mei Lin Hargreaves: If she asks, could you tell her I'm a proper researcher? I r
 -> hargreaves_trust_ask
 
 === hargreaves_trust_ask ===
-+ [Not yet. I've only just arrived.] -> hargreaves_not_yet
++ [Not yet. Let me find my feet first.] -> hargreaves_not_yet
 + [I'll put in a word with Siobhan.] -> hargreaves_trust_confirm
 
 === hargreaves_trust_confirm ===
@@ -130,8 +141,12 @@ Mei Lin Hargreaves: That's fine! I'm used to waiting. Peer review takes years.
 
 === hargreaves_accuse ===
 Narrator: Name Mei Lin as one of the circle, to her face? It can't be taken back.
-+ [Not yet.] -> hargreaves_not_yet
++ [Not yet.] -> hargreaves_accuse_off
 + [Say it.] -> hargreaves_accuse_go
+
+=== hargreaves_accuse_off ===
+Mei Lin Hargreaves: What I am? A PhD student. Is that bad? #delivery: rattled
+-> hub.topics
 
 === hargreaves_accuse_go ===
 Narrator: You tell her what you've found. #verdict:accuse
@@ -143,7 +158,7 @@ Narrator: You tell her what you've found. #verdict:accuse
 - else:
     Mei Lin Hargreaves: I don't want to talk to you any more.
 }
-Mei Lin Hargreaves: I'm going. #exit_conversation
+Mei Lin Hargreaves: Please just leave me alone. #exit_conversation
 -> hub.topics
 
 === hargreaves_leave ===

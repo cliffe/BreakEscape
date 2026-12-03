@@ -11,6 +11,7 @@ VAR deduction_favour_ded_l_menon = false
 VAR deduction_closed = false
 VAR ded_l_menon_questions = 0
 VAR ded_l_menon_wary = false
+VAR ded_l_menon_named = false
 VAR se_intel_lodge_menon_online = false
 VAR se_intel_lodge_wrona_have_2 = false
 VAR se_intel_lodge_menon_where = false
@@ -24,12 +25,14 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 
 === hub ===
 {
+- ded_l_menon_named:
+    Ravi Menon: Oh. You. I'm not showing you anything else, just so we're clear. #delivery: cold, hurt
 - deduction_verdict_ded_l_menon == "trust":
     Ravi Menon: My favourite person in the building. Don't tell the projector.
 - ded_l_menon_wary:
     Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
 - else:
-    Ravi Menon: Back again? Projector's behaving. Touch wood. Touch any wood.
+    Ravi Menon: Projector's behaving. Touch wood. Touch any wood.
 }
 -> topics
 
@@ -40,9 +43,9 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not se_intel_lodge_menon_online} [Can I see how the forum works behind the scenes?] -> menon_show
 + {ded_l_menon_questions > 0 and not se_intel_lodge_wrona_have_2} [Who here likes a drink on the quiet?] -> menon_gossip
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
-+ {se_intel_lodge_menon_where and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon == ""} [Can I help with anything tonight?] -> menon_favour_ask
++ {se_intel_lodge_menon_where and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon == ""} [Need a hand with anything?] -> menon_favour_ask
 + {menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon == ""} [I've brought your cable.] -> menon_favour_done
-+ {not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You seem to have something on your mind.] -> menon_worry
++ {not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
 + {menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [About the forum login.] -> menon_trust_ask
 + {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are.] -> menon_accuse
 + [I'll let you get on.] -> menon_leave
@@ -66,12 +69,19 @@ Ravi Menon: It logs every door. Which is great until somebody asks me to read th
 -> hub.topics
 
 === menon_show ===
+// Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
+// the opening, when nobody is named).
+{ ded_l_menon_named: -> menon_show_refused }
 { ded_l_menon_wary:
     Ravi Menon: After earlier? Fine. Quick look, and hands off the keyboard. #delivery: reluctant
 }
 Narrator: He tilts the laptop towards you: the forum's admin page, signed in as DeepOne. #grant_fact:lodge_menon_online
 ~ se_intel_lodge_menon_online = true
 Ravi Menon: That's me, the moderator. Very dramatic name. I didn't pick it; the founder did, in 2009.
+-> hub.topics
+
+=== menon_show_refused ===
+Ravi Menon: No. You don't get the tour any more. #delivery: cold
 -> hub.topics
 
 === menon_gossip ===
@@ -81,7 +91,7 @@ Ravi Menon: Not judging. If I had to steer ships at midnight, I'd want a flask t
 -> hub.topics
 
 === menon_bag ===
-Ravi Menon: The laptop bag? Spare cables, a sandwich, and things I'm not supposed to have. Not showing you, sorry.
+Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. Not showing you, sorry.
 -> hub.topics
 
 === menon_favour_ask ===
@@ -94,6 +104,8 @@ Ravi Menon: Grab it before slide nine dies, and I'll tell you something useful a
 ~ menon_given = true
 Narrator: You hand him the cable. #deduction_favour
 Ravi Menon: Legend. Right, as promised. Keep this to yourself.
+#give_item:cable:lodge_keepsake_menon
+Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
 -> hub.topics
 
 === menon_worry ===
@@ -102,7 +114,7 @@ Ravi Menon: If anyone asks, could you not mention it? I'll fix it. Next week. Pr
 -> menon_trust_ask
 
 === menon_trust_ask ===
-+ [Not yet. I've only just arrived.] -> menon_not_yet
++ [Not yet. Give me a bit.] -> menon_not_yet
 + [I'll keep it quiet for you.] -> menon_trust_confirm
 
 === menon_trust_confirm ===
@@ -128,8 +140,12 @@ Ravi Menon: Sure. No rush. I'll be here, fighting slide nine.
 
 === menon_accuse ===
 Narrator: Name Ravi as one of the circle, to his face? It can't be taken back.
-+ [Not yet.] -> menon_not_yet
++ [Not yet.] -> menon_accuse_off
 + [Say it.] -> menon_accuse_go
+
+=== menon_accuse_off ===
+Ravi Menon: Know what I am? Tired, mostly. Was that it? #delivery: uneasy laugh
+-> hub.topics
 
 === menon_accuse_go ===
 Narrator: You tell him what you've found. #verdict:accuse
@@ -141,7 +157,7 @@ Narrator: You tell him what you've found. #verdict:accuse
 - else:
     Ravi Menon: Right. Okay. I'm done talking.
 }
-Ravi Menon: I'm going. #exit_conversation
+Ravi Menon: We're done. #exit_conversation
 -> hub.topics
 
 === menon_leave ===

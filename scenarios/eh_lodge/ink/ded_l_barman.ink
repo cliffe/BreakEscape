@@ -7,7 +7,8 @@
 // The press beat (L2_R1 M2; d16, truth only): the hub choice only asks; Kwame says what pressing costs,
 // then "Not yet" first. Each push costs 20 influence (se_influence) and gets a true, vague line about the
 // room, never a grant. Bands (social.characters, scenario data): wary at -20, refuses at -40, reports at
-// -60 (the third push), whose eventMapping runs the T1 tamper and doom_add word_out once. The kind word
+// -60 (the third push), whose trigger runs the T1 tamper (and, from L6, doom_add word_out). Before that
+// push he warns plainly (influence <= -40); after it his greeting owns the report. The kind word
 // gives +20 once (the recovery). Resting point: hub.topics.
 EXTERNAL se_influence(delta, reason)
 VAR ded_l_barman_influence = 0
@@ -33,7 +34,10 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 -> hub.topics
 
 === hub ===
-{ ded_l_barman_wary:
+{
+- ded_l_barman_reported:
+    Kwame Mensah: I told them. You pushed. #delivery: flat, not sorry
+- ded_l_barman_wary:
     Kwame Mensah: Still here? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
 - else:
     Kwame Mensah: Back again. What can I get you?
@@ -51,7 +55,7 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 + [I'll leave you to it.] -> kwame_leave
 
 === kwame_talk_bar ===
-Kwame Mensah: Busy enough. Members drink like the sea's coming for them. Which, the way the professor talks, it might be.
+Kwame Mensah: Busy enough. Members drink like the sea's coming for them. Which, the way tonight's speaker talks, it might be.
 Kwame Mensah: The fridge is full, too. Gwen's orders. Cake or pizza, help yourself.
 -> hub.topics
 
@@ -79,7 +83,12 @@ Kwame Mensah: Kind of you. Nobody thanks the barman. Have this one on the house;
 -> hub.topics
 
 === kwame_press_ask ===
-{ ded_l_barman_wary:
+{
+- ded_l_barman_reported:
+    Kwame Mensah: You've had your answer. The committee knows who's asking now.
+- ded_l_barman_influence <= -40:
+    Kwame Mensah: One more and I tell the committee who's asking questions. Then everyone knows, and things go missing. #delivery: low, deadly serious
+- ded_l_barman_wary:
     Kwame Mensah: You're asking again. Keep on, and people will start asking about you. #delivery: low, warning
 - else:
     Kwame Mensah: I pour drinks. I don't tell tales. Lean on me and I'll stop being friendly.

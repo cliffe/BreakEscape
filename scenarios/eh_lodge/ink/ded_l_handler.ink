@@ -37,6 +37,8 @@ VAR named_oduya = false
 VAR named_wrona = false
 VAR named_hargreaves = false
 VAR sigil_watch = false
+VAR last_unnamed = -1
+VAR wrong_said = false
 
 === function unnamed_count ===
 ~ temp n = 0
@@ -64,7 +66,7 @@ VAR sigil_watch = false
 { deduction_closed:
     -> after_close
 }
-{ start > 1:
+{ eh_briefing_done:
     -> hub
 }
 Evening. You're in. Five members are under suspicion. The profile card says what marks one of the circle.
@@ -72,20 +74,25 @@ Your notebook keeps the clues. Marks in it are only notes. To name someone, tell
 Talk to people. Members gossip. #set_global:eh_briefing_done:true
 ~ eh_briefing_done = true
 Don't do favours for anyone you haven't cleared. And watch the tide. Wrong names bring it in.
+Cultists, a rising tide and a bar. I've had worse evenings. #delivery: flat, unimpressed
 -> hub
 
 === hub ===
 { deduction_closed:
     -> after_close
 }
-{ unnamed_count():
-- 0: Every member has a verdict.
-- 1: One member is still unnamed.
-- 5: Nobody's named yet.
-- else: {unnamed_count()} members are still unnamed.
-}
-{ unnamed_count() > 0:
-    Marks in your notebook are only notes. Only what you say to someone, or report to me, counts.
+// The status line prints once per change of the count, so it does not stack in the thread (L3 R1 m10).
+{ unnamed_count() != last_unnamed:
+    ~ last_unnamed = unnamed_count()
+    { last_unnamed:
+    - 0: Every member has a verdict.
+    - 1: One member is still unnamed.
+    - 5: Nobody's named yet.
+    - else: {last_unnamed} members are still unnamed.
+    }
+    { last_unnamed > 0:
+        Marks in your notebook are only notes. Only what you say to someone, or report to me, counts.
+    }
 }
 -> choices
 
@@ -94,7 +101,7 @@ Don't do favours for anyone you haven't cleared. And watch the tide. Wrong names
 + {not deduction_closed} [Where do I start?] -> tips
 + {not deduction_closed} [How does the kit work?] -> kit_menu
 + {not deduction_closed and unnamed_count() > 0} [I want to name someone.] -> name_menu
-+ {not deduction_closed and se_intel_lodge_quayle_have_2 and deduction_verdict_ded_l_quayle == "" and not named_quayle and not sigil_watch} [About the sigil.] -> sigil
++ {not deduction_closed and se_intel_lodge_quayle_have_2 and deduction_verdict_ded_l_quayle == "" and not named_quayle} [About the sigil.] -> sigil
 + {not deduction_closed and (calls_made() or doom_threshold_rite)} [I'm ready to go below.] -> close_check
 
 === hub_wait ===
@@ -108,7 +115,7 @@ Fine. I'll be here. Not panicking. #exit_conversation
 - The catalogue PC in the library has the forum. Who posts, and under what name.
   Ask people to show you things. What you see counts. What they claim doesn't.
 - Bags, phones and the secretary's office hold the rest. Each takes a little work.
-  One sign alone proves nothing. The profiles want their signs together.
+  Read the profile card closely. Some signs are shared; check exactly what each profile asks for.
 - That's all my wisdom. Make a call when the notebook says you can, then tell me you're ready to go below.
 }
 -> hub.choices
@@ -180,14 +187,16 @@ The safe wants a code. Siobhan set it. People do tell callers things.
 { deduction_closed:
     -> after_close
 }
-That row's you, under someone else's name. A print row is half a story; that's why the profiles want two signs.
+That row's you, under someone else's name. A print row says whose print, not whose hand.
 -> hub.choices
 
 === circle_warned ===
 { deduction_closed:
     -> after_close
 }
-That's a wrong one. They'll have heard.
+{ not wrong_said:
+    Word's out. The circle knows someone's asking. Mind how you go.
+}
 -> hub.choices
 
 === name_menu ===
@@ -211,7 +220,9 @@ Report Prof. Harriet Quayle as a cultist? I'll act on it.
     Done. Someone will have a quiet word with her. #verdict:report:ded_l_quayle
     { deduction_outcome_ded_l_quayle:
     - "right_guilty": That's one of them. One fewer voice at the rite.
-    - "wrong_guilty": That's a wrong one. They'll have heard.
+    - "wrong_guilty":
+        ~ wrong_said = true
+        That's a wrong one. They'll have heard.
     }
     -> hub.choices
 
@@ -223,7 +234,9 @@ Report Ravi Menon as a cultist? I'll act on it.
     Done. Someone will have a quiet word with him. #verdict:report:ded_l_menon
     { deduction_outcome_ded_l_menon:
     - "right_guilty": That's one of them. One fewer voice at the rite.
-    - "wrong_guilty": That's a wrong one. They'll have heard.
+    - "wrong_guilty":
+        ~ wrong_said = true
+        That's a wrong one. They'll have heard.
     }
     -> hub.choices
 
@@ -235,7 +248,9 @@ Report Delphine Oduya as a cultist? I'll act on it.
     Done. Someone will have a quiet word with her. #verdict:report:ded_l_oduya
     { deduction_outcome_ded_l_oduya:
     - "right_guilty": That's one of them. One fewer voice at the rite.
-    - "wrong_guilty": That's a wrong one. They'll have heard.
+    - "wrong_guilty":
+        ~ wrong_said = true
+        That's a wrong one. They'll have heard.
     }
     -> hub.choices
 
@@ -247,7 +262,9 @@ Report Tomasz Wrona as a cultist? I'll act on it.
     Done. Someone will have a quiet word with him. #verdict:report:ded_l_wrona
     { deduction_outcome_ded_l_wrona:
     - "right_guilty": That's one of them. One fewer voice at the rite.
-    - "wrong_guilty": That's a wrong one. They'll have heard.
+    - "wrong_guilty":
+        ~ wrong_said = true
+        That's a wrong one. They'll have heard.
     }
     -> hub.choices
 
@@ -259,7 +276,9 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
     Done. Someone will have a quiet word with her. #verdict:report:ded_l_hargreaves
     { deduction_outcome_ded_l_hargreaves:
     - "right_guilty": That's one of them. One fewer voice at the rite.
-    - "wrong_guilty": That's a wrong one. They'll have heard.
+    - "wrong_guilty":
+        ~ wrong_said = true
+        That's a wrong one. They'll have heard.
     }
     -> hub.choices
 
@@ -283,7 +302,7 @@ Name her to her face? It can't be taken back.
 + [Not yet.] -> sigil_again
 + [Confront her.]
     ~ named_quayle = true
-    Then go and say it. I'll be listening. #verdict:accuse:ded_l_quayle
+    Then it's said, in your name. She knows we know. #verdict:accuse:ded_l_quayle
     -> hub.choices
 
 === sigil_take ===

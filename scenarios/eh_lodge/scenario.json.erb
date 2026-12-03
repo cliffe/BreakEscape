@@ -490,6 +490,15 @@
           "spriteSheet": "male_nerd_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_menon.json",
           "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "cable",
+              "id": "lodge_keepsake_menon",
+              "name": "Spare charger",
+              "takeable": true,
+              "observations": "A phone charger with RM on the tag. Ravi swears by it."
+            }
+          ],
           "needsHome": {
             "x": 5.5,
             "y": 3.4,
@@ -549,6 +558,14 @@
             }
           ],
           "eventMappings": [
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_menon",
+              "cooldown": 30000,
+              "bark": "Hey! That's my bag. Hands where I can see them.",
+              "setGlobal": {
+                "ded_l_menon_wary": true
+              }
+            },
             {
               "eventPattern": "npc_picked_up:lodge_lv_menon_1",
               "cooldown": 0,
@@ -892,6 +909,15 @@
           "spriteSheet": "female_blowse_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya.json",
           "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "book",
+              "id": "lodge_keepsake_oduya",
+              "name": "Dealer's catalogue",
+              "takeable": true,
+              "observations": "Oduya Books' spring catalogue, with her card tucked inside."
+            }
+          ],
           "needsHome": {
             "x": 3.4,
             "y": 5.6,
@@ -939,6 +965,14 @@
             }
           ],
           "eventMappings": [
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_oduya",
+              "cooldown": 30000,
+              "bark": "My stool, my briefcase. Step away, please.",
+              "setGlobal": {
+                "ded_l_oduya_wary": true
+              }
+            },
             {
               "eventPattern": "npc_picked_up:lodge_lv_oduya_1",
               "cooldown": 0,
@@ -1033,6 +1067,14 @@
             }
           ],
           "eventMappings": [
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_wrona",
+              "cooldown": 30000,
+              "bark": "That is my bag. Pilots notice these things.",
+              "setGlobal": {
+                "ded_l_wrona_wary": true
+              }
+            },
             {
               "eventPattern": "npc_picked_up:lodge_lv_wrona_1",
               "cooldown": 0,
@@ -1314,6 +1356,15 @@
           "spriteSheet": "female_scientist_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle.json",
           "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "id_badge",
+              "id": "lodge_keepsake_quayle",
+              "name": "Society badge",
+              "takeable": true,
+              "observations": "An enamel Society badge, a wave on a blue ground. A gift from the chair."
+            }
+          ],
           "needsHome": {
             "x": 3.6,
             "y": 4.0,
@@ -1355,6 +1406,14 @@
             }
           ],
           "eventMappings": [
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_quayle",
+              "cooldown": 30000,
+              "bark": "I'll thank you to keep out of my handbag.",
+              "setGlobal": {
+                "ded_l_quayle_wary": true
+              }
+            },
             {
               "eventPattern": "npc_picked_up:lodge_lv_quayle_1",
               "cooldown": 0,
@@ -1453,6 +1512,14 @@
             }
           ],
           "eventMappings": [
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_hargreaves",
+              "cooldown": 30000,
+              "bark": "Um, that's my tote. Could you not?",
+              "setGlobal": {
+                "ded_l_hargreaves_wary": true
+              }
+            },
             {
               "eventPattern": "npc_picked_up:lodge_lv_hargreaves_1",
               "cooldown": 0,
@@ -1672,6 +1739,14 @@
             }
           ],
           "eventMappings": [
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_secretary",
+              "cooldown": 30000,
+              "bark": "Excuse me. That's my desk.",
+              "setGlobal": {
+                "ded_l_secretary_wary": true
+              }
+            },
             {
               "eventPattern": "npc_picked_up:lodge_lv_siobhan_1",
               "cooldown": 0,
@@ -2701,6 +2776,8 @@
               {
                 "type": "lose_ally",
                 "npc": "ded_l_quayle",
+                "leave": false,
+                "global": "ded_l_quayle_named",
                 "text": "Prof. Harriet Quayle has been named, and will not help you again."
               }
             ],
@@ -2708,6 +2785,8 @@
               {
                 "type": "lose_ally",
                 "npc": "ded_l_quayle",
+                "leave": false,
+                "global": "ded_l_quayle_named",
                 "text": "Prof. Harriet Quayle has been named, and will not help you again."
               }
             ]
@@ -2717,6 +2796,8 @@
               {
                 "type": "lose_ally",
                 "npc": "ded_l_menon",
+                "leave": false,
+                "global": "ded_l_menon_named",
                 "text": "Ravi Menon has been named, and will not help you again."
               }
             ],
@@ -2724,6 +2805,8 @@
               {
                 "type": "lose_ally",
                 "npc": "ded_l_menon",
+                "leave": false,
+                "global": "ded_l_menon_named",
                 "text": "Ravi Menon has been named, and will not help you again."
               }
             ]
@@ -2733,6 +2816,8 @@
               {
                 "type": "lose_ally",
                 "npc": "ded_l_oduya",
+                "leave": false,
+                "global": "ded_l_oduya_named",
                 "text": "Delphine Oduya has been named, and will not help you again."
               }
             ],
@@ -2740,6 +2825,8 @@
               {
                 "type": "lose_ally",
                 "npc": "ded_l_oduya",
+                "leave": false,
+                "global": "ded_l_oduya_named",
                 "text": "Delphine Oduya has been named, and will not help you again."
               }
             ]
@@ -2749,6 +2836,8 @@
               {
                 "type": "lose_ally",
                 "npc": "ded_l_wrona",
+                "leave": false,
+                "global": "ded_l_wrona_named",
                 "text": "Tomasz Wrona has been named, and will not help you again."
               }
             ],
@@ -2756,6 +2845,8 @@
               {
                 "type": "lose_ally",
                 "npc": "ded_l_wrona",
+                "leave": false,
+                "global": "ded_l_wrona_named",
                 "text": "Tomasz Wrona has been named, and will not help you again."
               }
             ]
@@ -2765,6 +2856,8 @@
               {
                 "type": "lose_ally",
                 "npc": "ded_l_hargreaves",
+                "leave": false,
+                "global": "ded_l_hargreaves_named",
                 "text": "Mei Lin Hargreaves has been named, and will not help you again."
               }
             ],
@@ -2772,6 +2865,8 @@
               {
                 "type": "lose_ally",
                 "npc": "ded_l_hargreaves",
+                "leave": false,
+                "global": "ded_l_hargreaves_named",
                 "text": "Mei Lin Hargreaves has been named, and will not help you again."
               }
             ]
@@ -3003,6 +3098,11 @@
     "ded_l_wrona_wary": false,
     "ded_l_hargreaves_wary": false,
     "ded_l_secretary_wary": false,
+    "ded_l_quayle_named": false,
+    "ded_l_menon_named": false,
+    "ded_l_oduya_named": false,
+    "ded_l_wrona_named": false,
+    "ded_l_hargreaves_named": false,
     "eh_end_a": false,
     "eh_end_b": false,
     "lodge_door_log_done": false,
