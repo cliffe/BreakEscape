@@ -34,7 +34,14 @@ module BreakEscape
       # to that figure. Growth since 27,966 B: the e2e-drift cues (post-room buzz, +1,279 B) and the
       # UX3 pickup and lap toasts (three timers, three mappings, three globals, +943 B). Secrets
       # are still withheld (checked: none in the body).
-      'lab_physical_pentest' => 30_188
+      # 2026-12-03, feat/lpp-reveal-progress (optional reveals and the N-of-3 route cue): measured
+      # 33,647 B, base raised to that figure (+3,459 B). Itemised from the rendered scenario (raw JSON,
+      # before the bootstrap's own withholding): the four route toasts now carry three conditioned
+      # variants each, one per "That's N of 3 routes." (+3,203 B, the dominant cost: each variant repeats
+      # the toast text); thirteen reveal mappings appended to ruth_phone (+1,759 B); one global,
+      # lw_wireless_known (+26 B); and the objectives (+10 B: opt_* statuses change "active" to "locked",
+      # the wireless gate is a globalVariable). Secrets are still withheld (checked: none in the body).
+      'lab_physical_pentest' => 33_647
     }.freeze
 
     FIXTURES = File.expand_path('../fixtures/files/sync_bodies', __dir__)

@@ -1,0 +1,16 @@
+{
+  "globals": { "kp_roe_done": true },
+  "steps": [
+    { "note": "Phone: pointers reveal their optional task and nothing else" },
+    { "talk": "phone", "knot": "start", "picks": ["Anything before I suit up", "Any easy wins", "That plain storage stick", "Anywhere else worth a look", "post room's badge door", "comms cupboard", "pocket rogue AP", "reception even check", "Anything left lying about", "Right."] },
+    { "unlocked": { "opt_pin": true, "opt_unlocked": true, "opt_lure": true, "opt_doc_disposal": true, "opt_propped": true, "opt_netdrop": true, "aim:wireless": true, "opt_reception": true, "opt_clean_desk": true, "opt_scope": false, "opt_safe": false, "opt_riser": false, "opt_door_admin": false } },
+    { "note": "Stage 3 deeds pointer" },
+    { "set": { "kp_creds_captured": true, "kp_signed_in": true, "kp_usb_foothold": true, "kp_badge_tailgated": true } },
+    { "talk": "phone", "knot": "start", "picks": ["Anything else back here", "Thanks."] },
+    { "unlocked": { "opt_scope": true, "opt_safe": true } },
+    { "note": "Door admin tip" },
+    { "set": { "kp_netdrop_planted": true, "network_port_planted": true } },
+    { "talk": "phone", "knot": "start", "picks": ["drop box is in", "Thanks."] },
+    { "unlocked": { "opt_door_admin": true } }
+  ]
+}

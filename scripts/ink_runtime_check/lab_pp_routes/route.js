@@ -10,6 +10,7 @@
 //   {"talk": "debrief", "knot": "opt", "picks": ["substr", 0, ...], "reload": true|"page"|"wipe"}
 //   {"expect": {"global": value, ...}}       assert globals
 //   {"tasks": {"closing_debrief": true}}     assert whether a #complete_task tag has fired
+//   {"unlocked": {"opt_pin": true, "aim:wireless": false}}  assert whether an #unlock_task (id) or #unlock_aim (aim:id) tag has fired
 //   {"choices": {"has": [...], "lacks": [...], "last": "substr"}}  the choices the last talk stopped at
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
 //   {"said": [...]} / {"notSaid": [...]}     substrings of lines and choices since the last check
@@ -32,7 +33,7 @@ Object.assign(G, route.globals || {});
 const stories = {};
 const stats = { lines: 0, choices: 0, maxRun: 0, run: 0, runs: [], fails: 0 };
 let heard = [];
-const TASKS = new Set(); let lastChoices = [];
+const TASKS = new Set(); const UNLOCKED = new Set(); let lastChoices = [];
 function out(t) { console.log(t); heard.push(t); }
 function fail() { stats.fails++; }
 
@@ -84,6 +85,10 @@ for (const step of route.steps) {
     for (const [k, v] of Object.entries(step.tasks)) { const ok = TASKS.has(k) === v; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] task ${k} completed = ${TASKS.has(k)} (expected ${v})`); }
     continue;
   }
+  if (step.unlocked) {
+    for (const [k, v] of Object.entries(step.unlocked)) { const ok = UNLOCKED.has(k) === v; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] unlock ${k} fired = ${UNLOCKED.has(k)} (expected ${v})`); }
+    continue;
+  }
   if (step.choices) {
     const low = lastChoices.map(c => c.toLowerCase());
     for (const x of step.choices.has || []) { const ok = low.some(c => c.includes(x.toLowerCase())); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] choice offered: "${x}"`); }
@@ -112,6 +117,8 @@ for (const step of route.steps) {
       for (const tg of tags) {
         if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); const val = v === 'true' ? true : v === 'false' ? false : (/^-?\d+$/.test(v) ? +v : v); out(`      [set_global ${k}=${v}]`); setGlobal(k, val); syncIn(s); }
         if (tg === 'exit_conversation') exited = true;
+        if (tg.startsWith('unlock_task:')) { const k = tg.slice('unlock_task:'.length).trim(); UNLOCKED.add(k); out(`      [unlock_task ${k}]`); }
+        if (tg.startsWith('unlock_aim:')) { const k = 'aim:' + tg.slice('unlock_aim:'.length).trim(); UNLOCKED.add(k); out(`      [unlock_aim ${k.slice(4)}]`); }
         if (tg.startsWith('complete_task:')) { const k = tg.slice('complete_task:'.length).trim(); TASKS.add(k); out(`      [complete_task ${k}]`); }
       }
       if (t) { out('  ' + t); stats.lines++; stats.run++; }
