@@ -558,6 +558,24 @@
         "patternProperties": { "^_": {} }
       }
     },
+    "playerRegen": {
+      "description": "Out-of-combat HP regeneration (systems/player-regen.js). An object overrides the defaults in config/combat-config.js (player.regen); false, or enabled:false, turns regen off.",
+      "oneOf": [
+        { "type": "boolean", "enum": [false] },
+        {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "delayMs": { "type": "number", "minimum": 0 },
+            "tickMs": { "type": "number", "minimum": 0 },
+            "hpPerTick": { "type": "number", "minimum": 0 },
+            "capFraction": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": false,
+          "patternProperties": { "^_": {} }
+        }
+      ]
+    },
     "npcNeedsSeed": {
       "type": ["number", "string"],
       "description": "Seed for the NPC needs system's per-NPC jitter RNG (systems/npc-needs.js). Default: the scenario name. Same seed and inputs give the same decision log."
