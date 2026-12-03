@@ -541,3 +541,22 @@ Positions (tile units; the map's bookcases do not collide, the table, chairs and
 | `sc1_doctor` (Dr Lark) | (6,5) | (5,8), south of the table (the old spot is on it) |
 
 Why they moved: the old spots would sit on the table, the bookcases or the top-right cabinet. The east strip (x 256 to 288) is free floor beside the chair at x 224 to 241. The SC1 bridges use ids only (`moveToNear`, `interact`, `enter`), so none changed. Not yet checked live: the keypad on the wall row and the three items in the east strip need a screenshot in the next live run.
+
+## R3 re-run
+
+Run after commit `03ad39f1b` (case file at (3.8, 3.5); library on `room_uni_special`). HEAD at the start: `03ad39f1b157a19332fab19d17faccb62c112a1e`. Keyless server on :3089, started at that HEAD and stopped after the run. Method as in R3 live run: `new-game.rb showcase_deduction_board`, one fresh game per job, `playtest-session.js` then `check-bridge.mjs --expect`. Disk before each job stayed above 800 MB free (`/data` about 3.4 GB, `/` about 1.0 GB). Logs and screenshots: `/data/tmp/scratch/ded-sc1live2/`.
+
+| Job | Game | Pass | First failure | Log |
+|---|---|---|---|---|
+| 1 sc1-board | 1473 | 57/59 | seq 133, J1.4 board after the slip: the Lark assertion (decidable true, no nudge, no nudge-how, no summary line) returned false. Seq 247 (J1.8 Thorne decidedBy count) also false. No harness warnings. | `sc1-board.log`, `sc1-board.check` |
+| 2 sc1-decline | 1477 | 23/23 | none | `sc1-decline.log`, `sc1-decline.check` |
+| 3 sc1-reload | 1479 | 32/32 | none (four harness warnings at seq 143 to 179, navigation during waitFor; the assertions pass) | `sc1-reload.log`, `sc1-reload.check` |
+| 4 sc1-retry | 1482 | 26/26 | none | `sc1-retry.log`, `sc1-retry.check` |
+
+Job 1 detail. The walk that failed in the R3 live run (kitchen door to the case file) now completes. `interact sc1_case_file` opens the board (`waitBoard` true at seq 131), and no `moveToNear` or `interact` warnings appear. The two remaining failures are board-state assertions, not walk or reach failures: seq 133 (Lark's card state) and seq 247 (Thorne's decidedBy count, which is checked against the guilty count and the nudge state). The cause is not yet diagnosed; the owner should read the board state at seq 132 and 246 in `sc1-board.log`.
+
+Screenshots (game 1485, `bridge` `shots.jsonl`, `tutorial: decline`):
+- Dining table with the case file: `/data/tmp/scratch/ded-sc1live2/shots/dining-case-file.png`. The case file is on the table, with the "Case file" caption showing.
+- Library (`sc1_library`, `room_uni_special`): `/data/tmp/scratch/ded-sc1live2/shots/library-room-m09-front-equivalent.png`. Visible: the keypad on the north wall beside the north door (small, top left of the room), the library desk with its tablet on the left, the leather briefcase and the red vanity case on the east wall, and Dr Lark (the figure at the table's south side). The keypad is small at this scale; a close crop would make it clearer.
+
+Server stopped. Job bridges: `tools/playtest/showcase/bridge-sc1-{board,decline,reload,retry}.jsonl` (unchanged).
