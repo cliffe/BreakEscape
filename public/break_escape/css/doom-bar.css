@@ -105,8 +105,9 @@
 
 /* ---- V: the right-hand rail ---- */
 #doom-bar.doom-bar--rail { flex-direction: column; align-items: flex-end; gap: 4px; width: var(--doom-cap-w); }
-#doom-bar.doom-bar--rail .doom-track-wrap { width: 100%; justify-content: flex-end; padding-left: 12px; box-sizing: border-box; }
-#doom-bar.doom-bar--rail .doom-track { width: var(--doom-thick); height: 100%; }
+/* the track is the rail's whole 64 x zoom width (owner, 3 Dec: "similar to the health bar, but longer"), not a 28 px sliver */
+#doom-bar.doom-bar--rail .doom-track-wrap { width: 100%; box-sizing: border-box; }
+#doom-bar.doom-bar--rail .doom-track { width: 100%; height: 100%; }
 /* the sheen runs down the track's left side (to right on the rail only; rev 5.1, n3) */
 #doom-bar.doom-bar--rail .doom-fill {
   left: 0; right: 0; bottom: 0; height: calc(var(--doom-pct, 0) * 1%);
@@ -114,7 +115,7 @@
 }
 #doom-bar.doom-bar--rail .doom-mark { left: 0; right: 0; bottom: calc(var(--at, 0) * 100%); height: 0; }
 #doom-bar.doom-bar--rail .doom-notch { left: 0; right: 0; top: -1px; height: 2px; }
-#doom-bar.doom-bar--rail .doom-glyph { left: calc(-1 * var(--ui-square-px) - 11px); top: -6px; }
+#doom-bar.doom-bar--rail .doom-glyph { left: 2px; top: -6px; }
 #doom-bar.doom-bar--rail.doom-bar--collapsed .doom-track-wrap { display: none; }
 
 /* ---- W2, W3 (horizontal) and the phone strip ---- */
