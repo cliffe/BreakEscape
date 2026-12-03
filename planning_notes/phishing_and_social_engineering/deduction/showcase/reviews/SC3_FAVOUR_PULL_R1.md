@@ -244,3 +244,141 @@ Answered in `showcase/SC3_FAVOUR_PULL_PLAN.md` rev 2 (3 December 2026). Section 
 | **M6** label lands at the hand-over | `-backfire` checks the label straight after the hand-over, before the book; also Osei cleared by count before the scanner | §8 `-backfire` |
 | **OQ1-OQ4** | Unchanged, R1 agreed. OQ3 records the retirement in JOBS and §19 | §10 |
 | **OQ5 (R1's)** | Not an owner question (built by default, see S2). Rev 2's OQ5 is the locker-door route | §10 |
+
+---
+
+# Review round 2 (delta review of plan rev 2, `3a4130312`)
+
+3 December 2026. Read: the build brief, rev 2 of `showcase/SC3_FAVOUR_PULL_PLAN.md`, the Response to R1 table above,
+and the engine and scenario lines cited below (file:line at `3a4130312`). No live game was run, nothing was edited
+but this file. R1's probe 3 log (`/data/tmp/scratch/ded-fpr/probe3.log`) was reused for the validator's view of
+`revoke_card` (2 errors: the scratch-location one and the undeclared `revoked_card_ids`, which rev 2 declares; 7
+warnings, which is the shipped five plus the two rev 2 lists).
+
+**Counts: 0 blockers, 0 majors, 3 should-fix, 5 minor.**
+
+**Verdict: GO.** Every R1 blocker and should-fix is resolved in the plan and the engine claims hold in code. The
+three new should-fix items are one-line data or ink edits that FP-D and FP-B can take from this review; none changes
+the design. Fold R2-1 and R2-2 into the plan's §4 tables before FP-B starts, because both are visible to every
+favour-taker.
+
+## R1 findings: resolved?
+
+| R1 | Resolved? | Evidence |
+|---|---|---|
+| **B1** close trigger writes a server global | Yes | No new trigger. `deduction_case.rb:325-327` puts each deduction `set_global` key in the server's names, so `sc3_pass_off` in a reward is server-owned and a client write would be dropped (`game.rb:982`) and refused (DL33). Rev 2 writes it only from the reward. `cancelOnGlobal: deduction_closed` is still valid on a timer (`scenario-timer-dispatcher.js:262-272`, the handler fires on any truthy value). Per-action `condition` is read when the action is reached (`apply-actions.js:296-299`, strict grammar, `!globalVars.x` is in it), and the server runs `ActionCondition.evaluate` on reward actions too (`deduction_case.rb:577`). **But the timer has a third action the plan does not condition: R2-1** |
+| **B2** `remove_item` DL14 | Yes | `revoke_card` is not a server-run action, so the runner returns it as a client effect (`deduction_case.rb:575-612`, the `else` falls to `client << effect`). The client appends the id to `revoked_card_ids` and calls `stateSync.sync()` (`apply-actions.js:509-530`). The server merges it grow-only (`game.rb:988-997`, the branch runs before the read-only check, so it is not dropped). The cupboard door is `lockType: rfid`, `requires: sc3_it_card` (`scenario.json.erb:927-928`), so the server's `held_rfid_cards` and `rfid_requires_card` exclude a revoked id (`game.rb:4457-4470`, `:4543-4548`), and the client path refuses it (`unlock-system.js:112`, `:168`). A door already open stays open. Probe 3 already ran `revoke_card` with the grant: only the missing declaration errored. See R2-4 for one wording point |
+| **S1** price not felt | Yes, with R2-3 | The cancel message names the console. The loss is still only named after the hand-over (R2-5) |
+| **S2** price after the fetch | Yes | Coverage is complete in both orders, by two routes together, not by one (R2-5). Door-first: the bark carries item, place and code (`:449-454`) but no price; HaX's offer-variant line fires on the same event (`sc3_cupboard_tried`, `:595-602`) and carries it. Desk-first: the `start` cue says only "ask me", and the item, place and code are in `ask_favour` (`sc3_manager.ink:59-66`), so the price line there is heard before any fetch. `hand_over` needs `sc3_manager_asked`, which only `ask_favour` sets, so the confirm can never be reached unasked |
+| **S3** stale pointers | Yes | `start_tip` gated on `sc3_pass_off or sc3_drawer_open`; drawer observation loses "Locked; ". Every favour sets `sc3_pass_off` and every master-key opening sets `sc3_drawer_open` (below), so the `or` covers every order |
+| **S4** second asker, waiter, Wren's notes | Mostly | The `sc3_drawer_open` design works (below). The variant keeps the price clause, which is false for the second favour: **R2-2**. Wren's two notes now state the cancellation, which always happens: good |
+| **S5** JOBS and `-declined` | Yes | FP-P0 re-runs `-declined` before FP-B; FP-B adds the three jobs and leaves `-cardholder` out |
+| **S6** time to the call | Yes | FP-P logs both times; §9 puts what the player says first |
+| **S7** locker door | Yes | Wave-5 entry condition; OQ5 (probe first) is the right route |
+| **M1-M6** | Yes | Each is in the Response table and in the tables it names. M6's early label is correct: the favour earns every cell of the asker before the reward (`deduction_case.rb:496`) |
+
+## The engine questions
+
+**`sc3_drawer_open` and `item_unlocked`.**
+- **Master key: fires.** The drawer is `type: safe`, `lockType: key`, `requires: sc3_master_lock`
+  (`scenario.json.erb:726-777`), it has `contents`, so a key opening runs `unlockTarget` (`unlock-system.js:1863`),
+  the `scenarioData` branch, which emits `item_unlocked` with `itemId: lockable.scenarioData.id`
+  (`unlock-system.js:1906-1913`; the no-`scenarioData` branch at `:1948` uses `lockable.id`). The id is
+  `sc3_reception_drawer`, so the mapping condition `data.itemId === 'sc3_reception_drawer'` matches. The same
+  pattern is in use at `scenarios/test_access_signin/scenario.json.erb:165`.
+- **Favour `unlock_object`: does not fire.** The client effect emits only `object_remotely_unlocked`
+  (`apply-actions.js:365-372`), and that event's one listener just clears `locked` (`interactions.js:52-71`). So
+  `sc3_drawer_open` stays false after a favour, by design. That is safe, because every favour writes
+  `deduction_favour_<id>` and `sc3_pass_off`, and the plan's gates read those too (`start_tip`, the variant). The plan
+  should say this in one line so FP-B does not "fix" it by adding a write to a reward (that is B1 again).
+- **Server never reads it.** The sync's read-only set is built from deduction rewards' `set_global` keys, the fixed
+  names and the credit globals (`game.rb:982-986`; `deduction_case.rb:318-328`). `sc3_drawer_open` is in none, so the
+  client mapping's write is accepted and persists. Nothing server-side evaluates it today: not the book's
+  `textVariants`, not `finalCall.requireGlobal`, not any reward `condition` (those are read by the server at
+  `deduction_case.rb:577`). Guard for FP-B: a grep that `sc3_drawer_open` appears only in the globals list, the HaX
+  mapping and the inks. If it ever goes in a reward condition, a container `textVariant` or a verdict gate, the server
+  would read false after a key opening and disagree with the client (R2-6).
+- **Inks can read the new globals.** `syncGlobalVariablesToStory` copies every scenario-declared global that the
+  story also declares as a `VAR` (`npc-conversation-state.js:462-520`). Both new globals are declared in
+  `globalVariables`, so each ink needs its own `VAR` line. `deduction_favour_sc3_developer` is **not** declared in
+  `sc3_manager.ink` today (only `_manager` is, `:7`), and the reverse for the developer ink; rev 2 says both
+  inks declare both. `sc3_pass_off` is server-written and reaches the client before the favour reply returns
+  (`deduction-runtime.js:243-245`), the same path as `deduction_closed`, which HaX's ink already reads.
+
+**Timer actions and `cancelOnGlobal`.** Confirmed as above. A timer whose action conditions fail still counts as
+fired (`gives` is empty, so `_markFired` runs). The give-item path is client-initiated, so a skipped action asks the
+server for nothing. The validator's "server does not read a `give_item` condition" warning is correct and listed.
+
+## New findings
+
+### Should-fix
+
+**R2-1. The pass timer's third action, the "pass sent" hint, is not conditioned.**
+`sc3_it_pass_timer` has three actions, not two: `give_item`, then `hint` ("Building IT have sent you a Temporary IT
+pass ... it is in your kit.", `scenario.json.erb:376-393`). Rev 2 conditions the `give_item` and the notice timer's
+`set_global` only. A favour finished before 120 s (the normal favour-taker, door to book is 60 to 90 s in the plan's
+own table) leaves the timer to fire, and the player gets a toast saying the pass is in their kit, with no pass, after
+HaX has said it is cancelled. **Fix:** add `"condition": "!globalVars.sc3_pass_off"` to the `hint` too (§4's timer
+row says "each timer action"; make it three, name it). Add to `-checked`: no "Temporary IT pass" toast either.
+
+**R2-2. The price lines are stale for the second favour.** After the first favour `sc3_pass_off` is true and the pass
+is already dead. The drawer-already-open variant "keeps the price clause" (§3, last row), and the confirm clause is
+unconditional, so the second asker says "they'll cancel your day pass" and the narrator at `hand_over` says "building
+IT will cancel your day pass" about a pass that is already cancelled. HaX will not repeat it (the mapping is
+`onceOnly`, and a second `set_global` of the same value is no change). This is the path `-backfire` walks (Pike, then
+Wren's `ask_favour`). **Fix:** gate the price clause in `ask_favour` and the confirm clause on `not sc3_pass_off`;
+when it is true, either say nothing or one short line ("Your pass is already gone, so there's nothing more to lose.").
+Both manager and developer inks then declare `VAR sc3_pass_off = false` too; add to the parity probe. The second
+favour is then free apart from the unfinished business, which is true and does not tempt anyone to do it for the
+price.
+
+**R2-3. The cancel message is "true in every case" only for the pass.** It says the pass "won't open the IT cupboard,
+or the forum's admin console in there" and "That's the price you knew about." A waiter who already opened the
+cupboard keeps it open (the plan says so itself, §4 first paragraph), so the console is not lost to them, and the
+console was never named before the hand-over, so it was not "the price you knew about". **Fix (FP-D):** make the
+sentence true without a state check: "Building IT have cancelled your day pass: you're in on a member's say-so
+now. It won't open the IT cupboard again." Name the console in the *pre-fetch* price (R2-5), not only afterwards.
+
+### Minor
+
+- **R2-4. "Server-recorded" overstates the revocation.** The plan's summary and §0 call `revoke_card` "server-recorded".
+  The runner hands it to the client (`deduction_case.rb:612`); the server holds it only after the client's
+  `stateSync.sync()` (`apply-actions.js:525`; `game.rb:988-997`). Teeth: a forged client that never syncs it keeps the
+  pass working on the server. §4 "Server teeth" already says this; change the summary words to "recorded on the next
+  sync, then grow-only". `-late` (read back after a reload) is the right proof.
+- **R2-5. Pre-fetch price coverage is two routes, not "the one place".** §4 "Fair" point 1 says the ask is "the one
+  place every favour-taker hears before fetching". It is the desk-first route; the door-first route hears it from HaX
+  (the bark has the item and code but no price). Say so. Also, it is four statements by the end (ask, HaX door line,
+  confirm, HaX cancel message), plus Wren's note. Over-explaining risk: keep the ask line and the confirm clause as
+  written, keep the HaX door line to the price only (it already is), and let the cancel message be the short
+  R2-3 version. The price line "your day pass" assumes the pass is known: if the ask happens before the door try, HaX
+  has not mentioned a pass yet. FP-D can say "building IT's day pass" in the ask, or gate the clause on
+  `sc3_cupboard_tried` (it is already in the ask's gate for the desk-first route, `:30-31`), which makes the
+  door-first order the only one that carries the price; the desk-first order should keep "the day pass IT are sending".
+- **R2-6. Guard the client-only global.** Add one static check to FP-B: `sc3_drawer_open` is written only by the
+  mapping, and read only by the inks and HaX. No reward, container `textVariant`, `requireGlobal` or reward
+  `condition` may name it. Add a one-line comment at its declaration ("client-only: do not put in any server read").
+- **R2-7. HaX's door messages after a favour.** The two `sc3_cupboard_tried` mappings (`:595-610`) promise "I've asked
+  IT for a pass" even if the favour was done before the first door try (the asker's desk opens the offer,
+  `:1508-1527`, and nothing forces the door first). Rare, because the start tip sends everyone to the door; add
+  `&& !globalVars.sc3_pass_off` to both conditions so the line is never false.
+- **R2-8. The drawer variant's "I'll owe you one" after a master-key opening still takes the price** (the pass
+  is pending or held, so the price is real in that order). That is consistent with R2-2: gate the price on
+  `not sc3_pass_off`, not on the drawer variant, so the master-key-then-favour order keeps it and the
+  favour-then-favour order loses it.
+
+## Checks on the S4 design addition, summarised
+
+- A client-only global in a server-evaluated condition: none today (above); R2-6 keeps it so.
+- Does it persist and sync? Yes, as any non-read-only global.
+- Race: the mapping is `onceOnly` with `!globalVars.sc3_drawer_open`, so a second key opening writes nothing.
+- Order coverage: key then favour (variant on `sc3_drawer_open`), favour then key (the key is no longer needed; the
+  second route is not used), favour then favour (variant on `deduction_favour_*`; R2-2). No order leaves a line that
+  promises an open drawer.
+
+## What FP-B and FP-D should take
+
+FP-B: R2-1 (condition the `hint`), R2-6 (the grep), R2-7 (two conditions). FP-D: R2-2, R2-3, R2-5 wording, and add
+`VAR sc3_pass_off` to both askers' inks. Plan owner: R2-4's summary wording and one sentence on why the favour route
+does not set `sc3_drawer_open`. None of this reopens the design, so no round 3 is needed unless FP-R2 finds a
+new problem in the build.
