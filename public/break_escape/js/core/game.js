@@ -2200,6 +2200,8 @@ export async function create() {
     COMBAT_CONFIG.validate();
     // initPlayerHealth uses up the KO respawn mark, so read it first (combat.respawnCheckpoint)
     const afterRespawn = peekRespawnMark();
+    // The Mission Brief popup (introduceScenario) must not reopen over the fight after a KO Respawn
+    window.loadFollowsRespawn = afterRespawn;
     window.playerHealth = initPlayerHealth();
     // HP saved before a reload (m05 E6); a save at 0 HP comes back as full. Always called, even
     // with no saved HP (the server withholds a 0 HP save): restore also uses up the Respawn mark,
