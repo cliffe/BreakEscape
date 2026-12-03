@@ -191,6 +191,11 @@ module BreakEscape
       show?
     end
 
+    # Server-judged lure send (LURE_JUDGE_PORT, LJ-B). Same access as viewing the game.
+    def se_lure_send?
+      show?
+    end
+
     # Networks (slice 9.3a, section 5)
     def network?
       show?

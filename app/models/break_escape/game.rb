@@ -18,6 +18,7 @@ module BreakEscape
     include CredentialLogin
     include NpcFrustration
     include SocialFeed
+    include LureSends # server-judged lure sends (se/lure_send, LJ-B)
     include MfaAccess
     include MfaSignIn
     # Second step on any lock (S8c): rule stubs, filled in by later units
@@ -208,6 +209,7 @@ module BreakEscape
       (worn_global_names + imported_global_names + server_credit_global_names +
        server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
        server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
+       server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
        self.class::SERVER_OWNED_GLOBAL_NAMES).include?(name.to_s)
     end
 
@@ -981,6 +983,7 @@ module BreakEscape
       read_only = imported_global_names + wearable_read_only_globals + server_credit_global_names
       read_only += server_deduction_global_names # P10-S2 (deduction plan §4.4): [] without a case
       read_only += server_doom_global_names # doom bar: [] without it
+      read_only += server_lure_global_names # LJ-B: a serverJudge lure's landed global; [] without one
       read_only += deduction_earned_fade_global_names # P10-S: an earned cell cannot be faded; [] without a case
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
       mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
@@ -8383,6 +8386,7 @@ module BreakEscape
           self.player_state['serverDeductionGlobals'] = self.class.deduction_global_names_in(scenario_data)
         end
         seed_doom_state!(scenario_data) # doom bar: the record and memos, only for a doom scenario
+        seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
       end
     end
 

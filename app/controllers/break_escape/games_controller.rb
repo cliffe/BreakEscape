@@ -35,7 +35,7 @@ module BreakEscape
     before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :found_mail, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
                                         :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                         :log_rows, :crack, :harvest_credentials,
-                                        :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send,
+                                        :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
                                         :deduction_fact, # P10-S1
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, # P10-S2
@@ -120,7 +120,7 @@ module BreakEscape
     around_action :unmask_rollback_failure_around, only: [:sync_state, :doom_tick]
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
-                                          :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :dispense,
+                                          :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
                                           :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour,
                                           :deduction_finish]
 
@@ -2411,6 +2411,19 @@ module BreakEscape
       input = raw.is_a?(Hash) ? raw.each_with_object({}) { |(k, v), h| h[k.to_s] = v } : {}
 
       result = @game.send_phish!(input)
+      render json: result[:body], status: result[:status]
+    end
+
+    # POST /games/:id/se/lure_send
+    # A server-judged lure send (LJ-B; LureSends, LureJudge). Only a phishTarget with serverJudge: true
+    # answers; any other id is a 404. The body is bounded to the composed-message keys; free-text keys
+    # are length-capped by the model. Under :with_game_lock (around_action above).
+    def se_lure_send
+      authorize @game if defined?(Pundit)
+
+      permitted = params.permit(:targetId, :fromAccount, :to, :headerFrom, :subject, :link, :attachment, :linkText,
+                                :attachmentKind, :inReplyTo, headerFrom: {}, linkInfo: {}, slots: {}, templates: {})
+      result = @game.send_lure!(permitted.to_h)
       render json: result[:body], status: result[:status]
     end
 
