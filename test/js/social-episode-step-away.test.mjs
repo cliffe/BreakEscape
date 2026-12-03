@@ -72,7 +72,7 @@ const { SocialOverlayScene } = await load('minigames/framework/social-overlay.js
 const { EpisodeRunnerMinigame, _resetDefendReemitsForTests } = await load('minigames/episode-runner/episode-runner-minigame.js');
 const { _resetTriageStarterForTests, persistTriageResult, startInboxTriageMinigame, messageCaught } = await load('systems/triage-starter.js');
 const { renderDebrief: realRenderDebrief } = await load('minigames/episode-runner/debrief-view.js');
-const { buildTriageMessages } = await load('minigames/inbox-triage/triage-messages.js');
+const { buildTriageMessages, withResolvedTruth } = await load('minigames/inbox-triage/triage-messages.js');
 const { scoreTriage } = await load('minigames/inbox-triage/triage-scoring.js');
 const { startEpisodeRunner, stepAwayHoldNow, STEP_AWAY_HOLD } = await load('systems/episode-starter.js');
 const SS = await load('ui/success-screen.js');
@@ -822,7 +822,7 @@ const TRUTH_STORED = [
 /** The live result the triage minigame hands over (inbox-triage-minigame.js _buildResult). */
 function liveResult(set, kept) {
     const { messages } = buildTriageMessages(set, { mailState: window.mailState, social: window.gameScenario.social, globals: window.gameState.globalVariables });
-    const s = scoreTriage({ messages, answers: kept, profile: 'awareness' });
+    const s = scoreTriage({ messages, answers: kept, profile: 'awareness', bands: set.bands });
     const { perMessage, ...rest } = s;
     return { setId: set.id, ...rest, answers: perMessage.map((pm) => {
         const a = kept.find((x) => x.id === pm.id) || {};
@@ -869,6 +869,37 @@ test('gate B D1: a reopened debrief has the same cards and summary as the live o
     v?.destroy?.();
     assert.ok(bareCards.includes('m2'));
     assert.ok(bareCards.length === 2);
+});
+
+test('m-10: a reopen scores the truthWhen-resolved truth, so its score and band equal the live round', () => {
+    const ep = fullEpisode();
+    // m3 is genuine as authored; with the global set it is a phish (isPhish flipped), so trusting it is wrong.
+    const set = truthSet();
+    set.bands = [{ min: 0, headline: 'Low band' }, { min: 60, headline: 'High band' }];
+    set.messages[2].truthWhen = [{ condition: 'globalVars.kit_flip_m3 === true', truth: { isPhish: true, flags: ['sender'] } }];
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: [...ATTACK_DONE] }, kit_defend_done: true, kit_flip_m3: true });
+    window.gameScenario.social.triageSets = [set];
+    open(ep, { deps: realDeps });
+    click('.epr-launch');
+    // the live round (inbox-triage-minigame.js) scores the resolved set
+    const resolved = withResolvedTruth(set, window.gameState.globalVariables, TRUTH_STORED);
+    assert.equal(resolved.messages[2].truth.isPhish, true);
+    const result = liveResult(resolved, TRUTH_STORED);
+    const unresolved = liveResult(set, TRUTH_STORED);
+    assert.notEqual(result.percent, unresolved.percent, 'the fixture must make the flip change the score');
+    cur().gameResult = { ...result, verifyCount: 0 };
+    cur().complete(true);
+    click('.epr-carry-on');
+    const liveScore = calls.debrief.at(-1).result.percent;
+    const liveHeadline = calls.debrief.at(-1).bandHeadline;
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    open(ep, { deps: realDeps });
+    assert.equal(epState().stage, 'debrief');
+    const shown = calls.debrief.at(-1);
+    assert.equal(shown.result.percent, result.percent);
+    assert.equal(shown.result.percent, liveScore);
+    assert.equal(shown.bandHeadline, liveHeadline);
+    assert.equal(shown.result.answers.find((a) => a.id === 'm3').isPhish, true);
 });
 
 test('gate B D1: a reopen with no stored answers falls back to the stored figures', () => {

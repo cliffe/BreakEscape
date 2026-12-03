@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const scripts = join(root, '.claude/skills/playtest-scenario/scripts');
-const { nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS } = require(join(scripts, 'bootstrap-steps.js'));
+const { nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS, isGameConfirm } = require(join(scripts, 'bootstrap-steps.js'));
 
 const chat = { id: 'person-chat' };
 const overlay = { id: 'session-resume-overlay', text: 'RESUME SESSION?', buttons: [{ label: 'Resume' }] };
@@ -64,7 +64,7 @@ test('the session script uses the ordering, and the bridge reports the overlay o
     assert.match(session, /const mg = target === 'session-overlay' \? null : facts\.mg;/);
     const state = readFileSync(join(root, 'public/break_escape/js/systems/test-bridge/state.js'), 'utf8');
     // With a minigame open only the ending question is reported (m10 blind part 3)
-    assert.match(state, /blockingUi: \(mg && !sessionOverlayShowing\(\)\) \? endingCheckOverlayUi\(\) : detectBlockingUi\(\),/);
+    assert.match(state, /blockingUi: \(mg && !sessionOverlayShowing\(\)\) \? \(endingCheckOverlayUi\(\) \|\| gameConfirmOverlayUi\(\)\) : detectBlockingUi\(\),/);
 });
 
 // lab_physical_pentest N4: converse closed the cloner's read screen that Len's line had
@@ -79,7 +79,7 @@ test('converse leaves open a minigame the conversation opened; closes a finished
     assert.equal(converseEnding({ pendingChoice: true, activeMinigameId: 'person-chat' }), 'leave-choice');
     assert.equal(converseEnding({ pendingChoice: true, closeAsked: true, activeMinigameId: 'person-chat' }), 'close');
     const session = readFileSync(join(scripts, 'playtest-session.js'), 'utf8');
-    assert.match(session, /const ending = converseEnding\(\{ pendingChoice: !!pendingChoice, closeAsked: c\.close === true, activeMinigameId: nowActiveId \}\);/);
+    assert.match(session, /const ending = converseEnding\(\{ pendingChoice: !!pendingChoice, awaitingChoice: !!awaitingChoice, closeAsked: c\.close === true, activeMinigameId: nowActiveId \}\);/);
 });
 
 // m02 release gate m3: converse on the press terminal (phone-chat) closed it after one pick,
@@ -92,4 +92,74 @@ test('converse waits through an empty phone-chat panel, but not forever and not 
     assert.equal(converseIdleAction({ ended: true, idleWaits: 0 }), 'stop');
     const session = readFileSync(join(scripts, 'playtest-session.js'), 'utf8');
     assert.match(session, /converseIdleAction\(\{ ended: !!d\.ended, idleWaits \}\) === 'wait'/);
+});
+
+// ded-TCn2: converse with a named choice ("Where do I start") on the open phone briefing took the same
+// choice, same line, until the session restarted. The third identical pick now stops it.
+test('converse stops when the same choice is taken with the same line three times', async () => {
+    const { recordPick, MAX_SAME_PICK } = await import(join(scripts, 'bootstrap-steps.js')).then(m => m.default || m);
+    const counts = new Map();
+    assert.equal(MAX_SAME_PICK, 3);
+    assert.equal(recordPick(counts, 'Where do I start?', 'HaX: Hello').stop, false);
+    assert.equal(recordPick(counts, 'Where do I start?', 'HaX: Hello').stop, false);
+    assert.equal(recordPick(counts, 'Where do I start?', 'HaX: Hello').stop, true);
+    // a different line on screen is progress, not a loop
+    assert.equal(recordPick(counts, 'Where do I start?', 'HaX: Next').stop, false);
+    const session = readFileSync(join(scripts, 'playtest-session.js'), 'utf8');
+    assert.match(session, /recordPick\(pickRepeats, labels\[idx\], d\.text, undefined, \{ fresh: !seen\.has\(labels\[idx\]\) \}\)/);
+    assert.match(session, /reason: repeatedPick \? 'repeated-choice'/);
+});
+
+test('a sticky-hub walk that revisits a hub is not a loop; a true loop still stops', async () => {
+    const { recordPick } = await import(join(scripts, 'bootstrap-steps.js')).then(m => m.default || m);
+    const counts = new Map();
+    for (const l of ['A', 'B', 'C', 'D']) assert.equal(recordPick(counts, l, 'Hub?', 3, { fresh: true }).stop, false);
+    assert.equal(recordPick(counts, 'A', 'Hub?', 3, { fresh: false }).stop, false);
+    assert.equal(recordPick(counts, 'A', 'Hub?', 3, { fresh: false }).stop, false);
+    assert.equal(recordPick(counts, 'A', 'Hub?', 3, { fresh: false }).stop, true);
+});
+
+test('pickConverseChoice walks a sticky hub instead of re-picking the first match', async () => {
+  const { pickConverseChoice, converseEnding } = await import(join(scripts, 'bootstrap-steps.js')).then(m => m.default || m);
+  const labels = ['Passwords', 'The devices', 'The door', 'File it'];
+  const patterns = ['Passwords', 'devices', 'door', 'File it'];
+  const chosen = new Set();
+  const order = [];
+  for (let i = 0; i < 4; i++) { const k = pickConverseChoice({ labels, patterns, chosen }); order.push(labels[k]); chosen.add(labels[k]); }
+  assert.deepEqual(order, labels);
+  // every match chosen: first match again (old behaviour)
+  assert.equal(pickConverseChoice({ labels, patterns, chosen }), 0);
+  // no match: -1
+  assert.equal(pickConverseChoice({ labels, patterns: ['nope'], chosen }), -1);
+  // ordered: pattern i serves pick i only
+  assert.equal(pickConverseChoice({ labels, patterns, ordered: true, namedPicks: 2 }), 2);
+  assert.equal(pickConverseChoice({ labels, patterns, ordered: true, namedPicks: 4 }), -1);
+  // stale cut-off with choices up stays open unless close was asked
+  assert.equal(converseEnding({ awaitingChoice: true }), 'leave-choice');
+  assert.equal(converseEnding({ awaitingChoice: true, closeAsked: true }), 'close');
+});
+
+// Lodge live runs: bootstrap answered a rite confirm with its first button ("Go below") after a reload.
+// Only where the deduction runtime or the doom bar is installed: other missions' ending and resume confirms
+// ("End the mission now", "Keep going", "End now") are still answered as before.
+test('isGameConfirm: deduction and doom confirms are left alone; tutorial, resume, plain dialogs and non-deduction missions are not', () => {
+    const btn = (...l) => l.map((label) => ({ label }));
+    const ded = { deduction: true, doom: false };
+    const doom = { deduction: false, doom: true };
+    const none = { deduction: false, doom: false };
+    const rite = { id: 'confirm', text: "The water's in the undercroft. Go down now?", buttons: btn('Go below', 'Not yet') };
+    assert.equal(isGameConfirm(rite, ded), true);
+    assert.equal(isGameConfirm(rite, doom), true);
+    assert.equal(isGameConfirm({ text: 'Start a fight with X?', buttons: btn('Not yet', 'Fight') }, ded), true);
+    assert.equal(isGameConfirm({ id: 'ending-check-overlay', text: 'Before the mission ends', buttons: btn('Keep going', 'End the mission now') }, ded), true);
+    // no deduction runtime and no doom bar: never a game confirm, whatever the buttons say
+    assert.equal(isGameConfirm(rite, none), false);
+    assert.equal(isGameConfirm({ id: 'ending-check-overlay', text: 'Before the mission ends', buttons: btn('Keep going', 'End the mission now') }, none), false);
+    assert.equal(isGameConfirm({ text: 'Resume?', buttons: btn('End now') }, none), false);
+    assert.equal(isGameConfirm(rite), false);
+    assert.equal(isGameConfirm(rite, null), false);
+    assert.equal(isGameConfirm({ text: 'Welcome', classes: 'tutorial-prompt-modal', buttons: btn("NO, I'LL FIGURE IT OUT") }, ded), false);
+    assert.equal(isGameConfirm({ id: 'session-resume-overlay', text: 'RESUME SESSION?', buttons: btn('Resume') }, ded), false);
+    assert.equal(isGameConfirm({ text: 'Notice', buttons: btn('OK') }, ded), false);
+    assert.equal(isGameConfirm(null, ded), false);
 });

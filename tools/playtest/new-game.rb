@@ -50,6 +50,13 @@
 #   --give ITEM_ID         put a scenario item in the inventory, found by its
 #                          object id (rooms, containers, NPC itemsHeld, startItems);
 #                          the room copy is marked removed so it is not doubled
+#   --capture TARGET_ID[:kind]  record an earned capture (a captured account, say hampshire)
+#                          without playing the route: writes the proof facts the server would
+#                          have recorded (planted keylogger, dropped card, session) then records
+#                          the capture through Game#record_capture! (by: :server), so the
+#                          tablet tile and /capture_secrets work. It does not set the story
+#                          global (add --set kp_creds_captured=true for Ruth's lines).
+#                          Repeatable.
 #   --complete-task TASK_ID  mark an objective task completed in the stored state, the
 #                          way Game#complete_task! does (completedAt, onComplete unlockTask/
 #                          unlockAim/setGlobal, aim completion, tasks_completed, score,
@@ -104,6 +111,7 @@ if ARGV.include?('--help') || ARGV.include?('-h')
 end
 require_relative 'lib/reward_keys'
 require_relative 'lib/flag_needs'
+require_relative 'lib/capture_seed'
 
 imports_opt = 'none'
 seed_full_cloner = false
@@ -114,9 +122,10 @@ set_opts = []
 give_opts = []
 complete_opts = []
 flag_opts = []
+capture_opts = []
 head_start = { '--start-room' => ->(v) { start_room_opt = v }, '--unlock' => ->(v) { unlock_opts << v }, '--carry-npc' => ->(v) { carry_opts << v },
                '--set' => ->(v) { set_opts << v }, '--give' => ->(v) { give_opts << v },
-               '--complete-task' => ->(v) { complete_opts << v }, '--submit-flag' => ->(v) { flag_opts << v } }
+               '--complete-task' => ->(v) { complete_opts << v }, '--submit-flag' => ->(v) { flag_opts << v }, '--capture' => ->(v) { capture_opts << v } }
 rest = []
 args = ARGV.dup
 until args.empty?
@@ -201,7 +210,7 @@ g.save!
 # Head start (test only). Runs after the first save so the game's own scenario
 # copy exists; every edit is to this row.
 head_start_notes = []
-if [start_room_opt, unlock_opts, set_opts, give_opts, carry_opts].any?(&:present?)
+if [start_room_opt, unlock_opts, set_opts, give_opts, carry_opts, capture_opts].any?(&:present?)
   rooms = g.scenario_data['rooms'] || {}
   ([start_room_opt] + unlock_opts).compact.each do |r|
     abort "No room '#{r}' in #{mission.name}. Rooms: #{rooms.keys.join(', ')}" unless rooms.key?(r)
@@ -472,6 +481,13 @@ if complete_opts.any? || flag_opts.any?
     head_start_notes << "submit-flag #{fid} -> station=#{station && (station['id'] || station['name'])} flagIds=#{ids.first(2).join('|')} rewards=[#{applied.join('; ')}] tasks_completed=#{outcome[:completed_tasks].inspect} tasks_updated=#{outcome[:updated_tasks].inspect}"
   end
   g.save!
+end
+
+# --capture: after every other edit, so a capture's proof facts are not overwritten.
+capture_opts.each do |spec|
+  head_start_notes << CaptureSeed.apply!(g, spec)
+rescue ArgumentError => e
+  abort e.message
 end
 
 # Seed a full RFID cloner (test only; sync-delta live proof case B, SYNC_DELTAS_PLAN

@@ -50,6 +50,7 @@ function setup({ gate = GATE, registerFirst = 'hall', globals = { vest: false } 
     // The config rides on the entry into the locked room (hall -> store)
     gates.register(first, first === hall ? gate : null);
     gates.register(second, second === hall ? gate : null);
+    events.length = 0;   // the initial door_gate_closed on registration has its own tests
     return { gates, hall, store, guard, events, pm, g: [...gates.groups.values()][0] };
 }
 

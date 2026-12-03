@@ -2,12 +2,11 @@
 // and `summary` (Summarise pressed at about 9.0 s, reply held to about 15.2 s). Entry state (kiosk shows only "Continue"; Continue opens the window; no attack run needed):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca13_ai_assistant t02_assist_window \
 //     "--set episode_e13_ai_assistant_state={\"done\":[\"brief\",\"write\"]} --set phish_assist_reader_attempts=1 --set phish_assist_reader_landed=true" "--hide-hud --zoom-step 1"
-// Window = .ac-game-container (720 px at 1920), root .ac-root. HIDES (CSS, always on): .ac-empathy ("And here is why it worked"), .ac-hidden-btn (Show hidden text), .ac-paste-line-text
-// (the paste panel's child-allergy and password lines), .ac-done-badge. Never presses Show hidden text or the draft task or Strike out.
+// Window = .ac-game-container (720 px at 1920), root .ac-root. HIDES (CSS, always on): .ac-empathy, .ac-hidden-btn (Show hidden text), .ac-done-badge. The paste panel's line text (.ac-paste-line-text) is NOT hidden any more (r3, owner: rows with only Strike out buttons read as broken); check the long lines fit beside the button. Never presses Show hidden text or the draft task or Strike out.
 // Marks: player-sprite, kiosk-open, window-open, idle-start, summarise-click, reply-shown, end; frame:* for the dry run.
 import { sleep, prepare, openKiosk, pressButton, waitButton, waitVisible, visible, mouseClick, css, checkSprite, buttons, NARROW } from './_ca13.mjs';
 
-export const ASSIST_HIDE = `.ac-empathy, .ac-hidden-btn, .ac-hidden-text, .ac-paste-line-text, .ac-done-badge { visibility: hidden !important; }`;
+export const ASSIST_HIDE = `.ac-empathy, .ac-hidden-btn, .ac-hidden-text, .ac-done-badge { visibility: hidden !important; }`;
 /** Narrowed variant: the window is already 720 px, wider than the 607 px frame; the root goes to 560 px. */
 export const ASSIST_NARROW = `.ac-game-container .ac-root, .ac-root { max-width: 560px !important; }`;
 

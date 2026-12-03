@@ -1,0 +1,1754 @@
+<%# Showcase SC2, "Lamplight" (case sheet SC2_CASE_SHEET.md): an Eldritch Hacker verdict-routes showcase. Plain JSON data; ink in ink/. %>
+{
+  "scenario_brief": "The Pale Lantern Society holds a late opening at its museum annex tonight. Under the annex is the Undercroft, where the Lamplighters mean to light a lantern that should stay dark. Any of the four members here tonight might be one of them. HaX wants every member judged before the rite.\n\nA member who fits either profile is a cultist:\nKeeper: Was on the Undercroft stair during the lecture and asked about the Lantern Codex.\nLamplighter: Shows two or more cult signs.\n\nA cult sign is a sigil ring, a lantern tattoo, or asking about the Lantern Codex. The case notes mark them.\n\nEvery wrong call, and every cultist you miss, feeds the lantern.\n\nEvery call is final: accusing someone to their face, vouching for them through the curator, acting through HaX, and knocking someone out, which names them a cultist. Tell HaX when you're going down. Anyone you haven't named goes down with you.",
+  "show_scenario_brief": "once",
+  "startRoom": "sc2_foyer",
+  "startPosition": {
+    "x": 5,
+    "y": 5
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "A low, dry narrator for a pulp horror evening.",
+      "language": "en-GB"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "sc2_hax"
+      ],
+      "observations": "HaX is on speed dial."
+    },
+    {
+      "type": "lockpick",
+      "name": "Lockpick",
+      "takeable": true,
+      "observations": "A slim set of picks, tucked into your cuff."
+    }
+  ],
+  "creditsOverlay": {
+    "ticker": [
+      "CASE CLOSED",
+      "LAMPLIGHT"
+    ]
+  },
+  "objectives": [
+    {
+      "aimId": "sc2_case",
+      "title": "The case",
+      "description": "Find out which members of the Society are cultists, and make your calls.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "sc2_case_solved",
+          "title": "Name every member rightly",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "sc2_conclusion",
+      "title": "Lamplight",
+      "description": "Close the case with HaX, go down to the Undercroft, and put out the lantern.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "conclusionScreen": {
+        "type": "bond_visualiser",
+        "bondVisualiserOpts": {
+          "headerText": "CASE CLOSED"
+        }
+      },
+      "tasks": [
+        {
+          "taskId": "sc2_night_over",
+          "title": "Put out the lantern",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:sc2_won",
+        "condition": "globalVars.sc2_won === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "THE LANTERN GUTTERS",
+        "closingCard": {
+          "lines": [
+            "The last seal broke, and the flame went out with a sound like a held breath.",
+            "The Society locked the Undercroft that night. Nobody has asked for the key since."
+          ]
+        },
+        "credits": [
+          {
+            "text": "LAMPLIGHT",
+            "style": "title"
+          },
+          {
+            "text": "THE LANTERN GUTTERS",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "Every call was right.",
+            "style": "entry",
+            "condition": "globalVars.deduction_solved"
+          },
+          {
+            "text": "A member you trusted loosened a seal for you.",
+            "style": "entry",
+            "condition": "globalVars.sc2_lifted"
+          },
+          {
+            "text": "The ring was taken at the door.",
+            "style": "entry",
+            "condition": "globalVars.sc2_ring_choice === 'seize'"
+          },
+          {
+            "text": "You faced the ring's owner down yourself.",
+            "style": "entry",
+            "condition": "globalVars.sc2_ring_choice === 'confront'"
+          },
+          {
+            "text": "The tattoo's owner was held at the door.",
+            "style": "entry",
+            "condition": "globalVars.sc2_photo_choice === 'seize'"
+          },
+          {
+            "text": "You faced the tattoo's owner down yourself.",
+            "style": "entry",
+            "condition": "globalVars.sc2_photo_choice === 'confront'"
+          },
+          {
+            "text": "Someone you vouched for had tied the lantern's cord.",
+            "style": "warning",
+            "condition": "globalVars.sc2_inside_help"
+          },
+          {
+            "text": "You named a member who had done nothing.",
+            "style": "warning",
+            "condition": "globalVars.deduction_wrong_calls >= 1"
+          },
+          {
+            "text": "A cultist was waiting in the Undercroft.",
+            "style": "warning",
+            "condition": "globalVars.deduction_missed >= 1"
+          }
+        ]
+      },
+      {
+        "trigger": "global_variable_changed:sc2_lost",
+        "condition": "globalVars.sc2_lost === true",
+        "playlist": "end",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "THE LANTERN BURNS",
+        "closingCard": {
+          "lines": [
+            "You woke on the Undercroft stair. Below you, the lantern burned with no seals left.",
+            "By morning the annex was empty, and the Codex was gone."
+          ]
+        },
+        "credits": [
+          {
+            "text": "THE LANTERN BURNS",
+            "style": "title"
+          },
+          {
+            "text": "LAMPLIGHT",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "You named a member who had done nothing.",
+            "style": "warning",
+            "condition": "globalVars.deduction_wrong_calls >= 1"
+          },
+          {
+            "text": "A cultist was waiting in the Undercroft.",
+            "style": "warning",
+            "condition": "globalVars.deduction_missed >= 1"
+          },
+          {
+            "text": "Someone you vouched for had tied the lantern's cord.",
+            "style": "warning",
+            "condition": "globalVars.sc2_inside_help"
+          }
+        ]
+      }
+    ]
+  },
+  "globalVariables": {
+    "se_intel_sc2_archivist_sign": false,
+    "se_intel_sc2_collector_sign": false,
+    "se_intel_sc2_lecturer_sign": false,
+    "se_intel_sc2_caretaker_sign": false,
+    "se_intel_sc2_archivist_where": false,
+    "se_intel_sc2_collector_where": false,
+    "se_intel_sc2_lecturer_where": false,
+    "se_intel_sc2_caretaker_where": false,
+    "se_intel_sc2_archivist_want": false,
+    "se_intel_sc2_collector_want": false,
+    "se_intel_sc2_lecturer_want": false,
+    "se_intel_sc2_caretaker_want": false,
+    "se_osint_state": {},
+    "deduction_closed": false,
+    "deduction_verdict_sc2_archivist": "",
+    "deduction_verdict_sc2_collector": "",
+    "deduction_verdict_sc2_lecturer": "",
+    "deduction_verdict_sc2_caretaker": "",
+    "deduction_outcome_sc2_archivist": "",
+    "deduction_outcome_sc2_collector": "",
+    "deduction_outcome_sc2_lecturer": "",
+    "deduction_outcome_sc2_caretaker": "",
+    "deduction_decidable_sc2_archivist": false,
+    "deduction_decidable_sc2_collector": false,
+    "deduction_decidable_sc2_lecturer": false,
+    "deduction_decidable_sc2_caretaker": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "deduction_right": 0,
+    "mission_failed": "",
+    "deduction_faded_sc2_lecturer_sign": false,
+    "deduction_faded_sc2_collector_sign": false,
+    "sc2_curator_influence": 0,
+    "sc2_curator_questions": 0,
+    "sc2_curator_wary": false,
+    "sc2_curator_reported": false,
+    "sc2_curator_kind_given": false,
+    "sc2_curator_latched": false,
+    "sc2_lifted": false,
+    "sc2_inside_help": false,
+    "sc2_found_out": false,
+    "sc2_ring_sighted": false,
+    "sc2_briefed": false,
+    "sc2_curator_thanked": false,
+    "sc2_curator_gone": false,
+    "sc2_ring_choice": "",
+    "sc2_photo_sighted": false,
+    "sc2_photo_choice": "",
+    "sc2_vouched_archivist": false,
+    "sc2_vouched_collector": false,
+    "sc2_vouched_lecturer": false,
+    "sc2_vouched_caretaker": false,
+    "sc2_rite": "",
+    "sc2_seals": 0,
+    "sc2_in_undercroft": false,
+    "sc2_cord_cut": false,
+    "sc2_seals_broken": 0,
+    "sc2_won": false,
+    "sc2_lost": false
+  },
+  "triggers": [
+    {
+      "id": "t_sc2_signin",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc2_signin_sheet"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc2_collector_where",
+            "sc2_lecturer_where"
+          ],
+          "place": "the sign-in sheet in the foyer"
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_coat_archivist",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc2_coat_archivist"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc2_archivist_sign"
+          ],
+          "place": "the cardigan in the cloak cupboard"
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_coat_collector",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc2_coat_collector"
+      },
+      "condition": "!globalVars.deduction_faded_sc2_collector_sign",
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc2_collector_sign"
+          ],
+          "place": "the overcoat in the cloak cupboard"
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_coat_lecturer",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc2_coat_lecturer"
+      },
+      "condition": "!globalVars.deduction_faded_sc2_lecturer_sign",
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc2_lecturer_sign"
+          ],
+          "place": "the raincoat in the cloak cupboard"
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_coat_caretaker",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc2_coat_caretaker"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc2_caretaker_sign"
+          ],
+          "place": "the donkey jacket in the cloak cupboard"
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_in_undercroft",
+      "on": "room_entered:sc2_undercroft",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc2_in_undercroft",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_rite_guttering",
+      "on": "global_variable_changed:deduction_closed",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.deduction_wrong_calls === 0 && globalVars.deduction_missed === 0",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc2_rite",
+          "value": "guttering"
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_rite_kindled",
+      "on": "global_variable_changed:deduction_closed",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.deduction_wrong_calls === 1 && globalVars.deduction_missed === 0 || globalVars.deduction_wrong_calls === 0 && globalVars.deduction_missed === 1",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc2_rite",
+          "value": "kindled"
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_rite_blazing",
+      "on": "global_variable_changed:deduction_closed",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.deduction_wrong_calls >= 2 || globalVars.deduction_missed >= 2 || globalVars.deduction_wrong_calls >= 1 && globalVars.deduction_missed >= 1",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc2_rite",
+          "value": "blazing"
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_seals_4",
+      "on": "global_variable_changed:deduction_closed",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.deduction_wrong_calls >= 2 && !globalVars.sc2_lifted || globalVars.deduction_missed >= 2 && !globalVars.sc2_lifted || globalVars.deduction_wrong_calls >= 1 && globalVars.deduction_missed >= 1 && !globalVars.sc2_lifted",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc2_seals",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_seals_3",
+      "on": "global_variable_changed:deduction_closed",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.deduction_wrong_calls >= 2 && globalVars.sc2_lifted || globalVars.deduction_missed >= 2 && globalVars.sc2_lifted || globalVars.deduction_wrong_calls >= 1 && globalVars.deduction_missed >= 1 && globalVars.sc2_lifted || globalVars.deduction_wrong_calls === 1 && globalVars.deduction_missed === 0 && !globalVars.sc2_lifted || globalVars.deduction_wrong_calls === 0 && globalVars.deduction_missed === 1 && !globalVars.sc2_lifted",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc2_seals",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_seals_2",
+      "on": "global_variable_changed:deduction_closed",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.deduction_wrong_calls === 1 && globalVars.deduction_missed === 0 && globalVars.sc2_lifted || globalVars.deduction_wrong_calls === 0 && globalVars.deduction_missed === 1 && globalVars.sc2_lifted || globalVars.deduction_wrong_calls === 0 && globalVars.deduction_missed === 0 && !globalVars.sc2_lifted",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc2_seals",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_seals_1",
+      "on": "global_variable_changed:deduction_closed",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.deduction_wrong_calls === 0 && globalVars.deduction_missed === 0 && globalVars.sc2_lifted",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc2_seals",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_acolyte_1",
+      "on": "global_variable_changed:deduction_closed",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.deduction_wrong_calls >= 1",
+      "actions": [
+        {
+          "type": "reveal_hostiles",
+          "npcs": [
+            "sc2_role_acolyte_1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_acolyte_2",
+      "on": "global_variable_changed:deduction_closed",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.deduction_wrong_calls >= 2",
+      "actions": [
+        {
+          "type": "reveal_hostiles",
+          "npcs": [
+            "sc2_role_acolyte_2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_lamplighter",
+      "on": "global_variable_changed:deduction_closed",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.deduction_missed >= 1",
+      "actions": [
+        {
+          "type": "reveal_hostiles",
+          "npcs": [
+            "sc2_role_lamplighter"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_ko_loss",
+      "on": "player_ko",
+      "condition": "globalVars.sc2_rite === 'blazing' && globalVars.sc2_in_undercroft",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc2_lost",
+          "value": true
+        },
+        {
+          "type": "fail_mission",
+          "reason": "lantern"
+        },
+        {
+          "type": "complete_task",
+          "taskId": "sc2_night_over"
+        }
+      ]
+    },
+    {
+      "id": "t_sc2_ko_up",
+      "on": "player_ko",
+      "condition": "globalVars.sc2_in_undercroft && globalVars.sc2_rite !== 'blazing'",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "HaX",
+          "message": "Up you get. The lantern's still waiting."
+        }
+      ],
+      "once": false
+    }
+  ],
+  "rooms": {
+    "sc2_foyer": {
+      "type": "room_m09_front",
+      "door_sign": "Foyer",
+      "connections": {
+        "north": "sc2_reading_room",
+        "east": "sc2_security"
+      },
+      "npcs": [
+        {
+          "id": "sc2_curator",
+          "displayName": "Mr Dunmore",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "spriteSheet": "wendell_briggs",
+          "spriteTalk": "assets/characters/wendell_briggs_talk.png",
+          "spriteVisemes": "assets/characters/wendell_briggs_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_verdicts/ink/sc2_curator.json",
+          "currentKnot": "start",
+          "koImmune": true,
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "sc2_security_key",
+              "name": "Security office key",
+              "takeable": true,
+              "opens_lock": "sc2_security_lock",
+              "keyPins": [
+                40,
+                25,
+                55,
+                30
+              ],
+              "observations": "A brass key on a museum tag."
+            }
+          ]
+        },
+        {
+          "id": "sc2_hax",
+          "displayName": "HaX",
+          "npcType": "phone",
+          "avatar": "assets/characters/agent_hax_v2_headshot.png",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/showcase_deduction_verdicts/ink/sc2_hax.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 1500,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "start",
+            "skipIfGlobal": "sc2_briefed",
+            "setGlobalOnStart": "sc2_briefed"
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc2_ring_sighted",
+              "condition": "globalVars.sc2_ring_sighted && !globalVars.deduction_closed && !globalVars.deduction_verdict_sc2_collector",
+              "onceOnly": true,
+              "delayMs": 600,
+              "conversationMode": "phone-chat",
+              "targetKnot": "ring_seen"
+            },
+            {
+              "eventPattern": "global_variable_changed:sc2_photo_sighted",
+              "condition": "globalVars.sc2_photo_sighted && !globalVars.deduction_closed && !globalVars.deduction_verdict_sc2_lecturer",
+              "onceOnly": true,
+              "delayMs": 600,
+              "conversationMode": "phone-chat",
+              "targetKnot": "photo_seen"
+            },
+            {
+              "eventPattern": "global_variable_changed:sc2_found_out",
+              "condition": "globalVars.sc2_found_out && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "delayMs": 600,
+              "conversationMode": "phone-chat",
+              "targetKnot": "found_out"
+            },
+            {
+              "eventPattern": "object_interacted",
+              "condition": "data.objectName === 'The lantern' && globalVars.deduction_closed && !globalVars.sc2_won && !globalVars.sc2_lost",
+              "onceOnly": false,
+              "cooldown": 3000,
+              "delayMs": 400,
+              "conversationMode": "phone-chat",
+              "targetKnot": "lantern"
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc2_signin_sheet",
+          "name": "Sign-in sheet",
+          "takeable": true,
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "sprite": "aes_clipboard1",
+          "readable": true,
+          "observations": "The guest sign-in sheet for tonight's late opening.",
+          "text": "Pale Lantern Society, late opening. Lecture, main hall, 20:00 to 21:00. Signed in for the lecture: B. Quist (patron), front row. Dr T. Morrow (speaker). Staff do not sign in."
+        },
+        {
+          "type": "safe",
+          "id": "sc2_cloak_cupboard",
+          "sprite": "m10_cupboard1",
+          "name": "Cloak cupboard",
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "0412",
+          "position": {
+            "x": 1,
+            "y": 8
+          },
+          "observations": "The cloak cupboard. Guests' coats hang inside, behind a keypad.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "sc2_coat_archivist",
+              "name": "Grey cardigan",
+              "takeable": true,
+              "readable": true,
+              "observations": "A grey cardigan on a hanger.",
+              "text": "Ines Calloway's grey cardigan. In the pocket, a staff pass for the annex archive. Nothing else: no ring box, no card."
+            },
+            {
+              "type": "notes",
+              "id": "sc2_coat_collector",
+              "name": "Camel overcoat",
+              "takeable": true,
+              "readable": true,
+              "observations": "A camel overcoat with a silk lining.",
+              "text": "Barnaby Quist's camel overcoat. In the inside pocket, an empty ring box lined in black velvet, stamped with a lantern sigil. Whatever ring it holds, he is wearing.",
+              "textVariants": [
+                {
+                  "condition": "globalVars.deduction_faded_sc2_collector_sign",
+                  "value": "A camel overcoat. The inside pocket has been slit and emptied. Someone got here before you."
+                }
+              ]
+            },
+            {
+              "type": "notes",
+              "id": "sc2_coat_lecturer",
+              "name": "Raincoat",
+              "takeable": true,
+              "readable": true,
+              "observations": "A green raincoat, still damp.",
+              "text": "Thea Morrow's raincoat. In the pocket, a card from the Lit Wick tattoo studio ('lantern designs a speciality') and a pass for a fantasy-art convention.",
+              "textVariants": [
+                {
+                  "condition": "globalVars.deduction_faded_sc2_lecturer_sign",
+                  "value": "A green raincoat. The pockets have been turned out and are empty."
+                }
+              ]
+            },
+            {
+              "type": "notes",
+              "id": "sc2_coat_caretaker",
+              "name": "Donkey jacket",
+              "takeable": true,
+              "readable": true,
+              "observations": "A heavy donkey jacket smelling of boiler oil.",
+              "text": "Silas Penhallow's donkey jacket. In the pocket, a card from the Lit Wick tattoo studio ('lantern designs a speciality'), with a booking for a touch-up."
+            }
+          ]
+        },
+        {
+          "type": "case-file",
+          "id": "sc2_case_file",
+          "name": "Case notes",
+          "takeable": false,
+          "position": {
+            "x": 6,
+            "y": 2
+          },
+          "observations": "Your notes on the four members. Calls are made to their faces, through the curator, or through HaX.",
+          "minigameData": {
+            "mode": "deduction"
+          }
+        }
+      ]
+    },
+    "sc2_reading_room": {
+      "type": "room_m09_reading",
+      "door_sign": "Reading room",
+      "connections": {
+        "south": "sc2_foyer",
+        "west": "sc2_society_office",
+        "north": "sc2_undercroft"
+      },
+      "npcs": [
+        {
+          "id": "sc2_archivist",
+          "displayName": "Ines Calloway",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "spriteSheet": "ruth_halloran",
+          "spriteTalk": "assets/characters/ruth_halloran_talk.png",
+          "spriteVisemes": "assets/characters/ruth_halloran_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_verdicts/ink/sc2_archivist.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "sc2_ticket_archivist",
+              "name": "Cloakroom ticket",
+              "takeable": true,
+              "readable": true,
+              "revealsFacts": [
+                "sc2_archivist_sign"
+              ],
+              "observations": "A numbered cloakroom ticket.",
+              "text": "Cloakroom ticket 3. Deposited: one grey cardigan, a staff pass in the pocket. Nothing else."
+            }
+          ]
+        },
+        {
+          "id": "sc2_collector",
+          "displayName": "Barnaby Quist",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "spriteSheet": "robert_vance",
+          "spriteTalk": "assets/characters/robert_vance_talk.png",
+          "spriteVisemes": "assets/characters/robert_vance_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_verdicts/ink/sc2_collector.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "sc2_ticket_collector",
+              "name": "Cloakroom ticket",
+              "takeable": true,
+              "readable": true,
+              "revealsFacts": [
+                "sc2_collector_sign"
+              ],
+              "observations": "A numbered cloakroom ticket.",
+              "text": "Cloakroom ticket 7. Deposited: one camel overcoat, and the ring box that goes with the ring he wears."
+            }
+          ]
+        },
+        {
+          "id": "sc2_lecturer",
+          "displayName": "Thea Morrow",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 4
+          },
+          "spriteSheet": "delphine_arvanitis",
+          "spriteTalk": "assets/characters/delphine_arvanitis_talk.png",
+          "spriteVisemes": "assets/characters/delphine_arvanitis_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_verdicts/ink/sc2_lecturer.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "sc2_ticket_lecturer",
+              "name": "Cloakroom ticket",
+              "takeable": true,
+              "readable": true,
+              "revealsFacts": [
+                "sc2_lecturer_sign"
+              ],
+              "observations": "A numbered cloakroom ticket.",
+              "text": "Cloakroom ticket 9. Deposited: one raincoat, with a Lit Wick tattoo studio card in the pocket."
+            }
+          ]
+        },
+        {
+          "id": "sc2_caretaker",
+          "displayName": "Silas Penhallow",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "spriteSheet": "frank_callahan",
+          "spriteTalk": "assets/characters/frank_callahan_talk.png",
+          "spriteVisemes": "assets/characters/frank_callahan_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_verdicts/ink/sc2_caretaker.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "sc2_ticket_caretaker",
+              "name": "Cloakroom ticket",
+              "takeable": true,
+              "readable": true,
+              "revealsFacts": [
+                "sc2_caretaker_sign"
+              ],
+              "observations": "A numbered cloakroom ticket.",
+              "text": "Cloakroom ticket 12. Deposited: one donkey jacket, with a Lit Wick tattoo studio card in the pocket."
+            }
+          ]
+        }
+      ],
+      "objects": []
+    },
+    "sc2_security": {
+      "type": "room_security",
+      "door_sign": "Security office",
+      "locked": true,
+      "lockType": "key",
+      "requires": "sc2_security_lock",
+      "keyPins": [
+        40,
+        25,
+        55,
+        30
+      ],
+      "difficulty": "easy",
+      "connections": {
+        "west": "sc2_foyer"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "sc2_cctv",
+          "sprite": "cctv_monitors1",
+          "name": "CCTV monitor",
+          "takeable": false,
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "observations": "The annex cameras, recording tonight's late opening.",
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "CCTV, 20:10",
+              "message": "The stair camera: Ines Calloway goes down to the Undercroft, and Silas Penhallow follows with his keys. The hall camera: Barnaby Quist turns his hand, and a sigil ring catches the light. There is only one like it."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "sc2_archivist_where",
+                "sc2_caretaker_where",
+                "sc2_collector_sign"
+              ],
+              "place": "the CCTV monitor in the security office"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "sc2_shift_notes",
+          "name": "Shift notes",
+          "takeable": true,
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "sprite": "notes_notebook1",
+          "readable": true,
+          "observations": "The night guard's notebook, left open.",
+          "text": "Late opening. Society office door: 3107. Cloak cupboard: 0412 (guests' coats, do NOT let anyone rummage). Undercroft: shut by order of the Society. Not my key, not my problem."
+        },
+        {
+          "type": "notes",
+          "id": "sc2_flyer",
+          "name": "Lecture flyer",
+          "takeable": false,
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "sprite": "notice_board1",
+          "readable": false,
+          "observations": "A flyer for tonight's lecture, pinned up by the guard, with the speaker's photograph.",
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Lecture flyer",
+              "message": "'Lights Under the Moor: folk lanterns of the south-west.' Tonight's speaker, Dr Thea Morrow. In the photo, a small lantern tattoo shows on her wrist."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "sc2_lecturer_sign"
+              ],
+              "place": "the lecture flyer in the security office"
+            }
+          ]
+        }
+      ]
+    },
+    "sc2_society_office": {
+      "type": "room_m09_office",
+      "door_sign": "Society office",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "3107",
+      "connections": {
+        "east": "sc2_reading_room"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "osint-workstation",
+          "id": "sc2_society_pc",
+          "name": "Society PC",
+          "takeable": false,
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "observations": "The Society's office PC, logged in to the members' forum.",
+          "minigameData": {
+            "siteIds": [
+              "sc2_forum"
+            ],
+            "start": "sc2_forum.requests"
+          }
+        }
+      ]
+    },
+    "sc2_undercroft": {
+      "type": "room_m09_cage",
+      "door_sign": "The Undercroft. It opens when the case is closed.",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "sc2_undercroft_seal",
+      "connections": {
+        "south": "sc2_reading_room"
+      },
+      "npcs": [
+        {
+          "id": "sc2_role_acolyte_1",
+          "displayName": "Acolyte",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 7
+          },
+          "spriteSheet": "operative_cipher",
+          "storyPath": "scenarios/showcase_deduction_verdicts/ink/sc2_foes.json",
+          "currentKnot": "acolyte",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": {
+              "startHostile": true
+            }
+          }
+        },
+        {
+          "id": "sc2_role_acolyte_2",
+          "displayName": "Acolyte",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 8
+          },
+          "spriteSheet": "operative_static",
+          "storyPath": "scenarios/showcase_deduction_verdicts/ink/sc2_foes.json",
+          "currentKnot": "acolyte",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": {
+              "startHostile": true
+            }
+          }
+        },
+        {
+          "id": "sc2_role_lamplighter",
+          "displayName": "Lamplighter",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 5
+          },
+          "spriteSheet": "nightshade",
+          "storyPath": "scenarios/showcase_deduction_verdicts/ink/sc2_foes.json",
+          "currentKnot": "lamplighter",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": {
+              "startHostile": true,
+              "attackDamage": 15,
+              "chaseSpeed": 130
+            }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc2_lantern",
+          "sprite": "bankers_lamp1",
+          "name": "The lantern",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "observations": "A black iron lantern on a stone plinth. It should never be lit.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.sc2_seals === 1",
+              "value": "The lantern, bound by one seal. The flame inside barely stands."
+            },
+            {
+              "condition": "globalVars.sc2_seals === 2",
+              "value": "The lantern, bound by two seals. The flame inside is low and steady."
+            },
+            {
+              "condition": "globalVars.sc2_seals === 3",
+              "value": "The lantern, bound by three seals. The flame inside is climbing."
+            },
+            {
+              "condition": "globalVars.sc2_seals === 4",
+              "value": "The lantern, bound by four seals. The flame inside roars against the glass."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "sc2_archivist",
+        "name": "Ines Calloway",
+        "role": "Archivist of the annex"
+      },
+      {
+        "id": "sc2_collector",
+        "name": "Barnaby Quist",
+        "role": "Collector and patron"
+      },
+      {
+        "id": "sc2_lecturer",
+        "name": "Thea Morrow",
+        "role": "Visiting lecturer"
+      },
+      {
+        "id": "sc2_caretaker",
+        "name": "Silas Penhallow",
+        "role": "Caretaker"
+      },
+      {
+        "id": "sc2_curator",
+        "name": "Mr Dunmore",
+        "role": "Curator of the annex"
+      },
+      {
+        "id": "sc2_hax",
+        "name": "HaX",
+        "role": "Your handler"
+      },
+      {
+        "id": "sc2_handle_bq",
+        "name": "patron_bq",
+        "role": "Forum handle"
+      },
+      {
+        "id": "sc2_handle_tm",
+        "name": "tmorrow_talks",
+        "role": "Forum handle"
+      },
+      {
+        "id": "sc2_handle_ic",
+        "name": "archive_ic",
+        "role": "Forum handle"
+      },
+      {
+        "id": "sc2_handle_sp",
+        "name": "boilerman",
+        "role": "Forum handle"
+      }
+    ],
+    "characters": {
+      "sc2_curator": {
+        "influence": {
+          "global": "sc2_curator_influence",
+          "min": -100,
+          "max": 100,
+          "start": 0
+        },
+        "thresholds": [
+          {
+            "id": "wary",
+            "at": -30,
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "sc2_curator_wary",
+                "value": true,
+                "clearOnRearm": true
+              }
+            ]
+          },
+          {
+            "id": "refuses",
+            "at": -45,
+            "effects": [
+              {
+                "type": "endConversation"
+              }
+            ]
+          },
+          {
+            "id": "reports",
+            "at": -60,
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "sc2_curator_reported",
+                "value": true
+              }
+            ]
+          }
+        ],
+        "channels": {
+          "person": "sc2_curator"
+        },
+        "syncedVars": [
+          "sc2_curator_wary",
+          "sc2_curator_reported",
+          "sc2_curator_questions",
+          "sc2_curator_kind_given",
+          "sc2_curator_thanked"
+        ]
+      }
+    },
+    "osint": {
+      "title": "Members' forum",
+      "sites": [
+        {
+          "id": "sc2_forum",
+          "name": "The Lamp Room",
+          "url": "lamproom.example",
+          "type": "company-site",
+          "logo": false,
+          "pages": [
+            {
+              "id": "requests",
+              "title": "Reading-room requests",
+              "path": "/requests",
+              "blocks": [
+                {
+                  "id": "req_head",
+                  "kind": "heading",
+                  "text": "Reading-room requests, this month"
+                },
+                {
+                  "id": "req_note",
+                  "text": "Members post under their own names. Requests go to the archivist."
+                },
+                {
+                  "id": "post_bq",
+                  "kind": "post",
+                  "author": "sc2_handle_bq",
+                  "date": "2 November",
+                  "text": "Requesting the Lantern Codex, the 1821 folio, for private study after the late opening. I will make it worth the Society's while."
+                },
+                {
+                  "id": "sig_bq",
+                  "kind": "field",
+                  "label": "Signed",
+                  "value": "B. Quist, patron",
+                  "fact": "sc2_collector_want"
+                },
+                {
+                  "id": "post_tm",
+                  "kind": "post",
+                  "author": "sc2_handle_tm",
+                  "date": "4 November",
+                  "text": "Could the reading room hold my slides for the talk, and the 1890s guidebooks to the coast? Nothing rare, I promise."
+                },
+                {
+                  "id": "sig_tm",
+                  "kind": "field",
+                  "label": "Signed",
+                  "value": "T. Morrow, visiting lecturer",
+                  "fact": "sc2_lecturer_want"
+                },
+                {
+                  "id": "post_ic",
+                  "kind": "post",
+                  "author": "sc2_handle_ic",
+                  "date": "5 November",
+                  "text": "The parish registers and the estate maps are back from repair. Ask me before you handle them."
+                },
+                {
+                  "id": "sig_ic",
+                  "kind": "field",
+                  "label": "Signed",
+                  "value": "I. Calloway, archivist",
+                  "fact": "sc2_archivist_want"
+                },
+                {
+                  "id": "post_sp",
+                  "kind": "post",
+                  "author": "sc2_handle_sp",
+                  "date": "6 November",
+                  "text": "Has the Lantern Codex been moved? I need to know which shelf it sits on tonight, and who has the case key."
+                },
+                {
+                  "id": "sig_sp",
+                  "kind": "field",
+                  "label": "Signed",
+                  "value": "S. Penhallow, caretaker",
+                  "fact": "sc2_caretaker_want"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "intelFacts": {
+      "sc2_archivist_sign": {
+        "text": "Ines Calloway carries a staff pass and nothing else: no ring, no tattoo card.",
+        "label": "Calloway: no sign on her",
+        "subject": "sc2_archivist",
+        "source": "sc2_coat_archivist",
+        "deduction": {
+          "suspect": "sc2_archivist",
+          "clue": "no_sign",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc2_coat_archivist",
+              "place": "the cardigan in the cloak cupboard"
+            }
+          ]
+        }
+      },
+      "sc2_collector_sign": {
+        "text": "Barnaby Quist wears a sigil ring, and there is only one like it.",
+        "label": "Quist: a sigil ring",
+        "subject": "sc2_collector",
+        "source": "sc2_cctv",
+        "deduction": {
+          "suspect": "sc2_collector",
+          "clue": "sigil_ring",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc2_cctv",
+              "place": "the CCTV monitor in the security office"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc2_coat_collector",
+              "place": "the overcoat in the cloak cupboard",
+              "closedBy": "deduction_faded_sc2_collector_sign"
+            }
+          ]
+        }
+      },
+      "sc2_lecturer_sign": {
+        "text": "Thea Morrow has a small lantern tattoo on her wrist.",
+        "label": "Morrow: a lantern tattoo",
+        "subject": "sc2_lecturer",
+        "source": "sc2_flyer",
+        "deduction": {
+          "suspect": "sc2_lecturer",
+          "clue": "lantern_tattoo",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc2_flyer",
+              "place": "the lecture flyer in the security office"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc2_coat_lecturer",
+              "place": "the raincoat in the cloak cupboard",
+              "closedBy": "deduction_faded_sc2_lecturer_sign"
+            }
+          ]
+        }
+      },
+      "sc2_caretaker_sign": {
+        "text": "Silas Penhallow has a lantern tattoo from the Lit Wick studio.",
+        "label": "Penhallow: a lantern tattoo",
+        "subject": "sc2_caretaker",
+        "source": "sc2_coat_caretaker",
+        "deduction": {
+          "suspect": "sc2_caretaker",
+          "clue": "lantern_tattoo",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc2_coat_caretaker",
+              "place": "the donkey jacket in the cloak cupboard"
+            }
+          ]
+        }
+      },
+      "sc2_archivist_where": {
+        "text": "Ines Calloway went down the Undercroft stair during the lecture.",
+        "label": "Calloway: on the Undercroft stair",
+        "subject": "sc2_archivist",
+        "source": "sc2_cctv",
+        "deduction": {
+          "suspect": "sc2_archivist",
+          "clue": "undercroft_stair",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc2_curator"
+            },
+            {
+              "via": "object",
+              "id": "sc2_cctv",
+              "place": "the CCTV monitor in the security office"
+            }
+          ]
+        }
+      },
+      "sc2_collector_where": {
+        "text": "Barnaby Quist sat in the front row of the lecture hall throughout.",
+        "label": "Quist: in the lecture hall",
+        "subject": "sc2_collector",
+        "source": "sc2_signin_sheet",
+        "deduction": {
+          "suspect": "sc2_collector",
+          "clue": "in_hall",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc2_curator"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc2_signin",
+              "place": "the sign-in sheet in the foyer"
+            }
+          ]
+        }
+      },
+      "sc2_lecturer_where": {
+        "text": "Thea Morrow gave the lecture in the hall.",
+        "label": "Morrow: in the lecture hall",
+        "subject": "sc2_lecturer",
+        "source": "sc2_signin_sheet",
+        "deduction": {
+          "suspect": "sc2_lecturer",
+          "clue": "in_hall",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc2_curator"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc2_signin",
+              "place": "the sign-in sheet in the foyer"
+            }
+          ]
+        }
+      },
+      "sc2_caretaker_where": {
+        "text": "Silas Penhallow went down the Undercroft stair during the lecture.",
+        "label": "Penhallow: on the Undercroft stair",
+        "subject": "sc2_caretaker",
+        "source": "sc2_cctv",
+        "deduction": {
+          "suspect": "sc2_caretaker",
+          "clue": "undercroft_stair",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc2_curator"
+            },
+            {
+              "via": "object",
+              "id": "sc2_cctv",
+              "place": "the CCTV monitor in the security office"
+            }
+          ]
+        }
+      },
+      "sc2_archivist_want": {
+        "text": "Ines Calloway's forum posts are about the registers and estate maps.",
+        "label": "Calloway: asked about other books",
+        "subject": "sc2_archivist",
+        "source": "sig_ic",
+        "deduction": {
+          "suspect": "sc2_archivist",
+          "clue": "other_books",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "sc2_forum",
+              "room": "sc2_society_office"
+            }
+          ]
+        }
+      },
+      "sc2_collector_want": {
+        "text": "Barnaby Quist asked on the forum for the Lantern Codex.",
+        "label": "Quist: asked about the Lantern Codex",
+        "subject": "sc2_collector",
+        "source": "sig_bq",
+        "deduction": {
+          "suspect": "sc2_collector",
+          "clue": "lantern_codex",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "sc2_forum",
+              "room": "sc2_society_office"
+            }
+          ]
+        }
+      },
+      "sc2_lecturer_want": {
+        "text": "Thea Morrow asked on the forum for her slides and old guidebooks.",
+        "label": "Morrow: asked about other books",
+        "subject": "sc2_lecturer",
+        "source": "sig_tm",
+        "deduction": {
+          "suspect": "sc2_lecturer",
+          "clue": "other_books",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "sc2_forum",
+              "room": "sc2_society_office"
+            }
+          ]
+        }
+      },
+      "sc2_caretaker_want": {
+        "text": "Silas Penhallow asked on the forum where the Lantern Codex sits tonight.",
+        "label": "Penhallow: asked about the Lantern Codex",
+        "subject": "sc2_caretaker",
+        "source": "sig_sp",
+        "deduction": {
+          "suspect": "sc2_caretaker",
+          "clue": "lantern_codex",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "sc2_forum",
+              "room": "sc2_society_office"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "Lamplight",
+      "verdictNoun": {
+        "guilty": "Cultist",
+        "clear": "Not a cultist"
+      },
+      "suspects": [
+        "sc2_archivist",
+        "sc2_collector",
+        "sc2_lecturer",
+        "sc2_caretaker"
+      ],
+      "slots": [
+        {
+          "id": "sign",
+          "label": "Signs on them",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "where",
+          "label": "During the lecture",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "want",
+          "label": "What they asked about",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "sigil_ring": {
+          "slot": "sign",
+          "label": "sigil ring",
+          "marked": true,
+          "count": 1
+        },
+        "lantern_tattoo": {
+          "slot": "sign",
+          "label": "lantern tattoo",
+          "marked": true,
+          "count": 2
+        },
+        "no_sign": {
+          "slot": "sign",
+          "label": "no sign on them",
+          "count": 1
+        },
+        "undercroft_stair": {
+          "slot": "where",
+          "label": "on the Undercroft stair",
+          "count": 2,
+          "clause": "was on the Undercroft stair during the lecture"
+        },
+        "in_hall": {
+          "slot": "where",
+          "label": "in the lecture hall",
+          "count": 2
+        },
+        "lantern_codex": {
+          "slot": "want",
+          "label": "asked about the Lantern Codex",
+          "marked": true,
+          "count": 2,
+          "clause": "asked about the Lantern Codex"
+        },
+        "other_books": {
+          "slot": "want",
+          "label": "asked about other books",
+          "count": 2
+        }
+      },
+      "profiles": [
+        {
+          "id": "keeper",
+          "label": "Keeper",
+          "text": "Was on the Undercroft stair during the lecture and asked about the Lantern Codex.",
+          "parts": {
+            "join": "all",
+            "items": [
+              "Was on the Undercroft stair during the lecture",
+              "asked about the Lantern Codex"
+            ]
+          },
+          "rule": {
+            "all": [
+              {
+                "has": "undercroft_stair"
+              },
+              {
+                "has": "lantern_codex"
+              }
+            ]
+          }
+        },
+        {
+          "id": "lamplighter",
+          "label": "Lamplighter",
+          "text": "Shows two or more cult signs.",
+          "rule": {
+            "markedAtLeast": 2
+          }
+        }
+      ],
+      "solution": {
+        "sc2_archivist": null,
+        "sc2_collector": "lamplighter",
+        "sc2_lecturer": null,
+        "sc2_caretaker": "keeper"
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "accuse",
+          "act",
+          "trust",
+          "ko"
+        ],
+        "when": "anytime",
+        "reveal": "now"
+      },
+      "closeHint": "Every member has a verdict. Tell HaX you're going down.",
+      "closeRoute": "How this case closes: tell HaX you're going down. Anyone you haven't named goes down with you.",
+      "stakes": {
+        "rigidity": "costly",
+        "disclosure": "brief",
+        "briefText": "Every wrong call, and every cultist you miss, feeds the lantern.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [
+          {
+            "type": "set_global",
+            "key": "sc2_inside_help",
+            "value": true,
+            "cost": true,
+            "condition": "!globalVars.deduction_closed",
+            "_why": "Only a vouch for a cultist, before the close: an unnamed cultist is graded missed_guilty at the close and this list then runs at Finish, where the condition stops it. The lantern's cord gate reads it."
+          }
+        ],
+        "onRightClear": [
+          {
+            "type": "set_global",
+            "key": "sc2_lifted",
+            "value": true,
+            "condition": "!globalVars.deduction_closed",
+            "_why": "Only a right vouch, before the close: an unnamed innocent is graded right_clear at the close (deduction_case.rb:418) and must not lift a seal."
+          }
+        ],
+        "escalation": [
+          {
+            "wrongCount": 1,
+            "actions": [
+              {
+                "type": "lose_ally",
+                "npc": "sc2_curator",
+                "global": "sc2_curator_gone",
+                "text": "Mr Dunmore has seen enough. He takes his coat and leaves the annex."
+              },
+              {
+                "type": "deduction_tamper",
+                "facts": [
+                  "sc2_lecturer_sign",
+                  "sc2_collector_sign"
+                ],
+                "text": "Someone has been through the coats.",
+                "emptyText": "Someone has been through the coats, but you got there first."
+              }
+            ]
+          },
+          {
+            "wrongCount": 2,
+            "actions": [
+              {
+                "type": "set_global",
+                "key": "sc2_found_out",
+                "value": true
+              }
+            ]
+          }
+        ],
+        "solvedTask": "sc2_case_solved",
+        "scoreLine": true,
+        "onClose": [
+          {
+            "type": "unlock_door",
+            "room_id": "sc2_undercroft"
+          }
+        ]
+      },
+      "onEarn": {
+        "sc2_collector_sign": [
+          {
+            "type": "set_global",
+            "key": "sc2_ring_sighted",
+            "value": true,
+            "condition": "!globalVars.deduction_verdict_sc2_collector && !globalVars.deduction_closed"
+          }
+        ],
+        "sc2_lecturer_sign": [
+          {
+            "type": "set_global",
+            "key": "sc2_photo_sighted",
+            "value": true,
+            "condition": "!globalVars.deduction_verdict_sc2_lecturer && !globalVars.deduction_closed"
+          }
+        ]
+      },
+      "markedLabel": "cult sign",
+      "nudge": "summary",
+      "strings": {
+        "stakesCostly": "Stakes: a wrong call will change what you can do next. Every wrong call, and every cultist you miss, feeds the lantern.",
+        "noBlameAllRight": "Every call matched the evidence. The lantern has nothing to feed on.",
+        "noBlameRuleMisread": "The signs were in your hands. Hold each line of the profile against them, one at a time: one sign alone is never a profile.",
+        "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them."
+      },
+      "debrief": {
+        "closingLine": "One sign is never proof: Morrow's lantern tattoo was real, and only the profile's combination told her apart from the guilty. Trust is a call too. Vouching for someone is an access decision, and it is as final as an accusation.",
+        "notes": [
+          {
+            "suspect": "sc2_archivist",
+            "condition": "globalVars.deduction_outcome_sc2_archivist === 'wrong_guilty'",
+            "text": "Ines Calloway was on the stair because the stores are hers, and the forum shows she asked about registers and maps, never the Codex."
+          },
+          {
+            "suspect": "sc2_lecturer",
+            "condition": "globalVars.deduction_outcome_sc2_lecturer === 'wrong_guilty'",
+            "text": "Thea Morrow's tattoo is one sign. She gave the lecture in the hall and asked for her slides, not the Codex: one sign, no profile."
+          },
+          {
+            "suspect": "sc2_collector",
+            "condition": "globalVars.deduction_outcome_sc2_collector === 'missed_guilty'",
+            "text": "Barnaby Quist wore the only sigil ring and asked for the Lantern Codex: two cult signs make a Lamplighter."
+          },
+          {
+            "suspect": "sc2_caretaker",
+            "condition": "globalVars.deduction_outcome_sc2_caretaker === 'missed_guilty'",
+            "text": "Silas Penhallow went down the Undercroft stair and asked where the Lantern Codex sat tonight: that is the Keeper's profile, whatever else he carried."
+          }
+        ]
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@
 import { initializeRooms, calculateWorldBounds, calculateRoomPositions, createRoom, revealRoom, updatePlayerRoom, rooms } from './rooms.js';
 import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward, startHoldWalk, stopHoldWalk, stopClickToMove, player, isMoving as playerIsMoving } from './player.js';
 import { resumeSpawnFor } from './resume-spawn.js';
+import { respawnCheckpointFor } from './respawn-checkpoint.js';
 import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
@@ -11,6 +12,7 @@ import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npc
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
 import { preloadPixelFont } from '../utils/pixel-text.js';
+import { tickReceptacleLabels, resetReceptacleLabels } from '../systems/receptacle-labels.js';
 import { showInteractionMenu, isInteractionMenuOpen, closeInteractionMenu, tickInteractionMenu, openHandIcon, jabHandIcon, talkIcon } from '../ui/interaction-menu.js';
 import { menuIconsFor } from '../ui/menu-icons.js';
 import { resolveObjectField, evaluateGlobalCondition } from '../utils/conditional-text.js';
@@ -18,7 +20,7 @@ import { worldObservations } from '../utils/pc-observations.js';
 import { introduceScenario } from '../utils/helpers.js';
 import '../minigames/index.js';
 import SoundManager from '../systems/sound-manager.js';
-import { initPlayerHealth } from '../systems/player-health.js';
+import { initPlayerHealth, peekRespawnMark } from '../systems/player-health.js';
 import { startPlayerRegen } from '../systems/player-regen.js';
 import { initNPCHostileSystem } from '../systems/npc-hostile.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
@@ -27,6 +29,7 @@ import { DamageNumbersSystem } from '../systems/damage-numbers.js';
 import { ScreenEffectsSystem } from '../systems/screen-effects.js';
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
+import { NPCAreaAttacks, defaultAreaDeps } from '../systems/npc-area-attack.js';
 import { HealthUI } from '../ui/health-ui.js';
 import { NPCHealthBars } from '../ui/npc-health-bars.js';
 import { NPCInfluencePips } from '../ui/npc-influence-pips.js';
@@ -65,6 +68,7 @@ import { notifyNewMail } from '../minigames/mail-client/mail-notification.js';  
 import { watchReadinessGlobals } from '../systems/social-intel.js';  // needsGlobal readiness slots re-check on a global change
 import { installScenarioTriggers } from '../systems/scenario-triggers.js';  // Top-level `triggers` (deduction plan 5.2); null without the array
 import { installDeductionRuntime } from '../systems/deduction-runtime.js';  // The deduction runtime (plan 5.5); null without social.deduction
+import { installDoomBar } from '../systems/doom-bar.js';  // The doom bar's runtime (doom design 5); null without a top-level doom block
 import { chosenPlayerSprite, playerTalkPath } from '../utils/player-avatar.js';  // aw9: the chosen avatar wins, the portrait follows
 import { pcSessions } from '../systems/pc-sessions.js';  // Sign-in PC sessions (access model 5.3; sets window.pcSessions)
 import { networkLinks } from '../systems/network-links.js';  // Footholds and the jack (slice 9.3a; sets window.networkLinks)
@@ -1725,6 +1729,9 @@ export async function create() {
     // Set game instance for interactions module early
     setGameInstance(this);
 
+    // ca16 M-1: the floating receptacle labels live in document.body, so the scene's end removes them
+    try { this.events?.once?.('shutdown', resetReceptacleLabels); this.events?.once?.('destroy', resetReceptacleLabels); } catch (e) { /* no events */ }
+
     // The key `pc` is pc1.png, so its locked look is pc1's picture under a second key
     // (systems/screen-states.js looks for `<key>_locked`); preload fetches the file once
     if (this.textures.exists('pc1_locked') && !this.textures.exists('pc_locked')) {
@@ -1925,6 +1932,13 @@ export async function create() {
         installDeductionRuntime({ scenario: gameScenario, dispatcher: window.eventDispatcher });
     } catch (error) {
         console.error('Failed to install scenario triggers or the deduction runtime:', error);
+    }
+    // Doom bar (DOOM_BAR_DESIGN.md section 5): returns null, touching nothing, without a top-level `doom` object.
+    try {
+        const doomBar = installDoomBar({ scenario: gameScenario, dispatcher: window.eventDispatcher });
+        if (doomBar) import('../ui/doom-bar-ui.js').then((m) => m.installDoomBarUI()).catch(() => {});
+    } catch (error) {
+        console.error('Failed to install the doom bar:', error);
     }
     // A delivered reply or timed message raises the mail notification (01 N14,
     // 00 S9): appended silently when a client is open on that mailbox, a toast
@@ -2188,11 +2202,17 @@ export async function create() {
 
     // Initialize combat systems
     COMBAT_CONFIG.validate();
+    // initPlayerHealth uses up the KO respawn mark, so read it first (combat.respawnCheckpoint)
+    const afterRespawn = peekRespawnMark();
+    // The Mission Brief popup (introduceScenario) must not reopen over the fight after a KO Respawn
+    // Only a respawn that boots into combat.respawnCheckpoint counts: others behave as a plain load.
+    // (Also read by the title card to skip its Continue? click.)
+    window.loadFollowsRespawn = !!respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
     window.playerHealth = initPlayerHealth();
-    // HP saved before a reload (m05 E6); a save at 0 HP comes back as full
-    if (gameScenario?.savedPlayerHealth) {
-        window.playerHealth.restore(gameScenario.savedPlayerHealth);
-    }
+    // HP saved before a reload (m05 E6); a save at 0 HP comes back as full. Always called, even
+    // with no saved HP (the server withholds a 0 HP save): restore also uses up the Respawn mark,
+    // so a stale mark cannot give a free full heal on a later reload (L7 staged review M1).
+    window.playerHealth.restore(gameScenario?.savedPlayerHealth);
     // Slow regen out of combat, up to half HP (player-regen.js; scenario playerRegen)
     window.playerRegen?.stop?.();
     window.playerRegen = startPlayerRegen({ scenario: gameScenario, defaults: COMBAT_CONFIG.player.regen,
@@ -2211,6 +2231,9 @@ export async function create() {
     window.screenEffects = new ScreenEffectsSystem(this);
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
+    // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
+    window.npcAreaAttacks = new NPCAreaAttacks(defaultAreaDeps(this));
+    window.npcAreaAttacks.watch(window.eventDispatcher, (id) => window.npcBehaviorManager?.getBehavior?.(id)?.sprite || null);
 
     // Initialize UI systems
     window.healthUI = new HealthUI();
@@ -2227,8 +2250,10 @@ export async function create() {
 
     // Load starting room via API endpoint
     const roomPositions = calculateRoomPositions(this);
-    const startRoomId = gameScenario.startRoom;
-    const startingRoomPosition = roomPositions[startRoomId];
+    // combat.respawnCheckpoint (opt-in): after a KO Respawn boot into that room, not startRoom
+    let checkpoint = respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
+    let startRoomId = checkpoint ? checkpoint.room : gameScenario.startRoom;
+    let startingRoomPosition = roomPositions[startRoomId];
     
     if (!startingRoomPosition) {
         console.error('Failed to get starting room position');
@@ -2244,8 +2269,19 @@ export async function create() {
         }
         
         console.log(`Loading starting room ${startRoomId} from API...`);
-        const response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
-        
+        let response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
+
+        // respawnCheckpoint room refused (the server serves only start, unlocked, world and route
+        // rooms, so a room the save never unlocked is a 403): fall back to the usual spawn, never a blank game
+        if (!response.ok && checkpoint) {
+            console.warn(`respawnCheckpoint room ${startRoomId} refused (${response.status}); using startRoom`);
+            checkpoint = null;
+            window.loadFollowsRespawn = false;
+            startRoomId = gameScenario.startRoom;
+            startingRoomPosition = roomPositions[startRoomId];
+            response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
+        }
+
         if (!response.ok) {
             console.error(`Failed to load starting room: ${response.status} ${response.statusText}`);
             return;
@@ -2270,6 +2306,18 @@ export async function create() {
             } catch (error) {
                 console.error(`Failed to load NPCs for starting room ${startRoomId}:`, error);
                 // Continue with room creation even if NPC loading fails
+            }
+        }
+
+        // respawnCheckpoint: the start room is not built, but its NPC definitions still register
+        // (phone contacts such as a handler live there; they are not re-registered on entry)
+        if (checkpoint && gameScenario.startRoom && gameScenario.startRoom !== startRoomId && window.npcLazyLoader) {
+            try {
+                const sr = await fetch(`/break_escape/games/${gameId}/room/${gameScenario.startRoom}`);
+                const sd = sr.ok ? (await sr.json()).room : null;
+                if (sd) await window.npcLazyLoader.loadNPCsForRoom(gameScenario.startRoom, sd);
+            } catch (error) {
+                console.error('Failed to register the start room NPCs for the respawn checkpoint:', error);
             }
         }
 
@@ -2311,13 +2359,16 @@ export async function create() {
     }
     
     // Position player in the starting room
-    const startingRoom = rooms[gameScenario.startRoom];
+    const startingRoom = rooms[startRoomId];
     if (startingRoom) {
         let playerX, playerY;
         // batch 13: a scenario may name where a reloaded player respawns (resumeSpawn, opt-in,
         // e.g. by an awareness kiosk). Null for a fresh game or a scenario without the key.
-        const resumeAt = resumeSpawnFor(gameScenario, window.gameState?.globalVariables);
-        if (resumeAt) {
+        const resumeAt = checkpoint ? null : resumeSpawnFor(gameScenario, window.gameState?.globalVariables);
+        if (checkpoint) {
+            playerX = startingRoom.position.x + checkpoint.x * TILE_SIZE;
+            playerY = startingRoom.position.y + checkpoint.y * TILE_SIZE;
+        } else if (resumeAt) {
             playerX = startingRoom.position.x + resumeAt.x * TILE_SIZE;
             playerY = startingRoom.position.y + resumeAt.y * TILE_SIZE;
         } else if (gameScenario.startPosition) {
@@ -2328,7 +2379,7 @@ export async function create() {
             playerY = startingRoom.position.y + 144; // Room height / 2 (288/2)
         }
         player.setPosition(playerX, playerY);
-        console.log(`Player positioned at (${playerX}, ${playerY}) in starting room ${gameScenario.startRoom}`);
+        console.log(`Player positioned at (${playerX}, ${playerY}) in starting room ${startRoomId}`);
     }
     
     // Set up camera to follow player
@@ -2780,6 +2831,8 @@ export function update(time, delta) {
     pendingOverlapWalk.update(Date.now());
     // An open pick-one menu: greys entries whose target went, closes on a room change or fight
     tickInteractionMenu(Date.now());
+    // ca16 M-1: floating labels over the receptacles a held item can go into
+    tickReceptacleLabels();
 
     // Where the player and NPCs have been, for "walking away" (q55 d, interaction-reach.js)
     walkAwayTracker.sample(window.player, allNpcSprites, Date.now());

@@ -182,7 +182,7 @@
       "missionConclusion": true,
       "conclusionScreen": { "type": "bond_visualiser", "bondVisualiserOpts": { "headerText": "CASE CLOSED" } },
       "tasks": [
-        { "taskId": "a_evening_over", "title": "End the evening", "type": "manual", "status": "active" }
+        { "taskId": "a_evening_over", "title": "End the evening at the altar in the sanctum (or get out)", "type": "manual", "status": "active" }
       ]
     }
   ],
@@ -215,6 +215,12 @@
       "where": { "itemId": "a_coat_ishikawa" },
       "condition": "!globalVars.a_lodge_suspicious",
       "actions": [ { "type": "grant_facts", "facts": ["a_ishikawa_carry_1", "a_ishikawa_carry_2"] } ]
+    },
+    {
+      "id": "t_a_phone_marsh",
+      "on": "room_entered:a_archive",
+      "condition": "globalVars.has_marsh_phone && !globalVars.deduction_closed",
+      "actions": [ { "type": "grant_fact", "fact": "a_marsh_carry_2" } ]
     },
     {
       "id": "t_a_glass",
@@ -495,7 +501,7 @@
           "name": "Phone on a hook",
           "takeable": true,
           "position": { "x": 6, "y": 2 },
-          "observations": "A phone in a cracked case, hung on a coat hook.",
+          "observations": "A phone in a cracked case, hung on a coat hook. A pay-as-you-go SIM, and one number in the call log. The log wants a quiet look, say in the archive.",
           "onPickup": { "setVariable": { "has_marsh_phone": true } }
         },
         {
@@ -537,6 +543,7 @@
           "takeable": false,
           "observations": "Tonight's door swipes. One of them doesn't add up: flag it.",
           "minigameData": {
+            "flagCue": true,
             "minigameId": "log-filter",
             "title": "ASHCOMBE SOCIETY // BADGE LOG",
             "logType": "vpn",
@@ -583,7 +590,7 @@
           "position": { "x": 7, "y": 2 },
           "observations": "A grainy feed of the lecture hall, on a ten-minute loop. On screen, the portraits never face quite the same way twice.",
           "triggerOnInteract": [
-            { "type": "grant_fact", "fact": "a_okafor_carry_1" }
+            { "type": "grant_fact", "fact": "a_okafor_carry_1" }, { "type": "hint", "display": "panel", "title": "Security monitor", "message": "A grainy feed of the lecture hall, on a ten-minute loop. On screen, the portraits never face quite the same way twice." }
           ]
         },
         {
@@ -594,7 +601,7 @@
           "position": { "x": 3, "y": 5 },
           "observations": "A reading desk under a green lamp. A notebook lies open on it.",
           "triggerOnInteract": [
-            { "type": "grant_fact", "fact": "a_okafor_carry_2" }
+            { "type": "grant_fact", "fact": "a_okafor_carry_2" }, { "type": "hint", "display": "panel", "title": "Reading desk", "message": "A reading desk under a green lamp. A notebook lies open on it." }
           ]
         },
         {
@@ -648,7 +655,7 @@
           "triggerOnInteract": [
             {
               "type": "confirm_action",
-              "text": "End the evening? Anyone you haven't named goes free.",
+              "text": "End the evening here?",
               "confirmLabel": "End it",
               "cancelLabel": "Not yet",
               "onConfirm": [
@@ -848,7 +855,7 @@
         "label": "Marsh: a burner SIM",
         "subject": "ded_a_marsh",
         "source": "a_marsh_phone",
-        "deduction": { "suspect": "ded_a_marsh", "clue": "burner_sim", "routes": [] }
+        "deduction": { "suspect": "ded_a_marsh", "clue": "burner_sim", "routes": [ { "via": "trigger", "id": "t_a_phone_marsh", "place": "the call log on Marsh's phone, read once you carry it into the archive" } ] }
       },
       "a_ishikawa_carry_1": {
         "text": "Yuki Ishikawa carries a ward charm on a red thread.",
@@ -930,7 +937,7 @@
       "brief": { "source": "scenario_brief" },
       "verdicts": { "allowed": ["accuse", "ko", "act"], "when": "anytime", "reveal": "now" },
       "closeHint": "Every guest has a verdict. Message HaX when you're ready for the sanctum.",
-      "closeRoute": "How this case closes: message HaX when you're ready for the sanctum. Anyone you haven't named stays free.",
+      "closeRoute": "How this case closes: message HaX when you're ready for the sanctum. HaX won't make that call until you have a fair few clues, or every guest has a verdict.",
       "stakes": {
         "rigidity": "costly",
         "disclosure": "brief",
@@ -953,7 +960,8 @@
         "scoreLine": true,
         "onClose": [
           { "type": "reveal_hostiles", "npcs": ["ded_a_warden"], "condition": "globalVars.deduction_wrong_calls >= 1" },
-          { "type": "set_global", "key": "a_case_closed", "value": true }
+          { "type": "set_global", "key": "a_case_closed", "value": true },
+          { "type": "hint", "title": "The sanctum", "message": "The sanctum is open. End the evening at the altar.", "condition": "!globalVars.a_got_out" }
         ]
       },
       "onEarn": {
@@ -986,7 +994,9 @@
       },
       "tamperText": "Someone has been at the evidence, and a clue is gone. The case file shows what was lost.",
       "nudge": true,
+      "countsView": "list",
       "strings": {
+        "notesHow": "To name a cultist, accuse them to their face.",
         "stakesStrict": "Stakes: one wrong or missed call loses the mission. There is no second chance.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next. They notice who is asking.",
         "stakesHidden": "The stakes are not known. Choose as if they matter.",
@@ -1000,6 +1010,7 @@
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them."
       },
       "debrief": {
+        "finishGoesOnLine": "Finish closes the case file.",
         "closingLine": "The key had one owner, and Marsh's marks added up to three. A ward charm cleared Ishikawa, and the badge log cleared Delacroix. Any one profile is enough, and two guests matched different ones, so finding one cultist never ended the case. Counting what was left settled as much as finding it."
       }
     }

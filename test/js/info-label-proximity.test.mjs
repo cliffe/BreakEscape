@@ -149,3 +149,62 @@ test('the world line goes quiet under a confirm dialog, an action menu or a mini
     tick(300, 330);
     assert.equal(shown(), pcText);
 });
+
+// ---- the object's name ahead of the line (docs/IDEAS_BACKLOG.md, "Tie the info line to the highlighted object")
+test('infoLineParts: a name goes ahead of the text', async () => {
+    const { infoLineParts } = await import(pathToFileURL(join(dir, 'info-label.js')));
+    assert.deepEqual(infoLineParts('Snack machine', 'Crisps, chocolate and one sad sandwich. Takes cards.'),
+        { name: 'Snack machine', text: 'Crisps, chocolate and one sad sandwich. Takes cards.' });
+});
+
+test('infoLineParts: no name, an empty text, or a name already opening the text shows the text alone', async () => {
+    const { infoLineParts } = await import(pathToFileURL(join(dir, 'info-label.js')));
+    assert.equal(infoLineParts(null, 'Hello').name, null);
+    assert.equal(infoLineParts('  ', 'Hello').name, null);
+    assert.equal(infoLineParts('Wall socket', '').name, null);
+    assert.equal(infoLineParts('Wall socket', 'Wall socket').name, null, 'text that is the name');
+    assert.equal(infoLineParts('Wall socket', 'wall socket, still warm.').name, null, 'case-insensitive');
+    assert.equal(infoLineParts('Coffee machine', 'Coffee machine Press E to pour.').name, null);
+    assert.equal(infoLineParts('PC', 'PCs hum. Nobody is logged in.').name, 'PC', 'a longer first word is not the name');
+});
+
+test('infoLineParts: a very long name is cut with an ellipsis', async () => {
+    const { infoLineParts, INFO_NAME_MAX } = await import(pathToFileURL(join(dir, 'info-label.js')));
+    const out = infoLineParts('X'.repeat(80), 'Text.');
+    assert.ok(out.name.length <= INFO_NAME_MAX);
+    assert.ok(out.name.endsWith('…'));
+});
+
+test('the line renders the name in its own span and the text as a text node, never as HTML', () => {
+    const made = [];
+    const mk = (tag) => { const el = { tag, children: [], className: '', textContent: '' }; el.appendChild = c => { el.children.push(c); }; return el; };
+    const saved = { createElement: document.createElement, createTextNode: document.createTextNode };
+    const root = mk('div');
+    root.classList = label.classList; root.setAttribute = () => {};
+    // the real label element is already created; swap the module's target by recreating through the stub
+    document.createElement = (tag) => { const el = mk(tag); made.push(el); return el; };
+    document.createTextNode = (t) => ({ text: t });
+    try {
+        label.appendChild = (c) => { label.children = (label.children || []).concat(c); };
+        window.rooms = { open_plan: { objects: { snack: { x: 300, y: 300, active: true, interactable: true, visible: true,
+            scenarioData: { name: 'Snack <b>machine</b>', observations: '<img src=x onerror=alert(1)> Takes cards.' } } } } };
+        label.children = [];
+        tick(300, 330);
+        assert.equal(label.children.length, 2);
+        assert.equal(label.children[0].className, 'hud-info-name');
+        assert.equal(label.children[0].textContent, 'Snack <b>machine</b>:');
+        assert.equal(label.children[1].text, ' <img src=x onerror=alert(1)> Takes cards.');
+        assert.equal(label.textContent, '', 'the old text is cleared');
+    } finally {
+        document.createElement = saved.createElement;
+        document.createTextNode = saved.createTextNode;
+        delete label.appendChild;
+        window.rooms = { open_plan: { objects: { pc, reader } } };
+        tick(0, 0);
+    }
+});
+
+test('an object without a name keeps the plain text line', () => {
+    tick(300, 330);
+    assert.equal(shown(), pcText);
+});

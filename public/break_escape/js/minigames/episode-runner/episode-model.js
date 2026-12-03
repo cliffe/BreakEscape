@@ -37,6 +37,7 @@
 // `mfa` may also sit straight after `flip`. `build` and `mfa` are attack stages.
 
 import { fieldLabel, checkHostFor } from '../landing-page-builder/landing-page-model.js';
+import { evaluateActionCondition } from '../../utils/global-condition.js';
 
 export const STAGE_IDS = Object.freeze(['brief', 'osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip', 'defend', 'debrief', 'check']);
 export const ATTACK_STAGES = Object.freeze(['osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip']);
@@ -506,10 +507,26 @@ export function concernPending(episode, state) {
         && !drillPending(episode, state);
 }
 
+/**
+ * m-14: a copy line may be a plain string or an array of { condition?, text } entries. The first
+ * entry whose condition holds against the live globals wins; an entry with no condition always
+ * holds. No match, or a malformed entry, gives null so the caller falls back to its default.
+ */
+export function pickCopyText(value, globals) {
+    if (isStr(value)) return value;
+    if (!Array.isArray(value)) return null;
+    for (const entry of value) {
+        if (!isObj(entry) || !isStr(entry.text)) continue;
+        if (entry.condition === undefined) return entry.text;
+        if (isStr(entry.condition) && isObj(globals) && evaluateActionCondition(entry.condition, globals) === true) return entry.text;
+    }
+    return null;
+}
+
 /** The launch panel before the form; `concernForm.strings.launchHeading|launchText|launchButton` replace each line. */
-export function concernLaunchCopy(episode) {
+export function concernLaunchCopy(episode, globals = null) {
     const own = isObj(episode?.concernForm?.strings) ? episode.concernForm.strings : {};
-    const line = (key, fallback) => (isStr(own[key]) ? own[key] : fallback);
+    const line = (key, fallback) => pickCopyText(own[key], globals) ?? fallback;
     return { heading: line('launchHeading', CONCERN_LAUNCH.heading), text: line('launchText', CONCERN_LAUNCH.text),
         button: line('launchButton', CONCERN_LAUNCH.button) };
 }
@@ -1026,7 +1043,7 @@ function worldMontageBeats(episode, globals, evaluate, takenIds = []) {
  * from strings.flipMontageByChoice[beatId][optionId] for the option the learner took; when that
  * option has no line (or the beat was not taken) the beat's unsafe option's line stands in, so a
  * careful learner still sees the cost. `taken` is true when the option shown is the one the learner took.
- *   { montage: true, flipBeat, beats: [{ id, situation, optionId, taken, safe, line }], lines: { <beatId>: line } }
+ *   { montage: true, flipBeat, beats: [{ id, situation, optionId, taken, safe, line, unplayed? }], lines: { <beatId>: line } }
  */
 export function montageProps(episode, choices = null, third = null) {
     // The third argument is either a bare globals object (ca20 callers) or { globals, evaluate }
@@ -1035,6 +1052,7 @@ export function montageProps(episode, choices = null, third = null) {
     const globals = optionsForm ? (isObj(third.globals) ? third.globals : null) : (isObj(third) ? third : null);
     const evaluate = optionsForm && typeof third.evaluate === 'function' ? third.evaluate : null;
     const byChoice = isObj(episode?.strings?.flipMontageByChoice) ? episode.strings.flipMontageByChoice : {};
+    const unplayedBy = episode?.strings?.flipMontageUnplayed;
     const picked = { ...(isObj(choices) ? choices : {}), ...worldChoices(episode, globals) };
     const beats = mistakeBeats(episode).map((beat) => {
         const lines = isObj(byChoice[beat.id]) ? byChoice[beat.id] : {};
@@ -1042,6 +1060,12 @@ export function montageProps(episode, choices = null, third = null) {
         const unsafe = beat.options.find((o) => !o.safe) ?? null;
         const useOwn = !!own && isStr(lines[own.id]);
         const shown = useOwn ? own : unsafe;
+        // A beat played in the world that the learner never reached says so plainly
+        // (strings.flipMontageUnplayed[beatId]) instead of narrating the unsafe stand-in as theirs.
+        const unplayedLine = beat.optionGlobal && !own && isObj(unplayedBy) && isStr(unplayedBy[beat.id]) ? unplayedBy[beat.id] : null;
+        if (unplayedLine) {
+            return { id: beat.id, situation: '', optionId: shown?.id ?? null, taken: false, safe: false, unplayed: true, line: unplayedLine };
+        }
         return {
             id: beat.id, situation: beat.situation,
             optionId: shown?.id ?? null, taken: !!own && shown?.id === own.id, safe: shown?.safe === true,

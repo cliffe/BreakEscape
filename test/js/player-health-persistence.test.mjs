@@ -31,7 +31,7 @@ copy('state-sync.js', 'state-sync.mjs', toMjs);
 globalThis.window = { breakEscapeConfig: { gameId: 1, apiBasePath: '/games/1', csrfToken: 't' } };
 globalThis.document = { querySelector: () => null };
 const quiet = fn => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
-const { initPlayerHealth } = await import(pathToFileURL(join(dir, 'player-health.mjs')).href);
+const { initPlayerHealth, markRespawn, takeRespawnMark } = await import(pathToFileURL(join(dir, 'player-health.mjs')).href);
 const { StateSync } = await import(pathToFileURL(join(dir, 'state-sync.mjs')).href);
 
 test('export gives the current HP; a hit lowers it', () => {
@@ -89,7 +89,7 @@ test('the unload flush keeps playerHealth when it trims an oversized body', () =
 test('game.js restores savedPlayerHealth and shows it in the hearts', () => {
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     const initAt = game.indexOf('window.playerHealth = initPlayerHealth()');
-    const restoreAt = game.indexOf('window.playerHealth.restore(gameScenario.savedPlayerHealth)');
+    const restoreAt = game.indexOf('window.playerHealth.restore(gameScenario?.savedPlayerHealth)');
     const uiAt = game.indexOf('window.healthUI = new HealthUI()');
     const showAt = game.indexOf('window.healthUI.updateHP(window.playerHealth.getHP()');
     assert.ok(initAt > 0 && restoreAt > initAt && uiAt > restoreAt && showAt > uiAt);
@@ -103,4 +103,59 @@ test('Restart resets HP before it syncs and reloads', () => {
     const reloadAt = restart.indexOf('window.location.href = url.toString()');
     assert.ok(resetAt > 0 && syncAt > resetAt && reloadAt > syncAt);
     assert.doesNotMatch(restart, /reset\.length && window\.stateSync/, 'the sync runs even when no NPC was reset');
+});
+
+// L7 Part 5 run 1 and live run 3 (3 Dec): every Respawn came back at 65 HP, the HP of a mid-fight
+// save, because the reload beat the reset's own sync. Respawn now marks the reload (per game, in
+// sessionStorage) and the restore gives full health once for it.
+const memoryStore = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), size: () => m.size }; };
+
+test('a respawn mark makes the next restore full health, once, for that game only', () => {
+    const store = memoryStore();
+    globalThis.sessionStorage = store;
+    try {
+        assert.equal(markRespawn(store, 1), true);
+        const h = quiet(() => initPlayerHealth());
+        assert.equal(quiet(() => h.restore({ hp: 65, maxHP: 100 })), false, 'the stale mid-fight save is ignored');
+        assert.equal(h.getHP(), 100);
+        assert.equal(store.size(), 0, 'the mark is used up');
+        assert.equal(quiet(() => h.restore({ hp: 65, maxHP: 100 })), true, 'a later plain reload restores as before');
+        assert.equal(h.getHP(), 65);
+        markRespawn(store, 2); // another game's respawn
+        assert.equal(takeRespawnMark(store, 1), false);
+        assert.equal(store.size(), 0, 'a mark for another game is cleared, not kept');
+    } finally {
+        delete globalThis.sessionStorage;
+    }
+});
+
+// L7 staged review M1: the server withholds a 0 HP save, so game.js used to skip restore (and the mark's use-up) then.
+test('a respawn mark is used up by a load with no saved HP, so a later reload gets no free heal', () => {
+    const store = memoryStore();
+    globalThis.sessionStorage = store;
+    try {
+        markRespawn(store, 1);
+        const h = quiet(() => initPlayerHealth());
+        assert.equal(quiet(() => h.restore(undefined)), false, 'no saved HP: full health');
+        assert.equal(store.size(), 0, 'the mark is gone');
+        assert.equal(quiet(() => h.restore({ hp: 40, maxHP: 100 })), true, 'the next plain reload restores its 40 HP');
+        assert.equal(h.getHP(), 40);
+    } finally {
+        delete globalThis.sessionStorage;
+    }
+});
+
+test('game.js calls restore unconditionally at load (it uses up the respawn mark), not only when HP was saved', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    const at = game.indexOf('window.playerHealth.restore(gameScenario?.savedPlayerHealth)');
+    assert.ok(at > 0);
+    assert.doesNotMatch(game.slice(Math.max(0, at - 120), at), /if \(gameScenario\?\.savedPlayerHealth\)/, 'restore is not behind a saved-HP guard');
+});
+
+test('the KO screen marks the respawn before it syncs and reloads', () => {
+    const src = readFileSync(join(js, 'ui/game-over-screen.js'), 'utf8');
+    const restart = src.slice(src.indexOf('async restart()'), src.indexOf('  mainMenu() {'));
+    assert.ok(restart.indexOf('playerHealth.reset()') < restart.indexOf('markRespawn()'));
+    assert.ok(restart.indexOf('markRespawn()') < restart.indexOf('stateSync.sync()'));
+    assert.match(src, /import \{ markRespawn \} from '\.\.\/systems\/player-health\.js';/);
 });

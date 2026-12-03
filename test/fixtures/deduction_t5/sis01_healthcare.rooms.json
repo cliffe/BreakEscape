@@ -295,8 +295,8 @@
                         "severity": "high"
                       },
                       {
-                        "text": "Clinical staff cannot access shift schedules during outage",
-                        "severity": "med"
+                        "text": "Ward 7 nurses lose electronic drug charts and allergy checks; every dose goes on paper",
+                        "severity": "high"
                       },
                       {
                         "text": "Enterprise AD compromise → bidirectional domain link → Ward 7 systems",
@@ -479,6 +479,11 @@
               "name": "Incident Timeline (Draft)",
               "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired Monday morning, in a queue full of migration noise. Not escalated.]",
               "type": "notes",
+              "onRead": {
+                "setVariable": {
+                  "incident_timeline_read": true
+                }
+              },
               "readable": true,
               "takeable": false,
               "observations": "Ravi's draft timeline from the night, in smudged red ink."
@@ -833,6 +838,20 @@
               "active": true,
               "position": "as-type:conference_screen",
               "takeable": false,
+              "commandBoard": {
+                "preseed": [
+                  {
+                    "text": "RESPONSE TEAM ON SITE - nine hours after the declaration.",
+                    "type": "response",
+                    "timestamp": "Tue 07:30"
+                  },
+                  {
+                    "text": "MAJOR INCIDENT DECLARED - Enterprise IT systems encrypted.",
+                    "type": "security",
+                    "timestamp": "Mon 22:38"
+                  }
+                ]
+              },
               "interactable": true,
               "observations": "The command board: incident timeline on the left, system status on the right."
             },
@@ -1218,8 +1237,8 @@
                       "tamperedValue": 40
                     }
                   ],
-                  "backupDate": "2025-11-01 09:12",
-                  "modifiedAt": "2025-11-03 18:47",
+                  "backupDate": "Sat 2025-11-01 09:12",
+                  "modifiedAt": "Mon 2025-11-03 18:47",
                   "correctValue": 0.5,
                   "tamperedValue": 20
                 },
@@ -1364,7 +1383,7 @@
             {
               "id": "major_incident_room_tablet_5",
               "name": "ICO Notification Deadline",
-              "text": "ICO NOTIFICATION — UK GDPR ARTICLE 33\n\n⏱  DEADLINE COUNTDOWN: top-right corner of the screen, in hours left\n\nTrust became aware: Mon 22:38\n72-hour deadline: Thu 22:38\nThe clock runs fast: the 63 hours pass in about 45 minutes of play.\n\nThe rules: IG briefing, beside this tablet.\nFailure to notify: up to £8.7 million or 2% of turnover. For public bodies the ICO usually issues a published reprimand.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNOTIFICATION CHECKLIST:\n  [ ] Consult the Caldicott Guardian (Dr Hartley — she is in this room)\n  [ ] Assess whether data was taken, or encrypted in place only\n  [ ] Agree scope and facts with Helen Carver (CIO)\n  [ ] Submit to the ICO: ico.org.uk/make-a-report\n\nNHS England: statutory NIS incident report — made Mon 23:05 (H. Carver).\nNCSC: voluntary; recommended for attacks affecting clinical systems.",
+              "text": "ICO NOTIFICATION — UK GDPR ARTICLE 33\n\n⏱  DEADLINE COUNTDOWN: top-right corner of the screen, in hours left\n\nTrust became aware: Mon 22:38\n72-hour deadline: Thu 22:38\nYou arrive Tue 07:30, so 63 of the 72 hours are left. The countdown runs fast: those 63 hours take about 45 minutes of play.\n\nThe rules: IG briefing, beside this tablet.\nFailure to notify: up to £8.7 million or 2% of turnover. For public bodies the ICO usually issues a published reprimand.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNOTIFICATION CHECKLIST:\n  [ ] Consult the Caldicott Guardian (Dr Hartley — she is in this room)\n  [ ] Assess whether data was taken, or encrypted in place only\n  [ ] Agree scope and facts with Helen Carver (CIO)\n  [ ] Submit to the ICO: ico.org.uk/make-a-report\n\nNHS England: statutory NIS incident report — made Mon 23:05 (H. Carver).\nNCSC: voluntary; recommended for attacks affecting clinical systems.",
               "type": "tablet",
               "readable": true,
               "takeable": false,
@@ -2272,7 +2291,7 @@
                 "conflict_title": "DOSE BELOW LIBRARY MINIMUM",
                 "conflict_prompt": "The pump and the paper prescription disagree.",
                 "library_ok_global": "drug_library_restored",
-                "pharmacy_hold_text": "PHARMACY AGREED — 2.0 mg/hr",
+                "pharmacy_hold_text": "PRESCRIPTION MATCHED — 2.0 mg/hr",
                 "programmed_at_global": "pump_programmed_at",
                 "pharmacy_mismatch_text": "PHARMACY: NOT PRESCRIBED"
               },

@@ -136,6 +136,9 @@ export function dialogLayerOpen(doc = (typeof document !== 'undefined' ? documen
  *   topBarBottom    lowest bottom edge of the top bar's pieces (objectives, menu buttons)
  *   dockTop         highest top edge of the dock's pieces (tray, avatar, Block/Punch)
  *   leftPanelRight  right edge of a wide screen's objectives panel (the notify lane keeps clear)
+ *   rightRailLeft   left edge of the doom bar's vertical rail (doom design 1.1, n2); default vw, so a
+ *                   page without the rail gets today's lanes. A wide screen's notify lane ends
+ *                   LANE_GAP left of it and the message lane keeps clear of it, centred.
  *   notifyWidth     wide screens: the notify lane's preferred width (600 at zoom 1)
  *   messageWidth    the message lane's preferred width (720 at zoom 1)
  *   notifyFloor     height the notify lane must have whole (a finished-task line, review R2 M4):
@@ -143,7 +146,10 @@ export function dialogLayerOpen(doc = (typeof document !== 'undefined' ? documen
  * @returns {{ notify: {top,left,width,maxHeight}, message: {bottom,left,width,maxHeight}, world: {top,bottom} }}
  */
 export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null, leftPanelRight = 0,
-  notifyWidth = 600, messageWidth = 720, notifyTopMin = 0, notifyContent = 0, messageContent = 0, notifyFloor = 0 } = {}) {
+  notifyWidth = 600, messageWidth = 720, notifyTopMin = 0, notifyContent = 0, messageContent = 0, notifyFloor = 0,
+  rightRailLeft = vw } = {}) {
+  // A missing or non-finite value is "no rail" (without this, min(vw - 20, undefined - 8) is NaN)
+  const railLeft = Number.isFinite(rightRailLeft) ? rightRailLeft : vw;
   const dock = Number.isFinite(dockTop) ? Math.min(dockTop, vh) : vh;
   const notifyTop = Math.round(Math.max(topBarBottom, notifyTopMin) + LANE_GAP);
   const messageBottomY = Math.round(dock - LANE_GAP);            // the lane's lower edge, as a y
@@ -178,10 +184,12 @@ export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null
     nWidth = vw - 2 * SIDE_GUTTER;
   } else {
     const clearLeft = Math.max(SIDE_GUTTER, leftPanelRight + SIDE_GUTTER);
-    nWidth = Math.max(0, Math.min(notifyWidth, vw - DESKTOP_RIGHT - clearLeft));
-    nLeft = vw - DESKTOP_RIGHT - nWidth;
+    const nRight = Math.min(vw - DESKTOP_RIGHT, railLeft - LANE_GAP);
+    nWidth = Math.max(0, Math.min(notifyWidth, nRight - clearLeft));
+    nLeft = nRight - nWidth;
   }
-  const mWidth = Math.min(messageWidth, vw - 2 * SIDE_GUTTER);
+  const side = compact ? SIDE_GUTTER : Math.max(SIDE_GUTTER, vw - railLeft + LANE_GAP);
+  const mWidth = Math.min(messageWidth, vw - 2 * side);
   const mLeft = Math.round((vw - mWidth) / 2);
   return {
     notify: { top: notifyTop, left: Math.round(nLeft), width: Math.round(nWidth), maxHeight: notifyMax },
@@ -456,7 +464,11 @@ function gcs(el) {
   return w && w.getComputedStyle ? w.getComputedStyle(el) : { zoom: '1', display: '', visibility: '', getPropertyValue: () => '' };
 }
 
-const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-buttons-container', '#scenario-timer-display'];
+// '#doom-bar:not(.doom-bar--rail)' is the doom bar's horizontal forms and phone strip (they sit in the top
+// bar); its vertical rail is measured on its own (RAIL_SELECTOR) so it never enters topBarBottom.
+const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-buttons-container', '#scenario-timer-display',
+  '#doom-bar:not(.doom-bar--rail)'];
+const RAIL_SELECTOR = '#doom-bar.doom-bar--rail';
 // The hearts sit inside #player-hud-buttons but outside its box (themed HUD), so they are measured
 // on their own: without Block/Punch they are the dock's top (review R1 M6)
 const DOCK = ['#inventory-container', '#player-hud-buttons', '#combat-buttons', '#health-ui-container'];
@@ -502,6 +514,12 @@ export function measureHud(doc = document, win = window) {
     const ph = shownRect(doc.querySelector(PHONE_FRAME));
     if (ph) leftPanelRight = Math.max(leftPanelRight, ph.right);
   }
+  // The doom bar's rail (absent: vw, so the lanes are today's). Compact layouts never have one.
+  let rightRailLeft = vw;
+  if (!compact) {
+    const rr = shownRect(doc.querySelector(RAIL_SELECTOR));
+    if (rr && rr.top < vh / 2 && rr.left > vw / 2) rightRailLeft = rr.left;
+  }
   // Room for the objectives pill on a phone: up to 8 px short of the menu buttons
   let menuLeft = vw;
   for (const sel of ['#music-widget-btn-anchor', '#toggle-buttons-container']) {
@@ -512,7 +530,7 @@ export function measureHud(doc = document, win = window) {
   // under the music and VM buttons even before they draw
   const z = parseFloat(gcs(doc.documentElement).getPropertyValue('--hud-zoom')) || 1;
   return { vw, vh, compact, topBarBottom, dockTop, leftPanelRight, notifyWidth: 600 * z, messageWidth: 720 * z,
-    notifyTopMin: compact ? 0 : 78 * z, menuLeft };
+    notifyTopMin: compact ? 0 : 78 * z, menuLeft, rightRailLeft };
 }
 
 function setPx(el, prop, screenPx) {

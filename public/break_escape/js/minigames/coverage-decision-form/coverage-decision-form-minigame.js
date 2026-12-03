@@ -24,6 +24,13 @@ import { authorHtml } from '../../utils/author-html.js';
  *                        when set, a reopen shows the form read-only with those answers and
  *                        runs no completion action again
  *   headerOrg          — organisation named in the window subtitle (default: Meridian Cyber Insurance)
+ *   refLabel           — the subtitle's prefix for headerRef (default: "Policy Ref")
+ *   managerLabel       — the subtitle's prefix for claimsManager (default: "Claims Manager")
+ *   submitLabel        — the submit button's text (default: "[SUBMIT RECOMMENDATION ▶]")
+ *   submittedLabel     — the text on the button and in the badge after submit (default:
+ *                        "RECOMMENDATION SUBMITTED" and "RECOMMENDATION LOGGED")
+ *   sectionDefaults{}  — { "<section id>": { fromGlobal, value } }: when that global is truthy as the
+ *                        form opens, the option with that value is pre-selected (a saved submission wins)
  *
  * Section schema:
  *   { id, title, description, options: [{ value, label, sublabel }] }
@@ -49,7 +56,7 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
         const sd = params.lockable?.scenarioData?.minigameData || {};
         super(container, {
             ...params,
-            title:      'Coverage Recommendation Form',
+            title:      sd.formTitle ? plainText(sd.formTitle) : 'Coverage Recommendation Form',
         });
         this._headerRef          = sd.headerRef          || '';
         this._claimsManager      = sd.claimsManager      || '';
@@ -62,6 +69,11 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
         this._completionActions  = sd.completionActions  || [];
         this._submittedVar       = sd.submittedVar       || '';
         this._headerOrg          = sd.headerOrg !== undefined ? sd.headerOrg : 'Meridian Cyber Insurance';
+        this._refLabel           = sd.refLabel           || 'Policy Ref';
+        this._managerLabel       = sd.managerLabel       || 'Claims Manager';
+        this._submitLabel        = sd.submitLabel        || '';
+        this._submittedLabel     = sd.submittedLabel     || '';
+        this._sectionDefaults    = (sd.sectionDefaults && typeof sd.sectionDefaults === 'object' && !Array.isArray(sd.sectionDefaults)) ? sd.sectionDefaults : {};
         this._submitted          = false;
     }
 
@@ -73,7 +85,23 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
         this.container.classList.add('cdf-minigame-container');
         this.gameContainer.classList.add('cdf-game-container');
         this._renderLayout();
+        this._applySectionDefaults();
         this._restoreSubmitted();
+    }
+
+    // Opt-in pre-selection: a section whose default names a global that is truthy now starts on that
+    // option. Nothing already picked is replaced, and a saved submission (next) still wins.
+    _applySectionDefaults() {
+        const globals = window.gameState?.globalVariables || {};
+        for (const section of this._sections) {
+            const d = this._sectionDefaults[section.id];
+            if (!d || typeof d !== 'object' || typeof d.fromGlobal !== 'string' || !globals[d.fromGlobal]) continue;
+            if (this._checked(section.id)) continue;
+            const radio = this._radios(section.id).find(r => r.value === String(d.value));
+            if (!radio) continue;
+            radio.checked = true;
+            this._onRadioChange(radio);
+        }
     }
 
     // A reopen after submit: the saved answers back in the radios, the form read-only,
@@ -93,6 +121,8 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
             }
         });
         this._showSubmitted();
+        // m2: a reopened, already-submitted form also ends when the case closes
+        this._watchCaseClose();
     }
 
     // The form's name and its policy line are the window's title and subtitle
@@ -103,8 +133,8 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
     consoleSubtitle() {
         return [
             this._headerOrg ? plainText(this._headerOrg) : null,
-            this._headerRef     ? `Policy Ref: ${plainText(this._headerRef)}`          : null,
-            this._claimsManager ? `Claims Manager: ${plainText(this._claimsManager)}` : null,
+            this._headerRef     ? `${plainText(this._refLabel)}: ${plainText(this._headerRef)}`          : null,
+            this._claimsManager ? `${plainText(this._managerLabel)}: ${plainText(this._claimsManager)}` : null,
         ].filter(Boolean).join(' \u2014 ');
     }
 
@@ -117,7 +147,34 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
     }
 
     cleanup() {
+        this._unwatchCaseClose();
         super.cleanup();
+    }
+
+    // R3-6.3: in a scenario with a deduction case, the case's debrief waits for a free screen
+    // (deduction-runtime.js openDebrief, idleWait: any open minigame is busy). A submitted form stays
+    // open until the player closes it, so "Send it" would show nothing until then. Once submitted,
+    // the form closes itself when the server marks the case closed. A scenario without social.deduction
+    // never listens, so every other form is unchanged.
+    _watchCaseClose() {
+        if (this._caseCloseWatch || !window.gameScenario?.social?.deduction) return;
+        const dispatcher = window.eventDispatcher;
+        if (!dispatcher || typeof dispatcher.on !== 'function') return;
+        const event = 'global_variable_changed:deduction_closed';
+        const onClosed = (data) => {
+            if (data && data.value !== true) return;
+            this._unwatchCaseClose();
+            if (window.MinigameFramework?.currentMinigame === this) this.complete(false);
+        };
+        dispatcher.on(event, onClosed);
+        this._caseCloseWatch = { dispatcher, event, onClosed };
+    }
+
+    _unwatchCaseClose() {
+        const w = this._caseCloseWatch;
+        if (!w) return;
+        this._caseCloseWatch = null;
+        if (typeof w.dispatcher.off === 'function') w.dispatcher.off(w.event, w.onClosed);
     }
 
     // ── Layout ───────────────────────────────────────────────────────────────
@@ -126,9 +183,10 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
         // HTML: each scenario part goes through authorHtml once. badge is finished HTML
         // (escaped parts joined by literal &mdash; and &#10003;): insert it as it is, never
         // through authorHtml or escapeHtml again.
+        const badgeText = this._submittedLabel ? escapeHtml(this._submittedLabel) : 'RECOMMENDATION LOGGED';
         const badge = this._headerRef
-            ? `&#10003; RECOMMENDATION LOGGED &mdash; ${authorHtml(this._headerRef)}`
-            : '&#10003; RECOMMENDATION LOGGED';
+            ? `&#10003; ${badgeText} &mdash; ${authorHtml(this._headerRef)}`
+            : `&#10003; ${badgeText}`;
 
         const sectionsHtml = this._sections.map(s => this._renderSection(s)).join('\n');
 
@@ -144,7 +202,7 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
       <div id="cdf-outcome-text"></div>
     </div>
     <div class="cdf-submitted-badge" id="cdf-submitted-badge">${badge}</div>
-    <button class="cdf-submit-btn" id="cdf-submit-btn" disabled>[SUBMIT RECOMMENDATION &#9654;]</button>
+    <button class="cdf-submit-btn" id="cdf-submit-btn" disabled>${this._submitLabel ? escapeHtml(this._submitLabel) : '[SUBMIT RECOMMENDATION &#9654;]'}</button>
     <div class="cdf-hint" id="cdf-hint">Complete all ${this._sections.length} sections to submit your recommendation.</div>
   </div>
 </div>`;
@@ -228,6 +286,7 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
                 this._setGlobalAndNotify(action.setVariable, val);
             }
         });
+        this._watchCaseClose();
     }
 
     // The submitted look: radios locked, badge and outcome quote shown
@@ -244,7 +303,7 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
             btn.disabled = true;
             btn.classList.remove('cdf-ready');
             btn.classList.add('cdf-done');
-            btn.textContent = 'RECOMMENDATION SUBMITTED';
+            btn.textContent = this._submittedLabel || 'RECOMMENDATION SUBMITTED';
         }
 
         const outcomeNote = this.gameContainer.querySelector('#cdf-outcome-note');

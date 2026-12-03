@@ -135,3 +135,5 @@
 .ol-btn:hover { background: #1e2240; border-color: #6688aa; color: #ccddee; }
 
 /* Narrow screens: the table keeps a minimum width and scrolls sideways inside its frame (as log-filter's tables do), so no column vanishes and no word is cut. */
+
+.ol-instruction { color: #ccaa44; margin-left: auto; margin-right: 10px; }

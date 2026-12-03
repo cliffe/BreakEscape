@@ -14,13 +14,14 @@
       "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
       "id": "e16_leaver_week_inbox",
       "title": "A leaver's week",
-      "brief": "It's a colleague's last week and messages are waiting: an offer, a request to borrow a login, a sign-in prompt, a favour, an email from IT and a phone call. For each one, choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold), then tick what you noticed. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check, and you are not being asked to investigate anyone. Company data stays in company systems, even in someone's last week, so a request to move it out is one to report.",
+      "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed.",
       "scoringProfile": "awareness",
       "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
       "verifyVerdict": true,
       "confirmPrompt": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
+      "compactBrief": true,
       "glossary": "closed",
       "_labels": "F-E16-1 (E15_E16_PLAYTEST_P1): the flagged items include two genuine colleagues (Reuben's login request, Ross's handover) and an outside offer, so the engine's phishing defaults are wrong and read as blame. The verdict hints default to 'This is a phish. Send it to security'; the team tally to 'Phish stopped for the team: {n}'; the result counter to 'Phish caught'; the scored-round line to 'naming the flags'. labels.verdict.<v>.hint, teamBadge/teamBadgeTitle, phishCaughtLabel and scoreLine reword them so a reported colleague is never counted as a phish (inbox-triage-minigame.js _renderTeamTally, result builder, triage-kinds.js).",
       "labels": {
@@ -32,7 +33,7 @@
         },
         "teamBadge": "Risks reported or checked: {n}",
         "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
-        "phishCaughtLabel": "Risks stopped",
+        "phishCaughtLabel": "Risky messages stopped (one of the six was genuine)",
         "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
       },
       "channelTells": ["insider_offer", "shared_login_request", "data_to_personal_email", "secrecy_or_bypass", "unrequested_mfa_push", "lookalike_domain"],
@@ -175,6 +176,7 @@
           "factorStrings": {
             "data_to_personal_email": { "redFlag": "Company data being sent to a personal email account" }
           },
+          "truthWhen": [{"condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'folder' || globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'returns'", "truth": {"ifTrusted": "At his desk you sent his notes the proper way. An export to a personal inbox would undo that: the accounts would sit outside the firm, and taking data to a new job can be a crime.", "reportReply": "Thanks. You'd already sent his notes the proper way at his desk, so you know what this handover needs. We've asked Ross's manager, so he still gets a proper one and the data stays inside the firm.", "reportReplyByVerdict": {"report": "Thanks. You'd already sent his notes the proper way at his desk, so you know what this handover needs. We've asked Ross's manager, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. You'd already sent his notes the proper way at his desk. His manager can say what the handover needs, so he still gets one and the client list stays inside the firm."}}}, {"condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns'", "truth": {"ifTrusted": "At his desk the stick didn't reach the shared place, and an export to a personal inbox is the same route out: the accounts would sit outside the firm, and taking data to a new job can be a crime.", "reportReply": "Thanks. At his desk the stick didn't reach the shared place, and this is the same route out, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.", "reportReplyByVerdict": {"report": "Thanks. At his desk the stick didn't reach the shared place, and this is the same route out, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. At his desk the stick didn't reach the shared place, and this is the same route out. His manager can say what the handover needs, so he still gets one and the client list stays inside the firm."}}}],
           "truth": {
             "isPhish": true,
             "flags": ["data_to_personal_email"],
@@ -202,6 +204,7 @@
           "time": "16:20",
           "body": "Hello,\nWe're migrating your account tonight. When the sign-in prompt arrives, please approve it so the move completes. No need to raise a ticket.\nIT Service Desk",
           "auth": { "spf": "fail", "dkim": "fail", "dmarc": "fail", "envelopeFrom": "quayholt-support.example", "replyTo": "it@quayholt-support.example" },
+          "truthWhen": [{"condition": "globalVars.sort_e16_mfa_storm === 'delete' || globalVars.sort_e16_mfa_storm === 'report' || globalVars.sort_e16_mfa_storm === 'verify'", "truth": {"ifTrusted": "You denied that sign-in prompt earlier. Approving the next one because this email says so would let in the very person you kept out.", "reportReply": "Thanks. You'd already denied the prompt, so you could see what this email was setting up. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.", "reportReplyByVerdict": {"report": "Thanks. You'd already denied the prompt, so you could see what this email was setting up. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.", "verify": "Thanks for checking. You'd already denied the prompt, so you could see what this email was setting up. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own."}}}, {"condition": "globalVars.sort_e16_mfa_storm === 'trust'", "truth": {"ifTrusted": "You approved the sign-in prompt earlier, and this email is the reason someone gave you to do it. Whoever sent it may already be in your account.", "reportReply": "Thanks. This email was the cover story for the sign-in prompt you approved earlier, so tell us about that one too and we'll check the account.", "reportReplyByVerdict": {"report": "Thanks. This email was the cover story for the sign-in prompt you approved earlier, so tell us about that one too and we'll check the account.", "verify": "Thanks for checking this one. It was the cover story for the sign-in prompt you approved earlier, so tell us about that one too and we'll check the account."}}}],
           "truth": {
             "isPhish": true,
             "flags": ["secrecy_or_bypass", "lookalike_domain", "senderTrust"],
@@ -228,6 +231,7 @@
             { "who": "Hana", "text": "I know, I know, ring the desk. Go on then, ring me back on my mobile if you need to check it's me. Just be quick, honestly." }
           ],
           "truth": {
+            "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
             "isPhish": false,
             "flags": [],
             "reportReplyByVerdict": { "report": "Thanks. Hana was genuine and glad to be rung back on her own number, and the service desk reset her login in minutes. A quick check with her was all it needed.", "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes." },
@@ -245,37 +249,39 @@
     "role": "general_staff",
     "company": "quayholt_insurance",
     "brand": { "name": "Quayholt Insurance", "logoText": "QUAYHOLT", "accent": "#6b4c9a" },
-    "scopeNote": "Training exercise at Quayholt Insurance. It's a leaver's last week. In scope: your own choices, and what you notice. You are not being asked to investigate anyone.",
+    "scopeNote": "Training at Quayholt Insurance. It's a leaver's last week. In scope: your own choices, and what you notice. You are not being asked to investigate anyone.",
     "defend": { "setId": "e16_leaver_week_inbox", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
-      "brief": "You're on a training exercise at Quayholt Insurance, hosted by Anjali Rao from information security. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague is leaving on Friday and the office is talking. Your job is not to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict on anyone. First you make this week's calls and see where each led, then take the seat of whoever sent the offer; after that, a fair way to raise a concern, and a short set of messages. Only the set is scored.",
+      "brief": "You're at Quayholt Insurance with Anjali Rao from information security. A colleague leaves on Friday and the office is talking. Insider risk is harm from people who already have access, mostly by accident. Your job isn't to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict. You'll make this week's calls, take the sender's seat, raise a concern, then sort a short set of messages. Only the sorting is scored.",
       "flipHeading": "A week later",
       "allRight": "You handled every one of these the right way. Nothing to pick over here.",
       "allPhishRight": "Every risk was raised, with every sign named.",
       "noBlameLine": "A well-made offer or a plausible rumour fools decent people. Raising an honest concern that turns out to be nothing is never a failure, and nobody is in trouble for being approached.",
       "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
-      "mondayCard": "On Monday: think of the one person here you'd tell if you noticed something, and keep your login and your prompts to yourself.",
+      "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
       "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones you were caught out by are shown below, with what good looks like, and a fair way to raise a concern.",
       "_teamLine": "F-E16-1 (E15_E16_PLAYTEST_P1): the debrief team line defaults to 'kept {n} phish away from your team' (debrief-view.js teamLine). This set includes genuine colleagues, so the override drops 'phish' and keeps the no-blame register. {n} is the count.",
       "teamLine": "By reporting or checking {n} of these rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
       "stepAway": "Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.",
       "conceptPanel": [
-        { "heading": "What insider risk means", "text": "Insider risk is harm that comes from people who already have access. Most of it is an accident or a careless favour: a borrowed login, a client list sent to a personal inbox. A small part is deliberate, and it often starts with an approach from outside: money for access. Whichever it is, the response is the same: take the facts to the right person, and leave suspicion of colleagues out of it." },
+        { "heading": "What insider risk means", "text": "Insider risk is harm from people who already have access, mostly through an accident or a careless favour and rarely on purpose. Either way, take the facts to the right person and leave suspicion of colleagues out of it." },
         { "heading": "Seen, said, true", "text": "The colleague the office was whispering about, Samira: what people saw was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross, a manager also on his way out. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first. Rumours tend to land on the person already having the hardest week." },
-        { "heading": "Three things to keep", "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot and send it on. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair." },
-        { "heading": "The report you built", "text": "At the kiosk you built a concern as a short report. What belonged in it was what you saw yourself, as facts: the approach for access, when it came, where, and who it reached. A verdict on a person did not, because a report is for whoever looks into it to weigh. A worry about a colleague's wellbeing is not a security report either; that one goes to your manager or HR. Facts, not a verdict, let the right person look into it fairly." },
-        { "heading": "Keeping your login", "text": "The service desk reset Niamh's own login in minutes, and everything she did is logged under her name. Saying so out loud helps: a borrowed login is never the quick favour it looks like. Reuben's message and Niamh just now were the same request.", "condition": "globalVars.kit_ca16_signin_choice === 'desk'" },
-        { "heading": "Keeping your login", "text": "Niamh rang the service desk in the end, and they reset her own login in minutes. Saying no out loud helps: silence leaves a colleague guessing, and a borrowed login is never the quick favour it looks like. Reuben's message and Niamh just now were the same request.", "condition": "globalVars.kit_ca16_signin_choice === 'silent'" },
-        { "heading": "A borrowed login", "text": "Niamh worked the afternoon under your sign-in. Whatever she opened, sent or deleted is logged as you, so if anyone looks at it later, the record points at the wrong person. Reuben's message and Niamh just now were the same request.", "condition": "globalVars.kit_ca16_signin_choice === 'lend'" }
+        {"heading": "Keeping your login", "text": "You flagged Reuben's request in the sort and sent Niamh to the service desk: the same answer both times. They reset her own login in minutes, and everything she did is logged under her name.", "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"},
+        {"heading": "Keeping your login", "text": "Reuben's request got past you in the sort, but you sent Niamh to the service desk when it came up face to face. They reset her own login in minutes. Reuben and Niamh asked for the same thing, and the desk was the answer for both.", "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught !== true"},
+        {"heading": "Keeping your login", "text": "You flagged Reuben's request in the sort, but with Niamh you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.", "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true"},
+        {"heading": "Keeping your login", "text": "Reuben's request got past you in the sort, and you said nothing to Niamh either. She rang the service desk herself in the end. Saying no out loud helps: a borrowed login is never the quick favour it looks like.", "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught !== true"},
+        {"heading": "A borrowed login", "text": "You flagged Reuben's request in the sort, then Niamh worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.", "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true"},
+        {"heading": "A borrowed login", "text": "Reuben's request got past you in the sort, and then Niamh worked the afternoon under your sign-in: the same request, twice in one week. Whatever she opened, sent or deleted is logged as you, so the record points at the wrong person.", "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught !== true"},
+        { "heading": "Three things to keep", "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot and send it on. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair." }
       ]
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e16_insider_risk_defend), which has no mistake or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (flipHeading is popped, the flip strings are never shown). conceptPanel is carried over, so both concept cards show in the defend-only debrief (ENG-09b). This brief is identical to the gen EPISODES['e16'] defend brief (section 8b): keep them in step.",
-      "brief": "You're on a training exercise at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
-      "scopeNote": "Training exercise at Quayholt Insurance. In scope: a fair way to raise a concern, and a short set of messages."
+      "brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+      "scopeNote": "Training at Quayholt Insurance. In scope: a fair way to raise a concern, and a short set of messages."
     }
   }
 }

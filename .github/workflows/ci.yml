@@ -122,15 +122,15 @@ jobs:
         run: bundle exec bin/test-js -j 4
 
       # Social scenarios are found by rendering each scenario.json.erb with the
-      # validator's own render_erb_to_json and checking the top-level `social` key,
+      # validator's own render_erb_to_json and checking the top-level `social` or `doom` key,
       # so indentation, layout or a key emitted from ERB cannot hide one (P0-R R-06).
       # EXPECTED_SOCIAL lists scenarios that must be found; add each social
       # scenario here when it lands (none ship yet).
-      - name: Validator over scenarios with a social key
+      - name: Validator over scenarios with a social or doom key
         env:
           LIST_SOCIAL: >-
             require "./scripts/validate_scenario.rb";
-            ARGV.each { |f| j = render_erb_to_json(f); puts f if j.is_a?(Hash) && j.key?("social") }
+            ARGV.each { |f| j = render_erb_to_json(f); puts f if j.is_a?(Hash) && (j.key?("social") || j.key?("doom")) }
           EXPECTED_SOCIAL: ""
         run: |
           set -euo pipefail
@@ -153,7 +153,7 @@ jobs:
             bundle exec ruby scripts/validate_scenario.rb "$scenario" --strict-social --no-graph --skip-ink
             count=$((count + 1))
           done <<<"$found"
-          echo "Validated $count scenario(s) with a social key"
+          echo "Validated $count scenario(s) with a social or doom key"
 
       # Tracked files unchanged, and nothing new written beside them (a dungeon
       # graph or compiled ink next to an untracked source) (P0-R R-07)

@@ -62,3 +62,8 @@ test('the hint is short, generic and gives no scenario away', () => {
     assert.match(NO_KEYCARDS_HINT, /badge/);
     assert.doesNotMatch(NO_KEYCARDS_HINT, /Len|records|guard|door|[–—]/);
 });
+
+test('the hint says a card left lying about is read by tapping it with the cloner in hand', () => {
+    assert.match(NO_KEYCARDS_HINT, /left out/);
+    assert.match(NO_KEYCARDS_HINT, /tap/);
+});

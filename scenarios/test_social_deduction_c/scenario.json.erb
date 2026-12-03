@@ -325,7 +325,7 @@
           "takeable": false,
           "readable": true,
           "position": { "x": 1, "y": 3 },
-          "text": "Garage: house badges only. The reader logs every swipe. Ask Irena Novak if you need in.",
+          "text": "Garage: house badges only. The reader logs every swipe. Need in? Ask Irena Novak. She works in the office, through the north door.",
           "observations": "A printed sign taped beside the garage door."
         },
         {
@@ -576,7 +576,7 @@
               "currentSession": "2026-10-12 02:12",
               "anomalyBadge": "OUT OF HOURS: MAINTENANCE BADGE AT 02:12"
             },
-            "instructionText": "Every contact's swipe goes on your board when you finish. Flag the one badge with no business at this door that night.",
+            "instructionText": "Click a swipe to open it, then press FLAG SWIPE on the one badge with no business at this door that night. Flagging it finishes the log and puts every contact's swipes on your board.",
             "flagRejectedBody": "That badge belongs to a contact, and the board will hold the swipe. Look for a badge with no business here that night.",
             "flagActionLabel": "FLAG SWIPE",
             "flagConfirmTitle": "CONFIRM SWIPE FLAG",
@@ -763,6 +763,11 @@
       "solution": { "ded_c_ahmed": null, "ded_c_novak": "sleeper", "ded_c_baptiste": null },
       "brief": { "source": "scenario_brief" },
       "verdicts": { "allowed": ["ko", "act"], "when": "anytime", "reveal": "end" },
+      <%# The hidden stakes line says a call costs something and what makes a call, never what
+          it costs (newcomer playtest: the engine default read as "nothing is known"). %>
+      "strings": {
+        "stakesHidden": "The stakes are not known. A wrong call costs you something straight away, and you find out what when it happens. Locking someone in the comms room, or knocking them out, is a call."
+      },
       "closeHint": "Every contact has a verdict. Use the exit phone when you're ready to leave.",
       "closeRoute": "How this case closes: use the exit phone in the lounge. Anyone you haven't named stays on as a trusted contact.",
       "stakes": {
@@ -792,11 +797,18 @@
         ]
       },
       "nudge": false,
+      "countsView": "list",
       "debrief": {
-        "closingLine": "Novak's bag held the burner. The garage log showed her badge at 03:40, and a badge can be copied in seconds; it counted against her only because nothing put her anywhere else. The door log cleared Ahmed, and Baptiste never went to the quarry site.",
+        "closingLine": "What made Novak a sleeper was a cult burner she carried. A badge can be copied in seconds, so a swipe at the garage door could never convict her alone.",
         "notes": [
-          { "suspect": "ded_c_ahmed", "condition": "globalVars.c_released_ded_c_ahmed", "text": "Sending Ahmed to wait was a call against him. Letting him go kept him out of the comms room, but he has left the network." },
-          { "suspect": "ded_c_baptiste", "condition": "globalVars.c_released_ded_c_baptiste", "text": "Sending Baptiste to wait was a call against her. Letting her go kept her out of the comms room, but she has left the network." },
+          { "suspect": "ded_c_ahmed", "condition": "globalVars.se_intel_c_ahmed_alibi", "text": "The door log put Ahmed out and back by 19:48." },
+          { "suspect": "ded_c_ahmed", "condition": "!globalVars.se_intel_c_ahmed_alibi", "text": "You never found his alibi. The garage door log would have cleared him: out and back by 19:48." },
+          { "suspect": "ded_c_ahmed", "condition": "!globalVars.se_intel_c_ahmed_travel", "text": "You never found his quarry trip. The travel log in the office safe would have shown it." },
+          { "suspect": "ded_c_baptiste", "condition": "!globalVars.se_intel_c_baptiste_alibi", "text": "You never found her alibi. The garage door log would have cleared her: out and back by 21:15." },
+          { "suspect": "ded_c_baptiste", "condition": "!globalVars.se_intel_c_baptiste_travel", "text": "Ahmed did not tell you she had never been to the quarry. He would have." },
+          { "suspect": "ded_c_novak", "condition": "!globalVars.se_intel_c_novak_travel", "text": "You never found her quarry trips. The travel log in the office safe would have shown two." },
+          { "suspect": "ded_c_ahmed", "condition": "globalVars.c_released_ded_c_ahmed", "text": "Sending Ahmed to wait was a call against him. Letting him go undid it: he walked out free, and you were right to check." },
+          { "suspect": "ded_c_baptiste", "condition": "globalVars.c_released_ded_c_baptiste", "text": "Sending Baptiste to wait was a call against her. Letting her go undid it: she walked out free, and you were right to check." },
           { "suspect": "ded_c_novak", "condition": "globalVars.c_released_ded_c_novak", "text": "You sent Novak to wait, then let her go." },
           { "suspect": "ded_c_ahmed", "condition": "globalVars.deduction_outcome_ded_c_ahmed === 'wrong_guilty'", "text": "The profile needs both: the trip and no alibi. Being somewhere suspicious isn't enough." },
           { "suspect": "ded_c_novak", "condition": "globalVars.deduction_outcome_ded_c_novak === 'missed_guilty' && globalVars.se_intel_c_novak_kit_2", "text": "Novak showed you her phone and said that was all she carried. The burner was in her bag. Leaving something out is a lie too." },

@@ -273,6 +273,29 @@ test('open book: a failed call leaves write open and the kiosk shows Ring again 
     assert.equal(errors.length, 0, errors.join('\n'));
 });
 
+test('open book: Ring again clears the NPC chat history, a resumed call keeps it', async () => {
+    const ep = episode('openBook');
+    setup(ep);
+    const cleared = [];
+    window.npcManager = { getNPC: (id) => (id === NPC.id ? NPC : null), clearConversationHistory: (id) => cleared.push(id) };
+    open(ep);
+    click('.epr-launch');
+    assert.deepEqual(cleared, [NPC.id], 'the first call starts clean');
+    await endCall('reported', { blanks: { who: { value: 'gordon_full', label: 'Gordon McLeish' } } });
+    const before = JSON.stringify(G()[stateKey]);
+    click('.epr-ring-again');
+    assert.deepEqual(cleared, [NPC.id, NPC.id], 'Ring again clears the last call\'s lines');
+    assert.equal(JSON.stringify(G()[stateKey]), before, 'clearing history touches no saved state');
+    // A look-up round trip on an open call resumes: no further clear
+    G()[stateKey] = { open: true, blanks: {}, log: [] };
+    const onComplete = cur().params.onComplete;
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    onComplete(false, { aborted: true, viaChild: true });
+    await flush();
+    assert.equal(cleared.length, 2, 'a resumed call keeps its history');
+    assert.equal(errors.length, 0, errors.join('\n'));
+});
+
 test('open book: a reload with the call still open resumes it in place, no panel, no startKnot', async () => {
     const ep = episode('openBook');
     setup(ep, { [outcomeKey]: 'reported', [reportsKey]: 1, [stateKey]: { open: true, blanks: { who: { value: 'gordon_full', label: 'G' } }, log: [] } });

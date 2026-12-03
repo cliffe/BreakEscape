@@ -30,7 +30,11 @@ module BreakEscape
       # where the console's device is authored, so the client takes it from GET /room/reception. accountProfiles,
       # networks, the drawn Wi-Fi key, Chris's and the other passwords, PINs and lock answers are
       # still withheld (checked: none in the body).
-      'lab_physical_pentest' => 27_966
+      # 2026-12-03, fix/lpp-ux3 (merged with the e2e-drift branch): measured 30,188 B, base raised
+      # to that figure. Growth since 27,966 B: the e2e-drift cues (post-room buzz, +1,279 B) and the
+      # UX3 pickup and lap toasts (three timers, three mappings, three globals, +943 B). Secrets
+      # are still withheld (checked: none in the body).
+      'lab_physical_pentest' => 30_188
     }.freeze
 
     FIXTURES = File.expand_path('../fixtures/files/sync_bodies', __dir__)

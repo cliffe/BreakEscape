@@ -14,7 +14,7 @@ import { rooms } from '../core/rooms.js';
 import { unlockDoor } from './doors.js';
 import { startLockpickingMinigame, startKeySelectionMinigame, startPinMinigame, startPasswordMinigame, startRansomwareDisplayMinigame, startBackupRecoveryMinigame, startInfusionPumpMinigame } from './minigame-starters.js';
 import { playUISound } from './ui-sounds.js';
-import { appendLockedHint, lockedHintDuration, showLockedHintToast, doorRefusalTitle } from '../utils/locked-hint.js';
+import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle } from '../utils/locked-hint.js';
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
@@ -828,6 +828,15 @@ export async function openLoginSignIn(lockable, { switching = false, reason = un
             accountsFailed = true;
         }
     }
+    // The player's Captured sign-ins, as the remote screen offers them (same /capture_secrets
+    // reveal; nothing without a proven capture). Under the same cap as the keyring, then a late redraw.
+    const capturedStarted = Date.now();
+    const capturedP = remoteCapturedSignIns();
+    let capturedNow = null;
+    {
+        const left = Math.max(0, REMOTE_CAPTURES_WAIT_MS - (Date.now() - capturedStarted));
+        capturedNow = await Promise.race([capturedP, new Promise(r => setTimeout(() => r(null), left))]);
+    }
     let keyringNow = null;
     if (keyringP) {
         const left = Math.max(0, REMOTE_CAPTURES_WAIT_MS - (Date.now() - keyringStarted));
@@ -860,6 +869,7 @@ export async function openLoginSignIn(lockable, { switching = false, reason = un
             domain: domainOf(data),
             picker,
             tiles: picker === false ? [] : tiles,
+            captured: capturedNow && Array.isArray(capturedNow.list) ? capturedNow.list : [],
             current,
             preselect: current && current.locked ? current.username : null,
             // Belt and braces: screenEntries already limits the keyboard to passwords; this keeps it so
@@ -875,6 +885,14 @@ export async function openLoginSignIn(lockable, { switching = false, reason = un
             }
         }
     });
+    // A captured list later than the cap redraws the open screen in place
+    if (!capturedNow) {
+        const late = await capturedP;
+        const scene = keyboardScene || framework.currentMinigame;
+        if (scene && framework.currentMinigame === scene && typeof scene.setCapturedSignIns === 'function') {
+            scene.setCapturedSignIns({ captured: late.list });
+        }
+    }
     // A keyring answer later than the cap redraws the open screen in place (K3a 8.1)
     if (keyringP && !keyringNow) {
         const late = await keyringP;
@@ -1726,7 +1744,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             // screen (m07 U9)
             else if (hasCloner && keycards.length === 0 && savedCards.length === 0) {
                 console.log('RFID CLONER EMPTY: no keycards, no saved cards');
-                window.gameAlert(appendLockedHint('Access denied. No keycard, and nothing saved on the cloner.', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), lockedHintDuration(lockable, 4000, 'Access denied. No keycard, and nothing saved on the cloner.'));
+                window.gameAlert(appendRfidReaderCue('Access denied. No keycard, and nothing saved on the cloner.', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), rfidReaderCueDuration(lockable, 4000, 'Access denied. No keycard, and nothing saved on the cloner.'));
                 emitDoorUnlockFailed('no_card');
             }
             // If player has RFID cloner, open minigame to emulate or read cards. At an access
@@ -1738,7 +1756,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             // No valid keycard and no cloner
             else {
                 console.log('NO RFID CARDS OR CLONER AVAILABLE');
-                window.gameAlert(appendLockedHint('Requires RFID keycard', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), lockedHintDuration(lockable, 4000, 'Requires RFID keycard'));
+                window.gameAlert(appendRfidReaderCue('Requires RFID keycard', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), rfidReaderCueDuration(lockable, 4000, 'Requires RFID keycard'));
                 emitDoorUnlockFailed('no_card');
             }
             break;

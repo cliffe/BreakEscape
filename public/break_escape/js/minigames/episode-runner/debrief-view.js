@@ -227,6 +227,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
         const ul = el('ul', 'aw-flags');
         // One line per tell: an either-tick group (truth.flagAlternatives) is listed once, under
         // the member the learner ticked, else its first member, as the message feedback does (P3 N6).
+        let gaveHeadingShown = false; // m-11: "What gave them away:" is printed once per card
         for (const unit of flagUnits(truth.flags, truth.flagAlternatives)) {
             const hit = unitAccepts(unit).find((m) => picked.has(m));
             const caught = !!hit;
@@ -237,7 +238,10 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
             // D227 A3: a risky item the learner let in with no tick sheet names its tells as
             // "What gave them away:", as the removed result card did.
             const missWord = answer.sheetless === true && wrongVerdict(answer, msg, 'awareness', set?.scoring) ? (isStr(truth.tellsLabel) && truth.tellsLabel.trim() ? `${truth.tellsLabel.trim()} ` : 'What gave them away: ') : 'Look for: ';
-            li.append(el('span', 'aw-flag-word', caught ? 'Spotted: ' : missWord),
+            const gaveRow = !caught && answer.sheetless === true && missWord !== 'Look for: ';
+            if (!(gaveRow && gaveHeadingShown)) li.append(el('span', 'aw-flag-word', caught ? 'Spotted: ' : missWord));
+            if (gaveRow) gaveHeadingShown = true;
+            li.append(
                 el('span', 'aw-flag-text', typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence));
             ul.appendChild(li);
             // A second tick from the same either-tick group is covered by the first: say so.

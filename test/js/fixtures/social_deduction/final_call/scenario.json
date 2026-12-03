@@ -829,6 +829,9 @@
           "requireGlobal": "b_ready"
         }
       },
+      "strings": {
+        "notesHow": "The call is made here once the shift lead is ready. Until then your marks are notes."
+      },
       "stakes": {
         "rigidity": "light",
         "disclosure": "brief",

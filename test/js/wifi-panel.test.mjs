@@ -35,7 +35,7 @@ put('systems/apply-actions.mjs', readFileSync(join(js, 'systems/apply-actions.js
     .split("'./social-intel.js'").join(`'${stub('export function grantFact(){return{granted:false};} export function readyToastText(){return "";} export function readyToastTitle(){return "";}')}'`));
 put('systems/inventory-menu.mjs', readFileSync(join(js, 'systems/inventory-menu.js'), 'utf8')
     .split("'./item-drop.js'").join(`'${stub('export const isDroppableInventoryItem = (s) => s?.scenarioData?.takeable === true; export const dropInventoryItem = () => {}; export const putInventoryItem = () => {}; export const isMagnet = () => false;')}'`)
-    .split("'./receptacle-drop.js'").join(`'${stub('export const receptaclesInRange = () => [];')}'`)
+    .split("'./receptacle-drop.js'").join(`'${stub('export const receptaclesInRange = () => []; export const receptacleAvoidBox = () => null; export const cameraFactsOf = () => null;')}'`)
     .split("'../ui/interaction-menu.js'").join(`'${stub('export const showInteractionMenu = () => {}; export const menuIconsBase = () => ""; export const openHandIcon = () => ({});')}'`)
     .split("'../utils/conditional-text.js'").join(`'${stub('export const resolveObjectField = (o, f) => o?.[f];')}'`)
     .split("'./consumables.js'").join(`'${stub('export const consumableHealAmount = () => 0; export const consumableKind = () => null;')}'`));

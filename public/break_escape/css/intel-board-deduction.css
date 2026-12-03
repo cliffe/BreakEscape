@@ -56,6 +56,10 @@
 
 .ded-root .ded-joiner b { font-weight: normal; text-decoration: underline; }
 
+.ded-root .ded-count-row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 2px 0; }
+.ded-root .ded-pips { letter-spacing: 2px; }
+.ded-root .ded-count-names { color: #4a3d2e; }
+
 .ded-root .ded-counts-summary {
     cursor: pointer;
     min-height: 44px;
@@ -136,6 +140,40 @@
     margin: 8px 0;
 }
 
+/* The verdict row anchors the popover that holds the profile picker (with the chosen profile's parts) or
+   the clear reasons. The popover is absolutely positioned over the card's content (under the row, or above
+   it when there is no room below: .ded-popover-up), so it reserves no space and nothing below it moves.
+   It spans the row, which is the card's width, so on a phone it is the full card. Same in both themes. */
+.ded-root .ded-verdict-row {
+    position: relative;
+}
+
+.ded-root .ded-card.ded-card-pop {
+    position: relative;
+    z-index: 5;
+}
+
+.ded-root .ded-popover {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 6;
+    box-sizing: border-box;
+    overflow-y: auto;
+    padding: 4px 12px 8px;
+    background: #fffaf0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
+}
+
+.ded-root .ded-popover.ded-popover-up {
+    top: auto;
+    bottom: 100%;
+}
+
+.ded-root .ded-popover .ded-reasons { margin: 4px 0; }
+
 .ded-root .ded-radio,
 .ded-root .ded-btn {
     font-family: var(--se-font-readable);
@@ -152,6 +190,55 @@
 .ded-root .ded-radio.is-on {
     background: #2a2118;
     color: #fffaf0;
+}
+
+/* Notes mode (the board cannot make the call): the marks read as pencilled notes, not verdicts. A pale
+   pencil fill when chosen instead of the solid ink of a verdict, and a pencil before "Your note:". */
+.ded-root .ded-notes,
+.ded-root .ded-notes-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* The banner sits on the cork, so it is a paper slip of its own, like the cards */
+.ded-root .ded-notes {
+    margin: 8px 0;
+    padding: 8px 12px;
+    background: #fffaf0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
+}
+
+.ded-root .ded-notes[data-marked="true"] {
+    background: #f3e7c9;
+}
+
+.ded-root .ded-notes-label {
+    margin: 8px 0 0;
+    color: #5a4632;
+}
+
+/* The summary nudge sits on the cork too: it takes the notes banner's cream, ink and solid edge (the
+   shared .se-notice would leave its dim text on the brown). One line, same margins as the banner. */
+.ded-root .ded-nudge-summary {
+    margin: 8px 0;
+    padding: 8px 12px;
+    background: #fffaf0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
+}
+
+.ded-root .ded-marks-notes .ded-radio {
+    background: #fbf6ea;
+    color: #5a4632;
+    border: 2px solid #a8987e;
+}
+
+.ded-root .ded-marks-notes .ded-radio.is-on {
+    background: #e9dcc0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
 }
 
 .ded-root .ded-radio:focus-visible,

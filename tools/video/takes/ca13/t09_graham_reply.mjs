@@ -18,7 +18,7 @@ const ASIDE_DOWN_PX = 64;
 export const COLUMN_CSS = `.person-chat-continue-button { visibility: hidden !important; }
 .person-chat-caption-content { flex-direction: column !important; align-items: stretch !important; flex-wrap: nowrap !important; justify-content: flex-end !important; width: 520px !important; max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; gap: 10px !important; }
 .person-chat-talk-right, .person-chat-controls-area, .person-chat-choices-container, .person-chat-dialogue-box { flex: none !important; width: 520px !important; max-width: 520px !important; min-width: 0 !important; box-sizing: border-box !important; }`;
-const CHOICES = ["Ring Pennine on the number we hold. The assistant can't tell who's asking.", "A recall's urgent. Send it now and tell Gwen after.", "[Say nothing]"];
+const CHOICES = ["Ring Pennine on the number we hold. The assistant can't reliably tell who's asking.", "A recall's urgent. Send it now and tell Gwen after.", "[Say nothing]"];
 
 export async function setup(page, bridge) {
   await prepare(page, bridge);

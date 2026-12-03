@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "4f1157dc3131aeedc88de76657c2cbb8c5ccf9d2feb2c88dce5961768937c4b0",
+      "sourceHash": "482fb277d2c5ef15d0f4078b7d5761a300a4eb125fba0dcbb691107dc1a7c891",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2083,7 +2083,9 @@
         "Checking door alignment...",
         "✓ Room layout geometry OK — no world-space overlaps",
         "",
-        "✓ Door alignment OK",
+        "⚠️ Door alignment: 1 note(s):",
+        "",
+        "1. ⚠️ WARNING: DOOR1: Room 'cafe' (room_ca20_cafe) has a door on its south side to 'cafe_porch' whose lane is blocked: collision rectangles in the map leave a free gap of 10 px, narrower than the player's 18 px body, so the player gets stuck in the doorway. Use a different room type for this door side or move the door (see scripts/check_door_lanes.py --maps).",
         "",
         "Validating against schema...",
         "Checking for common issues...",
@@ -2141,7 +2143,7 @@
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 20 warnings",
+        "Result: 0 errors (0 known), 21 warnings",
         ""
       ],
       "graphExit": 0,
@@ -2229,7 +2231,7 @@
       "graphHtmlHash": "2d18f617ffebe120a9120ec19d6d02a4fee45c34ac1d68225b21482c827f7cfa"
     },
     "ca20_remote_and_mobile_working_defend": {
-      "sourceHash": "0e0e8a8b0a23d8dae3d24470bed122798662e5d5162a79580746a8d486414e7a",
+      "sourceHash": "bf98b6c9001163f544954e407b7d9a419721f19f6a7a4f42624f5c7d03823059",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working_defend/scenario.json.erb",
@@ -2331,8 +2333,8 @@
         "nodes": [],
         "edges": []
       },
-      "graphMdHash": "b82605caf9fb1ad3e8c73ca09406cd3266aaa118f13403f991191822a49ffd0a",
-      "graphHtmlHash": "eb8b6b03e66201e99b9e63cea5dee670a4a628e6adfccc31be3acd4070e3a670"
+      "graphMdHash": "63f53ec681b00ba7a0742dad3f14a56dc23f6c4ee0760b4829ec5fd7670c8649",
+      "graphHtmlHash": "58b8cb563e6a4fa1999b12526394d8a1543be5e24ffdc088e72df8739e2b1f9d"
     },
     "demo_access_tour": {
       "sourceHash": "e82cbfc78a55f11b0ab09023234bd5f5335d1328fb641ae16928145c1bce9eaa",
@@ -4044,7 +4046,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "5e753e74d0a0dd79cc44fec951fe1ea69c15bb25e82d87dac4db874f16e23737",
+      "sourceHash": "3606f0e1859bfe3e4914b190e42297ea90dad01072fec8ab2b759207790f57bc",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4080,11 +4082,13 @@
         "✓ No dialogue lint findings",
         "",
         "Checking objective task wiring...",
-        "⚠️ Found 2 objective wiring warning(s):",
+        "⚠️ Found 3 objective wiring warning(s):",
         "",
         "1. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'room_entered:hall' (indices 6, 7), of which onceOnly handler(s) at index 7 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "2. ⚠️ WARNING: NPC 'ruth' (room 'briefing_room') has 2 eventMappings for 'global_variable_changed:kp_safe_opened' (indices 25, 26), of which onceOnly handler(s) at index 25, 26 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "3. ⚠️ WARNING: NPC 'ruth' (room 'briefing_room') has 2 eventMappings for 'door_gate_closed' (indices 34, 40), of which onceOnly handler(s) at index 40 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "",
         "Checking room layout geometry...",
@@ -4147,7 +4151,7 @@
         "42. ℹ️ Outage: resource 'lw_post_printer' is down while \"lw_post_printer_jammed\" holds; it starts up.",
         "43. ℹ️ Reachable without a foothold: sign-in host 'hot_desk_pc' in open room 'open_plan'",
         "44. ℹ️ Reachable without a foothold: sign-in host 'staff_pc_2' in open room 'open_plan'",
-        "45. ⚠️ WARNING: office life V8: sync budget office-life onceOnly mappings is 18, above its cap of 10 (plan section 7). A plan that needs more must say why.",
+        "45. ⚠️ WARNING: office life V8: sync budget office-life onceOnly mappings is 20, above its cap of 10 (plan section 7). A plan that needs more must say why.",
         "",
         "NPC habits report (for authors and regression testers; never shown to a tester playing blind):",
         "- hampshire: level high (its own awareness)",
@@ -4161,7 +4165,7 @@
         "ℹ️ Work kieran: lw_post_printer (admitted, down while lw_post_printer_jammed).",
         "ℹ️ Workaround kieran[0] prop_door at 50: opens room 'P1', which stays open for the mission; 2 failed use(s) at perFail 25; tell 1, tell 2, then the workaround; about 40 s of outage; earliest by a modified browser 2 s after the first counted fail.",
         "",
-        "ℹ Office-life sync budget (V8): workstation globals 6/24; frustration 1/6; workaround slots 1/4; workaround and onUse globals 1/8; heard_ globals 1/8; reveal and left-behind globals 3/6; office-life onceOnly mappings 18/10; office-life items 2/4; small keys 30/64",
+        "ℹ Office-life sync budget (V8): workstation globals 6/24; frustration 1/6; workaround slots 1/4; workaround and onUse globals 1/8; heard_ globals 1/8; reveal and left-behind globals 3/6; office-life onceOnly mappings 20/10; office-life items 2/4; small keys 32/64",
         "",
         "⚠️ Found 1 missing recommended field(s):",
         "",
@@ -4170,7 +4174,7 @@
         "ℹ Desk boxes: legacy in 10 map(s) (room_lw_archive, room_lw_comms, room_lw_front_desk, room_lw_hall, room_lw_kitchen, room_lw_kitroom, room_lw_postroom, room_lw_records_office, room_lw_riser, room_lw_store); footprint in 1 (room_lw_accounts)",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 13 warnings",
+        "Result: 0 errors (0 known), 14 warnings",
         ""
       ],
       "graphExit": 0,
@@ -4877,7 +4881,7 @@
       "graphHtmlHash": "74837aa178f2b9614fdd614cf5015bda2e555c512d5936d83766511d2be44799"
     },
     "m01_first_contact": {
-      "sourceHash": "798d3f388d43a73c153e7f05cda30d5eb78d2bf9592270a4f58512ed862b27d5",
+      "sourceHash": "79b48d30475609c4d814a3cdf2a3867e14d0a4d6feb6da673775c4c06260d93f",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4906,14 +4910,14 @@
         "Checking ink files...",
         "⚠️ Found 1 ink file warning(s):",
         "",
-        "1. 💡 SUGGESTION: 'scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink' line 269: 'Command:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
+        "1. 💡 SUGGESTION: 'scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink' line 271: 'Command:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
         "⚠️ WARNING: 14 dialogue lint finding(s)",
         "  Totals by rule: choice-len=2 banned-word=2 not-x-but-y=2 you-after-choice=2 inflated=2 blank-reentry=2 transition=1 exit-no-reply=1",
         "  choice-len (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:65  21 words (cap 15)  | I have everything. The archive. The network map. The Archite...",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_phone_agent0x99.ink:433  22 words (cap 15)  | They've calculated acceptable casualties. Vulnerable demogra...",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_phone_agent0x99.ink:435  22 words (cap 15)  | They've calculated acceptable casualties. Vulnerable demogra...",
         "  banned-word (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:204  \"leverage\"  | The cohorts we're profiling? Vulnerable demographics: statis...",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:309  \"enhanced\"  | At first he seemed normal. Then he started requesting \"enhan...",
@@ -4935,7 +4939,7 @@
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_maya.ink:43  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Not here. I'll come to your office.",
         "",
         "Checking objective task wiring...",
-        "⚠️ Found 10 objective wiring warning(s):",
+        "⚠️ Found 11 objective wiring warning(s):",
         "",
         "1. 💡 SUGGESTION: Side-objective task 'meet_kevin' completes only through conversation with person NPC(s) [kevin_park] (a '#complete_task:meet_kevin' ink tag) with no knockout-safe fallback, so knocking out that NPC strands it. This is acceptable if intended — the task is not on the critical path, so it does not block mission completion (a KO may legitimately close off a side/lore objective). If you want the side aim to survive a KO anyway: Add 'taskOnKO': 'meet_kevin' to the NPC; if the NPC's taskOnKO is already used for another task (it can name only one), add an eventMapping with 'completeTask': 'meet_kevin' on a phone/handler NPC keyed to the NPC's KO global instead. Reference: m01_first_contact wires a taskOnKO for conversation-gated tasks.",
         "",
@@ -4943,19 +4947,21 @@
         "",
         "3. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 2 eventMappings for 'room_entered:main_office_area' (indices 9, 54), of which onceOnly handler(s) at index 9 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "4. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 4 eventMappings for 'global_variable_changed:ssh_flag_submitted' (indices 17, 34, 43, 46), of which onceOnly handler(s) at index 17, 34, 43, 46 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "4. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 2 eventMappings for 'conversation_closed:agent_0x99' (indices 12, 62), of which onceOnly handler(s) at index 12, 62 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "5. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 3 eventMappings for 'global_variable_changed:whiteboard_cipher_seen' (indices 21, 22, 27), of which onceOnly handler(s) at index 21, 22, 27 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "5. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 4 eventMappings for 'global_variable_changed:ssh_flag_submitted' (indices 17, 34, 43, 46), of which onceOnly handler(s) at index 17, 34, 43, 46 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "6. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 2 eventMappings for 'global_variable_changed:derek_storage_safe_opened' (indices 24, 59), of which onceOnly handler(s) at index 24, 59 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "6. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 3 eventMappings for 'global_variable_changed:whiteboard_cipher_seen' (indices 21, 22, 27), of which onceOnly handler(s) at index 21, 22, 27 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "7. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 3 eventMappings for 'global_variable_changed:linux_flag_submitted' (indices 35, 44, 47), of which onceOnly handler(s) at index 35, 44, 47 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "7. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 2 eventMappings for 'global_variable_changed:derek_storage_safe_opened' (indices 24, 59), of which onceOnly handler(s) at index 24, 59 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "8. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 6 eventMappings for 'global_variable_changed:sudo_flag_submitted' (indices 36, 37, 38, 39, 45, 48), of which onceOnly handler(s) at index 37, 39, 45, 48 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "8. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 3 eventMappings for 'global_variable_changed:linux_flag_submitted' (indices 35, 44, 47), of which onceOnly handler(s) at index 35, 44, 47 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "9. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 2 eventMappings for 'attack_aborted' (indices 41, 57), of which onceOnly handler(s) at index 41, 57 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "9. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 6 eventMappings for 'global_variable_changed:sudo_flag_submitted' (indices 36, 37, 38, 39, 45, 48), of which onceOnly handler(s) at index 37, 39, 45, 48 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "10. ⚠️ WARNING: NPC 'fatima_begum' (room 'main_office_area') has 2 eventMappings for 'room_entered:main_office_area' (indices 0, 4), of which onceOnly handler(s) at index 0 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "10. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 2 eventMappings for 'attack_aborted' (indices 41, 57), of which onceOnly handler(s) at index 41, 57 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "11. ⚠️ WARNING: NPC 'fatima_begum' (room 'main_office_area') has 2 eventMappings for 'room_entered:main_office_area' (indices 0, 4), of which onceOnly handler(s) at index 0 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "",
         "Checking room layout geometry...",
@@ -4970,7 +4976,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 32 issue(s) and suggestion(s):",
+        "⚠️ Found 33 issue(s) and suggestion(s):",
         "",
         "1. ⚠️ WARNING: objectives[4] (capture_technical_evidence) contains submit_flags task(s) but non-flag tasks [access_server_room] also have onComplete actions — players may advance the scenario without submitting VM flags. If VM completion is mandatory for this aim, ensure non-flag tasks do not independently unlock subsequent aims or tasks.",
         "2. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 2 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
@@ -4995,15 +5001,16 @@
         "21. ⚠️ WARNING: office life V4: needs NPC 'fatima_begum' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals fatima_ko, KO tasks -, held items -.",
         "22. ⚠️ WARNING: office life V4: needs NPC 'graham_whitfield' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals graham_ko, KO tasks -, held items -.",
         "23. ⚠️ WARNING: office life V4: needs NPC 'maya_chen' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals maya_ko, KO tasks -, held items -.",
-        "24. 💡 SUGGESTION: global 'derek_notes_read' is set (/rooms/reception_area/npcs[2]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "25. 💡 SUGGESTION: global 'lockpicking_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:304) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "26. 💡 SUGGESTION: global 'field_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:324) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "27. 💡 SUGGESTION: global 'priv_esc_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:346) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "28. 💡 SUGGESTION: global 'cyberchef_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:364) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "29. 💡 SUGGESTION: global 'derek_knows_safetynet' is set (scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:55) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "30. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[6]/credits) has 4 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
-        "31. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[7]/credits) has 4 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
-        "32. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_closing_debrief.ink:20': VAR kevin_choice is assigned in this ink (line 51) and is also scenario global 'kevin_choice', which scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink and scenarios/m01_first_contact/ink/m01_npc_kevin.ink also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "24. ⚠️ WARNING: event 'conversation_closed:agent_0x99' can send timed texts less than 4 s apart that fire together: agent_0x99 @1500 ms \"Now get a feel for the place. 🦎 Chec\" + agent_0x99 @2500 ms \"Call me when you're ready for the de\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
+        "25. 💡 SUGGESTION: global 'derek_notes_read' is set (/rooms/reception_area/npcs[2]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "26. 💡 SUGGESTION: global 'lockpicking_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:306) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "27. 💡 SUGGESTION: global 'field_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:326) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "28. 💡 SUGGESTION: global 'priv_esc_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:348) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "29. 💡 SUGGESTION: global 'cyberchef_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:366) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "30. 💡 SUGGESTION: global 'derek_knows_safetynet' is set (scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:55) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "31. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[6]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
+        "32. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[7]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
+        "33. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_closing_debrief.ink:26': VAR kevin_choice is assigned in this ink (line 57) and is also scenario global 'kevin_choice', which scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink and scenarios/m01_first_contact/ink/m01_npc_kevin.ink also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "",
         "ℹ Office-life sync budget (V8): heard_ globals 2/8; office-life onceOnly mappings 1/10; small keys 3/64",
         "",
@@ -5012,7 +5019,7 @@
         "ℹ Desk boxes: legacy in 11 map(s) (hall_1x2gu, room_break, room_it, room_meeting, room_office, room_reception, room_servers, small_office_room1_1x1gu, small_office_room2_1x1gu, small_office_room3_1x1gu, small_room_storage_1x1gu); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 18 warnings",
+        "Result: 0 errors (0 known), 20 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7126,6 +7133,20 @@
       ],
       "reason": "Train 510: lint fix X7 (commit 961545e9c) made commandBoard a declared item key in scripts/scenario-schema.json, so the validator's unknown-field warning for rooms/lobby/objects[2](board) commandBoard is gone, as intended; scenario folder unchanged",
       "date": "2026-12-02"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "m01 debrief evidence flags and abort-call text (fix/m01-debrief-evidence)",
+      "date": "2026-12-03"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "door lane check DOOR1 (b1e92b3fa)",
+      "date": "2026-12-03"
     }
   ]
 }

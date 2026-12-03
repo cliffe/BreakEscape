@@ -162,6 +162,12 @@
 
 @media (max-width: 900px) {
     .smk-right, .smk-phone { flex: 1 1 100%; }
+    /* ca11 D: the 11-column export is wider than a small window (987px of table in a 672px body at 800x600). Cells and headers
+       wrap at their spaces (a mobile number, a name, "Date of birth" on two lines) with tighter padding; a word is never broken,
+       so a date or a rate stays readable. What still does not fit scrolls in .smk-sheet-wrap. */
+    .smk-sheet { white-space: normal; }
+    .smk-th, .smk-td { padding: 2px 1px; }
+    .smk-cell-btn, .smk-th-btn, .smk-cell-text { padding: 2px 1px; }
 }
 
 @media (max-width: 640px) {

@@ -89,7 +89,12 @@
             {
               "text": "COMPLETE: All critical documents recovered",
               "style": "entry",
-              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database"
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip"
+            },
+            {
+              "text": "SUBSTANTIAL: Main documents recovered, some office notes missed",
+              "style": "entry",
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip)"
             },
             {
               "text": "SUBSTANTIAL: Casualty projections secured",
@@ -250,7 +255,12 @@
             {
               "text": "COMPLETE: All critical documents recovered",
               "style": "entry",
-              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database"
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip"
+            },
+            {
+              "text": "SUBSTANTIAL: Main documents recovered, some office notes missed",
+              "style": "entry",
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip)"
             },
             {
               "text": "SUBSTANTIAL: Casualty projections secured",
@@ -1134,6 +1144,7 @@
       "maya_away": false,
       "player_name": "Agent Zero",
       "current_task": "",
+      "doc_maya_tip": false,
       "final_choice": "",
       "has_lockpick": false,
       "kevin_choice": "",
@@ -1153,17 +1164,21 @@
       "heard_ex_interns": false,
       "derek_pc_unlocked": false,
       "derek_surrendered": false,
+      "doc_maya_research": false,
       "heard_ex_biscuits": false,
       "m01_staff_alarmed": false,
       "ready_for_debrief": false,
       "decoded_whiteboard": false,
+      "doc_patricia_notes": false,
       "evidence_collected": false,
       "ssh_flag_submitted": false,
       "all_flags_submitted": false,
       "audit_wrong_answers": 0,
       "discussed_operation": false,
+      "doc_it_incident_log": false,
       "entropy_reveal_read": false,
       "field_guide_offered": false,
+      "m01_abort_call_done": false,
       "m01_abort_call_rung": false,
       "m01_debrief_offered": false,
       "m01_first_ring_done": false,
@@ -1196,10 +1211,12 @@
       "cyberchef_guide_offered": false,
       "maya_identity_protected": true,
       "derek_office_locked_seen": false,
+      "doc_it_security_concerns": false,
       "priv_esc_guide_requested": false,
       "security_audit_completed": false,
       "cyberchef_guide_requested": false,
       "derek_storage_safe_opened": false,
+      "doc_infiltration_timeline": false,
       "lockpicking_guide_offered": false,
       "navigation_flag_submitted": false,
       "priv_esc_guide_hint_given": false,

@@ -16,7 +16,8 @@ const js = join(root, 'public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'locked-hint-refusals-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 writeFileSync(join(dir, 'locked-hint.js'), readFileSync(join(js, 'utils/locked-hint.js'), 'utf8'));
-const { appendLockedHint, lockedHintDuration, showLockedHintToast, hintToastMs } =
+const { appendLockedHint, lockedHintDuration, showLockedHintToast, hintToastMs,
+    appendRfidReaderCue, rfidReaderCueDuration, RFID_READER_CUE } =
     await import(pathToFileURL(join(dir, 'locked-hint.js')));
 
 const HINT = 'Ruth has the spare badge.';
@@ -29,6 +30,23 @@ function captureAlerts(fn) {
     try { fn(); } finally { delete globalThis.window; }
     return alerts;
 }
+
+test('card-reader refusal: generic cue by default, the door\'s own lockedHint replaces it', () => {
+    assert.equal(appendRfidReaderCue('Requires RFID keycard', {}), `Requires RFID keycard. ${RFID_READER_CUE}`);
+    assert.equal(appendRfidReaderCue('Requires RFID keycard.', { doorProperties: {} }), `Requires RFID keycard. ${RFID_READER_CUE}`);
+    assert.equal(appendRfidReaderCue('Requires RFID keycard', door()), `Requires RFID keycard. ${HINT}`);
+    assert.match(RFID_READER_CUE, /copy/);
+    assert.ok(RFID_READER_CUE.length < 80, 'one short line');
+    assert.equal(rfidReaderCueDuration({}, 4000, 'Requires RFID keycard'),
+        hintToastMs(`Requires RFID keycard ${RFID_READER_CUE}`));
+    assert.ok(rfidReaderCueDuration({}, 9000, 'x') >= 9000);
+});
+
+test('unlock-system: both card-reader refusals use the cue helper', () => {
+    const s = src('systems/unlock-system.js');
+    assert.match(s, /appendRfidReaderCue\('Requires RFID keycard', lockable\)/);
+    assert.match(s, /appendRfidReaderCue\('Access denied\. No keycard, and nothing saved on the cloner\.', lockable\)/);
+});
 
 test('rfid refusal text carries the hint after a full stop; no hint leaves it unchanged', () => {
     assert.equal(appendLockedHint('Requires RFID keycard', door()), `Requires RFID keycard. ${HINT}`);
@@ -50,8 +68,6 @@ test('biometric/cloner refusal shows the hint as its own toast; nothing without 
 
 test('unlock-system: rfid, default and biometric/cloner refusals use the hint; key text is untouched', () => {
     const s = src('systems/unlock-system.js');
-    assert.match(s, /appendLockedHint\('Requires RFID keycard', lockable\)/);
-    assert.match(s, /appendLockedHint\('Access denied\. No keycard, and nothing saved on the cloner\.', lockable\)/);
     assert.match(s, /appendLockedHint\(`This \$\{type\} requires \$\{lockRequirements\.lockType\} to unlock\.`, lockable\)/);
     assert.match(s, /\}, refusedWithHint\);/);
     assert.match(s, /onRefused: refusedWithHint,/);
@@ -137,7 +153,7 @@ test('every lockedHintDuration call passes its base line; no fixed duration is l
             assert.ok(args.length >= 3 && args.slice(2).join(',').trim(), `${f}: lockedHintDuration(${m[1]}) has no base line`);
         }
     }
-    assert.equal(calls, 17, 'the callers this test knows: 10 in unlock-system (3 server refusals, the pre-load handshake refusal, feedback plan 7), 4 in minigame-starters, 3 in doors (the gate refusal, the clone refusal and the inert-gate room refusal; with an NPC in view answering, the hint goes in her bubble: slice 5 R2 m3)');
+    assert.equal(calls, 15, 'the callers this test knows: 8 in unlock-system (the two card-reader refusals use rfidReaderCueDuration; 3 server refusals, the pre-load handshake refusal, feedback plan 7), 4 in minigame-starters, 3 in doors (the gate refusal, the clone refusal and the inert-gate room refusal; with an NPC in view answering, the hint goes in her bubble: slice 5 R2 m3)');
     assert.doesNotMatch(src('systems/unlock-system.js'), /\b5500\b/);
     // every line that shows a hint takes its duration from the helper
     for (const f of files) {

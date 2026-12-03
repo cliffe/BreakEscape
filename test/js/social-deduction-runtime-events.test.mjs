@@ -21,10 +21,12 @@ const { createRouteStub } = await import('./fixtures/social_deduction/route-stub
 const writerUrl = dataUrl(read('systems/global-writer.js'));
 const evalUrl = dataUrl(read('systems/social-deduction.js'));
 const stringsUrl = dataUrl(read('systems/deduction-strings.js'));
+const idleUrl = dataUrl(read('systems/player-idle.js'));
 const intelUrl = dataUrl(read('systems/social-intel.js').split("'./global-writer.js'").join(`'${writerUrl}'`));
 const RT = await import(dataUrl(read('systems/deduction-runtime.js')
     .split("'./social-deduction.js'").join(`'${evalUrl}'`)
     .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
+    .split("'./player-idle.js'").join(`'${idleUrl}'`)
     .split("'./global-writer.js'").join(`'${writerUrl}'`)
     .split("'./social-intel.js'").join(`'${intelUrl}'`)));
 const intel = await import(intelUrl);
@@ -62,11 +64,12 @@ function fakeDocument() {
     };
 }
 
-function apiFrom(stub, log) {
+function apiFrom(stub, log, hold = { ms: 0 }) {
     return {
         async post(endpoint, body) {
             const route = endpoint.split('/').pop();
             log.push({ route, body: clone(body) });
+            if (hold.ms) await new Promise((r) => setTimeout(r, hold.ms));
             const { status, body: json } = stub.handle(route, body);
             if (status >= 200 && status < 300) return json;
             const err = new Error(json.error || 'stub'); err.status = status; err.body = json;
@@ -110,12 +113,57 @@ function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, curren
     window.gameState.globalVariables = proxy;
     const routeStub = createRouteStub({ suspects: FIX.social.deduction.suspects, cells: FIX.cells, ...stub });
     const log = [];
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: apiFrom(routeStub, log), verdictLimitMs: 200 });
-    return { rt, scenario, dispatcher, toasts, writes, ran, g: proxy, stub: routeStub, log };
+    const hold = { ms: 0 };
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: apiFrom(routeStub, log, hold), verdictLimitMs: 200 });
+    return { hold, rt, scenario, dispatcher, toasts, writes, ran, g: proxy, stub: routeStub, log };
 }
 const emitted = (t, prefix) => t.dispatcher.calls.filter((c) => c[0] === 'emit' && String(c[1]).startsWith(prefix));
 const named = (t, name) => t.writes.filter((w) => w[0] === name);
 const alertText = () => document.children.find((n) => n.attrs.role === 'alert')?.textContent;
+
+// ---- verdictBeat ---------------------------------------------------------------------------------------
+test('verdictBeat "ink": an ink verdict raises no toast; a KO verdict toasts at once as a warning; off, both toast as before', async () => {
+    const answer = { recorded: true, outcome: 'right_guilty', truth: { status: 'guilty' } };
+    const run = async (deduction, via) => {
+        const t = setup({ deduction: { verdicts: { allowed: ['accuse', 'ko'], when: 'anytime', reveal: 'now' }, ...deduction } });
+        t.stub.script('verdict', answer);
+        if (via === 'ink') await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+        else { window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' }); await settle(); }
+        t.rt.uninstall();
+        return t.toasts;
+    };
+    assert.equal((await run({ verdictBeat: 'ink' }, 'ink')).length, 0);
+    const ko = await run({ verdictBeat: 'ink' }, 'ko');
+    assert.equal(ko.length, 1);
+    assert.equal(ko[0][1], 'warning');
+    assert.equal((await run({}, 'ink')).length, 1);
+    assert.equal((await run({}, 'ko'))[0][1], 'info');
+});
+
+test('verdictBeat "ink": when the ink gave up waiting (offline, or a late answer) the engine still speaks: the "noted" toast, then the outcome toast on arrival', async () => {
+    const answer = { recorded: true, outcome: 'wrong_guilty', truth: { status: 'clear' } };
+    const t = setup({ deduction: { verdictBeat: 'ink', verdicts: { allowed: ['accuse'], when: 'anytime', reveal: 'now' } } });
+    t.stub.script('verdict', answer);
+    t.hold.ms = 400;   // slower than verdictLimitMs (200)
+    const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+    assert.deepEqual(out, { recorded: false, pending: true });
+    assert.equal(t.toasts.length, 1, 'the "noted" line at once');
+    await new Promise((r) => setTimeout(r, 450));
+    await settle();
+    assert.equal(t.toasts.length, 2, 'the outcome toast when the late answer lands: the ink had no beat for it');
+    assert.equal(t.toasts[1][1], 'warning');
+    t.rt.uninstall();
+});
+
+test('an answer with skippedTasks skips them through the objectives manager', async () => {
+    const t = setup({ deduction: { verdicts: { allowed: ['accuse'], when: 'anytime', reveal: 'now' } } });
+    const skipped = [];
+    window.objectivesManager = { skipTask: async (id) => { skipped.push(id); } };
+    t.stub.script('verdict', { recorded: true, outcome: 'wrong_guilty', truth: { status: 'clear' }, skippedTasks: ['solve_it'] });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+    assert.deepEqual(skipped, ['solve_it']);
+    t.rt.uninstall();
+});
 
 // ---- knockouts --------------------------------------------------------------------------------------
 test('KO: npc_ko for a suspect records a ko verdict under anytime; the mark locks as guilty', async () => {
@@ -201,6 +249,56 @@ test('KO listeners: game_loaded and room_entered call reconcileKOs; a silent rel
     await settle();
     assert.equal(t.log.filter((l) => l.route === 'verdict').length, 2, 'idempotent');
     assert.equal(emitted(t, 'npc_ko').length, 0);
+    t.rt.uninstall();
+});
+
+// Live run 1, Part 4 step 1: "Go below" must end the fight
+test('close stands down every hostile standing suspect (behaviour setHostile), leaves a KO down, and a closed case does the same on load', async () => {
+    const hostile = new Set(['ded_x', 'ded_y', 'door_guard']); const ko = new Set(['ded_y']);
+    const calmed = [];
+    const behaviors = { ded_x: { setHostile: (v) => { calmed.push(['ded_x', v]); if (!v) hostile.delete('ded_x'); } } };
+    const t = setup({ hostile: { isNPCHostile: (id) => hostile.has(id), isNPCKO: (id) => ko.has(id), setNPCHostile: (id, v) => { calmed.push([id, v, 'sys']); if (!v) hostile.delete(id); } },
+    });
+    window.npcBehaviorManager = { getBehavior: (id) => behaviors[id] || null };
+    await settle();
+    const out = await t.rt.close({ source: 'ink' });
+    assert.equal(out.ok, true);
+    assert.deepEqual(calmed, [['ded_x', false]], 'the standing suspect is calmed through its behaviour; the KO is left alone, and a non-suspect hostile is never touched');
+    assert.equal(hostile.has('door_guard'), true, 'the doorman keeps fighting');
+    t.rt.uninstall();
+
+    // an open case: nothing is calmed
+    const open = new Set(['ded_x']); const log = [];
+    const t2 = setup({ hostile: { isNPCHostile: (id) => open.has(id), isNPCKO: () => false, setNPCHostile: (id, v) => log.push([id, v]) } });
+    await settle();
+    window.eventDispatcher.emit('game_loaded', {});
+    assert.deepEqual(log, [], 'an open case leaves the fight alone');
+    t2.rt.uninstall();
+
+    // a reload of a closed case with no behaviour yet: the bare hostile system calms it
+    const t3 = setup({ bootstrap: { deductionCase: { closed: true } }, hostile: { isNPCHostile: (id) => open.has(id), isNPCKO: () => false, setNPCHostile: (id, v) => { log.push([id, v]); open.delete(id); } } });
+    await settle();
+    window.eventDispatcher.emit('game_loaded', {});
+    assert.deepEqual(log, [['ded_x', false]]);
+    t3.rt.uninstall();
+});
+
+// Live run 2, Part 4 step 1: a punched suspect is hostile in the hostile system only, so the behaviour's
+// own flag reads calm and its setHostile(false) is a no-op: the close must still calm the system
+test('close calms a suspect the behaviour thinks is calm (punched hostile: system only), through the hub close path too', async () => {
+    const hostile = new Set(['ded_x']);
+    const calls = [];
+    const sprite = { clearTint: () => calls.push('tint') };
+    const behaviors = { ded_x: { sprite, chasePath: [1], chasePathIndex: 1, setHostile: (v) => { calls.push(['behaviour', v]); } } };
+    const t = setup({ hostile: { isNPCHostile: (id) => hostile.has(id), isNPCKO: () => false, setNPCHostile: (id, v) => { calls.push([id, v, 'sys']); if (!v) hostile.delete(id); } } });
+    window.npcBehaviorManager = { getBehavior: (id) => behaviors[id] || null };
+    await settle();
+    const out = await t.rt.close({ source: 'ink' });
+    assert.equal(out.ok, true);
+    assert.equal(hostile.has('ded_x'), false, 'the system no longer has her hostile');
+    assert.deepEqual(calls.filter((c) => c[2] === 'sys'), [['ded_x', false, 'sys']]);
+    assert.deepEqual(behaviors.ded_x.chasePath, [], 'the chase is dropped');
+    assert.ok(calls.includes('tint'), 'the red tint goes');
     t.rt.uninstall();
 });
 
@@ -362,7 +460,7 @@ test('nudge: one toast when a suspect first becomes decidable, with the card how
     const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true } });
     // x_badge and x_debt decide Okafor on her card; Okafor's badge (count 1) clears Venn by the count
     earn(t, 'x_debt');
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card.", 'You have enough to decide about Ben Venn. Check the counts.']);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card against the profiles.", 'You have enough to decide about Ben Venn. Check the counts.']);
     assert.equal(t.toasts[0][2], 'Case file');
     assert.equal(t.g.deduction_decidable_ded_x, true);
     assert.equal(t.g['ded_nudged:ded_x'], true);
@@ -373,12 +471,12 @@ test('nudge: one toast when a suspect first becomes decidable, with the card how
     t.rt.uninstall();
 });
 
-test('nudge: the count how line, and the marked line when the suspect is already marked', () => {
+test('nudge: the count how line, and no marked line when the suspect is already marked (R3-1.4)', () => {
     const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true, 'ded_mark:ded_y': { mark: 'clear', because: [] } } });
     earn(t, 'x_debt');
     assert.deepEqual(t.toasts.map((x) => x[0]), [
-        "You have enough to decide about Ada Okafor. Check what's on their card.",
-        'You have enough to decide about Ben Venn. Check the counts. Check your mark against the profiles.'
+        "You have enough to decide about Ada Okafor. Check what's on their card against the profiles.",
+        'You have enough to decide about Ben Venn. Check the counts.'
     ]);
     assert.equal(t.g.deduction_decidable_ded_y, true);
     t.rt.uninstall();
@@ -416,7 +514,7 @@ test('nudge: with a chat open the global is written at once and only the toast w
     window.MinigameFramework.currentMinigame = null;
     window.eventDispatcher.emit('minigame_ended', { success: true });
     assert.equal(t.g['ded_nudged:ded_x'], true);
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card.", 'You have enough to decide about Ben Venn. Check the counts.']);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card against the profiles.", 'You have enough to decide about Ben Venn. Check the counts.']);
     window.eventDispatcher.emit('minigame_ended', { success: true });
     assert.equal(t.toasts.length, 2);
     t.rt.uninstall();
@@ -428,7 +526,7 @@ test('nudge: a reload with one "pending" shows it on game_loaded', async () => {
     assert.equal(t.toasts.length, 0);
     window.eventDispatcher.emit('game_loaded', {});
     await settle();
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card."]);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card against the profiles."]);
     assert.equal(t.g['ded_nudged:ded_x'], true);
     t.rt.uninstall();
 });
@@ -532,4 +630,44 @@ test('reconcile: a route answer whose case lists a newly earned cell with its en
     await settle();
     assert.equal(t.g.se_intel_y_badge, true);
     t.rt.uninstall();
+});
+
+test('reconcile: a fade the server accepted, then the cell earned by a route that skips the check, stays faded (EQ19 R2-1, R2-2)', async () => {
+    const t = setup({ globals: { se_intel_x_badge: true } });
+    t.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    assert.equal(t.rt.tamper(['x_badge', 'x_debt'], {}), 'x_debt');
+    t.stub.handle = () => ({ status: 200, body: { recorded: true, case: { earned: ['x_badge', 'x_debt'], fadedEarned: ['x_debt'] } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'board' });
+    await settle();
+    assert.equal(t.g.se_intel_x_debt, true, 'now held');
+    assert.equal(t.g.deduction_faded_x_debt, true, 'the server kept the fade: "(recovered)" stays');
+    assert.equal(t.g['ded_faded:x_debt'], true);
+    // the tamper is spent: a later answer that no longer lists it does not clear the (now server-sent) fade
+    t.stub.handle = () => ({ status: 200, body: { recorded: true, case: { earned: ['x_badge', 'x_debt'] } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'board' });
+    await settle();
+    assert.equal(t.g.deduction_faded_x_debt, true);
+    t.rt.uninstall();
+});
+
+test('reconcile: a fade this browser wrote on a cell the server had already earned is cleared when the answer says so (EQ19 R1 minor 1); a server-sent fade is left', async () => {
+    const t = setup({ globals: { se_intel_x_badge: true } });
+    t.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    assert.equal(t.rt.tamper(['x_badge', 'x_debt'], {}), 'x_debt');
+    assert.equal(t.g.deduction_faded_x_debt, true);
+    t.stub.handle = () => ({ status: 200, body: { recorded: true, case: { earned: ['x_badge', 'x_debt'] } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'board' });
+    await settle();
+    assert.equal(t.g.se_intel_x_debt, true, 'now held');
+    assert.equal(t.g.deduction_faded_x_debt, undefined, 'the fade is gone');
+    assert.equal(t.g['ded_faded:x_debt'], undefined);
+    t.rt.uninstall();
+    // a fade the server sent (present at boot) is not this browser's tamper: kept, shows "(recovered)"
+    const u = setup({ globals: { se_intel_x_badge: true, deduction_faded_x_debt: true, 'ded_faded:x_debt': true }, bootstrap: { deductionCase: { earned: ['x_badge', 'x_debt'] } } });
+    u.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.equal(u.g.se_intel_x_debt, true);
+    assert.equal(u.g.deduction_faded_x_debt, true);
+    u.rt.uninstall();
 });

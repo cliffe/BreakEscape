@@ -413,8 +413,8 @@ export class RFIDMinigame extends MinigameScene {
         // Opened from the inventory: there is no reader to present the card to. Say so,
         // rather than "Card Emulated" and closing with nothing unlocked.
         if (!this.isLockingAttempt) {
-            this._showDenial('No reader here', () => this.ui.showSavedCards(), 'no_reader',
-                `Use the cloner at a door's card reader to emulate ${savedCard.name || 'this card'}.`, 'notice');
+            this._showDenial('Hold it at a reader', () => this.ui.showSavedCards(), 'no_reader',
+                'Emulating needs a card reader. Walk up to a door\'s reader and emulate there.', 'notice');
             return;
         }
         // A cancelled card (left-card consequence, §3.3b): the clone no longer works,

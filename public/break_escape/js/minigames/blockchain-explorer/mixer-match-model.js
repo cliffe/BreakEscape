@@ -122,7 +122,7 @@ export function reusedSlot(deposits, matches) {
  * passes the rules, and they must share one slot. Returns a list of problems
  * (empty when the case is solvable one way only).
  */
-export function checkCase({ deposits, withdrawals, mixer }) {
+export function checkCase({ deposits, withdrawals, mixer, skipFinalTrace = false }) {
     const issues = [];
     const matches = {};
     for (const d of requiredDeposits(deposits)) {
@@ -130,7 +130,7 @@ export function checkCase({ deposits, withdrawals, mixer }) {
         if (c.length !== 1) issues.push(`deposit ${d.id}: ${c.length} withdrawals pass the rules (want 1)`);
         else matches[d.id] = c[0];
     }
-    if (!issues.length && reusedSlot(deposits, matches) === null) {
+    if (!skipFinalTrace && !issues.length && reusedSlot(deposits, matches) === null) {
         issues.push('the required deposits do not all land in one slot');
     }
     return issues;

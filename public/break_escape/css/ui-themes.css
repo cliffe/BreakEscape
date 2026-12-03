@@ -851,6 +851,10 @@
   color: var(--ui-text);
 }
 
+[data-ui-theme] #hud-info-label .hud-info-name {
+  color: var(--ui-accent);
+}
+
 /* Form controls inside themed windows */
 [data-ui-theme] .game-menu-panel select,
 [data-ui-theme] #music-widget-panel .mw-select,

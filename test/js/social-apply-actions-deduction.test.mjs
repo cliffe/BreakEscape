@@ -17,6 +17,7 @@ test.after(() => rmSync(dir, { recursive: true, force: true }));
 
 writeFileSync(join(dir, 'display-dashes.mjs'), 'export const displayDashes = s => s;\n');
 writeFileSync(join(dir, 'author-html.mjs'), 'export const authorHtml = s => s;\n');
+writeFileSync(join(dir, 'conditional-text.mjs'), 'export const resolveObjectField = (o, k) => o && o[k];\n');
 writeFileSync(join(dir, 'global-writer.mjs'), `export function writeGlobal(name, value, opts) {
     window.__writes.push({ name, value, opts });
     window.gameState.globalVariables[name] = value;
@@ -24,6 +25,10 @@ writeFileSync(join(dir, 'global-writer.mjs'), `export function writeGlobal(name,
 }\n`);
 writeFileSync(join(dir, 'social-intel.mjs'), `export function grantFact(id, opts) {
     window.__grants.push({ id, opts });
+    if (window.__pending && window.__pending.has(id)) { // a withheld cell: claimed, answers later
+        window.deductionRuntime.claimCell(id, { via: 'object', id: 'o1' }, opts);
+        return { granted: false, pending: true, id };
+    }
     const g = window.gameState.globalVariables;
     if (g['se_intel_' + id] === true) return { granted: false, id };
     g['se_intel_' + id] = true;
@@ -34,6 +39,7 @@ export const readyToastTitle = () => 'Ready to approach';\n`);
 writeFileSync(join(dir, 'apply-actions.mjs'), src
     .replace("'../utils/display-dashes.js'", "'./display-dashes.mjs'")
     .replace("'../utils/author-html.js'", "'./author-html.mjs'")
+    .replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
     .replace("'./global-writer.js'", "'./global-writer.mjs'")
     .replace("'./social-intel.js'", "'./social-intel.mjs'"));
 
@@ -87,7 +93,7 @@ test('one remove_item case, no new static import', () => {
     assert.equal(src.match(/case 'remove_item'/g).length, 1);
     const imports = src.match(/^import .*$/gm);
     assert.deepEqual(imports.map(l => l.match(/'([^']+)'/)[1]),
-        ['../utils/display-dashes.js', '../utils/author-html.js', './global-writer.js', './social-intel.js']);
+        ['../utils/display-dashes.js', '../utils/author-html.js', './global-writer.js', '../utils/conditional-text.js', './social-intel.js']);
 });
 
 test('remove_item is the existing action, keyed by item', () => {
@@ -180,12 +186,93 @@ test('grant_facts: no per-fact toast, one Case file toast counting new facts; no
     window.__ready = { c: ['t1'] };
     applyActions([{ type: 'grant_facts', facts: ['a', 'b', 'c'], place: 'the HR file' }], { source: 'object_interact', objectId: 'o1' });
     assert.deepEqual(window.__grants.map(g => g.id), ['a', 'b', 'c']);
-    assert.deepEqual(window.__grants[0].opts, { source: 'object_interact', objectId: 'o1', npcId: null });
+    const { batch: b1, ...plainOpts } = window.__grants[0].opts;
+    assert.deepEqual(plainOpts, { source: 'object_interact', objectId: 'o1', npcId: null });
+    assert.equal(typeof b1.flush, 'function', 'the batch rides on the grant (R2-1)');
     assert.deepEqual(toasts.map(t => [t.title, t.msg]), [['Case file', 'Noted: 2 clues from the HR file'], ['Ready to approach', 'ready:t1']]);
     reset();
     window.gameState.globalVariables.se_intel_a = true;
     applyActions([{ type: 'grant_facts', facts: ['a'], place: 'desk' }]);
     assert.equal(toasts.length, 0);
+});
+
+// R2-1: a withheld cell is claimed from the server and resolves later. The runtime holds the batch open
+// (batch.open) while the claim is out, grants the answer into it, and flushes as it settles: one toast.
+test('grant_facts: three withheld cells give one batch toast, after the last claim resolves', async () => {
+    reset();
+    const pendingIds = new Set(['w1', 'w2', 'w3']);
+    window.__pending = pendingIds;
+    const waiting = [];
+    window.deductionRuntime.claimCell = (id, claim, o) => {
+        o.batch.open += 1;
+        waiting.push(() => {
+            window.__pending.delete(id);
+            applyActions([{ type: 'grant_fact', fact: id }], { source: 'deduction_claim', batch: o.batch });
+            o.batch.open -= 1;
+            o.batch.flush();
+        });
+    };
+    applyActions([{ type: 'grant_facts', facts: ['w1', 'w2', 'w3'], place: 'the HR file' }], { source: 'object_interact', objectId: 'o1' });
+    assert.equal(toasts.length, 0, 'nothing shown while claims are out');
+    waiting[0](); waiting[1]();
+    assert.equal(toasts.length, 0, 'not before the last one');
+    waiting[2]();
+    assert.deepEqual(toasts.map(t => [t.title, t.msg]), [['Case file', 'Noted: 3 clues from the HR file']]);
+    delete window.__pending;
+});
+
+// PM-2: a claim that never answers must not hold the toast for ever. After the flush limit the batch shows
+// what it has; a claim that answers later toasts on its own.
+test('grant_facts: a claim that never settles is cut off by the flush timeout; a late answer toasts alone', async () => {
+    reset();
+    const { mock } = await import('node:test');
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        window.__pending = new Set(['w1']);
+        let late = null;
+        window.deductionRuntime.claimCell = (id, claim, o) => {
+            o.batch.open += 1;
+            late = () => {
+                window.__pending.delete(id);
+                applyActions([{ type: 'grant_fact', fact: id }], { source: 'deduction_claim', batch: o.batch });
+                o.batch.open -= 1; o.batch.flush();
+            };
+        };
+        applyActions([{ type: 'grant_facts', facts: ['held', 'w1'], place: 'desk' }], { source: 'object_interact', objectId: 'o1' });
+        assert.equal(toasts.length, 0, 'held while the claim is out');
+        mock.timers.tick(6500);
+        assert.deepEqual(toasts.map(t => t.msg), ['Noted: 1 clue from desk']);
+        late();
+        assert.deepEqual(toasts.map(t => t.msg), ['Noted: 1 clue from desk', 'L:w1'], 'the late cell toasts on its own');
+    } finally {
+        mock.timers.reset();
+        delete window.__pending;
+    }
+});
+
+test('grant_facts: a mix of a held fact and a withheld cell is still one toast', () => {
+    reset();
+    window.__pending = new Set(['w1']);
+    const waiting = [];
+    window.deductionRuntime.claimCell = (id, claim, o) => {
+        o.batch.open += 1;
+        waiting.push(() => {
+            window.__pending.delete(id);
+            applyActions([{ type: 'grant_fact', fact: id }], { source: 'deduction_claim', batch: o.batch });
+            o.batch.open -= 1; o.batch.flush();
+        });
+    };
+    applyActions([{ type: 'grant_facts', facts: ['held', 'w1'], place: 'desk' }], { source: 'object_interact', objectId: 'o1' });
+    assert.equal(toasts.length, 0);
+    waiting[0]();
+    assert.deepEqual(toasts.map(t => t.msg), ['Noted: 2 clues from desk']);
+    delete window.__pending;
+});
+
+test('a lone grant_fact is not in a batch: its own Noted toast', () => {
+    reset();
+    applyActions([{ type: 'grant_fact', fact: 'solo' }]);
+    assert.deepEqual(toasts.map(t => [t.title, t.msg]), [['Noted', 'L:solo']]);
 });
 
 test('grant_facts merges an entries map before it grants', () => {
@@ -218,7 +305,11 @@ test('route form: claimRoute gets the caller options unread and the number', () 
     reset();
     const o2 = { source: 'timer:t1' };
     applyActions([{ type: 'grant_facts', facts: ['plain_1'], place: 'desk', route: 0 }], o2);
-    assert.deepEqual(named('claimRoute'), [['claimRoute', o2, 0]]);
+    assert.equal(named('claimRoute').length, 1);
+    const { batch: b2, ...o2Seen } = named('claimRoute')[0][1];
+    assert.deepEqual(o2Seen, o2);
+    assert.equal(typeof b2.flush, 'function');
+    assert.equal(named('claimRoute')[0][2], 0);
     assert.deepEqual(window.__grants.map(g => g.id), ['plain_1']);
     assert.deepEqual(toasts.map(t => t.msg), ['Noted: 1 clue from desk']);
 });
@@ -296,4 +387,17 @@ test('confirm_action onConfirm runs with the caller options object, npcId includ
     assert.equal(window.__grants.length, 1);
     assert.deepEqual(window.__grants[0].opts, { source: 'ink', objectId: 'o1', npcId: 'ruth' });
     delete window.gameConfirm;
+});
+
+test('lose_ally with deferLeave: a caller that takes the walk-out keeps it back; global and text still apply at once', () => {
+    reset();
+    const asked = [];
+    applyActions([{ type: 'lose_ally', npc: 'ally_here', global: 'ally_lost', text: 'She has gone.' }], { deferLeave: (n) => { asked.push(n); return true; } });
+    assert.deepEqual(asked, ['ally_here']);
+    assert.equal(window.gameState.globalVariables.ally_lost, true);
+    assert.equal(toasts.at(-1).msg, 'She has gone.');
+    assert.equal(named('walkNPCOut').length, 0);
+    reset();
+    applyActions([{ type: 'lose_ally', npc: 'ally_here' }], { deferLeave: () => false });
+    assert.deepEqual(named('walkNPCOut'), [['walkNPCOut', 'ally_here', {}]]);
 });

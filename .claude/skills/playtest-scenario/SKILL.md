@@ -23,7 +23,7 @@ You start the run already knowing the solutions — the PINs, the codes, the fla
 
 **The rule: for each secret, go and get it in-game first, then use it.** Don't pretend you don't know it — knowing it is what lets you navigate efficiently and recognise the source when you find it. Aim to earn it.
 
-In m01 you know the IT room PIN is 2468. Rather than walking up and typing it, go to the reception desk phone, listen to Kevin's message, and *then* open the door with the PIN it gave you. The information you were handed becomes the thing you verify: the message exists, it is reachable before the door, it actually states the code, and the code it states is the one the door takes.
+Say a scenario's test fixture holds a locked door and you know its PIN. Rather than walking up and typing it, go to the place the clue is meant to be (a phone message, a note on a desk), and *then* open the door with the PIN it gave you. The information you were handed becomes the thing you verify: the message exists, it is reachable before the door, it actually states the code, and the code it states is the one the door takes.
 
 This is where most real scenario defects live — a clue in a container that can only be opened with the code the clue contains, a note that names the wrong value after an edit, an NPC who only gives up the key on a branch the player has no reason to pick, a password list behind a lock it was supposed to open. None of these show up in a run that already knows the answer, and none of them show up in the schema validator either.
 
@@ -33,10 +33,10 @@ Every report carries this table, above the step results. One row per secret the 
 
 | Secret                  | Value used | In-game source                                                      | Obtained at                                                      | Earned?                                     |
 | ----------------------- | ---------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------- |
-| Main Office Key         | (item)     | Sarah O'Brien, reception — dialogue reward                          | step 2                                                           | yes                                         |
-| IT room PIN             | `2468`     | Maintenance Checklist, main office desk                             | step 4                                                           | yes                                         |
-| Derek's safe PIN        | `1337`     | — never found a source in this run                                  | —                                                                | **no**                                      |
-| `shatter_server:flag_2` | `<flag:2>` | My Passwords list (storage safe) → SSH to 172.16.0.2 → VM challenge | password list at step 12; **VM work not possible in standalone** | **no — prerequisite held, flag not earned** |
+| Office Key              | (item)     | <NPC name>, <room> — dialogue reward                                | step 2                                                           | yes                                         |
+| Door PIN                | `<PIN>`    | <note name>, <room> desk                                            | step 4                                                           | yes                                         |
+| Safe PIN                | `<PIN>`    | — never found a source in this run                                  | —                                                                | **no**                                      |
+| `<server>:flag_2`       | `<flag:2>` | <password list item> (<container>) → SSH to <VM host> → VM challenge | password list at step 12; **VM work not possible in standalone** | **no — prerequisite held, flag not earned** |
 
 Columns:
 
@@ -45,7 +45,7 @@ Columns:
 - **Obtained at** — the step number in *this run* where you got it. Must be earlier than the step that used it.
 - **Earned?** — `yes` only if this run reached the source before using the value.
 
-**Flags get the full chain, not just the flag.** A flag's in-game prerequisite is whatever makes the VM work possible — for m01's SSH flags that is the "My Passwords" list in Derek's storage safe. Record whether the run obtained *that*, separately from whether the flag itself was earned. A run that found the password list has tested everything the game can be tested on in standalone; a run that submitted the same flag without it has not, and the two must not look alike in the table.
+**Flags get the full chain, not just the flag.** A flag's in-game prerequisite is whatever makes the VM work possible — for a mission's SSH flags that is the in-game list or note that gives the VM credentials; the walkthrough or orchestrator brief names it. Record whether the run obtained *that*, separately from whether the flag itself was earned. A run that found the password list has tested everything the game can be tested on in standalone; a run that submitted the same flag without it has not, and the two must not look alike in the table.
 
 **Rows marked `no` are the boundary of what the run proves.** State it in words underneath: those steps were exercised, not tested, and everything downstream of them is unproven. A run with no `no` rows is a genuine solvability pass.
 
@@ -74,7 +74,7 @@ Don't run every puzzle blind every time: one blind run after a puzzle changes is
   - the severity table (Step 5).
 - Subagents may be refused a Write: tell the tester to put the whole report in its final message if that happens, and save it to the scratchpad yourself for the fixer.
 
-**Flags never block a blind or regression run, but their in-game prerequisites still have to be earned.** Use the `session` policy (Step 4): the tester submits `<flag:N>` from the seeded flags when they reach a flag station, and marks the row "flag supplied". The flag value is outside the game; what the game controls is everything before it. In m01 the player must find Derek's "My Passwords" list before the SSH flags can be done at all, so the tester must find that list first. Submitting the flag without it tests nothing. In a blind run, record how the tester found each prerequisite, and how long it took. A missing or undiscoverable prerequisite is a real finding, not a flag problem.
+**Flags never block a blind or regression run, but their in-game prerequisites still have to be earned.** Use the `session` policy (Step 4): the tester submits `<flag:N>` from the seeded flags when they reach a flag station, and marks the row "flag supplied". The flag value is outside the game; what the game controls is everything before it. In VM missions the player must find the in-game credentials item before the SSH flags can be done at all, so the tester must find it first. Submitting the flag without it tests nothing. In a blind run, record how the tester found each prerequisite, and how long it took. A missing or undiscoverable prerequisite is a real finding, not a flag problem.
 
 **Flags are the case where earning may be impossible.** Standalone has no VMs, so a `<flag:N>` value cannot be earned by any route; mark those rows "no" and say the mission's solvability is unproven past that point. Where VMs do exist and the run is about solvability, use the `pause` policy and let a human do the VM work — that is the only way that row becomes a "yes".
 
@@ -135,6 +135,7 @@ Never reconstruct a trace from what you expected to happen. If a command was not
 - **Compare saved conversation state without the seed.** `storySeed` is random per run, so compare `storyState` hashes with the seed removed.
 - **A ring times out after 20 s.** A script that waits longer before clicking Answer finds no banner. Auto-click it from the page (a `setInterval` on the incoming-call Answer button) rather than polling from the shell.
 - **`bootstrap` can ring out an opening call.** It waits up to 20 s (`OPENING_WAIT_MS`) while an opening call is pending, which equals the ring timeout. If `.incoming-call` is showing, answer it yourself first.
+- **`bootstrap` leaves deduction and doom confirms alone (December 2026).** In a game where `window.deductionRuntime` or `window.doomBar` is installed, a blocking dialogue whose buttons are "Go below", "Not yet", "Fight", "Keep going", "End the mission" or "End now" is the player's decision, not something to clear: after a reload bootstrap used to press its first button ("Go below") and close a case nobody chose to close. It now stops and returns `settled:false, confirmPending:{text, buttons}`; answer it yourself with `dismiss` {"label": ...}. `{"cmd":"bootstrap","leaveConfirms":false}` restores the old first-button answer. The tutorial and resume overlays are handled as before, and in any other mission (no deduction runtime, no doom bar) bootstrap answers every dialogue as it always did, ending and resume confirms included.
 - **A keyless server runs a call to its end in about 2 s** (no TTS to wait for). To prove something "during a call", use a call that stops at a choice and check `phoneRinger.callActive()` when the event fires.
 - **`{"cmd":"sync"}` is not a command.** Run `await window.stateSync.sync()` in the page before a reload test; state syncs on a 30 s tick, and a reload sooner leans on the unload flush.
 - **`jq '.x // .'` treats `false` as missing**, so a `false` result prints the whole reply and `grep -q true` matches `"ok":true`. Use `jq -e` or compare to the literal.
@@ -307,8 +308,8 @@ Not every scenario has one (m01_first_contact does not). Fall back in this order
 
    | Step | Action                       | Result                                    |
    | ---- | ---------------------------- | ----------------------------------------- |
-   | 8    | Enter IT Room (PIN **2468**) | Task: Access IT Room ✓                    |
-   | 9    | Talk to Kevin Park           | Get **Lockpick Kit** + **Server Room Keycard** |
+   | 8    | Enter IT Room (PIN **<PIN>**) | Task: Access IT Room ✓                    |
+   | 9    | Talk to <NPC name>           | Get **<item>** + **<keycard>** |
    ```
 
    Parse `Step` → number, `Action` → what to do, `Result` → the assertion. Bolded values in the Action column are the literal inputs (PINs, codes). A `—` step number marks an *alternative* route, not a required one. Look for a "Puzzle Solutions Reference" section too — PINs, keys and codes collected in one place.
@@ -410,7 +411,7 @@ Speed changes pacing only. Waits stay deterministic in both, so `fast` is not le
 
 ### Locks and doors: `lock` and `enter`
 
-`{"cmd":"lock"}` solves the lock minigame that is currently open: it picks the key (add `"key":"Main Office"` to choose among several), clicks the keyhole, and waits for the unlock to finish. For PIN and password locks pass `{"cmd":"lock","code":"2468"}`; it handles both a typed field and a keypad that has to be tapped digit by digit. Do not click canvas coordinates by hand: the coordinates a lock reports are **centres**, reading them as top-left corners silently does nothing, and that mistake has cost a run. The reply's `ok` is the lock's own verdict (`result.success`), never what opened next: `chainedInto` only names the minigame that followed (a container after a solve, or after a lockout).
+`{"cmd":"lock"}` solves the lock minigame that is currently open: it picks the key (add `"key":"Main Office"` to choose among several), clicks the keyhole, and waits for the unlock to finish. For PIN and password locks pass `{"cmd":"lock","code":"<PIN>"}`; it handles both a typed field and a keypad that has to be tapped digit by digit. Do not click canvas coordinates by hand: the coordinates a lock reports are **centres**, reading them as top-left corners silently does nothing, and that mistake has cost a run. The reply's `ok` is the lock's own verdict (`result.success`), never what opened next: `chainedInto` only names the minigame that followed (a container after a solve, or after a lockout).
 
 Key locks record no success in their result, so with no own verdict `ok` falls back to the target's real locked state: it was locked when the command began, the pad has closed, a key was inserted (or the pad was in key or pick mode), and the target is now unlocked (`ok:true`, `via:"lockable-state"`). Still locked, or an unlock by a script while the pad is open, gives `ok:false`.
 
@@ -596,7 +597,7 @@ Missions like m02 include steps performed on a real VM (SSH in, exploit ProFTPD,
 | `skip`              | Mark **BLOCKED** and continue, so the rest of the path still gets exercised. Downstream steps gated on that flag are BLOCKED too — say so rather than reporting them as failures |
 | `stop`              | End the run there and report everything up to that point                                                                                                                         |
 
-Under `session` and `test-flags`, still go and get the flag's **in-game prerequisite** first — for m01, the "My Passwords" list in the storage safe. The flag value itself cannot be earned without a VM, but the route to it can, and the earned-secrets table must show which half the run covered.
+Under `session` and `test-flags`, still go and get the flag's **in-game prerequisite** first — the in-game item that gives the VM credentials (the brief names it). The flag value itself cannot be earned without a VM, but the route to it can, and the earned-secrets table must show which half the run covered.
 
 ### The two environments, one trace
 
@@ -703,6 +704,7 @@ has a verified end-to-end run. When something fails in another mission, ask
 whether the same shape of thing worked in m01 before concluding the scenario is
 at fault.
 
+- Orchestrators and regression testers only; a blind tester must not open these, they name m01's answers.
 - `tools/playtest/m01-baseline-report.md` — the run: 13 rooms, 9 containers,
   4 flags, 37 items, every secret earned in-game before use.
 - `tools/playtest/m01-baseline-session.jsonl` — its 947-command log. A worked
@@ -726,7 +728,7 @@ a full one. Sonnet for blind runs, struggling-player runs, dialogue playtests,
 and for checking any Haiku report of "stuck", "blocked" or "no command for
 this" before anyone treats it as a bug. Haiku follows a route well and reacts
 to `ok:false`, but it recovers badly from an unexpected state: in m01 it let
-`converse` take the fight option, lost, and missed that it could punch Derek;
+`converse` take the fight option, lost, and missed a non-dialogue option;
 in sis02 it called a reachable panel blocked. The previous Haiku failed five runs
 (not reacting to `ok:false`), so use 5.5 or later.
 

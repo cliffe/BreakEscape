@@ -70,7 +70,7 @@ function stubRuntime(globals, caseView = {}) {
         async retryCall() { rt.calls.push(['retryCall']); return { ok: true }; },
         async declineRetry() { rt.calls.push(['declineRetry']); return { ok: true }; },
         finishDebrief() { rt.calls.push(['finishDebrief']); return Promise.resolve(); },
-        getState() { return { case: caseView, truth: null, held: [], decidable: {} }; }
+        getState() { return { case: caseView, truth: null, held: [], decidable: {}, finishEnds: rt.finishEnds }; }
     };
     return rt;
 }
@@ -104,13 +104,14 @@ function revealed(k, outcomes, mutate) {
 }
 
 let current = null;
-async function open({ social, globals, caseView = {}, params = {} }) {
+async function open({ social, globals, caseView = {}, params = {}, finishEnds }) {
     current?.cleanup();
     document.body.innerHTML = '';
     document.head.innerHTML = '';
     window.gameState = { globalVariables: globals };
     window.gameScenario = { social };
     const rt = stubRuntime(globals, caseView);
+    rt.finishEnds = finishEnds;
     const container = document.createElement('div');
     document.body.appendChild(container);
     const scene = new IntelBoardMinigame(container, { mode: 'deduction', runtime: rt, ...params });
@@ -260,6 +261,11 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('tabindex'), '-1');
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').textContent, 'Cultist');
     assert.equal(card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick'), null);
+    assert.equal(scene.container.querySelector('.ded-extra'), null, 'no slot is reserved before a mark: nothing is in the card but the radios');
+    assert.equal(scene.container.querySelector('.ded-extra-reserved'), null);
+    const css = readFileSync(join(here, '../../public/break_escape/css/intel-board-deduction.css'), 'utf8');
+    assert.ok(!/ded-extra-reserved|--ded-parts-rows/.test(css), 'the stylesheet reserves no height for the picker');
+    assert.match(css, /\.ded-popover \{[^}]*position: absolute/, 'the popover is absolutely positioned');
 
     ctl(scene, 'mark-guilty', 'ded_a_okafor').click();
     await tick();
@@ -267,12 +273,30 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('aria-checked'), 'true');
     const picker = card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick');
     assert.equal(picker.getAttribute('role'), 'radiogroup');
-    assert.equal(scene.container.querySelector('.ded-intro'), null, 'the intro goes after the first mark');
+    assert.ok(picker.parentNode.matches('.ded-verdict-row > .ded-marks + .ded-extra.ded-popover'), 'the picker opens as a popover anchored to the verdict row, in DOM order after the verdict radios');
+    assert.equal(picker.parentNode.getAttribute('role'), 'group');
+    assert.equal(picker.parentNode.getAttribute('aria-label'), picker.getAttribute('aria-label'), 'the popover keeps the picker label');
+    assert.equal(document.activeElement, picker.querySelector('.ded-radio.is-on, .ded-radio'), 'focus moves into the popover');
+    // Esc closes it and returns focus to the verdict button, without closing the board
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert.equal(card(scene, 'ded_a_okafor').querySelector('.ded-popover'), null, 'Esc closes the popover');
+    assert.equal(document.activeElement, ctl(scene, 'mark-guilty', 'ded_a_okafor'), 'focus returns to the verdict button');
+    assert.ok(scene.container.querySelector('.ded-root'), 'the board stays open');
+    // a click on the chosen mark opens it again; a click outside closes it
+    ctl(scene, 'mark-guilty', 'ded_a_okafor').click();
+    await tick();
+    assert.ok(card(scene, 'ded_a_okafor').querySelector('.ded-popover .ded-profile-pick'), 'clicking the chosen mark reopens the popover');
+    scene.container.querySelector('.ded-title').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    assert.equal(card(scene, 'ded_a_okafor').querySelector('.ded-popover'), null, 'a click outside closes it');
+    ctl(scene, 'mark-guilty', 'ded_a_okafor').click();
+    await tick();
+    assert.ok(card(scene, 'ded_a_okafor').querySelector('.ded-popover'));
+    assert.ok(scene.container.querySelector('.ded-intro'), 'the intro stays after the first mark, so no row moves (it goes on the next visit)');
     ctl(scene, 'profile-courier', 'ded_a_okafor').click();
     await tick();
     assert.deepEqual(globals['ded_mark:ded_a_okafor'], { mark: 'guilty', profile: 'courier', because: [] });
     assert.match(scene.container.querySelector('.ded-live').textContent, /^Marked .+: Cultist \(Courier\)\.$/);
-    assert.ok(card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick + .ded-parts'), 'the chosen profile\'s parts, repeated unticked');
+    assert.ok(card(scene, 'ded_a_okafor').querySelector('.ded-popover .ded-profile-pick + .ded-parts'), 'the chosen profile\'s parts, repeated unticked, inside the popover');
 
     ctl(scene, 'mark-clear', 'ded_a_venn').click();
     await tick();
@@ -282,7 +306,7 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     await tick();
     const fs = card(scene, 'ded_a_okafor').querySelector('fieldset.ded-reasons');
     assert.ok(fs);
-    assert.equal(fs.querySelector('legend').textContent, 'What rules them out? (optional)');
+    assert.equal(fs.querySelector('legend').textContent, 'Which clues clear them? (optional: your debrief checks them)');
     const boxes = fs.querySelectorAll('input[type="checkbox"]');
     assert.equal(boxes.length, 2);
     boxes[0].checked = true;
@@ -302,7 +326,8 @@ test('the mark restores from its global after a reload; one profile skips the pi
     ctl(scene, 'mark-guilty', 'ded_b_lindqvist').click();
     await tick();
     assert.deepEqual(rt.calls.at(-1), ['setMark', 'ded_b_lindqvist', 'guilty', { profile: 'insider' }]);
-    assert.equal(scene.container.querySelector('.ded-live').textContent, 'Marked Erik Lindqvist: ENTROPY agent (Insider).');
+    // B's board cannot make the call (calls are reports), so the first note of the visit adds the pointer
+    assert.equal(scene.container.querySelector('.ded-live').textContent, 'Marked Erik Lindqvist: ENTROPY agent (Insider). Pencilled in: a note, not a call. To make a call, report them.');
 });
 
 test('keyboard: arrow keys move and select within the radio group; focus returns to the same control after the rebuild', async () => {
@@ -331,7 +356,7 @@ test('the one live region survives rebuilds and is cleared then set per message'
     ctl(scene, 'mark-clear', 'ded_b_morgan').click();
     await tick();
     assert.equal(scene.container.querySelector('[aria-live]'), live[0], 'the same node after a rebuild');
-    assert.equal(live[0].textContent, 'Marked Gwen Morgan: Not an agent.');
+    assert.equal(live[0].textContent, 'Marked Gwen Morgan: Not an agent. Pencilled in: a note, not a call. To make a call, report them.');
     ctl(scene, 'mark-undecided', 'ded_b_morgan').click();
     await tick();
     assert.equal(live[0].textContent, 'Marked Gwen Morgan: Undecided.');
@@ -343,7 +368,12 @@ test('the nudge and its how line only when on and decidable; "Verdict given" tex
     const nudges = card(scene, 'ded_b_okoro').querySelectorAll('.ded-nudge');
     assert.equal(nudges.length, 2);
     assert.equal(nudges[0].textContent, 'You have enough to decide about Ngozi Okoro.');
-    assert.match(nudges[1].textContent, /^Check (the counts|what's on their card)\.$/);
+    assert.match(nudges[1].textContent, /^Check (the counts(: .+)?|what's on their card against the profiles|how many there are)\.$/);
+    // R3-1.4: the nudge lines sit above the clue slots, and outside the marks row
+    const kids = [...card(scene, 'ded_b_okoro').children];
+    const firstNudge = kids.findIndex((k) => k.classList.contains('ded-nudge'));
+    const firstSlot = kids.findIndex((k) => k.classList.contains('ded-slot'));
+    assert.ok(firstNudge >= 0 && firstSlot > firstNudge, 'nudge above the clues');
     const off = pub('B', ALL('B'), (s) => { s.deduction.nudge = false; });
     ({ scene } = await open(off));
     assert.equal(scene.container.querySelectorAll('.ded-nudge').length, 0);
@@ -450,6 +480,17 @@ test('showView switches between the three views; the retry panel names nobody an
     assert.equal(scene.showView('nonsense'), false);
 });
 
+// BF-E2 R1 m4: the sticky intro is for an open board only
+test('the intro line is not kept once the case has closed', async () => {
+    const { social, globals } = pub('B', ['b_okoro_access']);
+    const cv = { verdicts: {} };
+    const { scene } = await open({ social, globals, caseView: cv });
+    assert.ok(scene.container.querySelector('.ded-intro'), 'open board: the intro shows');
+    cv.closed = true; cv.disclosed = false;
+    scene.showView('board');
+    assert.equal(scene.container.querySelector('.ded-intro'), null, 'closed board: no "Mark everyone" intro');
+});
+
 test('"View the debrief" is absent while a retry is due', async () => {
     const { social, globals } = pub('B', ALL('B'));
     const { scene } = await open({ social, globals, caseView: { closed: true, retry: 'due' }, params: { view: 'board' } });
@@ -498,9 +539,49 @@ test('the debrief: cards with Why lines, notes under the outcome words, Finish; 
     again.scene.closeButton.click();
     assert.equal(ended.length, 1);
     assert.equal(again.rt.calls.filter((c) => c[0] === 'finishDebrief').length, 1, 'the × acts as Finish');
+    // R1-F1: no line while finishEnds is unknown; a line under Finish once it is known
+    assert.equal(again.scene.container.querySelector('.ded-finish-line'), null);
+    const known = await open({ ...r, caseView: cv, finishEnds: false });
+    assert.equal(known.scene.container.querySelector('.ded-finish-line').textContent, 'Finish closes the case file. The mission goes on.');
+    assert.equal(known.scene.container.querySelector('.ded-finish-line').nextElementSibling, ctl(known.scene, 'finish'), 'the line sits right above Finish');
+    const ends = await open({ ...r, caseView: cv, finishEnds: true });
+    assert.equal(ends.scene.container.querySelector('.ded-finish-line').textContent, 'Finish ends the mission.');
     const third = await open({ ...r, caseView: cv });
     ctl(third.scene, 'finish').click();
     assert.equal(third.rt.calls.filter((c) => c[0] === 'finishDebrief').length, 1);
+});
+
+// F-093: every way of leaving the debrief runs the full Finish, exactly once.
+test('the debrief: every dismissal route runs Finish once (F-093)', async () => {
+    const r = revealed('B', { ded_b_okoro: 'right_guilty', ded_b_lindqvist: 'wrong_guilty', ded_b_haddad: 'right_clear', ded_b_morgan: 'right_clear' });
+    const cv = { closed: true, disclosed: true, retry: 'used', verdicts: { ded_b_okoro: { value: 'guilty', kind: 'final' } } };
+    const finishes = (rt) => rt.calls.filter((c) => c[0] === 'finishDebrief').length;
+    const routes = {
+        'Escape (document keydown)': (scene) => esc(),
+        'Escape then Escape again': (scene) => { esc(); esc(); },
+        'the x button': (scene) => scene.closeButton.click(),
+        'Enter on the focused Finish button': (scene) => {
+            const f = ctl(scene, 'finish');
+            f.focus();
+            f.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            f.click();   // a browser turns Enter on a button into this click
+        },
+        'the base close (closeByPlayer, as the framework Esc handler does)': (scene) => scene.closeByPlayer(),
+        'a forced close (complete(false), a hit or a displacing minigame)': (scene) => scene.complete(false),
+        'a harness dismiss that goes straight to cleanup': (scene) => scene.cleanup()
+    };
+    for (const [name, go] of Object.entries(routes)) {
+        const { scene, rt } = await open({ ...r, caseView: cv });
+        assert.equal(scene.getTestState().board.deduction.view, 'debrief', name);
+        go(scene);
+        scene.cleanup();   // the framework runs cleanup after any close; it must not run Finish twice
+        assert.equal(finishes(rt), 1, `${name}: finishDebrief ran exactly once`);
+    }
+    // not in the debrief: leaving the board runs no Finish
+    const { social, globals } = pub('B', ['b_okoro_access']);
+    const b = await open({ social, globals });
+    b.scene.cleanup();
+    assert.equal(finishes(b.rt), 0, 'the plain board never runs Finish on leaving');
 });
 
 test('getTestState().board.deduction carries every §6.8 key and no truth before disclosure', async () => {
@@ -576,4 +657,186 @@ test('the deduction stylesheet link carries window.breakEscapeConfig.assetsVersi
         await open({ social, globals });
         assert.equal(document.getElementById('intel-board-deduction-css').getAttribute('href'), '/break_escape/css/intel-board-deduction.css?v=abc123');
     } finally { delete window.breakEscapeConfig; }
+});
+
+// ---------------------------------------------------------------- notes mode (blind playtests, P10-BL)
+
+test('notes mode renders: the notes line, a pencil and "Your note:" before each suspect\'s marks, the notes look', async () => {
+    const { scene } = await open(pub('A'));
+    const line = scene.container.querySelector('.ded-notes');
+    assert.ok(line, 'the notes line');
+    assert.equal(line.textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+    assert.ok(line.querySelector('img.ded-icon[src$="pencil.png"]'));
+    // above the cards, not inside one
+    assert.equal(line.nextElementSibling.className, 'ded-cards');
+    for (const s of FX.A.deduction.suspects) {
+        const c = card(scene, s);
+        assert.equal(c.querySelector('.ded-notes-label').textContent, 'Your note:');
+        const group = c.querySelector('.ded-marks');
+        assert.ok(group.classList.contains('ded-marks-notes'));
+        assert.match(group.getAttribute('aria-label'), /: Your note:$/);
+    }
+    const st = scene.getTestState().board.deduction;
+    assert.equal(st.notesMode, true);
+    assert.equal(st.notesLine, line.textContent);
+});
+
+test('notes mode: after a mark, with no call made, the banner says so in place and the live region reads it once', async () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    try {
+        const { scene } = await open(pub('A'));
+        const [s1, s2] = FX.A.deduction.suspects;
+        const banner = () => scene.container.querySelector('.ded-notes');
+        assert.equal(banner().dataset.marked, 'false');
+        const cardsIndex = () => { const c = scene.container.querySelector('.ded-cards'); return [...c.parentNode.children].indexOf(c); };
+        const at = cardsIndex();
+        ctl(scene, 'mark-guilty', s1).click();
+        await tick(); await tick();
+        assert.equal(banner().textContent, 'Pencilled in: a note, not a call. To name a cultist, accuse them to their face.');
+        assert.equal(banner().dataset.marked, 'true');
+        assert.equal(cardsIndex(), at, 'the banner is swapped, not added: the cards keep their place');
+        assert.match(scene.getTestState().board.deduction.live, /Pencilled in: a note, not a call\./);
+        assert.equal(alerts.length, 0, 'no toast: it would sit behind the board');
+        ctl(scene, 'mark-clear', s2).click();
+        await tick(); await tick();
+        assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/, 'read out once a visit');
+        assert.match(banner().textContent, /^Pencilled in/);
+        // back to nothing marked: the plain notes line
+        ctl(scene, 'mark-undecided', s1).click(); await tick(); await tick();
+        ctl(scene, 'mark-undecided', s2).click(); await tick(); await tick();
+        assert.equal(banner().textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+    } finally { delete window.gameAlert; }
+});
+
+test('notes mode: no pointer once a call has been made, and none for an Undecided mark', async () => {
+    const [s1, s2] = FX.A.deduction.suspects;
+    const { scene } = await open({ ...pub('A'), caseView: { verdicts: { [s2]: { value: 'guilty', kind: 'accuse' } } } });
+    ctl(scene, 'mark-clear', s1).click();
+    await tick(); await tick();
+    assert.equal(scene.container.querySelector('.ded-notes').textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+    assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/);
+});
+
+test('the board that makes the call (allowSubmit, final): verdict marks, no notes line, no pointer', async () => {
+    {
+        const { scene } = await open({ ...pub('B', [], finalB), params: { allowSubmit: true } });
+        assert.ok(ctl(scene, 'make-call'));
+        assert.equal(scene.container.querySelector('.ded-notes'), null);
+        assert.equal(scene.container.querySelector('.ded-notes-label'), null);
+        assert.equal(scene.container.querySelector('.ded-marks-notes'), null);
+        assert.equal(scene.container.querySelector('.ded-intro').textContent, S0.boardIntro);
+        const s1 = FX.B.deduction.suspects[0];
+        ctl(scene, 'mark-clear', s1).click();
+        await tick(); await tick();
+        assert.equal(scene.container.querySelector('.ded-notes'), null);
+        assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/);
+        assert.equal(scene.getTestState().board.deduction.notesMode, false);
+    }
+});
+
+test('the same final-call case opened without allowSubmit is notes: the call comes later', async () => {
+    const { scene } = await open(pub('B', [], finalB));
+    assert.equal(scene.container.querySelector('.ded-notes').textContent, 'Your marks are notes, not calls. The call comes later, naming everyone at once.');
+    assert.equal(scene.container.querySelector('.ded-intro').textContent, 'Check each suspect against what to look for.');
+});
+
+// ---------------------------------------------------------------- popover review (PV-1, PV-2, PV-3, focus-out)
+
+const VIEW = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-view.js')));
+const openClear = async () => {
+    const { social, globals } = pub('A', ['a_okafor_carry_1', 'a_okafor_want']);
+    const r = await open({ social, globals });
+    ctl(r.scene, 'mark-clear', 'ded_a_okafor').click();
+    await tick();
+    return r;
+};
+const rect = (top, bottom) => ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top });
+
+test('PV-1: one Esc closes the clear-reasons popover with a checkbox focused, and focus returns to the mark', async () => {
+    const { scene } = await openClear();
+    const box = card(scene, 'ded_a_okafor').querySelector('.ded-popover input[type="checkbox"]');
+    assert.ok(box);
+    box.focus();
+    assert.equal(document.activeElement, box, 'a reason checkbox has focus');
+    ended.length = 0;
+    esc();
+    assert.equal(card(scene, 'ded_a_okafor').querySelector('.ded-popover'), null, 'the first Esc closes the popover (the overlay does not blur first)');
+    assert.equal(document.activeElement, ctl(scene, 'mark-clear', 'ded_a_okafor'), 'focus returns to the mark');
+    assert.equal(ended.length, 0, 'the board stays open');
+});
+
+test('PV-2: scroll is kept across re-renders of the same view, and each view keeps its own position', async () => {
+    const { social, globals } = pub('A', ['a_okafor_carry_1']);
+    const { scene } = await open({ social, globals });
+    const body = scene.container.querySelector('.ded-body');
+    assert.equal(scene.getTestState().board.deduction.view, 'board');
+    body.scrollTop = 300;
+    scene._deduction.render();
+    assert.equal(body.scrollTop, 300, 'a re-render of the same view keeps the offset');
+    scene.showView('debrief');
+    assert.equal(body.scrollTop, 0, 'the debrief starts at the top, not at the board\'s offset');
+    body.scrollTop = 40;
+    scene.showView('board');
+    assert.equal(body.scrollTop, 300, 'back on the board: its own saved position');
+    scene.showView('debrief');
+    assert.equal(body.scrollTop, 40, 'and the debrief its own');
+});
+
+test('PV-3: the clear popover opens below and is capped, so the clues above stay visible; it flips only with no usable room below', async () => {
+    const { scene } = await openClear();
+    const body = scene.container.querySelector('.ded-body');
+    const box = card(scene, 'ded_a_okafor').querySelector('.ded-popover');
+    assert.equal(box.dataset.kind, 'clear');
+    const row = box.parentNode;
+    Object.defineProperty(window, 'innerHeight', { value: 700, configurable: true });
+    Object.defineProperty(box, 'scrollHeight', { value: 150, configurable: true });
+    body.getBoundingClientRect = () => rect(0, 700);
+    // 120 px below the row, 400 above: the old rule flipped up over the clues; now capped below
+    row.getBoundingClientRect = () => rect(540, 580);
+    VIEW.settlePopover(body);
+    assert.ok(!box.classList.contains('ded-popover-up'), 'not flipped up over the clues');
+    assert.equal(box.style.maxHeight, '116px', 'capped to the room below');
+    // 30 px below, room above: flips, whole
+    row.getBoundingClientRect = () => rect(640, 670);
+    VIEW.settlePopover(body);
+    assert.ok(box.classList.contains('ded-popover-up'), 'flips only when below is unusable and it fits above');
+    // 30 px below and only 100 above: stays below, capped to the 88 px floor
+    row.getBoundingClientRect = () => rect(100, 670);
+    row.getBoundingClientRect = () => rect(100, 670);
+    body.getBoundingClientRect = () => rect(0, 700);
+    Object.defineProperty(box, 'scrollHeight', { value: 700, configurable: true });
+    VIEW.settlePopover(body);
+    assert.ok(!box.classList.contains('ded-popover-up'));
+});
+
+test('the popover closes on focus-out of its row, not on a focus loss with no target', async () => {
+    const { scene } = await openClear();
+    const sel = () => card(scene, 'ded_a_okafor').querySelector('.ded-popover');
+    sel().querySelector('input').focus();
+    sel().querySelector('input').blur();
+    assert.ok(sel(), 'blur to nowhere (a re-render) leaves it open');
+    ctl(scene, 'mark-clear', 'ded_a_okafor').focus();
+    assert.ok(sel(), 'moving to the mark inside the row keeps it open');
+    ctl(scene, 'mark-undecided', 'ded_a_venn').focus();
+    assert.equal(sel(), null, 'Tab to another card closes it');
+});
+
+test('R3-E1: the grid counts view draws rows with pips and names; the summary nudge sits above the cards', async () => {
+    const held = ['b_okoro_grievance', 'b_lindqvist_grievance', 'b_haddad_grievance', 'b_morgan_grievance', 'b_haddad_access', 'b_morgan_access'];
+    const { social, globals } = pub('B', held, (s) => { s.deduction.countsView = 'grid'; s.deduction.nudge = 'summary'; });
+    window.innerWidth = 1024;
+    const { scene } = await open({ social, globals });
+    const det = scene.container.querySelector('details.ded-counts');
+    assert.match(det.textContent, /How many of each/);
+    assert.ok(det.querySelectorAll('.ded-count-row').length > 0);
+    assert.ok(det.querySelector('.ded-pip'));
+    assert.equal(det.querySelector('.ded-remaining'), null, 'no "Still hidden here" line in grid mode');
+    assert.doesNotMatch(det.textContent, /Still hidden|Not yet found/);
+    const line = scene.container.querySelector('.ded-nudge-summary');
+    assert.ok(line, 'the summary line is drawn');
+    assert.match(line.textContent, /^You could settle \d+ more of them now\.$/);
+    assert.equal(scene.container.querySelectorAll('.ded-nudge').length, 0, 'no per-card nudge');
+    assert.ok(line.compareDocumentPosition(scene.container.querySelector('.ded-cards')) & 4, 'above the cards');
+    assert.doesNotMatch(text(scene), /enough to decide about/);
 });

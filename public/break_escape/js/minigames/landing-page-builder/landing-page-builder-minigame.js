@@ -40,7 +40,7 @@ import {
 } from './landing-page-model.js';
 import { buildSuspectPage } from './landing-page-inspect.js';
 import { captureList, capturesReveal } from '../../systems/captures.js';
-import { buildCaptureRow, captureBannerText, applyCaptureSecrets, watchCaptureSecrets } from '../capture-log/capture-rows.js';
+import { buildCaptureRow, captureBannerText, applyCaptureSecrets, watchCaptureSecrets, credentialsFirst, attachMoreBelow } from '../capture-log/capture-rows.js';
 import { buildStepItems, applyStepStates } from '../helpers/step-stepper.js';
 
 export const PAGES_KEY = 'se_landing_pages';
@@ -440,7 +440,8 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
     /** The captures view (view:'captures'): role-only rows from se_captures. Reads only; writes nothing. */
     _buildCaptures() {
         const reveal = capturesReveal(this.social);
-        const entries = captureList(this.globals);
+        // Credentials (short, actionable) before footholds (long findings), oldest first within each
+        const entries = credentialsFirst(captureList(this.globals));
         const close = this.buildCloseControl();
         const head = h('header', { class: 'lpb-head' },
             h('h2', { class: 'lpb-title', text: 'Captures' }),
@@ -452,8 +453,12 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         }
         this._secretRows = [];
         for (const entry of entries) list.appendChild(this._captureRow(entry));
-        this.root = h('div', { class: 'lpb-root lpb-captures', tabindex: '-1' }, head, banner, list);
+        // "More below" cue and themed scrollbar while the rows run past the list's bottom edge
+        const { cue, update: updateCue } = attachMoreBelow(list);
+        this._updateCapturesCue = updateCue;
+        this.root = h('div', { class: 'lpb-root lpb-captures', tabindex: '-1' }, head, banner, list, cue);
         this.gameContainer.appendChild(this.root);
+        updateCue();
 
         // The real secret is not in the bootstrap; fetch it for the earned captures (reveal labs
         // only, and only when there is a credential row to fill). Masks stay if the fetch fails.
@@ -473,6 +478,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         if (!secrets || typeof secrets !== 'object') return;
         this._capturedSecrets = secrets;
         applyCaptureSecrets(this._secretRows, secrets);
+        this._updateCapturesCue?.();
     }
 
     /** Fetch the authored secret for each earned credential capture and reveal it (capture-rows.js); rows read Loading... until then. */
@@ -480,7 +486,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         await watchCaptureSecrets(this._secretRows, {
             retryMs: LandingPageBuilderMinigame.secretRetryMs,
             alive: () => this._capturesView && !!this.root?.isConnected,
-            onSecrets: (secrets) => { this._capturedSecrets = secrets; }
+            onSecrets: (secrets) => { this._capturedSecrets = secrets; this._updateCapturesCue?.(); }
         });
     }
 

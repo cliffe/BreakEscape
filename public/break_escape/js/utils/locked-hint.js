@@ -25,6 +25,28 @@ export function appendLockedHint(base, lockable) {
     return hint ? `${String(base).replace(/[.\s]+$/, '')}. ${hint}` : base;
 }
 
+/**
+ * The generic line for a card-reader door the player cannot open yet: it says a copy of a
+ * badge works at the reader as well as the badge itself, and names no card, person or
+ * place. A door's own `lockedHint` replaces it, so a scenario can word it its own way.
+ */
+export const RFID_READER_CUE = 'The right badge opens this reader, and so would a copy of one.';
+
+/** The cue (or the door's own lockedHint) to follow a card-reader refusal line. */
+export function rfidReaderCue(lockable) {
+    return getLockedHint(lockable) || RFID_READER_CUE;
+}
+
+/** `base` with the card-reader cue after it: appendLockedHint with a generic default. */
+export function appendRfidReaderCue(base, lockable) {
+    return `${String(base).replace(/[.\s]+$/, '')}. ${rfidReaderCue(lockable)}`;
+}
+
+/** Toast time for a card-reader refusal: by the length of `base` plus the cue. */
+export function rfidReaderCueDuration(lockable, plainMs, base) {
+    return Math.max(Number(plainMs) || 0, hintToastMs(`${base ?? ''} ${rfidReaderCue(lockable)}`));
+}
+
 // A toast that carries a hint lasts by length, so a sentence or two of teaching can be
 // read: 300 ms per word, at least 6 s and at most 12 s. One rule for every hint toast:
 // the locked hints here (every lock type, the key lock and its wrong-key lines included)

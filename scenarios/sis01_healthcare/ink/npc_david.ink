@@ -330,7 +330,7 @@ David Osei: We're isolated. That stops the spread. It doesn't make HC-001 true.
     -> hub
 }
 David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim that should have stopped them.
-+ [Tell me about HC-003.]
++ [Tell me about the drug library safety claim, HC-003.]
     -> safety_case_hc003
 + [I'm on it.]
     -> hub
@@ -359,9 +359,9 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
         David Osei: Form's yours. More?
     - hc001_assessed and not hc001_prompted:
         ~ hc001_prompted = true
-        David Osei: HC-001, or the form?
+        David Osei: More on the network safety claim, or your sign-off form?
     - hc001_assessed:
-        David Osei: Which first?
+        David Osei: Questions on the claim, or the sign-off form?
     - topic_dual_auth:
         David Osei: Dual sign-off, two names. What else?
     - else:
@@ -372,11 +372,11 @@ David Osei: Now the drug library. If anyone's touched it, HC-003 is the claim th
     -> safety_case_hc003
 + {hc001_assessed and not gave_clinical_code} [I need your clinical sign-off.]
     -> give_clinical_code
-+ {not hc001_assessed} [Walk me through HC-001.]
++ {not hc001_assessed} [Take me through the network safety claim, HC-001.]
     -> safety_case_hc001
-+ {not hc003_assessed and not drug_library_compromised} [What does HC-003 say?]
++ {not hc003_assessed and not drug_library_compromised} [What does the drug library safety claim, HC-003, say?]
     -> safety_case_hc003
-+ {hc001_assessed and (not asked_register or not asked_vendor)} [Back to HC-001 for a minute.]
++ {hc001_assessed and (not asked_register or not asked_vendor)} [Back to the network safety claim, HC-001, for a minute.]
     -> hc001_questions
 + {drug_library_compromised and not drug_library_restored and helen_tamper_view_heard and not asked_helen_view} [Helen says every hour on paper is a risk too.]
     -> hc003_questions

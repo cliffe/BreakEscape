@@ -45,6 +45,7 @@ VAR hub_quiet = false
 VAR amy_noted = false
 VAR asked_candour = false
 VAR told_rate = false
+VAR told_first = false
 
 // ===========================================
 // TIMED OPENING CUTSCENE (called by timedConversation)
@@ -350,7 +351,7 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
 + {not topic_network} [Is anything else affected?]
     ~ topic_network = true
     Sarah Mitchell: The ward PC can't reach the EHR, so drug charts and allergies are on paper. The printer's gone too. Printouts would be Dr Hartley's call.
-    Sarah Mitchell: It's spreading, or it was always bigger than this room.
+    Sarah Mitchell: I'd not be surprised if it's hit more than just Ward 7.
     -> hub
 + {not topic_pumps} [What about the infusion pumps?]
     ~ topic_pumps = true
@@ -361,6 +362,8 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
 // stays, and the answer follows where the player has got to.
 + {not network_isolated} [What should I do first?]
     {
+    - told_first:
+        Sarah Mitchell: Same as I said. Ravi's in the IT office. Come back the moment anything changes.
     - not bed4_raised and not bed4_escalated and not patient_bed4_deceased:
         Sarah Mitchell: Look at Bed 4's monitor, then come back to me. The paper drug charts are in my desk drawer.
         Sarah Mitchell: After that, Ravi's in the IT office. Your pass opens the door.
@@ -369,9 +372,10 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     - else:
         Sarah Mitchell: Ravi's in the IT office, and the incident room's through the back of his. Your pass opens the door.
     }
-    {not pump_dose_correct and not pump_dose_error and not patient_bed2_deceased:
+    {not told_first and not pump_dose_correct and not pump_dose_error and not patient_bed2_deceased:
         Sarah Mitchell: And Ms Okafor's bag runs out at quarter to eight. Her chart's in my drawer.
     }
+    ~ told_first = true
     -> hub
 + {network_isolated} [What's left to do?]
     Sarah Mitchell: Up there? Ask Helen. Down here, we're on paper and managing. Tell me before anything else changes.

@@ -79,3 +79,6 @@ tools/playtest/**/*.png
 
 # Per-machine cleanup settings (tools/clean.conf.example)
 /tools/clean.local.conf
+
+# eh_lodge: a bare `bin/inklecate x.ink` writes x.ink.json beside the committed x.json (scripts/compile-ink.sh makes the .json)
+scenarios/eh_lodge/ink/*.ink.json

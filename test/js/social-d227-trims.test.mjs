@@ -106,11 +106,15 @@ test('A3: Trust locks at once with no sheet; a risky let-in reads "What gave the
     assert.deepEqual(a.flags, []);
     assert.equal(a.sheetless, true);
     assert.notEqual(a.unflagged, true, 'no unflagged nudge');
-    const rows = flagRows(s, 'phish_mail').filter((r) => r.word);
-    assert.ok(rows.length >= 2, 'the tells are listed');
-    for (const r of rows) assert.equal(r.word, 'What gave them away:');
-    assert.ok(rows.every((r) => /tri-flag-gave/.test(r.cls)));
-    assert.ok(!rows.some((r) => r.word === 'Missed:'));
+    const all = flagRows(s, 'phish_mail').filter((r) => /tri-flag-gave/.test(r.cls));
+    assert.ok(all.length >= 2, 'the tells are listed');
+    // m-11: the heading is printed once, on the first row; the rest carry the text alone
+    const rows = all.filter((r) => r.word);
+    assert.equal(rows.length, 1, 'heading printed once');
+    assert.equal(rows[0].word, 'What gave them away:');
+    assert.ok(all[0].word, 'on the first row');
+    assert.ok(all.slice(1).every((r) => !r.word && r.text));
+    assert.ok(!flagRows(s, 'phish_mail').some((r) => r.word === 'Missed:'));
     const per = s._scoreOne(s.messages.find((m) => m.id === 'phish_mail'));
     assert.equal(per.flagPoints, 0, 'no tell points for a let-in');
 });
@@ -296,8 +300,10 @@ test('A3: the folded debrief names the tells of a let-in risky item "What gave t
         return [...c.querySelectorAll('[data-message-id="phish_mail"] .aw-flag-word')].map((e) => e.textContent.trim());
     };
     const folded = words({ folded: true, bandHeadline: 'x' });
-    assert.ok(folded.length >= 2);
-    assert.ok(folded.every((w) => w === 'What gave them away:'), folded.join('|'));
+    // m-11: the heading appears once per card, not once per tell
+    assert.deepEqual(folded, ['What gave them away:'], folded.join('|'));
+    const rowCount = (() => { const c = document.createElement('div'); renderDebrief(c, { result, set, folded: true, bandHeadline: 'x' }); return c.querySelectorAll('[data-message-id="phish_mail"] li.aw-flag-missed').length; })();
+    assert.ok(rowCount >= 2, 'several tells, one heading');
     // a reported (ticked) round has no sheetless flag: stays "Look for:"
     const rep = open(set, TRIMS);
     click($(rep, '.tri-start'));

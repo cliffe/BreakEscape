@@ -37,6 +37,7 @@ VAR player_aborted_attack = false
 VAR player_launched_attack = false
 VAR ready_for_debrief = false
 VAR m01_debrief_offered = false
+VAR m01_abort_call_done = false
 
 // Closing debrief variables
 VAR final_choice = ""
@@ -140,6 +141,7 @@ So, quiet, deniable. Message me the moment you're stuck and I'll walk you throug
 === after_abort ===
 // lint: call-knot
 #speaker:agent_0x99
+#set_global:m01_abort_call_done:true
 
 Stay put. I'm sending a team to collect Derek and the servers.
 

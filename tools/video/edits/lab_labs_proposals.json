@@ -1,0 +1,300 @@
+{
+ "mission": "lab_physical_pentest",
+ "fps": 30,
+ "music": {
+  "track": "SpyAction/Cold Bond Circuit.mp3",
+  "analysis": "cold_bond_circuit.json",
+  "start": 17.56,
+  "length": 12.0333,
+  "gain_db": 0,
+  "fade_in": 0,
+  "fade_out": 0.5,
+  "alternatives": [
+   "SpyAction/Midnight Trigger.mp3 (114.69 BPM)",
+   "Noir/Shadow In E Minor.mp3 (not analysed)"
+  ]
+ },
+ "beat": {
+  "bpm": 85.98,
+  "period": 0.6978,
+  "offset": 0,
+  "note": "window start 17.56 s is a bar start of the analysis (beat 0.115 + 25 x 0.6978); shots are fitted in whole frames near beats, snap is off"
+ },
+ "duck": {
+  "db": -10,
+  "attack": 0.12,
+  "release": 0.3
+ },
+ "audio": {
+  "fade_ms": 8,
+  "target_lufs": -14,
+  "true_peak": -1.5
+ },
+ "spoiler_rules": [
+  "no full codes, PINs or passwords",
+  "no captures tablet",
+  "no debrief"
+ ],
+ "aspects": {
+  "16:9": [
+   1920,
+   1080
+  ],
+  "9:16": [
+   1080,
+   1920
+  ],
+  "1:1": [
+   1080,
+   1080
+  ]
+ },
+ "source_size": [
+  1920,
+  1080
+ ],
+ "effects": {
+  "cardJoin": "glitch"
+ },
+ "id": "lab_labs_proposals",
+ "title": "Labs card skin and close proposals (stills only)",
+ "status": "proposal scratch edit for stills and a close preview; not a trailer",
+ "length": 12.0333,
+ "shots": [
+  {
+   "id": "title_house",
+   "type": "card",
+   "duration": 1.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "text": [
+    "Physical",
+    "Pen Testing"
+   ],
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "card skin proposal"
+   }
+  },
+  {
+   "id": "title_plate",
+   "type": "card",
+   "duration": 1.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "text": [
+    "Physical",
+    "Pen Testing"
+   ],
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "card skin proposal"
+   },
+   "style": "labs",
+   "skin": "plate"
+  },
+  {
+   "id": "title_console",
+   "type": "card",
+   "duration": 1.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "text": [
+    "Physical",
+    "Pen Testing"
+   ],
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "card skin proposal"
+   },
+   "style": "labs",
+   "skin": "console"
+  },
+  {
+   "id": "tool_house",
+   "type": "card",
+   "duration": 1.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "text": [
+    "RFID",
+    "Cloning"
+   ],
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "card skin proposal"
+   }
+  },
+  {
+   "id": "tool_plate",
+   "type": "card",
+   "duration": 1.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "text": [
+    "RFID",
+    "Cloning"
+   ],
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "card skin proposal"
+   },
+   "style": "labs",
+   "skin": "plate"
+  },
+  {
+   "id": "tool_console",
+   "type": "card",
+   "duration": 1.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "text": [
+    "RFID",
+    "Cloning"
+   ],
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "card skin proposal"
+   },
+   "style": "labs",
+   "skin": "console"
+  },
+  {
+   "id": "lt_plate",
+   "type": "gameplay",
+   "duration": 1.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t30_badge_clone_len.trimmed.mkv",
+    "in": 48.0,
+    "out": 49.0
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "audio": {
+    "gain_db": -6
+   },
+   "lower_third": {
+    "skin": "plate",
+    "text": [
+     "RFID",
+     "Cloning"
+    ]
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "t30 at 48.0 to 49.0 s: RFID cloner 'Reading ID' state, no badge digits (the digits appear from about 49.0 s, so the 50 s frame is not used)"
+   }
+  },
+  {
+   "id": "lt_console",
+   "type": "gameplay",
+   "duration": 1.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t30_badge_clone_len.trimmed.mkv",
+    "in": 48.0,
+    "out": 49.0
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "audio": {
+    "gain_db": -6
+   },
+   "lower_third": {
+    "skin": "console",
+    "text": [
+     "RFID",
+     "Cloning"
+    ]
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "t30 at 48.0 to 49.0 s: RFID cloner 'Reading ID' state, no badge digits (the digits appear from about 49.0 s, so the 50 s frame is not used)"
+   }
+  },
+  {
+   "preset": "hacktivity-close-labs"
+  }
+ ]
+}

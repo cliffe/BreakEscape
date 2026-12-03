@@ -39,8 +39,8 @@ Yuki Ishikawa: Books that were sewn shut on purpose. Mostly prayer books. A few 
 - else:
     Narrator: Once it's said, it stays said.
 }
-+ [Name her. This can't be undone.] -> accuse_go
 + [Not yet.] -> hub.topics
++ [Name her. This can't be undone.] -> accuse_go
 
 === accuse_go ===
 Narrator: You tell Ishikawa what you've found. #verdict:accuse

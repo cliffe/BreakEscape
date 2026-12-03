@@ -20,7 +20,7 @@ case $WHEN in early) sleep 1;; pending) sleep 3;; *) sleep 11;; esac
 $S $GID '{"cmd":"sync"}' >/dev/null
 $S $GID '{"cmd":"waitFor","kind":"condition","fn":"() => { setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }"}' >/dev/null
 sleep 8
-$S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 >/dev/null
+$S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 | tools/playtest/bootstrap-check.sh
 sleep 20
 $S $GID "{\"cmd\":\"screenshot\",\"path\":\"${P}_after_reload.png\"}" >/dev/null
 $S $GID '{"cmd":"openInventoryItem","item":"phone"}' >/dev/null; sleep 2; $S $GID '{"cmd":"mg","action":"clickText","args":["HaX"]}' >/dev/null; sleep 6

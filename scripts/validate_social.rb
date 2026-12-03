@@ -72,6 +72,7 @@ module ValidateSocial
     issues.concat(DmApp.check(ctx)) # phone `app` blocks, NPC handle and profile; silent unless a scenario sets them
     issues.concat(Triggers.check(ctx)) # top-level `triggers` (DL16) and DL25/DL26 over every object; needs no social block
     issues.concat(Deduction.check(ctx)) # social.deduction and deduction boards (DL20); silent unless a case or a board exists
+    issues.concat(Doom.check(ctx)) # the doom bar (DB1 to DB20); silent unless a doom block, a doom_add or a statsWhen key exists
     return issues unless json['social'].is_a?(Hash)
 
     issues.concat(declared_globals(ctx))
@@ -619,3 +620,4 @@ require_relative 'validate_social/triggers'
 
 # The deduction board lints (deduction plan §8; run for every scenario, not an AREA, so DL20 sees a board with no social block)
 require_relative 'validate_social/deduction'
+require_relative 'validate_social/doom'
