@@ -59,7 +59,7 @@ test('m06 N-6-1: lines waiting to be typed are set before the tags, which can cl
         assert.match(before, /this\._pendingNpcMessages = accumulatedMessages\.filter/);
     }
     assert.equal([...src.matchAll(/this\._applyLineTags\(/g)].length, 3, 'continueStory loop, handleChoice first line and loop');
-    assert.equal([...src.matchAll(/_keepOutputAfterTeardown\(npcId, conversation, accumulatedMessages, \[\]\)/g)].length, 2);
+    assert.equal([...src.matchAll(/_keepOutputAfterTeardown\(npcId, conversation, accumulatedMessages, \[\]\)/g)].length, 5, 'two tag-close sites plus three #verdict-wait stops (slice 4 delta 3b)');
     // _showStoryLine stops before the typing indicator if the thread is no longer open
     const body = src.slice(src.indexOf('async _showStoryLine('), src.indexOf('async handleChoice('));
     assert.ok(body.indexOf('if (!stillOurs()) return false;') < body.indexOf('showTypingIndicator()'));
