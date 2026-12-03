@@ -1166,8 +1166,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     _rescoreDefend(kept) {
         if (!Array.isArray(kept) || !kept.length) return null;
         try {
-            const set = this.defendSet;
-            if (!isObj(set)) return null;
+            if (!isObj(this.defendSet)) return null;
+            // m-10: score the truth the live round scored (truthWhen resolved against the same globals and the stored answers).
+            const set = withResolvedTruth(this.defendSet, this.globals || {}, kept);
             const { messages } = buildTriageMessages(set, { mailState: this.mailState, social: this.social, globals: this.globals || {} });
             const s = scoreTriage({
                 messages, answers: kept, profile: set.scoringProfile === 'analyst' ? 'analyst' : 'awareness',
@@ -1234,7 +1235,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // the set's own band headline (shown even when the host hides the score, as the card did)
         // and, when scores show, the score in large type.
         const folded = foldsResult(this.episode, 'defend') && isObj(this.defendSet);
-        const bandHeadline = folded ? foldedHeadline(raw, this.defendSet) : null;
+        const answersList = Array.isArray(raw?.answers) ? raw.answers : [];
+        const resolvedSet = withResolvedTruth(this.defendSet, this.globals, answersList);
+        const bandHeadline = folded ? foldedHeadline(raw, resolvedSet) : null;
         // A re-read changes nothing: no seen-mark on close, no Finish, no new write.
         this._debriefShown = !reread;
         this.view = this.deps.renderDebrief(this.body, {
@@ -1243,8 +1246,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             showScore,
             folded,
             bandHeadline,
-            weakestNudge: folded ? (several) => foldedWeakestNudge(this.defendSet, several) : null,
-            set: withResolvedTruth(this.defendSet, this.globals, Array.isArray(raw?.answers) ? raw.answers : []),
+            weakestNudge: folded ? (several) => foldedWeakestNudge(resolvedSet, several) : null,
+            set: resolvedSet,
             strings: this.strings,
             globals: this.globals,
             hostId: this._chosenHostId(),
