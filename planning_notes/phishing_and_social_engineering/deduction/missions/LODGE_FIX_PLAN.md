@@ -1,7 +1,7 @@
-# Lodge fix plan (rev 2)
+# Lodge fix plan (rev 3)
 
-Status: PLAN ONLY. Rev 1 was a2f52e338; rev 2 answers `reviews/LODGE_FIX_PLAN_R1.md` (30f5ce270: 1 blocker, 9 majors, 16 minors,
-2 nits; the response table is appended there). Written 3 Dec 2026 on `build/deduction` at 30f5ce270. No scenario, ink or code was changed.
+Status: PLAN ONLY. Rev 1 was a2f52e338; rev 2 (180d88094) answered `reviews/LODGE_FIX_PLAN_R1.md` round 1 (30f5ce270: 1 blocker, 9 majors, 16
+minors, 2 nits); rev 3 answers its "Review round 2" (61c599b0c, 483027bf5: 1 major, 8 minors, 3 nits). Both response tables are in that file. Written 3 Dec 2026 on `build/deduction` at 30f5ce270. No scenario, ink or code was changed.
 Rules: `docs/agents/DEDUCTION_BUILD_BRIEF.md` (never `rm`, port 3043, Node 22, `--no-graph`, the Rails flock with `RAILS_ENV=test`, commit
 before testing, explicit pathspecs, the index-only patch for shared files, reports in 15 lines or fewer with no scenario, phishing or attack
 text). This plan sits between L10 step 0 (the ledger) and L10 step 1 (the dialogue freeze): every packet lands **before** the freeze and
@@ -18,9 +18,14 @@ feedback is scenario-scoped and waits for a traced cause (M5). Nothing in an ope
 and the over-explaining items are cut (M7). The finale packet sets knockback and the confirm hold before any HP talk (M8). The writer
 table covers every file, and F-093 is fixed in wave 0 (M9).
 
+**Rev 3 in one paragraph.** Wave 1 stays at 0 validator errors: D1 moves the four-line `onEarn` change right after E1's DL8 walk (N1). E1's
+scope names the real validator sites (N2). Landed lures keep their toasts and gain a data-only line from the phished member (n3). The tide
+readout shows tenths on the board too (n5). Tasks 2 and 3 have named completions (n7), the suitcase trigger stays as the bag-tip fallback
+(n8), wave 0's two packets have disjoint files (n9), and the P9 hint reads `deduction_missed === 0` (n4).
+
 **Inputs.** `LODGE_FINDINGS_LEDGER.md` (0afe4aa94), `reviews/LODGE_DESIGN_R1.md`, `reviews/LODGE_DIALOGUE_R1.md`, `EH_LODGE_WALKTHROUGH.md`,
 `FUN_AUDIT_2026-12-03.md` items 1, 2, 6, 7 and 8, `L7L_LIGHTING_PLAN.md` rev 2, `L9_TTS_PLAN.md` §7, `L10_PLAN.md`, `L7_LIVE_RUN.md`
-(fec02df91), `reviews/LODGE_BLIND_1.md` (ee4ac1482), `reviews/LODGE_FIX_PLAN_R1.md` (30f5ce270).
+(fec02df91), `reviews/LODGE_BLIND_1.md` (ee4ac1482), `reviews/LODGE_FIX_PLAN_R1.md` (483027bf5).
 
 ## 0. New findings since the ledger
 
@@ -60,16 +65,16 @@ settled by H1 in wave 1: confirm whether they are generated and ignored, or comm
 **Shared files** (`scripts/scenario-schema.json`, `README_scenario_design.md`): other sessions edit them, so the writer named here uses
 the brief's index-only patch and owns only its own block.
 
-| Wave | `scenario.json.erb` | `ded_l_handler.ink` | five suspect inks (`quayle`, `menon`, `oduya`, `wrona`, `hargreaves`) | `ded_l_secretary_line.ink` | `ded_l_steward`, `ded_l_barman`, `ded_l_secretary` inks | `ded_l_foes.ink` | engine (`app/`, `public/break_escape/js/`), validator (`scripts/validate_social/`), their tests | `scripts/scenario-schema.json` (shared) | `test/js/lodge-tide-sim.test.mjs` and `EH_LODGE_PLAN.md` |
-|---|---|---|---|---|---|---|---|---|---|
-| **0** (now) | nobody | nobody | nobody | nobody | nobody | nobody | **E0a** Sonnet: P0 trace and fix. **E0b** Sonnet: F-093 trace and fix (P12), F-089 trace, read-only (P7) | nobody | nobody |
-| **1** | **D1** Sonnet: P1, P2, P3, P9, P11, P12 data; P4 globals only | **H1** opus55: P1 call knot, P2 tip, P3 line, P4 pointer, P6, F-028, m3 status line | **S1** opus55: P13, P9 credit lines | **X1** opus48: P4 wording | nobody | nobody | **E1** Sonnet: P8 favour grant switch, P10, DL8 walks, F-049 | **E1** (P8 key) | **D1** (P1 tide numbers) |
-| **2** | **D2** Sonnet: P4, P5, P7, P8, Q5 data; P0 follow-ups | **H2** opus55: P8 advice, F-045 | **S2** opus55: P8 in-person asks, Q5 lines, Q3 lines if yes | nobody | **W2** opus55: P7 lever teaching, F-036 to F-046 minors | nobody | **E2** Sonnet: F-089 feedback (opt-in, per E0b) | **E2** (F-089 key, if one) | **D2** (§5.3, §6.2, §6.3, §7 text) |
-| **3** | **D3** Sonnet: P14 lighting (alone) | nobody | nobody | nobody | nobody | nobody | none | nobody | **D3** (lighting log line) |
-| **4** | **D4** Haiku: P15 | **H4** Haiku: P15 | **S4** Haiku: P15 | **X4** Haiku: P15 | **W4** Haiku: P15 | **F4** Haiku: P15 | none | nobody | **D4** |
+| Wave | `scenario.json.erb` | `ded_l_handler.ink` | five suspect inks (`quayle`, `menon`, `oduya`, `wrona`, `hargreaves`) | `ded_l_secretary_line.ink` | `ded_l_steward`, `ded_l_barman`, `ded_l_secretary` inks | `ded_l_foes.ink` | engine (`app/`, `lib/`, `public/break_escape/js/`), validator (`scripts/validate_social/`), their tests | `scripts/scenario-schema.json` (shared) | `README_scenario_design.md` (shared) | `test/js/lodge-tide-sim.test.mjs` and `EH_LODGE_PLAN.md` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **0** (now) | nobody | nobody | nobody | nobody | nobody | nobody | **E0a** Sonnet: P0 trace and fix; owns only `game.rb`, `games_controller.rb` and `test/controllers/break_escape/lodge_office_card_test.rb`. **E0b** Sonnet: F-093 fix in the debrief JS and its JS test only; F-089 trace, read-only. If E0b finds it must touch `games_controller.rb`, E0a commits first | nobody | nobody | nobody |
+| **1** | **D1** Sonnet: P1, P2, P3, P9, P11, P12 data; P4 globals only; P5's `onEarn` move (after E1's DL8 walk) | **H1** opus55: P1 call knot, P2 tip, P3 line, P4 pointer, P6, F-028, m3 status line | **S1** opus55: P13, P9 credit lines | **X1** opus48: P4 wording | nobody | nobody | **E1** Sonnet: P8 favour grant switch, P10, DL8 walks, F-049 | **E1** (P8 key) | **E1** (P8 favour lines, index-only) | **D1** (P1 tide numbers) |
+| **2** | **D2** Sonnet: P4, P5 (toasts and aside only), P7, P8, Q5 data; P0 follow-ups | **H2** opus55: P8 advice, F-045 | **S2** opus55: P8 in-person asks, P5 lure acknowledgements, Q5 lines, Q3 lines if yes | nobody | **W2** opus55: P7 lever teaching, F-036 to F-046 minors | nobody | **E2** Sonnet: F-089 feedback (opt-in, per E0b) | **E2** (F-089 key, if one) | **E2** (F-089 line, if a key) | **D2** (§5.3, §6.2, §6.3, §7 text) |
+| **3** | **D3** Sonnet: P14 lighting (alone) | nobody | nobody | nobody | nobody | nobody | none | nobody | nobody | **D3** (lighting log line) |
+| **4** | **D4** Haiku: P15 | **H4** Haiku: P15 | **S4** Haiku: P15 | **X4** Haiku: P15 | **W4** Haiku: P15 | **F4** Haiku: P15 | none | nobody | nobody | **D4** |
 
 Waves run in order; inside a wave the columns run in parallel, except where a packet names an in-wave order (D1's P1 commit first; X1's
-proofs after D1's globals commit). The orchestrator starts wave n+1 only when every wave-n writer has committed and reported. One live game
+proofs after D1's globals commit; **E1's DL8 walk, then D1's `onEarn` move**, so no commit leaves the lodge failing the validator). The orchestrator starts wave n+1 only when every wave-n writer has committed and reported. One live game
 at a time on 3043; live proofs queue, never two at once. `ded_l_foes.ink` stays untouched until wave 4: P11 uses a hint, not a figure line.
 
 ## 2. Signposting budget (applies to every packet)
@@ -115,7 +120,7 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
 - **F-085 decision: intended.** After the close nothing in the office is still useful. Siobhan's closed greeting already says "We're
   wrapping up for the night" (`ded_l_secretary_line.ink:25`). D2 adds one line to `EH_LODGE_PLAN.md` §6.3 saying so.
 - **Files:** `app/models/break_escape/game.rb` and/or `app/controllers/break_escape/games_controller.rb` (only if the fix is there); the
-  test above.
+  test above. E0a is the only wave-0 writer of these (E0b's files are the debrief JS and its test; if E0b needs `games_controller.rb`, E0a goes first).
 - **Routing:** Sonnet. A Haiku re-check after the fix (one fresh game, the office door only).
 - **Proof:** the test red before the fix, green after, pasted counts, run as
   `RAILS_ENV=test flock /home/deploy/BreakEscape/tmp/tests.lock bin/rails test test/controllers/break_escape/lodge_office_card_test.rb`
@@ -132,8 +137,9 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
   (e.g. "Lodge desk, secure"), `skipIfGlobal: "eh_briefing_done"`. It keeps ringing until answered, so nobody starts unbriefed by
   accident. The text thread's `start` keeps the same brief for a player who opens the thread instead; both set `eh_briefing_done`.
   - **Keyed and keyless servers alike.** D1 adds **no `voice` block** to the handler. The TTS endpoint refuses an NPC with no voice
-    (`games_controller.rb:783-784`, "No voice configured"), so a keyed server generates nothing, caches nothing and orphans nothing; a
-    keyless one has no clip anyway (README:2417). On both, the call screen shows each line as text. The validator gives one warning ("a
+    (`games_controller.rb:783-784`, "No voice configured"), so the client never even asks: `phoneLineVoice` returns null for a voiceless contact (`phone-call-voice.js:122`), and `phone-chat-minigame.js:1237-1238` returns on
+    that null, so the call is not held up. The server refusal (`games_controller.rb:783-784`) is only the backstop. So a keyed server generates
+    nothing, caches nothing and orphans nothing; a keyless one has no clip anyway (README:2417). On both, the call screen shows each line as text. The validator gives one warning ("a
     contact with `ring` or `call` and no `voice`", README phone-call warnings): D1 records it in the commit message as accepted until L9.
     No accent is chosen and no clip is made until the owner answers L9 decisions 1 and 4 (§4, Q1).
   - **The knot (H1, opus55):** `brief_call`, with `// lint: call-knot`, ending `#exit_conversation` then `-> DONE`, never diverting to the
@@ -148,8 +154,8 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
 - **Part 3. A tide you can see (D1).** `doom.showWhen` and `doom.drift.from` stay on `eh_briefing_done` (they were never the bug, R1 M1).
   Two numbers change; the cap does not:
   - `display.decimals` 0 to **1**: the bar reads 1.2 ft at the start (level 23) and moves a tenth every two levels.
-  - `drift.perMinute` 0.25 to **0.5**: a tenth every 4 unpaused minutes instead of 8. In a 30-minute case with half the time in
-    conversation, the bar moves about four times (1.2, 1.3 ... 1.5 or 1.6).
+  - `drift.perMinute` 0.25 to **0.5**: a tenth every 4 unpaused minutes instead of 8. With 15 unpaused minutes the bar moves three times
+    (1.2 to 1.5); it stalls at 1.8 after about 24 unpaused minutes, which is honest to the brief's "slowly on its own".
   - `drift.until` stays **35** (1.8 ft), below the first mark at 50, so DOOM_BAR D18 ("drift is atmosphere only") holds and no owner
     question is needed. `start` stays 23.
   - **Sim rows that change** (`test/js/lodge-tide-sim.test.mjs:136-152`, and the same rows in `EH_LODGE_PLAN.md` §10.1's table, which the
@@ -159,9 +165,11 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
     once 2 min, +0 to +1; Hasty (13.5) 10 min, +2 to +5; A vouch and a wrong call 30 min, +7 to +12. Unchanged: every 60-minute row, every
     row with no minutes, the exhaustive bounds (drift 0 and 60), the "stops at 35" test (:236) and the guesser clamp (:214). On this
     arithmetic every `crossed` list and tier stays the same; D1 confirms with the sim and pastes the counts.
-  - **The brass board stays in whole feet** (erb:431-447): a gauge with a pointer, its bands unchanged. The test at :558 changes to compare
-    the board with the readout at `decimals: 0` (whole-foot rounding of the same level), and :562 to `'1.2 ft'`. D1 updates
-    `EH_LODGE_PLAN.md` line 1359's "the HUD reads 1 ft below 30" sentence to say the HUD shows tenths and the board whole feet.
+  - **The brass board shows one decimal too** (erb:431-447), so the board and the HUD never disagree (R2 n5: "2 ft" against "1.8 ft"). Its
+    pointer and bands are unchanged; only its readout takes `decimals: 1`. The test at :558 compares the board with the readout at
+    `decimals: 1`, and :562 becomes `'1.2 ft'`. If D1 finds the board's text cannot take a decimal without a layout change, it keeps whole feet
+    and labels the board's figure "about 2 ft", saying so in the commit message. D1 updates `EH_LODGE_PLAN.md` line 1359's "the HUD reads 1 ft
+    below 30" sentence to say both show tenths.
 - **The written brief.** `show_scenario_brief` stays `"on_resume"` (erb:34): rev 1's `"once"` would pop the long written brief straight
   after the spoken one (the popup waits for the call, `helpers.js:45`, `npc-manager.js:2918-2928`), two briefs in the first minute.
 - **F-061:** gate the "turned early" line on `eh_briefing_done`. **F-022 elsewhere (m3):** "notebook" also sits in `tamperText` and
@@ -169,7 +177,8 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
 - **Files:** erb (D1: the handler's `timedConversation`, the two call globals, `doom.display`, `doom.drift`, the "notebook" strings);
   `test/js/lodge-tide-sim.test.mjs` and `EH_LODGE_PLAN.md` §10.1 (D1, same commit as the doom change); `ded_l_handler.ink` and `.json` (H1).
 - **Routing:** opus55 (H1) writes the call knot and brief; Sonnet (D1) wires the data and the sim.
-- **Proof:** validator `--no-graph`: 0 errors, exactly one new phone-call warning (the missing voice), none for `untilAnswered`; ink
+- **Proof:** validator `--no-graph`: 0 errors, exactly one new phone-call warning (the missing voice; the rule gives one per voiceless call
+  contact, recorded as accepted until L9), none for `untilAnswered`; ink
   compile, `dialoguelint` (no `call-in-text-thread`), `inkcheck` and `loopcheck` from `brief_call` and `start`; `bin/test-js
   test/js/lodge-tide-sim.test.mjs` green with the changed rows; a Haiku live check from a fresh game: the phone rings within 3 s, the call
   shows its lines as text and is not held up, decline leaves Call back, a reload after answering does not ring again, and after 8 minutes
@@ -195,9 +204,11 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
 - **Change (D1):** aim `lodge_members_night` (erb:4834-4846) gets four tasks, in order. None counts people, and each completes whatever
   the player decides about the innocents:
   1. "Answer your handler" (on `eh_briefing_done`).
-  2. "Read the profiles on the case board" (on the board's first open: the existing board-open event, or a `set_global` on the board's
-     interact).
-  3. "Tell your handler you're ready to go below" (on `deduction_closed`). Leaving three innocents alone completes it as surely as
+  2. "Read the profiles on the case board": completed by a `complete_task` action in a top-level trigger on the board's first open (the
+     existing board-open event; D1 names the event from the README's trigger table, else a `set_global` on the board's interact and a task
+     keyed on it).
+  3. "Tell your handler you're ready to go below": completed by a `complete_task` in `onClose` (server-completed, so it is listed with the
+     other `deduction_task_ids_in` tasks), not by a global. Leaving three innocents alone completes it as surely as
      vouching them.
   4. "Get every call right": `"optional": true` (README line 2495). The server's `solvedTask` stays on it. **The skip is already wired:**
      at Finish the server skips the solved task when the case is not won (`deduction_case.rb:874-875`) and tells the client
@@ -232,8 +243,9 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
   - **No cold ask after the code.** After `give_code`, hide "Just give me the key-safe code." (or she answers "I've just read it to you.").
   - **F-013: a call.** The desk line becomes a call per README "What the validator checks for phone calls": a call knot with `// lint:
     call-knot`, `#exit_conversation` then `-> DONE`, `call_is_callback` handled. As in P1, **no `voice` block** until L9: the plan takes L9
-    decision 2's recommendation (yes, voice it in Siobhan's person voice) for the L9 run, not now. If D2 finds the Call button does not
-    show for a contact with no voice, the desk line stays today's text thread and F-013 moves to L9 with decision 2.
+    decision 2's recommendation (yes, voice it in Siobhan's person voice) for the L9 run, not now. The Call button does show for a contact with
+    no voice (`callButtonFor`, `phone-ringer-dom.js:692-707`, checks only the `call` entry and its `when`; `unavailable: "no_answer"` and `when`
+    are supported, `phone-ring-config.js:12, 155-165`), so there is no fallback to a text thread.
   - **F-026: keep the print-dust route, add no cap on the key safe.** The four dusted digits (24 orders) are a fair second approach and the
     fallback if the call goes badly. D2 writes it into `EH_LODGE_PLAN.md` §6.2. Phones: `maxAttempts: 3` **only if** a wrong PIN cannot
     strand the player (each phone's facts have another route: D2 lists them in the commit message); otherwise uncapped, said in §6.2.
@@ -243,7 +255,8 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
 - **Routing:** **opus48** for every desk-line line and the refusals (pretext wording); opus55 for the handler pointer; Sonnet for data;
   Haiku for the live check.
 - **Proof:** compile, `dialoguelint`, `inkcheck`/`loopcheck` from `start` with `lodge_alarm_firm_seen` false and true and with
-  `lodge_desk_wary`, run after D1's globals commit; DL8 unchanged (the code line stays double-gated); a Haiku run: without the board, the
+  `lodge_desk_wary`, run after D1's globals commit; DL8 unchanged (the code line stays double-gated); validator warnings: one "ring or call and no voice" per voiceless call contact (two after this
+packet, the handler and Siobhan), recorded as accepted until L9; a Haiku run: without the board, the
   named claim is absent, the generic one is refused and the call ends; the desk line does not answer until the player changes room; with
   the board, the code arrives; after the code the cold ask is gone.
 - **Depends on:** P0 for the live part. **Goal:** feels smart, choices matter.
@@ -256,27 +269,37 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
   (README:3888). The server's `send_phish!` judges something else, a built landing-page kit (`capture_proofs.rb:525-560`), and nothing
   server-side reads `requiredFactors`. Rev 1's option 1 has no landing to hook; option 2 is a port of the factor judge to Ruby, size M.
   That is not small, so rev 2 takes the **data-only fix** and drops the E0 spike. The port is Q2 (§4), for later.
-- **The change (D2, both mailboxes alike):** move the two `onEarn` rows (erb:4017-4019) from the `online` facts to the `where` facts:
+- **The change (D1, wave 1, right after E1's DL8 walk commits; both mailboxes alike):** move the two `onEarn` rows (erb:4017-4019) from the `online` facts to the `where` facts:
   `lodge_menon_where` sets `acct_lodge_menon`, `lodge_oduya_where` sets `acct_lodge_oduya`. The `where` facts come from the door log in the
   office (`t_lodge_02`, `t_lodge_03`) or a locked device (Menon's AV laptop recording, `t_lodge_17`; Oduya's phone selfie, `t_lodge_08`),
   never from an open room. `onEarn` runs on the server's own grant, so `acct_lodge_*` stay server-written (`game.rb:205-212`) and T520
   holds. The `online` facts stay as clue routes for the board and open nothing. Menon's mailbox message granting `lodge_menon_online`
   (erb:4265) is then a plain grant, not a loop.
-- **The payoff beats (D2, text by opus48):**
+- **The payoff beats (D2 data, text by opus48; S2 for the suspects' lines):** the lures stay client-judged and decide nothing, so the payoff
+  is a beat, not a gate:
   - Siobhan's defender aside when the forum lure lands: worded as a defender reporting ("Ravi forwarded me a dodgy renewal email. I've
     flagged it."), never as "you've been caught". Fires once, on the player's next room entry after the landing (so never inside the
     composer).
   - The MFA line in the debrief or the credits (plan §6.3).
+  - **A data-only consequence that decides nothing (R2 n3).** Each lure's landing global (`lodge_*_landed`, which nothing reads today) gates
+    one line from the phished member the next time the player talks to them, acknowledging it in their own voice (a defender: "Someone sent me
+    a dodgy renewal. I didn't click."; a victim: a worried aside). Alike for every member who has a lure; no cell, no fact, no mailbox, no
+    verdict reads it. D2 confirms the global names; S2 writes the lines in wave 2. The server landing that would make a lure open its
+    mailbox is Q2, for later.
   - F-090: a one-line capture toast the first time a raffle sign-in lands in the capture log ("<name> signed in at the drum. Your capture
     log has it."), alike for all five.
-- **Validator (E1, wave 1, so D2 can use it):** teach DL8 to follow `onEarn` to `unlockedBy`, so an opening fact that opens a mailbox
-  counts as reaching that mailbox's grants (the class that hid F-002). A fact granted by the mailbox it opens is not a route to itself.
-- **Files:** E1: `scripts/validate_social/deduction.rb` and its test. D2: erb (`onEarn`, the toasts, the debrief or credits line).
+- **Validator (E1, wave 1):** teach DL8 to follow `onEarn` to `unlockedBy`, so an opening fact that opens a mailbox counts as reaching that
+  mailbox's grants (the class that hid F-002). A fact granted by the mailbox it opens is not a route to itself. **Ordering (R2 N1):** the walk
+  makes DL8 an error on the lodge's current data (Oduya decidable from the opening rooms), so **D1 moves the two `onEarn` rows (a four-line
+  edit) in wave 1, in the commit straight after E1's walk**, and every wave's validator stays at 0 errors. E1 proves the walk fails the
+  pre-move data from an export of the pre-move erb (`git show <rev>:...` into scratch), never by swapping the shared file.
+- **Files:** E1: `scripts/validate_social/deduction.rb` and its test. D1: erb (`onEarn`). D2: erb (the toasts, the debrief or credits line,
+  the lure globals' readers); S2: the suspects' acknowledgement lines.
 - **Routing:** Sonnet (validator, data); opus48 (lure-adjacent wording); Haiku live check.
-- **Proof:** DL8 on the lodge **before** D2's change reports Oduya decidable from the opening rooms (E1's walk finds F-002); after it, 0
-  guilty from the opening rooms, pasted; a Haiku run: the online fact alone no longer opens Oduya's mailbox; the door log does; the
+- **Proof:** E1's walk on the pre-move data (an export) reports Oduya decidable from the opening rooms (it finds F-002); after D1's move, DL8
+  on the lodge reports 0 guilty from the opening rooms and the validator 0 errors, pasted (wave 1); a Haiku run (wave 2): the online fact alone no longer opens Oduya's mailbox; the door log does; the
   defender aside shows once, outside the composer.
-- **Depends on:** E1's DL8 walk (wave 1); P0 for the office-borne door log. **Goal:** fair (no free cultist), choices matter.
+- **Depends on:** E1's DL8 walk (wave 1, then D1's move); P0 for the office-borne door log. **Goal:** fair (no free cultist), choices matter.
 
 ### P6. The cloner hint
 
@@ -295,7 +318,9 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
   - **Teach the bag lever before any window (W2, opus55).** Gwen's opener says she keeps everyone's lost property and the owners come and
     fetch it themselves, with the room rule said once; her menu offers every member's item, and she names nobody (a named one would be a
     tell). The `tool_bags` handler text moves from the first suitcase interaction (`t_lodge_taught_bags`, erb:5615-5627, which lands mid-
-    window) to the first lost-property pick-up from Gwen (D2), so it is read before the player stands at a bag.
+    window) to the first lost-property pick-up from Gwen (D2), so it is read before the player stands at a bag. **Keep the suitcase trigger
+    as the fallback** (`once`, firing only while `lodge_taught_bags` is still false), so a route that finds a suitcase without meeting Gwen
+    still gets the tip, whichever comes first.
   - **The window (F-088), without a number.** Dwell 10 s for every bag owner (built 6 s; same for all five). No line says how long. The
     owner's leaving line already tells the player they have gone to fetch something; W2 checks every owner's leaving line reads as "back in
     a moment", alike. Recorded in `EH_LODGE_PLAN.md` conditions 12 and 13 (F-059) by D2.
@@ -330,14 +355,19 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
   It can be offered as soon as you have chatted, because it no longer settles anyone.
   - **Engine (E1, wave 1, opt-in):** a `social.deduction.favourGrants` key, `"cells"` (absent: today's behaviour) or `"reward"`. With
     `"reward"`, `do_deduction_favour!` earns no cells (`deduction_case.rb:477, 497`) and returns no facts; the reward, `item` removal and
-    `onBackfire` run as now. Schema entry (index-only patch), README line, validator: DeductionRoutes and DL8 stop counting a `"reward"`
-    favour as a route to its suspect's cells. A scenario without the key is unchanged (Rails test on fixture A's favour).
+    `onBackfire` run as now. Schema entry (index-only patch), README line, validator: the validator stops counting a `"reward"` favour as a route to its
+  suspect's cells. **E1's brief names the real sites** (R2 N2), all in `scripts/validate_social/deduction.rb`: the implied favour route in
+  `routes_of` (:163), `route_opens?` (:2238), DL30's `favours.key?` escape (:964), and DL14's `unlockFact` check (:1179), which is an error
+  when `unlockFact` is absent and so must be relaxed for `favourGrants: "reward"` with no `unlockFact` (else D2's data change fails). A
+  fixture's `via: favour` route (`validator-social-deduction.test.mjs:1252`) becomes an error under `"reward"`. `lib/break_escape/
+  deduction_routes.rb` only infers a favour's room (:195-215) and counts no routes; E1 touches it only if the room inference needs it. A
+  scenario without the key is unchanged (Rails test on fixture A's favour).
   - **Data (D2):** `"favourGrants": "reward"`; drop `unlockFact` from all five favours, so the server's gate is "met"
     (`deduction_favour_offered?`, `deduction_case.rb:509-514`). That also ends R1's second failure (an ink ask the server refuses as "not
     offered") and Menon's and Oduya's `where` gates with no conversation route.
-  - **Cells that only a favour reached:** E1's DL8 change lists any cell whose only route was its suspect's favour. D2 gives each one a
-    world route of the same weight (guilty and innocent alike) or adds it to that favour's `reward` as a `grant_fact` only if it decides
-    nobody on its own; DL8 stays 17 of 17.
+  - **Cells that only a favour reached:** R2 checked all 17 cells: each has a non-favour route, so none is favour-only. E1's DL8 pass states
+  that in one line of its result ("0 favour-only cells"); it is not a work item. Were one to appear, D2 gives it a world route of the same
+  weight; DL8 stays 17 of 17.
 - **In person (S2, opus55):** each suspect offers the favour after one small-talk topic, the same gate and the same form in all five:
   what they want fetched and why, **no reward preview** (budget rule 3, R1 M7). Favours stay open after a vouch: the ask and hand-over gate
   moves from `deduction_verdict_<id> == ""` (e.g. `ded_l_wrona.ink:52-53`) to "not accused or reported" (open while unnamed or `trust`),
@@ -349,9 +379,10 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
   vouched or left unnamed, saying the sea door was the reward missed, not who was innocent (R1 m16), e.g. "The sea door stays chained.
   Someone upstairs could have shown you the way in from the water."
 - **Security note.** With "met" as the gate, a forged favour request still needs the item held (`deduction_case.rb:491-494`, "item not held"), and its
-  `onBackfire` response can tell a tampering client a suspect is guilty, as it can today after the chain. Recorded, best effort, not
-  fixed here.
-- **Files:** E1: `app/models/break_escape/deduction_case.rb`, `scripts/validate_social/`, `scripts/scenario-schema.json` (index-only),
+  `onBackfire` response can tell a tampering client a suspect is guilty, as it can today after the chain, but now a tampering client needs no
+  chain at all, only one met chat (R2 N3). Same exposure, recorded, best effort, not fixed here; D2 states it in `EH_LODGE_PLAN.md` §5.3 so the
+  owner sees it.
+- **Files:** E1: `app/models/break_escape/deduction_case.rb`, `scripts/validate_social/deduction.rb` (the sites above), `scripts/scenario-schema.json` (index-only),
   `README_scenario_design.md` favour lines (index-only), tests. D2: erb (`favourGrants`, the five `unlockFact`s, any re-routed cell, the
   sea-door hint); `EH_LODGE_PLAN.md` §5.3 and §7. S2: five suspect inks. H2: `ded_l_handler.ink`.
 - **Routing:** opus55 decides (this plan) and writes the lines; Sonnet wires the engine and data; Haiku live check.
@@ -366,8 +397,9 @@ Each packet: **findings**, **change**, **files**, **routing**, **proof**, **depe
 
 - **Findings:** F-006 (major), F-025 (credits silent on good calls).
 - **Change (D1):** the circle lines move from `deduction_solved` to the missed count: the close hint "The chant is thin and ragged. There
-  are gaps in the circle." (erb:3985) on `deduction_missed` (server-written before `onClose` runs); the credit "The circle still had voices
-  to spare." (erb:2805) and its "too few" twin, and the Codex margin "TOO FEW" (erb:2524), on `eh_lodge_missed` (written by `onClose` at
+  are gaps in the circle." (erb:3985) on **`deduction_missed === 0`** (no cultist missed; not `>= 1`, which would invert it; server-written before
+  `onClose` runs); the credit "The circle still had voices
+  to spare." (erb:2805) and its "too few" twin, and the Codex margin "TOO FEW" (erb:2524), on `eh_lodge_missed === 0` (the same condition; written by `onClose` at
   erb:4004-4006, after the hint rows, and read later). `deduction_solved` stays for the Dreamer tier, the score task and its credit.
 - **Two hints together (R1 m6): intended.** With no cultist missed but one innocent wrongly named, "There are gaps in the circle" and
   "Something below is waking" both show: a thin circle, and a warned Dreamer. opus55 checks they read as one beat in that order and gives
@@ -497,7 +529,7 @@ Only four need an answer. Each has a recommendation; a wave that needs the answe
 | Q | Form item | Question | Recommendation |
 |---|---|---|---|
 | **Q1** | **replaces `lodge_opening_text`** | L9 decisions 1 and 4, asked now. (1) The handler now opens the night with a ringing call (P1), shown as text with no voice. For the voice run: (a) voice the whole text thread, (b) voice the ringing call only (brief and close), the hub stays text, or (c) leave him unvoiced. (4) His accent: standard American or British RP. | **(b), and British RP.** The ring is already the opening, so (b) voices exactly what the player hears as a call; RP fits the game. The plan also takes L9 decision 2's recommendation (voice the desk-line call in Siobhan's voice) unless you object |
-| **Q2** | **`lodge_lures_mailbox`, reworded** | F-002 is closed with data (P5): the mailboxes open from the door log, not from the lures. Should a later engine packet port the lure judge to the server (size M) so a landed lure opens the matching mailbox, the "phish pays off" beat of plan §14? | **Not for this release.** The payoff toasts (P5) give the lure a beat now; put the port on the ideas backlog and revisit after the next blind run |
+| **Q2** | **`lodge_lures_mailbox`, reworded** | F-002 is closed with data (P5): the mailboxes open from the door log, not from the lures. Should a later engine packet port the lure judge to the server (size M) so a landed lure opens the matching mailbox, the "phish pays off" beat of plan §14? | **Not for this release.** The payoff toasts and the phished member's acknowledging line (P5) give the lure a beat now; put the port on the ideas backlog and revisit after the next blind run |
 | **Q3** | `lodge_wrong_call_cost`, unchanged in substance | F-009: should a wrong call cost something inside the case (the wronged member's gossip topic and favour close; the debrief marks a call "named by guessing" when its deciding clauses were not held)? | **Yes to both, no harsher finale.** Guessing becomes visibly worse than reasoning without making the game harder. Now that favours pay tools (P8), losing one is a real cost. Alike for all five |
 | **Q4** | **`lodge_solved_finale`, changed** | F-091: after knockback 24 and the confirm hold (P12, decided), give the solved case's one wave a shape? | **Yes: two or three dread rings to step out of, Dreamer kept at 30 HP,** and the named cultists' robes on the hooks shown with their names. HP rises only if the next blind run finds the fight too quick |
 
@@ -522,9 +554,9 @@ told; the door log flags first time; the solved-case finale has a moment and the
 
 1. **Wave 0 (now):** E0a: P0 trace and fix. E0b: F-093 trace and fix; F-089 trace (read-only). Q1 to Q4 and the defaults go on BE0's
    form.
-2. **Wave 1:** D1 (P1 first, with the P4 globals; then P2, P3, P9, P11, P12 including the combat block), H1 (P1, P2, P3, P4 pointer, P6,
-   F-028), S1 (P13, P9 and P11 lines), X1 (P4 wording, proofs after D1's first commit), E1 (P8 favour grant key, P10, DL8 walks, F-049).
-3. **Wave 2:** D2 (P4, P5, P7, P8, F-092 data), H2, S2, W2, E2 (F-089 per E0b). Live proofs of P4, P5, P7 and P8 after P0's fix.
+2. **Wave 1:** D1 (P1 first, with the P4 globals; then P2, P3, P9, P11, P12 including the combat block; P5's `onEarn` move straight after E1's DL8 walk), H1 (P1, P2, P3, P4 pointer, P6,
+   F-028), S1 (P13, P9 and P11 lines), X1 (P4 wording, proofs after D1's first commit), E1 (P8 favour grant key and its validator sites, P10, DL8 walks first, F-049).
+3. **Wave 2:** D2 (P4, P5 toasts, P7, P8, F-092 data), H2, S2 (with the P5 acknowledgement lines), W2, E2 (F-089 per E0b). Live proofs of P4, P5, P7 and P8 after P0's fix.
 4. **Wave 3:** D3 lighting (P14), once `/data` has 2 GB free.
 5. **Wave 4:** P15 minors sweep, then the L10 step 1 freeze.
 

@@ -538,3 +538,23 @@ debrief JS and its test) so the "one writer per file" rule holds; if E0b touches
 **REVISE to rev 3: 0 blockers, 1 major (N1), minors that touch the build (N2, n4, n7), the rest small.** Rev 3 needs N1's ordering fix and the
 E1 scope in N2; the others can go in as one-line edits. No other R1 finding needs rework. Once N1 is fixed, **GO** for waves 0 to 2 without
 another full review round; a quick delta check of the N1 and N2 edits is enough.
+
+## Response to R2
+
+Answered in `LODGE_FIX_PLAN.md` rev 3.
+
+| Finding | Response | Where |
+|---|---|---|
+| N1 (major) | Taken, option (a): D1 moves the two `onEarn` rows in wave 1, in the commit straight after E1's DL8 walk; D2 keeps only the toasts and aside. E1 proves the walk on an export of the pre-move erb | P5, §1 table and in-wave order, §6 |
+| N2 | Taken: E1's scope is `routes_of` (:163), `route_opens?` (:2238), DL30 (:964), DL14 (:1179, relaxed for `reward` with no `unlockFact`) and the `via: favour` fixture; `lib/` and `README_scenario_design.md` added to the writer table | P8, §1 table |
+| N3 | Taken: stated in P8's security note and §5.3 text (D2) | P8 |
+| n1 | Taken: cite is `phone-call-voice.js:122`, server refusal is the backstop | P1 |
+| n2 | Taken: README column in the writer table (E1 wave 1, E2 if a key) | §1 |
+| n3 | Taken: toasts plus a data-only line from the phished member, deciding nothing; Q2 noted for the engine route | P5, Q2 |
+| n4 | Taken: hint and credit read `deduction_missed === 0` / `eh_lodge_missed === 0` | P9 |
+| n5 | Taken: the board shows one decimal too (fallback "about 2 ft" if the layout cannot) | P1 |
+| n6 | Taken: one warning per voiceless call contact, accepted until L9, in P1 and P4 proofs | P1, P4 |
+| n7 | Taken: task 2 by `complete_task` in a board-open trigger, task 3 by `complete_task` in `onClose` | P3 |
+| n8 | Taken: suitcase trigger stays as the fallback | P7 |
+| n9 | Taken: E0a owns `game.rb`, `games_controller.rb` and its test; E0b the debrief JS and its test; E0a first if they clash | §1, P0 |
+| Tide wording, Call-button hedge, favour-only cells | Folded in: three moves (1.2 to 1.5) in 15 unpaused minutes and a stall at 1.8; hedge dropped; "0 favour-only cells" is a result line | P1, P4, P8 |
