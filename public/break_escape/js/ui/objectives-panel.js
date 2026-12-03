@@ -460,7 +460,9 @@ export class ObjectivesPanel {
         if (task.showProgress && (task.type === 'collect_items' || task.type === 'submit_flags') && task.status !== 'completed' && !skipped) {
           progressText = ` <span class="task-progress">(${task.currentCount || 0}/${task.targetCount})</span>`;
         }
-        const skippedLabel = skipped ? '<span class="task-skipped-label">skipped</span>' : '';
+        // task.skippedLabel (scenario data, opt-in) replaces the default word, e.g. "lost"
+        const skippedWord = (typeof task.skippedLabel === 'string' && task.skippedLabel.trim()) ? task.skippedLabel.trim() : 'skipped';
+        const skippedLabel = skipped ? `<span class="task-skipped-label">${this.escapeHtml(skippedWord)}</span>` : '';
         // Every task of an optional aim is shown as optional (dimmer), like optional tasks elsewhere.
         const optionalClass = (task.optional === true || aim.optional === true) ? ' task-optional' : '';
         const requiredMark = markedIds.has(task.taskId)

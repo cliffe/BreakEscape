@@ -91,6 +91,18 @@ test('a skipped task is never shown as done; the panel greys, strikes and labels
     assert.doesNotMatch(row.slice(0, row.indexOf('</div>')), /✓/);
 });
 
+test('a task skippedLabel replaces the default word; without it the word stays "skipped"', async () => {
+    const m = manager();
+    m.initialize([{ aimId: 'a', title: 'A', status: 'active', order: 0,
+        tasks: [task('lost_one', { skippedLabel: 'lost' }), task('plain')] }]);
+    await m.skipTask('lost_one');
+    await m.skipTask('plain');
+    const html = render(m);
+    const row = (id) => { const r = html.slice(html.indexOf(`data-task-id="${id}"`)); return r.slice(0, r.indexOf('</div>')); };
+    assert.match(row('lost_one'), /task-skipped-label">lost</);
+    assert.match(row('plain'), /task-skipped-label">skipped</);
+});
+
 test('skipping leaves a completed task alone, and a second skip does nothing', async () => {
     const m = manager();
     await m.completeTask('ravi_signoff');
