@@ -42,7 +42,7 @@ true; `strings` the engine's (§1.5).
 **Schema versus validator.** The schema checks shapes and single-value ranges. Every rule that compares
 two values is the validator's (design §6): `start < max` (DB1), threshold `at` in `start+1..max`, ascending,
 unique ids, no two at one level (DB2), `|amount| <= max` and non-zero (DB4), source ids matching
-`^[a-z][a-z0-9_]{0,31}$` (DB4; the gem, json-schema 6.2.0, does enforce `propertyNames` and the schema uses it elsewhere, but the frozen fragment has none, so the validator checks this one and gives a readable error),
+`^[a-z][a-z0-9_]{0,31}$` (DB4; the gem, json-schema 6.2.0, does enforce `propertyNames`; the freeze left it out, so the validator gives the readable error, and the shipped schema and the fragment now carry it too, section 8),
 `drift.perMinute > 0` and `drift.until` in `start..max` (DB14), declared globals (DB1, DB7, DB14), the
 threshold action list (DB9), bands starting at 0 (DB11).
 
@@ -131,7 +131,7 @@ last three, oldest first.
 
 **Tick** (`doom/tick`, at server time `now` = `OpsLog.clock` ms):
 
-1. `gap = now - lastTickAt` if `lastTickAt` is present, else 0; a gap that is not in `1..90000` counts 0.
+1. `gap = now - lastTickAt` if `lastTickAt` is present, else 0; a gap that is not in `1..90000` counts 0. A tick with `resume: true` (the browser's pause just ended, section 8) counts 0 too (the models take it as `resume`; the vectors do not use it, the unit tests do).
 2. `lastTickAt = now` (always).
 3. `activeMs = max(activeMs, min(activeMs + gap, scenarioClock.elapsedMs + 300000))` (the sanity cap;
    `activeMs` never decreases). If `scenarioClock.elapsedMs` is absent (no sync has carried the clock yet), there
@@ -144,13 +144,13 @@ last three, oldest first.
 not in `crossed`, append the id (`newlyCrossed` lists them in that order). A fall never removes an id.
 `crossed` holds at most one entry per threshold (design §3.1's "≤ 6" is DB13's advice, not a hard bound).
 
-**Vectors:** 23 cases, 212 checks (18 and 183 at the freeze; R1 added 5 cases and the level clamp), covering the start level, sources and repeat, `n` replays (including
+**Vectors:** 25 cases, 234 checks (18 and 183 at the freeze; R1 added 5 cases and the level clamp; the build's R1 fixes added 2 cases, `756b12ae1`), covering the start level, sources and repeat, `n` replays (including
 the out-of-order loss the one-at-a-time queue prevents), `server`/`unknown`, tick gaps (first tick, 90 s
 grace, over-grace, clock going back, ten ticks in a second), two tabs, the sanity cap, `drift.from` (set,
 default, stored false), the lodge's `until`, M1's example (0, `until` 25, drift 20, +30 → 50), falls under
 drift (including below `start`), a rise at `max` under drift, clamping, crossings in order and latched, exactly at `at`, crossing by drift, float order and
 `recent`. Each step's `expect` is a subset. A reference evaluator written from this section
-(`/data/tmp/scratch/ded-DBA/ref_eval.mjs`) met the original 183 hand-written expectations; the models now meet all 212.
+(`/data/tmp/scratch/ded-DBA/ref_eval.mjs`) met the original 183 hand-written expectations; the models now meet all 234.
 
 ## 6. Wire names
 
@@ -164,11 +164,11 @@ drift (including below `start`), a rise at `max` under drift, clamping, crossing
   omitted otherwise; a missing `repeat` is 1);
   `player_state['serverDoomGlobals']` = the read-only names of section 4 (design §3.5).
 - **Routes** (design §3.6): `POST /games/:id/doom/add` body `{ source, n }`; `POST /games/:id/doom/tick`
-  body `{}`. Both `404 { error: "no doom" }` without a record.
+  body `{}`, or `{ resume: true }` (JSON `true` only) when a pause just ended (section 8). Both `404 { error: "no doom" }` without a record.
 - **Answers:** `doom/add` answers `{ applied, reason? }`; `doom/tick` answers `204`, or `{ ok: true }` when
   the level or a crossing changed. Any answer that moved the level (both routes, every deduction and `onEarn`
   route) also carries `doom: { level, crossed, recent, rev }` (the browser keeps the view with the highest `rev`, and uses the dispatch `clientTs` only when an answer has no `rev`) (plus `applied`, client-run sources only, on a
-  `doom/add` answer), `doomEffects: [{ token, actions, toast? }]` (this request's) and `serverGlobals`.
+  `doom/add` answer), `doomEffects: [{ token, actions, toast? }]` (every issued effect whose `doom_ran:<token>` mark is not stored, not only this request's; section 8) and `serverGlobals`.
 - **Bootstrap** `doom` (public view): `label`, `description`, `style`, `icon`, `max`, `start`, `showWhen`,
   `hideLabelsUntilNear`, `display`, `strings`, `drift: { on: true, pauseIn }` (absent without drift),
   `thresholds: [{ id, at, label, icon }]`. Never `sources`, threshold `actions` or `toast`, or drift numbers
@@ -183,7 +183,7 @@ vector or the schema check.
 |---|---|---|
 | F1 | Source ids use the threshold id pattern `^[a-z][a-z0-9_]{0,31}$` (validator, DB4; the schema could do it with `propertyNames`, which the gem enforces, R1 m2) | they appear in `doom_sent:<source>` and `#doom_add:<source>` |
 | F2 | `doom.label`, `doom.max` and a source's `reason` are required; `thresholds` may be empty | DB1 bounds `label`; `recent` and the toast copy `reason` |
-| F3 | `strings` is closed to the eight §1.5 keys | a typo would silently fall back |
+| F3 | `strings` is closed to the nine §1.5 keys (the eight at the freeze, plus `summedTitle`) | a typo would silently fall back |
 | F4 | `lastTickAt` is absent until the first tick, which adds nothing | one minute lost at most, in the player's favour |
 | F5 | a gap of 0 or less adds nothing; `activeMs` never decreases | a clock step back cannot undo drift |
 | F6 | `driftFromMs` is set by a tick only, after that tick's gap; truthy is not `nil`, `false`, `0`, `""` | the same in Ruby and JS |
@@ -216,7 +216,7 @@ restate.
   mark was already written, so it is not re-offered (the at-most-once rule), and only a hub route remains. So the offer
   is never shown twice, and is lost only after it was shown. Effects with no `confirm_action` run
   at once as before. Later effects in the same list queue behind a waiting one, in order. Tunables: `idleMs`
-  and `pollMs` options of `installDoomBar` (tests shorten them).
+  and `idlePollMs` options of `installDoomBar` (tests shorten them; the defaults are `IDLE_MS` 1000 and `IDLE_POLL_MS` 250).
 - **L6 live run 1 (2026-12-03), the wait also has a combat term, and a closed case's marks are silent.** `playerBusy({ combat: true })`
   (the doom wait passes it) counts a fight as busy: a live hostile NPC within its own attack range of the player, a hostile
   chasing and closing in, or a hit on the player in the last 4 s (`window.playerInFight`, `player-damage-interrupt.js`). Once the
@@ -229,16 +229,40 @@ restate.
   (`ded_fl:<npc>`) runs at the close. Accepted: a living guilty suspect leaves the room when the case closes. A debrief or later
   mission that needs her present must set that deliberately. The confirm wait's in-range hostile term has the same 20 s no-progress
   cap as a chaser (a hit on the player renews it) and ignores a koImmune hostile.
+- **3 Dec 2026, the event per mark.** `applyAnswer` emits `doom_threshold:<id>` right after `doom_threshold`, with the same
+  data `{ id, at, label, toast, held }` (75ed20f14), so a top-level trigger can match `on: doom_threshold:<id>`. Both fire once
+  per mark per page load, in `at` order, held or not, and after the case closes.
+- **3 Dec 2026, mark toast order (b6fd713cd, 6dab03078).** A rise's toast is `info` and is held behind an open panel; a mark's is
+  a `warning` and would show at once. When an answer passes a mark with the bar shown, the pending rise fold is flushed first,
+  and the mark toast asks `{ after: 'held' }` (`notifications.js`), so it stays a warning but queues behind the held cause.
+  Held marks (before `showWhen`) show in `at` order after the folded held rises, with no `after`.
+- **3 Dec 2026, DB-H minors (a167cd08d), wire changes.** (H-m1) `doomEffects` carries every pending issued effect, not only the
+  request's. (H-m2) `POST doom/tick` takes an optional `{ resume: true }`: the browser samples the pause state every
+  `pauseWatchMs` (1000); on entering a pause it sends one forced tick, on leaving it sends the resume tick, and the server counts
+  that tick's gap as 0 (this is the "exact pauses" option section 9 m5 named; it changed the tick body from `{}`). (H-n1) a
+  folded toast writes a repeated reason as "Wrong call (x2)". (H-n2) the load-time replay sends at most 20 `n` per source.
+  (H-m5, H-m6) loud rises and marks are spoken by the toast's live region; the bar's own region speaks only quiet entries; the
+  meter text is also in a hidden `span#doom-meter-text` the button describes itself by. (H-m4) the validator counts only a
+  deduction list's top-level actions as server-run, so a `doom_add` inside an `onConfirm` is client-run for DB18 and DB10.
+- **3 Dec 2026, `statsWhen` (DB-J, 7513c403d, 74249eb03).** `npc.behavior.hostile.statsWhen`: a list of `{ condition,
+  attackDamage, maxHP, attackCooldown, attackRange }` rows (schema in `scripts/scenario-schema.json`, not in the fragment; each
+  number above 0, row keys closed). The first row whose global condition holds overrides the numbers it names, ahead of the base
+  hostile numbers; no match means the base. Read when the NPC turns hostile and when a reload restores it. An unhurt foe takes
+  the current `maxHP` whenever stats are re-applied (so a fall then a rise heals it); a hurt foe keeps its HP, capped at the new
+  max; a KO foe is left alone. DB19 now validates the rows (not a list, no condition, a condition the client's syntax does not
+  read, an unknown key, no positive number, or placed outside `behavior.hostile`) instead of warning that the key is ignored.
+- **3 Dec 2026, schema as shipped.** `scripts/scenario-schema.json` differs from `doom/schema_fragment.json` as first frozen in
+  two places, now copied into the fragment: `sources` is an id map (`x-id-map`, `propertyNames` with the id pattern) and
+  `strings` holds `summedTitle`. A source id outside the pattern is therefore also a schema error, besides DB4.
 
 ## 9. Notes for builders from review R1 (DB-A, 2026-12-03)
 
 - **m1 (proof).** `/data/tmp/scratch/ded-DBA/merge_check.rb` now compares each bad case with the good document's
   baseline error count (3: the test document lacks `scenario_brief`, `startRoom`, `rooms`), so it can print
   `NOT CAUGHT`. Re-run: all 12 add at least one error.
-- **m5, pauses (DB-D1).** The server sees only gaps between ticks, so a pause shorter than about 30 s still
-  counts as drift, and a pause that spans a tick drops up to 60 s of active play. Accepted as approximate (the
-  effect is fractions of a unit at slow rates). If DB-D1 wants pauses exact: send a tick when a pause starts, and
-  on resume a tick that only re-bases `lastTickAt`; that changes the tick body from `{}` and goes through section 8.
+- **m5, pauses (DB-D1).** At the freeze the server saw only gaps between ticks, so a pause shorter than about 30 s still
+  counted as drift, and a pause that spans a tick dropped up to 60 s of active play. **Done in DB-H (a167cd08d, section 8):**
+  a tick when a pause starts, and on resume a `{ resume: true }` tick that only re-bases `lastTickAt`.
 - **m9 (DB-C).** A threshold's top-level `set_global` key declared with a non-falsy default logs "Ignored a client
   write to read-only global" on every load (`game.rb:994-1000`). Seed those keys at their declared defaults beside
   `doom_level` (design §3.5 n8), or have the validator warn about such defaults.

@@ -1,6 +1,6 @@
 # Doom bar: design (owner decision lodge d7=b)
 
-Status: **design only, nothing built. Rev 5.1** (2026-12-03; rev 5 was `dbcfd29a8`; round 5 folded, the review loop closed at its cap), for the owner's Q7 answer
+Status: **built (DB-A to DB-J landed); synced to the code on 3 Dec 2026 ("Doom docs: match the code after 3 Dec changes"). Rev 5.1** (2026-12-03; rev 5 was `dbcfd29a8`; round 5 folded, the review loop closed at its cap), for the owner's Q7 answer
 (`missions/OWNER_ANSWERS_2026-12-03.md`) and the four round 4 minors (`reviews/DOOM_R1.md`, "Round 4 (delta)",
 `bf97d2fdd`; the review loop closed there). Rev 4 was `9a21495e2`, rev 3 `a4702cb59`, rev 2 `576c02b6f`, rev 1
 `7f8e0e192`. For the deduction build (worktree `/data/be-deduction`, branch `build/deduction`). Line numbers were
@@ -552,24 +552,25 @@ means, and nothing nags.
 | What happened | Bar | Sound | Toast (notify lane) | Screen reader |
 |---|---|---|---|---|
 | **Drift** | the fill creeps; no pulse | none | none | none (the value is there on focus) |
-| **A rise** (a source) | the fill grows over about 0.6 s in 8 steps (up the rail), the frame glows once with the skin's `--ui-glow-filter`, "+N" for 2 s beside the cap | `playUISound('alert')`, quieter (Q7 (a), settled) | "**The tide rises.** <reason>", unless the source has `toast: false` | the same text, polite |
-| **A threshold passed** | the marker fills with a tick and pulses once; the bar shakes 2 px once (sideways on the rail) | the same swell | "**<threshold label>**" plus the threshold's `toast` line; **always shown**, also when drift crossed it | the toast text, polite |
-| **A fall** (Q1) | the fill shrinks over 0.6 s; "−N" | `confirm` | "**The tide slackens.** <reason>" (unless `toast: false`) | polite |
+| **A rise** (a source) | the fill grows over about 0.6 s in 8 steps (up the rail), the frame glows once with the skin's `--ui-glow-filter`, "+N" for 2 s beside the cap | `playUISound('alert')`, quieter (Q7 (a), settled) | "**The tide rises.** <reason>", unless the source has `toast: false`; a reason that repeats inside the fold reads "Wrong call (×2)" (H-n1) | the toast's own live region speaks it (H-m5, §1.4) |
+| **A threshold passed** | the marker fills with a tick and pulses once; the bar shakes 2 px once (sideways on the rail) | the same swell | "**<threshold label>**" plus the threshold's `toast` line; a warning toast, also when drift crossed it, **except after the case closes** (below) | the toast's own live region speaks it (H-m5) |
+| **A fall** (Q1) | the fill shrinks over 0.6 s; "−N" | `confirm` | "**The tide slackens.** <reason>" (unless `toast: false`) | the toast's own live region speaks it |
 
-- **`toast: false` per source (m9):** the bar pulses and the live region speaks, but no toast. For a
+- **`toast: false` per source (m9):** the bar pulses and the bar's own live region speaks it (the only entries it speaks, H-m5), but no toast. The entry carries `quiet: true`, and `doom_changed` still fires. For a
   SAFETYNET "Exposure" meter with many small sources. Threshold toasts are never suppressed.
 - No flashing red, no ticking, no heartbeat; the health bar's quarter-health pulse is not copied. **Reduced
   motion** (`prefers-reduced-motion: reduce`): no glow, pulse or shake, and no stepped transition; the fill
   jumps. One `@media (prefers-reduced-motion: reduce)` block in the doom stylesheet, as
   `ui-themes.css:1623-1628` does for the desktop wipe, plus the JS check before adding an animation class.
-- Rises within 1.5 s share one toast with both reasons and the summed amount.
-- Toasts wait for a chat or minigame to close (the notify lane's hold rule); the bar updates at once.
+- Rises within 1.5 s (`riseFoldMs`) share one toast with the reasons joined and the summed amount (`summedTitle`, "{title} by {amount}"); rises and falls fold separately.
+- **Toast order and holds (b6fd713cd, 6dab03078).** The bar updates at once; toasts follow the notify lane's hold rule (`notifications.js`, `HOLDABLE_TYPES` = `info`, `success`). A rise toast is `info`, so an open chat or minigame holds it until the panel closes. A mark toast is a `warning`, which the lane would show **at once, even over an open chat**, ahead of its own cause. So: when an answer passes a mark and the bar is shown, the pending rise fold is flushed first (the cause toasts now, not after 1.5 s), and the mark toast is raised with `{ after: 'held' }`: it stays a warning but waits behind whatever is held, so the cause shows first and the mark right after it when the hold releases. A mark with no cause toast in the same answer (drift, or a `toast: false` source) shows at once.
+- **After the case closes, marks are silent.** Once the global `deduction_closed` is true, a crossed mark still latches, still runs its effects and still emits `doom_threshold` and `doom_threshold:<id>` (so the mark's own triggers set their globals), but it shows no toast and is not held for later (CONTRACT §8, lodge plan checklist row 18).
 - **Before `showWhen` (n11).** While the bar is not yet shown, levels still change and crossings still run
   their effects (a gate, a reveal, a `set_global`). Their toasts and live-region announcements are **held**,
-  not dropped. When `showWhen` turns true the bar draws at the current level with no animation, and the held
-  threshold toasts are shown once, in `at` order (rise toasts are folded into one "The tide rises" line with
-  the summed amount). A held toast is not saved: a reload before `showWhen` loses it, and the passed marker
-  still shows. DB-D2 tests it.
+  not dropped (a held mark's `doom_threshold` carries `held: true`). When `showWhen` turns true the bar draws at
+  the current level with no animation, `doom_shown` fires, and the held rises are folded into one "The tide
+  rises" line with the summed amount, then the held mark toasts show once, in `at` order. A held toast is not
+  saved: a reload before `showWhen` loses it, and the passed marker still shows. DB-D2 tests it.
 
 ### 1.4 Accessibility (m1)
 
@@ -579,7 +580,11 @@ means, and nothing nags.
   level, and `aria-valuetext` the readout plus the next mark ("Tide: 2 ft. Next: the circle stirs at 3 ft."),
   the `health-ui.js:48-53` pattern. No element has two roles. The rail is drawn vertically but its roles,
   name and values are the same in every layout (`role="meter"` takes no orientation).
-- Rises and passed thresholds are announced in one polite live region; drift never.
+- Loud rises, falls and passed marks are spoken by the toast's own live region (`notifications.js`); the bar's own
+  polite live region speaks only the quiet entries (`toast: false`), which have no toast, so nothing is read twice
+  (H-m5). Drift never speaks. A button's children are presentational to assistive technology, so the meter's value
+  text (with the next mark) is also held in a visually hidden `span#doom-meter-text` that the button's
+  `aria-describedby` points at (H-m6)
 - Every marker has a text label (DB11 ❌); the passed state is a shape change too.
 - Contrast: fill (`--doom-fill`) against `--ui-bar-track` 3:1; the readout (`--ui-text`) against
   `--ui-bar-track` 4.5:1; the phone strip's text against the fill as well as the track, 4.5:1 (n5); for `plain`,
@@ -591,7 +596,8 @@ means, and nothing nags.
 `systems/doom-strings.js`, overridable per mission through `doom.strings`: `riseTitle` ("{label} rises"),
 `fallTitle` ("{label} falls"), `passedTitle` ("{threshold}"), `cardNext` ("Next: {threshold} at {at}"),
 `cardPassed` ("Passed"), `cardRecent` ("Recent"), `collapsed` ("{label}: {readout}"), `buttonName`
-("{label}: {readout}, details").
+("{label}: {readout}, details") and `summedTitle` ("{title} by {amount}", a toast that folds several rises or
+falls): nine rows. A key that is not one of them is ignored by the runtime and refused by the schema.
 
 ## 2. Data model (scenario JSON)
 
@@ -607,7 +613,7 @@ means, and nothing nags.
   "start": 10,                           // integer, 0 <= start < max (default 0)
   "showWhen": "eh_briefing_done",        // optional (Q12): the bar draws once this global is true; default shown
   "hideLabelsUntilNear": false,          // optional boolean (Q10, n7): unpassed marker labels read "?" until near
-  "display": { "format": "unit", "unit": " ft", "scale": 0.05, "decimals": 0 },
+  "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 0 },   // the readout is value, one space, unit: author "ft", not " ft"
                                          // percent (default) | value | unit | band (+ "bands": [{ "from": 0, "label": "..." }])
   "drift": {                             // optional: the slow real-time rise
     "perMinute": 0.5,                    // level units per minute of counted play (fractions allowed)
@@ -797,8 +803,12 @@ rises; it can never inflate drift, forge an amount, cross a mark, or write a doo
 ### 3.3 Drift: server time, on the narrow row (M8, Q2)
 
 - **The ticker.** Only a scenario with `drift` starts it. While the page is visible and none of the
-  `pauseIn` conditions holds, the browser sends `POST doom/tick` every 60 s with an empty body. The pause
-  signals: `vm` = `isVmContextActive()` (`systems/vm-context-pause.js:36-49`); `conversation` = the current
+  `pauseIn` conditions holds, the browser sends `POST doom/tick` every 60 s with an empty body. **Pause edges
+  (H-m2):** the browser samples the pause state every second (`pauseWatchMs`). On the way **in**, it sends one
+  tick at once (forced, past the pause check) to close the counted interval, so play up to now is counted. On the
+  way **out**, it sends `POST doom/tick { resume: true }`: the server counts that tick's gap as 0 and only
+  restarts `lastTickAt`, so a pause shorter than a tick period no longer counts as drift. A tick already in flight
+  makes the edge tick a no-op. The pause signals: `vm` = `isVmContextActive()` (`systems/vm-context-pause.js:36-49`); `conversation` = the current
   minigame is a person or phone chat; `minigame` = any other open minigame (both read
   `window.MinigameFramework.currentMinigame`, as `vm-context-pause.js:38-40` does).
 - **What `vm` covers (n12).** `isVmContextActive` is wider than "in the VM". It is true for the VM launcher
@@ -813,7 +823,8 @@ rises; it can never inflate drift, forge an amount, cross a mark, or write a doo
   ticks while blurred with `pauseIn: []`; with `"conversation"`, paused in a chat and running in a
   non-chat minigame; with `"minigame"`, the reverse.
 - **The server counts the gap, not the tick:** `gap = OpsLog.clock - lastTickAt`; a gap up to 90 s is added
-  to `activeMs`, a longer one adds nothing; `lastTickAt` = now. A reload, a night away, a hidden tab or a
+  to `activeMs`, a longer one adds nothing; `lastTickAt` = now; a body of `{ "resume": true }` (JSON `true`
+  only) counts the gap as 0 whatever it was. A reload, a night away, a hidden tab or a
   paused spell adds nothing beyond the grace; two tabs ticking in turn add wall time once (each gap is
   measured from the last tick of either).
 - **Sanity cap:** `activeMs` never exceeds the saved `scenarioClock.elapsedMs` plus 5 minutes
@@ -850,7 +861,9 @@ server walks the thresholds in `at` order and, for each with `at <= level` not i
 
 **Delivery (M2).** `add_server_writes_to_answer!` (`game.rb:258-269`) gains one branch: when
 `server_write_record[:doom]` is set, it adds `doom: { level, crossed, recent, applied? }` and
-`doomEffects: <the effects issued in this request>`. Every route that can move the level already calls it:
+`doomEffects: <every issued effect whose `doom_ran:<token>` mark is not stored>`, not only this request's
+(H-m1): a crossing whose answer was lost reaches the browser on the next answer, and the browser's `doom_ran:`
+marks de-duplicate the rest. Every route that can move the level already calls it:
 the deduction routes (`games_controller.rb:2796`, `:2030`), the case's door, container, item and flag answers
 (`:1363`, `:1427`, `:1530`, `:1920`, `:2654`, which run `onEarn`), and the two doom routes. In the browser,
 `StateSync#applyServerWrites` (`state-sync.js:372`) gains one guarded line at its end:
@@ -875,7 +888,22 @@ for each effect whose `doom_ran:<token>` global is not true, write `doom_ran:<to
 `writeGlobal` and a sync, **then** run the actions with `source: 'deduction_server'` (so `unlock_door` opens
 the sprites and `unlock_object` skips its POST, `apply-actions.js:341`, `:359`, with no change there; the name
 means "the server already ran this"). Mark then run means at most once; a reload between mark and run loses
-that effect, which the case accepts too. The server side: pending effects are those whose `doom_ran:<token>`
+that effect, which the case accepts too. Effects in one list run in order.
+
+**An effect that holds a top-level `confirm_action` waits for an idle player first (L6 R1 B1, CONTRACT §8).**
+The offer must not open over a chat or a starting fight, where it would be lost. `runEffects` polls every
+250 ms (`idlePollMs`) and proceeds after one continuous second (`idleMs`) of `playerBusy({ minigame, confirms,
+fights, combat })` being false (`systems/player-idle.js`, shared with the debrief): no open minigame (a
+conversation is one), no open `gameConfirm`, no unsettled first-punch fight request, no ending-check overlay,
+BondVisualiser or pending delayed NPC mapping, not knocked out, and no fight (a live hostile within its own
+attack range, a chaser closing in, or a hit on the player in the last 4 s; an in-range hostile stops counting
+after 20 s with no hit, and a `koImmune` one never counts). **The mark is written when the wait ends, immediately
+before the actions run.** While it waits, the token is held in memory, so a replayed answer queues no second
+wait; later effects in the list queue behind it. Reload rules: a reload **during** the wait leaves the mark
+unwritten, so the saved effect is offered again on load, once; a reload **after** the confirm showed and before it
+was answered drops the offer (the mark was written; at most once), and only another route remains, which is why
+DB16 demands one. So the offer is never shown twice and is lost only after it was shown. Uninstalling the bar
+during a wait leaves the mark unwritten. Effects with no `confirm_action` run at once. The server side: pending effects are those whose `doom_ran:<token>`
 is not true in `player_state['globalVariables']`; `prune_doom_effects!` drops the marked ones at the start of
 every doom request and every deduction request (beside `prune_deduction_effects!`,
 `deduction_case.rb:941-952`), so the record shrinks. `savedDoom.effects` in the bootstrap carries the pending
@@ -975,7 +1003,7 @@ Seeded in `initialize_player_state` only for a doom scenario (beside `game.rb:83
 | Route | Row | Body | Answer |
 |---|---|---|---|
 | `POST /games/:id/doom/add` | `set_game` + `with_game_lock` (rare; reads the memo, loads `scenario_data` only on a crossing) | `{ source, n }` | `{ applied, reason? }` plus the §3.4 `doom`, `doomEffects`, `serverGlobals` |
-| `POST /games/:id/doom/tick` | the narrow locked row (§3.3) | `{}` | `204`, or `{ ok: true }` plus `doom`, `doomEffects`, `serverGlobals` when anything changed |
+| `POST /games/:id/doom/tick` | the narrow locked row (§3.3) | `{}`, or `{ resume: true }` after a pause (H-m2) | `204`, or `{ ok: true }` plus `doom`, `doomEffects`, `serverGlobals` when anything changed |
 
 Both: `authorize @game, :show?`, a fixed parameter slice, `prune_doom_effects!` first, `404 { error: "no doom" }`
 without a record. `config/routes.rb` gains two lines beside `:43-48`.
@@ -986,7 +1014,7 @@ without a record. `config/routes.rb` gains two lines beside `:43-48`.
 `{ applied: false, reason: "done" }`. At load, the bootstrap's `savedDoom.applied` (client-run sources only)
 is compared with each `doom_sent:<source>`, and **every** missing apply is re-sent, one request per `n` from
 `applied[source] + 1` up to `doom_sent:<source>`, in order (n4). So two rises lost to a reload come back as
-two. All `doom/add` requests go through **one queue, one at a time**: the next is sent only when the previous
+two. A source's replay is capped at 20 sends per load (`repeat` is at most 20, DB4, H-n2). All `doom/add` requests go through **one queue, one at a time**: the next is sent only when the previous
 has an answer (or a 4xx). If `n = 2` landed before `n = 1`, the server would answer `n = 1` with "done" and
 that rise would be lost. A rise queued offline and a reload before it lands is not lost, though its trigger
 is already marked `trig_fired:`, and it is never applied twice. Network failures retry with back-off and hold
@@ -1001,9 +1029,11 @@ the queue; a 4xx is final and the queue moves on.
   `toast` text, no `drift.from`/`until`/`perMinute`.** Toast text travels on the crossing's answer (in its
   effect). The `scenario` route serves the same body (`games_controller.rb:342`), so DT10 checks that body.
 - **`savedDoom`** (a `doom_bootstrap_keys` beside `deduction_bootstrap_keys`, `games_controller.rb:524`): the
-  client view `{ level, crossed, recent }`, pending `effects`, and `applied` for client-run sources.
-- **On load** the bar draws at the saved level with no animation or toast; pending effects run (mark then
-  run); missing client-run applies are re-sent; the ticker starts. A threshold passed before is shown passed.
+  client view `{ level, crossed, recent, rev }`, pending `effects`, and `applied` for client-run sources.
+- **On load** (the `game_loaded` event) the bar draws at the saved level with no animation or toast; missing
+  client-run applies are re-sent (capped at 20 per source); pending effects run (mark then run; a threshold
+  `confirm_action` first waits for an idle player and is offered once, §3.4); an immediate tick is sent when drift
+  is on; the pause watch and the 60 s ticker run. A threshold passed before is shown passed.
 - **Reset and new session** (m6): `reset_player_state!` rebuilds `player_state` and calls
   `initialize_player_state`, which reseeds the record and the memos; `doom_ran:`/`doom_sent:` globals go with
   the wiped globals. DT13 proves it.
@@ -1021,8 +1051,15 @@ the queue; a 4xx is final and the queue moves on.
 
 - **Declaration** (DB7): every doom global read anywhere is declared in `globalVariables` (`doom_level` at
   `start`, threshold globals at `false`).
-- **Events.** The browser emits `doom_changed` `{ level, previous, source? }` and `doom_threshold:<id>` when an
-  answer lands, so a top-level trigger can react (`"on": "doom_threshold:steps"`).
+- **Events** (on `window.eventDispatcher`, from `applyAnswer`). `doom_changed` `{ level, previous, delta,
+  entries, initial }` when the level or the recent list moved (`entries` are the new `recent` entries, `quiet`
+  ones included; `initial` is false for every answer). `doom_threshold` `{ id, at, label, toast, held }` once per
+  mark, and **beside it `doom_threshold:<id>` with the same data** (75ed20f14), so a top-level trigger matches one
+  mark (`"on": "doom_threshold:steps"`). A mark is announced once per page load: a threshold already in the saved
+  `crossed` emits nothing on load. They fire in `at` order, **also after the case closes** (the toast is silent
+  then, §1.3) and also while `held` (before `showWhen`). `doom_shown` `{ level }` fires once when `showWhen` turns
+  true (never with no `showWhen`). The bar's own view and the tests read these; the answers reach the runtime only
+  through `StateSync#applyServerWrites`.
 - **Carry-over:** through a mirror global and the existing `exportGlobals`; no new carry code.
 
 ### 4.1 Stronger foes: what v1 offers (m2)
@@ -1171,23 +1208,23 @@ It returns `[]` at once unless the scenario has a `doom` key, a `doom_add` actio
 | DB1 | ❌ | `doom` is an object; `max` a positive integer at most 1000; `start` in `0..max-1`; `label` 1 to 24 characters; `style`, `display.format` from their lists; `showWhen` a declared global; `hideLabelsUntilNear` a boolean; any other top-level `doom` key (including `atMaxEnds`, cut in rev 3) |
 | DB2 | ❌ | thresholds: `at` an integer in `start+1..max`; ids unique, matching the pattern; ascending; no two at one level |
 | DB3 | ❌ | every `doom_add` (any list, the deduction lists, ink `#doom_add:`) names a declared source; a `doom_add` or `#doom_add` without a `doom` block. **The ink half always runs**, whatever `--skip-ink` says: `ValidateSocial.check` runs regardless of it (`validate_scenario.rb:9692`), and the social modules read the `.ink` sources themselves (`validate_social/deduction.rb:1798-1803`, `validate_social.rb:258-282`), as DL12 does. R1 m11's `--skip-ink` clause is withdrawn (n6) |
-| DB4 | ❌ / ⚠️ | ❌ `amount` not a non-zero integer with `|amount| <= max`, `repeat` outside 1..20, `toast` not boolean; ⚠️ a negative source in a client-run list |
-| DB5 | ⚠️ | drift ends the game before the content can: minutes for drift alone to reach the first threshold that ends or offers the end (`(at - start) / perMinute`, only if `at <= until`) is under `expectMinutes` (default 45) |
+| DB4 | ❌ / ⚠️ | ❌ `amount` not a non-zero integer with `|amount| <= max`, a source with no `reason`, a source id outside the pattern, `repeat` outside 1..20, `toast` not boolean; ⚠️ a negative source in a client-run list |
+| DB5 | ⚠️ | drift ends the game before the content can: minutes for drift alone to reach **each** threshold that ends or offers the end (`verdict_close`, `fail_mission` or `show_end_screen`, also inside a confirm) (`(at - start) / perMinute`, only if `at <= until`) is under `expectMinutes` (default 45) |
 | DB6 | ⚠️ | drift is not "very slow": `perMinute > max / 30` |
 | DB7 | ❌ | a doom global read anywhere and not declared; `doom_level` not declared at `start`; a threshold global not declared `false`; `doom_threshold_<id>` naming no threshold |
 | DB8 | ❌ / ⚠️ | ❌ anything but the server writes a server doom global: a `set_global` of `doom_level`, `doom_threshold_*` or a threshold's top-level `set_global` key elsewhere, an ink assignment of one, either in `exportGlobals`' import side; any authored use of `doom_ran:`/`doom_sent:`. ⚠️ a `set_global` inside a threshold's `confirm_action.onConfirm` (client-written) read by a door gate, a server-run condition or `concludeRequires` (M5) |
-| DB9 | ❌ | a threshold's `actions` (or its confirm's `onConfirm`) hold a type outside §2.1's list: in particular `give_item`, `doom_add`, `grant_fact`, `grant_facts`, `deduction_tamper`, `verdict`, `lose_ally` (M4, m11); an action key outside `action_key_table.json` |
+| DB9 | ❌ | a threshold's `actions` (or its confirm's `onConfirm`) hold a type outside §2.1's list: in particular `give_item`, `doom_add`, `grant_fact`, `grant_facts`, `deduction_tamper`, `verdict`, `lose_ally` (M4, m11); an action key outside `action_key_table.json`, or a required key missing |
 | DB10 | ❌ / ⚠️ | under `reveal: "end"`, an `at: "verdict"` `doom_add` whose amount differs between twin outcome lists (shared or per-suspect): ❌, or ⚠️ when the action sets `"revealsOutcome": true` (m5) |
 | DB11 | ❌ / ⚠️ | ❌ a threshold with no `label`; `display: band` with no bands or a first band not at 0. ⚠️ (rev 5) a readout that can be longer than 8 characters (a band label, or a `unit` readout at `max`): the rail's cap (at most 128 px, §1.1) cuts it with an ellipsis (§1.1); the whole text stays in the tooltip, card and accessible name |
-| DB12 | ⚠️ / ❌ | ⚠️ a source never used; a threshold nothing can reach (`start + sum(positive amount x repeat) + (until - start) < at`). ❌ when that unreachable threshold is the only opener of a room ("only opener" as defined in DB20) |
+| DB12 | ⚠️ / ❌ | ⚠️ a source never used; a threshold nothing can reach (`start + sum(positive amount x repeat) + (until - start) < at`). ❌ when that unreachable threshold is the only opener of a room ("only opener" as defined in DB20); the code prints that error under the id DB20 |
 | DB13 | ⚠️ | more than six thresholds; two closer than 4 % of `max` |
 | DB14 | ❌ | `drift.perMinute` not a positive number; `drift.until` not an integer in `start..max`; `drift.from` not a declared global; `pauseIn` holding a value outside `vm`, `conversation`, `minigame` |
 | DB15 | ⚠️ | d4: a wrong outcome's `doom_add` amount (`onWrongGuilty`, `onMissedGuilty`) not larger than a right one's |
 | DB16 | ❌ | a threshold that closes the case or ends the mission without a warned route: `verdict_close`, `fail_mission` or `show_end_screen` not inside a `confirm_action` with a cancel label (no exemption: `atMaxEnds` is cut, n7). **And (M9, n14):** a threshold whose confirm offers `verdict_close` when the case has no other close route (DL12's `close_routes`, `scripts/validate_social/deduction.rb:3008-3029`, minus the routes inside `doom.thresholds`), **or offers `show_end_screen` when the scenario has no other `show_end_screen` outside `doom.thresholds` and no `missionConclusion` aim**. A declined offer latches and never comes back, so either kind needs a second route |
 | DB17 | ⚠️ | `driftBelowMarks: true` and `drift.until >= ` the first threshold's `at` (the lodge's D18: patience alone never reaches a mark) (m11) |
-| DB18 | ❌ | a source named both in a deduction list and in a client-run list **or an ink `#doom_add:` tag** (n3). The server refuses it from the browser (`serverOnly` is "named in any deduction list", §3.5), and a server-run apply would make the next client `n` read as a replay. Use two sources |
+| DB18 | ❌ | a source named both in a deduction list and in a client-run list **or an ink `#doom_add:` tag** (n3). Only a deduction list's top-level actions count as server-run: a `doom_add` inside a `confirm_action`'s `onConfirm` runs in the browser, so it is client-run (H-m4; DB10's verdict-time sum ignores it too). The server refuses it from the browser (`serverOnly` is "named in any deduction list", §3.5), and a server-run apply would make the next client `n` read as a replay. Use two sources |
 | DB19 | ⚠️ | a `statsWhen` that is not a list, or a row with no `condition` string, a condition the client's global-condition syntax does not read, an unknown row key, or no positive stat number; also a `statsWhen` anywhere but `npc.behavior.hostile` (DB-J landed: the engine reads `statsWhen`) |
-| DB20 | ❌ / ⚠️ / credit | **A threshold's door (R2-M1).** *Credit:* a threshold's **top-level** `unlock_door` counts as an opener of its `room_id`. `check_pin_locks`' "locked PIN lock with no PIN" warning (`validate_scenario.rb:2650-2653`) is skipped for that room, through the guarded line in D9. When the graph is drawn (without `--no-graph`), `generate_dungeon_graph.rb` draws the threshold as the room's opener, and with no `doom` the graph is unchanged. ❌ `room_id` missing or naming no room. ❌ the room is a server-split gated room (mirror of `gate_splits?`). The existing split check reads only `target_room`, `roomId`, `room` and `connectedRoom` (`validate_scenario.rb:7832`) and so misses `room_id`, which is `unlock_door`'s only key (`validate_social/deduction.rb:3023`). ❌ `unlock_door` or `unlock_object` inside a threshold's `confirm_action.onConfirm`: that runs in the browser only, so the server never unlocks and refuses the room. ❌ the threshold is the room's only opener and DB12 finds it unreachable. ⚠️ the room is not locked, so the action does nothing. **"Only opener" (n3)** means the room's opener set, computed by DB-E, holds this threshold's `unlock_door` and nothing else. The set is: (1) the lock's own non-blank `requires` (a PIN, password, key, combination or cryptex answer, or an `rfid` lock's `requires` card ids), **and an `rfid` lock's `access` list**, which admits any held card it names (`game.rb:4507-4510`; round 4 n1); (2) every `unlock_door` with that `room_id` anywhere outside `doom.thresholds` (triggers, `eventMappings` actions, item and object action lists, `confirm_action.onConfirm`s, the deduction lists, so DL routes count); (3) every ink `#unlock_door:<room>` tag (the scan `validate_social/deduction.rb:2292`, `:1233` already does); (4) every NPC `eventMappings[].unlockDoor` naming the room (`npc_mapping_unlocks_door?`, `game.rb:5717-5724`) and every NPC `unlockable` list holding it (`:5745-5746`); (5) every flag reward that opens it (`flagRewards`, the opener `check_pin_locks` names). Other thresholds' `unlock_door`s count as openers too, each with its own reach. ⚠️ a threshold's `unlock_door` carrying a `condition`: the runner evaluates it once at the crossing (`deduction_case.rb:563-565`) and the crossing is latched, so a condition false at that moment means the room never opens from this threshold (n3). ⚠️ the threshold is the room's only opener and the room's `lockType` opens without its answer: `key` (a lockpick opens it, `game.rb:5294-5299`), or `biometric`, `bluetooth` or `ble` (client-trusted, `:5307-5312`); **⚠️ (rev 5.1, n7) a threshold's `unlock_door` targets an `rfid` room with an `access` list** ("opens to an admitted card before the threshold"), **independent of the only-opener test**, which could never fire because that list is itself an opener (any held card it admits opens the room, `:4507-4510`); the list stays in the opener set for DB12's reach. Use `pin` or `password` with no `requires`, which T517 refuses, or `rfid` with no `requires` and no `access`, which refuses everything (`:4504-4505`, `:4530-4531`) (§3.5, R3-M1, round 4 n1). Optionally (DB-E's call) the `key` case warns only when a lockpick can be held: a start item, a placed item or an NPC's `itemsHeld` |
+| DB20 | ❌ / ⚠️ / credit | **A threshold's door (R2-M1).** *Credit:* a threshold's **top-level** `unlock_door` counts as an opener of its `room_id`. `check_pin_locks`' "locked PIN lock with no PIN" warning (`validate_scenario.rb:2650-2653`) is skipped for that room, through the guarded line in D9. When the graph is drawn (without `--no-graph`), `generate_dungeon_graph.rb` draws the threshold as the room's opener, and with no `doom` the graph is unchanged. ❌ `room_id` missing or naming no room. ❌ the room is a server-split gated room (mirror of `gate_splits?`). The existing split check reads only `target_room`, `roomId`, `room` and `connectedRoom` (`validate_scenario.rb:7832`) and so misses `room_id`, which is `unlock_door`'s only key (`validate_social/deduction.rb:3023`). ❌ `unlock_door` or `unlock_object` inside a threshold's `confirm_action.onConfirm`: that runs in the browser only, so the server never unlocks and refuses the room. ❌ the threshold is the room's only opener and DB12 finds it unreachable. ⚠️ the room is not locked, so the action does nothing. **"Only opener" (n3)** means the room's opener set, computed by DB-E, holds this threshold's `unlock_door` and nothing else. The set is: (1) the lock's own non-blank `requires` (a PIN, password, key, combination or cryptex answer, or an `rfid` lock's `requires` card ids), **and an `rfid` lock's `access` list**, which admits any held card it names (`game.rb:4507-4510`; round 4 n1); (2) every `unlock_door` with that `room_id` anywhere outside `doom.thresholds` (triggers, `eventMappings` actions, item and object action lists, `confirm_action.onConfirm`s, the deduction lists, so DL routes count); (3) every ink `#unlock_door:<room>` tag (the scan `validate_social/deduction.rb:2292`, `:1233` already does); (4) every NPC `eventMappings[].unlockDoor` naming the room (`npc_mapping_unlocks_door?`, `game.rb:5717-5724`) and every NPC `unlockable` list holding it (`:5745-5746`); (5) every flag reward that opens it (`flagRewards`, the opener `check_pin_locks` names). Other thresholds' `unlock_door`s count as openers too, each with its own reach. ⚠️ a threshold's `unlock_door` carrying a `condition`: the runner evaluates it once at the crossing (`deduction_case.rb:563-565`) and the crossing is latched, so a condition false at that moment means the room never opens from this threshold (n3). ⚠️ the threshold is the room's only opener and the room's `lockType` opens without its answer: `key` (a lockpick opens it, `game.rb:5294-5299`), or `biometric`, `bluetooth` or `ble` (client-trusted, `:5307-5312`); **⚠️ (rev 5.1, n7) a threshold's `unlock_door` targets an `rfid` room with an `access` list** ("opens to an admitted card before the threshold"), **independent of the only-opener test**, which could never fire because that list is itself an opener (any held card it admits opens the room, `:4507-4510`); the list stays in the opener set for DB12's reach. Use `pin` or `password` with no `requires`, which T517 refuses, or `rfid` with no `requires` and no `access`, which refuses everything (`:4504-4505`, `:4530-4531`) (§3.5, R3-M1, round 4 n1). The `key` case (as built) warns only when the scenario has a `lockpick` item anywhere (DB-E's call) |
 
 ## 7. The build in packets (m12)
 

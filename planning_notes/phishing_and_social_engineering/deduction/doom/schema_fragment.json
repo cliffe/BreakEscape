@@ -23,7 +23,8 @@
         "sources": {
           "type": "object",
           "description": "The named rises and falls. A doom_add names one; the server looks up its amount and limit, never taking an amount from the browser. Ids match ^[a-z][a-z0-9_]{0,31}$ (DB4).",
-          "patternProperties": { "^_": {} },
+          "x-id-map": true,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,31}$" },
           "additionalProperties": { "$ref": "#/definitions/doomSource" }
         },
         "thresholds": {
@@ -43,7 +44,7 @@
       "additionalProperties": false,
       "properties": {
         "format": { "type": "string", "enum": ["percent", "value", "unit", "band"], "description": "Default percent." },
-        "unit": { "type": "string", "description": "unit format: text after the number, e.g. \" ft\"." },
+        "unit": { "type": "string", "description": "unit format: text after the number and one space, e.g. \"ft\" (do not add your own leading space)." },
         "scale": { "type": "number", "description": "unit format: display value = level * scale (default 1)." },
         "decimals": { "type": "integer", "minimum": 0, "maximum": 3, "description": "unit format: decimal places (default 0)." },
         "bands": {
@@ -124,7 +125,8 @@
         "cardPassed": { "type": "string", "description": "Default \"Passed\"." },
         "cardRecent": { "type": "string", "description": "Default \"Recent\"." },
         "collapsed": { "type": "string", "description": "Default \"{label}: {readout}\"." },
-        "buttonName": { "type": "string", "description": "Default \"{label}: {readout}, details\"." }
+        "buttonName": { "type": "string", "description": "Default \"{label}: {readout}, details\"." },
+        "summedTitle": { "type": "string", "description": "Default \"{title} by {amount}\": the title of a toast that folds several rises or falls." }
       }
     }
   },
