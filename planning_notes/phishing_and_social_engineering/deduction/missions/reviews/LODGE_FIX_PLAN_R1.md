@@ -299,3 +299,41 @@ Three changes:
 | Q6 | Could be a default | Sound (parity kept). It belongs on the form only because F-057 is owner-tagged |
 | **New** | Favours: shorten the chain to `unlockFact` or narrow the favour's grant (B1). Changes §7 and §5.3 | |
 | **New** | The tide's display or drift (M1). Changes DOOM_BAR D18's "atmosphere only" | |
+
+## Response to R1
+
+Answered in `missions/LODGE_FIX_PLAN.md` rev 2. "Plan" cites rev 2's sections.
+
+| R1 | Response | Where |
+|---|---|---|
+| B1 | **Accepted, decided.** Narrow the grant: an opt-in `social.deduction.favourGrants: "reward"` (E1, wave 1) makes a lodge favour pay only its reward, never the suspect's cells. Then the `unlockFact`s go (gate is "met"), and each favour is asked in person after one chat, the same in all five. Keeping the chain would leave FUN_AUDIT item 8 unfixed. Shortening it while favours grant cells is B1. Cells only a favour reached get a world route. Proof includes the five-favour shortcut check and DL8 17 of 17. A notice on the form, not a question | P8, F-095, §4 |
+| M1 | **Accepted, decided.** §0 diagnosis corrected (F-096: the bar showed, it never moved). `decimals` 1 and `perMinute` 0.5, `until` 35 and `start` 23 kept, so D18 holds and no owner question is needed. Ten sim rows change (named in P1). Crossed lists and tiers are unchanged. The brass board stays in whole feet (test :558 compares at decimals 0) | P1 part 3, §5 |
+| M2 | **Accepted.** The ring lands with no `voice` block: the TTS endpoint refuses a voiceless NPC (`games_controller.rb:783-784`), so keyed servers generate nothing. The one validator warning is accepted until L9. Q1 is re-asked as L9 decisions 1 and 4. L9 decision 2's recommendation is taken for the desk line (P4). `call_answer_seconds` and `call_is_callback` lines are in H1's spec, and both are declared | P1 part 1, P4, Q1 |
+| M3 | **Accepted.** The counter task is dropped. The tasks are: brief, board, ready to go below (`deduction_closed`), and the optional score task. The skip is already wired at Finish (`deduction_case.rb:874-875, 905-906`), so no new wiring is needed. The proof leaves the innocents alone | P3 |
+| M4 | **Accepted, data-only.** The judge port is M, so the spike is dropped. `onEarn` moves from `_online` to `_where` for both mailboxes (server-written, never from an open room). E1 builds DL8's onEarn walk in wave 1, before D2. The self-grant loop is noted. Q2 is reworded to "port the judge later?" with the recommendation not for this release | P5, Q2 |
+| M5 | **Accepted.** E0b traces the cause in wave 0. E2's feedback is opt-in by scenario key, or it fixes the scan that missed the item. The proof checks that m01 is unchanged | P7, §1 |
+| M6 | **Accepted.** No sigil in person. Quayle gives a no-clue reason to look further (the reading glasses in the robing chest). Hargreaves's leaf copy is kept. DL8 is in the proof. `lodge_unused_rooms` becomes a default | §3 "Gated", §4 |
+| M7 | **Accepted.** There is a signposting budget (§2). Cut: the seventh brief line, Siobhan's pointer (the handler's office tip carries it), the counter, s6's name (the controller's panel lists the enrolled readers instead, since `flagCue` is a boolean and takes no text), Wrona's reward preview, the "ten seconds" line, and Siobhan's guarded line | §2, P4, P7, P8 |
+| M8 | **Accepted.** The finale packet sets `combat.punchKnockbackPx` 24 and `combat.holdWhileConfirm` true first, then the rings at 30 HP, with HP last. The hooks exist as text. Q4 adds a visible state from existing sprites and the name, with the hooks clear of the wake. The proof uses a human-like driver | P12, Q4 |
+| M9 | **Accepted.** The table now has columns for `ded_l_foes.ink` (untouched until wave 4: P11 uses a hint), `scripts/scenario-schema.json` (E1, E2, index-only) and the tide sim with `EH_LODGE_PLAN.md`. F-093 is fixed in wave 0 by E0b, before P11 and P12. If it is too big, it becomes E1's first commit and P11's proof uses Finish | §1, P11, P12 |
+| m1 | **Accepted.** The cite is corrected (`add_item_to_room!`). The rivals `lock_step_take_refused?` and swap-host are added, with swap-host checked first. The test runs under the flock with `RAILS_ENV=test` | P0 |
+| m2 | **Accepted.** `show_scenario_brief` stays `on_resume`, and the call's last line points at the board | P1 |
+| m3 | **Accepted.** `tamperText`, `strings.notesHow` (D1) and the hub status line (H1) are added | P1 |
+| m4 | **Accepted.** `tool_bags` moves to the first lost-property pick-up from Gwen | P7 |
+| m5 | **Moot.** s6 stays unnamed | P7 |
+| m6 | **Answered: intended.** opus55 checks the pair reads as one beat | P9 |
+| m7 | **Accepted.** Profiles are stored at verdict time, with a fallback to `t['matched']` for old saves | P10 |
+| m8 | **Accepted.** The wording now promises only an empty post. A stage hint names the missed cultists, both if two (no hostile hook line) | P11 |
+| m9 | **Accepted.** D1 checks the other `once: true` finale triggers against a reload | P12 |
+| m10 | **Accepted.** The cool-off is `call.when` on `!lodge_desk_wary` with `unavailable: no_answer`, cleared on the next room entry. The guarded in-person line is cut | P4 |
+| m11 | **Accepted.** D1 declares both globals in its first wave-1 commit. X1's proofs run after it | P4, §1 |
+| m12 | **Accepted.** F-028 is H1's, in wave 1 only | P3, §1 |
+| m13 | **Accepted.** The lighting choices go on the form as defaults. P14 waits for 2 GB free (1.1 GB today) | P14, §4 |
+| m14 | **Accepted.** Sonnet plays and opus55 reviews. The B1 and M1 checks are added | §5 |
+| m15 | **Accepted.** The aside is a defender reporting. It fires once, on the next room entry (never in the composer), and opus48 words it | P5 |
+| m16 | **Accepted.** The hint names the missed reward, not Wrona's innocence | P8 |
+| n1 | **Fixed.** `ded_l_handler.ink:121`, erb:393-400, and the header names rev 1's and R1's commits | header, P2, §0 |
+| n2 | **Fixed.** `ded_l_secretary_line.ink` throughout | §1, P4 |
+| Routing 1 | **Done.** B1 and M6 are decided in this plan by opus55. Sonnet wires them | P8, §3 |
+| Routing 2 | **Done.** E0 is split: E0a (P0) and E0b (F-093, F-089 trace) | §1 |
+| Routing 3 | **Done.** The sea-door hint and the drop feedback text come from opus55 as exact text | P7, P8 |
