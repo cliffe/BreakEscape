@@ -1,0 +1,246 @@
+# SC7 R1: doom bar showcase "High Water" (DB-F, `8df85bb5b`), fresh review
+
+Reviewer: Opus 5.5, read-only (`git show` only: no exports, no live runs). Scope: `scenarios/showcase_doom_bar/`,
+`showcase/cases/SC7_DOOM_CASE_SHEET.md`, `tools/playtest/doom-age-game.rb`, `tools/playtest/showcase/bridge-sc7-*.jsonl`,
+against `DOOM_BAR_DESIGN.md` rev 5.1 (§7 DB-F row and "The showcase scenario", l.1220-1284) and the owner's d4, d17, d19.
+All line numbers are at `8df85bb5b`; `S:` is `scenarios/showcase_doom_bar/scenario.json.erb`.
+
+**Verdict: revise.** The engine wiring is correct (culvert, DB16, `showWhen`, DB4) and the main bridge is a good proof.
+One blocker in the staged aging bridges (they cannot pass as written), and two majors: the design's case variant is
+missing, and on the natural path a newcomer never meets a mark, so the tide's pressure is not felt.
+
+## Severity table
+
+| Id | Sev | Area | Finding (short) |
+|---|---|---|---|
+| B1 | blocker | bridges | The Warden mark crosses in stage 2, so stage 3's A6 waits for a toast a reload never replays: fails every run |
+| M1 | major | coverage | The two-suspect case variant (design l.1257-1259, l.1284) is not built: the bar's main use is not shown. Add it |
+| M2 | major | fun | The natural path ends at about 1.5 ft: no mark, no Warden, no culvert. Nothing makes spending water worth it |
+| m1 | minor | bridges | A3's range 18 to 21 leaves out the gap between the two stages: 22 is a likely value |
+| m2 | minor | coverage | `pauseIn: ["vm"]` is the default and the scenario has no VM, so the player can't see `pauseIn` |
+| m3 | minor | truth-only | A second use of either wrong valve, the green valve or the bell repeats a hint that claims an effect that doesn't happen |
+| m4 | minor | clarity | The brief says "Watch the gauge" before any gauge shows; read the note first and drift runs unseen, with its toasts held |
+| m5 | minor | age script | The "two keys only" check is circular, and the count asserts run after the commit and race on the shared DB |
+| m6 | minor | bridges | D7 fails until H-m7 is fixed (`doom-bar.js:150-156` vs `:238-240`): route H-m7 before DB-G |
+| m7 | minor | bridges | X6 spams ticks with drift off (the note is unread), so it says nothing about drift |
+| m8 | minor | process | The manual staging has no wrapper, and the case sheet's block uses an unset `$OUT` |
+| n1 | nit | ink | "That gauge on your right" (`sc7_foreman.ink:15`) is not true for the phone strip |
+| n2 | nit | clarity | The valves and the bell use electrical-panel sprites, and the culvert "short way" uses the same number of doors as the stair |
+
+Counts: **1 blocker, 2 major, 8 minor, 2 nits.**
+
+## 1. Coverage: the case variant (M1, m2)
+
+**What is shown.** Sources: an action through a trigger (`bell`, `S:171-185`), a mistake on an object (`wrong_valve`,
+`S:300-305`, `:332-336`), an authored fall (`pump_primed`, `S:363-367`). Also: drift with `from`/`until` (`S:70-77`), three
+thresholds with `unlock_door`, a server `set_global`, `reveal_hostiles` and a declinable `confirm_action`
+(`S:95-156`), `showWhen` (`S:63`), the HUD in feet (`S:64-69`), and an ending that reads `doom_level` (`S:455-481`).
+d19 (a declinable top mark, with the lever as the second route) is shown well.
+
+**What is not (M1).** The design does not make the variant optional. "a variant file adds a two-suspect case"
+(l.1226). It spells out the variant (l.1257-1259: `onWrongGuilty` +35, `onRightGuilty` +5, no drift, sources named only in
+the case's lists) and its own bridge (l.1284: the verdict answer's `serverGlobals` carry the +35, and that answer
+carries the gallery toast and the culvert unlock while the ticker is off). The author read the owner's "a wrong call
+on cultists" as "a wrong valve" (case sheet §15 item 1, l.260-263). A wrong valve breaks a written rule
+("Do NOT turn the red or blue valves", `S:221`). That is disobedience, not a wrong *call*: no judgement under uncertainty is
+graded. As a result, no scenario exercises:
+- a server-run `doom_add` from a verdict list (`deduction_case.rb:587-593`), or the `serverOnly` refusal to the browser
+  (DB18; `doom_model.rb:79`);
+- M2, a threshold crossed by the verdict answer itself, whose `unlock_door` effect rides that answer
+  (`deduction_case.rb:595-596`, `doom-bar.js:193-252`);
+- d4, where a wrong naming costs more than a right one (DB15, `+35` vs `+5`). The main file has no right call that also
+  raises the level, so d4 cannot be seen there;
+- DB10 (`reveal: "end"`) and the interplay with the deduction routes' lock order.
+
+The Rails tests cover the server half (`test/controllers/break_escape/doom_routes_test.rb:103`, `:186`). The lodge only
+pre-wires it as a comment (`scenarios/eh_lodge/scenario.json.erb:3491`, `_L6_hooks`). So the browser path, from verdict
+answer to mark toast to culvert effect, has no scenario proof until DB-I lands.
+
+**Recommendation: add the variant** as a small follow-up packet (call it DB-F2, Opus, same author) before DB-G. Build it in its
+own folder (`scenarios/showcase_doom_bar_case/`: one scenario per folder) with the same rooms, two suspects (say, which keeper
+left the weir open), `when: "anytime"`, `reveal: "now"`, no drift, and `doom_add`s in the outcome lists from sources used
+only there. Give it one bridge as in l.1284, plus a right-call run that stays under 40. Optionally show d17 there: the Warden
+as a named suspect whose KO is the naming (the lodge's EP1 semantics, design §2.4). DB-G can run the main file's bridges
+first and the variant's when it lands.
+
+**m2 `pauseIn`.** `pauseIn: ["vm"]` (`S:74-76`) is the default when the key is absent (`doom.rb:130`,
+`doom-bar.js:93`). The showcase has no VM, so the only pause a player can cause is a window blur
+(`vm-context-pause.js:46-49`), which nothing explains. To make the feature visible, use `["vm", "conversation"]` and say it
+in the walkthrough (`doom-bar.js:341`). The brief's "keeps rising on its own while you work" stays true. If a line has
+Brindle say the water holds while you talk, keep it truthful.
+
+## 2. Fun and clarity for a newcomer (M2, m3, m4, n1, n2)
+
+**Path length.** The critical path is 7 interactions (case sheet §13.0, l.184-186). Walked it comes to about 8 to 10 bridge
+steps: talk, "I'm going", the note, gallery, the stair pad 2611, stair, sluice, the lever, "Drop it". **Well under 25.**
+
+**Spoilers in `mission.json`.** None (`mission.json:1-8`). The description names the features, not what the marks do. The
+brief (`S:6`) gives no code and no mark effects.
+
+**Is the pressure felt? (M2) No, on the natural path.** A newcomer does what Brindle and the note say: talk, read, take the
+stair with the code from the note, pull the lever. That takes about 3 to 5 minutes. Drift is 0.2 ft a minute from the note
+(`S:70-77`; `doom_model.rb:32-45`), so the run ends at about 1.6 to 2.0 ft with the dry ending (`S:466-471`). The player never
+sees a mark pass, the culvert open or the Warden, and has no choice to weigh. The first mark comes from drift alone at
+15 minutes. Every feature past the HUD is reached only by doing what the note forbids (`S:221`) or by idling. The stair and
+the culvert are the same length (both two doors from the gallery, `S:256-263`, `:386-440`), so "the short way"
+(`sc7_foreman.ink:21`, `:45`) has no value. The game never offers the trade the bar exists for: spend water now for speed, and pay
+later (the Warden, the flooded ending).
+
+Recommendations (pick one or two; all data-only):
+- Make the dry route genuinely long, as the design says (l.1229: "the long dry route"). Put the stair code somewhere that
+  takes a few minutes (not on Brindle's note), so the culvert at 4 ft is a real shortcut and the bell and valves are a
+  deliberate gamble.
+- Or raise drift to `perMinute: 3` (DB6's limit is 3.33 at `max` 100), so dawdling reaches 4 ft in about 10 minutes, the
+  design's `expectMinutes`.
+- Or (with M1) let the case variant supply the natural rise: a wrong call is the newcomer's honest mistake, and the culvert
+  opening from the verdict answer is the moment the showcase exists to show.
+
+**Is the cause of each rise clear? Yes.** Each source has a reason toast (`S:82`, `:87`, `:92`; `doom-bar.js:136-143`). Brindle's
+`ask_rise` and `ask_marks` (`sc7_foreman.ink:33-48`) match the data: bell 1 ft, valves 2 ft, marks at 4, 7 and 10 ft, and
+the fall's clamp (`doom_model.rb:86`).
+
+**Is the ending fair? Yes.** The lever is reachable at any level: the stair always works, and the culvert works from 40.
+It completes the task with one of two exclusive bodies (`S:466-479`). The mark at 100 is an offer with "Not yet"
+(`S:136-152`), and it latches. No ending is a loss.
+
+**m3 Truth-only on repeat.** Each wrong valve's `doom_add` and the green valve's `pump_primed` are conditioned on their own
+global, but the hint after them is not. A second turn says "Below the floor, the river pours in" (`S:311-315`, `:342-346`) or
+"The water falls back" (`S:377-381`), and the level does not move. A second ring of the bell says "the weir gates start to
+open" (`S:247-251`), but `sc7_bell_rung` is already true, so the trigger does not fire again. Fix: give each hint the same
+`condition` (`apply-actions.js:290-292` honours it on any action), and add a second hint for the repeat ("The wheel is
+already open."). The condition reads the global before that list's own `set_global`, so order the hint first or condition
+on the pre-state.
+
+**m4 The gauge before Brindle.** The brief says "Watch the gauge" (`S:6`), but the bar is hidden until
+`sc7_gauge_shown` (`S:63`), which only Brindle's first line sets (`sc7_foreman.ink:14`). Drift starts from the note
+(`S:222-226`), so a player who reads the note first has the water rising unseen. A culvert crossing in that state is
+held with no toast (`doom-bar.js:148`, `:240`). Fix: have the note say "watch the water gauge" and also set
+`sc7_gauge_shown` in its `onRead` (that keeps H-n7: the text that shows the bar names it). Or change the brief to "Brindle
+will show you the gauge".
+
+**n1** "That gauge on your right" (`sc7_foreman.ink:15`) is true for the rail but not for the phone strip under the
+objectives (design l.101-102). "That gauge on your screen" is always true.
+**n2** The red and blue valves use `aes_breaker_panel1` and `pnw_switch_cabinet1`, and the bell uses `alarm_panel`
+(`S:232`, `:291`, `:322`): they read as electrical cabinets, not valve wheels or a bell. A room-dressing pass can fix it later.
+
+## 3. Correctness against the engine
+
+**The culvert threshold opens the PIN room. Correct.**
+- Crossing: `doom_model.rb:59-69` latches the id; `doom.rb:221-231` runs it.
+- `run_doom_threshold!` (`doom.rb:234-245`) loads the scenario data and calls the shared runner. There `unlock_door` runs
+  `unlock_room!` (`deduction_case.rb:595-596` → `game.rb:151-157`), and the top-level `set_global` is a server write
+  (`deduction_case.rb:577-579`).
+- The browser runs the effect once under `doom_ran:gallery` with `source: 'deduction_server'` (`doom-bar.js:178-188`).
+  `apply-actions.js:374-391` then unlocks the door sprites and the room without a POST.
+- The pad can never open the room: `secret_matches?` refuses a blank `requires` (`game.rb:5174-5175`, used at `:5329-5332`).
+  `maxAttempts: 1` reaches the door (`doors.js:542`), and the refusal toast carries the `lockedHint` (`minigame-starters.js:627`).
+- `enter` walks through the real door and fails on a locked one (`test-bridge/index.js:1297-1345`), so the bridge's D10 proves
+  the door opens without a PIN.
+
+**DB16's second close route. Correct.** The `sluice` confirm has a `cancelLabel` (`S:137-141`). DB16 finds the lever's
+`show_end_screen` outside `doom.thresholds` (`scripts/validate_social/doom.rb:688-693`, `:712-714`). The lever's two screens
+are exclusive and cover every level (`< 70`, `>= 70`; the grammar is `utils/global-condition.js:41-50`), so exactly one
+shows. One caveat, not a defect: DB16 credits any end screen anywhere and does not check that it is reachable. Here it is
+(§2 above).
+
+**`showWhen`. Correct.** The public view carries it (`doom.rb:126`). The browser holds the bar and its toasts until the
+global is true (`doom-bar.js:123-129`, `:145-148`, `:158-168`), and listens on `global_variable_changed:sc7_gauge_shown`
+(`:366`), which the ink VAR sets (`sc7_foreman.ink:5`, `:14`, declared at `S:164`).
+
+**`pauseIn`. Correct, but unseen (m2).** `doom-bar.js:336-345`: a hidden tab always pauses; `vm` pauses on the
+`vm-context-pause.js:36-50` signals, which include a window blur. The server counts only real gaps of at most the grace
+(`doom_model.rb:101-107`).
+
+**The DB4 warning accepted. Sound.** `doom.rb:324` warns because `pump_primed` is a fall in a client-run list. The game is
+single-player, so a forged early prime only lowers the forger's own water. The clamp (`doom_model.rb:86`) even makes an
+early prime cost the forger part of the fall. The `_why` note sits in the source (`S:90`). It never reaches the browser, since
+the memo keeps only the tuple (`doom.rb:61-70`).
+
+**The case sheet's reach note. Correct.** It fixes the design's "priming first caps at 95": primed at level 10, the clamp
+takes only 10, so 100 is still reachable (`doom_model.rb:86`; case sheet l.236-242).
+
+## 4. `tools/playtest/doom-age-game.rb` (m5)
+
+| Guard (design l.1268-1279) | Present | Where |
+|---|---|---|
+| Row lock in a transaction | yes | `:40-41` (`Game.transaction` + `Game.lock.find`). Sync and tick also lock the row (`games_controller.rb:906`, `:2084`), so no lost update |
+| Development and test only | yes | `:30` |
+| Doom games only; `--minutes` positive and finite | yes | `:44`, `:32-34` |
+| Two keys only | yes, but circular | `:54-62` |
+| No new rows | yes, but late | `:37-38`, `:71-74` |
+| Prints before and after | yes | `:66-68`, `:75` |
+| No `db:` task; one game row | yes | whole file |
+
+**Safe for the shared dev DB: yes.** It edits one row, under a lock, and runs no `db:` task. An `abort` inside the block
+raises `SystemExit`, which an ActiveRecord transaction rolls back.
+
+The m5 details:
+- **The "two keys only" check is circular.** `expect` is `before` with the same two writes applied (`:55-58`). Nothing else
+  touches `ps`, so the comparison can only catch a future bug in this script. Make it meaningful: after `save!`,
+  `g.reload` and compare `player_state` with `before`, ignoring the two keys. A save callback or serialiser that rewrites the
+  hash would then show.
+- **The count asserts come late.** They run after the commit (`:71-74`), so they cannot roll anything back. On the shared
+  dev database, another session's `new-game.rb` moves `Game.count` and makes the script falsely report "must not create
+  games". Assert the Mission count only (as `door-strip-game.rb` does), or compare inside the transaction.
+- **Nit.** With no saved `scenarioClock` (`:51-52`) it creates `{elapsedMs: add_ms}`. That can put the tick's cap
+  (`doom_model.rb:106`) below the aged `activeMs`, which loses later real gaps (the level never falls). In practice a synced
+  game always has the clock. Refuse a game without one instead.
+
+## 5. The bridges (B1, m1, m6, m7, m8)
+
+**Do they assert real behaviour? Mostly yes.** They check the server's state (`savedDoom`, `savedGlobalVariables`, the
+room route's 403/200), walk the real door, forge a hand-made `unlock`, `sync_state` and `doom/add`, reload, and check
+toast order and the latch. `bridge-sc7-doom`, `-fall` and `-forged` are sound apart from m6 and m7.
+
+**B1 (blocker for DB-G): stage 3 cannot pass.**
+- Stage 1 ends at level 14: drift starts at A1's tick, and three 40 s gaps give `floor(4.0x)`.
+- A3 then reads 20 to 22 (+6 from the 3 aged minutes, plus the real gap between the two stages when it is under 90 s).
+- Stage 2 then rings the bell and turns both wrong valves (+50), so at A5 the level is **70 to 72 on every run**, and the
+  `warden` mark crosses in stage 2. A5 accepts that (`l<70 ? … : true`).
+- Stage 3's A6 then waits for the "oilskins" toast on a fresh page. A reload never replays a passed mark's toast
+  (`doom-bar.js:113` seeds `announced` from `view.crossed`; `:234-236`). This is exactly what `bridge-sc7-doom` D11 asserts.
+  So A6 fails every time.
+
+The design's own step 7 (l.1280) has the same arithmetic problem. Fix: stage 2 stops after the red valve (A4, about 50).
+Stage 3 ages 10 minutes and ticks, so drift alone crosses 70: that is a better proof of a drift crossing, with its toast on
+the live page. Turn the blue valve at the end of stage 3 or in stage 4. Stage 4's +15 minutes still caps at 100.
+
+**m1.** A3's 18 to 21 (`bridge-sc7-age-2.jsonl:5`) leaves out the gap between the stages (Rails runner boot plus browser
+start, often 40 to 80 s, which counts when it is under 90 s): 22 is likely. Use 19 to 23. Or read the level at the end of
+stage 1 from the script's printed `activeMs` and assert +6 or more.
+
+**m6.** D7 (`bridge-sc7-doom.jsonl:36`) asserts H-m7's order: the cause's toast before the effect's. At this commit a rise
+waits `riseFoldMs` in the fold (`doom-bar.js:150-156`) while a mark toasts at once (`:238-240`). So D7 fails until H-m7 lands
+(DB-D1's owner). The case sheet says so (l.278-279). Route H-m7 before DB-G, or DB-G will report a known red.
+
+**m7.** X6 (`bridge-sc7-forged.jsonl`, last `eval`) spams ten ticks with drift off (the note is unread), so a level of 60
+says nothing about drift. Read the note first, then assert the level moved by no more than the wall-clock gaps allow.
+
+**Is running the aging bridges by hand acceptable?** Yes. The design rules out a clock seam (n10, l.1262-1266), and
+`run-suite.sh` has no step between jobs. Staging in four sessions with `doom-age-game.rb` between them is the only honest
+way. Two conditions (m8):
+- Add a small wrapper, `tools/playtest/showcase/run-sc7-aging.sh` (port 3043, `TMPDIR=/data/tmp`), so that DB-G (Haiku) runs
+  one command and pastes one table, instead of retyping §13.2.
+- Fix §13.2's block: `$OUT` is never set (case sheet l.203).
+
+## 6. Truth-only and house rules in the inks
+
+`sc7_foreman.ink`: every line is attributed (`Foreman Brindle:`); there is one hub with `= topics`, and every reply returns to
+`hub.topics`. The exit line carries `#exit_conversation` (`:51`). `sc7_gallery_wet` is read-only (`:7`, `:20`), and the
+validator's DB8 is quiet. Every quantity matches the data: bell 1 ft (`:35`, `S:86`), the fall 1.5 ft once and clamped
+(`:41`, `S:91`, `doom_model.rb:86`), the marks at 4, 7 and 10 ft (`:45-47`, `S:98`, `:116`, `:131`), and "it never stops"
+up to drift's cap. Strictly, it stops at `until`, +5 ft; "slowly, but it never stops" (`:36`) is a small overstatement. Use
+"it keeps creeping".
+
+`sc7_warden.ink`: one attributed line, `#exit_conversation`, `-> DONE`. Clean. UK English throughout. The truth-only gaps are
+in the object hints, not the ink (m3), plus n1.
+
+## 7. What DB-F should do next
+
+1. B1, m1, m7, m8: restage the aging bridges, widen A3, put drift into X6, add the wrapper.
+2. M2 (one of the options) and m3, m4, n1: data and ink edits in the main file.
+3. M1: commission DB-F2, the case variant, before DB-G's variant step.
+4. m5: tighten `doom-age-game.rb`'s check and move the count asserts.
+5. m6: confirm with the orchestrator that H-m7 lands before DB-G.
+
+A round 2 should check B1's restaging arithmetic and M2's choice. Run it as an Opus delta, since M2 adds a design decision.
