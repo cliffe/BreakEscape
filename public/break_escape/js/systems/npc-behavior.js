@@ -753,7 +753,11 @@ export class NPCBehavior {
                 pauseToAttack: config.hostile?.pauseToAttack !== undefined ? config.hostile.pauseToAttack : true,
                 // How it fights (fight-styles.js): brawler (default), guarded,
                 // slugger or cower
-                fightStyle: typeof config.hostile?.fightStyle === 'string' ? config.hostile.fightStyle : undefined
+                fightStyle: typeof config.hostile?.fightStyle === 'string' ? config.hostile.fightStyle : undefined,
+                // Opt-in telegraphed area attack (EP3, npc-area-attack.js): kept as authored and
+                // range-checked there; undefined for every NPC without it
+                areaAttack: config.hostile?.areaAttack && typeof config.hostile.areaAttack === 'object'
+                    ? { ...config.hostile.areaAttack } : undefined
             }
         };
 
@@ -2966,6 +2970,18 @@ export class NPCBehavior {
         if (this.config.hostile.pauseToAttack && window.npcCombat && window.npcCombat.npcAttacking && window.npcCombat.npcAttacking.has(this.npcId)) {
             this.sprite.body.setVelocity(0, 0);
             this.isMoving = false;
+            return true;
+        }
+
+        // An NPC with an area attack (EP3) stops to wind it up when the player comes near
+        // and holds still through it, whatever pauseToAttack says
+        if (this.config.hostile.areaAttack && window.npcAreaAttacks &&
+            (window.npcAreaAttacks.isWindingUp(this.npcId) ||
+             window.npcAreaAttacks.tryStart(this.npcId, this.sprite, this.config.hostile.areaAttack))) {
+            this.sprite.body.setVelocity(0, 0);
+            this.isMoving = false;
+            this.chasePath = [];
+            this.chasePathIndex = 0;
             return true;
         }
 

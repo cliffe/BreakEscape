@@ -27,6 +27,7 @@ import { DamageNumbersSystem } from '../systems/damage-numbers.js';
 import { ScreenEffectsSystem } from '../systems/screen-effects.js';
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
+import { NPCAreaAttacks, defaultAreaDeps } from '../systems/npc-area-attack.js';
 import { HealthUI } from '../ui/health-ui.js';
 import { NPCHealthBars } from '../ui/npc-health-bars.js';
 import { NPCInfluencePips } from '../ui/npc-influence-pips.js';
@@ -2211,6 +2212,8 @@ export async function create() {
     window.screenEffects = new ScreenEffectsSystem(this);
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
+    // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
+    window.npcAreaAttacks = new NPCAreaAttacks(defaultAreaDeps(this));
 
     // Initialize UI systems
     window.healthUI = new HealthUI();
