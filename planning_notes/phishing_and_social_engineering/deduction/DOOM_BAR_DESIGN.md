@@ -1,11 +1,29 @@
 # Doom bar: design (owner decision lodge d7=b)
 
-Status: **design only, nothing built. Rev 5** (2026-12-03), for the owner's Q7 answer
+Status: **design only, nothing built. Rev 5.1** (2026-12-03; rev 5 was `dbcfd29a8`; round 5 folded, the review loop closed at its cap), for the owner's Q7 answer
 (`missions/OWNER_ANSWERS_2026-12-03.md`) and the four round 4 minors (`reviews/DOOM_R1.md`, "Round 4 (delta)",
 `bf97d2fdd`; the review loop closed there). Rev 4 was `9a21495e2`, rev 3 `a4702cb59`, rev 2 `576c02b6f`, rev 1
 `7f8e0e192`. For the deduction build (worktree `/data/be-deduction`, branch `build/deduction`). Line numbers were
 read at `bf97d2fdd` plus the tree's unstaged edits on that day; re-read before building. The owner has answered
 Q7 and Q12 (§8); nothing is left open.
+
+**What changed in rev 5.1.** Round 5 (`reviews/DOOM_R1.md`, "Round 5 (delta, rev 5)", `385bee57b`) is folded; **the
+review loop is closed at round 5, its cap, with no blocker open**, so there is no round 6. **R5-M1:** the readout
+cap is no longer a fixed 64 px. It is sized **once at install**, to the mission's widest possible readout (every
+band label; the `unit` and `value` forms at 0 and `max`; "100%" for `percent`), measured in the active skin with
+its fonts loaded, **clamped to 64 to 128 px**; the rail column takes that width and keeps it for the session
+(re-measured only on a theme or zoom change), so the lanes never move with the text and `rightRailLeft` stays
+fixed. At 128 px every skin fits 8 characters, so **DB11 warns over 8 characters, not 7**. DT4 gains a cap-fit row
+per skin with fonts loaded, and the render's V test uses the 128 px worst case. **n1:** `relayout` lives inside
+`startHudLanes` and has no hook, so "through the existing relayout" was wrong; `placeDoomBar()` now runs on its
+own `resize` and a ResizeObserver, then calls `window.hudLanesRelayout()` (§1.1). **n2:** `computeLanes` defaults
+`rightRailLeft = vw`, and D5 and D9 list the new inputs. **n3:** the highlight gradient direction is corrected
+(an unturned gradient is a sheen along the top; the rail turns it `to right`); the 28 px is 32 in `cyberpunk`; the
+`.combat-button-label` citation is dropped. **n4:** `cyberpunk` gets its own `plain` accent. **n5:** the phone
+strip's text gets an outline so it reaches 4.5:1 over the fill. **n6:** the W3 baselines also cover the
+inventory strip and Punch and Block. **n7:** DB20's `rfid`-with-`access` warning no longer depends on "only
+opener". **DB-C's start gate** needs main merged first (`72ddf5a4f` is on `origin/main`; the gate fails today).
+Scope changes by packet are in §7; §9.6 maps every finding.
 
 **What changed in rev 5.** **Owner Q7 = (a)**, with the note "Use the art ui skin for the bar -- similar to the
 health bar, but longer maybe vertically along the right hand side." So v1 has no new art or sound, and the bar
@@ -15,7 +33,7 @@ fill is (`css/ui-themes.css:614-649`), and the theme's heading font for its one 
 theme's `--ui-accent`, not the health red, so it is never read as a second health bar. Threshold markers are
 CSS diamonds or **existing** icons (§1.2). **The default place is now a long vertical rail on the right-hand
 side (V)**: right edge on the music anchor's, from 8 × zoom below the anchor to 8 × zoom above the dock (the
-inventory strip and Punch/Block), at most 480 × zoom long, 64 × zoom wide with its readout cap. It fills
+inventory strip and Punch/Block), at most 480 × zoom long, 64 to 128 × zoom wide with its readout cap (rev 5.1). It fills
 upwards. The notify and message lanes keep clear of it (one new measured value in `hud-lanes.js`), and the
 timer never moves for it. **Fallbacks:** when the rail would be shorter than 120 × zoom of track (wide screens at
 a raised HUD zoom: 900 to 1100 px wide at zoom 2 or more, 1280x720 at zoom 3), the bar is horizontal under the
@@ -291,34 +309,51 @@ matches all seven skins with no per-skin rule:
 - **Frame and track.** A `--ui-square-image` border image (`--ui-square-slice`, `--ui-square-px`: the thin
   9-slice, 8 px, 10 in `cyberpunk`) with `image-rendering: pixelated`, over `--ui-bar-track` clipped to the
   padding box. The channel inside the frame is 12 px, so the track is `calc(12px + 2 * var(--ui-square-px))`
-  thick: **28 px (32 in `cyberpunk`)**, the health bar's own 28 px.
-- **Fill.** The health fill's two-tone gradient with a 2 px highlight on its leading edge,
-  `linear-gradient(var(--doom-fill-hi) 0 2px, var(--doom-fill) 2px)`. On the vertical rail the fill grows
-  from the bottom, so the gradient is the health fill's unchanged (highlight on top, the leading edge); on a
-  horizontal bar it is turned `to left`. Changes step like the health fill (`steps(8, end)`; 0.6 s for a
+  thick: **28 px (32 in `cyberpunk`, where the health bar stays 28)**; the health bar is 28 in every skin.
+- **Fill.** The health fill's two-tone gradient,
+  `linear-gradient(var(--doom-fill-hi) 0 2px, var(--doom-fill) 2px)`. An unturned `linear-gradient` runs top to
+  bottom, so the 2 px highlight is a **sheen along the bar's top, the whole length**, not a leading-edge line
+  (rev 5.1, n3). The horizontal forms and the strip use it **unchanged**; the vertical rail turns it `to right`,
+  so the sheen runs down the track's left side. (`to left` would put a 2 px line at the fill's tip.) Changes step like the health fill (`steps(8, end)`; 0.6 s for a
   rise, §1.3). The colours are `--doom-fill: var(--ui-accent)` and `--doom-fill-hi: color-mix(in srgb,
-  var(--ui-accent) 55%, #fff)`, **not** `--ui-bar-fill`: the health bar (red in every skin) can show at the
-  same time, and a second red bar would read as health. The health bar's quarter-health pulse is not copied
+  var(--ui-accent) 55%, #fff)`, **not** `--ui-bar-fill`: the health bar (red in most skins, amber in `crt`) can
+  show at the same time, and a second bar in its colour would read as health. In `cyberpunk` the accent
+  (`#ff4fd0`) is the health fill's pink (`#ff3ec8`), so one line in the doom stylesheet,
+  `[data-ui-theme="cyberpunk"] #doom-bar { --doom-fill: var(--ui-bar-frame); }` (cyan `#41f0fb`), gives `plain` its
+  own hue there (rev 5.1, n4); `tide` sets its own colours. DB-D2's contrast check adds "for `plain`, the fill
+  hue differs from `--ui-bar-fill`". The accent against `--ui-bar-track` is 6.2:1 or better in all seven skins, so
+  §1.4's 3:1 holds. The health bar's quarter-health pulse is not copied
   (§1.3: no nagging).
 - **Styles** (`plain`, `tide`, `doom`, `exposure`, §2.1) set only `--doom-fill` and `--doom-fill-hi`, as CSS
   colours under the bar's root class; the frame and track always come from the skin. `plain` uses the skin's
   accent. v1 builds `plain` and `tide`.
 - **Typography.** One line of text on the bar, the **readout cap**: the same thin frame, `--ui-heading-font`
-  (`'GNF'`) at 12 px, `--ui-text`, `--ui-text-glow`, `--ui-heading-transform` and `--ui-heading-spacing`, as
-  the HUD's other theme-font labels (`.combat-button-label`, `hud.css:220-226`, `ui-themes.css:551-554`). The
-  cap is a fixed 64 px wide, so the bar's box never changes with its text; a readout that does not fit is cut
-  with an ellipsis and is whole in the tooltip, the card and the accessible name (DB11 ⚠️ over 7 characters).
-  The mission's `label` ("Tide") is not drawn on the rail: it is in the tooltip, the card and the accessible
-  name (§1.4). The horizontal forms draw the label left of the track, as rev 1, in the same font.
+  at 12 px, `--ui-text`, `--ui-text-glow`, `--ui-heading-transform` and `--ui-heading-spacing`, as the theme's
+  other heading text (`ui-themes.css:551-554`). **The heading font is not always GNF** (rev 5.1, R5-M1): it is
+  GNF only in `general`, `spy` and `secops`; `cyberpunk`, `crt` and `circuit` use Press Start 2P and `eldritch`
+  Pixelify Sans, and six skins set `uppercase` with 1 to 2 px spacing. (The `.combat-button-label` of `hud.css:220-226`
+  is fixed GNF at 10 px and is not a model.) A 64 px cap has a text box of only 44 px (40 in `cyberpunk`), which
+  cut even "2 ft" and "100%" in the Press Start skins and "Exposed" in `general`. So **the cap is sized once at
+  install**: its width is the widest readout the mission can show (every band label; `unit` and `value` at 0
+  and `max`; "100%" for `percent`), measured in the active skin **after its fonts have loaded**
+  (`document.fonts.ready`), clamped to **64 to 128 px**, and then **fixed for the session**: re-measured only on a
+  theme or zoom change. The rail column takes that width, so the box never changes with the text and the lanes it
+  pushes (`rightRailLeft`) never move with it. At 128 px (108 px of text) every skin fits 8 characters (Press
+  Start: "SWELLING" and "CRITICAL" are 104 px). A readout that still does not fit is cut with an ellipsis and is
+  whole in the tooltip, the card and the accessible name (DB11 ⚠️ over 8 characters). The mission's `label`
+  ("Tide") is not drawn on the rail: it is in the tooltip, the card and the accessible name (§1.4). The
+  horizontal forms draw the label left of the track, as rev 1, in the same font.
 - **Tooltip and card** use the skin's panel frame (`--ui-frame-*` and `--ui-surface`, the rule at
   `ui-themes.css:748-765`, which the doom stylesheet's selectors join by their own rule, not by editing that
   list), and open to the rail's left.
 - **Zoom.** The bar's selector takes `zoom: var(--hud-zoom)` in the doom stylesheet, as the HUD list does
   (`css/hud.css:8-24`; positions are zoomed too, `hud.css:5-7`), so every number below is CSS px × zoom.
 
-**The rail's box.** `#doom-bar.doom-bar--rail` is a column **64 px wide**: the cap at the top (64 x 32 px, 36 in
-`cyberpunk`), a 4 px gap, then the track, right-aligned, with a 12 px gutter to its left for the marker glyphs
-(§1.2). The box is fixed, so the lanes it pushes never move with the readout.
+**The rail's box.** `#doom-bar.doom-bar--rail` is a column **as wide as its cap, 64 to 128 px** (R5-M1; set once at install, kept
+for the session): the cap at the top (that width x 32 px, 36 in `cyberpunk`), a 4 px gap, then the track,
+right-aligned, with a 12 px gutter to its left for the marker glyphs (§1.2). The box is fixed for the session,
+so the lanes it pushes never move with the readout. Every "64 × zoom" below is that width × zoom; the render
+and DT4 use the 128 px worst case for the objectives clearance (condition 2).
 
 **The layout.** The UI picks one on every HUD relayout from the **shown** rects (`shownRect`,
 `hud-lanes.js:466-473`) of `.objectives-panel`, `#music-widget-btn-anchor` (which also holds the VM button,
@@ -335,15 +370,23 @@ relayout (relayouts fire on toasts, captions and resizes, `hud-lanes.js:1196-122
 - **Top:** the anchor's bottom + 8 × zoom (84 × zoom). **Bottom:** `dockTop` − 8 × zoom. **Length:** `min(bottom
   − top, 480 × zoom)`, hung from the top, so a tall window gets a long bar and not a pole.
 - **Taken when** (1) the track (length − cap − 4 × zoom) is at least **120 × zoom** long, which leaves room for
-  six markers (DB13); (2) the rail's left edge (anchor right − 64 × zoom) is at least 8 px right of the
+  six markers (DB13); (2) the rail's left edge (anchor right − the cap width × zoom, 128 × zoom in the render's worst case) is at least 8 px right of the
   objectives column's **right edge** (only its right edge, never its height, as rev 3, so a collapse or expand
   never changes the layout); and (3) the rail is 8 px clear of the timer's unmoved rect (the timer is centred,
   so this never fails in the render; it is a cheap guard).
 - **The timer never moves** under V, and `body.has-doom-top` is not set. The notify lane's top is unchanged.
 - **What else is on the right, checked.** The music anchor is above the rail by construction. Punch and Block
   (bottom right) and the inventory strip are in `dockTop`, so the rail ends 8 × zoom above the higher of them,
-  and follows them when they appear or the tray gains a scrollbar (`--tray-scrollbar`), through the existing
-  relayout (MutationObserver and resize, `hud-lanes.js:1217-1224`). `#toggle-buttons-container` and
+  and follows them when they appear or the tray gains a scrollbar (`--tray-scrollbar`). **How (rev 5.1, n1):**
+  `relayout` lives inside `startHudLanes` and places only the lanes (`hud-lanes.js:1149-1154`, `:1196-1226`); it
+  has no hook and dispatches no event, and a rail-form bar is not in its ResizeObserver list (`:1200`), so the
+  existing relayout does **not** move the rail. DB-D2's `placeDoomBar()` runs on its own `resize` listener and a
+  ResizeObserver over the anchor, the timer, the objectives panel and the dock (`dockTop` changes when Punch and
+  Block hide on a KO, `ui/hud.js:280-285`, with `--tray-scrollbar`, or on a HUD-size change), also
+  decides V against W2 again, and then calls `window.hudLanesRelayout()` (the precedent: `crypto-workstation.js:99`,
+  `minigame-manager.js:203`), so the rAF-deferred lanes pass (`:1152`) reads the **placed** rail and never a stale
+  `rightRailLeft` or `topBarBottom`. (A pre-measure hook in `run()` would work too, but is a further
+  `hud-lanes.js` change; it is not taken.) `#toggle-buttons-container` and
   `.phone-access-button` have no box today (§0.1); if either gains one, it is in `TOP_BAR` or the bubbles'
   list already, and DT4 (a) catches a meeting. The music panel, when open, covers the rail's top (`top: 82px`,
   z-index 9999 over 1030); that is a transient panel the player opened, and nothing is lost under it.
@@ -352,7 +395,9 @@ relayout (relayouts fire on toasts, captions and resizes, `hud-lanes.js:1196-122
   runs down the right from under the top bar, where the rail is, and toasts are above everything (z-index 2001),
   so a toast would hide the rail. `measureHud` measures `#doom-bar.doom-bar--rail` on its own (it is **not** in
   `TOP_BAR`, so it never enters `topBarBottom`) and returns `rightRailLeft`, its shown rect's left, or `vw` when
-  there is none. `computeLanes` gains that one optional input: on a wide screen the notify lane's right edge is
+  there is none. `computeLanes` gains that one optional input, **defaulting to `vw`** (`rightRailLeft = vw` in its
+  destructuring, or a non-finite value read as `vw`; without it `min(vw − 20, undefined − 8)` would be NaN, and
+  every existing call and test omits it) (rev 5.1, n2): on a wide screen the notify lane's right edge is
   `min(vw − DESKTOP_RIGHT, rightRailLeft − LANE_GAP)` and its width `min(notifyWidth, that edge − clearLeft)`
   (today `:177-183`); the message lane's side margin is `max(SIDE_GUTTER, vw − rightRailLeft + LANE_GAP)` on
   both sides, so it stays centred (`:184-186`). With no rail both are today's numbers (D5, DT4 (i)). The
@@ -378,7 +423,13 @@ the notify lane goes under them, as in rev 4.
   lower of the anchor and the timer instead ("W3-under"). W3 arises **only** when the anchor already overlaps the
   objectives column (a W2 width under 96 × zoom with an anchor at least 132 × zoom wide), so the pill is partly
   under the objectives (z-index 1300 over 1030). That is a degenerate HUD (zoom 3 at 1100 px wide or less, and
-  1280x720 at zoom 3 in `cyberpunk`); DT4 records W3 rows as baselines for (a), and W3-under rows for (a) and
+  1280x720 at zoom 3 in `cyberpunk`). **The W3 and W3-under baselines also overlap the inventory strip or Punch and
+  Block** (rev 5.1, n6): of the W3 rows 20 meet only the objectives, 4 the objectives and Punch and Block, 4 the
+  objectives and the inventory strip; 14 W3-under rows meet the objectives, Punch and Block and run past 120 ×
+  zoom, and 14 the objectives, the strip and the same. At z-index 1030 the bar draws over the strip (1000) and
+  under Punch and Block (1100). In those rows the existing timer (z 1040, 324 px tall at zoom 3) already overlaps
+  the strip, so the HUD is degenerate before the bar arrives; DT4 (a)'s blanket exception for the baseline rows
+  already covers it. DT4 records W3 rows as baselines for (a), and W3-under rows for (a) and
   (b) (the pill ends below 120 × zoom). They are not designed around.
 - **W1 is dropped.** Rev 4's top-centre bar moved the timer and sat in the middle of the screen, the opposite of
   the owner's note; every size and zoom that took W1 in rev 4's render takes V in rev 5's.
@@ -388,7 +439,9 @@ the notify lane goes under them, as in rev 4.
 **Phones (`body.hud-compact`, `hud-lanes.js:87-93`, `:1058-1061`): the strip, as rev 4.** The objectives element
 is the pill, not a column. The strip is `left: 8px; right: 8px` (zoomed), in the same skin, **28 px tall** (32
 in `cyberpunk`; rev 4's 22 px had no room for the thin frame's text channel), the label and readout in 10 px
-theme font inside the track. Its `top` is 4 × zoom below the lower bottom of the objectives pill and the music
+theme font inside the track. **The text is drawn over the fill**, where `--ui-text` on `--ui-accent` is only 1.2:1 to
+2.7:1, so the label and readout take a 1 px `--ui-bar-outline` text outline (four `text-shadow`s) or sit on a
+track-coloured chip, enough for 4.5:1 against the fill and the track (rev 5.1, n5; §1.4). Its `top` is 4 × zoom below the lower bottom of the objectives pill and the music
 anchor: 80 × zoom in every render row, so it ends at 108 × zoom (112 in `cyberpunk`). A vertical rail is not used on phones: the right edge there holds the anchor and
 Punch and Block, and the notify lane is full width.
 - **With a timer element** (shown or `.hidden`) the UI adds `body.has-doom-top`, and one rule in the doom
@@ -512,7 +565,8 @@ means, and nothing nags.
 - Rises and passed thresholds are announced in one polite live region; drift never.
 - Every marker has a text label (DB11 ❌); the passed state is a shape change too.
 - Contrast: fill (`--doom-fill`) against `--ui-bar-track` 3:1; the readout (`--ui-text`) against
-  `--ui-bar-track` 4.5:1; checked in all seven skins for `plain` and `tide` (DB-D2). UK English in engine strings.
+  `--ui-bar-track` 4.5:1; the phone strip's text against the fill as well as the track, 4.5:1 (n5); for `plain`,
+  the fill hue differs from `--ui-bar-fill` (n4); checked in all seven skins for `plain` and `tide` (DB-D2). UK English in engine strings.
 - The cap's cut readout (ellipsis) is never the only copy: the whole readout is in the accessible name.
 
 ### 1.5 Engine-owned strings
@@ -1000,7 +1054,9 @@ else is dormant until a scenario names it: the `doom_add` case, the `#doom_add` 
 4. **D4** `doom_add` is a new case with its row in `scripts/action_key_table.json` in the same commit;
    `#doom_add` a new tag. No existing case changes behaviour. (DT1, DT4)
 5. **D5** Shared code keeps its behaviour without the new inputs: `TOP_BAR` gains `#doom-bar` and
-   `measureHud` skips it when absent; `applyServerWrites`' new line is skipped without `answer.doom`;
+   `measureHud` skips it when absent; `measureHud` returns `rightRailLeft` (`vw` when there is no rail) and
+   `computeLanes` takes it as an optional input defaulting to `vw` (rev 5.1, n2), so every existing call and test
+   gives today's lanes (DT4 (i)); `applyServerWrites`' new line is skipped without `answer.doom`;
    the extracted runner gives the deduction routes the same answers and the same `player_state`. (DT4, DT5,
    DT12)
 6. **D6** Server: without `doom`, a byte-identical bootstrap and `player_state` (no record, no
@@ -1012,6 +1068,9 @@ else is dormant until a scenario names it: the `doom_add` case, the `#doom_add` 
    `--no-graph` output is identical, with and without `--strict-social`. (DT7)
 9. **D9** Engine-wide changes are **only** these, each with its proof (m6):
    - `TOP_BAR` gains one selector (`hud-lanes.js:459`): DT4;
+   - `measureHud` returns `rightRailLeft`, and `computeLanes` gains one optional input defaulting to `vw` (rev 5.1,
+     n2): DT4 (i). Nothing else in `hud-lanes.js` changes; the rail is placed by `placeDoomBar()` and calls the
+     existing `window.hudLanesRelayout()` (n1);
    - `HUD_SELECTORS` in `npc-world-bubbles.js:92-100` gains `#doom-bar` (n1): DT4;
    - `applyServerWrites` gains one guarded line (`state-sync.js:372`): DT12;
    - `run_deduction_actions!` extracted to `run_server_actions!` with a record getter
@@ -1044,7 +1103,7 @@ else is dormant until a scenario names it: the `doom_add` case, the `#doom_add` 
 | DT1 Grep over `scenarios/` for `doom`, `doom_add`, `#doom_add`, `statsWhen`, `doom_level`, `doom_threshold_`, `doom_ran:`, `doom_sent:`, excluding the showcase: empty | D4 | DB-A, again at DB-G |
 | DT2 Node boot, no `doom`: zero listeners, `window` keys, DOM nodes, `body` classes, intervals, fetches and `writeGlobal` calls; the same with a saved game | D1, D7 | DB-D1 |
 | DT3 Import every new module in a bare context: no side effects | D2 | DB-D1 |
-| DT4 `computeLanes`/`measureHud` equal with and without an absent `#doom-bar` (`rightRailLeft = vw`); bubble placement equal with and without it (`HUD_SELECTORS`); **the recorded HUD of §1.1, rev 5 (seven sizes with 844x390, timer shown, `.hidden` and absent, objectives expanded and collapsed, zoom 1, 2 and 3, VM button on and off, Punch and Block on and off, `general` plus a `cyberpunk` row per size): asserts (a) to (i): no intersection with the objectives, the timer, the anchor, Punch and Block or the inventory strip; the bar inside the viewport, a rail 8 × zoom above the dock with at least 120 × zoom of track, horizontal forms within 120 × zoom; the notify lane's top unchanged and its right edge clear of the rail, the message lane clear of it; layout stable on collapse; the timer's top unchanged in every wide layout; bubbles; the phone strip's moved timer; two relayouts equal; no-doom lanes unchanged; with the baseline rows (W3, W3-under, 844x390 zoom 2) listed by name**; the action key table test green | D4, D5, M6, R2-M2, R3-M2, n1, Q7, round 4 n3 | DB-D2 |
+| DT4 `computeLanes`/`measureHud` equal with and without an absent `#doom-bar` (`rightRailLeft = vw`); bubble placement equal with and without it (`HUD_SELECTORS`); **the recorded HUD of §1.1, rev 5 (seven sizes with 844x390, timer shown, `.hidden` and absent, objectives expanded and collapsed, zoom 1, 2 and 3, VM button on and off, Punch and Block on and off, `general` plus a `cyberpunk` row per size): asserts (a) to (i): no intersection with the objectives, the timer, the anchor, Punch and Block or the inventory strip; the bar inside the viewport, a rail 8 × zoom above the dock with at least 120 × zoom of track, horizontal forms within 120 × zoom; the notify lane's top unchanged and its right edge clear of the rail, the message lane clear of it; layout stable on collapse; the timer's top unchanged in every wide layout; bubbles; the phone strip's moved timer; two relayouts equal; no-doom lanes unchanged; with the baseline rows (W3, W3-under, 844x390 zoom 2) listed by name**; the action key table test green; **rev 5.1 rows: a cap-fit row per skin with the fonts loaded (`document.fonts.ready`): the widest readout of the mission, "100%", "2 ft" and an 8-character band label fit the installed cap (64 to 128 px, clamped) in all seven skins, and the cap does not change within a session; a dynamic row: Punch and Block hidden then shown with the rail placed, the rail's bottom follows in the next frame through `placeDoomBar()` and `hudLanesRelayout()`, and (c) still holds; the contrast row checks the strip's text against the fill (4.5:1) and, in `cyberpunk`, the `plain` fill hue against `--ui-bar-fill`; the W3 and W3-under baselines (which also meet the inventory strip or Punch and Block) stay listed by name** | D4, D5, M6, R2-M2, R3-M2, n1, Q7, round 4 n3 | DB-D2 |
 | DT5 Rails: bootstrap and `player_state` byte-identical for `test_simple_success`, m01, sis01 and one deduction fixture; no `doom` key in their sync, door, verdict and finish answers; routes 404; deduction route answers and `player_state` unchanged after the extraction | D5, D6, D7, D9 | DB-C |
 | DT6 CSS: not linked by the layout; every selector under the D3 list | D3 | DB-D2 |
 | DT7 Corpus diff: DT0's runs repeated; zero changed lines outside the showcase | D8, D9 | DB-E |
@@ -1101,7 +1160,7 @@ It returns `[]` at once unless the scenario has a `doom` key, a `doom_add` actio
 | DB8 | ❌ / ⚠️ | ❌ anything but the server writes a server doom global: a `set_global` of `doom_level`, `doom_threshold_*` or a threshold's top-level `set_global` key elsewhere, an ink assignment of one, either in `exportGlobals`' import side; any authored use of `doom_ran:`/`doom_sent:`. ⚠️ a `set_global` inside a threshold's `confirm_action.onConfirm` (client-written) read by a door gate, a server-run condition or `concludeRequires` (M5) |
 | DB9 | ❌ | a threshold's `actions` (or its confirm's `onConfirm`) hold a type outside §2.1's list: in particular `give_item`, `doom_add`, `grant_fact`, `grant_facts`, `deduction_tamper`, `verdict`, `lose_ally` (M4, m11); an action key outside `action_key_table.json` |
 | DB10 | ❌ / ⚠️ | under `reveal: "end"`, an `at: "verdict"` `doom_add` whose amount differs between twin outcome lists (shared or per-suspect): ❌, or ⚠️ when the action sets `"revealsOutcome": true` (m5) |
-| DB11 | ❌ / ⚠️ | ❌ a threshold with no `label`; `display: band` with no bands or a first band not at 0. ⚠️ (rev 5) a readout that can be longer than 7 characters (a band label, or a `unit` readout at `max`): the rail's 64 px cap cuts it with an ellipsis (§1.1); the whole text stays in the tooltip, card and accessible name |
+| DB11 | ❌ / ⚠️ | ❌ a threshold with no `label`; `display: band` with no bands or a first band not at 0. ⚠️ (rev 5) a readout that can be longer than 8 characters (a band label, or a `unit` readout at `max`): the rail's cap (at most 128 px, §1.1) cuts it with an ellipsis (§1.1); the whole text stays in the tooltip, card and accessible name |
 | DB12 | ⚠️ / ❌ | ⚠️ a source never used; a threshold nothing can reach (`start + sum(positive amount x repeat) + (until - start) < at`). ❌ when that unreachable threshold is the only opener of a room ("only opener" as defined in DB20) |
 | DB13 | ⚠️ | more than six thresholds; two closer than 4 % of `max` |
 | DB14 | ❌ | `drift.perMinute` not a positive number; `drift.until` not an integer in `start..max`; `drift.from` not a declared global; `pauseIn` holding a value outside `vm`, `conversation`, `minigame` |
@@ -1110,14 +1169,14 @@ It returns `[]` at once unless the scenario has a `doom` key, a `doom_add` actio
 | DB17 | ⚠️ | `driftBelowMarks: true` and `drift.until >= ` the first threshold's `at` (the lodge's D18: patience alone never reaches a mark) (m11) |
 | DB18 | ❌ | a source named both in a deduction list and in a client-run list **or an ink `#doom_add:` tag** (n3). The server refuses it from the browser (`serverOnly` is "named in any deduction list", §3.5), and a server-run apply would make the next client `n` read as a replay. Use two sources |
 | DB19 | ⚠️ | `statsWhen` present while the engine does not read it (until DB-J lands): "statsWhen is ignored in v1; use a hidden variant (§4.1)" |
-| DB20 | ❌ / ⚠️ / credit | **A threshold's door (R2-M1).** *Credit:* a threshold's **top-level** `unlock_door` counts as an opener of its `room_id`. `check_pin_locks`' "locked PIN lock with no PIN" warning (`validate_scenario.rb:2650-2653`) is skipped for that room, through the guarded line in D9. When the graph is drawn (without `--no-graph`), `generate_dungeon_graph.rb` draws the threshold as the room's opener, and with no `doom` the graph is unchanged. ❌ `room_id` missing or naming no room. ❌ the room is a server-split gated room (mirror of `gate_splits?`). The existing split check reads only `target_room`, `roomId`, `room` and `connectedRoom` (`validate_scenario.rb:7832`) and so misses `room_id`, which is `unlock_door`'s only key (`validate_social/deduction.rb:3023`). ❌ `unlock_door` or `unlock_object` inside a threshold's `confirm_action.onConfirm`: that runs in the browser only, so the server never unlocks and refuses the room. ❌ the threshold is the room's only opener and DB12 finds it unreachable. ⚠️ the room is not locked, so the action does nothing. **"Only opener" (n3)** means the room's opener set, computed by DB-E, holds this threshold's `unlock_door` and nothing else. The set is: (1) the lock's own non-blank `requires` (a PIN, password, key, combination or cryptex answer, or an `rfid` lock's `requires` card ids), **and an `rfid` lock's `access` list**, which admits any held card it names (`game.rb:4507-4510`; round 4 n1); (2) every `unlock_door` with that `room_id` anywhere outside `doom.thresholds` (triggers, `eventMappings` actions, item and object action lists, `confirm_action.onConfirm`s, the deduction lists, so DL routes count); (3) every ink `#unlock_door:<room>` tag (the scan `validate_social/deduction.rb:2292`, `:1233` already does); (4) every NPC `eventMappings[].unlockDoor` naming the room (`npc_mapping_unlocks_door?`, `game.rb:5717-5724`) and every NPC `unlockable` list holding it (`:5745-5746`); (5) every flag reward that opens it (`flagRewards`, the opener `check_pin_locks` names). Other thresholds' `unlock_door`s count as openers too, each with its own reach. ⚠️ a threshold's `unlock_door` carrying a `condition`: the runner evaluates it once at the crossing (`deduction_case.rb:563-565`) and the crossing is latched, so a condition false at that moment means the room never opens from this threshold (n3). ⚠️ the threshold is the room's only opener and the room's `lockType` opens without its answer: `key` (a lockpick opens it, `game.rb:5294-5299`), or `rfid` **with** an `access` list (any held card the list admits, `:4507-4510`), or `biometric`, `bluetooth` or `ble` (client-trusted, `:5307-5312`); use `pin` or `password` with no `requires`, which T517 refuses, or `rfid` with no `requires` and no `access`, which refuses everything (`:4504-4505`, `:4530-4531`) (§3.5, R3-M1, round 4 n1). Optionally (DB-E's call) the `key` case warns only when a lockpick can be held: a start item, a placed item or an NPC's `itemsHeld` |
+| DB20 | ❌ / ⚠️ / credit | **A threshold's door (R2-M1).** *Credit:* a threshold's **top-level** `unlock_door` counts as an opener of its `room_id`. `check_pin_locks`' "locked PIN lock with no PIN" warning (`validate_scenario.rb:2650-2653`) is skipped for that room, through the guarded line in D9. When the graph is drawn (without `--no-graph`), `generate_dungeon_graph.rb` draws the threshold as the room's opener, and with no `doom` the graph is unchanged. ❌ `room_id` missing or naming no room. ❌ the room is a server-split gated room (mirror of `gate_splits?`). The existing split check reads only `target_room`, `roomId`, `room` and `connectedRoom` (`validate_scenario.rb:7832`) and so misses `room_id`, which is `unlock_door`'s only key (`validate_social/deduction.rb:3023`). ❌ `unlock_door` or `unlock_object` inside a threshold's `confirm_action.onConfirm`: that runs in the browser only, so the server never unlocks and refuses the room. ❌ the threshold is the room's only opener and DB12 finds it unreachable. ⚠️ the room is not locked, so the action does nothing. **"Only opener" (n3)** means the room's opener set, computed by DB-E, holds this threshold's `unlock_door` and nothing else. The set is: (1) the lock's own non-blank `requires` (a PIN, password, key, combination or cryptex answer, or an `rfid` lock's `requires` card ids), **and an `rfid` lock's `access` list**, which admits any held card it names (`game.rb:4507-4510`; round 4 n1); (2) every `unlock_door` with that `room_id` anywhere outside `doom.thresholds` (triggers, `eventMappings` actions, item and object action lists, `confirm_action.onConfirm`s, the deduction lists, so DL routes count); (3) every ink `#unlock_door:<room>` tag (the scan `validate_social/deduction.rb:2292`, `:1233` already does); (4) every NPC `eventMappings[].unlockDoor` naming the room (`npc_mapping_unlocks_door?`, `game.rb:5717-5724`) and every NPC `unlockable` list holding it (`:5745-5746`); (5) every flag reward that opens it (`flagRewards`, the opener `check_pin_locks` names). Other thresholds' `unlock_door`s count as openers too, each with its own reach. ⚠️ a threshold's `unlock_door` carrying a `condition`: the runner evaluates it once at the crossing (`deduction_case.rb:563-565`) and the crossing is latched, so a condition false at that moment means the room never opens from this threshold (n3). ⚠️ the threshold is the room's only opener and the room's `lockType` opens without its answer: `key` (a lockpick opens it, `game.rb:5294-5299`), or `biometric`, `bluetooth` or `ble` (client-trusted, `:5307-5312`); **⚠️ (rev 5.1, n7) a threshold's `unlock_door` targets an `rfid` room with an `access` list** ("opens to an admitted card before the threshold"), **independent of the only-opener test**, which could never fire because that list is itself an opener (any held card it admits opens the room, `:4507-4510`); the list stays in the opener set for DB12's reach. Use `pin` or `password` with no `requires`, which T517 refuses, or `rfid` with no `requires` and no `access`, which refuses everything (`:4504-4505`, `:4530-4531`) (§3.5, R3-M1, round 4 n1). Optionally (DB-E's call) the `key` case warns only when a lockpick can be held: a start item, a placed item or an NPC's `itemsHeld` |
 
 ## 7. The build in packets (m12)
 
 Each packet follows `docs/agents/DEDUCTION_BUILD_BRIEF.md`. Order: **A; B; C, D1, E in parallel; D2 after
 D1; H (Opus review of the server) after C; C's fixes; then F; then G; then I; J optional any time after D1.**
 **Before DB-C (R3-M1, round 4 n4):** T517 (`72ddf5a4f`, BE0's own train, §3.5) must have landed on main, and
-the orchestrator merges main into `build/deduction` after it lands and before DB-C starts. **DB-C's start gate:**
+the orchestrator merges main into `build/deduction` after it lands and before DB-C starts (rev 5.1: `72ddf5a4f` **is** on `origin/main`, through T517's merge `fca27929f` under `95d2f26f3`, so main, at or after `95d2f26f3`, must be merged first; the gate fails today at `074104850`; if T518, `76acbf915`, arrives in the same merge, re-check DT14's `locked: false` object row; DT14 names T517's `blank_requires_unlock_test.rb` for the rows it covers). **DB-C's start gate:**
 `git merge-base --is-ancestor 72ddf5a4f HEAD` succeeds in the worktree; otherwise DB-C waits. DB-C does not change
 `validate_unlock`; its DT14 only verifies the fix is present. A, B, D1 and E do not depend on it.
 Shared files and their one owner: `core/game.js` (DB-D1, one install line), `state-sync.js` (DB-D1, one
@@ -1137,8 +1196,8 @@ unchanged, and any change goes back through DB-A's contract.
 | **DB-B** Pure model, JS and Ruby | **Sonnet** | `systems/doom-model.js`, `lib/break_escape/doom_model.rb` (level, drift, crossings, readout, aria text) over the vectors | both test files green; the two agree on every vector |
 | **DB-C** Server | **Sonnet**; **delta rounds after DB-H on Opus** (AGENTS.md: a delta touching access checks goes to Opus) | `app/models/break_escape/doom.rb` (record, `apply_doom_source!`, `doom_tick!`, crossings, `prune_doom_effects!`, `doom_client_view`); the runner extraction with a record getter and the `doom_add` branch; memos, unions, the sticky check, `serverCompletedOnly`; `add_server_writes_to_answer!`'s branch; the bootstrap strip and `savedDoom`; two routes (tick on the narrow row) | `test/models/break_escape/doom_test.rb`, `test/controllers/break_escape/doom_routes_test.rb` (§3.2 rows, the §5 behaviour list), DT5, DT10, DT13, **DT14 (verifies T517, `72ddf5a4f`; no change to `validate_unlock`; start gate `git merge-base --is-ancestor 72ddf5a4f HEAD`)**; deduction Rails tests unchanged; rubocop clean |
 | **DB-D1** Browser runtime | **Sonnet** | `systems/doom-bar.js` (installer, `applyAnswer`, ticker with visibility and `pauseIn`, the `doom_add` client path with `doom_sent:`, `n` and the one-at-a-time queue, retry on network failure only, the doom routes' answers through `applyServerWrites` with the dispatch `clientTs`, effects runner with `doom_ran:` mark then run, events, `showWhen` with held toasts), `doom-strings.js`, the `doom_add` case and tag, the `applyServerWrites` line, the install line, `window.__test.doom` (read level and record view, apply a source, send one real tick) | DT2, DT3, DT9, DT11, DT12; `test/js/doom-bar.test.mjs` (no-drift crossing from a verdict answer, mark-then-run, clientTs ordering, offline replay of two lost rises in order, the `pauseIn` and visibility cases of §3.3, held toasts before `showWhen`) |
-| **DB-D2** Browser UI | **Sonnet** | `ui/doom-bar-ui.js` and `css/doom-bar.css` (button and child meter, the health bar's skin from the theme variables with no new art (§1.1 "The look"), the readout cap, markers (CSS diamond or an existing icon) with `hideLabelsUntilNear`, tooltips to the left, card, collapsed form; **the layouts in order: V the right rail, then W2 and W3 (neither moves the timer), and the compact strip** (the only layout that sets `body.has-doom-top` with `--doom-top-clear`, within the move's limit); every decision reads the timer's unmoved rect (round 4 n3); themes, reduced motion), the `TOP_BAR` selector `#doom-bar:not(.doom-bar--rail)`, `rightRailLeft` in `measureHud` and the one `computeLanes` input (§1.1), the `HUD_SELECTORS` selector. **Round 4 n2 and n3:** n2 (the W3 timer move off a 900x600 screen at zoom 3) is gone, because W3 no longer moves the timer; n3 (W3 flip-flop) is gone for the same reason, and its rule (measure the timer unmoved) is kept for the strip's limit and tested by DT4 (h) |
-| **DB-E** Validator | **Sonnet** | `scripts/validate_social/doom.rb` DB1 to DB20 (DB20's `rfid` case as rev 5 has it, round 4 n1: ⚠️ `rfid` **with** an `access` list; its `access` list and `requires` card ids are openers; no warning for `rfid` without `access`; DB11's readout-length ⚠️), the `Doom.check` line, the guarded `check_pin_locks` line and the graph edge (DB20), DB-A's frozen schema fragment landed in `scenario-schema.json`, a good and bad fixture per rule | `test/js/validator-doom.test.mjs`; DT7 |
+| **DB-D2** Browser UI | **Sonnet** | `ui/doom-bar-ui.js` and `css/doom-bar.css` (button and child meter, the health bar's skin from the theme variables with no new art (§1.1 "The look"), the readout cap, markers (CSS diamond or an existing icon) with `hideLabelsUntilNear`, tooltips to the left, card, collapsed form; **the layouts in order: V the right rail, then W2 and W3 (neither moves the timer), and the compact strip** (the only layout that sets `body.has-doom-top` with `--doom-top-clear`, within the move's limit); every decision reads the timer's unmoved rect (round 4 n3); themes, reduced motion; **rev 5.1: the install-time cap width, 64 to 128 px, measured per skin with fonts loaded and fixed for the session (R5-M1); `placeDoomBar()` on its own `resize` and a ResizeObserver, then `window.hudLanesRelayout()` (n1); the gradient `to right` on the rail only (n3); the `cyberpunk` `plain` fill line (n4); the strip's text outline (n5); the W3 wording (n6); a re-run of the render with the fonts loaded and the 128 px worst-case column, recording the new V/W2/W3 split and baselines in §1.1 before DT4's baseline list is written; the cap-fit and dynamic DT4 rows**), the `TOP_BAR` selector `#doom-bar:not(.doom-bar--rail)`, `rightRailLeft` in `measureHud` and the one `computeLanes` input defaulting to `vw`, with the D5/D9 entries (§1.1, n2), the `HUD_SELECTORS` selector. **Round 4 n2 and n3:** n2 (the W3 timer move off a 900x600 screen at zoom 3) is gone, because W3 no longer moves the timer; n3 (W3 flip-flop) is gone for the same reason, and its rule (measure the timer unmoved) is kept for the strip's limit and tested by DT4 (h) |
+| **DB-E** Validator | **Sonnet** | `scripts/validate_social/doom.rb` DB1 to DB20 (DB20's `rfid` case as rev 5 has it, round 4 n1: ⚠️ `rfid` **with** an `access` list; its `access` list and `requires` card ids are openers; no warning for `rfid` without `access`; **rev 5.1:** DB11's readout-length ⚠️ over 8 characters, not 7 (R5-M1), and DB20's `rfid`-with-`access` ⚠️ whenever a threshold's `unlock_door` targets such a room, independent of "only opener" (n7)), the `Doom.check` line, the guarded `check_pin_locks` line and the graph edge (DB20), DB-A's frozen schema fragment landed in `scenario-schema.json`, a good and bad fixture per rule | `test/js/validator-doom.test.mjs`; DT7 |
 | **DB-H** Adversarial review of the server | **Opus** (`opus55`, "review" in the description) | after DB-C, **before DB-F**: forging (§3.2), double runs, lock order with the deduction routes, the narrow tick, reload races, the bootstrap strip, the opt-in invariants | `reviews/DOOM_BUILD_R1.md`; fixes; delta rounds until clean |
 | **DB-F** Showcase | **Opus** (`opus55`) | `scenarios/showcase_doom_bar/` (below): scenario, ink, walkthrough, `tools/playtest/doom-bar-proof.mjs`, `tools/playtest/doom-age-game.rb` | validator clean (`--no-graph`), ink compile, dialoguelint, inkcheck, loopcheck, door alignment; DT1 still empty outside it |
 | **DB-G** Scripted runs | **Haiku** (Sonnet checks any "stuck") | the showcase bridge on the keyless server (port 3043): every bridge step below, with time moved only by `tools/playtest/doom-age-game.rb` (written by DB-F) and checked as ranges; a hidden tab for 3 minutes (no drift); the train check | step table pasted; train check GREEN; DT8 |
@@ -1382,3 +1441,20 @@ queue's owner adds it):**
 **Not changed:** §2 (except the `icon` comment), §3 (except the lock text), §4, §5, DB1 to DB19 (except DB11's
 ⚠️), the showcase, and DB-A's scope. The review loop closed at round 4; rev 5 changes the HUD's placement and look,
 so a short Sonnet delta on §1.1 and DT4 is enough if the orchestrator wants one.
+
+### 9.6 Rev 5.1: round 5 (delta, `dbcfd29a8`; the review loop closed at its cap)
+
+| Item | Change | Section |
+|---|---|---|
+| **R5-M1** readout cap vs skin fonts | The cap is sized once at install to the widest readout (band labels; `unit`/`value` at 0 and `max`; "100%"), measured with the skin's fonts loaded, clamped to 64 to 128 px, fixed for the session (re-measured on a theme or zoom change); DB11 ⚠️ over 8 characters; DT4 cap-fit row per skin; the render's V test uses the 128 px worst case | §1.1, §6 DB11, §7 DB-D2 and DB-E, DT4 |
+| **n1** rail follows the HUD | `relayout` has no hook; `placeDoomBar()` on its own `resize` and a ResizeObserver, then `window.hudLanesRelayout()`; DT4 dynamic row | §1.1, §5 D9, DT4 |
+| **n2** `rightRailLeft` default | `rightRailLeft = vw` in `computeLanes`; D5 and D9 list the new inputs | §1.1, §5 |
+| **n3** skin wording | Gradient is a top sheen; the rail turns it `to right`, the horizontal forms and strip keep it; 28 px (32 in `cyberpunk`); citation dropped | §1.1 |
+| **n4** `cyberpunk` accent | `--doom-fill: var(--ui-bar-frame)` for `plain` there; contrast check for hue | §1.1, §1.4 |
+| **n5** strip text | 1 px outline or a track chip; 4.5:1 against the fill | §1.1, §1.4 |
+| **n6** W3 baselines | Also overlap the inventory strip and Punch and Block; DT4 (a)'s exception covers them | §1.1 |
+| **n7** DB20 `rfid` | ⚠️ whenever a threshold's `unlock_door` targets an `rfid` room with an `access` list | §6, §7 DB-E |
+| DB-C gate | Main (at or after `95d2f26f3`) merged first | §7 |
+
+**Not changed:** §2 to §4, DB1 to DB10, DB12 to DB19, the showcase, DB-A's scope. **Loop closed at round 5**
+(AGENTS.md: design reviews stop at round 5 unless a blocker is open; none is). DB-D2's cap-fit row checks R5-M1.
