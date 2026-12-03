@@ -357,6 +357,33 @@ test('the result strip: the stamp replaces the marks, the strip shows the leaves
     assert.equal(t.result[`${A}venn`].tide[0].amount, 27);
 });
 
+test('the small words (no, has, ruled out, not found, "of") are strings a case can override, never English in the view', async () => {
+    for (const k of ['leafNo', 'leafHas', 'leafRuledOut', 'leafNotFound', 'supplyCount']) assert.ok(typeof S0[k] === 'string' && S0[k], k);
+    const words = { leafNo: 'sans', leafHas: 'avec', leafRuledOut: 'exclu', leafNotFound: 'inconnu', supplyCount: '<label>: <found> sur <count>' };
+    const f = iconify(FX.A, (d) => { d.strings = words; });
+    const { social, globals } = pub([...VENN, 'a_marsh_pass', 'a_marsh_want'], null, f);
+    globals[`ded_mark:${A}venn`] = { mark: 'guilty', profile: 'courier', because: [] };
+    const { scene, rt } = await open({ social, globals });
+    // the key's "no" chip
+    assert.equal(scene.container.querySelector('.ded-key-body .ded-term-not .ded-no-word').textContent, 'sans');
+    // a header icon's pip count
+    assert.match(scene.container.querySelector('.ded-colhead .ded-supply').getAttribute('aria-label'), /: \d sur \d/);
+    // a crossed leaf, the tile that broke it, and an unfound leaf
+    rt.verdicts[`${A}venn`] = { outcome: 'wrong_guilty', truth: null, heldAtCall: VENN, doomEntries: [] };
+    rt.verdicts[`${A}marsh`] = { outcome: 'missed_guilty', truth: { status: 'guilty', profile: 'courier' }, heldAtCall: ['a_marsh_pass', 'a_marsh_want'], doomEntries: [] };
+    scene._deduction.render();
+    const crossed = card(scene, 'venn').querySelector('.ded-strip .ded-leaf-F');
+    assert.match(crossed.getAttribute('aria-label'), /: exclu$/);
+    assert.equal(crossed.querySelector('.ded-broke .ded-join').textContent, 'avec');
+    const unknown = card(scene, 'marsh').querySelector('.ded-strip .ded-leaf-U');
+    assert.ok(unknown, 'an unfound leaf');
+    assert.match(unknown.getAttribute('aria-label'), /: inconnu$/);
+    // none of the English defaults is left on the board
+    const text = scene.container.querySelector('.ded-icons').textContent + [...scene.container.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ');
+    assert.ok(!/ruled out|not found\b/.test(text.replace(/not found yet/g, '')), 'no English leaf words');
+    assert.ok(!/\bhas\b/.test(scene.container.querySelector('.ded-strip .ded-broke').textContent));
+});
+
 test('a reload: no live memory, the stored outcome shows its stamp and "with what you hold now"', async () => {
     const { social, globals } = pub(VENN);
     const { scene } = await open({ social, globals, caseView: { outcomes: { [`${A}venn`]: 'right_clear' }, verdicts: {} } });

@@ -591,8 +591,8 @@ test('model shape: guilty count, key heading and string overrides, words default
     assert.ok(Array.isArray(plain.suspects) && plain.counts.length > 0);
 });
 
-test('the new strings: fifteen overridable keys; the counting-praise defaults say the count settles it', () => {
-    for (const k of ['keyHeading', 'keyGuilty', 'readyChip', 'wordsToggle', 'tileUnknown', 'tileDestroyed', 'fitsStamp', 'byCount', 'noneFit', 'settledByCount', 'holdNow', 'rowFull', 'allFound', 'countTip', 'readyLive']) {
+test('the new strings: twenty overridable keys; the counting-praise defaults say the count settles it', () => {
+    for (const k of ['keyHeading', 'keyGuilty', 'readyChip', 'wordsToggle', 'tileUnknown', 'tileDestroyed', 'fitsStamp', 'byCount', 'noneFit', 'settledByCount', 'holdNow', 'rowFull', 'allFound', 'countTip', 'readyLive', 'leafNo', 'leafHas', 'leafRuledOut', 'leafNotFound', 'supplyCount']) {
         assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
         assert.ok(typeof S0[k] === 'string' && S0[k], k);
     }

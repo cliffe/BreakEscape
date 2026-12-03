@@ -13,6 +13,7 @@
 //
 // deduction-view.js and this file import each other; both only use the other's exports at call time.
 
+import { fillString } from '../../systems/deduction-strings.js';
 import { h, txt, icon, radioGroup, popState, teardownPop, popoverFor, headshot, outcomeRow } from './deduction-view.js';
 
 const DIR = '/break_escape/assets/icons/deduction/';
@@ -21,8 +22,9 @@ const OUTCOME_KEY = { right_guilty: 'outcomeRightGuilty', wrong_guilty: 'outcome
 const GOOD = new Set(['right_guilty', 'right_clear']);
 const ICON_ID = /^[a-z0-9-]+(\/none)?$/;
 export const WORDS_KEY = 'ded_words';
-// Small engine words for the leaves of a result strip (the strings are A1's; these are not author-overridable yet).
-const LEAF = { no: 'no', has: 'has', F: 'ruled out', U: 'not found' };
+// The small words of the key chips and the result strip leaves come from the strings (leafNo, leafHas, leafRuledOut,
+// leafNotFound), so a case can say them in its own words or language.
+const leafWord = (S, value) => (value === 'F' ? S.leafRuledOut : S.leafNotFound);
 
 const okIcon = (id) => typeof id === 'string' && ICON_ID.test(id);
 const baseOf = (id) => String(id).split('/')[0];
@@ -90,7 +92,7 @@ function termEl(t, S) {
     const g = glyph(t.icon, t.alt);
     if (t.kind === 'not') {
         return h('span', { class: 'ded-term ded-term-not', 'data-kind': 'not' },
-            h('span', { class: 'ded-nochip' }, h('span', { class: 'ded-no-word', text: LEAF.no }), g),
+            h('span', { class: 'ded-nochip' }, h('span', { class: 'ded-no-word', text: S.leafNo }), g),
             h('span', { class: 'ded-cap', text: t.alt }));
     }
     return h('span', { class: 'ded-term ded-term-has', 'data-kind': 'has' }, h('span', { class: 'ded-keyframe' }, g), h('span', { class: 'ded-cap', text: t.alt }));
@@ -119,10 +121,10 @@ function keyLineEl(line, S, extraClass = '') {
         alts);
 }
 
-function supplyEl(sp, ib) {
+function supplyEl(sp, ib, S) {
     const pips = h('span', { class: 'ded-pips', 'aria-hidden': 'true' });
     for (let i = 0; i < sp.count; i++) pips.appendChild(h('span', { class: i < sp.found ? 'ded-pip ded-pip-on' : 'ded-pip' }));
-    const name = `${sp.alt}: ${sp.found} of ${sp.count}${sp.allFound ? `, ${ib.labels.allFound}` : ''}`;
+    const name = `${fillString(S.supplyCount, { label: sp.alt, found: sp.found, count: sp.count })}${sp.allFound ? `, ${ib.labels.allFound}` : ''}`;
     const it = h('span', { class: `ded-supply${sp.allFound ? ' ded-supply-done' : ''}`, role: 'img', 'aria-label': name, 'data-clue-icon': baseOf(sp.icon) },
         glyph(sp.icon), pips, sp.allFound ? badgeImg('mark-tick', BASE) : null, sp.marked ? badgeImg('star', BASE) : null);
     if (sp.marked) it.classList.add('ded-supply-marked');
@@ -160,7 +162,7 @@ function keySection(ib, st, handlers, rerender) {
     for (const hd of ib.heads) {
         if (!hd.supply.length) continue;
         sup.appendChild(h('div', { class: 'ded-key-supply-slot', role: 'group', 'aria-label': hd.label },
-            okIcon(hd.icon) ? pic(hd.icon, 'ded-slot-mini') : null, h('span', { class: 'ded-slot-short', text: hd.short }), hd.supply.map((x) => supplyEl(x, ib))));
+            okIcon(hd.icon) ? pic(hd.icon, 'ded-slot-mini') : null, h('span', { class: 'ded-slot-short', text: hd.short }), hd.supply.map((x) => supplyEl(x, ib, S))));
     }
     if (sup.childNodes.length) body.appendChild(sup);
     body.appendChild(close);
@@ -263,20 +265,20 @@ function tileEl(t, i, s, model, st, rerender, fitIdx) {
 function leafEl(l, row, S) {
     const t = l.term;
     const cls = `ded-leaf ded-leaf-${l.value}${l.byCount ? ' is-bycount' : ''}`;
-    const word = l.value === 'T' ? t.clause : `${t.clause}: ${LEAF[l.value]}`;
+    const word = l.value === 'T' ? t.clause : `${t.clause}: ${leafWord(S, l.value)}`;
     const box = h('span', { class: cls, 'data-value': l.value, role: 'img', 'aria-label': l.byCount ? `${word}, ${S.byCount}` : word });
     if (l.value === 'U') {
         box.appendChild(h('span', { class: 'ded-keyframe ded-leaf-unknown' }, h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' })));
         return box;
     }
     if (t.kind === 'marked') box.appendChild(h('span', { class: 'ded-keyframe' }, h('img', { class: 'ded-ic', src: `${BASE}star.png`, alt: '' })));
-    else if (t.kind === 'not') box.appendChild(h('span', { class: 'ded-nochip' }, h('span', { class: 'ded-no-word', text: LEAF.no }), glyph(t.icon)));
+    else if (t.kind === 'not') box.appendChild(h('span', { class: 'ded-nochip' }, h('span', { class: 'ded-no-word', text: S.leafNo }), glyph(t.icon)));
     else box.appendChild(h('span', { class: 'ded-keyframe' }, glyph(t.icon)));
     if (l.value === 'F') box.appendChild(badgeImg('mark-cross', BASE));
     if (l.byCount) box.appendChild(h('span', { class: 'ded-bycount' }, badgeImg('badge-count'), h('span', { class: 'ded-cap', text: S.byCount })));
     // a crossed "no" chip is never shown alone: the found tile that broke it sits beside it
     if (l.value === 'F' && Array.isArray(l.brokeBy) && l.brokeBy.length) {
-        const broke = h('span', { class: 'ded-broke' }, h('span', { class: 'ded-join', 'aria-hidden': 'true', text: LEAF.has }));
+        const broke = h('span', { class: 'ded-broke' }, h('span', { class: 'ded-join', 'aria-hidden': 'true', text: S.leafHas }));
         for (const idx of l.brokeBy) {
             const tile = row.tiles[idx];
             if (tile && tile.state === 'found') broke.appendChild(h('span', { class: 'ded-keyframe' }, glyph(tile.icon, tile.alt)));
@@ -414,7 +416,7 @@ export function renderIconBoard(root, model, handlers, st) {
     for (const hd of ib.heads) {
         heads.appendChild(h('div', { class: `ded-colhead${hd.allFound ? ' ded-colhead-done' : ''}`, role: 'group', 'aria-label': hd.label, 'data-slot': hd.slot },
             h('div', { class: 'ded-colhead-top' }, okIcon(hd.icon) ? pic(hd.icon, 'ded-slot-ic') : null, h('span', { class: 'ded-slot-short', text: hd.short })),
-            h('div', { class: 'ded-supply-row' }, hd.supply.map((x) => supplyEl(x, ib)))));
+            h('div', { class: 'ded-supply-row' }, hd.supply.map((x) => supplyEl(x, ib, S)))));
     }
     heads.appendChild(h('span', { class: 'ded-colhead-gap' }));
     board.appendChild(heads);

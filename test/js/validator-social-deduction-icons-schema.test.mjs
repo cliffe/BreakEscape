@@ -1,10 +1,11 @@
 // The icon board's keys in scripts/scenario-schema.json (review ICON_BOARD_CORE_R1): a profile's `icon` sits on the
-// profile (it was once placed inside `parts`, so the schema rejected it), and the placeholder names in the strings descriptions match what the engine fills. Run with: bin/test-js test/js/validator-social-deduction-icons-schema.test.mjs
+// profile (it was once placed inside `parts`, so the schema rejected it), and every overridable icon-board string is a
+// declared `strings` key. Run with: bin/test-js test/js/validator-social-deduction-icons-schema.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -32,17 +33,25 @@ test('the profile icon is declared on the profile, not inside parts', () => {
   assert.ok(!profile.properties.parts.icon, 'no stray icon keyword inside parts');
 });
 
-test('a profile icon, short and slot icon pass the schema; a bad icon id does not', { skip }, () => {
+test('a profile icon, short, slot icon and the icon-board strings pass the schema; a bad icon id does not', { skip }, () => {
   const doc = base();
   const d = doc.social.deduction;
   d.boardView = 'icons';
   d.profiles[0].icon = 'suspect-guilty';
   d.slots[0].icon = 'slot-where';
   d.slots[0].short = 'Where';
-  d.strings = { keyHeading: 'Key' };
+  d.strings = { keyHeading: 'Key', leafNo: 'no', leafHas: 'has', leafRuledOut: 'ruled out', leafNotFound: 'not found', supplyCount: '<label>: <found> of <count>' };
   assert.deepEqual(schemaErrors(doc), []);
   d.profiles[0].icon = 'Not A File';
   assert.ok(schemaErrors(doc).some((e) => /profiles\/0\/icon/.test(e)), 'a bad profile icon id is rejected');
+});
+
+test('every overridable icon-board string the engine reads is declared in the schema strings list', async () => {
+  const { OVERRIDABLE_KEYS } = await import(pathToFileURL(join(root, 'public/break_escape/js/systems/deduction-strings.js')));
+  const declared = Object.keys(dedProps.strings.properties);
+  const iconKeys = OVERRIDABLE_KEYS.slice(OVERRIDABLE_KEYS.indexOf('keyHeading'));
+  assert.ok(iconKeys.length >= 20, `found ${iconKeys.length}`);
+  for (const k of iconKeys) assert.ok(declared.includes(k), `schema strings lacks ${k}`);
 });
 
 test('the schema placeholder names match what the engine fills', () => {

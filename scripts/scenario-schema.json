@@ -2061,7 +2061,12 @@
             "rowFull": {"type": "string", "minLength": 1, "description": "Icon board: a full row's accessible name and caption; <k> is the number of tiles"},
             "allFound": {"type": "string", "minLength": 1, "description": "Icon board: the tick on a header icon whose pips are all filled"},
             "countTip": {"type": "string", "minLength": 1, "description": "Icon board: the one-time count tip's text"},
-            "readyLive": {"type": "string", "minLength": 1, "description": "Icon board: the live-region line when the ready chip first appears"}
+            "readyLive": {"type": "string", "minLength": 1, "description": "Icon board: the live-region line when the ready chip first appears"},
+            "leafNo": {"type": "string", "minLength": 1, "description": "Icon board: the word on a \"no\" chip in the key and in a result strip (default \"no\")"},
+            "leafHas": {"type": "string", "minLength": 1, "description": "Icon board: the word before the found tile that broke a crossed \"no\" term in a result strip (default \"has\")"},
+            "leafRuledOut": {"type": "string", "minLength": 1, "description": "Icon board: the accessible-name word for a crossed term in a result strip (default \"ruled out\")"},
+            "leafNotFound": {"type": "string", "minLength": 1, "description": "Icon board: the accessible-name word for an unfound term in a result strip (default \"not found\")"},
+            "supplyCount": {"type": "string", "minLength": 1, "description": "Icon board: a header icon's accessible name; <label> is the clue label, <found> and <count> the pips (default \"<label>: <found> of <count>\")"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false

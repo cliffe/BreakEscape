@@ -26,7 +26,9 @@ export const OVERRIDABLE_KEYS = [
     'truthGuiltyCount', 'headingHeld', 'headingWhy', 'heldNone',
     // ICON_BOARD_PLAN §2.1: the icon board's key, chips, tile states, result strip and count tip
     'keyHeading', 'keyGuilty', 'readyChip', 'wordsToggle', 'tileUnknown', 'tileDestroyed', 'fitsStamp', 'byCount',
-    'noneFit', 'settledByCount', 'holdNow', 'rowFull', 'allFound', 'countTip', 'readyLive'
+    'noneFit', 'settledByCount', 'holdNow', 'rowFull', 'allFound', 'countTip', 'readyLive',
+    // the small words of the icon board's key chips and result strip leaves, and a header icon's pip count name
+    'leafNo', 'leafHas', 'leafRuledOut', 'leafNotFound', 'supplyCount'
 ];
 
 const TABLE = {
@@ -225,7 +227,7 @@ const TABLE = {
     noBlameRuleMisread: 'The evidence was there. Checking each profile line against it is the habit that catches this.',
     noBlameAllRight: 'Every call matched the evidence.',
     noBlameWorkedOut: 'You had worked it out. Naming them is the step that turns evidence into a result.',
-    // icon board (ICON_BOARD_PLAN §1, §2.1); the first fifteen are overridable
+    // icon board (ICON_BOARD_PLAN §1, §2.1); the first twenty are overridable
     keyHeading: 'Key',
     keyGuilty: 'x <k> to find',
     readyChip: 'x <n> ready',
@@ -241,6 +243,11 @@ const TABLE = {
     allFound: 'all found',
     countTip: 'A full row has no room left. The dots show how many of each sign exist, so a sign not found yet must be in a row that still has room.',
     readyLive: 'Some rows can be settled now.',
+    leafNo: 'no',
+    leafHas: 'has',
+    leafRuledOut: 'ruled out',
+    leafNotFound: 'not found',
+    supplyCount: '<label>: <found> of <count>',
     // icon board, fixed (not overridable)
     settledByCountPlain: 'Settled by the count.',
     noLineComplete: 'Right, though no key line was complete on what you had found.',
