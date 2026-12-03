@@ -184,7 +184,7 @@ Agent HaX: That's the chain that stopped this.
 { all_notes_found():
     Agent HaX: You found everything. The casualty projections. The target demographics database. The complete Operation Shatter documentation.
 - else:
-    Agent HaX: You got the two that matter. The casualty projections. The target demographics database. The Operation Shatter documentation.
+    Agent HaX: You got the two that matter. The casualty projections and the target demographics database.
 }
 
 Agent HaX: This is exactly what prosecutors need. Derek's signature on the death calculations. The Architect's approval. The targeting methodology.
