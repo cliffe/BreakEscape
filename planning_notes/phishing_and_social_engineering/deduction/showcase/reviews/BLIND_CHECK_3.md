@@ -87,3 +87,25 @@ Validator `--strict-social --no-graph`: SC1 0 errors, SC3 0 errors, SC6 0 errors
 - SC3: `bridge-sc3-favours.jsonl`, `-favours-checked`, `-favours-lost`, `-favours-backfire`, `-favours-backfire-checked`, `-favours-declined` (new first lines; the choice texts are unchanged; console block added).
 - SC6: `bridge-sc6.jsonl`, `-quick`, `-reload`, `-uncalled`, `-overlap`, `-noreferral` (console labels changed, HaX's concern reply now 5.5 s after Done: any wait for the phone after Done may need a longer timeout).
 - Debrief wording ("would have settled it", "not seen elsewhere at nine") is read by no bridge found by grep; a blind re-check of SC1 and SC3 debriefs covers it.
+
+## Polish re-run
+
+Run at HEAD `ca53a42ab165c0c581f8ecb02aa8ed8e33fc3ced` on a keyless server on :3091 (one job at a time, fresh game per job). Logs: `/data/tmp/scratch/ded-polish-rerun/<job>/`, driver log `/data/tmp/scratch/ded-polish-rerun/driver.log`.
+
+| Job | Pass / expected | First failure |
+|---|---|---|
+| sc1-board | 59 / 59 PASS | none |
+| sc3-favours | 46 / 48 FAIL | bridge line 173 (seq 173): favour choices check after hub (`choices()` length 4 and `c[2]`) |
+| sc3-favours-checked | 28 / 28 PASS | none |
+| sc3-favours-lost | 23 / 23 PASS | none |
+| sc3-favours-backfire | 37 / 37 PASS | none |
+| sc3-favours-backfire-checked | 24 / 24 PASS | none |
+| sc3-favours-declined | 21 / 26 FAIL | bridge line 147 (seq 147): board suspect-cell check |
+| sc6 | not run | run stopped: `/` under 800 MB free |
+| sc6-quick | not run | same |
+| sc6-reload | not run | same |
+| sc6-uncalled | not run | same |
+| sc6-overlap | not run | same |
+| sc6-noreferral | not run | same |
+
+Stopped before SC6 at 736 MB free on `/` (`/data` had 3.4 GB free). The SC6 jobs still need a run once `/` has room.
