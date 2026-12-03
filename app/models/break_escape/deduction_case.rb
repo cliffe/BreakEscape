@@ -1048,7 +1048,7 @@ module BreakEscape
         room = BreakEscape::DeductionRoutes.room_of(scenario_data, route, story_texts: deduction_story_texts)
         room.is_a?(String) && player_reached_room?(room)
       when 'mail' then found_mail_claim_ok?(fact)
-      when 'ops' then Array(player_state['opsUsed']).include?(route['id'])
+      when 'ops' then technique_finding_used?(route['id'])
       else true
       end
     end
