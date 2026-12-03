@@ -117,6 +117,8 @@ export function kindOf(sprite) {
         return kindForName(d.sprite) || kindForName(d.type) || OFFICE_TYPE_KINDS[String(d.officeType || '')] || null;
     }
     if (typeof sprite.objectId !== 'string' || !sprite.objectId || sprite.objectId.startsWith('inventory_')) return null;
+    // Scenery only when the scenario says ambientConsumables: false (a mystery whose map props are not leads)
+    if (win().gameScenario?.ambientConsumables === false) return null;
     return kindForName(sprite.name);
 }
 

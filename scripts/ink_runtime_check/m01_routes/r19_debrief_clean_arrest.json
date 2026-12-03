@@ -9,7 +9,13 @@
   "final_choice": "arrest",
   "player_aborted_attack": true,
   "entropy_reveal_read": true,
-  "derek_confronted": true
+  "derek_confronted": true,
+  "doc_it_security_concerns": true,
+  "doc_patricia_notes": true,
+  "doc_infiltration_timeline": true,
+  "doc_it_incident_log": true,
+  "doc_maya_research": true,
+  "doc_maya_tip": true
  },
  "steps": [
   {

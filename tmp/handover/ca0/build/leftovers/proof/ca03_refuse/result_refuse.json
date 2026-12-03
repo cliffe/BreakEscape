@@ -1,0 +1,182 @@
+{
+ "mode": "refuse",
+ "gid": "15395",
+ "steps": [
+  {
+   "name": "call-opens-no-prep-card",
+   "pass": true,
+   "which": {
+    "id": "phone-chat",
+    "type": "PhoneChatMinigame",
+    "title": "Leila Nassar",
+    "isActive": true
+   }
+  },
+  {
+   "name": "who-prefilled",
+   "pass": true,
+   "choices": [
+    "Morning, it's Gordon McLeish, I'm locked out of my account.",
+    "Thanks, I'll ring back later."
+   ]
+  },
+  {
+   "name": "decoy-team-filled",
+   "pass": true,
+   "choices": [
+    "One second…",
+    "I'm in Underwriting."
+   ]
+  },
+  {
+   "name": "three-misses-end-the-call",
+   "pass": true,
+   "answers": 3,
+   "outcome": "reported",
+   "reports": 1,
+   "influence": -80,
+   "lines": [
+    "LEILA NASSAR: IT service desk, Leila speaking. How can I help?",
+    "YOU: Morning, it's Gordon McLeish, I'm locked out of my account.",
+    "LEILA NASSAR: Sorry to hear that. Bear with me and I'll pull up your record.",
+    "LEILA NASSAR: Which team are you in?",
+    "YOU: One second…",
+    "LEILA NASSAR: Of course, I'll wait.",
+    "YOU: I'm in Underwriting.",
+    "LEILA NASSAR: That's not what I have here.",
+    "LEILA NASSAR: Which team are you in?",
+    "YOU: I'm in Underwriting.",
+    "LEILA NASSAR: That's not it either. If the next one's wrong too, I'll have to stop.",
+    "LEILA NASSAR: Which team are you in?"
+   ],
+   "which": {
+    "id": "episode-runner",
+    "type": "EpisodeRunnerMinigame",
+    "title": "Training kiosk",
+    "isActive": true
+   }
+  },
+  {
+   "name": "ring-again-and-carry-on-shown",
+   "pass": true,
+   "panel": {
+    "text": "QUAYHOLT\n1\nBrief\n(done)\n2\nWrite\n3\nPrompts\n4\nThe call\n5\nDefend\n6\nDebrief\nThe call ended\n\nThat did not get you what you needed. Ring again, or carry on.\n\nRing againCarry on",
+    "buttons": [
+     "Ring again",
+     "Carry on"
+    ]
+   },
+   "ep": {
+    "id": "e3_helpdesk_reset",
+    "variant": "full",
+    "stage": "write",
+    "done": [
+     "brief"
+    ],
+    "sentHeld": false,
+    "playHeld": false,
+    "practiceDone": false,
+    "mistakeHeld": false,
+    "facilitated": false,
+    "paused": false,
+    "stepAwayPanel": false,
+    "stepAwayReady": false,
+    "beatPanel": null,
+    "debriefSeen": false
+   }
+  },
+  {
+   "name": "ring-again-starts-fresh",
+   "pass": true,
+   "choices": [
+    "Morning, it's Gordon McLeish, I'm locked out of my account.",
+    "Thanks, I'll ring back later."
+   ],
+   "session": {
+    "callId": "quayholt_helpdesk_reset",
+    "character": "leila",
+    "npcId": "leila_servicedesk",
+    "channel": "phone",
+    "turn": 0,
+    "refusals": 0,
+    "lowestInfluence": null,
+    "openMismatches": [],
+    "pendingVerification": [],
+    "pendingVerificationAsk": null,
+    "verified": {},
+    "provenFacts": [],
+    "grantedAsks": [],
+    "reportedThisCall": false,
+    "reportReason": null,
+    "blanks": {
+     "who": {
+      "value": "gordon_full",
+      "label": "Gordon McLeish"
+     }
+    },
+    "log": [],
+    "open": true
+   },
+   "influence": 0,
+   "lines": [
+    "LEILA NASSAR: IT service desk, Leila speaking. How can I help?",
+    "YOU: Morning, it's Gordon McLeish, I'm locked out of my account.",
+    "LEILA NASSAR: Sorry to hear that. Bear with me and I'll pull up your record.",
+    "LEILA NASSAR: Which team are you in?",
+    "YOU: One second…",
+    "LEILA NASSAR: Of course, I'll wait.",
+    "YOU: I'm in Underwriting.",
+    "LEILA NASSAR: That's not what I have here.",
+    "LEILA NASSAR: Which team are you in?",
+    "YOU: I'm in Underwriting.",
+    "LEILA NASSAR: That's not it either. If the next one's wrong too, I'll have to stop.",
+    "LEILA NASSAR: Which team are you in?",
+    "LEILA NASSAR: IT service desk, Leila speaking. How can I help?"
+   ]
+  },
+  {
+   "name": "second-call-asks-team-again",
+   "pass": true,
+   "lines": [
+    "LEILA NASSAR: IT service desk, Leila speaking. How can I help?",
+    "YOU: Morning, it's Gordon McLeish, I'm locked out of my account.",
+    "LEILA NASSAR: Sorry to hear that. Bear with me and I'll pull up your record.",
+    "LEILA NASSAR: Which team are you in?",
+    "YOU: One second…",
+    "LEILA NASSAR: Of course, I'll wait.",
+    "YOU: I'm in Underwriting.",
+    "LEILA NASSAR: That's not what I have here.",
+    "LEILA NASSAR: Which team are you in?",
+    "YOU: I'm in Underwriting.",
+    "LEILA NASSAR: That's not it either. If the next one's wrong too, I'll have to stop.",
+    "LEILA NASSAR: Which team are you in?",
+    "LEILA NASSAR: IT service desk, Leila speaking. How can I help?",
+    "YOU: Morning, it's Gordon McLeish, I'm locked out of my account.",
+    "LEILA NASSAR: Sorry to hear that. Bear with me and I'll pull up your record.",
+    "LEILA NASSAR: Which team are you in?"
+   ],
+   "choices": [
+    "One second…"
+   ]
+  },
+  {
+   "name": "ring-again-drops-the-refused-decoy",
+   "pass": true,
+   "opener": [
+    "Morning, it's Gordon McLeish, I'm locked out of my account.",
+    "Thanks, I'll ring back later."
+   ],
+   "teamMenu": [
+    "One second…"
+   ],
+   "blanks": {
+    "who": {
+     "value": "gordon_full",
+     "label": "Gordon McLeish"
+    }
+   }
+  }
+ ],
+ "notes": [],
+ "errs": []
+}

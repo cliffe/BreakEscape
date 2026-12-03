@@ -126,6 +126,7 @@
     "solvedTask": "b_case_solved"
    },
    "nudge": true,
+   "countsView": "list",
    "skeleton": {
     "b_okoro_access": {
      "suspect": "ded_b_okoro",
@@ -602,6 +603,7 @@
     }
    },
    "nudge": true,
+   "countsView": "list",
    "markedLabel": "cult sign",
    "strings": {
     "stakesStrict": "Stakes: one wrong or missed call loses the mission. There is no second chance.",
@@ -614,7 +616,8 @@
     "noBlameMissedClue": "A clue you never found is not a failure of judgement. The debrief shows where it was hidden.",
     "noBlameRuleMisread": "The signs were in your hands. Hold each line of the profile against them, one at a time. That habit is what keeps them out.",
     "noBlameAllRight": "Every call matched the evidence. Nothing slipped past you.",
-    "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them."
+    "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
+        "notesHow": "To name a cultist, accuse them to their face."
    },
    "skeleton": {
     "a_okafor_pass": {

@@ -63,6 +63,10 @@ module BreakEscape
       show?
     end
 
+    def found_mail?
+      show?
+    end
+
     def keyring?
       show?
     end

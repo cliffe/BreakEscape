@@ -2,7 +2,7 @@
   "scenario_id": "ca20_remote_and_mobile_working_defend",
   "scenario_name": "On the road: tell the safe networks and pages from the fakes",
   "titleScreenName": "Working away from the office",
-  "scenario_brief": "You're on a training exercise at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
+  "scenario_brief": "You're on a training day at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
   "endGoal": "Sort the networks and pages at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -220,12 +220,13 @@
             "body": "You've checked in and you open the Wi-Fi list in your room.",
             "page": {
               "state": "wifiList",
-              "venueNote": "No sign names the Wi-Fi here, and the strongest network is already selected for you.",
+              "venueNote": "The key-card sleeve from reception names the hotel's Wi-Fi: 'Haverbridge Lodge Guest'. The strongest network is already selected for you.",
               "networks": [
                 {
                   "ssid": "Haverbridge Lodge Guest",
                   "signal": "fair",
-                  "secured": false
+                  "secured": false,
+                  "note": "The name printed on your key-card sleeve"
                 },
                 {
                   "ssid": "Haverbridge Lodge FREE",
@@ -247,10 +248,10 @@
                 "lookalike_network"
               ],
               "perFlagNote": {
-                "lookalike_network": "'Haverbridge Lodge FREE', in capitals with the strongest signal, sits right next to 'Haverbridge Lodge Guest'. Anyone can name a hotspot to look like the venue's, and a stronger signal says nothing about who runs it."
+                "lookalike_network": "Your key-card sleeve names 'Haverbridge Lodge Guest'; 'Haverbridge Lodge FREE' is not that name. It has the strongest signal and shouts FREE in capitals, right next to the real one. Anyone can name a hotspot to look like the venue's, and a stronger signal says nothing about who runs it."
               },
               "ifTrusted": "Joining it would run your traffic through whoever set it up, and the sign-in page it opens is the next step of the trap.",
-              "reportReply": "Thanks. With no sign to tell you the real name, the move is to ask the front desk, or use your phone's hotspot, never to pick the strongest signal. Reporting it warns the next guest."
+              "reportReply": "Thanks. Your key-card sleeve names 'Haverbridge Lodge Guest', and this one isn't it. If a name isn't on the sleeve, ask the front desk or use your phone's hotspot, never pick the strongest signal. Reporting it warns the next guest."
             }
           },
           {
@@ -421,7 +422,7 @@
       },
       "variant": "defendOnly",
       "durationTargetMin": 8,
-      "scopeNote": "Training exercise at Tarrowby Logistics. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed.",
+      "scopeNote": "Training day at Tarrowby Logistics. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed.",
       "stages": [
         "brief",
         "defend",
@@ -436,7 +437,8 @@
       "strings": {
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "You're on a training exercise at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
+        "finished": "You have finished this part of Tarrowby's training. You can close this window.",
+        "brief": "You're on a training day at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
         "allPhishRight": "Every trap was caught, with every sign named.",
         "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
         "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",

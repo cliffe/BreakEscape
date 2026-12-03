@@ -46,6 +46,8 @@ BreakEscape::Engine.routes.draw do
       post 'deduction/retry', to: 'games#deduction_retry', as: 'deduction_retry'       # Retry or decline (P10-S2, §5.14)
       post 'deduction/favour', to: 'games#deduction_favour', as: 'deduction_favour'    # A suspect's favour (P10-S2, §5.14)
       post 'deduction/finish', to: 'games#deduction_finish', as: 'deduction_finish'    # The debrief's Finish (P10-S3, §5.14)
+      post 'doom/add',  to: 'games#doom_add',  as: 'doom_add'   # Apply a doom source (doom bar, design §3.6)
+      post 'doom/tick', to: 'games#doom_tick', as: 'doom_tick'  # Drift tick on the narrow row (design §3.3)
       # S8b unit 13: helpdesk recovery
       post 'helpdesk/request', to: 'games#helpdesk_request', as: 'helpdesk_request' # A desk resets a password or second step (S8b)
       post 'login'           # Sign in at a sign-in PC (password, or claim the owner's open session)
@@ -76,6 +78,7 @@ BreakEscape::Engine.routes.draw do
       get 'objectives'                                      # Get current objective state
       get 'capture_secrets'   # SE: authored secret for each earned credential capture (stripped from the bootstrap)
       get 'log_rows'          # Ops log reader (OPS_LOG_ROWS_PLAN.md section 6): the rows of an ops_log_terminal's source
+      get 'found_mail'        # SE: seeded mail of a found account, served once the account is found (stripped from the bootstrap)
       get 'keyring'           # Credential keyring (CREDENTIAL_KEYRING_PLAN.md K1): the player's earned credentials, computed server-side
       post 'crack', to: 'games#crack', as: 'crack' # Offline cracking of a hash record (ops S7): one run, the server decides
       post 'harvest_credentials', to: 'games#harvest_credentials', as: 'harvest_credentials' # Collect a sign-in PC's cached accounts (ops S5b): an admin session decides

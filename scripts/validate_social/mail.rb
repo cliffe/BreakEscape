@@ -781,8 +781,19 @@ module ValidateSocial
       if a['unlockedBy'].is_a?(String) && !a['unlockedBy'].empty?
         d = declared_read(ctx, a['unlockedBy'], "unlockedBy of #{where}")
         issues << d if d
+        if kind == 'found' && !found_gate_server_owned?(ctx, a['unlockedBy'])
+          issues << warn_("#{where}: best-effort gate: the client can set '#{a['unlockedBy']}' (it is not a server-owned global), " \
+                          'so the account\'s seeded mail is served once the client syncs that global, not on a server-proved event')
+        end
       end
       issues
+    end
+
+    # True when a client sync cannot write `name` (the same union Game#server_owned_global_name? reads).
+    def self.found_gate_server_owned?(ctx, name)
+      owned = ValidateSocial::Awareness.server_owned_globals(ctx).to_a
+      owned.concat(ValidateSocial::Deduction.server_owned_names(ctx.json).first)
+      owned.include?(name)
     end
 
     def self.create_menu_checks(a, where)

@@ -2,7 +2,7 @@
 
 # ca11_misdirected_data — Scenario Graph Reference
 
-You're on an authorised exercise at Carrholme Services, a fictional firm. You are covering the Care Laundry desk this morning, clearing the queue. First you make some of the ordinary choices anyone would make on a busy morning; then you see, six months on, where each one led. Then you take the desk's inbox one item at a time. Only the inbox is scored.
+You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.
 
 ## Scenario Statistics
 
@@ -197,13 +197,21 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_tomasz_wi_niewski_2("Tomasz Wiśniewski")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_kit_ca11_printer_3{"Photocopier"}
+  rc_kit_ca11_printout_4{"Misdirected printout"}
+  rc_npc_tomasz_wi_niewski_5("Tomasz Wiśniewski")
+  rc_npc_yusuf_demir_6("Yusuf Demir")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_tomasz_wi_niewski_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_kit_ca11_printer_3
+  training_room --> rc_kit_ca11_printout_4
+  training_room --> rc_npc_tomasz_wi_niewski_5
+  training_room --> rc_npc_yusuf_demir_6
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_tomasz_wi_niewski_2 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2,rc_kit_ca11_printer_3,rc_kit_ca11_printout_4 item
+  class rc_npc_tomasz_wi_niewski_5,rc_npc_yusuf_demir_6 npc
   class node_start start
 ```

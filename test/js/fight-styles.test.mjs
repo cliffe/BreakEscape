@@ -144,7 +144,14 @@ test('wiring: NPC combat uses the style and the player block', () => {
 
     const pc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8');
     assert.match(pc, /npcCombat\?\.isGuarding\?\.\(npcId\)/);
-    assert.match(pc, /!isKO && !armoured\) \{\s*applyKnockback/);
+    // Armoured or KO'd foes get no knockback; the guard wraps the punchKnockbackFor routing, and both
+    // the configured and the default knockback sit inside it.
+    const kbBlock = pc.match(/window\.player && !isKO && !armoured\) \{([\s\S]*?)\n    \}/);
+    assert.ok(kbBlock, 'knockback is guarded by !isKO && !armoured');
+    assert.match(kbBlock[1], /punchKnockbackFor\(window\.gameScenario\)/);
+    assert.match(kbBlock[1], /applyKnockback\(npcSprite, window\.player\.x, window\.player\.y, kb\.strength, kb\.duration\)/);
+    assert.match(kbBlock[1], /else applyKnockback\(npcSprite, window\.player\.x, window\.player\.y\)/);
+    assert.equal(pc.match(/applyKnockback\(npcSprite/g).length, 2, 'no unguarded applyKnockback on the punch path');
 });
 
 test('wiring: a punch waits out the recovery of the one before it, so the cross is reachable', () => {

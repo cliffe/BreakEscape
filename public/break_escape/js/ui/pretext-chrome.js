@@ -205,14 +205,36 @@ export function tellBubble(text) {
     return node;
 }
 
-/** Append tell bubbles that are not already in the thread. Never removes dialogue. */
-export function appendTellBubbles(container, lines) {
-    if (!container) return;
+/** The thread's own bubbles and narration: everything except the render-only tells. */
+const contentNodes = (container) => Array.from(container.children || []).filter((n) => !n.classList?.contains('pretext-tell'));
+
+/**
+ * Append tell bubbles that are not already in the thread. Never removes dialogue.
+ * `rows` is the session log. A tell is drawn where it was first shown: the row keeps `at`, how
+ * many thread bubbles preceded it (a small whole number, no text), so a thread redrawn from the
+ * history after a look-up or a reload gets each tell back between the same two lines instead of
+ * every tell at the bottom. A row with no `at` (an older save) goes at the end, as before.
+ * Returns true when it stamped a row, so the caller can save the session once more.
+ */
+export function appendTellBubbles(container, lines, rows = null) {
+    if (!container) return false;
     const have = container.querySelectorAll('.pretext-tell').length;
     const list = lines || [];
-    for (let i = have; i < list.length; i++) container.appendChild(tellBubble(list[i]));
+    let stamped = false;
+    for (let i = have; i < list.length; i++) {
+        const row = Array.isArray(rows) ? rows[i] : null;
+        const node = tellBubble(list[i]);
+        const content = isObject(row) ? contentNodes(container) : [];
+        if (isObject(row) && Number.isInteger(row.at) && row.at >= 0 && row.at < content.length) {
+            container.insertBefore(node, content[row.at]);
+        } else {
+            if (isObject(row) && !Number.isInteger(row.at)) { row.at = content.length; stamped = true; }
+            container.appendChild(node);
+        }
+    }
     // Show the newest tell: a short thread (landscape call mode) keeps the latest line in view
     if (list.length > have) container.scrollTop = container.scrollHeight;
+    return stamped;
 }
 
 /**
@@ -332,7 +354,7 @@ export class ChatInfluence {
         this.lines = formatPretextTells(this.session, this.spec, influence);
         if (this.header) renderTells(this.header, this.lines);
         const box = typeof this.messages === 'function' ? this.messages() : this.messages;
-        appendTellBubbles(box, this.lines);
+        this.anchored = appendTellBubbles(box, this.lines, this.session.log) === true;
         const last = this.session.log?.[this.session.log.length - 1];
         if (last) {
             // The bar's "Last change" is otherwise driven by the per-entry live events,

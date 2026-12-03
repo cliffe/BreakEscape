@@ -20,6 +20,7 @@ OUT=${1:-tmp/se-suite-$(date +%Y%m%d-%H%M%S)}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 HARNESS=.claude/skills/playtest-scenario/scripts/playtest-session.js
 SE=tools/playtest/se
+bridge_file() { [ -f "$SE/bridge-$1.jsonl" ] && echo "$SE/bridge-$1.jsonl" || echo "tools/playtest/showcase/bridge-$1.jsonl"; }  # showcase bridges live in tools/playtest/showcase
 tools/playtest/start-keyless-server.sh >/dev/null || { echo "keyless server not available on :$PORT" >&2; exit 2; }
 
 # name:scenario[:VW]. bridge-3b is chained after 1b below, not listed here.
@@ -54,7 +55,18 @@ JOBS=(
   deduction-b:test_social_deduction_b deduction-b-wrong:test_social_deduction_b deduction-b-600:test_social_deduction_b:600
   deduction-a:test_social_deduction_a deduction-a-wrong:test_social_deduction_a deduction-a-out:test_social_deduction_a
   deduction-c:test_social_deduction_c deduction-c-wrong:test_social_deduction_c deduction-c-wary:test_social_deduction_c deduction-c-release:test_social_deduction_c
-  deduction-c:test_social_deduction_c deduction-c-wrong:test_social_deduction_c deduction-c-wary:test_social_deduction_c deduction-c-release:test_social_deduction_c
+  sc1-board:showcase_deduction_board sc1-retry:showcase_deduction_board sc1-decline:showcase_deduction_board sc1-reload:showcase_deduction_board
+  sc6:showcase_deduction_channels sc6-quick:showcase_deduction_channels sc6-overlap:showcase_deduction_channels sc6-uncalled:showcase_deduction_channels sc6-noreferral:showcase_deduction_channels sc6-reload:showcase_deduction_channels
+  sc5-kit:showcase_deduction_kit sc5-forced:showcase_deduction_kit sc5-cleanup:showcase_deduction_kit sc5-cleanup-b:showcase_deduction_kit sc5-cleanup-c:showcase_deduction_kit
+  sc5-isolate:showcase_deduction_kit sc5-isolate-b:showcase_deduction_kit sc5-reload:showcase_deduction_kit
+  sc4:showcase_deduction_tamper sc4-recover:showcase_deduction_tamper sc4-order:showcase_deduction_tamper sc4-compromised:showcase_deduction_tamper
+  sc4-compromised-stick:showcase_deduction_tamper sc4-compromised-isolated:showcase_deduction_tamper sc4-rope:showcase_deduction_tamper sc4-press:showcase_deduction_tamper
+  sc4-press-band:showcase_deduction_tamper sc4-accuse:showcase_deduction_tamper sc4-lift:showcase_deduction_tamper sc4-lockout:showcase_deduction_tamper
+  sc2-verdicts:showcase_deduction_verdicts sc2-wrong:showcase_deduction_verdicts sc2-photo:showcase_deduction_verdicts sc2-kindled:showcase_deduction_verdicts sc2-novouch:showcase_deduction_verdicts sc2-ko:showcase_deduction_verdicts
+  sc3-favours:showcase_deduction_favours sc3-favours-backfire:showcase_deduction_favours sc3-favours-release:showcase_deduction_favours sc3-favours-lost:showcase_deduction_favours sc3-favours-declined:showcase_deduction_favours sc3-favours-checked:showcase_deduction_favours sc3-favours-backfire-checked:showcase_deduction_favours sc3-favours-late:showcase_deduction_favours
+  # sc3-favours-cardholder is retired (FP-2 removed Wren's guest card; no card can exist before the door); its bridge file stays, out of JOBS.
+  sc7-doom:showcase_doom_bar sc7-fall:showcase_doom_bar sc7-forged:showcase_doom_bar
+  sc7c-wrong:showcase_doom_bar_case sc7c-right:showcase_doom_bar_case
 )
 
 new_game() { # scenario -> game id
@@ -64,9 +76,9 @@ new_game() { # scenario -> game id
 
 run_bridge() { # name scenario game_id [vw]
   local name=$1 scen=$2 gid=$3 vw=${4:-}
-  VW=$vw timeout 600 "$NODE" "$HARNESS" --url "http://127.0.0.1:$PORT/break_escape/games/$gid" --headless true \
-    --log "$OUT/$name.log" < "$SE/bridge-$name.jsonl" > "$OUT/$name.out" 2> "$OUT/$name.err"
-  "$NODE" "$SE/check-bridge.mjs" --expect "$SE/bridge-$name.jsonl" "$OUT/$name.log" > "$OUT/$name.check" 2>&1
+  VW=$vw timeout "${BRIDGE_TIMEOUT:-900}" "$NODE" "$HARNESS" --url "http://127.0.0.1:$PORT/break_escape/games/$gid" --headless true \
+    --log "$OUT/$name.log" < "$(bridge_file "$name")" > "$OUT/$name.out" 2> "$OUT/$name.err"
+  "$NODE" "$SE/check-bridge.mjs" --expect "$(bridge_file "$name")" "$OUT/$name.log" > "$OUT/$name.check" 2>&1
   local rc=$? ; local line; line=$(grep -oP 'passed: \K\d+(?=, failed)' "$OUT/$name.check" | head -1)
   local exp; exp=$(grep -oP 'expected: \K\d+' "$OUT/$name.check" | head -1)
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$scen" "$gid" "${line:-0}" "${exp:-?}" "$([ $rc = 0 ] && echo PASS || echo FAIL)" > "$OUT/$name.row"
@@ -85,7 +97,7 @@ job() { # name:scenario[:vw]
 running=0
 for j in "${JOBS[@]}"; do
   # Bridges still being written (e3-full, e5-full) are skipped until their file exists.
-  [ -f "$SE/bridge-${j%%:*}.jsonl" ] || { echo "skip ${j%%:*}: no $SE/bridge-${j%%:*}.jsonl" >&2; continue; }
+  [ -f "$(bridge_file "${j%%:*}")" ] || { echo "skip ${j%%:*}: no bridge file" >&2; continue; }
   if [ -n "${ONLY:-}" ]; then case " $ONLY " in *" ${j%%:*} "*) ;; *) continue;; esac; fi
   job "$j" &
   running=$((running+1))

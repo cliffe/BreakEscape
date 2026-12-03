@@ -59,3 +59,57 @@ test('the already-solved restore writes the onMatched globals too (change-only, 
     delete globalThis.__traced;
     assert.deepEqual(writes.sort(), [['matched_a', true], ['matched_b', true]]);
 });
+
+test('P10b-E15: default asks the final step; skipFinalTrace completes after the links, onTraced once', () => {
+    const b = make({ onTraced: 'traced' });
+    b.selected = 'a'; b.tryLink('a_ok'); b.selected = 'b'; b.tryLink('b_ok');
+    assert.equal(b.traced, false);
+    assert.deepEqual(writes, []);
+    const s = (sw) => { const x = new MixerMatchBoard({}, { ...md(sw), skipFinalTrace: true }); x.render = () => {}; writes.length = 0; return x; };
+    const k = s({ onTraced: 'traced' });
+    k.selected = 'a'; k.tryLink('a_ok');
+    assert.equal(k.traced, false);
+    k.selected = 'b'; k.tryLink('b_ok');
+    assert.equal(k.traced, true);
+    assert.deepEqual(writes, [['traced', true]]);
+    k.nameSlot('4471');
+    assert.equal(writes.length, 1);
+});
+
+test('skipFinalTrace with split wallets: no one-slot warning, finished panel has no big slot line', () => {
+    const split = { ...md({ onTraced: 'traced' }), skipFinalTrace: true };
+    split.withdrawals = [{ ...split.withdrawals[0] }, { ...split.withdrawals[1], slot: '9902' }];
+    const warns = [];
+    const old = console.warn; console.warn = (...a) => warns.push(a.join(' '));
+    const k = new MixerMatchBoard({}, split);
+    const d = new MixerMatchBoard({}, { ...split, skipFinalTrace: false });
+    console.warn = old;
+    assert.equal(warns.filter(w => /one slot/.test(w)).length, 1);
+    assert.match(warns[0], /one slot/);
+    k.render = () => {};
+    k.selected = 'a'; k.tryLink('a_ok'); k.selected = 'b'; k.tryLink('b_ok');
+    assert.equal(k.traced, true);
+    assert.doesNotMatch(k.renderMiddle(), /bce-mx-big/);
+    // same slot: the big line still shows (default unchanged)
+    const same = make({ onTraced: 'traced' });
+    same.traced = true; same.matches = { a: { slot: '4471' }, b: { slot: '4471' } };
+    assert.match(same.renderMiddle(), /bce-mx-big/);
+    assert.ok(d);
+});
+
+test('n1 minor 1: default mode with a null slot keeps the big line (unchanged from before d7825bc89)', () => {
+    const k = make({ onTraced: 'traced' });
+    k.traced = true; k.matches = { a: { slot: '4471' }, b: { slot: '9902' } };
+    assert.match(k.renderMiddle(), /bce-mx-big/);
+});
+
+test('n1 minor 2: skipFinalTrace, split slots, no completionText: neutral line, no "null"', () => {
+    const split = { ...md({ onTraced: 'traced' }), skipFinalTrace: true };
+    const old = console.warn; console.warn = () => {};
+    const k = new MixerMatchBoard({}, split);
+    console.warn = old;
+    k.traced = true; k.matches = { a: { slot: '4471' }, b: { slot: '9902' } };
+    const html = k.renderMiddle();
+    assert.doesNotMatch(html, /null/);
+    assert.match(html, /Trace complete\./);
+});

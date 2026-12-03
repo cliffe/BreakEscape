@@ -69,7 +69,7 @@
 {"cmd":"note","message":"C4 Novak waits without the clone"}
 {"cmd":"mg","action":"close","args":[]}
 {"cmd":"moveToNear","id":"ded_c_novak"}
-{"cmd":"converse","id":"ded_c_novak","choices":["^Ask Novak to wait in the comms room"]}
+{"cmd":"converse","id":"ded_c_novak","choices":["^Ask Novak to wait in the comms room","^Send Novak to wait"]}
 {"cmd":"eval","fn":"async () => { /* C4a Novak waits and hands over her real badge; no clone was made; nobody has locked the room */\n  const g = window.__test.getState().globals;\n  const cl = window.inventory.items.find((i) => i && i.scenarioData && i.scenarioData.type === 'rfid_cloner');\n  return g.c_waiting_ded_c_novak === true && g.c_comms_locked === false && !((cl.scenarioData.saved_cards || []).length) && window.inventory.items.some((i) => i && i.scenarioData && i.scenarioData.id === 'c_novak_badge_card');\n}"}
 {"cmd":"enter","room":"c_lounge"}
 {"cmd":"moveToNear","id":"door:c_lounge->c_garage"}

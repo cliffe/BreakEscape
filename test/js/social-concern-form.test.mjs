@@ -498,3 +498,160 @@ test('item 15: with no required chips, Done appears as before (default unchanged
     assert.ok($(s, '.cf-finish'), 'a normal report finishes');
     assert.deepEqual(st(s).missingRequired, []);
 });
+
+// ── R3-E2 (R3-6.2): showIf, factsNone, per-chip feedback (all opt-in) ─────────────
+const gated = (over = {}) => config({
+    factChips: [
+        { id: 'f_log', kind: 'what', label: 'Gateway log: files sent out', showIf: 'found_log' },
+        { id: 'f_device', kind: 'where', label: 'Device check: phones not enrolled', showIf: { found_device: true }, feedback: 'True, and it is the job.' },
+        { id: 'f_plain', kind: 'when', label: 'Tuesday morning', feedback: 'True, and nothing in it for HR.' }
+    ],
+    conclusionChips: [
+        { id: 'c_leak', label: 'Callum leaked it', showIf: 'found_log', feedback: "That is HR's call, made with you." },
+        { id: 'c_all', label: 'Anyone who opened it is a risk' }
+    ],
+    requireNoConclusion: true,
+    minFacts: 2,
+    ...over
+});
+const withGlobals = (g, fn) => {
+    window.gameState = { globalVariables: g };
+    try { return fn(); } finally { delete window.gameState; }
+};
+const ids = (s) => st(s).factChips.map((c) => c.id);
+
+test('showIf: the model keeps a name or a { name: value } object and drops anything else', () => {
+    const cfg = Model.normaliseConfig({ factChips: [
+        { id: 'a', kind: 'what', label: 'A', showIf: 'g1' },
+        { id: 'b', kind: 'what', label: 'B', showIf: { g2: 'x' } },
+        { id: 'c', kind: 'what', label: 'C', showIf: 5, feedback: '' },
+        { id: 'd', kind: 'what', label: 'D', showIf: {} }
+    ] });
+    assert.equal(cfg.factChips[0].showIf, 'g1');
+    assert.deepEqual(cfg.factChips[1].showIf, { g2: 'x' });
+    assert.ok(!('showIf' in cfg.factChips[2]) && !('feedback' in cfg.factChips[2]), 'a bad value is dropped, the chip stays');
+    assert.ok(!('showIf' in cfg.factChips[3]));
+});
+
+test('showIf: without any, the config comes back as it is (default unchanged)', () => {
+    const cfg = Model.normaliseConfig(config());
+    assert.equal(Model.applyShowIf(cfg, {}), cfg);
+});
+
+test('showIf: hidden chips are neither drawn nor counted; found ones appear on the next open', () => {
+    const cfg = Model.normaliseConfig(gated());
+    const shown = (g) => Model.applyShowIf(cfg, g);
+    assert.deepEqual(shown({}).factChips.map((c) => c.id), ['f_plain']);
+    assert.equal(shown({}).minFacts, 1, 'minFacts is clamped to the facts on show');
+    assert.deepEqual(shown({ found_log: true }).factChips.map((c) => c.id), ['f_log', 'f_plain']);
+    assert.equal(shown({ found_log: true }).minFacts, 2);
+    assert.deepEqual(shown({ found_device: false }).factChips.map((c) => c.id), ['f_plain'], '{ name: value } needs the value');
+    assert.deepEqual(shown({ found_device: true }).factChips.map((c) => c.id), ['f_device', 'f_plain']);
+    assert.deepEqual(shown({}).conclusionChips.map((c) => c.id), ['c_all']);
+    assert.deepEqual(shown({ found_log: true }).conclusionChips.map((c) => c.id), ['c_leak', 'c_all']);
+    assert.equal(cfg.factChips.length, 3, 'the clean config itself is not changed');
+
+    withGlobals({}, () => {
+        const s = open(gated());
+        begin(s);
+        assert.deepEqual(ids(s), ['f_plain']);
+        assert.equal(chip(s, 'f_log'), null, 'not drawn');
+        assert.equal(chip(s, 'c_leak'), null);
+    });
+    withGlobals({ found_log: true, found_device: true }, () => {
+        const s = open(gated());
+        begin(s);
+        assert.deepEqual(ids(s), ['f_log', 'f_device', 'f_plain']);
+        assert.ok(chip(s, 'c_leak'));
+        assert.equal(st(s).minFacts, 2);
+    });
+});
+
+test('factsNone: shown while no fact chip is on show, with the default line and a data override', () => {
+    const allGated = gated({ factChips: [
+        { id: 'f_log', kind: 'what', label: 'Gateway log', showIf: 'found_log' },
+        { id: 'f_dev', kind: 'where', label: 'Device check', showIf: 'found_device' }
+    ], conclusionChips: [{ id: 'c_all', label: 'Anyone who opened it', showIf: 'found_device' }] });
+    withGlobals({}, () => {
+        let s = open(allGated);
+        begin(s);
+        assert.deepEqual(ids(s), []);
+        assert.equal(st(s).factsNone, true);
+        assert.equal($(s, '.cf-facts-none').textContent, Model.DEFAULT_TEXT.factsNone);
+        assert.equal(document.querySelectorAll('.cf-chip').length, 0);
+        s = open({ ...allGated, strings: { factsNone: 'Nothing found yet.' } });
+        begin(s);
+        assert.equal($(s, '.cf-facts-none').textContent, 'Nothing found yet.');
+    });
+    withGlobals({ found_log: true }, () => {
+        const s = open(allGated);
+        begin(s);
+        assert.equal($(s, '.cf-facts-none'), null, 'one chip on show: no line');
+        assert.equal(st(s).factsNone, false);
+    });
+    // a config with no showIf never shows it
+    const s = open(config());
+    begin(s);
+    assert.equal($(s, '.cf-facts-none'), null);
+});
+
+test('fact feedback: a note under the report after Check, Done kept', () => {
+    withGlobals({ found_log: true, found_device: true }, () => {
+        const s = open(gated());
+        begin(s);
+        pick(s, 'f_log', 'f_device', 'f_plain');
+        check(s);
+        const notes = [...document.querySelectorAll('.cf-chip-note')];
+        assert.deepEqual(notes.map((n) => n.dataset.chip), ['f_device', 'f_plain'], 'only picked chips with feedback, in order');
+        assert.equal(notes[0].textContent, 'True, and it is the job.');
+        assert.ok($(s, '.cf-finish'), 'a note never holds Done back');
+        assert.equal(tone(s), 'facts', 'the tone line is unchanged');
+    });
+    withGlobals({ found_log: true, found_device: true }, () => {
+        const s = open(gated());
+        begin(s);
+        pick(s, 'f_log', 'f_device');
+        check(s);
+        assert.deepEqual([...document.querySelectorAll('.cf-chip-note')].map((n) => n.dataset.chip), ['f_device'], 'an unpicked chip adds no note');
+    });
+});
+
+test('conclusion feedback replaces the generic must-remove line while that chip is picked', () => {
+    withGlobals({ found_log: true }, () => {
+        const s = open(gated());
+        begin(s);
+        pick(s, 'f_log', 'f_plain', 'c_leak');
+        check(s);
+        assert.equal($(s, '.cf-finish'), null, 'a conclusion still holds Done');
+        assert.equal($(s, '.cf-must-remove').textContent, "That is HR's call, made with you.");
+        pick(s, 'c_all'); // swaps the first conclusion, which has no feedback of its own
+        check(s);
+        assert.equal($(s, '.cf-must-remove').textContent, Model.DEFAULT_TEXT.mustRemoveConclusion, 'no feedback: the generic line');
+        pick(s, 'c_all'); // off
+        check(s);
+        assert.equal($(s, '.cf-must-remove'), null);
+        assert.ok($(s, '.cf-finish'), 'removing it finishes');
+    });
+});
+
+test('feedback and showIf do not change the record', () => {
+    const cfg = Model.normaliseConfig(gated());
+    const rec = Model.concernRecord(cfg, ['f_log', 'f_plain']);
+    assert.deepEqual(Object.keys(rec).sort(), ['conclusionIds', 'conclusions', 'done', 'factIds', 'facts', 'kinds', 'missingRequired', 'tone']);
+});
+
+test('BC3: the keep-going check says an unsent report is ready when Done is on screen', () => {
+    const s = open(config());
+    begin(s);
+    pick(s, 'f_what', 'f_when', 'f_where');
+    s.requestClose();
+    assert.match($(s, '.cf-close-ask-text').textContent, /won't be kept/);
+    assert.doesNotMatch($(s, '.cf-close-ask-text').textContent, /Press Done/, 'before a check there is no Done to press');
+    const t = open(config());
+    begin(t);
+    pick(t, 'f_what', 'f_when', 'f_where');
+    check(t);
+    assert.ok($(t, '.cf-finish'));
+    t.requestClose();
+    assert.match($(t, '.cf-close-ask-text').textContent, /Press Done to send it/);
+});

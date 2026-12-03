@@ -31,7 +31,7 @@ $S $GID '{"cmd":"mg","action":"clickText","args":["Close"]}' >/dev/null
 $S $GID '{"cmd":"sync"}' >/dev/null
 $S $GID '{"cmd":"waitFor","kind":"condition","fn":"() => { window.__preReload = true; setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }"}' >/dev/null
 sleep 8
-$S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 >/dev/null
+$S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 | tools/playtest/bootstrap-check.sh
 tools/phone_calls/ev.sh $GID tools/phone_calls/js/storystate-dump.js | last | jq '.result' > "$OUT/storystate_after_reload.json"
 # A4: the lab's threads carry no call rows (they never go through the ringer)
 tools/phone_calls/ev.sh $GID tools/phone_calls/js/history-types.js | last | jq '.result' > "$OUT/history_after_reload.json"

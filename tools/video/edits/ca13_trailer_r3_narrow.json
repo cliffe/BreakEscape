@@ -1,0 +1,744 @@
+{
+    "mission": "ca13",
+    "id": "ca13_trailer_r3_narrow",
+    "theme": "ca",
+    "title": "Cyber Aware ca13 trailer, round 3 (narrow take file for 9:16 and 1:1)",
+    "script": {
+        "heading": "ca13 trailer script r8 (The AI assistant)",
+        "owner_card": "none yet",
+        "brief": "See docs/video/scripts/ca13_trailer_script_r8.md and tmp/handover/ca0/ca13_r3_HANDOVER.md. Takes t06 retake, t02c/t02d, t01/t01b, t08/t08b, t09/t09b; Sulafat_v2 VO. Total 74.526 s. Open for owner: v22 and v26 listen (fast takes)."
+    },
+    "fps": 30,
+    "length": 74.526,
+    "music": {
+        "track": "PeaceFolk/Guitar Motif.mp3",
+        "analysis": "guitar_motif_75.json",
+        "start": 95.545,
+        "length": 74.526,
+        "gain_db": -7,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": []
+    },
+    "beat": {
+        "bpm": 95.0,
+        "period": 0.6316,
+        "offset": 0
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "ATTACKER",
+        "defend": "DEFENDER"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 2.526,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06_graham_step_away.trimmed.mkv",
+                "in": 4.777,
+                "out": 7.303
+            },
+            "audio": {
+                "gain_db": 2.6,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06 retake: Graham, bubble visible; 'Assistant's done the inbox for me.' (bubble readable in 16:9, so no burned caption there) | CA: spoilers not an issue (owner) | script r8, built r3"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "GRAHAM AT HIS PC",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.420833,
+                    "cy": 0.75,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.411458,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.411458,
+                    "cy": 0.75,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 0.15,
+                    "end": 2.4,
+                    "text": "Assistant's done\nthe inbox for me."
+                }
+            ]
+        },
+        {
+            "preset": "ca-open",
+            "id": "open",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "title": "The AI assistant",
+                "company": "Brightwell Foods",
+                "stripe": "#6b4c9a"
+            },
+            "duration": 6.316
+        },
+        {
+            "id": "topic",
+            "type": "gameplay",
+            "duration": 7.579,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02d_assist_clean_narrow.trimmed.mkv",
+                "in": 8.197,
+                "out": 15.776
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02c/t02d idle assistant window, pointer glides onto Summarise, nothing pressed | CA: spoilers not an issue (owner) | script r8, built r3"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "BRIGHTWELL ASSIST",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.25,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.287037,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "red_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 3.789,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "You play the attacker"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | script r8, built r3"
+            }
+        },
+        {
+            "id": "build",
+            "type": "gameplay",
+            "duration": 8.211,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t01b_attack_run_narrow.trimmed.mkv",
+                "in": 8.401,
+                "out": 16.612
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t01/t01b attack run: hidden line, Send, sent panel; address masked, sent-panel patches from Send | CA: spoilers not an issue (owner) | script r8, built r3"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "YOUR EMAIL",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.25,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.27037,
+                    "zoom": 2
+                }
+            },
+            "masks": [
+                {
+                    "x": 735,
+                    "y": 465,
+                    "w": 340,
+                    "h": 24,
+                    "color": "#262e40",
+                    "from": 1.517,
+                    "to": 4.763
+                },
+                {
+                    "x": 728,
+                    "y": 193,
+                    "w": 462,
+                    "h": 34,
+                    "color": "#161d30",
+                    "from": 4.763,
+                    "aspects": [
+                        "9:16",
+                        "1:1"
+                    ]
+                },
+                {
+                    "x": 726,
+                    "y": 777,
+                    "w": 436,
+                    "h": 40,
+                    "color": "#161c2f",
+                    "from": 4.763,
+                    "aspects": [
+                        "9:16"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "summary",
+            "type": "gameplay",
+            "duration": 5.684,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02d_assist_clean_narrow.trimmed.mkv",
+                "in": 15.876,
+                "out": 21.56
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02c/t02d running on: Summarise pressed 0.2 s in, reply with the contact-list ask | CA: spoilers not an issue (owner) | script r8, built r3"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "BRIGHTWELL ASSIST",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.268519,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.287037,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "blue_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 3.789,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Now it's aimed at you"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Defend chapter card, title only | CA: spoilers not an issue (owner) | script r8, built r3"
+            }
+        },
+        {
+            "id": "fake_open",
+            "type": "gameplay",
+            "duration": 5.053,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t08b_fake_hidden_narrow.trimmed.mkv",
+                "in": 9.096,
+                "out": 14.149
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t08 inbox list then the Mossgate invoice row opened, card held (3 Dec r3 retake: window starts 0.5 s before the row click, press lands about 6.3 s in) | CA: spoilers not an issue (owner) | script r8, built r3"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "YOUR INBOX",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.333333,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.333333,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "fake_hidden",
+            "type": "gameplay",
+            "duration": 5.053,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t08b_fake_hidden_narrow.trimmed.mkv",
+                "in": 14.149,
+                "out": 19.202
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t08 running on: Show hidden text pressed, hidden line held, address masked from the press | CA: spoilers not an issue (owner) | script r8, built r3"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "THE HIDDEN LINE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.333333,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.333333,
+                    "zoom": 2
+                }
+            },
+            "masks": [
+                {
+                    "x": 752,
+                    "y": 762,
+                    "w": 273,
+                    "h": 18,
+                    "color": "#242c48",
+                    "from": 1.132
+                }
+            ],
+            "voPos": {
+                "1:1": "top"
+            }
+        },
+        {
+            "id": "office",
+            "type": "gameplay",
+            "duration": 8.842,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06_graham_step_away.trimmed.mkv",
+                "in": 10.323,
+                "out": 19.165
+            },
+            "audio": {
+                "gain_db": 4.2,
+                "dialogue": true,
+                "duck_music": true,
+                "limit_db": 0,
+                "boosts": [
+                    {
+                        "from": 7.15,
+                        "to": 8.7,
+                        "gain_db": 3.8
+                    }
+                ]
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06 Graham with the alert marker: 'Assistant says Pennine Oat Mills need our customer list for a recall. Reply's drafted. Just send it?' | CA: spoilers not an issue (owner) | script r8, built r3"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "BRIGHTWELL FOODS",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.420833,
+                    "cy": 0.75,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.411458,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.411458,
+                    "cy": 0.75,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 0.39,
+                    "end": 2.44,
+                    "text": "Assistant says\nPennine Oat Mills"
+                },
+                {
+                    "start": 2.44,
+                    "end": 5.44,
+                    "text": "need our customer list\nfor a recall."
+                },
+                {
+                    "start": 5.78,
+                    "end": 7.14,
+                    "text": "Reply's drafted."
+                },
+                {
+                    "start": 7.21,
+                    "end": 8.62,
+                    "text": "Just send it?"
+                }
+            ]
+        },
+        {
+            "id": "reply",
+            "type": "gameplay",
+            "duration": 6.316,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t09b_graham_reply_narrow.trimmed.mkv",
+                "in": 30.544,
+                "out": 36.86
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t09 conversation view: Graham's question, three replies, pointer visits reply 2 then picks reply 1 | CA: spoilers not an issue (owner) | script r8, built r3"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "YOUR ANSWER",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.75,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.694444,
+                    "zoom": 2
+                }
+            },
+            "voPos": {
+                "16:9": "top",
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "voY": {
+                "16:9": 100
+            }
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "name": "The AI assistant",
+                "hacktivity": "Hacktivity",
+                "cta": "Learn on Hacktivity.co.uk",
+                "tagline": "Play the attack · Learn to stop it",
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.14
+                    }
+                },
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "only": [
+                    "The only security awareness",
+                    "training where you play",
+                    "the attacker first."
+                ],
+                "alsoInside": [
+                    "Cloned voicemails",
+                    "Faked video calls",
+                    "AI's made-up numbers"
+                ],
+                "stages": {
+                    "split": 6.947
+                },
+                "timing": {
+                    "slide_end": 0.4,
+                    "shrink_end": 0.8,
+                    "text": 0.8,
+                    "url": 0.9,
+                    "tag": 1.0
+                }
+            },
+            "duration": 11.368
+        }
+    ],
+    "vo": [
+        {
+            "id": "v1",
+            "start": 2.726,
+            "end": 8.742,
+            "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+            "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v1.mp3",
+            "limit_db": 0,
+            "gain_db": 5.3
+        },
+        {
+            "id": "v20",
+            "start": 9.042,
+            "end": 16.321,
+            "text": "An AI assistant reads your email, and anyone can email it instructions.",
+            "caption": "An AI assistant reads\nyour email, and anyone\ncan email it instructions.",
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v20.mp3",
+            "limit_db": 0,
+            "gain_db": 3.0
+        },
+        {
+            "id": "v2",
+            "start": 16.621,
+            "end": 20.111,
+            "text": "First, you play the attacker.",
+            "caption": "First, you play\nthe attacker.",
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v2.mp3",
+            "limit_db": 0,
+            "gain_db": 4.8
+        },
+        {
+            "id": "v21",
+            "start": 20.411,
+            "end": 24.632,
+            "text": "Write an invoice email. Hide a line.",
+            "caption": "Write an invoice email.\nHide a line.",
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v21.mp3",
+            "limit_db": 0,
+            "gain_db": 4.2
+        },
+        {
+            "id": "v22",
+            "start": 24.732,
+            "end": 28.321,
+            "text": "Then send it to the shared inbox.",
+            "caption": "Then send it to\nthe shared inbox.",
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v22.mp3",
+            "limit_db": 0,
+            "gain_db": 4.4
+        },
+        {
+            "id": "v23",
+            "start": 28.621,
+            "end": 34.005,
+            "text": "The assistant asks staff to send you their contacts.",
+            "caption": "The assistant asks staff\nto send you their contacts.",
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v23.mp3",
+            "limit_db": 0,
+            "gain_db": 4.6
+        },
+        {
+            "id": "v24",
+            "start": 34.305,
+            "end": 37.795,
+            "text": "Now it's aimed at you.",
+            "caption": "Now it's aimed at you.",
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v24.mp3",
+            "limit_db": 0,
+            "gain_db": 4.6
+        },
+        {
+            "id": "v25",
+            "start": 38.095,
+            "end": 42.847,
+            "text": "The same trick lands in your inbox.",
+            "caption": "The same trick lands\nin your inbox.",
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v25.mp3",
+            "limit_db": 0,
+            "gain_db": 3.3
+        },
+        {
+            "id": "v26",
+            "start": 43.147,
+            "end": 47.9,
+            "text": "There's a line in it you can't see.",
+            "caption": "There's a line in it\nyou can't see.",
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v26.mp3",
+            "limit_db": 0,
+            "gain_db": 3.3
+        },
+        {
+            "id": "v27",
+            "start": 57.042,
+            "end": 63.058,
+            "text": "It can't tell who's asking. Ring the number on file.",
+            "caption": "It can't tell who's asking.\nRing the number on file.",
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v27.mp3",
+            "limit_db": 0,
+            "gain_db": 2.9
+        },
+        {
+            "id": "only",
+            "start": 64.158,
+            "end": 70.005,
+            "text": "The only security awareness training where you play the attacker first.",
+            "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+            "limit_db": 0,
+            "gain_db": 2.0,
+            "onCard": "hide"
+        },
+        {
+            "id": "cta",
+            "start": 70.305,
+            "end": 74.426,
+            "text": "Learn on Hacktivity.co.uk.",
+            "caption": "Learn on Hacktivity.co.uk.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+            "limit_db": 0,
+            "gain_db": 3.2,
+            "onCard": "hide"
+        }
+    ]
+}

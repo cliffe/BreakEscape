@@ -30,6 +30,7 @@ function setup(gate = { openFor: ['guard'], openRadius: 56, holdMs: 2500, player
     const b = mk('vault', 'lobby', 'south');
     gates.register(a, gate);
     gates.register(b, null);
+    events.length = 0;   // the initial door_gate_closed on registration has its own tests
     return { gates, a, b, events };
 }
 

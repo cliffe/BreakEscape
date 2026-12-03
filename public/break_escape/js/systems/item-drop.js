@@ -166,6 +166,28 @@ export function dropSpotClear(p, size, { roomRect = null, bodies = [], props = [
     return !props.some(o => o.depth > depth && overlapArea(box, o) > limit);
 }
 
+/** How far a drop's box may sit from a door sprite, or inside the strip two rooms share, and still count as a doorway drop. */
+export const DOORWAY_MARGIN_PX = 16;
+
+/**
+ * F-089 (opt-in): true when the item-sized `box` lies in or beside a doorway: it overlaps, grown by `margin`,
+ * a door sprite or another loaded room's rectangle (`clearance.avoid`, see dropClearance). Pure.
+ */
+export function isDoorwayDrop(box, clearance, margin = DOORWAY_MARGIN_PX) {
+    if (!box || !(box.w > 0) || !(box.h > 0)) return false;
+    const grown = { x: box.x - margin, y: box.y - margin, w: box.w + 2 * margin, h: box.h + 2 * margin };
+    return (clearance?.avoid || []).some(r => overlapArea(grown, r) > 0);
+}
+
+/**
+ * The scenario's own sentence for a doorway drop (`itemDrop.doorwayNotice`), or null. Absent, not a string or
+ * blank: null, so a scenario that does not opt in sees no change at all.
+ */
+export function doorwayNoticeText(scenario) {
+    const t = scenario?.itemDrop?.doorwayNotice;
+    return typeof t === 'string' && t.trim() ? t.trim() : null;
+}
+
 const insideRect = (p, r) => !r || (p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h);
 
 /**
@@ -522,6 +544,8 @@ export function dropInventoryItem(sprite) {
 
     // Place, save and announce the drop once its own picture is on, since the table snap
     // and the saved top-left go by the sprite's size. At once for a loaded picture.
+    let droppedToastShown = false;
+    let pendingNotice = null;
     const place = (key) => {
         if (key !== firstTexture) obj.setTexture(key);
         const size = { w: obj.displayWidth || TILE, h: obj.displayHeight || TILE };
@@ -536,7 +560,8 @@ export function dropInventoryItem(sprite) {
             snap = snapToTable(feet, tables, size, roomObstacles(room, obj), usable);
         }
         // On the floor: the first clear spot for this size (dropPoint), so it shows
-        const spot = snap ? null : dropPoint(feet, w.pathfindingManager, { size, facing: player.direction, reachable, ...dropClearance(scene, room, obj, player) });
+        const clearance = dropClearance(scene, room, obj, player);
+        const spot = snap ? null : dropPoint(feet, w.pathfindingManager, { size, facing: player.direction, reachable, ...clearance });
         // Whole-pixel top-left, so the saved position reloads to the same place
         const left = snap ? snap.left : Math.round(spot.x - size.w / 2);
         const top = snap ? snap.top : Math.round(spot.y - size.h / 2);
@@ -550,6 +575,12 @@ export function dropInventoryItem(sprite) {
         const sync = persistDrop(w, roomId, room, obj, worldData, at, position);
         w.eventDispatcher?.emit(`item_dropped:${obj.objectId}`, payload);
         console.log('[drop] dropped', payload);
+        // F-089, opt-in (`itemDrop.doorwayNotice`): say why an item left in a doorway goes unnoticed
+        const notice = doorwayNoticeText(w.gameScenario);
+        if (notice && !snap && isDoorwayDrop(dropBox(at, size), clearance)) {
+            if (droppedToastShown) w.gameAlert?.(notice, 'warning', '', 5000);
+            else pendingNotice = notice;   // after the "Dropped" toast
+        }
         return sync;
     };
 
@@ -575,6 +606,8 @@ export function dropInventoryItem(sprite) {
         });
     }
     w.gameAlert?.(`Dropped ${obj.name}`, 'info', '', 1500, { low: true });
+    droppedToastShown = true;
+    if (pendingNotice) w.gameAlert?.(pendingNotice, 'warning', '', 5000);
     return payload;
 }
 

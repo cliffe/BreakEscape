@@ -146,6 +146,9 @@ tl.shots.forEach((s, i) => {
     if (s.clip?.reverse_frames != null) { const r = s.clip.reverse_frames, cf = s.clip.frames ?? 117; if (!Number.isInteger(r) || r < 0 || r > cf - 1) E(id, `clip.reverse_frames must be a whole number of frames, 0-${cf - 1}, got ${r}`); }
     if (!s.phases?.length) E(id, 'cta needs phases[]');
     else { const sum = s.phases.reduce((a, p) => a + p.duration, 0); if (Math.abs(sum - s.duration) > 1 / fps) E(id, `cta phases total ${sum} s, shot is ${s.duration} s`); }
+    if (s.theme != null && s.theme !== 'labs') E(id, `cta theme must be "labs" or absent, got ${s.theme}`);
+    // curtain.morph_reverse: true (theme labs only) starts the close on Games and morphs to Labs
+    if (s.curtain?.morph_reverse != null) { if (typeof s.curtain.morph_reverse !== 'boolean') E(id, 'curtain.morph_reverse must be true or false'); else if (s.theme !== 'labs') E(id, 'curtain.morph_reverse needs "theme": "labs"'); }
     // burned_line { text, from, to }: the game's name burned over the close (seconds from the shot's start)
     if (s.burned_line != null) {
       const b = s.burned_line;
@@ -274,6 +277,11 @@ tl.shots.forEach((s, i) => {
       if (!(s.text?.length)) E(id, 'cc card needs text[]');
       if ((s.text || []).length > 2) W(id, 'cc card: more than two lines');
       if ((s.text || []).some((l) => String(typeof l === 'string' ? l : l.text).length > 14)) W(id, 'cc card: a line over 14 characters (recipe: about 12) will shrink on 9:16');
+    } else if (s.style === 'labs') {
+      // Hacktivity Labs card skin (LabsCard.tsx): skin plate (default) | console, two short lines
+      if (ca || cc) E(id, 'card style "labs" is for Labs edits (no "theme": "ca" or "cc")');
+      if (s.skin != null && !['plate', 'console'].includes(s.skin)) E(id, `labs card skin must be plate|console, got ${s.skin}`);
+      if ((s.text || []).length > 2) W(id, 'labs card: more than two lines');
     } else if (ca) E(id, 'card in a Cyber Aware edit needs "style": "ca"');
     else if (cc) E(id, 'card in a Critical Cases edit needs "style": "cc"');
     else if (s.style) W(id, `unknown card style ${s.style}`);
@@ -329,6 +337,12 @@ tl.shots.forEach((s, i) => {
         });
       }
       if (typeof s.seat === 'object' && s.seat.chip != null && (typeof s.seat.chip !== 'string' || s.seat.chip.length > 28 || s.seat.chip !== s.seat.chip.toUpperCase())) E(id, 'seat.chip must be an upper-case string of at most 28 characters');
+    if (s.lower_third != null) {
+      const lt = s.lower_third;
+      if (!['plate', 'console'].includes(lt.skin ?? 'plate')) E(id, `lower_third.skin must be plate|console, got ${lt.skin}`);
+      if (!Array.isArray(lt.text) || !lt.text.length) E(id, 'lower_third.text must be a non-empty array');
+      else if (/break\s*escape/i.test(lt.text.join(' '))) E(id, 'lower_third must not name Break Escape');
+    }
     // title_plate { text, sub?, from?, to? }: the Cyber Aware product trailer's title over footage (seconds from the shot's start)
     if (s.title_plate != null) {
       const tp = s.title_plate;

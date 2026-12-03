@@ -254,3 +254,10 @@ An authorised daytime physical pentest of Calderbank Mutual (scenario default da
 - **On:** briefing_room (`room_se_engagement`) reuses lab_social_engineering/engagement_office emitters (power-panel green glow, fire-alarm point off); open_plan (`room_se_ops`) is the live staff floor, comms-cabinet green blink (`leds`), fire-alarm off, map staff-PC screens left glowing (role differs from the ops-office block, which zeroed them).
 - **Motion:** secure_area (`room_servers`) reuses m01 server_room motion block (`darkAmbient #0a0f1c`, lit `#a0b0c0`, server rack glow + floorTint); starts lit anyway because ruth_debrief stands there, so it reads as a moody rack-lit records room. store_room (`room_se_ops`, the ops map behind a picked lock) is a dark back room with `flicker: true` (optional room, player doesn't linger); desk PCs (pc6/pc8/pc12/laptop7) zeroed so the green comms-cabinet controller — the store_shelf clue — carries the dark read.
 - No engine change (no EMITTERS edits). Renders: dark + lit for every room reviewed, all read well; no further round warranted.
+
+### eh_lodge (2026-12-03)
+
+Plan and results: `planning_notes/phishing_and_social_engineering/deduction/missions/L7L_LIGHTING_PLAN.md`. An evening members' night; scenario ambient `#c2bcbc`, `darkAmbient` `#151b2e`.
+- **On:** foyer and library (no block); hall `#b6b2b8` with a green tide-clock glow that steps down with `deduction_right`; bar `#d6d0c4` (ca20 cafe lights, cool fridge glow); undercroft (`panels:false`, ambient `#4a526e`, six pools, torch and candle fire emitters, font and gate emitters, rite and solved variants).
+- **Motion:** terrace `#a8b2c8`, office (lit while Siobhan is in it), cloakroom, vestry (cold `#a8b0c0`, one gentle faulty tube, fire emitters), sea steps (`panels:false`).
+- No engine change. `torch-*`, `spooky-candles*` (room_closet) and `undercounter_fridge1` are handled by room emitters, not `EMITTERS`.

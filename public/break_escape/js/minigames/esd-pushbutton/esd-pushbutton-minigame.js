@@ -21,6 +21,8 @@ import { escapeHtml } from '../../utils/escape-html.js';
  *
  * Optional params:
  *   confirmDesc        — first line of confirm modal (default: "This action is irreversible.")
+ *   confirmTitle       — heading of the confirm modal (default: "CONFIRM EMERGENCY SHUTDOWN?")
+ *   confirmButtonText  — text of the confirm button (default: "CONFIRM - INITIATE SHUTDOWN")
  *   unauthorizedText   — status text when authVar is not yet set
  *   unauthorizedTextVariants — [{ condition, text }] state-aware overrides of unauthorizedText;
  *                      first matching condition (globalVars syntax) wins
@@ -101,6 +103,11 @@ export class EsdPushbuttonMinigame extends MinigameScene {
         const label       = this._sd.label       || 'EMERGENCY SHUTDOWN';
         const confirmDesc = this._sd.confirmDesc || 'This action is irreversible without manual reset.';
 
+        const confirmTitle = typeof this._sd.confirmTitle === 'string' && this._sd.confirmTitle
+            ? this._sd.confirmTitle : 'CONFIRM EMERGENCY SHUTDOWN?';
+        const confirmButtonText = typeof this._sd.confirmButtonText === 'string' && this._sd.confirmButtonText
+            ? this._sd.confirmButtonText : 'CONFIRM - INITIATE SHUTDOWN';
+
         this.gameContainer.innerHTML = `
             <div class="esd-panel pixel-scroll">
                 <div class="esd-label">${escapeHtml(displayDashes(label))}</div>
@@ -114,10 +121,10 @@ export class EsdPushbuttonMinigame extends MinigameScene {
             <div class="esd-confirm-modal" id="esd-confirm-modal" aria-hidden="true">
                 <div class="esd-confirm-card">
                     <button type="button" class="minigame-close-button esd-confirm-close" id="esd-confirm-x" aria-label="Close: do not press">&times;</button>
-                    <h3>CONFIRM EMERGENCY SHUTDOWN?</h3>
+                    <h3>${escapeHtml(displayDashes(confirmTitle))}</h3>
                     <p>${escapeHtml(displayDashes(confirmDesc))}</p>
                     <div class="esd-confirm-actions">
-                        <button class="esd-confirm" id="esd-confirm">CONFIRM - INITIATE SHUTDOWN</button>
+                        <button class="esd-confirm" id="esd-confirm">${escapeHtml(displayDashes(confirmButtonText))}</button>
                     </div>
                 </div>
             </div>

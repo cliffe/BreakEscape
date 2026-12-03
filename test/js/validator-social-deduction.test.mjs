@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -147,6 +147,8 @@ test('DL1: shape, suspects and names', { skip }, () => {
     { json: mut((j) => { delete ded(j).nudge; }) },
     { json: mut((j) => { ded(j).guiltyCount = 5; }) },
     { json: mut((j) => { ded(j).verdictNoun.clear = ''; }) },
+    { json: mut((j) => { ded(j).nudge = 'summary'; delete j.globalVariables.deduction_decidable_ded_b_morgan; }) },
+    { json: mut((j) => { ded(j).nudge = 'sometimes'; }) },
   ]);
   expectOnly(r[0], 1, "suspect 'ded_b_morgen' is not an NPC in any room", [
     [1, "suspect 'ded_b_morgen' has no social.people name"],
@@ -155,9 +157,29 @@ test('DL1: shape, suspects and names', { skip }, () => {
     [13, "global 'deduction_verdict_ded_b_morgen' is not declared"],
     [12, "#verdict:report:ded_b_morgan in 'test/js/fixtures/social_deduction/good/ink/ded_b_security_manager.json' names 'ded_b_morgan', which is not a suspect"],
   ]);
-  expectOnly(r[1], 1, "deduction has no 'nudge': each case says true or false");
+  // nudge is optional: an absent nudge is "summary" (9391c4d52), so no DL1 error
+  assert.deepEqual(r[1].filter((x) => rule(x) === 1), [], `absent nudge: ${r[1].join('\n')}`);
   expectOnly(r[2], 1, 'guiltyCount must be a whole number from 0 to 4', [[10, 'guiltyCount is 5 but neither the brief nor briefText says so']]);
   expectOnly(r[3], 1, 'verdictNoun.clear must be a non-empty string');
+  // R3-E1: "summary" is accepted, and DL13 asks for no decidable globals under it (the runtime writes none)
+  assert.deepEqual(r[4].filter((x) => rule(x) === 1 || rule(x) === 13), [], `summary: ${r[4].join('\n')}`);
+  expectOnly(r[5], 1, 'must be true, false or "summary"');
+});
+
+test('DL12: a story reading deduction_decidable_* warns unless nudge is true (R3-E1)', { skip }, () => {
+  const readsDecidable = (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, `${readFileSync(f, 'utf8')}\nVAR reads_it = deduction_decidable_ded_b_okoro\n`);
+  };
+  const r = lintAll([
+    { json: mut((j) => { ded(j).nudge = 'summary'; }), inkEdit: readsDecidable },
+    { json: mut((j) => { ded(j).nudge = false; }), inkEdit: readsDecidable },
+    { json: B(), inkEdit: readsDecidable },
+  ]);
+  const hit = (issues) => issues.filter((x) => rule(x) === 12 && x.includes("reads 'deduction_decidable_ded_b_okoro'"));
+  assert.equal(hit(r[0]).length, 1, r[0].join('\n'));
+  assert.equal(hit(r[1]).length, 1, r[1].join('\n'));
+  assert.equal(hit(r[2]).length, 0, 'nudge: true writes them, so no warning');
 });
 
 test('DL2: a clue names an undeclared slot', { skip }, () => {
@@ -232,6 +254,34 @@ test('DL12: verdict and close wiring', { skip }, () => {
   expectOnly(r[5], 12, "verdict kind 'final' is allowed but nothing delivers it");
 });
 
+test('DL12: verdictBeat "ink" warns about a #verdict line with no deduction_outcome branch; silent without the key; solvedTaskLost needs solvedTask', { skip }, () => {
+  const r = lintAll([
+    { json: B() },
+    { json: mut((j) => { ded(j).verdictBeat = 'ink'; }) },
+    { json: mut((j) => { ded(j).stakes.solvedTaskLost = 'verdict'; delete ded(j).stakes.solvedTask; }) },
+  ]);
+  assert.ok(!r[0].some((s) => s.includes('verdictBeat')), r[0].join('\n'));
+  assert.ok(r[1].some((s) => rule(s) === 12 && s.includes('verdictBeat "ink" silences the outcome toast') && s.includes('has no branch on deduction_outcome_')), r[1].join('\n'));
+  assert.ok(r[2].some((s) => s.includes('stakes.solvedTaskLost needs stakes.solvedTask')), r[2].join('\n'));
+});
+
+test('DL12: onClose opens a room whose object starts the call that writes the ending', { skip }, () => {
+  const lantern = (name) => mut((j) => {
+    ded(j).stakes.onClose = [{ type: 'unlock_door', room_id: 'b_server' }];
+    j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_security_manager').eventMappings = [
+      { eventPattern: 'object_interacted', condition: `data.objectName === '${name}' && globalVars.deduction_closed`,
+        conversationMode: 'phone-chat', targetKnot: 'after_close' }];
+  });
+  const ends = (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('Thanks for tonight.', 'Thanks for tonight. #complete_task:b_case_closed'));
+  };
+  const r = lintAll([{ json: lantern('Badge log'), inkEdit: ends }, { json: lantern('Case board'), inkEdit: ends }]);
+  const dl12 = (issues) => issues.filter((s) => s.includes('leaves no way to the ending'));
+  assert.deepEqual(dl12(r[0]), [], "the Badge log's call in the opened b_server completes the ending task");
+  expectOnly(r[1], 12, "close route in knot 'send' leaves no way to the ending");
+});
+
 test('DL13: every case global is declared, not imported', { skip }, () => {
   const r = lintAll([
     { json: mut((j) => { delete j.globalVariables.deduction_outcome_ded_b_morgan; }) },
@@ -304,10 +354,12 @@ test('DL25 and DL26: B mutations', { skip }, () => {
   // hr_cabinet is PIN-locked and the fact is a cell: an error since lints_extra X13
   expectOnly(r[0], 25, "❌ ERROR: TRIGGERS: DL25: triggerOnInteract on pin-locked 'hr_cabinet' grants deduction cell 'b_okoro_grievance' on the first click",
     [[30, "cell 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not declare"],
-      [18, "fact 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not list"]]);
+      [18, "fact 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not list"],
+      [42, "'hr_cabinet' grants case facts with no text to read"]]);
   expectOnly(r[1], 26, "triggerOnInteract on 'b_device_list' grants 'b_okoro_device' and returns before its contents",
     [[30, "cell 'b_okoro_device' is granted by object 'b_device_list', which its routes do not declare"],
-      [18, "fact 'b_okoro_device' is granted by object 'b_device_list', which its routes do not list"]]);
+      [18, "fact 'b_okoro_device' is granted by object 'b_device_list', which its routes do not list"],
+      [42, "'b_device_list' grants case facts with no text to read"]]);
 });
 
 // ---- DL28, DL29 ----------------------------------------------------------------------------------------------
@@ -452,6 +504,19 @@ test('DL10: the brief holds each profile, implies no count, and says guiltyCount
   expectOnly(r[2], 10, 'guiltyCount is 1 but neither the brief nor briefText says so');
   assert.deepEqual(r[3].filter((s) => rule(s) === 10), [], 'a count that matches guiltyCount, said in the brief, is quiet');
   expectOnly(r[4], 10, "'The one who' implies there is one ENTROPY agent (ink of 'ded_b_security_manager')");
+});
+
+test('DL14: showMarked is a boolean or a readable condition over declared globals', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => { ded(j).showMarked = false; }) },
+    { json: mut((j) => { ded(j).showMarked = 'globalVars.c_released_x === true'; }) },
+    { json: mut((j) => { ded(j).showMarked = 'sometimes'; }) },
+    { json: mut((j) => { ded(j).showMarked = 3; }) },
+  ]);
+  assert.deepEqual(r[0].filter((m) => /showMarked/.test(m)), [], 'false is fine');
+  expectOnly(r[1], 14, "deduction 'showMarked' reads 'c_released_x', which is not declared");
+  expectOnly(r[2], 14, "deduction 'showMarked' must be true, false or a condition the engine can read");
+  expectOnly(r[3], 14, "deduction 'showMarked' must be true, false or a condition the engine can read");
 });
 
 test('DL14: references, keys and the solved task', { skip }, () => {
@@ -863,6 +928,24 @@ test('DL9: verdicts before the close need a wrong call that changes play; a gate
   assert.ok(r[3].some((s) => s.includes("guiltyCount with reveal 'now' and when 'anytime'")), r[3].join('\n'));
 });
 
+test('DL9: a doom_add rise from a wrong call is play-changing only with a doom threshold that has effects', { skip }, () => {
+  const doomCost = (j, doom) => {
+    if (doom) j.doom = doom;
+    ded(j).stakes.onWrongGuilty = [{ type: 'doom_add', source: 'wrong_call' }];
+  };
+  const withThreshold = (actions) => ({ sources: { wrong_call: { amount: 10 } }, thresholds: [{ id: 'rite', at: 50, actions }] });
+  const r = lintAll([
+    { json: mut((j) => doomCost(j, withThreshold([{ type: 'hint', text: 'x' }]))) },
+    { json: mut((j) => doomCost(j, null)) },
+    { json: mut((j) => doomCost(j, withThreshold([]))) },
+    { json: mut((j) => doomCost(j, { sources: { wrong_call: { amount: 0 } }, thresholds: [{ id: 'rite', at: 50, actions: [{ type: 'hint', text: 'x' }] }] })) },
+    { json: mut((j) => { doomCost(j, withThreshold([{ type: 'hint', text: 'x' }])); ded(j).stakes.rigidity = 'costly'; }) },
+  ]);
+  assert.ok(r[0].some((s) => s.includes("stakes.rigidity is 'light' but onWrongGuilty holds doom_add, which is 'costly'")), r[0].join('\n'));
+  for (const i of [1, 2, 3]) assert.ok(!r[i].some((s) => s.includes('onWrongGuilty holds doom_add')), `case ${i}`);
+  assert.ok(!r[4].some((s) => s.includes('onWrongGuilty holds doom_add')), 'declared costly agrees');
+});
+
 test('DL9: strict/ is clean; each strict-ending piece removed fires only its message (e, h, i, j, scoreLine)', { skip }, () => {
   const S = () => load('strict');
   const on = (f) => ({ json: mut(f, S), fixture: 'strict' });
@@ -927,7 +1010,10 @@ test('trust/ is clean; DL12 trust cases, DL14 verdict kind, DL9(c) and DL10 on i
       j.triggers.push({ id: 't_trust_bad', on: 'global_variable_changed:b_badge_log_done', where: { value: true },
         actions: [{ type: 'verdict', suspect: 'ded_b_haddad', value: 'clear', kind: 'act' }] });
     }),
-    on((j) => { ded(j).verdicts.allowed.push('accuse'); }, nair('+ [That\'s everyone]', '+ [Accuse Gwen Morgan] #verdict:accuse:ded_b_morgan\n    -> go_on\n+ [That\'s everyone]')),
+    on((j) => { ded(j).verdicts.allowed.push('accuse'); }, (dir) => {
+      nair('+ [That\'s everyone]', '+ [Accuse Gwen Morgan] -> accuse_morgan\n+ [That\'s everyone]')(dir);
+      nair('=== go_on ===', '=== accuse_morgan ===\n+ [Not yet] -> report_hub\n+ [Accuse her] #verdict:accuse:ded_b_morgan\n    -> go_on\n\n=== go_on ===')(dir);
+    }),
     on((j) => { ded(j).debrief.notes[0].text = 'One of them was lying.'; }),
     on((j) => { ded(j).closeRoute = 'Name the one who did it.'; }),
   ]);
@@ -1143,6 +1229,19 @@ test('F15: the small fixtures pass the schema under social; deduction action key
   names.forEach((n, i) => assert.deepEqual(out[i], [], `${n}: ${out[i].join('\n')}`));
   assert.deepEqual(out[names.length], [], 'deduction action shapes are schema-valid');
   assert.deepEqual(out[names.length + 1], [], 'no unknown-key warning on deduction action keys or commandBoard');
+});
+
+// BF-E2 R1 M1: every key the engine lets a mission override is a key the schema accepts
+test('F15: every OVERRIDABLE_KEYS row of deduction.strings passes the schema', { skip }, async () => {
+  const { OVERRIDABLE_KEYS } = await import(pathToFileURL(join(root, 'public/break_escape/js/systems/deduction-strings.js')).href);
+  const out = rubyEval(`
+    schema = ${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}
+    j = JSON.parse(File.read(File.join(${JSON.stringify(join(root, FIX))}, 'good', 'scenario.json')))
+    j.delete('_comment')
+    j['social']['deduction']['strings'] = ${JSON.stringify(Object.fromEntries(OVERRIDABLE_KEYS.map((k) => [k, 'Text for ' + k])))}
+    puts JSON.generate(validate_json(j, schema).grep(%r{#/social}))`);
+  assert.ok(OVERRIDABLE_KEYS.includes('makeCall') && OVERRIDABLE_KEYS.includes('clueAlreadyHeld'));
+  assert.deepEqual(out, [], out.join('\n'));
 });
 
 test('F15 invariant 8: top-level triggers [] with no social, and social {} with no deduction', { skip }, () => {
@@ -1368,6 +1467,39 @@ test('favour/ DL14: room, item, unlockFact, the notes and key bans, the favour-r
   expectOnly(r[10], 14, "favours key 'ded_b_tomas' is not a suspect", [[14, "favour of 'ded_b_tomas' unlocks 'b_haddad_access', which is not a cell of that suspect"]]);
 });
 
+test('P8 favourGrants: "reward" drops the favour route, relaxes DL14 for no unlockFact, and bans a via favour route; absent is unchanged', { skip }, () => {
+  const reward = (f = () => {}) => (j) => { ded(j).favourGrants = 'reward'; f(ded(j).favours.ded_b_haddad); };
+  const r = lintAll([
+    onFix('favour', FV, reward((x) => { delete x.unlockFact; })),
+    onFix('favour', FV, reward()),
+    onFix('favour', FV, (j) => { delete ded(j).favours.ded_b_haddad.unlockFact; }),
+    onFix('favour', FV, reward((x) => { x.unlockFact = 'b_okoro_access'; })),
+    onFix('favour', FV, (j) => { ded(j).favourGrants = 'cells'; }),
+    onFix('favour', FV, (j) => { ded(j).favourGrants = 'reward'; ded(j).favours.ded_b_haddad.unlockFact = 'b_haddad_access'; j.social.intelFacts.b_haddad_grievance.deduction.routes = [{ via: 'favour', id: 'ded_b_haddad' }]; }),
+  ]);
+  assert.deepEqual(r[0], [], 'reward with no unlockFact is clean');
+  // the favour room check is moot under reward and an opening unlockFact makes no collapse route
+  assert.deepEqual(r[1], [], 'reward keeps the unlockFact harmlessly');
+  expectOnly(r[2], 14, "favour of 'ded_b_haddad' unlocks '', which is not a cell of that suspect");
+  expectOnly(r[3], 14, "favour of 'ded_b_haddad' unlocks 'b_okoro_access', which is not a cell of that suspect");
+  assert.deepEqual(r[4], [], '"cells" is the default');
+  assert.ok(r[5].some((x) => rule(x) === 30 && x.includes('has a favour route for')), r[5].join('\n'));
+});
+
+test('DL8 walk (F-002): an opening fact whose onEarn opens a mailbox reaches that mailbox\'s grants; without the onEarn it does not', { skip }, () => {
+  const mail = (withOnEarn) => (j) => {
+    j.globalVariables.acct_b_okoro = false;
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'found', person: null, unlockedBy: 'acct_b_okoro', mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_okoro_access' }, { id: 'h2', text: 'two', grants: 'b_okoro_device' }] }] };
+    if (withOnEarn) ded(j).onEarn = { b_okoro_grievance: [{ type: 'set_global', key: 'acct_b_okoro', value: true }] };
+  };
+  const r = lintAll([{ json: mut(mail(true), B) }, { json: mut(mail(false), B) }]);
+  assert.ok(r[0].some((x) => rule(x) === 8 && x.includes('make') && x.includes('guilty')), r[0].filter((x) => rule(x) === 8).join('\n'));
+  assert.ok(!r[1].some((x) => rule(x) === 8 && x.includes('guilty')), r[1].filter((x) => rule(x) === 8).join('\n'));
+});
+
 test('trust/ DL10: a markedAtLeast profile whose text the brief never explains', { skip }, () => {
   // personal_device marked, and a second profile that reads the mark. The variant changes the truth: Haddad (a personal
   // device, no other match) now matches 'carrier', so the solution says so (DL5 stays quiet), and the opening rooms make
@@ -1430,6 +1562,23 @@ test('X12 G15: beyond_close counts a room stakes.onClose unlocks', { skip }, () 
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), ['b_vault']);
 });
 
+test('G15 on the lodge (L7): DL6 counts stakes.onClose as a close list, so the vestry, sea steps and undercroft are beyond the close; without onClose none is', { skip }, () => {
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+    require 'erb'
+    j = JSON.parse(ERB.new(File.read(${JSON.stringify(join(root, 'scenarios/eh_lodge/scenario.json.erb'))})).result(binding))
+    run = lambda do |json|
+      ctx = ValidateSocial::Context.new(json: json, repo_root: ${JSON.stringify(root)})
+      d = ValidateSocial::Deduction::Data.new(ctx, json['social']['deduction'])
+      ValidateSocial::Deduction.beyond_close(d).to_a.sort
+    end
+    with = run.call(j)
+    j['social']['deduction']['stakes']['onClose'] = []
+    puts JSON.generate([with, run.call(j)])`;
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [['lodge_sea_steps', 'lodge_undercroft', 'lodge_vestry'], []]);
+});
+
 // ---- lints_extra X16 (P10-C2b): DL36, an onEarn global read without a deduction_closed guard -------------------
 test('X16 DL36: a trigger, mapping or ink choice reading an onEarn global without a deduction_closed guard warns', { skip }, () => {
   const earn = (j) => {
@@ -1463,4 +1612,334 @@ test('X16 DL36: a trigger, mapping or ink choice reading an onEarn global withou
   expectOnly(r[3], 36, "which NPC 'ded_b_lindqvist' ink (a choice in");
   assert.deepEqual(r[4], [], 'a guarded ink choice is quiet');
   assert.deepEqual(r[5], [], 'an onEarn global nothing reads is quiet');
+});
+
+// ---- lints_extra X17 (P10-C2b): DL37, a server-written deduction global compared to '' ---------------------------
+test("X17 DL37: a condition comparing a deduction global to '' is an error and says what to write; a truthiness test is quiet", { skip }, () => {
+  const trig = (condition) => (j) => {
+    j.triggers.push({ id: 't_verdict_watch', on: 'global_variable_changed:b_briefed', condition,
+      actions: [{ type: 'set_global', key: 'b_heard_alarm', value: true }] });
+  };
+  const r = lintAll([
+    { json: mut(trig("globalVars.deduction_verdict_ded_b_okoro === '' && globalVars.b_briefed")) },
+    { json: mut(trig('globalVars.deduction_outcome_ded_b_haddad !== ""')) },
+    { json: mut(trig('!globalVars.deduction_verdict_ded_b_okoro && globalVars.b_briefed')) },
+    { json: mut(trig("globalVars.b_wrong_name === ''")) },
+  ]);
+  expectOnly(r[0], 37, "❌ ERROR: SOCIAL: deduction: DL37: 't_verdict_watch' condition compares 'deduction_verdict_ded_b_okoro' to '': " +
+    "the server writes it only with a value, so before that it is absent, not ''; write !globalVars.deduction_verdict_ded_b_okoro");
+  expectOnly(r[1], 37, "compares 'deduction_outcome_ded_b_haddad' to '': the server writes it only with a value, so before that it is absent, not ''; write globalVars.deduction_outcome_ded_b_haddad");
+  assert.deepEqual(r[2], [], 'a truthiness test is quiet');
+  assert.ok(!r[3].some((s) => rule(s) === 37), 'a non-deduction global is not DL37\'s');
+});
+
+// ---- lints_extra X18 (P10-C2b): DL38, a trigger route whose room cannot be traced -----------------------------------
+test('X18 DL38: a trigger route with no traceable room and no explicit room is an error; an explicit room is quiet', { skip }, () => {
+  const late = (room) => (j) => {
+    j.triggers.push({ id: 't_b_late', on: 'global_variable_changed:b_briefed', where: { value: true },
+      actions: [{ type: 'grant_fact', fact: 'b_haddad_grievance' }] });
+    j.social.intelFacts.b_haddad_grievance.deduction.routes.push({ via: 'trigger', id: 't_b_late', place: 'a late note', ...(room ? { room } : {}) });
+  };
+  const r = lintAll([
+    { json: mut(late()) },
+    { json: mut(late('b_office')) },
+  ]);
+  expectOnly(r[0], 38, "❌ ERROR: SOCIAL: deduction: DL38: 'b_haddad_grievance' trigger route 't_b_late' has no room the routes can infer, " +
+    'so the server never grants its claim: add "room" to the route');
+  assert.ok(!r[1].some((s) => rule(s) === 38), r[1].join('\n'));
+  // review R2 DL38: a typo'd room on a trigger route is caught by the general x-ref check (the route room has an x-ref)
+  const refs = (j) => {
+    const script = `$PROGRAM_NAME = 'x'
+require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+puts JSON.generate(check_references(JSON.parse(STDIN.read)).map(&:to_s))`;
+    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j) });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+  };
+  assert.ok(refs(mut(late('b_nowhere'))).some((s) => /b_nowhere/.test(s)), 'a typo room is caught');
+  assert.ok(!refs(mut(late('b_office'))).some((s) => /b_office/.test(s)), 'a real room is quiet');
+  // no double report: a KO drop (a bare #give_item) is DL30's alone
+  const bare = (dir) => {
+    const f = join(dir, 'ded_b_lindqvist.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('#give_item:notes', '#give_item'));
+  };
+  const ko = lintAll([{ json: B(), inkEdit: bare }])[0];
+  assert.ok(ko.some((s) => rule(s) === 30), ko.join('\n'));
+  assert.ok(!ko.some((s) => rule(s) === 38), ko.join('\n'));
+});
+
+// ---- lints_extra X19 (P10-C2b): DL39, a plain fact both a flag reward and a client grant ------------------------------
+test('X19 DL39: a plain fact in a flag reward grant_facts that a trigger or ink also grants warns; a reward alone is quiet', { skip }, () => {
+  const reward = (j) => {
+    j.social.intelFacts.b_vpn_note = { text: 'The VPN log shows a late login.', label: 'VPN log', source: 'vpn_station' };
+    j.globalVariables.se_intel_b_vpn_note = false;
+    j.rooms.b_server.objects.push({ id: 'b_vpn_station', type: 'flag-station', name: 'VPN station',
+      flagRewards: [{ type: 'grant_facts', facts: ['b_vpn_note'], place: 'the VPN station' }] });
+  };
+  const rewardHash = (j) => {
+    reward(j);
+    const o = j.rooms.b_server.objects.find((x) => x.id === 'b_vpn_station');
+    o.flagRewards = { vpn_flag: o.flagRewards[0] };
+    j.triggers.push({ id: 't_b_vpn', on: 'global_variable_changed:b_briefed', where: { value: true },
+      actions: [{ type: 'grant_fact', fact: 'b_vpn_note' }] });
+  };
+  const trig = (j) => {
+    reward(j);
+    j.triggers.push({ id: 't_b_vpn', on: 'global_variable_changed:b_briefed', where: { value: true },
+      actions: [{ type: 'grant_fact', fact: 'b_vpn_note' }] });
+  };
+  const r = lintAll([
+    { json: mut(trig) },
+    { json: mut(reward), inkEdit: appendInk('ded_b_security_manager', { after: 'Priya Nair: Sent.', add: ' #grant_fact:b_vpn_note' }) },
+    { json: mut(reward) },
+    { json: mut(rewardHash) },
+  ]);
+  expectOnly(r[3], 39, "fact 'b_vpn_note' is a flag reward (flagRewards) and 't_b_vpn' grants it too");
+  expectOnly(r[0], 39, "⚠️ SOCIAL: deduction: DL39: fact 'b_vpn_note' is a flag reward (flagRewards) and 't_b_vpn' grants it too");
+  expectOnly(r[1], 39, "fact 'b_vpn_note' is a flag reward (flagRewards) and NPC 'ded_b_security_manager' ink grants it too");
+  assert.ok(!r[2].some((s) => rule(s) === 39), r[2].join('\n'));
+});
+
+// ---- lints_extra X21 (P10-C2b): DL40, an ink call with no "Not yet" confirm --------------------------------------
+test('X21 DL40: a #verdict tag or a verdict-trigger global set straight from a choice warns; a "Not yet"-first confirm is quiet', { skip }, () => {
+  const hubTag = (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('+ [Report Ngozi Okoro] -> confirm_report_ded_b_okoro',
+      '+ [Report Ngozi Okoro] #verdict:report:ded_b_okoro\n    -> go_on'));
+  };
+  const lateYet = (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace("+ [Not yet] -> report_hub\n+ [Report Ngozi Okoro. It can't be undone.] #verdict:report:ded_b_okoro",
+      "+ [Report Ngozi Okoro. It can't be undone.] #verdict:report:ded_b_okoro\n+ [Not yet] -> report_hub"));
+  };
+  // a trigger runs the verdict on b_wrong_name; Nair's ink sets it from a plain choice, or behind a confirm knot
+  const viaGlobal = (j) => {
+    j.globalVariables.b_flag_morgan = false;
+    j.triggers.push({ id: 't_b_name_global', on: 'global_variable_changed:b_flag_morgan', where: { value: true },
+      actions: [{ type: 'verdict', suspect: 'ded_b_morgan', value: 'clear', kind: 'trust' }] });
+  };
+  const setFrom = (confirm) => appendInk('ded_b_security_manager', { after: '+ [I\'m still looking.] -> END\n',
+    add: confirm
+      ? '+ [Flag Morgan] -> flag_ask\n\n=== flag_ask ===\n+ [Not yet] -> report_hub\n+ [Flag her] -> flag_go\n\n=== flag_go ===\n#set_global:b_flag_morgan:true\n-> go_on\n'
+      : '+ [Flag Morgan]\n    #set_global:b_flag_morgan:true\n    -> go_on\n' });
+  // the verdict trigger's event global makes the call; a condition global on a global event only guards it
+  const guard = (event, eventKey = 'on') => (j) => {
+    j.globalVariables.b_flag_morgan = false;
+    j.globalVariables.b_ready = false;
+    j.triggers.push({ id: 't_b_name_guard', [eventKey]: event, where: { value: true }, condition: 'globalVars.b_ready',
+      actions: [{ type: 'verdict', suspect: 'ded_b_morgan', value: 'clear', kind: 'trust' }] });
+  };
+  const setReady = appendInk('ded_b_security_manager', { after: '+ [I\'m still looking.] -> END\n',
+    add: '+ [Get ready]\n    #set_global:b_ready:true\n    -> go_on\n' });
+  const r = lintAll([
+    { json: B(), inkEdit: hubTag },
+    { json: B(), inkEdit: lateYet },
+    { json: mut(viaGlobal, T), fixture: 'trust', inkEdit: setFrom(false) },
+    { json: mut(viaGlobal, T), fixture: 'trust', inkEdit: setFrom(true) },
+    { json: B() },
+    { json: mut(guard('global_variable_changed:b_flag_morgan'), T), fixture: 'trust', inkEdit: setReady },
+    { json: mut(guard('global_variable_changed:b_flag_morgan', 'eventPattern'), T), fixture: 'trust', inkEdit: setReady },
+    { json: mut(guard('room_entered:b_office'), T), fixture: 'trust', inkEdit: setReady },
+  ]);
+  assert.ok(!r[5].some((s) => rule(s) === 40), 'a condition-only read of a global event trigger is no call: ' + r[5].join('\n'));
+  assert.ok(!r[6].some((s) => rule(s) === 40), 'the eventPattern form too: ' + r[6].join('\n'));
+  assert.ok(r[7].some((s) => rule(s) === 40 && s.includes("sets 'b_ready'")), 'a non-global event is armed by its condition: ' + r[7].join('\n'));
+  expectOnly(r[0], 40, "⚠️ SOCIAL: deduction: DL40: NPC 'ded_b_security_manager' ink (knot 'report_hub') has #verdict:report:ded_b_okoro with no confirm");
+  expectOnly(r[1], 40, "NPC 'ded_b_security_manager' ink (knot 'confirm_report_ded_b_okoro') has #verdict:report:ded_b_okoro with no confirm");
+  expectOnly(r[2], 40, "NPC 'ded_b_security_manager' ink (knot 'report_hub') sets 'b_flag_morgan', which a verdict reads with no confirm");
+  assert.ok(!r[3].some((s) => rule(s) === 40), r[3].join('\n'));
+  assert.deepEqual(r[4], [], 'the confirmed stub is clean');
+});
+
+// ---- lints_extra X23 (P10-C2b): DL32 reads no honorific as a name word -------------------------------------------
+test('X23 DL32: an honorific ("Dr") in a suspect\'s name ties nothing; the surname still does', { skip }, () => {
+  const dr = (j) => { j.social.people.find((p) => p.id === 'ded_b_okoro').name = 'Dr Ngozi Okoro'; };
+  const note = (text) => (j) => { dr(j); j.rooms.b_office.objects.push({ type: 'notes', id: 'b_desk_note', name: 'Memo', takeable: false, observations: text }); };
+  const r = lintAll([
+    { json: mut(note('Dr Smith from facilities checked every role on the rota.')) },
+    { json: mut(note('Okoro badged in outside her role again.')) },
+  ]);
+  assert.deepEqual(r[0], [], r[0].join('\n'));
+  expectOnly(r[1], 32, "object 'b_desk_note'.observations names Okoro with 'role'");
+  // an honorific stays a clue word: only a name prefix is stripped
+  const src = readFileSync(join(root, 'scripts/validate_social/deduction.rb'), 'utf8');
+  assert.match(src, /HONORIFICS = %w\[[^\]]*\bsister\b/);
+  assert.doesNotMatch(src.match(/TIE_STOPWORDS = %w\[([^\]]*)\]/)[1], /\b(sister|doctor|brother|father|lady|lord)\b/);
+});
+
+// ---- lints_extra X22 (P10-C2b): an NPC in a player starter avatar (engine-wide check_recurring_bugs) -----------------
+test('X22: an NPC in a player starter sprite is an error in every scenario, deduction or not; the list matches PlayerPreference', { skip }, () => {
+  const sc = (sheet, deduction) => ({ startRoom: 'r', ...(deduction ? { social: { deduction: {} } } : {}),
+    rooms: { r: { type: 'room_office', connections: {}, npcs: [{ id: 'lookout', npcType: 'person', spriteSheet: sheet, spriteTalk: 'assets/characters/female_office_worker_v2_talk.png' }] } } });
+  const script = `$PROGRAM_NAME = 'x'
+require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+cases = JSON.parse($stdin.read)
+puts JSON.generate({ out: cases.map { |c| check_recurring_bugs(c, ${JSON.stringify(root)}).select { |i| i.include?('player starter avatar') } }, list: PLAYER_STARTER_SPRITES })`;
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env,
+    input: JSON.stringify([sc('male_hacker_hood_v2', true), sc('female_hacker_hood', false), sc('female_office_worker_v2', true)]) });
+  assert.equal(r.status, 0, r.stderr);
+  const { out, list } = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.match(out[0].join('\n'), /^❌ ERROR: 'rooms\/r\/npcs\[0\]' \(lookout\) uses spriteSheet 'male_hacker_hood_v2', a player starter avatar/);
+  assert.match(out[1].join('\n'), /uses spriteSheet 'female_hacker_hood', a player starter avatar/, 'an error outside a deduction case too');
+  assert.deepEqual(out[2], []);
+  const pref = readFileSync(join(root, 'app/models/break_escape/player_preference.rb'), 'utf8');
+  const starters = [pref.match(/DEFAULT_SPRITE = '(\w+)'/)[1], ...pref.match(/HOOD_STARTERS = %w\[([^\]]+)\]/)[1].trim().split(/\s+/)];
+  for (const s of starters) assert.ok(list.includes(s) && list.includes(s.replace(/_v2$/, '')), `${s} missing from PLAYER_STARTER_SPRITES`);
+});
+
+// ---- lints_extra X24 to X29 (Lints X24-X29) ----------------------------------------------------------------------
+test('X24 DL41: an ink clue_count() list of se_intel_* VARs must equal the scenario clue facts', { skip }, () => {
+  const clues = Object.entries(B().social.intelFacts).filter(([, f]) => f.deduction && f.deduction.clue).map(([id]) => id);
+  assert.ok(clues.length >= 3, 'the fixture has clue facts');
+  const withVars = (ids) => (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, ids.map((id) => `VAR se_intel_${id} = false\n`).join('') + '=== function clue_count ===\n~ return 0\n\n=== probe ===\n{clue_count()}\n-> END\n\n' + readFileSync(f, 'utf8'));
+  };
+  const r = lintAll([
+    { json: B(), inkEdit: withVars(clues) },
+    { json: B(), inkEdit: withVars(clues.slice(1)) },
+    { json: B(), inkEdit: withVars([...clues, 'b_stale_fact']) },
+    { json: B() },
+  ]);
+  assert.ok(!r[0].some((s) => s.includes('DL41')), 'a list that matches is quiet: ' + r[0].join('\n'));
+  expectOnly(r[1], 41, `DL41: NPC 'ded_b_security_manager' ink calls clue_count() but its se_intel_* VARs differ from the scenario's clue facts: no VAR for clue fact ${clues[0]}`, [], []);
+  expectOnly(r[2], 41, 'VAR se_intel_b_stale_fact for no clue fact');
+  assert.ok(!r[3].some((s) => s.includes('DL41')), 'an ink that never calls clue_count has no list to keep');
+});
+
+test('X25 DL40: a prefix-wildcard verdict event makes every global under the prefix a call; a guard global is none', { skip }, () => {
+  const wild = (j) => {
+    j.globalVariables.b_flag_morgan = false;
+    j.globalVariables.b_ready = false;
+    j.triggers.push({ id: 't_b_wild', on: 'global_variable_changed:b_flag_*', where: { value: true }, condition: 'globalVars.b_ready',
+      actions: [{ type: 'verdict', suspect: 'ded_b_morgan', value: 'clear', kind: 'trust' }] });
+  };
+  const set = (g) => appendInk('ded_b_security_manager', { after: '+ [I\'m still looking.] -> END\n', add: `+ [Go]\n    #set_global:${g}:true\n    -> go_on\n` });
+  const r = lintAll([
+    { json: mut(wild, T), fixture: 'trust', inkEdit: set('b_flag_morgan') },
+    { json: mut(wild, T), fixture: 'trust', inkEdit: set('b_ready') },
+  ]);
+  assert.ok(r[0].some((s) => rule(s) === 40 && s.includes("sets 'b_flag_morgan', which a verdict reads")), 'a write under the prefix fires it: ' + r[0].join('\n'));
+  assert.ok(!r[1].some((s) => rule(s) === 40), 'the guard global does not: ' + r[1].join('\n'));
+});
+
+test('X26 DL32: a surname that is a stop word is a name word; only a leading honorific is dropped', { skip }, () => {
+  const named = (name, text) => (j) => {
+    j.social.people.find((p) => p.id === 'ded_b_okoro').name = name;
+    j.rooms.b_office.objects.push({ type: 'notes', id: 'b_desk_note', name: 'Memo', takeable: false, observations: text });
+  };
+  const r = lintAll([
+    { json: mut(named('Ngozi Still', 'Ask Still about her role on the rota.')) },
+    { json: mut(named('Insp Ngozi Okoro', 'Insp Hale checked every role on the rota.')) },
+    { json: mut(named('Det Sgt Ngozi Okoro', 'Okoro badged in outside her role again.')) },
+  ]);
+  expectOnly(r[0], 32, "object 'b_desk_note'.observations names Still with 'role'");
+  assert.deepEqual(r[1], [], 'a leading "Insp" ties nothing: ' + r[1].join('\n'));
+  expectOnly(r[2], 32, "names Okoro with 'role'");
+});
+
+test('X27 DL14: deduction_tamper with a non-array facts is an error; an array is quiet', { skip }, () => {
+  const cell = Object.keys(B().social.intelFacts).find((id) => B().social.intelFacts[id].deduction);
+  const tamper = (facts) => (j) => j.triggers.push({ id: 't_b_tamper', on: 'global_variable_changed:b_briefed', where: { value: true },
+    actions: [{ type: 'deduction_tamper', facts }] });
+  const r = lintAll([{ json: mut(tamper(cell)) }, { json: mut(tamper({ [cell]: true })) }, { json: mut(tamper([cell])) }]);
+  for (const i of [0, 1]) assert.ok(r[i].some((s) => s.startsWith('❌') && s.includes("DL14: deduction_tamper 'facts' must be an array")), r[i].join('\n'));
+  assert.ok(!r[2].some((s) => s.includes("deduction_tamper 'facts' must be")), r[2].join('\n'));
+});
+
+test('X28: social.deduction null is "no case": silent without a board, DL20 with one', { skip }, () => {
+  const r = lintAll([
+    { json: { rooms: {}, social: { deduction: null } } },
+    { json: mut((j) => { j.social.deduction = null; }) },
+  ]);
+  assert.deepEqual(r[0], []);
+  assert.ok(r[1].some((s) => s.includes("DL20: case-file 'b_board' is a deduction board but the scenario has no social.deduction")), r[1].join('\n'));
+  assert.ok(!r[1].some((s) => s.includes('DL1:')), 'null is not the DL1 shape error: ' + r[1].join('\n'));
+});
+
+test('X29 DL39: a flagRewards list under social is walked too (the schema flags the key itself)', { skip }, () => {
+  const j = mut((x) => {
+    x.social.intelFacts.b_vpn_note = { text: 'The VPN log shows a late login.', label: 'VPN log', source: 'vpn_station' };
+    x.globalVariables.se_intel_b_vpn_note = false;
+    x.social.flagRewards = [{ type: 'grant_facts', facts: ['b_vpn_note'], place: 'the VPN station' }];
+    x.triggers.push({ id: 't_b_vpn', on: 'global_variable_changed:b_briefed', where: { value: true }, actions: [{ type: 'grant_fact', fact: 'b_vpn_note' }] });
+  });
+  const [r] = lintAll([{ json: j }]);
+  assert.ok(r.some((s) => rule(s) === 39 && s.includes("fact 'b_vpn_note' is a flag reward")), r.join('\n'));
+});
+
+// ---- Showcase fixes BF-L: DL42 to DL44 ---------------------------------------------------------------------------
+const hasRule = (issues, n, sub = '') => issues.some((s) => rule(s) === n && s.includes(sub));
+
+test('BF-L DL42: a clue object needs a hint with display "panel"; none at all is told apart; a panel hint or a takeable object is quiet', { skip }, () => {
+  const fact = () => Object.keys(B().social.intelFacts)[0];
+  const obj = (id, trig, extra = {}) => ({ type: 'notes', id, name: id, takeable: false, readable: true, text: 'Some text.', position: { x: 1, y: 1 }, triggerOnInteract: trig, ...extra });
+  const withObj = (o) => mut((j) => { j.rooms.b_office.objects.push(o); });
+  const grant = () => ({ type: 'grant_fact', fact: fact() });
+  const r = lintAll([
+    { json: withObj(obj('bfl_toast', [{ type: 'hint', title: 'T', message: 'M' }, grant()])) },
+    { json: withObj(obj('bfl_none', [grant()])) },
+    { json: withObj(obj('bfl_panel', [{ type: 'hint', title: 'T', message: 'M', display: 'panel' }, grant()])) },
+    { json: withObj(obj('bfl_take', [grant()], { takeable: true })) },
+    { json: withObj(obj('bfl_nogrant', [{ type: 'hint', title: 'T', message: 'M' }])) },
+  ]);
+  assert.ok(hasRule(r[0], 42, "'bfl_toast' grants case facts but shows its text only as a toast"), r[0].join('\n'));
+  assert.ok(hasRule(r[1], 42, "'bfl_none' grants case facts with no text to read"), r[1].join('\n'));
+  for (const i of [2, 3, 4]) assert.ok(!r[i].some((s) => rule(s) === 42), `case ${i} is quiet: ${r[i].join('\n')}`);
+  assert.ok(!lintAll([{ json: B() }])[0].some((s) => rule(s) === 42), 'the clean fixture is quiet');
+});
+
+test('BF-L DL43: a final call that waits on a global needs strings.notesHow', { skip }, () => {
+  const call = (notesHow) => mut((j) => {
+    j.globalVariables = { ...(j.globalVariables || {}), bfl_wait: false };
+    ded(j).verdicts.allowed = [...ded(j).verdicts.allowed, 'final'];
+    ded(j).verdicts.finalCall = { requireGlobal: 'bfl_wait' };
+    if (notesHow) ded(j).strings = { ...(ded(j).strings || {}), notesHow };
+  });
+  const r = lintAll([{ json: call(null) }, { json: call('The call is made once the inspector arrives.') }, { json: B() }]);
+  assert.ok(hasRule(r[0], 43, "waits for 'bfl_wait'"), r[0].join('\n'));
+  assert.ok(!r[1].some((s) => rule(s) === 43), 'notesHow set is quiet');
+  assert.ok(!r[2].some((s) => rule(s) === 43), 'no finalCall is quiet');
+});
+
+test('BF-L DL44: a verdict-conditioned name menu warns only when JSON triggers write verdicts for two or more of its suspects', { skip }, () => {
+  const names = ['okoro', 'lindqvist', 'haddad', 'morgan'];
+  const menu = (cond) => (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    let src = readFileSync(f, 'utf8');
+    for (const n of names) src = src.replace(`+ [Report `, `+ ${cond(n)}[Report `).replace(`+ ${cond(n)}[Report `, `+ ${cond(n)}[Rep0rt `);
+    writeFileSync(f, src.replace(/Rep0rt/g, 'Report'));
+  };
+  const hide = (n) => `{deduction_verdict_ded_b_${n} == ""} `;
+  const trusts = (list) => (j) => {
+    j.triggers = [...(j.triggers || []), ...list.map((n) => ({ id: `t_bfl_${n}`, on: 'global_variable_changed:b_briefed', where: { value: true },
+      actions: [{ type: 'verdict', suspect: `ded_b_${n}`, kind: 'trust', value: 'clear' }] }))];
+  };
+  const r = lintAll([
+    { json: mut(trusts(['okoro', 'haddad'])), inkEdit: menu(hide) },
+    { json: mut(trusts(['okoro'])), inkEdit: menu(hide) },
+    { json: B(), inkEdit: menu(hide) },
+    { json: mut(trusts(['okoro', 'haddad'])), inkEdit: menu(() => '') },
+  ]);
+  assert.ok(hasRule(r[0], 44, 'menu hides ded_b_okoro, ded_b_haddad once a call lands from t_bfl_okoro, t_bfl_haddad'), r[0].join('\n'));
+  assert.ok(!r[1].some((s) => rule(s) === 44), 'one JSON writer is not a bulk channel');
+  assert.ok(!r[2].some((s) => rule(s) === 44), 'no JSON verdict is quiet');
+  assert.ok(!r[3].some((s) => rule(s) === 44), 'a menu with every name visible is quiet');
+});
+
+test('DL8 walk (m7): a mailbox grant that is a favour\'s unlockFact opens the favour route, repeated to a fixed point', { skip }, () => {
+  // The HR summary (opening room) sets `acct_b_okoro` through onEarn, which opens a mailbox whose highlight grants
+  // b_haddad_access: the unlockFact of Haddad's favour. Held, it makes the favour route (kitchen, an opening room)
+  // open Haddad's other cells, which the route walk had already finished with before the mailbox walk ran.
+  const mail = (j) => {
+    j.globalVariables.acct_b_okoro = false;
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'found', person: null, unlockedBy: 'acct_b_okoro', mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_haddad_access' }] }] };
+    ded(j).onEarn = { b_okoro_grievance: [{ type: 'set_global', key: 'acct_b_okoro', value: true }] };
+  };
+  const r = lintAll([onFix('favour', FV, mail), onFix('favour', FV, (j) => { mail(j); delete j.social.mailClient.seededMessages[0].highlights; })]);
+  expectOnly(r[0], 8, `${COLLAPSE} 3 of 4 suspects; the case collapses early`);
+  assert.ok(!r[1].some((x) => rule(x) === 8), r[1].filter((x) => rule(x) === 8).join('\n'));
 });

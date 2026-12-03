@@ -128,7 +128,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "ESTIMATED CASUALTIES: 42-85. Attack not stopped in time", "style": "entry", "condition": "globalVars.player_launched_attack" },
           { "text": "" },
           { "text": "── EVIDENCE ──",                            "style": "section-header" },
-          { "text": "COMPLETE: All critical documents recovered",          "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database" },
+          { "text": "COMPLETE: All critical documents recovered",          "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip" },
+          { "text": "SUBSTANTIAL: Main documents recovered, some office notes missed", "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip)" },
           { "text": "SUBSTANTIAL: Casualty projections secured",           "style": "entry", "condition": "globalVars.found_casualty_projections && !globalVars.found_target_database" },
           { "text": "SUBSTANTIAL: Target database secured",                "style": "entry", "condition": "!globalVars.found_casualty_projections && globalVars.found_target_database" },
           { "text": "PARTIAL: Forensics team recovering additional files", "style": "entry", "condition": "!globalVars.found_casualty_projections && !globalVars.found_target_database" },
@@ -1244,6 +1245,16 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
                 "delay": 6000,
                 "message": "Patricia kept her things in the manager's office, so start there."
               }
+            },
+            {
+              "_comment": "Debrief prompt (B2), appended so saved-game indices hold: the abort call leaves the thread ending on a bare call line (answered, or called back after a miss). When that call closes, HaX texts the next step. m01_abort_call_done is set by after_abort, so a plain close of the text thread never fires it; the debrief gates stop it once the debrief is on offer.",
+              "eventPattern": "conversation_closed:agent_0x99",
+              "condition": "globalVars.m01_abort_call_done === true && globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2500,
+                "message": "Call me when you're ready for the debrief. 🦎 Take your time in there first."
+              }
             }
           ]
         },
@@ -1893,7 +1904,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "takeable": true,
           "readable": true,
           "text": "MEMO TO MANAGEMENT (UNSENT)\n\nRE: Security Concerns - Derek Lawson\n\nI've documented multiple instances of Derek accessing the server room without authorisation. When I asked him about it, he said he was 'checking campaign servers.'\n\nWe don't have campaign servers in that room.\n\nI think he's doing something he shouldn't be, but I don't know who to trust. The last person who raised concerns about Derek was Patricia, and she got fired.\n\nI'm keeping this memo in case something happens to me too.\n\n- Kevin Park, IT Manager",
-          "observations": "Kevin's unsent memo expressing concerns about Derek"
+          "observations": "Kevin's unsent memo expressing concerns about Derek",
+          "onPickup": { "setVariable": { "doc_it_security_concerns": true } }
         }
       ]
     },
@@ -1966,7 +1978,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "takeable": true,
               "readable": true,
               "text": "MY INVESTIGATION NOTES - PATRICIA WELLS\n\nDerek Lawson is hiding something. I've documented:\n- Late night server access (no business justification)\n- Encrypted communications with external parties\n- Large data transfers to unknown destinations\n- References to someone called 'The Architect'\n\nI'm going to confront him tomorrow.\n\nUpdate: HR called me in. I'm being 'let go' for 'performance issues.' This is retaliation. If you're reading this, I was right about Derek.\n\nOne thing: he's sentimental about dates. People like him always reuse things they care about.",
-              "observations": "Former manager's investigation notes - reveals she was fired for getting too close"
+              "observations": "Former manager's investigation notes - reveals she was fired for getting too close",
+              "onPickup": { "setVariable": { "doc_patricia_notes": true } }
             },
             {
               "type": "workstation",
@@ -1992,7 +2005,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "takeable": true,
               "readable": true,
               "text": "════════════\nHOW ENTROPY INFILTRATED VIRAL DYNAMICS\n[PATRICIA'S RECONSTRUCTION]\n════════════\n\n18 MONTHS AGO:\nDerek Lawson hired as 'Senior Marketing Manager'\nBackground check clean - too clean?\n\n12 MONTHS AGO:\nDerek requests 'enhanced privacy' for his systems\nStarts working late nights regularly\n\n9 MONTHS AGO:\nFirst references to 'external partners' in meeting notes\nDerek begins booking conference room for 'private calls'\n\n6 MONTHS AGO:\nI notice unusual server access patterns\nStart documenting Derek's activities\n\n3 MONTHS AGO:\nConfront Derek - he deflects, becomes hostile\nStart finding evidence of coordination with 'ZDS'\n\n1 MONTH AGO:\nDiscovered references to 'The Architect' and 'Operation Shatter'\nProjected casualties document - 42-85 deaths\nThis is bigger than corporate espionage\n\nTODAY:\nFired for 'performance issues'\nThey're protecting him\nSomeone needs to stop this\n\n════════════\nIf you found this, you're the someone.\n════════════",
-              "observations": "Patricia's reconstruction of how ENTROPY infiltrated the company - LOCKPICK ONLY"
+              "observations": "Patricia's reconstruction of how ENTROPY infiltrated the company - LOCKPICK ONLY",
+              "onPickup": { "setVariable": { "doc_infiltration_timeline": true } }
             }
           ]
         },
@@ -2087,7 +2101,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "takeable": true,
           "readable": true,
           "text": "IT INCIDENT LOG - K. Park\n\nWeek of incident:\n- Multiple unauthorised server room accesses flagged (D. Lawson)\n- Raised with management x3, no response\n- Logs show data exfiltration attempts to external IP\n- I've started keeping my own records in case something happens\n\nNote to self: Talk to Patricia. She was asking the same questions.",
-          "observations": "Kevin's personal incident log: he's been tracking Derek's behaviour"
+          "observations": "Kevin's personal incident log: he's been tracking Derek's behaviour",
+          "onPickup": { "setVariable": { "doc_it_incident_log": true } }
         }
       ]
     },
@@ -2152,7 +2167,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "takeable": true,
           "readable": true,
           "text": "RESEARCH NOTES - MAYA CHEN\n\nI was hired to analyse content effectiveness.\nWhat I found was something else entirely.\n\nThe 'campaigns' we're running aren't marketing.\nThey're psychological operations.\n\nTarget demographics aren't customers.\nThey're victims.\n\nI tried to raise concerns internally.\nPatricia listened. Then Patricia got fired.\n\nI'm documenting everything now.\nSomeone needs to know the truth.\n\n(If you're reading this and you're not Derek, we should talk.)",
-          "observations": "Maya's research notes revealing her concerns"
+          "observations": "Maya's research notes revealing her concerns",
+          "onPickup": { "setVariable": { "doc_maya_research": true } }
         },
         {
           "type": "notes2",
@@ -2160,7 +2176,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "takeable": true,
           "readable": true,
           "text": "SECURE COMMUNICATION\n\nTo: SAFETYNET Tip Line\nFrom: Anonymous\n\nI work at Viral Dynamics Media.\nSomething terrible is being planned.\nThey call it 'Operation Shatter.'\nPeople will die.\n\nPlease send someone.\n\n- An ally",
-          "observations": "Maya's tip to SAFETYNET - she's the informant who triggered this mission"
+          "observations": "Maya's tip to SAFETYNET - she's the informant who triggered this mission",
+          "onPickup": { "setVariable": { "doc_maya_tip": true } }
         }
       ]
     },
@@ -2496,6 +2513,12 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
 
     "found_casualty_projections": false,
     "found_target_database": false,
+    "doc_maya_tip": false,
+    "doc_maya_research": false,
+    "doc_it_incident_log": false,
+    "doc_infiltration_timeline": false,
+    "doc_patricia_notes": false,
+    "doc_it_security_concerns": false,
     "entropy_archive_opened": false,
     "entropy_reveal_read": false,
     "has_lockpick": false,
@@ -2548,6 +2571,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "m01_first_ring_done": false,
     "m01_tour_sent": false,
     "m01_abort_call_rung": false,
+    "m01_abort_call_done": false,
     "m01_debrief_offered": false,
     "ready_for_debrief": false,
 

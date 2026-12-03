@@ -116,6 +116,32 @@ test('an unlock_door reward targeting a split gated room is an error (second unl
     assert.ok(out.some(m => /ERROR.*unlock_door reward\/action targets split gated room 'staff'/.test(m)), out.join('\n'));
 });
 
+test('an unlock_door flag reward naming the room by room_id is an error (second unlock route)', { skip }, () => {
+    // games_controller process_door_unlock_reward reads target_room, else room_id.
+    const s = cleanScenario();
+    s.rooms.office.objects.push({ id: 'flag', flagRewards: [{ type: 'unlock_door', room_id: 'staff' }] });
+    const out = issues(s);
+    assert.ok(out.some(m => /ERROR.*unlock_door reward\/action targets split gated room 'staff'/.test(m)), out.join('\n'));
+});
+
+test('a deduction unlock_door action naming the room by room_id is an error (second unlock route)', { skip }, () => {
+    // DeductionCase#run_deduction_actions! calls unlock_room!(action['room_id']).
+    const s = cleanScenario();
+    s.social = { deduction: { cases: [{ id: 'c', onSolve: { actions: [{ type: 'unlock_door', room_id: 'staff' }] } }] } };
+    const out = issues(s);
+    assert.ok(out.some(m => /ERROR.*unlock_door reward\/action targets split gated room 'staff'/.test(m)), out.join('\n'));
+});
+
+test('a non-openFor NPC listing a split room in unlockable is an error; the openFor NPC is fine', { skip }, () => {
+    // Game#validate_npc_unlock: unlockable authorises an ink #unlock_door:<room> tag like a mapping.
+    const s = cleanScenario();
+    s.rooms.office.npcs[0].unlockable = ['staff']; // Sam, in openFor: allowed
+    assert.ok(!issues(s).some(m => /unlockable/.test(m)), 'the openFor NPC is allowed');
+    s.rooms.staff.npcs = [{ id: 'intruder', unlockable: ['staff'] }];
+    const out = issues(s);
+    assert.ok(out.some(m => /ERROR.*NPC 'intruder'.*'unlockable'.*split gated room 'staff'|ERROR.*lists split gated room 'staff' in 'unlockable'/.test(m)), out.join('\n'));
+});
+
 test('a non-openFor NPC unlockDoor mapping for a split room is an error; the openFor NPC is fine', { skip }, () => {
     const s = cleanScenario();
     // Sam (openFor) keeps his unlockDoor mapping: no error from him.

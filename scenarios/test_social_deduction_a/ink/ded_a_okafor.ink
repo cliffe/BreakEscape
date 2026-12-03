@@ -57,8 +57,8 @@ Dr Ifeoma Okafor: Which rather spoils the romance of a locked room. Honestly, th
 - else:
     Narrator: Once it's said, it stays said.
 }
-+ [Name her. This can't be undone.] -> accuse_go
 + [Not yet.] -> hub.topics
++ [Name her. This can't be undone.] -> accuse_go
 
 === accuse_go ===
 Narrator: You tell Okafor what you've found. #verdict:accuse

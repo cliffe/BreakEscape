@@ -39,6 +39,10 @@ const answerCache = new Map();
 const FLAG_LABEL = 'FLAG AS ANOMALY';
 export function clearOpsLogCache() { answerCache.clear(); }
 
+// R1-O1: on by default (owner, 3 Dec): any log with a flag target shows the cue unless flagCue: false.
+// An authored instructionText is its own cue. Flip this one constant to false to make it opt-in again.
+const DEFAULT_FLAG_CUE = true;
+
 export class OpsLogMinigame extends MinigameScene {
     static consoleWindow = true;
     static consoleWindowFill = true;
@@ -62,6 +66,9 @@ export class OpsLogMinigame extends MinigameScene {
         const doneAction = [...this._flagActions, ...this._completionActions]
             .find(a => a && a.type === 'set_global' && typeof a.key === 'string' && a.value === true);
         this._doneGlobal = doneAction ? doneAction.key : null;
+        // R1-O1: the flag-step cue is on by default; flagCue: false opts out; an authored instructionText always shows
+        this._cueText = typeof data.instructionText === 'string' && data.instructionText.trim() ? data.instructionText.trim() : '';
+        this._flagCue = this._flaggable && (this._cueText !== '' || (typeof data.flagCue === 'boolean' ? data.flagCue : DEFAULT_FLAG_CUE));
         this._flagLabel = typeof data.flagActionLabel === 'string' && data.flagActionLabel.trim() && data.flagActionLabel.length <= 40
             ? data.flagActionLabel.trim() : FLAG_LABEL;
         this._flagState = 'idle';         // 'idle' | 'confirm' | 'wrong'
@@ -207,6 +214,13 @@ export class OpsLogMinigame extends MinigameScene {
         btn.textContent = 'REFRESH';
         btn.addEventListener('click', () => this._load());
         status.appendChild(count);
+        // A log with a flag target says what the step is, without saying which row. Built only when the cue applies,
+        // so a log without a flag target or with flagCue: false keeps exactly the DOM it had (playtests A and C)
+        if (this._flagCue) {
+            const cue = this._el('span', 'ol-instruction', { 'data-ops-log': 'instruction' });
+            this._dom.instruction = cue;
+            status.appendChild(cue);
+        }
         status.appendChild(btn);
         for (const n of [caption, filters, tableWrap, detail, status]) wrap.appendChild(n);
         c.appendChild(wrap);
@@ -518,5 +532,9 @@ export class OpsLogMinigame extends MinigameScene {
     _renderStatus() {
         const base = this._state === 'ready' ? countText(this._visibleRows().length, this._rows.length) : '';
         this._dom.count.textContent = this._note && this._state === 'ready' ? `${base}  ${this._note}` : base;
+        if (this._dom.instruction) {
+            this._dom.instruction.textContent = this._state === 'ready' && !this._flaggedId
+                ? (this._cueText || `Select the entry that doesn't fit, then press ${this._flagLabel}.`) : '';
+        }
     }
 }

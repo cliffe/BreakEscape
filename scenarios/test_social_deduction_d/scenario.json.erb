@@ -3,7 +3,7 @@
     the lockpick nor a code opens it: only the guard's unlockDoor mappings do, one stop at a time. The
     validator's "no item declares" warning for it is expected (as for m09's restricted stacks). %>
 {
-  "scenario_brief": "The last train out of Saltmarsh Halt runs nearly empty tonight: five passengers in five carriages, and the cult has people among them. At every stop they clear away whatever could give them away, so search a carriage before you move on. The doors open one stop at a time. Wait by the far door if you want the next stop sooner.\n\nSome things carry the cult's sigil: wanting the Codex or a promotion (a post in the Archive, say), a sigil ring, a burner SIM, the brass key. The case board shows them as ✦ cult sign. The cult recruits the ambitious: it promises advancement.\n\nA passenger is a cultist if they match any of these.\nKeyholder: Carries the brass Society key. There is only one.\nCourier: Was in the Archive, wants the Codex, and has no ward charm. A Courier carrying the Codex can't carry a ward charm with it.\nDevotee: Has three or more marked clues.\n\nName an innocent, or leave a cultist unnamed, and the ritual completes. You will not get a second chance. Knocking a passenger out counts as a call too: knock out an innocent and the ritual completes.\n\nMake the call on the case board in carriage 5, after the last stop.",
+  "scenario_brief": "The last train out of Saltmarsh Halt runs nearly empty tonight: five passengers in five carriages, and the cult has people among them. At every stop they clear away whatever could give them away, so search a carriage before you move on. The doors open one stop at a time. Wait by the far door if you want the next stop sooner.\n\nSome things carry the cult's sigil: wanting the Codex or a promotion (a post in the Archive, say), a sigil ring, a burner SIM, the brass key. The case board shows them as ✦ cult sign. The cult recruits the ambitious: it promises advancement.\n\nA passenger is a cultist if they match any of these.\nKeyholder: Carries the brass Society key. There is only one.\nCourier: Was in the Archive, wants the Codex, and has no ward charm. A Courier carrying the Codex can't carry a ward charm with it.\nDevotee: Has three or more marked clues. Any three cult signs make a cultist, whichever three they are.\n\nName an innocent, or leave a cultist unnamed, and the ritual completes. You will not get a second chance. Knocking a passenger out counts as a call too: knock out an innocent and the ritual completes.\n\nMake the call on the case board in carriage 5, after the last stop.",
   "show_scenario_brief": "once",
   "narrator": {
     "id": "narrator",
@@ -468,6 +468,7 @@
           "facts": [
             "d_sato_pass"
           ],
+          "text": "The train stops. Someone has searched carriage 1: the label is gone from the luggage rack. It may turn up elsewhere.",
           "emptyText": "The train stops. Someone searches carriage 1 behind you and gets off empty-handed."
         }
       ]
@@ -490,6 +491,7 @@
           "facts": [
             "d_chen_carry_1"
           ],
+          "text": "The train stops. Someone has searched carriage 2: the ward charm is gone from the coat on the hooks. It may turn up elsewhere.",
           "emptyText": "The train stops. Someone searches carriage 2 behind you and gets off empty-handed."
         }
       ]
@@ -512,6 +514,7 @@
           "facts": [
             "d_devries_carry_2"
           ],
+          "text": "The train stops. Someone has searched carriage 3: the phone is gone from seat 3B. It may turn up elsewhere.",
           "emptyText": "The train stops. Someone searches carriage 3 behind you and gets off empty-handed."
         }
       ]
@@ -842,7 +845,7 @@
             {
               "type": "confirm_action",
               "condition": "!globalVars.d_stop_1",
-              "text": "The cult uses every stop to clear away evidence. Anything here you haven't picked up or asked about may be gone. Wait for the stop?",
+              "text": "At each stop the cult searches one carriage. Take what matters first. Wait for the stop?",
               "confirmLabel": "Wait",
               "cancelLabel": "Not yet",
               "onConfirm": [
@@ -914,7 +917,7 @@
             {
               "type": "grant_fact",
               "fact": "d_chen_pass"
-            }
+            }, { "type": "hint", "display": "panel", "title": "Ticket on the table", "message": "A day ticket on the fold-down table by seat 2C." }
           ]
         },
         {
@@ -999,7 +1002,7 @@
             {
               "type": "confirm_action",
               "condition": "!globalVars.d_stop_2",
-              "text": "The cult uses every stop to clear away evidence. Anything here you haven't picked up or asked about may be gone. Wait for the stop?",
+              "text": "At each stop the cult searches one carriage. Take what matters first. Wait for the stop?",
               "confirmLabel": "Wait",
               "cancelLabel": "Not yet",
               "onConfirm": [
@@ -1071,7 +1074,7 @@
             {
               "type": "grant_fact",
               "fact": "d_devries_pass"
-            }
+            }, { "type": "hint", "display": "panel", "title": "Ticket on the table", "message": "A day ticket on the fold-down table by seat 3A." }
           ]
         },
         {
@@ -1112,7 +1115,7 @@
             {
               "type": "grant_fact",
               "fact": "d_devries_want"
-            }
+            }, { "type": "hint", "display": "panel", "title": "Folded newspaper", "message": "The evening paper, folded open at the job adverts. One is circled in pen." }
           ]
         },
         {
@@ -1396,7 +1399,7 @@
             {
               "type": "confirm_action",
               "condition": "!globalVars.d_stop_3",
-              "text": "The cult uses every stop to clear away evidence. Anything here you haven't picked up or asked about may be gone. Wait for the stop?",
+              "text": "At each stop the cult searches one carriage. Take what matters first. Wait for the stop?",
               "confirmLabel": "Wait",
               "cancelLabel": "Not yet",
               "onConfirm": [
@@ -1537,7 +1540,7 @@
             {
               "type": "grant_fact",
               "fact": "d_volkov_pass"
-            }
+            }, { "type": "hint", "display": "panel", "title": "Ticket on the table", "message": "A day ticket on the fold-down table by seat 4B." }
           ]
         },
         {
@@ -1555,7 +1558,7 @@
             {
               "type": "grant_fact",
               "fact": "d_volkov_carry_2"
-            }
+            }, { "type": "hint", "display": "panel", "title": "Bag on seat 4B", "message": "A travel bag on seat 4B. Something small hangs from the strap." }
           ]
         },
         {
@@ -1690,7 +1693,7 @@
             {
               "type": "grant_fact",
               "fact": "d_mensah_carry_1"
-            }
+            }, { "type": "hint", "display": "panel", "title": "Umbrella by seat 5A", "message": "A folded umbrella leans by seat 5A, still damp at the tip." }
           ]
         },
         {
@@ -1723,7 +1726,7 @@
             {
               "type": "grant_fact",
               "fact": "d_mensah_pass"
-            }
+            }, { "type": "hint", "display": "panel", "title": "Ticket in the seat back", "message": "A day ticket tucked into the seat back by seat 5A." }
           ]
         }
       ]
@@ -2435,6 +2438,7 @@
         "retry": 0
       },
       "nudge": true,
+      "countsView": "list",
       "strings": {
         "finalConfirm": "This closes the case. One wrong or missed call and the ritual completes."
       },

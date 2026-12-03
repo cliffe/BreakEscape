@@ -45,7 +45,9 @@ export function npcReachesPlayer(npcSprite) {
  */
 export function attackerSource(npcId) {
   const npc = window.npcManager?.getNPC?.(npcId);
-  return { npcId, name: npc?.displayName || null };
+  const src = { npcId, name: npc?.displayName || null };
+  if (npc?.roleLabel === true) src.roleLabel = true;
+  return src;
 }
 
 export class NPCCombat {

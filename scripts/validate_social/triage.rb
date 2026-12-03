@@ -615,6 +615,85 @@ module ValidateSocial
           issues.concat(authored_checks(m, k, universe, mw))
         end
         issues.concat(voicemail_voice_checks(ctx, m, mw)) if k == 'voicemail'
+        issues.concat(truth_when_checks(ctx, m, mw, msgs)) if m.key?('truthWhen')
+      end
+      issues
+    end
+
+    # The keys a truthWhen `truth` patch may carry: the socialTriageMessage truth properties of the schema
+    # (nil when the schema cannot be read, which skips the unknown-key warning).
+    def self.truth_patch_keys
+      return @truth_patch_keys if defined?(@truth_patch_keys)
+
+      @truth_patch_keys = begin
+        schema = JSON.parse(File.read(File.expand_path('../scenario-schema.json', __dir__)))
+        schema.dig('definitions', 'socialTriageMessage', 'properties', 'truth', 'properties')&.keys
+      rescue StandardError
+        nil
+      end
+    end
+
+    # m-10: `truthWhen: [{ condition, truth }]` patches a message's truth from earlier choices. The engine reads
+    # each condition with the action-condition grammar over the live globals plus `sort_<messageId>` (the verdict
+    # already given), so a malformed condition never holds, and a `sort_` name only parses for \w characters.
+    def self.truth_when_checks(ctx, m, mw, msgs)
+      list = m['truthWhen']
+      return [err("#{mw}.truthWhen must be an array of { condition, truth }")] unless list.is_a?(Array)
+
+      ids = msgs.grep(Hash).map { |x| x['id'] }.grep(String)
+      issues = []
+      list.each_with_index do |entry, i|
+        ew = "#{mw}.truthWhen[#{i}]"
+        unless entry.is_a?(Hash)
+          issues << err("#{ew} must be an object { condition, truth }")
+          next
+        end
+        cond = entry['condition']
+        issues.concat(copy_condition_checks(ctx, ew, cond, ids))
+        t = entry['truth']
+        unless t.is_a?(Hash)
+          issues << err("#{ew}.truth must be an object (the fields to patch over the message's truth)")
+          next
+        end
+        known = truth_patch_keys
+        next unless known
+
+        t.each_key do |k|
+          next if known.include?(k) || k.to_s.start_with?('_')
+
+          issues << warn_("#{ew}.truth.#{k} is not a message truth field (#{known.join(', ')}); the patch would carry it with no effect")
+        end
+      end
+      issues
+    end
+
+    # A condition on authored copy or truth: the engine's grammar, declared globals, and sort_<id> names.
+    # Shared with the episode copy arrays (defendIntro, launchText) through ValidateSocial::Triage.
+    def self.copy_condition_checks(ctx, where, cond, ids = [])
+      issues = []
+      problem = Object.respond_to?(:action_condition_problem, true) ? Object.send(:action_condition_problem, cond) : nil
+      if problem
+        issues << err("#{where}.condition #{problem}; the engine reads the global-condition grammar (globalVars.x, !globalVars.x, " \
+                      'globalVars.x === literal, joined by && or ||, no parentheses) and an entry it cannot read never applies')
+        return issues unless cond.is_a?(String)
+      end
+      return issues unless cond.is_a?(String)
+
+      ids.reject { |id| id.match?(/\A\w+\z/) }.each do |id|
+        next unless cond.include?("sort_#{id}")
+
+        issues << err("#{where}.condition reads sort_#{id}, but the message id '#{id}' has a character outside letters, digits and underscore; " \
+                      'the condition grammar cannot read that name, so it never holds. Rename the message id with underscores')
+      end
+      word_ids = ids.select { |id| id.match?(/\A\w+\z/) }
+      cond.scan(/globalVars\.(\w+)/).flatten.uniq.each do |g|
+        if g.start_with?('sort_')
+          next if ids.empty? || word_ids.include?(g.delete_prefix('sort_')) || ids.any? { |id| g.delete_prefix('sort_') != id && cond.include?("sort_#{id}") }
+
+          issues << warn_("#{where}.condition reads #{g}, which is not 'sort_' plus a message id of this set; it never holds")
+        elsif ctx.respond_to?(:all_globals) && !ctx.all_globals.key?(g)
+          issues << warn_("#{where}.condition reads globalVars.#{g}, which is not declared in globalVariables; nothing is known to set it (a negated term would hold)")
+        end
       end
       issues
     end

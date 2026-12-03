@@ -200,7 +200,8 @@ export const minigameBridge = {
         // lists, inventory rows and menu entries are plain divs with click
         // handlers, and omitting them made whole minigames undriveable.
         const el = Array.from(mg.container.querySelectorAll(
-            'button, [role="button"], a[href], .clickable, .contact-item, [data-npc-id], li'
+            'button, [role="button"], a[href], .clickable, .contact-item, [data-npc-id], li, '
+            + '.lf-filter-category, .lf-filter-value-item'   // ops-log viewer's filter picker (divs)
         )).filter(e => isShown(mg, e)).find(e => {
             const label = (e.innerText || e.value || '').trim().toLowerCase();
             return exact ? label === needle : label.includes(needle);
@@ -210,6 +211,48 @@ export const minigameBridge = {
         await sleepFrames(2);
         const result = { ok: true, clicked: (el.innerText || '').trim() };
         logAction('minigame.clickText', { text }, result);
+        return result;
+    },
+
+    /**
+     * Ops-log viewer (log-filter minigame): add one filter through its picker, as a player does.
+     * `category` is the picker label ("USER", "Source IP", ...; case-insensitive, substring ok),
+     * `value` the option to click, or the text to type for a text category (Enter is sent).
+     * With no `value` it only opens the category and lists the options it shows. A failure lists
+     * the categories or options that were there.
+     */
+    async pickFilter(category, value) {
+        const mg = current();
+        if (!mg) return fail('no-active-minigame');
+        const text = e => (e.innerText || e.textContent || '').trim();
+        const cats = () => Array.from(mg.container.querySelectorAll('.lf-filter-category')).filter(e => isShown(mg, e));
+        const addBtn = Array.from(mg.container.querySelectorAll('button, [role="button"], div')).find(e =>
+            /^\[?\s*\+\s*add filter/i.test(text(e)) && isShown(mg, e));
+        if (!cats().length && addBtn) { clickElement(addBtn); await sleepFrames(2); }
+        const wantCat = String(category).toLowerCase();
+        const catEl = cats().find(e => text(e).toLowerCase() === wantCat) || cats().find(e => text(e).toLowerCase().includes(wantCat));
+        if (!catEl) return fail(`no-filter-category-matching:${category}`, { categories: cats().map(text) });
+        if (!catEl.classList.contains('lf-filter-category-open')) { clickElement(catEl); await sleepFrames(2); }
+        const items = () => Array.from(mg.container.querySelectorAll('.lf-filter-value-item')).filter(e => isShown(mg, e));
+        if (value === undefined) return { ok: true, category: text(catEl), options: items().map(text) };
+        const input = mg.container.querySelector('.lf-filter-text-input');
+        if (input && !items().length) {
+            input.value = String(value);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            await sleepFrames(2);
+            const result = { ok: true, category: text(catEl), typed: String(value) };
+            logAction('minigame.pickFilter', { category, value }, result);
+            return result;
+        }
+        const wantVal = String(value).toLowerCase();
+        const item = items().find(e => text(e).toLowerCase() === wantVal) || items().find(e => text(e).toLowerCase().includes(wantVal));
+        if (!item) return fail(`no-filter-value-matching:${value}`, { options: items().map(text) });
+        const picked = text(item);
+        clickElement(item);
+        await sleepFrames(2);
+        const result = { ok: true, category: text(catEl), picked };
+        logAction('minigame.pickFilter', { category, value }, result);
         return result;
     },
 
@@ -291,15 +334,22 @@ export const minigameBridge = {
             // A reopened container shows "Loading contents..." until its fetch returns: wait
             // for the items rather than reporting an empty box. Anything else on top (a note
             // viewer) is a different answer: close it, it returns to the container.
-            const loadingNow = () => { const m = current(); return !!m && m.container.querySelector('.loading') && activeMinigameSummary()?.id === 'container'; };
-            if (loadingNow()) {
-                const deadline = performance.now() + 5000;
+            const containerActive = () => activeMinigameSummary()?.id === 'container';
+            const loadingNow = () => { const m = current(); return !!m && m.container.querySelector('.loading') && containerActive(); };
+            // The container minigame can be up a few frames before its items are drawn, with no
+            // ".loading" marker showing (BLIND_CHECK_3, sc3-favours-declined: a take 56 ms after the
+            // container appeared saw an empty box). Give that case a short wait too; a box that stays
+            // empty still answers no-takeable-items.
+            const sawLoading = !!loadingNow();
+            if (sawLoading || containerActive()) {
+                const deadline = performance.now() + (sawLoading ? 5000 : 2000);
                 while (performance.now() < deadline) {
                     await sleep(50);
                     const m = current();
-                    if (m && activeMinigameSummary()?.id === 'container') {
+                    if (m && containerActive()) {
                         nodes = findNodes(m);
-                        if (nodes.length || !m.container.querySelector('.loading')) break;
+                        if (nodes.length) break;
+                        if (sawLoading && !m.container.querySelector('.loading')) break;
                     }
                 }
             }

@@ -87,4 +87,36 @@ function pickConverseChoice({ labels = [], patterns = [], chosen = new Set(), or
   return fresh !== undefined ? fresh : hits[0];
 }
 
-module.exports = { pickConverseChoice, nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS, converseEnding, converseIdleAction, MAX_IDLE_WAITS, CHAT_MINIGAMES };
+// Loop guard for converse: the same named choice taken again with the same line on screen. Records
+// the pick in `counts` (a Map) and says whether it has now been taken `max` times. `fresh: true`
+// (a topic not taken before in this call) is progress: it clears the counts and never stops, so a
+// sticky-hub walk that later revisits a hub is not mistaken for a loop.
+const MAX_SAME_PICK = 3;
+function recordPick(counts, label, text, max = MAX_SAME_PICK, { fresh = false } = {}) {
+  if (fresh) { counts.clear(); return { times: 1, stop: false }; }
+  const key = `${label}|${text || ''}`;
+  const times = (counts.get(key) || 0) + 1;
+  counts.set(key, times);
+  return { times, stop: times >= max };
+}
+
+/**
+ * A game decision that bootstrap must leave alone: a deduction or doom confirm ("Go below" / "Not yet", "Fight" /
+ * "Not yet", an ending's "Keep going"). Bootstrap answers a blocking dialogue with its first button, which picked
+ * "Go below" after a reload and closed a case nobody chose to close (lodge live runs, L6 Part 3 step 2 and
+ * L7). The tutorial and resume overlays are not these. Run with {"leaveConfirms":false} for the old behaviour.
+ * The buttons alone are not specific enough: "End the mission now" / "Keep going" (the ending-check question) and
+ * "End now" also appear in missions with no deduction layer, where bootstrap has always answered them. So the
+ * caller passes what the page has installed, `runtime` = {deduction, doom} (window.deductionRuntime, window.doomBar);
+ * with neither, nothing is a game confirm.
+ */
+const GAME_CONFIRM_BUTTON = /^\s*(go below|not yet|fight|keep going|end the mission|end now)\b/i;
+function isGameConfirm(bl, runtime) {
+  if (!runtime || !(runtime.deduction || runtime.doom)) return false;
+  if (!bl || !Array.isArray(bl.buttons)) return false;
+  if (/tutorial/i.test(bl.classes || '') || /tutorial/i.test(bl.text || '')) return false;
+  if (/resume|session/i.test(bl.id || '') || /RESUME SESSION/i.test(bl.text || '')) return false;
+  return bl.buttons.some((b) => GAME_CONFIRM_BUTTON.test((b && b.label) || ''));
+}
+
+module.exports = { isGameConfirm, pickConverseChoice, recordPick, MAX_SAME_PICK, nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS, converseEnding, converseIdleAction, MAX_IDLE_WAITS, CHAT_MINIGAMES };

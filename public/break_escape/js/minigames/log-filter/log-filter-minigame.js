@@ -17,6 +17,8 @@
  *
  * Optional wording (defaults are built from the scenario's own labels):
  *   instructionText — one line in the status bar on the log tab ("Click a row to read it...")
+ *   flagCue         — false opts out of the default: with an anomaly and no instructionText, a default line names the flag button
+ *     (on by default; DEFAULT_FLAG_CUE below sets it for logs that do not say)
  *   completeBanner  — shown once the investigation is complete
  *   nextTabPrompt   — shown after flagging when requireAllTabs still needs a tab
  *   nextTabButton   — the button that opens that tab
@@ -46,6 +48,10 @@ export function logFilterCountText(matching, total) {
     if (matching >= total) return `RESULTS: ${total} ${noun(total)}`;
     return `RESULTS: ${matching} ${matching === 1 ? 'match' : 'matches'}, ${total - matching} dimmed`;
 }
+
+// R1-O1: the flag-step cue is on by default (owner, 3 Dec): any log with an anomaly shows it unless it sets
+// its own instructionText or flagCue: false. Flip this one constant to false to make it opt-in again.
+const DEFAULT_FLAG_CUE = true;
 
 export class LogFilterMinigame extends MinigameScene {
     // Draws in the shared console window (UI decision X8): title bar and X come from there
@@ -209,6 +215,7 @@ export class LogFilterMinigame extends MinigameScene {
         // Wording for a row that is no longer ACTIVE (a cut cable closed it): the confirm must
         // not say "Active session since ..." about a CLOSED row (sis02 blind playtest m12)
         this._flagConfirmBodyClosed = sd.flagConfirmBodyClosed || '';
+        this._flagCue          = typeof sd.flagCue === 'boolean' ? sd.flagCue : DEFAULT_FLAG_CUE;
         // Amber pre-highlight of the anomaly row; a scenario can turn it off (sis02, owner pick 3 Dec)
         this._highlightAnomaly = sd.highlightAnomaly !== false;
         this._instructionText  = sd.instructionText || '';   // optional one-line cue in the status bar
@@ -686,6 +693,15 @@ export class LogFilterMinigame extends MinigameScene {
         const tbody = document.createElement('tbody');
         const isAnomaly = (entry) => {
             if (!this._anomaly || !this._highlightAnomaly) return false;
+            // An anomaly with no `account` (a `user`-keyed one over explicit entries, or a keyless one)
+            // used to compare undefined === undefined and mark every row (EQ15): match it by user and IP.
+            // An anomaly keyed only by `status` and `sourceIp` (no account, no user) keeps its old marking:
+            // the rows with that status on that IP.
+            const a = this._anomaly;
+            if (a.account == null && a.user == null && (a.status != null || a.sourceIp != null)) {
+                return entry.status === a.status && entry.sourceIp === a.sourceIp;
+            }
+            if (this._anomaly.account == null) return this._isAnomalyEntry(entry);
             return entry.account === this._anomaly.account ||
                    entry.user === this._anomaly.account ||
                    (entry.status === this._anomaly.status && entry.sourceIp === this._anomaly.sourceIp);
@@ -1495,9 +1511,14 @@ export class LogFilterMinigame extends MinigameScene {
         sb.appendChild(countEl);
         sb.appendChild(filtersEl);
         // The cue ends once the login is flagged (sis01 reading R2 m4)
-        if (this._instructionText && !this._sessionFlagged) {
+        // A log with a flag target says what the step is, without saying which row: the scenario's
+        // own instructionText wins, else a plain default naming the flag button (playtests A and C)
+        // On by default (DEFAULT_FLAG_CUE); flagCue: false opts out (R1-O1)
+        const cueText = this._instructionText
+            || (this._anomaly && this._flagCue ? `Select the entry that doesn't fit, then press [${this._flagActionLabel}].` : '');
+        if (cueText && !this._sessionFlagged) {
             const cue = this._el('span', 'lf-status-bar-instruction');
-            cue.textContent = displayDashes(this._instructionText);
+            cue.textContent = displayDashes(cueText);
             sb.appendChild(cue);
         }
     }

@@ -568,6 +568,13 @@
 .lpb-captures-address { font-size: 16px; font-family: var(--se-font-address, 'GNF', sans-serif); }
 .lpb-captures-secret { font-size: 16px; font-family: var(--se-font-readable, 'GNF', sans-serif); letter-spacing: 1px; }
 .lpb-captures-foothold { font-size: 16px; }
+.lpb-captures-list { padding-right: 4px; }
+/* "More below" cue under the list: the patch panel's pixel look */
+.lpb-captures-more { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 4px 8px; background: #1d2a36; border: 2px solid #2d3a44; color: #9ee6ff; font-size: 16px; line-height: 16px; }
+.lpb-captures-more[hidden] { display: none; }
+.lpb-captures-more-arrow { width: 12px; height: 6px; background: #9ee6ff;
+    clip-path: polygon(0 0, 12px 0, 12px 2px, 10px 2px, 10px 4px, 8px 4px, 8px 6px, 4px 6px, 4px 4px, 2px 4px, 2px 2px, 0 2px); }
 .lpb-captures-empty { padding: 16px 12px; color: var(--ui-text, #eef1f8); border: 2px dashed var(--ui-line, #4c5b80); }
 @media (max-width: 700px) { .lpb-captures { padding: 8px; } }
 

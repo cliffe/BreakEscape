@@ -152,6 +152,33 @@ module BreakEscape
       assert_nil task_status(game, 'solve_it')
     end
 
+    test 'stakes.solvedTaskLost "verdict" skips the solved task at the wrong call; without the key only Finish does' do
+      cfg = case_config
+      cfg['verdicts']['reveal'] = 'now'
+      cfg['stakes']['solvedTaskLost'] = 'verdict'
+      game = game_for(scenario(config: cfg))
+      right = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'accuse')
+      assert right['recorded']
+      assert_nil right['skippedTasks']
+      assert_not_equal 'skipped', task_status(game, 'solve_it')
+      wrong = ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
+      assert_equal 'wrong_guilty', wrong['outcome']
+      assert_equal %w[solve_it], wrong['skippedTasks']
+      assert_equal 'skipped', task_status(game, 'solve_it')
+      ded(game, 'close')
+      body = finish(game)
+      assert_response :success
+      assert_equal 'skipped', task_status(game, 'solve_it')
+
+      off = case_config
+      off['verdicts']['reveal'] = 'now'
+      other = game_for(scenario(config: off))
+      wrong = ded(other, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
+      assert_equal 'wrong_guilty', wrong['outcome']
+      assert_nil wrong['skippedTasks']
+      assert_not_equal 'skipped', task_status(other, 'solve_it')
+    end
+
     test 'a lost case: the solved task is skipped, Finish settles, and the escalation close half runs' do
       config = case_config
       # A verdict-timed task saves mid-verdict; the wrong count and the escalation step must still land
@@ -272,6 +299,42 @@ module BreakEscape
       put sync_state_game_url(game), params: { globalVariables: { 'ded_ran:close' => true } }, as: :json
       assert_equal %w[c:ded_a c:ded_b], finish(game)['effects'].map { |e| e['token'] }
       assert_equal(%w[v:ded_a c:ded_a c:ded_b], record(game)['effects'].map { |e| e['token'] })
+    end
+
+    # R2-3: a conclusion aim ends the mission only when every one of its tasks is settled by Finish or
+    # already done. One of two tasks, with the other open and no credits, leaves the mission going.
+    test 'finishEnds: a conclusion aim with another open task and no credits does not end the mission' do
+      objectives = [
+        { 'aimId' => 'aim_case', 'title' => 'Case',
+          'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'custom' },
+                      { 'taskId' => 'close_task', 'title' => 'Close', 'type' => 'custom' }] },
+        { 'aimId' => 'aim_end', 'title' => 'End', 'missionConclusion' => true,
+          'tasks' => [{ 'taskId' => 'wrap_up', 'title' => 'Wrap up', 'type' => 'custom' },
+                      { 'taskId' => 'still_open', 'title' => 'Still open', 'type' => 'custom' }] }
+      ]
+      game = game_for(scenario(gate: [], objectives: objectives))
+      assert_equal false, won(game)['finishEnds']
+
+      # The same aim with its second task already complete: Finish does end it
+      ready = game_for(scenario(gate: [], objectives: objectives))
+      state = ready.player_state
+      state['objectivesState'] = { 'tasks' => { 'still_open' => { 'status' => 'completed' } } }
+      ready.update!(player_state: state)
+      assert_equal true, won(ready)['finishEnds']
+    end
+
+    # PM-3: like check_aim_completion (game.rb), an optional open task does not hold the aim open while a
+    # required task remains.
+    test 'finishEnds: an open optional task in the conclusion aim does not stop Finish ending it' do
+      objectives = [
+        { 'aimId' => 'aim_case', 'title' => 'Case',
+          'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'custom' },
+                      { 'taskId' => 'close_task', 'title' => 'Close', 'type' => 'custom' }] },
+        { 'aimId' => 'aim_end', 'title' => 'End', 'missionConclusion' => true,
+          'tasks' => [{ 'taskId' => 'wrap_up', 'title' => 'Wrap up', 'type' => 'custom' },
+                      { 'taskId' => 'bonus', 'title' => 'Bonus', 'type' => 'custom', 'optional' => true }] }
+      ]
+      assert_equal true, won(game_for(scenario(gate: [], objectives: objectives)))['finishEnds']
     end
 
     test 'a credits ending: the onClose global comes back in serverGlobals; finishEnds reads the music trigger only' do

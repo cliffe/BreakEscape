@@ -520,6 +520,28 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     font-size: 24px;
 }
 
+.ending-check-list li[hidden] {
+    display: none;
+}
+
+/* The "+N more" fold toggle: a flat pixel button, 2px border, no radius. */
+.ending-check-more {
+    font-family: 'GNF', monospace;
+    font-size: 24px;
+    color: #ffffff;
+    background: #000000;
+    border: 2px solid #ffffff;
+    border-radius: 0;
+    padding: 2px 12px;
+    margin: 0 0 12px;
+    cursor: pointer;
+}
+.ending-check-more:hover,
+.ending-check-more:focus-visible {
+    background: #ffffff;
+    color: #000000;
+}
+
 .ending-check-buttons {
     flex: 0 0 auto;
     margin-top: 8px;
@@ -528,6 +550,7 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
 @media (max-height: 450px), (max-width: 480px) {
     .ending-check-dialog .game-confirm-message,
     .ending-check-list,
+    .ending-check-more,
     .ending-check-dialog .game-confirm-btn {
         font-size: 16px;
     }

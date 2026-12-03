@@ -75,8 +75,8 @@ Luc Delacroix: Merci. Here is your secret: nobody comes back out of the sanctum 
 - else:
     Narrator: Once it's said, it stays said.
 }
-+ [Name him. This can't be undone.] -> accuse_go
 + [Not yet.] -> hub.topics
++ [Name him. This can't be undone.] -> accuse_go
 
 === accuse_go ===
 Narrator: You tell Delacroix what you've found. #verdict:accuse

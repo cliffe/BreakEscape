@@ -13,7 +13,7 @@ import PhoneChatConversation from './phone-chat-conversation.js';
 import PhoneChatHistory from './phone-chat-history.js';
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from '../person-chat/person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
 import { partitionSlowTags } from '../person-chat/person-chat-pending-reply.js';
 import { classifyPhoneLine, displayPhoneLine, phoneStepLines } from './phone-chat-speaker.js';
 import { choiceIndexFromKey } from './phone-chat-choices.js';
@@ -866,7 +866,7 @@ export class PhoneChatMinigame extends MinigameScene {
             // the line, so the next continue() must see its #set_global (F16)
             if (result.tags && result.tags.length > 0) {
                 accumulatedTags.push(...result.tags);
-                this._applyLineTags(result.tags, npcId, conversation);
+                { const wait = this._applyLineTags(result.tags, npcId, conversation); if (wait) await wait; }
             }
 
             // Collect text (a line tagged #speaker:player comes back as "You: …")
@@ -1407,7 +1407,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // Process the first result from makeChoice
         if (firstResult.tags && firstResult.tags.length > 0) {
             accumulatedTags.push(...firstResult.tags);
-            this._applyLineTags(firstResult.tags, npcId, conversation);
+            { const wait = this._applyLineTags(firstResult.tags, npcId, conversation); if (wait) await wait; }
         }
         const firstLines = phoneStepLines(firstResult.text, firstResult.tags);
         accumulatedMessages.push(...firstLines);
@@ -1428,7 +1428,7 @@ export class PhoneChatMinigame extends MinigameScene {
             // Collect tags, applying each line's state as ink continues (F16)
             if (result.tags && result.tags.length > 0) {
                 accumulatedTags.push(...result.tags);
-                this._applyLineTags(result.tags, npcId, conversation);
+                { const wait = this._applyLineTags(result.tags, npcId, conversation); if (wait) await wait; }
             }
 
             // Collect text (a line tagged #speaker:player comes back as "You: …")
@@ -1908,10 +1908,17 @@ export class PhoneChatMinigame extends MinigameScene {
         const ui = this.conversation === conversation ? this.ui : null;
         // `# lookup:` is read by _startLookup, never run as a game action tag
         const { fast, slow } = partitionSlowTags(tags.filter(t => !/^\s*lookup\s*:/i.test(String(t))));
+        // A #verdict line is the one tag the next ink line must see the answer of (the named call beat
+        // branches on deduction_outcome_<s>): the caller awaits the returned promise, so the story
+        // does not run ahead of the server's answer. Every other line returns at once, as before.
+        let verdictWait = null;
         try {
             if (fast.length > 0) {
-                Promise.resolve(processGameActionTags(fast, ui, this._tagOptions(npcId, conversation)))
+                const run = Promise.resolve(processGameActionTags(fast, ui, this._tagOptions(npcId, conversation)))
                     .catch(err => console.error('❌ Error applying line tags:', err));
+                if (fast.some(isVerdictTag)) {
+                    verdictWait = run.then(() => pushDeductionGlobalsToStory(conversation?.engine?.story));
+                }
             }
         } catch (err) { console.error('❌ Error applying line tags:', err); }
         this._pushSetGlobalsToStory(fast, conversation);
@@ -1929,6 +1936,7 @@ export class PhoneChatMinigame extends MinigameScene {
                 .then(run)
                 .catch(err => console.error('❌ Error applying line tags:', err));
         }
+        return verdictWait;
     }
 
     /** The story this phone reads is its own, not the cached one: see pushSetGlobalsToStory. */

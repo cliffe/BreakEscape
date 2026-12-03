@@ -163,6 +163,6 @@ test('bridge: choose refuses to press a choice under the question and says how t
 
 test('bridge: getState reports the question as blockingUi with a chat open', () => {
     const st = readFileSync(join(js, 'systems/test-bridge/state.js'), 'utf8');
-    assert.match(st, /blockingUi: \(mg && !sessionOverlayShowing\(\)\) \? endingCheckOverlayUi\(\) : detectBlockingUi\(\)/);
+    assert.match(st, /blockingUi: \(mg && !sessionOverlayShowing\(\)\) \? \(endingCheckOverlayUi\(\) \|\| gameConfirmOverlayUi\(\)\) : detectBlockingUi\(\)/);
     assert.match(st, /const endingOverlay = endingCheckOverlayUi\(\);\n\s+if \(endingOverlay\) return endingOverlay;/);
 });
