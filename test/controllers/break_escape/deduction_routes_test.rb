@@ -439,6 +439,25 @@ module BreakEscape
       assert_equal second.except('serverGlobals'), ded(game, 'retry', choice: 'retry').except('serverGlobals')
     end
 
+    test 'SC1 BL2: a wrong first call that is retried and then put right never writes mission_failed' do
+      s = flag_scenario
+      cfg = case_config(verdict_when: 'final', retries: 1)
+      cfg['stakes']['onMissedGuilty'] = [{ 'type' => 'fail_mission', 'reason' => 'wrong_call' }]
+      cfg['stakes']['onWrongGuilty'] = [{ 'type' => 'fail_mission', 'reason' => 'wrong_call' }]
+      s['social']['deduction'] = cfg
+      s['objectives'] = [{ 'aimId' => 'aim_case', 'title' => 'Case', 'missionConclusion' => true,
+                           'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'manual' }] }]
+      game = game_for(s)
+      assert_equal 'due', ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'clear' }, { suspect: 'ded_b', value: 'guilty' }])['retry']
+      assert_not_includes globals(game).keys, 'mission_failed'
+      ded(game, 'retry', choice: 'retry')
+      ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty' }, { suspect: 'ded_b', value: 'clear' }])
+      ded(game, 'finish', {})
+      assert_not_includes globals(game).keys, 'mission_failed'
+      assert_not_equal true, game.reload.player_state.dig('deduction', 'missionFailed')
+      assert_equal true, globals(game)['deduction_solved']
+    end
+
     test 'retry declined discloses; retry refused when none is due' do
       game = ded_game(verdict_when: 'final', retries: 1)
       ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty' }, { suspect: 'ded_b', value: 'guilty' }])
