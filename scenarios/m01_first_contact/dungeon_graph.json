@@ -244,7 +244,7 @@
     },
     {
       "id": "vmch_submit_ssh_flag",
-      "label": "Unlock the ENTROPY encrypted archive",
+      "label": "Enter the decryption key at the ENTROPY archive",
       "kind": "vm",
       "optional": false
     },
@@ -280,7 +280,7 @@
     },
     {
       "id": "vmch_submit_launch_code",
-      "label": "Enter the launch authorisation code",
+      "label": "Enter the launch authorisation code on the ENTROPY Launch Device",
       "kind": "vm",
       "optional": false
     },

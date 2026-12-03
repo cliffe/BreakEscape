@@ -224,6 +224,8 @@
 .aw-montage-taken.aw-montage-unsafe, .aw-montage-taken:not(.aw-montage-safe) { border-left-color: var(--aw-warn); }
 /* A beat the learner handled safely: calm green stripe, the tag says so in words. */
 .aw-montage-taken.aw-montage-safe { border-left-color: #2f7d4f; background: #f3f9f5; }
+.aw-montage-unplayed { border-style: dashed; border-left-style: dashed; background: #f6f6f4; }
+.aw-montage-unplayed .aw-montage-tag { color: #52606d; }
 .aw-montage-tag { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--aw-warn); }
 .aw-montage-safe .aw-montage-tag { color: #1f5d33; }
 .aw-montage-situation { margin: 0 0 4px; font-size: 16px; color: #52606d; }

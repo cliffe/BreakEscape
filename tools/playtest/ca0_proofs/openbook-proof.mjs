@@ -181,6 +181,7 @@ if (mode === 'happy') {
 
   // reload mid-hold
   const linesBefore = (await which())?.id === 'phone-chat' ? await lines() : null; // on the call, before the last hold
+  if ((await which())?.id === 'phone-chat') { await ev(() => { const m = document.querySelector('.messages-container'); if (m) m.scrollTop = 0; }); await shot('08a_call_tells_before_reload'); }
   if ((await which())?.id === 'phone-chat') await hold();
   await sleep(1500);
   await shot('08_before_reload_mid_hold');
@@ -199,6 +200,14 @@ if (mode === 'happy') {
   const missing = Object.keys(tb).filter(k => (ta[k] || 0) < tb[k]);
   step('reload-no-duplicate-lines', dupes.length === 0 && ta['NPC: Parcel desk, Orla speaking. How can I help?'] === 1 && linesBefore !== null, { holdCount, dupes, missing, before: linesBefore, after: linesAfter });
   await shot('09_after_reload');
+  if ((await which())?.id === 'phone-chat') { await ev(() => { const m = document.querySelector('.messages-container'); if (m) m.scrollTop = 0; }); await shot('09a_call_tells_after_reload'); }
+  // ca03 C: tell bubbles ("+10 CALM") keep their place across the reload. Full ordered transcript, score rows included:
+  // everything that was on screen before the reload is still there in the same order (the last hold may add lines after it).
+  const isTell = (l) => /^YOU: [+-]\d+ /.test(l);
+  const prefixSame = Array.isArray(linesBefore) && Array.isArray(linesAfter) && JSON.stringify(linesAfter.slice(0, linesBefore.length)) === JSON.stringify(linesBefore);
+  const tellsBefore = (linesBefore || []).filter(isTell).length;
+  const tellPos = (a) => (a || []).map((l, i) => isTell(l) ? i : -1).filter(i => i >= 0);
+  step('c-tell-bubbles-keep-order-after-reload', prefixSame && tellsBefore > 0 && JSON.stringify(tellPos(linesAfter).slice(0, tellsBefore)) === JSON.stringify(tellPos(linesBefore)), { tellsBefore, tellPosBefore: tellPos(linesBefore), tellPosAfter: tellPos(linesAfter), before: linesBefore, after: linesAfter });
   // finish the hold on the right fact, then the decoy-free path
   if ((await which())?.id === 'phone-chat') await hold();
   else if ((await which())?.id !== 'osint-browser') await osintOpen();

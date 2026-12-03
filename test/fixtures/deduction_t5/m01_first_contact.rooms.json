@@ -623,6 +623,11 @@
               "name": "IT Security Concerns",
               "text": "MEMO TO MANAGEMENT (UNSENT)\n\nRE: Security Concerns - Derek Lawson\n\nI've documented multiple instances of Derek accessing the server room without authorisation. When I asked him about it, he said he was 'checking campaign servers.'\n\nWe don't have campaign servers in that room.\n\nI think he's doing something he shouldn't be, but I don't know who to trust. The last person who raised concerns about Derek was Patricia, and she got fired.\n\nI'm keeping this memo in case something happens to me too.\n\n- Kevin Park, IT Manager",
               "type": "notes2",
+              "onPickup": {
+                "setVariable": {
+                  "doc_it_security_concerns": true
+                }
+              },
               "readable": true,
               "takeable": true,
               "observations": "Kevin's unsent memo expressing concerns about Derek"
@@ -725,6 +730,11 @@
               "name": "IT Incident Log",
               "text": "IT INCIDENT LOG - K. Park\n\nWeek of incident:\n- Multiple unauthorised server room accesses flagged (D. Lawson)\n- Raised with management x3, no response\n- Logs show data exfiltration attempts to external IP\n- I've started keeping my own records in case something happens\n\nNote to self: Talk to Patricia. She was asking the same questions.",
               "type": "notes2",
+              "onPickup": {
+                "setVariable": {
+                  "doc_it_incident_log": true
+                }
+              },
               "readable": true,
               "takeable": true,
               "observations": "Kevin's personal incident log: he's been tracking Derek's behaviour"
@@ -1209,6 +1219,11 @@
                   "name": "Patricia's Investigation Notes",
                   "text": "MY INVESTIGATION NOTES - PATRICIA WELLS\n\nDerek Lawson is hiding something. I've documented:\n- Late night server access (no business justification)\n- Encrypted communications with external parties\n- Large data transfers to unknown destinations\n- References to someone called 'The Architect'\n\nI'm going to confront him tomorrow.\n\nUpdate: HR called me in. I'm being 'let go' for 'performance issues.' This is retaliation. If you're reading this, I was right about Derek.\n\nOne thing: he's sentimental about dates. People like him always reuse things they care about.",
                   "type": "notes2",
+                  "onPickup": {
+                    "setVariable": {
+                      "doc_patricia_notes": true
+                    }
+                  },
                   "readable": true,
                   "takeable": true,
                   "observations": "Former manager's investigation notes - reveals she was fired for getting too close"
@@ -1236,6 +1251,11 @@
                   "name": "ENTROPY Infiltration Timeline",
                   "text": "════════════\nHOW ENTROPY INFILTRATED VIRAL DYNAMICS\n[PATRICIA'S RECONSTRUCTION]\n════════════\n\n18 MONTHS AGO:\nDerek Lawson hired as 'Senior Marketing Manager'\nBackground check clean - too clean?\n\n12 MONTHS AGO:\nDerek requests 'enhanced privacy' for his systems\nStarts working late nights regularly\n\n9 MONTHS AGO:\nFirst references to 'external partners' in meeting notes\nDerek begins booking conference room for 'private calls'\n\n6 MONTHS AGO:\nI notice unusual server access patterns\nStart documenting Derek's activities\n\n3 MONTHS AGO:\nConfront Derek - he deflects, becomes hostile\nStart finding evidence of coordination with 'ZDS'\n\n1 MONTH AGO:\nDiscovered references to 'The Architect' and 'Operation Shatter'\nProjected casualties document - 42-85 deaths\nThis is bigger than corporate espionage\n\nTODAY:\nFired for 'performance issues'\nThey're protecting him\nSomeone needs to stop this\n\n════════════\nIf you found this, you're the someone.\n════════════",
                   "type": "notes2",
+                  "onPickup": {
+                    "setVariable": {
+                      "doc_infiltration_timeline": true
+                    }
+                  },
                   "readable": true,
                   "takeable": true,
                   "observations": "Patricia's reconstruction of how ENTROPY infiltrated the company - LOCKPICK ONLY"
@@ -1383,6 +1403,11 @@
               "name": "Disinformation Research",
               "text": "RESEARCH NOTES - MAYA CHEN\n\nI was hired to analyse content effectiveness.\nWhat I found was something else entirely.\n\nThe 'campaigns' we're running aren't marketing.\nThey're psychological operations.\n\nTarget demographics aren't customers.\nThey're victims.\n\nI tried to raise concerns internally.\nPatricia listened. Then Patricia got fired.\n\nI'm documenting everything now.\nSomeone needs to know the truth.\n\n(If you're reading this and you're not Derek, we should talk.)",
               "type": "notes2",
+              "onPickup": {
+                "setVariable": {
+                  "doc_maya_research": true
+                }
+              },
               "readable": true,
               "takeable": true,
               "observations": "Maya's research notes revealing her concerns"
@@ -1392,6 +1417,11 @@
               "name": "SAFETYNET Contact",
               "text": "SECURE COMMUNICATION\n\nTo: SAFETYNET Tip Line\nFrom: Anonymous\n\nI work at Viral Dynamics Media.\nSomething terrible is being planned.\nThey call it 'Operation Shatter.'\nPeople will die.\n\nPlease send someone.\n\n- An ally",
               "type": "notes2",
+              "onPickup": {
+                "setVariable": {
+                  "doc_maya_tip": true
+                }
+              },
               "readable": true,
               "takeable": true,
               "observations": "Maya's tip to SAFETYNET - she's the informant who triggered this mission"
@@ -2173,6 +2203,15 @@
                     "delay": 6000,
                     "message": "Patricia kept her things in the manager's office, so start there."
                   }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.m01_abort_call_done === true && globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                  "eventPattern": "conversation_closed:agent_0x99",
+                  "sendTimedMessage": {
+                    "delay": 2500,
+                    "message": "Call me when you're ready for the debrief. 🦎 Take your time in there first."
+                  }
                 }
               ],
               "timedMessages": [
@@ -2914,6 +2953,11 @@
             "name": "Patricia's Investigation Notes",
             "text": "MY INVESTIGATION NOTES - PATRICIA WELLS\n\nDerek Lawson is hiding something. I've documented:\n- Late night server access (no business justification)\n- Encrypted communications with external parties\n- Large data transfers to unknown destinations\n- References to someone called 'The Architect'\n\nI'm going to confront him tomorrow.\n\nUpdate: HR called me in. I'm being 'let go' for 'performance issues.' This is retaliation. If you're reading this, I was right about Derek.\n\nOne thing: he's sentimental about dates. People like him always reuse things they care about.",
             "type": "notes2",
+            "onPickup": {
+              "setVariable": {
+                "doc_patricia_notes": true
+              }
+            },
             "readable": true,
             "takeable": true,
             "observations": "Former manager's investigation notes - reveals she was fired for getting too close"
@@ -2941,6 +2985,11 @@
             "name": "ENTROPY Infiltration Timeline",
             "text": "════════════\nHOW ENTROPY INFILTRATED VIRAL DYNAMICS\n[PATRICIA'S RECONSTRUCTION]\n════════════\n\n18 MONTHS AGO:\nDerek Lawson hired as 'Senior Marketing Manager'\nBackground check clean - too clean?\n\n12 MONTHS AGO:\nDerek requests 'enhanced privacy' for his systems\nStarts working late nights regularly\n\n9 MONTHS AGO:\nFirst references to 'external partners' in meeting notes\nDerek begins booking conference room for 'private calls'\n\n6 MONTHS AGO:\nI notice unusual server access patterns\nStart documenting Derek's activities\n\n3 MONTHS AGO:\nConfront Derek - he deflects, becomes hostile\nStart finding evidence of coordination with 'ZDS'\n\n1 MONTH AGO:\nDiscovered references to 'The Architect' and 'Operation Shatter'\nProjected casualties document - 42-85 deaths\nThis is bigger than corporate espionage\n\nTODAY:\nFired for 'performance issues'\nThey're protecting him\nSomeone needs to stop this\n\n════════════\nIf you found this, you're the someone.\n════════════",
             "type": "notes2",
+            "onPickup": {
+              "setVariable": {
+                "doc_infiltration_timeline": true
+              }
+            },
             "readable": true,
             "takeable": true,
             "observations": "Patricia's reconstruction of how ENTROPY infiltrated the company - LOCKPICK ONLY"

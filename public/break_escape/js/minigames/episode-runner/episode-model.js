@@ -1021,7 +1021,7 @@ function worldMontageBeats(episode, globals, evaluate, takenIds = []) {
  * from strings.flipMontageByChoice[beatId][optionId] for the option the learner took; when that
  * option has no line (or the beat was not taken) the beat's unsafe option's line stands in, so a
  * careful learner still sees the cost. `taken` is true when the option shown is the one the learner took.
- *   { montage: true, flipBeat, beats: [{ id, situation, optionId, taken, safe, line }], lines: { <beatId>: line } }
+ *   { montage: true, flipBeat, beats: [{ id, situation, optionId, taken, safe, line, unplayed? }], lines: { <beatId>: line } }
  */
 export function montageProps(episode, choices = null, third = null) {
     // The third argument is either a bare globals object (ca20 callers) or { globals, evaluate }
@@ -1030,6 +1030,7 @@ export function montageProps(episode, choices = null, third = null) {
     const globals = optionsForm ? (isObj(third.globals) ? third.globals : null) : (isObj(third) ? third : null);
     const evaluate = optionsForm && typeof third.evaluate === 'function' ? third.evaluate : null;
     const byChoice = isObj(episode?.strings?.flipMontageByChoice) ? episode.strings.flipMontageByChoice : {};
+    const unplayedBy = episode?.strings?.flipMontageUnplayed;
     const picked = { ...(isObj(choices) ? choices : {}), ...worldChoices(episode, globals) };
     const beats = mistakeBeats(episode).map((beat) => {
         const lines = isObj(byChoice[beat.id]) ? byChoice[beat.id] : {};
@@ -1037,6 +1038,12 @@ export function montageProps(episode, choices = null, third = null) {
         const unsafe = beat.options.find((o) => !o.safe) ?? null;
         const useOwn = !!own && isStr(lines[own.id]);
         const shown = useOwn ? own : unsafe;
+        // A beat played in the world that the learner never reached says so plainly
+        // (strings.flipMontageUnplayed[beatId]) instead of narrating the unsafe stand-in as theirs.
+        const unplayedLine = beat.optionGlobal && !own && isObj(unplayedBy) && isStr(unplayedBy[beat.id]) ? unplayedBy[beat.id] : null;
+        if (unplayedLine) {
+            return { id: beat.id, situation: '', optionId: shown?.id ?? null, taken: false, safe: false, unplayed: true, line: unplayedLine };
+        }
         return {
             id: beat.id, situation: beat.situation,
             optionId: shown?.id ?? null, taken: !!own && shown?.id === own.id, safe: shown?.safe === true,
