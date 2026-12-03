@@ -20,7 +20,10 @@
 //   timer and eventMappings set it). Asking sets lodge_hint_taken, which also shows the board's cult-sign star
 //   (showMarked). Asking costs nothing.
 // - close_check: "I'm ready to go below." shows whenever the case is open (F-033); with no call made and the
-//   rite mark not passed it answers one line; else warned, "Not yet" first; #verdict_close last on its line.
+//   rite mark not passed it answers one line; else warned, the stay option first ("One moment" when everyone has a
+//   verdict, "Name someone first" past the rite, else "Not yet"; no deadline, LODGE_RECKLESS_FIX_R1 M2);
+//   #verdict_close last on its line.
+// - Reports and the sigil calls: one named beat per call on deduction_outcome_<s> (R1 M5); the else branch is silent.
 //   The warning is true of the circle only (F-045): an innocent left alone is a fair call, and it says so.
 // - Tool knots (tool_*), print_row and circle_warned are also entry knots for eventMappings on this phone
 //   (L4 wiring: lodge_taught_<topic>, lodge_vestry_print, eh_circle_warned); each reads deduction_closed first.
@@ -57,6 +60,7 @@ VAR named_hargreaves = false
 VAR sigil_watch = false
 VAR last_unnamed = -1
 VAR wrong_said = false
+VAR rite_said = false
 // Synced scenario globals (client-owned): the offer and the plain reading (BOARD_HINT_R1 M1, M3)
 VAR lodge_hint_offered = false
 VAR lodge_hint_taken = false
@@ -140,6 +144,15 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
     }
     { last_unnamed > 0:
         Marks on the board are only notes. Only what you say to someone, or report to me, counts.
+    }
+}
+// The rite mark (LODGE_RECKLESS_FIX_R1 M2): said once, no deadline. Past the cap the tide can't rise.
+{ doom_threshold_rite and not rite_said:
+    ~ rite_said = true
+    { unnamed_count() > 0:
+        The rite's begun, and the water's as high as it goes. Name anyone you still mean to, then go below.
+    - else:
+        The rite's begun. Every member has a verdict, so nothing up here can change now. Go below when you're ready.
     }
 }
 { not favour_warned and (deduction_favour_ded_l_quayle or deduction_favour_ded_l_menon or deduction_favour_ded_l_oduya or deduction_favour_ded_l_wrona or deduction_favour_ded_l_hargreaves):
@@ -300,10 +313,17 @@ Report Prof. Harriet Quayle as a cultist? I'll act on it.
     ~ named_quayle = true
     Done. Someone will have a quiet word with her. #verdict:report:ded_l_quayle
     { deduction_outcome_ded_l_quayle:
-    - "right_guilty": That's one of them. One fewer voice at the rite.
+    - "right_guilty": That's one of them: Harriet Quayle. One fewer voice at the rite.
     - "wrong_guilty":
         ~ wrong_said = true
-        That's a wrong one. They'll have heard.
+        { doom_threshold_rite:
+            That's a wrong one. Harriet Quayle was never theirs. The tide's at the top now, and the circle has heard.
+        - else:
+            That's a wrong one. Harriet Quayle was never theirs, and they'll have heard. Watch the tide.
+        }
+        { deduction_wrong_calls + deduction_missed == 1:
+            No getting every call right now. The rest still count.
+        }
     }
     -> hub.choices
 
@@ -314,10 +334,17 @@ Report Ravi Menon as a cultist? I'll act on it.
     ~ named_menon = true
     Done. Someone will have a quiet word with him. #verdict:report:ded_l_menon
     { deduction_outcome_ded_l_menon:
-    - "right_guilty": That's one of them. One fewer voice at the rite.
+    - "right_guilty": That's one of them: Ravi Menon. One fewer voice at the rite.
     - "wrong_guilty":
         ~ wrong_said = true
-        That's a wrong one. They'll have heard.
+        { doom_threshold_rite:
+            That's a wrong one. Ravi Menon was never theirs. The tide's at the top now, and the circle has heard.
+        - else:
+            That's a wrong one. Ravi Menon was never theirs, and they'll have heard. Watch the tide.
+        }
+        { deduction_wrong_calls + deduction_missed == 1:
+            No getting every call right now. The rest still count.
+        }
     }
     -> hub.choices
 
@@ -328,10 +355,17 @@ Report Delphine Oduya as a cultist? I'll act on it.
     ~ named_oduya = true
     Done. Someone will have a quiet word with her. #verdict:report:ded_l_oduya
     { deduction_outcome_ded_l_oduya:
-    - "right_guilty": That's one of them. One fewer voice at the rite.
+    - "right_guilty": That's one of them: Delphine Oduya. One fewer voice at the rite.
     - "wrong_guilty":
         ~ wrong_said = true
-        That's a wrong one. They'll have heard.
+        { doom_threshold_rite:
+            That's a wrong one. Delphine Oduya was never theirs. The tide's at the top now, and the circle has heard.
+        - else:
+            That's a wrong one. Delphine Oduya was never theirs, and they'll have heard. Watch the tide.
+        }
+        { deduction_wrong_calls + deduction_missed == 1:
+            No getting every call right now. The rest still count.
+        }
     }
     -> hub.choices
 
@@ -342,10 +376,17 @@ Report Tomasz Wrona as a cultist? I'll act on it.
     ~ named_wrona = true
     Done. Someone will have a quiet word with him. #verdict:report:ded_l_wrona
     { deduction_outcome_ded_l_wrona:
-    - "right_guilty": That's one of them. One fewer voice at the rite.
+    - "right_guilty": That's one of them: Tomasz Wrona. One fewer voice at the rite.
     - "wrong_guilty":
         ~ wrong_said = true
-        That's a wrong one. They'll have heard.
+        { doom_threshold_rite:
+            That's a wrong one. Tomasz Wrona was never theirs. The tide's at the top now, and the circle has heard.
+        - else:
+            That's a wrong one. Tomasz Wrona was never theirs, and they'll have heard. Watch the tide.
+        }
+        { deduction_wrong_calls + deduction_missed == 1:
+            No getting every call right now. The rest still count.
+        }
     }
     -> hub.choices
 
@@ -356,10 +397,17 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
     ~ named_hargreaves = true
     Done. Someone will have a quiet word with her. #verdict:report:ded_l_hargreaves
     { deduction_outcome_ded_l_hargreaves:
-    - "right_guilty": That's one of them. One fewer voice at the rite.
+    - "right_guilty": That's one of them: Mei Lin Hargreaves. One fewer voice at the rite.
     - "wrong_guilty":
         ~ wrong_said = true
-        That's a wrong one. They'll have heard.
+        { doom_threshold_rite:
+            That's a wrong one. Mei Lin Hargreaves was never theirs. The tide's at the top now, and the circle has heard.
+        - else:
+            That's a wrong one. Mei Lin Hargreaves was never theirs, and they'll have heard. Watch the tide.
+        }
+        { deduction_wrong_calls + deduction_missed == 1:
+            No getting every call right now. The rest still count.
+        }
     }
     -> hub.choices
 
@@ -385,6 +433,19 @@ Name her to her face? It can't be taken back.
 + [Confront her.]
     ~ named_quayle = true
     Then it's said, in your name. She knows we know. #verdict:accuse:ded_l_quayle #set_global:lodge_sigil_confront:true
+    { deduction_outcome_ded_l_quayle:
+    - "right_guilty": That's one of them: Harriet Quayle. One fewer voice at the rite.
+    - "wrong_guilty":
+        ~ wrong_said = true
+        { doom_threshold_rite:
+            That's a wrong one. Harriet Quayle was never theirs. The tide's at the top now, and the circle has heard.
+        - else:
+            That's a wrong one. Harriet Quayle was never theirs, and they'll have heard. Watch the tide.
+        }
+        { deduction_wrong_calls + deduction_missed == 1:
+            No getting every call right now. The rest still count.
+        }
+    }
     -> hub.choices
 
 === sigil_take ===
@@ -393,6 +454,19 @@ Have her stopped at the vestry? It counts as naming her.
 + [Have it taken.]
     ~ named_quayle = true
     Consider it done. She won't reach the water with it. #verdict:act:ded_l_quayle #set_global:lodge_sigil_taken:true
+    { deduction_outcome_ded_l_quayle:
+    - "right_guilty": That's one of them: Harriet Quayle. One fewer voice at the rite.
+    - "wrong_guilty":
+        ~ wrong_said = true
+        { doom_threshold_rite:
+            That's a wrong one. Harriet Quayle was never theirs. The tide's at the top now, and the circle has heard.
+        - else:
+            That's a wrong one. Harriet Quayle was never theirs, and they'll have heard. Watch the tide.
+        }
+        { deduction_wrong_calls + deduction_missed == 1:
+            No getting every call right now. The rest still count.
+        }
+    }
     -> hub.choices
 
 === sigil_again ===
@@ -409,7 +483,18 @@ Once you go below, there's no coming back up to ask questions. Any of the circle
 - 0: Every member has a verdict.
 - else: Some faces on the board still have no verdict. Leaving someone alone can be the right call.
 }
-+ [Not yet.]
+// The choice before "Go below" matches the rite prompt's buttons (R1 M2): no deadline either way.
++ {unnamed_count() == 0} [One moment.]
+    { doom_threshold_rite:
+        Take it. Nothing up here can change now, and the rite isn't going anywhere.
+    - else:
+        Take it. Nothing you find now changes a call. The tide's still coming in, mind.
+    }
+    -> hub.choices
++ {unnamed_count() > 0 and doom_threshold_rite} [Name someone first.]
+    Go on, then. The tide can't rise any further. It'll wait for you.
+    -> hub.choices
++ {unnamed_count() > 0 and not doom_threshold_rite} [Not yet.]
     Take your time. The tide is taking its.
     -> hub.choices
 + [Go below.] -> go_below
