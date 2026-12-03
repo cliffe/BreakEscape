@@ -61,6 +61,9 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
   those paths with `git reset -q HEAD -- <paths>` (index only; the working tree is untouched). A stale shared index
   made the next agent's commit silently revert six paths (c45d3babd, 3 Dec). Before any commit, `git diff --cached
   --name-only` must list only your paths; if it lists others, stop and report, never commit over them.
+- **Never swap a file in the shared tree** to compare versions (e.g. putting HEAD's `deduction.rb` in place for a
+  baseline run): other agents test against the tree at the same time. Compare in a `git worktree` or a `git archive`
+  export under `/data/tmp/scratch/`.
 - **Deleting.** Never `rm -rf`. Move to `tmp/delete/`, or use `tools/safe-rm.sh`.
 - **Static checks before hand-back** (plan §2): `bin/test-js test/js/<file>.test.mjs` on every test you
   touched and every existing test your row names; `bin/rails test <files>` if you touched `app/` or `lib/`;
