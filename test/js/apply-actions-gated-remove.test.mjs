@@ -25,6 +25,7 @@ globalThis.document = { querySelector: () => null };
 const { applyActions, sendInventoryRemove, plantsInFlight, itemsInFlight } = await import(dataUrl(readFileSync(join(js, 'systems/apply-actions.js'), 'utf8')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../utils/author-html.js'").join(`'${dataUrl('export const authorHtml = (s) => String(s == null ? "" : s);')}'`)
+    .split("'../utils/conditional-text.js'").join(`'${dataUrl('export const resolveObjectField = (o, k) => o && o[k];')}'`)
     .split("'./global-writer.js'").join(`'${dataUrl('export function writeGlobal(k, v) { window.gameState.globalVariables[k] = v; }')}'`)
     .split("'./social-intel.js'").join(`'${dataUrl('export function grantFact() {} export function readyToastText() { return ""; } export function readyToastTitle() { return ""; }')}'`)));
 const { default: pcPolicy } = await import(real('systems/pc-policy.js'));
