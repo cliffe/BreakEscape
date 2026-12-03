@@ -118,9 +118,9 @@
           "body": "You've checked in and you open the Wi-Fi list in your room.",
           "page": {
             "state": "wifiList",
-            "venueNote": "No sign names the Wi-Fi here, and the strongest network is already selected for you.",
+            "venueNote": "The key-card sleeve from reception names the hotel's Wi-Fi: 'Haverbridge Lodge Guest'. The strongest network is already selected for you.",
             "networks": [
-              { "ssid": "Haverbridge Lodge Guest", "signal": "fair", "secured": false },
+              { "ssid": "Haverbridge Lodge Guest", "signal": "fair", "secured": false, "note": "The name printed on your key-card sleeve" },
               { "ssid": "Haverbridge Lodge FREE", "signal": "strong", "secured": false, "note": "Already selected for you" }
             ]
           },
@@ -132,10 +132,10 @@
             "kindLine": "This network was named to look like the hotel's; it wasn't the real one.",
             "flags": ["lookalike_network"],
             "perFlagNote": {
-              "lookalike_network": "'Haverbridge Lodge FREE', in capitals with the strongest signal, sits right next to 'Haverbridge Lodge Guest'. Anyone can name a hotspot to look like the venue's, and a stronger signal says nothing about who runs it."
+              "lookalike_network": "Your key-card sleeve names 'Haverbridge Lodge Guest'; 'Haverbridge Lodge FREE' is not that name. It has the strongest signal and shouts FREE in capitals, right next to the real one. Anyone can name a hotspot to look like the venue's, and a stronger signal says nothing about who runs it."
             },
             "ifTrusted": "Joining it would run your traffic through whoever set it up, and the sign-in page it opens is the next step of the trap.",
-            "reportReply": "Thanks. With no sign to tell you the real name, the move is to ask the front desk, or use your phone's hotspot, never to pick the strongest signal. Reporting it warns the next guest."
+            "reportReply": "Thanks. Your key-card sleeve names 'Haverbridge Lodge Guest', and this one isn't it. If a name isn't on the sleeve, ask the front desk or use your phone's hotspot, never pick the strongest signal. Reporting it warns the next guest."
           }
         },
         {

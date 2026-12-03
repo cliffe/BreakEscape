@@ -2229,7 +2229,7 @@
       "graphHtmlHash": "2d18f617ffebe120a9120ec19d6d02a4fee45c34ac1d68225b21482c827f7cfa"
     },
     "ca20_remote_and_mobile_working_defend": {
-      "sourceHash": "0e0e8a8b0a23d8dae3d24470bed122798662e5d5162a79580746a8d486414e7a",
+      "sourceHash": "bf98b6c9001163f544954e407b7d9a419721f19f6a7a4f42624f5c7d03823059",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working_defend/scenario.json.erb",
@@ -2331,8 +2331,8 @@
         "nodes": [],
         "edges": []
       },
-      "graphMdHash": "b82605caf9fb1ad3e8c73ca09406cd3266aaa118f13403f991191822a49ffd0a",
-      "graphHtmlHash": "eb8b6b03e66201e99b9e63cea5dee670a4a628e6adfccc31be3acd4070e3a670"
+      "graphMdHash": "63f53ec681b00ba7a0742dad3f14a56dc23f6c4ee0760b4829ec5fd7670c8649",
+      "graphHtmlHash": "58b8cb563e6a4fa1999b12526394d8a1543be5e24ffdc088e72df8739e2b1f9d"
     },
     "demo_access_tour": {
       "sourceHash": "e82cbfc78a55f11b0ab09023234bd5f5335d1328fb641ae16928145c1bce9eaa",
