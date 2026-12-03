@@ -21,7 +21,7 @@
  ],
  "curtain": {
   "assemble": 24,
-  "morph_at": 30,
+  "morph_at": 45,
   "morph_frames": 12,
   "logo_at": 3,
   "url": "hacktivity.co.uk",
@@ -37,5 +37,5 @@
   "note": "Labs close, reverse morph (theme labs, curtain.morph_reverse): no spy clip, no red hex curtain. Hacktivity logo dead centre, assembles on Games, glitch-morphs to Cyber Security Labs, holds on Labs, then Play now and the URL glitch in below it"
  },
  "theme": "labs",
- "note": "timeline (frames): logo assembles 3-27 on Games, morph to Labs 33-45, Labs holds, lines glitch in from 49 and hold to the end. Layout defaults live in CtaShot.tsx (LABS_*)"
+ "note": "timeline (frames): logo assembles 3-27 on Games, morph to Labs 48-60, Labs holds, lines glitch in from 64 and hold to the end. Layout defaults live in CtaShot.tsx (LABS_*)"
 }
