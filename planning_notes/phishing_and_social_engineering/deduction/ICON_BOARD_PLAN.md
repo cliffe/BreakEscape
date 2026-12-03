@@ -109,8 +109,8 @@ The cult-penalty plan owns tide numbers, sources and toasts; the board shows onl
 **Session memory (choice b).** Inside the queued verdict job, just before its POST (not at enqueue, so earlier
 queued jobs cannot pollute it), B3 snapshots `window.doomBar?.getView().recent` and the suspect's held cells. After
 the answer it diffs the snapshot with a small local helper in `deduction-runtime.js` that mirrors `newEntries`
-(`doom-bar.js:52`). The runtime gains **no new import**: four test harnesses load `deduction-runtime.js` as a data:
-URL with rewritten static imports (`social-deduction-runtime`, `-runtime-events`, `-runtime-hunks`,
+(`doom-bar.js:52`). The runtime gains **no new import**: four test harnesses load `deduction-runtime.js` with fixed import lists (a data:
+URL with rewritten imports, or a temp copy; `social-deduction-runtime`, `-runtime-events`, `-runtime-hunks`,
 `deduction-fight-gate`), and a `doom-bar.js` import would break them. It keeps per suspect, in memory only: outcome,
 `truth.profile`, the call-time held set, and the new entries with `quiet !== true` (all of them if several; verdict
 answers carry no `applied` flag, `doom-bar.js:253-256`). Known limit: when the tide is at the wall, a new entry
