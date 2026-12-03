@@ -1398,9 +1398,9 @@ them as they stand at Finish.
 | `globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true` | **The Dreamer wakes**: `ded_l_manifest_waking` (the area attack on its slowest cycle) |
 | `globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true` | **The Dreamer rises**: `ded_l_manifest_risen` (more HP, the area attack more often) |
 | `globalVars.doom_threshold_rite === true` | **The Dreamer stands**: `ded_l_manifest_stands` with the full-tide pattern (most HP; the area attack with one ring since live run 2, two before: see the worst-case fallbacks in 10.2) |
-| `globalVars.deduction_missed >= 1`; `globalVars.deduction_missed >= 2` | One robed figure each (two actions), whatever the tide |
+| `globalVars.deduction_missed >= 1`; `globalVars.deduction_missed >= 2` | One robed figure each, whatever the tide; staged since Part 5 run 1: the same conditions on `t_lodge_stage_circle`, once the stair foot is clear (see the staged finale below) |
 | `globalVars.doom_threshold_robes === true` | The two robed doormen on the vestry stairs (revealed at close, away from every suspect) |
-| `globalVars.eh_end_a`; `globalVars.eh_end_b` | Each backfire adds HP or an attack pattern |
+| `globalVars.eh_end_a`; `globalVars.eh_end_b` | One extra robed figure each; staged: `t_lodge_stage_sent`, once the circle's figures are down |
 | `globalVars.eh_player_warded`; `globalVars.eh_by_sea`; `globalVars.eh_gate_known` | Rewards: the first dread wave is blocked; first strike from behind the circle (`eh_by_sea` is set on entering the sea steps, so it is read by the encounter, not by `onClose`); the gate is marked. The harbour lamp is an item and needs no condition |
 
 Exactly one manifestation row matches by construction (L6 R1, decision 3): rows 2 to 4 key on the **latched** marks, not the level, so a
@@ -1447,50 +1447,70 @@ beatable.
 The worse cases keep the full fight; the solved case keeps the spectacle and one wave, not the grind. If the
 owner prefers no fight for a solved case, step 4 is cut and the rest stands (the owner chose to keep it, 3 Dec).
 
-**Worst-case fallbacks (L7 R1 M2; applied after live run 2, 3 Dec).** The worst case (`_stands`: two doormen, two robed figures and two backfire figures in one 10x10 room, plus
-the Dreamer) is played by `L7_LIVE_RUN.md` Part 5 (a Sonnet persona), whose bar is at most one KO in at most 4 minutes, not trivial. Live run 2 showed the risen tier failing it
-(100 to 38 HP in 4 s, KO 8 s after the first punch) at the old numbers, so the switches below were changed in the table's order, each on the arithmetic that follows. Each lever is one
-`<% fb_... %>` switch at the top of `scenario.json.erb`; the sim renders the defaults and pins every old value as a flip.
+**Worst-case fallbacks and the staged finale (L7 R1 M2; live run 2; redesigned after Part 5 run 1 and live run 3, 3 Dec).** Part 5 run 1 (a Sonnet hasty
+persona, the stands tier, seven hostiles, about 360 HP) failed the bar: 2 KOs, not beaten in 325 s, about 20 damage dealt. All seven woke together and piled on (40 to 70 HP
+in 3 to 7 s per engagement), the ring showed only once the crowd was on top, so it could not be dodged, each Respawn came back at 65 HP, and regen was 0.5 HP/s after 10 s.
+Live run 3 then lost the risen and the waking tiers too, and reading robe hook B (3.9 tiles from the Dreamer) woke it. Lowering numbers again would not fix the shape, so the
+finale is now **staged**, and every choice is one `<% fb_... %>` switch at the top of `scenario.json.erb` (the sim renders the defaults and flips each one):
 
-| Switch | Was | Now | Why (arithmetic below) |
+1. **The stair foot.** The two doormen (the robes) are revealed at Finish, as before, and hold the foot of the vestry stair (posts (4.6, 4.6) and (3.6, 6.0), 4.2 and
+   4.4 tiles from the arrival, wake at 3.5 tiles). A Finish hint names them ("Two robed doormen hold the foot of the vestry stair.") and, when Wrona's favour is done, a second
+   one signposts the advantage ("The doormen face the stair. The sea door comes in behind them."). By the sea door they are never met.
+2. **The circle turns.** The circle's own figures (one per unnamed cultist) stay hidden until the stair foot is clear: both doormen down, no doormen (the robes never
+   latched: `lodge_stair_held`, set by `onClose`, is false), or the player came in by the sea door. Then a light dip, the line "The chant breaks. The circle turns from the font
+   and comes for you.", and they come for the player (wake 6 tiles, `chaseSpeed` 100, slower than the player's 150, so they are seen crossing the room and can be out-walked).
+3. **The favours' figures.** The backfire figures (`eh_end_a`, `eh_end_b`) come only when the circle's figures are down (or there were none), with a dip and "More robes step
+   out of the dark: the favours you did tonight sent them." These are still the cost of a visible mistake, now a fight of their own.
+4. **The Dreamer, alone.** Every tier stands in the far corner, (7.0, 7.6): 7.9 tiles from the stair arrival, 5.5 from the sea door, at least 4.2 from the hooks, the font and
+   the gate (so reading them wakes nothing), and wakes only within 3 tiles (`fb_dreamer_aggro` 96 px, the ring's radius). Its first act is the ring, winding up for 2 s
+   (`fb_ring_windup_ms`; the engine's floor for a 3-tile ring is 1.14 s), with nothing else on the player, so stepping out is always possible. It is slower than the player.
+   A warded player hears "Hargreaves's charm is warm in your hand. It will turn the first wave." on arrival.
+
+The stages are client triggers (`t_lodge_stage_*`) on the KO globals each foe now sets (`lodge_ko_doorman_1` ... `lodge_ko_figure_2`), so a KO'd foe stays down across a
+Respawn and the fight resumes at the stage reached. The reveal conditions are the old `onClose` strings (`deduction_missed >= 1`, `>= 2`, `eh_end_a`, `eh_end_b`) read on the
+client from the mirrored globals. `fb_staged = false` renders the old shape (every figure at Finish).
+
+| Switch | Was | Now | Why |
 |---|---|---|---|
-| `fb_stands_rings` | 2 | **1** | one ring a wave: a wave costs 15, not 30, and one ward blocks the whole wave |
-| `fb_free_ward` | false | false | not needed; the ward stays a reward of Hargreaves's favour |
-| `fb_stands_hp` | 200 | **160** | eight punches, not ten (ten at 20 HP was 14 s at 70 % uptime; eight is 11.4 s) |
-| `fb_stands_damage` | 12 | **8** | melee 4 HP/s, not 6 |
-| `fb_crowd_damage` | 5 | **2** | doormen and figures swing for 2 (1 HP/s each), not 5 (2.5 HP/s each) |
-| `fb_doormen` | 2 | 2 | kept |
-| `fb_figures` | 2 | 2 | kept |
-| risen tier (not a switch) | melee 12, wave 15 | **melee 8, wave 12** | per-tier numbers: the same 140 HP, but 4 + 1.7 HP/s from it, not 6 + 2.1 |
+| `fb_staged` | (no switch) | **true** | at most two foes at once; the Dreamer is met alone, so its ring can be read and dodged |
+| `fb_doormen`, `fb_figures` | 2, 2 | 2, 2 | kept; 1 or 0 still chain (the sim plays both) |
+| `fb_crowd_damage` | 2 | 2 | kept |
+| `fb_backfire_damage` | 6 (not a switch) | **3** | a pair at 6 cost 39 HP in their own stage; at 3, 19 |
+| `fb_crowd_speed` | 145 (engine) | **100** | foes are seen coming and can be out-walked (player 150) |
+| `fb_stands_hp` | 200, then 160 | 160 | kept: twelve presses of the real combo |
+| `fb_stands_damage` | 12, then 8 | **6** | every waking tier now swings for 6 (waking 10 to 6, risen 8 to 6, not switches); tiers differ by HP and ring |
+| `fb_stands_rings` | 2, then 1 | 1 | kept |
+| `fb_ring_windup_ms` | 1500 | **2000** | every tier; margin for a slower reader (an agent polls about once a second) |
+| `fb_dreamer_aggro` | 160 (engine) | **96** | wakes within its ring's radius, not at 5 tiles; hook B no longer wakes it |
+| `fb_free_ward` | false | false | not needed |
+| `fb_regen` | engine (10 s, 0.5 HP/s, to 50) | **6 s, 1 HP/s, to 60** | a retreat to the vestry gives back 40 HP in under a minute, not 80 s for 40 |
 
-*Model (one place, so the numbers can be checked; `test/js/lodge-tide-sim.test.mjs` recomputes it from the rendered data).* Player: 100 HP, a punch is 20 HP a second at best
-(`combat-config.js`: `punchDamage` 20, `punchCooldown` 1000), 70 % of punches landing in a real fight, so time-to-kill = (punches needed) / 0.7 seconds. Every NPC swings once
-per 2 s (`defaultAttackCooldown` 2000), so melee costs damage / 2 HP a second; a Dreamer's wave costs its damage per ring once per (cooldown + 1.5 s wind-up) and lands once
-at the start. The worst case below assumes every wave hits (no ward, no stepping out of the ring), no blocking (Q, which takes 80 % off), the whole crowd on the player at once
-and the hardest hitters killed last.
+*Model (one place; `test/js/lodge-tide-sim.test.mjs` recomputes it from the rendered data).* Player: 100 HP. A press throws the combo (`combat-config.js`: jab 10, jab 10,
+cross 25, repeating), so 30 and 40 HP take 3 presses, 80 takes 6, 140 takes 10 and 160 takes 12 (the old model's "20 a punch" undercounted the Dreamer by a third). About one
+press a second for a player who steps back in after each knockback (a landed punch throws the foe 62 px, past the 32 px reach), 70 % landing: time-to-kill = presses / 0.7 s.
+Every NPC swings once per 2 s, so melee costs damage / 2 HP a second. A wave lands at the start and then once per (cooldown + wind-up). Worst case: every wave hits, nothing
+blocked (Q takes 80 % off), each pair fought together with the harder hitter killed last.
 
-| Case | Damage per second | Time to kill | HP lost, worst case |
-|---|---|---|---|
-| Risen, old: Dreamer 12 melee + 15 wave, crowd 5 (two doormen, one figure) | 6 + 2.1 + 3 x 2.5 = 15.6 (live run 2: 100 to 38 in 4 s, about 15) | Dreamer 140 HP = 7 punches = 10 s; crowd 3 x 30 HP = 2 punches each = 2.9 s each | Dreamer 60 + 30 (two waves) + crowd 43 = **133, a KO** |
-| Risen, now: Dreamer 8 melee + 12 wave, crowd 2 | 4 + 1.7 + 3 x 1 = 8.7 | Dreamer 10 s; crowd 2.9 s each | Dreamer 40 + 24 (two waves) + crowd 17 = **81, no KO** even at worst; about 57 with the waves dodged |
-| Stands, old: 200 HP, melee 12, two 15 rings, crowd 5, backfire 6 | 6 + 4.3 (two rings) + 4 x 2.5 + 2 x 3 = 26 | Dreamer 10 punches = 14.3 s | Dreamer 86 + 60 + crowd 166 = **311, three bars** |
-| Stands, now: 160 HP, melee 8, one 15 ring, crowd 2, backfire 6 | 4 + 2.1 + 4 x 1 + 2 x 3 = 16.1 | Dreamer 8 punches = 11.4 s; six crowd 17.1 s together | Dreamer 46 + 30 (two waves) + crowd 123 = **199, under two bars: at most one KO** |
+| Stage (stands tier, both cultists unnamed, both favours backfired) | Foes at once | HP lost, worst case |
+|---|---|---|
+| Stair foot: two doormen (30 HP, 2 a swing) | 2 (1 + 1 HP/s) | 1 x 4.3 + 1 x 8.6 = **12.9** |
+| The circle: two figures (30 HP, 2) | 2 | **12.9** |
+| The favours: two backfire figures (40 HP, 3) | 2 (1.5 + 1.5 HP/s) | 1.5 x 4.3 + 1.5 x 8.6 = **19.3** |
+| The Dreamer, stands (160 HP, 6, one 15 ring every 9 s) | 1 (3 HP/s) | 3 x 17.1 = 51.4 melee + 2 waves 30 = **81.4**; 51.4 with both rings dodged |
+| **Total** | at most 3 HP/s at any time (Part 5 run 1: about 14) | **126.5 all-hit: one KO at most** (foes stay down); **96.5 stepping out of the rings: no KO** |
 
-The 199 is the ceiling (all six crowd figures awake at once, which the layout prevents: the crowd wakes only inside 3.5 tiles, spread over the room's west half, and the Dreamer at 5
-tiles; plus every wave hit and no blocking). A reasonable player meets them in two or three groups, steps out of the two rings and blocks some hits, and ends well under that;
-the fight takes about 30 s of punching, far inside 4 minutes, and still costs most of a health bar, so it is not trivial. A KO respawns at the start with progress kept, so the
-second bar is the margin for the one KO the bar allows.
+The other tiers, all-hit: risen (doormen, one figure, Dreamer 140 HP at 6, a 12 ring every 9 s) 12.9 + 4.3 + 42.9 + 24 = **84.1**; waking (Dreamer 80 HP at 6, a 12 ring)
+25.7 + 12 = **37.7** plus any figures and favours; dim (30 HP at 5, one 10 wave) **20.7** plus any favours. No single stage costs a full bar. The punching time in the worst
+case is about 43 s (8.6 + 8.6 + 8.6 + 17.1) plus two ring dodges and the walks: about 2 minutes for a careful human, inside the 4-minute bar, and still most of a health bar.
 
-*Arrival (live run 2, finding 1).* The player enters the undercroft at about tile (1, 2.5) (the west door row). The Dreamer's four tiers moved from (5.0, 3.6), 3.8 tiles away and
-inside both its wake range (5 tiles) and the ring's trigger (4 tiles), to **(6.6, 6.0)**, 6.6 tiles away (4.2 from the sea door). The crowd moved to the room's west half, doormen at
-(3.8, 5.4) and (3.4, 6.6), figure 1 at (5.0, 5.0), figure 2 at (5.4, 7.4), and every one of them has `aggroDistance` 112 (3.5 tiles) and is at least 4 tiles from the arrival
-(the test pins 4). So nothing wakes on arrival; the first thing to wake is a doorman, 1 to 2 tiles into the room; the Dreamer wakes about 1.6 tiles further, and its ring shows
-(trigger 4 tiles) before it is within the ring's own 3. *Room-bound (finding 2).* Live run 2 showed the Dreamer following the player through the door into the vestry and hitting
-there. Every undercroft hostile now has `leash: true` (no `chaseAcrossRooms`), the engine's own opt-in (`npc-chase-leash.js`, `npc-behavior.js` chase state): it gives up the
-chase once the player is in another room, walks home, and chases again on return. The test runs `hostileMayChase` on the rendered data (chases in the undercroft, gives up in the vestry).
+*Agents.* Live run 3 pressed punch 37 times without downing a 30 HP doorman: a stationary presser misses once knockback has opened the gap (both ways: a hit taken throws the
+player 40 px). The re-run must step in to the target before each press (`L7_LIVE_RUN.md` Part 5 re-run setup); the bridge's `debugKO` remains only for downstream checks.
 
-The two backfire figures are not on a switch (they are the cost of a visible mistake, 40 HP each); if Part 5 needs them cut, that is a separate
-decision. The tide mirror reads the latches (L7 R1 m1): `eh_lodge_tide` is 0 with no `stirs` latch, 1 with `stirs` and no `robes`, 2 with `robes` and
+*Engine change with this redesign.* Respawn now always reloads at full health: the KO screen marks the reload (`markRespawn`, `player-health.js`), because the reset's own
+sync is raced against 2 s and a sync queued behind a slow one was lost with the page (every Respawn in the live runs came back at 65, the last mid-fight save). Tests:
+`test/js/player-health-persistence.test.mjs`.
+
+The tide mirror reads the latches (L7 R1 m1): `eh_lodge_tide` is 0 with no `stirs` latch, 1 with `stirs` and no `robes`, 2 with `robes` and
 no `rite`, 3 with `rite`.
 
 ### 10.3 Beyond this mission

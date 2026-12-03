@@ -70,7 +70,7 @@ is too slow, mark steps 3 and 6 BLOCKED, say so, and do the rest by the vestry; 
 For each of: one mistake (waking, 80 HP), three mistakes with the rite taken (stands, 200 HP, two rings), the sea door unavailable: reach Finish and **Pass:** exactly the one Dreamer named in
 section 10.2 is revealed (`ded_l_manifest_waking`, `_risen`, `_stands`), the hints match, and only the worst tier shows two rings in a row. `eh_end_a` (Quayle's cane fetched while she is a cultist) and `eh_end_b`
 (Oduya's umbrella) each add one extra robed figure: **Pass:** one extra figure each, in a solved case too (a backfire figure appears whatever the case; 40 HP, 6 damage, plan section 10.2).
-Also the tide mirror (L7 R1 m1): one mistake (level 50, `stirs` latched), then clear three innocents (level falls below 50): **Pass:** `eh_lodge_tide` is **1**, not 0, and the credits say "The tide came in early."
+Also the tide mirror (L7 R1 m1): one mistake (name one innocent guilty: level 50, `stirs` latched), then vouch for the **two** innocents left (there are three innocents and one was the mistake; each right vouch is -3, so the level falls to 44 plus any drift, below 50; live run 3 read 46): **Pass:** `eh_lodge_tide` is **1**, not 0, and the credits say "The tide came in early."
 
 ## Part 4. Reload and refusal cases
 
@@ -291,3 +291,51 @@ Engine questions (for the owner, not fixes):
 5. Part 3 stands rings: the HP drops were 25 (first contact), 8, then 15 about 6 s later. The doc says the stands tier has one ring; a 15 drop six seconds after the first is either a second ring or a melee plus a late hit. Frames needed.
 6. Toast queue: the bridge's `toasts` returns a short queue and dropped the Finish hints in 1555; the hint checks need the session log.
 7. The gate minigame refuses Esc (`minigame-active`), so the Esc close path is still untested.
+
+## Part 5 re-run setup (after 9dde63833: the staged finale; plan 10.2 "Worst-case fallbacks and the staged finale")
+
+What changed, so the persona is not surprised: the finale is staged. Only the Dreamer and (with the robes) two doormen are there at Finish. The doormen hold the stair foot.
+The circle's figures (one per unnamed cultist) step out only when both doormen are down (or at once if there are no doormen, or if you came in by the sea door), with a light
+dip and the line "The chant breaks. The circle turns from the font and comes for you." The backfire figures come only when those are down ("More robes step out of the dark:
+the favours you did tonight sent them."). The Dreamer stands in the far corner, (7.0, 7.6), wakes only within 3 tiles, and opens with its ring (2 s wind-up). Every foe is
+slower than the player. Regen is 1 HP/s after 6 s, to 60. A Respawn now comes back at 100 HP. Numbers: doormen and figures 30 HP at 2, backfire 40 HP at 3, the stands
+Dreamer 160 HP at 6 with one 15 ring every 9 s. The plan's ceiling is 126 HP with every ring taken, 97 with the rings stepped out of.
+
+**Server and code.** Commit 9dde63833 or later, port 3043 (`PLAYTEST_PORT=3043`), Node 22 first on the PATH, `TMPDIR=/data/tmp`, scratch in `/data/tmp/scratch/ded-l7p5b/`.
+Record the server's HEAD. A fresh game from `tools/playtest/swap-scenario-game.rb` as before.
+
+**Earning the backfire figures with the real globals (no page writes).** `eh_end_a` and `eh_end_b` are server-written when a favour for a cultist is done, so a value set in
+the page does not reach `onClose` (Part 5 run 1, harness note). With the staging they are read on the client, but set them the real way so the server agrees:
+1. Siobhan's PC in the office (`lodge_siobhan_pc`, a password lock). The password is on the sticky note in the office's unlocked filing cabinet (`lodge_siobhan_note`,
+   "PC: ..."). Open the PC and take the **Membership roll** (`lodge_item_28`): picking it up grants `lodge_quayle_online`, `lodge_wrona_online` and
+   `lodge_hargreaves_online` at once (trigger on `item_picked_up:notes`, itemId `lodge_item_28`). This is the short route; the Members' portal sign-in is not needed.
+2. Oduya's favour needs `lodge_oduya_where`: read the vestry door log (`lodge_door_log_done`), or open Oduya's phone and take the selfie (`lodge_item_08`).
+3. Talk to Quayle and to Oduya: each now offers a favour. Fetch Quayle's cane (`lodge_fav_cane`) and Oduya's umbrella (`lodge_fav_umbrella`) from the cloakroom (the
+   lockpick opens its hatch) and hand each over in their hand-over conversation. Since both are cultists the favours backfire: `eh_end_a` and `eh_end_b` become true on the
+   server (read them back from the globals; Quayle's is written the moment the favour is done).
+4. For Part 2 the same step 1 gives Wrona's `lodge_wrona_online`; fetch his tobacco tin (`lodge_fav_tin`) for `eh_sea_door_known` (also server-written). For the ward, do
+   Hargreaves's favour (her notebook, `lodge_fav_notebook`): `eh_player_warded`.
+If the chain sticks, a server-side setup is acceptable only as **assisted**: with the server stopped or the game idle, write the two keys into that game's saved globals
+(`player_state['globalVariables']['eh_end_a'] = true`, the same for `eh_end_b`) under the row lock, in development only, before Finish, and say so in the report. Do not
+write them in the page.
+
+**The case.** Then three mistakes (Menon, Wrona and Hargreaves guilty), "Not yet" on the rite confirm, both cultists unnamed, close through the handler, debrief, Finish.
+**Pass (setup):** `deduction_missed` 2 (read it: live run 3 saw no figure in this tier, and this is the number the circle reads), `doom_threshold_rite` true,
+`lodge_stair_held` true, `eh_end_a` and `eh_end_b` true; revealed at Finish: `ded_l_manifest_stands` and the two doormen **only**. The Finish hints queue two at a time
+(`MAX_SHOWN_TOASTS` 2), so the bridge's toast read can miss them: read them from the console lines `[applyActions] hint:` in the session log instead.
+
+**Driving a fight (agents).** A landed punch throws the foe 62 px and a hit taken throws the player 40 px, past the 32 px reach, so a player who stands and presses misses
+(live run 3: 37 presses, no foe down). Before **each** press: move to within about 20 px of the target (`moveToNear`), then press once; read the target's HP from
+`getState()` after the press and count landed presses. Step out of a ring by walking 4 tiles directly away from the Dreamer as soon as the ring shows (`hostile_area_windup`
+in the event log, or the violet disc), then step back in after the flash. Retreat to the vestry is always safe (foes are leashed to the room); waiting there regains 1 HP/s.
+
+**Record:** for each stage, HP at its start and end, time, and the order foes fell; whether a stage ever had more than two foes awake; HP at each ring and whether it was
+dodged; KOs and the HP after each Respawn (**must be 100**); total time from the first step down to the gate press; a plain verdict on "fun or a slog" with one line why.
+**The bar (unchanged):** the gate reached with at most one KO in at most 4 minutes, and not called a slog. If it fails, report the numbers and which stage cost most; the
+switches are at the top of the ERB and the plan's table says what each does.
+
+**Live run 3 findings, answered by this change.** (1) Hook B no longer wakes the Dreamer: it is 5.8 tiles away and wakes at 3; the sim pins every undercroft object at least
+4 tiles from it. (3) The stands tier's figures: the `onClose` rows were right (the sim plays every reachable run); the figures now come from `t_lodge_stage_circle` on the
+client, and the setup above reads `deduction_missed` first. (4) The hints are queued, not dropped (two toasts on screen at a time); read the console lines. (5) Respawn at
+65: fixed in the engine (`markRespawn`). (6) The tide-mirror step said three innocents; it is two (Part 3 corrected). Part 1 step 6: the walk to the dim Dreamer is now
+about 5 tiles from the arrival before anything happens (it wakes at 3), and its wave winds up for 2 s, not 1.5.
