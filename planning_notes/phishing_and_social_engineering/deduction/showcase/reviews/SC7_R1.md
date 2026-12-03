@@ -277,3 +277,185 @@ Bridges: 9 files, 298 JSON lines, 104 `eval` bodies parse (Node 22). `ruby -c` a
 `showcase_doom_bar_case`, or `swap-scenario-game.rb`).
 
 A round 2 should check the restaged arithmetic against a live run and the variant's Finish step on the case notes.
+
+## Round 2 (delta), 2026-12-03
+
+Reviewer: Opus 5.5, read-only (`git show` only: no exports, worktrees or live runs). Scope: the fix commit `a0e137ff0`, with
+the DL9 fix `b25139ce9` (the coordinator's note). `V:` is `scenarios/showcase_doom_bar_case/scenario.json.erb`, `S:` the main file,
+both at `a0e137ff0`.
+
+**Verdict: the loop closes after one data line (R2-M1).** B1 is fixed and the staging arithmetic holds. The variant is a fair,
+small case that shows d4 and the verdict-to-doom path clearly. M2 is partly fixed, and now minor, because the variant carries the
+mark-on-the-natural-path moment. No round 3 is needed: R2-M1 is checked by the validator (0 errors), and the live proof is DB-G's.
+
+### Severity table
+
+| Id | Sev | Area | Finding (short) |
+|---|---|---|---|
+| R2-M1 | major | DL9 / truth-only | The variant must say `rigidity: "costly"` (`b25139ce9`). "light" is a validator error, and it puts a false stakes line on the board |
+| R2-m1 | minor | variant flow | The lever ends the mission with the case still open, so a player who heads straight for the gate never sees a call's cost |
+| R2-m2 | minor | variant, no spoilers | Rowe's lines before any verdict sound eerie and point at her; Hesketh's do not |
+| R2-m3 | minor | M2 | The creep is felt, but on the focused path the 4 ft mark is still usually missed; the outcomes claim it is "usually" seen |
+| R2-m4 | minor | B1 bridge | A3's upper bound 38 has little margin; 39 is a correct state that fails it |
+| R2-n1 | nit | variant, truth-only | `sc7c_hesketh_where` says he "has been on watch", from a roster line on the board |
+| R2-n2 | nit | variant, red herring | The pump plate says "Hallam and Rowe": a reader may take it as a clue |
+| R2-n3 | nit | variant, fiction | The bell "tells the weir keeper upstream" to open, but the weir keeper is in the gallery |
+
+Counts: **0 blockers, 1 major, 4 minor, 3 nits.**
+
+### 1. B1: the restaged aging bridges. Fixed
+
+**Why each awaited toast fires on its own page.** `crossed` is written only by `crossings` in a tick or an apply
+(`doom_model.rb:59-69`, called from `:93`, `:114`). `doom-age-game.rb` changes only `activeMs` and `elapsedMs`, so after
+aging, the stored level is past a mark that `crossed` does not list yet. On the next page, `announced` is seeded from the
+saved `crossed` (`doom-bar.js:115`), and the `game_loaded` handler ticks once (`doom-bar.js:388-394`). That tick returns the new
+crossing, which gets its toast on that page (`:238-246`). The harness captures toasts from the start of the page
+(`toast-capture.js`, through `page.addInitScript` in `playtest-session.js:223`), so a crossing before the bridge's helpers
+install is still in `__toastLog`. If a headless blur pauses the ticker (`pausedBy`, `:341-350`), the bridge's
+`__test.doom.tick()` is `force: true` (`test-bridge/index.js:900`), and the crossing happens there instead. Either way it is
+on that stage's page.
+
+**The arithmetic** (start 25, drift 3 per minute from the note, cap `until` 75, so +50; `doom_model.rb:33-44`):
+- Stage 1: about 121 s counted, so 31 (29 to 33).
+- Stage 2: the drift at A3 is at most about 276 s counted. That is 123 s of stage 1, plus a gap of at most 90 s between the
+  stages, plus 60 s aged, plus about 3 s of A3 ticks. So the level is at most 38; at least 32 (from driftFromMs 40 s late,
+  and a gap over the grace). The gallery mark is not passed. The bell (+10) crosses 40 on the live page. If drift crossed it
+  first during the walk, A4 still holds, since the toast is on this page and the level is 42 or more.
+- Stage 3: 44 to about 52 at the end of stage 2 (under 70), +30 aged. The load tick crosses `warden`: 73 to 85.
+- Stage 4: +45 more caps drift at +50, so exactly 85. The red valve takes it to 100 on the page, and the offer shows.
+  A10's "past seven feet" matches `S:523`.
+
+**R2-m4.** A3 accepts 32 to 38 (`bridge-sc7-age-2.jsonl`, A3). If an interval or pause tick sets `driftFromMs` a few seconds
+before A1, and the gap is just under 90 s, the level is 39. Gallery is still not crossed, but A3 fails. Widen to 32 to 39
+(40 would cross).
+
+**The wrapper** (`tools/playtest/showcase/run-sc7-aging.sh`). It is safe. There is no `rm`, no `db:` task and no reset. It
+makes one game with `new-game.rb`, or uses `GAME=<id>`, and ages it only through the guarded `doom-age-game.rb`. That script's
+m5 changes are in: the reload and compare outside the two keys, the Mission count inside the transaction, and the refusal
+without a clock. Each harness run has `timeout 900`. The wrapper stops at the first failing stage and writes to
+`$TMPDIR` (`/data/tmp`). It is ready for DB-G (Haiku): one command, one table.
+
+**m6 note.** At `a0e137ff0`, `doom-bar.js:240` already flushes the folded rises before a mark's toast ("H-m7"). D7 and the
+variant's C4 should pass. DB-G confirms.
+
+### 2. M1: the variant "Who Opened the Weir"
+
+**Fair and truth-only. Yes.**
+- The profile has two lines (`V:` profile `opener`).
+- The four facts are one per suspect per slot. Each slot alone decides, and the two agree: the key card (`V:` pegboard
+  hint), the telephone book and the duty board. Solution: Rowe.
+- Every clue's text matches its fact text.
+- Brindle never names anyone. Her costs are true: "three and a half feet" is +35, "half a foot" is +5, and "let the opener
+  go and it's the same" is `onMissedGuilty` with `wrong_call`, repeat 2.
+- "Not yet" comes first in all three verdict checks: Hesketh's `accuse_check`, Rowe's `accuse_check` and Brindle's
+  `close_check`.
+- Mechanics parity: each keeper has two topics, the gated accuse, the warned check and a leave. Each accuse tag is
+  `#verdict:accuse`. Both are non-hostile and both can be knocked out (`allowed: ["accuse", "ko"]`).
+- `mission.json` has no spoilers. Path: 19 steps.
+- Exceptions: R2-m2 (tone), R2-n1, R2-n2.
+
+**`allowEarly` with `_why`. Acceptable for a showcase.** The variant exists to show a call's cost on the gauge, not the
+search. Two suspects with every clue in the opening rooms keep it short, which fits "fun, not hard". The `_why` says so, and
+it is in the source only.
+
+**d4 and the verdict-to-doom path. Clear.**
+- A wrong call from 1.0 ft gives two toasts: the reason ("Wrong keeper named: ...") and then the mark ("forced the culvert
+  grate"). The culvert opens with no drift configured, so the answer carries it.
+- A right call gives +0.5 ft and no mark.
+- The brief, Brindle's `ask_cost` and the debrief's closing line all say the same thing.
+- The bridges cover both: `bridge-sc7c-wrong` C3 to C7 and `bridge-sc7c-right` R4 and R5. DB18's browser refusal is C2.
+- The right-call player's natural route (the duty board is both a clue and the stair code) never passes a mark. That is the
+  point of d4: the mark is the wrong call's price.
+
+**R2-M1 (major): rigidity.** With `b25139ce9`, DL9 counts a positive `doom_add` in an outcome list as play-changing when a
+threshold has actions. The validator now reports: `DL9: stakes.rigidity is 'light' but onWrongGuilty holds doom_add, which is
+'costly'` (1 error under `--strict-social`).
+
+It is also a player-facing truth problem. "light" shows the board's stakes line `stakesLight`, "Stakes: a wrong call shows in
+the debrief. It does not change what you can do." (`deduction-strings.js:50`, picked at `deduction-model.js:67-75`). Here a
+wrong call opens the culvert and can wake the Warden.
+
+**For the fixer, in `V:` `social.deduction.stakes`:**
+- Set `"rigidity": "costly"`.
+- Leave `strings.stakesCostly` unset. The default is exactly DL9's required opening, **"Stakes: a wrong call will change
+  what you can do next."** (`deduction-strings.js:49`; DL9 checks the prefix, `deduction.rb` `STAKES_TEXT`). With
+  `scoreLine: true`, the board appends " A wrong or missed call also costs part of your score." If you write a custom line,
+  it must begin with that sentence.
+- Replace `stakes._why` with the reason it is costly: a wrong call from 1.0 ft crosses the 4 ft mark and opens the culvert,
+  and with the opener missed it crosses 7 ft.
+- Update case sheet §16's DL9 paragraph.
+
+DL9's other costly check, `dl9_headers`, stays quiet: there is no bond visualiser or credits music entry, and the ticker has
+no victory words. The DL9 "a wrong call on 'sc7c_hesketh' changes nothing in play" warning also goes, because the same
+`play_changing?` now accepts the `doom_add`.
+
+**R2-m1 (minor): the lever skips the case.** The lever's `onConfirm` (`V:` `sc7c_sluice_lever`) ends the mission whether or
+not the case is closed. Closing is Brindle's `#verdict_close` only, so `onMissedGuilty` never runs. A newcomer who goes
+straight for the gate takes the stair and sees no call and no cost, which is the variant's whole purpose. Fix (data only):
+- Give the lever a first hint conditioned on `!globalVars.sc7c_case_closed`, such as "Brindle wants the keepers settled
+  before the gate goes down."
+- Put the confirm behind `globalVars.sc7c_case_closed`.
+
+DB16 still has the `sluice` mark's confirm as a second end route, so check DB16 after the change. If the owner prefers the
+lever to stay open, say in the brief that the case is optional.
+
+**R2-m2 (minor): a tone tell.**
+- Before any verdict, Rowe says "You'd think it was saying something" (`sc7c_rowe.ink`, `start`) and "Listen to it. Go on,
+  listen." (`hub`). The second is her default hub line, which a player sees on every visit.
+- Hesketh only grumbles that "Everybody looks at me".
+- The case sheet calls Rowe "a little taken with the river's noise". A newcomer can name her from the voice alone, without
+  the board, and that weakens the "obvious suspect" trap.
+
+Fix: give both keepers flat, ordinary lines before a verdict, and keep the eerie line for her `accuse` reply, where it
+already is ("It asked me to.").
+
+**R2-n1.** `sc7c_hesketh_where` says "has been on watch ... since 20:00", but its place is the duty board, which shows a
+roster ("Watch on Pump No. 4 from 20:00 ... Not to leave the gallery"). Hesketh says the same himself ("I've been at this
+pump since eight"), so it is true in the fiction, but the cited source only shows the assignment. Either reword the fact
+("is on the duty board for the pump watch from 20:00") or add Hesketh's line as a second route.
+
+**R2-n2.** The pump plate reads "Hallam and Rowe, 1907" (`V:` `sc7c_pump`). Only Hesketh's optional `ask_pump` defuses it ("no
+relation to Tamsin"). Under "no red herrings", rename the maker in the variant (for example "Hallam and Pike"). The main
+file can keep it.
+
+**R2-n3.** The bell's observation and hint say it tells "the weir keeper upstream" to open the gates (`V:` `sc7c_bell`), but
+in this story the weir keeper is in the gallery. Use "tells the weir hut upstream".
+
+### 3. M2: felt pressure in the main file. Partly fixed (R2-m3, minor)
+
+**Better.** The gauge now visibly moves, 0.1 ft about every 20 s after the note.
+- The duty board says "Gives at 4 ft of water" (`S:288`), and Brindle's `ask_marks` says the culvert is quicker "if you can
+  wait for it". So the trade is named.
+- Talking pauses the creep (`pauseIn: ["vm", "conversation"]`; Brindle says so truthfully).
+- The ending stays fair: the lever works at any level, and both bodies are neutral. Drift alone stops at 7.5 ft, which gives
+  the flooded body, not a loss.
+
+**Still short of "usually sees the mark".** 4 ft is 5 counted minutes after the note (`(40 - 25) / 3`). After the note, a
+focused newcomer needs about 2 to 3 minutes (gallery, board, stair PIN, sluice, lever), so they end at about 3.1 to 3.4 ft
+with no mark. Priming the pump (the optional task) moves the mark 5 minutes further off. The outcomes row's "a newcomer on
+the dry route usually sees the culvert mark" is overstated; correct it in the case sheet.
+
+The main file is not the only showcase now: the variant's wrong call is the natural-path mark the design wanted (R1
+option 3), so this need not block. If the owner wants the main file to show it too, use start 31. The mark then lands at
+about 3 minutes, near the stair door, which is the moment of choice. That needs stage 1 cut to one real minute and A2/A3
+recomputed, or stage 1 ends at about 37 and aging pushes it past 40 before the bell.
+
+### 4. Static checks (shared tree at `b25139ce9`; the scenario files are unchanged since `a0e137ff0`)
+
+- `validate_scenario.rb --strict-social --no-graph`:
+  - Main: 0 errors, 1 warning (DB4, accepted).
+  - Variant: **1 error** (DL9 rigidity, R2-M1) and 1 warning (DB4, accepted). The DL9 "changes nothing in play" warning is gone.
+- `bin/inklecate`, compiled to a scratch folder: 6 of 6 stories compile, and each output equals the committed `.json`.
+- `dialoguelint.mjs`: "Totals by rule: none" on both folders.
+- `inkcheck.js` at `start`: all 6 report 0 runaway and 0 failing.
+- `loopcheck.js` at `start`, and on the variant under the closed, gallery-wet and verdict-given states: no runtime errors.
+
+### 5. For the fixer
+
+1. **R2-M1:** `rigidity: "costly"`, the default `stakesCostly` line, the reworded `stakes._why` and §16. Then the validator on
+   the variant must report 0 errors.
+2. R2-m1 (the lever gate), R2-m2 (flatten Rowe's pre-verdict lines), R2-m4 (A3 range 32 to 39).
+3. R2-m3: correct the case sheet's claim; start 31 only if the owner wants it, with stage 1 restaged.
+4. The nits, as time allows.
+
+None of these needs another review round: R2-M1 is proven by the validator, and the rest by DB-G's live runs.
