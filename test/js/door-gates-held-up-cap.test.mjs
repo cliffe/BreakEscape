@@ -133,7 +133,7 @@ test('tailgate unaffected: a disguised player is never barred, the gate opens at
     assert.equal(s.gates.blocksPlayer(s.g, { playerRoom: 'lobby', now: 0 }), false, 'the player may follow him in');
     tick(s.gates, 100, HELD_UP_CAP_MS + 2000);
     assert.equal(s.g.open, true, 'held open while the guard is near');
-    assert.equal(s.g.barredSince, -1);
+    assert.equal(s.g.heldMs, 0);
 });
 
 test('a disguise put on mid-hold ends it: the clock is not carried', () => {
@@ -188,16 +188,30 @@ test('loitering before the guard arrives does not count: the full cap of guard w
     assert.equal(s.g.open, true, 'opened after the full cap of waiting');
 });
 
-test('a guard who leaves the radius mid-hold resets the clock', () => {
+test('a guard who has gone for good resets the clock; laps within the grace add up', () => {
     const s = setup({ player: NEAR });
     s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
     tick(s.gates, 0, HELD_UP_CAP_MS - 1000);
     s.guard.x = 300; s.guard.y = 300;
-    tick(s.gates, HELD_UP_CAP_MS - 900, HELD_UP_CAP_MS + 3000);
+    tick(s.gates, HELD_UP_CAP_MS - 900, HELD_UP_CAP_MS + 30000);   // gone far longer than a lap
     s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
-    s.gates.update(HELD_UP_CAP_MS + 3100);
+    s.gates.update(HELD_UP_CAP_MS + 30100);
     assert.equal(s.g.open, false, 'back and held again, not opened on return');
     assert.equal(s.events.filter(e => e[0] === 'npc_held_up_released').length, 0);
+});
+
+test('a patrol lap away adds up: two visits of waiting reach the cap', () => {
+    const s = setup({ player: NEAR });
+    s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
+    tick(s.gates, 0, 5000);
+    assert.equal(s.g.open, false);
+    s.guard.x = 300; s.guard.y = 300;
+    tick(s.gates, 5100, 16000);          // an 11 s lap away
+    s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
+    tick(s.gates, 16100, 18900);
+    assert.equal(s.g.open, false, 'about 7.8 s of waiting so far');
+    tick(s.gates, 19000, 19500);
+    assert.equal(s.g.open, true, 'opens once the waiting adds up to the cap');
 });
 
 test('two guards on one gate: the clock runs while either is near', () => {
