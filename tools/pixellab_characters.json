@@ -1026,6 +1026,16 @@
       "use": "4fcdd7be-5707-4a42-b824-c41bf7ca642e"
     }
   },
+  "kofi_mensah": {
+    "character_id": "321277cb-528e-48f1-9a5b-765080394af2",
+    "name": "Make portrait for Kofi Mensah\nA Ghanaian-British m...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-03",
+    "sit_from": "9b934be3-a775-47bb-ae00-d110377d826d"
+  },
   "len": {
     "character_id": "d6814179-c356-43a2-87cb-204828ffa6c5",
     "name": "Make portrait for Len Okafor\nA man in his fifties ...",
