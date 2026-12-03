@@ -315,6 +315,18 @@ test('last card summary counts come from the board rows, not typed numbers', () 
     const m2 = make(null, none);
     m2.send();
     assert.equal(m2.summaryText(), 'None replied.');
+    // a textNoReply variant replaces the text only when nobody replied
+    none.last.text = '{Replied} replied.';
+    none.last.textNoReply = 'Nobody replied. {Quiet} stayed quiet.';
+    const m3 = make(null, none);
+    m3.send();
+    assert.equal(m3.summaryText(), 'Nobody replied. Seven stayed quiet.');
+    const some = raw();
+    some.last.text = '{Replied} replied.';
+    some.last.textNoReply = 'Nobody replied.';
+    const m4 = make(null, some);
+    m4.send();
+    assert.equal(m4.summaryText(), 'Two replied.');
     // plain text with no token is unchanged
     assert.equal(make().summaryText(), 'Two of eight wrote back.');
 });

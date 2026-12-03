@@ -12,7 +12,7 @@
 //   outcomes         { silent, refused: { reply, note, again }, curious: { replies: [..] } }
 //   quiet            the line when the board goes quiet
 //   report           { slot, heading, lines: [..] }   the firm's side: the row that never answered
-//   last             { text, safe, unsafe }           the closing card and the two endings
+//   last             { text, textNoReply?, safe, unsafe }  the closing card and the two endings; textNoReply replaces text when nobody replied
 //   youWere          { beat }                         the mistake beat that picks the ending
 //   asksScope        'picked' lists only asks the player sent; anything else (default) lists every ask no reply explained
 //   asksHeading      heading above the purposes of asks the player never saw explained
@@ -70,7 +70,7 @@ export function normaliseConfig(raw) {
             },
             quiet: isStr(src.quiet) ? src.quiet : '',
             report: { slot: report.slot, heading: isStr(report.heading) ? report.heading : '', lines: strs(report.lines) },
-            last: { text: isStr(last.text) ? last.text : '', safe: isStr(last.safe) ? last.safe : '', unsafe: isStr(last.unsafe) ? last.unsafe : '' },
+            last: { text: isStr(last.text) ? last.text : '', textNoReply: isStr(last.textNoReply) ? last.textNoReply : '', safe: isStr(last.safe) ? last.safe : '', unsafe: isStr(last.unsafe) ? last.unsafe : '' },
             youWere: isObj(src.youWere) && isStr(src.youWere.beat) ? { beat: src.youWere.beat } : null,
             asksHeading: isStr(src.asksHeading) ? src.asksHeading : '',
             asksScope: src.asksScope === 'picked' ? 'picked' : 'all'
@@ -203,7 +203,9 @@ export class ReplyBoard {
     /** The last card's summary with its {quiet}/{replied}/{total} tokens filled in. */
     summaryText() {
         const c = this.summaryCounts();
-        return String(this.config.last.text).replace(/\{(quiet|replied|total)\}/gi, (m, k) => {
+        const l = this.config.last;
+        const src = c.replied === 0 && l.textNoReply ? l.textNoReply : l.text;
+        return String(src).replace(/\{(quiet|replied|total)\}/gi, (m, k) => {
             const w = numberWord(c[k.toLowerCase()]);
             return k[0] === k[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w;
         });
