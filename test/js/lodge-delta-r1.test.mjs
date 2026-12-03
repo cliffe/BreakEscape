@@ -51,3 +51,12 @@ test('favour warning: shown in each favour ask, the first time any favour is ask
     assert.ok(!/one more robe waiting below/.test(ink), 'the handler hub no longer repeats the warning after a favour');
     assert.ok(!/^VAR favour_warned\b/m.test(ink));
 });
+
+test('C8: the hub offers no plain reading, and the tips point at the key on the board, not the profiles', () => {
+    const choices = ink.slice(ink.indexOf('= choices'), ink.indexOf('=== hub_wait ==='));
+    assert.ok(!/plainly|plain_read|lodge_hint_taken/.test(choices), 'no plain-reading choice on the hub');
+    const tips = ink.slice(ink.indexOf('=== tips ==='), ink.indexOf('=== kit_menu ==='));
+    assert.match(tips, /Read the key on the board closely\./);
+    assert.match(tips, /Hold each of them up against the key\./);
+    assert.ok(!/profiles/.test(tips), 'the tips no longer send the player to profile prose');
+});

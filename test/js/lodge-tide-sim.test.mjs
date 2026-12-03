@@ -1086,3 +1086,16 @@ test('rite prompt: a suspect with no verdict key at all (the server never wrote 
     assert.equal(evaluateActionCondition(allJudged.condition, all), true);
     assert.equal(evaluateActionCondition(nameFirst.condition, { ...all, deduction_closed: true }), false);
 });
+
+// C8 (ICON_BOARD_PLAN §3): a wrong call is felt twice, the tide rises at once (server doom_add) and the handler's
+// look line follows; nothing offers help on a timer any more (the plain reading's 20-minute timer is retired).
+test('C8: a wrong call raises the tide and queues the handler look line; no hint timer', () => {
+    assert.ok(!(sc.timers || []).some((t) => /hint/.test(t.id)), 'no hint timer');
+    const d = sc.social.deduction;
+    assert.ok(d.stakes.onWrongGuilty.some((a) => a.type === 'doom_add' && a.source === 'wrong_call'));
+    assert.ok(d.stakes.onMissedGuilty.some((a) => a.type === 'doom_add' && a.source === 'vouched'));
+    const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
+    const on = (g) => handler.eventMappings.find((m) => m.eventPattern === `global_variable_changed:${g}`);
+    for (const g of ['deduction_wrong_calls', 'deduction_missed']) assert.deepEqual(on(g).setGlobal, { lodge_hint_offered: true });
+    assert.equal(on('lodge_hint_offered').sendTimedMessage.targetKnot, 'wrong_call_look');
+});

@@ -109,3 +109,15 @@ test('with the outcome not yet written the ink beat is silent: the runtime must 
     assert.ok(runs.length > 0);
     for (const r of runs) assert.equal(r.after.join(' ').includes('Quayle'), false);
 });
+
+test('C8: wrong_call_look (sent after a wrong name or a vouch) makes no call and names no member', () => {
+    const story = new Story(load('handler'));
+    story.variablesState.eh_briefing_done = true;
+    story.variablesState.deduction_wrong_calls = 1;
+    story.ChoosePathString('wrong_call_look');
+    const lines = [];
+    const tags = [];
+    while (story.canContinue) { lines.push(story.Continue().trim()); tags.push(...(story.currentTags || [])); }
+    assert.ok(!tags.some((t) => /^verdict/.test(String(t).trim())), 'no #verdict tag');
+    assert.ok(!/Quayle|Menon|Oduya|Wrona|Hargreaves/.test(lines.join(' ')), lines.join(' | '));
+});
