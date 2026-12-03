@@ -4046,7 +4046,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "5bea7e3adbf77d2976976381e86265a4f2376508d11f5484c7f8525fef80f259",
+      "sourceHash": "d718e09bdfae729c3ecbd07a1cdd70b7a29f26ef4a71dc4e0d44e9a345257d9f",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4135,7 +4135,7 @@
         "10. ✅ GOOD PRACTICE: Scenario uses puzzle_graph_* metadata — run 'ruby scripts/generate_dungeon_graph.rb scenarios/my_scenario/scenario.json.erb' to generate an interactive puzzle dependency graph.",
         "11. ⚠️ WARNING: a lock requires key 'cm_store_key', but no item declares opens_lock 'cm_store_key'. Unless that door is meant to be lockpicked only, nothing in the scenario can open it.",
         "12. ⚠️ WARNING: rooms/open_plan: objects[0] 'Chris's PC' and objects[1] 'Planted keylogger' are pinned 22 px apart, inside the 32 px interaction range (constants.js INTERACTION_RANGE), so one click can open the other. Move them at least a tile apart. (Objects placed by Tiled slots aren't checked here; walk up to each one in a playtest.)",
-        "13. ⚠️ WARNING: rooms/open_plan: objects[6] 'Melanie's PC' and objects[14] 'Printout on a desk' are pinned 13 px apart, inside the 32 px interaction range (constants.js INTERACTION_RANGE), so one click can open the other. Move them at least a tile apart. (Objects placed by Tiled slots aren't checked here; walk up to each one in a playtest.)",
+        "13. ⚠️ WARNING: rooms/open_plan: objects[5] 'Melanie's PC' and objects[13] 'Printout on a desk' are pinned 13 px apart, inside the 32 px interaction range (constants.js INTERACTION_RANGE), so one click can open the other. Move them at least a tile apart. (Objects placed by Tiled slots aren't checked here; walk up to each one in a playtest.)",
         "14. ⚠️ WARNING: 'rooms/open_plan/npcs[1]/eventMappings[2]' (hampshire) listens for 'global_variable_changed:kp_creds_captured', but the NPC is in 'open_plan', not the start room ('briefing_room'), so the mapping only exists once 'open_plan' has loaded and global 'kp_creds_captured' can change before the player has been in 'open_plan'. An event that fires earlier passes unheard (sis01: Priya S.'s ico_deadline_missed mapping never ran if the player hadn't visited the incident room). Relay it: add a mapping for 'global_variable_changed:kp_creds_captured' on an NPC in the start room that sets a global, and have this NPC's room_entered:open_plan mapping read that global (sis01's Sarah relay). If missing the event is fine (the effect only matters when the player is there), add \"fireOnlyWhenLoaded\": true to the mapping.",
         "15. ℹ️ Left-behind item 'pierce_comms_card' (pierce, chance 1): takeable: one beat, gone for good once taken.",
         "16. ℹ️ Left-behind item 'pierce_printout' (pierce, chance 1): not takeable: repeats on later leaves.",
@@ -4185,7 +4185,7 @@
         "",
         "⚠️ Found 1 missing recommended field(s):",
         "",
-        "1. Missing recommended field: 'rooms/open_plan/objects[10]/observations' - helps players understand what items are",
+        "1. Missing recommended field: 'rooms/open_plan/objects[9]/observations' - helps players understand what items are",
         "",
         "ℹ Desk boxes: legacy in 10 map(s) (room_lw_archive, room_lw_comms, room_lw_front_desk, room_lw_hall, room_lw_kitchen, room_lw_kitroom, room_lw_postroom, room_lw_records_office, room_lw_riser, room_lw_store); footprint in 1 (room_lw_accounts)",
         "",
@@ -4893,8 +4893,8 @@
           }
         ]
       },
-      "graphMdHash": "1e1ef190f5e5d41394b808aabfca4e9a26afff08b68746215d50bba918fbcf27",
-      "graphHtmlHash": "277e64af7fca78abac655ded5b790a5f6045c542da484125d13016a8abe4d6c3"
+      "graphMdHash": "4a63eb153c2038b2f44b2eb4a543e640d4107a8d4c28d3bc2957f58fef0f1397",
+      "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
       "sourceHash": "79b48d30475609c4d814a3cdf2a3867e14d0a4d6feb6da673775c4c06260d93f",
