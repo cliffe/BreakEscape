@@ -45,3 +45,9 @@ Still to do:
  B: Reuben/Niamh link: add to the "A borrowed login" card (erb ~1078, condition kit_ca16_signin_choice === 'lend') a sentence conditioned on globalVars.kit_key_caught !== true (Reuben's sort request was not reported/verified; set by outcome.messageGlobals e16_shared_login_req only when report/verify): "In the sort you didn't flag Reuben's request either: that is two lent logins in one week." Also add a truthWhen on e16_leaver_favour (Ross export) using ca16_w1_seen && ca16_ross_usb_to in folder/returns (right) or not (wrong), patching ifTrusted and reportReply/reportReplyByVerdict; and a truthWhen on e16_it_approve with condition globalVars.sort_e16_mfa_storm === 'delete' || ... === 'report' (prompt already denied) patching ifTrusted/reportReply ("You already denied the prompt..."). Both in erb and defend.json.
  C: write the gated texts above; D: set replayLine.
  Then: regenerate defend shell + apply_training_room.py --kit, commit, proof5, unit tests for pickCopyText, truthWhen, compactBrief, live proof (script from tools/playtest/ca0_proofs/ca16-r2-proof.mjs, both routes), PROOF.md Phase 2 section, merge main, final checks, rubocop (no Ruby touched), mapping drift (no mappings added).
+
+## Phase 2 engine follow-up (schema + tests done)
+- Schema: truthWhen under definitions/socialTriageMessage, compactBrief on socialTriageSet (next to headerPanel), launchText array on the concernForm strings object (scripts/scenario-schema.json). defendIntro array was already there.
+- Tests: test/js/ca16-r2-engine-knobs.test.mjs (16 tests). 21 other tests got utils/global-condition.js in their harness copy lists.
+- bin/test-js: 1235 files, 0 failed. Validator on ca16_insider_risk and test_receptacle_drop: 0 errors.
+- Still to do: the scenario text work listed above (A, B, C, D), regenerate, live proof.
