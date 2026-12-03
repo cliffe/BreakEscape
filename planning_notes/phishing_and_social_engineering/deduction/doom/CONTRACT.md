@@ -222,6 +222,13 @@ restate.
   chasing and closing in, or a hit on the player in the last 4 s (`window.playerInFight`, `player-damage-interrupt.js`). Once the
   global `deduction_closed` is true, a crossed mark still latches and emits `doom_threshold` / `doom_threshold:<id>`, but shows no
   card and is not held for later.
+- **L6 live run 1 (2026-12-03), closing the case stands down its suspects, and a fight-verdict suspect walks out at the close.** The
+  deduction runtime calms every suspect who is hostile and standing when the case closes, and again on each load of a closed case
+  (intended for v1: a closed case is over, so a later mission must not rely on a suspect staying hostile across a reload).
+  Non-suspect hostiles are never touched. Calming a suspect whose verdict was a fight ends that fight, so her deferred walk-out
+  (`ded_fl:<npc>`) runs at the close. Accepted: a living guilty suspect leaves the room when the case closes. A debrief or later
+  mission that needs her present must set that deliberately. The confirm wait's in-range hostile term has the same 20 s no-progress
+  cap as a chaser (a hit on the player renews it) and ignores a koImmune hostile.
 
 ## 9. Notes for builders from review R1 (DB-A, 2026-12-03)
 

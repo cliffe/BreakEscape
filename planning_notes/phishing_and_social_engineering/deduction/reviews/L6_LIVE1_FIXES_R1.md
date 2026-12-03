@@ -44,3 +44,11 @@ Tests run (Node 22, `bin/test-js`): player-idle*, doom-bar*, deduction-fight-gat
 
 ## Doc check
 CONTRACT section 8 note and L6_LIVE_RUN.md "Engine fixes" text match the code (range, any state, same room, not KO/hidden, 4 s hit window; silent latch). The "Resolved after live run 1" line sits above the original, now outdated "no combat term" paragraph (L186-191); harmless, as it is labelled resolved.
+
+## Fixes (round 1)
+
+- **m1:** `hostileInRangeOfPlayer` now has the chaser's progress cap. Each in-range hostile is timed from when it first came in range; after COMBAT_CHASE_CAP_MS it stops counting unless the player has been hit within that window. A koImmune hostile never counts. Leaving range forgets the run. Tests in `phone-defer-combat.test.mjs`.
+- **m2:** kept. The re-calm on `game_loaded` is recorded in a code comment at `standDownHostiles` as intended for v1, and in CONTRACT.md section 8.
+- **m3:** `npc-behavior.js` now reads the hostile system (`isNPCHostile`), not the saved flag, when applying restored hostility. A calmed suspect built after a reload gets no red tint and no `hostile` flag.
+- **Tests:** a non-suspect hostile (`door_guard`) in the stand-down fixture stays hostile and untouched; a new `deduction-fight-gate` test pins the `ded_fl` walk-out at the close (walked once, key cleared); the doom closed-case test now asserts `getView().level === 35` (it was `view ? ... : 35`, true on either branch); a new test runs the real `playerBusy({ combat })` to `window.playerInFight` to `hostileInRangeOfPlayer` chain with nothing stubbed between.
+- **Design note:** a fight-verdict suspect still hostile at the close walks out. Accepted; recorded in CONTRACT.md section 8 (doom/CONTRACT.md) and the `standDownHostiles` comment.

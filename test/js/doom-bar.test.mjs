@@ -875,7 +875,7 @@ test('closed case: a crossed mark latches silently (no card, nothing held), the 
     assert.equal(markOf(), undefined, 'no "The circle stirs" card');
     assert.equal(alerts.filter((a) => a.type === 'warning').length, 0);
     assert.deepEqual(emitted.filter(([e]) => e.startsWith('doom_threshold')).map(([e, d]) => [e, d.id, d.held]), [['doom_threshold', 'stirs', false], ['doom_threshold:stirs', 'stirs', false]]);
-    assert.equal(h.view ? h.view().level : 35, 35);
+    assert.equal(h.getView().level, 35, 'the bar still moves to the new level');
     // latched once: a replay shows nothing either
     sync.applyServerWrites(verdictAnswer(35, ['stirs'], []), 2);
     assert.equal(markOf(), undefined);

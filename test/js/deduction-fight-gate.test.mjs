@@ -506,6 +506,24 @@ test('routeHeld end to end: a real runtime and the real apply-actions say "alrea
     t.rt.uninstall();
 });
 
+test('close: a fight-verdict suspect who is still hostile walks out at the close (the stand-down calm ends the fight; accepted, CONTRACT.md section 8)', async () => {
+    const L = leaveSetup();
+    const { t, walked } = L;
+    window.npcHostileSystem.setNPCHostile = (id, v) => { L.set({ hostile: v }); L.emit('npc_hostile_state_changed', { npcId: id, isHostile: v }); };
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    hostileUp(L);
+    await settle();
+    assert.equal(t.g['ded_fl:ded_x'], true, 'fighting: the walk-out is held');
+    assert.deepEqual(walked, []);
+    const out = await t.rt.close({ source: 'ink' });
+    await settle();
+    assert.equal(out.ok, true);
+    assert.deepEqual(walked, ['ded_x'], 'calmed by the close, she walks out');
+    assert.equal(t.g['ded_fl:ded_x'], undefined, 'and the key is cleared');
+    t.rt.uninstall();
+});
+
 test('d17 m2: "left the room" is the NPC\'s current room, not its home: a chaser crossing a door still follows, a multiRoom patroller settles when the player goes elsewhere', async () => {
     // the home room is 'hall'; she is chasing in 'corridor'. The player crosses into 'corridor' with her: no settle.
     const A = leaveSetup();

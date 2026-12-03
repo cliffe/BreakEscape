@@ -75,6 +75,7 @@ let lastChaserAt = -Infinity;   // the last sample that saw a chaser
 let cappedRun = false;     // the cap has fired in this run; only a new run (a gap over the linger), a chaser newly reaching the player's room, or a room chaser that is making progress clears it
 const chaserAnchors = new Map();   // npcId -> { x, y, t } where that chaser's sprite was last anchored
 let roomIds = new Set();   // npcIds that were 'room' chasers in the last sample
+const rangeSince = new Map();   // npcId -> when that hostile was first seen in range (hostileInRangeOfPlayer's cap)
 
 /** Forget the chase run, the linger, the latch and the anchors. Nothing in the game calls it (a new run clears them anyway, after any gap over the linger); it is for tests. */
 export function resetCombatState() {
@@ -83,6 +84,7 @@ export function resetCombatState() {
   cappedRun = false;
   chaserAnchors.clear();
   roomIds = new Set();
+  rangeSince.clear();
 }
 
 /**
@@ -244,6 +246,8 @@ export function playerInCombat(deps = {}) {
  * Is any live hostile NPC within its own attack range of the player? Any state counts (a hostile
  * that is mid-swing or resting between swings is not in `chase`), but it has to be awake, not hidden
  * by a mapping and in the player's room. The doom confirm wait reads it through playerInFight.
+ * Like a chaser it stops counting after COMBAT_CHASE_CAP_MS in range unless the player was hit in that
+ * window, and a koImmune hostile (it cannot be fought) never counts.
  * @param {object} [deps] - overridable for tests: behaviors, hostileSystem, npcManager, playerRoom,
  *   inAttackRange(behavior)
  */
@@ -254,7 +258,11 @@ export function hostileInRangeOfPlayer(deps = {}) {
   if (!hostile || !behaviors) return false;
   const manager = deps.npcManager ?? w.npcManager;
   const playerRoom = deps.playerRoom ?? w.currentPlayerRoom;
+  const t = typeof deps.now === 'number' ? deps.now
+    : (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const list = typeof behaviors.values === 'function' ? behaviors.values() : behaviors;
+  const seen = new Set();
+  let held = false;
   for (const behavior of list) {
     if (!behavior) continue;
     const id = behavior.npcId;
@@ -262,10 +270,20 @@ export function hostileInRangeOfPlayer(deps = {}) {
       if (!hostile.isNPCHostile?.(id) || hostile.isNPCKO?.(id)) continue;
       if (manager?.isHiddenByMapping?.(id)) continue;
       if (typeof playerRoom === 'string' && behavior.roomId && behavior.roomId !== playerRoom) continue;
-      if (inAttackRange(behavior, deps)) return true;
+      if (!inAttackRange(behavior, deps)) continue;
+      seen.add(id);
+      if (!rangeSince.has(id)) rangeSince.set(id, t);
+      // Same cap as a chaser: one that cannot hurt the player (koImmune, or a wall between) stops
+      // counting after COMBAT_CHASE_CAP_MS in range, unless the player has been hit since
+      const immune = typeof deps.koImmune === 'function' ? !!deps.koImmune(id)
+        : (typeof hostile.isNPCKOImmune === 'function' ? !!hostile.isNPCKOImmune(id)
+          : manager?.getNPC?.(id)?.koImmune === true);
+      if (immune) continue;
+      if (t - rangeSince.get(id) < COMBAT_CHASE_CAP_MS || playerHitWithin(COMBAT_CHASE_CAP_MS, t)) held = true;
     } catch (err) { continue; }
   }
-  return false;
+  for (const id of [...rangeSince.keys()]) if (!seen.has(id)) rangeSince.delete(id);
+  return held;
 }
 
 /**

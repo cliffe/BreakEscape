@@ -673,7 +673,11 @@ export class NPCBehavior {
             // The restore built this state before any config existed: apply the NPC's own
             // combat numbers whatever its state (a KO or calm NPC is never announced)
             window.npcHostileSystem?.applyRestoredStats?.(npcId, this.config.hostile);
-            if (restored.hostile) {
+            // Read the hostile system, not the saved flag: a suspect calmed after the close
+            // (deduction stand-down) has live state calm, so no stale red tint or hostile flag
+            const stillHostile = restored.hostile
+                && window.npcHostileSystem?.isNPCHostile?.(npcId) !== false;
+            if (stillHostile) {
                 this.hostile = true;
                 if (!restored.ko) {
                     this.sprite?.setTint?.(0xff6666);

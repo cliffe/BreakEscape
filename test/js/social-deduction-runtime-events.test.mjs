@@ -208,7 +208,7 @@ test('KO listeners: game_loaded and room_entered call reconcileKOs; a silent rel
 
 // Live run 1, Part 4 step 1: "Go below" must end the fight
 test('close stands down every hostile standing suspect (behaviour setHostile), leaves a KO down, and a closed case does the same on load', async () => {
-    const hostile = new Set(['ded_x', 'ded_y']); const ko = new Set(['ded_y']);
+    const hostile = new Set(['ded_x', 'ded_y', 'door_guard']); const ko = new Set(['ded_y']);
     const calmed = [];
     const behaviors = { ded_x: { setHostile: (v) => { calmed.push(['ded_x', v]); if (!v) hostile.delete('ded_x'); } } };
     const t = setup({ hostile: { isNPCHostile: (id) => hostile.has(id), isNPCKO: (id) => ko.has(id), setNPCHostile: (id, v) => { calmed.push([id, v, 'sys']); if (!v) hostile.delete(id); } },
@@ -217,7 +217,8 @@ test('close stands down every hostile standing suspect (behaviour setHostile), l
     await settle();
     const out = await t.rt.close({ source: 'ink' });
     assert.equal(out.ok, true);
-    assert.deepEqual(calmed, [['ded_x', false]], 'the standing suspect is calmed through its behaviour; the KO is left alone');
+    assert.deepEqual(calmed, [['ded_x', false]], 'the standing suspect is calmed through its behaviour; the KO is left alone, and a non-suspect hostile is never touched');
+    assert.equal(hostile.has('door_guard'), true, 'the doorman keeps fighting');
     t.rt.uninstall();
 
     // an open case: nothing is calmed
