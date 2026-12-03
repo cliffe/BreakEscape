@@ -242,6 +242,56 @@
               "droppable": true,
               "needsTag": "lodge_sign_in",
               "observations": "A bundle of membership forms, Siobhan Doyle's. They go on the visitors'-book stand by the front door, for good. Put it down well inside the foyer, near her office door, never in a doorway."
+            },
+            {
+              "type": "checklist",
+              "id": "lodge_lv_quayle_4",
+              "name": "Quayle's spare running order",
+              "sprite": "checklist",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_chair_papers",
+              "observations": "A second copy of the evening's running order, Professor Quayle's pencil on it. It belongs on the table by the lectern, and once it is there it stays there. Put it down well inside the library, near her, never in a doorway."
+            },
+            {
+              "type": "cable",
+              "id": "lodge_lv_menon_4",
+              "name": "Menon's spare HDMI adaptor",
+              "sprite": "cable",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_av_kit",
+              "observations": "A second HDMI adaptor with RM on the tag. Ravi Menon keeps the AV kit in the cupboard by the front door, and it stays there once he has put it away. Put it down well inside his room, near him, never in a doorway."
+            },
+            {
+              "type": "checklist",
+              "id": "lodge_lv_oduya_4",
+              "name": "Oduya's spare display-case label",
+              "sprite": "checklist",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_collection",
+              "observations": "Another loose label from the Society's display case, in Delphine Oduya's hand. It goes back in the case, for good. Put it down well inside the bar, near her, never in a doorway."
+            },
+            {
+              "type": "clipboard",
+              "id": "lodge_lv_wrona_4",
+              "name": "Wrona's spare notice to mariners",
+              "sprite": "clipboard_chart1",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_tide_papers",
+              "observations": "A second copy of the harbour's notice to mariners, with Captain Wrona's initials. It goes by the pilots' tide clock, for good. Put it down well inside the bar, near him, never in a doorway."
+            },
+            {
+              "type": "checklist",
+              "id": "lodge_lv_hargreaves_4",
+              "name": "Hargreaves's spare bookplate",
+              "sprite": "checklist",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_signing",
+              "observations": "Another bookplate with Mei Lin Hargreaves's name on it. It goes on the signing table, for good. Put it down well inside the library, near her, never in a doorway."
             }
           ]
         },
@@ -527,9 +577,13 @@
           "sprite": "sideboard1",
           "affordance": {
             "accepts": [
-              "lodge_raffle"
+              "lodge_raffle_quayle",
+              "lodge_raffle_menon",
+              "lodge_raffle_oduya",
+              "lodge_raffle_wrona",
+              "lodge_raffle_hargreaves"
             ],
-            "useSeconds": 4,
+            "useSeconds": 14,
             "useFrom": {
               "dx": 0,
               "dy": -1.5
@@ -573,7 +627,7 @@
             "accepts": [
               "lodge_av_kit"
             ],
-            "useSeconds": 10,
+            "useSeconds": 22,
             "useFrom": {
               "dx": 0,
               "dy": -1.5
@@ -633,7 +687,7 @@
           },
           "takeable": true,
           "droppable": true,
-          "needsTag": "lodge_raffle",
+          "needsTag": "lodge_raffle_quayle",
           "observations": "A Members' Night raffle card with a QR code, made out to Prof. H. Quayle. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
         },
         {
@@ -647,7 +701,7 @@
           },
           "takeable": true,
           "droppable": true,
-          "needsTag": "lodge_raffle",
+          "needsTag": "lodge_raffle_menon",
           "observations": "A Members' Night raffle card with a QR code, made out to R. Menon. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
         },
         {
@@ -661,7 +715,7 @@
           },
           "takeable": true,
           "droppable": true,
-          "needsTag": "lodge_raffle",
+          "needsTag": "lodge_raffle_oduya",
           "observations": "A Members' Night raffle card with a QR code, made out to D. Oduya. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
         },
         {
@@ -675,7 +729,7 @@
           },
           "takeable": true,
           "droppable": true,
-          "needsTag": "lodge_raffle",
+          "needsTag": "lodge_raffle_wrona",
           "observations": "A Members' Night raffle card with a QR code, made out to T. Wrona. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
         },
         {
@@ -689,7 +743,7 @@
           },
           "takeable": true,
           "droppable": true,
-          "needsTag": "lodge_raffle",
+          "needsTag": "lodge_raffle_hargreaves",
           "observations": "A Members' Night raffle card with a QR code, made out to M. L. Hargreaves. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
         }
       ]
@@ -787,6 +841,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_menon.json",
           "currentKnot": "start",
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
+          "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
             {
               "type": "cable",
@@ -838,7 +893,7 @@
                 "lodge_foyer"
               ]
             },
-            "lodge_raffle": {
+            "lodge_raffle_menon": {
               "weight": 3
             }
           },
@@ -897,7 +952,7 @@
             },
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
-              "condition": "data.npcId === \"ded_l_menon\" && data.tag === \"lodge_raffle\"",
+              "condition": "data.npcId === \"ded_l_menon\" && data.tag === \"lodge_raffle_menon\"",
               "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
@@ -972,7 +1027,7 @@
             "accepts": [
               "lodge_chair_papers"
             ],
-            "useSeconds": 10,
+            "useSeconds": 22,
             "useFrom": {
               "dx": -1.5,
               "dy": 0
@@ -994,7 +1049,7 @@
             "accepts": [
               "lodge_signing"
             ],
-            "useSeconds": 10,
+            "useSeconds": 22,
             "useFrom": {
               "dx": -1.5,
               "dy": 0
@@ -1016,7 +1071,7 @@
             "accepts": [
               "lodge_collection"
             ],
-            "useSeconds": 10,
+            "useSeconds": 22,
             "useFrom": {
               "dx": 1.5,
               "dy": 0
@@ -1038,7 +1093,7 @@
             "accepts": [
               "lodge_tide_papers"
             ],
-            "useSeconds": 10,
+            "useSeconds": 22,
             "useFrom": {
               "dx": 1.5,
               "dy": 0
@@ -1303,6 +1358,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya.json",
           "currentKnot": "start",
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
+          "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
             {
               "type": "book",
@@ -1346,7 +1402,7 @@
                 "lodge_hall"
               ]
             },
-            "lodge_raffle": {
+            "lodge_raffle_oduya": {
               "weight": 3
             }
           },
@@ -1407,7 +1463,7 @@
             },
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
-              "condition": "data.npcId === \"ded_l_oduya\" && data.tag === \"lodge_raffle\"",
+              "condition": "data.npcId === \"ded_l_oduya\" && data.tag === \"lodge_raffle_oduya\"",
               "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
@@ -1434,6 +1490,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona.json",
           "currentKnot": "start",
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
+          "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
             {
               "type": "lamp",
@@ -1471,7 +1528,7 @@
                 "lodge_hall"
               ]
             },
-            "lodge_raffle": {
+            "lodge_raffle_wrona": {
               "weight": 3
             }
           },
@@ -1522,7 +1579,7 @@
             },
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
-              "condition": "data.npcId === \"ded_l_wrona\" && data.tag === \"lodge_raffle\"",
+              "condition": "data.npcId === \"ded_l_wrona\" && data.tag === \"lodge_raffle_wrona\"",
               "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
@@ -1864,6 +1921,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle.json",
           "currentKnot": "start",
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
+          "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
             {
               "type": "id_badge",
@@ -1900,7 +1958,7 @@
                 "lodge_hall"
               ]
             },
-            "lodge_raffle": {
+            "lodge_raffle_quayle": {
               "weight": 3
             }
           },
@@ -1951,7 +2009,7 @@
             },
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
-              "condition": "data.npcId === \"ded_l_quayle\" && data.tag === \"lodge_raffle\"",
+              "condition": "data.npcId === \"ded_l_quayle\" && data.tag === \"lodge_raffle_quayle\"",
               "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
@@ -1978,6 +2036,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves.json",
           "currentKnot": "start",
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
+          "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
             {
               "type": "key-ring",
@@ -2019,7 +2078,7 @@
                 "lodge_hall"
               ]
             },
-            "lodge_raffle": {
+            "lodge_raffle_hargreaves": {
               "weight": 3
             }
           },
@@ -2080,7 +2139,7 @@
             },
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
-              "condition": "data.npcId === \"ded_l_hargreaves\" && data.tag === \"lodge_raffle\"",
+              "condition": "data.npcId === \"ded_l_hargreaves\" && data.tag === \"lodge_raffle_hargreaves\"",
               "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
@@ -5418,7 +5477,7 @@
     {
       "id": "t_lodge_raffle_toast_quayle",
       "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_quayle", "tag": "lodge_raffle" },
+      "where": { "npcId": "ded_l_quayle", "tag": "lodge_raffle_quayle" },
       "once": true,
       "condition": "globalVars.deduction_closed !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -5427,7 +5486,7 @@
     {
       "id": "t_lodge_raffle_toast_menon",
       "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_menon", "tag": "lodge_raffle" },
+      "where": { "npcId": "ded_l_menon", "tag": "lodge_raffle_menon" },
       "once": true,
       "condition": "globalVars.deduction_closed !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -5436,7 +5495,7 @@
     {
       "id": "t_lodge_raffle_toast_oduya",
       "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_oduya", "tag": "lodge_raffle" },
+      "where": { "npcId": "ded_l_oduya", "tag": "lodge_raffle_oduya" },
       "once": true,
       "condition": "globalVars.deduction_closed !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -5445,7 +5504,7 @@
     {
       "id": "t_lodge_raffle_toast_wrona",
       "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_wrona", "tag": "lodge_raffle" },
+      "where": { "npcId": "ded_l_wrona", "tag": "lodge_raffle_wrona" },
       "once": true,
       "condition": "globalVars.deduction_closed !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -5454,7 +5513,7 @@
     {
       "id": "t_lodge_raffle_toast_hargreaves",
       "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_hargreaves", "tag": "lodge_raffle" },
+      "where": { "npcId": "ded_l_hargreaves", "tag": "lodge_raffle_hargreaves" },
       "once": true,
       "condition": "globalVars.deduction_closed !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -5713,7 +5772,7 @@
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Both of them away at once. Make it count."
+          "message": "Oduya and Wrona have both left the bar. Nobody is watching their bags for a little while: a good moment to pick one."
         }
       ]
     },
@@ -5731,7 +5790,7 @@
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Both of them away at once. Make it count."
+          "message": "Oduya and Wrona have both left the bar. Nobody is watching their bags for a little while: a good moment to pick one."
         }
       ]
     },
@@ -5821,7 +5880,7 @@
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Both of them away at once. Make it count."
+          "message": "Quayle and Hargreaves have both left the library. Nobody is watching their bags for a little while: a good moment to pick one."
         }
       ]
     },
@@ -5839,7 +5898,7 @@
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Both of them away at once. Make it count."
+          "message": "Quayle and Hargreaves have both left the library. Nobody is watching their bags for a little while: a good moment to pick one."
         }
       ]
     },
@@ -5929,7 +5988,7 @@
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Both of them away at once. Make it count."
+          "message": "Menon and Siobhan are both away from their desks. Nobody is watching the AV desk or her office for a little while: a good moment to look inside."
         }
       ]
     },
@@ -5947,7 +6006,7 @@
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Both of them away at once. Make it count."
+          "message": "Menon and Siobhan are both away from their desks. Nobody is watching the AV desk or her office for a little while: a good moment to look inside."
         }
       ]
     },
