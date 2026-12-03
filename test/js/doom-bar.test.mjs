@@ -532,6 +532,36 @@ test('a doom scenario without drift never ticks, even forced', async () => {
     h.uninstall();
 });
 
+// ---- doom_threshold:<id> beside doom_threshold (design 4) -----------------------------------------------------
+test('a crossing emits doom_threshold then doom_threshold:<id> with the same data, once each, even on a replayed answer', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    const eff = [{ token: 'doom:stirs', actions: [{ type: 'hint', message: 'm' }], toast: 'Stirs.' }];
+    const ans = () => verdictAnswer(35, ['stirs'], [{ source: 'wrong', amount: 25, reason: 'Wrong call', level: 35 }], eff);
+    sync.applyServerWrites(ans(), sync.nextClientTs());
+    await sleep(5);
+    sync.applyServerWrites(ans(), sync.nextClientTs()); // a lost-ack replay
+    await sleep(40);
+    const got = emitted.filter(([e]) => e.startsWith('doom_threshold'));
+    assert.deepEqual(got.map(([e]) => e), ['doom_threshold', 'doom_threshold:stirs']);
+    assert.deepEqual(got[1][1], got[0][1]);
+    assert.equal(got[1][1].id, 'stirs');
+    h.uninstall();
+});
+
+test('held marks (bar hidden) emit both events once each, in at order, with held true', async () => {
+    reset();
+    const sync = wired();
+    const h = install({ ...DOOM, showWhen: 'briefing_done' });
+    assert.equal(h.isShown(), false);
+    sync.applyServerWrites(verdictAnswer(75, ['bells', 'stirs'], [{ source: 'a', amount: 65, reason: 'r', level: 75 }]), 1);
+    await sleep(40);
+    const got = emitted.filter(([e]) => e.startsWith('doom_threshold')).map(([e, d]) => [e, d.id, d.held]);
+    assert.deepEqual(got, [['doom_threshold', 'stirs', true], ['doom_threshold:stirs', 'stirs', true], ['doom_threshold', 'bells', true], ['doom_threshold:bells', 'bells', true]]);
+    h.uninstall();
+});
+
 // ---- showWhen and held toasts ---------------------------------------------------------------------------------
 test('before showWhen, levels and effects still move but toasts are held; when it turns true they show once, marks in `at` order, rises folded', async () => {
     reset();

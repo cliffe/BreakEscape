@@ -11,6 +11,7 @@
  * The view (DB-D2) reads `window.doomBar.getView()` and these events on the dispatcher:
  *   doom_changed   { level, previous, delta, entries, initial }   the level or the recent list moved
  *   doom_threshold { id, at, label, toast, held }                 a mark was passed (once per id)
+ *   doom_threshold:<id>  (same data)                              emitted right after it, so a trigger can match one mark
  *   doom_shown     { level }                                      showWhen turned true (never fires with no showWhen)
  * Answers reach the runtime only through StateSync#applyServerWrites (its one doom line), so
  * `serverGlobals` and the clientTs ordering always run first.
@@ -244,6 +245,7 @@ export function installDoomBar({
             const m = { id, at: t.at, label: t.label || id, toast: toastFor.get(id) || '' };
             if (shown) markToast(m); else heldMarks.push(m);
             emit('doom_threshold', { id, at: m.at, label: m.label, toast: m.toast, held: !shown });
+            emit(`doom_threshold:${id}`, { id, at: m.at, label: m.label, toast: m.toast, held: !shown }); // design 4: a top-level trigger can match `on: doom_threshold:<id>`
         }
         refreshShown();
         if (effects.length) Promise.resolve(runEffects(effects)).catch(() => {});

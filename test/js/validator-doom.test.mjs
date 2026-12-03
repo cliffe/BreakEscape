@@ -70,6 +70,14 @@ test('a scenario with no doom block, doom_add or statsWhen gives no doom issue',
   assert.deepEqual(lint(j).filter((s) => /DOOM:/.test(s)), []);
 });
 
+test('a top-level trigger on doom_threshold:<id> raises no doom issue and no trigger error', { skip }, () => {
+  const j = clone();
+  j.triggers = [{ id: 'on_steps', on: 'doom_threshold:steps', once: true, actions: [{ type: 'hint', message: 'The steps flood.' }] }];
+  const issues = lint(j);
+  assert.deepEqual(issues.filter((s) => /DOOM:/.test(s)), []);
+  assert.deepEqual(issues.filter((s) => s.startsWith('❌') && /doom_threshold:steps|on_steps/.test(s)), []);
+});
+
 // [rule, name, mutate, expected message fragment]
 const errCases = [
   [1, 'doom not an object', (j) => { j.doom = 5; }, 'must be an object'],
