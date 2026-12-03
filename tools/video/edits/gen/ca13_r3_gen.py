@@ -30,7 +30,7 @@ def build(narrow):
     shots.append({"id":"red_card","type":"card","style":"ca","chapter":"attack","duration":3.789,"join":{"type":"seam"},"text":["You play the attacker"],"spoiler":sp("Attack chapter card, title only")})
     if narrow:
         TB="t01b_attack_run_narrow.trimmed.mkv"; bin_=8.401; send=4.763
-        bf={"16:9":fr(.5,.25,2),"9:16":fr(.5,.444444,1.125),"1:1":fr(.5,.287037,2)}
+        bf={"16:9":fr(.5,.25,2),"9:16":fr(.5,.444444,1.125),"1:1":fr(.5,.27037,2)}
         masks=[{"x":735,"y":465,"w":340,"h":24,"color":"#262e40","from":1.517,"to":send}]
         patches=[{"x":728,"y":193,"w":462,"h":34,"color":"#161d30","from":send,"aspects":["9:16","1:1"]},
                  {"x":726,"y":777,"w":436,"h":40,"color":"#161c2f","from":send,"aspects":["9:16"]}]
@@ -64,9 +64,9 @@ def build(narrow):
         T9="t09b_graham_reply_narrow.trimmed.mkv"; i9=30.544
     else:
         T9="t09_graham_reply.trimmed.mkv"; i9=30.270
-    rf={"16:9":fr(.5,.75,2),"9:16":fr(.5,.555556,1.125),"1:1":fr(.5,.75,2)}
+    rf={"16:9":fr(.5,.75,2),"9:16":fr(.5,.555556,1.125),"1:1":fr(.5,.694444,2)}  # 1:1 window top at source y 480 (was 540): Graham's name label moves down 60 px, clear of the VO plate
     gp("reply",6.316,T9,i9,"YOUR ANSWER","defend",rf,"t09 conversation view: Graham's question, three replies, pointer visits reply 2 then picks reply 1",-60,
-       {"voPos":{"16:9":"top","9:16":"top","1:1":"top"}})
+       {"voPos":{"16:9":"top","9:16":"top","1:1":"top"},"voY":{"16:9":100}})
     shots.append({"preset":"ca-close","id":"close","join":{"type":"seam"},"ca":{"name":"The AI assistant","hacktivity":"Hacktivity","cta":"Learn on Hacktivity.co.uk","tagline":"Play the attack · Learn to stop it","layout":{"1:1":{"mark_y":0.14}},"wordmark":["HACKTIVITY","CYBER AWARE"],
       "only":["The only security awareness","training where you play","the attacker first."],"alsoInside":["Cloned voicemails","Faked video calls","AI's made-up numbers"],
       "stages":{"split":6.947},"timing":{"slide_end":0.4,"shrink_end":0.8,"text":0.8,"url":0.9,"tag":1.0}},"duration":11.368})
