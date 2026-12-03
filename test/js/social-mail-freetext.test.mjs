@@ -25,7 +25,7 @@ for (const rel of [
     'systems/phish-rules.js', 'systems/global-writer.js', 'systems/social-influence.js',
     'ui/influence-bar.js', 'systems/mail-scheduler.js', 'systems/mail-runner.js', 'systems/mail-ink.js',
     'systems/ink/ink-engine.js',
-    'minigames/mail-client/mail-client-minigame.js', 'minigames/mail-client/mail-reader.js',
+    'minigames/mail-client/mail-client-minigame.js', 'systems/se-lure-send-client.js', 'minigames/mail-client/mail-reader.js',
     'minigames/mail-client/mail-data.js', 'minigames/mail-client/mail-notification.js',
     'minigames/mail-client/mail-composer.js', 'minigames/mail-client/mail-bridge.js', 'systems/captures.js',
     'minigames/landing-page-builder/landing-page-model.js'
